@@ -50,7 +50,9 @@ def kind (env : Environment) (ci : ConstantInfo) : String :=
   match ci with
   | .thmInfo _ => "theorem"
   | .defnInfo d =>
-    if isInstanceCore env ci.name then "instance" else if d.hints.isAbbrev then "abbrev" else "def"
+    if isInstanceCore env ci.name then "instance"
+    else if (env.getProjectionFnInfo? ci.name).isSome then "field"
+    else if d.hints.isAbbrev then "abbrev" else "def"
   | .inductInfo _ => if isStructure env ci.name then "structure" else "inductive"
   | .ctorInfo _ => "ctor"
   | .recInfo _ => "recursor"
@@ -77,13 +79,14 @@ def exportTypes : MetaM Unit := do
     unless inScope env includeModules n do continue
     let name := privateToUserName n
     let declKind := kind env ci
-    let mut fields := [("name", toJson (stableName name)), ("kind", toJson declKind)]
+    let some idx := env.getModuleIdxFor? n | continue
+    let modName := env.allImportedModuleNames[idx.toNat]!
+    let mut fields :=
+      [("name", toJson (stableName name)), ("kind", toJson declKind), ("module", toJson modName.toString)]
     if n != name then fields := ("kernel_name", toJson (stableName n)) :: fields
     if ownersOnly then
       unless ci.isDefinition || ci.isInductive do continue
-      let some idx := env.getModuleIdxFor? n | continue
-      let modName := env.allImportedModuleNames[idx.toNat]!
-      stdout.putStrLn (Json.mkObj (("module", toJson modName.toString) :: fields)).compress
+      stdout.putStrLn (Json.mkObj fields).compress
       continue
     let mut used := ci.type.getUsedConstantsAsSet
     if let some body := ci.value? (allowOpaque := true) then

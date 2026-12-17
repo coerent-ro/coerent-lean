@@ -1,0 +1,1203 @@
+# ABOUTME: Applies a reviewed rename map to Lean sources, the rule catalog and every text that names a Lean declaration.
+# ABOUTME: Proves afterwards that compiled signatures, the proof graph and the public keys differ by the map alone.
+"""Run from the repository root with Lean built (cd lean-poc && lake build RoFiscal rofiscal).
+
+    python -m scripts.rename_lean plan MAP      # say what would change and what blocks it, write nothing
+    python -m scripts.rename_lean apply MAP     # record the compiled state, then rewrite
+    python -m scripts.rename_lean verify MAP    # build, regenerate the catalog tables, compare with the record
+
+MAP is a tab-separated table with the header `kind old new`, one row per name.
+
+    module       RoFiscal.L2.Rounding                 RoFiscal.Money.Rounding     moves the file, rewrites imports and paths
+    namespace    RoFiscal.L2.Rounding                 RoFiscal.Money.Rounding     renames every declaration under it
+    type         RoFiscal.L2.Attire_Gold.AttireFacts  ClothingFacts               structure or inductive
+    constructor  RoFiscal.Core.Blocker.conflict       clash
+    field        RoFiscal.Core.Rate.den               denominator
+    function     RoFiscal.L2.Rounding.incomeTaxRate   incomeTaxRatio              def, abbrev or instance
+    theorem      RoFiscal.L2.Rounding.art66_spec      rounding_half_down
+
+A declaration row gives the new last component only, so a row cannot move a declaration to another
+namespace. A module that is also a namespace needs both rows, with the same new name.
+
+How references are found. In Lean sources, from the reference tables Lean writes next to each compiled
+module (.ilean): for every identifier the elaborator resolved, the constant and the exact source range.
+A token is rewritten only when Lean itself resolved it to a renamed constant, so a field and a local
+variable of the same spelling are told apart. `import`, `namespace`, `end` and `open` name no constant
+and are read as commands. Outside Lean there is no resolver. There a fully qualified name, a module path,
+and a calculation ID or field key of the catalog are rewritten wherever they stand. A bare short name is
+rewritten only when every declaration that carries it gets the same new name and it is a compound
+identifier. Every other occurrence is listed with file, line and column and blocks `apply` until a
+placements file (the same lines with a last column `rename` or `keep`) settles it.
+
+Limits. The reference tables hold constants only: a function parameter or a constructor argument is a
+local name and cannot be renamed with this tool. A name inside a Lean string literal is reported, never
+rewritten. A name that a macro builds is not seen. `verify` is the judge of all three: a missed or wrong
+rewrite fails the build or the comparison.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import tokenize
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from app.backend import corpus  # noqa: E402
+
+LEAN = corpus.LEAN
+BUILD = LEAN / ".lake/build"
+RULES = ROOT / "app/backend/rules"
+STATE = LEAN / ".lake/rename"
+DISPOSITIONS = (RULES / "entries.tsv", RULES / "exports.tsv")
+GENERATED = (RULES / "types.json", RULES / "dependencies.tsv")
+
+COMPONENT = r"[A-Za-z_][A-Za-z0-9_'!?]*"
+NAME = re.compile(rf"{COMPONENT}(?:\.{COMPONENT})*")
+QUALIFIED = re.compile(rf"RoFiscal(?:\.{COMPONENT})+")
+TEXT_TOKEN = re.compile(
+    rf"(?<![A-Za-z0-9_'])(?:RoFiscal(?:/{COMPONENT})+(?:\.[a-z]+)?|{COMPONENT}(?:\.{COMPONENT})*)"
+)
+STRING = r'"[^"\\]*(?:\\.[^"\\]*)*"'
+JSON_TOKEN = re.compile(STRING + r"|[{}\[\]]")
+TYPE_TOKEN = re.compile(" @?" + STRING)
+KEY_COLON = re.compile(r"\s*:")
+COMPOUND = re.compile(r"^.+[A-Z0-9_]")
+IMPORT = re.compile(rf"^(?:(?:public|private|meta)[ \t]+)*import[ \t]+(?:all[ \t]+)?({NAME.pattern})", re.M)
+COMMAND = re.compile(r"^[ \t]*(namespace|section|end)\b[ \t]*([^\s]*)|\b(open|export)\b[ \t]+([^\n]*)", re.M)
+BACKTICKS = re.compile(r"`[^`\n]*`")
+
+MAP_KINDS = ("module", "namespace", "type", "constructor", "field", "function", "theorem")
+COMPILED_KINDS = {
+    "type": {"structure", "inductive"},
+    "constructor": {"ctor"},
+    "field": {"field"},
+    "function": {"def", "abbrev", "instance", "opaque"},
+    "theorem": {"theorem"},
+}
+TEXT_SUFFIXES = {
+    ".py", ".lean", ".js", ".mjs", ".html", ".md", ".txt", ".json", ".jsonl", ".tsv", ".csv",
+    ".sh", ".yml", ".yaml", ".toml", ".jsonc", ".css", ".sql",
+}
+PROSE_SUFFIXES = {".md", ".txt", ".html"}
+
+
+@dataclass(frozen=True)
+class Row:
+    kind: str
+    old: str
+    new: str
+
+
+@dataclass(frozen=True)
+class Hit:
+    """A reference the tool will not rewrite on its own. A reviewer settles it in the placements file."""
+
+    path: str
+    line: int
+    column: int
+    token: str
+    why: str
+    file: Path | None = None
+    span: tuple = ()
+    renamed: str | None = None  # what to write when the reviewer says rename, None when the tool cannot tell
+    kept: str | None = None  # what to write when the reviewer says keep, None to leave the text as it is
+
+    @property
+    def place(self):
+        return (self.path, self.line, self.column, self.token)
+
+
+@dataclass
+class Tree:
+    """One git repository whose text names Lean declarations."""
+
+    root: Path
+    label: str = ""  # prefix of its paths in reports and placements
+    skip: tuple[str, ...] = ()  # historical records and sources that never change
+    qualified_only: tuple[str, ...] = ()  # law data: only fully qualified names and module paths
+    columns: dict = field(default_factory=dict)  # table -> the columns that hold Lean names, where others hold none
+
+    def shown(self, path):
+        return self.label + str(path.relative_to(self.root))
+
+
+LAW = Tree(
+    ROOT,
+    skip=("reports/", "provenance/", "references/", "data/raw/", "lean-poc/.lake/"),
+    qualified_only=("data/",),
+    columns={"app/backend/rules/entries.tsv": ("declaration",), "app/backend/rules/exports.tsv": ("declaration",)},
+)
+
+
+class Names:
+    """The rename map, answering the new name of any Lean name by its renamed prefixes."""
+
+    def __init__(self, rows):
+        self.rows = rows
+        self.modules = {row.old: row.new for row in rows if row.kind == "module"}
+        self.namespaces = {row.old: row.new for row in rows if row.kind == "namespace"}
+        self.last = {row.old: row.new for row in rows if row.kind in COMPILED_KINDS}
+        self._memo = {}
+
+    def name(self, old):
+        if old in self._memo:
+            return self._memo[old]
+        if old.startswith("_private.") and ".0." in old:
+            # Lean private names carry the module and the user name separately.
+            module, user = old.removeprefix("_private.").split(".0.", 1)
+            new = f"_private.{self.modules.get(module, module)}.0.{self.name(user)}"
+        elif old in self.namespaces:
+            new = self.namespaces[old]
+        else:
+            parent, dot, last = old.rpartition(".")
+            last = self.last.get(old, last)
+            new = self.name(parent) + "." + last if dot else last
+        self._memo[old] = new
+        return new
+
+    def derive(self, old, new):
+        """Adds the name of a declaration that Lean generates from a renamed one."""
+        self.namespaces[old] = new
+        self._memo.clear()
+
+    def qualified(self, old):
+        """The new spelling of a fully qualified token, which may name a module or a declaration."""
+        new = self.name(old)
+        return self.modules.get(old, old) if new == old else new
+
+
+def read_map(path):
+    rows = []
+    with Path(path).open(encoding="utf-8", newline="") as source:
+        reader = csv.DictReader(source, delimiter="\t")
+        if reader.fieldnames != ["kind", "old", "new"]:
+            raise ValueError(f"{path}: the header must be kind, old, new separated by tabs")
+        for row in reader:
+            rows.append(Row(row["kind"], row["old"], row["new"]))
+    return Names(rows)
+
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate key {key!r}")
+        result[key] = value
+    return result
+
+
+def read_json(path):
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", encoding="utf-8") as source:
+        return json.load(source, object_pairs_hook=unique)
+
+
+# --- The compiled state -------------------------------------------------------------------------
+
+
+def require_current_build():
+    if subprocess.run(["lake", "--no-build", "--quiet", "build", "RoFiscal"], cwd=LEAN).returncode:
+        raise ValueError("build the current sources first with (cd lean-poc && lake build RoFiscal rofiscal)")
+
+
+def compiled_declarations():
+    """Every RoFiscal constant of the compiled environment by kernel name: kind, module, type and dependencies."""
+    rows = {}
+    cmd = ["lake", "env", "lean", "../scripts/export_lean_types.lean"]
+    env = {**os.environ, "ROFISCAL_MODULE_DECLS": "1"}
+    with subprocess.Popen(cmd, cwd=LEAN, env=env, stdout=subprocess.PIPE) as proc:
+        for line in proc.stdout:
+            try:
+                row = json.loads(line)
+            except ValueError as exc:
+                raise ValueError(f"Lean exporter: {line.decode().strip()}") from exc
+            name = row.pop("kernel_name", row["name"])
+            del row["name"]
+            if name in rows:
+                raise ValueError(f"duplicate kernel declaration {name}")
+            rows[name] = row
+        if proc.wait() or not rows:
+            raise ValueError("Lean type export failed or produced no declarations")
+    return rows
+
+
+def user_name(kernel):
+    return kernel.split(".0.", 1)[1] if kernel.startswith("_private.") and ".0." in kernel else kernel
+
+
+def proof_graph():
+    graph = corpus.proof_layer()
+    names = [name for name, _, _ in graph["decls"]]
+    nodes = unique(
+        (name, [graph["kinds"][kind], graph["modules"][module]]) for name, kind, module in graph["decls"]
+    )
+    endpoints = iter(graph["edges"])
+    edges = sorted([names[i], names[j]] for i, j in zip(endpoints, endpoints, strict=True))
+    return {"nodes": nodes, "edges": edges}
+
+
+def mutant_status(nodes):
+    from scripts import audit_full
+
+    targets = {}
+    for name, (kind, module) in nodes.items():
+        if kind == "theorem":
+            targets.setdefault((module, name.split(".")[-1]), []).append(name)
+
+    def status(spec):
+        path = audit_full.LEAN_DIR / spec["file"]
+        source = path.read_text(encoding="utf-8") if path.is_file() else ""
+        return {
+            "file": spec["file"],
+            "module": spec["target_module"],
+            "count": source.count(spec["old"]),
+            "expected_failure": spec["expected_failure"],
+            "targets": targets.get((spec["target_module"], spec["expected_failure"]), []),
+        }
+
+    return unique((spec["id"], status(spec)) for spec in audit_full.MUTANTS)
+
+
+def table(path):
+    with path.open(encoding="utf-8", newline="") as source:
+        return list(csv.DictReader(source, delimiter="\t"))
+
+
+def catalog_references():
+    """The Lean names each catalog file holds, as written."""
+    refs = {path.name: [row["declaration"] for row in table(path)] for path in DISPOSITIONS}
+    for filename in ("terms.json", "defaults.json"):
+        refs[filename] = list(read_json(RULES / filename))
+    for path in GENERATED:
+        refs[path.name] = QUALIFIED.findall(path.read_text(encoding="utf-8"))
+    return {key: sorted(items) for key, items in refs.items()}
+
+
+def public_positions():
+    """Every calculation ID and field key of the catalog, with the Lean name behind each component of the key."""
+    from app.backend.rules import contract
+
+    def walk(position, components):
+        head = contract.parts(position.ty)[0]
+        if head in ("Proof", "Function", contract.WORK_CALENDAR):
+            return
+        if head in ("List", "Option", contract.VERDICT, contract.MICRO_VERDICT):
+            yield from walk(position.inner(), components)
+            return
+        constructors = contract.choices(position.ty)
+        tags = [ctor for ctor in constructors if ctor != position.ty + ".mk"]
+        yield position, components, tags
+        if (
+            head.rsplit(".", 1)[-1] in contract.DATES
+            or head in (contract.RATIO, contract.BNR)
+            or head.endswith(".CivilMonth")
+        ):
+            return
+        for ctor, fields in constructors.items():
+            parent, tag = ctor.rsplit(".", 1)
+            base = components if tag == "mk" else [*components, [tag, ctor]]
+            for child, (name, _) in zip(position.children(ctor), fields, strict=True):
+                if child.ty != position.ty:
+                    yield from walk(child, [*base, [name, None if parent in ("Sum", "Prod") else child.ref]])
+
+    rows = []
+    for rule, full in contract.NAMES.items():
+        expected = [position.path for position in contract.words(rule)]
+        found = []
+        roots = [
+            (contract.Position(full + "." + key, rule + "_" + key, ty), [[rule, full], [key, None]])
+            for key, ty in contract.RULES[full]["args"]
+        ]
+        roots.append((contract.output(rule), [[rule, full], ["answer", None]]))
+        for root, components in roots:
+            for position, parts, tags in walk(root, components):
+                if "_".join(text for text, _ in parts) != position.path:
+                    raise ValueError(f"{position.path}: the key does not follow from its components")
+                found.append(position.path)
+                rows.append({"parts": parts, "unit": position.key[len(position.path) :], "tags": tags})
+        if found != expected:
+            raise ValueError(f"{rule}: the catalog walks other positions than this tool")
+    return rows
+
+
+def snapshot():
+    declarations = compiled_declarations()
+    graph = proof_graph()
+    return {
+        "version": 3,
+        "declarations": declarations,
+        "graph": graph,
+        "mutants": mutant_status(graph["nodes"]),
+        "catalog": catalog_references(),
+        "public": public_positions(),
+    }
+
+
+def write_snapshot(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(path, "wt", encoding="utf-8") as out:
+        json.dump(data, out, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+
+
+def summary(data):
+    graph = data["graph"]
+    return (
+        f"{len(data['declarations'])} declarations, {len(graph['nodes'])} graph nodes, "
+        f"{len(graph['edges'])} edges, {len(data['mutants'])} mutants, {len(data['public'])} public keys"
+    )
+
+
+# --- What the map means for this repository ---------------------------------------------------
+
+
+class World:
+    """The compiled names the map is read against."""
+
+    def __init__(self, names, declarations):
+        self.names = names
+        self.kinds = {}
+        self.source_modules = {}
+        for kernel, row in declarations.items():
+            self.kinds[kernel] = row["kind"]
+            self.source_modules[kernel] = row.get("module", "")
+        self.users = {user_name(kernel) for kernel in declarations}
+        self.namespaces = set()
+        for name in self.users:
+            while "." in name:
+                name = name.rpartition(".")[0]
+                if name in self.namespaces:
+                    break
+                self.namespaces.add(name)
+        self.module_files = {
+            ".".join(path.relative_to(LEAN).with_suffix("").parts): path for path in corpus.lean_files()
+        }
+        self.by_last = defaultdict(set)
+        self.changing = set()  # short names that at least one renamed declaration, namespace or module carries
+        self.public = None
+
+    def index(self, declared):
+        """Indexes what a short name in text could mean: a written declaration, a namespace or a module."""
+        for name in declared | self.namespaces | set(self.module_files):
+            self.by_last[name.rsplit(".", 1)[-1]].add(name)
+            if self.new(name) != name:
+                self.changing.add(name.rsplit(".", 1)[-1])
+
+    def new(self, entity):
+        new = self.names.name(entity)
+        return self.names.modules.get(entity, entity) if new == entity else new
+
+
+def problems(names, world):
+    """Why the map cannot be applied as written."""
+    user_kinds = defaultdict(set)
+    for kernel, kind in world.kinds.items():
+        user_kinds[user_name(kernel)].add(kind)
+    for row in names.rows:
+        if row.kind not in MAP_KINDS:
+            yield f"{row.old}: unknown kind {row.kind!r}, expected one of {', '.join(MAP_KINDS)}"
+            continue
+        if row.kind in ("module", "namespace"):
+            if not QUALIFIED.fullmatch(row.old) or not QUALIFIED.fullmatch(row.new):
+                yield f"{row.kind} {row.old}: both names must be full RoFiscal paths"
+            elif row.old == row.new:
+                yield f"{row.kind} {row.old}: the new name equals the old one"
+        elif not re.fullmatch(COMPONENT, row.new):
+            yield f"{row.kind} {row.old}: the new name {row.new!r} must be one component without dots"
+        elif row.new == row.old.rsplit(".", 1)[-1]:
+            yield f"{row.kind} {row.old}: the new name equals the old one"
+        if row.kind == "module":
+            if row.old not in world.module_files:
+                yield f"module {row.old}: no such file under {LEAN.name}"
+            target = LEAN / (row.new.replace(".", "/") + ".lean")
+            if target.exists() and row.new not in names.modules:
+                yield f"module {row.old}: {target.relative_to(ROOT)} already exists"
+            if (row.old in world.namespaces or row.old in world.users) and names.namespaces.get(row.old) != row.new:
+                yield f"module {row.old}: it is a namespace too, add a namespace row with the same new name"
+        elif row.kind == "namespace":
+            if row.old in world.users:
+                yield f"namespace {row.old}: it is a declaration, use a type row"
+            elif row.old not in world.namespaces:
+                yield f"namespace {row.old}: no declaration lives under it"
+            if row.old in world.module_files and names.modules.get(row.old) != row.new:
+                yield f"namespace {row.old}: it is a module too, add a module row with the same new name"
+        else:
+            kinds = user_kinds.get(row.old)
+            if not kinds:
+                yield f"{row.kind} {row.old}: no such declaration in the compiled RoFiscal"
+            elif not kinds & COMPILED_KINDS[row.kind]:
+                yield f"{row.kind} {row.old}: Lean compiled it as {', '.join(sorted(kinds))}"
+    for old, count in Counter((row.kind == "module", row.old) for row in names.rows).items():
+        if count > 1:
+            yield f"{old[1]}: {count} rows rename it"
+    owners = defaultdict(list)
+    for kernel in world.kinds:
+        owners[names.name(kernel)].append(kernel)
+    for new, olds in sorted(owners.items()):
+        if len(olds) > 1:
+            yield f"collision: {' and '.join(sorted(olds))} would both be named {new}"
+    targets = Counter(names.modules.get(module, module) for module in world.module_files)
+    for module, count in sorted(targets.items()):
+        if count > 1:
+            yield f"collision: {count} modules would be named {module}"
+
+
+# --- Edits ---------------------------------------------------------------------------------------
+
+
+class Plan:
+    def __init__(self):
+        self.edits = defaultdict(dict)  # file -> {(start, end): new text}
+        self.hits = []
+        self.counts = Counter()  # (file kind, what) -> rewrites
+        self.short = []  # short names rewritten in text, for review
+        self.moves = {}
+
+    def put(self, path, start, end, new, kind, shown):
+        known = self.edits[path].get((start, end))
+        if known is None:
+            self.edits[path][(start, end)] = new
+            self.counts[kind] += 1
+        elif known != new:
+            self.hits.append(Hit(*shown, f"two rewrites disagree: {known} and {new}"))
+
+
+def utf16_offset(line, units):
+    """The index in `line` of a column that Lean counts in UTF-16 code units."""
+    if line.isascii():
+        return units
+    count = 0
+    for index, char in enumerate(line):
+        if count >= units:
+            return index
+        count += 2 if ord(char) > 0xFFFF else 1
+    return len(line)
+
+
+def respell(token, old, names):
+    """The new spelling of a source token that Lean resolved to `old`, None when the token does not spell that name."""
+    lead = token[: len(token) - len(token.lstrip("@."))]
+    body = token[len(lead) :]
+    root = "_root_." if body.startswith("_root_.") else ""
+    body = body[len(root) :]
+    if not NAME.fullmatch(body):
+        return None
+    parts, old_parts = body.split("."), old.split(".")
+    if len(parts) > len(old_parts) or parts != old_parts[-len(parts) :]:
+        return None
+    new = names.name(old)
+    outer = ".".join(old_parts[: -len(parts)])
+    outer_new = names.name(outer) if outer else ""
+    if not outer_new:
+        spelled = new
+    elif new.startswith(outer_new + "."):
+        spelled = new[len(outer_new) + 1 :]
+    else:
+        spelled = new
+    return lead + root + spelled
+
+
+def line_starts(text):
+    starts = [0]
+    for match in re.finditer("\n", text):
+        starts.append(match.end())
+    return starts
+
+
+def locate(starts, offset):
+    import bisect
+
+    line = bisect.bisect_right(starts, offset) - 1
+    return line + 1, offset - starts[line] + 1
+
+
+def plan_lean(names, world, plan):
+    """Rewrites every token of a Lean source that Lean resolved to a renamed constant, and the commands that name none."""
+    declared = set()
+    for ilean in sorted((BUILD / "lib/lean").rglob("*.ilean")):
+        data = json.loads(ilean.read_bytes())
+        path = LEAN / (data["module"].replace(".", "/") + ".lean")
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        lines, starts = text.split("\n"), line_starts(text)
+        shown = LAW.shown(path)
+        for key, ref in data["references"].items():
+            constant = json.loads(key).get("c")
+            if not constant:
+                continue
+            old = user_name(constant["n"])
+            if ref["definition"]:
+                declared.add(old)
+            if names.name(old) == old:
+                continue
+            for span in ([ref["definition"]] if ref["definition"] else []) + ref["usages"]:
+                if span[0] != span[2]:
+                    continue
+                line = lines[span[0]]
+                start, end = utf16_offset(line, span[1]), utf16_offset(line, span[3])
+                new = respell(line[start:end], old, names)
+                if new is None:
+                    plan.counts["Lean source", "reference that spells no name"] += 1
+                elif new != line[start:end]:
+                    place = (shown, span[0] + 1, start + 1, line[start:end])
+                    plan.put(path, starts[span[0]] + start, starts[span[0]] + end, new, ("Lean source", "reference"), place)
+    world.index(declared)
+    for module, path in world.module_files.items():
+        text = path.read_text(encoding="utf-8")
+        plan_commands(path, text, corpus.strip_comments(text), names, world, plan)
+        if module in names.modules:
+            plan.moves[path] = LEAN / (names.modules[module].replace(".", "/") + ".lean")
+
+
+def namespace_token(outer, ident, names):
+    """The new spelling of a namespace written as `ident` inside the namespace `outer`."""
+    new = names.name(outer + "." + ident if outer else ident)
+    outer_new = names.name(outer) if outer else ""
+    if not outer_new:
+        return new
+    return new[len(outer_new) + 1 :] if new.startswith(outer_new + ".") else None
+
+
+def plan_commands(path, text, code, names, world, plan):
+    """Rewrites import, namespace, end and open, which name modules and namespaces and no constant."""
+    shown = LAW.shown(path)
+    starts = line_starts(text)
+
+    def put(start, old, new, what):
+        if new is None:
+            plan.hits.append(Hit(shown, *locate(starts, start), old, f"{what}: the new name leaves its enclosing namespace"))
+        elif new != old:
+            place = (shown, *locate(starts, start), old)
+            plan.put(path, start, start + len(old), new, ("Lean source", what), place)
+
+    for match in IMPORT.finditer(code):
+        put(match.start(1), match[1], names.modules.get(match[1], match[1]), "import")
+    stack = []
+    for match in COMMAND.finditer(code):
+        current = ".".join(name for kind, name, _ in stack if kind == "namespace")
+        if match[1] == "namespace":
+            new = namespace_token(current, match[2], names)
+            put(match.start(2), match[2], new, "namespace")
+            stack.append(("namespace", match[2], new))
+        elif match[1] == "section":
+            stack.append(("section", match[2], None))
+        elif match[1] == "end":
+            if stack and match[2]:
+                kind, name, new = stack.pop()
+                if kind == "namespace" and name == match[2]:
+                    put(match.start(2), match[2], new, "namespace")
+            elif stack:
+                stack.pop()
+        else:
+            outer_parts = current.split(".") if current else []
+            offset = match.start(4)
+            for word in re.finditer(r"\S+", match[4]):
+                if not NAME.fullmatch(word[0]) or word[0] in ("in", "hiding", "renaming"):
+                    break
+                found = set()
+                for depth in range(len(outer_parts), -1, -1):
+                    outer = ".".join(outer_parts[:depth])
+                    if (outer + "." + word[0] if outer else word[0]) in world.namespaces:
+                        found.add(namespace_token(outer, word[0], names))
+                if len(found) == 1:
+                    put(offset + word.start(), word[0], found.pop(), match[3])
+                elif len(found) > 1:
+                    plan.hits.append(
+                        Hit(shown, *locate(starts, offset + word.start()), word[0], f"{match[3]}: several namespaces match")
+                    )
+
+
+def text_respell(token, world, plain):
+    """Reads one token outside Lean code: (new spelling, why it cannot be placed, the spelling a reviewer may choose).
+
+    `plain` says whether a plain word that stands first in the token is read as a name at all.
+    """
+    names = world.names
+    public = world.public
+    if "." not in token and "/" not in token and "_" not in token and token not in world.changing:
+        return None, None, None
+    if "/" in token:
+        *folders, last = token.split("/")
+        stem, dot, extension = last.partition(".")
+        module = ".".join([*folders, stem])
+        if module in names.modules:
+            return names.modules[module].replace(".", "/") + dot + extension, None, None
+        return None, None, None
+    if token.startswith("RoFiscal."):
+        new = names.qualified(token)
+        if new != token:
+            return new, None, None
+        if token not in world.users and token not in world.namespaces and token not in world.module_files:
+            for row in names.rows:
+                rest, target = row.old[len(token) :], world.new(row.old)
+                if row.old.startswith(token) and not target.startswith(token):
+                    return None, f"a prefix of the renamed {row.old}", target[: -len(rest)] if target.endswith(rest) else None
+        return None, None, None
+    if "." not in token and public:
+        if token in public.keys:
+            return public.keys[token], None, None
+        starts = (token[:i] for i, c in enumerate(token) if c == "_" and token[:i] in public.selectors)
+        selector = max(starts, key=len, default=None)
+        if selector:
+            stem = token.rstrip("_")
+            if stem in public.prefixes:
+                return public.prefixes[stem] + token[len(stem) :], None, None
+            if public.selectors[selector] != selector:
+                return public.selectors[selector] + token[len(selector) :], None, None
+            return None, None, None
+    if "." in token:
+        last = token.rsplit(".", 1)[-1]
+        matches = {name for name in world.by_last.get(last, ()) if name == token or name.endswith("." + token)}
+        if matches:
+            depth = token.count(".") + 1
+            targets = {".".join(world.new(name).split(".")[-depth:]) for name in matches}
+            if len(targets) == 1:
+                target = targets.pop()
+                return (target if target != token else None), None, None
+            return None, f"could be {', '.join(sorted(matches)[:4])}", None
+    pieces, proposal, reasons = [], [], []
+    for position, piece in enumerate(token.split(".")):
+        matches = world.by_last.get(piece, ()) if piece in world.changing else ()
+        targets = {world.new(name).rsplit(".", 1)[-1] for name in matches}
+        if targets <= {piece} or (position == 0 and not plain and not COMPOUND.match(piece)):
+            pieces.append(piece)
+            proposal.append(piece)
+        elif len(targets) == 1 and COMPOUND.match(piece):
+            pieces.append(targets.pop())
+            proposal.append(pieces[-1])
+        else:
+            changed = sorted(name for name in matches if world.new(name) != name)
+            pieces.append(piece)
+            proposal.append((targets - {piece}).pop() if len(targets - {piece}) == 1 else None)
+            reasons.append(
+                f"{piece} is a plain word, {changed[0]} carries it"
+                if len(targets) == 1
+                else f"{piece} names {changed[0]} and {len(matches) - len(changed)} declarations that keep it"
+            )
+    new = ".".join(pieces)
+    if not reasons:
+        return (new if new != token else None), None, None
+    return (new if new != token else None), "; ".join(reasons), (None if None in proposal else ".".join(proposal))
+
+
+NAME_BEFORE = re.compile(r"[\"'`\t\n]$|^$")
+NAME_AFTER = re.compile(r"[\"'`\t\n]|\s*:=|$")
+
+
+def respellings(text, low, high, world, *, prose=False, qualified_only=False):
+    """Yields (start, end, new spelling, reason, reviewer's spelling) for the tokens of text[low:high] that name something renamed.
+
+    In `prose` a plain word is read as a name only where it is written as one: between quotes, backticks or tabs,
+    or before `:=`. Everywhere else it is an ordinary word of the sentence.
+    """
+    for match in TEXT_TOKEN.finditer(text, low, high):
+        token = match[0]
+        if qualified_only and not token.startswith("RoFiscal"):
+            continue
+        plain = not prose or text[match.start() - 1 : match.start()] == "." or (
+            NAME_BEFORE.search(text[max(low, match.start() - 1) : match.start()]) is not None
+            and NAME_AFTER.match(text, match.end(), high) is not None
+        )
+        new, reason, choice = text_respell(token, world, plain)
+        if new is not None or reason is not None:
+            yield match.start(), match.end(), new, reason, choice
+
+
+def is_short(token, world):
+    """A name the tool rewrote on the strength of its spelling alone, which the plan lists for review."""
+    return not token.startswith("RoFiscal") and "/" not in token and not (world.public and token in world.public.keys)
+
+
+def plan_text(path, shown, text, spans, world, plan, kind, *, report_only=None, **mode):
+    """Rewrites the tokens of `text` inside `spans` that name something renamed."""
+    starts = None
+    for low, high in spans:
+        for start, end, new, reason, choice in respellings(text, low, high, world, **mode):
+            starts = starts or line_starts(text)
+            place = (shown, *locate(starts, start), text[start:end])
+            if report_only:
+                plan.hits.append(Hit(*place, report_only))
+            elif reason:
+                plan.hits.append(Hit(*place, reason, path, (start, end), choice, new))
+            else:
+                plan.put(path, start, end, new, (kind, "name"), place)
+                if is_short(text[start:end], world):
+                    plan.short.append((*place, new))
+
+
+def python_spans(text):
+    """The string literals and comments of a Python source: the only places where it can name a Lean declaration."""
+    starts = line_starts(text)
+    wanted = {
+        tokenize.STRING,
+        tokenize.COMMENT,
+        getattr(tokenize, "FSTRING_MIDDLE", -1),
+        getattr(tokenize, "TSTRING_MIDDLE", -1),
+    }
+    spans = []
+    try:
+        for token in tokenize.generate_tokens(io.StringIO(text).readline):
+            if token.type in wanted:
+                spans.append((starts[token.start[0] - 1] + token.start[1], starts[token.end[0] - 1] + token.end[1]))
+    except (tokenize.TokenError, SyntaxError, IndentationError):
+        return [(0, len(text))]
+    return spans
+
+
+def plan_json(path, shown, text, world, plan, kind):
+    """Rewrites JSON keys and values as fields: a value under a typed key is an enum value, a whole name is a name."""
+    enums = world.public.enums if world.public else {}
+    starts = None
+    stack = []  # [is an object, the key that holds this container, the key last read in it]
+
+    def owner():
+        if not stack:
+            return None
+        is_object, holder, current = stack[-1]
+        return current if is_object else holder
+
+    for match in JSON_TOKEN.finditer(text):
+        token = match[0]
+        if token in "{[":
+            stack.append([token == "{", owner(), None])
+            continue
+        if token in "}]":
+            if stack:
+                stack.pop()
+            continue
+        value = json.loads(token)
+        is_key = bool(stack) and stack[-1][0] and KEY_COLON.match(text, match.end()) is not None
+        typed = None if is_key else enums.get(owner(), {}).get(value)
+        if is_key:
+            stack[-1][2] = value
+        new, choice, reasons, short = value, value, [], []
+        if typed:
+            new = typed
+        else:
+            whole = NAME.fullmatch(value) is not None
+            parts, chosen, position = [], [], 0
+            for start, end, spelled, reason, proposed in respellings(value, 0, len(value), world, prose=not whole):
+                if reason:
+                    reasons.append(f"{value[start:end]}: {reason}")
+                elif is_short(value[start:end], world):
+                    short.append((value[start:end], spelled))
+                parts.extend((value[position:start], spelled if spelled is not None else value[start:end]))
+                chosen.extend((value[position:start], proposed if reason else spelled))
+                position = end
+            new = "".join(parts) + value[position:]
+            choice = None if None in chosen else "".join(chosen) + value[position:]
+        if new == value and not reasons:
+            continue
+        starts = starts or line_starts(text)
+        place = (shown, *locate(starts, match.start()), value)
+        encode = lambda text: json.dumps(text, ensure_ascii=token.isascii())  # noqa: E731
+        if reasons:
+            kept = encode(new) if new != value else None
+            plan.hits.append(Hit(*place, "; ".join(reasons), path, match.span(), encode(choice) if choice else None, kept))
+        else:
+            plan.put(path, match.start(), match.end(), encode(new), (kind, "enum value" if typed else "name"), place)
+            plan.short.extend((*place[:3], old, spelled) for old, spelled in short)
+
+
+@dataclass
+class Public:
+    selectors: dict = field(default_factory=dict)  # every calculation ID -> its new ID
+    keys: dict = field(default_factory=dict)  # field keys and paths that change
+    prefixes: dict = field(default_factory=dict)  # leading components of a key that change
+    enums: dict = field(default_factory=dict)  # old key -> {old constructor tag: new tag}
+    changed_selectors: tuple = ()
+    affected: dict = field(default_factory=dict)  # new calculation ID -> why its answers must be replayed
+
+
+def new_parts(parts, names):
+    return [names.name(ref).rsplit(".", 1)[-1] if ref else text for text, ref in parts]
+
+
+def public_names(positions, names):
+    public = Public()
+    for row in positions:
+        old = [text for text, _ in row["parts"]]
+        new = new_parts(row["parts"], names)
+        rule_ref = row["parts"][0][1]
+        public.selectors[old[0]] = new[0]
+        tags = {tag.rsplit(".", 1)[-1]: names.name(tag).rsplit(".", 1)[-1] for tag in row["tags"]}
+        tags = {a: b for a, b in tags.items() if a != b}
+        old_path, new_path = "_".join(old), "_".join(new)
+        if tags:
+            public.enums[old_path] = public.enums[old_path + row["unit"]] = tags
+        if old != new or tags or names.name(rule_ref) != rule_ref:
+            public.affected[new[0]] = True
+        if old == new:
+            continue
+        public.keys[old_path] = new_path
+        public.keys[old_path + row["unit"]] = new_path + row["unit"]
+        for depth in range(1, len(old)):
+            if old[:depth] != new[:depth]:
+                public.prefixes["_".join(old[:depth])] = "_".join(new[:depth])
+    public.changed_selectors = tuple(a for a, b in public.selectors.items() if a != b)
+    return public
+
+
+def file_kind(relative):
+    if relative.endswith(".lean"):
+        return "Lean comment"
+    if "/rules/" in relative and relative.endswith((".json", ".tsv")):
+        return "catalog table"
+    if relative.startswith("golden/"):
+        return "golden record"
+    if relative.startswith("site/") or "/frontend/" in relative:
+        return "site"
+    if "/tests/" in relative:
+        return "test fixture" if not relative.endswith(".py") else "test code"
+    if relative.endswith(".py"):
+        return "Python"
+    return "other text"
+
+
+def tracked(tree):
+    names = subprocess.check_output(["git", "ls-files", "-z"], cwd=tree.root).decode().split("\0")
+    for relative in sorted(filter(None, names)):
+        path = tree.root / relative
+        suffixes = path.suffixes[-2:] if path.suffix == ".gz" else path.suffixes[-1:]
+        if path.is_symlink() or not path.is_file() or not suffixes or suffixes[0] not in TEXT_SUFFIXES:
+            continue
+        if (tree.skip and relative.startswith(tree.skip)) or path in GENERATED:
+            continue
+        yield relative, path
+
+
+def read_text(path):
+    if path.suffix == ".gz":
+        return gzip.decompress(path.read_bytes()).decode("utf-8")
+    return path.read_bytes().decode("utf-8")
+
+
+def write_text(path, text):
+    data = text.encode("utf-8")
+    path.write_bytes(gzip.compress(data, mtime=0) if path.suffix == ".gz" else data)
+
+
+def comment_spans(text, code):
+    """The stretches of a Lean source that corpus.strip_comments blanked."""
+    mask = "".join("\n" if b == "\n" else "c" if a != b else "s" if b in " \t" else "x" for a, b in zip(code, text))
+    return [m.span() for m in re.finditer(r"c[cs]*", mask)]
+
+
+def column_spans(text, columns):
+    """The cells of the named columns of a tab-separated table."""
+    header = text.split("\n", 1)[0].rstrip("\r").split("\t")
+    wanted = [header.index(column) for column in columns]
+    spans = []
+    for line in re.finditer(r"[^\r\n]+", text):
+        cells, offset = line[0].split("\t"), line.start()
+        for index, cell in enumerate(cells):
+            if index in wanted and line.start() > 0:
+                spans.append((offset, offset + len(cell)))
+            offset += len(cell) + 1
+    return spans
+
+
+def plan_tree(tree, world, plan):
+    for relative, path in tracked(tree):
+        try:
+            text = read_text(path)
+        except UnicodeDecodeError:
+            continue
+        shown, kind = tree.shown(path), file_kind(relative)
+        only = relative.startswith(tree.qualified_only) if tree.qualified_only else False
+        suffix = path.suffixes[-2] if path.suffix == ".gz" else path.suffix
+        if suffix == ".lean" and LEAN in path.parents:
+            code = corpus.strip_comments(text)
+            plan_text(path, shown, text, comment_spans(text, code), world, plan, kind, prose=True)
+            strings = [m.span() for m in re.finditer(STRING, code)]
+            literal = "inside a Lean string literal, which the compiled value holds"
+            plan_text(path, shown, text, strings, world, plan, kind, report_only=literal)
+        elif suffix in (".json", ".jsonl") and not only:
+            plan_json(path, shown, text, world, plan, kind)
+        elif suffix == ".py":
+            plan_text(path, shown, text, python_spans(text), world, plan, kind, prose=True, qualified_only=only)
+        elif relative in tree.columns:
+            plan_text(path, shown, text, column_spans(text, tree.columns[relative]), world, plan, kind)
+        else:
+            prose = suffix in PROSE_SUFFIXES or suffix == ".lean"
+            plan_text(path, shown, text, [(0, len(text))], world, plan, kind, prose=prose, qualified_only=only)
+
+
+def read_placements(path):
+    """The reviewed decisions for references the tool will not place on its own: the reported line plus `rename` or `keep`."""
+    decisions = {}
+    if path is None:
+        return decisions
+    with Path(path).open(encoding="utf-8", newline="") as source:
+        for row in csv.reader(source, delimiter="\t"):
+            if not row or row[0].startswith("#"):
+                continue
+            if len(row) < 6 or row[-1] not in ("rename", "keep"):
+                raise ValueError(f"{path}: every line needs file, line, column, token, reason and then rename or keep")
+            decisions[(row[0], int(row[1]), int(row[2]), row[3])] = row[-1]
+    return decisions
+
+
+def build_plan(names, declarations, trees, placements):
+    world = World(names, declarations)
+    faults = list(problems(names, world))
+    plan = Plan()
+    if faults:
+        return world, plan, faults
+    plan_lean(names, world, plan)
+    world.public = public_names(public_positions(), names)
+    for tree in trees:
+        plan_tree(tree, world, plan)
+    decisions = read_placements(placements)
+    open_hits = []
+    for hit in plan.hits:
+        decision = decisions.get(hit.place)
+        written = hit.renamed if decision == "rename" else hit.kept
+        if decision is None:
+            open_hits.append(hit)
+        elif decision == "rename" and written is None:
+            faults.append(f"{hit.path}:{hit.line}:{hit.column} {hit.token}: marked rename, but the new spelling does not follow from the map")
+        elif written is not None:
+            plan.put(hit.file, *hit.span, written, ("placed by review", decision), hit.place)
+    plan.hits = open_hits
+    return world, plan, faults
+
+
+def report(plan, faults, names):
+    for (kind, what), count in sorted(plan.counts.items()):
+        print(f"{count:7d}  {kind}: {what}")
+    print(f"{len(plan.edits)} files change, {len(plan.moves)} modules move, {len(names.rows)} rows in the map")
+    if plan.short:
+        print(f"{len(plan.short)} short names rewritten outside Lean code (file, line, column, old, new):")
+        for item in plan.short:
+            print("  " + "\t".join(map(str, item)))
+    for fault in faults:
+        print(f"REFUSED  {fault}")
+    if plan.hits:
+        print(f"{len(plan.hits)} references the tool will not place (file, line, column, token, reason):")
+        for hit in plan.hits:
+            print("\t".join(map(str, (*hit.place, hit.why))))
+
+
+def write_plan(plan):
+    for path, edits in plan.edits.items():
+        text = read_text(path)
+        parts, position = [], 0
+        for (start, end), new in sorted(edits.items()):
+            if start < position:
+                raise ValueError(f"{path}: overlapping rewrites at offset {start}")
+            parts.extend((text[position:start], new))
+            position = end
+        write_text(path, "".join(parts) + text[position:])
+    for old, new in plan.moves.items():
+        new.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["git", "mv", str(old.relative_to(ROOT)), str(new.relative_to(ROOT))], cwd=ROOT, check=True)
+        # A moved module would leave its compiled files behind under the old name.
+        stem = old.relative_to(LEAN).with_suffix("")
+        for folder in (BUILD / "lib/lean", BUILD / "ir"):
+            for stale in (folder / stem.parent).glob(stem.name + ".*"):
+                stale.unlink()
+
+
+# --- The comparison ------------------------------------------------------------------------------
+
+
+def rename_type(text, names):
+    # Only constants and projection owners carry the @ marker in export_lean_types.lean.
+    def replace(match):
+        token = match[0]
+        if not token.startswith(' @"'):
+            return token
+        old = json.loads(token[2:])
+        new = names.name(old)
+        return token if new == old else " @" + json.dumps(new, ensure_ascii=False)
+
+    return TYPE_TOKEN.sub(replace, text)
+
+
+def differences(label, expected, actual):
+    left, right = Counter(expected), Counter(actual)
+    for action, changes in (("removed", left - right), ("added", right - left)):
+        for item, count in sorted(changes.items()):
+            yield f"{label} {action}: {item}" + (f" ({count} times)" if count > 1 else "")
+
+
+def derive_generated(before, after, names):
+    """Pairs the names Lean generates from a renamed declaration, such as instReprOld with instReprNew.
+
+    A pair is only a proposal: the comparison of types and dependencies that follows accepts or rejects it.
+    """
+    derived = {}
+    remaining = set(after) - {names.name(old) for old in before}
+    shorts = sorted(((old.rsplit(".", 1)[-1], new) for old, new in names.last.items()), key=lambda pair: -len(pair[0]))
+    for old in sorted(before, key=len):
+        if names.name(old) in after:
+            continue
+        candidate = names.name(old)
+        parent, _, last = candidate.rpartition(".")
+        for short, new in shorts:
+            if short in last and parent + "." + last.replace(short, new) in remaining:
+                candidate = parent + "." + last.replace(short, new)
+                break
+        else:
+            continue
+        derived[user_name(old)] = user_name(candidate)
+        names.derive(user_name(old), user_name(candidate))
+        remaining = set(after) - {names.name(name) for name in before}
+    return derived
+
+
+def compare(before, after, names):
+    """Yields every difference between the two recorded states that the map does not explain."""
+    for mutant, spec in before["mutants"].items():
+        actual = after["mutants"].get(mutant)
+        if actual is None:
+            yield f"missing mutant {mutant}"
+            continue
+        if [names.name(target) for target in spec["targets"]] != actual["targets"]:
+            yield f"mutant {mutant}: the theorem it must break is {actual['targets']}, expected {spec['targets']} renamed"
+        if names.modules.get(spec["module"], spec["module"]) != actual["module"]:
+            yield f"mutant {mutant}: target module {actual['module']}"
+        if spec["count"] != actual["count"]:
+            yield f"mutant {mutant}: its pattern matches {actual['count']} times in {actual['file']}, was {spec['count']}"
+
+    remaining = set(after["declarations"])
+    for old, declaration in before["declarations"].items():
+        name = names.name(old)
+        if name not in remaining:
+            yield f"missing or colliding declaration: {old} -> {name}"
+            continue
+        remaining.remove(name)
+        actual = after["declarations"][name]
+        if declaration["kind"] != actual["kind"]:
+            yield f"{name}: kind changed from {declaration['kind']} to {actual['kind']}"
+        if names.modules.get(declaration["module"], declaration["module"]) != actual["module"]:
+            yield f"{name}: module {actual['module']}, expected {declaration['module']} under the map"
+        expected, found = rename_type(declaration["type_pp"], names), actual["type_pp"]
+        if expected != found:
+            i = next((i for i, (a, b) in enumerate(zip(expected, found)) if a != b), min(len(expected), len(found)))
+            window = slice(max(0, i - 30), i + 100)
+            yield f"{declaration['kind']} {name}: elaborated type changed at {i}\n  expected {expected[window]}\n  found    {found[window]}"
+        dependencies = sorted(names.name(used) for used in declaration["used_consts"])
+        if dependencies != actual["used_consts"]:
+            yield from differences(f"{name} dependency", dependencies, actual["used_consts"])
+        if declaration.get("value") != actual.get("value"):
+            yield f"{declaration['kind']} {name}: the compiled body changed in more than names"
+        if [names.name(used) for used in declaration.get("value_consts", [])] != actual.get("value_consts", []):
+            yield f"{declaration['kind']} {name}: the compiled body names other constants, or in another order"
+    for name in sorted(remaining):
+        yield f"unexpected declaration: {name}"
+
+    def nodes(graph, renamed):
+        for name, (kind, module) in graph["nodes"].items():
+            yield (names.name(name), kind, names.modules.get(module, module)) if renamed else (name, kind, module)
+
+    yield from differences("graph node", nodes(before["graph"], True), nodes(after["graph"], False))
+    yield from differences(
+        "graph edge",
+        ((names.name(a), names.name(b)) for a, b in before["graph"]["edges"]),
+        map(tuple, after["graph"]["edges"]),
+    )
+    for key in sorted(before["catalog"].keys() | after["catalog"].keys()):
+        yield from differences(
+            f"catalog {key}",
+            (names.name(name) for name in before["catalog"].get(key, [])),
+            after["catalog"].get(key, []),
+        )
+
+    def keys(rows, renamed):
+        for row in rows:
+            parts = new_parts(row["parts"], names) if renamed else [text for text, _ in row["parts"]]
+            tags = sorted(names.name(tag) if renamed else tag for tag in row["tags"])
+            yield "_".join(parts) + row["unit"] + " " + ",".join(tag.rsplit(".", 1)[-1] for tag in tags)
+
+    yield from differences("public key", keys(before["public"], True), keys(after["public"], False))
+
+
+def run(label, command, cwd, log):
+    """Runs one check with its full output in the log and returns whether it passed."""
+    with log.open("a", encoding="utf-8") as out:
+        out.write(f"\n== {label}: {' '.join(command)}\n")
+        out.flush()
+        code = subprocess.run(command, cwd=cwd, stdout=out, stderr=subprocess.STDOUT).returncode
+        out.write(f"== exit {code}\n")
+    print(f"{'ok    ' if code == 0 else 'FAILED'}  {label}" + ("" if code == 0 else f" (exit {code}, see {log})"))
+    return code == 0
+
+
+def verify(names, state):
+    """Builds the renamed sources, regenerates the catalog tables and compares the compiled state with the record."""
+    log = state / "verify.log"
+    log.write_text("", encoding="utf-8")
+    python = [sys.executable]
+    if not run("Lean build", ["lake", "build", "RoFiscal", "rofiscal"], LEAN, log):
+        return False
+    passed = run("regenerate types.json and dependencies.tsv", [*python, "-m", "scripts.build_rule_catalog"], ROOT, log)
+    before = read_json(state / "before.json.gz")
+    after = snapshot()
+    write_snapshot(state / "after.json.gz", after)
+    derived = derive_generated(before["declarations"], after["declarations"], names)
+    for old, new in sorted(derived.items()):
+        print(f"generated  {old} -> {new}")
+    failures = 0
+    for failures, difference in enumerate(compare(before, after, names), start=1):
+        if failures <= 60:
+            print(f"DIFFERENT  {difference}")
+    print(
+        f"{'ok    ' if not failures else 'FAILED'}  compiled signatures, proof graph, catalog names and public keys "
+        f"equal under the map: {failures} differences, {len(derived)} generated names paired ({summary(after)})"
+    )
+    for label, command in (
+        ("catalog check", [*python, "-m", "scripts.build_rule_catalog", "--check"]),
+        ("parameter tables check", [*python, "-m", "scripts.build_parameters", "--check"]),
+        ("model inputs test", [*python, "-m", "unittest", "scripts.test_model_inputs"]),
+        ("coverage areas", [*python, "-c", "from app.backend import corpus; corpus.coverage(corpus.proof_layer())"]),
+    ):
+        passed &= run(label, command, ROOT, log)
+    return passed and not failures
+
+
+def main(trees=(LAW,), after_verify=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=("plan", "apply", "verify"))
+    parser.add_argument("map", type=Path)
+    parser.add_argument("--placements", type=Path, help="reviewed decisions for the references the plan could not place")
+    parser.add_argument("--state", type=Path, default=STATE, help="where apply keeps the record that verify compares with")
+    args = parser.parse_args()
+    try:
+        names = read_map(args.map)
+        if args.command == "verify":
+            passed = verify(names, args.state)
+            if passed and after_verify:
+                passed = after_verify(names, read_json(args.state / "before.json.gz"), args.state)
+            print("VERIFIED: only names changed" if passed else "NOT VERIFIED")
+            return 0 if passed else 1
+        require_current_build()
+        before = snapshot()
+        world, plan, faults = build_plan(names, before["declarations"], trees, args.placements)
+        report(plan, faults, names)
+        if faults or plan.hits:
+            print("REFUSED: nothing was written")
+            return 1
+        if args.command == "apply":
+            write_snapshot(args.state / "before.json.gz", before)
+            write_plan(plan)
+            print(f"applied, the record is in {args.state}. Now run verify with the same map.")
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+        parser.error(str(error))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
