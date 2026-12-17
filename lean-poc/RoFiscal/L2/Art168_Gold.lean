@@ -1,5 +1,5 @@
 -- ABOUTME: Level 2 Gold formalization of Fiscal Code Art. 168(1)-(11) (Titlul V — CASS duty allocation, suspension-from-office CASS, Art. 157^4-157^9 bases with per-right pension deduplication, dated Art. 168(6^1) CIM floor, retroactive arrears/cumulative benefits, and Art. 168(11) foreign management CASS).
--- ABOUTME: Enforces statutory commencement dates across OUG 69/2020, Law 296/2020, OG 8/2021, OUG 115/2023, OUG 26/2024, OUG 34/2024, Law 141/2025, OMF 1855/2022 non-filing fallback, prior-payment pension reconciliation, per-month historical rates, and typed Option outputs with zero false 0%/No defaults.
+-- ABOUTME: Answers a month before the first stored minimum wage or CASS rate with beforeCoverage, and enforces the Law 141/2025 commencement dates, OMF 1855/2022 non-filing fallback, prior-payment pension reconciliation, and typed Option outputs with zero false 0%/No defaults.
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
@@ -68,28 +68,29 @@ theorem art168_gold_cites_mutation_detected :
 ## 2. Shared CASS Constants & Statutory Window Helpers
 -/
 
-/-- Art. 156: 10% standard CASS rate (from 2018-01-01). -/
+/-- Art. 156: 10% standard CASS rate. -/
 def art168StandardCassRate : Rate := { num := 10, den := 100, den_pos := by omega }
 
 /-- Art. 157^6: 3,000 lei monthly pension CASS deduction per distinct pension right (300,000 bani). -/
 def art168PensionDeductionBani : Nat := 300000
-
-/-- Historical Art. 157(3) January 2017 only salary CASS monthly cap: 5 × 2,681 lei = 13,405 lei (1,340,500 bani),
-    repealed from February 2017 by OUG 3/2017. -/
-private def art168Jan2017SalaryCapBani : Nat := 1340500
 
 /-- Law 141/2025 pension CASS window (`2025-08` through `2027-12`, matching `CapGains_Gold`). -/
 def inLaw141PensionCassWindow (year month : Nat) : Bool :=
   let ym := year * 12 + month
   2025 * 12 + 8 ≤ ym && ym ≤ 2027 * 12 + 12
 
-/-- Unmodeled 2022 pension CASS window (OUG 130/2021 4,000 lei deduction, CCR 650/2022, OUG 4/2023). -/
-def inHistorical2022PensionWindow (year : Nat) : Bool :=
-  year == 2022
+/-- The month's CASS rate of `Art. 156`, read from its dated schedule. A month that starts before the
+    first stored step is answered with `beforeCoverage` and that step's first day. -/
+def evalArt168CassRate (year month : Nat) : Verdict Rate :=
+  RoFiscal.Parameters.Payroll.cassEmployeeRate.eval (ymd year month 1)
 
-/-- True iff `r` equals the 2016-2017 Art. 156 individual CASS rate of 5.5% (`55/1000`). -/
-def isHistoricalCassRate55 (r : Rate) : Bool :=
-  r.num * 1000 == r.den * 55
+/-- Every stored step of the CASS rate of `Art. 156` equals `art168StandardCassRate`, the rate the rules
+    of this module compute with. A step with another rate makes this fail, and the rules then need the
+    rate of each month. -/
+theorem art168_cass_rate_steps_match_standard_rate :
+    RoFiscal.Parameters.Payroll.cassEmployeeRate.steps.all
+      (fun step => step.value.toRat == art168StandardCassRate.toRat) = true := by
+  decide +kernel
 
 /-!
 ## 3. Art. 168(1), (1^3)-(1^6), (2)-(2^3), (3), (4), (8) — CASS Duty Allocation & Payment Deadlines
@@ -183,7 +184,6 @@ inductive Art168DutyStatus where
   | determinedNominalOnlyOutsideCalendarRange
   | beforeProvisionEffectiveDate
   | outsideLaw141PensionCassWindow
-  | outsideSupportedHistoricalPeriod
   | outsideArt168ScopeNoRomanianCassDue
   | outsideThirdPartyScopeUnrelatedBenefit
   | unresolvedDirectThirdPartyNoAgreement
@@ -226,20 +226,15 @@ structure Art168DutyResult where
 deriving DecidableEq, Repr
 
 /-- Art. 168(1), (1^3)-(1^6), (2), (2^1)-(2^3), (3), (4), (8): Allocate CASS calculation, withholding,
-    and payment duties with statutory commencement gates:
-    - `(2^1)` third-party benefits from `2021-01` (Law 296/2020), `(2^1)(b)` direct RO payer carve-out from
-      `2021-03` (OUG 13/2021 I.9 & V(1)(a); Jan-Feb 2021 referred under historical Law 296/2020 text),
-      `(2^2)` employer election from `2021-10` (OG 8/2021 I.31 & III(1)(c)), `(2^3)` third-party income
-      extension from `2024-01` (OUG 115/2023);
-    - `(1^3)` medical leave from `2024-01` (OUG 115/2023 LIII.107-110 & LVII(7); narrowed by OUG 34/2024 in April 2024),
-      `(1^4)` permanent missions from `2024-04` (OUG 26/2024);
+    and payment duties with the statutory commencement gates inside coverage:
+    - A month before the first stored CASS rate of `Art. 156` is answered with `beforeCoverage`;
     - `(1^3)` unemployment, `(1^5)` ANPIS `k/l`, `(1^6)` six-act `f^9` `m` from `2025-08` (Law 141/2025);
-    - `(1)` pension payers restricted to `2025-08..2027-12` (Law 141/2025), referring 2022 and pre-2018;
+    - `(1)` pension payers restricted to `2025-08..2027-12` (Law 141/2025);
     - Express Art. 168 25th payment dates emitted ONLY where Art. 168 itself prescribes them (`(1)`, `(1^3)`,
       `(2)/(8)`, `(3)`, `(4)`), leaving `(1^4)-(1^6)` and generic third-party routes without an invented date
       (Art. 169 governs D112 filing separately);
     - Refers unresolved `168(2^1)(b)` direct RO third-party benefit with EU/treaty employer lacking an agreement. -/
-def evalArt168CassDutyAndDeadline (f : Art168DutyFacts) : Art168DutyResult :=
+def evalArt168CassDutyAndDeadline (f : Art168DutyFacts) : Verdict Art168DutyResult :=
   let noResult (st : Art168DutyStatus) (party : Art168LiableParty := .unresolved)
       (inc : Art168IncidenceTreatment := .unresolved) : Art168DutyResult := {
     status := st
@@ -288,8 +283,10 @@ def evalArt168CassDutyAndDeadline (f : Art168DutyFacts) : Art168DutyResult :=
       nominalDueDay := none
       adjustedDueDay := none }
   match nominalDue25 f.incomeYear f.incomeMonth false, nominalDue25 f.incomeYear f.incomeMonth true with
-  | none, _ | _, none => noResult .invalidReferenceMonth
+  | none, _ | _, none => .value (noResult .invalidReferenceMonth)
   | some (mY, mM, mNom), some (qY, qM, qNom) =>
+      Core.Verdict.bind (evalArt168CassRate f.incomeYear f.incomeMonth) fun _ =>
+      .value <|
       let incompatibleItemRel : Bool :=
         if f.arrangement.isThirdParty then
           f.thirdPartyItem == .notThirdParty || f.thirdPartyRelationship == .notApplicableDirectPay
@@ -339,55 +336,25 @@ def evalArt168CassDutyAndDeadline (f : Art168DutyFacts) : Art168DutyResult :=
         let ym : Nat := f.incomeYear * 12 + f.incomeMonth
         -- Date commencement gates ALWAYS run before generic liability flags so dates cannot be overridden!
         let dateGate : Option (Art168DutyStatus × Art168LiableParty × Art168IncidenceTreatment) :=
-          if f.incomeYear < 2018 then
-            some (.outsideSupportedHistoricalPeriod, .unresolved, .unresolved)
-          else
-            match f.arrangement with
-            | .pensionPayerArt153f3OrF7 =>
-                if inHistorical2022PensionWindow f.incomeYear then
-                  some (.outsideSupportedHistoricalPeriod, .unresolved, .unresolved)
-                else if !inLaw141PensionCassWindow f.incomeYear f.incomeMonth then
-                  some (.outsideLaw141PensionCassWindow, .notApplicable, .notApplicable)
-                else none
-            | .anofmUnemploymentArt153f4LitJ
-            | .anpisArt153f8LitKL
-            | .specialRightsPayerArt153f9LitM =>
-                if ym < 2025 * 12 + 8 then
-                  some (.beforeProvisionEffectiveDate, .notApplicable, .notApplicable)
-                else none
-            | .cnasOrAnofmMedicalLeaveArt153f4OrF5LitI =>
-                -- OUG 115/2023 LIII.107-110 & LVII(7) applied Art. 168(1^3) to medical leave starting January 2024!
-                if ym < 2024 * 12 + 1 then
-                  some (.beforeProvisionEffectiveDate, .notApplicable, .notApplicable)
-                else none
-            | .sendingUnitArt153f6Mission =>
-                -- OUG 26/2024 applied Art. 168(1^4) starting April 2024.
-                if ym < 2024 * 12 + 4 then
-                  some (.beforeProvisionEffectiveDate, .notApplicable, .notApplicable)
-                else none
-            | .thirdPartyViaRoEmployer
-            | .thirdPartyDirectByRoPayer
-            | .thirdPartyDirectByNonResidentPayer =>
-                if f.thirdPartyItem == .thirdPartyEmploymentIncome && ym < 2024 * 12 + 1 then
-                  some (.beforeProvisionEffectiveDate, .notApplicable, .notApplicable)
-                else if ym < 2021 * 12 + 1 then
-                  some (.beforeProvisionEffectiveDate, .notApplicable, .notApplicable)
-                else if f.arrangement == .thirdPartyDirectByRoPayer &&
-                        f.employerResidency == .foreignEuOrTreatyEmployer &&
-                        f.thirdPartyRelationship == .employmentContract &&
-                        ym < 2021 * 12 + 3 then
-                  -- OUG 13/2021 Art. I pt. 9 & Art. V(1)(a) introduced the direct RO payer Art. 168(4) carve-out
-                  -- starting with March 2021 income; refer Jan-Feb 2021 under historical Law 296/2020 text!
-                  some (.outsideSupportedHistoricalPeriod, .unresolved, .unresolved)
-                else if f.arrangement == .thirdPartyDirectByNonResidentPayer &&
-                        f.employerElectsThirdPartyCass == some true &&
-                        ym < 2021 * 12 + 10 then
-                  -- OG 8/2021 Art. I pt. 31 & Art. III(1)(c): Art. 168(2^2) election applies starting October 2021 income!
-                  some (.beforeProvisionEffectiveDate, .notApplicable, .notApplicable)
-                else none
-            | .domesticOrAssimilatedEmployer
-            | .foreignEmployerEuOrTreaty
-            | .foreignEmployerNonEuNonTreaty => none
+          match f.arrangement with
+          | .pensionPayerArt153f3OrF7 =>
+              if !inLaw141PensionCassWindow f.incomeYear f.incomeMonth then
+                some (.outsideLaw141PensionCassWindow, .notApplicable, .notApplicable)
+              else none
+          | .anofmUnemploymentArt153f4LitJ
+          | .anpisArt153f8LitKL
+          | .specialRightsPayerArt153f9LitM =>
+              if ym < 2025 * 12 + 8 then
+                some (.beforeProvisionEffectiveDate, .notApplicable, .notApplicable)
+              else none
+          | .cnasOrAnofmMedicalLeaveArt153f4OrF5LitI
+          | .sendingUnitArt153f6Mission
+          | .thirdPartyViaRoEmployer
+          | .thirdPartyDirectByRoPayer
+          | .thirdPartyDirectByNonResidentPayer
+          | .domesticOrAssimilatedEmployer
+          | .foreignEmployerEuOrTreaty
+          | .foreignEmployerNonEuNonTreaty => none
         match dateGate with
         | some (st, lp, inc) => noResult st lp inc
         | none =>
@@ -475,10 +442,6 @@ def evalArt168CassDutyAndDeadline (f : Art168DutyFacts) : Art168DutyResult :=
                         match f.employerElectsThirdPartyCass with
                         | some true => noResult .invalidElectionByIneligibleEmployer
                         | _ => okNoArt168Due .individualEmployee .individualSelfCalculatesAndPays none false
-                      else if ym < 2021 * 12 + 10 then
-                        -- Before October 2021 OG 8/2021 Art. I pt. 31 & Art. III(1)(c) application of (2^2),
-                        -- only (2^1)(c) individual self-payment existed (no election prompt in Jan-Sep 2021!).
-                        okNoArt168Due .individualEmployee .individualSelfCalculatesAndPays none false
                       else
                         match f.employerElectsThirdPartyCass with
                         | none => noResult .needsEmployerElectionConfirmation
@@ -638,8 +601,6 @@ def aggregateRightsById (xs : List Art168MonthlyRightItem) : List Art168MonthlyR
 inductive Art168SpecialBaseStatus where
   | calculated
   | beforeLaw141EffectiveDate
-  | beforeProvisionEffectiveDate
-  | outsideSupportedHistoricalPeriod
   | exemptPensionOutsideLaw141Window
   | exemptMedicalLeaveCodeOutsideArt155_1_i
   | outsideScopeNotCassLiable
@@ -678,7 +639,7 @@ deriving DecidableEq, Repr
     permanent missions; `2025-08` for Law 141/2025 unemployment, ANPIS k/l, six-act f^9 m, and pensions through
     `2027-12`), medical leave code 01/07/10 vs excluded code (e.g. 08) gating, per-`rightId` merging before
     Art. 157^6's 3,000 lei deduction, NO invented `0%` rate on exemption, and omitted tie-rounding on pensions. -/
-def evalArt168SpecialBaseCass (f : Art168SpecialBaseFacts) : Art168SpecialBaseResult :=
+def evalArt168SpecialBaseCass (f : Art168SpecialBaseFacts) : Verdict Art168SpecialBaseResult :=
   let merged := aggregateRightsById f.items
   let noRes (st : Art168SpecialBaseStatus) (rateOpt : Option Nat := none) : Art168SpecialBaseResult := {
     status := st
@@ -689,9 +650,12 @@ def evalArt168SpecialBaseCass (f : Art168SpecialBaseFacts) : Art168SpecialBaseRe
     totalCassDueExactBani := none
     totalCassDueRoundedBani := none
   }
-  if f.incomeMonth < 1 || f.incomeMonth > 12 || f.incomeYear < 2018 then
-    noRes .invalidReferenceMonth
-  else if merged.isEmpty then
+  if f.incomeMonth < 1 || f.incomeMonth > 12 then
+    .value (noRes .invalidReferenceMonth)
+  else
+    Core.Verdict.bind (evalArt168CassRate f.incomeYear f.incomeMonth) fun _ =>
+    .value <|
+  if merged.isEmpty then
     noRes .invalidEmptyRights
   else
     let ym : Nat := f.incomeYear * 12 + f.incomeMonth
@@ -728,9 +692,6 @@ def evalArt168SpecialBaseCass (f : Art168SpecialBaseFacts) : Art168SpecialBaseRe
                   totalCassDueExactBani := some cassExact
                   totalCassDueRoundedBani := some (roundHalfUpRat cassExact) }
       | .permanentMissionSalaryArt157_5 =>
-          if ym < 2024 * 12 + 4 then
-            noRes .beforeProvisionEffectiveDate
-          else
             match f.cassLiabilityConfirmed with
             | none => noRes .needsCassLiabilityConfirmation
             | some false => noRes .outsideScopeNotCassLiable
@@ -744,14 +705,6 @@ def evalArt168SpecialBaseCass (f : Art168SpecialBaseFacts) : Art168SpecialBaseRe
                   totalCassDueExactBani := some cassExact
                   totalCassDueRoundedBani := some (roundHalfUpRat cassExact) }
       | .medicalLeaveAllowanceArt157_4_CnasOrAnofm =>
-          -- Pre-Jan 2024 precedes OUG 115/2023; Jan-Mar 2024 (OUG 115/2023 broad scope) and April 2024
-          -- (OUG 34/2024 Arts. 16-17 April 12 transition depending on leave end date) are referred rather than
-          -- falsely asserting exemption on other codes (e.g. code 08); May 2024+ applies the 01/07/10 rule cleanly!
-          if ym < 2024 * 12 + 1 then
-            noRes .beforeProvisionEffectiveDate
-          else if ym < 2024 * 12 + 5 then
-            noRes .outsideSupportedHistoricalPeriod
-          else
             match f.medicalLeaveCode with
             | none => noRes .needsMedicalLeaveCodeConfirmation
             | some .notApplicableNonMedicalLeave => noRes .incompatibleBaseInputs
@@ -777,9 +730,7 @@ def evalArt168SpecialBaseCass (f : Art168SpecialBaseFacts) : Art168SpecialBaseRe
                       totalCassDueExactBani := some cassExact
                       totalCassDueRoundedBani := some (roundHalfUpRat cassExact) }
       | .pensionIncomeArt157_6 =>
-          if inHistorical2022PensionWindow f.incomeYear then
-            noRes .outsideSupportedHistoricalPeriod
-          else if !inLaw141PensionCassWindow f.incomeYear f.incomeMonth then
+          if !inLaw141PensionCassWindow f.incomeYear f.incomeMonth then
             { status := .exemptPensionOutsideLaw141Window
               cassRatePct := none
               distinctRightsCount := merged.length
@@ -1003,13 +954,9 @@ inductive Art168RetroactiveStatus where
   | calculatedNominalOnlyOutsideCalendarRange
   | noCassDueZeroLiability
   | outsideRetroactiveScope
-  | outsideSupportedHistoricalPeriod
-  | beforeLaw296FirstInstanceBasisEffectiveDate
   | unreconciledPriorPensionWithholding
-  | conflictingPriorJan2017SalaryHistory
   | needsQualifyingBasisConfirmation
   | needsPriorPensionPaymentHistory
-  | needsPriorJan2017SalaryCapHistory
   | needsReferenceMonthExemptionCheck
   | invalidPaymentMonth
   | invalidFutureReferencePeriod
@@ -1019,9 +966,9 @@ inductive Art168RetroactiveStatus where
 deriving DecidableEq, Repr
 
 /-- One monthly historical tranche under Art. 168(7), (7^2), or (10).
-    For pension tranches (`pensionArrearsArt168_7_2` or `cumulativePensionArt168_10`) and January 2017 salary
-    tranches, rows sharing `(refYear, refMonth, rightId)` are merged BEFORE applying Art. 157^6's single
-    3,000 lei deduction / prior-payment reconciliation or historical Art. 157(3)'s 5 × 2,681 = 13,405 lei cap!
+    For pension tranches (`pensionArrearsArt168_7_2` or `cumulativePensionArt168_10`), rows sharing
+    `(refYear, refMonth, rightId)` are merged BEFORE applying Art. 157^6's single 3,000 lei deduction and
+    the prior-payment reconciliation!
     `incomeExemptUnderArt154InMonth` is strictly income-specific (e.g., Art. 154(1)(a) does NOT exempt student wages). -/
 structure Art168RetroactiveTranche where
   refYear : Nat
@@ -1035,8 +982,8 @@ structure Art168RetroactiveTranche where
 deriving DecidableEq
 
 /-- Inputs for `evalArt168RetroactiveCass` (Art. 168(7), (7^2), (10)).
-    `priorPaidJan2017SalaryGrossBani` is the employer-level monthly prior gross salary already paid
-    for January 2017 (reconciled once across all January 2017 salary rights under historical Art. 157(3)). -/
+    No branch reads `priorPaidJan2017SalaryGrossBani`: a reference month of January 2017 is before coverage.
+    The input stays so recorded requests keep their shape. -/
 structure Art168RetroactiveFacts where
   kind : Art168RetroactiveKind
   paymentYear : Nat
@@ -1093,7 +1040,7 @@ private def mergeOptRate (a b : Option Rate) : Option (Option Rate) :=
   | some x, some y => if x.toRat == y.toRat then some (some x) else none
 
 /-- Merge retroactive tranches sharing `(refYear, refMonth, rightId)` so each `(month, rightId)`
-    receives the 3,000 lei pension deduction, prior-payment reconciliation, or Jan 2017 cap at most once. -/
+    receives the 3,000 lei pension deduction and the prior-payment reconciliation at most once. -/
 def mergeArt168RetroBucket (acc : List Art168RetroactiveTranche) (row : Art168RetroactiveTranche) :
     Option (List Art168RetroactiveTranche) :=
   match acc with
@@ -1122,21 +1069,12 @@ def aggregateArt168RetroBuckets (xs : List Art168RetroactiveTranche) :
     Option (List Art168RetroactiveTranche) :=
   xs.foldlM mergeArt168RetroBucket []
 
-/-- True iff `t` falls inside a modeled historical period for `kind`.
-    - Salary arrears (`(7)`): `2016-01+` (5.5% in 2016-2017 with Jan 2017 5 × 2,681 = 13,405 lei monthly cap;
-      10% from 2018-01); pre-2016 referred;
-    - Cumulative non-pension social benefits (`(10)`): `2018-01+` (exempt `2018-01..2025-07`, 10% from `2025-08`); pre-2018 referred;
-    - Pension arrears/cumulative (`(7^2)`, `(10)`): `2018-01..2021-12` & `2023-01..2025-07` & `>= 2028-01` (exempt),
-      `2025-08..2027-12` (Law 141/2025 10% above 3,000 lei); `2022` (OUG 130/2021 & OUG 4/2023) & pre-2018 referred! -/
-def isSupportedArt168RetroPeriod (kind : Art168RetroactiveKind) (t : Art168RetroactiveTranche) : Bool :=
-  match kind with
-  | .salaryArrearsArt168_7 => t.refYear ≥ 2016
-  | .cumulativeSocialAidArt168_10
-  | .cumulativeUnemploymentArt168_10
-  | .cumulativeAccommodationLeaveArt168_10
-  | .cumulativeChildRaisingArt168_10 => t.refYear ≥ 2018
-  | .pensionArrearsArt168_7_2 | .cumulativePensionArt168_10 =>
-      t.refYear ≥ 2018 && !inHistorical2022PensionWindow t.refYear
+/-- `Art. 168(7), (7^2), (10)` apply the rules of each reference month. A tranche whose reference month
+    starts before the first stored CASS rate is answered with `beforeCoverage` and that rate's first day. -/
+def evalArt168TrancheMonthsCovered (tranches : List Art168RetroactiveTranche) : Verdict Unit :=
+  tranches.foldl (fun covered t =>
+    Core.Verdict.bind covered fun _ =>
+      Core.Verdict.map (fun _ => ()) (evalArt168CassRate t.refYear t.refMonth)) (.value ())
 
 /-- True iff `t` is statutorily exempt by calendar period (ignoring income-specific Art. 154 exemptions). -/
 def isPeriodExemptArt168Retro (kind : Art168RetroactiveKind) (t : Art168RetroactiveTranche) : Bool :=
@@ -1150,17 +1088,10 @@ def isPeriodExemptArt168Retro (kind : Art168RetroactiveKind) (t : Art168Retroact
   | .pensionArrearsArt168_7_2 | .cumulativePensionArt168_10 =>
       !inLaw141PensionCassWindow t.refYear t.refMonth
 
-/-- Statutory individual CASS rate for a non-exempt supported tranche. -/
-private def statutoryRateForArt168Retro (kind : Art168RetroactiveKind) (t : Art168RetroactiveTranche) : Rate :=
-  if kind == .salaryArrearsArt168_7 && t.refYear < 2018 then
-    { num := 55, den := 1000, den_pos := by omega }
-  else
-    art168StandardCassRate
-
 /-- Validate caller-supplied `historicalCassRate` against the statutory entitlement-month rate/exemption:
     - Always rejects rates > 100%;
     - On period-exempt or Art. 154-exempt months: accepts `none` or `0%`, REJECTS positive rates;
-    - On taxable months: accepts `none` or the exact statutory rate (`5.5%` for 2016-2017 salary, `10%` for 2018+ taxable). -/
+    - On taxable months: accepts `none` or the `10%` of `Art. 156`. -/
 def validArt168RetroRate (kind : Art168RetroactiveKind) (t : Art168RetroactiveTranche) : Bool :=
   let exempt : Bool := isPeriodExemptArt168Retro kind t || (t.incomeExemptUnderArt154InMonth == some true)
   match t.historicalCassRate with
@@ -1169,39 +1100,16 @@ def validArt168RetroRate (kind : Art168RetroactiveKind) (t : Art168RetroactiveTr
       if r.num > r.den then false
       else if exempt then
         rateIsPct r 0
-      else if kind == .salaryArrearsArt168_7 && t.refYear < 2018 then
-        isHistoricalCassRate55 r
       else
         rateIsPct r 10
 
-/-- Reconcile prior monthly gross salary already paid by this employer for January 2017 ONCE across all
-    non-exempt January 2017 salary rights under historical Art. 157(3)'s 5 × 2,681 = 13,405 lei monthly cap. -/
-private def reconcileJan2017PriorSalary (topOpt : Option Nat)
-    (janBuckets : List Art168RetroactiveTranche) : Except Art168RetroactiveStatus Nat :=
-  let supplied : List Nat := janBuckets.filterMap (·.priorPaidGrossSameMonthBani)
-  match topOpt with
-  | some pg =>
-      if supplied.all (· == pg) then .ok pg
-      else .error .conflictingPriorJan2017SalaryHistory
-  | none =>
-      match supplied with
-      | [] => .error .needsPriorJan2017SalaryCapHistory
-      | x :: rest =>
-          if !rest.all (· == x) then
-            .error .conflictingPriorJan2017SalaryHistory
-          else if janBuckets.any (·.priorPaidGrossSameMonthBani.isNone) then
-            .error .needsPriorJan2017SalaryCapHistory
-          else
-            .ok x
-
-/-- Art. 168(7), (7^2), (10): Validate distinct versioned legal bases (excluding standalone administrative acts;
-    limiting `(7^2)` to law/final judgment; gating `(7)` first-instance enforceable orders to Law 296/2020 I.124/VII
-    from Jan 2021), enforce per-entitlement-month historical rules (incl. Jan 2017 Art. 157(3) 5 × 2,681 = 13,405 lei
-    monthly salary cap repealed from Feb 2017 by OUG 3/2017, 5.5% in 2016-2017, 10% from 2018, Law 141/2025 Aug 2025
-    for benefits/pensions), require income-specific Art. 154 exemption on all non-period-exempt buckets, refer
-    unreconciled prior pension withholding (NEVER certifying withholding above current payout!), and omit `.50`
-    tie-rounding on pension paths. -/
-def evalArt168RetroactiveCass (f : Art168RetroactiveFacts) : Art168RetroactiveResult :=
+/-- Art. 168(7), (7^2), (10): Validate distinct legal bases (excluding standalone administrative acts;
+    limiting `(7^2)` to law/final judgment), apply the rules of each entitlement month (10% of `Art. 156`,
+    Law 141/2025 from August 2025 for benefits and pensions), require income-specific Art. 154 exemption on
+    all non-period-exempt buckets, refer unreconciled prior pension withholding (NEVER certifying withholding
+    above current payout!), and omit `.50` tie-rounding on pension paths. A payment month or a reference
+    month before the first stored CASS rate is answered with `beforeCoverage`. -/
+def evalArt168RetroactiveCass (f : Art168RetroactiveFacts) : Verdict Art168RetroactiveResult :=
   let distinctOpt : Option Nat :=
     if f.tranches.isEmpty then none else some (countDistinctRetroKeys f.tranches)
   let noRes (st : Art168RetroactiveStatus) (cntOpt : Option Nat := distinctOpt) : Art168RetroactiveResult := {
@@ -1216,20 +1124,16 @@ def evalArt168RetroactiveCass (f : Art168RetroactiveFacts) : Art168RetroactiveRe
     adjustedDueDay := none
   }
   match nominalDue25 f.paymentYear f.paymentMonth false with
-  | none => noRes .invalidPaymentMonth none
+  | none => .value (noRes .invalidPaymentMonth none)
   | some (dueY, dueM, nomDay) =>
+      Core.Verdict.bind (evalArt168CassRate f.paymentYear f.paymentMonth) fun _ =>
       let basisStatus : Option Art168RetroactiveStatus :=
         match f.kind with
         | .salaryArrearsArt168_7 =>
             match f.legalBasis with
             | none => some .needsQualifyingBasisConfirmation
-            | some .byLaw =>
-                if f.paymentYear < 2017 then some .outsideSupportedHistoricalPeriod else none
-            | some .finalCourtJudgment | some .courtOrderedReinstatement => none
-            | some .firstInstanceEnforceableJudgment =>
-                -- Law 296/2020 Art. I pt. 124 & Art. VII(1)(c): nonfinal first-instance enforceable judgments
-                -- entered Art. 168(7) from January 2021 (March 2018 Art. 168(7) required a final judgment!).
-                if f.paymentYear < 2021 then some .beforeLaw296FirstInstanceBasisEffectiveDate else none
+            | some .byLaw | some .finalCourtJudgment | some .courtOrderedReinstatement
+            | some .firstInstanceEnforceableJudgment => none
             | some .standaloneAdministrativeAct | some .noneOtherNotQualifying
             | some .notApplicableCumulativeArt168_10 => some .outsideRetroactiveScope
         | .pensionArrearsArt168_7_2 =>
@@ -1244,23 +1148,19 @@ def evalArt168RetroactiveCass (f : Art168RetroactiveFacts) : Art168RetroactiveRe
         | .cumulativeChildRaisingArt168_10
         | .cumulativePensionArt168_10 => none
       match basisStatus with
-      | some st => noRes st
+      | some st => .value (noRes st)
       | none =>
           let payYm : Nat := f.paymentYear * 12 + f.paymentMonth
           let basicOk : Bool :=
             !f.tranches.isEmpty &&
             f.tranches.all (fun t => 1 ≤ t.refMonth && t.refMonth ≤ 12 && t.refYear ≥ 1990)
           if !basicOk then
-            noRes .invalidTranches none
+            .value (noRes .invalidTranches none)
           else if !f.tranches.all (fun t => t.refYear * 12 + t.refMonth ≤ payYm) then
-            noRes .invalidFutureReferencePeriod
-          else if f.kind == .salaryArrearsArt168_7 &&
-                  f.legalBasis == some .firstInstanceEnforceableJudgment &&
-                  f.tranches.any (fun t => t.refYear < 2021) then
-            noRes .beforeLaw296FirstInstanceBasisEffectiveDate
-          else if !f.tranches.all (isSupportedArt168RetroPeriod f.kind) then
-            noRes .outsideSupportedHistoricalPeriod
+            .value (noRes .invalidFutureReferencePeriod)
           else
+            Core.Verdict.bind (evalArt168TrancheMonthsCovered f.tranches) fun _ =>
+            .value <|
             match aggregateArt168RetroBuckets f.tranches with
             | none => noRes .invalidTranches none
             | some buckets =>
@@ -1274,39 +1174,15 @@ def evalArt168RetroactiveCass (f : Art168RetroactiveFacts) : Art168RetroactiveRe
                 else
                   let nonExemptActivePensionBuckets :=
                     activeTaxableBuckets.filter (fun b => f.kind.isPension && b.incomeExemptUnderArt154InMonth == some false)
-                  let isNonExemptJan2017Salary (b : Art168RetroactiveTranche) : Bool :=
-                    f.kind == .salaryArrearsArt168_7 && b.refYear == 2017 && b.refMonth == 1 &&
-                    b.incomeExemptUnderArt154InMonth == some false
-                  let nonExemptJan2017SalaryBuckets :=
-                    activeTaxableBuckets.filter isNonExemptJan2017Salary
                   if nonExemptActivePensionBuckets.any (fun b =>
                       b.priorPaidGrossSameMonthBani.isNone || b.priorWithheldCassSameMonthBani.isNone) then
                     noRes .needsPriorPensionPaymentHistory (some buckets.length)
                   else
-                    -- Reconcile monthly January 2017 prior salary ONCE across all eligible salary rights!
-                    let jan2017Res : Except Art168RetroactiveStatus (Nat × Rat) :=
-                      if nonExemptJan2017SalaryBuckets.isEmpty then
-                        .ok (0, (0 : Rat))
-                      else
-                        match reconcileJan2017PriorSalary f.priorPaidJan2017SalaryGrossBani nonExemptJan2017SalaryBuckets with
-                        | .error e => .error e
-                        | .ok pg =>
-                            let janGross : Nat :=
-                              nonExemptJan2017SalaryBuckets.foldl (fun acc b => acc + b.allocatedGrossBani) 0
-                            let remCap : Nat :=
-                              if pg ≥ art168Jan2017SalaryCapBani then 0
-                              else art168Jan2017SalaryCapBani - pg
-                            let cappedBase : Nat := min janGross remCap
-                            let r55 : Rate := { num := 55, den := 1000, den_pos := by omega }
-                            .ok (cappedBase, r55.exactBani (cappedBase : Bani))
-                    match jan2017Res with
-                    | .error errSt => noRes errSt (some buckets.length)
-                    | .ok (janTaxable, janCass) =>
-                        -- Compute per-bucket incremental taxable base and incremental exact CASS for all other buckets
+                        -- Compute per-bucket incremental taxable base and incremental exact CASS
                         let stepOtherBucket (b : Art168RetroactiveTranche) : Except Art168RetroactiveStatus (Nat × Rat) :=
                           let exempt : Bool :=
                             isPeriodExemptArt168Retro f.kind b || (b.incomeExemptUnderArt154InMonth == some true)
-                          if exempt || isNonExemptJan2017Salary b then
+                          if exempt then
                             .ok (0, 0)
                           else if f.kind.isPension then
                             let pg : Nat := b.priorPaidGrossSameMonthBani.getD 0
@@ -1336,15 +1212,14 @@ def evalArt168RetroactiveCass (f : Art168RetroactiveFacts) : Art168RetroactiveRe
                               else
                                 .ok (incTaxable, incCass)
                           else
-                            let rate : Rate := statutoryRateForArt168Retro f.kind b
-                            let cass : Rat := rate.exactBani (b.allocatedGrossBani : Bani)
+                            let cass : Rat := art168StandardCassRate.exactBani (b.allocatedGrossBani : Bani)
                             .ok (b.allocatedGrossBani, cass)
                         let evalAll : Except Art168RetroactiveStatus (Nat × Rat) := buckets.foldlM
                           (fun (accTax, accCass) b =>
                             match stepOtherBucket b with
                             | .error e => .error e
                             | .ok (tB, cB) => .ok (accTax + tB, accCass + cB))
-                          (janTaxable, janCass)
+                          (0, (0 : Rat))
                         match evalAll with
                         | .error errSt => noRes errSt (some buckets.length)
                         | .ok (totTaxable, totCassExact) =>
@@ -1385,12 +1260,11 @@ def evalArt168RetroactiveCass (f : Art168RetroactiveFacts) : Art168RetroactiveRe
 ## 8. Art. 168(11) & Art. 157^2 & Art. 122 — Foreign Management / Board Remuneration 10% Annual CASS
 -/
 
-/-- Outcome status for `evalArt168ForeignManagementCass` (Law 296/2020 effective from 2021). -/
+/-- Outcome status for `evalArt168ForeignManagementCass`. -/
 inductive Art168ForeignMgmtStatus where
   | calculated
   | calculatedNominalOnlyOutsideCalendarRange
   | outsideArt168_11Scope
-  | beforeArt168_11EffectiveDate
   | exemptUnderSocialSecurityCoordination
   | needsSocialSecurityCoordination
   | needsAnnualGrossAmount
@@ -1419,11 +1293,12 @@ structure Art168ForeignMgmtResult where
   adjustedPaymentDueDay : Option Day
 deriving DecidableEq, Repr
 
-/-- Art. 168(11) & Art. 157^2 (introduced by Law 296/2020, effective from income year 2021):
+/-- Art. 168(11) & Art. 157^2:
     Calculates 10% annual CASS on the Art. 157^2 gross base payable by the Art. 122 D212 deadline,
-    rejecting pre-2021 years, omitting `cassRatePct` on exemption (no false `0%`), and preserving `10%`
-    when Romanian social security applicability is confirmed and gross is missing. -/
-def evalArt168ForeignManagementCass (f : Art168ForeignMgmtFacts) : Art168ForeignMgmtResult :=
+    omitting `cassRatePct` on exemption (no false `0%`), and preserving `10%` when Romanian social security
+    applicability is confirmed and gross is missing. An income year whose 1 January lies before the first
+    stored CASS rate is answered with `beforeCoverage`. -/
+def evalArt168ForeignManagementCass (f : Art168ForeignMgmtFacts) : Verdict Art168ForeignMgmtResult :=
   let noCalc (st : Art168ForeignMgmtStatus) (rateOpt : Option Nat := none) : Art168ForeignMgmtResult := {
     status := st
     cassRatePct := rateOpt
@@ -1434,10 +1309,10 @@ def evalArt168ForeignManagementCass (f : Art168ForeignMgmtFacts) : Art168Foreign
     adjustedPaymentDueDay := none
   }
   if !(f.roleQualifies && f.activityPerformedAbroad && f.payerNonResidentNoRoPe) then
-    noCalc .outsideArt168_11Scope none
-  else if f.incomeYear < 2021 then
-    noCalc .beforeArt168_11EffectiveDate none
+    .value (noCalc .outsideArt168_11Scope none)
   else
+    Core.Verdict.bind (evalArt168CassRate f.incomeYear 1) fun _ =>
+    .value <|
     match f.roSocialSecurityApplicable with
     | none => noCalc .needsSocialSecurityCoordination none
     | some false => {
@@ -1496,11 +1371,38 @@ theorem art168_1_2_salary_income_disables_suspension_cass (f : Art168SuspensionF
   rcases hrel with h | h | h <;>
     simp [evalArt168SuspensionFromOfficeCass, nominalDue25, hm1, hm2, hper, hleg, h, hsal, Core.Verdict.bind]
 
-/-- The month before and the first month of the stored minimum wage.
+/-- The month before and the first month of the stored minimum wage and CASS rate.
     - Suspension from office in December 2024 is before coverage. January 2025 owes `10%` of the
       `4,050 lei` minimum wage.
-    - The CASS floor of December 2024 is before coverage. January 2025 gives the floor base of `3,750 lei`. -/
+    - The CASS floor of December 2024 is before coverage. January 2025 gives the floor base of `3,750 lei`.
+    - The duty for a medical leave allowance of December 2024 is before coverage. In January 2025 its
+      payer owes it.
+    - The CASS on a medical leave allowance of December 2024 is before coverage. January 2025 owes
+      `400 lei` on `4,000 lei`.
+    - Salary arrears paid in August 2026 for December 2024 are before coverage. For January 2025 they
+      owe `400 lei` on `4,000 lei`. A payment made in December 2024 is before coverage too.
+    - Foreign management pay of the income year 2024 is before coverage. For 2025 it owes `1,000 lei`
+      on `10,000 lei`. -/
 theorem art168_first_covered_month :
+    let r10 : Rate := { num := 10, den := 100, den_pos := by omega }
+    let duty (year month : Nat) := evalArt168CassDutyAndDeadline
+      ⟨.cnasOrAnofmMedicalLeaveArt153f4OrF5LitI, .notThirdParty, .notApplicableDirectPay,
+       .notApplicableInstitutionalPayer, some true, none, .monthly, none, none, year, month⟩
+    let leave (year month : Nat) := evalArt168SpecialBaseCass
+      ⟨.medicalLeaveAllowanceArt157_4_CnasOrAnofm, some .code01OrdinaryIllness, year, month, some true, [⟨1, 400000⟩]⟩
+    let arrears (payYear payMonth refYear refMonth : Nat) := evalArt168RetroactiveCass
+      ⟨.salaryArrearsArt168_7, payYear, payMonth, some .finalCourtJudgment,
+       [⟨refYear, refMonth, 1, 400000, none, none, some false, some r10⟩], none⟩
+    let management (year : Nat) := evalArt168ForeignManagementCass ⟨true, true, true, some true, some 1000000, year⟩
+    duty 2024 12 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (duty 2025 1).map (·.liableParty) = .value .medicalLeavePayerArt153f4OrF5 ∧
+    leave 2024 12 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (leave 2025 1).map (·.totalCassDueExactBani) = .value (some (40000 : Rat)) ∧
+    arrears 2026 8 2024 12 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    arrears 2024 12 2024 11 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (arrears 2026 8 2025 1).map (·.totalCassDueExactBani) = .value (some (40000 : Rat)) ∧
+    management 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (management 2025).map (·.annualCassDueExactBani) = .value (some (100000 : Rat)) ∧
     let suspended (year month : Nat) := evalArt168SuspensionFromOfficeCass
       ⟨true, .employmentContract, some true, some false, year, month⟩
     let floor (year month : Nat) := evalArt168FloorAndExemptions
@@ -1520,20 +1422,11 @@ theorem art168_5_split_same_pension_right_equals_merged (yr mo rid a b : Nat) (c
     evalArt168SpecialBaseCass ⟨.pensionIncomeArt157_6, none, yr, mo, conf, [⟨rid, a + b⟩]⟩ := by
   simp [evalArt168SpecialBaseCass, aggregateRightsById, mergeRightRow]
 
-/-- Art. 168(11) Law 296/2020 effective-date invariant: pre-2021 years are never certified and never emit `0%`. -/
-theorem art168_11_pre2021_rejected_no_false_zero (f : Art168ForeignMgmtFacts)
-    (hscope : f.roleQualifies = true ∧ f.activityPerformedAbroad = true ∧ f.payerNonResidentNoRoPe = true)
-    (hyr : f.incomeYear < 2021) :
-    (evalArt168ForeignManagementCass f).status = .beforeArt168_11EffectiveDate ∧
-    (evalArt168ForeignManagementCass f).cassRatePct = none := by
-  simp [evalArt168ForeignManagementCass, hscope.1, hscope.2.1, hscope.2.2, hyr]
-
-/-- Kernel-verified regression examples covering ALL review findings (including 2021 third-party transitions,
-    Jan-Apr 2024 medical leave, unreconciled prior pension withholding, Jan 2017 5×G salary cap, pre-2021
-    first-instance basis gate, income-specific Art. 154 exemption, and distinct bucket count on early exits). -/
+/-- Kernel-verified regression examples covering the review findings inside coverage (unreconciled prior
+    pension withholding, income-specific Art. 154 exemption, rate validation and distinct bucket count on
+    early exits). -/
 theorem art168_core_examples :
     let r10 : Rate := { num := 10, den := 100, den_pos := by omega }
-    let r55 : Rate := { num := 55, den := 1000, den_pos := by omega }
     let r50 : Rate := { num := 50, den := 100, den_pos := by omega }
     let r0 : Rate := { num := 0, den := 100, den_pos := by omega }
     -- F1: May 2020 and June 2020 are before coverage; known salary + unknown suspension short-circuits
@@ -1541,17 +1434,6 @@ theorem art168_core_examples :
     let sJun20 := evalArt168SuspensionFromOfficeCass ⟨true, .employmentContract, some true, some false, 2020, 6⟩
     let sShort := evalArt168SuspensionFromOfficeCass ⟨true, .employmentContract, none, some true, 2026, 7⟩
     let sJul26 := evalArt168SuspensionFromOfficeCass ⟨true, .employmentContract, some true, some false, 2026, 7⟩
-    -- 2021 third-party transitions: Sep 2021 election rejected, Oct 2021 prompts/accepts; Feb 2021 direct RO referred, Mar 2021 applies
-    let dSep21Elec := evalArt168CassDutyAndDeadline ⟨.thirdPartyDirectByNonResidentPayer, .thirdPartyBenefit, .employmentContract, .romanianResidentEmployer, some true, none, .notApplicableNoSeparateArt168Deadline, none, some true, 2021, 9⟩
-    let dSep21None := evalArt168CassDutyAndDeadline ⟨.thirdPartyDirectByNonResidentPayer, .thirdPartyBenefit, .employmentContract, .romanianResidentEmployer, some true, none, .notApplicableNoSeparateArt168Deadline, none, none, 2021, 9⟩
-    let dOct21None := evalArt168CassDutyAndDeadline ⟨.thirdPartyDirectByNonResidentPayer, .thirdPartyBenefit, .employmentContract, .romanianResidentEmployer, some true, none, .notApplicableNoSeparateArt168Deadline, none, none, 2021, 10⟩
-    let dFeb21Direct := evalArt168CassDutyAndDeadline ⟨.thirdPartyDirectByRoPayer, .thirdPartyBenefit, .employmentContract, .foreignEuOrTreatyEmployer, some true, some false, .monthly, some true, none, 2021, 2⟩
-    let dMar21Direct := evalArt168CassDutyAndDeadline ⟨.thirdPartyDirectByRoPayer, .thirdPartyBenefit, .employmentContract, .foreignEuOrTreatyEmployer, some true, some false, .monthly, some true, none, 2021, 3⟩
-    -- Jan 2024 medical leave duty active under OUG 115/2023; Apr 2024 code 08 base referred (NOT certified exempt!); May 2024 code 08 exempt
-    let dMedJan24 := evalArt168CassDutyAndDeadline ⟨.cnasOrAnofmMedicalLeaveArt153f4OrF5LitI, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, some true, none, .monthly, none, none, 2024, 1⟩
-    let mApr24C08 := evalArt168SpecialBaseCass ⟨.medicalLeaveAllowanceArt157_4_CnasOrAnofm, some .otherCodeExcludedFromCass, 2024, 4, some true, [⟨1, 200000⟩]⟩
-    let mMay24C08 := evalArt168SpecialBaseCass ⟨.medicalLeaveAllowanceArt157_4_CnasOrAnofm, some .otherCodeExcludedFromCass, 2024, 5, some true, [⟨1, 200000⟩]⟩
-    let mMay24C01 := evalArt168SpecialBaseCass ⟨.medicalLeaveAllowanceArt157_4_CnasOrAnofm, some .code01OrdinaryIllness, 2024, 5, some true, [⟨1, 400000⟩]⟩
     -- F5: Unreconciled prior pension withholding (4,000/0 + 0 or 5; 2,900/50 + 600) referred; ordinary 50 and 60 preserved
     let penShort0 := evalArt168RetroactiveCass ⟨.pensionArrearsArt168_7_2, 2026, 11, some .finalCourtJudgment, [⟨2025, 8, 1, 0, some 400000, some 0, some false, some r10⟩], none⟩
     let penShort5 := evalArt168RetroactiveCass ⟨.pensionArrearsArt168_7_2, 2026, 11, some .finalCourtJudgment, [⟨2025, 8, 1, 500, some 400000, some 0, some false, some r10⟩], none⟩
@@ -1559,65 +1441,26 @@ theorem art168_core_examples :
     let penA := evalArt168RetroactiveCass ⟨.pensionArrearsArt168_7_2, 2026, 8, some .finalCourtJudgment, [⟨2025, 8, 1, 60000, some 290000, some 0, some false, some r10⟩], none⟩
     let penB := evalArt168RetroactiveCass ⟨.pensionArrearsArt168_7_2, 2026, 8, some .finalCourtJudgment, [⟨2025, 8, 1, 60000, some 400000, some 10000, some false, some r10⟩], none⟩
     let penTwoRights := evalArt168RetroactiveCass ⟨.pensionArrearsArt168_7_2, 2026, 8, some .finalCourtJudgment, [⟨2025, 8, 1, 1000000, some 0, some 0, some false, some r10⟩, ⟨2025, 8, 2, 1000000, some 0, some 0, some false, some r10⟩], none⟩
-    -- F6: Jan 2017 5×2,681 = 13,405 monthly cap applied ONCE across distinct rightIds (1/2 and 2/1 -> 737.275 / 737;
-    --     2k+3k with 10k prior -> 187.275 / 187; conflicting prior -> conflictingPriorJan2017SalaryHistory); Feb 2017 uncapped 1,100;
-    --     Mar 2018 nonfinal first-instance decision rejected; Jan 2026 salary missing exemption prompts
-    let salJan17 := evalArt168RetroactiveCass ⟨.salaryArrearsArt168_7, 2026, 11, some .finalCourtJudgment, [⟨2017, 1, 1, 2000000, some 0, none, some false, some r55⟩], none⟩
-    let salJan17Split := evalArt168RetroactiveCass ⟨.salaryArrearsArt168_7, 2026, 11, some .finalCourtJudgment, [⟨2017, 1, 1, 1000000, some 0, none, some false, some r55⟩, ⟨2017, 1, 1, 1000000, some 0, none, some false, some r55⟩], none⟩
-    let salJan17Ids12 := evalArt168RetroactiveCass ⟨.salaryArrearsArt168_7, 2026, 11, some .finalCourtJudgment, [⟨2017, 1, 1, 1000000, some 0, none, some false, some r55⟩, ⟨2017, 1, 2, 1000000, some 0, none, some false, some r55⟩], none⟩
-    let salJan17Ids21 := evalArt168RetroactiveCass ⟨.salaryArrearsArt168_7, 2026, 11, some .finalCourtJudgment, [⟨2017, 1, 2, 1000000, some 0, none, some false, some r55⟩, ⟨2017, 1, 1, 1000000, some 0, none, some false, some r55⟩], none⟩
-    let salJan17Prior10k := evalArt168RetroactiveCass ⟨.salaryArrearsArt168_7, 2026, 11, some .finalCourtJudgment, [⟨2017, 1, 1, 200000, none, none, some false, some r55⟩, ⟨2017, 1, 2, 300000, none, none, some false, some r55⟩], some 1000000⟩
-    let salJan17Conflict := evalArt168RetroactiveCass ⟨.salaryArrearsArt168_7, 2026, 11, some .finalCourtJudgment, [⟨2017, 1, 1, 200000, some 1000000, none, some false, some r55⟩, ⟨2017, 1, 2, 300000, some 0, none, some false, some r55⟩], none⟩
-    let salFeb17 := evalArt168RetroactiveCass ⟨.salaryArrearsArt168_7, 2026, 11, some .finalCourtJudgment, [⟨2017, 2, 1, 2000000, some 0, none, some false, some r55⟩], none⟩
-    let salMar18First := evalArt168RetroactiveCass ⟨.salaryArrearsArt168_7, 2018, 3, some .firstInstanceEnforceableJudgment, [⟨2018, 1, 1, 400000, none, none, some false, some r10⟩], none⟩
+    -- Jan 2026 salary missing exemption prompts
     let salMissEx := evalArt168RetroactiveCass ⟨.salaryArrearsArt168_7, 2026, 8, some .finalCourtJudgment, [⟨2026, 1, 1, 400000, none, none, none, some r10⟩], none⟩
     let retPendingDup := evalArt168RetroactiveCass ⟨.pensionArrearsArt168_7_2, 2026, 9, none, [⟨2026, 3, 1, 200000, some 0, some 0, some false, some r10⟩, ⟨2026, 3, 1, 250000, some 0, some 0, some false, some r10⟩], none⟩
-    let ret2017Bad := evalArt168RetroactiveCass ⟨.salaryArrearsArt168_7, 2026, 8, some .finalCourtJudgment, [⟨2017, 6, 1, 400000, none, none, some false, some r50⟩], none⟩
+    let retBadRate := evalArt168RetroactiveCass ⟨.salaryArrearsArt168_7, 2026, 8, some .finalCourtJudgment, [⟨2025, 6, 1, 400000, none, none, some false, some r50⟩], none⟩
     let retChildOk := evalArt168RetroactiveCass ⟨.cumulativeChildRaisingArt168_10, 2026, 8, some .notApplicableCumulativeArt168_10, [⟨2025, 7, 1, 120000, none, none, none, some r0⟩, ⟨2025, 8, 1, 200000, none, none, some false, some r10⟩], none⟩
     sMay20 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     sJun20 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     sShort.map (·.status) = .value .notApplicableSalaryIncomeRealized ∧
     sJul26.map (·.cassDueExactBani) = .value (some (43250 : Rat)) ∧
-    dSep21Elec.status = .beforeProvisionEffectiveDate ∧
-    dSep21None.liableParty = .individualEmployee ∧
-    dOct21None.status = .needsEmployerElectionConfirmation ∧
-    dFeb21Direct.status = .outsideSupportedHistoricalPeriod ∧
-    dMar21Direct.liableParty = .individualEmployee ∧
-    dMedJan24.liableParty = .medicalLeavePayerArt153f4OrF5 ∧
-    mApr24C08.status = .outsideSupportedHistoricalPeriod ∧
-    mMay24C08.status = .exemptMedicalLeaveCodeOutsideArt155_1_i ∧
-    mMay24C01.totalCassDueExactBani = some (40000 : Rat) ∧
-    penShort0.status = .unreconciledPriorPensionWithholding ∧
-    penShort5.status = .unreconciledPriorPensionWithholding ∧
-    penOver50.status = .unreconciledPriorPensionWithholding ∧
-    penA.totalCassDueExactBani = some (5000 : Rat) ∧
-    penB.totalCassDueExactBani = some (6000 : Rat) ∧
-    penTwoRights.totalCassDueExactBani = some (140000 : Rat) ∧
-    salJan17.totalTaxableCassBaseBani = some 1340500 ∧
-    salJan17.totalCassDueExactBani = some ((147455 : Rat) / 2) ∧
-    salJan17.totalCassDueRoundedBani = some 73700 ∧
-    salJan17Split.totalTaxableCassBaseBani = some 1340500 ∧
-    salJan17Split.totalCassDueRoundedBani = some 73700 ∧
-    salJan17Ids12.mergedMonthRightBucketCount = some 2 ∧
-    salJan17Ids12.totalTaxableCassBaseBani = some 1340500 ∧
-    salJan17Ids12.totalCassDueExactBani = some ((147455 : Rat) / 2) ∧
-    salJan17Ids12.totalCassDueRoundedBani = some 73700 ∧
-    salJan17Ids21.totalTaxableCassBaseBani = some 1340500 ∧
-    salJan17Ids21.totalCassDueExactBani = some ((147455 : Rat) / 2) ∧
-    salJan17Ids21.totalCassDueRoundedBani = some 73700 ∧
-    salJan17Prior10k.mergedMonthRightBucketCount = some 2 ∧
-    salJan17Prior10k.totalTaxableCassBaseBani = some 340500 ∧
-    salJan17Prior10k.totalCassDueExactBani = some ((37455 : Rat) / 2) ∧
-    salJan17Prior10k.totalCassDueRoundedBani = some 18700 ∧
-    salJan17Conflict.status = .conflictingPriorJan2017SalaryHistory ∧
-    salFeb17.totalTaxableCassBaseBani = some 2000000 ∧
-    salFeb17.totalCassDueExactBani = some (110000 : Rat) ∧
-    salMar18First.status = .beforeLaw296FirstInstanceBasisEffectiveDate ∧
-    salMissEx.status = .needsReferenceMonthExemptionCheck ∧
-    retPendingDup.mergedMonthRightBucketCount = some 1 ∧
-    ret2017Bad.status = .invalidHistoricalCassRate ∧
-    retChildOk.totalTaxableCassBaseBani = some 200000 ∧
-    retChildOk.totalCassDueExactBani = some (20000 : Rat) := by
+    penShort0.map (·.status) = .value (.unreconciledPriorPensionWithholding) ∧
+    penShort5.map (·.status) = .value (.unreconciledPriorPensionWithholding) ∧
+    penOver50.map (·.status) = .value (.unreconciledPriorPensionWithholding) ∧
+    penA.map (·.totalCassDueExactBani) = .value (some (5000 : Rat)) ∧
+    penB.map (·.totalCassDueExactBani) = .value (some (6000 : Rat)) ∧
+    penTwoRights.map (·.totalCassDueExactBani) = .value (some (140000 : Rat)) ∧
+    salMissEx.map (·.status) = .value (.needsReferenceMonthExemptionCheck) ∧
+    retPendingDup.map (·.mergedMonthRightBucketCount) = .value (some 1) ∧
+    retBadRate.map (·.status) = .value (.invalidHistoricalCassRate) ∧
+    retChildOk.map (·.totalTaxableCassBaseBani) = .value (some 200000) ∧
+    retChildOk.map (·.totalCassDueExactBani) = .value (some (20000 : Rat)) := by
   decide +kernel
 
 end RoFiscal.L2.Art168_Gold

@@ -4129,11 +4129,6 @@
     "În afara perioadei CASS pentru pensii din Legea 141/2025 (august 2025-decembrie 2027); nu se datorează reținere CASS",
     "plain"
   ],
-  "RoFiscal.L2.Art168_Gold.Art168DutyStatus.outsideSupportedHistoricalPeriod": [
-    "Outside supported historical period (pre-2018, Jan-Feb 2021 Law 296/2020 direct payer text before OUG 13/2021, or 2022 OUG 130/2021 / OUG 4/2023 rules must be assessed separately)",
-    "În afara perioadei istorice acoperite (regulile anterioare 2018, textul ian-feb 2021 din Legea 296/2020 înainte de OUG 13/2021 sau 2022 OUG 130/2021 / OUG 4/2023 se evaluează separat)",
-    "plain"
-  ],
   "RoFiscal.L2.Art168_Gold.Art168DutyStatus.outsideThirdPartyScopeUnrelatedBenefit": [
     "Outside Art. 168(2^1)-(2^3) scope: payment not linked to employment or contract",
     "În afara domeniului art. 168 alin. (2^1)-(2^3): plată nelegata de raportul de muncă sau contract",
@@ -4392,11 +4387,6 @@
   "RoFiscal.L2.Art168_Gold.Art168ForeignMgmtResult.status": [
     "Foreign management CASS status",
     "Statutul CASS pentru remunerații din străinătate",
-    "plain"
-  ],
-  "RoFiscal.L2.Art168_Gold.Art168ForeignMgmtStatus.beforeArt168_11EffectiveDate": [
-    "Before Art. 168(11) effective year (2021 under Law 296/2020)",
-    "Anterior anului de intrare în vigoare al art. 168 alin. (11) (2021, Legea 296/2020)",
     "plain"
   ],
   "RoFiscal.L2.Art168_Gold.Art168ForeignMgmtStatus.calculated": [
@@ -4709,11 +4699,6 @@
     "Reținută la data plății",
     "plain"
   ],
-  "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.beforeLaw296FirstInstanceBasisEffectiveDate": [
-    "Before Law 296/2020 Art. I pt. 124 (January 2021): nonfinal first-instance enforceable decisions were not covered by Art. 168(7)",
-    "Anterior Legii 296/2020 art. I pct. 124 (ianuarie 2021): hotărârile primei instanțe nedefinitive nu erau acoperite de art. 168 alin. (7)",
-    "plain"
-  ],
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.calculated": [
     "Calculated",
     "Calculat",
@@ -4722,11 +4707,6 @@
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.calculatedNominalOnlyOutsideCalendarRange": [
     "Calculated with nominal date only (outside 2025-2032 holiday table)",
     "Calculat doar cu termen nominal (în afara calendarului 2025-2032)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.conflictingPriorJan2017SalaryHistory": [
-    "Conflicting prior January 2017 monthly salary history across tranches",
-    "Istoric salarial lunar anterior contradictoriu pentru ianuarie 2017 între tranșe",
     "plain"
   ],
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.invalidFutureReferencePeriod": [
@@ -4754,11 +4734,6 @@
     "Lista de tranșe nevalida sau goala",
     "plain"
   ],
-  "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.needsPriorJan2017SalaryCapHistory": [
-    "Needs prior gross salary already paid for January 2017 to apply historical Art. 157(3) 5x average-wage monthly cap (13,405 lei)",
-    "Necesită venitul brut salarial deja plătit pentru ianuarie 2017 pentru aplicarea plafonului lunar istoric art. 157 alin. (3) de 13.405 lei",
-    "plain"
-  ],
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.needsPriorPensionPaymentHistory": [
     "Needs prior gross pension paid and prior CASS withheld for the same entitlement month and right",
     "Necesită confirmarea pensiei brute deja plătite și a CASS reținute anterior pentru aceeași luna și același drept",
@@ -4782,11 +4757,6 @@
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.outsideRetroactiveScope": [
     "Outside retroactive Art. 168(7)/(7^2) scope: no qualifying legal basis",
     "În afara domeniului retroactiv art. 168 alin. (7)/(7^2): lipsește temeiul legal eligibil",
-    "plain"
-  ],
-  "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.outsideSupportedHistoricalPeriod": [
-    "Outside supported historical period (pre-2016 salary, pre-2018 benefits/pensions, or 2022 OUG 130/2021 / OUG 4/2023 pensions must be assessed separately)",
-    "În afara perioadei istorice acoperite (salarii pre-2016, indemnizații/pensii pre-2018 sau pensii din 2022 OUG 130/2021 / OUG 4/2023 se evaluează separat)",
     "plain"
   ],
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.unreconciledPriorPensionWithholding": [
@@ -4939,11 +4909,6 @@
     "Luna de referință este anterioară intrării în vigoare a Legii 141/2025 la 1 august 2025",
     "plain"
   ],
-  "RoFiscal.L2.Art168_Gold.Art168SpecialBaseStatus.beforeProvisionEffectiveDate": [
-    "Reference month precedes the statutory commencement date of this special CASS base",
-    "Luna de referință este anterioară intrării în vigoare a acestei baze speciale de calcul CASS",
-    "plain"
-  ],
   "RoFiscal.L2.Art168_Gold.Art168SpecialBaseStatus.calculated": [
     "Calculated",
     "Calculat",
@@ -4987,11 +4952,6 @@
   "RoFiscal.L2.Art168_Gold.Art168SpecialBaseStatus.outsideScopeNotCassLiable": [
     "Outside scope: CASS not owed for this category",
     "În afara domeniului: nu se datorează CASS pentru această categorie",
-    "plain"
-  ],
-  "RoFiscal.L2.Art168_Gold.Art168SpecialBaseStatus.outsideSupportedHistoricalPeriod": [
-    "Outside supported historical period (Jan-Apr 2024 OUG 115/2023 and OUG 34/2024 Apr 12 leave-end transition or 2022 pension rules require separate assessment)",
-    "În afara perioadei istorice acoperite (tranzitia ian-apr 2024 OUG 115/2023 și OUG 34/2024 din 12 aprilie sau regulile pensiilor din 2022 necesită evaluare separată)",
     "plain"
   ],
   "RoFiscal.L2.Art168_Gold.Art168SuspensionFacts.employmentRelation": [
