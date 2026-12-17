@@ -18,8 +18,8 @@ Each declaration is placed by the strongest signal that names at least one artic
 2. card: the reviewed English name of the declaration's card in `app/backend/rules/cards.json`, when the
    name starts with an article citation ("Art. 282 ...", "Arts. 225-227 ...").
 3. name: the declaration's own name holds `Art<N>`, `Art<N>s<M>` or `Art<N>_sup<M>` (`evalArt111DareInPlata`).
-   Only the first number after `Art` is read, because `_<N>` after it is a range in some names and a
-   paragraph in others.
+   `Art<N>_<M>` is `N^M` when the Code has that article and the comments do not cite only `N`; otherwise
+   `_<M>` is a range end or a paragraph and is not read.
 4. doc: the declaration's doc comment cites an article ("`Art. 76(4^1) lit. c)`", "Arts. 223, 228").
 5. section: the nearest `/-! ... -/` section header above the declaration cites an article.
 6. module: the declaration sits in an article module named after one article (`Art76_Gold`).
@@ -204,13 +204,20 @@ def other_act_articles(*texts: str) -> set[int]:
 FOREIGN_NAME = re.compile(r"(?:Cpf|Cpc|Oug|Og|Hg|Law|Lege|Directive|Dir|Order|Pillar)Art\d", re.I)
 
 
-def name_articles(short: str) -> list[Article]:
+def name_articles(short: str, cited: set[Article]) -> list[Article]:
+    """Articles in a declaration name. `Art<N>_<M>` reads as `N^M` when the Code has that article, unless the
+    declaration's comments cite `N` and not `N^M`; `_<M>` is otherwise a range end or a paragraph."""
     if FOREIGN_NAME.search(short):
         return []
     known = set(fiscal_code_articles())
     out = []
-    for found in re.finditer(r"Art(\d+)(?:s(\d+)|_sup(\d+))?", short):
-        article = Article(int(found.group(1)), int(found.group(2) or found.group(3) or 0))
+    for found in re.finditer(r"Art(\d+)(?:s(\d+)|_sup(\d+)|_(\d+)(?![0-9]))?", short):
+        base = int(found.group(1))
+        article = Article(base, int(found.group(2) or found.group(3) or 0))
+        if found.group(4):
+            superscript = Article(base, int(found.group(4)))
+            plain_only = Article(base) in cited and superscript not in cited
+            article = superscript if superscript in known and not plain_only else Article(base)
         if article in known and article not in out:
             out.append(article)
     return out
@@ -350,7 +357,7 @@ def declarations() -> list[Declaration]:
                 "card": [Placement(a, p, "card") for a, p in citations(cards.get(name, ""), leading=True)],
                 "name": [
                     Placement(a, "", "name")
-                    for a in name_articles(short)
+                    for a in name_articles(short, {a for a, _ in citations(doc + "\n" + section)})
                     if a.base not in other_act_articles(doc, section)
                 ],
                 "doc": [Placement(a, p, "doc") for a, p in citations(doc)],
