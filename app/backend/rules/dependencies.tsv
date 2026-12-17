@@ -1020,6 +1020,7 @@ RoFiscal.L2.DttCrossBorder_Gold.treatyCapForEntry	RoFiscal.L2.DttCrossBorder_Gol
 RoFiscal.L2.DttCrossBorder_Gold.zeroSocialRate	RoFiscal.L2.DttCrossBorder_Gold.mkRoActiveObligations	RoFiscal.L2.DttCrossBorder_Gold.evalDttAndEuA1
 RoFiscal.L2.Payroll_Gold.EmploymentKind.isCIM	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.EmploymentKind.isFullTime	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
+RoFiscal.L2.Payroll_Gold.FringeBenefitItem.atPlaceOfWork	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.FringeBenefitItem.kind	RoFiscal.L2.Art76_Gold.evalArt76FringeOrderAndCap	RoFiscal.L2.Art76_Gold.evalArt76FringeOrderAndCap
 RoFiscal.L2.Payroll_Gold.OccasionalGift.key	RoFiscal.L2.Payroll_Gold.evalOccasionalGifts	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.OccasionalGift.qualifiesForPerson	RoFiscal.L2.Payroll_Gold.evalSingleGift	RoFiscal.L2.Payroll_Gold.evalSingleGift

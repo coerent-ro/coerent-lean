@@ -1055,11 +1055,18 @@ def evalFringeItem
       else
         Core.Verdict.bind (ceiPaidInIncomeMonth d factKeyCeiEmployerPaymentDay payDayOpt) fun _ =>
           match mayOpt, condOpt with
+          | some false, _ | _, some false => .value (paid, 0)
           | none, _ => .blocked (.missing [factKeyCeiHolderMayContribute])
-          | some false, _ => .value (paid, 0)
           | some true, none => .blocked (.missing [factKeyCeiEmployerTerms])
-          | some true, some false => .value (paid, 0)
           | some true, some true => .value (paid, (paid : Rat))
+
+/-- The benefit as the payslip of one place of work sees it. `Art. 76(4^1) lit. k)` and
+    `Art. 142 lit. aa^1) pct. 11` exempt an employer CEI-D contribution only "la locul unde se află funcția
+    de bază", so away from the base function its conditions are not met, whatever the item states. -/
+def FringeBenefitItem.atPlaceOfWork (isBaseFunction : Bool) : FringeBenefitItem → FringeBenefitItem
+  | .ceiDeductibleAccount paid payDay conditionsMet mayContribute =>
+      .ceiDeductibleAccount paid payDay (if isBaseFunction then conditionsMet else some false) mayContribute
+  | item => item
 
 structure AllocatedFringeItem where
   kind : FringeBenefitKind
@@ -1680,7 +1687,8 @@ def evalMonthlyPayroll (inp : PayrollInput) : Verdict PayrollAssessment :=
         let hasMealVouchers := inp.receivesMealVouchers || mvTotal > 0
         let hasHolidayVouchers := inp.receivesHolidayVouchers || inp.holidayVouchersWithinCapBani > 0
         Core.Verdict.bind (evalFringeBenefits33Cap inp.incomeMonthDay inp.contractBaseSalaryBani
-          hasMealVouchers hasHolidayVouchers inp.bnrEurRon4 inp.fringeBenefits33) fun fr33 =>
+          hasMealVouchers hasHolidayVouchers inp.bnrEurRon4
+          (inp.fringeBenefits33.map (FringeBenefitItem.atPlaceOfWork inp.isBaseFunction))) fun fr33 =>
         -- 5. Non-taxable 300/200 slice (OUG 156/2024 Art. LXVI & OUG 89/2025 Art. III, DIV-05, B4)
         let grossCashRat : Rat :=
           earnedBaseRat + ((inp.cashBonusesAndSporuriBani + inp.publicFoodAllowanceBani : Nat) : Rat)
@@ -2750,6 +2758,9 @@ private def fullTimePayslip (incomeMonthDay : Day) (contractBaseSalaryBani : Nat
       February 2027 payslip refuses an employer contribution paid on 31 January and an employee contribution
       paid on 1 March, the January 2027 payslip refuses one paid in December 2026, and a contribution
       with no payment day is not computed.
+    - On a payslip that is not the base function the `1,000 lei` employer contribution is fully taxable
+      and enters every base, whatever its stated conditions, and the employee contribution is not deducted
+      (`Art. 76(4^1) lit. k)`, `Art. 142 lit. aa^1) pct. 11`, `Art. 78(2) lit. b)`).
     - A `3,000 lei` employer CEI-D contribution is exempt up to `2,640 lei` and taxable for `360 lei`.
     - For an employee who may no longer contribute (`Legea 202/2026 Art. 5(2)`) the employer amount is
       fully taxable and the employee amount is not deducted.
@@ -2835,7 +2846,24 @@ theorem payslips_after_exempt_amount_ends :
       .blocked (.missing [factKeyCeiEmployerPaymentDay]) ∧
     evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
       empArt78Deductions := { ceiDeductibleAccount := ⟨50000, none, some true, some true, some 0⟩ } } =
-      .blocked (.missing [factKeyCeiEmployeePaymentDay]) := by
+      .blocked (.missing [factKeyCeiEmployeePaymentDay]) ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      isBaseFunction := false
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 (some (ymd 2027 1 15)) (some true) (some true)]
+      empArt78Deductions :=
+        { ceiDeductibleAccount := ⟨50000, some (ymd 2027 1 15), some true, some true, some 0⟩ } }) (fun r =>
+      r.fringe33ExemptExactBani == 0 &&
+      r.fringe33TaxableExactBani == 100000 &&
+      r.casBaseExactBani == 900000 &&
+      r.cassBaseExactBani == 900000 &&
+      r.camBaseExactBani == 900000 &&
+      r.employeeArt78DeductionsExactBani == 0 &&
+      r.pitDueBani == 58500) = true ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      isBaseFunction := false
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 (some (ymd 2027 1 15)) none none] }) (fun r =>
+      r.fringe33ExemptExactBani == 0 &&
+      r.fringe33TaxableExactBani == 100000) = true := by
   decide +kernel
 
 end RoFiscal.L2.Payroll_Gold
