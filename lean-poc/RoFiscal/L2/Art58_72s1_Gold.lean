@@ -663,7 +663,9 @@ def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art6
         regimeRoute := route
       }
   | .accommodationServicesArt67_1s1 =>
-      if inp.incomeYear < 2026 then
+      if inp.incomeYear < 2025 then
+        .blocked (.beforeCoverage (ymd 2025 1 1))
+      else if inp.incomeYear < 2026 then
         .blocked (.missing [.historicalText 67 101])
       else
         let roSrc : Bool := inp.activityCarriedOnInRomaniaUnderLaw
@@ -691,6 +693,8 @@ def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art6
           routedToChapterXIArt69_3 := false
           regimeRoute := .outsideChapterII
         }
+      else if inp.incomeYear < 2025 then
+        .blocked (.beforeCoverage (ymd 2025 1 1))
       else if inp.incomeYear < 2026 then
         .blocked (.missing [.historicalText 67 101])
       else
@@ -885,7 +889,9 @@ def evalArt69s1_69s2NormOptionAndTax (inp : Art69s1_69s2Input) : Verdict Art69s1
     year.any fun y => filed.any fun d => decide (d < ymd ((y : Int) + 1) 1 1)
   let optionFacts := inp.optionStartYear.isSome || inp.optionD212FiledDay.isSome ||
     inp.requestedReversionYear.isSome || inp.reversionD212FiledDay.isSome
-  if inp.evalYear < 2025 || inp.optionStartYear.any (· < 2025) then
+  if inp.evalYear < 2025 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if inp.optionStartYear.any (· < 2025) then
     .blocked (.missing [.historicalText 6901 3])
   else if (!inp.optedRealSystemArt69s1 && optionFacts) ||
       (!inp.eligibleForIncomeNormsArt69 && inp.optedRealSystemArt69s1) ||

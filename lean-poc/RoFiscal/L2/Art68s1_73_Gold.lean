@@ -414,7 +414,9 @@ def evalArt68s3Accommodation (inp : Art68s3AccommodationInput) : Verdict Art68s3
     | .none => .none
     | .otherRealSystemArt68 => .separateRealSystemArt68
     | .otherIncomeNormArt69 => .separateIncomeNormArt69
-  if inp.fiscalYear < 2026 then
+  if inp.fiscalYear < 2025 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if inp.fiscalYear < 2026 then
     .blocked (.missing [.historicalText 6803 1])
   else
     let directQual : Bool := inp.isTourismEconomicOperator && inp.providesOvernightSpaceForFixedDays
