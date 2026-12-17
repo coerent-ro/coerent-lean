@@ -918,21 +918,21 @@ private def yearMonthOf (d : Day) : Int × Nat :=
 /-- The month a CEI-D contribution counts in: the month it was paid. `Art. 76(13^1)` says so for the
     employer's contribution and `Art. 78(2) lit. a) pct. (vii)` for the employee's. CEI accounts start
     on `2027-01-01` (`Legea 202/2026 Art. 18, 20`), so an earlier payment has no such month. -/
-def ceiContributionMonth (paymentDay : Day) : Verdict (Int × Nat) :=
+def evalCeiContributionMonth (paymentDay : Day) : Verdict (Int × Nat) :=
   if paymentDay < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
   else .value (yearMonthOf paymentDay)
 
 /-- A CEI-D contribution stated on the payslip of an income month must have been paid in that month.
     A contribution paid in another month belongs on that month's payslip, and one with no payment day
     is not computed. `paymentDayKey` names the missing day of the employer's or the employee's contribution. -/
-private def ceiPaidInIncomeMonth (incomeMonthDay : Day) (paymentDayKey : FactKey) (paymentDay : Option Day) :
+private def evalCeiPaidInIncomeMonth (incomeMonthDay : Day) (paymentDayKey : FactKey) (paymentDay : Option Day) :
     Verdict Unit :=
   if incomeMonthDay < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
   else
     match paymentDay with
     | none => .blocked (.missing [paymentDayKey])
     | some day =>
-        Core.Verdict.bind (ceiContributionMonth day) fun paidIn =>
+        Core.Verdict.bind (evalCeiContributionMonth day) fun paidIn =>
           if paidIn = yearMonthOf incomeMonthDay then .value ()
           else .blocked (.outOfScope scopeIdCeiPaidInAnotherMonth)
 
@@ -1064,7 +1064,7 @@ def evalFringeItem
       -- `Art. 76(13^1)` makes a contribution income of the month of payment. Lit. k) sets no limit of its own.
       if paid == 0 then .value (0, 0)
       else
-        Core.Verdict.bind (ceiPaidInIncomeMonth d factKeyCeiEmployerPaymentDay payDayOpt) fun _ =>
+        Core.Verdict.bind (evalCeiPaidInIncomeMonth d factKeyCeiEmployerPaymentDay payDayOpt) fun _ =>
           match mayOpt, condOpt with
           | some false, _ | _, some false => .value (paid, 0)
           | none, _ => .blocked (.missing [factKeyCeiHolderMayContribute])
@@ -1521,7 +1521,7 @@ deriving DecidableEq, Repr
 def evalArt78CeiDeduction (incomeMonthDay : Day) (c : CeiContributionClaim) : Verdict Rat :=
   if c.paidBani == 0 then .value 0
   else
-    Core.Verdict.bind (ceiPaidInIncomeMonth incomeMonthDay factKeyCeiEmployeePaymentDay c.paymentDay) fun _ =>
+    Core.Verdict.bind (evalCeiPaidInIncomeMonth incomeMonthDay factKeyCeiEmployeePaymentDay c.paymentDay) fun _ =>
       match c.holderMayContribute, c.qualifyingDocumentation with
       | none, _ => .blocked (.missing [factKeyCeiHolderMayContribute])
       | some false, _ => .value 0
@@ -2755,9 +2755,9 @@ theorem cei_contributions_apply_from_start (d : Day) (lowestMW paid : Nat) (mv h
       evalArt78CeiDeduction d ⟨paid, some d, some true, some true, some 0⟩ = .value (paid : Rat)) := by
   have hne : (paid == 0) = false := by simpa using hpaid
   refine ⟨fun hbefore => ?_, fun hfrom => ?_⟩
-  · simp [evalFringeItem, evalArt78CeiDeduction, ceiPaidInIncomeMonth, Core.Verdict.bind, hne, hbefore]
+  · simp [evalFringeItem, evalArt78CeiDeduction, evalCeiPaidInIncomeMonth, Core.Verdict.bind, hne, hbefore]
   · have hnot : ¬ d < day2027Jan1 := Int.not_lt.mpr hfrom
-    simp [evalFringeItem, evalArt78CeiDeduction, ceiPaidInIncomeMonth, ceiContributionMonth,
+    simp [evalFringeItem, evalArt78CeiDeduction, evalCeiPaidInIncomeMonth, evalCeiContributionMonth,
       Core.Verdict.bind, hne, hnot]
 
 private def fullTimePayslip (incomeMonthDay : Day) (contractBaseSalaryBani : Nat) : PayrollInput := {
