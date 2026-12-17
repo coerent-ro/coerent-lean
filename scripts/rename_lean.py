@@ -458,7 +458,7 @@ def problems(names, world):
     collisions = {new: olds for new, olds in owners.items() if len(olds) > 1}
     for new, olds in sorted(collisions.items()):
         # The names Lean generates under two colliding declarations collide too and add nothing.
-        if not any(new.startswith(other + ".") for other in collisions):
+        if not any(user_name(new).startswith(other + ".") for other in collisions):
             yield f"collision: {' and '.join(sorted(olds))} would both be named {new}"
     targets = Counter(names.modules.get(module, module) for module in world.module_files)
     for module, count in sorted(targets.items()):
