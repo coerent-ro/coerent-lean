@@ -93284,6 +93284,11 @@
     "Venit brut din drepturi de proprietate intelectuală din străinătate în lei",
     "bani"
   ],
+  "RoFiscal.L2.Art116_131_Gold.Art130ForeignIncomeKind.foreignDividends.distributedYear": [
+    "Year the paying company distributed the dividends",
+    "Anul în care societatea plătitoare a distribuit dividendele",
+    "plain"
+  ],
   "RoFiscal.L2.Art116_131_Gold.Art130ForeignIncomeKind.foreignDividends.grossRonBani": [
     "Gross foreign dividends in RON",
     "Dividende brute din străinătate în lei",

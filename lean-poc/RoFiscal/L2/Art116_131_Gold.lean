@@ -915,7 +915,9 @@ inductive Art130ForeignIncomeKind where
   | independentActivityRealSystemArt68 (grossRonBani : Nat) (deductibleExpensesRonBani : Nat)
   | rentalGrossArt84 (grossRonBani : Nat)
   | intellectualPropertyStandardArt70 (grossRonBani : Nat)
-  | foreignDividends (grossRonBani : Nat)
+  /-- Dividends from abroad and the year the paying company distributed them. `Legea 141/2025
+      Art. VII alin. (1) lit. c)` applies the rate of `Art. 97(7)` by the date of distribution. -/
+  | foreignDividends (grossRonBani : Nat) (distributedYear : Nat)
   | foreignInterest (grossRonBani : Nat)
   | foreignDirectCapitalGain (netGainRonBani : Nat)
   | otherForeignTaxableGross10Pct (grossRonBani : Nat)
@@ -1070,8 +1072,9 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
       and preserves reportable real-system fiscal losses (`Art. 118(7)`, `Art. 122(1),(4)`) on D212.
     - Computes exact per-month `Art. 100` allowances & `Art. 157^6` CASS (Aug 2025 – Dec 2027) for
       foreign standard (`Art. 130(2^1)`) and comparable private (`Art. 130(2^2)`) pensions without annual averaging.
-    - Applies category-specific Romanian rates (dividends and post-`Art. 119` direct capital gains at the rate of
-      the income year, read from the schedules `dividendTaxRate` and `annualCapitalGainTaxRate`) and integrates
+    - Applies category-specific Romanian rates (dividends at the rate of their year of distribution, read from
+      the schedule `dividendTaxRate`, and post-`Art. 119` direct capital gains at the rate of
+      the income year, read from the schedule `annualCapitalGainTaxRate`) and integrates
       treaty relief with the `Art. 122(3)` May 25 D212 deadline (`Art. 130(4)`).
     - An income year before 2025 is blocked with `beforeCoverage`, and so is a year before a schedule starts. -/
 def evalArt130ForeignIncomeTax (inp : Art130ForeignIncomeInput) : Verdict Art130ForeignIncomeResult :=
@@ -1158,9 +1161,10 @@ def evalArt130ForeignIncomeTax (inp : Art130ForeignIncomeInput) : Verdict Art130
               | .intellectualPropertyStandardArt70 gross =>
                   let ded : Rat := (gross : Rat) * ((40 : Rat) / 100)
                   .value (false, false, (gross : Rat), ded, 0, 0, (gross : Rat) - ded, 10)
-              | .foreignDividends gross =>
-                  Core.Verdict.bind (RoFiscal.Parameters.Income.dividendTaxRate.eval (ymd (inp.incomeYear : Int) 1 1)) fun rate =>
-                  .value (false, false, (gross : Rat), 0, 0, 0, (gross : Rat), wholePercent rate)
+              | .foreignDividends gross distributedYear =>
+                  Core.Verdict.bind (D212_Gold.dividendRateForDistributedYear distributedYear) fun rate =>
+                  if inp.incomeYear < distributedYear then .blocked (.conflict 9707 9707)
+                  else .value (false, false, (gross : Rat), 0, 0, 0, (gross : Rat), wholePercent rate)
               | .foreignInterest gross =>
                   .value (false, false, (gross : Rat), 0, 0, 0, (gross : Rat), 10)
               | .foreignDirectCapitalGain netGain =>
@@ -2073,26 +2077,31 @@ theorem art116_131_gold_regressions :
      | _ => false) = true := by
   decide +kernel
 
-/-- Foreign dividends of a resident carry the rate of the schedule `dividendTaxRate` for the income
-    year: 10% for 2025, 16% from 2026, and the last published rate after it. A year before 2025 is
-    before coverage. A changed schedule value makes this false, so the build stops until the
-    expected numbers follow it. -/
-theorem foreign_dividends_read_the_dividend_schedule :
-    let dividends (year : Nat) : Verdict Art130ForeignIncomeResult :=
+/-- Foreign dividends carry the rate of the schedule `dividendTaxRate` for the year the paying company
+    distributed them (`Legea 141/2025 Art. VII alin. (1) lit. c)`: the 16% applies to dividends
+    "distribuite începând cu data de 1 ianuarie 2026"). A dividend distributed in 2025 and received in
+    2026 owes 10%, one distributed in 2026 owes 16%, one distributed in 2027 the last published rate.
+    An income year or a distribution before 2025 is before coverage, and a distribution after the
+    income year is a conflict. A rule that reads the rate of the income year makes this false. -/
+theorem foreign_dividends_read_the_rate_of_their_distribution :
+    let dividends (year distributed : Nat) : Verdict Art130ForeignIncomeResult :=
       evalArt130ForeignIncomeTax {
         incomeYear := year
         residenceStatus := .romanianDomicileArt59_1a
-        incomeKind := .foreignDividends 1000000
+        incomeKind := .foreignDividends 1000000 distributed
         treatyRelief := .noTreatyOrUnqualified
       }
-    let rateAndTax (year : Nat) : Option (Nat × Bani) :=
-      match dividends year with
+    let rateAndTax (year distributed : Nat) : Option (Nat × Bani) :=
+      match dividends year distributed with
       | .value r => some (r.appliedTaxRatePct, r.netRoTaxPayableArt66Bani)
       | _ => none
-    dividends 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    rateAndTax 2025 = some (10, 100000) ∧
-    rateAndTax 2026 = some (16, 160000) ∧
-    rateAndTax 2027 = some (16, 160000) := by
+    dividends 2024 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    dividends 2026 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    dividends 2026 2027 = .blocked (.conflict 9707 9707) ∧
+    rateAndTax 2025 2025 = some (10, 100000) ∧
+    rateAndTax 2026 2025 = some (10, 100000) ∧
+    rateAndTax 2026 2026 = some (16, 160000) ∧
+    rateAndTax 2027 2027 = some (16, 160000) := by
   decide +kernel
 
 end RoFiscal.L2.Art116_131_Gold
