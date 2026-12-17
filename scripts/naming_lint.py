@@ -84,10 +84,7 @@ YEAR = re.compile(r"20(2[4-9]|3\d)")
 OTHER_VERB = re.compile(r"^(resolve|check|compute|apply|classify|assess|determine|ask)(?=[A-Z_])")
 RETIRED_TYPE_SUFFIX = re.compile(r"(Inputs?|Outcome|Decision|Assessment|Output|Report|Type|State)$")
 DATE_HELPER = re.compile(r"^(isLeapYear|isLeap|dayToYmd|civilFromDay|daysInMonth)$")
-
-
-def lean_files():
-    return sorted(p for p in (LEAN / "RoFiscal").rglob("*.lean"))
+SUPERSCRIPT = re.compile(r"_sup\d")
 
 
 class Declaration(NamedTuple):
@@ -183,7 +180,7 @@ def time_scoped(name):
 
 def findings():
     found = defaultdict(list)
-    for path in lean_files():
+    for path in sorted((LEAN / "RoFiscal").rglob("*.lean")):
         relative = path.relative_to(LEAN).as_posix()
         stem = path.stem
         if re.search(r"/L[123]/", "/" + relative):
@@ -211,7 +208,7 @@ def findings():
                 found["declaration-gold"].append(where)
             if kind not in ("theorem", "lemma") and time_scoped(name):
                 found["declaration-year"].append(where)
-            if "_sup" in name and re.search(r"_sup\d+_?", name):
+            if SUPERSCRIPT.search(name):
                 found["superscript-notation"].append(where)
             for qualified in rat_typed_names(declaration):
                 if qualified.endswith("Bani") and not EXACT_BANI.search(qualified.rsplit(".", 1)[-1]):
@@ -221,7 +218,7 @@ def findings():
                 if all(fields.search(body) for fields in DATE_FIELDS):
                     found["private-date-type"].append(f"{relative}: {name}")
     for name in catalog_ids():
-        if re.search(r"_sup\d+_?", name) or re.search(r"Art\d+_\d", name):
+        if SUPERSCRIPT.search(name) or re.search(r"Art\d+_\d", name):
             found["public-id-article-notation"].append(name)
         elif (
             re.search(r"(?<![A-Za-z]t)(?<!\d)\d{2,3}$", name)
