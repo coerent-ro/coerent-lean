@@ -262,9 +262,6 @@ def codeInForceDay : Day := ymd 2016 1 1
 /-- First day the standard VAT rate schedule holds a value for. -/
 def vatRateMinValidDay : Day := RoFiscal.Parameters.Vat.standardVatRate.earliest.first
 
-/-- Entry into force of `21%` standard & `11%` reduced VAT rates (`Legea nr. 141/2025`, 2025-08-01). -/
-def vatLaw141StartDay : Day := ymd 2025 8 1
-
 /-- Entry into force of `Art. 315(2^1)` & `Art. 312(3)(c)` (`OG nr. 22/2025`, 2025-09-01). -/
 def art315_2_1SmeStartDay : Day := ymd 2025 9 1
 def art312_3cStartDay : Day := ymd 2025 9 1
@@ -376,10 +373,10 @@ def evalStandardVatRatePct (d : Day) : Verdict Nat :=
 theorem evalStandardVatRatePct_eq (d : Day) :
     evalStandardVatRatePct d =
       if d < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
-      else if d < vatLaw141StartDay then .value 19
+      else if d < ymd 2025 8 1 then .value 19
       else .value 21 := by
   unfold evalStandardVatRatePct Schedule.eval Schedule.on Schedule.stepOn
-  simp only [RoFiscal.Parameters.Vat.standardVatRate, List.foldl, vatRateMinValidDay, vatLaw141StartDay,
+  simp only [RoFiscal.Parameters.Vat.standardVatRate, List.foldl, vatRateMinValidDay,
     Option.any_none, Bool.false_eq_true, ite_false]
   by_cases h1 : d < ymd 2025 1 1
   · simp [h1, Verdict.map]
@@ -395,15 +392,36 @@ inductive VatRateTrack where
   | reduced11
 deriving DecidableEq, Repr
 
-/-- Exact temporal VAT rate evaluator supporting standard (`19%`/`21%`) and reduced (`11%` from `2025-08-01`). -/
+/-- Reduced VAT rate of `Art. 291(2)` in percent on a day, read from its dated schedule. A day before
+    the first day the corpus holds law text for is blocked as before coverage. -/
+def evalReducedVatRatePct (d : Day) : Verdict Nat :=
+  (RoFiscal.Parameters.Vat.reducedVatRate.eval d).map (fun rate => rate.num * 100 / rate.den)
+
+/-- The schedule gives `9%` from `2025-01-01` and `11%` from `2025-08-01` (`Legea nr. 141/2025`),
+    and nothing before 2025. -/
+theorem evalReducedVatRatePct_eq (d : Day) :
+    evalReducedVatRatePct d =
+      if d < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
+      else if d < ymd 2025 8 1 then .value 9
+      else .value 11 := by
+  unfold evalReducedVatRatePct Schedule.eval Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Vat.reducedVatRate, RoFiscal.Parameters.Vat.standardVatRate, List.foldl,
+    vatRateMinValidDay, Option.any_none, Bool.false_eq_true, ite_false]
+  by_cases h1 : d < ymd 2025 1 1
+  · simp [h1, Verdict.map]
+  · by_cases h2 : d < ymd 2025 8 1
+    · have h3 : ¬ ymd 2025 8 1 ≤ d := Int.not_le.mpr h2
+      simp [h1, h2, h3, Verdict.map]
+    · have h3 : ymd 2025 8 1 ≤ d := Int.not_lt.mp h2
+      simp [h1, h2, h3, Verdict.map]
+
+/-- VAT rate in percent on a day: the standard rate of `Art. 291(1)` (`19%`, then `21%`) or the reduced
+    rate of `Art. 291(2)` (`9%`, then `11%`), each read from its dated schedule. The reduced track is the
+    rate of alin. (2) only: a supply that the text before `2025-08-01` listed under alin. (3) had `5%`. -/
 def evalVatRatePct (track : VatRateTrack) (d : Day) : Verdict Nat :=
   match track with
   | .standard => evalStandardVatRatePct d
-  | .reduced11 =>
-      if d < vatLaw141StartDay then
-        .blocked (.missing [.historicalText 291 2])
-      else
-        .value 11
+  | .reduced11 => evalReducedVatRatePct d
 
 /-- Exact VAT extraction from a non-negative VAT-inclusive margin (`procedeul sutei marite`, `Arts. 311(4), 312(4)`):
     Splits `grossMargin` by exempt share `exemptShare ∈ [0, 1]` into `(exemptPart, taxableBaseExclVat, vatDue)`. -/
@@ -646,7 +664,7 @@ Combines ALL verbatim provisions:
 - `Art. 312(6),(10),(12)`: no reseller input deduction, no buyer VAT deduction, no separate VAT on invoice;
 - `Art. 312(7)-(8)`: normal-regime option & `(3)(a)-(b)` input VAT deduction restoration (NOT `(3)(c)`);
 - `Art. 312(11)(a)-(b)`: mandatory prior-exemption/refund & new-means-of-transport ICS exclusions;
-- `Art. 291(1)-(2)`: supports both `standard` (`19%/21%`) and `reduced11` (`11%`, e.g. books) rate tracks (Div 5)!
+- `Art. 291(1)-(2)`: supports both `standard` (`19%/21%`) and `reduced11` (`9%/11%`, the rate of alin. (2)) rate tracks (Div 5)!
 -/
 
 inductive Art312GoodsCategory where
@@ -2391,7 +2409,9 @@ theorem gold_div01_rate_window_2025_transition :
     evalStandardVatRatePct (ymd 2025 1 1) = .value 19 ∧
     evalStandardVatRatePct (ymd 2025 7 31) = .value 19 ∧
     evalStandardVatRatePct (ymd 2025 8 1) = .value 21 ∧
-    evalVatRatePct .reduced11 (ymd 2025 7 31) = .blocked (.missing [.historicalText 291 2]) ∧
+    evalVatRatePct .reduced11 (ymd 2024 12 31) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalVatRatePct .reduced11 (ymd 2025 1 1) = .value 9 ∧
+    evalVatRatePct .reduced11 (ymd 2025 7 31) = .value 9 ∧
     evalVatRatePct .reduced11 (ymd 2025 8 1) = .value 11 := by
   decide +kernel
 

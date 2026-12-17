@@ -919,7 +919,9 @@ def evalBaseReduction287 (adjustment : CivilDate) (ev : BaseReductionEvent) : Ve
                       (proof, k)]
 
 /-- Gold `Art. 291` supply rate query: supports all 4 reclassified `VATDirectiveBridge` tracks PLUS
-    an explicit `.repealedArt291_3Unreclassified` variant that blocks post-`2025-08-01`! -/
+    an explicit `.repealedArt291_3Unreclassified` variant that reads the dated rate of `Art. 291(3)`:
+    before coverage before `2025-01-01`, `5%` until `Legea nr. 141/2025` art. II pct. 43 repealed the
+    paragraph on `2025-08-01`, and blocked from then on! -/
 inductive SupplyRateTrack where
   | reclassified (cat : VatSupplyCategory)
   | repealedArt291_3Unreclassified
@@ -933,12 +935,11 @@ def evalSupplyVat (chargeableEventDay : Day) (track : SupplyRateTrack) (baseBani
       | .blocked b => .blocked b
       | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
   | .repealedArt291_3Unreclassified =>
-      if chargeableEventDay < vatRateMinValidDay then
-        .blocked (.missing [.historicalText 291 3])
-      else if chargeableEventDay < vatTransitionDay then
-        .value ((pctRate 5).exactBani baseBani)
-      else
-        .blocked (.unresolvedRef BlockId.repealed291_3)
+      match RoFiscal.Parameters.Vat.secondReducedVatRate.eval chargeableEventDay with
+      | .value (some rate) => .value (rate.exactBani baseBani)
+      | .value none => .blocked (.unresolvedRef BlockId.repealed291_3)
+      | .blocked b => .blocked b
+      | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
 
 /-- Art. 291 + `Legea 141/2025 Art. III` + `Legea 161/2026` residential housing output VAT. -/
 def evalHousingSupplyVat (deliveryDay : Day)

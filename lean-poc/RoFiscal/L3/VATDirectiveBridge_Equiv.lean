@@ -111,11 +111,13 @@ theorem equiv_art291_four_tracks_universal (cat : VatSupplyCategory) (d : Day) :
         classRateOn (toSpecBRateClass cat) d = .value (pct n)) := by
   constructor
   · intro hPre
-    unfold vatRateOn classRateOn vatRateMinValidDay scopeStart
+    rw [vatRateOn_eq]
+    unfold classRateOn vatRateMinValidDay scopeStart
     simp [hPre]
   · intro hGe
     have hNotPre : ¬ (d < ymd 2025 1 1) := Int.not_lt.mpr hGe
-    unfold vatRateOn classRateOn vatRateMinValidDay scopeStart vatTransitionDay legea141InForce
+    rw [vatRateOn_eq]
+    unfold classRateOn vatRateMinValidDay scopeStart vatTransitionDay legea141InForce
     by_cases hH1 : d < ymd 2025 8 1
     · cases cat
       · exact ⟨19, by simp [hNotPre, hH1], by simp [toSpecBRateClass, hNotPre, hH1]⟩
@@ -255,7 +257,8 @@ theorem equiv_municipality_housing_rate_universal
   have hNotPre : ¬ (d < scopeStart) := Int.not_lt.mpr hGe
   have hNotPreA : ¬ (d < vatRateMinValidDay) := hNotPre
   have hAdvLt : ymd 2025 6 1 < ymd 2025 8 1 := by decide +kernel
-  unfold evalResidentialHousingRateForBuyer housingRate toSpecBMunicipalitySale
+  rw [evalResidentialHousingRateForBuyer_eq]
+  unfold housingRate toSpecBMunicipalitySale
     legea141Municipality9PctWindow legea161Municipality9PctWindow
     RoFiscal.BatchA.Provenance.legea161EntryIntoForceDay
     RoFiscal.BatchA.Provenance.legea161MunicipalityVatEndDay

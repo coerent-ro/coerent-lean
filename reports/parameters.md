@@ -347,7 +347,7 @@ No value is published from 2028-01-01. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 9 % | Legea nr. 227/2015 | art. 291 alin. (2) | `historical_2025_regimes` |
+| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 9 % | Legea nr. 227/2015 | art. 291 alin. (2) | `historical_2025_regimes`, `hg_1_2016_norme` |
 | 2025-08-01 | 11 % | Legea nr. 141/2025 | art. II pct. 42 | `legea_141_2025` |
 
 ### Second reduced VAT rate of art. 291 alin. (3) / A doua cotă redusă de TVA de la art. 291 alin. (3)
@@ -356,7 +356,7 @@ No value is published from 2028-01-01. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 5 % | Legea nr. 227/2015 | art. 291 alin. (3) | `historical_2025_regimes` |
+| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 5 % | Legea nr. 227/2015 | art. 291 alin. (3) | `historical_2025_regimes`, `og_16_2022` |
 | 2025-08-01 | no value / nicio valoare | Legea nr. 141/2025 | art. II pct. 43 | `legea_141_2025` |
 
 ### Yearly turnover up to which a small enterprise is exempt from VAT / Plafonul de scutire de TVA pentru întreprinderile mici, cifră de afaceri anuală
@@ -365,7 +365,7 @@ No value is published from 2028-01-01. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 300000 lei | Legea nr. 227/2015 | art. 310 alin. (1) | `og_22_2025` |
+| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 300000 lei | Legea nr. 227/2015 | art. 310 alin. (1) | `og_22_2025` |
 | 2025-09-01 | 395000 lei | OG nr. 22/2025 | art. I pct. 11 | `fiscal_code_official`, `og_22_2025` |
 
 ### Yearly turnover in the European Union up to which the cross-border small enterprise exemption applies / Plafonul cifrei de afaceri anuale la nivelul Uniunii Europene pentru scutirea transfrontalieră a întreprinderilor mici

@@ -9,6 +9,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T08
 import RoFiscal.L1.Resolve
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Vat
 
 namespace RoFiscal.L2.VatResidual_Gold
 
@@ -1122,24 +1123,31 @@ def isReducedRate291 (d : Date) : RateItem291 → Bool
   | .beeFeed total => decide (10000 < total)
   | _ => true
 
-/-- Live VAT rate (`Art. 291(1)-(2),(3^2)-(3^4)`):
+/-- Live VAT rate of an item (`Art. 291(1)-(2),(3^2)-(3^4)`), read from the dated schedules of the
+    standard rate and of the reduced rate of alin. (2), for the item list that `Legea nr. 141/2025`
+    art. II pct. 42 put in force on `2025-08-01`:
     - Rejects invalid calendar dates with `invalidDateBlocker`;
-    - Blocks pre-`2025-08-01` dates (prior to `Legea 141/2025`, when former `Art. 291(3)` 5% was repealed
-      and `21%`/`11%` replaced `19%`/`9%`) with `.missing [.historicalText 291 100]`;
-    - Returns `.value 11` or `.value 21` from `2025-08-01` onward! -/
+    - A day before the first day the stored text governs is blocked as before coverage;
+    - A covered day before `2025-08-01` is blocked with `.missing [.historicalText 291 100]`: the item
+      list of the text in force until then, with its `5%` rate of alin. (3), is not modeled here;
+    - From `2025-08-01` the reduced rate for a listed item and the standard rate otherwise. -/
 def liveVatRate291 (d : Date) (item : RateItem291) : Verdict Nat :=
   if !d.valid then .blocked invalidDateBlocker
+  else if d.serial < RoFiscal.Parameters.Vat.standardVatRate.earliest.first then
+    .blocked (.beforeCoverage RoFiscal.Parameters.Vat.standardVatRate.earliest.first)
   else if d.serial < ymd 2025 8 1 then .blocked (.missing [.historicalText 291 100])
-  else .value (if isReducedRate291 d item then 11 else 21)
+  else
+    ((if isReducedRate291 d item then RoFiscal.Parameters.Vat.reducedVatRate
+      else RoFiscal.Parameters.Vat.standardVatRate).eval d.serial).map
+        fun rate => rate.num * 100 / rate.den
 
+/-- VAT of a basket: each item at its own rate when the items are separable, else every item at the
+    standard rate. An empty basket is still blocked on a day `liveVatRate291` does not answer. -/
 def basketVat291 (d : Date) (separable : Bool) (items : List (RateItem291 × Rat)) : Verdict Rat :=
-  match liveVatRate291 d .standard with
-  | .blocked b => .blocked b
-  | .ask _ _ _ => .blocked (.disputed 29100)
-  | .value stdRate =>
-      .value (items.foldl (fun t (item, price) =>
-        let pct := if separable then (if isReducedRate291 d item then 11 else 21) else stdRate
-        t + vatFromNet price pct) 0)
+  items.foldl (fun total (item, price) =>
+      total.bind fun t =>
+        (liveVatRate291 d (if separable then item else .standard)).map fun pct => t + vatFromNet price pct)
+    ((liveVatRate291 d .standard).map fun _ => 0)
 
 def rateReferenceDays291 (clock : TaxClock) (isIca : Bool) : Day × Day :=
   (clock.charge, if isIca then clock.charge else clock.event)
@@ -2416,7 +2424,11 @@ theorem gold_audit_opus_bug1_and_minors_closed :
     liveVatRate291 ⟨2025, 7, 31⟩ .standard = .blocked (.missing [.historicalText 291 100]) ∧
     liveVatRate291 ⟨2025, 7, 31⟩ (.food true false false false false false 0) =
       .blocked (.missing [.historicalText 291 100]) ∧
-    liveVatRate291 ⟨2016, 1, 16⟩ .standard = .blocked (.missing [.historicalText 291 100]) ∧
+    liveVatRate291 ⟨2016, 1, 16⟩ .standard = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    liveVatRate291 ⟨2024, 12, 31⟩ (.food true false false false false false 0) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    basketVat291 ⟨2024, 12, 31⟩ true [(.standard, 100)] = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    liveVatRate291 ⟨2025, 1, 1⟩ .standard = .blocked (.missing [.historicalText 291 100]) ∧
     liveVatRate291 ⟨2025, 8, 1⟩ .standard = .value 21 ∧
     liveVatRate291 ⟨2025, 8, 1⟩ (.food true false false false false false 0) = .value 11 ∧
     liveVatRate291 ⟨2026, 13, 45⟩ (.districtHeat true) = .blocked invalidDateBlocker ∧
