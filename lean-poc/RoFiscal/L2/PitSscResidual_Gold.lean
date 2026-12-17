@@ -325,6 +325,13 @@ def legea202_2026_effDay : Day := ymd 2027 1 1
 /-- Statutory effective income year of `Legea nr. 202/2026` (`Arts. 18 & 20`: 2027). -/
 def legea202_2026_effYear : Nat := 2027
 
+/-- The first income year the stored law text covers. -/
+def firstCoveredIncomeYear : Nat := 2025
+
+/-- The first day the stored law text covers. An income year or a day before it is blocked with
+    `beforeCoverage`. -/
+def firstCoveredDay : Day := ymd firstCoveredIncomeYear 1 1
+
 private def uniqueKeys {α : Type} [BEq α] : List α → Bool
   | [] => true
   | x :: xs => !(xs.contains x) && uniqueKeys xs
@@ -932,7 +939,8 @@ structure Art68_sup1_SportsResult where
 deriving DecidableEq, Repr
 
 /-- **Div 5 & Div 11 Resolution (`Art. 68^1(1)-(6)` + `Art. 153(2)` + `Art. 174(5)` + `Art. 220^8(7)`)**:
-    Blocks pre-2026 years for missing historical `Art. 174(5)` cap text; for `≥ 2026`, respects
+    Blocks income of 2025 for missing historical `Art. 174(5)` cap text and earlier years as before
+    coverage; for `≥ 2026`, respects
     `cassApplicable` (foreign coverage yields 0 CASS so PIT is 10% of full gross), caps cumulative
     sports CASS base at `72 MW`, deducts withheld CASS from PIT base, and applies 10% final PIT. -/
 def evalArt68_sup1_Sports (f : Art68_sup1_SportsFacts) : Verdict Art68_sup1_SportsResult :=
@@ -941,6 +949,8 @@ def evalArt68_sup1_Sports (f : Art68_sup1_SportsFacts) : Verdict Art68_sup1_Spor
       withholdingApplies := false, cassBaseThisPaymentExactBani := 0, cassWithheldExactBani := 0
       pitBaseExactBani := 0, finalPitWithheldExactBani := 0, remittanceDayOfNextMonth := 0
     }
+  else if f.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
   else if f.incomeYear < 2026 then
     .blocked (.missing [.historicalText 174 5])
   else
@@ -1101,7 +1111,9 @@ deriving DecidableEq, Repr
 /-- `Art. 68^3(1)-(12)` & `Art. 133(34)`: Gated to `incomeYear ≥ 2026` (2025 tourist income uses
     realization-year rules outside snapshot); gross excludes platform commission, 30% flat deduction, 10% final PIT. -/
 def evalArt68_sup3_Accommodation (f : Art68_sup3_AccommFacts) : Verdict ShortTermAccommResult :=
-  if f.incomeYear < 2026 then
+  if f.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if f.incomeYear < 2026 then
     .blocked (.missing [.historicalText 6803 1])
   else
     let gross := RatUtil.clampNonneg ((f.grossReceiptsBani : Rat) - (f.platformCommissionRetainedBani : Rat))
@@ -1317,15 +1329,21 @@ deriving DecidableEq, Repr
 
 open RoFiscal.L3.CPFBridge in
 /-- CF Art. 83(5) for a lease or amendment. CPF Art. 75 and CPC Art. 181 exclude both
-    boundary days from the thirty clear days and roll a non-working deadline forward. -/
+    boundary days from the thirty clear days and roll a non-working deadline forward.
+    `Legea 239/2025 Art. XII pct. 7` replaced `Art. 83` from 1 January 2026 (`Art. XIII alin. (2) lit. b)`:
+    from income of 2026). An event in 2025 needs the earlier text, which is not stored, and an earlier
+    event is before coverage. -/
 def evalLeaseRegistration (kind : LeaseKind) (landlord : RegistrationRole) (eventDay : Day) :
     Verdict RegistrationOutcome :=
-  match kind, landlord with
-  | .agriculturalLease, _ | .ownerShortTermRooms, _ => .value .exempt
-  | .ordinary, .otherCoHolder => .value .otherHolderFiles
-  | .ordinary, .notDesignatedYet =>
-      Core.Verdict.map .designateHolder (nextWorkingDayVerdict (eventDay + 31))
-  | .ordinary, _ => Core.Verdict.map .mustRegister (nextWorkingDayVerdict (eventDay + 31))
+  if eventDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else if eventDay < ymd 2026 1 1 then .blocked (.missing [.historicalText 83 5])
+  else
+    match kind, landlord with
+    | .agriculturalLease, _ | .ownerShortTermRooms, _ => .value .exempt
+    | .ordinary, .otherCoHolder => .value .otherHolderFiles
+    | .ordinary, .notDesignatedYet =>
+        Core.Verdict.map .designateHolder (nextWorkingDayVerdict (eventDay + 31))
+    | .ordinary, _ => Core.Verdict.map .mustRegister (nextWorkingDayVerdict (eventDay + 31))
 
 inductive RentalChannel where
   | individualTenantArt84
@@ -1396,35 +1414,38 @@ structure RentalEurResult where
 deriving DecidableEq, Repr
 
 /-- Art. 84^1(1)-(6): EUR-linked contractual rent payable in lei, converted and taxed at each
-    payment. Arts. 156, 170(3)-(4)(c), 174^1: annual CASS before credits for a non-exempt person.
+    payment. Arts. 156, 170(3)-(4)(c), 174^1: annual CASS before credits for a non-exempt person,
+    with the minimum wage in force on 1 January of the income year (`Art. 135^1(3)`). An income year
+    before the wage schedule starts is blocked with `beforeCoverage`.
     In-kind-only rent, deposits applied to rent, farm leases and short stays have separate rules. -/
 def evalArt84_sup1_CompanyEur (incomeYear : Nat) (payments : List RentalEurPayment)
     (otherBucketBNetBani : Nat) : Verdict RentalEurResult :=
-  if !(incomeYear == 2025 || incomeYear == 2026) || payments.isEmpty ||
-      payments.any (fun p => p.paymentDay < ymd incomeYear 1 1 ||
-        ymd (incomeYear + 1) 1 1 ≤ p.paymentDay || p.rateDay != p.paymentDay - 1) then
-    .blocked (.outOfScope 84102)
-  else
-    let gross (p : RentalEurPayment) : Rat :=
-      (p.rentCents : Rat) * (p.bnrRate.ron4 : Rat) / 10000 + (p.landlordExpensesPaidByTenantBani : Rat)
-    let annual := rentalFromGross .legalPersonPayerCashArt84_sup1
-      (payments.foldl (fun acc p => acc + gross p) 0)
-    let withheld := payments.foldl (fun acc p =>
-      let item := rentalFromGross .legalPersonPayerCashArt84_sup1 (gross p)
-      acc + roundArt66HalfDownRat item.pitDueExactBani) (0 : Int)
-    let base := D212_Gold.computeGoldBucketBCassBase D212_Gold.goldMw4050.jan1Bani
-      (annual.netIncomeExactBani + (otherBucketBNetBani : Rat))
-    .value {
-      grossExactBani := annual.grossExactBani
-      flatDeduction20ExactBani := annual.flatDeduction20ExactBani
-      netIncomeExactBani := annual.netIncomeExactBani
-      pitDueExactBani := annual.pitDueExactBani
-      withheldArt66Bani := withheld
-      withheldFinalByPayer := annual.withheldFinalByPayer
-      requiresD212ForRentPit := annual.requiresD212ByLandlord
-      remittanceDayOfNextMonth := annual.remittanceDayOfNextMonth
-      bucketBCassBaseBani := base
-      bucketBCassDueExactBani := D212_Gold.goldCassRate.exactBani (base : Int) }
+  (D212_Gold.januaryMinWageBani incomeYear none).bind fun jan1MinWageBani =>
+    if payments.isEmpty ||
+        payments.any (fun p => p.paymentDay < ymd incomeYear 1 1 ||
+          ymd (incomeYear + 1) 1 1 ≤ p.paymentDay || p.rateDay != p.paymentDay - 1) then
+      .blocked (.outOfScope 84102)
+    else
+      let gross (p : RentalEurPayment) : Rat :=
+        (p.rentCents : Rat) * (p.bnrRate.ron4 : Rat) / 10000 + (p.landlordExpensesPaidByTenantBani : Rat)
+      let annual := rentalFromGross .legalPersonPayerCashArt84_sup1
+        (payments.foldl (fun acc p => acc + gross p) 0)
+      let withheld := payments.foldl (fun acc p =>
+        let item := rentalFromGross .legalPersonPayerCashArt84_sup1 (gross p)
+        acc + roundArt66HalfDownRat item.pitDueExactBani) (0 : Int)
+      let base := D212_Gold.computeGoldBucketBCassBase jan1MinWageBani
+        (annual.netIncomeExactBani + (otherBucketBNetBani : Rat))
+      .value {
+        grossExactBani := annual.grossExactBani
+        flatDeduction20ExactBani := annual.flatDeduction20ExactBani
+        netIncomeExactBani := annual.netIncomeExactBani
+        pitDueExactBani := annual.pitDueExactBani
+        withheldArt66Bani := withheld
+        withheldFinalByPayer := annual.withheldFinalByPayer
+        requiresD212ForRentPit := annual.requiresD212ByLandlord
+        remittanceDayOfNextMonth := annual.remittanceDayOfNextMonth
+        bucketBCassBaseBani := base
+        bucketBCassDueExactBani := D212_Gold.goldCassRate.exactBani (base : Int) }
 
 /-- At the six-wage threshold, the landlord can owe CASS despite final income tax withholding. -/
 theorem company_rent_cass_at_six_wages :
@@ -1455,6 +1476,8 @@ deriving DecidableEq, Repr
 def evalArt85ShortTermRooms (f : Art85ShortTermFacts) : Verdict ShortTermAccommResult :=
   if f.isArt68_sup3_TourismOperator then
     .blocked (.outOfScope BlockId.outOfScopeArt68_sup3_OperatorInArt85)
+  else if f.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
   else if f.incomeYear < 2026 then
     .blocked (.missing [.historicalText 85 1])
   else if f.roomsCount < 1 || 7 < f.roomsCount then
@@ -1644,7 +1667,9 @@ deriving DecidableEq, Repr
     Gates `Art. 123(1^2)` 16% capital-gain rate strictly to `incomeYear ≥ 2026` (blocking `< 2026`
     on missing historical text when `art119NetCapGainBani > 0`), and credits `Art. 68^2` advances. -/
 def evalArt123Settlement (f : Art123SettlementFacts) : Verdict Art123SettlementResult :=
-  if 0 < f.art119NetCapGainBani && f.incomeYear < 2026 then
+  if f.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if 0 < f.art119NetCapGainBani && f.incomeYear < 2026 then
     .blocked (.missing [.historicalText 123 102])
   else
     let grossPit :=
@@ -2320,14 +2345,17 @@ structure Art174BucketAResult where
 deriving DecidableEq, Repr
 
 /-- **Div 10 & Div 11 Resolution (`Art. 170(1)`, `Art. 174(1)-(12)`, `Art. 220^8(1),(7)`)**:
-    - Strict corpus fidelity: blocks `incomeYear < 2026` with `.missing [.historicalText 170 1]`
-      (2025/2024 caps are NOT in the 2026-12-10 snapshot!).
+    - Blocks income of 2025 with `.missing [.historicalText 170 1]`: the stored 2025 text holds the
+      `Art. 170(1)` cap, and not `Art. 174(4), (5), (11)` as they stood before `Legea 239/2025`.
+      Blocks an earlier year with `.beforeCoverage`.
     - For `incomeYear ≥ 2026`, applies verbatim `72 MW` cap.
     - Fixes SpecA's `Art. 174(9)(b)` bug: when `totalPosBase ≤ 0` AND `optedArt180SameYear = true`,
       `totalAnnualCassExactBani = 10% * 6 MW` (fully credited by `Art. 180` so `netCassPayableD212ExactBani = 0`).
     - Computes `Art. 174(11)-(12)` sports excess CASS refund (`> 72 MW`) and `10%` PIT recapture! -/
 def evalArt174BucketACass (f : Art174BucketAFacts) : Verdict Art174BucketAResult :=
-  if f.incomeYear < 2026 then
+  if f.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if f.incomeYear < 2026 then
     .blocked (.missing [.historicalText 170 1])
   else
     let mw6 : Rat := ((6 * f.jan1MinWageBani : Nat) : Rat)
@@ -2512,11 +2540,11 @@ def isArt220_sup8_PensionCassExempt (incomeDay : Day) : Bool :=
   decide (ymd 2028 1 1 ≤ incomeDay)
 
 /-- **Div 11 Resolution (`Art. 220^8(2), (3)`)**: Payment deadline for `Art. 180` opt-in:
-    - `< 2025-01-01`: `.blocked (.missing [.historicalText 180 2])` (2024 rules outside snapshot);
+    - `< 2025-01-01`: `.blocked (.beforeCoverage firstCoveredDay)` (no stored law text before 2025);
     - `[2025-01-01, 2025-07-31]`: `some (ymd 2026 5 25)` verbatim;
     - `> 2025-07-31`: `none` (governed by general current rules). -/
 def evalArt220_sup8_Art180OptionDue (optionDay : Day) : Verdict (Option Day) :=
-  if optionDay < ymd 2025 1 1 then .blocked (.missing [.historicalText 180 2])
+  if optionDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if optionDay ≤ ymd 2025 7 31 then .value (some (ymd 2026 5 25))
   else .value none
 
@@ -2958,27 +2986,34 @@ theorem gold_art131_ftc_bounded_and_nonneg (f : Art131ForeignReliefFacts) (res :
                   exact ⟨hle, by grind⟩
 
 /-- Universal Theorem 8 (`Art. 170(1)`, `Art. 174(1)`, `Art. 220^8(7)`): Every `≥ 2026` Bucket A CASS
-    base before floor is strictly `≤ 72 * Jan 1 MW`, and every `< 2026` year blocks on missing historical text! -/
+    base before floor is strictly `≤ 72 * Jan 1 MW`, income of 2025 blocks on missing historical text,
+    and every earlier year blocks as before coverage. -/
 theorem gold_art174_cap_and_historical_gate (f : Art174BucketAFacts) :
-    (f.incomeYear < 2026 → evalArt174BucketACass f = .blocked (.missing [.historicalText 170 1])) ∧
+    (f.incomeYear < 2025 → evalArt174BucketACass f = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
+    (f.incomeYear = 2025 → evalArt174BucketACass f = .blocked (.missing [.historicalText 170 1])) ∧
     (∀ res, evalArt174BucketACass f = .value res →
       res.baseBeforeFloorExactBani ≤ ((72 * f.jan1MinWageBani : Nat) : Rat)) := by
-  constructor
+  refine ⟨?_, ?_, ?_⟩
   · intro hlt
     unfold evalArt174BucketACass
-    simp [hlt]
+    simp [firstCoveredIncomeYear, firstCoveredDay, hlt]
+  · intro heq
+    unfold evalArt174BucketACass
+    simp [firstCoveredIncomeYear, heq]
   · intro res hv
     unfold evalArt174BucketACass at hv
-    by_cases hy : f.incomeYear < 2026
-    · simp [hy] at hv
-    · simp only [hy, ↓reduceIte] at hv
-      by_cases hp : RatUtil.clampNonneg (f.pfaNetIncomeBani : Rat) + (f.sportsGrossBani : Rat) ≤ 0
-      · simp only [hp, ↓reduceIte] at hv
-        cases hv
-        exact Rat.natCast_nonneg
-      · simp only [hp, ↓reduceIte] at hv
-        cases hv
-        exact RatUtil.minRat_le_right _ _
+    by_cases hc : f.incomeYear < firstCoveredIncomeYear
+    · simp [hc] at hv
+    · by_cases hy : f.incomeYear < 2026
+      · simp [hc, hy] at hv
+      · simp only [hc, hy, ↓reduceIte] at hv
+        by_cases hp : RatUtil.clampNonneg (f.pfaNetIncomeBani : Rat) + (f.sportsGrossBani : Rat) ≤ 0
+        · simp only [hp, ↓reduceIte] at hv
+          cases hv
+          exact Rat.natCast_nonneg
+        · simp only [hp, ↓reduceIte] at hv
+          cases hv
+          exact RatUtil.minRat_le_right _ _
 
 /-- Universal Theorem 9 (`Art. 182^1(4)`): The 25% filing tranche and 75% May-25 tranche of dependant
     optional CASS ALWAYS sum to the exact total CASS due. -/
@@ -3037,8 +3072,8 @@ theorem gold_flat_deduction_identities (gross rent booked : Nat) :
   refine ⟨?_, ?_, ?_⟩
   · unfold evalArt84Rental rentalFromGross applyRateRat rentalFlatDedRate pitStandardRate Rate.toRat
     simp only [h0n, Rat.add_zero]; grind
-  · unfold evalArt68_sup3_Accommodation RatUtil.clampNonneg applyRateRat shortTermAccommDedRate pitStandardRate Rate.toRat
-    simp only [Nat.lt_irrefl, ↓reduceIte, h0n]
+  · unfold evalArt68_sup3_Accommodation firstCoveredIncomeYear RatUtil.clampNonneg applyRateRat shortTermAccommDedRate pitStandardRate Rate.toRat
+    simp only [Nat.reduceLT, Nat.lt_irrefl, ↓reduceIte, h0n]
     split <;> congr 1 <;> congr 1 <;> grind
   · unfold evalIpIncome Core.Verdict.bind applyRateRat ipFlatDedRate pitStandardRate Rate.toRat
     simp only [Bool.false_eq_true, Bool.not_false, Bool.and_true, ↓reduceIte]
@@ -3163,7 +3198,7 @@ theorem gold_all_13_divergences_resolved :
       salaryIncomeBani := 0, bucketBCassBaseBani := 0, hasPensionIncome := false
       prevYearArt154Exemption := .none, prevYearOptedArt180 := false, optedArt180SameYear := false } =
       .blocked (.missing [.historicalText 170 1]) ∧
-    evalArt220_sup8_Art180OptionDue (ymd 2024 6 1) = .blocked (.missing [.historicalText 180 2]) ∧
+    evalArt220_sup8_Art180OptionDue (ymd 2024 6 1) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt220_sup8_Art180OptionDue (ymd 2025 7 31) = .value (some (ymd 2026 5 25)) ∧
     -- Div 12: Art. 182^1 blocks when ineligible; succeeds on >= 2025-08-01 with 25%/75% tranches
     evalArt182_sup1_DependantCass (ymd 2026 3 1) 405000 false 1 = .blocked (.conflict BlockId.conflictArt182_sup1_IneligibleOrZeroDep 18201) ∧

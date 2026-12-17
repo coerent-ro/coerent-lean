@@ -130,8 +130,6 @@ def _scalar(f: Position):
         "evalArt332PreAccessionImmovableLettingAdjustment_f_postModernizationPropertyExclLandValueBani",
     }:
         return Annotated[Decimal, Field(gt=0, le=10**13, decimal_places=2, allow_inf_nan=False)]
-    if f.path == "evalLeaseRegistration_eventDay":
-        return Annotated[date, Field(ge=date(2026, 1, 1), le=date(2026, 12, 31))]
     # These pure Day functions have no Verdict for a deadline outside the holiday table.
     # The change deadline starts at event + 31. The table ends on Friday, 31 December.
     if f.path == "repOfficeChangeDeadline_eventDate":
