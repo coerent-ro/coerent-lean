@@ -186,6 +186,11 @@ inductive Art146DutyStatus where
   | invalidReferenceMonth
 deriving DecidableEq, Repr
 
+/-- The month's CAS rate of `Art. 138 lit. a)`, read from its dated schedule. A month that starts before
+    the first stored step is answered with `beforeCoverage` and that step's first day. -/
+def evalArt146CasRate (year month : Nat) : Verdict Rate :=
+  RoFiscal.Parameters.Payroll.casEmployeeRate.eval (ymd year month 1)
+
 /-- Inputs for Art. 146(1), (2), (2^1)-(2^3), (3), (4), (8) CAS duty and deadline allocation.
     - `romanianSalaryNexusAndCasDue`: confirms Romanian salary/benefit nexus and actual Romanian CAS
       liability under Title V and applicable EU/treaty social security coordination;
@@ -233,7 +238,7 @@ def Art146ArrangementKind.isThirdParty : Art146ArrangementKind → Bool
     working-day adjustment within 2025-2032, explicitly flagging dates outside that calendar range).
     Rejects incompatible arrangement/item/residency/cadence combinations and requires Romanian nexus,
     Art. 146(4) no-RO-presence (seat/PE/representative office), and the five `(2^1)/(2^3)` relationships. -/
-def evalArt146CasDutyAndDeadline (f : Art146DutyFacts) : Art146DutyResult :=
+def evalArt146CasDutyAndDeadline (f : Art146DutyFacts) : Verdict Art146DutyResult :=
   let noResult (st : Art146DutyStatus) (party : Art146LiableParty := .unresolved) : Art146DutyResult := {
     status := st
     liableParty := party
@@ -267,8 +272,10 @@ def evalArt146CasDutyAndDeadline (f : Art146DutyFacts) : Art146DutyResult :=
       adjustedDueDay := adj }
   -- 1. Validate calendar month
   match nominalDue25 f.incomeYear f.incomeMonth false, nominalDue25 f.incomeYear f.incomeMonth true with
-  | none, _ | _, none => noResult .invalidReferenceMonth
+  | none, _ | _, none => .value (noResult .invalidReferenceMonth)
   | some (mY, mM, mNom), some (qY, qM, qNom) =>
+      Core.Verdict.bind (evalArt146CasRate f.incomeYear f.incomeMonth) fun _ =>
+      .value <|
       -- 2. Reject incompatible input combinations BEFORE allocating duties
       let incompatibleItemRel : Bool :=
         if f.arrangement.isThirdParty then
@@ -1117,7 +1124,6 @@ inductive Art146ForeignMgmtStatus where
   | calculated
   | calculatedNominalOnlyOutsideCalendarRange
   | outsideArt146_12Scope
-  | beforeArt146_12EffectiveDate
   | exemptUnderSocialSecurityCoordination
   | needsSocialSecurityCoordination
   | needsAnnualGrossAmount
@@ -1146,11 +1152,11 @@ structure Art146ForeignMgmtResult where
   adjustedPaymentDueDay : Option Day
 deriving DecidableEq, Repr
 
-/-- Art. 146(12) (introduced by Law 296/2020 Art. I pct. 108, effective from income year 2021):
-    Rejects pre-2021 income years, avoids false `0%` on unresolved inputs, preserves known 25% rate
-    once Romanian social security applicability is confirmed, and flags nominal-only due dates outside
-    the 2025-2032 D212 working-day calendar (income years 2024-2031). -/
-def evalArt146ForeignManagementCas (f : Art146ForeignMgmtFacts) : Art146ForeignMgmtResult :=
+/-- Art. 146(12):
+    Avoids false `0%` on unresolved inputs, preserves known 25% rate once Romanian social security
+    applicability is confirmed, and flags nominal-only due dates outside the D212 working-day calendar.
+    An income year whose 1 January lies before the first stored CAS rate is answered with `beforeCoverage`. -/
+def evalArt146ForeignManagementCas (f : Art146ForeignMgmtFacts) : Verdict Art146ForeignMgmtResult :=
   let noCalc (st : Art146ForeignMgmtStatus) (rateOpt : Option Nat := none) : Art146ForeignMgmtResult := {
     status := st
     casRatePct := rateOpt
@@ -1161,10 +1167,10 @@ def evalArt146ForeignManagementCas (f : Art146ForeignMgmtFacts) : Art146ForeignM
     adjustedPaymentDueDay := none
   }
   if !(f.roleQualifies && f.activityPerformedAbroad && f.payerNonResidentNoRoPe) then
-    noCalc .outsideArt146_12Scope none
-  else if f.incomeYear < 2021 then
-    noCalc .beforeArt146_12EffectiveDate none
+    .value (noCalc .outsideArt146_12Scope none)
   else
+    Core.Verdict.bind (evalArt146CasRate f.incomeYear 1) fun _ =>
+    .value <|
     match f.roSocialSecurityApplicable with
     | none => noCalc .needsSocialSecurityCoordination none
     | some false => {
@@ -1221,14 +1227,16 @@ theorem art146_2_2_rejects_ineligible_employer_election (f : Art146DutyFacts)
     (hr : f.employerResidency = .foreignNonEuNonTreatyEmployer)
     (hnex : f.romanianSalaryNexusAndCasDue = some true)
     (hcad : f.cadence = .monthly)
-    (he : f.employerElectsThirdPartyCas = some true) :
-    (evalArt146CasDutyAndDeadline f).status = .invalidElectionByIneligibleEmployer ∧
-    (evalArt146CasDutyAndDeadline f).liableParty = .unresolved := by
+    (he : f.employerElectsThirdPartyCas = some true)
+    (rate : Rate) (hcov : evalArt146CasRate f.incomeYear f.incomeMonth = .value rate) :
+    ∃ r, evalArt146CasDutyAndDeadline f = .value r ∧
+      r.status = .invalidElectionByIneligibleEmployer ∧
+      r.liableParty = .unresolved := by
   have hm1 : ¬ (f.incomeMonth < 1) := by omega
   have hm2 : ¬ (f.incomeMonth > 12) := by omega
   rcases hi with h | h <;>
     simp [evalArt146CasDutyAndDeadline, Art146ArrangementKind.isThirdParty,
-          nominalDue25, hm1, hm2, ha, h, hrel, hr, hnex, hcad, he]
+          nominalDue25, hm1, hm2, ha, h, hrel, hr, hnex, hcad, he, hcov, Core.Verdict.bind]
 
 /-- Finding 6 universal invariant: an Art. 141 CAS-exempt CIM contract ALWAYS owes zero employer top-up. -/
 theorem art146_floor_art141_exempt_zero_topup (f : Art146FloorFacts) (params : Nat × Nat)
@@ -1253,7 +1261,11 @@ theorem art146_floor_art141_exempt_zero_topup (f : Art146FloorFacts) (params : N
     - Arrears paid in August 2026 for December 2024 are before coverage, whatever rate is stated.
       For January 2025 the stored `25%` gives `1,250 lei` on `5,000 lei`, and the `20.25%` of the sector
       reduction repealed from January 2025 (`OUG 156/2024 Art. LXIV pct. 10-12`, `Art. LXV(3)`) is refused.
-    - A working-conditions difference for January 2021 is before coverage too. -/
+    - A working-conditions difference for January 2021 is before coverage too.
+    - The payment duty for December 2024 is before coverage. For January 2025 the employer pays by
+      25 February 2025.
+    - Foreign management pay of the income year 2024 is before coverage. For 2025 it owes `25%` of
+      `12,000 lei`. -/
 theorem art146_first_covered_month :
     let r25 : Rate := { num := 25, den := 100, den_pos := by omega }
     let r2025 : Rate := { num := 81, den := 400, den_pos := by omega }
@@ -1263,6 +1275,14 @@ theorem art146_first_covered_month :
       ⟨true, false, year, month, 21, 21, 200000, .noneClaimed, .aboveLimit, none, none, none⟩
     let arrears (year month : Nat) (rate : Rate) := evalArt146RetroactiveCas
       ⟨.judicialSalaryArrearsArt146_9, 2026, 8, some true, none, none, [⟨year, month, 1, 500000, rate, none, none⟩]⟩
+    let duty (year month : Nat) := evalArt146CasDutyAndDeadline
+      ⟨.domesticOrAssimilatedEmployer, .notThirdParty, .notApplicableDirectPay, .romanianResidentEmployer,
+       some true, none, .monthly, none, none, year, month⟩
+    let management (year : Nat) := evalArt146ForeignManagementCas ⟨true, true, true, some true, some 1200000, year⟩
+    duty 2024 12 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (duty 2025 1).map (fun r => (r.status, r.nominalDueDay)) = .value (.determined, some (ymd 2025 2 25)) ∧
+    management 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (management 2025).map (·.annualCasDueExactBani) = .value (some (300000 : Rat)) ∧
     floor 2024 12 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (floor 2025 1).map (fun r => (r.status, r.proratedFloorBaseBani, r.employerCasTopUpExactBani)) =
       .value (.floorApplied, some 375000, some 43750) ∧
@@ -1275,15 +1295,7 @@ theorem art146_first_covered_month :
       [⟨2021, 1, 1, 1000000, r8, some r4, none⟩]⟩ = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
-/-- Finding 7 universal invariant: Art. 146(12) never certifies income years before 2021 (Law 296/2020)
-    and never emits `0%` when coordination is unknown. -/
-theorem art146_12_pre2021_rejected_and_no_false_zero_rate (f : Art146ForeignMgmtFacts)
-    (hscope : f.roleQualifies = true ∧ f.activityPerformedAbroad = true ∧ f.payerNonResidentNoRoPe = true)
-    (hyr : f.incomeYear < 2021) :
-    (evalArt146ForeignManagementCas f).status = .beforeArt146_12EffectiveDate ∧
-    (evalArt146ForeignManagementCas f).casRatePct = none := by
-  simp [evalArt146ForeignManagementCas, hscope.1, hscope.2.1, hscope.2.2, hyr]
-
+set_option synthInstance.maxSize 1024 in
 /-- Kernel-verified regression suite covering EVERY counterexample cited in `art_146_fbe790e1.md`:
     - F1: `G = 9,192`, rows `(7, 30,000) + (7, 20,000)` == `(7, 50,000)` -> `11,490` (1 capped source), vs `(7, 30,000) + (8, 20,000)` -> `12,500`;
     - F2: future ref `2027-01` vs trigger `2026-08` rejected; `120%` rate on `2026-01` rejected;
@@ -1291,7 +1303,7 @@ theorem art146_12_pre2021_rejected_and_no_false_zero_rate (f : Art146ForeignMgmt
     - F4: `(10)` Feb (`G=8,620`) + Jun (`G=9,192`) 2026 `44,000` each paid Aug 2026 -> capped `43,100 + 44,000`, CAS **`21,775`** (not `22,000`), budget-borne (`withheldAtPayment = some false`);
     - F5: `art136dUnemployedSicknessWithheld` & `art136eCnasSicknessWithheld` withhold at source (`some true`); contradictory inputs rejected; Dec 2032 returns `determinedNominalOnlyOutsideCalendarRange`;
     - F6: Art. 141-exempt CIM zero base -> `0` top-up; July 2026 `2,000` -> `531.25`; July 2026 `1,999` -> exact `531.50`, D112 rounded **`531`** matching `Payroll_Gold`; birthday month at `5,000` -> `aboveFloorNoTopUpDue` with known CAS `1,250` and `0` top-up; birthday month at `2,000` -> `birthdayMonthAgeLimitOpen` preserving known CAS `500`;
-    - F7: 2016 director rejected (`beforeArt146_12EffectiveDate`); confirmed RO applicability + missing gross preserves `casRatePct = some 25`. -/
+    - F7: a 2016 director is before coverage; confirmed RO applicability + missing gross preserves `casRatePct = some 25`. -/
 theorem art146_review_counterexample_regressions :
     -- F1: split same sourceId=7 vs distinct 7 & 8 at G=9,192
     let f1Split := evalArt146InstitutionalSourcesCap ⟨.anofmUnemploymentLitD, some 919200, [⟨7, 3000000⟩, ⟨7, 2000000⟩]⟩
@@ -1322,7 +1334,7 @@ theorem art146_review_counterexample_regressions :
     let f6Jul1999 := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 199900, .noneClaimed, .aboveLimit, none, none, none⟩
     let f6Bday5k := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 500000, .studentLitA, .reachesLimitInMonth, none, none, some true⟩
     let f6Bday2k := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 200000, .studentLitA, .reachesLimitInMonth, none, none, some true⟩
-    -- F7: 2016 director rejected; confirmed RO + missing gross preserves 25%
+    -- F7: a 2016 director is before coverage; confirmed RO + missing gross preserves 25%
     let f7Pre2021 := evalArt146ForeignManagementCas ⟨true, true, true, some true, some 1200000, 2016⟩
     let f7MissGross := evalArt146ForeignManagementCas ⟨true, true, true, some true, none, 2026⟩
     f1Split = f1Merged ∧
@@ -1344,10 +1356,10 @@ theorem art146_review_counterexample_regressions :
     f4Cap.map (·.totalCasDueExactBani) = .value (some (2177500 : Rat)) ∧
     f4Cap.map (·.withheldAtPayment) = .value (some false) ∧
     f4Cap.map (·.incidence) = .value (.unemploymentBudgetBorneArt143_3) ∧
-    f5SickD.withholdsAtSource = some true ∧
-    f5SickE.withholdsAtSource = some true ∧
-    f5BadCombo.status = .incompatibleArrangementInputs ∧
-    f5Dec2032.status = .determinedNominalOnlyOutsideCalendarRange ∧
+    f5SickD.map (·.withholdsAtSource) = .value (some true) ∧
+    f5SickE.map (·.withholdsAtSource) = .value (some true) ∧
+    f5BadCombo.map (·.status) = .value (.incompatibleArrangementInputs) ∧
+    f5Dec2032.map (·.status) = .value (.determinedNominalOnlyOutsideCalendarRange) ∧
     f6Art141.map (·.status) = .value (.exemptFromCasUnderArt141) ∧
     f6Art141.map (·.employerCasTopUpExactBani) = .value (some 0) ∧
     f6Jul2k.map (·.employerCasTopUpExactBani) = .value (some (53125 : Rat)) ∧
@@ -1359,10 +1371,9 @@ theorem art146_review_counterexample_regressions :
     f6Bday2k.map (·.status) = .value (.birthdayMonthAgeLimitOpen) ∧
     f6Bday2k.map (·.actualEmployeeCasExactBani) = .value (some (50000 : Rat)) ∧
     f6Bday2k.map (·.employerCasTopUpExactBani) = .value (none) ∧
-    f7Pre2021.status = .beforeArt146_12EffectiveDate ∧
-    f7Pre2021.casRatePct = none ∧
-    f7MissGross.status = .needsAnnualGrossAmount ∧
-    f7MissGross.casRatePct = some 25 := by
+    f7Pre2021 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    f7MissGross.map (·.status) = .value (.needsAnnualGrossAmount) ∧
+    f7MissGross.map (·.casRatePct) = .value (some 25) := by
   decide +kernel
 
 /-- Kernel-verified regression suite covering EVERY counterexample cited in `art_146_0772c69d.md`:
@@ -1417,11 +1428,11 @@ theorem art146_rereview_counterexample_regressions :
     f4SickInst.map (·.totalCappedBaseBani) = .value (some 4696000) ∧
     f4SickInst.map (·.totalCasDueExactBani) = .value (some (1174000 : Rat)) ∧
     f4SickNoScope.map (·.status) = .value (.needsSicknessPayerScope) ∧
-    f5DirectNoAgr.status = .unresolvedDirectThirdPartyNoAgreement ∧
-    f5DirectNoAgr.liableParty = .unresolved ∧
-    f7Exempt.status = .exemptUnderSocialSecurityCoordination ∧
-    f7Exempt.casRatePct = none ∧
-    f7Exempt.annualCasDueExactBani = some 0 := by
+    f5DirectNoAgr.map (·.status) = .value (.unresolvedDirectThirdPartyNoAgreement) ∧
+    f5DirectNoAgr.map (·.liableParty) = .value (.unresolved) ∧
+    f7Exempt.map (·.status) = .value (.exemptUnderSocialSecurityCoordination) ∧
+    f7Exempt.map (·.casRatePct) = .value (none) ∧
+    f7Exempt.map (·.annualCasDueExactBani) = .value (some 0) := by
   decide +kernel
 
 /-- Kernel-verified regression suite covering EVERY counterexample cited in `art_146_7e8a3e19.md`:

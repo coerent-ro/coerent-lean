@@ -1999,11 +1999,6 @@
     "Rezultatul evaluării CAS pentru funcții de conducere în străinătate conform art. 146 alin. (12)",
     "plain"
   ],
-  "RoFiscal.L2.Art146_Gold.Art146ForeignMgmtStatus.beforeArt146_12EffectiveDate": [
-    "Income year precedes the 2021 effective date of Art. 146(12) under Law 296/2020",
-    "Anul de venit precede intrarea în vigoare din 2021 a art. 146(12) prin Legea 296/2020",
-    "plain"
-  ],
   "RoFiscal.L2.Art146_Gold.Art146ForeignMgmtStatus.calculated": [
     "Calculated under Art. 146(12) and Art. 139^1",
     "Calculat conform art. 146 alin. (12) și art. 139^1",
@@ -102669,11 +102664,6 @@
     "Statutul încadrării în sfera CAS conform art. 136 și art. 137",
     "plain"
   ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art136_137Status.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016",
-    "plain"
-  ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art136_137Status.excludedArt72_3SpecialIp": [
     "Excluded from Art. 137(1) lit. b^1) as special Art. 72(3) intellectual property income",
     "Exclus din art. 137 alin. (1) lit. b^1) ca venit special din proprietate intelectuală conform art. 72 alin. (3)",
@@ -103109,11 +103099,6 @@
     "Statutul evaluării conform art. 139^1 și art. 147^1",
     "plain"
   ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art139_1Status.beforeLaw296EffectiveDate2021": [
-    "Before Law 296/2020 entry into force (Arts. 139^1 and 147^1 apply from income year 2021)",
-    "Anterior intrării în vigoare a Legii 296/2020 (art. 139^1 și art. 147^1 se aplică din anul de venit 2021)",
-    "plain"
-  ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art139_1Status.calculatedAndD212Required": [
     "Annual CAS calculated and Art. 122 D212 filing required under Art. 147^1",
     "CAS anuală calculată și depunerea D212 art. 122 obligatorie conform art. 147^1",
@@ -103283,11 +103268,6 @@
     "Taxable excess included in monthly CAS base",
     "Partea care depășește plafonul și intră în baza lunară CAS",
     "bani"
-  ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art141_142Status.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016",
-    "plain"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art141_142Status.excludedInFullUnderArt142": [
     "Excluded in full from monthly CAS base under Art. 142",
@@ -103608,11 +103588,6 @@
     "CAS withheld from the benefit (exact)",
     "CAS reținută din indemnizație (exact)",
     "bani"
-  ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art144_145Status.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016",
-    "plain"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art144_145Status.calculated": [
     "Calculated",
@@ -103977,16 +103952,6 @@
   "RoFiscal.L2.Art135_150_Cas_Gold.Art139_1Status.zeroRemunerationNoCasDue": [
     "Zero gross foreign board remuneration: no CAS due and no Art. 147^1 D212 filing required",
     "Remuneratie brută zero din străinătate: nu se datorează CAS și nu se depune D212 conform art. 147^1",
-    "plain"
-  ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art141_142Status.outsideSupportedHistoricalPeriod": [
-    "Pre-enactment historical ceiling (pre-2022 for 300 lei gift cap or pre-2023 for 33% monthly cap) requires separate review",
-    "Plafon istoric anterior intrării în vigoare (pre-2022 pentru plafonul de 300 lei sau pre-2023 pentru plafonul de 33%) necesită analiză separată",
-    "plain"
-  ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art144_145Status.outsideSupportedHistoricalPeriod": [
-    "Pre-2018 historical CAS rates (2016-2017 before OUG 79/2017) require separate historical review",
-    "Cotele istorice CAS anterioare anului 2018 (2016-2017 înainte de OUG 79/2017) necesită analiza istorică separată",
     "plain"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art148_150Status.voluntaryOptionIneligibleZeroOrExemptIncomeArt148_4": [
