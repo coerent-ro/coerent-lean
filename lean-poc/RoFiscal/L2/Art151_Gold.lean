@@ -80,12 +80,23 @@ theorem art151_gold_cites_mutation_detected :
 ## 2. Shared Dated Minimum Wage Schedule (OUG 128/2024: 1 January Reference) & Payer Aggregation
 -/
 
-/-- 1 January statutory gross minimum wage in bani for post-OUG 128/2024 income years (`2025`, `2026`).
-    On both 1 Jan 2025 and 1 Jan 2026 the statutory minimum wage was 4,050 lei (`405,000` bani),
-    so `12 MW = 48,600 lei` and `24 MW = 97,200 lei`. Returns `none` outside modeled years. -/
+/-- `Art. 135^1(3)`: the gross minimum wage in force on 1 January of the income year, in bani, read
+    from its dated schedule. Returns `none` for a year before the schedule starts. -/
 def jan1MinWageBaniForYear (year : Nat) : Option Nat :=
-  if year == 2025 || year == 2026 then some 405000
-  else none
+  match RoFiscal.Parameters.Payroll.minimumGrossWage.on (ymd year 1 1) with
+  | .inForce wage _ => some wage
+  | _ => none
+
+/-- On 1 January of 2025 and of 2026 the wage is the 4,050 lei of `HG 1506/2024` (`405,000` bani),
+    so `12 MW = 48,600 lei` and `24 MW = 97,200 lei`. -/
+theorem jan1MinWageBaniForYear_eq (year : Nat) (hyear : year = 2025 ∨ year = 2026) :
+    jan1MinWageBaniForYear year = some 405000 := by
+  rcases hyear with rfl | rfl <;> decide +kernel
+
+/-- On 1 January 2027 the wage is the 4,325 lei of `HG 146/2026`, and 2024 has no stored wage. -/
+theorem jan1MinWageBaniForYear_2027 :
+    jan1MinWageBaniForYear 2027 = some 432500 ∧ jan1MinWageBaniForYear 2024 = none := by
+  decide +kernel
 
 /-- Minimum annual CAS base (Art. 148(2)-(3)) implied by realized cumulative applicable income: 24 wages once
     income reaches them, otherwise 12. `total` covers every applicable source; when it is omitted, the known payer
@@ -1475,8 +1486,10 @@ theorem art151_full_year_art150_1_exempt_zero_cas (f : Art151AnnualFacts)
     | some b => cases b with
       | false => rfl
       | true => exact False.elim (hnoset hs)
+  have h2025 := jan1MinWageBaniForYear_eq 2025 (Or.inl rfl)
+  have h2026 := jan1MinWageBaniForYear_eq 2026 (Or.inr rfl)
   rcases hy with h | h <;>
-    simp [evalArt151AnnualSelfAssessment, jan1MinWageBaniForYear, h, hex, hent, hnomid, hnoground, hbeq]
+    simp [evalArt151AnnualSelfAssessment, h2025, h2026, h, hex, hent, hnomid, hnoground, hbeq]
 
 /-- Universal Art. 151(6)/(7) payer-merge invariant: splitting one payer `(pid, a + b)` into two rows
     `[(pid, a), (pid, b)]` produces the EXACT same source-withholding result. -/
@@ -1924,10 +1937,11 @@ theorem art151_annual_reconciliation_agree_below_24mw (y indep ip est : Nat)
   have hNotOverGross5 : ¬ (3645000 > 5 * ip) := by omega
   have hLeGross5 : 3645000 ≤ 5 * ip := hIpGross
   have hCasEq : art151CasRate.exactBani (4860000 : Bani) = (1215000 : Rat) := by decide +kernel
+  have hmw := jan1MinWageBaniForYear_eq y hy
   rcases hy with rfl | rfl <;>
-    exact ⟨by simp [evalArt151AnnualSelfAssessment, jan1MinWageBaniForYear, maxWithholdableGrossTimes3,
+    exact ⟨by simp [evalArt151AnnualSelfAssessment, hmw, maxWithholdableGrossTimes3,
                     hIpPos, hNotLt12, hNotGe24, hNotOverGross5, hFiveIpGt, hCasEq],
-           by simp [evalArt151MultiSourceReconciliation, jan1MinWageBaniForYear, aggregatePayersById,
+           by simp [evalArt151MultiSourceReconciliation, hmw, aggregatePayersById,
                     mergePayerRow, addPayerGrossRow, addPayerGrossRow.go, maxWithholdableGrossTimes3,
                     hIpGt, hEstGt, hEst, hNotLt12, hNotGe24, hFiveIpNz, hFiveIpGt, hLeGross5, hCasEq]⟩
 
