@@ -340,7 +340,6 @@ def unionDuesCapRate : Rate := { num := 1, den := 100, den_pos := by omega }
 
 /-! ### Typed `Blocker` Scope & Missing-Fact Keys (Zero Fact-Asserting Defaults!) -/
 
-def scopeIdPre2025Payroll : Nat := 76002025
 def scopeIdInvalidWorkingTime : Nat := 14605600
 def scopeIdContractBelowMinWage : Nat := 16400100
 def scopeIdUnlawfulMealVoucherNominal : Nat := 16501400
@@ -382,6 +381,16 @@ def factKeyCeiHolderMayContribute : FactKey := .transitionalAct 2020502
 def factKeyCeiFormerEmployerDeduction : FactKey := .transitionalAct 78020702
 def factKeyCeiEmployerPaymentDay : FactKey := .transitionalAct 76130101
 def factKeyCeiEmployeePaymentDay : FactKey := .transitionalAct 78020703
+
+/-- Why a payroll month has no result when the wage tables hold no wage for it: the month is before the
+    first day the stored minimum wage acts cover. It is the blocker `Schedule.eval` gives for the wage
+    itself (`evalMinWage_general_eq_eval`). The sector wage tables start on the same day. -/
+def beforeWageCoverage : Blocker :=
+  .beforeCoverage RoFiscal.Parameters.Payroll.minimumGrossWage.earliest.first
+
+/-- The same for a day before the first stored meal voucher value. -/
+def beforeMealVoucherCoverage : Blocker :=
+  .beforeCoverage RoFiscal.Parameters.Payroll.mealVoucherMaximumValue.earliest.first
 
 /-!
 ## 3. National & Sector Minimum Wages, Employment Kinds, and Repeal of Sector Exemptions
@@ -507,7 +516,7 @@ theorem sectorMinWageBani_eq (s : PayrollSector) (d : Day) :
 /-- Public `Ask RoFiscal` entrypoint: resolve sector minimum wage in bani on day `d`. -/
 def evalMinWage (s : PayrollSector) (d : Day) : Verdict Nat :=
   match sectorMinWageBani s d with
-  | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+  | none => .blocked beforeWageCoverage
   | some mw => .value mw
 
 /-- Lowest active national minimum wage in force during the month (`Art. 77(3)`, `Art. 76(4^1) lit. c)`, `Art. 135^1(2)`). -/
@@ -651,12 +660,12 @@ deriving DecidableEq, Repr
 def evalNonTaxableSlice (inp : SliceInput) : Verdict Rat :=
   Core.Verdict.bind inp.workingTime.resolvedFraction fun frac =>
     match generalMinWageBani inp.incomeMonthDay with
-    | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+    | none => .blocked beforeWageCoverage
     | some _ =>
         match sliceWindowParams inp.incomeMonthDay, sliceRequiredBaseBani inp.sector inp.incomeMonthDay with
         -- The law holds no exempt amount in the month (`OUG 89/2025 Art. III(6)`: none after December 2026).
         | none, _ => .value 0
-        | some _, none => .blocked (.outOfScope scopeIdPre2025Payroll)
+        | some _, none => .blocked beforeWageCoverage
         | some params, some reqBase =>
             if !inp.employment.isFullTime || !inp.isBaseFunction then .value 0
             else if inp.contractBaseSalaryBani != reqBase then .value 0
@@ -710,7 +719,7 @@ def evalLawfulMealVouchers (d : Day) (vouchersBani : List Nat) : Verdict Nat :=
   if vouchersBani.isEmpty then .value 0
   else
     match mealVoucherMaxNominalBani d with
-    | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+    | none => .blocked beforeMealVoucherCoverage
     | some cap =>
         if vouchersBani.all (fun v => v ≤ cap) then .value vouchersBani.sum
         else .blocked (.outOfScope scopeIdUnlawfulMealVoucherNominal)
@@ -740,7 +749,7 @@ def evalMealVoucherExcessAudit (d : Day) (numVouchers nominalPerVoucherBani : Na
     .value { totalNominalBani := 0, withinCapBani := 0, excessOverCapBani := 0, exceedsStatutoryCap := false }
   else
     match mealVoucherMaxNominalBani d with
-    | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+    | none => .blocked beforeMealVoucherCoverage
     | some cap =>
         let capped := min nominalPerVoucherBani cap
         let total := numVouchers * nominalPerVoucherBani
@@ -996,7 +1005,7 @@ def evalFringeItem
       if receivesMealVouchers || daily.isEmpty then .value (gross, 0)
       else
         match mealVoucherMaxNominalBani d with
-        | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+        | none => .blocked beforeMealVoucherCoverage
         | some cap =>
             let admissibleNat := (daily.map (min cap)).sum
             .value (gross, (admissibleNat : Rat))
@@ -1095,7 +1104,7 @@ def evalFringeBenefits33Cap
     (bnrEurRon4 : Option Nat)
     (ordered : List FringeBenefitItem) : Verdict Fringe33Result :=
   match lowestActiveMinWageBani d with
-  | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+  | none => .blocked beforeWageCoverage
   | some lowestMW =>
       if !listUnique (ordered.map FringeBenefitItem.kind) then
         .blocked (.outOfScope scopeIdDuplicateBenefitKind)
@@ -1170,7 +1179,7 @@ def partTimeProratedFloorBase (d : Day) (w : WorkingTime) : Verdict Rat :=
     .blocked (.outOfScope scopeIdInvalidWorkingTime)
   else
     match partTimeFloorRefBaseBani d with
-    | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+    | none => .blocked beforeWageCoverage
     | some refBase =>
         .value (((refBase * w.activeWorkingDays : Nat) : Rat) / (w.totalWorkingDays : Rat))
 
@@ -1189,7 +1198,7 @@ deriving DecidableEq, Repr
     - returns `.value false` ONLY when every statutory ground is explicitly ruled out! -/
 def evalPartTimeFloorExempt (d : Day) (f : PartTimeFloorFacts) : Verdict Bool :=
   match partTimeFloorRefBaseBani d with
-  | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+  | none => .blocked beforeWageCoverage
   | some refBase =>
       let gStudent : FloorGroundOutcome :=
         if !(f.employeeAgeYears < 26) then .ruledOut
@@ -1665,7 +1674,7 @@ deriving DecidableEq, Repr
 /-- Public `Ask RoFiscal` entrypoint: unified Romanian monthly payroll evaluator for months from January 2025. -/
 def evalMonthlyPayroll (inp : PayrollInput) : Verdict PayrollAssessment :=
   match lowestActiveMinWageBani inp.incomeMonthDay, sectorMinWageBani inp.sector inp.incomeMonthDay with
-  | none, _ | _, none => .blocked (.outOfScope scopeIdPre2025Payroll)
+  | none, _ | _, none => .blocked beforeWageCoverage
   | some lowestMW, some secMW =>
       -- 1. Codul muncii Art. 164 / OUG 156/2024 full-time minimum-wage floor guard (DIV-17)
       if inp.employment.isFullTime && inp.contractBaseSalaryBani < secMW then
@@ -2191,12 +2200,13 @@ theorem gold_art77_bracket_none_above_ceiling (mwBani : Nat) (grossExactBani : R
   have h2 : grossExactBani - (mwBani : Rat) > 200000 := by grind
   simp [h1, h2]
 
-/-- Universal pre-2025 out-of-scope blocking theorem: for EVERY day before `2025-01-01`,
-    `evalMinWage` and `evalMonthlyPayroll` block with `.outOfScope scopeIdPre2025Payroll`. -/
-theorem gold_pre2025_out_of_scope (s : PayrollSector) (inp : PayrollInput)
+/-- A payroll month before the first stored minimum wage is before coverage: for every sector and every
+    payslip `evalMinWage` and `evalMonthlyPayroll` block with the first covered day, `2025-01-01`
+    (`HG 1506/2024 Art. 1`). No year decides the scope. -/
+theorem payroll_month_before_coverage (s : PayrollSector) (inp : PayrollInput)
     (hd : inp.incomeMonthDay < day2025Jan1) :
-    evalMinWage s inp.incomeMonthDay = .blocked (.outOfScope scopeIdPre2025Payroll) ∧
-    evalMonthlyPayroll inp = .blocked (.outOfScope scopeIdPre2025Payroll) := by
+    evalMinWage s inp.incomeMonthDay = .blocked (.beforeCoverage day2025Jan1) ∧
+    evalMonthlyPayroll inp = .blocked (.beforeCoverage day2025Jan1) := by
   have hgen : generalMinWageBani inp.incomeMonthDay = none := by
     rw [generalMinWageBani_eq]; simp [hd]
   have hsec : sectorMinWageBani s inp.incomeMonthDay = none := by
@@ -2204,8 +2214,25 @@ theorem gold_pre2025_out_of_scope (s : PayrollSector) (inp : PayrollInput)
   have hlow : lowestActiveMinWageBani inp.incomeMonthDay = none := by
     unfold lowestActiveMinWageBani; exact hgen
   refine ⟨?_, ?_⟩
-  · unfold evalMinWage; simp [hsec]
-  · unfold evalMonthlyPayroll; simp [hlow]
+  · unfold evalMinWage; simp [hsec]; rfl
+  · unfold evalMonthlyPayroll; simp [hlow]; rfl
+
+/-- For the general sector `evalMinWage` is the lookup of the wage schedule itself: the wage in force, or
+    the before-coverage blocker with the first covered day. -/
+theorem evalMinWage_general_eq_eval (d : Day) :
+    evalMinWage .general d = RoFiscal.Parameters.Payroll.minimumGrossWage.eval d := by
+  by_cases hd : d < RoFiscal.Parameters.Payroll.minimumGrossWage.earliest.first
+  · have hgen : generalMinWageBani d = none := by
+      unfold generalMinWageBani scheduledBani Schedule.on; simp [hd]
+    rw [Core.eval_before_coverage _ _ hd]
+    simp [evalMinWage, sectorMinWageBani, hgen, beforeWageCoverage]
+  · have hfirst := Int.not_lt.mp hd
+    have hgen : generalMinWageBani d =
+        some (RoFiscal.Parameters.Payroll.minimumGrossWage.stepOn d).value := by
+      unfold generalMinWageBani scheduledBani
+      rw [Core.on_covered _ _ hfirst rfl]
+    rw [Core.eval_covered _ _ hfirst (fun stop hstop => nomatch hstop)]
+    simp [evalMinWage, sectorMinWageBani, hgen]
 
 /-- Universal `Art. 66` half-down vs half-up tie exactness on payroll PIT & youth deduction (`607.50 -> 607`,
     `648.75 -> 649`, `162.50 -> 162` vs `162.501 -> 163`). -/

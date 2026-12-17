@@ -1029,6 +1029,8 @@ RoFiscal.L2.Payroll_Gold.art77BasePctBps	RoFiscal.L2.Payroll_Gold.art77FormulaBp
 RoFiscal.L2.Payroll_Gold.art77DeductionBracket	RoFiscal.L2.Art77_Gold.evalArt77PersonalDeduction	RoFiscal.L2.Art77_Gold.evalArt77PersonalDeduction
 RoFiscal.L2.Payroll_Gold.art77TableLookupBps	RoFiscal.L2.Art77_Gold.evalArt77PersonalDeduction	RoFiscal.L2.Art77_Gold.evalArt77PersonalDeduction
 RoFiscal.L2.Payroll_Gold.art77TableRowsBps	RoFiscal.L2.Payroll_Gold.art77TableLookupBps	RoFiscal.L2.Art77_Gold.evalArt77PersonalDeduction
+RoFiscal.L2.Payroll_Gold.beforeMealVoucherCoverage	RoFiscal.L2.Payroll_Gold.evalFringeItem	RoFiscal.L2.Payroll_Gold.evalFringeItem
+RoFiscal.L2.Payroll_Gold.beforeWageCoverage	RoFiscal.L2.Payroll_Gold.evalMinWage	RoFiscal.L2.Payroll_Gold.evalMinWage
 RoFiscal.L2.Payroll_Gold.benefits33CapRate	RoFiscal.L2.Payroll_Gold.evalFringeBenefits33Cap	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.camEmployerRate	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.casEmployeeRate	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
@@ -1108,7 +1110,6 @@ RoFiscal.L2.Payroll_Gold.scopeIdInvalidMonth	RoFiscal.L2.Payroll_Gold.nominalPit
 RoFiscal.L2.Payroll_Gold.scopeIdInvalidPostedSocial	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.scopeIdInvalidSecuritiesClaim	RoFiscal.L2.Payroll_Gold.evalSecuritiesDeduction	RoFiscal.L2.Art78_82_Gold.evalArt78MonthlyTax
 RoFiscal.L2.Payroll_Gold.scopeIdInvalidWorkingTime	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
-RoFiscal.L2.Payroll_Gold.scopeIdPre2025Payroll	RoFiscal.L2.Payroll_Gold.evalFringeItem	RoFiscal.L2.Payroll_Gold.evalFringeItem
 RoFiscal.L2.Payroll_Gold.scopeIdUnlawfulMealVoucherNominal	RoFiscal.L2.Payroll_Gold.evalLawfulMealVouchers	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.sectorMinWageBani	RoFiscal.L2.Payroll_Gold.evalMinWage	RoFiscal.L2.Payroll_Gold.evalMinWage
 RoFiscal.L2.Payroll_Gold.sliceRequiredBaseBani	RoFiscal.L2.Payroll_Gold.evalNonTaxableSlice	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
