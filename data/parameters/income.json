@@ -37,8 +37,11 @@
       "title": {"en": "Tax withheld by an intermediary on a gain from securities or derivatives held 365 days or more, by the transfer date", "ro": "Impozitul reținut de intermediar pe câștigul din titluri de valoare sau instrumente financiare derivate deținute cel puțin 365 de zile, după data transferului"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "1", "act": "Legea nr. 227/2015", "provision": "art. 97 alin. (8^1) lit. a) pct. (i), lit. b) pct. (i)",
-         "evidence": [{"file": "historical_2025_regimes.json", "quote": "(i) prin aplicarea unei cote de 1% asupra fiecărui câștig din transferul titlurilor de valoare care au fost dobândite și înstrăinate într-o perioadă mai mare de 365 de zile"}]},
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "1", "act": "Legea nr. 227/2015", "provision": "art. 97 alin. (8^1) lit. a) pct. (i), lit. b) pct. (i)",
+         "evidence": [
+           {"file": "historical_2025_regimes.json", "quote": "(i) prin aplicarea unei cote de 1% asupra fiecărui câștig din transferul titlurilor de valoare care au fost dobândite și înstrăinate într-o perioadă mai mare de 365 de zile"},
+           {"file": "fiscal_code_official.json", "quote": "prin aplicarea unei cote de 1% asupra câștigului determinat potrivit legii, realizat începând cu data de 1 ianuarie 2023, pentru cele deținute o perioadă mai mare de 365 de zile"}
+         ]},
         {"from": "2026-01-01", "value": "3", "act": "Legea nr. 239/2025", "provision": "art. XII pct. 12, art. XIII alin. (2) lit. c)",
          "evidence": [
            {"file": "fiscal_code_official.json", "quote": "(i) prin aplicarea unei cote de 3% asupra fiecărui câștig din transferul titlurilor de valoare care au fost dobândite și înstrăinate într-o perioadă mai mare de 365 de zile"},
@@ -51,8 +54,11 @@
       "title": {"en": "Tax withheld by an intermediary on a gain from securities or derivatives held less than 365 days, by the transfer date", "ro": "Impozitul reținut de intermediar pe câștigul din titluri de valoare sau instrumente financiare derivate deținute mai puțin de 365 de zile, după data transferului"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "3", "act": "Legea nr. 227/2015", "provision": "art. 97 alin. (8^1) lit. a) pct. (ii), lit. b) pct. (ii)",
-         "evidence": [{"file": "historical_2025_regimes.json", "quote": "(ii) prin aplicarea unei cote de 3% asupra fiecărui câștig din transferul titlurilor de valoare care au fost dobândite și înstrăinate într-o perioadă mai mică de 365 de zile"}]},
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "3", "act": "Legea nr. 227/2015", "provision": "art. 97 alin. (8^1) lit. a) pct. (ii), lit. b) pct. (ii)",
+         "evidence": [
+           {"file": "historical_2025_regimes.json", "quote": "(ii) prin aplicarea unei cote de 3% asupra fiecărui câștig din transferul titlurilor de valoare care au fost dobândite și înstrăinate într-o perioadă mai mică de 365 de zile"},
+           {"file": "fiscal_code_official.json", "quote": "prin aplicarea unei cote de 3% asupra câștigului realizat începând cu data de 1 ianuarie 2023, pentru cele deținute o perioadă mai mică de 365 de zile de la data dobândirii"}
+         ]},
         {"from": "2026-01-01", "value": "6", "act": "Legea nr. 239/2025", "provision": "art. XII pct. 12, art. XIII alin. (2) lit. c)",
          "evidence": [
            {"file": "fiscal_code_official.json", "quote": "(ii) prin aplicarea unei cote de 6% asupra fiecărui câștig din transferul titlurilor de valoare care au fost dobândite și înstrăinate într-o perioadă mai mică de 365 de zile"},
