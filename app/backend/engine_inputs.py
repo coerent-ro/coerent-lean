@@ -532,13 +532,21 @@ class MicroEligibilityInput(FactInput):
 
     @staticmethod
     def conditional_facts(get):
-        needed = [] if get("linked_nodes") or get("turnover_eur") is not None else ["turnover_lei"]
         route = get("entry_route")
+        year, registered = get("tax_year"), get("registration_day")
+        if isinstance(registered, str):
+            try:
+                registered = date.fromisoformat(registered)
+            except ValueError:
+                registered = None
+        if micro_dated_before_coverage(
+            (date(year, 1, 1) if isinstance(year, int) else None) if route == "annual" else registered
+        ):
+            return []
+        needed = [] if get("linked_nodes") or get("turnover_eur") is not None else ["turnover_lei"]
         if route == "annual":
             needed.extend(("tax_year", "in_dissolution_with_liquidation", "has_filing_obligation"))
-            year = get("tax_year")
-            if (isinstance(year, int) and year <= MICRO_REENTRY_BAR_LAST_YEAR and not get("is_existing_micro")
-                    and not micro_dated_before_coverage(date(year, 1, 1))):
+            if isinstance(year, int) and year <= MICRO_REENTRY_BAR_LAST_YEAR and not get("is_existing_micro"):
                 needed.append("earlier_micro_tax_payer")
         if route == "resume_activity" or (route == "annual" and get("has_filing_obligation") is True):
             if not get("statements_filed_on") and get("statements_unfiled") is not True:
@@ -623,7 +631,9 @@ class MicroEligibilityInput(FactInput):
             staffing_day = self.registration_day + timedelta(days=self.days_since_registration_or_mention)
         # Art. 48(2): statements filed by 31 March 2026 count as filed on time for fiscal year 2026.
         filing_date_decides = self.entry_year == 2026
-        if self.entry_route == "resume_activity" or (self.entry_route == "annual" and self.has_filing_obligation):
+        if self.dated_before_coverage:
+            pass  # Lean answers an entry before coverage before it reads any filing fact.
+        elif self.entry_route == "resume_activity" or (self.entry_route == "annual" and self.has_filing_obligation):
             if self.statements_unfiled and self.statements_filed_on:
                 raise ValueError("Unfiled statements cannot also have been filed.")
             if (
@@ -705,7 +715,10 @@ class MicroEligibilityInput(FactInput):
 
     def turnover_in_lei(self, lei: Decimal | None, eur: Decimal | None) -> Decimal:
         """An enterprise's turnover in lei, with an amount stated in euro converted at `turnover_rate`. An entry
-        dated before the stored law text gets zero for a euro amount, because no rate is stored for it."""
+        dated before the stored law text gets zero for a missing or euro amount: Lean blocks it before it reads
+        a turnover, and no rate is stored for it."""
+        if lei is None and eur is None and self.dated_before_coverage:
+            return Decimal(0)
         one_turnover_currency(lei, eur)
         if eur is None:
             return lei
@@ -3724,10 +3737,6 @@ class BanksIcasLuxuryInput(FactInput):
     communicated_taxable_value_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     share_num: int | None = Field(default=None, ge=0, le=10000)
     share_den: int | None = Field(default=None, ge=1, le=10000)
-    coownership_policy: Literal[
-        "unknown",
-        "pro_rata_building_excess",
-    ] | None = None
     registered_in_romania: bool | None = None
     acquisition_value_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     handover_year: int | None = Field(default=None, ge=1000, le=9999)
@@ -3741,11 +3750,8 @@ class BanksIcasLuxuryInput(FactInput):
             return ["fiscal_year", "quarter", "icas_entity_status", "principal_caen", "active_caen", "additional_active_caens",
                     "anre_status", "para1_3_sales", "vs_lei", "indicator_i_lei", "indicator_a_lei"]
         if mode == "luxury_building_art500_1":
-            needed = ["tax_year", "owner_kind", "located_in_romania", "is_residential", "owned_on_dec31_prior_year",
-                      "share_num", "share_den", "notice_valid"]
-            if get("share_num") != get("share_den"):
-                needed.append("coownership_policy")
-            return needed
+            return ["tax_year", "owner_kind", "located_in_romania", "is_residential", "owned_on_dec31_prior_year",
+                    "share_num", "share_den", "notice_valid"]
         return ["tax_year", "owner_kind", "registered_in_romania"]
 
     @field_validator(

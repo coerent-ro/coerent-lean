@@ -600,12 +600,19 @@ private def art42s5_42s7Outcome
                 let badV := vs.any (fun v => v.originYear < 2022 || recYr ≤ v.originYear || decide (v.availableLossLei < 0))
                 if badV then mkLossRes .invalidInput .notApplicable .notApplicable none
                 else
-                  let priorRec := f.alreadyRecoveredUnder70PctCapThisPeriodLei.getD 0
+                  let sorted := sortVintagesFifo vs
+                  match f.alreadyRecoveredUnder70PctCapThisPeriodLei with
+                  | none =>
+                      -- Art. 31(8): the 70% cap is shared within the period, so its earlier use is needed,
+                      -- unless every vintage is past its horizon and recovers nothing anyway.
+                      let (_, _, anyElig) := allocateFifoVintages recYr 0 sorted
+                      if anyElig then mkLossRes .needsEvidence .pendingEvidence .pendingEvidence none
+                      else mkLossRes .nonCompliantRegisterOrExpiredLoss (.determined 0) (.determined 0) (some 0)
+                  | some priorRec =>
                   -- F5: validate prior same-period use against stated 70% cap (0 <= priorRec <= cap70)
                   if decide (priorRec < 0) || decide (cap70 < priorRec) then
                     mkLossRes .invalidInput .notApplicable .notApplicable none
                   else
-                    let sorted := sortVintagesFifo vs
                     let (totRec, totLeft, anyElig) := allocateFifoVintages recYr (RatUtil.clampNonneg (cap70 - priorRec)) sorted
                     if !anyElig then
                       mkLossRes .nonCompliantRegisterOrExpiredLoss (.determined 0) (.determined 0) (some 0)
@@ -1433,16 +1440,20 @@ theorem art42s1_42s11_concrete_regressions :
       lossOriginYear := none, recoveryYear := none, dissolvedAfterFiveYearPeriodArt42s7_3 := none
     }
     -- 5. Finding 5: Shared FIFO cap (2022: 60 + 2024: 60 vs 100 profit -> 70 recovered, 50 left) & 2019 rejected & 2026 post-dissolution rejected!
-    let fifoShared := art42s5_42s7Outcome {
+    let fifoFacts : Art42s5_42s7ConsolidationFacts := {
       operationKind := .groupLoss70PctRecoveryAtPaymentDeadlineArt42s7_2_1
       ytdPeriodArt42s5_3 := some .annualYtd, memberYtdTaxableProfitLei := none
       groupDeductedArt22ReliefLei := none, memberTransmittedArt22ReliefLei := none
       totalTransmittedArt22ReliefLei := none, fiscalRegisterRecordsAllMembersAndOwnAmountsArt42s5_5 := none
       positiveTaxableProfitBaseLei := some 100
-      lossVintagesFifo := some [⟨2022, 60⟩, ⟨2024, 60⟩]
+      lossVintagesFifo := some [⟨2022, 60⟩, ⟨2024, 60⟩], alreadyRecoveredUnder70PctCapThisPeriodLei := some 0
       availableLossCarryForwardLei := none, lossOriginYear := none
       recoveryYear := some 2026, dissolvedAfterFiveYearPeriodArt42s7_3 := none
     }
+    let fifoShared := art42s5_42s7Outcome fifoFacts
+    -- Art. 31(8): the cap is shared within the period, so unknown earlier use is asked, and 60 used leaves 10.
+    let fifoUseUnknown := art42s5_42s7Outcome { fifoFacts with alreadyRecoveredUnder70PctCapThisPeriodLei := none }
+    let fifoUsed60 := art42s5_42s7Outcome { fifoFacts with alreadyRecoveredUnder70PctCapThisPeriodLei := some 60 }
     -- 6. Finding 4: Sale75 / SaleVotes / SaleValue -> noExitHolding75PctStillMaintained; Reorg5 -> inspection = yes!
     let saleVotes := evalArt42s8EarlyExitDissolutionAndExceptions {
       exitScenario := .shareSaleDropBelow25PctExceptionArt42s8_3_a
@@ -1512,6 +1523,8 @@ theorem art42s1_42s11_concrete_regressions :
     regFail.art22MemberReserveRequiredLei = .determined 15000 ∧
     fifoShared.computedAmountLei = .determined 70 ∧
     fifoShared.remainingUnrecoveredEligibleLossLei = .determined 50 ∧
+    fifoUseUnknown.status = .needsEvidence ∧
+    fifoUsed60.computedAmountLei = .determined 10 ∧
     saleVotes.status = .noExitHolding75PctStillMaintained ∧
     saleVotes.mandatoryFiscalInspectionRequiredArt42s8_4 = .no ∧
     reorg5.mandatoryFiscalInspectionRequiredArt42s8_4 = .yes ∧

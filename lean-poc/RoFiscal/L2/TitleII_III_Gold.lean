@@ -223,10 +223,12 @@ def imcaRateForFiscalYear (fy : FiscalYear) (day : Day) : Option Rat :=
     înregistrat veniturile". For a calendar fiscal year that is the published rate of the day before it starts,
     and a rate the caller gives stands in only where the bank has published none. A modified fiscal year closes
     its previous year on another day, whose rate the caller gives. `none` where the law holds no such
-    amount on the first day of the fiscal year. -/
+    amount on the first day of the fiscal year, and `beforeCoverage` for a fiscal year that starts before
+    the first stored amount. -/
 def evalImcaScopeTurnoverBani (fy : FiscalYear) (givenRate : Option BnrRate) : Verdict (Option Nat) :=
-  match RoFiscal.Parameters.Companies.minimumTurnoverTaxScopeTurnover.on fy.startDay with
-  | .inForce (some scopeEur) _ =>
+  (RoFiscal.Parameters.Companies.minimumTurnoverTaxScopeTurnover.eval fy.startDay).bind fun scope? =>
+  match scope? with
+  | some scopeEur =>
       let rate : Verdict Nat :=
         if fy.isModified then
           match givenRate with
@@ -235,7 +237,7 @@ def evalImcaScopeTurnoverBani (fy : FiscalYear) (givenRate : Option BnrRate) : V
         else
           RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.evalOr (givenRate.map (·.ron4)) (fy.startDay - 1)
       rate.bind fun ron4 => .value (some (scopeEur * ron4 / 100))
-  | _ => .value none
+  | none => .value none
 
 /-- Regression 5A: July 2026 modified FY extended through 2027-12-31 (`endDayExcl = ymd 2028 1 1`)
     assessed on its last inclusive day `2027-12-31` yields `some (1/200)` (0.5%), fixing SpecA! -/
@@ -800,6 +802,46 @@ def profitTaxDueCoreGold (f : ProfitFactsGold) : MicroVerdict ProfitTaxResult :=
       finalTaxDueRat := ordFinalTax
       currentTermPayableExactBani := RatUtil.clampNonneg (ordFinalTax - (f.priorInstalmentsDueBani : Rat))
     }
+  -- Art. 41(8): where no IMCA applies, a taxpayer paying quarterly advances still pays the scheduled
+  -- advance at an interim term, as in the IMCA branches below when advances reach the floor.
+  let mkWithoutImca (status : ImcaStatus) : MicroVerdict ProfitTaxResult :=
+    match f.imcaComparator with
+    | .cumulativeAdvancesQuarterly ytdAdv qAdv =>
+        let payable : Rat := (roundHalfUpRat (RatUtil.clampNonneg qAdv) : Rat)
+        .value {
+          grossFiscalResultBani := grossRes
+          lossRecoveredRat := fifoRes.totalRecoveredRat
+          closingLossLedger := closingLedgerFinal
+          netTaxableProfitRat := netProfit
+          standardProfitTaxBeforeCreditsRat := stdTaxBeforeCredits
+          comparisonTaxRat := RatUtil.clampNonneg ytdAdv
+          imcaStatus := status
+          imcaApplied := false
+          rdCredit10PctUsedRat := 0
+          rdCredit10PctResidualRat := rdCredit10Pct
+          finalTaxDueRat := (f.priorInstalmentsDueBani : Rat) + payable
+          currentTermPayableExactBani := payable
+        }
+    | .cumulativeAdvances ytdAdv =>
+        if isQ4InterimDay f.fy f.assessmentDay || f.priorInstalmentsDueBani > 0 then
+          .blocked (.conflict 1801 1806)
+        else
+          let cmpAdv := RatUtil.clampNonneg ytdAdv
+          .value {
+            grossFiscalResultBani := grossRes
+            lossRecoveredRat := fifoRes.totalRecoveredRat
+            closingLossLedger := closingLedgerFinal
+            netTaxableProfitRat := netProfit
+            standardProfitTaxBeforeCreditsRat := stdTaxBeforeCredits
+            comparisonTaxRat := cmpAdv
+            imcaStatus := status
+            imcaApplied := false
+            rdCredit10PctUsedRat := 0
+            rdCredit10PctResidualRat := rdCredit10Pct
+            finalTaxDueRat := cmpAdv
+            currentTermPayableExactBani := cmpAdv
+          }
+    | _ => mkOrdinary status cmpTaxOrd
   -- Step 7: IMCA scope & comparison (per-operator ANRE exclusion under Art. 18^1(14), G-10;
   -- per-member Art. 45(21)-(22) Art. 46^1/46^2 exemption while keeping group prior turnover intact per Art. 18^1(8))
   let subjectMembers := imcaSubjectMembers f.imcaMembers
@@ -810,14 +852,14 @@ def profitTaxDueCoreGold (f : ProfitFactsGold) : MicroVerdict ProfitTaxResult :=
     .blocked (.conflict 4521 1808)
   else if f.isArt15ExemptEntity || f.subjectToArt46_1Or46_2 || floorMembers.isEmpty ||
       meetsAnreExclusionThreshold f.regulatedEnergyReceiptsRat prevTurn then
-    mkOrdinary .exemptOutsideScope cmpTaxOrd
+    mkWithoutImca .exemptOutsideScope
   else
     match imcaRateForFiscalYear f.fy f.assessmentDay with
-    | none => mkOrdinary .exemptOutsideScope cmpTaxOrd
+    | none => mkWithoutImca .exemptOutsideScope
     | some imcaRate =>
         (MicroVerdict.ofCore (evalImcaScopeTurnoverBani f.fy f.bnrClosePrevFY)).bind fun scopeTurnoverBani =>
             if scopeTurnoverBani.all (fun scopeBani => prevTurn ≤ (scopeBani : Int)) then
-              mkOrdinary .exemptOutsideScope cmpTaxOrd
+              mkWithoutImca .exemptOutsideScope
             else
               match f.imcaComparator with
               | .annualOnlyNoInterimComparison =>
@@ -1829,11 +1871,6 @@ def evalMicroEntryConditions (f : MicroFactsGold) : MicroVerdict MicroEligibilit
     .value (.ineligible [.excludedSector])
   else if hasInvalidPartTimeContract f.contracts then
     .blocked (.conflict 5104 5104)
-  else if (match f.route, f.employeeGrace with
-      | .annual taxYear _ _ _ _, .medicalLeave _ => decide (taxYear < medicalLeaveExceptionFirstYear)
-      | _, _ => false) then
-    -- Art. 48(3^3) does not exist for this fiscal year: the leave is a suspension under Art. 48(3^1).
-    .blocked (.conflict 4833 4831)
   else if (match f.route with | .resumeActivity _ _ => !f.isExistingMicro | _ => false) then
     .blocked (.conflict 4803 4832)
   else if !f.linkedGraph.hasUniqueEntityIds then
@@ -1947,9 +1984,22 @@ def evalMicroEntryConditions (f : MicroFactsGold) : MicroVerdict MicroEligibilit
                          if f.linkedGraph.cumulatedTurnoverOneHop f.entityId ≤ ceilingBani then []
                          else [.turnoverOver100kEur]
                      | _ => []
-              match evalEmployeeCondition f.contracts f.minWageBani f.employeeGrace f.activeContracts with
+              -- Before `medicalLeaveExceptionFirstYear` there is no `Art. 48(3^3)`: a medical leave is a suspension
+              -- under `Art. 48(3^1)`, whose "mai mică de 30 de zile" and "pentru prima dată" facts it does not
+              -- carry. Another active employee still meets the condition; a sole absent one needs those facts.
+              let empVerdict : MicroVerdict Bool :=
+                match f.employeeGrace with
+                | .medicalLeave d =>
+                    if decide (taxYear < medicalLeaveExceptionFirstYear) then
+                      match evalEmployeeCondition f.contracts f.minWageBani (.suspended d false) f.activeContracts with
+                      | .value false => .blocked (.conflict 4833 4831)
+                      | v => v
+                    else evalEmployeeCondition f.contracts f.minWageBani f.employeeGrace f.activeContracts
+                | _ => evalEmployeeCondition f.contracts f.minWageBani f.employeeGrace f.activeContracts
+              match empVerdict with
               | .blocked b =>
-                  if (b == .disputed 4701 || b == .disputed 5203) && !(nonEmpDs ++ turnoverOverDs).isEmpty then
+                  if (b == .disputed 4701 || b == .disputed 5203 || b == .conflict 4833 4831) &&
+                      !(nonEmpDs ++ turnoverOverDs).isEmpty then
                     .value (.ineligible (nonEmpDs ++ turnoverOverDs))
                   else
                     .blocked b
@@ -1969,11 +2019,13 @@ def evalMicroEntryConditions (f : MicroFactsGold) : MicroVerdict MicroEligibilit
                       else
                         .value (.ineligible [.turnoverOver100kEur])
 
+/-- Micro eligibility with the `Art. 11(1)` artificial-split question. An entry dated before the stored law text
+    is `beforeCoverage`, without that question. -/
 def evalMicroEligibilityGold (f : MicroFactsGold) : MicroVerdict MicroEligibilityResult :=
   let base := evalMicroEntryConditions f
-  match f.artificialSplitTxnId with
-  | none => base
-  | some tid =>
+  match entryBeforeCoverage f.route f.registrationDay, f.artificialSplitTxnId with
+  | some _, _ | none, none => base
+  | none, some tid =>
       let yesBranch : MicroVerdict MicroEligibilityResult :=
         match base with
         | .value (.ineligible ds) =>
@@ -2403,7 +2455,9 @@ theorem gold_reg8c_group_loss_override_and_instalments :
     31 December 2025 (509,850.00 lei), and a rate the caller gives does not move it. 2027 needs the rate of
     31 December 2026: without it the entry is a pending act unless another ground already decides, and with a
     given 5.1000 the ceiling is 510,000.00 lei. The bar of `Art. 48(2)` on a company that paid the
-    microenterprise tax earlier counts for 2025 only, and the medical leave exception starts with 2026. -/
+    microenterprise tax earlier counts for 2025 only, and the medical leave exception starts with 2026: in 2025
+    a sole employee on medical leave needs the suspension facts of `Art. 48(3^1)`, while a second active
+    employee or another ground of ineligibility decides without them. -/
 theorem annual_entry_follows_the_stored_law :
     let mk (taxYear turnoverBani : Nat) (rate : Option BnrRate) : MicroFactsGold := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
@@ -2417,6 +2471,8 @@ theorem annual_entry_follows_the_stored_law :
     let given51 : Option BnrRate := some { ron4 := 51000, pos := by omega }
     evalMicroEligibilityGold (mk 2024 80000000 none) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalMicroEligibilityGold { mk 2024 80000000 none with excludedSector := .banking } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalMicroEligibilityGold { mk 2024 80000000 none with artificialSplitTxnId := some 7 } =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalMicroEligibilityGold { mk 2026 100 none with
       route := .newlyIncorporated (some 10), registrationDay := some (ymd 2024 12 31) } =
@@ -2439,6 +2495,10 @@ theorem annual_entry_follows_the_stored_law :
     evalMicroEligibilityGold { mk 2026 100 none with earlierMicroTaxPayer := true } = .value .eligible ∧
     evalMicroEligibilityGold { mk 2025 100 none with employeeGrace := .medicalLeave 10 } =
       .blocked (.conflict 4833 4831) ∧
+    evalMicroEligibilityGold { mk 2025 100 none with
+      employeeGrace := .medicalLeave 10, contracts := [.fullTimeCIM, .fullTimeCIM] } = .value .eligible ∧
+    evalMicroEligibilityGold { mk 2025 100 none with employeeGrace := .medicalLeave 10, heldByStateOrUAT := true } =
+      .value (.ineligible [.stateOrUatCapital]) ∧
     evalMicroEligibilityGold { mk 2026 100 none with employeeGrace := .medicalLeave 10 } = .value .eligible := by
   decide +kernel
 
@@ -3882,6 +3942,26 @@ theorem gold_audit_astra63_G01_G02_closed :
       .value 128000 ∧
     (evalProfitTaxDue { sponsor with sponsorshipBeneficiaryRegistered := some false }).map (·.finalTaxDueRat) =
       .value 160000 := by
+  decide +kernel
+
+/-- `Art. 41(8)`: a taxpayer paying quarterly advances pays the scheduled advance at an interim term also where
+    no IMCA applies. In Q2 of 2027 (`Art. 18^1(17)` ended IMCA) and in Q2 of 2026 below the 50 million EUR
+    scope, a scheduled advance of 300,000 lei after 350,000 lei paid is due as 300,000 lei, not as the
+    ordinary tax of the year to date. -/
+theorem quarterly_advance_without_imca_is_the_scheduled_advance :
+    let q2 (y prevVT : Nat) : ProfitFactsGold := {
+      fy := calendarFY y, assessmentDay := ymd y 6 30, currentPeriodOrdinal := y
+      imcaMembers := [{ prevYearVT := prevVT, currentIndicators := { vtBani := 11000000000 } }]
+      settlementPeriod := .interimQuarter, bnrClosePrevFY := none
+      imcaComparator := .cumulativeAdvancesQuarterly 58000000 30000000
+      priorInstalmentsDueBani := 35000000
+      resultInputs := { accountingRevenues := 11000000000, accountingExpenses := 0 } }
+    (evalProfitTaxDue (q2 2027 30000000000)).map
+      (fun o => (o.imcaStatus, o.finalTaxDueRat, o.currentTermPayableExactBani)) =
+      .value (.exemptOutsideScope, 65000000, 30000000) ∧
+    (evalProfitTaxDue (q2 2026 100000000)).map
+      (fun o => (o.imcaStatus, o.finalTaxDueRat, o.currentTermPayableExactBani)) =
+      .value (.exemptOutsideScope, 65000000, 30000000) := by
   decide +kernel
 
 end RoFiscal.L2.TitleII_III_Gold

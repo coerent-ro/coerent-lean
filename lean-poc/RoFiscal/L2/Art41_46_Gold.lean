@@ -2,6 +2,7 @@
 -- ABOUTME: Pins all 35 active T02 leaves against RoFiscal.Generated.CF.T02.tree with CPF Art. 75/155(2) holiday-guarded deadlines, explicit pendingEvidence/notApplicable outcomes, universal Lean proofs, and zero regressions to protected fiscal_code:41(10^1) or legacy CitResidual_Gold paths.
 
 import RoFiscal.Core.Time
+import RoFiscal.Parameters.Companies
 import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
@@ -1240,24 +1241,24 @@ private def checkApprovalFySpan
     | some .firstModifiedFyArt16_5 => if fits16_5 then .ok () else .error .invalidInput
     | some .modifiedFyReversionOrChangeArt16_5_1 => if fits16_5_1 then .ok () else .error .invalidInput
 
-/-- Pinned statutory Art. 43(2) domestic dividend WHT rate aligned with `CitResidual_Gold.dividendWhtRatePct`,
-    `Law 82/1991 Arts. 19(3^1), 28(8^1)`, `Law 141/2025 Art. VII(1)(a),(2)` (10% retained for 2025 interim dividends
-    regularized in 2026 and for modified FYs starting in 2025), and `OUG 156/2024`:
-    **16%** from FY starting 2026, 10% for 2025, 8% for 2023–2024, 5% for 2016–2022.
-    Interim reporting overrides (`Interim2016`) are restricted to supported transitions (`iy ≥ 2023`) and adjacent
-    regularization years (`iy ≤ fyStartYear ≤ iy + 1`). -/
+/-- Art. 43(2) domestic dividend WHT rate in percent, as `CitResidual_Gold.dividendWhtRatePct`: the rate
+    `companyDividendTaxRate` in force on 1 January of the start year of the approval fiscal year
+    (`OUG nr. 156/2024 art. LXV`, `Legea nr. 141/2025 art. VII alin. (1) lit. a)`), `none` before the stored
+    rates. An interim dividend regularized in the same or the next fiscal year keeps the rate of the year of its
+    interim statements: "8%" for 2024 (`OUG nr. 156/2024 art. LXV alin. (5)`) and the stored rate of a later
+    year, "10%" for 2025 (`Legea nr. 141/2025 art. VII alin. (2)`). -/
 private def dividendRateForApprovalFy (fyStartYear : Int) (interimReportingFyStartYear : Option Nat) : Option Rat :=
   let lookupYr (yr : Int) : Option Rat :=
-    if yr ≥ 2026 then some 16
-    else if yr == 2025 then some 10
-    else if yr == 2023 || yr == 2024 then some 8
-    else if yr ≥ 2016 then some 5
-    else none
+    match Parameters.Companies.companyDividendTaxRate.on (ymd yr 1 1) with
+    | .inForce r _ => some ((r.num * 100 / r.den : Nat) : Rat)
+    | _ => none
+  (lookupYr fyStartYear).bind fun pct =>
   match interimReportingFyStartYear with
   | some iy =>
-      if iy < 2023 || fyStartYear < (iy : Int) || (iy : Int) + 1 < fyStartYear then none
+      if fyStartYear < (iy : Int) || (iy : Int) + 1 < fyStartYear then none
+      else if iy == 2024 then some 8
       else lookupYr (iy : Int)
-  | none => lookupYr fyStartYear
+  | none => some pct
 
 /-- Evaluates `Art. 43(1)-(5)` aligned with `CitResidual_Gold.evalDividendWht`:
     - Dates the rate strictly from the **approval FY start year** (`approvalFyFirstDay`) or
@@ -1266,8 +1267,9 @@ private def dividendRateForApprovalFy (fyStartYear : Int) (interimReportingFySta
       post-close payment (`paidDuringYearArt43_2` with `approvalFyLastDay < referenceDay`) checks
       `exemptAtApprovalFyCloseArt43_3` FIRST so non-exempt unpaid dividends lock in the approval-FY close
       liability (`closeDl` and approval-FY rate, NOT payment+1m / 2026 rate).
-    - Strictly excludes private/voluntary pension funds (`43(5)`) from the `43(4)` corporate exemption. -/
-def evalArt43DomesticCorporateDividendWht (f : Art43DividendFacts) : Art43DividendResult :=
+    - Strictly excludes private/voluntary pension funds (`43(5)`) from the `43(4)` corporate exemption.
+    The approval fiscal year is covered; `evalArt43DomesticCorporateDividendWht` answers an earlier one. -/
+private def art43Outcome (f : Art43DividendFacts) : Art43DividendResult :=
   let mkErr (st : Art43DividendOutcome) : Art43DividendResult :=
     { status := st
     , applicableRatePct := none
@@ -1426,6 +1428,15 @@ private def mkArt44_46Err (st : Art44_46Outcome) : Art44_46Result :=
   , remainingArt31RecoveryYears := none
   , treatedAsArt26_5ReserveArt46 := .notApplicable }
 
+
+/-- `Art. 43(1)-(5)`: an approval fiscal year that starts before the first stored rate of `companyDividendTaxRate`
+    is before coverage, whatever the other facts say. Every other case is `art43Outcome`. -/
+def evalArt43DomesticCorporateDividendWht (f : Art43DividendFacts) : Verdict Art43DividendResult :=
+  let coveredFrom := Parameters.Companies.companyDividendTaxRate.earliest.first
+  match f.approvalFyFirstDay with
+  | some fyFirst => if fyFirst < coveredFrom then .blocked (.beforeCoverage coveredFrom) else .value (art43Outcome f)
+  | none => .value (art43Outcome f)
+
 /-- Evaluates `Art. 44` (net exempt-period fiscal loss + subsequent `Art. 31(1),(7),(8)` recovery tracking
     BOTH prior-year recovery of this exempt loss AND shared-cap consumption by earlier vintages in a covered
     recovery year, rejecting `lossOriginYear < 2016`) and `Art. 46`
@@ -1476,6 +1487,17 @@ private def art44_46Outcome (f : Art44_46Facts) : Art44_46Result :=
           else
             match f.lossOriginYear, f.recoveryYear with
             | some origYr, some recYr =>
+                -- Art. 31(1),(7): a loss past its horizon recovers nothing, whatever the profit or the cap use.
+                let maxSpan : Nat := if origYr < 2024 then 7 else 5
+                let elapsed : Nat := recYr - origYr
+                if elapsed > maxSpan then
+                  { status := .lossWindowExpiredUnderArt31
+                  , netLossOrTransitionBalanceLei := .determined netLoss
+                  , recoverableThisYearOrAnnualTrancheLei := .determined 0
+                  , remainingExemptLossAfterThisYearLei := .determined 0
+                  , remainingArt31RecoveryYears := some 0
+                  , treatedAsArt26_5ReserveArt46 := .notApplicable }
+                else
                 match f.futureTaxableProfitLei,
                            f.alreadyRecoveredFromThisExemptLossPriorYearsLei,
                            f.alreadyUsedOf70PctCapThisYearByEarlierVintagesLei with
@@ -1484,26 +1506,16 @@ private def art44_46Outcome (f : Art44_46Facts) : Art44_46Result :=
                     if decide (cap70 < capUsed) then
                       mkArt44_46Err .invalidInput
                     else
-                      let maxSpan : Nat := if origYr < 2024 then 7 else 5
-                      let elapsed : Nat := recYr - origYr
                       let availLoss : Rat := RatUtil.clampNonneg (netLoss - priorRec)
-                      if elapsed > maxSpan then
-                        { status := .lossWindowExpiredUnderArt31
-                        , netLossOrTransitionBalanceLei := .determined netLoss
-                        , recoverableThisYearOrAnnualTrancheLei := .determined 0
-                        , remainingExemptLossAfterThisYearLei := .determined 0
-                        , remainingArt31RecoveryYears := some 0
-                        , treatedAsArt26_5ReserveArt46 := .notApplicable }
-                      else
-                        let remCap : Rat := RatUtil.clampNonneg (cap70 - capUsed)
-                        let recAmt : Rat := if availLoss ≤ remCap then availLoss else remCap
-                        let remAfter : Rat := RatUtil.clampNonneg (availLoss - recAmt)
-                        { status := .computed
-                        , netLossOrTransitionBalanceLei := .determined netLoss
-                        , recoverableThisYearOrAnnualTrancheLei := .determined recAmt
-                        , remainingExemptLossAfterThisYearLei := .determined remAfter
-                        , remainingArt31RecoveryYears := some (maxSpan - elapsed)
-                        , treatedAsArt26_5ReserveArt46 := .notApplicable }
+                      let remCap : Rat := RatUtil.clampNonneg (cap70 - capUsed)
+                      let recAmt : Rat := if availLoss ≤ remCap then availLoss else remCap
+                      let remAfter : Rat := RatUtil.clampNonneg (availLoss - recAmt)
+                      { status := .computed
+                      , netLossOrTransitionBalanceLei := .determined netLoss
+                      , recoverableThisYearOrAnnualTrancheLei := .determined recAmt
+                      , remainingExemptLossAfterThisYearLei := .determined remAfter
+                      , remainingArt31RecoveryYears := some (maxSpan - elapsed)
+                      , treatedAsArt26_5ReserveArt46 := .notApplicable }
                 | _, _, _ =>
                     { status := .needsEvidence
                     , netLossOrTransitionBalanceLei := .determined netLoss
@@ -1583,7 +1595,7 @@ theorem art43_5_pension_funds_never_exempt
     (hEv : f.eventKind = .paidDuringYearArt43_2)
     (hRefGe : ¬ (f.referenceDay < fyFirst))
     (hYr : (Core.dayToYmd fyFirst).1 ≥ 2026) :
-    let r := evalArt43DomesticCorporateDividendWht f
+    let r := art43Outcome f
     r.exemptionArt43_4Applies = .no ∧
     r.payerMustWithholdDeclareD100AndPay = .yes ∧
     r.applicableRatePct = some 16 := by
@@ -1594,8 +1606,15 @@ theorem art43_5_pension_funds_never_exempt
         rw [hP] at hPctOk
         simp [hPctOk.1, hPctOk.2]
   have hRate : dividendRateForApprovalFy (Core.dayToYmd fyFirst).1 none = some 16 := by
-    simp [dividendRateForApprovalFy, hYr]
-  simp [evalArt43DomesticCorporateDividendWht, checkApprovalFySpan, hRec, hGross, hBadPct,
+    have h25 : ¬ ymd (Core.dayToYmd fyFirst).1 1 1 < ymd 2025 1 1 :=
+      Int.not_lt.mpr (Int.le_of_lt (ymd_jan1_lt (by omega)))
+    have h26 : ymd 2026 1 1 ≤ ymd (Core.dayToYmd fyFirst).1 1 1 := by
+      rcases Int.lt_or_eq_of_le hYr with h | h
+      · exact Int.le_of_lt (ymd_jan1_lt h)
+      · rw [← h]; exact Int.le_refl _
+    simp [dividendRateForApprovalFy, Schedule.on, Schedule.stepOn, Parameters.Companies.companyDividendTaxRate,
+      h25, h26]
+  simp [art43Outcome, checkApprovalFySpan, hRec, hGross, hBadPct,
     hFirst, hLast, hSpan, hNoTrans, hNoApp, hNoInt, hEv, hRefGe, hRate]
 
 /-- Art. 42(5): Art. 40^3 exit tax is NEVER included in the annual D101 return (valid continuing calendar period). -/
@@ -1671,7 +1690,7 @@ theorem art41_46_concrete_regressions :
       projectCompletionFiscalYearArt41_19 := none
     }
     -- 2. Finding 1: Unpaid20260630 (Jul 2025-Jun 2026 FY) -> 10,000 due 2026-07-27; Paid20260220 (approved Dec 2025, not exempt at close) -> 10,000 due 2026-01-26!
-    let unpaid20260630 := evalArt43DomesticCorporateDividendWht {
+    let unpaid20260630 := art43Outcome {
       recipientKind := .romanianLegalPersonArt43_1
       eventKind := .distributedUnpaidAtFiscalYearEndArt43_3
       grossDividendLei := 100000
@@ -1686,7 +1705,7 @@ theorem art41_46_concrete_regressions :
       payerQualifyingRoLegalFormArt43_4_b_i := none
       payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := none
     }
-    let paid20260220 := evalArt43DomesticCorporateDividendWht {
+    let paid20260220 := art43Outcome {
       recipientKind := .romanianLegalPersonArt43_1
       eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000
@@ -1856,7 +1875,7 @@ theorem art41_46_concrete_regressions :
       alreadyUsedOf70PctCapThisYearByEarlierVintagesLei := none
       bnrReg3_2009SpecificProvisionsDec31_2011Lei := none, ifrsImpairmentAdjustmentsJan1_2012Lei := none
     }
-    let longFy := evalArt43DomesticCorporateDividendWht {
+    let longFy := art43Outcome {
       recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := ymd 2026 3 15
       approvalDay := some (ymd 2026 2 15), approvalFyFirstDay := some (ymd 2022 1 1)
@@ -1866,7 +1885,7 @@ theorem art41_46_concrete_regressions :
       recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := none
       payerQualifyingRoLegalFormArt43_4_b_i := none, payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := none
     }
-    let interim2016 := evalArt43DomesticCorporateDividendWht {
+    let interim2016 := art43Outcome {
       recipientKind := .privateOrVoluntaryPensionFundArt43_5, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := ymd 2026 5 15
       approvalFyFirstDay := some (ymd 2026 1 1), approvalFyLastDay := some (ymd 2026 12 31)
@@ -1877,7 +1896,7 @@ theorem art41_46_concrete_regressions :
       payerQualifyingRoLegalFormArt43_4_b_i := none, payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := none
     }
     -- Opus P2 regressions: Art. 16(5) & 16(5^1) extended transition fiscal years (up to 23 months) & 24-month rejection
-    let trans16_5Ask := evalArt43DomesticCorporateDividendWht {
+    let trans16_5Ask := art43Outcome {
       recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := ymd 2026 2 20
       approvalDay := some (ymd 2026 2 10)
@@ -1888,7 +1907,7 @@ theorem art41_46_concrete_regressions :
       recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := none
       payerQualifyingRoLegalFormArt43_4_b_i := none, payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := none
     }
-    let trans16_5Paid := evalArt43DomesticCorporateDividendWht {
+    let trans16_5Paid := art43Outcome {
       recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := ymd 2026 2 20
       approvalDay := some (ymd 2026 2 10)
@@ -1900,7 +1919,7 @@ theorem art41_46_concrete_regressions :
       recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := none
       payerQualifyingRoLegalFormArt43_4_b_i := none, payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := none
     }
-    let trans16_5_1Revert := evalArt43DomesticCorporateDividendWht {
+    let trans16_5_1Revert := art43Outcome {
       recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := ymd 2026 9 15
       approvalDay := some (ymd 2026 9 10)
@@ -1912,7 +1931,7 @@ theorem art41_46_concrete_regressions :
       recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := none
       payerQualifyingRoLegalFormArt43_4_b_i := none, payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := none
     }
-    let trans24Months := evalArt43DomesticCorporateDividendWht {
+    let trans24Months := art43Outcome {
       recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := ymd 2026 9 15
       approvalFyFirstDay := some (ymd 2025 1 1), approvalFyLastDay := some (ymd 2026 12 31)
@@ -2009,6 +2028,35 @@ theorem art41_46_concrete_regressions :
     stubPlusQ.status = .invalidInput ∧
     newcoSecondYr.status = .invalidInput ∧
     modWithDiss.status = .invalidInput := by
+  decide +kernel
+
+/-- `Art. 44` with `Art. 31(7)`: a 2016 exempt-period loss recovered in 2026 is past its seven years, so it
+    recovers nothing, and the profit and cap facts it would otherwise need are not asked. -/
+theorem expired_exempt_loss_needs_no_cap_facts :
+    (evalArt44ExemptLossAndArt46BankIfrs {
+      operationKind := .exemptPeriodLossAndArt31RecoveryArt44
+      exemptPeriodTotalLossesLei := some 1000, exemptPeriodTotalProfitsLei := some 0
+      lossOriginYear := some 2016, recoveryYear := some 2026, futureTaxableProfitLei := none
+      bnrReg3_2009SpecificProvisionsDec31_2011Lei := none, ifrsImpairmentAdjustmentsJan1_2012Lei := none }).map
+      (fun r => (r.status, r.recoverableThisYearOrAnnualTrancheLei)) =
+      .value (.lossWindowExpiredUnderArt31, .determined 0) := by
+  decide +kernel
+
+/-- `Art. 43(2)`: a dividend of a fiscal year that starts in 2024 is before coverage, and one of 2025 pays the
+    stored 10% of `companyDividendTaxRate`. -/
+theorem art43_dividend_rate_follows_the_stored_schedule :
+    let f (first last : Day) : Art43DividendFacts := {
+      recipientKind := .privateOrVoluntaryPensionFundArt43_5, eventKind := .paidDuringYearArt43_2
+      grossDividendLei := 100000, referenceDay := last
+      approvalFyFirstDay := some first, approvalFyLastDay := some last, holdingPct := none
+      oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := none
+      recipientQualifyingRoLegalFormArt43_4_a_ii := none
+      recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := none
+      payerQualifyingRoLegalFormArt43_4_b_i := none, payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := none }
+    (evalArt43DomesticCorporateDividendWht (f (ymd 2024 1 1) (ymd 2024 11 10))).map (·.status) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt43DomesticCorporateDividendWht (f (ymd 2025 1 1) (ymd 2025 11 10))).map (·.applicableRatePct) =
+      .value (some 10) := by
   decide +kernel
 
 end RoFiscal.L2.Art41_46_Gold

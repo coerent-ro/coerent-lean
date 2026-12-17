@@ -1356,10 +1356,6 @@
       "en": "2-month cooling-off period satisfied?",
       "ro": "Perioada de așteptare de 2 luni îndeplinită?"
     },
-    "coownership_policy": {
-      "en": "Coownership policy",
-      "ro": "Politica de coproprietate"
-    },
     "corporate_tax_lei": {
       "en": "Corporate tax (lei)",
       "ro": "Impozit pe profit (lei)"
@@ -4767,10 +4763,6 @@
     "pension_start_month": {
       "en": "Pension start",
       "ro": "Începutul pensiei"
-    },
-    "per_owner_share_threshold": {
-      "en": "Per owner share threshold",
-      "ro": "Prag cotă per proprietar"
     },
     "period": {
       "en": "Month or quarter of the tax period",
@@ -8746,16 +8738,6 @@
       "quarterly_actual": {
         "en": "Quarterly actual",
         "ro": "Trimestrial efectiv"
-      }
-    },
-    "coownership_policy": {
-      "pro_rata_building_excess": {
-        "en": "Pro rata building excess",
-        "ro": "Exces construcție pro rata"
-      },
-      "unknown": {
-        "en": "Unknown",
-        "ro": "Nu știu"
       }
     },
     "d100_regime": {
@@ -13411,10 +13393,6 @@
     "contract_base_salary_lei": {
       "en": "What gross base salary does the contract specify?",
       "ro": "Ce salariu de bază brut prevede contractul?"
-    },
-    "coownership_policy": {
-      "en": "How should the threshold apply to co-owners?",
-      "ro": "Cum se aplică plafonul în cazul coproprietarilor?"
     },
     "cultural_nursery_vouchers_lei": {
       "en": "How much did the employee receive in cultural and nursery vouchers?",
