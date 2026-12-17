@@ -25064,11 +25064,6 @@
     "Eligibilă sa aplice regimul microîntreprinderii începând cu anul fiscal următor",
     "plain"
   ],
-  "RoFiscal.L2.Art48_Gold.Art48AnnualEntryStatus.historicalPre2026RulesRequired": [
-    "Target year precedes 2026 and requires historical pre-OUG 8/2026 rules",
-    "Anul vizat este anterior anului 2026 și necesită regulile istorice pre-OUG 8/2026",
-    "plain"
-  ],
   "RoFiscal.L2.Art48_Gold.Art48AnnualEntryStatus.holidayTableOutOfRange": [
     "Notice date outside 2025-2032 Romanian holiday calendar range",
     "Data comunicării este în afara calendarului de sărbători 2025-2032",

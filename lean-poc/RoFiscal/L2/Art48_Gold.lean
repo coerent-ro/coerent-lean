@@ -84,7 +84,6 @@ inductive Art48AnnualEntryStatus where
   | ineligibleSameYearEntryForbidden
   | ineligibleArt47ConditionsNotMet
   | ineligibleLateAnnualFinancialStatements
-  | historicalPre2026RulesRequired
   | invalidApplicationYearOrDate
   | holidayTableOutOfRange
   | needsEvidence
@@ -110,7 +109,13 @@ structure Art48AnnualEntryResult where
   effectiveNoticeDeadlineDay : Option Day
 deriving DecidableEq, Repr
 
+/-- The first fiscal year the stored `Art. 48(2)` governs. `OUG 8/2026 Art. 6 pct. 17` rewrote the paragraph with
+    effect from 25 February 2026, and its second sentence names fiscal year 2026. The wording in force before
+    that is not stored. -/
+def annualEntryFirstCoveredYear : Nat := 2026
+
 /-- `Art. 48(1)-(2)`, `Art. 47(3)`, `Art. 55(2)`, `OUG 8/2026 Art. 6 pct. 17`, `CPF Art. 75`, and `CPC Art. 181(2)`:
+    - An application year before `annualEntryFirstCoveredYear` is before coverage.
     - Screens `Art. 47(3)` excluded sectors (banking, insurance, capital markets, gambling, upstream oil & gas).
     - Enforces entry ONLY starting with `conditionsMetYear + 1` (same-year entry rejected).
     - Validates consistency between `annualFsFiledOnTimeByDec31` and `annualFsFiledDay` BEFORE shortcuts
@@ -118,7 +123,7 @@ deriving DecidableEq, Repr
     - Applies the `Art. 48(2)` sentence 2 FY 2026 financial-statement cure (`annualFsFiledDay ≤ 2026-03-31`
       inclusive) while computing the ordinary `Art. 55(2)` `31 March` notice date (separate from the
       transitional `OUG 8/2026 Art. 10(4)` re-declaration window) rolled via `CPF Art. 75` / `CPC Art. 181(2)`. -/
-def evalArt48AnnualEntryOption (f : Art48AnnualEntryFacts) : Art48AnnualEntryResult :=
+def evalArt48AnnualEntryOption (f : Art48AnnualEntryFacts) : Verdict Art48AnnualEntryResult :=
   let conflictingFsDate : Bool :=
     match f.annualFsFiledDay with
     | none => false
@@ -128,26 +133,26 @@ def evalArt48AnnualEntryOption (f : Art48AnnualEntryFacts) : Art48AnnualEntryRes
          decide (ymd (f.conditionsMetYear : Int) 12 31 < d))
   if !credibleYear48 f.conditionsMetYear || !credibleYear48 f.requestedApplicationYear ||
      conflictingFsDate then
-    ⟨.invalidApplicationYearOrDate, none, none, none, none⟩
+    .value ⟨.invalidApplicationYearOrDate, none, none, none, none⟩
   else if f.isRomanianLegalPerson == some false then
-    ⟨.ineligibleNotRomanianLegalPerson, none, none, none, none⟩
+    .value ⟨.ineligibleNotRomanianLegalPerson, none, none, none, none⟩
   else if f.optedInForMicro == some false then
-    ⟨.ineligibleNoAffirmativeElection, none, none, none, none⟩
+    .value ⟨.ineligibleNoAffirmativeElection, none, none, none, none⟩
   else if f.excludedSectorArt47s3 == some true then
-    ⟨.ineligibleExcludedSectorArt47s3, none, none, none, none⟩
+    .value ⟨.ineligibleExcludedSectorArt47s3, none, none, none, none⟩
   else if f.isRomanianLegalPerson == none || f.optedInForMicro == none ||
           f.excludedSectorArt47s3 == none then
-    ⟨.needsEvidence, none, none, none, none⟩
+    .value ⟨.needsEvidence, none, none, none, none⟩
   else if f.requestedApplicationYear == f.conditionsMetYear then
-    ⟨.ineligibleSameYearEntryForbidden, none, none, none, none⟩
+    .value ⟨.ineligibleSameYearEntryForbidden, none, none, none, none⟩
   else if f.requestedApplicationYear != f.conditionsMetYear + 1 then
-    ⟨.invalidApplicationYearOrDate, none, none, none, none⟩
-  else if f.requestedApplicationYear < 2026 then
-    ⟨.historicalPre2026RulesRequired, none, none, none, none⟩
+    .value ⟨.invalidApplicationYearOrDate, none, none, none, none⟩
+  else if f.requestedApplicationYear < annualEntryFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd (annualEntryFirstCoveredYear : Int) 1 1))
   else if f.meetsOtherArt47s1ConditionsAtPrevDec31 == some false then
-    ⟨.ineligibleArt47ConditionsNotMet, none, none, none, none⟩
+    .value ⟨.ineligibleArt47ConditionsNotMet, none, none, none, none⟩
   else if f.meetsOtherArt47s1ConditionsAtPrevDec31 == none then
-    ⟨.needsEvidence, none, none, none, none⟩
+    .value ⟨.needsEvidence, none, none, none, none⟩
   else
     let filingStatus : Option Bool :=
       match f.hasAnnualFsFilingObligation with
@@ -169,17 +174,17 @@ def evalArt48AnnualEntryOption (f : Art48AnnualEntryFacts) : Art48AnnualEntryRes
                 | none => none
               else some false
     match filingStatus with
-    | none => ⟨.needsEvidence, none, none, none, none⟩
-    | some false => ⟨.ineligibleLateAnnualFinancialStatements, none, none, none, none⟩
+    | none => .value ⟨.needsEvidence, none, none, none, none⟩
+    | some false => .value ⟨.ineligibleLateAnnualFinancialStatements, none, none, none, none⟩
     | some true =>
         let appY := f.requestedApplicationYear
         let startD := ymd (appY : Int) 1 1
         let rawNotice := ymd (appY : Int) 3 31
         match rollWorkingDayOpt rawNotice with
         | some effNotice =>
-            ⟨.eligibleNextFiscalYear, some appY, some startD, some rawNotice, some effNotice⟩
+            .value ⟨.eligibleNextFiscalYear, some appY, some startD, some rawNotice, some effNotice⟩
         | none =>
-            ⟨.holidayTableOutOfRange, some appY, some startD, some rawNotice, none⟩
+            .value ⟨.holidayTableOutOfRange, some appY, some startD, some rawNotice, none⟩
 
 theorem art48_2_same_year_entry_always_rejected (f : Art48AnnualEntryFacts)
     (hCred : credibleYear48 f.conditionsMetYear = true)
@@ -188,9 +193,20 @@ theorem art48_2_same_year_entry_always_rejected (f : Art48AnnualEntryFacts)
     (hOpt : f.optedInForMicro = some true)
     (hSec : f.excludedSectorArt47s3 = some false)
     (hSame : f.requestedApplicationYear = f.conditionsMetYear) :
-    (evalArt48AnnualEntryOption f).status = .ineligibleSameYearEntryForbidden := by
+    evalArt48AnnualEntryOption f = .value ⟨.ineligibleSameYearEntryForbidden, none, none, none, none⟩ := by
   unfold evalArt48AnnualEntryOption
   simp [hCred, hNoFs, hRo, hOpt, hSec, hSame]
+
+/-- `Art. 48(2)` by application year, for a company that meets every condition and has no statements to file:
+    2025 is before the stored paragraph, 2026 and 2027 are decided by it. -/
+theorem annual_entry_follows_the_stored_paragraph :
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, some true, some false, none, none⟩ =
+      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2025, 2026, some true, some false, none, none⟩ =
+      .value ⟨.eligibleNextFiscalYear, some 2026, some (ymd 2026 1 1), some (ymd 2026 3 31), some (ymd 2026 3 31)⟩ ∧
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2026, 2027, some true, some false, none, none⟩ =
+      .value ⟨.eligibleNextFiscalYear, some 2027, some (ymd 2027 1 1), some (ymd 2027 3 31), some (ymd 2027 3 31)⟩ := by
+  decide +kernel
 
 /-! ## 3. Voluntary Opt-Out Prohibition Mid-Year & Next-Year CIT Switch (`Art. 48(2^1)` & `Art. 55(5)`) -/
 
@@ -915,7 +931,7 @@ theorem art48_worked_examples :
       hasAnnualFsFilingObligation := some true
       annualFsFiledOnTimeByDec31 := some true
       annualFsFiledDay := some (ymd 2026 4 1)
-    }).status = .invalidApplicationYearOrDate ∧
+    }) = .value ⟨.invalidApplicationYearOrDate, none, none, none, none⟩ ∧
     (evalArt48AnnualEntryOption {
       isRomanianLegalPerson := some true
       optedInForMicro := some true
@@ -926,7 +942,7 @@ theorem art48_worked_examples :
       hasAnnualFsFilingObligation := some false
       annualFsFiledOnTimeByDec31 := none
       annualFsFiledDay := none
-    }).status = .ineligibleExcludedSectorArt47s3 ∧
+    }) = .value ⟨.ineligibleExcludedSectorArt47s3, none, none, none, none⟩ ∧
     (evalArt48AnnualEntryOption {
       isRomanianLegalPerson := some true
       optedInForMicro := some true
@@ -937,7 +953,7 @@ theorem art48_worked_examples :
       hasAnnualFsFilingObligation := some true
       annualFsFiledOnTimeByDec31 := some false
       annualFsFiledDay := some (ymd 2026 3 31)
-    }) = ⟨.eligibleNextFiscalYear, some 2026, some (ymd 2026 1 1), some (ymd 2026 3 31), some (ymd 2026 3 31)⟩ ∧
+    }) = .value ⟨.eligibleNextFiscalYear, some 2026, some (ymd 2026 1 1), some (ymd 2026 3 31), some (ymd 2026 3 31)⟩ ∧
     -- Finding 2: PreLaw 2019 gated to historicalPre2023RulesRequired; 2029-03-31 (Sat) rolls to 2029-04-02!
     (evalArt48VoluntaryOptOut ⟨some true, some false, 2019, 2019, true⟩).status = .historicalPre2023RulesRequired ∧
     (evalArt48VoluntaryOptOut ⟨some true, some false, 2028, 2029, false⟩) =

@@ -5,6 +5,7 @@ import RoFiscal.Core.Dated
 import RoFiscal.L2.TitleVIII_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Companies
+import RoFiscal.Parameters.ExchangeRates
 
 namespace RoFiscal.L2.Art46s1_57_Micro_Gold
 
@@ -381,12 +382,25 @@ structure Art52ExitResult where
   cpfArt88NoticeDeadline : Option Day
   deriving Repr, DecidableEq
 
+/-- `Art. 52(5)`: the BNR euro rate valid at the close of the financial year before `fiscalYear`, in lei for one
+    euro. A published rate decides. Where the bank has not published it yet, the rate the user gives stands in,
+    and without one the result is the `pendingAct` blocker. This is `Schedule.evalOr` for a rate given as a
+    rational number. -/
+def evalPreviousYearEndEurRate (fiscalYear : Nat) (givenRate : Option Rat) : Verdict Rat :=
+  let published := RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate
+  let yearEnd : Day := ymd ((fiscalYear : Int) - 1) 12 31
+  match published.on yearEnd, givenRate with
+  | .pendingAct _, some rate => .value rate
+  | _, _ => Core.Verdict.bind (published.eval yearEnd) fun ron4 => .value ((ron4 : Rat) / 10000)
+
 /-- `Art. 52(1)-(7), 54(1), 54(3), 55(1)`, `OUG 115/2023 pct. 38, 41`, `OUG 8/2026 Art. 6 pct. 20, 21, 24 & Art. 10`,
     `HG Titlul III pct. 4^1`, `CPF Arts. 75, 82(6), 86, 88`, `CPC Art. 181(1) pt. 2 & (2)`:
     - FY `2025` Art. 54(1) cap basis uses Art. 53 taxable revenues (including even 1 taxable fixed-asset/land sale)
       against `250,000 EUR`; FY `2026+` (OUG 8/2026 Art. 10(5)) uses accounting turnover plus `> 1` same-subgroup
       fixed-asset or `> 1` land-plot transfer revenue against `100,000 EUR`; the ceiling in euro is read from its
-      dated schedule, and a fiscal year before its first value is blocked with `beforeCoverage`;
+      dated schedule, and a fiscal year before its first value is blocked with `beforeCoverage`; the ceiling is
+      converted at `evalPreviousYearEndEurRate`, so a rate the user gives counts only where the bank has
+      published none;
     - `Art. 52(3)` applies same-quarter CIT exit for FY `2025` (OUG 115/2023 pct. 38) and pre-`2026-01-26` Q1 2026,
       defers the `2026-01-26..2026-02-24` 30-day transitional straddle (`outOfScope 52302`), and applies following-quarter
       exit from `2026-02-25` onward (OUG 8/2026 Art. 6 pct. 21 & Art. 10(1)); a fiscal year before the stored
@@ -403,9 +417,9 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
       else
         Core.Verdict.bind
             (RoFiscal.Parameters.Companies.microenterpriseExitRevenueCeiling.eval (ymd yr 1 1)) fun ceilingEur =>
-          match ownOpt, lnkOpt, normOpt, faCntOpt, ldCntOpt, rateOpt with
-          | some own, some lnk, some norm, some faCnt, some ldCnt, some rate =>
-              if decide (rate ≤ (0 : Rat)) then
+          match ownOpt, lnkOpt, normOpt, faCntOpt, ldCntOpt with
+          | some own, some lnk, some norm, some faCnt, some ldCnt =>
+              if (match rateOpt with | some rate => decide (rate ≤ (0 : Rat)) | none => false) then
                 .blocked (.conflict 52102 52102)
               else if (faCnt == 0 && match faRevOpt with | some r => r > 0 | none => false) ||
                       (ldCnt == 0 && match ldRevOpt with | some r => r > 0 | none => false) then
@@ -416,26 +430,27 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
                 if (needFa && faRevOpt.isNone) || (needLd && ldRevOpt.isNone) then
                   .value ⟨.needsEvidence, none, none, none, none, none, none⟩
                 else
-                  let faAdd : Nat := if needFa then faRevOpt.getD 0 else 0
-                  let ldAdd : Nat := if needLd then ldRevOpt.getD 0 else 0
-                  let baseExclNormRat : Rat := ((own + lnk + faAdd + ldAdd : Nat) : Rat)
-                  let flatNormRat : Rat := (norm : Rat) / 4
-                  let cumNormRat : Rat := ((q : Rat) * (norm : Rat)) / 4
-                  let totalFlatRat : Rat := baseExclNormRat + flatNormRat
-                  let totalCumRat : Rat := baseExclNormRat + cumNormRat
-                  let ceilingEurBani : Rat := ((ceilingEur * 100 : Nat) : Rat)
-                  let ceilingBaniRat : Rat := ceilingEurBani * rate
-                  let flatExceeds : Bool := decide (totalFlatRat > ceilingBaniRat)
-                  let cumExceeds : Bool := decide (totalCumRat > ceilingBaniRat)
-                  let exactTotalOpt : Option Rat :=
-                    if q == 1 || norm == 0 then some totalFlatRat else none
-                  if flatExceeds && cumExceeds then
-                    .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, some yr, some q, exactTotalOpt, none, none, none⟩
-                  else if !flatExceeds && !cumExceeds then
-                    .value ⟨.remainsMicroNoExitTriggered, none, none, exactTotalOpt, none, none, none⟩
-                  else
-                    .value ⟨.disputedArt52_5_2LinkedPfaNormFractionBorderline, none, none, none, none, none, none⟩
-          | _, _, _, _, _, _ =>
+                  Core.Verdict.bind (evalPreviousYearEndEurRate yr rateOpt) fun rate =>
+                    let faAdd : Nat := if needFa then faRevOpt.getD 0 else 0
+                    let ldAdd : Nat := if needLd then ldRevOpt.getD 0 else 0
+                    let baseExclNormRat : Rat := ((own + lnk + faAdd + ldAdd : Nat) : Rat)
+                    let flatNormRat : Rat := (norm : Rat) / 4
+                    let cumNormRat : Rat := ((q : Rat) * (norm : Rat)) / 4
+                    let totalFlatRat : Rat := baseExclNormRat + flatNormRat
+                    let totalCumRat : Rat := baseExclNormRat + cumNormRat
+                    let ceilingEurBani : Rat := ((ceilingEur * 100 : Nat) : Rat)
+                    let ceilingBaniRat : Rat := ceilingEurBani * rate
+                    let flatExceeds : Bool := decide (totalFlatRat > ceilingBaniRat)
+                    let cumExceeds : Bool := decide (totalCumRat > ceilingBaniRat)
+                    let exactTotalOpt : Option Rat :=
+                      if q == 1 || norm == 0 then some totalFlatRat else none
+                    if flatExceeds && cumExceeds then
+                      .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, some yr, some q, exactTotalOpt, none, none, none⟩
+                    else if !flatExceeds && !cumExceeds then
+                      .value ⟨.remainsMicroNoExitTriggered, none, none, exactTotalOpt, none, none, none⟩
+                    else
+                      .value ⟨.disputedArt52_5_2LinkedPfaNormFractionBorderline, none, none, none, none, none, none⟩
+          | _, _, _, _, _ =>
               .value ⟨.needsEvidence, none, none, none, none, none, none⟩
   | .lateAnnualFinancialStatementsArt52_2 oblOpt filedOpt q =>
       if q < 1 || q > 4 then
@@ -1192,6 +1207,23 @@ theorem art46s1_57_regressions :
     (evalArt57MicroDepreciationAndDividendWhtApplicability
       ⟨.dividendPaidToRomanianLegalPersonArt57_2 2026 (some true) (some true) none (some 1000000)⟩ =
       .value ⟨.mustDeclareWithholdAndPayPensionFundDividendTaxArt43_5Art57_2, some 16, some (160000 : Rat)⟩) := by
+  decide +kernel
+
+/-- `Art. 52(5)`: a published rate decides, and a rate the user gives stands in only where the bank has
+    published none. The exit test of 2027 without a rate is a pending act. -/
+theorem previous_year_end_rate_follows_the_bank :
+    evalPreviousYearEndEurRate 2025 none = .value (49741 / 10000) ∧
+    evalPreviousYearEndEurRate 2026 (some 5) = .value (50985 / 10000) ∧
+    evalPreviousYearEndEurRate 2027 (some (51 / 10)) = .value (51 / 10) ∧
+    evalPreviousYearEndEurRate 2027 none = .blocked (.pendingAct "bnrYearEndEurRate" (ymd 2026 12 31)) ∧
+    (evalArt52MicroMidYearExitTriggersAndSettlement
+      ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2026 1 (some 50500000) (some 0) (some 0) (some 0) none (some 0) none
+        (some 5)⟩ =
+      .value ⟨.remainsMicroNoExitTriggered, none, none, some 50500000, none, none, none⟩) ∧
+    (evalArt52MicroMidYearExitTriggersAndSettlement
+      ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2027 1 (some 51000000) (some 0) (some 0) (some 0) none (some 0) none
+        none⟩ =
+      .blocked (.pendingAct "bnrYearEndEurRate" (ymd 2026 12 31))) := by
   decide +kernel
 
 /-- The stored law dates decide the year tests:
