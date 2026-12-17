@@ -2112,6 +2112,38 @@
       "en": "Supporting documents for the employee-paid health plan",
       "ro": "Documente justificative pentru asigurarea sau abonamentul medical plătit de angajat"
     },
+    "fringe_cei_d_lei": {
+      "en": "CEI-D account contribution paid by the employer (lei)",
+      "ro": "Contribuție în contul CEI-D suportată de angajator (lei)"
+    },
+    "fringe_cei_d_payment_day": {
+      "en": "Date the employer paid the CEI-D contribution",
+      "ro": "Data la care angajatorul a plătit contribuția CEI-D"
+    },
+    "fringe_cei_d_terms_met": {
+      "en": "Employer CEI-D contribution set in the employment contract or the internal regulation",
+      "ro": "Contribuția CEI-D a angajatorului este prevăzută în contractul de muncă sau în regulamentul intern"
+    },
+    "employee_cei_d_lei": {
+      "en": "CEI-D account contribution paid by the employee (lei)",
+      "ro": "Contribuție în contul CEI-D suportată de angajat (lei)"
+    },
+    "employee_cei_d_payment_day": {
+      "en": "Date the employee paid the CEI-D contribution",
+      "ro": "Data la care angajatul a plătit contribuția CEI-D"
+    },
+    "employee_cei_d_documented": {
+      "en": "Supporting document from the CEI-D account administrator",
+      "ro": "Document justificativ de la administratorul contului CEI-D"
+    },
+    "employee_cei_d_former_employer_deducted_lei": {
+      "en": "CEI-D contribution a former employer already deducted for the same month (lei)",
+      "ro": "Contribuție CEI-D dedusă deja de angajatorul anterior pentru aceeași lună (lei)"
+    },
+    "cei_d_holder_may_contribute": {
+      "en": "Employee may still contribute to a CEI-D account",
+      "ro": "Angajatul mai poate contribui la un cont CEI-D"
+    },
     "employee_net_cash_lei": {
       "en": "Employee net cash (lei)",
       "ro": "Net numerar angajat (lei)"
@@ -14331,6 +14363,38 @@
     "employee_medical_documented": {
       "en": "Do you have the supporting documents for the eligible health expenses you paid yourself?",
       "ro": "Ai documentele justificative pentru cheltuielile medicale eligibile plătite de tine?"
+    },
+    "fringe_cei_d_lei": {
+      "en": "How much did the employer pay this month into your CEI-D savings and investment account, in lei (Art. 76(4^1)(k))?",
+      "ro": "Cât a plătit angajatorul luna aceasta în contul tău de economii și de investiții CEI-D, în lei (art. 76 alin. (4^1) lit. k))?"
+    },
+    "fringe_cei_d_payment_day": {
+      "en": "On what date did the employer pay the CEI-D contribution? It is income of the month it was paid (Art. 76(13^1)).",
+      "ro": "La ce dată a plătit angajatorul contribuția CEI-D? Ea este venit al lunii în care s-a efectuat plata (art. 76 alin. (13^1))."
+    },
+    "fringe_cei_d_terms_met": {
+      "en": "Is the employer's CEI-D contribution set in your employment contract or in the internal regulation (Art. 76(4^1)(k))?",
+      "ro": "Contribuția CEI-D a angajatorului este prevăzută în contractul tău de muncă sau în regulamentul intern (art. 76 alin. (4^1) lit. k))?"
+    },
+    "employee_cei_d_lei": {
+      "en": "How much did you pay this month into your CEI-D savings and investment account, in lei (Art. 78(2)(a)(vii))?",
+      "ro": "Cât ai plătit luna aceasta în contul tău de economii și de investiții CEI-D, în lei (art. 78 alin. (2) lit. a) pct. (vii))?"
+    },
+    "employee_cei_d_payment_day": {
+      "en": "On what date did you pay the CEI-D contribution? It is deducted from the income of the month it was paid (Art. 78(2)(a)(vii)).",
+      "ro": "La ce dată ai plătit contribuția CEI-D? Ea se deduce din veniturile lunii în care s-a efectuat plata (art. 78 alin. (2) lit. a) pct. (vii))."
+    },
+    "employee_cei_d_documented": {
+      "en": "Do you have the supporting document from the CEI-D account administrator, with your identification data, the settlement date, the amount and the account type (Art. 78(2)(a)(vii))?",
+      "ro": "Ai documentul justificativ eliberat de administratorul contului CEI-D, cu datele tale de identificare, data decontării tranzacției, valoarea contribuției și tipul de cont (art. 78 alin. (2) lit. a) pct. (vii))?"
+    },
+    "employee_cei_d_former_employer_deducted_lei": {
+      "en": "How much of this month's CEI-D contribution did a former employer already deduct before you moved, as its documents state, in lei? Enter 0 if you did not change employer this month (Art. 78(2)(a)(vii)).",
+      "ro": "Cât din contribuția CEI-D a acestei luni a dedus deja angajatorul anterior până la momentul mutării, potrivit documentelor eliberate de acesta, în lei? Introdu 0 dacă nu ai schimbat angajatorul în această lună (art. 78 alin. (2) lit. a) pct. (vii))."
+    },
+    "cei_d_holder_may_contribute": {
+      "en": "Can you still contribute to a CEI-D account: you have not opened rights to an old-age, early or invalidity pension and you are under 65 (Legea 202/2026 Art. 5(2))?",
+      "ro": "Mai poți contribui la un cont CEI-D: nu ai deschis drepturi de pensie pentru limită de vârstă, pensie anticipată sau pensie de invaliditate și nu ai împlinit 65 de ani (Legea nr. 202/2026 art. 5 alin. (2))?"
     },
     "partner_iso2": {
       "en": "Which country is the treaty partner?",

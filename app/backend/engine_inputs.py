@@ -2347,6 +2347,9 @@ class Payroll20252026Input(FactInput):
         "part_time_floor_exempt_known", "part_time_floor_documented", "public_old_age_pension",
         "special_or_nonintegrated_pension", "cumulative_cim_base_lei", "employee_medical_claim",
         "employee_medical_lei", "employee_medical_documented", "employee_medical_prior_used_eur",
+        "fringe_cei_d_lei", "fringe_cei_d_payment_day", "fringe_cei_d_terms_met", "employee_cei_d_lei",
+        "employee_cei_d_payment_day", "employee_cei_d_documented", "employee_cei_d_former_employer_deducted_lei",
+        "cei_d_holder_may_contribute",
     )
     BENEFITS: ClassVar = (
         "meal_voucher_count", "gift_amount_lei", "fringe_lodging_lei", "fringe_voluntary_pension_lei",
@@ -2406,6 +2409,15 @@ class Payroll20252026Input(FactInput):
     employee_medical_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     employee_medical_prior_used_eur: Decimal | None = Field(default=None, ge=0, le=Decimal("400"))
     employee_medical_documented: bool | None = None
+    # CEI-D savings and investment accounts (Legea nr. 202/2026). Lean decides from which month they count.
+    fringe_cei_d_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
+    fringe_cei_d_payment_day: date | None = None
+    fringe_cei_d_terms_met: bool | None = None
+    employee_cei_d_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
+    employee_cei_d_payment_day: date | None = None
+    employee_cei_d_documented: bool | None = None
+    employee_cei_d_former_employer_deducted_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
+    cei_d_holder_may_contribute: bool | None = None
     pit_exemption: Literal["none", "severe_disability", "rd_innovation"]
     exempt_from_cas_art141: bool
     part_time_floor_exempt_known: Literal[
@@ -2444,6 +2456,12 @@ class Payroll20252026Input(FactInput):
         if (get("employee_medical_claim") or get("employee_medical_documented") is not None
                 or get("employee_medical_prior_used_eur") is not None):
             needed.append("employee_medical_lei")
+        if get("fringe_cei_d_payment_day") is not None or get("fringe_cei_d_terms_met") is not None:
+            needed.append("fringe_cei_d_lei")
+        if any(get(key) is not None for key in (
+            "employee_cei_d_payment_day", "employee_cei_d_documented", "employee_cei_d_former_employer_deducted_lei",
+        )):
+            needed.append("employee_cei_d_lei")
         return needed
 
     @field_validator(
@@ -2469,7 +2487,8 @@ class Payroll20252026Input(FactInput):
 
     @field_validator("fringe_prior_used_eur", "fringe_pension_prior_used_eur", "fringe_medical_prior_used_eur",
                      "fringe_sport_prior_used_eur", "cumulative_cim_base_lei", "employee_medical_lei",
-                     "employee_medical_prior_used_eur", mode="before")
+                     "employee_medical_prior_used_eur", "fringe_cei_d_lei", "employee_cei_d_lei",
+                     "employee_cei_d_former_employer_deducted_lei", mode="before")
     @classmethod
     def _val_opt_eur(cls, v: Any) -> Decimal | None:
         if v is None:
@@ -2499,6 +2518,9 @@ class Payroll20252026Input(FactInput):
         "public_old_age_pension",
         "special_or_nonintegrated_pension",
         "resident_eligible_art59",
+        "fringe_cei_d_terms_met",
+        "employee_cei_d_documented",
+        "cei_d_holder_may_contribute",
         mode="before",
     )
     @classmethod
