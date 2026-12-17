@@ -591,7 +591,6 @@ RoFiscal.L2.CitResidual_Gold.citSystemChangeNoticeDue	catalog
 RoFiscal.L2.CitResidual_Gold.triggersImcaRecapture	catalog
 RoFiscal.L2.CitResidual_Gold.uniqueCiteKeys	internal
 RoFiscal.L2.CitResidual_Gold.verifyLaneLCite	internal
-RoFiscal.L2.CompanyPayout_Gold.PayoutTaxYear.toNat	internal
 RoFiscal.L2.CompanyPayout_Gold.companyPayout_cites_T02	internal
 RoFiscal.L2.CompanyPayout_Gold.companyPayout_cites_T04	internal
 RoFiscal.L2.CompanyPayout_Gold.companyPayout_cites_T05	internal
