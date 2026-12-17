@@ -86,4 +86,36 @@ def interestIncomeTaxRate : Schedule Rate :=
 
 theorem interestIncomeTaxRate_wellFormed : interestIncomeTaxRate.wellFormed = true := by decide +kernel
 
+/-- Tax rate on the net income from each prize, art. 110 alin. (1), by the income year -/
+def prizeIncomeTaxRate : Schedule Rate :=
+  { name := "prizeIncomeTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 110 alin. (1)"⟩ }
+    later := [] }
+
+theorem prizeIncomeTaxRate_wellFormed : prizeIncomeTaxRate.wellFormed = true := by decide +kernel
+
+/-- Non-taxable amount of each prize, art. 110 alin. (4) lit. a), by the income year -/
+def prizeNonTaxableAmount : Schedule Nat :=
+  { name := "prizeNonTaxableAmount"
+    earliest := { first := ymd 2025 1 1, value := 60000, source := ⟨"Legea nr. 227/2015", "art. 110 alin. (4) lit. a)"⟩ }
+    later := [] }
+
+theorem prizeNonTaxableAmount_wellFormed : prizeNonTaxableAmount.wellFormed = true := by decide +kernel
+
+/-- Tax rate on income from the liquidation of a legal person or a reduction of its share capital, art. 97 alin. (5), by the income year -/
+def liquidationIncomeTaxRate : Schedule Rate :=
+  { name := "liquidationIncomeTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 97 alin. (5)"⟩ }
+    later := [] }
+
+theorem liquidationIncomeTaxRate_wellFormed : liquidationIncomeTaxRate.wellFormed = true := by decide +kernel
+
+/-- Tax rate on income whose source has not been identified, art. 117, by the income year -/
+def unidentifiedSourceIncomeTaxRate : Schedule Rate :=
+  { name := "unidentifiedSourceIncomeTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 7, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 117"⟩ }
+    later := [] }
+
+theorem unidentifiedSourceIncomeTaxRate_wellFormed : unidentifiedSourceIncomeTaxRate.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Investment

@@ -245,6 +245,38 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-01-01 | 10 % | Legea nr. 227/2015 | art. 97 alin. (1)-(3) | `fiscal_code_dated_articles`, `fiscal_code_official` |
 
+### Tax rate on the net income from each prize, art. 110 alin. (1), by the income year / Cota de impozit pe venitul net din fiecare premiu, art. 110 alin. (1), după anul venitului
+
+`prizeIncomeTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 10 % | Legea nr. 227/2015 | art. 110 alin. (1) | `fiscal_code_dated_articles`, `fiscal_code_official` |
+
+### Non-taxable amount of each prize, art. 110 alin. (4) lit. a), by the income year / Suma neimpozabilă a fiecărui premiu, art. 110 alin. (4) lit. a), după anul venitului
+
+`prizeNonTaxableAmount`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 600 lei | Legea nr. 227/2015 | art. 110 alin. (4) lit. a) | `fiscal_code_dated_articles`, `fiscal_code_official` |
+
+### Tax rate on income from the liquidation of a legal person or a reduction of its share capital, art. 97 alin. (5), by the income year / Cota de impozit pe venitul din lichidarea unei persoane juridice sau din reducerea capitalului social, art. 97 alin. (5), după anul venitului
+
+`liquidationIncomeTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 10 % | Legea nr. 227/2015 | art. 97 alin. (5) | `fiscal_code_dated_articles`, `fiscal_code_official` |
+
+### Tax rate on income whose source has not been identified, art. 117, by the income year / Cota de impozit pe veniturile a căror sursă nu a fost identificată, art. 117, după anul venitului
+
+`unidentifiedSourceIncomeTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 70 % | Legea nr. 227/2015 | art. 117 | `fiscal_code_dated_articles`, `fiscal_code_official` |
+
 ## LocalTaxes
 
 ### Supplementary rate that the local council added to the building, land and vehicle tax of the fiscal year (OUG nr. 52/2026 art. II alin. (2)): 0 or 7.3 / Cota suplimentară adăugată de consiliul local la impozitul pe clădiri, pe teren și pe mijloacele de transport din anul fiscal (OUG nr. 52/2026 art. II alin. (2)): 0 sau 7,3

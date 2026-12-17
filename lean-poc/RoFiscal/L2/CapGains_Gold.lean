@@ -615,9 +615,11 @@ structure LiquidationTaxResult where
   channel : CollectionChannel
 deriving DecidableEq, Repr
 
-/-- Gold entrypoint (`Div 3` resolved): `Art. 94(11)` & `Art. 97(5)` `10%` liquidation / capital-reduction
-    withholding tax, with missing-contribution blocker and `Art. 93(2)(g)` short-circuit. -/
-def evalLiquidation (f : LiquidationFacts) : Verdict LiquidationTaxResult :=
+/-- Gold entrypoint (`Div 3` resolved): `Art. 94(11)` & `Art. 97(5)` liquidation / capital-reduction
+    withholding tax at the rate of `liquidationIncomeTaxRate` for the income year, with missing-contribution
+    blocker and `Art. 93(2)(g)` short-circuit. A year before the schedule starts blocks with `.beforeCoverage`. -/
+def evalLiquidation (incomeYear : Nat) (f : LiquidationFacts) : Verdict LiquidationTaxResult :=
+  (RoFiscal.Parameters.Investment.liquidationIncomeTaxRate.eval (ymd incomeYear 1 1)).bind fun rate =>
   if f.isPureContributionReturn then
     .value {
       taxableBaseBani := 0
@@ -638,10 +640,10 @@ def evalLiquidation (f : LiquidationFacts) : Verdict LiquidationTaxResult :=
             taxArt66RoundedBani := 0
             channel := .exemptZero }
         else
-          let tax := rate10Pct.exactBani base
+          let tax := rate.exactBani base
           .value {
             taxableBaseBani := base
-            rateRat := rate10Pct.toRat
+            rateRat := rate.toRat
             taxExactBani := tax
             taxArt66RoundedBani := roundArt66HalfDownRat tax
             channel := if f.isCapitalReduction then .withholdingMonthly25 else .withholdingLiquidationONRC }
@@ -1692,9 +1694,6 @@ def evalForestryPiscicultureReal (hasSevereOrPronouncedDisability : Bool) (netIn
 
 /-! ## 6. Prizes & Gambling (`Arts. 108–110`, `Legea 141/2025 Art. II pct. 8`) — Div 10 Resolved -/
 
-/-- Non-taxable threshold per individual prize (`Art. 110(4) lit. a)`): `600.00 RON` inclusive. -/
-def prizeExemptThresholdBani : Int := 60000
-
 /-- Input facts for a single prize (`Art. 108(1)-(2), 109, 110(1),(4)(a)`). Zero defaults!
     `isArt108_2ExcludedMaterialOrDiscount` is `true` ONLY for `Art. 108(2)` promotional materials, leaflets,
     samples, bonus points, or commercial price discounts (NOT taxable `Art. 108(1)` product-promotion cash/goods prizes). -/
@@ -1710,13 +1709,18 @@ structure PrizeTaxResult where
   channel : CollectionChannel
 deriving DecidableEq, Repr
 
-/-- Gold entrypoint (`Div 10` resolved): prize withholding tax (`Art. 108(2)` exclusion + `> 600 lei` `10%`). -/
-def evalPrize (f : PrizeFacts) : PrizeTaxResult :=
-  if f.isArt108_2ExcludedMaterialOrDiscount || f.grossPrizeBani ≤ prizeExemptThresholdBani then
+/-- Gold entrypoint (`Div 10` resolved): prize withholding tax (`Art. 108(2)` exclusion), at the rate of
+    `prizeIncomeTaxRate` on the part above `prizeNonTaxableAmount` (`Art. 110(1)`, `(4)(a)`) for the income year.
+    A year before the schedules start blocks with `.beforeCoverage`. -/
+def evalPrize (incomeYear : Nat) (f : PrizeFacts) : Verdict PrizeTaxResult :=
+  let day := ymd incomeYear 1 1
+  (RoFiscal.Parameters.Investment.prizeIncomeTaxRate.eval day).bind fun rate =>
+  (RoFiscal.Parameters.Investment.prizeNonTaxableAmount.eval day).map fun (threshold : Nat) =>
+  if f.isArt108_2ExcludedMaterialOrDiscount || f.grossPrizeBani ≤ threshold then
     { taxableExcessBani := 0, taxExactBani := 0, taxArt66RoundedBani := 0, channel := .exemptZero }
   else
-    let excess := f.grossPrizeBani - prizeExemptThresholdBani
-    let tax := rate10Pct.exactBani excess
+    let excess := f.grossPrizeBani - threshold
+    let tax := rate.exactBani excess
     { taxableExcessBani := excess
       taxExactBani := tax
       taxArt66RoundedBani := roundArt66HalfDownRat tax
@@ -2401,15 +2405,22 @@ structure UnidentifiedSourceResult where
   channel : CollectionChannel
 deriving DecidableEq, Repr
 
-/-- Gold entrypoint: `Art. 117` `70%` tax on unidentified-source income assessed by ANAF. -/
-def evalUnidentifiedSource (adjustedBaseBani : Int) : UnidentifiedSourceResult :=
+/-- `Art. 117` tax on unidentified-source income assessed by ANAF, at the rate `rate`. -/
+def unidentifiedSourceAtRate (rate : Rate) (adjustedBaseBani : Int) : UnidentifiedSourceResult :=
   if adjustedBaseBani ≤ 0 then
-    { taxableBaseBani := 0, rateRat := rate70Pct.toRat, taxExactBani := 0
+    { taxableBaseBani := 0, rateRat := rate.toRat, taxExactBani := 0
       taxArt66RoundedBani := 0, channel := .exemptZero }
   else
-    let tax := rate70Pct.exactBani adjustedBaseBani
-    { taxableBaseBani := adjustedBaseBani, rateRat := rate70Pct.toRat, taxExactBani := tax
+    let tax := rate.exactBani adjustedBaseBani
+    { taxableBaseBani := adjustedBaseBani, rateRat := rate.toRat, taxExactBani := tax
       taxArt66RoundedBani := roundArt66HalfDownRat tax, channel := .taxAuditDecision }
+
+/-- Gold entrypoint: `Art. 117` tax on unidentified-source income at the rate of
+    `unidentifiedSourceIncomeTaxRate` for the income year. A year before the schedule starts blocks with
+    `.beforeCoverage`. -/
+def evalUnidentifiedSource (incomeYear : Nat) (adjustedBaseBani : Int) : Verdict UnidentifiedSourceResult :=
+  (RoFiscal.Parameters.Investment.unidentifiedSourceIncomeTaxRate.eval (ymd incomeYear 1 1)).map fun rate =>
+    unidentifiedSourceAtRate rate adjustedBaseBani
 
 /-! ## 9. Universal Algebraic, Conservation, Monotonicity & Boundary Theorems -/
 
@@ -3268,21 +3279,32 @@ theorem gold_anrp_regularization_conservation (instalmentBani totalClaimBani tot
     · injection heq with hr; subst hr; dsimp only
       rw [Rat.add_comm, rat_sub_add_cancel]
 
-/-- T14 (`Art. 117`): Universal unidentified-source `70%` non-negativity and `0` on non-positive bases. -/
-theorem gold_art117_unidentified_universal (b : Int) :
-    0 ≤ (evalUnidentifiedSource b).taxExactBani ∧
-    (b ≤ 0 → (evalUnidentifiedSource b).taxExactBani = 0) ∧
-    (0 < b → (evalUnidentifiedSource b).taxExactBani = (b : Rat) * (70 / 100)) := by
+/-- Every covered income year reads the `70%` of `Art. 117` from `unidentifiedSourceIncomeTaxRate`. -/
+theorem evalUnidentifiedSource_covered (incomeYear : Nat) (b : Int) (hcov : ymd 2025 1 1 ≤ ymd incomeYear 1 1) :
+    ∃ rate : Rate, rate.toRat = 70 / 100 ∧
+      evalUnidentifiedSource incomeYear b = .value (unidentifiedSourceAtRate rate b) := by
+  refine ⟨RoFiscal.Parameters.Investment.unidentifiedSourceIncomeTaxRate.earliest.value, by decide +kernel, ?_⟩
   unfold evalUnidentifiedSource
+  rw [eval_covered RoFiscal.Parameters.Investment.unidentifiedSourceIncomeTaxRate (ymd incomeYear 1 1) hcov
+    (by intro stop hstop; cases hstop)]
+  rfl
+
+/-- T14 (`Art. 117`): at the `70%` that `evalUnidentifiedSource_covered` gives every covered year, the tax is
+    non-negative, `0` on a non-positive base and `70%` of a positive one. -/
+theorem gold_art117_unidentified_universal (rate : Rate) (hrate : rate.toRat = 70 / 100) (b : Int) :
+    0 ≤ (unidentifiedSourceAtRate rate b).taxExactBani ∧
+    (b ≤ 0 → (unidentifiedSourceAtRate rate b).taxExactBani = 0) ∧
+    (0 < b → (unidentifiedSourceAtRate rate b).taxExactBani = (b : Rat) * (70 / 100)) := by
+  unfold unidentifiedSourceAtRate
   refine ⟨?_, ?_, ?_⟩
   · by_cases h : b ≤ 0
     · simp [h]
-    · simp only [h, ↓reduceIte, Rate.exactBani, rate70Pct_toRat]
+    · simp only [h, ↓reduceIte, Rate.exactBani, hrate]
       exact Rat.mul_nonneg (Rat.intCast_nonneg.mpr (by omega)) (by decide +kernel)
   · intro h; simp [h]
   · intro h
     have hnot : ¬(b ≤ 0) := by omega
-    simp only [hnot, ↓reduceIte, Rate.exactBani, rate70Pct_toRat]
+    simp only [hnot, ↓reduceIte, Rate.exactBani, hrate]
 
 /-- T15 (`Art. 105(2)`): Complete Agriculture table verification — `sheep = 50 ≠ goats = 25` and
     `own-forest timber ≤ 20 mc/yr` exact boundary. -/
@@ -3361,20 +3383,24 @@ theorem gold_reg_div02_dividends_and_art93 :
 /-- Regression Div 3: `Art. 94(11)` liquidation contribution deduction, missing-contribution blocker,
     and `Art. 93(2)(g)` pure-contribution-return short-circuit. -/
 theorem gold_reg_div03_liquidation_contribution :
-    (match evalLiquidation {
+    (match evalLiquidation 2026 {
         distributionBani := 10000000, contributionOrFiscalValueBani := some 6000000
         isCapitalReduction := false, isPureContributionReturn := false } with
      | .value r => r.taxExactBani == 400000 && r.channel == .withholdingLiquidationONRC
      | _ => false) = true ∧
-    evalLiquidation {
+    evalLiquidation 2026 {
       distributionBani := 10000000, contributionOrFiscalValueBani := none
       isCapitalReduction := false, isPureContributionReturn := false } =
         .blocked (.missing [fkLiquidationContribution]) ∧
-    (match evalLiquidation {
+    (match evalLiquidation 2026 {
         distributionBani := 6000000, contributionOrFiscalValueBani := none
         isCapitalReduction := false, isPureContributionReturn := true } with
      | .value r => r.taxExactBani == 0 && r.channel == .exemptZero
-     | _ => false) = true := by
+     | _ => false) = true ∧
+    evalLiquidation 2024 {
+      distributionBani := 6000000, contributionOrFiscalValueBani := none
+      isCapitalReduction := false, isPureContributionReturn := true } =
+        .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- Regression Div 4: Overselling `11` shares out of `10` open shares blocks via `Verdict.blocked`! -/
@@ -3475,8 +3501,12 @@ theorem gold_reg_div09_agri_fodder_and_exact_rat :
 /-- Regression Div 10: `Art. 108(2)` commercial discounts / promotional materials exempt (`0` tax)
     while ordinary `1,000 lei` prize (including `Art. 108(1)` product-promotion cash prize) pays `40 lei`. -/
 theorem gold_reg_div10_prizes_promo_exclusion :
-    (evalPrize { isArt108_2ExcludedMaterialOrDiscount := true, grossPrizeBani := 100000 }).taxExactBani = 0 ∧
-    (evalPrize { isArt108_2ExcludedMaterialOrDiscount := false, grossPrizeBani := 100000 }).taxExactBani = 4000 := by
+    (evalPrize 2026 { isArt108_2ExcludedMaterialOrDiscount := true, grossPrizeBani := 100000 }).map
+      (·.taxExactBani) = .value 0 ∧
+    (evalPrize 2026 { isArt108_2ExcludedMaterialOrDiscount := false, grossPrizeBani := 100000 }).map
+      (·.taxExactBani) = .value 4000 ∧
+    (evalPrize 2024 { isArt108_2ExcludedMaterialOrDiscount := false, grossPrizeBani := 100000 }).map
+      (·.taxExactBani) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- Regression Div 11: Leap-day `2024-02-29` & weekend rollover (`CPF Art. 75`, `CPC Art. 181(1)(3),(2)`,

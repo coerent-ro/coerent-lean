@@ -130,6 +130,54 @@
            {"file": "fiscal_code_official.json", "quote": "se impun cu o cotă de 10% din suma acestora, impozitul fiind final, indiferent de data constituirii raportului juridic"}
          ]}
       ]
+    },
+    {
+      "name": "prizeIncomeTaxRate",
+      "title": {"en": "Tax rate on the net income from each prize, art. 110 alin. (1), by the income year", "ro": "Cota de impozit pe venitul net din fiecare premiu, art. 110 alin. (1), după anul venitului"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 110 alin. (1)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "Veniturile sub formă de premii se impun, prin reținerea la sursă, cu o cotă de 10% aplicată asupra venitului net realizat din fiecare premiu"},
+           {"file": "fiscal_code_official.json", "quote": "Veniturile sub formă de premii se impun, prin reținerea la sursă, cu o cotă de 10% aplicată asupra venitului net realizat din fiecare premiu"}
+         ]}
+      ]
+    },
+    {
+      "name": "prizeNonTaxableAmount",
+      "title": {"en": "Non-taxable amount of each prize, art. 110 alin. (4) lit. a), by the income year", "ro": "Suma neimpozabilă a fiecărui premiu, art. 110 alin. (4) lit. a), după anul venitului"},
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "600", "act": "Legea nr. 227/2015", "provision": "art. 110 alin. (4) lit. a)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "a) premii sub valoarea sumei neimpozabile stabilite în sumă de 600 lei, inclusiv, realizate de contribuabil pentru fiecare premiu"},
+           {"file": "fiscal_code_official.json", "quote": "a) premii sub valoarea sumei neimpozabile stabilite în sumă de 600 lei, inclusiv, realizate de contribuabil pentru fiecare premiu"}
+         ]}
+      ]
+    },
+    {
+      "name": "liquidationIncomeTaxRate",
+      "title": {"en": "Tax rate on income from the liquidation of a legal person or a reduction of its share capital, art. 97 alin. (5), by the income year", "ro": "Cota de impozit pe venitul din lichidarea unei persoane juridice sau din reducerea capitalului social, art. 97 alin. (5), după anul venitului"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 97 alin. (5)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "care nu reprezintă distribuții în bani sau în natură ca urmare a restituirii cotei-părți din aporturi se impun cu o cotă de 10%, impozitul fiind final"},
+           {"file": "fiscal_code_official.json", "quote": "care nu reprezintă distribuții în bani sau în natură ca urmare a restituirii cotei-părți din aporturi se impun cu o cotă de 10%, impozitul fiind final"}
+         ]}
+      ]
+    },
+    {
+      "name": "unidentifiedSourceIncomeTaxRate",
+      "title": {"en": "Tax rate on income whose source has not been identified, art. 117, by the income year", "ro": "Cota de impozit pe veniturile a căror sursă nu a fost identificată, art. 117, după anul venitului"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "70", "act": "Legea nr. 227/2015", "provision": "art. 117",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "se impun cu o cotă de 70% aplicată asupra bazei impozabile ajustate"},
+           {"file": "fiscal_code_official.json", "quote": "se impun cu o cotă de 70% aplicată asupra bazei impozabile ajustate"}
+         ]}
+      ]
     }
   ]
 }

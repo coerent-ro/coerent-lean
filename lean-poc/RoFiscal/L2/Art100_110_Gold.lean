@@ -936,8 +936,9 @@ def evalArt110PrizeAndGamblingWithholding (inp : Art110WithholdingInput) :
         let taxed : Verdict (Nat × Rat × Bani × Bool) :=
           match other with
           | .prize excl g =>
-              let pr := evalPrize { isArt108_2ExcludedMaterialOrDiscount := excl, grossPrizeBani := (g : Int) }
-              .value (g, pr.taxExactBani, pr.taxArt66RoundedBani, false)
+              (evalPrize (Core.dayToYmd inp.paymentOrTransferDay).1.toNat
+                  { isArt108_2ExcludedMaterialOrDiscount := excl, grossPrizeBani := (g : Int) }).map
+                fun pr => (g, pr.taxExactBani, pr.taxArt66RoundedBani, false)
           | .gamblingGeneralLandBased g =>
               (evalGambling { payDay := inp.paymentOrTransferDay, kind := .general, grossPayoutBani := (g : Int) }).map
                 fun gr => (g, gr.taxExactBani, gr.taxArt66RoundedBani, false)

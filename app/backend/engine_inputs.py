@@ -2695,6 +2695,7 @@ class CapGainsCryptoPensionsInput(FactInput):
     LEAN_DATED_MODES: ClassVar = {
         "broker_sale", "direct_capgains", "crypto", "real_estate",
         "pension", "survivor_pension", "multiple_pensions", "pension_arrears", "gambling", "interest_income",
+        "prize", "liquidation", "unidentified_art117",
     }
     PERSONAL_INCOME_ONLY: ClassVar = {
         "liquidation_kind", "distribution_lei", "contribution_basis_lei", "pension_months",
