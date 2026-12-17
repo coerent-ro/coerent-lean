@@ -716,13 +716,16 @@ def minLawfulMonthEmployerCost (year : Nat) (isH2 : Bool) (mwJan1Bani : Nat)
 
 /-- Exact minimum lawful full-time annual employer payroll budget (`6 × H1 + 6 × H2`):
     `49,612.50` lei in 2025 and `51,313.125` lei in 2026 (when `salarySliceEligible = true`).
+    The January wage is the stored one (`minimumGrossWage`). `mwJan1Bani` stands in only for a year whose
+    January wage no published act sets, and never replaces a stored wage (`Schedule.evalOr`).
     A year before the first stored minimum wage is blocked with `beforeCoverage`. -/
-def minLawfulAnnualSalaryBudget (year : Nat) (mwJan1Bani : Nat)
+def minLawfulAnnualSalaryBudget (year : Nat) (mwJan1Bani : Option Nat)
     (salarySliceEligible : Bool) : Verdict Rat :=
-  Core.Verdict.bind (RoFiscal.L2.Payroll_Gold.evalMinWage .general (ymd year 1 1)) fun _ =>
+  Core.Verdict.bind
+    (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr mwJan1Bani (ymd year 1 1)) fun januaryWageBani =>
     .value
-      (6 * minLawfulMonthEmployerCost year false mwJan1Bani salarySliceEligible +
-       6 * minLawfulMonthEmployerCost year true mwJan1Bani salarySliceEligible)
+      (6 * minLawfulMonthEmployerCost year false januaryWageBani salarySliceEligible +
+       6 * minLawfulMonthEmployerCost year true januaryWageBani salarySliceEligible)
 
 /-- Single-month salary extraction breakdown for employer budget `monthlyBudgetRat ≥ 0`.
     Always preserves `netTotalRat + totalTaxRat + unspentReserveRat = monthlyBudgetRat` when `lawful = true`. -/
@@ -1974,12 +1977,33 @@ theorem payout_year_values_from_schedules :
     mealVoucherMonthRuns 2026 = [(6, false, mealVoucherCapLegea201Bani), (6, true, mealVoucherCapLegea201Bani)] := by
   decide +kernel
 
-/-- The minimum annual salary budget keeps its 2025 and 2026 amounts and is blocked before coverage. -/
+/-- The minimum annual salary budget keeps its 2025 and 2026 amounts and is blocked before coverage. For 2027
+    it is the `53,067.75` lei of the `4,325` lei wage of `HG 146/2026`, also when the `4,050` lei wage is given,
+    and a given `1,000` lei does not change the 2025 amount. -/
 theorem minLawfulAnnualSalaryBudget_by_year :
-    minLawfulAnnualSalaryBudget 2025 405000 true = .value 4961250 ∧
-    minLawfulAnnualSalaryBudget 2026 405000 true = .value ((10262625 : Rat) / 2) ∧
-    minLawfulAnnualSalaryBudget 2024 405000 true = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+    minLawfulAnnualSalaryBudget 2025 none true = .value 4961250 ∧
+    minLawfulAnnualSalaryBudget 2026 none true = .value ((10262625 : Rat) / 2) ∧
+    minLawfulAnnualSalaryBudget 2024 none true = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    minLawfulAnnualSalaryBudget 2024 (some 405000) true = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    minLawfulAnnualSalaryBudget 2027 none false = .value 5306775 ∧
+    minLawfulAnnualSalaryBudget 2027 (some 405000) false = .value 5306775 ∧
+    minLawfulAnnualSalaryBudget 2025 (some 100000) false = minLawfulAnnualSalaryBudget 2025 none false := by
   decide +kernel
+
+/-- A wage the caller gives never replaces a stored one, for every year: the wage schedule holds no day whose
+    value waits for an act, so the given wage is never read. -/
+theorem minLawfulAnnualSalaryBudget_keeps_the_stored_wage (year : Nat) (givenWageBani : Option Nat)
+    (salarySliceEligible : Bool) :
+    minLawfulAnnualSalaryBudget year givenWageBani salarySliceEligible =
+      minLawfulAnnualSalaryBudget year none salarySliceEligible := by
+  have hnot : ∀ stop,
+      RoFiscal.Parameters.Payroll.minimumGrossWage.on (ymd year 1 1) ≠ .pendingAct stop := by
+    intro stop
+    unfold Schedule.on
+    simp only [RoFiscal.Parameters.Payroll.minimumGrossWage, Option.any_none, Bool.false_eq_true, ite_false]
+    split <;> simp
+  unfold minLawfulAnnualSalaryBudget
+  rw [evalOr_not_pending _ givenWageBani _ hnot, evalOr_not_pending _ none _ hnot]
 
 /-- A year before 2025 is before coverage, for the fiscal year and for the dividend year. From 2027 the wage of
     `HG 146/2026` holds in both half-years with no exempt amount, the single `1%` rate and the `16%` dividend

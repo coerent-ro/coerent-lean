@@ -759,7 +759,7 @@
     "RoFiscal.L2.CitResidual_Gold.redirectedSponsorshipExcess": {"args": [["redirected", "Rat"], ["allowedAfterRectification", "Rat"]], "out": "Rat"},
     "RoFiscal.L2.CitResidual_Gold.revertToCalendarNoticeDue": {"args": [["wouldHaveClosed", "RoFiscal.L2.CitResidual_Gold.CDate"]], "out": "RoFiscal.Core.Verdict[RoFiscal.Core.Day]"},
     "RoFiscal.L2.CitResidual_Gold.triggersImcaRecapture": {"args": [["economicLifeMonths", "Nat"], ["heldMonths", "Rat"], ["exc", "RoFiscal.L2.CitResidual_Gold.ImcaRetentionException"]], "out": "Bool"},
-    "RoFiscal.L2.CompanyPayout_Gold.minLawfulAnnualSalaryBudget": {"args": [["year", "Nat"], ["mwJan1Bani", "Nat"], ["salarySliceEligible", "Bool"]], "out": "RoFiscal.Core.Verdict[Rat]"},
+    "RoFiscal.L2.CompanyPayout_Gold.minLawfulAnnualSalaryBudget": {"args": [["year", "Nat"], ["mwJan1Bani", "Option[Nat]"], ["salarySliceEligible", "Bool"]], "out": "RoFiscal.Core.Verdict[Rat]"},
     "RoFiscal.L2.Compliance2026_Gold.eFacturaOg6PubDay": {"args": [], "out": "RoFiscal.Core.Day"},
     "RoFiscal.L2.Compliance2026_Gold.eFacturaTransmissionPeriod": {"args": [["anchorYear", "Nat"]], "out": "RoFiscal.Core.Verdict[Nat]"},
     "RoFiscal.L2.Compliance2026_Gold.eTransportGpsSanctionsActiveDay": {"args": [], "out": "RoFiscal.Core.Day"},

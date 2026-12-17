@@ -38352,11 +38352,11 @@
   "RoFiscal.L2.CompanyPayout_Gold.minLawfulAnnualSalaryBudget.answer": [
     "Exact minimum annual employer payroll cost",
     "Costul salarial anual minim exact al angajatorului",
-    "lei"
+    "bani"
   ],
   "RoFiscal.L2.CompanyPayout_Gold.minLawfulAnnualSalaryBudget.mwJan1Bani": [
-    "Gross minimum wage on 1 January",
-    "Salariul minim brut la 1 ianuarie",
+    "Gross minimum wage on 1 January, used only for a year whose wage no published act sets",
+    "Salariul minim brut la 1 ianuarie, folosit numai pentru un an al cărui salariu nu este stabilit de un act publicat",
     "bani"
   ],
   "RoFiscal.L2.CompanyPayout_Gold.minLawfulAnnualSalaryBudget.salarySliceEligible": [
