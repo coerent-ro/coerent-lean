@@ -383,14 +383,15 @@ structure Art52ExitResult where
   deriving Repr, DecidableEq
 
 /-- `Art. 52(5)`: the BNR euro rate valid at the close of the financial year before `fiscalYear`, in lei for one
-    euro. A published rate decides. Where the bank has not published it yet, the rate the user gives stands in,
-    and without one the result is the `pendingAct` blocker. This is `Schedule.evalOr` for a rate given as a
+    euro. A published rate decides, and the rate the user gives is not looked at. Where the bank has not
+    published it yet, the rate the user gives stands in: a rate of zero or less is the conflict `52102`, and
+    without a rate the result is the `pendingAct` blocker. This is `Schedule.evalOr` for a rate given as a
     rational number. -/
 def evalPreviousYearEndEurRate (fiscalYear : Nat) (givenRate : Option Rat) : Verdict Rat :=
   let published := RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate
   let yearEnd : Day := ymd ((fiscalYear : Int) - 1) 12 31
   match published.on yearEnd, givenRate with
-  | .pendingAct _, some rate => .value rate
+  | .pendingAct _, some rate => if rate ≤ 0 then .blocked (.conflict 52102 52102) else .value rate
   | _, _ => Core.Verdict.bind (published.eval yearEnd) fun ron4 => .value ((ron4 : Rat) / 10000)
 
 /-- `Art. 52(1)-(7), 54(1), 54(3), 55(1)`, `OUG 115/2023 pct. 38, 41`, `OUG 8/2026 Art. 6 pct. 20, 21, 24 & Art. 10`,
@@ -399,8 +400,8 @@ def evalPreviousYearEndEurRate (fiscalYear : Nat) (givenRate : Option Rat) : Ver
       against `250,000 EUR`; FY `2026+` (OUG 8/2026 Art. 10(5)) uses accounting turnover plus `> 1` same-subgroup
       fixed-asset or `> 1` land-plot transfer revenue against `100,000 EUR`; the ceiling in euro is read from its
       dated schedule, and a fiscal year before its first value is blocked with `beforeCoverage`; the ceiling is
-      converted at `evalPreviousYearEndEurRate`, so a rate the user gives counts only where the bank has
-      published none;
+      converted at `evalPreviousYearEndEurRate`, so a rate the user gives counts, and is checked, only where
+      the bank has published none;
     - `Art. 52(3)` applies same-quarter CIT exit for FY `2025` (OUG 115/2023 pct. 38) and pre-`2026-01-26` Q1 2026,
       defers the `2026-01-26..2026-02-24` 30-day transitional straddle (`outOfScope 52302`), and applies following-quarter
       exit from `2026-02-25` onward (OUG 8/2026 Art. 6 pct. 21 & Art. 10(1)); a fiscal year before the stored
@@ -419,9 +420,7 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
             (RoFiscal.Parameters.Companies.microenterpriseExitRevenueCeiling.eval (ymd yr 1 1)) fun ceilingEur =>
           match ownOpt, lnkOpt, normOpt, faCntOpt, ldCntOpt with
           | some own, some lnk, some norm, some faCnt, some ldCnt =>
-              if (match rateOpt with | some rate => decide (rate ≤ (0 : Rat)) | none => false) then
-                .blocked (.conflict 52102 52102)
-              else if (faCnt == 0 && match faRevOpt with | some r => r > 0 | none => false) ||
+              if (faCnt == 0 && match faRevOpt with | some r => r > 0 | none => false) ||
                       (ldCnt == 0 && match ldRevOpt with | some r => r > 0 | none => false) then
                 .blocked (.conflict 52103 52103)
               else
@@ -1210,12 +1209,24 @@ theorem art46s1_57_regressions :
   decide +kernel
 
 /-- `Art. 52(5)`: a published rate decides, and a rate the user gives stands in only where the bank has
-    published none. The exit test of 2027 without a rate is a pending act. -/
+    published none. The exit test of 2027 without a rate is a pending act. A given rate of zero is not looked
+    at for 2025 and 2026, whose rates are published, and is a conflict for 2027. -/
 theorem previous_year_end_rate_follows_the_bank :
     evalPreviousYearEndEurRate 2025 none = .value (49741 / 10000) ∧
     evalPreviousYearEndEurRate 2026 (some 5) = .value (50985 / 10000) ∧
     evalPreviousYearEndEurRate 2027 (some (51 / 10)) = .value (51 / 10) ∧
     evalPreviousYearEndEurRate 2027 none = .blocked (.pendingAct "bnrYearEndEurRate" (ymd 2026 12 31)) ∧
+    evalPreviousYearEndEurRate 2025 (some 0) = .value (49741 / 10000) ∧
+    evalPreviousYearEndEurRate 2026 (some 0) = .value (50985 / 10000) ∧
+    evalPreviousYearEndEurRate 2027 (some 0) = .blocked (.conflict 52102 52102) ∧
+    (evalArt52MicroMidYearExitTriggersAndSettlement
+      ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2026 1 (some 50500000) (some 0) (some 0) (some 0) none (some 0) none
+        (some 0)⟩ =
+      .value ⟨.remainsMicroNoExitTriggered, none, none, some 50500000, none, none, none⟩) ∧
+    (evalArt52MicroMidYearExitTriggersAndSettlement
+      ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2027 1 (some 51000000) (some 0) (some 0) (some 0) none (some 0) none
+        (some 0)⟩ =
+      .blocked (.conflict 52102 52102)) ∧
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2026 1 (some 50500000) (some 0) (some 0) (some 0) none (some 0) none
         (some 5)⟩ =
