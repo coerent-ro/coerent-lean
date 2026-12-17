@@ -966,16 +966,16 @@ def evalArt110PrizeAndGamblingWithholding (inp : Art110WithholdingInput) :
           match other with
           | .prize excl g =>
               (evalPrize (Core.dayToYmd inp.paymentOrTransferDay).1.toNat
-                  { isArt108_2ExcludedMaterialOrDiscount := excl, grossPrizeBani := (g : Int) }).map
+                  { isArt108_2ExcludedMaterialOrDiscount := some excl, grossPrizeBani := (g : Int) }).map
                 fun pr => (g, pr.taxExactBani, pr.taxArt66RoundedBani, false)
           | .gamblingGeneralLandBased g =>
-              (evalGambling { payDay := inp.paymentOrTransferDay, kind := .general, grossPayoutBani := (g : Int) }).map
+              (evalGambling { payDay := inp.paymentOrTransferDay, kind := some .general, grossPayoutBani := (g : Int) }).map
                 fun gr => (g, gr.taxExactBani, gr.taxArt66RoundedBani, false)
           | .gamblingOnlineOug77 g true =>
-              (evalGambling { payDay := inp.paymentOrTransferDay, kind := .onlineWithdrawal, grossPayoutBani := (g : Int) }).map
+              (evalGambling { payDay := inp.paymentOrTransferDay, kind := some .onlineWithdrawal, grossPayoutBani := (g : Int) }).map
                 fun gr => (g, gr.taxExactBani, gr.taxArt66RoundedBani, false)
           | .gamblingCasinoPokerSlotScratch g =>
-              (evalGambling { payDay := inp.paymentOrTransferDay, kind := .casinoPokerSlotScratch, grossPayoutBani := (g : Int) }).map
+              (evalGambling { payDay := inp.paymentOrTransferDay, kind := some .casinoPokerSlotScratch, grossPayoutBani := (g : Int) }).map
                 fun gr => (g, gr.taxExactBani, gr.taxArt66RoundedBani, decide ((g : Int) > gamblingBracket2Bani))
           | .gamblingOnlineOug77 g false => .value (g, 0, 0, false)
         Core.Verdict.bind taxed fun (gross, taxExact, tax66, sep4b) =>

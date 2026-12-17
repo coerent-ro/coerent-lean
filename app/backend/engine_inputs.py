@@ -2900,7 +2900,8 @@ class CapGainsCryptoPensionsInput(FactInput):
                                       *CapGainsCryptoPensionsInput.PENSION_LEAN_FIELDS))
         if mode in CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS:
             return tuple(k for k in CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS[mode]
-                         if k not in (*CapGainsCryptoPensionsInput.PENSION_LEAN_FIELDS, "cei_income_during_holding"))
+                         if k not in (*CapGainsCryptoPensionsInput.PENSION_LEAN_FIELDS, "cei_income_during_holding",
+                                      "excluded_under_art108"))
         if mode == "broker_sale":
             lot_fields = BrokerAcquisitionLot.model_fields if get("acquisition_lots") is None else ()
             return ("sale_date", *lot_fields, "qty_sold", "gross_proceeds_lei", "sell_fee_lei", "is_public_debt_title")
@@ -2910,7 +2911,6 @@ class CapGainsCryptoPensionsInput(FactInput):
             "pension": ["pension_kind", "has_severe_disability"],
             "agriculture": ["income_year", "plant_category", "animal_category", "disability_exempt_days", "tax_year_days"],
             "real_estate": ["transfer_kind", "procedure", "right_kind", "exemption", "is_suspensive_dismemberment"],
-            "gambling": ["gambling_kind"],
             "unidentified_art117": ["income_year"],
         }.get(mode, [])
         if mode == "real_estate" and get("transfer_kind") == "inheritance":
@@ -3021,7 +3021,9 @@ class CapGainsCryptoPensionsInput(FactInput):
             self.reject_fields("cei_income_during_holding")
         if self.mode != "crypto":
             self.reject_fields("crypto_tx_count", "crypto_txs")
-        elif not self.crypto_txs or (self.crypto_tx_count and len(self.crypto_txs) != self.crypto_tx_count):
+        # Lean asks for the trades after it has tested the income year.
+        elif self.crypto_txs is not None and (
+                not self.crypto_txs or (self.crypto_tx_count and len(self.crypto_txs) != self.crypto_tx_count)):
             raise fact_missing("crypto_txs")
         public_pension = self.mode == "pension" and self.pension_kind == "public_monthly"
         if (public_pension or self.mode in ("survivor_pension", "multiple_pensions")) and self.pension_recipient_is_minor:

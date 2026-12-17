@@ -1794,11 +1794,15 @@ def evalForestryPiscicultureReal (hasSevereOrPronouncedDisability : Bool) (netIn
 
 /-- Input facts for a single prize (`Art. 108(1)-(2), 109, 110(1),(4)(a)`). Zero defaults!
     `isArt108_2ExcludedMaterialOrDiscount` is `true` ONLY for `Art. 108(2)` promotional materials, leaflets,
-    samples, bonus points, or commercial price discounts (NOT taxable `Art. 108(1)` product-promotion cash/goods prizes). -/
+    samples, bonus points, or commercial price discounts (NOT taxable `Art. 108(1)` product-promotion cash/goods prizes).
+    `none` is asked after the income year has been tested. -/
 structure PrizeFacts where
-  isArt108_2ExcludedMaterialOrDiscount : Bool
+  isArt108_2ExcludedMaterialOrDiscount : Option Bool
   grossPrizeBani : Int
 deriving DecidableEq, Repr
+
+/-- The fact whether a prize is a material or a discount that `Art. 108(2)` excludes. -/
+def fkPrizeArt108Exclusion : FactKey := .transitionalAct 10802001
 
 structure PrizeTaxResult where
   taxableExcessBani : Int
@@ -1809,12 +1813,16 @@ deriving DecidableEq, Repr
 
 /-- Gold entrypoint (`Div 10` resolved): prize withholding tax (`Art. 108(2)` exclusion), at the rate of
     `prizeIncomeTaxRate` on the part above `prizeNonTaxableAmount` (`Art. 110(1)`, `(4)(a)`) for the income year.
-    A year before the schedules start blocks with `.beforeCoverage`. -/
+    A year before the schedules start blocks with `.beforeCoverage`, before the `Art. 108(2)` fact is asked. -/
 def evalPrize (incomeYear : Nat) (f : PrizeFacts) : Verdict PrizeTaxResult :=
   let day := ymd incomeYear 1 1
   (RoFiscal.Parameters.Investment.prizeIncomeTaxRate.eval day).bind fun rate =>
-  (RoFiscal.Parameters.Investment.prizeNonTaxableAmount.eval day).map fun (threshold : Nat) =>
-  if f.isArt108_2ExcludedMaterialOrDiscount || f.grossPrizeBani ≤ threshold then
+  (RoFiscal.Parameters.Investment.prizeNonTaxableAmount.eval day).bind fun (threshold : Nat) =>
+  match f.isArt108_2ExcludedMaterialOrDiscount with
+  | none => .blocked (.missing [fkPrizeArt108Exclusion])
+  | some excluded =>
+  .value <|
+  if excluded || f.grossPrizeBani ≤ threshold then
     { taxableExcessBani := 0, taxExactBani := 0, taxArt66RoundedBani := 0, channel := .exemptZero }
   else
     let excess := f.grossPrizeBani - threshold
@@ -1861,12 +1869,16 @@ def gamblingGeneralTax (b : GamblingBarem) (grossBani : Int) : Rat :=
   else
     (b.thirdBracketBaseBani : Rat) + rate40Pct.exactBani (grossBani - gamblingBracket2Bani)
 
-/-- Input facts for a gambling payout (`Art. 110`). Zero defaults! -/
+/-- Input facts for a gambling payout (`Art. 110`). Zero defaults! `kind = none` is asked after the
+    payment day has been tested. -/
 structure GamblingFacts where
   payDay : Day
-  kind : GamblingKind
+  kind : Option GamblingKind
   grossPayoutBani : Int
 deriving DecidableEq, Repr
+
+/-- The fact which kind of gambling a payout comes from (`Art. 110(2), (2^1), (2^2)`). -/
+def fkGamblingKind : FactKey := .transitionalAct 11002001
 
 structure GamblingTaxResult where
   taxExactBani : Rat
@@ -1886,8 +1898,12 @@ def gamblingTaxExact (b : GamblingBarem) (kind : GamblingKind) (grossBani : Int)
 /-- Gold entrypoint: gambling withholding tax & net payout (`Art. 110`) under the barem in force on the
     payment day. A payment day before coverage blocks with `.beforeCoverage`. -/
 def evalGambling (f : GamblingFacts) : Verdict GamblingTaxResult :=
-  (evalGamblingBarem f.payDay).map fun b =>
-    let tax := gamblingTaxExact b f.kind f.grossPayoutBani
+  (evalGamblingBarem f.payDay).bind fun b =>
+  match f.kind with
+  | none => .blocked (.missing [fkGamblingKind])
+  | some kind =>
+  .value <|
+    let tax := gamblingTaxExact b kind f.grossPayoutBani
     { taxExactBani := tax
       taxArt66RoundedBani := roundArt66HalfDownRat tax
       netExactBani := (f.grossPayoutBani : Rat) - tax
@@ -2468,6 +2484,9 @@ structure CryptoAnnualResult where
   channel : CollectionChannel
 deriving DecidableEq, Repr
 
+/-- The fact listing the virtual-currency transactions of the income year (`Art. 116(2^1)`). -/
+def fkCryptoTransactions : FactKey := .transitionalAct 11602101
+
 /-- Annual virtual-currency (`Art. 116(2^1)`) D212 tax at a given rate, with the `< 200 / ≤ 600` cliff. -/
 def cryptoAnnualAtRate (r : Rate) (txs : List CryptoSale) : CryptoAnnualResult :=
   let total := cryptoTotalGainsBani txs
@@ -2482,9 +2501,12 @@ def cryptoAnnualAtRate (r : Rate) (txs : List CryptoSale) : CryptoAnnualResult :
 
 /-- Gold entrypoint: annual virtual-currency (`Art. 116(2^1)`) D212 tax with `< 200 / ≤ 600` cliff at
     the rate in force for the income year. A year before the rate schedule starts blocks with
-    `.beforeCoverage`. -/
-def evalCryptoAnnualInForce (incomeYear : Nat) (txs : List CryptoSale) : Verdict CryptoAnnualResult :=
-  (evalCryptoGainsTaxRate incomeYear).map fun r => cryptoAnnualAtRate r txs
+    `.beforeCoverage`, before the transactions are asked. -/
+def evalCryptoAnnualInForce (incomeYear : Nat) (txs : Option (List CryptoSale)) : Verdict CryptoAnnualResult :=
+  (evalCryptoGainsTaxRate incomeYear).bind fun r =>
+  match txs with
+  | none => .blocked (.missing [fkCryptoTransactions])
+  | some txs => .value (cryptoAnnualAtRate r txs)
 
 /-- Gains of 2024 are before coverage, gains of 2025 are taxed at `10%`, and gains of 2026 and 2027 at
     `16%`. -/
@@ -3661,11 +3683,11 @@ theorem gold_reg_div09_agri_fodder_and_exact_rat :
 /-- Regression Div 10: `Art. 108(2)` commercial discounts / promotional materials exempt (`0` tax)
     while ordinary `1,000 lei` prize (including `Art. 108(1)` product-promotion cash prize) pays `40 lei`. -/
 theorem gold_reg_div10_prizes_promo_exclusion :
-    (evalPrize 2026 { isArt108_2ExcludedMaterialOrDiscount := true, grossPrizeBani := 100000 }).map
+    (evalPrize 2026 { isArt108_2ExcludedMaterialOrDiscount := some true, grossPrizeBani := 100000 }).map
       (·.taxExactBani) = .value 0 ∧
-    (evalPrize 2026 { isArt108_2ExcludedMaterialOrDiscount := false, grossPrizeBani := 100000 }).map
+    (evalPrize 2026 { isArt108_2ExcludedMaterialOrDiscount := some false, grossPrizeBani := 100000 }).map
       (·.taxExactBani) = .value 4000 ∧
-    (evalPrize 2024 { isArt108_2ExcludedMaterialOrDiscount := false, grossPrizeBani := 100000 }).map
+    (evalPrize 2024 { isArt108_2ExcludedMaterialOrDiscount := none, grossPrizeBani := 100000 }).map
       (·.taxExactBani) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
@@ -3795,11 +3817,12 @@ theorem gold_crypto_cliff_2026_verified :
       { salePriceBani := 19999, acquisitionPriceBani := 0, directFeesBani := 0 },
       { salePriceBani := 19999, acquisitionPriceBani := 0, directFeesBani := 0 },
       { salePriceBani :=     4, acquisitionPriceBani := 0, directFeesBani := 0 }]
-    (evalCryptoAnnualInForce 2026 txsExempt).map (·.taxableBaseBani) = .value 0 ∧
-    (evalCryptoAnnualInForce 2026 txsExempt).map (·.taxExactBani) = .value 0 ∧
-    (evalCryptoAnnualInForce 2026 txsCliff).map (·.taxableBaseBani) = .value 60001 ∧
-    (evalCryptoAnnualInForce 2026 txsCliff).map (·.taxExactBani) = .value ((60001 : Rat) * (16 / 100)) ∧
-    evalCryptoAnnualInForce 2024 txsCliff = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+    (evalCryptoAnnualInForce 2026 (some txsExempt)).map (·.taxableBaseBani) = .value 0 ∧
+    (evalCryptoAnnualInForce 2026 (some txsExempt)).map (·.taxExactBani) = .value 0 ∧
+    (evalCryptoAnnualInForce 2026 (some txsCliff)).map (·.taxableBaseBani) = .value 60001 ∧
+    (evalCryptoAnnualInForce 2026 (some txsCliff)).map (·.taxExactBani) = .value ((60001 : Rat) * (16 / 100)) ∧
+    evalCryptoAnnualInForce 2024 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalCryptoAnnualInForce 2026 none = .blocked (.missing [fkCryptoTransactions]) := by
   decide +kernel
 
 /-! ## 11. Wave 3 Adversarial Audit Regression Proofs (`B1–B5` & `D1–D12`, `decide +kernel`) -/
