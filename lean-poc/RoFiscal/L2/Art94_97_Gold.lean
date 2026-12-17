@@ -81,8 +81,6 @@ private def scopeIdArt97BrokerInvalidQty : Nat := 9708103
 private def scopeIdArt97BrokerFutureLot : Nat := 9708104
 private def scopeIdArt97BrokerBadDerivativeChrono : Nat := 9708105
 
-private def day2023Jan1 : Day := ymd 2023 1 1
-
 private def dayToYmd (z : Day) : Int × Nat × Nat :=
   let z' : Int := z + 719468
   let era : Int := (if z' ≥ 0 then z' else z' - 146096) / 146097
@@ -119,10 +117,13 @@ private def art132s2AnnualDueDateVerdict (incomeYear : Nat) : Verdict Day :=
   let lastFebDay : Nat := if isLeapYear filingYear then 29 else 28
   nextWorkingDayVerdict (ymd filingYear 2 lastFebDay)
 
-/-- Exact statutory `Art. 97(8^1)` holding rate (`2023-2025`: `1%`/`3%`; `2026+`: `3%`/`6%`),
-    with `365` days inclusive threshold. -/
-def holdingRateForDay (txDay : Day) (heldDays : Nat) : Rate :=
-  brokerWithholdingRate txDay heldDays
+/-- The `Art. 97(8^1)` rate on the day of the transfer, read from its schedule: the rate for a holding of at
+    least `365` days, or the rate for a shorter one. A transfer before the first stored rate is before coverage. -/
+def holdingRateForDay (txDay : Day) (heldDays : Nat) : Verdict Rate :=
+  if brokerLongTermDays ≤ heldDays then
+    RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate.eval txDay
+  else
+    RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate.eval txDay
 
 /-- Exact gain/loss subtraction on `Int` bani. -/
 def signedGainBani (proceeds basis : Int) : Int :=
@@ -149,26 +150,32 @@ theorem wac_sold_cost_add_remaining_eq_pool (poolCost : Rat) (qtySold poolQty : 
 
 theorem holdingRateForDay_longTerm_ge_365 (txDay : Day) (heldDays : Nat) (h : 365 ≤ heldDays) :
     holdingRateForDay txDay heldDays = holdingRateForDay txDay 365 := by
-  unfold holdingRateForDay brokerWithholdingRate brokerLongTermDays
-  have h365 : (365 : Nat) ≤ 365 := Nat.le_refl 365
-  by_cases hc : txDay < day2026ReformStart
-  · simp only [hc, h, h365, ↓reduceIte]
-  · simp only [hc, h, h365, ↓reduceIte]
+  unfold holdingRateForDay brokerLongTermDays
+  simp [h]
 
 theorem holdingRateForDay_shortTerm_lt_365 (txDay : Day) (heldDays : Nat) (h : heldDays < 365) :
     holdingRateForDay txDay heldDays = holdingRateForDay txDay 0 := by
-  unfold holdingRateForDay brokerWithholdingRate brokerLongTermDays
+  unfold holdingRateForDay brokerLongTermDays
   have hnot : ¬(365 ≤ heldDays) := by omega
-  have hzero : ¬(365 ≤ 0) := by omega
-  by_cases hc : txDay < day2026ReformStart
-  · simp only [hc, hnot, hzero, ↓reduceIte]
-  · simp only [hc, hnot, hzero, ↓reduceIte]
+  simp [hnot]
+
+/-- The rate of a transfer as a fraction, where the day has a stored rate. -/
+private def holdingRateRat (txDay : Day) (heldDays : Nat) : Option Rat :=
+  match holdingRateForDay txDay heldDays with
+  | .value rate => some rate.toRat
+  | _ => none
 
 theorem holdingRateForDay_boundary_values :
-    holdingRateForDay (ymd 2025 12 31) 364 = rate3Pct ∧
-    holdingRateForDay (ymd 2025 12 31) 365 = rate1Pct ∧
-    holdingRateForDay (ymd 2026 1 1) 364 = rate6Pct ∧
-    holdingRateForDay (ymd 2026 1 1) 365 = rate3Pct := by
+    holdingRateForDay (ymd 2024 12 31) 364 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    holdingRateForDay (ymd 2024 12 31) 365 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    holdingRateRat (ymd 2025 1 1) 364 = some (3 / 100) ∧
+    holdingRateRat (ymd 2025 1 1) 365 = some (1 / 100) ∧
+    holdingRateRat (ymd 2025 12 31) 364 = some (3 / 100) ∧
+    holdingRateRat (ymd 2025 12 31) 365 = some (1 / 100) ∧
+    holdingRateRat (ymd 2026 1 1) 364 = some (6 / 100) ∧
+    holdingRateRat (ymd 2026 1 1) 365 = some (3 / 100) ∧
+    holdingRateRat (ymd 2027 12 31) 364 = some (6 / 100) ∧
+    holdingRateRat (ymd 2027 12 31) 365 = some (3 / 100) := by
   decide +kernel
 
 /-!
@@ -945,8 +952,9 @@ private def isQualifyingArt96s1 : Art97IntermediaryKind → Bool
     Verifies `Art. 96^1(1)` intermediary eligibility (excluding non-resident brokers without RO PE,
     off-market trades, and investment gold), builds exact per-symbol WAC fiscal cost pools and
     per-symbol chronological FIFO holding queues (`≥ 365` days inclusive vs `< 365` days), supports
-    BOTH securities (`(8^1)(a)`) and financial derivatives (`(8^1)(b)`), applies date-gated rates
-    (`1%/3%` in 2023–2025; `3%/6%` from 2026-01-01), enforces definitive non-carryforward loss status
+    BOTH securities (`(8^1)(a)`) and financial derivatives (`(8^1)(b)`), reads the rates of the day of the
+    transfer from their schedules (`1%/3%` in 2025; `3%/6%` from 2026-01-01; a transfer before the first stored
+    rate is before coverage), enforces definitive non-carryforward loss status
     for both securities and derivatives (`(8^5)`), and computes monthly CPF Art. 155(2) remittance
     and annual `Art. 132(2)` Form 205 deadlines. -/
 def evalArt97BrokerWithholding (f : Art97BrokerInput) : Verdict Art97BrokerResult :=
@@ -961,9 +969,8 @@ def evalArt97BrokerWithholding (f : Art97BrokerInput) : Verdict Art97BrokerResul
     | _ =>
         match f.operation with
         | .securitiesSymbolDisposal symId dispDay qtySold grossProc sellFees isPubDebt allLots =>
-            if dispDay < day2023Jan1 then
-              .blocked (.missing [.historicalText 97 801])
-            else
+            Core.Verdict.bind (holdingRateForDay dispDay 365) fun rLong =>
+            Core.Verdict.bind (holdingRateForDay dispDay 0) fun rShort =>
               let symLots := allLots.filter (fun l => l.symbolId == symId)
               let poolQty : Nat := symLots.foldl (fun acc l => acc + l.qty) 0
               if qtySold == 0 || poolQty < qtySold || symLots.any (·.qty == 0) then
@@ -981,8 +988,6 @@ def evalArt97BrokerWithholding (f : Art97BrokerInput) : Verdict Art97BrokerResul
                   let (taken, _) := fifoTakeLots fifoLots qtySold
                   let qLong := countLongTermQty dispDay taken
                   let qShort := qtySold - qLong
-                  let rLong := holdingRateForDay dispDay 365
-                  let rShort := holdingRateForDay dispDay 0
                   if isPubDebt then
                     .value {
                       status := .exemptPublicDebtArt93_1a
@@ -1063,15 +1068,13 @@ def evalArt97BrokerWithholding (f : Art97BrokerInput) : Verdict Art97BrokerResul
         | .derivativeOperation openDay closeDay receipts expenses =>
             if closeDay < openDay then
               .blocked (.conflict scopeIdArt97BrokerBadDerivativeChrono 97081)
-            else if closeDay < day2023Jan1 then
-              .blocked (.missing [.historicalText 97 801])
             else
+              Core.Verdict.bind (holdingRateForDay closeDay 365) fun rLong =>
+              Core.Verdict.bind (holdingRateForDay closeDay 0) fun rShort =>
               let (closeY, _, _) := dayToYmd closeDay
               Core.Verdict.bind (art132s2AnnualDueDateVerdict closeY.toNat) fun form205Due =>
                 let heldDays : Nat := (closeDay - openDay).toNat
                 let isLong := decide (365 ≤ heldDays)
-                let rLong := holdingRateForDay closeDay 365
-                let rShort := holdingRateForDay closeDay 0
                 let appliedRate := if isLong then rLong else rShort
                 let gain : Rat := ((receipts : Int) - (expenses : Int) : Rat)
                 if gain < 0 then
@@ -1257,6 +1260,31 @@ theorem art94_97_comprehensive_regressions :
           r.definitiveLossExactBani == some 300000 &&
           r.lossCanBeOffsetOrCarriedForward == some false &&
           r.taxArt66RoundedBani == some 0
+      | _ => false) = true := by
+  decide +kernel
+
+/-- `Art. 97(8^1)` by the day of the transfer: a sale or a derivative closed in 2024 is before the first stored
+    rate, whatever the lots say. The same sale on 1 January 2025 is taxed at the stored 1% of a long holding:
+    10 lei on a gain of 1,000 lei. -/
+theorem intermediary_withholding_follows_the_stored_rates :
+    (match evalArt97BrokerWithholding {
+        intermediaryKind := .roResidentIntermediary, isInvestmentGold := false
+        operation := .securitiesSymbolDisposal 1 (ymd 2024 12 31) 10 200000 0 false [
+          { symbolId := 1, acquiredDay := ymd 2023 6 1, qty := 10, totalLotCostWithFeesBani := 100000 }] } with
+      | .blocked (.beforeCoverage firstCoveredDay) => firstCoveredDay == ymd 2025 1 1
+      | _ => false) = true ∧
+    (match evalArt97BrokerWithholding {
+        intermediaryKind := .roResidentIntermediary, isInvestmentGold := false
+        operation := .derivativeOperation (ymd 2024 1 10) (ymd 2024 8 10) 800000 500000 } with
+      | .blocked (.beforeCoverage firstCoveredDay) => firstCoveredDay == ymd 2025 1 1
+      | _ => false) = true ∧
+    (match evalArt97BrokerWithholding {
+        intermediaryKind := .roResidentIntermediary, isInvestmentGold := false
+        operation := .securitiesSymbolDisposal 1 (ymd 2025 1 1) 10 200000 0 false [
+          { symbolId := 1, acquiredDay := ymd 2023 6 1, qty := 10, totalLotCostWithFeesBani := 100000 }] } with
+      | .value r =>
+          r.longTermRateRat == some (1 / 100) && r.shortTermRateRat == some (3 / 100) &&
+          r.taxArt66RoundedBani == some 1000
       | _ => false) = true := by
   decide +kernel
 

@@ -79,4 +79,16 @@ def minimumTurnoverTaxScopeTurnover : Schedule (Option Nat) :=
 
 theorem minimumTurnoverTaxScopeTurnover_wellFormed : minimumTurnoverTaxScopeTurnover.wellFormed = true := by decide +kernel
 
+/-- Rate of the turnover tax on credit institutions of art. 46^1 alin. (1) lit. a) and b), by the first day of the quarter -/
+def creditInstitutionTurnoverTaxRate : Schedule Rate :=
+  { name := "creditInstitutionTurnoverTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 50, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 46^1 alin. (1) lit. a)"⟩ }
+    later := [
+      { first := ymd 2025 7 1, value := { num := 1, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 46^1 alin. (1) lit. a)"⟩ },
+      { first := ymd 2026 1 1, value := { num := 1, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 46^1 alin. (1) lit. b)"⟩ }
+    ]
+    publishedBefore := some (ymd 2027 1 1) }
+
+theorem creditInstitutionTurnoverTaxRate_wellFormed : creditInstitutionTurnoverTaxRate.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Companies
