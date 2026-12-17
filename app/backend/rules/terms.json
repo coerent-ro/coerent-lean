@@ -24714,9 +24714,9 @@
     "Tipul absentei singurului salariat",
     "plain"
   ],
-  "RoFiscal.L2.Art48_Gold.Art48AbsenceAndExitFacts.fiscalYear": [
-    "Fiscal year of the absence (Art. 48(3^3) and OUG 8/2026 exit timing apply from 2026)",
-    "Anul fiscal al absentei (art. 48 alin. (3^3) și regulile OUG 8/2026 se aplică din 2026)",
+  "RoFiscal.L2.Art48_Gold.Art48AbsenceAndExitFacts.absenceStartDay": [
+    "First day of the absence (Art. 48(3^3) and the OUG 8/2026 exit rules apply from 25 February 2026)",
+    "Prima zi a absenței (art. 48 alin. (3^3) și regulile de ieșire din OUG 8/2026 se aplică de la 25 februarie 2026)",
     "plain"
   ],
   "RoFiscal.L2.Art48_Gold.Art48AbsenceAndExitFacts.hasOtherActiveQualifyingEmployee": [
@@ -24794,6 +24794,11 @@
     "Iese din regimul micro la impozit pe profit din trimestrul următor conform art. 52 alin. (3)",
     "plain"
   ],
+  "RoFiscal.L2.Art48_Gold.Art48AbsenceExitStatus.exitsToCitSameQuarterArt52s2": [
+    "Exits microenterprise regime to profit tax starting the quarter of the event under Art. 52(2) (absence before 25 February 2026)",
+    "Iese din regimul micro la impozit pe profit din trimestrul evenimentului conform art. 52 alin. (2) (absență înainte de 25 februarie 2026)",
+    "plain"
+  ],
   "RoFiscal.L2.Art48_Gold.Art48AbsenceExitStatus.ineligibleUnderlyingContractNotQualifying": [
     "Underlying contract does not meet Art. 51(4) employee definition; Art. 48 exception unavailable and exit trigger must be assessed separately",
     "Contractul de baza nu îndeplinește definiția salariatului din art. 51 alin. (4); excepția art. 48 nu se aplică iar ieșirea se evaluează separat",
@@ -24857,6 +24862,11 @@
   "RoFiscal.L2.Art48_Gold.Art48AnnualEntryFacts.optedInForMicro": [
     "Taxpayer affirmatively elects the optional microenterprise regime",
     "Contribuabilul optează expres pentru sistemul de impunere microîntreprindere",
+    "plain"
+  ],
+  "RoFiscal.L2.Art48_Gold.Art48AnnualEntryFacts.paidMicroTaxSinceOg16_2022": [
+    "For 2025: the company has paid the microenterprise tax after 1 January 2023 (Art. 48(2) before OUG 8/2026)",
+    "Pentru 2025: societatea a plătit impozit pe veniturile microîntreprinderilor după 1 ianuarie 2023 (art. 48 alin. (2) înainte de OUG 8/2026)",
     "plain"
   ],
   "RoFiscal.L2.Art48_Gold.Art48AnnualEntryFacts.requestedApplicationYear": [
@@ -24924,6 +24934,11 @@
     "Neeligibila deoarece entitatea nu este persoana juridică română",
     "plain"
   ],
+  "RoFiscal.L2.Art48_Gold.Art48AnnualEntryStatus.ineligiblePaidMicroTaxSinceOg16_2022": [
+    "Ineligible for 2025 because the company has paid the microenterprise tax after 1 January 2023 (Art. 48(2) before OUG 8/2026)",
+    "Neeligibilă pentru 2025 deoarece societatea a plătit impozit pe veniturile microîntreprinderilor după 1 ianuarie 2023 (art. 48 alin. (2) înainte de OUG 8/2026)",
+    "plain"
+  ],
   "RoFiscal.L2.Art48_Gold.Art48AnnualEntryStatus.ineligibleSameYearEntryForbidden": [
     "Cannot apply in the same year conditions are met; entry begins the following fiscal year",
     "Nu se poate aplică în același an cu îndeplinirea condițiilor; intrarea începe din anul fiscal următor",
@@ -24979,11 +24994,6 @@
     "Restrictionata la revenirea în 2025 după ieșirea din regimul micro în 2024",
     "plain"
   ],
-  "RoFiscal.L2.Art48_Gold.Art48HorecaStatus.eligibleFor2024PriorMicroTestStarts2024": [
-    "Satisfied for FY 2024 because the prior-micro restriction begins only from FY 2024",
-    "Îndeplinită pentru 2024 deoarece restrictia de ne-aplicare anterioară începe abia din anul fiscal 2024",
-    "plain"
-  ],
   "RoFiscal.L2.Art48_Gold.Art48HorecaStatus.eligibleFor2025ContinuingMicroFrom2024": [
     "Satisfied for FY 2025 continuation because entity remained microenterprise uninterrupted from FY 2024",
     "Îndeplinită pentru continuarea în 2025 deoarece entitatea a rămas neintrerupt microîntreprindere din 2024",
@@ -25014,19 +25024,9 @@
     "În afara art. 48 alin. (2^2) și art. 54 alin. (4) deoarece codul CAEN nu este printre codurile de ospitalitate",
     "plain"
   ],
-  "RoFiscal.L2.Art48_Gold.Art48HorecaStatus.outsideArt48Para2s2Pre2024Year": [
-    "Outside Art. 48(2^2) because target year precedes FY 2024",
-    "În afara art. 48 alin. (2^2) deoarece anul vizat este anterior anului 2024",
-    "plain"
-  ],
   "RoFiscal.L2.Art48_Gold.Art48HorecaStatus.priorMicroRestrictionRepealedFrom2026ByOug8": [
     "Prior-micro restriction in Art. 48(2) was repealed from FY 2026 by OUG 8/2026 Art. 6 pct. 17",
     "Restrictia privind impozitarea micro anterioară din art. 48 alin. (2) a fost abrogată din 2026 prin OUG 8/2026 art. 6 pct. 17",
-    "plain"
-  ],
-  "RoFiscal.L2.Art48_Gold.Art48HorecaStatus.rev3CaenArt54s4AppliesOnlyFrom2025": [
-    "CAEN Rev. 3 hospitality codes 5611, 5612, 5622 apply under Art. 54(4) only starting FY 2025 (OUG 156/2024)",
-    "Codurile CAEN Rev. 3 de ospitalitate 5611, 5612, 5622 se aplică conform art. 54 alin. (4) doar din 2025 (OUG 156/2024)",
     "plain"
   ],
   "RoFiscal.L2.Art48_Gold.Art48InactivityAndResumptionFacts.annualFsFiledDay": [
@@ -25344,11 +25344,6 @@
     "Trece la impozit pe profit din trimestrul următor expirării termenului de 90 de zile din OUG 8/2026",
     "plain"
   ],
-  "RoFiscal.L2.Art48_Gold.Art48StartupWindowStatus.historicalPre2023Og16RulesRequired": [
-    "Historical pre-2023 registration precedes OG 16/2022 mandatory 30-day startup employee rule; apply pre-2023 law",
-    "Înmatriculare anterioară anului 2023, înainte de regula obligatorie OG 16/2022 de 30 de zile; aplicati legea anterioară lui 2023",
-    "plain"
-  ],
   "RoFiscal.L2.Art48_Gold.Art48StartupWindowStatus.historicalPreOug8WindowExitRequiresHistoricalLaw": [
     "Missed pre-OUG 8/2026 30-day window; exact CIT exit quarter requires historical pre-amendment Art. 52(2) text",
     "Termenul de 30 de zile pre-OUG 8/2026 a expirat; trimestrul exact de ieșire la profit necesită textul istoric art. 52 alin. (2)",
@@ -25432,11 +25427,6 @@
   "RoFiscal.L2.Art48_Gold.Art48VoluntaryOptOutStatus.governedByMandatoryArt52Exit": [
     "Mandatory mid-year exit applies under Art. 52 exception",
     "Se aplică ieșirea obligatorie în cursul anului conform exceptiei art. 52",
-    "plain"
-  ],
-  "RoFiscal.L2.Art48_Gold.Art48VoluntaryOptOutStatus.historicalPre2023RulesRequired": [
-    "Tax year precedes 2023 when Art. 48(2^1) was introduced; historical rules required",
-    "Anul fiscal este anterior lui 2023 când a intrat în vigoare art. 48 alin. (2^1); sunt necesare regulile istorice",
     "plain"
   ],
   "RoFiscal.L2.Art48_Gold.Art48VoluntaryOptOutStatus.holidayTableOutOfRange": [
@@ -106069,11 +106059,6 @@
     "Cifra de afaceri netă cu semn din cele 11 componente",
     "signed_bani"
   ],
-  "RoFiscal.L2.Art46s1_57_Micro_Gold.Art46_1Track.quarterlyTurnoverAndFilingArt46_1_2_3.turnoverTaxRatePct": [
-    "Turnover tax rate, used only for a quarter whose rate no published act sets",
-    "Cota impozitului pe cifra de afaceri, folosită numai pentru un trimestru a cărui cotă nu este stabilită de un act publicat",
-    "percent"
-  ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art46_1Track.unknown": [
     "Scenario not specified",
     "Scenariu nespecificat",
@@ -163889,6 +163874,11 @@
     "Transferul vizează aur de investiții (exclus de la art. 97 alin. (8^1))",
     "plain"
   ],
+  "RoFiscal.L2.Art94_97_Gold.Art97BrokerInput.ceiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
   "RoFiscal.L2.Art94_97_Gold.Art97BrokerInput.operation": [
     "Securities disposal or derivative operation",
     "Înstrăinarea de titluri sau operațiunea cu derivate",
@@ -164054,6 +164044,16 @@
     "Transfer scutit de instrumente de datorie publică (art. 93 alin. (1) lit. a))",
     "plain"
   ],
+  "RoFiscal.L2.Art94_97_Gold.Art97BrokerStatus.exemptCeiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held, not taxable (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia, neimpozabile (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
+  "RoFiscal.L2.Art94_97_Gold.Art97BrokerStatus.needsCeiIncomeDuringHoldingEvidence": [
+    "Needs confirmation of whether the income is realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Necesită confirmarea că venitul este realizat sau nu în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
   "RoFiscal.L2.Art94_97_Gold.Art97BrokerStatus.needsIntermediaryEligibilityEvidence": [
     "Needs confirmation of Art. 96^1(1) intermediary eligibility",
     "Necesită confirmarea eligibilitatii intermediarului conform art. 96^1 alin. (1)",
@@ -164149,6 +164149,11 @@
     "Evenimentul de dividend, lichidare sau reducere de capital",
     "plain"
   ],
+  "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqInput.ceiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
   "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqResult.netDistributionBani": [
     "Net distribution after withholding",
     "Distribuirea netă după reținere",
@@ -164202,6 +164207,16 @@
   "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqStatus.exemptNoTaxableExcess": [
     "No taxable excess (0 tax)",
     "Fără excedent impozabil (impozit 0)",
+    "plain"
+  ],
+  "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqStatus.exemptCeiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held, not taxable (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia, neimpozabile (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
+  "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqStatus.needsCeiIncomeDuringHoldingEvidence": [
+    "Needs confirmation of whether the income is realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Necesită confirmarea că venitul este realizat sau nu în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
     "plain"
   ],
   "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqStatus.needsContributedCapitalEvidence": [
@@ -164429,6 +164444,11 @@
     "Instrument scutit de datorie publică de stat sau locală (art. 93 alin. (1) lit. a))",
     "plain"
   ],
+  "RoFiscal.L2.Art94_97_Gold.Art97InterestInput.ceiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
   "RoFiscal.L2.Art94_97_Gold.Art97InterestResult.netPaidToBeneficiaryBani": [
     "Net payout after withholding",
     "Suma netă încasată după reținere",
@@ -164494,6 +164514,16 @@
     "Scutit conform art. 93 alin. (1) lit. a)",
     "plain"
   ],
+  "RoFiscal.L2.Art94_97_Gold.Art97InterestStatus.exemptCeiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held, not taxable (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia, neimpozabile (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
+  "RoFiscal.L2.Art94_97_Gold.Art97InterestStatus.needsCeiIncomeDuringHoldingEvidence": [
+    "Needs confirmation of whether the income is realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Necesită confirmarea că venitul este realizat sau nu în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
   "RoFiscal.L2.Art94_97_Gold.Art97InterestStatus.needsDistributionApprovalDay": [
     "Dividend distribution approval date needed to determine the rate",
     "Este necesară data aprobării distribuirii dividendului pentru stabilirea cotei",
@@ -164537,6 +164567,11 @@
   "RoFiscal.L2.Art94_97_Gold.Art97InterestTrigger.exemptPublicDebtArt93_1a": [
     "Exempt public-debt instrument under Art. 93(1)(a)",
     "Scutit titlu de stat sau obligațiune publică conform art. 93 alin. (1) lit. a)",
+    "plain"
+  ],
+  "RoFiscal.L2.Art94_97_Gold.Art97InterestTrigger.exemptCeiIncomeDuringHoldingArt93_1e": [
+    "Income realized in a CEI account while it is held, not taxable (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia, neimpozabile (art. 93 alin. (1) lit. e))",
     "plain"
   ],
   "RoFiscal.L2.Art94_97_Gold.Art97InterestTrigger.undetermined": [

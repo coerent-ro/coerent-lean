@@ -1876,6 +1876,10 @@
       "en": "Year the dividends are distributed",
       "ro": "Anul distribuirii dividendelor"
     },
+    "dividend_payment_year": {
+      "en": "Year the dividends are paid",
+      "ro": "Anul plății dividendelor"
+    },
     "dividend_net_paid_for_cass_lei": {
       "en": "Dividend net paid for CASS (lei)",
       "ro": "Dividend net plătit pentru CASS (lei)"
@@ -12839,6 +12843,10 @@
     "dividend_distribution_year": {
       "en": "In what year are the dividends distributed? The tax is 10% in 2025 and 16% in 2026.",
       "ro": "În ce an se distribuie dividendele? În 2025 impozitul e de 10%, în 2026 de 16%."
+    },
+    "dividend_payment_year": {
+      "en": "In what year are the dividends paid, if later than the year of distribution? The CASS thresholds use the minimum wage of 1 January of that year.",
+      "ro": "În ce an se plătesc dividendele, dacă e mai târziu decât anul distribuirii? Pragurile CASS folosesc salariul minim de la 1 ianuarie al acelui an."
     },
     "due_date_override": {
       "en": "What was the original due date of the tax on which the interest and penalties are calculated?",

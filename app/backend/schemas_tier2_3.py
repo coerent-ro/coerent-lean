@@ -2609,6 +2609,16 @@ class CompanyPayoutInput(FactInput):
             "Year in which dividends are distributed (10% WHT in 2025, 16% WHT from 2026 under Legea 141/2025)."
         ),
     )
+    dividend_payment_year: int | None = Field(
+        default=None,
+        ge=1000,
+        le=9999,
+        description=(
+            "Year in which the dividends are paid, when later than dividend_distribution_year, for example a 2025 "
+            "interim distribution that keeps the 10% rate and is paid in 2027. The CASS thresholds use the minimum "
+            "wage of 1 January of this year (Art. 135^1(3), Art. 170(4) lit. d)). Leave null when the two are the same."
+        ),
+    )
     bnr_close_prev_fy: Decimal | None = Field(
         default=None,
         description=(
@@ -2696,7 +2706,7 @@ class CompanyPayoutInput(FactInput):
     )
     min_wage_jan1_lei: Decimal = Field(..., ge=1, le=Decimal("100000"))
 
-    @field_validator("tax_year", "dividend_distribution_year", "working_days_per_month", mode="before")
+    @field_validator("tax_year", "dividend_distribution_year", "dividend_payment_year", "working_days_per_month", mode="before")
     @classmethod
     def _v_tax_year(cls, v: Any) -> Any:
         v = _opt_int(v)
@@ -2759,6 +2769,8 @@ class CompanyPayoutInput(FactInput):
         _validate_required_mode_fields("company_payout_comparison", self)
         if self.dividend_distribution_year is not None and self.dividend_distribution_year < self.tax_year:
             raise ValueError("Distribution cannot predate the modeled profits. Use the actual interim year for interim dividends.")
+        if self.dividend_payment_year is not None and self.dividend_payment_year < self.dividend_distribution_year:
+            raise ValueError("Payment cannot predate the distribution.")
         quarters = [f"micro_2025_q{q}_{suffix}" for q in range(1, 5) for suffix in ("revenue_lei", "listed_caen")]
         # The two microenterprise rates and the OUG 8/2026 bonuses belong to FY 2025. Lean blocks an earlier year.
         if self.tax_year > 2025:

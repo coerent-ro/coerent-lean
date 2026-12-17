@@ -11,11 +11,13 @@ import hashlib
 import io
 import json
 import re
+import shutil
 import subprocess
 import unicodedata
 import xml.etree.ElementTree as ET
 from decimal import Decimal
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 from bs4 import BeautifulSoup, Tag
@@ -280,22 +282,43 @@ def parse_bnr_annual_eur_xml(meta: dict[str, Any], year: int, last_business_day:
     }
 
 
+def fetch_raw_file(url: str, name: str, staging: Path, reuse_raw: bool) -> dict[str, Any]:
+    """Fetch one raw file into `staging`, or read the archived copy under RAW_DIR when `reuse_raw` finds one.
+
+    Nothing under RAW_DIR changes here: a run archives its files only after every download and check passed."""
+    archived = RAW_DIR / name
+    if reuse_raw and archived.exists() and archived.stat().st_size > 0:
+        return fetch_url(url, archived, reuse_raw=True)
+    return fetch_url(url, staging / name)
+
+
+def archive_raw_files(metas: list[dict[str, Any]], staging: Path) -> None:
+    """Move the files a checked run fetched into RAW_DIR and record every path relative to the repository."""
+    for meta in metas:
+        path = Path(meta["raw_path"])
+        if path.parent == staging:
+            path = Path(shutil.move(str(path), str(RAW_DIR / path.name)))
+        meta["raw_path"] = str(path.relative_to(ROOT))
+
+
 def add_bnr_year_end_feed(year: int, reuse_raw: bool) -> dict[str, Any]:
     """Fetch the bank's annual XML of one year and add its year-end euro rate to the stored feeds.
 
     The other feeds keep the record of their own fetch."""
     url = f"https://curs.bnr.ro/files/xml/years/nbrfxrates{year}.xml"
-    meta = fetch_url(url, RAW_DIR / f"bnr_nbrfxrates{year}.xml", reuse_raw=reuse_raw)
-    feed = {**parse_bnr_annual_eur_xml(meta, year, f"{year}-12-31"), "source": meta}
-    meta["raw_path"] = str(Path(meta["raw_path"]).relative_to(ROOT))
+    with TemporaryDirectory() as tmp:
+        staging = Path(tmp)
+        meta = fetch_raw_file(url, f"bnr_nbrfxrates{year}.xml", staging, reuse_raw)
+        feed = {**parse_bnr_annual_eur_xml(meta, year, f"{year}-12-31"), "source": meta}
+        archive_raw_files([meta], staging)
     fx_data = json.loads(OUT_FX.read_text(encoding="utf-8"))
     fx_data["feeds"][f"bnr_{year}_annual_eur_xml"] = feed
     OUT_FX.write_text(json.dumps(fx_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return feed
 
 
-def collect_fx_feeds(reuse_raw: bool) -> dict[str, Any]:
-    """Part 1: Fetch, archive, hash, and verify official ECB and BNR primary FX feeds."""
+def collect_fx_feeds(reuse_raw: bool, staging: Path) -> dict[str, Any]:
+    """Part 1: Fetch into `staging`, hash, and verify official ECB and BNR primary FX feeds."""
     ecb_csv_url = (
         "https://data-api.ecb.europa.eu/service/data/EXR/D.RON.EUR.SP00.A"
         "?startPeriod=2018-01-17&endPeriod=2018-01-19&format=csvdata"
@@ -306,9 +329,9 @@ def collect_fx_feeds(reuse_raw: bool) -> dict[str, Any]:
     )
     bnr_2025_url = "https://curs.bnr.ro/files/xml/years/nbrfxrates2025.xml"
 
-    ecb_csv_meta = fetch_url(ecb_csv_url, RAW_DIR / "ecb_2018_01_18.csv", reuse_raw=reuse_raw)
-    ecb_xml_meta = fetch_url(ecb_xml_url, RAW_DIR / "ecb_2018_01_18.xml", reuse_raw=reuse_raw)
-    bnr_meta = fetch_url(bnr_2025_url, RAW_DIR / "bnr_nbrfxrates2025.xml", reuse_raw=reuse_raw)
+    ecb_csv_meta = fetch_raw_file(ecb_csv_url, "ecb_2018_01_18.csv", staging, reuse_raw)
+    ecb_xml_meta = fetch_raw_file(ecb_xml_url, "ecb_2018_01_18.xml", staging, reuse_raw)
+    bnr_meta = fetch_raw_file(bnr_2025_url, "bnr_nbrfxrates2025.xml", staging, reuse_raw)
 
     # Parse ECB CSV
     ecb_csv_text = Path(ecb_csv_meta["raw_path"]).read_text(encoding="utf-8")
@@ -415,12 +438,17 @@ def collect_fx_feeds(reuse_raw: bool) -> dict[str, Any]:
     }
 
 
-def write_fx_feeds(reuse_raw: bool) -> dict[str, Any]:
-    """Rebuild the ECB feed and the 2025 BNR feed and write them together with every other stored feed.
+def fx_feed_sources(fx_data: dict[str, Any]) -> list[dict[str, Any]]:
+    """The fetch records of the feeds `collect_fx_feeds` rebuilds."""
+    ecb = fx_data["feeds"]["ecb_2018_01_18_ron_eur"]["sources"]
+    return [ecb["csv"], ecb["sdmx_xml"], fx_data["feeds"]["bnr_2025_annual_eur_xml"]["source"]]
+
+
+def write_fx_feeds(fx_data: dict[str, Any]) -> dict[str, Any]:
+    """Write the rebuilt ECB feed and 2025 BNR feed together with every other stored feed.
 
     A stored feed this run does not rebuild, such as a year-end rate added with --bnr-year-end, keeps the
     record of its own fetch."""
-    fx_data = collect_fx_feeds(reuse_raw=reuse_raw)
     if OUT_FX.exists():
         for name, feed in json.loads(OUT_FX.read_text(encoding="utf-8"))["feeds"].items():
             fx_data["feeds"].setdefault(name, feed)
@@ -466,15 +494,16 @@ def make_act_record(
     return record
 
 
-def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
-    """Part 2: Fetch, archive, hash, and parse all 14 Batch A standalone Romanian acts."""
+def collect_batch_a_acts(reuse_raw: bool, staging: Path) -> dict[str, Any]:
+    """Part 2: Fetch into `staging`, hash, and parse all 14 Batch A standalone Romanian acts."""
     acts: list[dict[str, Any]] = []
 
     # 1. OUG nr. 153/2020
-    m1 = fetch_url(
+    m1 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_153_2020.pdf",
-        RAW_DIR / "oug_153_2020.pdf",
-        reuse_raw=reuse_raw,
+        "oug_153_2020.pdf",
+        staging,
+        reuse_raw,
     )
     txt1_raw, pages1 = extract_pdf_text(Path(m1["raw_path"]))
     txt1 = normalize_v1(txt1_raw)
@@ -510,10 +539,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 2. OUG nr. 156/2024
-    m2 = fetch_url(
+    m2 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_156_2024.pdf",
-        RAW_DIR / "oug_156_2024.pdf",
-        reuse_raw=reuse_raw,
+        "oug_156_2024.pdf",
+        staging,
+        reuse_raw,
     )
     txt2_raw, pages2 = extract_pdf_text(Path(m2["raw_path"]))
     txt2 = normalize_v1(txt2_raw)
@@ -545,10 +575,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 3. Legea nr. 141/2025
-    m3 = fetch_url(
+    m3 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/L_141_2025.pdf",
-        RAW_DIR / "legea_141_2025.pdf",
-        reuse_raw=reuse_raw,
+        "legea_141_2025.pdf",
+        staging,
+        reuse_raw,
     )
     txt3_raw, pages3 = extract_pdf_text(Path(m3["raw_path"]))
     txt3 = normalize_v1(txt3_raw)
@@ -598,10 +629,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 4. OUG nr. 8/2026
-    m4 = fetch_url(
+    m4 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_8_2026.pdf",
-        RAW_DIR / "oug_8_2026.pdf",
-        reuse_raw=reuse_raw,
+        "oug_8_2026.pdf",
+        staging,
+        reuse_raw,
     )
     txt4_raw, pages4 = extract_pdf_text(Path(m4["raw_path"]))
     txt4 = normalize_v1(txt4_raw)
@@ -649,10 +681,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 5. Legea nr. 161/2026
-    m5 = fetch_url(
+    m5 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/L_161_2026.pdf",
-        RAW_DIR / "legea_161_2026.pdf",
-        reuse_raw=reuse_raw,
+        "legea_161_2026.pdf",
+        staging,
+        reuse_raw,
     )
     txt5_raw, pages5 = extract_pdf_text(Path(m5["raw_path"]))
     txt5 = normalize_v1(txt5_raw)
@@ -698,10 +731,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 6. OG nr. 3/2025
-    m6 = fetch_url(
+    m6 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/O_3_2025.pdf",
-        RAW_DIR / "og_3_2025.pdf",
-        reuse_raw=reuse_raw,
+        "og_3_2025.pdf",
+        staging,
+        reuse_raw,
     )
     txt6_raw, pages6 = extract_pdf_text(Path(m6["raw_path"]))
     txt6 = normalize_v1(txt6_raw)
@@ -730,10 +764,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 7. HG nr. 1506/2024
-    m7 = fetch_url(
+    m7 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/HG_1506_2024.pdf",
-        RAW_DIR / "hg_1506_2024.pdf",
-        reuse_raw=reuse_raw,
+        "hg_1506_2024.pdf",
+        staging,
+        reuse_raw,
     )
     txt7_raw, pages7 = extract_pdf_text(Path(m7["raw_path"]))
     txt7 = normalize_v1(txt7_raw)
@@ -760,10 +795,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 8. HG nr. 146/2026
-    m8 = fetch_url(
+    m8 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/HG_146_2026.pdf",
-        RAW_DIR / "hg_146_2026.pdf",
-        reuse_raw=reuse_raw,
+        "hg_146_2026.pdf",
+        staging,
+        reuse_raw,
     )
     txt8_raw, pages8 = extract_pdf_text(Path(m8["raw_path"]))
     txt8 = normalize_v1(txt8_raw)
@@ -790,10 +826,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 9. HG nr. 1393/2024
-    m9 = fetch_url(
+    m9 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/H_1393_2024.pdf",
-        RAW_DIR / "hg_1393_2024.pdf",
-        reuse_raw=reuse_raw,
+        "hg_1393_2024.pdf",
+        staging,
+        reuse_raw,
     )
     txt9_raw, pages9 = extract_pdf_text(Path(m9["raw_path"]))
     txt9 = normalize_v1(txt9_raw)
@@ -824,10 +861,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 10. OPANAF nr. 727/2019
-    m10 = fetch_url(
+    m10 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/OPANAF_727_2019.pdf",
-        RAW_DIR / "opanaf_727_2019.pdf",
-        reuse_raw=reuse_raw,
+        "opanaf_727_2019.pdf",
+        staging,
+        reuse_raw,
     )
     txt10_raw, pages10 = extract_pdf_text(Path(m10["raw_path"]))
     txt10 = normalize_v1(txt10_raw)
@@ -864,10 +902,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 11. Codul de procedură civilă (Legea nr. 134/2010)
-    m11 = fetch_url(
+    m11 = fetch_raw_file(
         "https://legislatie.just.ro/Public/DetaliiDocument/140271",
-        RAW_DIR / "cpc_legea_134_2010_140271.html",
-        reuse_raw=reuse_raw,
+        "cpc_legea_134_2010_140271.html",
+        staging,
+        reuse_raw,
     )
     cpc_bytes = Path(m11["raw_path"]).read_bytes()
     cpc_art181 = extract_portal_article(cpc_bytes, "181")
@@ -904,10 +943,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 12. Codul muncii (Legea nr. 53/2003)
-    m12 = fetch_url(
+    m12 = fetch_raw_file(
         "https://legislatie.just.ro/Public/DetaliiDocument/128647",
-        RAW_DIR / "codul_muncii_legea_53_2003_128647.html",
-        reuse_raw=reuse_raw,
+        "codul_muncii_legea_53_2003_128647.html",
+        staging,
+        reuse_raw,
     )
     cm_bytes = Path(m12["raw_path"]).read_bytes()
     cm_art139 = extract_portal_article(cm_bytes, "139")
@@ -970,10 +1010,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 13. Legea nr. 239/2025
-    m13 = fetch_url(
+    m13 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/L_239_2025.pdf",
-        RAW_DIR / "L_239_2025.pdf",
-        reuse_raw=reuse_raw,
+        "L_239_2025.pdf",
+        staging,
+        reuse_raw,
     )
     txt13_raw, pages13 = extract_pdf_text(Path(m13["raw_path"]))
     txt13 = normalize_v1(txt13_raw)
@@ -1025,10 +1066,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 14. OUG nr. 89/2025
-    m14 = fetch_url(
+    m14 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_89_2025.pdf",
-        RAW_DIR / "OUG_89_2025.pdf",
-        reuse_raw=reuse_raw,
+        "OUG_89_2025.pdf",
+        staging,
+        reuse_raw,
     )
     txt14_raw, pages14 = extract_pdf_text(Path(m14["raw_path"]))
     txt14 = normalize_v1(txt14_raw)
@@ -1105,8 +1147,16 @@ def main() -> None:
         )
         return
 
-    if not args.acts_only:
-        fx_data = write_fx_feeds(reuse_raw=args.reuse_raw)
+    # Nothing is written, raw or processed, unless every download and check of the run passed.
+    with TemporaryDirectory() as tmp:
+        staging = Path(tmp)
+        fx_data = None if args.acts_only else collect_fx_feeds(reuse_raw=args.reuse_raw, staging=staging)
+        acts_data = collect_batch_a_acts(reuse_raw=args.reuse_raw, staging=staging)
+        fetched = [act["source"] for act in acts_data["acts"]]
+        archive_raw_files(fetched + (fx_feed_sources(fx_data) if fx_data else []), staging)
+
+    if fx_data is not None:
+        fx_data = write_fx_feeds(fx_data)
 
         # Print verification summary table
         print("=== OFFICIAL FX FEEDS ===")
@@ -1128,7 +1178,6 @@ def main() -> None:
         )
         print(f"Wrote {OUT_FX} ({OUT_FX.stat().st_size} bytes)")
 
-    acts_data = collect_batch_a_acts(reuse_raw=args.reuse_raw)
     OUT_ACTS.write_text(json.dumps(acts_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print("\n=== BATCH A STANDALONE ACTS (14) ===")

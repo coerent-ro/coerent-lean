@@ -6025,33 +6025,33 @@
     "en": {
       "name": "Art. 48(2) next-year microenterprise entry option and 2026 FS cure",
       "purpose": "Enforce entry into the optional microenterprise regime strictly starting with the fiscal year following Art. 47(1) compliance, screen Art. 47(3) excluded sectors, apply the inclusive 31 March 2026 financial-statement cure, and compute the working-day Art. 55(2) ordinary notice deadline",
-      "evidence": "Romanian legal person flag, affirmative election flag, Art. 47(3) excluded-sector flag, conditions-met year, requested application year, Art. 47(1) compliance flag, financial statement obligation and timely or actual filing date",
+      "evidence": "Romanian legal person flag, affirmative election flag, Art. 47(3) excluded-sector flag, conditions-met year, requested application year, Art. 47(1) compliance flag, financial statement obligation and timely or actual filing date, and for 2025 whether the company has paid the microenterprise tax after 1 January 2023",
       "result": "Entry status, application fiscal year, regime start date, statutory 31 March and effective working-day ordinary Art. 55(2) notice deadlines",
-      "excludes": "Evaluating individual Art. 47(1) linked-entity turnover graphs, OUG 8/2026 Art. 10(4) transitional re-declaration deadlines, or pre-2026 historical entry rules"
+      "excludes": "Evaluating individual Art. 47(1) linked-entity turnover graphs, OUG 8/2026 Art. 10(4) transitional re-declaration deadlines, or an application year before 2025, which is before the covered period"
     },
     "ro": {
       "name": "Art. 48(2) intrarea din anul fiscal următor și derogarea situațiilor financiare 2026",
       "purpose": "Impune aplicarea regimului opțional de microîntreprindere strict din anul fiscal următor îndeplinirii condițiilor art. 47 alin. (1), verifică excluderile art. 47 alin. (3), aplică derogarea de depunere până la 31 martie 2026 inclusiv și calculează termenul obișnuit în zi lucrătoare art. 55 alin. (2)",
-      "evidence": "Statut persoana juridică română, opțiune expresa, sector exclus art. 47 alin. (3), anul îndeplinirii condițiilor, anul solicitat, îndeplinirea condițiilor art. 47 alin. (1), obligația și data depunerii situațiilor financiare",
+      "evidence": "Statut persoana juridică română, opțiune expresa, sector exclus art. 47 alin. (3), anul îndeplinirii condițiilor, anul solicitat, îndeplinirea condițiilor art. 47 alin. (1), obligația și data depunerii situațiilor financiare, iar pentru 2025 dacă societatea a plătit impozit pe veniturile microîntreprinderilor după 1 ianuarie 2023",
       "result": "Statutul intrării, anul fiscal de aplicare, data începerii, termenul legal 31 martie și termenul efectiv în zi lucrătoare art. 55 alin. (2)",
-      "excludes": "Evaluarea grafului întreprinderilor legate art. 47 alin. (1^1), termenul distinct de redeclarare tranzitorie OUG 8/2026 art. 10 alin. (4) sau regulile istorice anterioare anului 2026"
+      "excludes": "Evaluarea grafului întreprinderilor legate art. 47 alin. (1^1), termenul distinct de redeclarare tranzitorie OUG 8/2026 art. 10 alin. (4) sau un an de aplicare anterior lui 2025, aflat înaintea perioadei acoperite"
     },
     "related": "evalArt48VoluntaryOptOut"
   },
   "evalArt48EmploymentSuspensionAndMedicalLeave": {
     "en": {
-      "name": "Art. 48(3^1) suspension, Art. 48(3^3) medical leave and Art. 52(3) CIT exit",
-      "purpose": "Test, for a fiscal year from 2026, the first-suspension (<30 days) and cumulative annual medical-leave (<=30 days) staffing exceptions and evaluate a supplied Art. 52(3) 30-day qualifying replacement confirmation or next-quarter corporate profit tax transition",
-      "evidence": "Fiscal year, other active employee flag, Art. 51(4) contract qualification, absence kind, duration days (1-366), first-suspension flag, supplied 30-day qualifying replacement confirmation and event year/quarter",
+      "name": "Art. 48(3^1) suspension, Art. 48(3^3) medical leave and Art. 52 CIT exit",
+      "purpose": "Test, for an absence that starts from 2025, the first-suspension (<30 days) staffing exception, and from 25 February 2026 the cumulative annual medical-leave (<=30 days) exception with a supplied Art. 52(3) 30-day qualifying replacement confirmation or next-quarter corporate profit tax transition. Before 25 February 2026 a medical leave is a suspension and a failed test leaves the regime in the quarter of the event under Art. 52(2)",
+      "evidence": "First day of the absence, other active employee flag, Art. 51(4) contract qualification, absence kind, duration days (1-366), first-suspension flag, supplied 30-day qualifying replacement confirmation and event year/quarter",
       "result": "Absence outcome, exception satisfied flag (omitted when another active employee already meets Art. 47(1)(g)), CIT switch flag and exact CIT start year and quarter",
-      "excludes": "Evaluating labor-law validity of suspension, medical certificates, replacement contract duration/date independently, or a fiscal year before 2026, which is before the covered period"
+      "excludes": "Evaluating labor-law validity of suspension, medical certificates, replacement contract duration/date independently, or an absence that starts before 2025, which is before the covered period"
     },
     "ro": {
-      "name": "Art. 48(3^1) suspendare, art. 48(3^3) concediu medical și ieșire art. 52(3)",
-      "purpose": "Verifică, pentru un an fiscal din 2026, excepțiile privind prima suspendare (<30 zile) și concediul medical cumulat anual (<=30 zile) și aplică confirmarea furnizată privind înlocuirea în 30 de zile sau trecerea la impozit pe profit din trimestrul următor conform art. 52 alin. (3)",
-      "evidence": "Anul fiscal, alt salariat activ eligibil, calificarea contractului art. 51 alin. (4), tipul absentei, durata în zile (1-366), prima suspendare, confirmarea furnizată a inlocuitorului eligibil în 30 zile și anul/trimestrul",
+      "name": "Art. 48(3^1) suspendare, art. 48(3^3) concediu medical și ieșire art. 52",
+      "purpose": "Verifică, pentru o absență care începe din 2025, excepția privind prima suspendare (<30 zile), iar de la 25 februarie 2026 și excepția concediului medical cumulat anual (<=30 zile), cu confirmarea furnizată privind înlocuirea în 30 de zile sau trecerea la impozit pe profit din trimestrul următor conform art. 52 alin. (3). Înainte de 25 februarie 2026 concediul medical este o suspendare, iar la neîndeplinire se iese din regim în trimestrul evenimentului conform art. 52 alin. (2)",
+      "evidence": "Prima zi a absenței, alt salariat activ eligibil, calificarea contractului art. 51 alin. (4), tipul absentei, durata în zile (1-366), prima suspendare, confirmarea furnizată a inlocuitorului eligibil în 30 zile și anul/trimestrul",
       "result": "Rezultatul absentei, îndeplinirea exceptiei (omisa dacă există alt salariat activ), trecerea la impozit pe profit și anul/trimestrul de început",
-      "excludes": "Verificarea externa a legalitatii suspendării, a certificatelor medicale, a duratei/datei contractului înlocuitor sau un an fiscal anterior lui 2026, aflat înaintea perioadei acoperite"
+      "excludes": "Verificarea externa a legalitatii suspendării, a certificatelor medicale, a duratei/datei contractului înlocuitor sau o absență care începe înainte de 2025, aflată înaintea perioadei acoperite"
     },
     "related": "evalArt48NewEntityStartupWindow"
   },
@@ -6061,14 +6061,14 @@
       "purpose": "Evaluate the historical Art. 48(2^2) prior-microenterprise rule for the 8 Rev. 2 hospitality CAEN codes active through 31 December 2023 plus Art. 54(4) Rev. 3 codes 5611, 5612, 5622 starting FY 2025 (distinguishing 2025 re-entry from continuation and reflecting OUG 8/2026 repeal from FY 2026)",
       "evidence": "Hospitality CAEN code (Rev. 2 or 2025+ Rev. 3), pre-2024 activity confirmation, target fiscal year, 2024 microenterprise status and whether seeking 2025 re-entry after prior exit",
       "result": "Applicability status and whether the prior-microenterprise condition is satisfied",
-      "excludes": "Verifying actual CAEN activity in accounting or ONRC records and other Art. 47(1) conditions"
+      "excludes": "Verifying actual CAEN activity in accounting or ONRC records, other Art. 47(1) conditions and target years before 2025, for which no wording is stored"
     },
     "ro": {
       "name": "Art. 48(2^2) și art. 54(4) restrictia istorică pentru coduri CAEN de ospitalitate",
       "purpose": "Evaluează regula istorică art. 48 alin. (2^2) pentru cele 8 coduri CAEN Rev. 2 de ospitalitate desfășurate până la 31 decembrie 2023 plus codurile CAEN Rev. 3 (5611, 5612, 5622) din art. 54 alin. (4) din 2025 (distingand revenirea de continuarea în 2025 și abrogarea din 2026 prin OUG 8/2026)",
       "evidence": "Codul CAEN de ospitalitate (Rev. 2 sau Rev. 3 din 2025), confirmarea activității până la 31 decembrie 2023, anul vizat, statutul micro din 2024 și dacă se solicita revenirea în 2025 după o ieșire anterioară",
       "result": "Statutul aplicabilitatii și îndeplinirea condiției privind impozitarea micro anterioară",
-      "excludes": "Verificarea efectivă a activității CAEN în contabilitate/ONRC și a celorlalte condiții art. 47 alin. (1)"
+      "excludes": "Verificarea efectivă a activității CAEN în contabilitate/ONRC, a celorlalte condiții art. 47 alin. (1) și a anilor vizați anteriori lui 2025, pentru care nu este stocată nicio redactare"
     },
     "related": "evalArt48AnnualEntryOption"
   },
@@ -6078,14 +6078,14 @@
       "purpose": "Verify registration-day conditions (d) and (h), compute the nominal elapsed staffing deadline (D+30 or D+90 without CPC Art. 181 rollover) and post-OUG 8/2026 next-quarter CIT exit directly from dates, defer subsequent employee loss to Art. 52(3), and expose both competing readings for 26 Jan-24 Feb 2026 pending-window registrations",
       "evidence": "Romanian legal person, election, excluded sector, state/UAT capital and sole-micro designation at registration, registration date, assessment date, optional first hire date, ongoing employee flag and explicit confirmation of no hire",
       "result": "Startup status, unambiguous nominal window/deadline/CIT start quarter (for 90-day OUG 8/2026 exits), or both competing 30-day and 90-day readings when transitional dispute applies",
-      "excludes": "Verifying ONRC registration records, Art. 51(4) contract validity, CPC Art. 181 rollover of staffing windows, or historical pre-OUG 8/2026 Art. 52(2) exit quarters"
+      "excludes": "Verifying ONRC registration records, Art. 51(4) contract validity, CPC Art. 181 rollover of staffing windows, historical pre-OUG 8/2026 Art. 52(2) exit quarters, or registrations before 2025, for which no wording is stored"
     },
     "ro": {
       "name": "Art. 48(3) termenul de angajare la înființare și disputa 30 vs 90 de zile",
       "purpose": "Verifică condițiile lit. d) și h) la înregistrare, calculează termenul nominal de angajare (D+30 sau D+90 fără prorogare art. 181 CPC) și ieșirea post-OUG 8/2026 la impozit pe profit în trimestrul următor, trimite pierderea ulterioară a salariatului la art. 52 alin. (3) și expune ambele interpretari pentru 26 ian-24 feb 2026",
       "evidence": "Persoana juridică română, opțiune, sector exclus, capital stat/UAT și desemnare la înregistrare, data înregistrării, data evaluării, data primei angajari, salariat la evaluare și confirmarea explicita a lipsei angajarii",
       "result": "Statutul, termenul nominal și trimestrul de trecere la profit (pentru iesirile de 90 zile OUG 8/2026), ori ambele variante 30 și 90 de zile în disputa tranzitorie",
-      "excludes": "Verificarea externa a inregistrarilor ONRC, a validitatii contractului art. 51 alin. (4), prorogarea art. 181 CPC sau trimestrul istoric pre-OUG 8/2026 al art. 52 alin. (2)"
+      "excludes": "Verificarea externa a inregistrarilor ONRC, a validitatii contractului art. 51 alin. (4), prorogarea art. 181 CPC, trimestrul istoric pre-OUG 8/2026 al art. 52 alin. (2) sau înregistrările anterioare lui 2025, pentru care nu este stocată nicio redactare"
     },
     "related": "evalArt48EmploymentSuspensionAndMedicalLeave"
   },
@@ -6109,17 +6109,17 @@
   "evalArt48VoluntaryOptOut": {
     "en": {
       "name": "Art. 48(2^1) mid-year voluntary opt-out bar and next-year CIT switch",
-      "purpose": "Enforce the Art. 48(2^1) prohibition on voluntary mid-year switching to corporate profit tax for FY 2023+ (routing Art. 52 mandatory exits separately and deferring pre-2023 years), permit voluntary opt-out from the next fiscal year, and compute the working-day Art. 55(5) 31 March notice deadline",
-      "evidence": "Current microenterprise flag, mandatory Art. 52 mid-year exit trigger flag, current micro tax year (>=2023), requested profit tax start year and voluntary mid-year switch request flag",
+      "purpose": "Enforce the Art. 48(2^1) prohibition on voluntary mid-year switching to corporate profit tax from FY 2025, the first year of the stored wording (routing Art. 52 mandatory exits separately), permit voluntary opt-out from the next fiscal year, and compute the working-day Art. 55(5) 31 March notice deadline",
+      "evidence": "Current microenterprise flag, mandatory Art. 52 mid-year exit trigger flag, current micro tax year (from 2025), requested profit tax start year and voluntary mid-year switch request flag",
       "result": "Opt-out status, mid-year switch permission flag, earliest allowed CIT start date, statutory 31 March and effective working-day notice deadlines",
-      "excludes": "Evaluating Art. 52 mandatory quarterly exit triggers, pre-2023 historical rules, or filing D700 procedural forms externally"
+      "excludes": "Evaluating Art. 52 mandatory quarterly exit triggers, micro tax years before 2025, for which no wording is stored, or filing D700 procedural forms externally"
     },
     "ro": {
       "name": "Art. 48(2^1) interdictia ieșirii voluntare în cursul anului și trecerea la profit",
-      "purpose": "Aplică din 2023 interdictia art. 48 alin. (2^1) privind trecerea voluntară la impozit pe profit în cursul anului (separand iesirile obligatorii art. 52 și anii anteriori lui 2023), permite opțiunea din anul următor și calculează termenul în zi lucrătoare art. 55 alin. (5) din 31 martie",
-      "evidence": "Statut micro actual, existenta cauzei obligatorii art. 52, anul fiscal curent micro (>=2023), anul solicitat pentru profit și solicitarea trecerii în cursul anului",
+      "purpose": "Aplică din 2025, primul an al redactării stocate, interdictia art. 48 alin. (2^1) privind trecerea voluntară la impozit pe profit în cursul anului (separand iesirile obligatorii art. 52), permite opțiunea din anul următor și calculează termenul în zi lucrătoare art. 55 alin. (5) din 31 martie",
+      "evidence": "Statut micro actual, existenta cauzei obligatorii art. 52, anul fiscal curent micro (din 2025), anul solicitat pentru profit și solicitarea trecerii în cursul anului",
       "result": "Statutul opțiunii, permisiunea trecerii în cursul anului, prima data permisă pentru impozit pe profit și termenele 31 martie",
-      "excludes": "Evaluarea cauzelor obligatorii trimestriale art. 52, a regulilor anterioare lui 2023 sau depunerea efectivă a formularului D700"
+      "excludes": "Evaluarea cauzelor obligatorii trimestriale art. 52, a anilor fiscali micro anteriori lui 2025, pentru care nu este stocată nicio redactare, sau depunerea efectivă a formularului D700"
     },
     "related": "evalArt48AnnualEntryOption"
   },
@@ -17252,16 +17252,16 @@
     "en": {
       "name": "Credit institution turnover tax — quarterly filing and H1 2025 rectification",
       "purpose": "Determines the quarterly declaration and payment deadline for calendar fiscal years from 2025 (25th of the following month for Q1–Q3; 25 March of the following year for Q4, CPF Arts. 75 & 155(2) adjusted; modified-year bank schedules rejected per Law 82/1991 Art. 27(3)-(4)), flags negative eleven-component turnover for statutory verification, and evaluates Art. 46^1(4^2) H1 2025 2% rectifications using both original H1 turnover and signed H2 delta (deferring negative/zero-crossing bases for statutory verification). Art. 46^1(1) sets rates up to 31 December 2026: a quarter from 2027 needs the rate to be given.",
-      "evidence": "Fiscal year, quarter, the rate for a quarter from 2027, signed eleven-component turnover (Art. 46^1(2)), or H2 2025 4% rate applicability, operation booking date, original H1 2025 turnover, and signed H1 2025 turnover adjustment (Art. 46^1(4^2)).",
+      "evidence": "Fiscal year, quarter, signed eleven-component turnover (Art. 46^1(2)), or H2 2025 4% rate applicability, operation booking date, original H1 2025 turnover, and signed H1 2025 turnover adjustment (Art. 46^1(4^2)).",
       "result": "Outcome status, signed turnover or adjustment base, exact H1 2025 rectified tax delta at 2%, and CPF Arts. 75 & 155(2) adjusted deadline.",
-      "excludes": "Does not compute the 11 accounting ledger lines from IFRS trial balances, set a rate for a quarter from 2027, which no published act sets yet, or issue the ANAF President declaration form under Art. 46^1(5); outside 2025–2032 legal holidays are not adjusted."
+      "excludes": "Does not compute the 11 accounting ledger lines from IFRS trial balances, answer a quarter from 2027, for which the stored text sets no rate and names no act that sets one, or issue the ANAF President declaration form under Art. 46^1(5); outside 2025–2032 legal holidays are not adjusted."
     },
     "ro": {
       "name": "Impozit suplimentar bancar — declarare trimestrială și rectificare S1 2025",
       "purpose": "Determină termenul trimestrial de declarare și plată pentru anii fiscali calendaristici începând cu 2025 (25 a lunii următoare pentru T1–T3; 25 martie anul următor pentru T4, ajustat CPF Art. 75 și 155(2); anii fiscali modificati ai instituțiilor de credit sunt respinsi conform Legii 82/1991 Art. 27(3)-(4)), semnaleaza cifra de afaceri negativă și evaluează rectificarea S1 2025 la 2% (Art. 46^1(4^2)) pe baza cifrei inițiale S1 și a ajustării cu semn (amanand bazele negative sau care trec prin zero). Art. 46^1(1) stabilește cote până la 31 decembrie 2026: pentru un trimestru din 2027 cota trebuie indicată.",
-      "evidence": "Anul fiscal, trimestrul, cota pentru un trimestru din 2027, cifra de afaceri netă cu semn din cele 11 componente (Art. 46^1(2)) sau aplicarea cotei de 4% în S2 2025, data operațiunii, baza inițială S1 2025 și ajustarea cu semn aferentă S1 2025 (Art. 46^1(4^2)).",
+      "evidence": "Anul fiscal, trimestrul, cifra de afaceri netă cu semn din cele 11 componente (Art. 46^1(2)) sau aplicarea cotei de 4% în S2 2025, data operațiunii, baza inițială S1 2025 și ajustarea cu semn aferentă S1 2025 (Art. 46^1(4^2)).",
       "result": "Starea determinării, cifra de afaceri sau baza de ajustare cu semn, diferenta exactă de impozit S1 2025 la 2% și termenul ajustat CPF Art. 75 și 155(2).",
-      "excludes": "Nu extrage cele 11 componente din balanta IFRS, nu stabilește cota pentru un trimestru din 2027, pe care niciun act publicat nu o stabilește încă, și nu substituie ordinul președintelui ANAF privind formularul declarației (Art. 46^1(5)); în afara intervalului 2025–2032 sarbatorile legale nu sunt ajustate."
+      "excludes": "Nu extrage cele 11 componente din balanta IFRS, nu răspunde pentru un trimestru din 2027, pentru care textul stocat nu stabilește o cotă și nu numește un act care să o stabilească, și nu substituie ordinul președintelui ANAF privind formularul declarației (Art. 46^1(5)); în afara intervalului 2025–2032 sarbatorile legale nu sunt ajustate."
     },
     "related": "evalBankTurnoverTax",
     "articles": [
@@ -23113,14 +23113,14 @@
     "en": {
       "name": "Art. 97(1)-(4) & (8) interest withholding, lending payouts & regularization",
       "purpose": "Calculate final withholding tax and remittance deadlines for sight deposits and collective housing savings, term deposits, savings-instrument redemptions, immediate civil-contract loan interest, issuer interest or dividends paid during securities lending before return, and Art. 97(4) discovery-date interest-tax differences and regularization start month",
-      "evidence": "Public debt status, event, gross amount and dates of credit, redemption or payment. For loaned securities give the lending period, evidence of payment before return and the dividend approval date. For corrections give discovery date, original and revised bases, prior withholding and who calculated it",
+      "evidence": "Public debt status, event, gross amount and dates of credit, redemption or payment. For loaned securities give the lending period, evidence of payment before return and the dividend approval date. For corrections give discovery date, original and revised bases, prior withholding and who calculated it. From 1 January 2027, for a redeemed savings instrument, whether the income is realized in a CEI account while it is held (Art. 93(1)(e)).",
       "result": "Trigger, rate, exact and rounded final tax, net payout and payment deadline for withholding. For Art. 97(4) the payer gets the signed adjustment and the month and year it starts, without a separate remittance deadline",
       "excludes": "Foreign-market Romanian corporate bonds under Art. 97^1, ordinary corporate dividends outside lending (Art. 97(7)) and annual CASS"
     },
     "ro": {
       "name": "Art. 97 alin. (1)-(4) și (8) impozit pe dobânzi, valori împrumutate și regularizare",
       "purpose": "Calculează impozitul final reținut la sursă și termenele de plată pentru depozite la vedere și economisire-creditare locativa, depozite la termen, rascumparare instrumente de economisire, dobânzi pe contracte civile la momentul plății, dobânzi sau dividende pe valori mobiliare împrumutate și diferențele din regularizarea dobânzilor la data constatării conform art. 97 alin. (4)",
-      "evidence": "Regimul datoriei publice, evenimentul, suma brută și data înregistrării, răscumpărării sau plății. Pentru valori împrumutate indica perioada, dovada plății înainte de restituire și data aprobării dividendului. Pentru corectii indica data constatării, bazele inițială și revizuita, reținerea anterioară și cine a calculat-o",
+      "evidence": "Regimul datoriei publice, evenimentul, suma brută și data înregistrării, răscumpărării sau plății. Pentru valori împrumutate indica perioada, dovada plății înainte de restituire și data aprobării dividendului. Pentru corectii indica data constatării, bazele inițială și revizuita, reținerea anterioară și cine a calculat-o. Din 1 ianuarie 2027, pentru un instrument de economisire răscumpărat, dacă venitul este realizat în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e)).",
       "result": "Momentul reținerii, cota, impozitul final exact și rotunjit, suma netă și scadență. Pentru art. 97 alin. (4) se determină diferenta cu semn și luna și anul din care plătitorul o regularizează, fără o scadență separată",
       "excludes": "Obligațiunile pe piețe externe conform art. 97^1, dividendele obișnuite din afara împrumutului (art. 97 alin. (7)) și CASS anuală"
     },
@@ -23134,14 +23134,14 @@
     "en": {
       "name": "Art. 97(5) and (7) withholding on dividends, liquidation and capital reduction",
       "purpose": "Calculate dividend and fund distributions at the rate on distribution (8% in 2024, 10% in 2025, 16% from 2026, with interim protection). Use payment or the January 25 deadline for amounts unpaid at year-end. Calculate 10% on taxable liquidation or capital reduction excess. The legal representative remits liquidation tax by final filing at ONRC",
-      "evidence": "Event, approval and payment dates or year-end payment status, interim protection, distribution amount, date of capital reduction payout or ONRC filing, contributed capital for liquidation and fiscal value for capital reduction. For liquidation use fair value net of debts (HG IV point 23)",
+      "evidence": "Event, approval and payment dates or year-end payment status, interim protection, distribution amount, date of capital reduction payout or ONRC filing, contributed capital for liquidation and fiscal value for capital reduction. For liquidation use fair value net of debts (HG IV point 23). From 1 January 2027, whether a dividend or fund distribution is paid in a CEI account while it is held (Art. 93(1)(e)).",
       "result": "Status, responsible payer role, taxable base, applicable rate, exact and Art. 66 rounded final tax, net distribution and exact remittance deadline",
       "excludes": "Dividends paid during securities lending (Art. 97(8)), cross-border treaty reductions and annual CASS"
     },
     "ro": {
       "name": "Art. 97 alin. (5) și (7) impozitul pe dividende, lichidare și reducerea capitalului social",
       "purpose": "Calculează impozitul pe dividende și distribuiri OPC la cota distribuirii (8% în 2024, 10% în 2025, 16% din 2026, cu protecția dividendelor interimare). Termenul depinde de plată sau este 25 ianuarie pentru sumele neplătite la sfârșitul anului. Aplică 10% excedentului impozabil din lichidare sau reducerea capitalului. Reprezentantul legal virează impozitul din lichidare până la depunerea situației finale la ONRC",
-      "evidence": "Evenimentul, datele aprobării și plății sau starea plății la sfarsit de an, protecția interimara, suma distribuită, data plății din reducerea capitalului sau a depunerii la ONRC, aportul pentru lichidare și valoarea fiscală pentru reducere. La lichidare se folosește valoarea justă după scăderea datoriilor (HG titlul IV pct. 23)",
+      "evidence": "Evenimentul, datele aprobării și plății sau starea plății la sfarsit de an, protecția interimara, suma distribuită, data plății din reducerea capitalului sau a depunerii la ONRC, aportul pentru lichidare și valoarea fiscală pentru reducere. La lichidare se folosește valoarea justă după scăderea datoriilor (HG titlul IV pct. 23). Din 1 ianuarie 2027, dacă dividendul sau distribuirea OPC este plătită în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e)).",
       "result": "Starea calculului, plătitorul responsabil, baza impozabilă, cota aplicabilă, impozitul final exact și rotunjit conform art. 66, distribuirea netă și scadență exactă de plată",
       "excludes": "Dividendele plătite în perioada împrumutului de valori mobiliare (art. 97 alin. (8)), reducerile prin convenții de evitare a dublei impuneri și CASS anuală"
     },
@@ -23155,14 +23155,14 @@
     "en": {
       "name": "Art. 97(8^1)-(8^5) multi-symbol broker WAC/FIFO & derivative withholding",
       "purpose": "Verify the Art. 96^1(1) intermediary and apply final withholding per securities sale or individual derivative operation. Use weighted average cost and FIFO by symbol for securities. Apply the stored rates of the day of the transfer: 1%/3% in 2025 or 3%/6% from 2026 for holdings of at least 365 days or shorter, respectively. A transfer before 2025 is before the covered period. Losses are definitive. Adjusted deadlines require the 2025-2032 calendar",
-      "evidence": "Intermediary category, investment gold status, sale data and open lots with remaining cost including fees, or a single derivative closing or settlement with its FIFO opening date and receipts and expenses excluding principal",
+      "evidence": "Intermediary category, investment gold status, sale data and open lots with remaining cost including fees, or a single derivative closing or settlement with its FIFO opening date and receipts and expenses excluding principal. From 1 January 2027, whether a securities sale is realized in a CEI account while it is held (Art. 93(1)(e)).",
       "result": "Withholding or definitive-loss outcome, matched-symbol WAC pool, allocated fiscal cost, realized gain/loss, long/short-term split and rates, exact and Art. 66 rounded final tax, definitive loss with no carryforward/offset flag, monthly remittance deadline and annual Form 205 deadline",
       "excludes": "Transactions without a qualifying intermediary (including foreign brokers without a qualifying Romanian permanent establishment), investment gold, matching multiple derivative positions and annual CASS"
     },
     "ro": {
       "name": "Art. 97 alin. (8^1)-(8^5) reținere broker pe simbol (PMP/FIFO) și derivate",
       "purpose": "Verifică intermediarul conform art. 96^1 alin. (1) și calculează impozitul final pe fiecare vânzare de titluri sau operațiune cu derivate. Pentru titluri aplică prețul mediu ponderat și FIFO pe simbol. Cotele sunt cele stocate pentru ziua transferului: 1%/3% în 2025 sau 3%/6% din 2026 pentru detineri de cel puțin 365 de zile, respectiv mai scurte. Un transfer anterior lui 2025 este înaintea perioadei acoperite. Pierderile sunt definitive. Termenele ajustate necesită calendarul 2025-2032",
-      "evidence": "Categoria intermediarului, statutul aurului de investiții, datele vânzării și loturile deținute cu costul rămas inclusiv comisioanele, sau o singura închidere ori decontare de derivat cu data deschiderii conform FIFO și încasările și cheltuielile fără principal",
+      "evidence": "Categoria intermediarului, statutul aurului de investiții, datele vânzării și loturile deținute cu costul rămas inclusiv comisioanele, sau o singura închidere ori decontare de derivat cu data deschiderii conform FIFO și încasările și cheltuielile fără principal. Din 1 ianuarie 2027, dacă vânzarea de titluri este realizată în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e)).",
       "result": "Rezultatul reținerii sau al pierderii definitive, stocul PMP al simbolului, costul fiscal alocat, câștigul/pierderea realizată, împărțirea pe termen lung/scurt și cotele, impozitul final exact și rotunjit conform art. 66, pierderea definitivă fără reportare/compensare, scadență lunară și termenul formularului 205",
       "excludes": "Tranzacții fără intermediar eligibil (inclusiv brokeri străini fără sediu permanent eligibil în România), aur de investiții, asocierea mai multor poziții pe derivate și CASS anuală"
     },

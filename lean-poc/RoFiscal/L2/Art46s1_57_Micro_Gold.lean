@@ -59,7 +59,6 @@ inductive Art46_1Track where
       (quarter : Nat)
       (modifiedFiscalYearQuarterEndDate : Option Day)
       (signedElevenComponentNetTurnoverBani : Option Int)
-      (turnoverTaxRatePct : Option Nat)
   | h2_2025AdjustmentAffectingH1_2025Art46_1_4_2
       (applies4PctRateInH2_2025 : Option Bool)
       (operationDate : Option Day)
@@ -91,12 +90,12 @@ structure Art46_1Result where
   deriving Repr, DecidableEq
 
 /-- `Art. 46^1(1)-(3), (4^2)`, `Law 82/1991 Art. 27(3)-(4)`, `CPF Arts. 75 & 155(2)`:
-    - Blocks a fiscal year before the stored text with `beforeCoverage`; enforces `quarter ∈ {1..4}`;
+    - Blocks a fiscal year before the stored text with `beforeCoverage`, then enforces `quarter ∈ {1..4}`;
     - Reads the rate of `Art. 46^1(1)` from its schedule on the first day of the quarter. The paragraph sets
-      rates "pentru perioada" up to "31 decembrie 2026 inclusiv" and none after, and no sentence of the article
-      ends the tax, whose return and payment rules in `(3)` and `(4)` carry no end date. So a quarter from
-      1 January 2027 is a pending act of the rate, and a positive rate the user gives stands in for it. A rate
-      given for a quarter whose rate is published is not looked at;
+      rates "pentru perioada" up to "31 decembrie 2026 inclusiv" and none after, and names no act that sets a
+      later one. So a quarter from 1 January 2027 answers the pending act of the rate and nothing else: the
+      stored text does not let a rate the user types create a return;
+    - Blocks an `Art. 46^1(4^2)` operation dated before the stored text with `beforeCoverage`;
     - Rejects modified fiscal year schedules (`outOfScope 46102`) because Law 82/1991 Art. 27(3)-(4)
       excludes credit institutions from the ordinary Art. 16(5) modified-year option;
     - Preserves signed 11-component net turnover without zero flooring (`Art. 46^1(2)`);
@@ -109,22 +108,16 @@ def evalArt46_1BankTurnoverDeclarationAndH1Rectification (f : Art46_1Facts) :
   match f.track with
   | .unknown =>
       .value ⟨.needsEvidence, none, none, none⟩
-  | .quarterlyTurnoverAndFilingArt46_1_2_3 yr q modEndOpt netOpt givenRatePctOpt =>
-      let rate := RoFiscal.Parameters.Companies.creditInstitutionTurnoverTaxRate
+  | .quarterlyTurnoverAndFilingArt46_1_2_3 yr q modEndOpt netOpt =>
       let quarterStart : Day := ymd (yr : Int) (3 * (q - 1) + 1) 1
-      let publishedRate : Verdict Unit := Core.Verdict.bind (rate.eval quarterStart) fun _ => .value ()
-      let rateIsSet : Verdict Unit :=
-        match rate.on quarterStart, givenRatePctOpt with
-        | .pendingAct _, some givenRatePct => if 0 < givenRatePct then .value () else publishedRate
-        | _, _ => publishedRate
-      if q < 1 || q > 4 then
-        .blocked (.conflict 46101 46101)
-      else if yr < firstCoveredFiscalYear then
+      if yr < firstCoveredFiscalYear then
         .blocked (.beforeCoverage firstCoveredDay)
+      else if q < 1 || q > 4 then
+        .blocked (.conflict 46101 46101)
       else if modEndOpt.isSome then
         .blocked (.outOfScope 46102)
       else
-        Core.Verdict.bind rateIsSet fun _ =>
+        Core.Verdict.bind (RoFiscal.Parameters.Companies.creditInstitutionTurnoverTaxRate.eval quarterStart) fun _ =>
         let dueVerdict : Verdict Day :=
           if q == 1 then centralDueDay46 (ymd (yr : Int) 4 25)
           else if q == 2 then centralDueDay46 (ymd (yr : Int) 7 25)
@@ -149,7 +142,9 @@ def evalArt46_1BankTurnoverDeclarationAndH1Rectification (f : Art46_1Facts) :
           | none =>
               .value ⟨.needsEvidence, deltaOpt, none, none⟩
           | some opDay =>
-              if !(decide (ymd 2025 7 1 ≤ opDay ∧ opDay ≤ ymd 2025 12 31)) then
+              if opDay < firstCoveredDay then
+                .blocked (.beforeCoverage firstCoveredDay)
+              else if !(decide (ymd 2025 7 1 ≤ opDay ∧ opDay ≤ ymd 2025 12 31)) then
                 .value ⟨.outsideH2_2025WindowArt46_1_4_2NotApplicable, deltaOpt, none, none⟩
               else
                 match origOpt, deltaOpt with
@@ -408,11 +403,15 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
   match f.track with
   | .unknown => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
   | .turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 yr q ownOpt lnkOpt normOpt faCntOpt faRevOpt ldCntOpt ldRevOpt rateOpt =>
+      Core.Verdict.bind
+          (RoFiscal.Parameters.Companies.microenterpriseExitRevenueCeiling.eval (ymd yr 1 1)) fun ceilingEur =>
       if q < 1 || q > 4 then
         .blocked (.conflict 52101 52101)
       else
-        Core.Verdict.bind
-            (RoFiscal.Parameters.Companies.microenterpriseExitRevenueCeiling.eval (ymd yr 1 1)) fun ceilingEur =>
+        -- A rate given for a year the bank has not published is checked before any amount is asked.
+        match evalPreviousYearEndEurRate yr rateOpt with
+        | .blocked (.conflict a b) => .blocked (.conflict a b)
+        | rateVerdict =>
           match ownOpt, lnkOpt, normOpt, faCntOpt, ldCntOpt with
           | some own, some lnk, some norm, some faCnt, some ldCnt =>
               if (faCnt == 0 && match faRevOpt with | some r => r > 0 | none => false) ||
@@ -424,7 +423,7 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
                 if (needFa && faRevOpt.isNone) || (needLd && ldRevOpt.isNone) then
                   .value ⟨.needsEvidence, none, none, none, none, none, none⟩
                 else
-                  Core.Verdict.bind (evalPreviousYearEndEurRate yr rateOpt) fun rate =>
+                  Core.Verdict.bind rateVerdict fun rate =>
                     let faAdd : Nat := if needFa then faRevOpt.getD 0 else 0
                     let ldAdd : Nat := if needLd then ldRevOpt.getD 0 else 0
                     let baseExclNormRat : Rat := ((own + lnk + faAdd + ldAdd : Nat) : Rat)
@@ -459,10 +458,10 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
             | some false => .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, none, some q, none, none, none, none⟩
             | none => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
   | .singleEmployeeCessationArt52_3 yr q cessDateOpt repOpt =>
-      if q < 1 || q > 4 then
-        .blocked (.conflict 52301 52301)
-      else if yr < firstCoveredFiscalYear then
+      if yr < firstCoveredFiscalYear then
         .blocked (.beforeCoverage firstCoveredDay)
+      else if q < 1 || q > 4 then
+        .blocked (.conflict 52301 52301)
       else
         let dateMismatch : Bool :=
           match cessDateOpt with
@@ -547,6 +546,7 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
           match evDateOpt with
           | none => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
           | some evDay =>
+              if evDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay) else
               -- CPF Art. 75/88 + CPC Art. 181(1) pt. 2 & (2): 15 clear days = D + 16, rolled forward to working day.
               Core.Verdict.bind (nextWorkingDayVerdict (evDay + 16)) fun due =>
                 .value ⟨.cpfArt88NoticeRequiredMidYearExitArt55_1, none, none, none, none, none, some due⟩
@@ -728,10 +728,10 @@ def evalArt56MicroFilingPaymentRedirectionAndTransitional (f : Art56Facts) :
   match f.track with
   | .unknown => .value ⟨.needsEvidence, none, none⟩
   | .standardQuarterlyFilingAndPaymentArt56_1_2_5 yr q oug153Opt =>
-      if q < 1 || q > 4 then
-        .blocked (.conflict 56101 56101)
-      else if yr < firstCoveredFiscalYear then
+      if yr < firstCoveredFiscalYear then
         .blocked (.beforeCoverage firstCoveredDay)
+      else if q < 1 || q > 4 then
+        .blocked (.conflict 56101 56101)
       else if q == 1 then
         Core.Verdict.bind (centralDueDay46 (ymd (yr : Int) 4 25)) fun d =>
           .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some d, none⟩
@@ -756,7 +756,9 @@ def evalArt56MicroFilingPaymentRedirectionAndTransitional (f : Art56Facts) :
   | .sameYearLiquidationFilingAndPaymentArt56_3 startOpt closeOpt fsOpt =>
       match startOpt, closeOpt, fsOpt with
       | some st, some cl, some fs =>
-          if cl < st || fs < cl then
+          if st < firstCoveredDay then
+            .blocked (.beforeCoverage firstCoveredDay)
+          else if cl < st || fs < cl then
             .blocked (.conflict 56301 56301)
           else
             let (stY, _, _) := Core.dayToYmd st
@@ -773,6 +775,7 @@ def evalArt56MicroFilingPaymentRedirectionAndTransitional (f : Art56Facts) :
   | .dissolutionWithoutLiquidationArt56_4 endOpt =>
       match endOpt with
       | some d =>
+          if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay) else
           Core.Verdict.bind (centralDueDay46 d) fun eff =>
             .value ⟨.dissolutionDeclarationAndPaymentByPeriodEndArt56_4, some eff, none⟩
       | none => .value ⟨.needsEvidence, none, none⟩
@@ -985,16 +988,18 @@ theorem art46_1_4_2_exact_rat_delta_nonneg_bases
               some d, some (((d : Rat) * 2) / 100), none⟩ := by
   have hnot1 : ¬ orig < 0 := by omega
   have hnot2 : ¬ orig + d < 0 := by omega
-  simp [evalArt46_1BankTurnoverDeclarationAndH1Rectification, hlo, hhi, hd, hnot1, hnot2]
+  have hcov : ¬ opDay < firstCoveredDay :=
+    Int.not_lt.mpr (Int.le_trans (by decide : firstCoveredDay ≤ ymd 2025 7 1) hlo)
+  simp [evalArt46_1BankTurnoverDeclarationAndH1Rectification, hlo, hhi, hd, hnot1, hnot2, hcov]
 
 /-- Kernel-checked concrete regressions covering core rules and every astra-1 review counterexample. -/
 theorem art46s1_57_regressions :
     -- 1. Art. 46^1(3): Q4 2025 due 2026-03-25; modified FY rejected per Law 82/1991 Art. 27(3)-(4) (ModBefore/ModFar)
     (evalArt46_1BankTurnoverDeclarationAndH1Rectification
-      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2025 4 none (some 10000000) none⟩ =
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2025 4 none (some 10000000)⟩ =
       .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some 10000000, none, some (ymd 2026 3 25)⟩) ∧
     (evalArt46_1BankTurnoverDeclarationAndH1Rectification
-      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 1 (some (ymd 2025 1 17)) (some 10000000) none⟩ =
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 1 (some (ymd 2025 1 17)) (some 10000000)⟩ =
       .blocked (.outOfScope 46102)) ∧
     -- 2. Art. 46^1(4^2): OldH1Cross (orig 11,000, delta -30,000 -> -19,000) defers honestly; non-negative base computes exact Rat
     (evalArt46_1BankTurnoverDeclarationAndH1Rectification
@@ -1200,24 +1205,53 @@ theorem year_tests_follow_the_stored_law :
       ⟨2024, .exitingToTitleIICitInQ1Art52, none, none, none, none, none, some 100000, some 20000, none⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
     (evalArt46_1BankTurnoverDeclarationAndH1Rectification
-      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2024 1 none none none⟩ =
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2024 1 none none⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
     (evalArt46_1BankTurnoverDeclarationAndH1Rectification
-      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2027 1 none none none⟩ =
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2027 1 none none⟩ =
       .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2027 1 1))) ∧
     (evalArt46_1BankTurnoverDeclarationAndH1Rectification
-      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2027 1 none none (some 0)⟩ =
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2027 1 none (some 10000000)⟩ =
       .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2027 1 1))) ∧
     (evalArt46_1BankTurnoverDeclarationAndH1Rectification
-      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2027 1 none (some 10000000) (some 4)⟩ =
-      .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some 10000000, none, some (ymd 2027 4 26)⟩) ∧
-    (evalArt46_1BankTurnoverDeclarationAndH1Rectification
-      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 4 none (some 10000000) none⟩ =
-      evalArt46_1BankTurnoverDeclarationAndH1Rectification
-        ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 4 none (some 10000000) (some 9)⟩) ∧
-    (evalArt46_1BankTurnoverDeclarationAndH1Rectification
-      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 4 none (some 10000000) none⟩ =
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 4 none (some 10000000)⟩ =
       .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some 10000000, none, some (ymd 2027 3 25)⟩) := by
+  decide +kernel
+
+/-- Every rule of the module tests the date its provision names against coverage before it validates, asks
+    or computes: the fiscal year of a quarter, the day of an operation, the day of an exit, the first day of a
+    liquidation and the end of a dissolution period. A 2024 date answers `beforeCoverage` where it used to
+    answer a conflict, an evidence question or a deadline. For a year whose BNR rate is not published, a given
+    rate of zero is refused before any amount is asked. -/
+theorem coverage_comes_before_every_answer :
+    evalArt46_1BankTurnoverDeclarationAndH1Rectification
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2024 0 none none⟩ = .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt46_1BankTurnoverDeclarationAndH1Rectification
+      ⟨.h2_2025AdjustmentAffectingH1_2025Art46_1_4_2 (some true) (some (ymd 2024 12 31)) none none⟩ =
+      .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt52MicroMidYearExitTriggersAndSettlement
+      ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2024 0 none none none none none none none none⟩ =
+      .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt52MicroMidYearExitTriggersAndSettlement
+      ⟨.singleEmployeeCessationArt52_3 2024 0 none none⟩ = .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt52MicroMidYearExitTriggersAndSettlement
+      ⟨.cpfArt88ChangeNotificationArt55_1 .midYearArt52ExitToCit (some (ymd 2024 12 31))⟩ =
+      .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt52MicroMidYearExitTriggersAndSettlement
+      ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2027 1 (some 51000000) (some 0) (some 0) (some 2) none (some 0) none
+        (some 0)⟩ =
+      .blocked (.conflict 52102 52102) ∧
+    evalArt52MicroMidYearExitTriggersAndSettlement
+      ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2027 1 (some 51000000) (some 0) (some 0) (some 2) none (some 0) none
+        (some (-1))⟩ =
+      .blocked (.conflict 52102 52102) ∧
+    evalArt56MicroFilingPaymentRedirectionAndTransitional
+      ⟨.standardQuarterlyFilingAndPaymentArt56_1_2_5 2024 0 none⟩ = .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt56MicroFilingPaymentRedirectionAndTransitional
+      ⟨.sameYearLiquidationFilingAndPaymentArt56_3 (some (ymd 2024 3 1)) (some (ymd 2024 11 1)) (some (ymd 2025 1 16))⟩ =
+      .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt56MicroFilingPaymentRedirectionAndTransitional
+      ⟨.dissolutionWithoutLiquidationArt56_4 (some (ymd 2024 12 31))⟩ = .blocked (.beforeCoverage firstCoveredDay) := by
   decide +kernel
 
 end RoFiscal.L2.Art46s1_57_Micro_Gold
