@@ -84214,6 +84214,11 @@
     "Trebuie declarată în D212 depusă oricând în cursul anului opțiunii (art. 180 alin. (3))",
     "plain"
   ],
+  "RoFiscal.L2.Art153_183_Cass_Gold.Art180To183Result.paymentDueDayArt220_8_3": [
+    "Single payment deadline of an option exercised by 31 July 2025 (Art. 220^8(3))",
+    "Termenul unic de plată al opțiunii exercitate până la 31 iulie 2025 (art. 220^8 alin. (3))",
+    "plain"
+  ],
   "RoFiscal.L2.Art153_183_Cass_Gold.Art180To183Result.recalculatedForLaterArt154ExemptionArt180_5": [
     "Recalculated for subsequent same-year Art. 154(1) exemption (Art. 180(5))",
     "Recalculată pentru scutirea art. 154 alin. (1) intervenita ulterior în același an (art. 180 alin. (5))",
@@ -84252,11 +84257,6 @@
   "RoFiscal.L2.Art153_183_Cass_Gold.Art180To183Status.art183_1NotApplicableToArt180_1_a": [
     "Art. 183(1) death proration covers only Art. 180(1)(b)-(d) and Art. 182^1 (not lit. a))",
     "Art. 183 alin. (1) se aplică doar art. 180 alin. (1) lit. b)-d) și art. 182^1 (nu lit. a))",
-    "plain"
-  ],
-  "RoFiscal.L2.Art153_183_Cass_Gold.Art180To183Status.beforeLaw141TwoTrancheEffectiveDate": [
-    "Filing date precedes 1 August 2025 Law 141/2025 entry into force of Art. 182 two-tranche payment",
-    "Data depunerii precede 1 august 2025, intrarea în vigoare prin Legea 141/2025 a plății în doua tranșe art. 182",
     "plain"
   ],
   "RoFiscal.L2.Art153_183_Cass_Gold.Art180To183Status.calculated": [
@@ -93263,6 +93263,11 @@
     "Gross foreign intellectual property income in RON",
     "Venit brut din drepturi de proprietate intelectuală din străinătate în lei",
     "bani"
+  ],
+  "RoFiscal.L2.Art116_131_Gold.Art130ForeignIncomeKind.foreignDividends.distributedYear": [
+    "Year the paying company distributed the dividends",
+    "Anul în care societatea plătitoare a distribuit dividendele",
+    "plain"
   ],
   "RoFiscal.L2.Art116_131_Gold.Art130ForeignIncomeKind.foreignDividends.grossRonBani": [
     "Gross foreign dividends in RON",

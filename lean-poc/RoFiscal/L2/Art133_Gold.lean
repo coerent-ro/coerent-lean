@@ -293,33 +293,25 @@ private def bonusAmount (status : Art133BonusStatus) (taxBani : Nat) : Option Ra
   | .denied => some 0
   | .needsEvidence => none
 
-private def sourceDetermination (rate : Rate) (net carriedLoss relief : Nat)
-    (result : Art133Filing2017_2018Result) : Art133Filing2017_2018Result :=
-  let base : Nat := net - carriedLoss
-  let roTax : Rat := (base : Rat) * rate.toRat
-  { result with
-    sourceTaxableBaseAfterCarriedLossBani := some base
-    netSourceTaxAfterDttReliefExactBani := some (roTax - RatUtil.minRat (relief : Rat) roTax) }
-
 /-- Public Gold catalog evaluator for `Fiscal Code Art. 133(13),(14),(15),(16),(18),(19)`.
-    - `(13)`: `2018-07-15` D212 deadline for 2017 income and the ANAF assessment under the law in force
-      in 2017, at the general `16%` rate that `OUG 79/2017` reduced to `10%` only from `2018-01-01`.
+    - `(13)`: `2018-07-15` D212 deadline for 2017 income and the ANAF assessment. The tax itself follows
+      the law in force when the income was realised, which is not stored, so the tax fields stay empty.
     - `(14)`: `2018-07-15` deadline for the 2018 return and the estimated-tax calculation.
     - `(15)(a)`: `5%` of 2018 annual tax for electronic filing by `2018-07-15` and full payment by
       `2019-03-15`. `(15)(c)`: ANAF grants it when only the Art. 120 return was due.
     - `(15)(b)`: `5%` of declared estimated tax paid in full by `2018-12-15`. `(16)`: both bonuses add up.
-    - `(18)-(19)`: 2018 tax per source at `10%` after that source's carried losses and foreign tax relief. -/
+    - `(18)-(19)`: 2018 tax per source "potrivit prevederilor în vigoare în anul fiscal 2018". That law
+      is not stored, so the branch is before coverage. -/
 def evalArt133Filing2017_2018AndBonuses (inp : Art133FilingScenario) :
     Verdict Art133Filing2017_2018Result :=
   match inp with
-  | .year2017FilingAndAnafAssessment_13 filingDay net carriedLoss relief =>
-      .value (sourceDetermination rate16Pct net carriedLoss relief
-        { blankFiling with
-          statutoryD212DeadlineDay := some day2018Jul15
-          filedWithinJuly15_2018Deadline := some (decide (filingDay ≤ day2018Jul15))
-          anafIssuesAssessmentDecisionArt133s13 := some true })
-  | .year2018SelfDeterminationWithLossAndDtt_18_19 net carriedLoss relief =>
-      .value (sourceDetermination rate10Pct net carriedLoss relief blankFiling)
+  | .year2017FilingAndAnafAssessment_13 filingDay _ _ _ =>
+      .value { blankFiling with
+        statutoryD212DeadlineDay := some day2018Jul15
+        filedWithinJuly15_2018Deadline := some (decide (filingDay ≤ day2018Jul15))
+        anafIssuesAssessmentDecisionArt133s13 := some true }
+  | .year2018SelfDeterminationWithLossAndDtt_18_19 .. =>
+      .blocked (.beforeCoverage (ymd 2025 1 1))
   | .year2018FilingEstimatedAndBonuses_14_16 filingDay electronic annualTax annualPayment
       estimatedTax estimatedPayment onlyArt120 =>
       let onTime := decide (filingDay ≤ day2018Jul15)
@@ -846,14 +838,14 @@ private def filing? (s : Art133FilingScenario) (p : Art133Filing2017_2018Result 
   | .value r => p r
   | _ => false
 
-/-- `Art. 133(13)-(19)`: 2017 income at `16%`, 2018 income at `10%`, cumulative bonuses, and a bonus that
-    stays determined when a fact about the other one is unknown. -/
+/-- `Art. 133(13)-(19)`: the 2017 deadline without a tax amount, the 2018 per-source tax before coverage,
+    cumulative bonuses, and a bonus that stays determined when a fact about the other one is unknown. -/
 theorem art133_filing_regressions :
     filing? (.year2017FilingAndAnafAssessment_13 (ymd 2018 7 15) 1000000 200000 28000) (fun r =>
-      r.filedWithinJuly15_2018Deadline == some true && r.sourceTaxableBaseAfterCarriedLossBani == some 800000 &&
-      r.netSourceTaxAfterDttReliefExactBani == some 100000) = true ∧
-    filing? (.year2018SelfDeterminationWithLossAndDtt_18_19 1000000 200000 30000) (fun r =>
-      r.statutoryD212DeadlineDay == none && r.netSourceTaxAfterDttReliefExactBani == some 50000) = true ∧
+      r.filedWithinJuly15_2018Deadline == some true && r.sourceTaxableBaseAfterCarriedLossBani == none &&
+      r.netSourceTaxAfterDttReliefExactBani == none) = true ∧
+    evalArt133Filing2017_2018AndBonuses (.year2018SelfDeterminationWithLossAndDtt_18_19 1000000 200000 30000) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     filing? (.year2018FilingEstimatedAndBonuses_14_16 (ymd 2018 7 15) (some true) 1000000
         (some (.paidInFullOn (ymd 2019 3 15))) 1000000 (some (.paidInFullOn (ymd 2018 12 15))) true) (fun r =>
       r.bothBonusesCumulativeArt133s16 == some true && r.bonusA5PctGrantedByAnafArt133s15c == some true &&

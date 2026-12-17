@@ -629,6 +629,7 @@ RoFiscal.L2.D212_Gold.evalFiling	internal
 RoFiscal.L2.D212_Gold.computePfaNetAfterLoss	catalog
 RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence	adapter reference
 RoFiscal.L2.D212_Gold.dividendRateForDistributedYear	catalog
+RoFiscal.L2.D212_Gold.evalD212Gold	adapter reference
 RoFiscal.L2.D212_Gold.evalD212GoldFiling	adapter reference
 RoFiscal.L2.D212_Gold.extractArt66Branch	internal
 RoFiscal.L2.D212_Gold.goldIncomeTaxRate	catalog
@@ -1544,3 +1545,4 @@ RoFiscal.L2.Art133_Gold.evalArt133LeasesNotariesAndRealOption2023_2025	catalog
 RoFiscal.L2.Art133_Gold.evalArt133Legacy2015_2018Commencement	catalog
 RoFiscal.L2.Art133_Gold.evalArt133SecuritiesAndLosses2022_2024	catalog
 RoFiscal.L2.Art133_Gold.evalArt133Transition2020_2022	catalog
+RoFiscal.L2.CapGains_Gold.rate16Pct	internal

@@ -500,18 +500,20 @@ def evalArt174SportsWithholdingD112AndFebStatementForCoveredYear
         match nominalDue25 f.incomeYear f.withholdingMonth false with
         | none => noRes .invalidWithholdingMonth
         | some (d112Y, d112M, d112Nom) =>
+            let (febNom, febAdj) := febStatementDueDatesForYear f.incomeYear
+            let withheldEarlier : Bool := f.priorYtdSportsCassBaseBani > 0
+            -- A month without payment withholds nothing, whether or not CASS applies.
+            if f.currentPaymentGrossBani == 0 then
+              { (noRes .noPaymentInMonth (some false)) with
+                payerMustIssueFebStatementArt174_13 := some withheldEarlier
+                febStatementNominalDay := if withheldEarlier then some febNom else none
+                febStatementAdjustedDay := if withheldEarlier then febAdj else none }
+            else
             match f.cassApplicableArt153_2 with
             | none => noRes .needsCassApplicabilityArt153_2
             | some cassApp =>
                 let d112Adj := adjustedDue25 d112Y d112M
-                let (febNom, febAdj) := febStatementDueDatesForYear f.incomeYear
-                let withheldEarlier : Bool := f.priorYtdSportsCassBaseBani > 0
-                if f.currentPaymentGrossBani == 0 then
-                  { (noRes .noPaymentInMonth (some false)) with
-                    payerMustIssueFebStatementArt174_13 := some withheldEarlier
-                    febStatementNominalDay := if withheldEarlier then some febNom else none
-                    febStatementAdjustedDay := if withheldEarlier then febAdj else none }
-                else if !cassApp then
+                if !cassApp then
                   let grossRat : Rat := (f.currentPaymentGrossBani : Rat)
                   let pitEx : Rat := art174CassRate.exactBani (f.currentPaymentGrossBani : Bani)
                   {
@@ -1294,6 +1296,14 @@ def evalArt174IndependentCassAndReconciliation (f : Art174IndependentFacts) : Ve
 def evalArt174SportsWithholdingD112AndFebStatement (f : Art174SportsWithholdingFacts) : Verdict Art174SportsWithholdingResult :=
   (RoFiscal.Parameters.Payroll.minimumGrossWage.eval (ymd f.incomeYear 1 1)).map fun _ =>
     evalArt174SportsWithholdingD112AndFebStatementForCoveredYear f
+
+/-- A month without a sports payment and without an earlier withheld base is answered without asking
+    whether CASS applies (`Art. 174(5)`: withholding happens "la momentul plății venitului"). -/
+theorem sports_month_without_payment_asks_nothing :
+    Verdict.map (fun r => (r.status, r.payerMustIssueFebStatementArt174_13))
+      (evalArt174SportsWithholdingD112AndFebStatement
+        ⟨2026, 3, true, false, none, 0, 0⟩) = .value (.noPaymentInMonth, some false) := by
+  decide +kernel
 
 /-- Public rule of `evalArt174_1SourceWithholdingAndD112ForCoveredYear`.
     An income year before the first stored minimum wage (`HG 1506/2024`, 1 January 2025) is

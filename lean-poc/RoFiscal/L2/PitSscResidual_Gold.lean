@@ -338,8 +338,9 @@ def firstCoveredDay : Day := ymd firstCoveredIncomeYear 1 1
     `data/processed/fiscal_code_dated_articles.json` holds the Code on 1 January, 15 March and
     31 December 2025: `Art. 67` has no `(1^1)`, `Art. 68^3` is absent, and `Art. 83(2^1)-(5)` and
     `Art. 85` tax another category, "închirierea în scop turistic a camerelor", on an annual income norm
-    set by ministerial order. A rule about these categories blocks an earlier year with
-    `beforeCoverage` and this day. -/
+    set by ministerial order. A rule about accommodation services or `Art. 123(2)` blocks an earlier
+    year with `beforeCoverage` and this day. `evalLeaseRegistration` and `evalArt85ShortTermRooms`
+    answer 2025 from the 2025 wording. -/
 def law239WordingFirstDay : Day := ymd 2026 1 1
 
 private def uniqueKeys {α : Type} [BEq α] : List α → Bool
@@ -435,8 +436,6 @@ def outOfScopeArt63_2NonNotaryLawyer : Nat := 6302
 def outOfScopeArt68_sup3_OperatorInArt85 : Nat := 6803
 def outOfScopeArt85RoomsRange : Nat := 8501
 def outOfScopeArt85Over30Days : Nat := 8303
-def outOfScopeArt121Pre2021 : Nat := 12100
-def outOfScopeArt182_sup1_PreAug2025 : Nat := 182010
 def outOfScopeCeiPre2027 : Nat := 2022026
 def conflictArt59DepartureBeforeArrival : Nat := 5904
 def conflictArt65DeathOutsideYear : Nat := 6502
@@ -518,7 +517,7 @@ deriving DecidableEq, Repr
 
 /-- `Art. 59(1)-(7)`: Determine PIT territorial scope (3-year non-DTT tail derived from `evalDay`,
     DTT cert proof, arrival-day start, and `Art. 59(4)` departure end-date). -/
-def evalArt59PitScope (f : Art59Facts) : Verdict PitScopeOutcome :=
+def evalArt59PitScopeOnCoveredDay (f : Art59Facts) : Verdict PitScopeOutcome :=
   match f.status with
   | .roDomiciled => .value .worldwide
   | .foreignResidentVitalInterests firstDay depOpt hasDttCert =>
@@ -554,6 +553,12 @@ def evalArt59PitScope (f : Art59Facts) : Verdict PitScopeOutcome :=
   | .nonResidentPfaViaPE => .value .peAttributableNetOnly
   | .nonResidentDependentInRO => .value .roDependentNetOnly
   | .nonResidentOtherRoSource => .value .roSourceOnly
+
+/-- Public rule of `evalArt59PitScopeOnCoveredDay`. When the evaluated day is before 2025,
+    the first year of the stored law text, it is blocked with `beforeCoverage`. -/
+def evalArt59PitScope (f : Art59Facts) : Verdict PitScopeOutcome :=
+  if f.evalDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else evalArt59PitScopeOnCoveredDay f
 
 /-- **Div 1 Resolution (`Art. 62`)**: Complete **29-letter** verbatim non-taxable catalogue
     (`a`–`z`, including `o^1`, `ș` [`litS1`], and `ț` [`litT1`]). -/
@@ -658,7 +663,7 @@ structure Art65PeriodResult where
 deriving DecidableEq, Repr
 
 /-- `Art. 65(1)-(2)`: Calendar year, or `Jan 1 .. deathDay` when death occurs inside `taxYear`. -/
-def evalArt65TaxPeriod (taxYear : Nat) (deathDay : Option Day) : Verdict Art65PeriodResult :=
+def evalArt65TaxPeriodOnCoveredYear (taxYear : Nat) (deathDay : Option Day) : Verdict Art65PeriodResult :=
   let jan1 := ymd (taxYear : Int) 1 1
   let dec31 := ymd (taxYear : Int) 12 31
   match deathDay with
@@ -669,6 +674,12 @@ def evalArt65TaxPeriod (taxYear : Nat) (deathDay : Option Day) : Verdict Art65Pe
         .blocked (.conflict BlockId.conflictArt65DeathOutsideYear 6501)
       else
         .value { startDay := jan1, endDayIncl := dd, isShortenedByDeath := true }
+
+/-- Public rule of `evalArt65TaxPeriodOnCoveredYear`. When the tax year is before 2025,
+    the first year of the stored law text, it is blocked with `beforeCoverage`. -/
+def evalArt65TaxPeriod (taxYear : Nat) (deathDay : Option Day) : Verdict Art65PeriodResult :=
+  if taxYear < firstCoveredIncomeYear then .blocked (.beforeCoverage firstCoveredDay)
+  else evalArt65TaxPeriodOnCoveredYear taxYear deathDay
 
 /-!
 ## 4. Title IV Independent Activities Residual (`Arts. 68, 68^1, 68^2, 68^3, 69, 69^1, 69^2`)
@@ -827,7 +838,7 @@ deriving DecidableEq, Repr
     1-ordinary-car-per-person cap alongside `Art. 68(7)(k)` fractions, enforces `Legea 202/2026 Art. 5(2)`
     eligibility for CEI-D (`≥ 2027`, age `< 65`, no pension), blocks FX non-bank interest with
     `.unresolvedRef 680514`, and requires `bnrRateEur` for eligible EUR items. -/
-def evalArt68RealSystem (f : Art68RealInput) : Verdict Art68RealResult :=
+def evalArt68RealSystemOnCoveredYear (f : Art68RealInput) : Verdict Art68RealResult :=
   if f.hasFxNonBankInterest then
     .blocked (.unresolvedRef BlockId.unresolvedArt68_5_nFxInterest)
   else if 0 < f.ceiDContributionsBani && f.incomeYear < legea202_2026_effYear then
@@ -924,6 +935,12 @@ def evalArt68RealSystem (f : Art68RealInput) : Verdict Art68RealResult :=
                 totalDeductibleExactBani := totDed
                 netIncomeExactBani := gross - totDed
               }
+
+/-- Public rule of `evalArt68RealSystemOnCoveredYear`. When the income year is before 2025,
+    the first year of the stored law text, it is blocked with `beforeCoverage`. -/
+def evalArt68RealSystem (f : Art68RealInput) : Verdict Art68RealResult :=
+  if f.incomeYear < firstCoveredIncomeYear then .blocked (.beforeCoverage firstCoveredDay)
+  else evalArt68RealSystemOnCoveredYear f
 
 /-- Input facts for `Art. 68^1` + `Art. 153(2)` + `Art. 174(5)` sports contract withholding (**Div 5**). -/
 structure Art68_sup1_SportsFacts where
@@ -1189,7 +1206,7 @@ deriving Repr
 /-- **Div 4 Resolution (`Arts. 69(1),(7),(9)` & `69^1(1)-(3)`)**: Enforces 2-year parity auto-renewal
     with timely D212 validation (blocking mid-cycle or unverified revert requests) and short-circuits
     mandatory disqualifiers & active opt-in before requesting prior-year BNR annual average rate. -/
-def evalArt69NormEligibility (f : Art69EligibilityFacts) : Verdict IndependentRegime :=
+def evalArt69NormEligibilityOnCoveredYear (f : Art69EligibilityFacts) : Verdict IndependentRegime :=
   if f.isLiberalProfession || !f.inNomenclatorCaen || f.hasMixedNonNormActivity then
     .value .mandatoryRealSystem
   else
@@ -1207,6 +1224,12 @@ def evalArt69NormEligibility (f : Art69EligibilityFacts) : Verdict IndependentRe
               .value .mandatoryRealSystem
             else
               .value .incomeNorm
+
+/-- Public rule of `evalArt69NormEligibilityOnCoveredYear`. When the evaluated year is before 2025,
+    the first year of the stored law text, it is blocked with `beforeCoverage`. -/
+def evalArt69NormEligibility (f : Art69EligibilityFacts) : Verdict IndependentRegime :=
+  if f.evalYear < (firstCoveredIncomeYear : Int) then .blocked (.beforeCoverage firstCoveredDay)
+  else evalArt69NormEligibilityOnCoveredYear f
 
 /-- Per-activity norm specification under `Art. 69(3),(5),(6),(10)`. -/
 structure Art69ActivityNorm where
@@ -1305,7 +1328,7 @@ deriving DecidableEq, Repr
 
 /-- `Arts. 72, 72^1, 73`: IP income taxation enforcing `Art. 73(2)-(3)` 2-year option parity & timely D212,
     40% flat deduction for standard creators, and OGC-fee deduction for heirs/resale/private-copy. -/
-def evalIpIncome (f : IpIncomeFacts) : Verdict IpIncomeResult :=
+def evalIpIncomeOnCoveredYear (f : IpIncomeFacts) : Verdict IpIncomeResult :=
   let optVerdict : Verdict Bool :=
     match f.optedRealSystemYear with
     | none => .value false
@@ -1336,6 +1359,12 @@ def evalIpIncome (f : IpIncomeFacts) : Verdict IpIncomeResult :=
         remittanceDayOfNextMonth := if withheld then 25 else 0
       }
 
+/-- Public rule of `evalIpIncomeOnCoveredYear`. When the evaluated year is before 2025,
+    the first year of the stored law text, it is blocked with `beforeCoverage`. -/
+def evalIpIncome (f : IpIncomeFacts) : Verdict IpIncomeResult :=
+  if f.evalYear < (firstCoveredIncomeYear : Int) then .blocked (.beforeCoverage firstCoveredDay)
+  else evalIpIncomeOnCoveredYear f
+
 inductive LeaseKind where
   | ordinary
   | agriculturalLease
@@ -1364,16 +1393,16 @@ open RoFiscal.L3.CPFBridge in
     15 March and 31 December 2025 (`fiscal_code_dated_articles.json`), with the same words:
     "în termen de cel mult 30 de zile de la încheierea/producerea modificării acestuia", for income
     "altele decât veniturile din arendare și cele din închirierea în scop turistic a camerelor".
-    The short-term rooms let by their owner are a category of `Legea 239/2025`, so that kind is before
-    coverage until 2026. -/
+    Rooms let by their owner in a personal home are exempt on every covered day: for 2025
+    `Art. 83(6)` excludes "cele din închirierea în scop turistic a camerelor situate în locuințe
+    proprietate personală", and from 2026 `Art. 83(5)` excludes "cele din închirierea pe termen scurt
+    de către proprietari a camerelor situate în locuințe proprietate personală". -/
 def evalLeaseRegistration (kind : LeaseKind) (landlord : RegistrationRole) (eventDay : Day) :
     Verdict RegistrationOutcome :=
   if eventDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     match kind, landlord with
-    | .ownerShortTermRooms, _ =>
-        if eventDay < law239WordingFirstDay then .blocked (.beforeCoverage law239WordingFirstDay)
-        else .value .exempt
+    | .ownerShortTermRooms, _ => .value .exempt
     | .agriculturalLease, _ => .value .exempt
     | .ordinary, .otherCoHolder => .value .otherHolderFiles
     | .ordinary, .notDesignatedYet =>
@@ -1502,19 +1531,43 @@ structure Art85ShortTermFacts where
   isArt68_sup3_TourismOperator : Bool
   grossReceiptsBani : Nat
   platformCommissionRetainedBani : Nat
+  /-- Income of 2025 only: the annual income of the rooms set on the annual income norm, which
+      `Art. 85(2)` as worded in 2025 leaves to an order of the tourism minister. It is the norm as
+      adjusted under `Art. 85(4^2)` and reduced to the months let under `Art. 85(4^3)-(4^5)`. -/
+  annualNormIncomeBani : Option Nat := none
 deriving DecidableEq, Repr
 
-/-- **Div 5 Resolution (`Arts. 83(3), 85(1)-(11), 133(35)`)**: Excludes `Art. 68^3` tourism operators
-    (`.outOfScope 6803`), gates `incomeYear ≥ 2026` (`.beforeCoverage law239WordingFirstDay`), requires
+/-- The annual income norm of rooms let for tourism in 2025 is set by order and is not stored. -/
+def factKeyArt85AnnualIncomeNorm : FactKey := .transitionalAct 8502001
+
+/-- **Div 5 Resolution (`Arts. 83(3), 85(1)-(11), 133(35)`)**: blocks an income year before 2025
+    (`.beforeCoverage firstCoveredDay`), then excludes `Art. 68^3` tourism operators (`.outOfScope 6803`).
+    Income of 2025 follows `Art. 85` as worded in 2025 (`fiscal_code_dated_articles.json`, kept for that
+    income by `Art. 220^8(6)`): one to five rooms "datorează un impozit pe venitul stabilit ca normă anuală
+    de venit" (`Art. 85(1)`), at "cotei de 10%" of that income (`Art. 85(6)`). The norm comes from an
+    order that is not stored, so the rule asks for `annualNormIncomeBani`. From 2026 it requires
     `1 ≤ roomsCount ≤ 7` (`.outOfScope 8501`) and `1 ≤ maxContinuousDaysSingleGuest ≤ 30` (`.outOfScope 8303`),
     applying 30% flat deduction and 10% final PIT. -/
 def evalArt85ShortTermRooms (f : Art85ShortTermFacts) : Verdict ShortTermAccommResult :=
-  if f.isArt68_sup3_TourismOperator then
-    .blocked (.outOfScope BlockId.outOfScopeArt68_sup3_OperatorInArt85)
-  else if f.incomeYear < firstCoveredIncomeYear then
+  if f.incomeYear < firstCoveredIncomeYear then
     .blocked (.beforeCoverage firstCoveredDay)
-  else if f.incomeYear < 2026 then
-    .blocked (.beforeCoverage law239WordingFirstDay)
+  else if f.isArt68_sup3_TourismOperator then
+    .blocked (.outOfScope BlockId.outOfScopeArt68_sup3_OperatorInArt85)
+  else if ymd f.incomeYear 1 1 < law239WordingFirstDay then
+    if f.roomsCount < 1 || 5 < f.roomsCount then
+      .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange)
+    else if f.maxContinuousDaysSingleGuest == 0 || 30 < f.maxContinuousDaysSingleGuest then
+      .blocked (.outOfScope BlockId.outOfScopeArt85Over30Days)
+    else
+      match f.annualNormIncomeBani with
+      | none => .blocked (.missing [factKeyArt85AnnualIncomeNorm])
+      | some norm =>
+          .value {
+            statutoryGrossExactBani := (norm : Rat)
+            flatDeduction30ExactBani := 0
+            netAnnualIncomeExactBani := (norm : Rat)
+            finalAnnualPitExactBani := applyRateRat pitStandardRate (norm : Rat)
+          }
   else if f.roomsCount < 1 || 7 < f.roomsCount then
     .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange)
   else if f.maxContinuousDaysSingleGuest == 0 || 30 < f.maxContinuousDaysSingleGuest then
@@ -1529,6 +1582,27 @@ def evalArt85ShortTermRooms (f : Art85ShortTermFacts) : Verdict ShortTermAccommR
       netAnnualIncomeExactBani := net
       finalAnnualPitExactBani := applyRateRat pitStandardRate net
     }
+
+/-- Rooms let for tourism by their owner in 2025 follow the wording of 2025: the lease is not
+    registered (`Art. 83(6)`), the tax is 10% of the annual income on the norm the user gives
+    (`Art. 85(1)`, `(6)`), so 30,000 lei give 3,000 lei, and without the norm the rule asks for it.
+    An income year before 2025 is before coverage, also for a tourism operator. -/
+theorem rooms_let_in_2025_follow_the_2025_wording :
+    evalLeaseRegistration .ownerShortTermRooms .soleHolder (ymd 2025 6 2) = .value .exempt ∧
+    Core.Verdict.map (·.finalAnnualPitExactBani) (evalArt85ShortTermRooms {
+      incomeYear := 2025, roomsCount := 3, maxContinuousDaysSingleGuest := 10
+      isArt68_sup3_TourismOperator := false, grossReceiptsBani := 0, platformCommissionRetainedBani := 0
+      annualNormIncomeBani := some 3000000 }) = .value 300000 ∧
+    evalArt85ShortTermRooms {
+      incomeYear := 2025, roomsCount := 3, maxContinuousDaysSingleGuest := 10
+      isArt68_sup3_TourismOperator := false, grossReceiptsBani := 0, platformCommissionRetainedBani := 0 } =
+      .blocked (.missing [factKeyArt85AnnualIncomeNorm]) ∧
+    evalArt85ShortTermRooms {
+      incomeYear := 2024, roomsCount := 3, maxContinuousDaysSingleGuest := 10
+      isArt68_sup3_TourismOperator := true, grossReceiptsBani := 0, platformCommissionRetainedBani := 0 } =
+      .blocked (.beforeCoverage firstCoveredDay) := by
+  repeat' apply And.intro
+  all_goals decide +kernel
 
 /-!
 ## 6. Annual Loss Carry-Forward, Bonification, D212, 3.5% Redirection & Co-Ownership
@@ -1644,8 +1718,8 @@ deriving DecidableEq, Repr
 /-- **Div 7 Resolution (`Art. 121(1)-(2)`)**: Enforces `incomeYear ≥ 2021`, `≤ 10%` (`1000` bp),
     budget-law enactment, deadline, and statutory conditions. -/
 def evalArt121Bonificatie (f : BonificatieFacts) : Verdict BonificatieResult :=
-  if f.incomeYear < 2021 then
-    .blocked (.outOfScope BlockId.outOfScopeArt121Pre2021)
+  if f.incomeYear < (firstCoveredIncomeYear : Int) then
+    .blocked (.beforeCoverage firstCoveredDay)
   else match f.enactedBudgetRateBp with
     | none =>
         .value { bonificationExactBani := 0, netPayableExactBani := (f.liabilityBani : Rat) }
@@ -1802,7 +1876,7 @@ private def allocateArt123_sup1_Ceiling (btype : RedirectionBeneficiaryType)
       scholarship) into year 2 (`firstYr < incomeYear`);
     - Employer monthly withholding (`(6)-(8)`): written employer agreement, covered tax-year window, and actual
       `coveredPeriodSalaryPitBani ≤ annualSalaryPitBani`. -/
-def evalArt123_sup1_Redirection (f : Art123_sup1_RedirectionFacts) : Verdict Art123_sup1_RedirectionResult :=
+def evalArt123_sup1_RedirectionOnCoveredYear (f : Art123_sup1_RedirectionFacts) : Verdict Art123_sup1_RedirectionResult :=
   let zeroRes (unreg late : Bool) : Art123_sup1_RedirectionResult := {
     permitted := false, scholarshipReimbursedExactBani := 0, nonprofitRedirectedExactBani := 0
     redirectedAmountExactBani := 0, mustRefuseUnregistered := unreg, forfeitedLateFiling := late
@@ -1870,6 +1944,12 @@ def evalArt123_sup1_Redirection (f : Art123_sup1_RedirectionFacts) : Verdict Art
                 else
                   allocateArt123_sup1_Ceiling f.beneficiaryType f.beneficiaryInAnafRegistryAtPayment maxLegalCap requestedNgoAmt
 
+/-- Public rule of `evalArt123_sup1_RedirectionOnCoveredYear`. When the income year is before 2025,
+    the first year of the stored law text, it is blocked with `beforeCoverage`. -/
+def evalArt123_sup1_Redirection (f : Art123_sup1_RedirectionFacts) : Verdict Art123_sup1_RedirectionResult :=
+  if f.incomeYear < firstCoveredIncomeYear then .blocked (.beforeCoverage firstCoveredDay)
+  else evalArt123_sup1_RedirectionOnCoveredYear f
+
 /-- `Art. 124`: Co-ownership net allocation (recorded share `num/den` or equal `1/n`),
     rejecting `coOwnerCount == 0` even when an explicit fractional share is provided! -/
 def evalArt124CoOwnerShare (totalNetExactBani : Rat) (knownShare : Option (Nat × Nat))
@@ -1901,7 +1981,7 @@ structure Art125AssocResult where
 deriving DecidableEq, Repr
 
 /-- `Art. 125(4)-(10)`: Association without legal personality distribution & last-day-of-February deadline. -/
-def evalArt125Association (incomeYear : Nat) (partnerType : AssocPartnerType)
+def evalArt125AssociationOnCoveredYear (incomeYear : Nat) (partnerType : AssocPartnerType)
     (assocNetExactBani : Rat) (shareNum shareDen : Nat) : Verdict Art125AssocResult :=
   if shareDen == 0 || shareDen < shareNum then
     .blocked (.conflict BlockId.conflictArt125InvalidShare 12505)
@@ -1928,6 +2008,13 @@ def evalArt125Association (incomeYear : Nat) (partnerType : AssocPartnerType)
           individualHasTitleIVObligations := true, lossesCarryForwardInTitleIV := false
           annualDistributionDeadline := febEnd
         }
+
+/-- Public rule of `evalArt125AssociationOnCoveredYear`. When the income year is before 2025,
+    the first year of the stored law text, it is blocked with `beforeCoverage`. -/
+def evalArt125Association (incomeYear : Nat) (partnerType : AssocPartnerType)
+    (assocNetExactBani : Rat) (shareNum shareDen : Nat) : Verdict Art125AssocResult :=
+  if incomeYear < firstCoveredIncomeYear then .blocked (.beforeCoverage firstCoveredDay)
+  else evalArt125AssociationOnCoveredYear incomeYear partnerType assocNetExactBani shareNum shareDen
 
 /-!
 ## 7. Non-Residents & Foreign-Source Income (`Arts. 126, 128, 129, 130, 131`)
@@ -2579,7 +2666,8 @@ structure Art182_sup1_DependantCassResult where
 deriving DecidableEq, Repr
 
 /-- **Div 12 Resolution (`Art. 182^1(1)-(4)` & `Legea 141/2025 Art. II pct. 38`)**:
-    - Strictly gated on `filingDay ≥ 2025-08-01` (blocks pre-Aug-2025 filings with `.outOfScope 182010`).
+    - Starts on 1 August 2025 (`Legea 141/2025 Art. VII alin. (1) lit. g)`): an earlier filing day is
+      blocked with `beforeCoverage` and that day.
     - Requires qualifying `Art. 155(1)` payer income for which CASS is due (own optional `Art. 180` CASS
       alone does NOT qualify) and `dependantCount > 0`.
     - Computes `10% * 6 MW` per dependant in `25%` (at filing) + `75%` (by May 25 next year) tranches. -/
@@ -2587,7 +2675,7 @@ def evalArt182_sup1_DependantCassAtJanuaryWage (filingDay : Day) (jan1MinWageBan
     (payerEarnsQualifyingArt155IncomeWithCass : Bool) (dependantCount : Nat) :
     Verdict Art182_sup1_DependantCassResult :=
   if filingDay < art182_sup1_effDay then
-    .blocked (.outOfScope BlockId.outOfScopeArt182_sup1_PreAug2025)
+    .blocked (.beforeCoverage art182_sup1_effDay)
   else if !payerEarnsQualifyingArt155IncomeWithCass || dependantCount == 0 then
     .blocked (.conflict BlockId.conflictArt182_sup1_IneligibleOrZeroDep 18201)
   else
@@ -2710,7 +2798,7 @@ deriving DecidableEq, Repr
     - Employer CEI-D requires contract/internal-rule evidence (`Art. 76(4^1)(k)`) and enforces the 33% cap. -/
 def evalCeiContribution (f : CeiContributionFacts) : Verdict CeiContributionResult :=
   if f.evalDay < legea202_2026_effDay then
-    .blocked (.outOfScope BlockId.outOfScopeCeiPre2027)
+    .blocked (.beforeCoverage legea202_2026_effDay)
   else if f.hasOpenedPensionRights || 65 ≤ f.holderAgeYears then
     .value { contributionPermitted := false, taxDeductibleOrExemptExactBani := 0, taxableExcessBenefitExactBani := 0 }
   else match f.accountType, f.contributor with
@@ -2786,7 +2874,7 @@ deriving DecidableEq, Repr
       CEI-D via non-RO admin without RO PE = 0 PIT (`Art. 130(3^2)`) & 0 CASS. -/
 def evalCeiWithdrawal (f : CeiWithdrawalFacts) : Verdict CeiWithdrawalResult :=
   if f.evalDay < legea202_2026_effDay then
-    .blocked (.outOfScope BlockId.outOfScopeCeiPre2027)
+    .blocked (.beforeCoverage legea202_2026_effDay)
   else
     let permitted := f.isHeirWithdrawalAfterDeath || f.hasOpenedPensionRights || decide (65 ≤ f.holderAgeYears)
     if !permitted then
@@ -2809,12 +2897,12 @@ def evalCeiWithdrawal (f : CeiWithdrawalFacts) : Verdict CeiWithdrawalResult :=
     Income earned during holding is non-taxable via a RO/PE administrator (`false`), and taxed under
     `Art. 130(2)` via a foreign administrator without a RO PE (`true`); strictly gated `≥ 2027-01-01`. -/
 def evalCeiHoldingIncomeTaxed (evalDay : Day) (adminIsRoResidentOrHasRoPe : Bool) : Verdict Bool :=
-  if evalDay < legea202_2026_effDay then .blocked (.outOfScope BlockId.outOfScopeCeiPre2027)
+  if evalDay < legea202_2026_effDay then .blocked (.beforeCoverage legea202_2026_effDay)
   else .value (!adminIsRoResidentOrHasRoPe)
 
 /-- `Art. 155(1)(g)` as amended by `Legea 202/2026 Art. 19 pct. 17`: CEI withdrawals NEVER enter the CASS base. -/
 def evalCeiWithdrawalInCassBase (evalDay : Day) : Verdict Bool :=
-  if evalDay < legea202_2026_effDay then .blocked (.outOfScope BlockId.outOfScopeCeiPre2027)
+  if evalDay < legea202_2026_effDay then .blocked (.beforeCoverage legea202_2026_effDay)
   else .value false
 
 /-!
@@ -2849,9 +2937,9 @@ theorem gold_art62_catalogue_29_distinct :
 /-- Universal Theorem 2 (`Art. 59(7)`): Non-DTT emigration keeps worldwide tax through `Dec 31` of
     `changeYear + 3` and transitions to RO-source-only on `Jan 1` of `changeYear + 4` (derived strictly from `evalDay`). -/
 theorem gold_art59_non_dtt_three_year_tail (changeYear : Nat) :
-    evalArt59PitScope { status := .roDomiciledMovedToNonDttState changeYear, evalDay := ymd ((changeYear + 3 : Nat) : Int) 12 31 } = .value .worldwide ∧
-    evalArt59PitScope { status := .roDomiciledMovedToNonDttState changeYear, evalDay := ymd ((changeYear + 4 : Nat) : Int) 1 1 } = .value .roSourceOnly := by
-  unfold evalArt59PitScope
+    evalArt59PitScopeOnCoveredDay { status := .roDomiciledMovedToNonDttState changeYear, evalDay := ymd ((changeYear + 3 : Nat) : Int) 12 31 } = .value .worldwide ∧
+    evalArt59PitScopeOnCoveredDay { status := .roDomiciledMovedToNonDttState changeYear, evalDay := ymd ((changeYear + 4 : Nat) : Int) 1 1 } = .value .roSourceOnly := by
+  unfold evalArt59PitScopeOnCoveredDay
   constructor
   · simp
   · have hlt : ymd ((changeYear + 3 : Nat) : Int) 12 31 < ymd ((changeYear + 4 : Nat) : Int) 1 1 := by
@@ -2940,10 +3028,10 @@ private theorem allocateArt123_1Ceiling_le (btype : RedirectionBeneficiaryType)
     scholarship + nonprofit claims), and ALWAYS decomposes cleanly as
     `scholarshipReimbursedExactBani + nonprofitRedirectedExactBani`. -/
 theorem gold_art123_1_redirection_le_3_5_pct (f : Art123_sup1_RedirectionFacts) (res : Art123_sup1_RedirectionResult)
-    (h : evalArt123_sup1_Redirection f = .value res) :
+    (h : evalArt123_sup1_RedirectionOnCoveredYear f = .value res) :
     res.redirectedAmountExactBani ≤ applyRateRat ngoRedirectionMaxRate (f.annualSalaryPitBani : Rat) ∧
     res.redirectedAmountExactBani = res.scholarshipReimbursedExactBani + res.nonprofitRedirectedExactBani := by
-  unfold evalArt123_sup1_Redirection at h
+  unfold evalArt123_sup1_RedirectionOnCoveredYear at h
   have hzero : (0 : Rat) ≤ applyRateRat ngoRedirectionMaxRate (f.annualSalaryPitBani : Rat) :=
     applyRateRat_nat_nonneg ngoRedirectionMaxRate f.annualSalaryPitBani
   dsimp only at h
@@ -3099,8 +3187,9 @@ theorem gold_art131_ftc_bounded_and_nonneg (f : Art131ForeignReliefFacts) (res :
                   exact ⟨hle, by grind⟩
 
 /-- Universal Theorem 8 (`Art. 170(1)`, `Art. 174(1)`, `Art. 220^8(7)`): every Bucket A CASS base
-    before floor is `≤` the cap of the year in minimum wages of 1 January, and every year before 2025
-    blocks as before coverage. -/
+    before floor is `≤` the cap `ceiling` in minimum wages of 1 January that the core is given, and every
+    year before 2025 blocks as before coverage. `art174_bucket_a_public_rule_uses_the_cap_of_the_year`
+    shows that the public rule gives it the cap of the year. -/
 theorem gold_art174_cap_and_historical_gate (mw ceiling : Nat) (f : Art174BucketAFacts) :
     (f.incomeYear < 2025 →
       evalArt174BucketACassAtJanuaryWage mw ceiling f = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
@@ -3122,6 +3211,32 @@ theorem gold_art174_cap_and_historical_gate (mw ceiling : Nat) (f : Art174Bucket
       · simp only [hp, ↓reduceIte] at hv
         cases hv
         exact RatUtil.minRat_le_right _ _
+
+/-- The public rule gives the core the cap of `healthContributionCeilingInMinimumWages` for the income
+    year: 60 minimum wages for income of 2025 (`Art. 170(1)` as worded in 2025, "60 de salarii minime
+    brute pe țară") and 72 from 2026 (`Legea 239/2025 Art. XII pct. 19`), so the bound of
+    `gold_art174_cap_and_historical_gate` is the cap of the year. -/
+theorem art174_bucket_a_public_rule_uses_the_cap_of_the_year (f : Art174BucketAFacts) (wage : Nat)
+    (hwage : D212_Gold.januaryMinWageBani f.incomeYear f.jan1MinWageBani = .value wage)
+    (hcovered : 2025 ≤ f.incomeYear) :
+    evalArt174BucketACass f =
+      evalArt174BucketACassAtJanuaryWage wage (if f.incomeYear < 2026 then 60 else 72) f := by
+  unfold evalArt174BucketACass
+  rw [hwage]
+  simp only [Verdict.bind]
+  rw [D212_Gold.healthContributionCeiling_eval]
+  have hfrom : ¬ (ymd (f.incomeYear : Int) 1 1 < ymd 2025 1 1) := by
+    rcases Nat.eq_or_lt_of_le hcovered with h | h
+    · rw [← h]; decide
+    · exact Int.not_lt.mpr (Int.le_of_lt (ymd_jan1_lt (by omega)))
+  by_cases hy : f.incomeYear < 2026
+  · have hbefore : ymd (f.incomeYear : Int) 1 1 < ymd 2026 1 1 := ymd_jan1_lt (by omega)
+    simp [hfrom, hbefore, hy, Verdict.bind]
+  · have hafter : ¬ (ymd (f.incomeYear : Int) 1 1 < ymd 2026 1 1) := by
+      rcases Nat.eq_or_lt_of_le (Nat.le_of_not_lt hy) with h | h
+      · rw [← h]; decide
+      · exact Int.not_lt.mpr (Int.le_of_lt (ymd_jan1_lt (by omega)))
+    simp [hfrom, hafter, hy, Verdict.bind]
 
 /-- The rules that need the January minimum wage read it from the wage schedule (`Art. 135^1(3)`):
     `4,050 lei` for 2026 (`HG 1506/2024`) and `4,325 lei` for 2027 (`HG 146/2026`), whatever wage the
@@ -3169,15 +3284,16 @@ theorem gold_art182_1_tranches_sum_to_total (filingDay : Day) (jan1MW depCount :
       simp only [applyRateRat, dependantCassTranche1Rate, dependantCassTranche2Rate, Rate.toRat]
       grind
 
-/-- Universal Theorem 10 (`Legea 202/2026 Arts. 18 & 20`): ALL CEI contributions, withdrawals, holding
-    checks, and CASS checks are strictly blocked before `2027-01-01`. -/
+/-- Universal Theorem 10 (`Legea 202/2026 Arts. 18 & 20`): the CEI rules start "la data de 1 ianuarie a
+    anului următor publicării", 1 January 2027 for the law published in 2026, so every CEI contribution,
+    withdrawal, holding check and CASS check before that day is before coverage with that day. -/
 theorem gold_cei_strictly_blocked_before_2027
     (fc : CeiContributionFacts) (fw : CeiWithdrawalFacts) (d : Day) (adminRo : Bool)
     (hc : fc.evalDay < ymd 2027 1 1) (hw : fw.evalDay < ymd 2027 1 1) (hd : d < ymd 2027 1 1) :
-    evalCeiContribution fc = .blocked (.outOfScope BlockId.outOfScopeCeiPre2027) ∧
-    evalCeiWithdrawal fw = .blocked (.outOfScope BlockId.outOfScopeCeiPre2027) ∧
-    evalCeiHoldingIncomeTaxed d adminRo = .blocked (.outOfScope BlockId.outOfScopeCeiPre2027) ∧
-    evalCeiWithdrawalInCassBase d = .blocked (.outOfScope BlockId.outOfScopeCeiPre2027) := by
+    evalCeiContribution fc = .blocked (.beforeCoverage (ymd 2027 1 1)) ∧
+    evalCeiWithdrawal fw = .blocked (.beforeCoverage (ymd 2027 1 1)) ∧
+    evalCeiHoldingIncomeTaxed d adminRo = .blocked (.beforeCoverage (ymd 2027 1 1)) ∧
+    evalCeiWithdrawalInCassBase d = .blocked (.beforeCoverage (ymd 2027 1 1)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · simp [evalCeiContribution, legea202_2026_effDay, hc]
   · simp [evalCeiWithdrawal, legea202_2026_effDay, hw]
@@ -3194,7 +3310,7 @@ theorem gold_flat_deduction_identities (gross rent booked : Nat) :
         flatDeduction30ExactBani := (booked : Rat) * ((30 : Rat) / 100)
         netAnnualIncomeExactBani := (booked : Rat) * ((70 : Rat) / 100)
         finalAnnualPitExactBani := (booked : Rat) * ((7 : Rat) / 100) } ∧
-    evalIpIncome {
+    evalIpIncomeOnCoveredYear {
       grossBani := gross, category := .standardCreator, ogcFeesBani := 0
       payerHasBookkeepingObligation := true, payeeIsAssociationOrBookkeepingEntity := false
       optedRealSystemYear := none, requestedRevertYear := none, timelyRevertD212Filed := none
@@ -3214,7 +3330,7 @@ theorem gold_flat_deduction_identities (gross rent booked : Nat) :
   · unfold evalArt68_sup3_Accommodation firstCoveredIncomeYear RatUtil.clampNonneg applyRateRat shortTermAccommDedRate pitStandardRate Rate.toRat
     simp only [Nat.reduceLT, Nat.lt_irrefl, ↓reduceIte, h0n]
     split <;> congr 1 <;> congr 1 <;> grind
-  · unfold evalIpIncome Core.Verdict.bind applyRateRat ipFlatDedRate pitStandardRate Rate.toRat
+  · unfold evalIpIncomeOnCoveredYear Core.Verdict.bind applyRateRat ipFlatDedRate pitStandardRate Rate.toRat
     simp only [Bool.false_eq_true, Bool.not_false, Bool.and_true, ↓reduceIte]
     congr 1; congr 1 <;> grind
 
@@ -3237,7 +3353,7 @@ theorem gold_all_13_divergences_resolved :
     evalArt63Fiducie (.trustAdministration true) =
       .value { regime := .ownCategoryRules, lossesDefinitiveAndNonDeductible := true, fiduciaryFulfillsConstituentObligations := true } ∧
     -- Div 3: Art. 68(6) base subtracts ALL other deductible expenses (133,000 lei base, 2,660 protocol, 127,340 net!)
-    evalArt68RealSystem {
+    evalArt68RealSystemOnCoveredYear {
       incomeYear := 2026, grossIncomeBani := 20000000, ordinaryDeductibleBani := 6000000
       privateScholarshipsBani := 300000, protocolExpensesBani := 500000
       staffSalariesBani := 0, socialExpensesBani := 0
@@ -3260,7 +3376,7 @@ theorem gold_all_13_divergences_resolved :
         deductibleRonInterestExactBani := 0, deductibleCeiDExactBani := 0
         totalDeductibleExactBani := 7266000, netIncomeExactBani := 12734000 } ∧
     -- Div 4: Art. 69^1 blocks mid-cycle revert (2025 -> 2028) & Art. 69(3) blocks sub-12-MW published norm
-    evalArt69NormEligibility {
+    evalArt69NormEligibilityOnCoveredYear {
       isLiberalProfession := false, inNomenclatorCaen := true, hasMixedNonNormActivity := false
       priorYearGrossBani := 0, priorYearBnrAnnualAvg := none
       optedRealSystemYear := some 2025, requestedRevertYear := some 2028
@@ -3294,7 +3410,7 @@ theorem gold_all_13_divergences_resolved :
     evalArt121Bonificatie {
       incomeYear := 2020, liabilityBani := 100000, enactedBudgetRateBp := some 500
       paidWithinBudgetDeadline := true, meetsBudgetLawConditions := true } =
-      .blocked (.outOfScope BlockId.outOfScopeArt121Pre2021) ∧
+      .blocked (.beforeCoverage firstCoveredDay) ∧
     evalArt123Settlement {
       incomeYear := 2026, art118TaxableBaseBani := 0, art119NetCapGainBani := 100000
       nonWithheldRentAndIpNetBani := 0, advanceWithheldArt68_sup2_Bani := 0 } =
@@ -3427,7 +3543,7 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
     mustFileD212 [.finalWithholding] false false true true false = false ∧
     mustFileD212 [.finalWithholding] false false true false true = true ∧
     -- B7: Art. 68(5)(g^2,s) & OUG 8/2026 Art. 10(7),(10) strict >= 2026-03-01 gate, Art. 96^1 proof & fee exclusion
-    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystem {
+    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2025, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 0, occupationalPensionPaymentDay := none
@@ -3437,7 +3553,7 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
       etfHasArt96_sup1_IntermediaryProof := true, vehicles := [], ronNonBankInterestBani := 0, ronNonBankBnrCapBani := 0
       hasFxNonBankInterest := false, ceiDContributionsBani := 0, ceiDEligibility := none
       bnrRateEur := some { ron4 := 50000, pos := by omega } }) = .value 0 ∧
-    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystem {
+    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2026, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 0, occupationalPensionPaymentDay := none
@@ -3447,7 +3563,7 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
       etfHasArt96_sup1_IntermediaryProof := true, vehicles := [], ronNonBankInterestBani := 0, ronNonBankBnrCapBani := 0
       hasFxNonBankInterest := false, ceiDContributionsBani := 0, ceiDEligibility := none
       bnrRateEur := some { ron4 := 50000, pos := by omega } }) = .value 0 ∧
-    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystem {
+    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2026, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 0, occupationalPensionPaymentDay := none
@@ -3471,13 +3587,13 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
       changedPrimaryEmployerMidMonth := false, priorEmployerMonthDeductionProofBani := none
       monthlyBaseSalaryBani := 100000, other33PctBenefitsUsedBani := 23000 }) = .value true ∧
     -- D1: Art. 59(4),(7) evalYear derived from evalDay; departure end-date; >183-day absence check
-    evalArt59PitScope { status := .roDomiciledMovedToNonDttState 2023, evalDay := ymd 2026 12 31 } = .value .worldwide ∧
-    evalArt59PitScope { status := .roDomiciledMovedToNonDttState 2023, evalDay := ymd 2027 1 1 } = .value .roSourceOnly ∧
-    evalArt59PitScope { status := .foreignResidentOver183Days (ymd 2026 1 1) (some (ymd 2026 9 1)), evalDay := ymd 2026 9 2 } = .value .roSourceOnly ∧
+    evalArt59PitScopeOnCoveredDay { status := .roDomiciledMovedToNonDttState 2023, evalDay := ymd 2026 12 31 } = .value .worldwide ∧
+    evalArt59PitScopeOnCoveredDay { status := .roDomiciledMovedToNonDttState 2023, evalDay := ymd 2027 1 1 } = .value .roSourceOnly ∧
+    evalArt59PitScopeOnCoveredDay { status := .foreignResidentOver183Days (ymd 2026 1 1) (some (ymd 2026 9 1)), evalDay := ymd 2026 9 2 } = .value .roSourceOnly ∧
     art59DepartureFormDue (ymd 2026 10 1) 183 = none ∧
     art59DepartureFormDue (ymd 2026 10 1) 184 = some (ymd 2026 9 1) ∧
     -- D2: Art. 68(5)(j),(7)(k) 50% mixed-use deduction capped to ONE car (two 20,000 cars -> 10,000)
-    Core.Verdict.map (·.deductibleVehicleExactBani) (evalArt68RealSystem {
+    Core.Verdict.map (·.deductibleVehicleExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2026, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 0, occupationalPensionPaymentDay := none
@@ -3496,19 +3612,19 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
     evalArt69NormTaxAtJanuaryWage 1000 { incomeYear := 2026, activities := [], jan1MinWageBani := none, totalDaysInYear := 365 } =
       .blocked (.conflict BlockId.conflictArt69EmptyActivities 6906) ∧
     -- D4: Art. 123^1(6)-(8) employer written agreement, covered-year gate & actual covered PIT (July 1 uniform 60k -> 2,100; May 2027 -> 0 for 2026)
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := some 60000, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2026 7 1, incomeYear := 2026, form230FirstIncomeYear := none, viaEmployerWithholdingOption := true
       hasWrittenEmployerAgreement := true }) = .value 2100 ∧
-    Core.Verdict.map (·.permitted) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.permitted) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := some 60000, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2027 5 1, incomeYear := 2026, form230FirstIncomeYear := none, viaEmployerWithholdingOption := true
       hasWrittenEmployerAgreement := true }) = .value false ∧
-    Core.Verdict.map (·.permitted) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.permitted) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := some 60000, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -3554,8 +3670,8 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
       sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 0, salaryIncomeBani := 0, bucketBCassBaseBani := 0
       hasPensionIncome := false, prevYearArt154Exemption := .art154_1_e_DisabledPerson, prevYearOptedArt180 := false, optedArt180SameYear := false } = true ∧
     -- D9: Art. 182^1(1) gated strictly on >= 2025-08-01 & qualifying Art. 155 income
-    evalArt182_sup1_DependantCassAtJanuaryWage (ymd 2024 6 1) 1000 true 1 = .blocked (.outOfScope BlockId.outOfScopeArt182_sup1_PreAug2025) ∧
-    evalArt182_sup1_DependantCassAtJanuaryWage (ymd 2025 7 31) 1000 true 1 = .blocked (.outOfScope BlockId.outOfScopeArt182_sup1_PreAug2025) ∧
+    evalArt182_sup1_DependantCassAtJanuaryWage (ymd 2024 6 1) 1000 true 1 = .blocked (.beforeCoverage (ymd 2025 8 1)) ∧
+    evalArt182_sup1_DependantCassAtJanuaryWage (ymd 2025 7 31) 1000 true 1 = .blocked (.beforeCoverage (ymd 2025 8 1)) ∧
     Core.Verdict.map (·.totalCassDueExactBani) (evalArt182_sup1_DependantCassAtJanuaryWage (ymd 2025 8 1) 1000 true 1) = .value 600 ∧
     -- D10: Arts. 123(1^2), 133(34)-(35), 220^8(5)-(6) pre-2026 gates & definitive 2025 tourist loss
     evalArt123Settlement {
@@ -3585,7 +3701,7 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
       changedPrimaryEmployerMidMonth := true, priorEmployerMonthDeductionProofBani := none
       monthlyBaseSalaryBani := 100000, other33PctBenefitsUsedBani := 0 } =
       .blocked (.conflict BlockId.conflictCeiMissingPriorEmployerProof 2021907) ∧
-    Core.Verdict.map (·.deductibleCeiDExactBani) (evalArt68RealSystem {
+    Core.Verdict.map (·.deductibleCeiDExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2027, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 0, occupationalPensionPaymentDay := none
@@ -3682,7 +3798,7 @@ theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
     mustFileD212 [] false false false false false = false ∧
     mustFileD212 [.salaries] false false false false false = false ∧
     -- V2 B4: Complete March 2026 & payment-year cash-basis gates (Art. 68(4)(b), 68(5)(g^1,g^2,s), OUG 8/2026 Art. 10(6),(7),(10))
-    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystem {
+    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2025, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 10000, occupationalPensionPaymentDay := some (ymd 2025 6 1)
@@ -3691,7 +3807,7 @@ theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
       personalEtfAcqBani := 0, etfTransactionFeesBani := 0, etfPaymentDay := none, etfSettlementDay := none, etfHasArt96_sup1_IntermediaryProof := false
       vehicles := [], ronNonBankInterestBani := 0, ronNonBankBnrCapBani := 0, hasFxNonBankInterest := false
       ceiDContributionsBani := 0, ceiDEligibility := none, bnrRateEur := some { ron4 := 50000, pos := by omega } }) = .value 0 ∧
-    evalArt68RealSystem {
+    evalArt68RealSystemOnCoveredYear {
       incomeYear := 2026, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 10000, occupationalPensionPaymentDay := none
@@ -3701,7 +3817,7 @@ theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
       vehicles := [], ronNonBankInterestBani := 0, ronNonBankBnrCapBani := 0, hasFxNonBankInterest := false
       ceiDContributionsBani := 0, ceiDEligibility := none, bnrRateEur := some { ron4 := 50000, pos := by omega } } =
       .blocked (.missing [.transitionalAct 82026]) ∧
-    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystem {
+    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2026, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 10000, occupationalPensionPaymentDay := some (ymd 2026 2 28)
@@ -3711,7 +3827,7 @@ theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
       etfHasArt96_sup1_IntermediaryProof := true, vehicles := [], ronNonBankInterestBani := 0, ronNonBankBnrCapBani := 0
       hasFxNonBankInterest := false, ceiDContributionsBani := 0, ceiDEligibility := none
       bnrRateEur := some { ron4 := 50000, pos := by omega } }) = .value 0 ∧
-    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystem {
+    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2026, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 10000, occupationalPensionPaymentDay := some (ymd 2026 3 1)
@@ -3721,7 +3837,7 @@ theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
       etfHasArt96_sup1_IntermediaryProof := true, vehicles := [], ronNonBankInterestBani := 0, ronNonBankBnrCapBani := 0
       hasFxNonBankInterest := false, ceiDContributionsBani := 0, ceiDEligibility := none
       bnrRateEur := some { ron4 := 50000, pos := by omega } }) = .value 30000 ∧
-    evalArt68RealSystem {
+    evalArt68RealSystemOnCoveredYear {
       incomeYear := 2026, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 0, occupationalPensionPaymentDay := none
@@ -3732,7 +3848,7 @@ theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
       hasFxNonBankInterest := false, ceiDContributionsBani := 0, ceiDEligibility := none
       bnrRateEur := some { ron4 := 50000, pos := by omega } } =
       .blocked (.missing [.transitionalAct 82026]) ∧
-    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystem {
+    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2026, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 0, occupationalPensionPaymentDay := none
@@ -3757,32 +3873,32 @@ theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
       { runningCostsBani := 20000, useKind := .ordinaryCarExclusiveBusiness },
       { runningCostsBani := 20000, useKind := .ordinaryCarMixedUse }] = 40000 ∧
     -- V2 D2: Art. 123^1(6)-(8) actual covered salary PIT (all Jul-Dec -> 4,200; all Jan-Jun -> 0; uniform -> 2,100; missing/over -> blocked)
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := some 120000, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2026 7 1, incomeYear := 2026, form230FirstIncomeYear := none, viaEmployerWithholdingOption := true
       hasWrittenEmployerAgreement := true }) = .value 4200 ∧
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := some 0, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2026 7 1, incomeYear := 2026, form230FirstIncomeYear := none, viaEmployerWithholdingOption := true
       hasWrittenEmployerAgreement := true }) = .value 0 ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2026 7 1, incomeYear := 2026, form230FirstIncomeYear := none, viaEmployerWithholdingOption := true
       hasWrittenEmployerAgreement := true } = .blocked (.conflict BlockId.conflictArt123_sup1_InvalidParams 12307) ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := some 120001, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2026 7 1, incomeYear := 2026, form230FirstIncomeYear := none, viaEmployerWithholdingOption := true
       hasWrittenEmployerAgreement := true } = .blocked (.conflict BlockId.conflictArt123_sup1_InvalidParams 12307) ∧
     -- V2 D3: Art. 123^1(1)-(2),(9)-(10) private scholarship does NOT require ANAF registry listing; nonprofit still does
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 4200) false
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := false, alreadyRedirectedSamePeriodSource := false
@@ -3790,7 +3906,7 @@ theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
       hasWrittenEmployerAgreement := false } =
       .value { permitted := true, scholarshipReimbursedExactBani := 4200, nonprofitRedirectedExactBani := 0
                redirectedAmountExactBani := 4200, mustRefuseUnregistered := false, forfeitedLateFiling := false } ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := false, alreadyRedirectedSamePeriodSource := false
@@ -3901,7 +4017,7 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
     evalArt129OtherNonResident (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675100 true =
       .value { finalPitExactBani := 40, mustSelfDeclareAndPay := false } ∧
     -- V3 D2: Year-end ETF paid 2026-12-30 settled 2027-01-04 -> 10,000 in 2026, 0 in 2027; Feb 27/Mar 2 -> 0; Jan 1/Jan 3 -> 0 in 2026 & 10,000 in 2027; settlement < payment -> conflict 6805
-    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystem {
+    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2026, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 0, occupationalPensionPaymentDay := none
@@ -3911,7 +4027,7 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
       etfHasArt96_sup1_IntermediaryProof := true, vehicles := [], ronNonBankInterestBani := 0, ronNonBankBnrCapBani := 0
       hasFxNonBankInterest := false, ceiDContributionsBani := 0, ceiDEligibility := none
       bnrRateEur := some { ron4 := 50000, pos := by omega } }) = .value 10000 ∧
-    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystem {
+    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2027, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 0, occupationalPensionPaymentDay := none
@@ -3921,7 +4037,7 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
       etfHasArt96_sup1_IntermediaryProof := true, vehicles := [], ronNonBankInterestBani := 0, ronNonBankBnrCapBani := 0
       hasFxNonBankInterest := false, ceiDContributionsBani := 0, ceiDEligibility := none
       bnrRateEur := some { ron4 := 50000, pos := by omega } }) = .value 0 ∧
-    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystem {
+    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2026, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 0, occupationalPensionPaymentDay := none
@@ -3931,7 +4047,7 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
       etfHasArt96_sup1_IntermediaryProof := true, vehicles := [], ronNonBankInterestBani := 0, ronNonBankBnrCapBani := 0
       hasFxNonBankInterest := false, ceiDContributionsBani := 0, ceiDEligibility := none
       bnrRateEur := some { ron4 := 50000, pos := by omega } }) = .value 0 ∧
-    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystem {
+    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2026, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 0, occupationalPensionPaymentDay := none
@@ -3941,7 +4057,7 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
       etfHasArt96_sup1_IntermediaryProof := true, vehicles := [], ronNonBankInterestBani := 0, ronNonBankBnrCapBani := 0
       hasFxNonBankInterest := false, ceiDContributionsBani := 0, ceiDEligibility := none
       bnrRateEur := some { ron4 := 50000, pos := by omega } }) = .value 0 ∧
-    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystem {
+    Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2027, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 0, occupationalPensionPaymentDay := none
@@ -3951,7 +4067,7 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
       etfHasArt96_sup1_IntermediaryProof := true, vehicles := [], ronNonBankInterestBani := 0, ronNonBankBnrCapBani := 0
       hasFxNonBankInterest := false, ceiDContributionsBani := 0, ceiDEligibility := none
       bnrRateEur := some { ron4 := 50000, pos := by omega } }) = .value 10000 ∧
-    evalArt68RealSystem {
+    evalArt68RealSystemOnCoveredYear {
       incomeYear := 2026, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
       voluntaryPensionBani := 0, occupationalPensionBani := 0, occupationalPensionPaymentDay := none
@@ -3963,19 +4079,19 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
       bnrRateEur := some { ron4 := 50000, pos := by omega } } =
       .blocked (.conflict BlockId.conflictArt68EtfSettlementBeforePayment 6805) ∧
     -- V3 D3: Form 230 non-employer duration expiry (2-yr for 2026 -> 4,200 in 2026 & 2027, 0 in 2028; 1-yr for 2026 -> 0 in 2027/2030; missing firstYr -> blocked)
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2027 5 1, incomeYear := 2026, form230FirstIncomeYear := some 2026
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 4200 ∧
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2027 5 1, incomeYear := 2027, form230FirstIncomeYear := some 2026
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 4200 ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -3983,25 +4099,25 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false } =
       .value { permitted := false, scholarshipReimbursedExactBani := 0, nonprofitRedirectedExactBani := 0
                redirectedAmountExactBani := 0, mustRefuseUnregistered := false, forfeitedLateFiling := true } ∧
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2027 5 1, incomeYear := 2030, form230FirstIncomeYear := some 2026
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 0 ∧
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2027 5 25, incomeYear := 2026, form230FirstIncomeYear := some 2026
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 4200 ∧
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2027 5 26, incomeYear := 2026, form230FirstIncomeYear := some 2026
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 0 ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -4009,7 +4125,7 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false } =
       .blocked (.conflict BlockId.conflictArt123_sup1_InvalidParams 12303) ∧
     -- V3 D4: Private scholarship documented expenditure cap & priority over nonprofit (1,000 alone; 1,000 + NGO -> 1,000 + 3,200; 5,000 -> 4,200; none -> blocked 12302)
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 1000) false
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := false, alreadyRedirectedSamePeriodSource := false
@@ -4017,7 +4133,7 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false } =
       .value { permitted := true, scholarshipReimbursedExactBani := 1000, nonprofitRedirectedExactBani := 0
                redirectedAmountExactBani := 1000, mustRefuseUnregistered := false, forfeitedLateFiling := false } ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 1000) true
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -4025,7 +4141,7 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false } =
       .value { permitted := true, scholarshipReimbursedExactBani := 1000, nonprofitRedirectedExactBani := 3200
                redirectedAmountExactBani := 4200, mustRefuseUnregistered := false, forfeitedLateFiling := false } ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 1000) true
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := false, alreadyRedirectedSamePeriodSource := false
@@ -4033,7 +4149,7 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false } =
       .value { permitted := true, scholarshipReimbursedExactBani := 1000, nonprofitRedirectedExactBani := 0
                redirectedAmountExactBani := 1000, mustRefuseUnregistered := true, forfeitedLateFiling := false } ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 5000) true
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -4041,7 +4157,7 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false } =
       .value { permitted := true, scholarshipReimbursedExactBani := 4200, nonprofitRedirectedExactBani := 0
                redirectedAmountExactBani := 4200, mustRefuseUnregistered := false, forfeitedLateFiling := false } ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship none false
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := false, alreadyRedirectedSamePeriodSource := false
@@ -4063,7 +4179,7 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
       ceiling while `some 0` stays `0`, preserving employer withholding validation (`none` and `some 360` blocked `12301`). -/
 theorem gold_audit_astra63_v4_form230_closed :
     -- V4 B1: Mixed Form 230 table (PIT = 120,000, maxLegalCap = 4,200)
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 1000) true
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 100
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -4071,7 +4187,7 @@ theorem gold_audit_astra63_v4_form230_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false } =
       .value { permitted := true, scholarshipReimbursedExactBani := 1000, nonprofitRedirectedExactBani := 1200
                redirectedAmountExactBani := 2200, mustRefuseUnregistered := false, forfeitedLateFiling := false } ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 2000) true
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 100
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -4079,7 +4195,7 @@ theorem gold_audit_astra63_v4_form230_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false } =
       .value { permitted := true, scholarshipReimbursedExactBani := 2000, nonprofitRedirectedExactBani := 1200
                redirectedAmountExactBani := 3200, mustRefuseUnregistered := false, forfeitedLateFiling := false } ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 1000) true
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 300
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -4087,7 +4203,7 @@ theorem gold_audit_astra63_v4_form230_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false } =
       .value { permitted := true, scholarshipReimbursedExactBani := 1000, nonprofitRedirectedExactBani := 3200
                redirectedAmountExactBani := 4200, mustRefuseUnregistered := false, forfeitedLateFiling := false } ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 1000) true
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -4095,7 +4211,7 @@ theorem gold_audit_astra63_v4_form230_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false } =
       .value { permitted := true, scholarshipReimbursedExactBani := 1000, nonprofitRedirectedExactBani := 3200
                redirectedAmountExactBani := 4200, mustRefuseUnregistered := false, forfeitedLateFiling := false } ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 5000) true
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 100
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -4104,13 +4220,13 @@ theorem gold_audit_astra63_v4_form230_closed :
       .value { permitted := true, scholarshipReimbursedExactBani := 4200, nonprofitRedirectedExactBani := 0
                redirectedAmountExactBani := 4200, mustRefuseUnregistered := false, forfeitedLateFiling := false } ∧
     -- V4 D1: Weekend/holiday roll on Form 230 May 25 deadline (2024 -> 2025-05-26 Mon; 2029 -> 2030-05-27 Mon; 2030 -> 2031-05-26 Mon; 2032 -> blocked)
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2025 5 26, incomeYear := 2024, form230FirstIncomeYear := some 2024
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 4200 ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -4118,31 +4234,31 @@ theorem gold_audit_astra63_v4_form230_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false } =
       .value { permitted := false, scholarshipReimbursedExactBani := 0, nonprofitRedirectedExactBani := 0
                redirectedAmountExactBani := 0, mustRefuseUnregistered := false, forfeitedLateFiling := true } ∧
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2030 5 27, incomeYear := 2029, form230FirstIncomeYear := some 2029
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 4200 ∧
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2030 5 28, incomeYear := 2029, form230FirstIncomeYear := some 2029
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 0 ∧
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2031 5 26, incomeYear := 2030, form230FirstIncomeYear := some 2030
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 4200 ∧
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2031 5 27, incomeYear := 2030, form230FirstIncomeYear := some 2030
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 0 ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -4150,7 +4266,7 @@ theorem gold_audit_astra63_v4_form230_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false } =
       .blocked (.missing [.historicalText 139 1]) ∧
     -- V4 D2: Two-year Form 230 carries ONLY the NGO election into year 2, never year-1 scholarship
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 1000) true
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -4158,7 +4274,7 @@ theorem gold_audit_astra63_v4_form230_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false } =
       .value { permitted := true, scholarshipReimbursedExactBani := 0, nonprofitRedirectedExactBani := 4200
                redirectedAmountExactBani := 4200, mustRefuseUnregistered := false, forfeitedLateFiling := false } ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 1000) true
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 100
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -4166,7 +4282,7 @@ theorem gold_audit_astra63_v4_form230_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false } =
       .value { permitted := true, scholarshipReimbursedExactBani := 0, nonprofitRedirectedExactBani := 1200
                redirectedAmountExactBani := 1200, mustRefuseUnregistered := false, forfeitedLateFiling := false } ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 1000) true
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := false, alreadyRedirectedSamePeriodSource := false
@@ -4174,7 +4290,7 @@ theorem gold_audit_astra63_v4_form230_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false } =
       .value { permitted := false, scholarshipReimbursedExactBani := 0, nonprofitRedirectedExactBani := 0
                redirectedAmountExactBani := 0, mustRefuseUnregistered := true, forfeitedLateFiling := false } ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 1000) false
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
       durationYears := 2, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -4183,38 +4299,38 @@ theorem gold_audit_astra63_v4_form230_closed :
       .value { permitted := false, scholarshipReimbursedExactBani := 0, nonprofitRedirectedExactBani := 0
                redirectedAmountExactBani := 0, mustRefuseUnregistered := false, forfeitedLateFiling := false } ∧
     -- V4 D3: Filed single-entity Form 230 with `none` (blank) or `> 350 bps` uses `350 bps`; `some 0` stays `0`; employer option still blocks `none` / `some 360`
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := none
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2027 5 1, incomeYear := 2026, form230FirstIncomeYear := some 2026
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 4200 ∧
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 360
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2027 5 1, incomeYear := 2026, form230FirstIncomeYear := some 2026
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 4200 ∧
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 340
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2027 5 1, incomeYear := 2026, form230FirstIncomeYear := some 2026
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 4080 ∧
-    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 0
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2027 5 1, incomeYear := 2026, form230FirstIncomeYear := some 2026
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 0 ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := some 60000, requestedRateBps := none
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2026 7 1, incomeYear := 2026, form230FirstIncomeYear := none
       viaEmployerWithholdingOption := true, hasWrittenEmployerAgreement := true } =
       .blocked (.conflict BlockId.conflictArt123_sup1_InvalidParams 12301) ∧
-    evalArt123_sup1_Redirection {
+    evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := some 60000, requestedRateBps := some 360
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -4222,19 +4338,19 @@ theorem gold_audit_astra63_v4_form230_closed :
       viaEmployerWithholdingOption := true, hasWrittenEmployerAgreement := true } =
       .blocked (.conflict BlockId.conflictArt123_sup1_InvalidParams 12301) ∧
     -- V5 D1: Basis-point precision (175 bps = 1.75%) on D230 v1.0.9: 2,100 solo, 1,000 + 2,100 = 3,100 mixed, and 2024 filed 2025-05-26
-    Core.Verdict.map (fun r => (r.scholarshipReimbursedExactBani, r.nonprofitRedirectedExactBani, r.redirectedAmountExactBani)) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (fun r => (r.scholarshipReimbursedExactBani, r.nonprofitRedirectedExactBani, r.redirectedAmountExactBani)) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 175
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2027 5 1, incomeYear := 2026, form230FirstIncomeYear := some 2026
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value (0, 2100, 2100) ∧
-    Core.Verdict.map (fun r => (r.scholarshipReimbursedExactBani, r.nonprofitRedirectedExactBani, r.redirectedAmountExactBani)) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (fun r => (r.scholarshipReimbursedExactBani, r.nonprofitRedirectedExactBani, r.redirectedAmountExactBani)) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .privateScholarship (some 1000) true
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 175
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
       filingDay := ymd 2027 5 1, incomeYear := 2026, form230FirstIncomeYear := some 2026
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value (1000, 2100, 3100) ∧
-    Core.Verdict.map (fun r => (r.scholarshipReimbursedExactBani, r.nonprofitRedirectedExactBani, r.redirectedAmountExactBani)) (evalArt123_sup1_Redirection {
+    Core.Verdict.map (fun r => (r.scholarshipReimbursedExactBani, r.nonprofitRedirectedExactBani, r.redirectedAmountExactBani)) (evalArt123_sup1_RedirectionOnCoveredYear {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
       annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 175
       durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
@@ -4242,5 +4358,35 @@ theorem gold_audit_astra63_v4_form230_closed :
       viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value (0, 2100, 2100) := by
   repeat' apply And.intro
   all_goals decide +kernel
+
+/-- Each public rule tests its year or day first: before 2025, the first year of the stored law
+    text, it is blocked with `beforeCoverage` whatever the other facts are. -/
+theorem public_rules_before_2025_are_before_coverage
+    (f59 : Art59Facts) (h59 : f59.evalDay < firstCoveredDay)
+    (y65 : Nat) (death : Option Day) (h65 : y65 < firstCoveredIncomeYear)
+    (f68 : Art68RealInput) (h68 : f68.incomeYear < firstCoveredIncomeYear)
+    (f69 : Art69EligibilityFacts) (h69 : f69.evalYear < (firstCoveredIncomeYear : Int))
+    (fIp : IpIncomeFacts) (hIp : fIp.evalYear < (firstCoveredIncomeYear : Int))
+    (f121 : BonificatieFacts) (h121 : f121.incomeYear < (firstCoveredIncomeYear : Int))
+    (f123 : Art123_sup1_RedirectionFacts) (h123 : f123.incomeYear < firstCoveredIncomeYear)
+    (y125 : Nat) (partner : AssocPartnerType) (net : Rat) (num den : Nat)
+    (h125 : y125 < firstCoveredIncomeYear) :
+    evalArt59PitScope f59 = .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt65TaxPeriod y65 death = .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt68RealSystem f68 = .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt69NormEligibility f69 = .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalIpIncome fIp = .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt121Bonificatie f121 = .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt123_sup1_Redirection f123 = .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt125Association y125 partner net num den = .blocked (.beforeCoverage firstCoveredDay) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · simp [evalArt59PitScope, h59]
+  · simp [evalArt65TaxPeriod, h65]
+  · simp [evalArt68RealSystem, h68]
+  · simp [evalArt69NormEligibility, h69]
+  · simp [evalIpIncome, hIp]
+  · simp [evalArt121Bonificatie, h121]
+  · simp [evalArt123_sup1_Redirection, h123]
+  · simp [evalArt125Association, h125]
 
 end RoFiscal.L2.PitSscResidual_Gold

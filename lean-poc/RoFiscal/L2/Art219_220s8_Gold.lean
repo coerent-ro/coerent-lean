@@ -1037,9 +1037,11 @@ def evalArt220_6CamDutyBaseAndDistribution (f : Art220_6Facts) : Verdict Art220_
 
 /-- Public rule of `evalArt220_6_7RetroactiveCamAndRectifyingD112ForCoveredYear`.
     A payment year before 2025, the first year of the stored law text, is blocked with
-    `beforeCoverage`. -/
+    `beforeCoverage`. So is a reference month before 2025: `Art. 220^6(7)` computes it with "prevederile
+    legale în vigoare în acea perioadă", which are not stored. -/
 def evalArt220_6_7RetroactiveCamAndRectifyingD112 (f : Art220_6RetroFacts) : Verdict Art220_6RetroResult :=
-  if f.paymentYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  if f.paymentYear < 2025 || f.tranches.any (fun t => t.refYear < 2025) then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
   else .value (evalArt220_6_7RetroactiveCamAndRectifyingD112ForCoveredYear f)
 
 /-- Public rule of `evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear`.
@@ -1069,5 +1071,13 @@ theorem art219_220s8_rules_block_income_before_coverage :
   · intro f h
     unfold evalArt220_6CamDutyBaseAndDistribution
     simp [h]
+
+/-- A payment of November 2026 that carries 10,000 lei for June 2024 is before coverage: the rules in
+    force in 2024 that `Art. 220^6(7)` applies are not stored. -/
+theorem retroactive_cam_blocks_a_reference_month_before_coverage :
+    evalArt220_6_7RetroactiveCamAndRectifyingD112
+      ⟨2026, 11, some true, [⟨2024, 6, 1000000, camStandardRate⟩]⟩ =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  simp [evalArt220_6_7RetroactiveCamAndRectifyingD112]
 
 end RoFiscal.L2.Art219_220s8_Gold

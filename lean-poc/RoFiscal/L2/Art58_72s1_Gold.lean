@@ -160,6 +160,7 @@ deriving DecidableEq, Repr
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 58 & 59(1)-(7)`. -/
 def evalArt58_59TaxpayerAndResidenceScope (inp : Art58_59Input) : Verdict Art58_59Result :=
+  if inp.evaluatedDay < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
   let (evalYInt, _, _) := Core.dayToYmd inp.evaluatedDay
   let evalY : Nat := evalYInt.toNat
   let certHasBounds : Bool :=
@@ -504,6 +505,7 @@ def evalArt62Case : Art62NonTaxableCase → Bool × Bool
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 61, 62, 63(2),(4), 64(1)-(2), 65(2), 66`. -/
 def evalArt61_66TitleIVGeneralRules (inp : Art61_66Input) : Verdict Art61_66Result :=
+  if inp.taxYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
   let (nonTax, to111) := evalArt62Case inp.art62Case
   let fidGate : Verdict Unit := match inp.fiducieCase with
     | .noneNotFiducie => .value ()
@@ -520,9 +522,7 @@ def evalArt61_66TitleIVGeneralRules (inp : Art61_66Input) : Verdict Art61_66Resu
   Core.Verdict.bind fidGate fun _ =>
   let prizeOrGambling := inp.category == .prizesAndGamblingArt108 && !nonTax && !to111
   let unidentified := inp.rateRule == .unidentifiedSource70PctArt117 && !to111 && !nonTax
-  if inp.taxYear < 2025 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
-  else if !to111 && !isArt64CategoryRateYearValid inp.category inp.rateRule inp.taxYear then
+  if !to111 && !isArt64CategoryRateYearValid inp.category inp.rateRule inp.taxYear then
     .blocked (.conflict clauseIdArt64InvalidCategoryRateYear clauseIdArt64InvalidCategoryRateYear)
   else if prizeOrGambling && inp.isGamblingArt108.isNone then
     .blocked (.missing [.transitionalAct 10802001])
@@ -788,6 +788,7 @@ private def maxRemitDueArt68s2 : List Art68s2PaymentRow → Verdict (Option Day)
 
 /-- Public Gold catalog evaluator for `Fiscal Code Art. 68^2(1)-(5)` (ANRP Law 165/2013 assigned claims). -/
 def evalArt68s2AnrpIndependentAdvance (inp : Art68s2AnrpInput) : Verdict Art68s2AnrpResult :=
+  if inp.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
   let cnt : Nat := countArt7Pct3Criteria inp.criteria
   let qualIndep : Bool := !inp.isInitialOwnerOrHeir && decide (4 ≤ cnt)
   let assocRules : Bool := qualIndep && inp.realizedInAssociation
@@ -1351,5 +1352,17 @@ theorem art64_gambling_and_monthly_rounding :
     | .blocked (.outOfScope 110201) => true
     | _ => false) = true := by
   decide +kernel
+
+/-- The residence rule, the CEC Bank advance rule and the general rules of Title IV test the day or
+    year first: before 2025, the first year of the stored law text, they are before coverage. -/
+theorem title_iv_rules_before_2025_are_before_coverage
+    (res : Art58_59Input) (hres : res.evaluatedDay < ymd 2025 1 1)
+    (anrp : Art68s2AnrpInput) (hanrp : anrp.incomeYear < 2025)
+    (gen : Art61_66Input) (hgen : gen.taxYear < 2025) :
+    evalArt58_59TaxpayerAndResidenceScope res = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt68s2AnrpIndependentAdvance anrp = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt61_66TitleIVGeneralRules gen = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  exact ⟨by simp [evalArt58_59TaxpayerAndResidenceScope, hres],
+    by simp [evalArt68s2AnrpIndependentAdvance, hanrp], by simp [evalArt61_66TitleIVGeneralRules, hgen]⟩
 
 end RoFiscal.L2.Art58_72s1_Gold
