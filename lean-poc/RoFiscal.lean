@@ -25,7 +25,7 @@ import RoFiscal.L2.Micro
 import RoFiscal.L2.Rounding
 import RoFiscal.L2.TitleII_III_Gold
 import RoFiscal.L2.D212_SpecA
-import RoFiscal.L2.D212_SecondSpec
+import RoFiscal.L2.D212_SpecB_Second
 import RoFiscal.L2.D212_Equiv
 import RoFiscal.L2.D212_Gold
 import RoFiscal.L2.TitleVI_Gold

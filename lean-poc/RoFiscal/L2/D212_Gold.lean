@@ -5,7 +5,7 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.L2.D212_SpecA
-import RoFiscal.L2.D212_SecondSpec
+import RoFiscal.L2.D212_SpecB_Second
 
 namespace RoFiscal.L2.D212_Gold
 
@@ -14,7 +14,7 @@ open RoFiscal.Core
 /-!
 # Gold D212 Annual Engine (`D212_Gold`)
 
-Synthesizes the strengths of blind formalizations `D212_SpecA` and `D212_SecondSpec` while
+Synthesizes the strengths of blind formalizations `D212_SpecA` and `D212_SpecB_Second` while
 resolving all five statutory bugs uncovered by equivalence arbitration (`D212_Equiv`) and live audit:
 
 1. **Bug 1 fixed (SpecA)**: `Art. 148(3)` & `Art. 118(2^2)` — non-salaried taxpayers cumulate
@@ -1487,7 +1487,7 @@ private theorem bridge_eval_gold_extract (y : GoldTaxYear) (mw : RoFiscal.D212Se
     minimum wages `mw`, and ALL taxpayer revenue/expense/loss/election/salary/Bucket-B facts whose
     unverified dividend withholding does not straddle a `6/12/24 MW` CASS threshold under Art. 66 rounding):
     `evalD212Gold`'s Art. 66 result matches **BOTH** `D212_SpecA` (`evalBucketB` + `evalBucketAWithRounding`)
-    **AND** `D212_SecondSpec` (`engine`) on EVERY single fiscal output (Bucket B cumulation,
+    **AND** `D212_SpecB_Second` (`engine`) on EVERY single fiscal output (Bucket B cumulation,
     Bucket B CASS base & annual charge, CAS base & due, Bucket A CASS base, Art. 174(1) CASS,
     Art. 174(6) floor top-up, PFA taxable base, exact tax, and Art. 66 rounded tax)! -/
 theorem gold_agrees_with_specA_and_opus_on_shared_domain

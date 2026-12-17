@@ -25,7 +25,8 @@ A token is rewritten only when Lean itself resolved it to a renamed constant, so
 variable of the same spelling are told apart. `import`, `namespace`, `end` and `open` name no constant
 and are read as commands. Outside Lean there is no resolver. There a fully qualified name, a module path,
 a calculation ID and a field key of the catalog (whole, or its leading or trailing components) are
-rewritten wherever they stand. A bare short name is rewritten only when every declaration that carries it
+rewritten wherever they stand. So is the end of a module path such as `Old/Subject`, when one module ends
+so and the directories above it stay. A bare short name is rewritten only when every declaration that carries it
 gets the same new name and it is a compound identifier. A plain word such as `duty` is read as a name only
 where it is written as one: a whole JSON value or table cell, between quotes or backticks, after a dot or
 before `:=`. Each such place is listed with file, line and column and blocks `apply` until a placements
@@ -394,6 +395,11 @@ class World:
         self.module_files = {
             ".".join(path.relative_to(LEAN).with_suffix("").parts): path for path in corpus.lean_files()
         }
+        self.module_tails = defaultdict(set)  # `Old/Subject`, the end of a module path -> the modules that end so
+        for module in self.module_files:
+            parts = module.split(".")
+            for depth in range(2, len(parts)):
+                self.module_tails["/".join(parts[-depth:])].add(module)
         self.by_last = defaultdict(set)
         self.changing = set()  # short names that at least one renamed declaration, namespace or module carries
         self.public = None
@@ -721,6 +727,33 @@ def moved_out(old, prefix, world):
     return old.startswith(prefix) and not world.new(old).startswith(prefix)
 
 
+DIRECTORIES_BEFORE = re.compile(rf"((?:{COMPONENT}/)+)$")
+
+
+def module_tail(text, low, match, world):
+    """Reads `Old/Subject`, the end of a module path that a program completes with the directories above it."""
+    first = match[0].split(".", 1)[0]
+    directories = DIRECTORIES_BEFORE.search(text, max(low, match.start() - 200), match.start())
+    if not directories or not re.fullmatch(r"(\.[a-z]+)?", match[0][len(first) :]):
+        return None
+    pieces = [*directories[1].rstrip("/").split("/"), first]
+    for depth in range(len(pieces), 1, -1):
+        tail = "/".join(pieces[-depth:])
+        owners = world.module_tails.get(tail, ())
+        moving = sorted(module for module in owners if world.names.modules.get(module, module) != module)
+        if not moving:
+            continue
+        span = (match.start() + len(first) - len(tail), match.start() + len(first))
+        old, new = moving[0].split("."), world.names.modules[moving[0]].split(".")
+        base = len(old) - depth
+        if len(owners) > 1:
+            return *span, None, f"the end of the paths of {len(owners)} modules, and {moving[0]} moves", None
+        if old[:base] != new[:base]:
+            return *span, None, f"the end of the path of {moving[0]}, and the directories above it change too", None
+        return *span, "/".join(new[base:]), None, None
+    return None
+
+
 NAME_BEFORE = re.compile(r"[\"'`\t\n]$|^$")
 NAME_AFTER = re.compile(r"[\"'`\t\n]|\s*:=|$")
 
@@ -734,6 +767,9 @@ def respellings(text, low, high, world, *, prose=False, qualified_only=False, ke
     for match in TEXT_TOKEN.finditer(text, low, high):
         token = match[0]
         if qualified_only and not token.startswith("RoFiscal"):
+            continue
+        if text[match.start() - 1 : match.start()] == "/" and (moved := module_tail(text, low, match, world)):
+            yield moved
             continue
         plain = not prose or text[match.start() - 1 : match.start()] == "." or (
             NAME_BEFORE.search(text[max(low, match.start() - 1) : match.start()]) is not None
@@ -751,7 +787,7 @@ def respellings(text, low, high, world, *, prose=False, qualified_only=False, ke
 
 def is_short(token, world):
     """A name the tool rewrote on the strength of its spelling alone, which the plan lists for review."""
-    return not token.startswith("RoFiscal") and "/" not in token and not (world.public and token in world.public.keys)
+    return not token.startswith("RoFiscal") and not (world.public and token in world.public.keys)
 
 
 def plan_text(path, shown, text, spans, world, plan, kind, *, report_only=None, ask=None, **mode):
@@ -1303,6 +1339,8 @@ def main(trees=(LAW,), after_verify=None):
         if args.command == "apply":
             write_snapshot(args.state / "before.json.gz", before)
             write_plan(plan)
+            if plan.moves:
+                print(f"{len(plan.moves)} module files were moved with git mv, so the moves are staged: the next commit takes them")
             print(f"applied, the record is in {args.state}. Now run verify with the same map.")
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         parser.error(str(error))

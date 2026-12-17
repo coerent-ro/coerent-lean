@@ -1,8 +1,8 @@
--- ABOUTME: Blind Equivalence Arbiter between Spec A (D212_SpecA) and Spec B (D212_SecondSpec) for the D212 Annual Engine.
+-- ABOUTME: Blind Equivalence Arbiter between Spec A (D212_SpecA) and Spec B (D212_SpecB_Second) for the D212 Annual Engine.
 -- ABOUTME: Proves universal equivalence theorems on the shared domain and formal separating counterexample witnesses for every divergence.
 
 import RoFiscal.L2.D212_SpecA
-import RoFiscal.L2.D212_SecondSpec
+import RoFiscal.L2.D212_SpecB_Second
 
 namespace RoFiscal.L2.D212_Equiv
 
@@ -11,7 +11,7 @@ open RoFiscal.L2.D212_SpecA
 open RoFiscal.D212SecondSpec
 
 /-!
-# Blind Equivalence Arbitration: Spec A (`D212_SpecA`) vs Spec B (`D212_SecondSpec`)
+# Blind Equivalence Arbitration: Spec A (`D212_SpecA`) vs Spec B (`D212_SpecB_Second`)
 
 This module imports BOTH independently authored D212 specifications without modifying either spec
 and proves:
