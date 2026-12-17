@@ -176,9 +176,18 @@ private def zeroEurClaims (e : EmployeeArt78Input) : EmployeeArt78Input :=
 
 /-- `Art. 78(2) lit. a) pct. (vii)`, last sentence: an employee who moves to another base-function employer
     during the month gets the CEI-D deduction there on the former employer's documents for that month.
-    The amount claimed at the new employer is the part the former employer has not deducted. -/
+    Without those documents the new employer deducts nothing. -/
 private def zeroCeiClaim (e : EmployeeArt78Input) : EmployeeArt78Input :=
-  { e with ceiDeductibleAccount := { paidBani := 0, qualifyingDocumentation := none, holderMayContribute := none } }
+  { e with ceiDeductibleAccount :=
+      { paidBani := 0, paymentDay := none, qualifyingDocumentation := none, holderMayContribute := none,
+        deductedByFormerEmployerBani := none } }
+
+/-- An employee who did not move during the month has no former employer's deduction for it, so an
+    unstated amount counts as nothing deducted. -/
+private def withoutMoveCeiClaim (e : EmployeeArt78Input) : EmployeeArt78Input :=
+  { e with ceiDeductibleAccount :=
+      { e.ceiDeductibleAccount with
+        deductedByFormerEmployerBani := some (e.ceiDeductibleAccount.deductedByFormerEmployerBani.getD 0) } }
 
 private def zeroUnionDues (e : EmployeeArt78Input) : EmployeeArt78Input :=
   { e with unionDuesPaidBani := 0 }
@@ -314,9 +323,12 @@ def evalArt78MonthlyTax (inp : Art78MonthlyTaxInput) : Verdict Art78MonthlyTaxRe
         else
           .value (empAfterUnion, false)
       Core.Verdict.bind priorCertGateVerdict fun (empAfterCert, disallowedNoPriorCert) =>
+      -- CEI-D after a move in the month (Art. 78(2)(a)(vii), last sentence): the new employer deducts on the
+      -- former employer's documents, and only what those documents show as not yet deducted for the month.
       let ceiTransferGateVerdict : Verdict EmployeeArt78Input :=
-        if inp.placeOfRealization == .mainFunctionSameMonthTransferSecondEmployer &&
-            empAfterCert.ceiDeductibleAccount.paidBani > 0 then
+        if inp.placeOfRealization != .mainFunctionSameMonthTransferSecondEmployer then
+          .value (withoutMoveCeiClaim empAfterCert)
+        else if empAfterCert.ceiDeductibleAccount.paidBani > 0 then
           match inp.priorEmployerDeductionCertProvided with
           | none => .blocked (.missing [factKeyArt78PriorEmployerCert])
           | some false => .value (zeroCeiClaim empAfterCert)
@@ -1337,7 +1349,7 @@ theorem art82_period_credit_regression :
   decide +kernel
 
 private def ceiClaimMonth (incomeYear incomeMonth : Nat) (place : Art78PlaceOfRealization)
-    (priorCert : Option Bool) : Art78MonthlyTaxInput := {
+    (priorCert : Option Bool) (deductedByFormerEmployerBani : Option Nat := none) : Art78MonthlyTaxInput := {
   incomeYear := incomeYear, incomeMonth := incomeMonth
   payerRegime := .roResidentPayer
   placeOfRealization := place
@@ -1349,7 +1361,10 @@ private def ceiClaimMonth (incomeYear incomeMonth : Nat) (place : Art78PlaceOfRe
   unionDuesPaidDirectlyByEmployee := false
   unionDuesDocProvided := none
   bnrEurRon4 := none
-  empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some true, some true⟩ }
+  empArt78Deductions :=
+    { ceiDeductibleAccount :=
+        ⟨50000, some (ymd (incomeYear : Int) incomeMonth 15), some true, some true,
+          deductedByFormerEmployerBani⟩ }
   changedEmployerMidYear := false
   priorEmployerDeductionCertProvided := priorCert
   intermediateTaxAlreadyWithheldBani := 0
@@ -1359,15 +1374,30 @@ private def ceiClaimMonth (incomeYear incomeMonth : Nat) (place : Art78PlaceOfRe
     January 2027 tax of an `8,000 lei` salary from `520` to `470 lei`. Stated for December 2026 it is not
     computed, because CEI accounts start on `2027-01-01`.
     After a move to another employer in the same month, the new employer deducts it only on the former
-    employer's documents: without them the tax stays `520 lei`, and an unknown status is not computed. -/
+    employer's documents: without them the tax stays `520 lei`, and an unknown status is not computed.
+    With them it deducts what the former employer has not deducted for the month: `200 lei` of the
+    `500 lei` when `300 lei` was deducted, tax `500 lei`. The documents must state that amount, and an
+    amount above the contribution contradicts it. -/
 theorem art78_cei_deduction_regression :
     Core.Verdict.map (fun r => r.monthlyTaxDueBani)
       (evalArt78MonthlyTax (ceiClaimMonth 2027 1 .mainFunctionSingleEmployer none)) = .value 47000 ∧
     evalArt78MonthlyTax (ceiClaimMonth 2026 12 .mainFunctionSingleEmployer none) =
       .blocked (.outOfScope scopeIdCeiBeforeStart) ∧
     Core.Verdict.map (fun r => r.monthlyTaxDueBani)
-      (evalArt78MonthlyTax (ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer (some true))) =
+      (evalArt78MonthlyTax
+        (ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer (some true) (some 0))) =
       .value 47000 ∧
+    Core.Verdict.map (fun r => r.monthlyTaxDueBani)
+      (evalArt78MonthlyTax
+        (ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer (some true) (some 30000))) =
+      .value 50000 ∧
+    evalArt78MonthlyTax
+        (ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer (some true) none) =
+      .blocked (.missing [factKeyCeiFormerEmployerDeduction]) ∧
+    evalArt78MonthlyTax
+        (ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer (some true) (some 50001)) =
+      .blocked (.conflict clauseCeiFormerEmployerDeductionAbovePaid
+        clauseCeiFormerEmployerDeductionAbovePaid) ∧
     Core.Verdict.map (fun r => r.monthlyTaxDueBani)
       (evalArt78MonthlyTax (ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer (some false))) =
       .value 52000 ∧

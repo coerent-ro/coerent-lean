@@ -35,25 +35,25 @@ def agriFoodMinimumGrossWage : Schedule Nat :=
 theorem agriFoodMinimumGrossWage_wellFormed : agriFoodMinimumGrossWage.wellFormed = true := by decide +kernel
 
 /-- Part of a minimum-wage salary that carries no income tax and no social contributions, per month -/
-def minimumWageExemptAmount : Schedule Nat :=
+def minimumWageExemptAmount : Schedule (Option Nat) :=
   { name := "minimumWageExemptAmount"
-    earliest := { first := ymd 2025 1 1, value := 30000, source := ⟨"OUG nr. 156/2024", "art. LXVI alin. (1)"⟩ }
+    earliest := { first := ymd 2025 1 1, value := some 30000, source := ⟨"OUG nr. 156/2024", "art. LXVI alin. (1)"⟩ }
     later := [
-      { first := ymd 2026 1 1, value := 30000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1)"⟩ },
-      { first := ymd 2026 7 1, value := 20000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1)"⟩ },
-      { first := ymd 2027 1 1, value := 0, source := ⟨"OUG nr. 89/2025", "art. III alin. (6)"⟩ }
+      { first := ymd 2026 1 1, value := some 30000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1)"⟩ },
+      { first := ymd 2026 7 1, value := some 20000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1)"⟩ },
+      { first := ymd 2027 1 1, value := none, source := ⟨"OUG nr. 89/2025", "art. III alin. (6)"⟩ }
     ] }
 
 theorem minimumWageExemptAmount_wellFormed : minimumWageExemptAmount.wellFormed = true := by decide +kernel
 
 /-- Highest gross monthly salary that still qualifies for the exempt amount -/
-def minimumWageExemptAmountGrossLimit : Schedule Nat :=
+def minimumWageExemptAmountGrossLimit : Schedule (Option Nat) :=
   { name := "minimumWageExemptAmountGrossLimit"
-    earliest := { first := ymd 2025 1 1, value := 430000, source := ⟨"OUG nr. 156/2024", "art. LXVI alin. (1) lit. b)"⟩ }
+    earliest := { first := ymd 2025 1 1, value := some 430000, source := ⟨"OUG nr. 156/2024", "art. LXVI alin. (1) lit. b)"⟩ }
     later := [
-      { first := ymd 2026 1 1, value := 430000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1) lit. b)"⟩ },
-      { first := ymd 2026 7 1, value := 460000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1) lit. b)"⟩ },
-      { first := ymd 2027 1 1, value := 0, source := ⟨"OUG nr. 89/2025", "art. III alin. (6)"⟩ }
+      { first := ymd 2026 1 1, value := some 430000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1) lit. b)"⟩ },
+      { first := ymd 2026 7 1, value := some 460000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1) lit. b)"⟩ },
+      { first := ymd 2027 1 1, value := none, source := ⟨"OUG nr. 89/2025", "art. III alin. (6)"⟩ }
     ] }
 
 theorem minimumWageExemptAmountGrossLimit_wellFormed : minimumWageExemptAmountGrossLimit.wellFormed = true := by decide +kernel

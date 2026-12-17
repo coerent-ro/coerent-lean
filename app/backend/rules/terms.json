@@ -41664,6 +41664,11 @@
     "Suma plătită",
     "bani"
   ],
+  "RoFiscal.L2.Payroll_Gold.CeiContributionClaim.paymentDay": [
+    "Payment date",
+    "Data plății",
+    "plain"
+  ],
   "RoFiscal.L2.Payroll_Gold.CeiContributionClaim.qualifyingDocumentation": [
     "Supporting documents verified",
     "Documentele justificative sunt verificate",
@@ -41673,6 +41678,11 @@
     "No pension rights opened and under 65 (Legea 202/2026 Art. 5(2))",
     "Fără drepturi de pensie deschise și sub 65 de ani (Legea nr. 202/2026 art. 5 alin. (2))",
     "plain"
+  ],
+  "RoFiscal.L2.Payroll_Gold.CeiContributionClaim.deductedByFormerEmployerBani": [
+    "Amount a former employer already deducted for the same month, 0 if none (Art. 78(2)(a)(vii))",
+    "Suma deja dedusă de angajatorul anterior pentru aceeași lună, 0 dacă nu există (art. 78 alin. (2) lit. a) pct. (vii))",
+    "bani"
   ],
   "RoFiscal.L2.Payroll_Gold.EarlyEducationClaim.childId": [
     "Child number",
@@ -41793,6 +41803,11 @@
     "Amount paid",
     "Suma plătită",
     "bani"
+  ],
+  "RoFiscal.L2.Payroll_Gold.FringeBenefitItem.ceiDeductibleAccount.paymentDay": [
+    "Payment date",
+    "Data plății",
+    "plain"
   ],
   "RoFiscal.L2.Payroll_Gold.FringeBenefitItem.ceiDeductibleAccount.conditionsMet": [
     "Paid at the base function under the employment contract or the internal regulation",
