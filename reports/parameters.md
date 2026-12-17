@@ -78,6 +78,7 @@ Generat de `scripts/build_parameters.py` din `data/parameters`. Fiecare valoare 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
+| 2024-12-31 | 4.9741 lei / EUR | Banca Națională a României | cursul de referință EUR din 31.12.2024 | `fx_official_feeds` |
 | 2025-12-31 | 5.0985 lei / EUR | Banca Națională a României | cursul de referință EUR din 31.12.2025 | `fx_official_feeds`, `batch_c_acts` |
 
 No value is published from 2026-12-31. / Nicio valoare publicată începând cu 2026-12-31.

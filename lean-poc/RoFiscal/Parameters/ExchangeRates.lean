@@ -11,8 +11,10 @@ open RoFiscal.Core
 /-- BNR reference rate of the euro on the last banking day of a year, read on that year-end date -/
 def bnrYearEndEurRate : Schedule Nat :=
   { name := "bnrYearEndEurRate"
-    earliest := { first := ymd 2025 12 31, value := 50985, source := ⟨"Banca Națională a României", "cursul de referință EUR din 31.12.2025"⟩ }
-    later := []
+    earliest := { first := ymd 2024 12 31, value := 49741, source := ⟨"Banca Națională a României", "cursul de referință EUR din 31.12.2024"⟩ }
+    later := [
+      { first := ymd 2025 12 31, value := 50985, source := ⟨"Banca Națională a României", "cursul de referință EUR din 31.12.2025"⟩ }
+    ]
     publishedBefore := some (ymd 2026 12 31) }
 
 theorem bnrYearEndEurRate_wellFormed : bnrYearEndEurRate.wellFormed = true := by decide +kernel
