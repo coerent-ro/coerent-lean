@@ -209,6 +209,9 @@ def endOfFollowingFiscalPeriod (cross : CivilDate) (fp : FiscalPeriod) : CivilDa
 /-- First day of Legea nr. 227/2015 entry into force (`Art. 501`). -/
 def codeInForceDay : Day := ymd 2016 1 1
 
+/-- First day of the dated text of Title VII that the corpus holds. An earlier day is before coverage. -/
+def firstCoveredDay : Day := RoFiscal.L3.VATDirectiveBridge.vatRateMinValidDay
+
 /-! Structured blocker IDs for `.disputed`, `.unresolvedRef`, and `.outOfScope` verdicts. -/
 namespace BlockId
 def invalidDate                  : Nat := 1
@@ -396,7 +399,7 @@ deriving DecidableEq, Repr
     `Directive 2006/112/EC Art. 59c(4)` / `Art. 278^1(3)` opt-in symmetry and `Art. 278(5)(g)`
     long-term pleasure-boat exception). -/
 def evalServicePlaceOfSupply (d : Day) (f : ServiceSupplyFacts) : Verdict Territory :=
-  if d < codeInForceDay then .blocked (.missing [.historicalText 278 2])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     match f.serviceKind with
     | .immovableProperty propLoc => .value propLoc
@@ -487,24 +490,24 @@ def evalServicePlaceOfSupply (d : Day) (f : ServiceSupplyFacts) : Verdict Territ
               | .blocked b => .blocked b
               | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
 
-/-- Universal `Art. 278(2)` B2B & `Art. 278(3)` B2C general rules (`∀ d ≥ 2016-01-01`). -/
-theorem gold_art278_general_b2b_b2c (d : Day) (hd : codeInForceDay ≤ d)
+/-- Universal `Art. 278(2)` B2B & `Art. 278(3)` B2C general rules, for every covered day. -/
+theorem gold_art278_general_b2b_b2c (d : Day) (hd : firstCoveredDay ≤ d)
     (sLoc bLoc : Territory) (cs : CustomerStatus) (hB2B : cs.isB2B = true) :
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, some cs, .general⟩ = .value bLoc ∧
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, some .nonTaxable, .general⟩ = .value sLoc := by
-  have h : ¬ (d < codeInForceDay) := Int.not_lt.mpr hd
+  have h : ¬ (d < firstCoveredDay) := Int.not_lt.mpr hd
   exact ⟨by simp [evalServicePlaceOfSupply, h, hB2B], by simp [evalServicePlaceOfSupply, h, CustomerStatus.isB2B]⟩
 
 /-- Universal `Art. 278(4)` overrides: immovable property, passenger transport, restaurant/catering,
     onboard EU catering, and physical events ignore customer status completely. -/
-theorem gold_art278_4_overrides (d : Day) (hd : codeInForceDay ≤ d)
+theorem gold_art278_4_overrides (d : Day) (hd : firstCoveredDay ≤ d)
     (sLoc bLoc loc : Territory) (ocs : Option CustomerStatus) :
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, ocs, .immovableProperty loc⟩ = .value loc ∧
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, ocs, .passengerTransport loc⟩ = .value loc ∧
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, ocs, .restaurantCatering loc⟩ = .value loc ∧
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, ocs, .onboardEUCatering loc⟩ = .value loc ∧
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, ocs, .physicalEventAccess loc⟩ = .value loc := by
-  have h : ¬ (d < codeInForceDay) := Int.not_lt.mpr hd
+  have h : ¬ (d < firstCoveredDay) := Int.not_lt.mpr hd
   simp [evalServicePlaceOfSupply, h]
 
 /-!

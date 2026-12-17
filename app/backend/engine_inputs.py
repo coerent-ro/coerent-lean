@@ -1590,8 +1590,6 @@ class Title7VatOperationsInput(FactInput):
         if self.query_kind == "service_place":
             allowed = {"query_kind", *self.conditional_facts(vars(self).get)}
             self.reject_fields(*(self.model_fields_set - allowed))
-            if self.eval_date.year not in (2025, 2026):
-                raise ValueError("Service place covers 2025 and 2026.")
             if self.service_kind == "electronic" and self.supplier_territory == self.customer_territory == "other_eu":
                 raise ValueError("Electronic services between two unspecified EU states are outside this calculation.")
             return self

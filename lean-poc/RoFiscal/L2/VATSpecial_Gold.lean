@@ -575,6 +575,8 @@ def evalTomsNormalOption (inp : TomsInput) : Verdict Bool :=
 def evalToms (inp : TomsInput) : Verdict TomsOutcome :=
   if !inp.supplyDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
+  else if inp.supplyDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match inp.intermediaryUnder286_4e with
     | none => .blocked (.missing [fkArt311Scope])
@@ -784,6 +786,8 @@ private def evalArt312MarginTax (inp : Art312Input) : Verdict Art312Outcome :=
 def evalArt312 (inp : Art312Input) : Verdict Art312Outcome :=
   if !inp.supplyDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
+  else if inp.supplyDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if !inp.category.isQualifying then
     .value .excludedNotQualifyingAntique
   else
@@ -950,6 +954,8 @@ deriving DecidableEq, Repr
 def evalInvestmentGold (inp : InvestmentGoldInput) : Verdict InvestmentGoldOutcome :=
   if !inp.supplyDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
+  else if inp.supplyDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match inp.supplyPlaceInRO with
     | none => .blocked (.missing [fkArt313Domestic])
@@ -1059,22 +1065,26 @@ theorem gold_coin_zero_market_value_excluded (f : Rat) (yr : Nat) (lt : Bool) (p
     isInvestmentGold (.goldCoin f yr lt pr 0) = false := by
   unfold isInvestmentGold; simp
 
-/-- Universal `Art. 313(3)-(5)` invariant: domestic RO B2C investment gold is ALWAYS exempt. -/
+/-- Universal `Art. 313(3)-(5)` invariant: on every covered day, domestic RO B2C investment gold is exempt. -/
 theorem gold_b2c_always_exempt (inp : InvestmentGoldInput)
-    (hValid : inp.supplyDate.valid = true) (hRO : inp.supplyPlaceInRO = some true)
+    (hValid : inp.supplyDate.valid = true) (hCovered : vatRateMinValidDay ≤ inp.supplyDate.day)
+    (hRO : inp.supplyPlaceInRO = some true)
     (hGold : isInvestmentGold inp.item = true) (hB2C : inp.buyerIsTaxablePerson = some false) :
     evalInvestmentGold inp = .value (.exemptInvestmentGold false) := by
+  have hDay : ¬ (inp.supplyDate.day < vatRateMinValidDay) := Int.not_lt.mpr hCovered
   unfold evalInvestmentGold
-  simp only [hValid, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hRO, hGold]
+  simp only [hValid, hDay, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hRO, hGold]
   split <;> simp [hB2C]
 
-/-- Universal `Art. 268(1)(b)` / `Art. 331(5)` invariant (B2): any gold supply with place of supply outside Romania
-    NEVER charges Romanian supplier VAT or reverse charge — always returns `.blocked (.outOfScope 26801)`. -/
+/-- Universal `Art. 268(1)(b)` / `Art. 331(5)` invariant (B2): on every covered day, a gold supply with place of
+    supply outside Romania NEVER charges Romanian supplier VAT or reverse charge: `.blocked (.outOfScope 26801)`. -/
 theorem gold_outside_ro_always_out_of_scope (inp : InvestmentGoldInput)
-    (hValid : inp.supplyDate.valid = true) (hOut : inp.supplyPlaceInRO = some false) :
+    (hValid : inp.supplyDate.valid = true) (hCovered : vatRateMinValidDay ≤ inp.supplyDate.day)
+    (hOut : inp.supplyPlaceInRO = some false) :
     evalInvestmentGold inp = .blocked (.outOfScope BlockId.outsideRoVatScope268_1) := by
+  have hDay : ¬ (inp.supplyDate.day < vatRateMinValidDay) := Int.not_lt.mpr hCovered
   unfold evalInvestmentGold
-  simp [hValid, hOut]
+  simp [hValid, hDay, hOut]
 
 /-!
 ## 6. `Arts. 270(15)-(16), 275(5)-(6), 278^1, 292^1, 293(1)(d^1), 314, 315, 315^1, 315^2, 315^3, 315^4`
@@ -1839,8 +1849,8 @@ deriving DecidableEq, Repr
 def evalImportVatDeferral (inp : ImportVatDeferralInput) : Verdict ImportVatDeferralOutcome :=
   if !inp.importDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if inp.importDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 31503 1])
+  else if inp.importDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if inp.isExcisableGood then
     .value .ineligibleExcisableOrOverEur150
   else
@@ -1912,13 +1922,13 @@ def evalImportVatDeferral (inp : ImportVatDeferralInput) : Verdict ImportVatDefe
 
 /-- Universal `Art. 315^3(1)` invariant: IOSS and `Art. 315^3` import-VAT deferral are mutually exclusive. -/
 theorem gold_importDeferral_excludes_ioss (inp : ImportVatDeferralInput)
-    (hValid : inp.importDate.valid = true) (hDate : euEcommercePackageStartDay ≤ inp.importDate.day)
+    (hValid : inp.importDate.valid = true) (hDate : vatRateMinValidDay ≤ inp.importDate.day)
     (hNotExc : inp.isExcisableGood = false)
     (hCap : evalConsignmentWithinCap inp.consignmentValue inp.importDate.y = .value true)
     (hIoss : inp.iossUsed = some true) :
     evalImportVatDeferral inp = .value .ineligibleIossAlreadyUsed := by
   unfold evalImportVatDeferral
-  have h1 : ¬ (inp.importDate.day < euEcommercePackageStartDay) := Int.not_lt.mpr hDate
+  have h1 : ¬ (inp.importDate.day < vatRateMinValidDay) := Int.not_lt.mpr hDate
   simp [hValid, h1, hNotExc, hCap, hIoss]
 
 /-!
