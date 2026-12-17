@@ -60,7 +60,7 @@ def GoldTaxYear.pfaCassCapMultiplier : GoldTaxYear → Nat
     `healthContributionCeilingInMinimumWages` holds on 1 January of that year. A year before the
     schedule starts is blocked with `beforeCoverage`. `Legea 239/2025 Art. XIII alin. (2) lit. b)`
     applies the 72 MW cap from income of 2026 and sets no end, so a later year keeps it. -/
-def GoldTaxYear.ofIncomeYear (incomeYear : Nat) : Verdict GoldTaxYear :=
+def ruleSetForIncomeYear (incomeYear : Nat) : Verdict GoldTaxYear :=
   (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval (ymd incomeYear 1 1)).bind
     fun capMultiplier =>
       if capMultiplier = GoldTaxYear.y2025.pfaCassCapMultiplier then .value .y2025 else .value .y2026
@@ -85,11 +85,11 @@ theorem healthContributionCeiling_eval (d : Day) :
 
 /-- Every income year gets the rule set that carries the cap of the schedule. A schedule step with
     a third cap makes this false, so the build stops until that cap has a rule set. -/
-theorem GoldTaxYear.ofIncomeYear_cap (incomeYear : Nat) (y : GoldTaxYear)
-    (h : GoldTaxYear.ofIncomeYear incomeYear = .value y) :
+theorem ruleSetForIncomeYear_ceiling (incomeYear : Nat) (y : GoldTaxYear)
+    (h : ruleSetForIncomeYear incomeYear = .value y) :
     RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval (ymd incomeYear 1 1) =
       .value y.pfaCassCapMultiplier := by
-  unfold GoldTaxYear.ofIncomeYear at h
+  unfold ruleSetForIncomeYear at h
   rw [healthContributionCeiling_eval] at h ⊢
   by_cases h1 : ymd incomeYear 1 1 < ymd 2025 1 1
   · simp [h1, Verdict.bind] at h
@@ -100,16 +100,16 @@ theorem GoldTaxYear.ofIncomeYear_cap (incomeYear : Nat) (y : GoldTaxYear)
       simp [h1, h2, ← h, GoldTaxYear.pfaCassCapMultiplier]
 
 /-- Income of 2024 is before coverage, 2025 has the 60 MW rule set, 2026 and 2027 the 72 MW one. -/
-theorem GoldTaxYear.ofIncomeYear_2024 :
-    GoldTaxYear.ofIncomeYear 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) := by decide +kernel
+theorem ruleSetForIncomeYear_beforeCoverage :
+    ruleSetForIncomeYear 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) := by decide +kernel
 
-theorem GoldTaxYear.ofIncomeYear_2025 : GoldTaxYear.ofIncomeYear 2025 = .value .y2025 := by
+theorem ruleSetForIncomeYear_sixtyWages : ruleSetForIncomeYear 2025 = .value .y2025 := by
   decide +kernel
 
-theorem GoldTaxYear.ofIncomeYear_2026 : GoldTaxYear.ofIncomeYear 2026 = .value .y2026 := by
+theorem ruleSetForIncomeYear_seventyTwoWages : ruleSetForIncomeYear 2026 = .value .y2026 := by
   decide +kernel
 
-theorem GoldTaxYear.ofIncomeYear_2027 : GoldTaxYear.ofIncomeYear 2027 = .value .y2026 := by
+theorem ruleSetForIncomeYear_afterLastStep : ruleSetForIncomeYear 2027 = .value .y2026 := by
   decide +kernel
 
 /-- Art. 138 lit. a): 25% CAS rate. -/
@@ -836,7 +836,7 @@ def evalLeaf (year : GoldTaxYear) (mw : Nat) (inp : D212GoldInput)
     16. Exact 50.00-ban tie on `taxExact` -> `.ask .roundingScopeArt66` + `.collapse`. -/
 def evalD212Gold (incomeYear : Nat) (mwSched : GoldMinWageSchedule)
     (inp : D212GoldInput) : Verdict D212GoldResult :=
-  (GoldTaxYear.ofIncomeYear incomeYear).bind fun y =>
+  (ruleSetForIncomeYear incomeYear).bind fun y =>
       let mw := d212MinWageBani mwSched
       let fxBlocked :=
         match inp.fxLoanInterestBani with
@@ -1227,17 +1227,17 @@ theorem gold_ignores_midyear_mw (year jan1 : Nat) (mid1 mid2 : Option Nat) (inp 
   rfl
 
 /-- An income year before the stored law text (e.g., 2024) blocks with `.beforeCoverage`. -/
-theorem gold_year_before_coverage_blocks (mwSched : GoldMinWageSchedule) (inp : D212GoldInput) :
+theorem incomeYear_beforeCoverage_blocks (mwSched : GoldMinWageSchedule) (inp : D212GoldInput) :
     evalD212Gold 2024 mwSched inp = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
-  simp [evalD212Gold, GoldTaxYear.ofIncomeYear_2024, Verdict.bind]
+  simp [evalD212Gold, ruleSetForIncomeYear_beforeCoverage, Verdict.bind]
 
 /-- Positive non-bank FX loan interest (`Art. 68(5)(n) -> repealed Art. 27(7)(b)`) blocks with `.unresolvedRef 680514`. -/
 theorem gold_fx_loan_blocks_l1_gap (y : GoldTaxYear) (mwSched : GoldMinWageSchedule)
     (inp : D212GoldInput) (amt : Nat) (hamt : amt > 0) :
     evalD212Gold y.toNat mwSched { inp with fxLoanInterestBani := some amt } =
     .blocked (.unresolvedRef refIdArt68_5_n_Art27_7_b) := by
-  cases y <;> simp [evalD212Gold, GoldTaxYear.toNat, GoldTaxYear.ofIncomeYear_2025,
-    GoldTaxYear.ofIncomeYear_2026, Verdict.bind, hamt]
+  cases y <;> simp [evalD212Gold, GoldTaxYear.toNat, ruleSetForIncomeYear_sixtyWages,
+    ruleSetForIncomeYear_seventyTwoWages, Verdict.bind, hamt]
 
 /-- Unknown dividend payment status (`paidInIncomeYear = none ∧ grossBani > 0`) blocks with `.missing [.dividendPaidStatus]`. -/
 theorem gold_unknown_dividend_payment_blocks :
@@ -1541,8 +1541,8 @@ private theorem bridge_eval_gold_extract (y : GoldTaxYear) (mw : RoFiscal.BlindD
       some (evalGoldCore y (mw.lei * 100) (s.toD212Input y) 0 true) := by
   unfold evalD212Gold
   simp only [d212MinWageBani, hNoStraddle, Bool.false_eq_true, ↓reduceIte]
-  cases y <;> simp [GoldTaxYear.toNat, GoldTaxYear.ofIncomeYear_2025,
-                    GoldTaxYear.ofIncomeYear_2026, Verdict.bind,
+  cases y <;> simp [GoldTaxYear.toNat, ruleSetForIncomeYear_sixtyWages,
+                    ruleSetForIncomeYear_seventyTwoWages, Verdict.bind,
                     SharedCleanInput.toD212Input, hasInvalidPensionStartMonth,
                     isMissingPensionStartMonth, isMissingPrePensionCasIncome,
                     hasInvalidMultiActivityPriorLoss, hasExcessiveOptionalCassPaid,

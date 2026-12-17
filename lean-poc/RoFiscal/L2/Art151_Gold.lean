@@ -94,7 +94,7 @@ theorem jan1MinWageBaniForYear_eq (year : Nat) (hyear : year = 2025 ∨ year = 2
   rcases hyear with rfl | rfl <;> decide +kernel
 
 /-- On 1 January 2027 the wage is the 4,325 lei of `HG 146/2026`, and 2024 has no stored wage. -/
-theorem jan1MinWageBaniForYear_2027 :
+theorem jan1MinWageBaniForYear_bounds :
     jan1MinWageBaniForYear 2027 = some 432500 ∧ jan1MinWageBaniForYear 2024 = none := by
   decide +kernel
 

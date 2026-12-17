@@ -874,8 +874,7 @@ RoFiscal.L2.D212_Gold.DividendDistribution.netForCassRoundedHalfUpBani	RoFiscal.
 RoFiscal.L2.D212_Gold.DividendDistribution.withholdingExactBani	RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence	RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence
 RoFiscal.L2.D212_Gold.DividendDistribution.withholdingPaidExactBani	RoFiscal.L2.D212_Gold.evalGoldCore	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.DividendDistribution.withholdingUnpaidExactBani	RoFiscal.L2.D212_Gold.evalGoldCore	RoFiscal.L2.D212_Gold.evalD212GoldFiling
-RoFiscal.L2.D212_Gold.GoldTaxYear.ofIncomeYear	RoFiscal.L2.D212_Gold.evalD212Gold	RoFiscal.L2.D212_Gold.evalD212GoldFiling
-RoFiscal.L2.D212_Gold.GoldTaxYear.pfaCassCapMultiplier	RoFiscal.L2.D212_Gold.GoldTaxYear.ofIncomeYear	RoFiscal.L2.D212_Gold.evalD212GoldFiling
+RoFiscal.L2.D212_Gold.GoldTaxYear.pfaCassCapMultiplier	RoFiscal.L2.D212_Gold.ruleSetForIncomeYear	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.GoldTaxYear.toNat	RoFiscal.Oracles.ANAF.evalNormDeVenitD212Core	RoFiscal.Oracles.ANAF.evalNormDeVenitD212Verdict
 RoFiscal.L2.D212_Gold.calendarDaysInYear	RoFiscal.L2.D212_Gold.evalD212GoldFiling	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.casApplicableMonthsArt151_3	RoFiscal.L2.D212_Gold.evalGoldCore	RoFiscal.L2.D212_Gold.evalD212GoldFiling
@@ -917,6 +916,7 @@ RoFiscal.L2.D212_Gold.januaryMinWageBani	RoFiscal.L2.D212_Gold.evalD212GoldFilin
 RoFiscal.L2.D212_Gold.ratMaxZero	RoFiscal.L2.D212_Gold.DividendDistribution.netForCassExactBani	RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence
 RoFiscal.L2.D212_Gold.ratMin	RoFiscal.L2.D212_Gold.computeGoldLossUsed	RoFiscal.L2.D212_Gold.computePfaNetAfterLoss
 RoFiscal.L2.D212_Gold.refIdArt68_5_n_Art27_7_b	RoFiscal.L2.D212_Gold.evalD212Gold	RoFiscal.L2.D212_Gold.evalD212GoldFiling
+RoFiscal.L2.D212_Gold.ruleSetForIncomeYear	RoFiscal.L2.D212_Gold.evalD212Gold	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.statutoryDividendRatePctFor	RoFiscal.L2.D212_Gold.dividendRateForDistribution	RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence
 RoFiscal.L2.D212_Gold.sumPositiveBani	RoFiscal.L2.D212_Gold.effectivePfaNetBani	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.sumRats	RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence	RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence
