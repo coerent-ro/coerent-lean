@@ -205,11 +205,19 @@ inductive Art135ForeignRoutingRule where
   | unresolved
 deriving DecidableEq, Repr
 
+/-- True iff 1 January of `year` lies before the first stored national minimum wage. -/
+def isBeforeWageCoverage (year : Nat) : Bool :=
+  decide (ymd year 1 1 < RoFiscal.Parameters.Payroll.minimumGrossWage.earliest.first)
+
+/-- A tax year whose 1 January lies before the first stored CAS rate of `Art. 138 lit. a)` has no stored
+    rate: the answer is `beforeCoverage` with that rate's first day. -/
+def evalCasYearCovered (year : Nat) : Verdict Unit :=
+  Core.Verdict.map (fun _ => ()) (RoFiscal.Parameters.Payroll.casEmployeeRate.eval (ymd year 1 1))
+
 /-- Outcome status for `evalArt135TitleVScopeAndMinWage`. -/
 inductive Art135ScopeStatus where
   | determined
   | outsideTitleVScope
-  | beforeFiscalCode2016EffectiveDate
   | invalidMinimumWageInputs
   | needsNormativeActApprovalConfirmation
   | needsConcurrentMinWagesList
@@ -249,11 +257,12 @@ deriving DecidableEq, Repr
     - Art. 135^1(2) selects the lowest concurrent national minimum wage across all three statutory articles
       (`Art. 145`, `Art. 146`, `Art. 157^1`), honoring an explicit statutory override when law provides otherwise.
     - Art. 135^1(3) selects the 1 January HG national minimum wage across all five annual articles
-      (`Art. 148`, `Art. 151`, `Art. 170`, `Art. 174`, `Art. 174^1`), ignoring mid-year changes (built-in
-      `4,050 lei` for 2025 and 2026 under HG 1506/2024; verified HG amount for other years `>= 2016`).
+      (`Art. 148`, `Art. 151`, `Art. 170`, `Art. 174`, `Art. 174^1`), ignoring mid-year changes (the stored
+      wage in force on 1 January; a wage the user gives stands in where no stored wage is in force).
+    - A tax year whose 1 January lies before the first stored minimum wage is answered with `beforeCoverage`.
     - Art. 135^2 routes foreign-source income to its category-specific Title V rules subject to EU social security
       coordination regulations and bilateral social security agreements to which Romania is a party. -/
-def evalArt135TitleVScopeAndMinWage (f : Art135ScopeFacts) : Art135ScopeResult :=
+def evalArt135TitleVScopeAndMinWage (f : Art135ScopeFacts) : Verdict Art135ScopeResult :=
   let isMand : Art135CasTriOutcome :=
     match f.contributionKind with
     | .nonTitleVContributionOrTax => .no
@@ -270,10 +279,11 @@ def evalArt135TitleVScopeAndMinWage (f : Art135ScopeFacts) : Art135ScopeResult :
     foreignRoutingRule := fr
   }
   if f.contributionKind == .nonTitleVContributionOrTax then
-    mk .outsideTitleVScope
-  else if f.taxYear < 2016 then
-    mk .beforeFiscalCode2016EffectiveDate
+    .value (mk .outsideTitleVScope)
+  else if isBeforeWageCoverage f.taxYear then
+    .blocked RoFiscal.L2.Payroll_Gold.beforeWageCoverage
   else
+    .value <|
     match f.purpose with
     | .generalDefinitionArt135_1_1 =>
         match f.approvedByHgOrNormativeAct with
@@ -585,16 +595,10 @@ inductive Art139_140Status where
   | calculated
   | exemptUnderArt141
   | excludedBySocialSecurityCoordination
-  | beforeFiscalCode2016EffectiveDate
-  | outsideSupportedHistoricalPeriod
   | needsCoordinationCheck
   | needsDelegationKind
   | needsDelegationParameters
-  | needsIncomeMonth
   | invalidIncomeMonth
-  | historicalAllowanceRulesRequired
-  | needsStandardRateConfirmation
-  | historicalSectorRateReview
   | outsideStandardWorkCalendar
   | needsTravelDurationOver12hCheck
   | invalidWorkingDaysInMonth
@@ -606,7 +610,10 @@ deriving DecidableEq, Repr
       explicit Art. 139(1)(d)/(f) board/administrator/censor/committee remuneration (`adminCensorCommitteeArt139_4Bani`)
       which enters the CAS base regardless of entity affiliation, pensioner status, or CIM status (`Art. 139(4)`),
       exact `Rat` delegation/detachment allowance ceiling & taxable excess (`lit. j)-m)`), and employer-level
-      multi-employee aggregation across working conditions (`Art. 140(1)`). -/
+      multi-employee aggregation across working conditions (`Art. 140(1)`).
+    - No branch reads `standardCasRateAppliesArt138a`: the sector reductions of Arts. 138^1, 138^2 and 138^4
+      are repealed for income from January 2025 (`OUG 156/2024 Art. LXIV pct. 10-12`, `Art. LXV(3)`), so every
+      covered month has the one rate of `Art. 138 lit. a)`. The input stays so recorded requests keep their shape. -/
 structure Art139_140Facts where
   taxYear : Nat
   roSocialSecurityCoordinationApplies : Option Bool
@@ -654,13 +661,6 @@ private def delegationAmounts (f : Art139_140Facts) : Except Art139_140Status (R
   if f.travelDays.any (· > monthDays) then throw .invalidTravelDaysInMonth
   let foreignPayer := f.delegationKind == .foreignEmployeeInRomaniaLitK ||
                       f.delegationKind == .foreignAdminDirectorInRomaniaLitM
-  -- Law 72/2022 introduced the three-salary limit for (j) and (l) from May 2022 income.
-  if !foreignPayer then
-    if f.taxYear < 2022 then throw .historicalAllowanceRulesRequired
-    if f.taxYear == 2022 then
-      match f.incomeMonth with
-      | none => throw .needsIncomeMonth
-      | some m => if m < 5 then throw .historicalAllowanceRulesRequired
   match f.delegationKind with
   | .adminDirectorDomesticLitL1 | .adminDirectorAbroadLitL2 | .foreignAdminDirectorInRomaniaLitM =>
       match f.travelDurationOver12Hours with
@@ -691,7 +691,7 @@ private def delegationAmounts (f : Art139_140Facts) : Except Art139_140Status (R
     - Aggregates employer monthly CAS bases across all supplied employees under `Art. 140(1)` separately for
       deosebite (`4%`), speciale (`8%`) and other (`0%`) working conditions, excluding `Art. 141`-exempt rows per
       `HG 1/2016 Titlul V pct. 4`. -/
-def evalArt139_140SalaryAndEmployerCasBase (f : Art139_140Facts) : Art139_140Result :=
+def evalArt139_140SalaryAndEmployerCasBase (f : Art139_140Facts) : Verdict Art139_140Result :=
   let emptyRes (st : Art139_140Status) (a1394 : Art135CasTriOutcome := .unresolved) : Art139_140Result := {
     status := st
     delegationNonTaxableCeilingBani := none
@@ -704,12 +704,8 @@ def evalArt139_140SalaryAndEmployerCasBase (f : Art139_140Facts) : Art139_140Res
     employerTotalCasBaseArt140Bani := none
     employerCasDueExactBani := none
   }
-  if f.taxYear < 2016 then
-    emptyRes .beforeFiscalCode2016EffectiveDate
-  else if f.taxYear < 2018 then
-    -- B2: Pre-OUG 79/2017 years (2016-2017) had 10.5% employee / 15.8%/20.8%/25.8% employer rates -> refer!
-    emptyRes .outsideSupportedHistoricalPeriod
-  else
+  Core.Verdict.bind (evalCasYearCovered f.taxYear) fun _ =>
+    .value <|
     match f.roSocialSecurityCoordinationApplies with
     | none => emptyRes .needsCoordinationCheck
     | some false => emptyRes .excludedBySocialSecurityCoordination .notApplicable
@@ -746,21 +742,12 @@ def evalArt139_140SalaryAndEmployerCasBase (f : Art139_140Facts) : Art139_140Res
                 (f.adminCensorCommitteeArt139_4Bani : Rat) +
                 delExcess +
                 (f.taxableGiftVoucherAnd33PctExcessBani : Rat)
-              -- The repealed sector reliefs may apply to all or part of 2019-2024 earnings.
-              let status :=
-                if indBase > 0 && 2019 ≤ f.taxYear && f.taxYear ≤ 2024 then
-                  match f.standardCasRateAppliesArt138a with
-                  | none => Art139_140Status.needsStandardRateConfirmation
-                  | some false => .historicalSectorRateReview
-                  | some true => .calculated
-                else .calculated
-              { employer status with
+              { employer .calculated with
                 delegationNonTaxableCeilingBani := some delCeil
                 delegationTaxableExcessBani := some delExcess
                 adminCensorIncludedArt139_4 := adminFlag
                 individualMonthlyCasBaseExactBani := some indBase
-                individualCasDue25ExactBani :=
-                  if status == .calculated then some (indBase / 4) else none
+                individualCasDue25ExactBani := some (indBase / 4)
               }
 
 /-!
@@ -1298,8 +1285,6 @@ inductive Art148_150Status where
   | exemptIpOnlyUnderArt150_2NoOtherTaxableIncome
   | voluntaryOptionIneligibleZeroOrExemptIncomeArt148_4
   | chosenBaseBelowMinimumFloor
-  | beforeFiscalCode2016EffectiveDate
-  | outsideSupportedHistoricalPeriod
   | invalidMinimumWageOrOptionDate
   | voluntaryEvidenceWithoutElection
   | filingBeforeIncomeYearClosed
@@ -1355,10 +1340,11 @@ deriving DecidableEq, Repr
       compulsory public pension obligation for own-system members).
     - Applies Art. 150(2) salary exemption strictly to IP (`lit. b^1)`), preserving independent real/norm and
       gross sports-contract income (`lit. b)`) in the Art. 148(3) cumulative base.
-    - Resolves the Jan 1 HG minimum wage (`4,050 lei` built-in for 2025–2026; verified supplied Jan 1 HG wage
-      for other years `>= 2016`), evaluates 12 MW / 24 MW floors, rejects under-floor chosen bases without
+    - Resolves the Jan 1 HG minimum wage from the stored wage schedule (a wage the user gives stands in where
+      no stored wage is in force; an income year whose 1 January lies before the first stored wage is answered
+      with `beforeCoverage`), evaluates 12 MW / 24 MW floors, rejects under-floor chosen bases without
       silent clamping, and verifies Art. 148(4) voluntary option timeliness against the Art. 122(3) D212 deadline. -/
-def evalArt148_150AnnualCasBaseAndExemptions (f : Art148_150Facts) : Art148_150Result :=
+def evalArt148_150AnnualCasBaseAndExemptions (f : Art148_150Facts) : Verdict Art148_150Result :=
   let mk (st : Art148_150Status) (e150_1 e150_2 : Art135CasTriOutcome)
       (mwOpt cumOpt t12Opt t24Opt flrOpt : Option Nat := none)
       (casEx : Option Rat := none) (casRnd : Option Bani := none)
@@ -1376,12 +1362,11 @@ def evalArt148_150AnnualCasBaseAndExemptions (f : Art148_150Facts) : Art148_150R
     nominalD212OptionDeadline := nomD
     adjustedD212OptionDeadline := adjD
   }
-  if f.incomeYear < 2016 then
-    mk .beforeFiscalCode2016EffectiveDate .unresolved .unresolved
-  else if f.incomeYear < 2023 then
-    -- B2: Pre-OG 16/2022 years (2016-2022) did not apply the 2023+ 12/24 MW two-tier ceiling and 25% regime -> refer!
-    mk .outsideSupportedHistoricalPeriod .unresolved .unresolved
-  else if f.isPensionerArt150_1 then
+  if isBeforeWageCoverage f.incomeYear then
+    .blocked RoFiscal.L2.Payroll_Gold.beforeWageCoverage
+  else
+    .value <|
+  if f.isPensionerArt150_1 then
     mk .exemptUnderArt150_1Pensioner .yes .notApplicable none (some 0) none none (some 0) (some 0) (some 0)
   else
     let ownSysCheck : Except Art148_150Result Bool :=
@@ -1524,11 +1509,13 @@ theorem art135_1_3_jan1_2025_2026_ignores_midyear (c : Art135ContributionKind)
     (hc : c ≠ .nonTitleVContributionOrTax) (y : Nat) (hy : y = 2025 ∨ y = 2026)
     (wages : List Nat) (sup : Option Nat) :
     (evalArt135TitleVScopeAndMinWage
-      ⟨c, .annualJan1Art148CasThresholds, y, none, none, wages, none, sup, .notApplicableDomestic, none⟩).selectedMinWageBani
-      = (if sup.any (· != 405000) then none else some 405000) := by
+      ⟨c, .annualJan1Art148CasThresholds, y, none, none, wages, none, sup, .notApplicableDomestic, none⟩).map
+        (·.selectedMinWageBani)
+      = .value (if sup.any (· != 405000) then none else some 405000) := by
   have hjan := RoFiscal.L2.Payroll_Gold.jan1MinWageBani_eq y hy
+  have hcov : isBeforeWageCoverage y = false := by rcases hy with rfl | rfl <;> decide +kernel
   rcases hy with rfl | rfl <;> cases c <;>
-    simp_all [evalArt135TitleVScopeAndMinWage, RoFiscal.BatchA.Provenance.mw2025GrossLei] <;>
+    simp_all [evalArt135TitleVScopeAndMinWage, RoFiscal.BatchA.Provenance.mw2025GrossLei, Core.Verdict.map] <;>
     split <;> rfl
 
 /-- Universal Art. 137(2) invariant: Art. 60 PIT exemption NEVER waives CAS on salary income once
@@ -1576,18 +1563,18 @@ theorem art145_2_spouse_capped_at_three_mw (y amt mw : Nat) (hy : 2018 ≤ y) (h
   | succ mw' =>
       simp [evalArt144_145SpecialInstitutionalCasBase, art145SpouseMinWageMult, hy1, hy2]
 
-/-- Universal Art. 150(2) invariant: for `y ≥ 2023` (OG 16/2022 12/24 MW regime), salary income exempts ONLY IP
-    (`lit. b^1)`), NEVER sports gross or independent real/norm income (`lit. b)`). -/
+/-- Universal Art. 150(2) invariant: in every income year with a stored minimum wage on 1 January, salary
+    income exempts ONLY IP (`lit. b^1)`), NEVER sports gross or independent real/norm income (`lit. b)`). -/
 theorem art150_2_salary_never_exempts_sports_or_independent (y indepReal indepNorm sportsGross ipNet : Nat)
-    (hy : 2023 ≤ y) (hpos : 0 < indepReal + indepNorm + sportsGross) :
+    (hy : isBeforeWageCoverage y = false) (hpos : 0 < indepReal + indepNorm + sportsGross) :
     (evalArt148_150AnnualCasBaseAndExemptions
-      ⟨y, some 405000, false, false, none, true, indepReal, indepNorm, sportsGross, ipNet, false, none, none⟩).cumulatedApplicableIncomeArt148_3Bani
-      = some (indepReal + indepNorm + sportsGross) := by
-  have hy1 : ¬ (y < 2016) := by omega
-  have hy2 : ¬ (y < 2023) := by omega
+      ⟨y, some 405000, false, false, none, true, indepReal, indepNorm, sportsGross, ipNet, false, none, none⟩).map
+        (·.cumulatedApplicableIncomeArt148_3Bani)
+      = .value (some (indepReal + indepNorm + sportsGross)) := by
   have hne : ¬ (indepReal + indepNorm + sportsGross = 0) := by omega
-  simp only [evalArt148_150AnnualCasBaseAndExemptions, hy1, hy2, ↓reduceIte, Bool.false_eq_true,
-    Bool.not_false, Nat.add_zero, Bool.and_false]
+  simp only [evalArt148_150AnnualCasBaseAndExemptions, hy, ↓reduceIte, Bool.false_eq_true,
+    Bool.not_false, Nat.add_zero, Bool.and_false, Core.Verdict.map]
+  congr 1
   split
   · simp_all
   · repeat (first | rfl | split)
@@ -1643,18 +1630,18 @@ theorem art135_150_cas_gold_regressions :
       ⟨2025, none, false, false, none, false, 2000000, 0, 0, 0, true, some (ymd 2026 5 25), some 4860000⟩
     let r148VolLate := evalArt148_150AnnualCasBaseAndExemptions
       ⟨2025, none, false, false, none, false, 2000000, 0, 0, 0, true, some (ymd 2026 5 26), some 4860000⟩
-    lowestWageResult.selectedMinWageBani = some 405000 ∧
-    rJan1.selectedMinWageBani = some 405000 ∧
-    rFor.foreignRoutingRule = .foreignBoardRulesArt139_1_146_12_147_1 ∧
+    lowestWageResult.map (·.selectedMinWageBani) = .value (some 405000) ∧
+    rJan1.map (·.selectedMinWageBani) = .value (some 405000) ∧
+    rFor.map (·.foreignRoutingRule) = .value (.foreignBoardRulesArt139_1_146_12_147_1) ∧
     rNom183.status = .excludedDigitalNomadUpTo183DaysLitB ∧
     rNom184.incomeSubjectToCasArt137 = .yes ∧
     rPros27.status = .excludedProsumerUpTo27kWNonOug44 ∧
     rPros2701.incomeSubjectToCasArt137 = .yes ∧
-    rSal.delegationNonTaxableCeilingBani = some 57500 ∧
-    rSal.delegationTaxableExcessBani = some 42500 ∧
-    rSal.individualMonthlyCasBaseExactBani = some 1542500 ∧
-    rSal.employerTotalCasBaseArt140Bani = some 1500000 ∧
-    rSal.employerCasDueExactBani = some 80000 ∧
+    rSal.map (·.delegationNonTaxableCeilingBani) = .value (some 57500) ∧
+    rSal.map (·.delegationTaxableExcessBani) = .value (some 42500) ∧
+    rSal.map (·.individualMonthlyCasBaseExactBani) = .value (some 1542500) ∧
+    rSal.map (·.employerTotalCasBaseArt140Bani) = .value (some 1500000) ∧
+    rSal.map (·.employerCasDueExactBani) = .value (some 80000) ∧
     r141Own.status = .exemptUnderArt141 ∧
     r141OwnNo.status = .fullyIncludedInCasBase ∧
     r142Gift.excludedAmountBani = some 30000 ∧
@@ -1670,14 +1657,14 @@ theorem art135_150_cas_gold_regressions :
     r139s1.annualCasDueExactBani = some 1000000 ∧
     r139s1.adjustedD212DueDay = some (ymd 2026 5 25) ∧
     r139s1Old.status = .beforeLaw296EffectiveDate2021 ∧
-    r148Sp.status = .mandatoryCasCalculated ∧
-    r148Sp.art150_2IpSalaryExemptionApplied = .yes ∧
-    r148Sp.cumulatedApplicableIncomeArt148_3Bani = some 5000000 ∧
-    r148Sp.minimumRequiredBaseBani = some 4860000 ∧
-    r148Sp.casDue25ExactBani = some 1215000 ∧
-    r148VolOk.status = .voluntaryCasOptionTimely ∧
-    r148VolOk.casDue25ExactBani = some 1215000 ∧
-    r148VolLate.status = .voluntaryCasOptionFiledAfterDeadline := by
+    r148Sp.map (·.status) = .value (.mandatoryCasCalculated) ∧
+    r148Sp.map (·.art150_2IpSalaryExemptionApplied) = .value (.yes) ∧
+    r148Sp.map (·.cumulatedApplicableIncomeArt148_3Bani) = .value (some 5000000) ∧
+    r148Sp.map (·.minimumRequiredBaseBani) = .value (some 4860000) ∧
+    r148Sp.map (·.casDue25ExactBani) = .value (some 1215000) ∧
+    r148VolOk.map (·.status) = .value (.voluntaryCasOptionTimely) ∧
+    r148VolOk.map (·.casDue25ExactBani) = .value (some 1215000) ∧
+    r148VolLate.map (·.status) = .value (.voluntaryCasOptionFiledAfterDeadline) := by
   decide +kernel
 
 /-- Kernel regressions for ALL blocking (B1-B2) and non-blocking (N2-N5) findings in `neon2_crossval_art135_150.md`. -/
@@ -1716,19 +1703,19 @@ theorem art135_150_crossval_audit_regressions :
       ⟨.residentIndividualLitA, .independentProsumerElectricitySaleLitB, 2026, some true, some true, none, none, none, none, some 5000, false⟩
     let n5Anofm := evalArt136_137CasTaxpayerAndScope
       ⟨.anofmUnemploymentBudgetLitD, .unemploymentAllowanceLitC, 2026, some true, none, none, none, none, none, none, false⟩
-    b1Emp.status = .exemptUnderArt141 ∧
-    b1Emp.individualCasDue25ExactBani = some 0 ∧
-    b1Emp.employerTotalCasBaseArt140Bani = some 1000000 ∧
-    b1Emp.employerCasDueExactBani = some 40000 ∧
-    b2_2020.status = .outsideSupportedHistoricalPeriod ∧
+    b1Emp.map (·.status) = .value (.exemptUnderArt141) ∧
+    b1Emp.map (·.individualCasDue25ExactBani) = .value (some 0) ∧
+    b1Emp.map (·.employerTotalCasBaseArt140Bani) = .value (some 1000000) ∧
+    b1Emp.map (·.employerCasDueExactBani) = .value (some 40000) ∧
+    b2_2020 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     b2_gift21.status = .outsideSupportedHistoricalPeriod ∧
     b2_33_22.status = .outsideSupportedHistoricalPeriod ∧
-    b2_sal17.status = .outsideSupportedHistoricalPeriod ∧
+    b2_sal17 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     b2_144_17.status = .outsideSupportedHistoricalPeriod ∧
-    b2_volIpEx.status = .voluntaryOptionIneligibleZeroOrExemptIncomeArt148_4 ∧
-    b2_volZero.status = .voluntaryOptionIneligibleZeroOrExemptIncomeArt148_4 ∧
+    b2_volIpEx.map (·.status) = .value (.voluntaryOptionIneligibleZeroOrExemptIncomeArt148_4) ∧
+    b2_volZero.map (·.status) = .value (.voluntaryOptionIneligibleZeroOrExemptIncomeArt148_4) ∧
     n2Days500.status = .invalidDaysPresentExceedsYear ∧
-    n3Trav100.status = .invalidTravelDaysInMonth ∧
+    n3Trav100.map (·.status) = .value (.invalidTravelDaysInMonth) ∧
     n4Zero.status = .zeroRemunerationNoCasDue ∧ n4Zero.d212FilingRequiredArt147_1 = .no ∧
     n5Pros50.status = .inCasScope ∧ n5Pros50.prosumerExcluded = .no ∧
     n5Anofm.status = .inCasScope ∧ n5Anofm.incomeSubjectToCasArt137 = .yes := by
@@ -1739,32 +1726,33 @@ theorem art135_150_crossval_audit_regressions :
 theorem art148_inclusive_thresholds :
     let assess := fun income => evalArt148_150AnnualCasBaseAndExemptions
       ⟨2025, none, false, false, none, false, income, 0, 0, 0, false, none, none⟩
-    (assess 4859999).status = .below12MwNoMandatoryCas ∧
-    (assess 4860000).minimumRequiredBaseBani = some 4860000 ∧
-    (assess 9719999).minimumRequiredBaseBani = some 4860000 ∧
-    (assess 9720000).minimumRequiredBaseBani = some 9720000 := by
+    (assess 4859999).map (·.status) = .value .below12MwNoMandatoryCas ∧
+    (assess 4860000).map (·.minimumRequiredBaseBani) = .value (some 4860000) ∧
+    (assess 9719999).map (·.minimumRequiredBaseBani) = .value (some 4860000) ∧
+    (assess 9720000).map (·.minimumRequiredBaseBani) = .value (some 9720000) := by
   decide +kernel
 
-/-- The salary cap binds from May 2022. Employer bases remain independent of
-    individual travel evidence, and unused gift exemptions stay with each recipient. -/
+/-- The three-salary cap of `Art. 139(1) lit. j)` binds. Employer bases remain independent of
+    individual travel evidence, and unused gift exemptions stay with each recipient. A tax year
+    before the first stored CAS rate is before coverage. -/
 theorem art139_142_independent_limits :
     let f : Art139_140Facts :=
-      ⟨2022, some true, false, 1000000, 0, false, false, true, .employeeDomesticLitJ1,
+      ⟨2026, some true, false, 1000000, 0, false, false, true, .employeeDomesticLitJ1,
        100000, some 2000, some 20, none, some 30000, some 20, 0,
        [⟨.otherConditions0Pct, 1000000, false⟩, ⟨.deosebiteConditions4Pct, 1000000, false⟩],
        some 5, none⟩
     let may := evalArt139_140SalaryAndEmployerCasBase f
-    let april := evalArt139_140SalaryAndEmployerCasBase { f with incomeMonth := some 4 }
+    let beforeCoverage := evalArt139_140SalaryAndEmployerCasBase { f with taxYear := 2024 }
     let incomplete := evalArt139_140SalaryAndEmployerCasBase { f with travelDays := none }
     let gifts := evalArt141_142CasExemptionsAndExclusions
       ⟨2026, .noneArt141, none, .holidayGiftOccasionLitB, some true, 60000,
        some 2, none, none, none, 0, some [50000, 10000]⟩
-    april.status = .historicalAllowanceRulesRequired ∧
-    may.delegationNonTaxableCeilingBani = some 90000 ∧
-    may.delegationTaxableExcessBani = some 10000 ∧
-    may.individualCasDue25ExactBani = none ∧
-    incomplete.employerTotalCasBaseArt140Bani = some 2000000 ∧
-    incomplete.employerCasDueExactBani = some 40000 ∧
+    beforeCoverage = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    may.map (·.delegationNonTaxableCeilingBani) = .value (some 90000) ∧
+    may.map (·.delegationTaxableExcessBani) = .value (some 10000) ∧
+    may.map (·.individualCasDue25ExactBani) = .value (some 252500) ∧
+    incomplete.map (·.employerTotalCasBaseArt140Bani) = .value (some 2000000) ∧
+    incomplete.map (·.employerCasDueExactBani) = .value (some 40000) ∧
     gifts.excludedAmountBani = some 40000 ∧
     gifts.taxableExcessInCasBaseBani = some 20000 := by
   decide +kernel

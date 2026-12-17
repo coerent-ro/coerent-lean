@@ -501,13 +501,11 @@ deriving DecidableEq, Repr
 inductive Art168SuspensionStatus where
   | calculated
   | calculatedNominalOnlyOutsideCalendarRange
-  | beforeSuspensionCassEffectiveDate
   | notApplicableSalaryIncomeRealized
   | notApplicableNotSuspended
   | outsideScopeNotLegalEntityOrRelation
   | needsSuspensionConfirmation
   | needsNoSalaryIncomeConfirmation
-  | outsideSupportedMinWagePeriod
   | invalidReferenceMonth
 deriving DecidableEq, Repr
 
@@ -534,16 +532,16 @@ structure Art168SuspensionResult where
   adjustedDueDay : Option Day
 deriving DecidableEq, Repr
 
-/-- Art. 168(1^1), (1^2), (5) & Art. 157^1 (introduced by OUG 69/2020 Art. I pct. 6, effective June 2020):
-    - Gates `incomeYear * 12 + incomeMonth >= 2020 * 12 + 6` FIRST so pre-June 2020 months NEVER certify
-      `appliesUnderArt168_1_2 = some true` or `cassRatePct = some 10`;
+/-- Art. 168(1^1), (1^2), (5) & Art. 157^1:
+    - Reads the gross minimum wage of the month FIRST, so a month before the first stored wage is answered
+      with `beforeCoverage` and never certifies `appliesUnderArt168_1_2 = some true` or `cassRatePct = some 10`;
     - Short-circuits the Art. 168(1^2) salary/salary-assimilated income veto (`realizedSalaryIncomeInMonth = some true`)
       even when `lawfullySuspendedFromOffice = none`;
     - Computes 10% CASS on the full national gross minimum wage (`4,050 lei` in 2025-H1 2026; `4,325 lei` in H2 2026),
       payable by the 25th inclusive of the following month. -/
-def evalArt168SuspensionFromOfficeCass (f : Art168SuspensionFacts) : Art168SuspensionResult :=
+def evalArt168SuspensionFromOfficeCass (f : Art168SuspensionFacts) : Verdict Art168SuspensionResult :=
   let noRes (st : Art168SuspensionStatus) (appliesOpt : Option Bool := none)
-      (rateOpt : Option Nat := none) : Art168SuspensionResult := {
+      (rateOpt : Option Nat := none) : Verdict Art168SuspensionResult := .value {
     status := st
     appliesUnderArt168_1_2 := appliesOpt
     cassRatePct := rateOpt
@@ -556,10 +554,8 @@ def evalArt168SuspensionFromOfficeCass (f : Art168SuspensionFacts) : Art168Suspe
   match nominalDue25 f.incomeYear f.incomeMonth false with
   | none => noRes .invalidReferenceMonth
   | some (dueY, dueM, nomDay) =>
-      -- OUG 69/2020 Art. I pct. 6: Art. 168(1^1)-(1^2) and Art. 157^1 commenced June 2020!
-      if f.incomeYear * 12 + f.incomeMonth < 2020 * 12 + 6 then
-        noRes .beforeSuspensionCassEffectiveDate none none
-      else if !f.payerIsLegalEntityEmployer || f.employmentRelation == .otherNotCovered then
+      Core.Verdict.bind (evalStatutoryFloorParams f.incomeYear f.incomeMonth) fun (minWageBani, _) =>
+      if !f.payerIsLegalEntityEmployer || f.employmentRelation == .otherNotCovered then
         noRes .outsideScopeNotLegalEntityOrRelation (some false) none
       -- Art. 168(1^2) decisive negative veto: salary or salary-assimilated income disables (1^1) even if suspension is unknown!
       else if f.realizedSalaryIncomeInMonth == some true then
@@ -573,16 +569,13 @@ def evalArt168SuspensionFromOfficeCass (f : Art168SuspensionFacts) : Art168Suspe
             | none => noRes .needsNoSalaryIncomeConfirmation none none
             | some true => noRes .notApplicableSalaryIncomeRealized (some false) none
             | some false =>
-                match statutoryFloorParamsBani f.incomeYear f.incomeMonth with
-                | none => noRes .outsideSupportedMinWagePeriod (some true) (some 10)
-                | some (minWageBani, _) =>
                     let cassExact : Rat := art168StandardCassRate.exactBani (minWageBani : Bani)
                     let adj := adjustedDue25 dueY dueM
                     let st : Art168SuspensionStatus :=
                       match adj with
                       | some _ => .calculated
                       | none => .calculatedNominalOnlyOutsideCalendarRange
-                    {
+                    .value {
                       status := st
                       appliesUnderArt168_1_2 := some true
                       cassRatePct := some 10
@@ -845,7 +838,6 @@ inductive Art168FloorStatus where
   | pendingSupportingDocumentsProof
   | needsSupportingDocsConfirmation
   | needsMinisterialOrderProcedure
-  | outsideSupportedFloorPeriod
   | invalidFloorInputs
 deriving DecidableEq, Repr
 
@@ -863,14 +855,15 @@ structure Art168FloorResult where
   employerCassTopUpD112RoundedBani : Option Bani
 deriving DecidableEq, Repr
 
-/-- Art. 168(6^1): Apply Art. 146(5^6)-(5^9) mutatis mutandis to 10% CASS on 2025-2026 CIM contracts:
+/-- Art. 168(6^1): Apply Art. 146(5^6)-(5^9) mutatis mutandis to 10% CASS on CIM contracts. A month before
+    the first stored minimum wage is answered with `beforeCoverage`:
     - OMF 1855/2022 Art. 2(5),(7) separates pending multiple-CIM declaration (`supportingDocsProvided = none`
       -> `needsMinisterialOrderProcedure`) from established non-filing (`supportingDocsProvided = some false`
       -> `floorAppliedNonFilingFallbackOmf1855` with employee & employer exact/D112 amounts populated!);
     - Missing `a/c/d` supporting documents uses consistent `pendingSupportingDocumentsProof` preserving
       known employee CASS while leaving unresolved employer top-up omitted;
     - Preserves both age-18 and age-26 birthday-month open statuses and known employee CASS. -/
-def evalArt168FloorAndExemptions (f : Art168FloorFacts) : Art168FloorResult :=
+def evalArt168FloorAndExemptions (f : Art168FloorFacts) : Verdict Art168FloorResult :=
   let noAmounts (st : Art168FloorStatus) (reqDocs minOrder : Bool)
       (mwOpt redOpt : Option Nat := none) : Art168FloorResult := {
     status := st
@@ -885,11 +878,12 @@ def evalArt168FloorAndExemptions (f : Art168FloorFacts) : Art168FloorResult :=
     employerCassTopUpD112RoundedBani := none
   }
   if !f.isCimContract then
-    noAmounts .notSubjectNonCim false false
+    .value (noAmounts .notSubjectNonCim false false)
+  else if f.incomeMonth < 1 || f.incomeMonth > 12 then
+    .value (noAmounts .invalidFloorInputs false false)
   else
-    match statutoryFloorParamsBani f.incomeYear f.incomeMonth with
-    | none => noAmounts .outsideSupportedFloorPeriod false false
-    | some (mwBani, redBani) =>
+    Core.Verdict.bind (evalStatutoryFloorParams f.incomeYear f.incomeMonth) fun (mwBani, redBani) =>
+      .value <|
         if f.totalWorkingDays == 0 || f.activeWorkingDays > f.totalWorkingDays then
           noAmounts .invalidFloorInputs false false (some mwBani) (some redBani)
         else if f.exemptFromCassArt154 then
@@ -1483,35 +1477,41 @@ def evalArt168ForeignManagementCass (f : Art168ForeignMgmtFacts) : Art168Foreign
 ## 9. Universal Invariants & Kernel-Verified Examples
 -/
 
-/-- Art. 168(1^1)-(1^2) commencement invariant (OUG 69/2020 Art. I pct. 6): pre-June 2020 months
-    NEVER certify applicability or a 10% rate! -/
-theorem art168_1_1_pre_june_2020_never_applies (f : Art168SuspensionFacts)
+/-- Art. 168(1^2) universal invariant: in every month with a stored minimum wage, whenever salary or
+    salary-assimilated income was realized in the month, Art. 168(1^1) NEVER applies, even if suspension
+    is unknown. -/
+theorem art168_1_2_salary_income_disables_suspension_cass (f : Art168SuspensionFacts) (params : Nat × Nat)
     (hm : 1 ≤ f.incomeMonth ∧ f.incomeMonth ≤ 12)
-    (hpre : f.incomeYear * 12 + f.incomeMonth < 2020 * 12 + 6) :
-    (evalArt168SuspensionFromOfficeCass f).status = .beforeSuspensionCassEffectiveDate ∧
-    (evalArt168SuspensionFromOfficeCass f).appliesUnderArt168_1_2 = none ∧
-    (evalArt168SuspensionFromOfficeCass f).cassRatePct = none := by
-  have hm1 : ¬ (f.incomeMonth < 1) := by omega
-  have hm2 : ¬ (f.incomeMonth > 12) := by omega
-  simp [evalArt168SuspensionFromOfficeCass, nominalDue25, hm1, hm2, hpre]
-
-/-- Art. 168(1^2) universal invariant: from June 2020 onward, whenever salary or salary-assimilated
-    income was realized in the month, Art. 168(1^1) NEVER applies — even if suspension is unknown! -/
-theorem art168_1_2_salary_income_disables_suspension_cass (f : Art168SuspensionFacts)
-    (hm : 1 ≤ f.incomeMonth ∧ f.incomeMonth ≤ 12)
-    (heff : 2020 * 12 + 6 ≤ f.incomeYear * 12 + f.incomeMonth)
+    (hper : evalStatutoryFloorParams f.incomeYear f.incomeMonth = .value params)
     (hleg : f.payerIsLegalEntityEmployer = true)
     (hrel : f.employmentRelation = .employmentContract ∨
             f.employmentRelation = .publicServiceRelation ∨
             f.employmentRelation = .statutorySpecialStatus)
     (hsal : f.realizedSalaryIncomeInMonth = some true) :
-    (evalArt168SuspensionFromOfficeCass f).status = .notApplicableSalaryIncomeRealized ∧
-    (evalArt168SuspensionFromOfficeCass f).appliesUnderArt168_1_2 = some false := by
+    ∃ r, evalArt168SuspensionFromOfficeCass f = .value r ∧
+      r.status = .notApplicableSalaryIncomeRealized ∧
+      r.appliesUnderArt168_1_2 = some false := by
   have hm1 : ¬ (f.incomeMonth < 1) := by omega
   have hm2 : ¬ (f.incomeMonth > 12) := by omega
-  have hge : ¬ (f.incomeYear * 12 + f.incomeMonth < 2020 * 12 + 6) := by omega
   rcases hrel with h | h | h <;>
-    simp [evalArt168SuspensionFromOfficeCass, nominalDue25, hm1, hm2, hge, hleg, h, hsal]
+    simp [evalArt168SuspensionFromOfficeCass, nominalDue25, hm1, hm2, hper, hleg, h, hsal, Core.Verdict.bind]
+
+/-- The month before and the first month of the stored minimum wage.
+    - Suspension from office in December 2024 is before coverage. January 2025 owes `10%` of the
+      `4,050 lei` minimum wage.
+    - The CASS floor of December 2024 is before coverage. January 2025 gives the floor base of `3,750 lei`. -/
+theorem art168_first_covered_month :
+    let suspended (year month : Nat) := evalArt168SuspensionFromOfficeCass
+      ⟨true, .employmentContract, some true, some false, year, month⟩
+    let floor (year month : Nat) := evalArt168FloorAndExemptions
+      ⟨true, false, year, month, 21, 21, 200000, .noneClaimed, .aboveLimit, none, none, none⟩
+    suspended 2024 12 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (suspended 2025 1).map (fun r => (r.status, r.monthlyCassBaseBani, r.cassDueExactBani)) =
+      .value (.calculated, some 405000, some 40500) ∧
+    floor 2024 12 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (floor 2025 1).map (fun r => (r.status, r.proratedFloorBaseBani)) =
+      .value (.floorApplied, some 375000) := by
+  decide +kernel
 
 /-- Art. 157^6 anti-double-deduction invariant: splitting one pension right `(rid, a + b)` into two rows
     `[(rid, a), (rid, b)]` produces the EXACT same `evalArt168SpecialBaseCass` result! -/
@@ -1536,7 +1536,7 @@ theorem art168_core_examples :
     let r55 : Rate := { num := 55, den := 1000, den_pos := by omega }
     let r50 : Rate := { num := 50, den := 100, den_pos := by omega }
     let r0 : Rate := { num := 0, den := 100, den_pos := by omega }
-    -- F1: May 2020 rejected (no duty/rate); June 2020 outside min wage; known salary + unknown suspension short-circuits
+    -- F1: May 2020 and June 2020 are before coverage; known salary + unknown suspension short-circuits
     let sMay20 := evalArt168SuspensionFromOfficeCass ⟨true, .employmentContract, some true, some false, 2020, 5⟩
     let sJun20 := evalArt168SuspensionFromOfficeCass ⟨true, .employmentContract, some true, some false, 2020, 6⟩
     let sShort := evalArt168SuspensionFromOfficeCass ⟨true, .employmentContract, none, some true, 2026, 7⟩
@@ -1574,10 +1574,10 @@ theorem art168_core_examples :
     let retPendingDup := evalArt168RetroactiveCass ⟨.pensionArrearsArt168_7_2, 2026, 9, none, [⟨2026, 3, 1, 200000, some 0, some 0, some false, some r10⟩, ⟨2026, 3, 1, 250000, some 0, some 0, some false, some r10⟩], none⟩
     let ret2017Bad := evalArt168RetroactiveCass ⟨.salaryArrearsArt168_7, 2026, 8, some .finalCourtJudgment, [⟨2017, 6, 1, 400000, none, none, some false, some r50⟩], none⟩
     let retChildOk := evalArt168RetroactiveCass ⟨.cumulativeChildRaisingArt168_10, 2026, 8, some .notApplicableCumulativeArt168_10, [⟨2025, 7, 1, 120000, none, none, none, some r0⟩, ⟨2025, 8, 1, 200000, none, none, some false, some r10⟩], none⟩
-    sMay20.status = .beforeSuspensionCassEffectiveDate ∧
-    sJun20.status = .outsideSupportedMinWagePeriod ∧
-    sShort.status = .notApplicableSalaryIncomeRealized ∧
-    sJul26.cassDueExactBani = some (43250 : Rat) ∧
+    sMay20 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    sJun20 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    sShort.map (·.status) = .value .notApplicableSalaryIncomeRealized ∧
+    sJul26.map (·.cassDueExactBani) = .value (some (43250 : Rat)) ∧
     dSep21Elec.status = .beforeProvisionEffectiveDate ∧
     dSep21None.liableParty = .individualEmployee ∧
     dOct21None.status = .needsEmployerElectionConfirmation ∧
