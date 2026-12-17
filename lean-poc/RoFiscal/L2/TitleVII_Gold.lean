@@ -10,6 +10,7 @@ import RoFiscal.BatchA.Provenance
 import RoFiscal.L3.VATDirectiveBridge
 import RoFiscal.Generated.CF.T08
 import RoFiscal.L1.Resolve
+import RoFiscal.Parameters.Vat
 
 namespace RoFiscal.L2.TitleVII_Gold
 
@@ -2547,6 +2548,25 @@ def og22Aug2025StartDay : Day := ymd 2025 8 1
 def og22Aug2025RegDeadlineDay : Day := ymd 2025 9 10
 def roSmeFormer300kThresholdBani : Nat := 30000000
 
+/-- First day the stored text of `Art. 310` governs. An earlier day is before coverage. -/
+def smeCeilingFirstCoveredDay : Day :=
+  RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first
+
+/-- The two ceilings this module names are the scheduled ceiling of `Art. 310(1)` on every covered day:
+    `300,000 lei` before `OG nr. 22/2025` art. I took effect on `2025-09-01`, `395,000 lei` from that day. -/
+theorem sme_ceilings_are_the_scheduled_ceiling (d : Day) (hCovered : smeCeilingFirstCoveredDay ≤ d) :
+    RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval d =
+      .value (if d < roSme395kEffectiveDay then roSmeFormer300kThresholdBani else roSmeThresholdBani) := by
+  have h1 : ¬ d < ymd 2025 1 1 := Int.not_lt.mpr hCovered
+  unfold Schedule.eval Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling, List.foldl, roSme395kEffectiveDay,
+    roSmeFormer300kThresholdBani, roSmeThresholdBani, Option.any_none, Bool.false_eq_true, ite_false]
+  by_cases h2 : d < ymd 2025 9 1
+  · have h3 : ¬ ymd 2025 9 1 ≤ d := Int.not_le.mpr h2
+    simp [h1, h2, h3]
+  · have h3 : ymd 2025 9 1 ≤ d := Int.not_lt.mp h2
+    simp [h1, h2, h3]
+
 /-- First 0-based index in `txns` with `cutoff ≤ t.day` (or `txns.length` if all precede `cutoff`). -/
 def firstIndexOnOrAfterDay (cutoff : Day) (idx : Nat) : List SmeTxn → Nat
   | [] => idx
@@ -2573,9 +2593,8 @@ def evalSmeExceeding310 (exclusivelyExemptArt292 : Bool) (txns : List SmeTxn) :
   else match txns with
     | [] => .value none
     | first :: _ =>
-        if first.day < ymd 2025 1 1 then
-          -- Pre-2025 historical years lie outside the 2025 OG 22/2025 transitional regime
-          .blocked (.missing [.historicalText 310 1])
+        if first.day < smeCeilingFirstCoveredDay then
+          .blocked (.beforeCoverage smeCeilingFirstCoveredDay)
         else
           -- OG 22/2025 Art. III(1),(5) (G11): pre-August 2025 rows trigger the historical 300k regime
           -- whenever cumulative qualifying turnover reached or exceeded 300,000 lei (`≥ 30,000,000` bani) BEFORE 2025-08-01!
@@ -2626,7 +2645,59 @@ structure VatRegistrationFacts where
   crossingDay : Option Day := none
 deriving DecidableEq, Repr
 
+/-- First day of the month that starts `months` months after the month of `d`. -/
+def firstDayOfLaterMonth (d : Day) (months : Nat) : Day :=
+  let civil := RoFiscal.Core.dayToYmd d
+  let index := civil.2.1 - 1 + months
+  ymd (civil.1 + ((index / 12 : Nat) : Int)) (index % 12 + 1) 1
+
+/-- Day from which a registration owed for reaching the ceiling is valid under the text in force before
+    `OG nr. 22/2025` (`HG nr. 1/2016` Titlul VII pct. 88 alin. (1) lit. c): the first day of the month after
+    the month of the request). A request in the month of the crossing gives the first day of the next month.
+    A later request, or none known, gives the first day of the second month after the crossing: the request
+    is due within 10 days from the end of the month of the crossing (`Art. 316(1)(b)`), and a late one is
+    assessed from the day an in-term request would have given (`Art. 310(6)(a)-(b)`). -/
+def registrationValidFromBeforeOg22 (crossingDay : Day) (requestDay : Option Day) : Day :=
+  match requestDay with
+  | some request =>
+      if request < firstDayOfLaterMonth crossingDay 1 then firstDayOfLaterMonth crossingDay 1
+      else firstDayOfLaterMonth crossingDay 2
+  | none => firstDayOfLaterMonth crossingDay 2
+
+/-- VAT registration under the text in force before `OG nr. 22/2025` (`Art. 310(1),(3),(6)` and `Art. 316(1)`
+    as consolidated on `2025-01-01`), which `OG nr. 22/2025` art. III alin. (5) keeps for a ceiling reached
+    before `2025-08-01`:
+    - turnover that reaches or exceeds the scheduled ceiling of `Art. 310(1)` on the crossing day binds the
+      person to register (`Art. 310(6)`, `Art. 316(1)(b)`), from `registrationValidFromBeforeOg22`;
+    - below the ceiling, an option for the normal regime is valid from the first day of the month after the
+      request (`Art. 316(1)(c)-(d)`, norms pct. 88 alin. (1) lit. b)-c)), and otherwise no registration is due;
+    - a person with only exempt operations of `Art. 292` does not exceed the ceiling (`Art. 310(3)`).
+    A person not established in Romania, a turnover ledger and a turnover declared before the first operation
+    are not modeled for this text and stay blocked. -/
+def evalVatRegistrationBeforeOg22 (f : VatRegistrationFacts) : Verdict VatRegistrationOutcome :=
+  let crossingDay := f.crossingDay.getD f.actionDay
+  (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval crossingDay).bind fun ceilingBani =>
+    if !f.establishedInRomania || f.crossingHistory.isSome || f.preOperationDeclaredOverCap then
+      .blocked (.missing [.historicalText 310 1, .historicalText 316 1])
+    else if f.actionDay < crossingDay then
+      .blocked (.conflict 3106 3161)
+    else if f.exclusivelyExemptArt292 then
+      if f.optedForNormalRegime then .value (.optedNormalArt316 (firstDayOfLaterMonth f.actionDay 1))
+      else .value .noRegistrationNeededExemptArt292
+    else if ceilingBani ≤ f.qualifyingAnnualTurnoverBani then
+      .value (.mandatoryArt316
+        (some (registrationValidFromBeforeOg22 crossingDay (f.crossingDay.map fun _ => f.actionDay))))
+    else if f.crossingDay.isSome then
+      .blocked (.conflict 3106 3161)
+    else if f.optedForNormalRegime then
+      .value (.optedNormalArt316 (firstDayOfLaterMonth f.actionDay 1))
+    else
+      .value .noRegistrationNeededExemptSmeArt310
+
 /-- Gold `Art. 310(1),(3),(6)`, `OG 22/2025 Art. III(1)`, & `Art. 316(1),(1^1),(4),(5)` VAT registration evaluator:
+    - A day before the first day the stored text of `Art. 310` governs is blocked as before coverage;
+    - An action day, or a named crossing day, before `2025-08-01` follows the text in force before
+      `OG nr. 22/2025` (`evalVatRegistrationBeforeOg22`, `OG 22/2025 Art. III(5)`);
     - Honors `OG 22/2025 Art. III(1)` August 2025 transitional window (crossing `395,000 lei` in August 2025 fixes
       BOTH registration deadline and normal-regime start at `2025-09-10`, wiring `crossingHistory` directly into
       `evalSmeExceeding310` and blocking in `2025-09-01..2025-09-09` if August crossing history is omitted — G11!);
@@ -2635,8 +2706,10 @@ deriving DecidableEq, Repr
     - Enforces mandatory threshold crossing (`Art. 316(1)(b)`) AND pre-operation declared over-cap
       (`Art. 316(1)(a)(1)`) STRICTLY BEFORE optional normal regime (`optedForNormalRegime`)! -/
 def evalVatRegistration (f : VatRegistrationFacts) : Verdict VatRegistrationOutcome :=
-  if f.actionDay < og22Aug2025StartDay then
-    .blocked (.missing [.historicalText 310 1, .historicalText 316 1])
+  if f.actionDay < smeCeilingFirstCoveredDay then
+    .blocked (.beforeCoverage smeCeilingFirstCoveredDay)
+  else if f.actionDay < og22Aug2025StartDay || f.crossingDay.any (· < og22Aug2025StartDay) then
+    evalVatRegistrationBeforeOg22 f
   else if !f.establishedInRomania then
     if f.actionDay < roSme395kEffectiveDay then
       .blocked (.missing [.historicalText 310 1, .historicalText 316 1])
@@ -2702,9 +2775,7 @@ def evalVatRegistration (f : VatRegistrationFacts) : Verdict VatRegistrationOutc
           -- Art. 316(1)(b) & (1^1)(b) + OG 22/2025 Art. III(1): mandatory crossing takes precedence over optional election!
           match f.crossingDay with
           | some cd =>
-              if cd < og22Aug2025StartDay then
-                .blocked (.missing [.historicalText 310 1])
-              else if f.actionDay < cd then
+              if f.actionDay < cd then
                 .blocked (.conflict 3106 3161)
               else if cd < roSme395kEffectiveDay then
                 if f.exceeded395kInAug2025 == some false then
@@ -2731,16 +2802,66 @@ def evalVatRegistration (f : VatRegistrationFacts) : Verdict VatRegistrationOutc
                 -- On 2025-09-02 onward (including 2026+), `actionDay` may be a late filing date distinct from
                 -- the actual crossing day (`CF Art. 310(6),(6^2)(a), 316(1^1)(b)`); require `crossingDay` or `crossingHistory` (`G11`).
                 .blocked (.missing [fkOg22Aug2025Crossing])
-        else if f.exceeded395kInAug2025 == some true || f.crossingDay.isSome then
+        else if f.exceeded395kInAug2025 == some true then
+          .blocked (.conflict 3106 3161)
+        else if roSmeFormer300kThresholdBani ≤ f.qualifyingAnnualTurnoverBani &&
+                civilYearOfDay f.actionDay == civilYearOfDay og22Aug2025StartDay then
+          -- OG 22/2025 Art. III(1),(5): the former ceiling reached before 2025-08-01 keeps the earlier text
+          -- (handled above when that day is named); reached from 2025-08-01 on, no registration is due
+          -- below 395,000 lei. Without the day the two cannot be told apart.
+          match f.crossingDay with
+          | some cd => if f.actionDay < cd then .blocked (.conflict 3106 3161) else fallbackNoCrossing
+          | none => .blocked (.missing [fkOg22Aug2025Crossing])
+        else if f.crossingDay.isSome then
           .blocked (.conflict 3106 3161)
         else
           fallbackNoCrossing
+
+/-- Registration on dates around coverage and under the text in force before `OG nr. 22/2025`:
+    - `2024-12-31` is before coverage;
+    - on `2025-03-15`, `299,999.99 lei` needs no registration and `300,000 lei` binds from `2025-05-01`
+      (request due by `2025-04-10`), or from `2025-04-01` when the request is filed in March;
+    - a ceiling reached on `2025-05-20` and acted on in October 2025 keeps the earlier text (`OG 22/2025 Art. III(5)`);
+    - `320,000 lei` on `2025-10-20` needs the day `300,000 lei` was reached: from `2025-08-01` on no registration
+      is due (`OG 22/2025 Art. III(1)`), and from 2026 the question does not arise;
+    - an option for the normal regime on `2025-03-15` is valid from `2025-04-01`;
+    - `firstDayOfLaterMonth` carries a December month into the next year. -/
+theorem gold_vat_registration_before_og22_boundaries :
+    let base : VatRegistrationFacts :=
+      { actionDay := ymd 2025 3 15, establishedInRomania := true, exclusivelyExemptArt292 := false,
+        optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 29999999 }
+    evalVatRegistration { base with actionDay := ymd 2024 12 31 } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalVatRegistration base = .value .noRegistrationNeededExemptSmeArt310 ∧
+    evalVatRegistration { base with qualifyingAnnualTurnoverBani := 30000000 } =
+      .value (.mandatoryArt316 (some (ymd 2025 5 1))) ∧
+    evalVatRegistration { base with qualifyingAnnualTurnoverBani := 30000000, crossingDay := some (ymd 2025 3 10) } =
+      .value (.mandatoryArt316 (some (ymd 2025 4 1))) ∧
+    evalVatRegistration { base with actionDay := ymd 2025 10 20, qualifyingAnnualTurnoverBani := 32000000,
+                                    crossingDay := some (ymd 2025 5 20) } =
+      .value (.mandatoryArt316 (some (ymd 2025 7 1))) ∧
+    evalVatRegistration { base with actionDay := ymd 2025 10 20, qualifyingAnnualTurnoverBani := 32000000,
+                                    crossingDay := some (ymd 2024 11 20) } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalVatRegistration { base with optedForNormalRegime := true } = .value (.optedNormalArt316 (ymd 2025 4 1)) ∧
+    evalVatRegistration { base with crossingHistory := some [] } =
+      .blocked (.missing [.historicalText 310 1, .historicalText 316 1]) ∧
+    evalVatRegistration { base with actionDay := ymd 2025 10 20, qualifyingAnnualTurnoverBani := 32000000 } =
+      .blocked (.missing [fkOg22Aug2025Crossing]) ∧
+    evalVatRegistration { base with actionDay := ymd 2025 10 20, qualifyingAnnualTurnoverBani := 32000000,
+                                    crossingDay := some (ymd 2025 8 12) } =
+      .value .noRegistrationNeededExemptSmeArt310 ∧
+    evalVatRegistration { base with actionDay := ymd 2026 3 20, qualifyingAnnualTurnoverBani := 32000000 } =
+      .value .noRegistrationNeededExemptSmeArt310 ∧
+    firstDayOfLaterMonth (ymd 2025 11 30) 2 = ymd 2026 1 1 ∧
+    firstDayOfLaterMonth (ymd 2025 12 31) 1 = ymd 2026 1 1 := by
+  decide +kernel
 
 /-- Art. 310^2 cross-border SME eligibility (`EUR 100k` Union & `395k RON` RO, `d ≥ 2025-09-01`). -/
 def evalCrossBorderSme310_2 (d : Day)
     (unionPriorEurCents unionCurEurCents roPriorBani roCurBani : Nat)
     (hasExIdentifier : Bool) : Verdict Bool :=
-  if d < roSme395kEffectiveDay then .blocked (.missing [.historicalText 31002 1])
+  if d < smeCeilingFirstCoveredDay then .blocked (.beforeCoverage smeCeilingFirstCoveredDay)
+  else if d < roSme395kEffectiveDay then .blocked (.missing [.historicalText 31002 1])
   else .value (roCrossBorderSmeEligible unionPriorEurCents unionCurEurCents
                  roPriorBani roCurBani hasExIdentifier)
 

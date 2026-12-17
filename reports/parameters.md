@@ -365,7 +365,7 @@ No value is published from 2028-01-01. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 300000 lei | Legea nr. 227/2015 | art. 310 alin. (1) | `og_22_2025` |
+| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 300000 lei | Legea nr. 227/2015 | art. 310 alin. (1) | `fiscal_code_dated_articles`, `og_22_2025` |
 | 2025-09-01 | 395000 lei | OG nr. 22/2025 | art. I pct. 11 | `fiscal_code_official`, `og_22_2025` |
 
 ### Yearly turnover in the European Union up to which the cross-border small enterprise exemption applies / Plafonul cifrei de afaceri anuale la nivelul Uniunii Europene pentru scutirea transfrontalieră a întreprinderilor mici

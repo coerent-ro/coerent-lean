@@ -7,6 +7,7 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T08
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Vat
 
 namespace RoFiscal.L2.Art310_310s2_Sme_Gold
 
@@ -99,6 +100,44 @@ def legacySmeCeiling300kBani : Int := 30000000
 /-- Effective date of OG 22/2025 (`2025-09-01`), introducing the `395,000 lei` ceiling, crossing-day effective
     registration (`Art. 310(6)–(6^2)`), and EU cross-border SME schemes (`Arts. 310^1` and `310^2`). -/
 def og22EffectiveDay : Day := ymd 2025 9 1
+
+/-- First day the stored text of `Art. 310` governs. An earlier day is before coverage. -/
+def firstCoveredDay : Day := RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first
+
+/-- Why a day before `OG nr. 22/2025` took effect has no answer in this module: before coverage when the
+    corpus holds no text for the day, and otherwise the text in force until then with the transitional
+    rules of `OG nr. 22/2025` art. III, which this module does not model. -/
+def beforeOg22Blocker (d : Day) : Blocker :=
+  if d < firstCoveredDay then .beforeCoverage firstCoveredDay
+  else .missing [.historicalText 310 1, .transitionalAct 222025]
+
+/-- The ceilings this module names are the scheduled ceilings on every day from `2025-09-01`:
+    `395,000 lei` of `Art. 310(1)` and `100,000 euro` of `Art. 310^1(1)(a)`. -/
+theorem sme_ceilings_are_the_scheduled_ceilings (d : Day) (hInForce : og22EffectiveDay ≤ d) :
+    (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval d).map (fun (bani : Nat) => (bani : Int)) =
+      .value domesticSmeCeilingArt310Bani ∧
+    (RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling.eval d).map (fun (eur : Nat) => (eur : Rat)) =
+      .value euSmeCeilingArt310s1Eur := by
+  have h1 : ymd 2025 9 1 ≤ d := hInForce
+  have h2 : ¬ d < ymd 2025 9 1 := Int.not_lt.mpr h1
+  have h3 : ¬ d < ymd 2025 1 1 := Int.not_lt.mpr (Int.le_trans (by decide +kernel) h1)
+  unfold Schedule.eval Schedule.on Schedule.stepOn
+  simp [RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling,
+    RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling, domesticSmeCeilingArt310Bani,
+    euSmeCeilingArt310s1Eur, Verdict.map, h1, h2, h3]
+
+/-- The ceiling of the text in force before `OG nr. 22/2025` is the scheduled ceiling on every covered day
+    before `2025-09-01`: `300,000 lei`. -/
+theorem legacy_sme_ceiling_is_the_scheduled_ceiling (d : Day)
+    (hCovered : firstCoveredDay ≤ d) (hBefore : d < og22EffectiveDay) :
+    (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval d).map (fun (bani : Nat) => (bani : Int)) =
+      .value legacySmeCeiling300kBani := by
+  have h1 : ¬ d < ymd 2025 1 1 := Int.not_lt.mpr hCovered
+  have h2 : d < ymd 2025 9 1 := hBefore
+  have h3 : ¬ ymd 2025 9 1 ≤ d := Int.not_le.mpr h2
+  unfold Schedule.eval Schedule.on Schedule.stepOn
+  simp [RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling, legacySmeCeiling300kBani, Verdict.map,
+    h1, h3]
 
 private def isLeapYearInt (y : Int) : Bool :=
   (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
@@ -417,8 +456,8 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
     Verdict Art310LifecycleOutcome :=
   match sc with
   | .lateRegistrationRegularizationArt310_6s1_to_6s3 byAuth alreadyReg crossDay outVat dedVat augDualOpt =>
-      if outVat < 0 || dedVat < 0 then .blocked (.conflict 310102 310102)
-      else if crossDay < og22August2025StartDay then .blocked (.outOfScope 310198)
+      if crossDay < og22August2025StartDay then .blocked (beforeOg22Blocker crossDay)
+      else if outVat < 0 || dedVat < 0 then .blocked (.conflict 310102 310102)
       else
         -- OG 22/2025 Art. III(1) & (5): August 2025 395k crossings take effect on 10 September 2025 ONLY if
         -- the legacy 300k threshold was ALSO crossed in August 2025 (not on or before 31 July 2025, which falls
@@ -427,7 +466,7 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
           if crossDay < og22EffectiveDay then
             match augDualOpt with
             | none => .blocked (.disputed 310108)
-            | some false => .blocked (.outOfScope 310198)
+            | some false => .blocked (beforeOg22Blocker crossDay)
             | some true => .value (true, og22AugustDualCrossingRegDay)
           else
             .value (false, crossDay)
@@ -467,12 +506,14 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
             art317EffectiveDay := none
           }
   | .deregistrationToSmeArt310_7_and_9 priorBani curBani period reqY reqM reqD commYOpt commMOpt commDOpt art317Opt cohortOpt =>
-      if priorBani < 0 || curBani < 0 || !validYMD reqY reqM reqD then
+      if !validYMD reqY reqM reqD then
         .blocked (.conflict 310103 310103)
       else
         let reqDay := ymd reqY reqM reqD
         if reqDay < og22EffectiveDay then
-          .blocked (.outOfScope 310198)
+          .blocked (beforeOg22Blocker reqDay)
+        else if priorBani < 0 || curBani < 0 then
+          .blocked (.conflict 310103 310103)
         else if reqY == 2025 && cohortOpt == some .incorporatedIn2025RegBySep1For300kArtIII_3 && priorBani > 0 then
           -- A business incorporated in 2025 cannot have positive 2024 turnover.
           .blocked (.conflict 310103 310103)
@@ -571,13 +612,13 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
                                   }
                         | _, _, _ => .blocked (.conflict 310103 310103)
   | .reentryAfterSmeDeregistrationArt310_8 crossDay turnBani augDualOpt =>
-      if turnBani < 0 then .blocked (.conflict 310104 310104)
-      else if crossDay < og22August2025StartDay then .blocked (.outOfScope 310198)
+      if crossDay < og22August2025StartDay then .blocked (beforeOg22Blocker crossDay)
+      else if turnBani < 0 then .blocked (.conflict 310104 310104)
       else
         let isAug2025 : Bool := decide (crossDay < og22EffectiveDay)
         if isAug2025 && augDualOpt == some false then
           -- Crossed 300,000 lei on or before 31 July 2025: governed by pre-OG 22/2025 law (Art. III(5)).
-          .blocked (.outOfScope 310198)
+          .blocked (beforeOg22Blocker crossDay)
         else if turnBani ≤ domesticSmeCeilingArt310Bani then
           if isAug2025 && turnBani > legacySmeCeiling300kBani && augDualOpt.isNone then
             .blocked (.disputed 310109)
@@ -914,7 +955,7 @@ def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Ou
                     removesExSuffixImmediately := false
                   }
   | .exCodeCommencementAndExtensionArt310_1_10_to_12 isUpd recDay fraudExt commDayOpt =>
-      if recDay < og22EffectiveDay then .blocked (.outOfScope 310198)
+      if recDay < og22EffectiveDay then .blocked (beforeOg22Blocker recDay)
       else
         let basisKind : Art310_1NotificationKind :=
           if isUpd then .updateForAdditionalMsArt310_1_10b else .initialPriorNotificationArt310_1_10a
@@ -975,7 +1016,7 @@ def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Ou
       else if badEcb then
         .blocked (.conflict 310111 310111)
       else if qEnd < og22EffectiveDay || breachCrossOpt.any (· < og22EffectiveDay) then
-        .blocked (.outOfScope 310198)
+        .blocked (beforeOg22Blocker (min qEnd (breachCrossOpt.getD qEnd)))
       else
         let strictDue := quarterlyReportStrictDueDay rYear rQ
         let totalQOpt : Option Rat :=
@@ -1065,7 +1106,7 @@ def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Ou
       if !validYMD ey em ed then .blocked (.conflict 310114 310114)
       else
         let evDay := ymd ey em ed
-        if evDay < og22EffectiveDay then .blocked (.outOfScope 310198)
+        if evDay < og22EffectiveDay then .blocked (beforeOg22Blocker evDay)
         else match trig with
         | .eu100kTurnoverExceededArt310_1_17a =>
             -- Art. 310^1(16) & (17)(a), OPANAF 2509/2025 pts. 31-33:
@@ -1177,11 +1218,11 @@ private def art310_2CessationDateCheck (cessationEvent : Art310_2CessationEvent)
   match cessationEvent with
   | .noneActive => .value none
   | .eu100kCeilingExceededArt310_2_3a bDay =>
-      if bDay < og22EffectiveDay then .blocked (.outOfScope 310198) else .value (some bDay)
+      if bDay < og22EffectiveDay then .blocked (beforeOg22Blocker bDay) else .value (some bDay)
   | .ro395kCeilingExceededArt310_2_3b bDay =>
-      if bDay < og22EffectiveDay then .blocked (.outOfScope 310198) else .value (some bDay)
+      if bDay < og22EffectiveDay then .blocked (beforeOg22Blocker bDay) else .value (some bDay)
   | .bothCeilingsExceededArt310_2_3ab euDay roDay =>
-      if euDay < og22EffectiveDay || roDay < og22EffectiveDay then .blocked (.outOfScope 310198)
+      if euDay < og22EffectiveDay || roDay < og22EffectiveDay then .blocked (beforeOg22Blocker (min euDay roDay))
       else if civilYearOfDay euDay != civilYearOfDay roDay then
         -- F6 (EarlyBoth): both ceiling breaches under this current-year constructor must occur in the SAME calendar year;
         -- a prior-year breach contradicts the supplied prior-year turnover totals and triggers Art. 310^2(4) exclusion.
@@ -1191,7 +1232,7 @@ private def art310_2CessationDateCheck (cessationEvent : Art310_2CessationEvent)
       if !validYMD ny nm nd then .blocked (.conflict 310202 310202)
       else
         let nday := ymd ny nm nd
-        if nday < og22EffectiveDay then .blocked (.outOfScope 310198) else .value (some nday)
+        if nday < og22EffectiveDay then .blocked (beforeOg22Blocker nday) else .value (some nday)
 
 private def isPreDirective2020_285Opt (dOpt : Option Day) : Bool :=
   match dOpt with
@@ -1250,7 +1291,8 @@ def evalArt310_2InboundEuSmeInRomania
     .blocked (.conflict 310206 310206)
   else
     Core.Verdict.bind (art310_2CessationDateCheck cessationEvent) fun cessEvDayOpt =>
-      if isPreDirective2020_285Opt exCodeCommunicatedOrConfirmedDay then .blocked (.outOfScope 310198)
+      if isPreDirective2020_285Opt exCodeCommunicatedOrConfirmedDay then
+        .blocked (.beforeCoverage euSmeDirectiveEffectiveDay)
       else if notifiedEstablishmentMs == some false && exCodeCommunicatedOrConfirmedDay.isSome then
         .blocked (.conflict 310203 310203)
       else
@@ -1548,7 +1590,8 @@ theorem art310_1_quarterly_breach_boundaries :
       evalArt310_1OutboundEuSmeScheme
         (.quarterlyReportArt310_1_13_15 y q 0 eu none false none (some true) (some true) day)
     let march := some (ymd 2026 3 31)
-    report 2025 3 100001 (some (ymd 2025 8 31)) = .blocked (.outOfScope 310198) ∧
+    report 2025 3 100001 (some (ymd 2025 8 31)) =
+      .blocked (.missing [.historicalText 310 1, .transitionalAct 222025]) ∧
     report 2026 1 0 march = .blocked (.conflict 310124 310124) ∧
     report 2026 1 100000 march = .blocked (.conflict 310124 310124) ∧
     (match report 2025 3 100001 (some (ymd 2025 9 1)), report 2026 1 100000 none,
@@ -1589,7 +1632,7 @@ theorem art310_310s2_kernel_regressions :
           oOnly21.taxpayerEligibleForDomesticSmeArt310_1 == false && oOnly21.queriedTransactionExemptUnderSme == false &&
           oExclNonStart.taxpayerEligibleForDomesticSmeArt310_1 == true && oExclNonStart.exceeds395kCeiling == false
       | _, _, _, _, _, _, _ => false) = true ∧
-    -- 2. F2 (OG 22/2025 Art. III(1),(2),(5),(6)): August11 asks 310108, July 300k -> outOfScope 310198, dual August -> dedicated Sep 10 action (incl. re-entry)!
+    -- 2. F2 (OG 22/2025 Art. III(1),(2),(5),(6)): August11 asks 310108, July 300k -> earlier text and OG 22/2025 art. III, dual August -> dedicated Sep 10 action (incl. re-entry)!
     (match evalArt310LateRegistrationDeregistrationAndReentry
             (.deregistrationToSmeArt310_7_and_9 30000001 35000000 .monthly 2025 9 2 none none none (some false) none),
           evalArt310LateRegistrationDeregistrationAndReentry
@@ -1609,7 +1652,7 @@ theorem art310_310s2_kernel_regressions :
           evalArt310_2InboundEuSmeInRomania true 50000 102000 10000000 20000000
             (some true) (some (ymd 2025 8 20)) (.eu100kCeilingExceededArt310_2_3a (ymd 2026 7 14)) with
       | .blocked (.disputed 310107), .value oSepNA, .value oSepOK,
-        .blocked (.disputed 310108), .blocked (.outOfScope 310198), .value oAugSep10,
+        .blocked (.disputed 310108), .blocked (.missing [.historicalText 310 1, .transitionalAct 222025]), .value oAugSep10,
         .blocked (.disputed 310109), .value oReentrySep10, .value oPostBr =>
           oSepNA.action == .deregistrationIneligibleCeilingExceeded &&
           oSepOK.action == .deregistrationRequestEligibleArt310_7 &&

@@ -443,7 +443,20 @@ theorem ro_cross_border_sme_exact_boundary_and_one_unit_over :
     roCrossBorderSmeEligible 10000000 10000000 39500000 39500001 true = false := by
   simp [roCrossBorderSmeEligible, euSmeUnionCapEurCents, roSmeThresholdBani]
 
+/-- The ceilings of `roCrossBorderSmeEligible` are the scheduled ceilings on every day from `2025-09-01`:
+    `395,000 lei` of `Art. 310(1)` and `100,000 euro` of `Art. 310^1(1)(a)`. -/
+theorem cross_border_sme_ceilings_are_the_scheduled_ceilings (d : Day) (hInForce : roSme395kEffectiveDay ≤ d) :
+    RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval d = .value roSmeThresholdBani ∧
+    RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling.eval d = .value euSmeUnionCapEur := by
+  have h1 : ymd 2025 9 1 ≤ d := hInForce
+  have h2 : ¬ d < ymd 2025 9 1 := Int.not_lt.mpr h1
+  have h3 : ¬ d < ymd 2025 1 1 := Int.not_lt.mpr (Int.le_trans (by decide +kernel) h1)
+  unfold Schedule.eval Schedule.on Schedule.stepOn
+  simp [RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling,
+    RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling, roSmeThresholdBani, euSmeUnionCapEur, h1, h2, h3]
+
 /-- Date-guarded cross-border EU SME VAT exemption verdict (Art. 310^2 & OG 22/2025):
+    - A day before the first day the stored text of `Art. 310` governs is blocked as before coverage.
     - Before `2025-09-01` (`roSme395kEffectiveDay`), blocks on the pre-OG-22/2025 300,000 lei ceiling
       and August 2025 transition rules (`historicalText 310 1`, `transitionalAct 222025`).
     - From `2025-09-01` onward, evaluates `roCrossBorderSmeEligible` under the 395,000 lei ceiling. -/
@@ -452,7 +465,9 @@ def crossBorderSmeVerdict
     (priorYearUnionCents currentYearUnionCents : Nat)
     (priorYearRoBani currentYearRoBani : Nat)
     (hasConfirmedExIdentifier : Bool) : Verdict Bool :=
-  if evalDay < roSme395kEffectiveDay then
+  if evalDay < RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first then
+    .blocked (.beforeCoverage RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first)
+  else if evalDay < roSme395kEffectiveDay then
     .blocked (.missing [.historicalText 310 1, .transitionalAct 222025])
   else
     .value (roCrossBorderSmeEligible
@@ -461,6 +476,8 @@ def crossBorderSmeVerdict
 /-- Regression theorem for Opus M-5: pins `crossBorderSmeVerdict` across the `2025-09-01` OG 22/2025 boundary.
     `2025-08-31` is blocked; `2025-09-01` returns `.value true` at the exact caps and `.value false` over cap or without `-EX`. -/
 theorem cross_border_sme_verdict_sep1_2025_boundary :
+    crossBorderSmeVerdict (ymd 2024 12 31) 10000000 10000000 39500000 39500000 true =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     crossBorderSmeVerdict (ymd 2025 8 31) 10000000 10000000 39500000 39500000 true =
       .blocked (.missing [.historicalText 310 1, .transitionalAct 222025]) ∧
     crossBorderSmeVerdict (ymd 2025 9 1) 10000000 10000000 39500000 39500000 true = .value true ∧

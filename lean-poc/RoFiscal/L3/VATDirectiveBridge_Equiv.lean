@@ -194,9 +194,11 @@ theorem equiv_cross_border_sme_universal
   have hNotPreScope : ¬ (d < scopeStart) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt hStartLt) hGe)
   have hNotPreOg : ¬ (d < og22InForce) := Int.not_lt.mpr hGe
   have hNotPreRo : ¬ (d < roSme395kEffectiveDay) := hNotPreOg
+  have hCovered : ¬ (d < RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first) :=
+    hNotPreScope
   unfold crossBorderSmeVerdict roCrossBorderSmeEligible crossBorderSme toSpecBCrossBorderClaim
     roDomesticCapBani decideChecks checkAtMost tally
-  simp only [hNotPreRo, hNotPreScope, hNotPreOg, ↓reduceIte, Verdict.value.injEq,
+  simp only [hCovered, hNotPreRo, hNotPreScope, hNotPreOg, ↓reduceIte, Verdict.value.injEq,
     Bool.and_eq_true, euSmeUnionCapEurCents, roSmeThresholdBani, unionCapEurCents]
   by_cases hPU : pu ≤ 10000000 <;>
   by_cases hCU : cu ≤ 10000000 <;>
