@@ -163914,6 +163914,11 @@
     "Transferul vizează aur de investiții (exclus de la art. 97 alin. (8^1))",
     "plain"
   ],
+  "RoFiscal.L2.Art94_97_Gold.Art97BrokerInput.ceiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
   "RoFiscal.L2.Art94_97_Gold.Art97BrokerInput.operation": [
     "Securities disposal or derivative operation",
     "Înstrăinarea de titluri sau operațiunea cu derivate",
@@ -164079,6 +164084,16 @@
     "Transfer scutit de instrumente de datorie publică (art. 93 alin. (1) lit. a))",
     "plain"
   ],
+  "RoFiscal.L2.Art94_97_Gold.Art97BrokerStatus.exemptCeiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held, not taxable (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia, neimpozabile (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
+  "RoFiscal.L2.Art94_97_Gold.Art97BrokerStatus.needsCeiIncomeDuringHoldingEvidence": [
+    "Needs confirmation of whether the income is realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Necesită confirmarea că venitul este realizat sau nu în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
   "RoFiscal.L2.Art94_97_Gold.Art97BrokerStatus.needsIntermediaryEligibilityEvidence": [
     "Needs confirmation of Art. 96^1(1) intermediary eligibility",
     "Necesită confirmarea eligibilitatii intermediarului conform art. 96^1 alin. (1)",
@@ -164174,6 +164189,11 @@
     "Evenimentul de dividend, lichidare sau reducere de capital",
     "plain"
   ],
+  "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqInput.ceiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
   "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqResult.netDistributionBani": [
     "Net distribution after withholding",
     "Distribuirea netă după reținere",
@@ -164227,6 +164247,16 @@
   "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqStatus.exemptNoTaxableExcess": [
     "No taxable excess (0 tax)",
     "Fără excedent impozabil (impozit 0)",
+    "plain"
+  ],
+  "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqStatus.exemptCeiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held, not taxable (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia, neimpozabile (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
+  "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqStatus.needsCeiIncomeDuringHoldingEvidence": [
+    "Needs confirmation of whether the income is realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Necesită confirmarea că venitul este realizat sau nu în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
     "plain"
   ],
   "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqStatus.needsContributedCapitalEvidence": [
@@ -164454,6 +164484,11 @@
     "Instrument scutit de datorie publică de stat sau locală (art. 93 alin. (1) lit. a))",
     "plain"
   ],
+  "RoFiscal.L2.Art94_97_Gold.Art97InterestInput.ceiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
   "RoFiscal.L2.Art94_97_Gold.Art97InterestResult.netPaidToBeneficiaryBani": [
     "Net payout after withholding",
     "Suma netă încasată după reținere",
@@ -164519,6 +164554,16 @@
     "Scutit conform art. 93 alin. (1) lit. a)",
     "plain"
   ],
+  "RoFiscal.L2.Art94_97_Gold.Art97InterestStatus.exemptCeiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held, not taxable (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia, neimpozabile (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
+  "RoFiscal.L2.Art94_97_Gold.Art97InterestStatus.needsCeiIncomeDuringHoldingEvidence": [
+    "Needs confirmation of whether the income is realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Necesită confirmarea că venitul este realizat sau nu în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
   "RoFiscal.L2.Art94_97_Gold.Art97InterestStatus.needsDistributionApprovalDay": [
     "Dividend distribution approval date needed to determine the rate",
     "Este necesară data aprobării distribuirii dividendului pentru stabilirea cotei",
@@ -164562,6 +164607,11 @@
   "RoFiscal.L2.Art94_97_Gold.Art97InterestTrigger.exemptPublicDebtArt93_1a": [
     "Exempt public-debt instrument under Art. 93(1)(a)",
     "Scutit titlu de stat sau obligațiune publică conform art. 93 alin. (1) lit. a)",
+    "plain"
+  ],
+  "RoFiscal.L2.Art94_97_Gold.Art97InterestTrigger.exemptCeiIncomeDuringHoldingArt93_1e": [
+    "Income realized in a CEI account while it is held, not taxable (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia, neimpozabile (art. 93 alin. (1) lit. e))",
     "plain"
   ],
   "RoFiscal.L2.Art94_97_Gold.Art97InterestTrigger.undetermined": [
