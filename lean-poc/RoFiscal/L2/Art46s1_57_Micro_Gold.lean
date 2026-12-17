@@ -193,9 +193,6 @@ inductive Art47And50Status where
   | noMultipleMicroConflictSingleMicroCheckPassedArt47_1_h
   | designatedSingleMicroSatisfiesArt47_4SubjectToArt47_1
   | unselectedEntersTitleIICitArt47_4
-  | art47_1_iNotApplicableNoFilingObligationArt54_1
-  | art47_1_iSatisfiedTransitional2024ByMarch31Art54_1
-  | art47_1_iMissedAfterMarch31_2024Art54_1
   | within2025Ceiling250kEurConsultancyConditionWaivedArt54_3
   | exceeds2025Ceiling250kEurArt54_3
   | within2026Ceiling100kEurArt54_3
@@ -213,19 +210,20 @@ structure Art47And50Result where
   deriving Repr, DecidableEq
 
 /-- `Art. 47(1),(1^1),(4), 50(1)-(2), 54(3)-(4), 54^1`, `HG Titlul III pct. 1, 3`, `CPF Art. 75`, `CPC Art. 181(2)`:
-    - Bounds `Art. 50` years to Law 227/2015 years (from `2016`), preventing year-0 date overflow;
+    - Blocks an `Art. 50` calendar year and an `Art. 54(4)` fiscal year before the stored text with `beforeCoverage`;
     - Validates `Art. 50(2)` HG III pct. 3 registration/cessation dates strictly within `calendarYear` and `inc ≤ ces`;
-    - Applies `CPF Art. 75` / `CPC Art. 181(2)` Sunday-to-Monday rollover on `Art. 54^1` (`2024-03-31` Sunday
-      -> `2024-04-01` Monday, distinct from OUG 31/2024 15 April extension for Art. 55(2),(5));
+    - Blocks the `Art. 54^1` track with `beforeCoverage`: that article decides the classification "în anul fiscal
+      2024" only, a year before the stored text;
     - Aggregates own + linked prior-year EUR turnover (`Art. 47(1^1)`, `Art. 54(3)`) for 2025 (`250k EUR`) vs 2026+ (`100k EUR`);
-    - Applies CAEN `5611`, `5612`, `5622` to `Art. 48(2^2)` from 1 January 2025 (`Art. 54(4)`). -/
+    - Applies CAEN `5611`, `5612`, `5622` to `Art. 48(2^2)` (`Art. 54(4)`, "Începând cu 1 ianuarie 2025", the
+      first covered day). -/
 def evalArt47And50MicroFiscalYearAndEligibilityRules (f : Art47And50Facts) :
     Verdict Art47And50Result :=
   match f.track with
   | .unknown => .value ⟨.needsEvidence, none, none, none⟩
   | .fiscalYearDeterminationArt50 yr incOpt cesOpt =>
-      if yr < 2016 then
-        .blocked (.outOfScope 50001)
+      if yr < firstCoveredFiscalYear then
+        .blocked (.beforeCoverage firstCoveredDay)
       else
         let jan1 := ymd (yr : Int) 1 1
         let dec31 := ymd (yr : Int) 12 31
@@ -254,21 +252,8 @@ def evalArt47And50MicroFiscalYearAndEligibilityRules (f : Art47And50Facts) :
           | some true => .value ⟨.designatedSingleMicroSatisfiesArt47_4SubjectToArt47_1, none, none, none⟩
           | some false => .value ⟨.unselectedEntersTitleIICitArt47_4, none, none, none⟩
           | none => .value ⟨.needsEvidence, none, none, none⟩
-  | .transitional2024FinancialStatementsArt54_1 oblOpt fileOpt =>
-      match oblOpt with
-      | none => .value ⟨.needsEvidence, none, none, none⟩
-      | some false =>
-          .value ⟨.art47_1_iNotApplicableNoFilingObligationArt54_1, none, none, none⟩
-      | some true =>
-          -- Statutory 31 March 2024 fell on Sunday; CPF Art. 75 & CPC Art. 181(2) roll to Monday 1 April 2024.
-          let effDeadline := ymd 2024 4 1
-          match fileOpt with
-          | none => .value ⟨.needsEvidence, none, none, some effDeadline⟩
-          | some d =>
-              if d ≤ effDeadline then
-                .value ⟨.art47_1_iSatisfiedTransitional2024ByMarch31Art54_1, none, none, some effDeadline⟩
-              else
-                .value ⟨.art47_1_iMissedAfterMarch31_2024Art54_1, none, none, some effDeadline⟩
+  | .transitional2024FinancialStatementsArt54_1 _ _ =>
+      .blocked (.beforeCoverage firstCoveredDay)
   | .transitional2025Vs2026CeilingAndConsultancyArt54_3 yr ownOpt lnkOpt =>
       Core.Verdict.bind
           (RoFiscal.Parameters.Companies.microenterpriseRevenueCeiling.eval (ymd yr 1 1)) fun ceilingEur =>
@@ -290,9 +275,9 @@ def evalArt47And50MicroFiscalYearAndEligibilityRules (f : Art47And50Facts) :
                   .value ⟨.exceeds2026Ceiling100kEurArt54_3, none, none, none⟩
         | _, _ => .value ⟨.needsEvidence, none, none, none⟩
   | .caenFoodServiceExtensionArt54_4 yr caen =>
-      if yr < 2016 then
-        .blocked (.outOfScope 54401)
-      else if yr ≥ 2025 && (caen == 5611 || caen == 5612 || caen == 5622) then
+      if yr < firstCoveredFiscalYear then
+        .blocked (.beforeCoverage firstCoveredDay)
+      else if caen == 5611 || caen == 5612 || caen == 5622 then
         .value ⟨.qualifiesForArt48_2_2ViaCaen5611_5612_5622From2025Art54_4, none, none, none⟩
       else
         .value ⟨.outsideArt54_4CaenOrPre2025, none, none, none⟩
@@ -703,13 +688,9 @@ inductive Art56OutcomeStatus where
   | liquidationDeclarationAndPaymentByStatementsDateArt56_3
   | multiYearLiquidationOutsideArt56_3UseStandardQuarterly
   | dissolutionDeclarationAndPaymentByPeriodEndArt56_4
-  | mandatoryBeneficiaryInfoReturnD107Art56_1_3
-  | exemptFromMicroD107Q1ExitToCitArt56_1_4_b
-  | noD107RequiredArt56_1_3
   | d107NotApplicableRepealedAfter2023Art56_1_3
   | excessRedirectionDueToStateBudgetArt56_2_3
   | noExcessRedirectionDueArt56_2_3
-  | allowedUnder2023TransitionalRulesArt56_2_4_2_5
   | disallowedCarryforwardCutoffEndedAfter2023Art56_2_5
   | notApplicableNeither2023RedirectionNorCarryforwardArt56_2_4_2_5
   | needsEvidence
@@ -722,21 +703,16 @@ structure Art56Result where
   deriving Repr, DecidableEq
 
 /-- `Art. 56(1),(1^3),(2),(2^3)-(2^5),(3)-(5)`, `OUG 153/2020 Art. I(13), VI`, `HG Titlul III pct. 3`, `CPF Arts. 75 & 155(2)`:
-    - Reconciles Q4 `2021–2025` with `OUG 153/2020 Art. I(13)` (`25 June` of year+1 when applicable) and `25 January` from `2026`;
+    - Blocks a fiscal year before the stored text with `beforeCoverage` on every track that names a year;
+    - Reconciles Q4 up to `2025` with `OUG 153/2020 Art. I(13)`, which its `Art. VI` applies "pentru perioada
+      2021-2025" (`25 June` of year+1 when applicable), and `25 January` from `2026`;
     - Applies `CPF Art. 155(2)` Dec 21/19 pullback before ordinary forward rollover on central-authority deadlines
       (`Art. 56(3)` and `Art. 56(4)`), deferring (`outOfScope 56302`) if the pulled-back Dec 21/19 date precedes
       liquidation closure so advance performance is impossible;
-    - Gates `Art. 56(1^3)` D107 strictly to FY `2018–2023` (introduced from 1 April 2018 by OUG 25/2018 Art. XIV, so a
-      firm taxed on profit from Q1 2018 cannot have made a qualifying sponsorship: `conflict 56133`; Law 262/2020 sole art. pt. 3
-      added dual vocational-education pupil scholarships under Law 1/2011 mid-year from 23 November 2020 — NOT
-      Law 376/2004 private scholarships; OUG 20/2022 added Art. 56(2^2) UNICEF/international-organization support in
-      2022–2023; predicate paragraphs `(1^1)`, `(1^4)`, `(2^2)` repealed after 2023 by OUG 115/2023), refers uncertain
-      FY 2020 mid-year Law 262/2020 dual-scholarship transition dates (`outOfScope 56132`), and enforces the former
-      `Art. 56(1^4)(b)` exemption for microenterprises switching to Title II profit tax in Q1: under Art. 52 or the
-      Art. 48(3^1) option for FY `2019–2022` (Law 30/2019 Art. I pt. 4), and under Art. 52 for FY `2023` (OG 16/2022
-      Art. I pt. 21), keeping any Title II Art. 42(3) duty separate;
-    - Gates `Art. 56(2^4)-(2^5)` strictly to `yr ≥ 2023` (2023 transitional redirection and post-2023 cutoff; pre-2023
-      sponsorship/scholarship/Law 153/2020 cash-register vintages are outside this cutoff check). -/
+    - Answers the `Art. 56(1^3)` D107 track for a covered year with "not applicable": the predicate paragraphs
+      `(1^1)`, `(1^4)`, `(2^2)` were repealed from 1 January 2024 by `OUG 115/2023 Art. LIII pct. 43`;
+    - Applies the `Art. 56(2^5)` cutoff to a covered year: a carryforward claimed after 2023 is disallowed, and a
+      2023 redirection assessed in a later year is the conflict `56242`. -/
 def evalArt56MicroFilingPaymentRedirectionAndTransitional (f : Art56Facts) :
     Verdict Art56Result :=
   match f.track with
@@ -744,8 +720,8 @@ def evalArt56MicroFilingPaymentRedirectionAndTransitional (f : Art56Facts) :
   | .standardQuarterlyFilingAndPaymentArt56_1_2_5 yr q oug153Opt =>
       if q < 1 || q > 4 then
         .blocked (.conflict 56101 56101)
-      else if yr < 2016 then
-        .blocked (.outOfScope 56101)
+      else if yr < firstCoveredFiscalYear then
+        .blocked (.beforeCoverage firstCoveredDay)
       else if q == 1 then
         Core.Verdict.bind (centralDueDay46 (ymd (yr : Int) 4 25)) fun d =>
           .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some d, none⟩
@@ -755,7 +731,7 @@ def evalArt56MicroFilingPaymentRedirectionAndTransitional (f : Art56Facts) :
       else if q == 3 then
         Core.Verdict.bind (centralDueDay46 (ymd (yr : Int) 10 25)) fun d =>
           .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some d, none⟩
-      else if decide (2021 ≤ yr ∧ yr ≤ 2025) then
+      else if yr ≤ 2025 then
         match oug153Opt with
         | none => .value ⟨.needsEvidence, none, none⟩
         | some true =>
@@ -790,80 +766,11 @@ def evalArt56MicroFilingPaymentRedirectionAndTransitional (f : Art56Facts) :
           Core.Verdict.bind (centralDueDay46 d) fun eff =>
             .value ⟨.dissolutionDeclarationAndPaymentByPeriodEndArt56_4, some eff, none⟩
       | none => .value ⟨.needsEvidence, none, none⟩
-  | .beneficiaryInfoReturnD107Art56_1_3 yr sponsOpt dualOpt unicefOpt q1ExitOpt =>
-      if yr < 2018 then
-        .blocked (.outOfScope 56131)
-      else if yr > 2023 then
-        .value ⟨.d107NotApplicableRepealedAfter2023Art56_1_3, none, none⟩
-      else if yr == 2018 then
-        -- FY 2018: qualifying sponsorships started on 1 April 2018 and Art. 56(1^4)(b) had no Q1 exemption (OUG 25/2018)
-        match sponsOpt with
-        | some false => .value ⟨.noD107RequiredArt56_1_3, none, none⟩
-        | none => .value ⟨.needsEvidence, none, none⟩
-        | some true =>
-            if q1ExitOpt == some true then .blocked (.conflict 56133 56133)
-            else .value ⟨.mandatoryBeneficiaryInfoReturnD107Art56_1_3, none, none⟩
-      else if yr == 2019 then
-        -- FY 2019: Art. 56(1^1) covered Law 32/1994 sponsorships/carryforward only (Law 376/2004 scholarships excluded; Law 262/2020 not yet enacted)
-        match sponsOpt with
-        | some false => .value ⟨.noD107RequiredArt56_1_3, none, none⟩
-        | some true =>
-            match q1ExitOpt with
-            | some true => .value ⟨.exemptFromMicroD107Q1ExitToCitArt56_1_4_b, none, none⟩
-            | some false => .value ⟨.mandatoryBeneficiaryInfoReturnD107Art56_1_3, none, none⟩
-            | none => .value ⟨.needsEvidence, none, none⟩
-        | none =>
-            if q1ExitOpt == some true then
-              .value ⟨.exemptFromMicroD107Q1ExitToCitArt56_1_4_b, none, none⟩
-            else
-              .value ⟨.needsEvidence, none, none⟩
-      else if yr == 2020 then
-        -- FY 2020: Law 262/2020 added dual vocational-education pupil scholarships (Law 1/2011) mid-year from 23 November 2020
-        match sponsOpt, dualOpt with
-        | some false, some false => .value ⟨.noD107RequiredArt56_1_3, none, none⟩
-        | some true, _ =>
-            match q1ExitOpt with
-            | some true => .value ⟨.exemptFromMicroD107Q1ExitToCitArt56_1_4_b, none, none⟩
-            | some false => .value ⟨.mandatoryBeneficiaryInfoReturnD107Art56_1_3, none, none⟩
-            | none => .value ⟨.needsEvidence, none, none⟩
-        | some false, some true =>
-            if q1ExitOpt == some true then
-              .value ⟨.exemptFromMicroD107Q1ExitToCitArt56_1_4_b, none, none⟩
-            else
-              .blocked (.outOfScope 56132)
-        | _, _ =>
-            if q1ExitOpt == some true then
-              .value ⟨.exemptFromMicroD107Q1ExitToCitArt56_1_4_b, none, none⟩
-            else
-              .value ⟨.needsEvidence, none, none⟩
-      else if yr == 2021 then
-        -- FY 2021: sponsorships/carryforward + dual vocational-education pupil scholarships (Law 1/2011); no Art. 56(2^2) UNICEF yet
-        match sponsOpt, dualOpt with
-        | some false, some false => .value ⟨.noD107RequiredArt56_1_3, none, none⟩
-        | some true, _ | _, some true =>
-            match q1ExitOpt with
-            | some true => .value ⟨.exemptFromMicroD107Q1ExitToCitArt56_1_4_b, none, none⟩
-            | some false => .value ⟨.mandatoryBeneficiaryInfoReturnD107Art56_1_3, none, none⟩
-            | none => .value ⟨.needsEvidence, none, none⟩
-        | _, _ =>
-            if q1ExitOpt == some true then
-              .value ⟨.exemptFromMicroD107Q1ExitToCitArt56_1_4_b, none, none⟩
-            else
-              .value ⟨.needsEvidence, none, none⟩
+  | .beneficiaryInfoReturnD107Art56_1_3 yr _ _ _ _ =>
+      if yr < firstCoveredFiscalYear then
+        .blocked (.beforeCoverage firstCoveredDay)
       else
-        -- FY 2022-2023: sponsorships/carryforward + dual vocational-education pupil scholarships (Law 1/2011) + Art. 56(2^2) UNICEF/intl-org support
-        match sponsOpt, dualOpt, unicefOpt with
-        | some false, some false, some false => .value ⟨.noD107RequiredArt56_1_3, none, none⟩
-        | some true, _, _ | _, some true, _ | _, _, some true =>
-            match q1ExitOpt with
-            | some true => .value ⟨.exemptFromMicroD107Q1ExitToCitArt56_1_4_b, none, none⟩
-            | some false => .value ⟨.mandatoryBeneficiaryInfoReturnD107Art56_1_3, none, none⟩
-            | none => .value ⟨.needsEvidence, none, none⟩
-        | _, _, _ =>
-            if q1ExitOpt == some true then
-              .value ⟨.exemptFromMicroD107Q1ExitToCitArt56_1_4_b, none, none⟩
-            else
-              .value ⟨.needsEvidence, none, none⟩
+        .value ⟨.d107NotApplicableRepealedAfter2023Art56_1_3, none, none⟩
   | .downwardRectificationRedirectionExcessArt56_2_3 rectOpt redOpt maxOpt =>
       match rectOpt with
       | some false => .value ⟨.noExcessRedirectionDueArt56_2_3, none, some 0⟩
@@ -877,18 +784,14 @@ def evalArt56MicroFilingPaymentRedirectionAndTransitional (f : Art56Facts) :
                 .value ⟨.noExcessRedirectionDueArt56_2_3, none, some 0⟩
           | _, _ => .value ⟨.needsEvidence, none, none⟩
   | .transitional2023RedirectionAndCarryforwardCutoffArt56_2_4_2_5 yr red2023Opt cfOpt =>
-      if yr < 2023 then
-        .blocked (.outOfScope 56241)
-      else if cfOpt == some true && yr > 2023 then
+      if yr < firstCoveredFiscalYear then
+        .blocked (.beforeCoverage firstCoveredDay)
+      else if cfOpt == some true then
         .value ⟨.disallowedCarryforwardCutoffEndedAfter2023Art56_2_5, none, none⟩
-      else if red2023Opt == some true && yr != 2023 then
+      else if red2023Opt == some true then
         .blocked (.conflict 56242 56242)
       else
         match red2023Opt, cfOpt with
-        | some true, some _ =>
-            .value ⟨.allowedUnder2023TransitionalRulesArt56_2_4_2_5, none, none⟩
-        | some false, some true =>
-            .value ⟨.allowedUnder2023TransitionalRulesArt56_2_4_2_5, none, none⟩
         | some false, some false =>
             .value ⟨.notApplicableNeither2023RedirectionNorCarryforwardArt56_2_4_2_5, none, none⟩
         | _, _ =>
@@ -988,17 +891,17 @@ def evalArt57MicroDepreciationAndDividendWhtApplicability (f : Art57Facts) :
 ## 7. Lean Kernel Invariants (`∀`) & Concrete Regressions
 -/
 
-/-- **U1 (`Art. 50(1)`)**: For any in-scope calendar year `yr ≥ 2016`, a microenterprise existing
+/-- **U1 (`Art. 50(1)`)**: For any calendar year from `firstCoveredFiscalYear`, a microenterprise existing
     throughout the calendar year has fiscal year `1 January yr` through `31 December yr`. -/
-theorem art50_1_full_calendar_year (yr : Nat) (hlo : 2016 ≤ yr) :
+theorem art50_1_full_calendar_year (yr : Nat) (hlo : firstCoveredFiscalYear ≤ yr) :
     evalArt47And50MicroFiscalYearAndEligibilityRules
       ⟨.fiscalYearDeterminationArt50 yr none none⟩ =
       .value ⟨.fullCalendarFiscalYearArt50_1,
               some (ymd (yr : Int) 1 1),
               some (ymd (yr : Int) 12 31),
               none⟩ := by
-  have h1 : ¬ yr < 2016 := by omega
-  simp [evalArt47And50MicroFiscalYearAndEligibilityRules, h1]
+  have h1 : ¬ yr < 2025 := by unfold firstCoveredFiscalYear at hlo; omega
+  simp [evalArt47And50MicroFiscalYearAndEligibilityRules, firstCoveredFiscalYear, h1]
 
 /-- **U2 (`Art. 52(4)`)**: Commencing gambling activities under Art. 47(3)(h) in quarter `q ∈ [1, 4]`
     triggers Title II CIT from quarter `q`. -/
@@ -1022,14 +925,14 @@ theorem art53_2_b_q1_exit_excludes_fx
   simp [evalArt49And53MicroTaxBaseAndTransitionFx, firstCoveredFiscalYear, h1]
 
 /-- **U4 (`Art. 56(2^5)`)**: Claiming carried-forward sponsorship/scholarship or electronic cash-register
-    deductions in any fiscal year `yr ≥ 2024` is disallowed. -/
+    deductions in any fiscal year from `firstCoveredFiscalYear` is disallowed. -/
 theorem art56_2_5_carryforward_disallowed_after_2023
-    (yr : Nat) (hlo : yr > 2023) (rOpt : Option Bool) :
+    (yr : Nat) (hlo : firstCoveredFiscalYear ≤ yr) (rOpt : Option Bool) :
     evalArt56MicroFilingPaymentRedirectionAndTransitional
       ⟨.transitional2023RedirectionAndCarryforwardCutoffArt56_2_4_2_5 yr rOpt (some true)⟩ =
       .value ⟨.disallowedCarryforwardCutoffEndedAfter2023Art56_2_5, none, none⟩ := by
-  have h1 : ¬ yr < 2023 := by omega
-  simp [evalArt56MicroFilingPaymentRedirectionAndTransitional, hlo, h1]
+  have h1 : ¬ yr < 2025 := by unfold firstCoveredFiscalYear at hlo; omega
+  simp [evalArt56MicroFilingPaymentRedirectionAndTransitional, firstCoveredFiscalYear, h1]
 
 /-- **U5 (`Art. 57(1)`)**: A microenterprise holding depreciable Art. 28 assets (tangible or
     intangible) that fails to maintain an Art. 28 register is in breach of Art. 57(1). -/
@@ -1046,9 +949,9 @@ theorem art54_4_caen_food_service_from_2025
     (hcaen : caen = 5611 ∨ caen = 5612 ∨ caen = 5622) :
     evalArt47And50MicroFiscalYearAndEligibilityRules ⟨.caenFoodServiceExtensionArt54_4 yr caen⟩ =
       .value ⟨.qualifiesForArt48_2_2ViaCaen5611_5612_5622From2025Art54_4, none, none, none⟩ := by
-  have h1 : ¬ yr < 2016 := by omega
+  have h1 : ¬ yr < 2025 := by omega
   rcases hcaen with rfl | rfl | rfl <;>
-    simp [evalArt47And50MicroFiscalYearAndEligibilityRules, hlo, h1]
+    simp [evalArt47And50MicroFiscalYearAndEligibilityRules, firstCoveredFiscalYear, h1]
 
 /-- **U7 (`Art. 51(1)`)**: For `yr ≥ 2026`, the repealed 3% rate is rejected on staying-micro
     Q1–Q3 tax calculations. -/
@@ -1090,13 +993,13 @@ theorem art46s1_57_regressions :
     (evalArt46_1BankTurnoverDeclarationAndH1Rectification
       ⟨.h2_2025AdjustmentAffectingH1_2025Art46_1_4_2 (some true) (some (ymd 2025 10 1)) (some 1000000) (some (-1))⟩ =
       .value ⟨.mustRecalculateH1_2025At2PctAndFileAmendedReturnArt46_1_4_2, some (-1), some ((-1 : Rat) / 50), none⟩) ∧
-    -- 3. Art. 50 ZeroYear blocked; Art. 54^1 Sunday 2024-03-31 rolls to Monday 2024-04-01 (Apr01 timely)
+    -- 3. Art. 50 ZeroYear and the Art. 54^1 track (fiscal year 2024) are before coverage
     (evalArt47And50MicroFiscalYearAndEligibilityRules
       ⟨.fiscalYearDeterminationArt50 0 none none⟩ =
-      .blocked (.outOfScope 50001)) ∧
+      .blocked (.beforeCoverage firstCoveredDay)) ∧
     (evalArt47And50MicroFiscalYearAndEligibilityRules
       ⟨.transitional2024FinancialStatementsArt54_1 (some true) (some (ymd 2024 4 1))⟩ =
-      .value ⟨.art47_1_iSatisfiedTransitional2024ByMarch31Art54_1, none, none, some (ymd 2024 4 1)⟩) ∧
+      .blocked (.beforeCoverage firstCoveredDay)) ∧
     -- 4. Art. 52(3): Job2025Q3 starts CIT in Q3 2025 (OUG 115/2023); Job2000Q1 before coverage; 2026 Q2 starts Q3 (OUG 8/2026)
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.singleEmployeeCessationArt52_3 2025 3 none (some false)⟩ =
@@ -1146,59 +1049,13 @@ theorem art46s1_57_regressions :
     (evalArt49And53MicroTaxBaseAndTransitionFx
       ⟨2019, .exitingToTitleIICitInQ2ToQ4Art52, none, none, none, none, none, some 100000, some 20000, none⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
-    -- 8. Art. 56: EndYear (2025-12-25 -> 2025-12-19) & LiqDec (2026-12-25 -> 2026-12-21); D107x2016True, Carry2016, & UnicefWithoutSponsorship
+    -- 8. Art. 56: EndYear (2025-12-25 -> 2025-12-19) & LiqDec (2026-12-25 -> 2026-12-21)
     (evalArt56MicroFilingPaymentRedirectionAndTransitional
       ⟨.dissolutionWithoutLiquidationArt56_4 (some (ymd 2025 12 25))⟩ =
       .value ⟨.dissolutionDeclarationAndPaymentByPeriodEndArt56_4, some (ymd 2025 12 19), none⟩) ∧
     (evalArt56MicroFilingPaymentRedirectionAndTransitional
       ⟨.sameYearLiquidationFilingAndPaymentArt56_3 (some (ymd 2026 10 1)) (some (ymd 2026 12 15)) (some (ymd 2026 12 25))⟩ =
       .value ⟨.liquidationDeclarationAndPaymentByStatementsDateArt56_3, some (ymd 2026 12 21), none⟩) ∧
-    (evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.beneficiaryInfoReturnD107Art56_1_3 2016 (some true) none none none⟩ =
-      .blocked (.outOfScope 56131)) ∧
-    -- 8a. Finding 1 (Hist2019ftn, 2020 transition, Hist2023fff dual scholarship) & Finding 2 (Hist2023tff Q1 CIT exit)
-    (evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.beneficiaryInfoReturnD107Art56_1_3 2019 (some false) (some true) none none⟩ =
-      .value ⟨.noD107RequiredArt56_1_3, none, none⟩) ∧
-    (evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.beneficiaryInfoReturnD107Art56_1_3 2018 (some true) none none none⟩ =
-      .value ⟨.mandatoryBeneficiaryInfoReturnD107Art56_1_3, none, none⟩) ∧
-    (evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.beneficiaryInfoReturnD107Art56_1_3 2018 (some true) none none (some true)⟩ =
-      .blocked (.conflict 56133 56133)) ∧
-    (evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.beneficiaryInfoReturnD107Art56_1_3 2019 (some true) none none (some true)⟩ =
-      .value ⟨.exemptFromMicroD107Q1ExitToCitArt56_1_4_b, none, none⟩) ∧
-    (evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.beneficiaryInfoReturnD107Art56_1_3 2020 (some false) (some true) none (some false)⟩ =
-      .blocked (.outOfScope 56132)) ∧
-    (evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.beneficiaryInfoReturnD107Art56_1_3 2021 (some false) (some true) none (some false)⟩ =
-      .value ⟨.mandatoryBeneficiaryInfoReturnD107Art56_1_3, none, none⟩) ∧
-    (evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.beneficiaryInfoReturnD107Art56_1_3 2023 (some false) (some false) none none⟩ =
-      .value ⟨.needsEvidence, none, none⟩) ∧
-    (evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.beneficiaryInfoReturnD107Art56_1_3 2023 (some false) (some true) (some false) (some false)⟩ =
-      .value ⟨.mandatoryBeneficiaryInfoReturnD107Art56_1_3, none, none⟩) ∧
-    (evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.beneficiaryInfoReturnD107Art56_1_3 2023 (some false) (some false) (some true) (some false)⟩ =
-      .value ⟨.mandatoryBeneficiaryInfoReturnD107Art56_1_3, none, none⟩) ∧
-    (evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.beneficiaryInfoReturnD107Art56_1_3 2023 (some true) (some false) (some false) none⟩ =
-      .value ⟨.needsEvidence, none, none⟩) ∧
-    (evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.beneficiaryInfoReturnD107Art56_1_3 2023 (some true) (some false) (some false) (some true)⟩ =
-      .value ⟨.exemptFromMicroD107Q1ExitToCitArt56_1_4_b, none, none⟩) ∧
-    (evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.beneficiaryInfoReturnD107Art56_1_3 2023 (some true) (some false) (some false) (some false)⟩ =
-      .value ⟨.mandatoryBeneficiaryInfoReturnD107Art56_1_3, none, none⟩) ∧
-    (evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.beneficiaryInfoReturnD107Art56_1_3 2023 (some false) (some false) (some false) none⟩ =
-      .value ⟨.noD107RequiredArt56_1_3, none, none⟩) ∧
-    (evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.transitional2023RedirectionAndCarryforwardCutoffArt56_2_4_2_5 2016 (some false) (some true)⟩ =
-      .blocked (.outOfScope 56241)) ∧
     -- 9. Art. 57(2): 2025 distribution = 10% (1,000 on 10,000); Art. 43(5) pension fund taxed even without Art. 43(4)
     (evalArt57MicroDepreciationAndDividendWhtApplicability
       ⟨.dividendPaidToRomanianLegalPersonArt57_2 2025 (some true) (some false) (some false) (some 1000000)⟩ =
@@ -1241,10 +1098,48 @@ theorem previous_year_end_rate_follows_the_bank :
     - the ceilings of `Art. 54(3)` and `Art. 52(1)` come from their schedules: 250,000 EUR for 2025, 100,000 EUR
       for 2026 and, with no end date, for 2027;
     - the `Art. 57(2)` dividend rate comes from its schedule: 10% for 2025, 16% for 2026 and 2027;
-    - a fiscal year before the stored text is blocked with `beforeCoverage` on every track that tested for it;
+    - a fiscal year before the stored text is blocked with `beforeCoverage` on every track that names a year: the
+      `Art. 50` year, the `Art. 54(4)` CAEN extension, the `Art. 56` quarterly return, the D107 return and the
+      `Art. 56(2^5)` cutoff answer for 2025 and are blocked for 2024, 2023 and 2016;
+    - Q4 of 2025 with the `OUG 153/2020` option is due on 25 June 2026, and Q4 of 2026 on 25 January 2027;
     - `Art. 46^1` stays out of scope after 2026, the last period `Art. 46^1(1)` sets a rate for. -/
 theorem year_tests_follow_the_stored_law :
     firstCoveredDay = ymd 2025 1 1 ∧
+    (evalArt47And50MicroFiscalYearAndEligibilityRules ⟨.fiscalYearDeterminationArt50 2024 none none⟩ =
+      .blocked (.beforeCoverage firstCoveredDay)) ∧
+    (evalArt47And50MicroFiscalYearAndEligibilityRules ⟨.fiscalYearDeterminationArt50 2025 none none⟩ =
+      .value ⟨.fullCalendarFiscalYearArt50_1, some (ymd 2025 1 1), some (ymd 2025 12 31), none⟩) ∧
+    (evalArt47And50MicroFiscalYearAndEligibilityRules ⟨.caenFoodServiceExtensionArt54_4 2024 5611⟩ =
+      .blocked (.beforeCoverage firstCoveredDay)) ∧
+    (evalArt47And50MicroFiscalYearAndEligibilityRules ⟨.caenFoodServiceExtensionArt54_4 2025 5611⟩ =
+      .value ⟨.qualifiesForArt48_2_2ViaCaen5611_5612_5622From2025Art54_4, none, none, none⟩) ∧
+    (evalArt56MicroFilingPaymentRedirectionAndTransitional
+      ⟨.standardQuarterlyFilingAndPaymentArt56_1_2_5 2024 4 (some true)⟩ =
+      .blocked (.beforeCoverage firstCoveredDay)) ∧
+    (evalArt56MicroFilingPaymentRedirectionAndTransitional
+      ⟨.standardQuarterlyFilingAndPaymentArt56_1_2_5 2025 4 (some true)⟩ =
+      .value ⟨.quarterlyQ4DeclarationPaymentOug153June25Art56_1, some (ymd 2026 6 25), none⟩) ∧
+    (evalArt56MicroFilingPaymentRedirectionAndTransitional
+      ⟨.standardQuarterlyFilingAndPaymentArt56_1_2_5 2026 4 (some true)⟩ =
+      .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some (ymd 2027 1 25), none⟩) ∧
+    (evalArt56MicroFilingPaymentRedirectionAndTransitional
+      ⟨.beneficiaryInfoReturnD107Art56_1_3 2023 (some true) (some false) (some false) (some false)⟩ =
+      .blocked (.beforeCoverage firstCoveredDay)) ∧
+    (evalArt56MicroFilingPaymentRedirectionAndTransitional
+      ⟨.beneficiaryInfoReturnD107Art56_1_3 2025 (some true) (some false) (some false) (some false)⟩ =
+      .value ⟨.d107NotApplicableRepealedAfter2023Art56_1_3, none, none⟩) ∧
+    (evalArt56MicroFilingPaymentRedirectionAndTransitional
+      ⟨.transitional2023RedirectionAndCarryforwardCutoffArt56_2_4_2_5 2016 (some false) (some true)⟩ =
+      .blocked (.beforeCoverage firstCoveredDay)) ∧
+    (evalArt56MicroFilingPaymentRedirectionAndTransitional
+      ⟨.transitional2023RedirectionAndCarryforwardCutoffArt56_2_4_2_5 2023 (some true) (some false)⟩ =
+      .blocked (.beforeCoverage firstCoveredDay)) ∧
+    (evalArt56MicroFilingPaymentRedirectionAndTransitional
+      ⟨.transitional2023RedirectionAndCarryforwardCutoffArt56_2_4_2_5 2025 (some false) (some true)⟩ =
+      .value ⟨.disallowedCarryforwardCutoffEndedAfter2023Art56_2_5, none, none⟩) ∧
+    (evalArt56MicroFilingPaymentRedirectionAndTransitional
+      ⟨.transitional2023RedirectionAndCarryforwardCutoffArt56_2_4_2_5 2025 (some true) (some false)⟩ =
+      .blocked (.conflict 56242 56242)) ∧
     (evalArt47And50MicroFiscalYearAndEligibilityRules
       ⟨.transitional2025Vs2026CeilingAndConsultancyArt54_3 2025 (some 250000) (some 0)⟩ =
       .value ⟨.within2025Ceiling250kEurConsultancyConditionWaivedArt54_3, none, none, none⟩) ∧

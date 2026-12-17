@@ -110,12 +110,19 @@ structure Art48AnnualEntryResult where
 deriving DecidableEq, Repr
 
 /-- The first fiscal year the stored `Art. 48(2)` governs. `OUG 8/2026 Art. 6 pct. 17` rewrote the paragraph with
-    effect from 25 February 2026, and its second sentence names fiscal year 2026. The wording in force before
-    that is not stored. -/
+    effect from 25 February 2026, and its `Art. 10 alin. (3)` applies the rewrite "inclusiv pentru încadrarea ca
+    microîntreprindere în anul fiscal 2026".
+
+    One earlier wording is stored: `OG 16/2022 Art. I pct. 9`, in force from 1 January 2023
+    (`law_texts/og_16_2022.json`). It excepts the companies "de la art. 47 alin. (2)" and adds the condition
+    "dacă nu au mai fost plătitoare de impozit pe veniturile microîntreprinderilor ulterior datei de 1 ianuarie
+    2023". The acts that amended this title between the two are not stored: `Legea 370/2022`, `OUG 115/2023`
+    (which repealed `Art. 47 alin. (2)` from 1 January 2024) and `OUG 31/2024`. So the stored text does not show
+    which wording governed an entry for fiscal year 2025, and that year stays before coverage. -/
 def annualEntryFirstCoveredYear : Nat := 2026
 
 /-- `Art. 48(1)-(2)`, `Art. 47(3)`, `Art. 55(2)`, `OUG 8/2026 Art. 6 pct. 17`, `CPF Art. 75`, and `CPC Art. 181(2)`:
-    - An application year before `annualEntryFirstCoveredYear` is before coverage.
+    - An application year before `annualEntryFirstCoveredYear` is before coverage. This is tested first.
     - Screens `Art. 47(3)` excluded sectors (banking, insurance, capital markets, gambling, upstream oil & gas).
     - Enforces entry ONLY starting with `conditionsMetYear + 1` (same-year entry rejected).
     - Validates consistency between `annualFsFiledOnTimeByDec31` and `annualFsFiledDay` BEFORE shortcuts
@@ -131,7 +138,9 @@ def evalArt48AnnualEntryOption (f : Art48AnnualEntryFacts) : Verdict Art48Annual
         !credibleDay48 d ||
         (f.annualFsFiledOnTimeByDec31 == some true &&
          decide (ymd (f.conditionsMetYear : Int) 12 31 < d))
-  if !credibleYear48 f.conditionsMetYear || !credibleYear48 f.requestedApplicationYear ||
+  if f.requestedApplicationYear < annualEntryFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd (annualEntryFirstCoveredYear : Int) 1 1))
+  else if !credibleYear48 f.conditionsMetYear || !credibleYear48 f.requestedApplicationYear ||
      conflictingFsDate then
     .value ⟨.invalidApplicationYearOrDate, none, none, none, none⟩
   else if f.isRomanianLegalPerson == some false then
@@ -147,8 +156,6 @@ def evalArt48AnnualEntryOption (f : Art48AnnualEntryFacts) : Verdict Art48Annual
     .value ⟨.ineligibleSameYearEntryForbidden, none, none, none, none⟩
   else if f.requestedApplicationYear != f.conditionsMetYear + 1 then
     .value ⟨.invalidApplicationYearOrDate, none, none, none, none⟩
-  else if f.requestedApplicationYear < annualEntryFirstCoveredYear then
-    .blocked (.beforeCoverage (ymd (annualEntryFirstCoveredYear : Int) 1 1))
   else if f.meetsOtherArt47s1ConditionsAtPrevDec31 == some false then
     .value ⟨.ineligibleArt47ConditionsNotMet, none, none, none, none⟩
   else if f.meetsOtherArt47s1ConditionsAtPrevDec31 == none then
@@ -187,6 +194,7 @@ def evalArt48AnnualEntryOption (f : Art48AnnualEntryFacts) : Verdict Art48Annual
             .value ⟨.holidayTableOutOfRange, some appY, some startD, some rawNotice, none⟩
 
 theorem art48_2_same_year_entry_always_rejected (f : Art48AnnualEntryFacts)
+    (hCov : annualEntryFirstCoveredYear ≤ f.requestedApplicationYear)
     (hCred : credibleYear48 f.conditionsMetYear = true)
     (hNoFs : f.annualFsFiledDay = none)
     (hRo : f.isRomanianLegalPerson = some true)
@@ -195,11 +203,18 @@ theorem art48_2_same_year_entry_always_rejected (f : Art48AnnualEntryFacts)
     (hSame : f.requestedApplicationYear = f.conditionsMetYear) :
     evalArt48AnnualEntryOption f = .value ⟨.ineligibleSameYearEntryForbidden, none, none, none, none⟩ := by
   unfold evalArt48AnnualEntryOption
-  simp [hCred, hNoFs, hRo, hOpt, hSec, hSame]
+  rw [hSame] at hCov
+  have hNotBefore : ¬ f.conditionsMetYear < annualEntryFirstCoveredYear := Nat.not_lt.mpr hCov
+  simp [hSame, hNotBefore, hCred, hNoFs, hRo, hOpt, hSec]
 
 /-- `Art. 48(2)` by application year, for a company that meets every condition and has no statements to file:
-    2025 is before the stored paragraph, 2026 and 2027 are decided by it. -/
+    2025 is before the stored paragraph, 2026 and 2027 are decided by it. A request for 2024, also a same-year
+    one or one without evidence, is before coverage and is not decided. -/
 theorem annual_entry_follows_the_stored_paragraph :
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2024, some true, some false, none, none⟩ =
+      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalArt48AnnualEntryOption ⟨none, none, none, 2024, 2025, none, none, none, none⟩ =
+      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, some true, some false, none, none⟩ =
       .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalArt48AnnualEntryOption ⟨some true, some true, some false, 2025, 2026, some true, some false, none, none⟩ =
@@ -397,7 +412,6 @@ inductive Art48InactivityStatus where
   | ineligibleStateOrUatCapital
   | ineligibleMultiMicroNotDesignatedAtResumption
   | ineligibleLateAnnualFinancialStatements
-  | historicalPre2024RulesRequired
   | invalidDates
   | needsEvidence
 deriving DecidableEq, Repr
@@ -430,12 +444,18 @@ structure Art48InactivityAndResumptionResult where
   citStartQuarter : Option Nat
 deriving DecidableEq, Repr
 
+/-- The first year of a resumption mention this module answers for. `Art. 48(2^3)` and `(3^2)` were added with
+    effect from 1 January 2024 (`OUG 115/2023 Art. LIII pct. 36-37`) and stand unchanged since. The model holds
+    no law text for a date before 1 January 2025, so a resumption of 2024 is before coverage too. -/
+def resumptionFirstCoveredYear : Nat := 2025
+
 /-- `Art. 48(2^3)`, `Art. 48(3^2)`, `Art. 48(2)` (2026 filing cure), and `Art. 52(4)`:
+    - A resumption mentioned before `resumptionFirstCoveredYear` is before coverage. This is tested first.
     - During ONRC-registered temporary inactivity (`Art. 48(2^3)`), derogates from **all** of
       `Art. 47(1)` (including lit. `d)` state/UAT capital!), `Art. 47(4)`, and `Art. 52` for an
       existing Romanian legal-person microenterprise; reports contradictory active excluded business
       separately from the suspended `Art. 52(4)` exit rule.
-    - Upon ONRC resumption mention (`Art. 48(3^2)`, effective `2024+`), re-tests `Art. 47(1)(d)`,
+    - Upon ONRC resumption mention (`Art. 48(3^2)`), re-tests `Art. 47(1)(d)`,
       `(h)` AT RESUMPTION, `(i)` (rejecting future `annualFsFiledDay > assessDay` or conflicting
       `annualFsFiledOnTime`), and the nominal 30-calendar-day staffing window (`resDay + 30`,
       without `CPC Art. 181` procedural rollover).
@@ -445,29 +465,34 @@ deriving DecidableEq, Repr
       NOT fabricate a `citStartQuarter` on a missed 30-day resumption window (since neither
       `Art. 48(3^2)` nor `Art. 52(3)` fixes an expiry-quarter anchor). -/
 def evalArt48TemporaryInactivityAndResumption (f : Art48InactivityAndResumptionFacts) :
-    Art48InactivityAndResumptionResult :=
-  if f.wasExistingMicroBeforeInactivity == some false then
-    ⟨.ineligibleNotExistingMicro, none, none, none, none⟩
+    Verdict Art48InactivityAndResumptionResult :=
+  let resumptionYear : Option Int :=
+    match f.phase, f.resumptionMentionDay with
+    | .resumingActivityArt48s3s2, some resDay => some (dayToYmd resDay).1
+    | _, _ => none
+  if resumptionYear.any (· < (resumptionFirstCoveredYear : Int)) then
+    .blocked (.beforeCoverage (ymd (resumptionFirstCoveredYear : Int) 1 1))
+  else if f.wasExistingMicroBeforeInactivity == some false then
+    .value ⟨.ineligibleNotExistingMicro, none, none, none, none⟩
   else if f.inactivityRegisteredInTradeRegister == some false then
-    ⟨.ineligibleInactivityNotRegisteredInOnrc, none, none, none, none⟩
+    .value ⟨.ineligibleInactivityNotRegisteredInOnrc, none, none, none, none⟩
   else if f.isRomanianLegalPerson == some false then
-    ⟨.ineligibleNotRomanianLegalPerson, none, none, none, none⟩
+    .value ⟨.ineligibleNotRomanianLegalPerson, none, none, none, none⟩
   else if f.wasExistingMicroBeforeInactivity == none ||
           f.inactivityRegisteredInTradeRegister == none ||
           f.isRomanianLegalPerson == none then
-    ⟨.needsEvidence, none, none, none, none⟩
+    .value ⟨.needsEvidence, none, none, none, none⟩
   else
     match f.phase with
     | .inTemporaryInactivityArt48s2s3 =>
         -- Art. 48(2^3) derogates from ALL of Art. 47(1) (including lit. d) state/UAT capital),
         -- Art. 47(4), and Art. 52 for the entire temporary inactivity period!
         match f.startedExcludedActivityArt47s3FI with
-        | none => ⟨.needsEvidence, none, none, none, none⟩
-        | some true => ⟨.contradictoryActiveExcludedBusinessDuringInactivity, none, none, none, none⟩
-        | some false => ⟨.preservedMicroDuringInactivity, none, some false, none, none⟩
+        | none => .value ⟨.needsEvidence, none, none, none, none⟩
+        | some true => .value ⟨.contradictoryActiveExcludedBusinessDuringInactivity, none, none, none, none⟩
+        | some false => .value ⟨.preservedMicroDuringInactivity, none, some false, none, none⟩
     | .resumingActivityArt48s3s2 =>
-        -- Gate chronology and the OUG 115/2023 (2024+) statutory period BEFORE evaluating
-        -- capital, excluded-activity, or sole-micro designation consequences!
+        -- Gate chronology BEFORE evaluating capital, excluded-activity, or sole-micro designation consequences!
         let badSuppliedDay : Bool :=
           (match f.resumptionMentionDay with | some d => !credibleDay48 d | none => false) ||
           (match f.assessmentDay with | some d => !credibleDay48 d | none => false) ||
@@ -500,26 +525,24 @@ def evalArt48TemporaryInactivityAndResumption (f : Art48InactivityAndResumptionF
            f.hadExistingQualifyingEmployeeAtResumption == some true ||
            f.hasQualifyingEmployeeAtAssessment == some true)
         if badSuppliedDay || badChronology || contradictoryNoHire then
-          ⟨.invalidDates, none, none, none, none⟩
+          .value ⟨.invalidDates, none, none, none, none⟩
         else
           match f.resumptionMentionDay with
-          | none => ⟨.needsEvidence, none, none, none, none⟩
+          | none => .value ⟨.needsEvidence, none, none, none, none⟩
           | some resDay =>
               let (resY, _, _) := dayToYmd resDay
-              if resY < 2024 then
-                ⟨.historicalPre2024RulesRequired, none, none, none, none⟩
-              else if f.heldByStateOrUat == some true then
-                ⟨.ineligibleStateOrUatCapital, none, some true, none, none⟩
+              if f.heldByStateOrUat == some true then
+                .value ⟨.ineligibleStateOrUatCapital, none, some true, none, none⟩
               else if f.startedExcludedActivityArt47s3FI == some true then
-                ⟨.exitsToCitExcludedActivityArt52s4, none, some true, none, none⟩
+                .value ⟨.exitsToCitExcludedActivityArt52s4, none, some true, none, none⟩
               else if f.soleMicroDesignatedAtResumption == some false then
-                ⟨.ineligibleMultiMicroNotDesignatedAtResumption, none, some true, none, none⟩
+                .value ⟨.ineligibleMultiMicroNotDesignatedAtResumption, none, some true, none, none⟩
               else if f.heldByStateOrUat == none ||
                       f.startedExcludedActivityArt47s3FI == none ||
                       f.soleMicroDesignatedAtResumption == none then
-                ⟨.needsEvidence, none, none, none, none⟩
+                .value ⟨.needsEvidence, none, none, none, none⟩
               else match f.assessmentDay with
-              | none => ⟨.needsEvidence, none, none, none, none⟩
+              | none => .value ⟨.needsEvidence, none, none, none, none⟩
               | some assessDay =>
                   let filingOpt : Option Bool :=
                     match f.hasAnnualFsFilingObligation with
@@ -541,48 +564,48 @@ def evalArt48TemporaryInactivityAndResumption (f : Art48InactivityAndResumptionF
                               | none => none
                             else none
                   match filingOpt with
-                  | none => ⟨.needsEvidence, none, none, none, none⟩
+                  | none => .value ⟨.needsEvidence, none, none, none, none⟩
                   | some false =>
-                      ⟨.ineligibleLateAnnualFinancialStatements, some (resDay + 30), some true, none, none⟩
+                      .value ⟨.ineligibleLateAnnualFinancialStatements, some (resDay + 30), some true, none, none⟩
                   | some true =>
                       let dl := resDay + 30
                       if f.hadExistingQualifyingEmployeeAtResumption == some true then
                         if f.hasQualifyingEmployeeAtAssessment == some false then
-                          ⟨.subsequentLossRequiresArt52s3Evaluation, some dl, none, none, none⟩
+                          .value ⟨.subsequentLossRequiresArt52s3Evaluation, some dl, none, none, none⟩
                         else if assessDay == resDay || f.hasQualifyingEmployeeAtAssessment == some true then
-                          ⟨.continuesMicroOnResumption, some dl, some false, none, none⟩
+                          .value ⟨.continuesMicroOnResumption, some dl, some false, none, none⟩
                         else
-                          ⟨.needsEvidence, some dl, none, none, none⟩
+                          .value ⟨.needsEvidence, some dl, none, none, none⟩
                       else match f.firstQualifyingHireDay with
                       | some h =>
                           if dl < h then
                             -- Subsequent hire missed day 30; only declare failure once absence of an
                             -- existing worker at resumption is explicitly confirmed!
                             if f.hadExistingQualifyingEmployeeAtResumption == some false then
-                              ⟨.losesMicroMissed30DayResumptionWindow, some dl, some true, none, none⟩
+                              .value ⟨.losesMicroMissed30DayResumptionWindow, some dl, some true, none, none⟩
                             else
-                              ⟨.needsEvidence, some dl, none, none, none⟩
+                              .value ⟨.needsEvidence, some dl, none, none, none⟩
                           else if f.hasQualifyingEmployeeAtAssessment == some false then
-                            ⟨.subsequentLossRequiresArt52s3Evaluation, some dl, none, none, none⟩
+                            .value ⟨.subsequentLossRequiresArt52s3Evaluation, some dl, none, none, none⟩
                           else if assessDay == h || f.hasQualifyingEmployeeAtAssessment == some true then
-                            ⟨.continuesMicroOnResumption, some dl, some false, none, none⟩
+                            .value ⟨.continuesMicroOnResumption, some dl, some false, none, none⟩
                           else
-                            ⟨.needsEvidence, some dl, none, none, none⟩
+                            .value ⟨.needsEvidence, some dl, none, none, none⟩
                       | none =>
                           if f.hasQualifyingEmployeeAtAssessment == some true then
                             -- Employee is present at assessment, but timing (at resumption vs hire date) is unknown!
-                            ⟨.needsEvidence, some dl, none, none, none⟩
+                            .value ⟨.needsEvidence, some dl, none, none, none⟩
                           else if f.confirmedNoQualifyingHireByAssessment == some true then
                             -- Require explicit absence of an existing worker at resumption before concluding
                             -- either no-loss continuation or missed-window exit!
                             if f.hadExistingQualifyingEmployeeAtResumption != some false then
-                              ⟨.needsEvidence, some dl, none, none, none⟩
+                              .value ⟨.needsEvidence, some dl, none, none, none⟩
                             else if assessDay ≤ dl then
-                              ⟨.continuesMicroWithin30DayWindow, some dl, some false, none, none⟩
+                              .value ⟨.continuesMicroWithin30DayWindow, some dl, some false, none, none⟩
                             else
-                              ⟨.losesMicroMissed30DayResumptionWindow, some dl, some true, none, none⟩
+                              .value ⟨.losesMicroMissed30DayResumptionWindow, some dl, some true, none, none⟩
                           else
-                            ⟨.needsEvidence, some dl, none, none, none⟩
+                            .value ⟨.needsEvidence, some dl, none, none, none⟩
 
 /-- Universal invariant (`Art. 48(2^3)`): ONRC-registered temporary inactivity preserves an
     existing Romanian microenterprise regardless of `Art. 47(1)(d)` state/UAT capital. -/
@@ -593,7 +616,8 @@ theorem art48_2s3_inactivity_derogates_from_state_capital
     (hEx : f.wasExistingMicroBeforeInactivity = some true)
     (hOnrc : f.inactivityRegisteredInTradeRegister = some true)
     (hNoExcl : f.startedExcludedActivityArt47s3FI = some false) :
-    (evalArt48TemporaryInactivityAndResumption f).status = .preservedMicroDuringInactivity := by
+    evalArt48TemporaryInactivityAndResumption f =
+      .value ⟨.preservedMicroDuringInactivity, none, some false, none, none⟩ := by
   simp [evalArt48TemporaryInactivityAndResumption, hPhase, hRo, hEx, hOnrc, hNoExcl]
 
 /-! ## 6. Newly Incorporated Startup Window & Explicit 30-vs-90-Day Transitional Dispute (`Art. 48(3)`) -/
@@ -804,8 +828,6 @@ inductive Art48AbsenceExitStatus where
   | curedByArt52s3ReplacementWithin30Days
   | exitsToCitNextQuarterArt52s3
   | ineligibleUnderlyingContractNotQualifying
-  | historicalPre2023Og16RulesRequired
-  | historicalPre2026RulesRequired
   | invalidDurationQuarterOrYear
   | needsEvidence
 deriving DecidableEq, Repr
@@ -830,10 +852,18 @@ structure Art48AbsenceAndExitResult where
   citStartQuarter : Option Nat
 deriving DecidableEq, Repr
 
-/-- `Art. 48(3^1)`, `Art. 48(3^3)` (`OUG 8/2026`, from `2026`), and `Art. 52(3)`:
+/-- The first fiscal year the stored `Art. 48(3^1)` and `(3^3)` govern. `OUG 8/2026 Art. 6 pct. 18-19` rewrote
+    `(3^1)` and added `(3^3)` with effect from 25 February 2026: before it no medical-leave exception existed,
+    and the consequence of a failed exception was another one. The stored earlier `(3^1)` of `OG 16/2022 Art. I
+    pct. 11` (from 1 January 2023) has the same test, "mai mică de 30 de zile şi situaţia este înregistrată
+    pentru prima dată în anul fiscal respectiv", and sends a failure to "dispoziţiile art. 52 alin. (2)" where
+    the stored paragraph sends it to `art. 52 alin. (3)`. The acts between the two (`Legea 370/2022`,
+    `OUG 115/2023`, `OUG 31/2024`) are not stored, so the text that governed 2025 is not established. -/
+def absenceFirstCoveredYear : Nat := 2026
+
+/-- `Art. 48(3^1)`, `Art. 48(3^3)` (`OUG 8/2026`), and `Art. 52(3)`:
+    - A fiscal year before `absenceFirstCoveredYear` is before coverage. This is tested first.
     - Validates `fiscalYear` and `1 ≤ absenceDurationDays ≤ 366` before deciding (rejecting `0` or `> 366`).
-    - Gates `Art. 48(3^3)` medical-leave exception and post-OUG 8/2026 following-quarter exits to `fiscalYear ≥ 2026`
-      (pre-2026 medical leave or failure-quarter exit returns `.historicalPre2026RulesRequired`).
     - When `hasOtherActiveQualifyingEmployee = some true`, returns `.conditionMetOtherActiveEmployee` with
       `exceptionSatisfied = none` (staffing met independently; does NOT falsely affirm the suspension exception!).
     - When `underlyingContractQualifiesArt51s4 = some false`, defers exit (`switchesToCit = none`) because no
@@ -841,27 +871,24 @@ deriving DecidableEq, Repr
     - Treats `hiredQualifyingReplacementWithin30Days` as a supplied confirmation of timely `Art. 52(3)`
       replacement (indefinite or ≥12-month CIM for a sole-employee loss). -/
 def evalArt48EmploymentSuspensionAndMedicalLeave (f : Art48AbsenceAndExitFacts) :
-    Art48AbsenceAndExitResult :=
-  if !credibleYear48 f.fiscalYear || f.absenceDurationDays == 0 ||
+    Verdict Art48AbsenceAndExitResult :=
+  if f.fiscalYear < absenceFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd (absenceFirstCoveredYear : Int) 1 1))
+  else if !credibleYear48 f.fiscalYear || f.absenceDurationDays == 0 ||
      daysInFiscalYear48 f.fiscalYear < f.absenceDurationDays then
-    ⟨.invalidDurationQuarterOrYear, none, none, none, none⟩
-  else if f.absenceKind == .ordinarySuspensionArt48s3s1 && f.fiscalYear < 2023 then
-    -- Art. 48(3^1) first-in-year <30d suspension exception took effect 2023-01-01 (OG 16/2022 pct. 11).
-    ⟨.historicalPre2023Og16RulesRequired, none, none, none, none⟩
-  else if f.absenceKind == .temporaryIncapacityMedicalLeaveArt48s3s3 && f.fiscalYear < 2026 then
-    ⟨.historicalPre2026RulesRequired, none, none, none, none⟩
+    .value ⟨.invalidDurationQuarterOrYear, none, none, none, none⟩
   else match f.hasOtherActiveQualifyingEmployee with
   | some true =>
       -- Staffing independently satisfied by another active employee; exception itself is not affirmed!
-      ⟨.conditionMetOtherActiveEmployee, none, some false, none, none⟩
+      .value ⟨.conditionMetOtherActiveEmployee, none, some false, none, none⟩
   | none =>
-      ⟨.needsEvidence, none, none, none, none⟩
+      .value ⟨.needsEvidence, none, none, none, none⟩
   | some false =>
       match f.underlyingContractQualifiesArt51s4 with
-      | none => ⟨.needsEvidence, none, none, none, none⟩
+      | none => .value ⟨.needsEvidence, none, none, none, none⟩
       | some false =>
           -- Non-qualifying underlying contract cannot invoke (3^1)/(3^3), but does not alone establish a CIT switch!
-          ⟨.ineligibleUnderlyingContractNotQualifying, some false, none, none, none⟩
+          .value ⟨.ineligibleUnderlyingContractNotQualifying, some false, none, none, none⟩
       | some true =>
           let excOpt : Option Bool :=
             match f.absenceKind with
@@ -871,26 +898,24 @@ def evalArt48EmploymentSuspensionAndMedicalLeave (f : Art48AbsenceAndExitFacts) 
             | .temporaryIncapacityMedicalLeaveArt48s3s3 =>
                 some (decide (f.absenceDurationDays ≤ 30))
           match excOpt with
-          | none => ⟨.needsEvidence, none, none, none, none⟩
+          | none => .value ⟨.needsEvidence, none, none, none, none⟩
           | some true =>
-              ⟨.conditionMetByArt48Exception, some true, some false, none, none⟩
+              .value ⟨.conditionMetByArt48Exception, some true, some false, none, none⟩
           | some false =>
-              if f.fiscalYear < 2026 then
-                ⟨.historicalPre2026RulesRequired, some false, none, none, none⟩
-              else match f.hiredQualifyingReplacementWithin30Days with
-              | none => ⟨.needsEvidence, some false, none, none, none⟩
+              match f.hiredQualifyingReplacementWithin30Days with
+              | none => .value ⟨.needsEvidence, some false, none, none, none⟩
               | some true =>
-                  ⟨.curedByArt52s3ReplacementWithin30Days, some false, some false, none, none⟩
+                  .value ⟨.curedByArt52s3ReplacementWithin30Days, some false, some false, none, none⟩
               | some false =>
                   match f.triggerEventYear, f.triggerEventQuarter with
                   | some y, some q =>
                       if !credibleYear48 y || y != f.fiscalYear || q < 1 || 4 < q then
-                        ⟨.invalidDurationQuarterOrYear, some false, none, none, none⟩
+                        .value ⟨.invalidDurationQuarterOrYear, some false, none, none, none⟩
                       else
                         let (ny, nq) := nextQuarterOf y q
-                        ⟨.exitsToCitNextQuarterArt52s3, some false, some true, some ny, some nq⟩
+                        .value ⟨.exitsToCitNextQuarterArt52s3, some false, some true, some ny, some nq⟩
                   | _, _ =>
-                      ⟨.needsEvidence, some false, none, none, none⟩
+                      .value ⟨.needsEvidence, some false, none, none, none⟩
 
 theorem art48_3s1_day30_suspension_fails_while_art48_3s3_day30_medical_passes :
     (evalArt48EmploymentSuspensionAndMedicalLeave {
@@ -903,7 +928,7 @@ theorem art48_3s1_day30_suspension_fails_while_art48_3s3_day30_medical_passes :
       hiredQualifyingReplacementWithin30Days := some false
       triggerEventYear := some 2026
       triggerEventQuarter := some 4
-    }) = ⟨.exitsToCitNextQuarterArt52s3, some false, some true, some 2027, some 1⟩ ∧
+    }) = .value ⟨.exitsToCitNextQuarterArt52s3, some false, some true, some 2027, some 1⟩ ∧
     (evalArt48EmploymentSuspensionAndMedicalLeave {
       fiscalYear := 2026
       hasOtherActiveQualifyingEmployee := some false
@@ -914,7 +939,35 @@ theorem art48_3s1_day30_suspension_fails_while_art48_3s3_day30_medical_passes :
       hiredQualifyingReplacementWithin30Days := none
       triggerEventYear := none
       triggerEventQuarter := none
-    }) = ⟨.conditionMetByArt48Exception, some true, some false, none, none⟩ := by
+    }) = .value ⟨.conditionMetByArt48Exception, some true, some false, none, none⟩ := by
+  decide +kernel
+
+/-- A resumption of 2024 and an absence of 2025 are before coverage, whatever else the facts say. The first
+    covered years, 2025 and 2026, are decided. -/
+theorem resumption_and_absence_follow_the_stored_paragraphs :
+    let resumption (day : Day) : Art48InactivityAndResumptionFacts :=
+      { phase := .resumingActivityArt48s3s2, wasExistingMicroBeforeInactivity := some true
+        inactivityRegisteredInTradeRegister := some true, isRomanianLegalPerson := some true
+        heldByStateOrUat := some true, startedExcludedActivityArt47s3FI := some false
+        resumptionMentionDay := some day, assessmentDay := none, soleMicroDesignatedAtResumption := none
+        hasAnnualFsFilingObligation := none, annualFsFiledOnTime := none, annualFsFiledDay := none
+        hadExistingQualifyingEmployeeAtResumption := none, firstQualifyingHireDay := none
+        confirmedNoQualifyingHireByAssessment := none, hasQualifyingEmployeeAtAssessment := none }
+    evalArt48TemporaryInactivityAndResumption (resumption (ymd 2024 12 31)) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt48TemporaryInactivityAndResumption { resumption (ymd 2023 6 1) with wasExistingMicroBeforeInactivity := none } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt48TemporaryInactivityAndResumption (resumption (ymd 2025 1 1)) =
+      .value ⟨.ineligibleStateOrUatCapital, none, some true, none, none⟩ ∧
+    evalArt48EmploymentSuspensionAndMedicalLeave
+      ⟨2025, some false, some true, .temporaryIncapacityMedicalLeaveArt48s3s3, 30, none, none, none, none⟩ =
+      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalArt48EmploymentSuspensionAndMedicalLeave
+      ⟨2025, none, none, .ordinarySuspensionArt48s3s1, 10, some true, none, none, none⟩ =
+      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalArt48EmploymentSuspensionAndMedicalLeave
+      ⟨2026, some false, some true, .ordinarySuspensionArt48s3s1, 10, some true, none, none, none⟩ =
+      .value ⟨.conditionMetByArt48Exception, some true, some false, none, none⟩ := by
   decide +kernel
 
 /-! ## 8. Kernel-Verified Boundary & Worked-Example Suite -/
@@ -983,7 +1036,7 @@ theorem art48_worked_examples :
       firstQualifyingHireDay := none
       confirmedNoQualifyingHireByAssessment := none
       hasQualifyingEmployeeAtAssessment := none
-    }) = ⟨.preservedMicroDuringInactivity, none, some false, none, none⟩ ∧
+    }) = .value ⟨.preservedMicroDuringInactivity, none, some false, none, none⟩ ∧
     -- Finding 2 & 4: MissByEvidence loses micro without inventing Q3; ResumeStaff (hire missing) asks evidence!
     (evalArt48TemporaryInactivityAndResumption {
       phase := .resumingActivityArt48s3s2
@@ -1002,7 +1055,7 @@ theorem art48_worked_examples :
       firstQualifyingHireDay := some (ymd 2026 4 20)
       confirmedNoQualifyingHireByAssessment := some false
       hasQualifyingEmployeeAtAssessment := some true
-    }) = ⟨.losesMicroMissed30DayResumptionWindow, some (ymd 2026 4 14), some true, none, none⟩ ∧
+    }) = .value ⟨.losesMicroMissed30DayResumptionWindow, some (ymd 2026 4 14), some true, none, none⟩ ∧
     -- Finding 2, 3 & 4: OldJan does not invent Q2; Lost inside initial window defers to Art. 52(3); Employed asks hire date!
     (evalArt48NewEntityStartupWindow {
       isRomanianLegalPerson := some true
@@ -1041,17 +1094,15 @@ theorem art48_worked_examples :
       confirmedNoQualifyingHireByAssessment := none
       hasQualifyingEmployeeAtAssessment := some true
     }).status = .needsEvidence ∧
-    -- Finding 7: Other returns exceptionSatisfied=none; Zero/Med367 invalid; MedOld 2025 historical; Unqualified defers switch!
+    -- Finding 7: Other returns exceptionSatisfied=none; Zero/Med367 invalid; Unqualified defers switch!
     (evalArt48EmploymentSuspensionAndMedicalLeave ⟨2026, some true, some true, .ordinarySuspensionArt48s3s1, 45, some true, none, none, none⟩) =
-      ⟨.conditionMetOtherActiveEmployee, none, some false, none, none⟩ ∧
-    (evalArt48EmploymentSuspensionAndMedicalLeave ⟨2026, some false, some true, .ordinarySuspensionArt48s3s1, 0, some true, none, none, none⟩).status =
-      .invalidDurationQuarterOrYear ∧
-    (evalArt48EmploymentSuspensionAndMedicalLeave ⟨2026, some false, some true, .temporaryIncapacityMedicalLeaveArt48s3s3, 367, none, none, none, none⟩).status =
-      .invalidDurationQuarterOrYear ∧
-    (evalArt48EmploymentSuspensionAndMedicalLeave ⟨2025, some false, some true, .temporaryIncapacityMedicalLeaveArt48s3s3, 30, none, none, none, none⟩).status =
-      .historicalPre2026RulesRequired ∧
+      .value ⟨.conditionMetOtherActiveEmployee, none, some false, none, none⟩ ∧
+    (evalArt48EmploymentSuspensionAndMedicalLeave ⟨2026, some false, some true, .ordinarySuspensionArt48s3s1, 0, some true, none, none, none⟩) =
+      .value ⟨.invalidDurationQuarterOrYear, none, none, none, none⟩ ∧
+    (evalArt48EmploymentSuspensionAndMedicalLeave ⟨2026, some false, some true, .temporaryIncapacityMedicalLeaveArt48s3s3, 367, none, none, none, none⟩) =
+      .value ⟨.invalidDurationQuarterOrYear, none, none, none, none⟩ ∧
     (evalArt48EmploymentSuspensionAndMedicalLeave ⟨2026, some false, some false, .ordinarySuspensionArt48s3s1, 10, some true, none, none, none⟩) =
-      ⟨.ineligibleUnderlyingContractNotQualifying, some false, none, none, none⟩ := by
+      .value ⟨.ineligibleUnderlyingContractNotQualifying, some false, none, none, none⟩ := by
   decide +kernel
 
 end RoFiscal.L2.Art48_Gold

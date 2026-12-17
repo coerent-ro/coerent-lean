@@ -24794,16 +24794,6 @@
     "Iese din regimul micro la impozit pe profit din trimestrul următor conform art. 52 alin. (3)",
     "plain"
   ],
-  "RoFiscal.L2.Art48_Gold.Art48AbsenceExitStatus.historicalPre2023Og16RulesRequired": [
-    "Historical pre-2023 fiscal year precedes OG 16/2022 Art. 48(3^1) suspension rule; apply pre-2023 law",
-    "An fiscal anterior anului 2023, înainte de regula de suspendare art. 48 alin. (3^1) introdusa prin OG 16/2022; aplicati legea anterioară lui 2023",
-    "plain"
-  ],
-  "RoFiscal.L2.Art48_Gold.Art48AbsenceExitStatus.historicalPre2026RulesRequired": [
-    "Fiscal year precedes 2026 and requires pre-OUG 8/2026 rules (Art. 48(3^3) and 2026 exit timing do not apply retroactively)",
-    "Anul fiscal este anterior lui 2026 și necesită regulile pre-OUG 8/2026 (art. 48 alin. (3^3) nu se aplică retroactiv)",
-    "plain"
-  ],
   "RoFiscal.L2.Art48_Gold.Art48AbsenceExitStatus.ineligibleUnderlyingContractNotQualifying": [
     "Underlying contract does not meet Art. 51(4) employee definition; Art. 48 exception unavailable and exit trigger must be assessed separately",
     "Contractul de baza nu îndeplinește definiția salariatului din art. 51 alin. (4); excepția art. 48 nu se aplică iar ieșirea se evaluează separat",
@@ -25162,11 +25152,6 @@
   "RoFiscal.L2.Art48_Gold.Art48InactivityStatus.exitsToCitExcludedActivityArt52s4": [
     "Exits to profit tax because an excluded Art. 47(3)(f)-(i) activity started under Art. 52(4)",
     "Trece la impozit pe profit deoarece a început o activitate exclusă art. 47 alin. (3) lit. f)-i)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art48_Gold.Art48InactivityStatus.historicalPre2024RulesRequired": [
-    "Resumption precedes 2024 and requires historical pre-OUG 115/2023 rules",
-    "Reluarea este anterioară anului 2024 și necesită regulile istorice pre-OUG 115/2023",
     "plain"
   ],
   "RoFiscal.L2.Art48_Gold.Art48InactivityStatus.ineligibleInactivityNotRegisteredInOnrc": [
@@ -106074,16 +106059,6 @@
     "Rezultatul privind anul fiscal sau eligibilitatea",
     "plain"
   ],
-  "RoFiscal.L2.Art46s1_57_Micro_Gold.Art47And50Status.art47_1_iMissedAfterMarch31_2024Art54_1": [
-    "Filed after 1 April 2024 (CPF Art. 75 / CPC Art. 181(2) rollover of Sunday 31 March 2024); Art. 47(1)(i) transitional condition for 2024 missed under Art. 54^1",
-    "Depuse după 1 aprilie 2024 (prelungire CPF Art. 75 / CPC Art. 181(2) de la duminica 31 martie 2024); condiția tranzitorie Art. 47(1)(i) pentru 2024 nu este îndeplinită (Art. 54^1)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art46s1_57_Micro_Gold.Art47And50Status.art47_1_iSatisfiedTransitional2024ByMarch31Art54_1": [
-    "Art. 47(1)(i) annual financial statements condition satisfied for 2024 by 1 April 2024 (Sunday 31 March 2024 rolled under CPF Art. 75 / CPC Art. 181(2); separate from OUG 31/2024 15 April Art. 55(2),(5) extension)",
-    "Condiția Art. 47(1)(i) privind situațiile financiare este îndeplinită pentru 2024 până la 1 aprilie 2024 (duminica 31 martie 2024 prelungita CPF Art. 75 / CPC Art. 181(2); distinct de termenul 15 aprilie OUG 31/2024 pentru Art. 55(2),(5))",
-    "plain"
-  ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art47And50Status.exceeds2025Ceiling250kEurArt54_3": [
     "Exceeds 2025 ceiling of 250,000 EUR under Art. 54(3); ineligible for microenterprise tax in 2025",
     "Depășește plafonul de 250.000 EUR pentru 2025 conform Art. 54(3); neeligibila pentru impozitul micro în 2025",
@@ -106519,11 +106494,6 @@
     "Scenariul de declarare, plată sau redirecționare (Art. 56)",
     "plain"
   ],
-  "RoFiscal.L2.Art46s1_57_Micro_Gold.Art56OutcomeStatus.allowedUnder2023TransitionalRulesArt56_2_4_2_5": [
-    "Permitted under 2023 transitional redirection and deduction rules (Art. 56(2^4)-(2^5))",
-    "Permis conform regulilor tranzitorii pentru 2023 privind redirecționarea și deducerile (Art. 56(2^4)-(2^5))",
-    "plain"
-  ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art56OutcomeStatus.disallowedCarryforwardCutoffEndedAfter2023Art56_2_5": [
     "Disallowed: sponsorship, scholarship, and electronic cash-register carryforward deductions ceased after 2023 under Art. 56(2^5)",
     "Respins: scăderea sumelor reportate din sponsorizări, burse sau case de marcat a încetat după 2023 conform Art. 56(2^5)",
@@ -106544,19 +106514,9 @@
     "Lichidare în același an: depune declarația și plătește impozitul micro până la data depunerii situațiilor financiare la organul fiscal competent (Art. 56(3))",
     "plain"
   ],
-  "RoFiscal.L2.Art46s1_57_Micro_Gold.Art56OutcomeStatus.mandatoryBeneficiaryInfoReturnD107Art56_1_3": [
-    "Must file microenterprise informative return D107 listing beneficiaries of qualifying sponsorships, dual vocational-education pupil scholarships (Law 1/2011), or UNICEF/international-organization goods, funds, or services (Art. 56(1^3))",
-    "Obligație de depunere a declarației informative D107 privind beneficiarii sponsorizărilor, burselor pentru elevi în învățământ profesional și tehnic dual (Legea 1/2011) sau bunurilor, fondurilor ori serviciilor către UNICEF/organizații internaționale (Art. 56(1^3))",
-    "plain"
-  ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art56OutcomeStatus.needsEvidence": [
     "Missing or invalid facts to evaluate Art. 56 filing, payment, or redirection",
     "Date lipsa sau invalide pentru evaluarea declarării, plății sau redirectionarii conform Art. 56",
-    "plain"
-  ],
-  "RoFiscal.L2.Art46s1_57_Micro_Gold.Art56OutcomeStatus.noD107RequiredArt56_1_3": [
-    "No microenterprise D107 informative return required where no applicable sponsorships, carried-forward amounts, dual vocational-education pupil scholarships (Law 1/2011), or Art. 56(2^2) UNICEF/international-organization support apply for the fiscal year (Art. 56(1^3))",
-    "Nu este necesară declarația informativă D107 pentru microîntreprinderi în lipsa sponsorizărilor, sumelor reportate, burselor pentru învățământ profesional și tehnic dual (Legea 1/2011) sau sprijinului Art. 56(2^2) către UNICEF/organizații internaționale aplicabile anului fiscal (Art. 56(1^3))",
     "plain"
   ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art56OutcomeStatus.noExcessRedirectionDueArt56_2_3": [
@@ -106864,11 +106824,6 @@
     "Termenul legal tranzitoriu de depunere (Art. 54^1)",
     "plain"
   ],
-  "RoFiscal.L2.Art46s1_57_Micro_Gold.Art47And50Status.art47_1_iNotApplicableNoFilingObligationArt54_1": [
-    "Art. 47(1)(i) and Art. 54^1 filing condition not triggered: no legal obligation to file annual financial statements",
-    "Condiția de depunere Art. 47(1)(i) și Art. 54^1 nu intervine: fără obligație legală de depunere a situațiilor financiare anuale",
-    "plain"
-  ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art47And50Status.designatedSingleMicroSatisfiesArt47_4SubjectToArt47_1": [
     "Designated single microenterprise by 31 March satisfies Art. 47(1)(h) and (4), subject to all other Art. 47(1) conditions",
     "Microîntreprinderea unică desemnată până la 31 martie îndeplinește Art. 47(1)(h) și (4), sub rezerva celorlalte condiții Art. 47(1)",
@@ -107112,11 +107067,6 @@
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art56Track.beneficiaryInfoReturnD107Art56_1_3.hasUnicefOrIntlOrgGoodsFundsServicesArt56_2_2": [
     "Provided goods, financial funds, or services to UNICEF or other qualifying international organizations (Art. 56(2^2), applicable FY 2022-2023; for 2022 count only support from 11 March 2022)",
     "A pus bunuri, mijloace financiare sau servicii la dispoziția UNICEF ori altor organizații internaționale eligibile (Art. 56(2^2), aplicabil anilor 2022-2023; pentru 2022 se ia în calcul doar sprijinul de la 11 martie 2022)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art46s1_57_Micro_Gold.Art56OutcomeStatus.exemptFromMicroD107Q1ExitToCitArt56_1_4_b": [
-    "Exempt from microenterprise D107 under former Art. 56(1^4)(b): switched to Title II profit tax in Q1 under Art. 52 or, for 2019-2022, the Art. 48(3^1) option (any separate Title II D107 duty under Art. 42(3) is outside this microenterprise check)",
-    "Scutit de declarația D107 pentru microîntreprinderi conform fostului Art. 56(1^4)(b): trecere la impozit pe profit în T1 conform Art. 52 sau, în 2019-2022, prin opțiunea Art. 48(3^1) (eventuala obligație separată D107 din Titlul II conform Art. 42(3) este evaluata separat)",
     "plain"
   ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art56Track.beneficiaryInfoReturnD107Art56_1_3.hasDualVocationalEducationScholarshipsLaw1_2011": [
