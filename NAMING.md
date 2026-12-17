@@ -2,7 +2,7 @@
 
 ## English
 
-These rules cover Lean modules and declarations, and the public identifiers derived from them. Run `python -m scripts.naming_lint` from the repository root to list the names that break a rule. Add `--strict` to fail on any finding. A justified exception is one line `rule<TAB>name` in `scripts/naming_exceptions.tsv`.
+These rules cover Lean modules and declarations, and the public identifiers derived from them. Run `python -m scripts.naming_lint` from the repository root to list the names that break the rules it checks. The top of the script names those rules. Add `--strict` to fail on any finding. A justified exception is one line `rule<TAB>name` in `scripts/naming_exceptions.tsv`.
 
 A name says what the thing is in the law. It does not say how it was built, who wrote it, or when.
 
@@ -31,7 +31,7 @@ A name says what the thing is in the law. It does not say how it was built, who 
 | No year in a name, unless it is part of an act number. Dated values come from the parameter tables. | `minimumWageBani`, not `mw2025GrossLei` |
 | No model, review or process word, and no `Gold` as a quality marker. | not `reg_audit_astra_lane_e_blocker1_…` |
 | A theorem is `<subject>_<property>`. | `payslip_net_le_gross` |
-| Identifiers are English. A Romanian legal term uses the one English identifier listed in the glossary. | |
+| Identifiers are English. A Romanian legal term has one English identifier, used the same way in every name. | |
 
 ### Public identifiers
 
@@ -45,7 +45,7 @@ The catalog derives these from the Lean names. Do not write them by hand.
 
 ## Română
 
-Regulile acoperă modulele și declarațiile Lean, precum și identificatorii publici derivați din ele. Rulează `python -m scripts.naming_lint` din rădăcina proiectului pentru lista numelor care încalcă o regulă. Cu `--strict`, comanda eșuează la orice abatere. O excepție justificată este o linie `regulă<TAB>nume` în `scripts/naming_exceptions.tsv`.
+Regulile acoperă modulele și declarațiile Lean, precum și identificatorii publici derivați din ele. Rulează `python -m scripts.naming_lint` din rădăcina proiectului pentru lista numelor care încalcă regulile verificate de el. Începutul scriptului numește aceste reguli. Cu `--strict`, comanda eșuează la orice abatere. O excepție justificată este o linie `regulă<TAB>nume` în `scripts/naming_exceptions.tsv`.
 
 Un nume spune ce reprezintă elementul în lege. Nu spune cum a fost construit, cine l-a scris sau când.
 
@@ -74,7 +74,7 @@ Un nume spune ce reprezintă elementul în lege. Nu spune cum a fost construit, 
 | Fără an în nume, cu excepția anului din numărul unui act. Valorile datate vin din tabelele de parametri. | `minimumWageBani`, nu `mw2025GrossLei` |
 | Fără nume de model, de revizie sau de proces și fără `Gold` ca marcaj de calitate. | nu `reg_audit_astra_lane_e_blocker1_…` |
 | O teoremă se numește `<subiect>_<proprietate>`. | `payslip_net_le_gross` |
-| Identificatorii sunt în engleză. Un termen juridic românesc folosește singurul identificator englezesc din glosar. | |
+| Identificatorii sunt în engleză. Un termen juridic românesc are un singur identificator englezesc, folosit la fel în fiecare nume. | |
 
 ### Identificatori publici
 
