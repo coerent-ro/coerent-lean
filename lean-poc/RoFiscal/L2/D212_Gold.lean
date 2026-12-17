@@ -182,7 +182,8 @@ deriving DecidableEq, Repr
       with `.blocked (.missing [.historicalText 97 7])` instead of silently assuming `16%`/`10%`.
     - 2026 interim distribution of a 2025-start modified FY -> `.value 10` (`Legea 141/2025 Art. VII(2)`).
     - 2025 interim distribution of a 2024-start modified FY -> `.value 8` (`OUG 156/2024 Art. LXV(5)`).
-    - Otherwise `.value (if d.distributedYear ≤ 2025 then 10 else 16)`. -/
+    - Otherwise the percent of the dated schedule `dividendTaxRate` for the year of distribution, which
+      is before coverage for a year before 2025. -/
 def statutoryDividendRatePctFor (d : DividendDistribution) : Verdict Nat :=
   if d.isInterimDistribution && d.distributingEntityFyStartYear.isNone &&
       (d.distributedYear == 2025 || d.distributedYear == 2026) then
@@ -191,10 +192,8 @@ def statutoryDividendRatePctFor (d : DividendDistribution) : Verdict Nat :=
     .value 10
   else if d.isInterimDistribution && d.distributingEntityFyStartYear == some 2024 && d.distributedYear == 2025 then
     .value 8
-  else if d.distributedYear ≤ 2025 then
-    .value 10
   else
-    .value 16
+    (dividendRateForDistributedYear d.distributedYear).map (fun rate => rate.num * 100 / rate.den)
 
 /-- The schedule gives the `10%` of `OUG 156/2024 Art. LXIV pct. 9` for dividends distributed in 2025
     and the `16%` of `Legea 141/2025 Art. II pct. 5` from 1 January 2026, and nothing before 2025. -/
@@ -214,34 +213,33 @@ theorem dividendTaxRate_eval (d : Day) :
     · have h3 : ymd 2026 1 1 ≤ d := Int.not_lt.mp h2
       simp [h1, h2, h3]
 
-/-- For dividends distributed in any year from 2025 outside the interim exceptions, the percent the
-    annual return applies is the rate of the dated schedule. `dividendRateForDistribution` takes its
-    percent from `statutoryDividendRatePctFor`, so it follows the schedule too. A changed schedule
-    value or a new step makes this false, so the build stops until the annual return follows it. -/
-theorem statutoryDividendRatePctFor_scheduled (year : Nat) (hyear : 2025 ≤ year) :
-    (dividendRateForDistributedYear year).map (fun rate => rate.num * 100 / rate.den) =
-      statutoryDividendRatePctFor { grossBani := 0, distributedYear := year } := by
-  unfold dividendRateForDistributedYear statutoryDividendRatePctFor
-  rw [dividendTaxRate_eval]
-  have hfrom : ¬ (ymd (year : Int) 1 1 < ymd 2025 1 1) := by
-    rcases Nat.eq_or_lt_of_le hyear with h | h
-    · subst h; decide
-    · exact Int.not_lt.mpr (Int.le_of_lt (ymd_jan1_lt (by omega)))
-  by_cases hlast : year ≤ 2025
-  · have hbefore : ymd (year : Int) 1 1 < ymd 2026 1 1 := ymd_jan1_lt (by omega)
-    simp [hfrom, hbefore, hlast, Verdict.map]
-  · have hafter : ¬ (ymd (year : Int) 1 1 < ymd 2026 1 1) := by
-      rcases Nat.eq_or_lt_of_le (Nat.succ_le_of_lt (Nat.lt_of_not_le hlast)) with h | h
-      · subst h; decide
-      · exact Int.not_lt.mpr (Int.le_of_lt (ymd_jan1_lt (by omega)))
-    simp [hfrom, hafter, hlast, Verdict.map]
+theorem dividendRateForDistributedYear_2025 :
+    dividendRateForDistributedYear 2025 = .value { num := 1, den := 10, den_pos := by decide } := by
+  decide +kernel
+
+theorem dividendRateForDistributedYear_2026 :
+    dividendRateForDistributedYear 2026 = .value { num := 4, den := 25, den_pos := by decide } := by
+  decide +kernel
+
+/-- Outside the interim exceptions, the percent the annual return applies is the rate of the dated
+    schedule for the year of distribution: 10 for 2025, 16 from 2026, and before coverage earlier.
+    `dividendRateForDistribution` takes its percent from `statutoryDividendRatePctFor`. -/
+theorem statutoryDividendRatePctFor_scheduled :
+    statutoryDividendRatePctFor { grossBani := 0, distributedYear := 2024 } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    statutoryDividendRatePctFor { grossBani := 0, distributedYear := 2025 } = .value 10 ∧
+    statutoryDividendRatePctFor { grossBani := 0, distributedYear := 2026 } = .value 16 ∧
+    statutoryDividendRatePctFor { grossBani := 0, distributedYear := 2027 } = .value 16 := by
+  decide +kernel
 
 /-- Dividends distributed in 2024 are before the schedule's coverage. -/
 theorem dividendRateForDistributedYear_before_coverage :
     dividendRateForDistributedYear 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
-/-- Exact dividend withholding tax `Rate` for a resolved `DividendDistribution`. -/
+/-- Exact dividend withholding tax `Rate` for a resolved `DividendDistribution`. The literal fallback
+    is never reached through `evalD212Gold`: that rule answers a distribution before 2025 without
+    evidence, or an interim one without its fiscal year, before it computes. -/
 def dividendRateForDistribution (d : DividendDistribution) : Rate :=
   let pct : Nat :=
     match statutoryDividendRatePctFor d with
@@ -327,16 +325,6 @@ def hasMissingInterimDividendFy (divs : List DividendDistribution) : Bool :=
     d.explicitWithheldBani.isNone &&
     decide (0 < d.grossBani) &&
     (d.distributedYear == 2025 || d.distributedYear == 2026))
-
-/-- True iff any paid dividend distributed in 2018–2024 (`OUG 156/2024 Art. LXV(5)` historical rates
-    such as 5% or 8%) lacks `explicitWithheldBani` evidence (never silently assume 10%). -/
-def hasUnsupportedPre2025Dividend (divs : List DividendDistribution) : Bool :=
-  divs.any (fun d =>
-    decide (2018 ≤ d.distributedYear) &&
-    decide (d.distributedYear < 2025) &&
-    (d.paidInIncomeYear == some true) &&
-    decide (0 < d.grossBani) &&
-    d.explicitWithheldBani.isNone)
 
 /-- True iff any pre-2025 dividend (`distributedYear < 2025`, covering BOTH unpaid 2018–2024 and
     pre-2018 `≤ 2017` paid/unpaid distributions) with `grossBani > 0` lacks `explicitWithheldBani`.
@@ -861,10 +849,10 @@ def evalLeaf (year : GoldTaxYear) (mw : Nat) (inp : D212GoldInput)
     9. `sameYearOptionalCassPaidBani` exceeding `6 MW × 10%` (`Art. 180(2)`) -> `.blocked (.conflict 1802 1749)`.
     10. Chronologically impossible dividend (`distributedYear > incomeYear`) -> `.blocked (.conflict 9707 9707)`.
     11. Dividend `explicitWithheldBani > grossBani` -> `.blocked (.conflict 9707 9708)`.
+    11a. A dividend distributed before 2025 without `explicitWithheldBani` -> `.blocked (.beforeCoverage d)`,
+        with `d` the first day of the schedule `dividendTaxRate` (1 January 2025): no earlier rate is
+        stored. This comes before every question the rule asks.
     12. Unknown dividend payment status (`paidInIncomeYear = none ∧ grossBani > 0`) -> `.blocked (.missing [.dividendPaidStatus])`.
-    13. Paid 2018–2024 dividend missing withholding evidence -> `.blocked (.missing [.dividendWithholdingEvidence])`.
-    14. Pre-2025 unpaid 2018–2024 or pre-2018 dividend missing withholding evidence -> `.blocked (.beforeCoverage d)`,
-        with `d` the first day of the schedule `dividendTaxRate` (1 January 2025).
     15. Disputed `Art. 68(4)(j)` expense -> `.ask (.businessPurpose id)` + `.collapse`.
     16. Exact 50.00-ban tie on `taxExact` -> `.ask .roundingScopeArt66` + `.collapse`.
     It computes with the wage `mw` it is given. The public rules `evalD212Gold` and `evalD212GoldFiling`
@@ -898,6 +886,8 @@ def evalD212GoldAtJanuaryWage (incomeYear : Nat) (mw : Nat)
         .blocked (.conflict 9707 9707)
       else if hasExcessiveDividendWithholding inp.dividends then
         .blocked (.conflict 9707 9708)
+      else if hasHistoricalPre2025DividendMissingEvidence inp.dividends then
+        .blocked (.beforeCoverage RoFiscal.Parameters.Income.dividendTaxRate.earliest.first)
       else if isMissingPensionStartMonth inp then
         .blocked (.missing [.historicalText 151 3])
       else if isMissingPrePensionCasIncome mw inp then
@@ -906,10 +896,6 @@ def evalD212GoldAtJanuaryWage (incomeYear : Nat) (mw : Nat)
         .blocked (.missing [.dividendPaidStatus])
       else if hasMissingInterimDividendFy inp.dividends then
         .blocked (.missing [.historicalText 97 7])
-      else if hasUnsupportedPre2025Dividend inp.dividends then
-        .blocked (.missing [.dividendWithholdingEvidence])
-      else if hasHistoricalPre2025DividendMissingEvidence inp.dividends then
-        .blocked (.beforeCoverage RoFiscal.Parameters.Income.dividendTaxRate.earliest.first)
       else if hasDividendRoundingStraddlingThreshold mw inp then
         .blocked (.missing [.dividendWithholdingEvidence])
       else
@@ -1258,8 +1244,8 @@ theorem gold_reg_art154_1_h1_salaried_ip_cass_exempt :
 
 /-- **Astra Regression (`OUG 156/2024 Art. LXV(5)`) — Pre-2025 Dividend Distributions Require Withholding Evidence:**
     A `26,500 lei` (`2,650,000` bani) interim dividend distributed in 2024 and paid in 2025:
-    1. Without `explicitWithheldBani` (`none`): returns `.blocked (.missing [.dividendWithholdingEvidence])`
-       instead of silently assuming 10% (which would yield `23,850` net and `0` CASS!).
+    1. Without `explicitWithheldBani` (`none`): returns `.blocked (.beforeCoverage (ymd 2025 1 1))`, because no
+       rate of 2024 is stored, instead of silently assuming 10% (which would yield `23,850` net and `0` CASS!).
     2. With `explicitWithheldBani := some 212000` (protected 8% rate = `2,120 lei`): yields exact
        `net = 24,380 lei` (`2,438,000` bani `>= 6 MW = 24,300 lei`) -> **`bucketBCassAnnualExactBani = 2,430 lei`**! -/
 theorem gold_reg_pre2025_dividend_requires_withheld :
@@ -1275,7 +1261,7 @@ theorem gold_reg_pre2025_dividend_requires_withheld :
              distributedYear := 2024
              paidInIncomeYear := some true
              explicitWithheldBani := some 212000 }] }
-    evalD212Gold 2025 goldMw4050 missingEv = .blocked (.missing [.dividendWithholdingEvidence]) ∧
+    evalD212Gold 2025 goldMw4050 missingEv = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (match evalD212Gold 2025 goldMw4050 with8Pct with
      | .value r =>
          decide (r.dividendWithholdingPaidExactBani = 212000 ∧
@@ -1620,7 +1606,7 @@ private theorem bridge_eval_gold_extract (y : GoldTaxYear) (mw : RoFiscal.BlindD
                     hasInvalidMultiActivityPriorLoss, hasExcessiveOptionalCassPaid,
                     hasFutureDividendDistribution, hasExcessiveDividendWithholding,
                     hasUnknownDividendPayment, hasMissingInterimDividendFy,
-                    hasUnsupportedPre2025Dividend, hasHistoricalPre2025DividendMissingEvidence,
+                    hasHistoricalPre2025DividendMissingEvidence,
                     bridge_extract_leaf]
 
 /-- **UNIVERSAL BRIDGE THEOREM**:
@@ -1690,10 +1676,11 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
       simp only [SharedCleanInput.toD212Input, SharedCleanInput.toSpecAGroupCH,
                  GoldTaxYear.toSpecA, GoldTaxYear.toNat,
                  RoFiscal.L2.D212_SpecA.dividendTaxRate, dividendRateForDistribution,
-                 statutoryDividendRatePctFor,
+                 statutoryDividendRatePctFor, dividendRateForDistributedYear_2025,
+                 Verdict.map, Nat.reduceMul, Nat.reduceDiv,
                  DividendDistribution.netForCassExactBani, DividendDistribution.withholdingExactBani,
                  Rate.exactBani, Rate.toRat, sumRats, List.map,
-                 Bool.false_and, Bool.false_eq_true, Nat.reduceLeDiff, Nat.reduceLT, ↓reduceIte, hrmz]
+                 Bool.false_and, Bool.false_eq_true, Nat.reduceLT, ↓reduceIte, hrmz]
       simp only [Rat.intCast_natCast]
       grind
     | y2026 =>
@@ -1708,10 +1695,11 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
       simp only [SharedCleanInput.toD212Input, SharedCleanInput.toSpecAGroupCH,
                  GoldTaxYear.toSpecA, GoldTaxYear.toNat,
                  RoFiscal.L2.D212_SpecA.dividendTaxRate, dividendRateForDistribution,
-                 statutoryDividendRatePctFor,
+                 statutoryDividendRatePctFor, dividendRateForDistributedYear_2026,
+                 Verdict.map, Nat.reduceMul, Nat.reduceDiv,
                  DividendDistribution.netForCassExactBani, DividendDistribution.withholdingExactBani,
                  Rate.exactBani, Rate.toRat, sumRats, List.map,
-                 Bool.false_and, Bool.false_eq_true, Nat.reduceLeDiff, Nat.reduceLT, ↓reduceIte, hrmz]
+                 Bool.false_and, Bool.false_eq_true, Nat.reduceLT, ↓reduceIte, hrmz]
       simp only [Rat.intCast_natCast]
       grind
   have hCumOpus : bA.cumulatedIncomeExactBani = (rB.chIncome : Rat) := by
