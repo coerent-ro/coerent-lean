@@ -33609,6 +33609,11 @@
     "Luna pensiei",
     "plain"
   ],
+  "RoFiscal.L2.CapGains_Gold.pensionMonthlyNetExact.nonContributoryPart": [
+    "Pension has a non-contributory part (asked until 12 March 2025)",
+    "Pensia are o parte necontributivă (întrebare până la 12 martie 2025)",
+    "plain"
+  ],
   "RoFiscal.L2.CapGains_Gold.pensionMonthlyNetExact.title": [
     "Exact monthly net pension after CASS and income tax",
     "Pensia netă lunară exactă după CASS și impozitul pe venit",
@@ -160227,6 +160232,11 @@
   "RoFiscal.L2.Art100_110_Gold.Art101PensionTaxInput.mode": [
     "Pension payment mode",
     "Tipul plății de pensie",
+    ""
+  ],
+  "RoFiscal.L2.Art100_110_Gold.Art101PensionTaxInput.nonContributoryPart": [
+    "Pension has a non-contributory part (asked until 12 March 2025)",
+    "Pensia are o parte necontributivă (întrebare până la 12 martie 2025)",
     ""
   ],
   "RoFiscal.L2.Art100_110_Gold.Art101PensionTaxInput.paymentDay": [

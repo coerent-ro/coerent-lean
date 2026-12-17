@@ -208,7 +208,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-03-13 | 10 % | OUG nr. 11/2025 | art. I pct. 1; Legea nr. 227/2015 art. 101 alin. (2) | `fiscal_code_dated_articles`, `amendment_events` |
+| 2025-01-01 | 10 % | Legea nr. 227/2015 | art. 101 alin. (2) lit. a); from 2025-03-13 art. 101 alin. (2) as amended by OUG nr. 11/2025 art. I pct. 1 | `fiscal_code_dated_articles`, `amendment_events` |
 
 ### Tax rate on a gambling payout up to 10,000 lei, art. 110 alin. (2), by the payment date / Cota de impozit pe un câștig din jocuri de noroc de până la 10.000 lei, art. 110 alin. (2), după data plății
 

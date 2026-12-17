@@ -301,6 +301,10 @@ theorem capGains_gold_repealed_sentinels :
 /-- Repeal date of `Art. 101^1` progressive special-pension tiers (CCR Dec. 724/2024): `2025-03-13`. -/
 def dayArt101_1Repealed : Day := ymd 2025 3 13
 
+/-- First day of the flat rate of `Art. 101(2)`, as amended by `OUG nr. 11/2025 Art. I pct. 1`
+    (`amendment_events.jsonl`, `id_parA1000505399`: "la 13-03-2025, Articolul 101 ... a fost modificat"). -/
+def pensionFlatRateFrom : Day := ymd 2025 3 13
+
 /-- Effective date of `Legea nr. 141/2025` Art. II pct. 6, 7, 8, 26–28: `2025-08-01`. -/
 def dayLegea141Start : Day := ymd 2025 8 1
 
@@ -554,15 +558,26 @@ structure InterestTaxResult where
   channel : CollectionChannel
 deriving DecidableEq, Repr
 
+/-- The day of the event `Art. 97` taxes for each kind of interest: the credit "la momentul înregistrării în
+    contul curent sau în contul de depozit al titularului" for deposits (`Art. 97(1)-(2)`), the payment "la
+    momentul plății dobânzii" for civil-contract loans (`Art. 97(2)`), and "la data la care acestea sunt
+    plătite" for interest on lent securities (`Art. 97(3)`). A bond under `Art. 97^1` is credited. -/
+def interestTaxEventDay (f : InterestFacts) : Day :=
+  match f.kind with
+  | .sightOrTermDeposit | .foreignMarketRoCorpBond => f.accountCreditDay
+  | .civilContractLoan | .borrowedSecuritiesInterest => f.issuerPaymentDay
+
 /-- Gold entrypoint: `Art. 93(1)(a)`, `Art. 97(1)-(3)` (with distinct civil-loan payment-event channel)
     & `Art. 97^1` (`Legea 141/2025 Art. VII(1)(d)` 2-date D212 switch), at the rate of `interestIncomeTaxRate`
-    in force on the day the interest is credited. Both days are tested first: a day before the first stored
-    step blocks with `.beforeCoverage`, also for exempt interest. -/
+    in force on `interestTaxEventDay`. That day is tested first: a day before the first stored step blocks
+    with `.beforeCoverage`, also for exempt interest. The `Art. 97^1` switch reads both days of a bond, so
+    both are tested for it. -/
 def evalInterest (f : InterestFacts) : Verdict InterestTaxResult :=
   let coveredFrom := RoFiscal.Parameters.Investment.interestIncomeTaxRate.earliest.first
-  if f.issuerPaymentDay < coveredFrom then .blocked (.beforeCoverage coveredFrom)
+  if f.kind == .foreignMarketRoCorpBond && f.issuerPaymentDay < coveredFrom then
+    .blocked (.beforeCoverage coveredFrom)
   else
-  (RoFiscal.Parameters.Investment.interestIncomeTaxRate.eval f.accountCreditDay).map fun rate =>
+  (RoFiscal.Parameters.Investment.interestIncomeTaxRate.eval (interestTaxEventDay f)).map fun rate =>
   if f.exemption.isExempt || f.grossInterestBani ≤ 0 then
     { rateRat := 0
       taxExactBani := 0
@@ -593,10 +608,13 @@ theorem evalInterest_public_debt_exempt (f : InterestFacts)
         netExactBani := (intMaxZero f.grossInterestBani : Rat), channel := .exemptZero } := by
   have hnot : ¬ f.issuerPaymentDay <
       RoFiscal.Parameters.Investment.interestIncomeTaxRate.earliest.first := Int.not_lt.mpr hpay
-  have hev := eval_covered RoFiscal.Parameters.Investment.interestIncomeTaxRate f.accountCreditDay hcredit
+  have hevent : ymd 2025 1 1 ≤ interestTaxEventDay { f with exemption := .publicDebtInstrument } := by
+    unfold interestTaxEventDay; cases f.kind <;> assumption
+  have hev := eval_covered RoFiscal.Parameters.Investment.interestIncomeTaxRate _ hevent
     (by intro stop hstop; cases hstop)
   unfold evalInterest
-  simp only [hnot, ↓reduceIte, hev, Verdict.map, Art93Exemption.isExempt, Bool.true_or]
+  simp only [hnot, Bool.and_false, decide_false, Bool.false_eq_true, ↓reduceIte, hev, Verdict.map,
+    Art93Exemption.isExempt, Bool.true_or]
 
 /-- Input facts for corporate liquidation / capital reduction (`Art. 94(11)` & `Art. 97(5)`). Zero defaults.
     `contributionOrFiscalValueBani = none` blocks unless `isPureContributionReturn = true`. -/
@@ -1211,11 +1229,7 @@ def evalDirectCapGainsPortfolio (incomeYear : Nat) (entries : List DirectGainEnt
 /-- Monthly pension CASS threshold per pension right (`Art. 157^6`, active `[2025-08-01, 2028-01-01)`): `3,000.00 RON`. -/
 def pensionThresholdBani : Int := 300000
 
-/-- The first covered day of the pension rules, the first step of `pensionIncomeTaxRate`.
-    `OUG nr. 11/2025 Art. I pct. 1` set the flat rate of `Art. 101(2)` from `2025-03-13`. The stored
-    `Art. 101(2)` of `2025-01-01` taxes a pension by its contributory and non-contributory parts, with a
-    `2,000 lei` ceiling of its own next to the `3,000 lei` of `Art. 100(1)`. This model does not hold
-    those tiers. -/
+/-- The first covered day of the pension rules, the first step of `pensionIncomeTaxRate`. -/
 def pensionCoveredFrom : Day := RoFiscal.Parameters.Investment.pensionIncomeTaxRate.earliest.first
 
 /-- The monthly non-taxable amount of `Art. 100(1)` in bani and the rate of `Art. 101(2)` in force on a
@@ -1225,6 +1239,43 @@ def evalPensionAllowanceAndRate (d : Day) : Verdict (Int × Rate) :=
   (RoFiscal.Parameters.Investment.pensionIncomeTaxRate.eval d).bind fun rate =>
     (RoFiscal.Parameters.Investment.pensionNonTaxableMonthlyAmount.eval d).map fun (allowanceBani : Nat) =>
       ((allowanceBani : Int), rate)
+
+/-- The fact whether a pension taxed under the wording of `Art. 101(2)` before `pensionFlatRateFrom` has a
+    non-contributory part. -/
+def fkPensionNonContributoryPart : FactKey := .transitionalAct 10102001
+
+/-- A pension with a non-contributory part taxed under the wording of `Art. 101(2)` before
+    `pensionFlatRateFrom`. -/
+def scopePensionNonContributoryTiers : Nat := 10102
+
+/-- The regime of `Art. 101(2)` on `regimeDay`, the day whose law taxes the pension. Before
+    `pensionFlatRateFrom` the stored wording of `2025-01-01` taxes a pension "determinat ca urmare a
+    aplicării principiului contributivității" at `10%` (lit. a)), and its non-contributory part progressively
+    at `10%`, `15%` and `20%` against the average net and gross wage "utilizat la fundamentarea bugetului
+    asigurărilor sociale de stat" (lit. b) and c)). The corpus does not hold that budget law, so a
+    non-contributory part blocks, and a pension without one computes as on later days. That wording also
+    deducts "plafonul de venit neimpozabil lunar de 2.000 de lei", while `Art. 100(1)`, amended later on
+    `2024-10-01`, sets "sumei neimpozabile lunare de 3.000 lei", and `Art. 100(2)-(5)` call it the "plafon de
+    venit neimpozabil stabilit conform prevederilor alin. (1)". The rules deduct the `3,000 lei`. -/
+def pensionRegimeVerdict (regimeDay : Day) (nonContributoryPart : Option Bool) : Verdict Unit :=
+  if regimeDay < pensionFlatRateFrom then
+    match nonContributoryPart with
+    | some false => .value ()
+    | some true => .blocked (.outOfScope scopePensionNonContributoryTiers)
+    | none => .blocked (.missing [fkPensionNonContributoryPart])
+  else .value ()
+
+/-- On and after `pensionFlatRateFrom` no answer about a non-contributory part is needed. -/
+theorem pensionRegimeVerdict_flat (d : Day) (h : pensionFlatRateFrom ≤ d) (nc : Option Bool) :
+    pensionRegimeVerdict d nc = .value () := by
+  unfold pensionRegimeVerdict
+  simp [Int.not_lt.mpr h]
+
+/-- The last day of the month of `d`: a pension month falls under the regime in force at its end, so no
+    day of a month moves into an earlier regime. -/
+def pensionMonthEnd (d : Day) : Day :=
+  let (y, m, _) := Core.dayToYmd d
+  ymd y m (daysInMonth y m)
 
 /-- True iff monthly pension CASS is active on `monthDay` (`[2025-08-01, 2028-01-01)`). -/
 def pensionCassAppliesOn (monthDay : Day) : Bool :=
@@ -1255,9 +1306,11 @@ def pensionMonthlyNetExactBani (monthDay : Day) (allowanceBani : Int) (rate : Ra
 
 /-- Monthly net pension after CASS and PIT for one pension right, exact in bani, at the allowance and
     the rate in force on `monthDay`. A day before `pensionCoveredFrom` blocks with `.beforeCoverage`. -/
-def pensionMonthlyNetExact (monthDay : Day) (grossPensionBani : Int) : Verdict Rat :=
-  (evalPensionAllowanceAndRate monthDay).map fun (allowanceBani, rate) =>
-    pensionMonthlyNetExactBani monthDay allowanceBani rate grossPensionBani
+def pensionMonthlyNetExact (monthDay : Day) (grossPensionBani : Int)
+    (nonContributoryPart : Option Bool := none) : Verdict Rat :=
+  (evalPensionAllowanceAndRate monthDay).bind fun (allowanceBani, rate) =>
+    (pensionRegimeVerdict monthDay nonContributoryPart).map fun _ =>
+      pensionMonthlyNetExactBani monthDay allowanceBani rate grossPensionBani
 
 /-- Art. 154(1)(a)-(b) exempts minors and qualifying young people. The income carve-outs
     in Art. 155(1)(a), (b) and (f) do not include pensions under Art. 155(1)(a^2).
@@ -1316,15 +1369,19 @@ private def evalMonthlyPensionCore (monthDay : Day) (thr : Int) (rate : Rate) (g
     A day before `pensionCoveredFrom` blocks with `.beforeCoverage`.
     Disability exempts PIT. A separate Art. 154 exemption can remove CASS on the pension. -/
 def evalMonthlyPension (monthDay : Day) (grossPensionBani : Int)
-    (hasSevereOrPronouncedDisability : Bool) (cassExempt : Bool := false) : Verdict PensionMonthlyResult :=
-  (evalPensionAllowanceAndRate monthDay).map fun (thr, rate) =>
-    evalMonthlyPensionCore monthDay thr rate grossPensionBani hasSevereOrPronouncedDisability cassExempt
+    (hasSevereOrPronouncedDisability : Bool) (cassExempt : Bool := false)
+    (nonContributoryPart : Option Bool := none) : Verdict PensionMonthlyResult :=
+  (evalPensionAllowanceAndRate monthDay).bind fun (thr, rate) =>
+    (pensionRegimeVerdict monthDay nonContributoryPart).map fun _ =>
+      evalMonthlyPensionCore monthDay thr rate grossPensionBani hasSevereOrPronouncedDisability cassExempt
 
 /-- Multi-right pension evaluator (`Art. 157^6` "pentru fiecare drept de pensie", `Art. 100(1)`, `Art. 60 pct. 1(c)`).
     A day before `pensionCoveredFrom` blocks with `.beforeCoverage`. -/
 def evalMultiRightPensions (monthDay : Day) (rightsGrossBani : List Int)
-    (hasSevereOrPronouncedDisability : Bool) (cassExempt : Bool := false) : Verdict (Rat × Rat × Rat) :=
-  (evalPensionAllowanceAndRate monthDay).map fun (thr, rate) =>
+    (hasSevereOrPronouncedDisability : Bool) (cassExempt : Bool := false)
+    (nonContributoryPart : Option Bool := none) : Verdict (Rat × Rat × Rat) :=
+  (evalPensionAllowanceAndRate monthDay).bind fun (thr, rate) =>
+    (pensionRegimeVerdict monthDay nonContributoryPart).map fun _ =>
     rightsGrossBani.foldl
       (fun (accCass, accPit, accNet) g =>
         let r := evalMonthlyPensionCore monthDay thr rate g hasSevereOrPronouncedDisability cassExempt
@@ -1337,8 +1394,9 @@ def evalMultiRightPensions (monthDay : Day) (rightsGrossBani : List Int)
     The day is tested first: a day before `pensionCoveredFrom` blocks with `.beforeCoverage`. -/
 def evalSurvivorPensionPerHeir (monthDay : Day) (totalSurvivorPensionBani : Int)
     (survivorCount : Nat) (hasSevereOrPronouncedDisability : Bool)
-    (cassExempt : Bool := false) : Verdict PensionMonthlyResult :=
+    (cassExempt : Bool := false) (nonContributoryPart : Option Bool := none) : Verdict PensionMonthlyResult :=
   (evalPensionAllowanceAndRate monthDay).bind fun (thr, rate) =>
+    (pensionRegimeVerdict monthDay nonContributoryPart).bind fun _ =>
     if survivorCount == 0 || totalSurvivorPensionBani % (survivorCount : Int) != 0 then
       .blocked (.outOfScope scopeSurvivorSplit)
     else
@@ -1405,9 +1463,11 @@ def aggregatePensionEntitlementMonths (entitlements : List PensionEntitlementMon
     aggregating all entries with identical `(year, month)` into one monthly total and applying to each
     month the allowance and the rate in force in that month. `Art. 101(4)` taxes arrears "în conformitate
     cu reglementările legale în vigoare în luna pentru care se acordă drepturile", so a month that starts
-    before `pensionCoveredFrom` blocks with `.beforeCoverage`, also when the arrears are paid later. -/
+    before `pensionCoveredFrom` blocks with `.beforeCoverage`, also when the arrears are paid later. A month
+    takes the regime of `Art. 101(2)` in force at its end. -/
 def evalPensionArrears (entitlements : List PensionEntitlementMonth)
-    (hasSevereOrPronouncedDisability : Bool) : Verdict PensionArrearsResult :=
+    (hasSevereOrPronouncedDisability : Bool) (nonContributoryPart : Option Bool := none) :
+    Verdict PensionArrearsResult :=
   let merged := aggregatePensionEntitlementMonths entitlements
   let rec go (items : List ((Int × Nat) × Int))
       (gAcc : Int) (cAcc tAcc pAcc nAcc : Rat) : Verdict PensionArrearsResult :=
@@ -1426,6 +1486,7 @@ def evalPensionArrears (entitlements : List PensionEntitlementMonth)
     | ((yr, mo), monthGross) :: rest =>
         let mDay := ymd yr mo 1
         (evalPensionAllowanceAndRate mDay).bind fun (thr, rate) =>
+          (pensionRegimeVerdict (pensionMonthEnd mDay) nonContributoryPart).bind fun _ =>
           let r := evalMonthlyPensionCore mDay thr rate monthGross hasSevereOrPronouncedDisability
           go rest
             (gAcc + r.grossPensionBani)
@@ -2835,18 +2896,20 @@ theorem gold_pension_closed_form_universal (d : Day) (grossBani : Int) (thr : In
         rw [hpit, hcass, rat_sub_zero, Rat.intCast_sub]; grind
       exact ⟨hcass, hpit, hnet⟩
 
-/-- T6a: on every covered day the monthly rule and the net-pension rule compute with the `3,000 lei` and
-    the `10%` rate that T6 closes, so its closed forms hold for every covered pension month. -/
-theorem gold_pension_rules_on_covered_days (d : Day) (hcov : pensionCoveredFrom ≤ d) (grossBani : Int) :
+/-- T6a: on every day from `pensionFlatRateFrom`, and on every covered day before it for a pension without a
+    non-contributory part, the monthly rule and the net-pension rule compute with the `3,000 lei` and the
+    `10%` rate that T6 closes, so its closed forms hold for those pension months. -/
+theorem gold_pension_rules_on_covered_days (d : Day) (hcov : pensionCoveredFrom ≤ d) (nc : Option Bool)
+    (hreg : pensionRegimeVerdict d nc = .value ()) (grossBani : Int) :
     ∃ rate : Rate, rate.toRat = 10 / 100 ∧
-      pensionMonthlyNetExact d grossBani =
+      pensionMonthlyNetExact d grossBani nc =
         .value (pensionMonthlyNetExactBani d pensionThresholdBani rate grossBani) ∧
-      (evalMonthlyPension d grossBani false).map (·.pitExactBani) =
+      (evalMonthlyPension d grossBani false false nc).map (·.pitExactBani) =
         .value (pensionMonthlyPitExactBani d pensionThresholdBani rate grossBani) := by
   obtain ⟨rate, hterms, hrate⟩ := evalPensionAllowanceAndRate_covered d hcov
   refine ⟨rate, hrate, ?_, ?_⟩
-  · unfold pensionMonthlyNetExact; rw [hterms]; rfl
-  · unfold evalMonthlyPension; rw [hterms]; rfl
+  · unfold pensionMonthlyNetExact; rw [hterms]; simp only [Verdict.bind]; rw [hreg]; rfl
+  · unfold evalMonthlyPension; rw [hterms]; simp only [Verdict.bind]; rw [hreg]; rfl
 
 /-- T6b: every day before `pensionCoveredFrom` is blocked with `.beforeCoverage` in every pension rule,
     before any other fact is looked at. -/
@@ -3333,7 +3396,10 @@ theorem gold_reg_div01_rat_art66_exact :
   decide +kernel
 
 /-- Regression Div 2: `8%` (protected 2024 interim) / `10%` (2025 & protected 2025 interim) / `16%` (2026+)
-    dividends, before-coverage & missing-paid-status blockers, and `Art. 93(1)(a)` state-bond exemption. -/
+    dividends, before-coverage & missing-paid-status blockers, and `Art. 93(1)(a)` state-bond exemption.
+    Interest is tested on the day of the event `Art. 97` names: a deposit credited on `2025-01-02` owes
+    `100 lei` on `1,000 lei` whatever the payment day, while a civil loan, lent securities and an `Art. 97^1`
+    bond paid on `2024-12-31` block. -/
 theorem gold_reg_div02_dividends_and_art93 :
     (match evalDividend {
         distDay := ymd 2025 3 1, grossDividendBani := 1000000
@@ -3380,7 +3446,23 @@ theorem gold_reg_div02_dividends_and_art93 :
     (evalInterest {
       issuerPaymentDay := ymd 2024 12 31, accountCreditDay := ymd 2025 1 2
       kind := .sightOrTermDeposit, grossInterestBani := 1000000
-      exemption := .publicDebtInstrument }).map (·.taxExactBani) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+      exemption := .none }).map (·.taxExactBani) = .value 100000 ∧
+    (evalInterest {
+      issuerPaymentDay := ymd 2025 1 2, accountCreditDay := ymd 2024 12 31
+      kind := .sightOrTermDeposit, grossInterestBani := 1000000
+      exemption := .publicDebtInstrument }).map (·.taxExactBani) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalInterest {
+      issuerPaymentDay := ymd 2024 12 31, accountCreditDay := ymd 2025 1 2
+      kind := .civilContractLoan, grossInterestBani := 1000000
+      exemption := .none }).map (·.taxExactBani) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalInterest {
+      issuerPaymentDay := ymd 2024 12 31, accountCreditDay := ymd 2025 1 2
+      kind := .borrowedSecuritiesInterest, grossInterestBani := 1000000
+      exemption := .none }).map (·.taxExactBani) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalInterest {
+      issuerPaymentDay := ymd 2024 12 31, accountCreditDay := ymd 2025 1 2
+      kind := .foreignMarketRoCorpBond, grossInterestBani := 1000000
+      exemption := .none }).map (·.taxExactBani) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- Regression Div 3: `Art. 94(11)` liquidation contribution deduction, missing-contribution blocker,
@@ -3481,9 +3563,9 @@ theorem gold_reg_div08_pillar2_verbatim_cass_and_clamp :
          r.pitExactBani == 0
      | _ => false) = true ∧
     evalPrivatePensionPayoutTax {
-      payDay := ymd 2025 3 12, payoutBani := 5000000, netContributionsBani := 4600000
+      payDay := ymd 2024 12 31, payoutBani := 5000000, netContributionsBani := 4600000
       hasSevereOrPronouncedDisability := false } =
-        .blocked (.beforeCoverage (ymd 2025 3 13)) := by
+        .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- Regression Div 9: `Art. 105(4)` own-livestock fodder exemption (`0` tax, no D212) AND exact `Rat`
@@ -4092,19 +4174,28 @@ theorem gold_audit_v2_B3_B5_D5D7_D6_D12_closed :
   decide +kernel
 
 /-- Regression (`Art. 100(1)`, `Art. 101(2),(4)`, `OUG nr. 11/2025 Art. I pct. 1`): the pension rules
-    start on `2025-03-13`.
-    - `2025-03-12` and every earlier day: blocked `.beforeCoverage (ymd 2025 3 13)`, also for a survivor
-      split that cannot be made, because the day is tested first.
+    start on `2025-01-01`.
+    - `2024-12-31` and every earlier day: blocked `.beforeCoverage (ymd 2025 1 1)` before any other fact.
+    - `2025-01-01` to `2025-03-12`: the rules ask whether the pension has a non-contributory part, block one
+      that has, and compute one without it as later: `4,000 lei` -> `100 lei` PIT. The survivor split is
+      tested after the regime.
     - `2025-03-13`, `4,000 lei`: `3,000 lei` allowance -> `0` CASS, `100 lei` PIT.
     - `2025-08-01`, `4,000 lei`: `100 lei` CASS (`Art. 157^6`), `90 lei` PIT. `2028-01-01`: CASS ends.
-    - Arrears (`Art. 101(4)`, rules of the month the rights belong to): a month of March 2025 blocks,
-      April 2025 computes, and one month before coverage blocks the whole payment. -/
+    - Arrears (`Art. 101(4)`, rules of the month the rights belong to): a month of March 2025 takes the
+      flat rate in force at its end, February 2025 needs the answer about a non-contributory part, and one
+      month before coverage blocks the whole payment. -/
 theorem gold_reg_pension_coverage_boundaries :
-    evalMonthlyPension (ymd 2025 3 12) 400000 false = .blocked (.beforeCoverage (ymd 2025 3 13)) ∧
-    evalMonthlyPension (ymd 2024 10 15) 250000 false = .blocked (.beforeCoverage (ymd 2025 3 13)) ∧
-    evalMultiRightPensions (ymd 2017 1 31) [180000] false = .blocked (.beforeCoverage (ymd 2025 3 13)) ∧
-    evalSurvivorPensionPerHeir (ymd 2025 3 12) 360001 2 false = .blocked (.beforeCoverage (ymd 2025 3 13)) ∧
-    pensionMonthlyNetExact (ymd 2025 3 12) 400000 = .blocked (.beforeCoverage (ymd 2025 3 13)) ∧
+    evalMonthlyPension (ymd 2024 12 31) 400000 false false (some false) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalMonthlyPension (ymd 2024 10 15) 250000 false = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalMultiRightPensions (ymd 2017 1 31) [180000] false = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalMonthlyPension (ymd 2025 3 12) 400000 false = .blocked (.missing [fkPensionNonContributoryPart]) ∧
+    evalSurvivorPensionPerHeir (ymd 2025 3 12) 400000 1 false false (some true) =
+      .blocked (.outOfScope scopePensionNonContributoryTiers) ∧
+    evalSurvivorPensionPerHeir (ymd 2025 3 12) 360001 2 false false (some false) =
+      .blocked (.outOfScope scopeSurvivorSplit) ∧
+    pensionMonthlyNetExact (ymd 2025 1 2) 400000 (some false) = .value 390000 ∧
+    pensionMonthlyNetExact (ymd 2025 3 12) 400000 = .blocked (.missing [fkPensionNonContributoryPart]) ∧
     evalMonthlyPension (ymd 2025 3 13) 400000 false =
       .value {
         grossPensionBani := 400000, cassActive := false, cassExactBani := 0, cassArt66RoundedBani := 0
@@ -4117,15 +4208,18 @@ theorem gold_reg_pension_coverage_boundaries :
         netExactBani := 381000, channel := .withholdingMonthly25 } ∧
     pensionMonthlyNetExact (ymd 2027 12 31) 400000 = .value 381000 ∧
     pensionMonthlyNetExact (ymd 2028 1 1) 400000 = .value 390000 ∧
-    evalPensionArrears [{ entitlementMonthDay := ymd 2025 3 20, grossForMonthBani := 400000 }] false =
-      .blocked (.beforeCoverage (ymd 2025 3 13)) ∧
+    (match evalPensionArrears [{ entitlementMonthDay := ymd 2025 3 20, grossForMonthBani := 400000 }] false with
+     | .value r => r.totalPitExactBani == 10000 && r.totalCassExactBani == 0 && r.monthCount == 1
+     | _ => false) = true ∧
+    evalPensionArrears [{ entitlementMonthDay := ymd 2025 2 20, grossForMonthBani := 400000 }] false =
+      .blocked (.missing [fkPensionNonContributoryPart]) ∧
     (match evalPensionArrears [{ entitlementMonthDay := ymd 2025 4 20, grossForMonthBani := 400000 }] false with
      | .value r => r.totalPitExactBani == 10000 && r.totalCassExactBani == 0 && r.monthCount == 1
      | _ => false) = true ∧
     evalPensionArrears [
       { entitlementMonthDay := ymd 2026 1 15, grossForMonthBani := 400000 },
       { entitlementMonthDay := ymd 2024 10 15, grossForMonthBani := 250000 }] false =
-      .blocked (.beforeCoverage (ymd 2025 3 13)) := by
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- Dedicated `M30` mutant witness (`Art. 111(6^3)` & `Art. 111(2)(b)`): a successor suspensive receipt

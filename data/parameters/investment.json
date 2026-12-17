@@ -58,8 +58,9 @@
       "title": {"en": "Tax rate on the monthly taxable income from pensions, art. 101 alin. (2), by the pension month", "ro": "Cota de impozit pe venitul impozabil lunar din pensii, art. 101 alin. (2), după luna pensiei"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-03-13", "value": "10", "act": "OUG nr. 11/2025", "provision": "art. I pct. 1; Legea nr. 227/2015 art. 101 alin. (2)",
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 101 alin. (2) lit. a); from 2025-03-13 art. 101 alin. (2) as amended by OUG nr. 11/2025 art. I pct. 1",
          "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "a) pentru venitul lunar din pensii determinat ca urmare a aplicării principiului contributivității, indiferent de nivelul acestuia, din care se deduce plafonul de venit neimpozabil lunar de 2.000 de lei, se aplică o cotă de impunere de 10%"},
            {"file": "fiscal_code_dated_articles.json", "quote": "Impozitul se calculează prin aplicarea cotei de impunere de 10% asupra venitului impozabil lunar din pensii determinat potrivit art. 100"},
            {"file": "amendment_events.jsonl", "quote": "la 13-03-2025, Articolul 101 , Capitolul VI , Titlul IV a fost modificat de Punctul 1. , Articolul I din ORDONANȚA DE URGENȚĂ nr. 11 din 13 martie 2025"}
          ]}
