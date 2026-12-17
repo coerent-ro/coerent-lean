@@ -507,7 +507,6 @@ deriving DecidableEq, Repr
 inductive Art42s5_42s7Outcome where
   | computed
   | nonCompliantRegisterOrExpiredLoss
-  | notApplicablePre2024BeforeOug115Cap
   | needsEvidence
   | invalidInput
 deriving DecidableEq, Repr
@@ -573,8 +572,9 @@ deriving DecidableEq, Repr
       independently of fiscal-register compliance (distinguished from final `Art. 22(5)` booking).
     - `42^7(2^1)` & `(3)`: enforces earliest `2022` group loss origin (`Art. 45(6)`), earliest `2027`
       post-5-year dissolution recovery, and a single shared `70%` FIFO cap across multi-vintage ledgers
-      (or remaining cap after `alreadyRecoveredUnder70PctCapThisPeriodLei` for single-vintage calls). -/
-def evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery
+      (or remaining cap after `alreadyRecoveredUnder70PctCapThisPeriodLei` for single-vintage calls),
+      in a covered recovery year. -/
+private def art42s5_42s7Outcome
     (f : Art42s5_42s7ConsolidationFacts) : Art42s5_42s7ConsolidationResult :=
   let mkLossRes (st : Art42s5_42s7Outcome) (recOut remOut : Art42GroupAmountOutcome) (remYrs : Option Nat) :
       Art42s5_42s7ConsolidationResult :=
@@ -599,9 +599,6 @@ def evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery
               else
                 let badV := vs.any (fun v => v.originYear < 2022 || recYr ≤ v.originYear || decide (v.availableLossLei < 0))
                 if badV then mkLossRes .invalidInput .notApplicable .notApplicable none
-                else if recYr < 2024 then
-                  -- F5: OUG 115/2023 Art. LIII pct. 25-26 & Art. LVII(1) introduced the 70% cap from 2024
-                  mkLossRes .notApplicablePre2024BeforeOug115Cap .notApplicable .notApplicable none
                 else
                   let priorRec := f.alreadyRecoveredUnder70PctCapThisPeriodLei.getD 0
                   -- F5: validate prior same-period use against stated 70% cap (0 <= priorRec <= cap70)
@@ -619,9 +616,6 @@ def evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery
               | some loss, some origYr, some priorRec =>
                   if decide (loss < 0) || origYr < 2022 || recYr ≤ origYr then
                     mkLossRes .invalidInput .notApplicable .notApplicable none
-                  else if recYr < 2024 then
-                    -- F5: OUG 115/2023 Art. LIII pct. 25-26 & Art. LVII(1) introduced the 70% cap from 2024
-                    mkLossRes .notApplicablePre2024BeforeOug115Cap .notApplicable .notApplicable none
                   else if decide (priorRec < 0) || decide (cap70 < priorRec) then
                     mkLossRes .invalidInput .notApplicable .notApplicable none
                   else
@@ -710,6 +704,21 @@ def evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery
       | some false => mkLossRes .nonCompliantRegisterOrExpiredLoss (.determined 0) (.determined 0) (some 0)
       | none => mkLossRes .needsEvidence .pendingEvidence .pendingEvidence none
       | some true => evalLoss true
+
+/-- First recovery year whose `Art. 31` and `Art. 42^7` wording the corpus holds. -/
+def art42s7FirstCoveredRecoveryYear : Nat := 2025
+
+/-- `Art. 42^5` and `Art. 42^7`: a group loss recovery year before `art42s7FirstCoveredRecoveryYear` is before
+    coverage, whatever the other facts say. Every other case is `art42s5_42s7Outcome`. -/
+def evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery
+    (f : Art42s5_42s7ConsolidationFacts) : Verdict Art42s5_42s7ConsolidationResult :=
+  match f.operationKind, f.recoveryYear with
+  | .groupLoss70PctRecoveryAtPaymentDeadlineArt42s7_2_1, some y
+  | .postDissolutionLossRecoveryByResponsibleArt42s7_3, some y =>
+      if y < art42s7FirstCoveredRecoveryYear then
+        .blocked (.beforeCoverage (ymd art42s7FirstCoveredRecoveryYear 1 1))
+      else .value (art42s5_42s7Outcome f)
+  | _, _ => .value (art42s5_42s7Outcome f)
 
 /-!
 ## 6. Early Member Exit, Group Dissolution, Recalculation & Safe-Harbor Exceptions (`Art. 42^8(1)-(5)`)
@@ -1323,10 +1332,10 @@ def evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability
 theorem art42s5_4_1_notional_tax_never_owed_or_transmitted
     (f : Art42s5_42s7ConsolidationFacts)
     (hOp : f.operationKind = .memberNotionalCitForReliefArt42s5_4_1) :
-    (evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery f).memberOwesNotionalTaxArt42s5_4_1 = .no ∧
-    (evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery f).notionalTaxTransmittedToResponsibleArt42s5_4_1 = .no := by
+    (art42s5_42s7Outcome f).memberOwesNotionalTaxArt42s5_4_1 = .no ∧
+    (art42s5_42s7Outcome f).notionalTaxTransmittedToResponsibleArt42s5_4_1 = .no := by
   cases hPer : f.ytdPeriodArt42s5_3 <;> cases hProf : f.memberYtdTaxableProfitLei <;>
-    simp [evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery, hOp, hPer, hProf]
+    simp [art42s5_42s7Outcome, hOp, hPer, hProf]
 
 /-- Art. 42^8(3)-(4): statutory dissolution or Art. 32/33 reorganization NEVER triggers recalculation
     and ALWAYS requires both responsible-entity notification and mandatory tax inspection (even after 5 years). -/
@@ -1413,7 +1422,7 @@ theorem art42s1_42s11_concrete_regressions :
       notificationFiledDay := some (ymd 2026 6 22)
     }
     -- 4. Finding 6: RegFail preserves 15,000 communicated share even when register is false!
-    let regFail := evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery {
+    let regFail := art42s5_42s7Outcome {
       operationKind := .art22ReserveAllocationAndRegisterArt42s5_4_2_5
       ytdPeriodArt42s5_3 := none, memberYtdTaxableProfitLei := none
       groupDeductedArt22ReliefLei := some 60000
@@ -1424,7 +1433,7 @@ theorem art42s1_42s11_concrete_regressions :
       lossOriginYear := none, recoveryYear := none, dissolvedAfterFiveYearPeriodArt42s7_3 := none
     }
     -- 5. Finding 5: Shared FIFO cap (2022: 60 + 2024: 60 vs 100 profit -> 70 recovered, 50 left) & 2019 rejected & 2026 post-dissolution rejected!
-    let fifoShared := evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery {
+    let fifoShared := art42s5_42s7Outcome {
       operationKind := .groupLoss70PctRecoveryAtPaymentDeadlineArt42s7_2_1
       ytdPeriodArt42s5_3 := some .annualYtd, memberYtdTaxableProfitLei := none
       groupDeductedArt22ReliefLei := none, memberTransmittedArt22ReliefLei := none
@@ -1671,7 +1680,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
       availableLossCarryForwardLei := some 95, lossOriginYear := some 2022
       recoveryYear := some 2023, dissolvedAfterFiveYearPeriodArt42s7_3 := none
     }
-    let fifoEmpty := evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery {
+    let fifoEmpty := art42s5_42s7Outcome {
       operationKind := .groupLoss70PctRecoveryAtPaymentDeadlineArt42s7_2_1
       ytdPeriodArt42s5_3 := some .annualYtd, memberYtdTaxableProfitLei := none
       groupDeductedArt22ReliefLei := none, memberTransmittedArt22ReliefLei := none
@@ -1680,7 +1689,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
       availableLossCarryForwardLei := none, lossOriginYear := none
       recoveryYear := some 2026, dissolvedAfterFiveYearPeriodArt42s7_3 := none
     }
-    let scalarOver := evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery {
+    let scalarOver := art42s5_42s7Outcome {
       operationKind := .groupLoss70PctRecoveryAtPaymentDeadlineArt42s7_2_1
       ytdPeriodArt42s5_3 := some .annualYtd, memberYtdTaxableProfitLei := none
       groupDeductedArt22ReliefLei := none, memberTransmittedArt22ReliefLei := none
@@ -1731,7 +1740,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
     acc2026Q5Mod.quarterlyAdvanceAmountLei = .determined 0 ∧
     holdLow5.status = .exemptFromRecalculationInspectionAndNoticeRequired ∧
     holdLow5.mandatoryFiscalInspectionRequiredArt42s8_4 = .yes ∧
-    preCap2023.status = .notApplicablePre2024BeforeOug115Cap ∧
+    preCap2023 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     fifoEmpty.status = .invalidInput ∧
     scalarOver.status = .invalidInput := by
   decide +kernel
