@@ -1155,7 +1155,7 @@ inductive ReverseChargeScopeStatus where
   | reverseChargeApplies
   | reverseChargeDoesNotApply
   | classificationConflict
-  | historicalTextBefore2023
+  | beforeCoverage
   | invalidInput
   | needsEvidence
 deriving DecidableEq, Repr
@@ -1336,7 +1336,7 @@ def evalArt331ReverseChargeScope (f : ReverseChargeScopeFacts) : ReverseChargeSc
       f.goldFinenessPerMille.any (fun g => decide (g < 0 ∨ 1000 < g)) ||
       f.energyBuyerRoute.any (!EnergyBuyerRoute.fits f.item ·) then
     ⟨.invalidInput, none, none, none, []⟩
-  else if f.exigibilityDay < ymd 2023 1 1 then ⟨.historicalTextBefore2023, none, none, none, []⟩
+  else if f.exigibilityDay < firstCoveredDay then ⟨.beforeCoverage, none, none, none, []⟩
   else if f.combinedNomenclatureCode.any (!f.item.agreesWithCode ·) then
     match (commonConditions f).find? (·.met == some false) with
     | some c => ⟨.reverseChargeDoesNotApply, some false, some c.failure, none, []⟩
