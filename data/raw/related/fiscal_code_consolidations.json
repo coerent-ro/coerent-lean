@@ -1,0 +1,22 @@
+{
+  "294553": {
+    "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/294553",
+    "raw_path": "data/raw/related/cf_294553.html.gz",
+    "raw_sha256": "b6329082eaed33f846a6686f1e6a473b58312886fd158bd6f907b4fbcc955fbd",
+    "bytes": 7324449
+  },
+  "292576": {
+    "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/292576",
+    "raw_path": "data/raw/related/cf_292576.html.gz",
+    "raw_sha256": "985dfa0a7b594984fcc2093bd30f8b5ec349f746341816fae62f5192902bde5a",
+    "bytes": 7277033,
+    "fetched_at_utc": "2026-12-17T14:05:59.064874+00:00"
+  },
+  "305349": {
+    "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/305349",
+    "raw_path": "data/raw/related/cf_305349.html.gz",
+    "raw_sha256": "d3a49f5c51d12fe93f7bc173fc542479085c1c7752b71819a664fe0da2b09a49",
+    "bytes": 7642582,
+    "fetched_at_utc": "2026-12-17T14:06:09.067110+00:00"
+  }
+}
