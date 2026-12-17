@@ -1035,6 +1035,7 @@ RoFiscal.L2.Payroll_Gold.casEmployerDeosebiteRate	RoFiscal.L2.Payroll_Gold.emplo
 RoFiscal.L2.Payroll_Gold.casEmployerNormalRate	RoFiscal.L2.Payroll_Gold.employerCasRate	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.casEmployerSpecialeRate	RoFiscal.L2.Payroll_Gold.employerCasRate	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.cassEmployeeRate	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
+RoFiscal.L2.Payroll_Gold.ceiContributionMonth	RoFiscal.L2.Art76_Gold.evalArt76BenefitMonthAttribution	RoFiscal.L2.Art76_Gold.evalArt76BenefitMonthAttribution
 RoFiscal.L2.Payroll_Gold.clauseCeiFormerEmployerDeductionAbovePaid	RoFiscal.L2.Payroll_Gold.evalArt78CeiDeduction	RoFiscal.L2.Art78_82_Gold.evalArt78MonthlyTax
 RoFiscal.L2.Payroll_Gold.clauseMealVoucherExceedsDaysWorked	RoFiscal.L2.Payroll_Gold.evalLawfulMealVouchersForDays	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.clauseSecuritiesPaymentAfterIncomeMonth	RoFiscal.L2.Payroll_Gold.evalSecuritiesDeduction	RoFiscal.L2.Art78_82_Gold.evalArt78MonthlyTax
@@ -1043,7 +1044,7 @@ RoFiscal.L2.Payroll_Gold.countEligibleDependants	RoFiscal.L2.Payroll_Gold.evalPe
 RoFiscal.L2.Payroll_Gold.day2025Jan1	RoFiscal.L2.Art60_Gold.evalArt60RdInnovationExemption	RoFiscal.L2.Art60_Gold.evalArt60RdInnovationExemption
 RoFiscal.L2.Payroll_Gold.day2026Jan1	RoFiscal.L2.Payroll_Gold.sliceWindowParams	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.day2026Mar1	RoFiscal.L2.Payroll_Gold.evalOug8PensionAllowance	RoFiscal.L2.Payroll_Gold.evalFringeItem
-RoFiscal.L2.Payroll_Gold.day2027Jan1	RoFiscal.L2.Art76_Gold.evalArt76BenefitMonthAttribution	RoFiscal.L2.Art76_Gold.evalArt76BenefitMonthAttribution
+RoFiscal.L2.Payroll_Gold.day2027Jan1	RoFiscal.L2.Payroll_Gold.evalFringeItem	RoFiscal.L2.Payroll_Gold.evalFringeItem
 RoFiscal.L2.Payroll_Gold.employerCasRate	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.endOfCalendarMonth	RoFiscal.L2.Payroll_Gold.evalOug8PensionAllowance	RoFiscal.L2.Payroll_Gold.evalFringeItem
 RoFiscal.L2.Payroll_Gold.eurCentsToRonBaniRat	RoFiscal.L2.Payroll_Gold.evalAnnualEurAllowance	RoFiscal.L2.Payroll_Gold.evalFringeItem
@@ -1064,6 +1065,8 @@ RoFiscal.L2.Payroll_Gold.factKeyAnnualEurDocumentation	RoFiscal.L2.Payroll_Gold.
 RoFiscal.L2.Payroll_Gold.factKeyAnnualEurPriorLedger	RoFiscal.L2.Payroll_Gold.evalAnnualEurAllowance	RoFiscal.L2.Payroll_Gold.evalFringeItem
 RoFiscal.L2.Payroll_Gold.factKeyBaseSalaryNotReduced	RoFiscal.L2.Payroll_Gold.evalNonTaxableSlice	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.factKeyCeiContributionDocumentation	RoFiscal.L2.Payroll_Gold.evalArt78CeiDeduction	RoFiscal.L2.Art78_82_Gold.evalArt78MonthlyTax
+RoFiscal.L2.Payroll_Gold.factKeyCeiEmployeePaymentDay	RoFiscal.L2.Payroll_Gold.evalArt78CeiDeduction	RoFiscal.L2.Art78_82_Gold.evalArt78MonthlyTax
+RoFiscal.L2.Payroll_Gold.factKeyCeiEmployerPaymentDay	RoFiscal.L2.Payroll_Gold.evalFringeItem	RoFiscal.L2.Payroll_Gold.evalFringeItem
 RoFiscal.L2.Payroll_Gold.factKeyCeiEmployerTerms	RoFiscal.L2.Payroll_Gold.evalFringeItem	RoFiscal.L2.Payroll_Gold.evalFringeItem
 RoFiscal.L2.Payroll_Gold.factKeyCeiFormerEmployerDeduction	RoFiscal.L2.Payroll_Gold.evalArt78CeiDeduction	RoFiscal.L2.Art78_82_Gold.evalArt78MonthlyTax
 RoFiscal.L2.Payroll_Gold.factKeyCeiHolderMayContribute	RoFiscal.L2.Payroll_Gold.evalFringeItem	RoFiscal.L2.Payroll_Gold.evalFringeItem
@@ -1090,7 +1093,8 @@ RoFiscal.L2.Payroll_Gold.pitSalaryRate	RoFiscal.L2.Payroll_Gold.evalMonthlyPayro
 RoFiscal.L2.Payroll_Gold.roundHalfUpToBan	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.scheduledBani	RoFiscal.L2.Payroll_Gold.mealVoucherMaxNominalBani	RoFiscal.L2.Payroll_Gold.evalFringeItem
 RoFiscal.L2.Payroll_Gold.scopeIdArt77FractionalGrossGap	RoFiscal.L2.Payroll_Gold.art77DeductionBracket	RoFiscal.L2.Art77_Gold.evalArt77PersonalDeduction
-RoFiscal.L2.Payroll_Gold.scopeIdCeiBeforeStart	RoFiscal.L2.Art76_Gold.evalArt76BenefitMonthAttribution	RoFiscal.L2.Art76_Gold.evalArt76BenefitMonthAttribution
+RoFiscal.L2.Payroll_Gold.scopeIdCeiBeforeStart	RoFiscal.L2.Payroll_Gold.evalFringeItem	RoFiscal.L2.Payroll_Gold.evalFringeItem
+RoFiscal.L2.Payroll_Gold.scopeIdCeiPaidInAnotherMonth	RoFiscal.L2.Payroll_Gold.evalFringeItem	RoFiscal.L2.Payroll_Gold.evalFringeItem
 RoFiscal.L2.Payroll_Gold.scopeIdContractBelowMinWage	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.scopeIdDuplicateBenefitKind	RoFiscal.L2.Payroll_Gold.evalFringeBenefits33Cap	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.scopeIdDuplicateChildId	RoFiscal.L2.Art77_Gold.evalArt77PersonalDeduction	RoFiscal.L2.Art77_Gold.evalArt77PersonalDeduction

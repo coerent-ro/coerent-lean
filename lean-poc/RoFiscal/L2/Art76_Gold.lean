@@ -854,11 +854,8 @@ def evalArt76BenefitMonthAttribution (f : Art76AttributionInput) : Verdict Art76
       | .depositCreditedMonth cY cM => finalize .attributedToDepositCreditMonthArt76_13 [⟨cY, cM⟩]
   | .ceiContributionArt76_13s1 payDay =>
       -- `Legea 202/2026 Art. 18, 20`: CEI accounts and `(13^1)` start on 2027-01-01.
-      if payDay < day2027Jan1 then
-        .blocked (.outOfScope scopeIdCeiBeforeStart)
-      else
-        let (pYInt, pM, _) := Core.dayToYmd payDay
-        finalize .attributedToPaymentMonthArt76_13s1 [⟨Int.toNat pYInt, pM⟩]
+      Core.Verdict.bind (ceiContributionMonth payDay) fun (year, month) =>
+        finalize .attributedToPaymentMonthArt76_13s1 [⟨Int.toNat year, month⟩]
 
 /-!
 ## 6. Art. 76(4^1) & (4^2) Employer-Ordered 33% Cap Allowing Repeated Categories Without Sub-Cap Double-Dipping
@@ -941,7 +938,7 @@ private def applyCumulativeSubCap
         .value (rawAdm, { st with earlyEdChildIds := newIds ++ st.earlyEdChildIds })
   | .telework _ => .value (0, st)
   | .preferentialInterest _ => .value (rawAdm, st)
-  | .ceiDeductibleAccount _ _ _ => .value (rawAdm, st)
+  | .ceiDeductibleAccount .. => .value (rawAdm, st)
 
 private def allocateOrderedLoop
     (d : Day) (monthDays lowestMW : Nat)

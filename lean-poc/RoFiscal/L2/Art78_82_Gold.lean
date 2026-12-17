@@ -179,7 +179,7 @@ private def zeroEurClaims (e : EmployeeArt78Input) : EmployeeArt78Input :=
     Without those documents the new employer deducts nothing. -/
 private def zeroCeiClaim (e : EmployeeArt78Input) : EmployeeArt78Input :=
   { e with ceiDeductibleAccount :=
-      { paidBani := 0, qualifyingDocumentation := none, holderMayContribute := none,
+      { paidBani := 0, paymentDay := none, qualifyingDocumentation := none, holderMayContribute := none,
         deductedByFormerEmployerBani := none } }
 
 /-- An employee who did not move during the month has no former employer's deduction for it, so an
@@ -1362,7 +1362,9 @@ private def ceiClaimMonth (incomeYear incomeMonth : Nat) (place : Art78PlaceOfRe
   unionDuesDocProvided := none
   bnrEurRon4 := none
   empArt78Deductions :=
-    { ceiDeductibleAccount := ⟨50000, some true, some true, deductedByFormerEmployerBani⟩ }
+    { ceiDeductibleAccount :=
+        ⟨50000, some (ymd (incomeYear : Int) incomeMonth 15), some true, some true,
+          deductedByFormerEmployerBani⟩ }
   changedEmployerMidYear := false
   priorEmployerDeductionCertProvided := priorCert
   intermediateTaxAlreadyWithheldBani := 0

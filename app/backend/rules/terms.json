@@ -41664,6 +41664,11 @@
     "Suma plătită",
     "bani"
   ],
+  "RoFiscal.L2.Payroll_Gold.CeiContributionClaim.paymentDay": [
+    "Payment date",
+    "Data plății",
+    "plain"
+  ],
   "RoFiscal.L2.Payroll_Gold.CeiContributionClaim.qualifyingDocumentation": [
     "Supporting documents verified",
     "Documentele justificative sunt verificate",
@@ -41798,6 +41803,11 @@
     "Amount paid",
     "Suma plătită",
     "bani"
+  ],
+  "RoFiscal.L2.Payroll_Gold.FringeBenefitItem.ceiDeductibleAccount.paymentDay": [
+    "Payment date",
+    "Data plății",
+    "plain"
   ],
   "RoFiscal.L2.Payroll_Gold.FringeBenefitItem.ceiDeductibleAccount.conditionsMet": [
     "Paid at the base function under the employment contract or the internal regulation",
