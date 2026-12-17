@@ -228,6 +228,15 @@ def dividendWhtRate (dividendYear : Nat) : Rat :=
 def dividendKeepFactor (dividendYear : Nat) : Rat :=
   1 - dividendWhtRate dividendYear
 
+/-- Minimum wage in bani that sets the `Art. 170(2)-(4)` CASS thresholds of a dividend: the general wage in force
+    on 1 January of `dividendDistributionYear`. `Art. 135^1(3)` takes the wage "în vigoare la data de 1 ianuarie a
+    anului de realizare a venitului", and `Art. 170(4) lit. d)` counts "dividendele plătite", so a dividend is
+    income of the year it is paid, whatever fiscal year earned the profit. For the 2026 interim distribution that
+    keeps the 2025 rate (`Legea 141/2025 Art. VII(2)`) the rate year and the payment year have the same January
+    wage (`dividend_cass_follows_the_wage_of_the_dividend_year`). -/
+def evalDividendYearMinWageBani (dividendYear : Nat) : Verdict Nat :=
+  RoFiscal.L2.Payroll_Gold.evalMinWage .general (ymd dividendYear 1 1)
+
 /-- PFA Bucket A CASS annual ceiling in minimum wages (`Art. 170(1)`), read from its dated schedule. -/
 def pfaCassCapMul (year : Nat) : Nat :=
   match RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.on (ymd year 1 1) with
@@ -1133,8 +1142,10 @@ def resolveMicroTurnoverTax (higherRateTier : Option (Rat × Nat)) (revBani : Na
 /-- Route 1: Micro-SRL (`Art. 47`, `Art. 51(1),(4)`, `Art. 52(1)`, `Art. 97(7)`, `Art. 170(2)-(4)`).
     Upfront `microTaxExact` is paid in full before distributing dividends; in FY 2025 with
     `eligibleBonus3Pct = true`, the `OUG 8/2026 Art. 7` 3% compliance bonus is recorded as a
-    subsequent `bonusReceivableRat` fiscal offset (never inflated into upfront dividend cash!). -/
-def evalMicroSrlBudget (year divYear : Nat) (mwJan1Bani capBani : Nat)
+    subsequent `bonusReceivableRat` fiscal offset (never inflated into upfront dividend cash!).
+    `mwJan1Bani` is the January wage of the fiscal year, for the mandatory employment. `dividendMwBani` is the
+    January wage of the dividend year, for the dividend's CASS thresholds (`evalDividendYearMinWageBani`). -/
+def evalMicroSrlBudget (year divYear : Nat) (mwJan1Bani dividendMwBani capBani : Nat)
     (revBani expBani otherBucketBBani linkedRevBani : Nat)
     (microTaxExact : Rat) (eligibleBonus3Pct useCim salarySliceEligible : Bool)
     (capBase : Nat := revBani) (exempt : Bool := false) (primaryJob : Bool := true) :
@@ -1156,13 +1167,13 @@ def evalMicroSrlBudget (year divYear : Nat) (mwJan1Bani capBani : Nat)
   if solvent then
     let divWht : Rat := grossDivRaw * dividendWhtRate divYear
     let divNet : Rat := grossDivRaw - divWht
-    let incCass : Rat := if exempt then 0 else bucketBIncrementalCass mwJan1Bani otherBR divNet
+    let incCass : Rat := if exempt then 0 else bucketBIncrementalCass dividendMwBani otherBR divNet
     let netPocket : Rat := mandate.ownerNetRat + divNet - incCass
     let whtAndPayroll : Rat := divWht + mandate.pitRat + mandate.camRat
     let persCas : Rat := mandate.casRat
     let persCass : Rat := mandate.cassRat + incCass
     let totTax : Rat := microTaxExact + whtAndPayroll + persCas + persCass
-    let cliff := analyzeDividendCassCliff divYear mwJan1Bani otherBR grossDivRaw exempt
+    let cliff := analyzeDividendCassCliff divYear dividendMwBani otherBR grossDivRaw exempt
     let route : RoutePayoutBreakdown := {
       route := .microSrl
       eligible := elig
@@ -1194,7 +1205,7 @@ def evalMicroSrlBudget (year divYear : Nat) (mwJan1Bani capBani : Nat)
     let persCas : Rat := mandate.casRat
     let persCass : Rat := mandate.cassRat
     let totTax : Rat := microTaxExact + whtAndPayroll + persCas + persCass
-    let cliff := analyzeDividendCassCliff divYear mwJan1Bani otherBR 0
+    let cliff := analyzeDividendCassCliff divYear dividendMwBani otherBR 0
     let route : RoutePayoutBreakdown := {
       route := .microSrl
       eligible := false
@@ -1225,8 +1236,9 @@ def evalMicroSrlBudget (year divYear : Nat) (mwJan1Bani capBani : Nat)
     FY 2025 `OUG 8/2026 Art. 7` 3% subsequent offset receivable, `Art. 97(7)` dividend WHT, `Art. 170(2)-(4)` CASS).
     Separates `Art. 22(2)` tax-exemption cap (`min(reinvested, surplus)`) from the fixed investment & sponsorship
     cash outlays (never silently truncated!): marks `eligible = false` (`.insufficientSurplusForCommitments`)
-    whenever `reinvestedBani > surplusBani` or commitments exceed post-CIT distributable cash. -/
-def evalProfitSrlBudget (year divYear : Nat) (mwJan1Bani : Nat)
+    whenever `reinvestedBani > surplusBani` or commitments exceed post-CIT distributable cash.
+    `dividendMwBani` is the January wage of the dividend year (`evalDividendYearMinWageBani`). -/
+def evalProfitSrlBudget (year divYear : Nat) (dividendMwBani : Nat)
     (revBani expBani otherBucketBBani reinvestedBani legalReserveAttrBani sponsorshipBani turnoverBani : Nat)
     (sponNgoRegistered eligibleBonus3Pct : Bool) (exempt : Bool := false) : RoutePayoutBreakdown × DividendCliffAnalysis :=
   let surplusBani : Nat := if revBani > expBani then revBani - expBani else 0
@@ -1250,10 +1262,10 @@ def evalProfitSrlBudget (year divYear : Nat) (mwJan1Bani : Nat)
   if solvent then
     let divWht : Rat := grossDivRaw * dividendWhtRate divYear
     let divNet : Rat := grossDivRaw - divWht
-    let incCass : Rat := if exempt then 0 else bucketBIncrementalCass mwJan1Bani otherBR divNet
+    let incCass : Rat := if exempt then 0 else bucketBIncrementalCass dividendMwBani otherBR divNet
     let netPocket : Rat := divNet - incCass
     let totTax : Rat := citAfterCredit + divWht + incCass
-    let cliff := analyzeDividendCassCliff divYear mwJan1Bani otherBR grossDivRaw exempt
+    let cliff := analyzeDividendCassCliff divYear dividendMwBani otherBR grossDivRaw exempt
     let route : RoutePayoutBreakdown := {
       route := .profitSrl
       eligible := true
@@ -1281,7 +1293,7 @@ def evalProfitSrlBudget (year divYear : Nat) (mwJan1Bani : Nat)
   else
     -- Commitments exceed post-CIT cash: route ineligible, zero dividend, exact funding deficit recorded.
     let totTax : Rat := citAfterCredit
-    let cliff := analyzeDividendCassCliff divYear mwJan1Bani otherBR 0
+    let cliff := analyzeDividendCassCliff divYear dividendMwBani otherBR 0
     let route : RoutePayoutBreakdown := {
       route := .profitSrl
       eligible := false
@@ -1410,6 +1422,7 @@ def selectBestBudgetRoute (m p s f : RoutePayoutBreakdown) : PayoutRouteId × Ra
     unless `previousYearEndEurRon4` gives the rate. -/
 def evalCompanyPayoutBudget (inp : CompanyPayoutBudgetInput) : Verdict CompanyPayoutComparison :=
   Core.Verdict.bind (evalPayoutYearCoverage inp.taxYear inp.dividendDistributionYear) fun microCeilingEur =>
+  Core.Verdict.bind (evalDividendYearMinWageBani inp.dividendDistributionYear) fun dividendMwBani =>
     let y := inp.taxYear
     if y != oug8BonusFiscalYear && (inp.eligibleBonus3Pct || inp.eligiblePersonalBonus) then
       .blocked (.outOfScope scopeIdBonus3PctUnsupportedYear)
@@ -1440,13 +1453,13 @@ def evalCompanyPayoutBudget (inp : CompanyPayoutBudgetInput) : Verdict CompanyPa
             let turnoverBani : Nat := inp.accountingTurnoverBani.getD inp.annualRevenueBani
             let sponNgoReg : Bool := inp.sponsorshipNgoRegistered.getD false
             let (microRaw, microCliff) :=
-              evalMicroSrlBudget y inp.dividendDistributionYear inp.minWageJan1Bani microCapBani
+              evalMicroSrlBudget y inp.dividendDistributionYear inp.minWageJan1Bani dividendMwBani microCapBani
                 inp.annualRevenueBani inp.annualDeductibleExpensesBani
                 inp.otherBucketBIncomeBani inp.linkedEnterpriseRevenueBani
                 microTaxExact inp.eligibleBonus3Pct inp.microUseCimInsteadOfMandate inp.salarySliceEligible
                 capBase inp.investmentCassExempt inp.primaryJob
             let (profitRaw, profitCliff) :=
-              evalProfitSrlBudget y inp.dividendDistributionYear inp.minWageJan1Bani
+              evalProfitSrlBudget y inp.dividendDistributionYear dividendMwBani
                 inp.annualRevenueBani inp.annualDeductibleExpensesBani
                 inp.otherBucketBIncomeBani inp.reinvestedProfitBani inp.legalReserveAttributableBani
                 inp.sponsorshipBani turnoverBani sponNgoReg inp.eligibleBonus3Pct inp.investmentCassExempt
@@ -1679,6 +1692,7 @@ def selectLowestCostTargetRoute (m p s f : RoutePayoutBreakdown) : PayoutRouteId
     into the founder's personal pocket across Micro-SRL, Profit-Tax SRL, Salary, and PFA. -/
 def evalTargetNetPayout (inp : TargetNetPayoutInput) : Verdict TargetNetPayoutResult :=
   Core.Verdict.bind (evalPayoutYearCoverage inp.taxYear inp.dividendDistributionYear) fun microCeilingEur =>
+  Core.Verdict.bind (evalDividendYearMinWageBani inp.dividendDistributionYear) fun dividendMwBani =>
     let y := inp.taxYear
     if y != oug8BonusFiscalYear && (inp.eligibleBonus3Pct || inp.eligiblePersonalBonus) then
       .blocked (.outOfScope scopeIdBonus3PctUnsupportedYear)
@@ -1700,15 +1714,15 @@ def evalTargetNetPayout (inp : TargetNetPayoutInput) : Verdict TargetNetPayoutRe
         let capBani := eurToBani microCeilingEur eurRon4
         let hasListed2025 : Bool := inp.micro2025HasListedCaen.getD false
         -- 1. Profit-Tax SRL (full upfront 16% CIT -> Dividend WHT -> Bucket B CASS; FY 2025 bonus recorded as receivable)
-        let profNetDiv : Rat := if inp.investmentCassExempt then targetR else solveNetDividendForTarget inp.minWageJan1Bani otherBR targetR
-        let profIncCass : Rat := if inp.investmentCassExempt then 0 else bucketBIncrementalCass inp.minWageJan1Bani otherBR profNetDiv
+        let profNetDiv : Rat := if inp.investmentCassExempt then targetR else solveNetDividendForTarget dividendMwBani otherBR targetR
+        let profIncCass : Rat := if inp.investmentCassExempt then 0 else bucketBIncrementalCass dividendMwBani otherBR profNetDiv
         let profGrossDiv : Rat := profNetDiv / keep
         let profDivWht : Rat := profGrossDiv - profNetDiv
         let profPreTax : Rat := profGrossDiv * 100 / 84
         let profCit : Rat := profPreTax - profGrossDiv
         let profTotTax : Rat := profCit + profDivWht + profIncCass
         let profBonusRec : Rat := if y == oug8BonusFiscalYear && inp.eligibleBonus3Pct then profCit * 3 / 100 else 0
-        let profCliff := analyzeDividendCassCliff divYear inp.minWageJan1Bani otherBR profGrossDiv inp.investmentCassExempt
+        let profCliff := analyzeDividendCassCliff divYear dividendMwBani otherBR profGrossDiv inp.investmentCassExempt
         let profitRaw : RoutePayoutBreakdown := {
           route := .profitSrl
           eligible := true
@@ -1737,8 +1751,8 @@ def evalTargetNetPayout (inp : TargetNetPayoutInput) : Verdict TargetNetPayoutRe
         let remNetForDiv : Rat := RatUtil.clampNonneg (targetR - mandate.ownerNetRat)
         let microNetDiv : Rat :=
           if remNetForDiv ≤ 0 then 0
-          else if inp.investmentCassExempt then remNetForDiv else solveNetDividendForTarget inp.minWageJan1Bani otherBR remNetForDiv
-        let microIncCass : Rat := if inp.investmentCassExempt then 0 else bucketBIncrementalCass inp.minWageJan1Bani otherBR microNetDiv
+          else if inp.investmentCassExempt then remNetForDiv else solveNetDividendForTarget dividendMwBani otherBR remNetForDiv
+        let microIncCass : Rat := if inp.investmentCassExempt then 0 else bucketBIncrementalCass dividendMwBani otherBR microNetDiv
         let microGrossDiv : Rat := microNetDiv / keep
         let microDivWht : Rat := microGrossDiv - microNetDiv
         let (microReqRev, microCorpTax) :=
@@ -1753,7 +1767,7 @@ def evalTargetNetPayout (inp : TargetNetPayoutInput) : Verdict TargetNetPayoutRe
         let microTotTax : Rat := microCorpTax + microWhtAndPay + microPersCas + microPersCass
         let microBonusRec : Rat := if y == oug8BonusFiscalYear && inp.eligibleBonus3Pct then microCorpTax * 3 / 100 else 0
         let microNetDelivered : Rat := mandate.ownerNetRat + microNetDiv - microIncCass
-        let microCliff := analyzeDividendCassCliff divYear inp.minWageJan1Bani otherBR microGrossDiv inp.investmentCassExempt
+        let microCliff := analyzeDividendCassCliff divYear dividendMwBani otherBR microGrossDiv inp.investmentCassExempt
         let microRaw : RoutePayoutBreakdown := {
           route := .microSrl
           eligible := microElig
@@ -2437,8 +2451,8 @@ theorem universal_profitSrl_conservation (year divYear : Nat)
     Micro-SRL satisfies exact upfront tax decomposition, exact cash conservation `netInPocket + totalTax = companyBudget`,
     and exact bonus receivable accounting `effectiveNetTaxAfterBonus + bonusReceivable = totalTax`! -/
 theorem universal_microSrl_conservation (year divYear : Nat)
-    (mw cap rev exp otherB linked : Nat) (microTax : Rat) (bonus useCim sliceElig : Bool) :
-    let r := (evalMicroSrlBudget year divYear mw cap rev exp otherB linked microTax bonus useCim sliceElig).1
+    (mw dividendMw cap rev exp otherB linked : Nat) (microTax : Rat) (bonus useCim sliceElig : Bool) :
+    let r := (evalMicroSrlBudget year divYear mw dividendMw cap rev exp otherB linked microTax bonus useCim sliceElig).1
     r.corporateTaxRat + r.whtOrPayrollTaxRat + r.personalCasRat + r.personalCassRat = r.totalTaxRat ∧
     r.netInPocketRat + r.totalTaxRat = r.companyBudgetRat ∧
     r.effectiveNetTaxAfterBonusRat + r.bonusReceivableRat = r.totalTaxRat := by
@@ -3058,6 +3072,35 @@ theorem guard_and_block_theorems :
     -- U8: Marginal micro headroom includes priorMicroRevenueBani (60k + 492.7k > 509.85k -> exceeds cap!)
     checkTargetValue { mkCleanTarget2026 40000000 0 with priorMicroRevenueBani := 6000000 } (fun res =>
       res.marginalMicroExceedsCap) = true := by
+  decide +kernel
+
+/-- The CASS thresholds of a dividend use the wage of 1 January of the year the dividend is paid
+    (`Art. 135^1(3)`, `Art. 170(4) lit. d)`), not the wage of the fiscal year that earned the profit.
+    A 2025 profit on `250,000` lei of revenue paid in 2027 passes the 24-wage threshold of the 2027 wage
+    (`24 × 4,325 = 103,800` lei) and owes `10,380` lei on the dividend. Paid in 2025 or 2026 it owes the
+    `9,720` lei of the `4,050` lei wage, the January wage of both years, so the 2026 interim distribution at the
+    2025 rate has the wage of its payment year. The reverse solver uses the same wage. -/
+theorem dividend_cass_follows_the_wage_of_the_dividend_year :
+    let profit2025 : CompanyPayoutBudgetInput :=
+      { mkCleanBudget2026 25000000 0 with taxYear := 2025, micro2025HasListedCaen := some false }
+    let target2025 : TargetNetPayoutInput :=
+      { mkCleanTarget2026 15000000 0 with taxYear := 2025, micro2025HasListedCaen := some false }
+    evalDividendYearMinWageBani 2025 = .value 405000 ∧
+    evalDividendYearMinWageBani 2026 = .value 405000 ∧
+    evalDividendYearMinWageBani 2027 = .value 432500 ∧
+    checkBudgetValue { profit2025 with dividendDistributionYear := 2027 } (fun res =>
+      (res.profitSrl.personalCassRat == 1038000) &&
+      (res.profitSrlCliffAnalysis.crossedCliffThresholdBani == 10380000) &&
+      (res.microCliffAnalysis.crossedCliffThresholdBani == 10380000)) = true ∧
+    checkBudgetValue { profit2025 with dividendDistributionYear := 2026 } (fun res =>
+      (res.profitSrl.personalCassRat == 972000) &&
+      (res.microCliffAnalysis.crossedCliffThresholdBani == 9720000)) = true ∧
+    checkBudgetValue { profit2025 with dividendDistributionYear := 2025 } (fun res =>
+      res.profitSrl.personalCassRat == 972000) = true ∧
+    checkTargetValue { target2025 with dividendDistributionYear := 2027 } (fun res =>
+      res.profitSrl.personalCassRat == 1038000) = true ∧
+    checkTargetValue { target2025 with dividendDistributionYear := 2025 } (fun res =>
+      res.profitSrl.personalCassRat == 972000) = true := by
   decide +kernel
 
 end RoFiscal.L2.CompanyPayout_Gold
