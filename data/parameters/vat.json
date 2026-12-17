@@ -6,8 +6,13 @@
       "title": {"en": "Standard VAT rate", "ro": "Cota standard de TVA"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "19", "act": "Legea nr. 227/2015", "provision": "art. 291 alin. (1) lit. b)"},
-        {"from": "2025-08-01", "value": "21", "act": "Legea nr. 141/2025", "provision": "art. II pct. 42"}
+        {"from": "2025-01-01", "value": "19", "act": "Legea nr. 227/2015", "provision": "art. 291 alin. (1) lit. b)",
+         "evidence": [{"file": "historical_2025_regimes.json", "quote": "b) 19% începând cu data de 1 ianuarie 2017."}]},
+        {"from": "2025-08-01", "value": "21", "act": "Legea nr. 141/2025", "provision": "art. II pct. 42",
+         "evidence": [
+           {"file": "law_texts/legea_141_2025.json", "quote": "iar nivelul acesteia este 21%."},
+           {"file": "law_texts/legea_141_2025.json", "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"}
+         ]}
       ]
     },
     {
@@ -15,8 +20,27 @@
       "title": {"en": "Reduced VAT rate of art. 291 alin. (2)", "ro": "Cota redusă de TVA de la art. 291 alin. (2)"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "9", "act": "Legea nr. 227/2015", "provision": "art. 291 alin. (2)"},
-        {"from": "2025-08-01", "value": "11", "act": "Legea nr. 141/2025", "provision": "art. II pct. 42"}
+        {"from": "2025-01-01", "value": "9", "act": "Legea nr. 227/2015", "provision": "art. 291 alin. (2)",
+         "evidence": [{"file": "historical_2025_regimes.json", "quote": "(2) Cota redusă de 9% se aplică asupra bazei de impozitare"}]},
+        {"from": "2025-08-01", "value": "11", "act": "Legea nr. 141/2025", "provision": "art. II pct. 42",
+         "evidence": [
+           {"file": "law_texts/legea_141_2025.json", "quote": "(2) Cota redusă de 11% se aplică asupra bazei de impozitare"},
+           {"file": "law_texts/legea_141_2025.json", "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"}
+         ]}
+      ]
+    },
+    {
+      "name": "secondReducedVatRate",
+      "title": {"en": "Second reduced VAT rate of art. 291 alin. (3)", "ro": "A doua cotă redusă de TVA de la art. 291 alin. (3)"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "5", "act": "Legea nr. 227/2015", "provision": "art. 291 alin. (3)",
+         "evidence": [{"file": "historical_2025_regimes.json", "quote": "(3) Cota redusă de 5% se aplică asupra bazei de impozitare"}]},
+        {"from": "2025-08-01", "value": null, "act": "Legea nr. 141/2025", "provision": "art. II pct. 43",
+         "evidence": [
+           {"file": "law_texts/legea_141_2025.json", "quote": "43. La articolul 291, alineatul (3) se abrogă."},
+           {"file": "law_texts/legea_141_2025.json", "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"}
+         ]}
       ]
     },
     {
@@ -24,8 +48,13 @@
       "title": {"en": "Yearly turnover up to which a small enterprise is exempt from VAT", "ro": "Plafonul de scutire de TVA pentru întreprinderile mici, cifră de afaceri anuală"},
       "unit": "lei",
       "steps": [
-        {"from": "2025-01-01", "value": "300000", "act": "Legea nr. 227/2015", "provision": "art. 310 alin. (1)"},
-        {"from": "2025-09-01", "value": "395000", "act": "OG nr. 22/2025", "provision": "art. I pct. 11"}
+        {"from": "2025-01-01", "value": "300000", "act": "Legea nr. 227/2015", "provision": "art. 310 alin. (1)",
+         "evidence": [{"file": "law_texts/og_22_2025.json", "quote": "plafonul de scutire pentru întreprinderile mici de 300.000 de lei"}]},
+        {"from": "2025-09-01", "value": "395000", "act": "OG nr. 22/2025", "provision": "art. I pct. 11",
+         "evidence": [
+           {"file": "fiscal_code_official.json", "quote": "nu depășește plafonul de 395.000 lei, poate aplica scutirea de taxă"},
+           {"file": "law_texts/og_22_2025.json", "quote": "dispozițiile art. I intră în vigoare la data de 1 septembrie 2025."}
+         ]}
       ]
     },
     {
@@ -33,7 +62,11 @@
       "title": {"en": "Yearly turnover in the European Union up to which the cross-border small enterprise exemption applies", "ro": "Plafonul cifrei de afaceri anuale la nivelul Uniunii Europene pentru scutirea transfrontalieră a întreprinderilor mici"},
       "unit": "eur",
       "steps": [
-        {"from": "2025-09-01", "value": "100000", "act": "OG nr. 22/2025", "provision": "art. I, art. 310^1 alin. (1) lit. a)"}
+        {"from": "2025-09-01", "value": "100000", "act": "OG nr. 22/2025", "provision": "art. I, art. 310^1 alin. (1) lit. a)",
+         "evidence": [
+           {"file": "fiscal_code_official.json", "quote": "a) cifra de afaceri anuală la nivelul Uniunii Europene a respectivei persoane impozabile nu depășește 100.000 euro"},
+           {"file": "law_texts/og_22_2025.json", "quote": "dispozițiile art. I intră în vigoare la data de 1 septembrie 2025."}
+         ]}
       ]
     },
     {
@@ -41,9 +74,12 @@
       "title": {"en": "Yearly turnover up to which VAT cash accounting applies", "ro": "Plafonul cifrei de afaceri anuale pentru sistemul TVA la încasare"},
       "unit": "lei",
       "steps": [
-        {"from": "2025-01-01", "value": "4500000", "act": "Legea nr. 227/2015", "provision": "art. 282 alin. (3)"},
-        {"from": "2026-03-01", "value": "5000000", "act": "OUG nr. 8/2026", "provision": "art. 6 pct. 38, art. 282 alin. (3) lit. a)"},
-        {"from": "2027-01-01", "value": "5500000", "act": "OUG nr. 8/2026", "provision": "art. 6 pct. 38, art. 282 alin. (3) lit. b)"}
+        {"from": "2025-01-01", "value": "4500000", "act": "Legea nr. 227/2015", "provision": "art. 282 alin. (3)",
+         "evidence": [{"file": "fiscal_code_archives.json", "quote": "nu a depășit plafonul de 4.500.000 lei"}]},
+        {"from": "2026-03-01", "value": "5000000", "act": "OUG nr. 8/2026", "provision": "art. 6 pct. 38, art. 282 alin. (3) lit. a)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "a) 5.000.000 lei, în perioada 1 martie-31 decembrie 2026;"}]},
+        {"from": "2027-01-01", "value": "5500000", "act": "OUG nr. 8/2026", "provision": "art. 6 pct. 38, art. 282 alin. (3) lit. b)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "b) 5.500.000 lei, începând cu data de 1 ianuarie 2027."}]}
       ]
     }
   ]

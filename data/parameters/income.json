@@ -6,8 +6,16 @@
       "title": {"en": "Tax rate on dividends, by the date of distribution", "ro": "Cota impozitului pe dividende, după data distribuirii"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "10", "act": "OUG nr. 156/2024", "provision": "art. LXIV pct. 9, art. LXV alin. (4)"},
-        {"from": "2026-01-01", "value": "16", "act": "Legea nr. 141/2025", "provision": "art. II pct. 5, art. VII alin. (1) lit. c)"}
+        {"from": "2025-01-01", "value": "10", "act": "OUG nr. 156/2024", "provision": "art. LXIV pct. 9, art. LXV alin. (4)",
+         "evidence": [
+           {"file": "historical_2025_regimes.json", "quote": "organisme de plasament colectiv, se impozitează cu o cotă de 10% din suma acestora, impozitul fiind final"},
+           {"file": "law_texts/oug_156_2024.json", "quote": "se aplică veniturilor din dividende distribuite după data de 1 ianuarie 2025"}
+         ]},
+        {"from": "2026-01-01", "value": "16", "act": "Legea nr. 141/2025", "provision": "art. II pct. 5, art. VII alin. (1) lit. c)",
+         "evidence": [
+           {"file": "fiscal_code_official.json", "quote": "organisme de plasament colectiv, se impozitează cu o cotă de 16% din suma acestora, impozitul fiind final"},
+           {"file": "law_texts/legea_141_2025.json", "quote": "art. 97 alin. (7) din Legea nr. 227/2015, cu modificările şi completările ulterioare, se aplică veniturilor din dividende distribuite începând cu data de 1 ianuarie 2026"}
+         ]}
       ]
     },
     {
@@ -15,8 +23,90 @@
       "title": {"en": "Ceiling of the yearly health contribution base for independent activities, in minimum wages, by income year", "ro": "Plafonul bazei anuale de calcul al CASS pentru activități independente, în salarii minime, după anul venitului"},
       "unit": "count",
       "steps": [
-        {"from": "2025-01-01", "value": "60", "act": "Legea nr. 227/2015", "provision": "art. 170 alin. (1)"},
-        {"from": "2026-01-01", "value": "72", "act": "Legea nr. 239/2025", "provision": "art. XII pct. 19, art. XIII alin. (2) lit. b)"}
+        {"from": "2025-01-01", "value": "60", "act": "Legea nr. 227/2015", "provision": "art. 170 alin. (1)",
+         "evidence": [{"file": "historical_2025_regimes.json", "quote": "egale cu nivelul de 60 de salarii minime brute pe țară"}]},
+        {"from": "2026-01-01", "value": "72", "act": "Legea nr. 239/2025", "provision": "art. XII pct. 19, art. XIII alin. (2) lit. b)",
+         "evidence": [
+           {"file": "fiscal_code_official.json", "quote": "egale cu nivelul de 72 de salarii minime brute pe țară"},
+           {"file": "law_texts/legea_239_2025.json", "quote": "b) prevederile art. XII pct. 3 - 11, 16 şi 18 - 20 se aplică începând cu veniturile aferente anului 2026"}
+         ]}
+      ]
+    },
+    {
+      "name": "intermediaryLongHoldingGainTaxRate",
+      "title": {"en": "Tax withheld by an intermediary on a gain from securities or derivatives held 365 days or more, by the transfer date", "ro": "Impozitul reținut de intermediar pe câștigul din titluri de valoare sau instrumente financiare derivate deținute cel puțin 365 de zile, după data transferului"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "1", "act": "Legea nr. 227/2015", "provision": "art. 97 alin. (8^1) lit. a) pct. (i), lit. b) pct. (i)",
+         "evidence": [{"file": "historical_2025_regimes.json", "quote": "(i) prin aplicarea unei cote de 1% asupra fiecărui câștig din transferul titlurilor de valoare care au fost dobândite și înstrăinate într-o perioadă mai mare de 365 de zile"}]},
+        {"from": "2026-01-01", "value": "3", "act": "Legea nr. 239/2025", "provision": "art. XII pct. 12, art. XIII alin. (2) lit. c)",
+         "evidence": [
+           {"file": "fiscal_code_official.json", "quote": "(i) prin aplicarea unei cote de 3% asupra fiecărui câștig din transferul titlurilor de valoare care au fost dobândite și înstrăinate într-o perioadă mai mare de 365 de zile"},
+           {"file": "law_texts/legea_239_2025.json", "quote": "c) prevederile art. XII pct. 12 se aplică câştigurilor din transferul titlurilor de valoare şi din operaţiuni cu instrumente financiare derivate obţinute din transferuri/operaţiuni efectuate începând cu data de 1 ianuarie 2026"}
+         ]}
+      ]
+    },
+    {
+      "name": "intermediaryShortHoldingGainTaxRate",
+      "title": {"en": "Tax withheld by an intermediary on a gain from securities or derivatives held less than 365 days, by the transfer date", "ro": "Impozitul reținut de intermediar pe câștigul din titluri de valoare sau instrumente financiare derivate deținute mai puțin de 365 de zile, după data transferului"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "3", "act": "Legea nr. 227/2015", "provision": "art. 97 alin. (8^1) lit. a) pct. (ii), lit. b) pct. (ii)",
+         "evidence": [{"file": "historical_2025_regimes.json", "quote": "(ii) prin aplicarea unei cote de 3% asupra fiecărui câștig din transferul titlurilor de valoare care au fost dobândite și înstrăinate într-o perioadă mai mică de 365 de zile"}]},
+        {"from": "2026-01-01", "value": "6", "act": "Legea nr. 239/2025", "provision": "art. XII pct. 12, art. XIII alin. (2) lit. c)",
+         "evidence": [
+           {"file": "fiscal_code_official.json", "quote": "(ii) prin aplicarea unei cote de 6% asupra fiecărui câștig din transferul titlurilor de valoare care au fost dobândite și înstrăinate într-o perioadă mai mică de 365 de zile"},
+           {"file": "law_texts/legea_239_2025.json", "quote": "c) prevederile art. XII pct. 12 se aplică câştigurilor din transferul titlurilor de valoare şi din operaţiuni cu instrumente financiare derivate obţinute din transferuri/operaţiuni efectuate începând cu data de 1 ianuarie 2026"}
+         ]}
+      ]
+    },
+    {
+      "name": "annualCapitalGainTaxRate",
+      "title": {"en": "Tax rate on the yearly net gain of art. 119 from securities and derivatives, by income year", "ro": "Cota de impozit pe câștigul net anual determinat potrivit art. 119, după anul venitului"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2026-01-01", "value": "16", "act": "Legea nr. 239/2025", "provision": "art. XII pct. 16, art. XIII alin. (2) lit. b)",
+         "evidence": [
+           {"file": "fiscal_code_official.json", "quote": "prin aplicarea cotei de 16% asupra câștigului net anual impozabil determinat potrivit prevederilor art. 119"},
+           {"file": "law_texts/legea_239_2025.json", "quote": "b) prevederile art. XII pct. 3 - 11, 16 şi 18 - 20 se aplică începând cu veniturile aferente anului 2026"}
+         ]}
+      ]
+    },
+    {
+      "name": "virtualCurrencyGainTaxRate",
+      "title": {"en": "Tax rate on the gain from transfers of virtual currency, by the date of the gain", "ro": "Cota de impozit pe câștigul din transferul de monedă virtuală, după data câștigului"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2026-01-01", "value": "16", "act": "Legea nr. 239/2025", "provision": "art. XII pct. 14, art. XIII alin. (2) lit. d)",
+         "evidence": [
+           {"file": "fiscal_code_official.json", "quote": "prin aplicarea cotei de 16% asupra câștigului din transferul de monedă virtuală"},
+           {"file": "law_texts/legea_239_2025.json", "quote": "d) prevederile art. XII pct. 13 şi 14 se aplică câştigurilor din transferul de monedă virtuală obţinute începând cu data de 1 ianuarie 2026"}
+         ]}
+      ]
+    },
+    {
+      "name": "participantPersonalBenefitTaxRate",
+      "title": {"en": "Tax rate withheld on goods, services or overpayments a company gives a participant for personal use, art. 114 alin. (2) lit. h) and i)", "ro": "Cota de impozit reținută pentru bunurile, serviciile sau sumele acordate unui participant în folosul personal, art. 114 alin. (2) lit. h) și i)"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2026-01-01", "value": "16", "act": "OUG nr. 89/2025", "provision": "art. I pct. 8, art. II alin. (1)",
+         "evidence": [
+           {"file": "fiscal_code_official.json", "quote": "b) 16% pentru veniturile prevăzute la art. 114 alin. (2) lit. h) și i)"},
+           {"file": "law_texts/oug_89_2025.json", "quote": "8. La articolul 115, alineatul (1) se modifică"},
+           {"file": "law_texts/oug_89_2025.json", "quote": "prevederile art. I intră în vigoare la data de 1 ianuarie 2026"}
+         ]}
+      ]
+    },
+    {
+      "name": "ceiDWithdrawalTaxRate",
+      "title": {"en": "Tax rate on withdrawals from CEI-D savings and investment accounts", "ro": "Cota de impozit pe retragerile din conturile de economii și de investiții CEI-D"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2027-01-01", "value": "10", "act": "Legea nr. 202/2026", "provision": "art. 19 pct. 13, art. 20, art. 96^2",
+         "evidence": [
+           {"file": "fiscal_code_versions.json", "quote": "retragerea sumelor din conturile de economii și de investiții CEI-D, potrivit legii, se impun cu o cotă de 10% din suma acestora, impozitul fiind final"},
+           {"file": "amendment_events.jsonl", "quote": "Începând cu data de 01-01-2027, potrivit pct. 13 al art. 19 coroborat cu art. 20 din LEGEA nr. 202 din 15 octombrie 2026"}
+         ]}
       ]
     }
   ]

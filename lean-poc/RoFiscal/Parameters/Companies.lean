@@ -18,4 +18,65 @@ def microenterpriseRevenueCeiling : Schedule Nat :=
 
 theorem microenterpriseRevenueCeiling_wellFormed : microenterpriseRevenueCeiling.wellFormed = true := by decide +kernel
 
+/-- Revenue in a fiscal year above which a microenterprise owes profit tax from that quarter, by fiscal year -/
+def microenterpriseExitRevenueCeiling : Schedule Nat :=
+  { name := "microenterpriseExitRevenueCeiling"
+    earliest := { first := ymd 2025 1 1, value := 250000, source := ⟨"OUG nr. 156/2024", "art. LXIV pct. 5, art. 52 alin. (1)"⟩ }
+    later := [
+      { first := ymd 2026 1 1, value := 100000, source := ⟨"OUG nr. 156/2024", "art. LXIV pct. 5, art. 52 alin. (1)"⟩ }
+    ] }
+
+theorem microenterpriseExitRevenueCeiling_wellFormed : microenterpriseExitRevenueCeiling.wellFormed = true := by decide +kernel
+
+/-- Higher microenterprise tax rate of art. 51 alin. (1) lit. b), by fiscal year -/
+def microenterpriseHigherTaxRate : Schedule (Option Rate) :=
+  { name := "microenterpriseHigherTaxRate"
+    earliest := { first := ymd 2025 1 1, value := some { num := 3, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 51 alin. (1) lit. b)"⟩ }
+    later := [
+      { first := ymd 2026 1 1, value := none, source := ⟨"OUG nr. 89/2025", "art. I pct. 4, art. II alin. (1)"⟩ }
+    ] }
+
+theorem microenterpriseHigherTaxRate_wellFormed : microenterpriseHigherTaxRate.wellFormed = true := by decide +kernel
+
+/-- Revenue up to which a microenterprise paid the 1% rate instead of the higher rate, by fiscal year -/
+def microenterpriseLowerRateRevenueLimit : Schedule (Option Nat) :=
+  { name := "microenterpriseLowerRateRevenueLimit"
+    earliest := { first := ymd 2025 1 1, value := some 60000, source := ⟨"Legea nr. 227/2015", "art. 51 alin. (1) lit. a)"⟩ }
+    later := [
+      { first := ymd 2026 1 1, value := none, source := ⟨"OUG nr. 89/2025", "art. I pct. 4, art. II alin. (1)"⟩ }
+    ] }
+
+theorem microenterpriseLowerRateRevenueLimit_wellFormed : microenterpriseLowerRateRevenueLimit.wellFormed = true := by decide +kernel
+
+/-- Tax rate on dividends paid to a Romanian company, by the date of distribution -/
+def companyDividendTaxRate : Schedule Rate :=
+  { name := "companyDividendTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"OUG nr. 156/2024", "art. LXIV pct. 1, art. LXV alin. (4), art. 43 alin. (2)"⟩ }
+    later := [
+      { first := ymd 2026 1 1, value := { num := 4, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 141/2025", "art. II pct. 1, art. VII alin. (1) lit. a), art. 43 alin. (2)"⟩ }
+    ] }
+
+theorem companyDividendTaxRate_wellFormed : companyDividendTaxRate.wellFormed = true := by decide +kernel
+
+/-- Rate of the minimum turnover tax of art. 18^1, by the first day of the fiscal year -/
+def minimumTurnoverTaxRate : Schedule (Option Rate) :=
+  { name := "minimumTurnoverTaxRate"
+    earliest := { first := ymd 2025 1 1, value := some { num := 1, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 18^1 alin. (3)"⟩ }
+    later := [
+      { first := ymd 2026 1 1, value := some { num := 1, den := 200, den_pos := by decide }, source := ⟨"OUG nr. 89/2025", "art. I pct. 1, art. 18^1 alin. (16)"⟩ },
+      { first := ymd 2027 1 1, value := none, source := ⟨"OUG nr. 89/2025", "art. I pct. 1, art. 18^1 alin. (17)"⟩ }
+    ] }
+
+theorem minimumTurnoverTaxRate_wellFormed : minimumTurnoverTaxRate.wellFormed = true := by decide +kernel
+
+/-- Previous-year turnover above which the minimum turnover tax of art. 18^1 applies, by the first day of the fiscal year -/
+def minimumTurnoverTaxScopeTurnover : Schedule (Option Nat) :=
+  { name := "minimumTurnoverTaxScopeTurnover"
+    earliest := { first := ymd 2025 1 1, value := some 50000000, source := ⟨"Legea nr. 227/2015", "art. 18^1 alin. (1)"⟩ }
+    later := [
+      { first := ymd 2027 1 1, value := none, source := ⟨"OUG nr. 89/2025", "art. I pct. 1, art. 18^1 alin. (17)"⟩ }
+    ] }
+
+theorem minimumTurnoverTaxScopeTurnover_wellFormed : minimumTurnoverTaxScopeTurnover.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Companies

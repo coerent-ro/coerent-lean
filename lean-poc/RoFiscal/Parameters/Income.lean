@@ -28,4 +28,56 @@ def healthContributionCeilingInMinimumWages : Schedule Nat :=
 
 theorem healthContributionCeilingInMinimumWages_wellFormed : healthContributionCeilingInMinimumWages.wellFormed = true := by decide +kernel
 
+/-- Tax withheld by an intermediary on a gain from securities or derivatives held 365 days or more, by the transfer date -/
+def intermediaryLongHoldingGainTaxRate : Schedule Rate :=
+  { name := "intermediaryLongHoldingGainTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 97 alin. (8^1) lit. a) pct. (i), lit. b) pct. (i)"⟩ }
+    later := [
+      { first := ymd 2026 1 1, value := { num := 3, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 239/2025", "art. XII pct. 12, art. XIII alin. (2) lit. c)"⟩ }
+    ] }
+
+theorem intermediaryLongHoldingGainTaxRate_wellFormed : intermediaryLongHoldingGainTaxRate.wellFormed = true := by decide +kernel
+
+/-- Tax withheld by an intermediary on a gain from securities or derivatives held less than 365 days, by the transfer date -/
+def intermediaryShortHoldingGainTaxRate : Schedule Rate :=
+  { name := "intermediaryShortHoldingGainTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 3, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 97 alin. (8^1) lit. a) pct. (ii), lit. b) pct. (ii)"⟩ }
+    later := [
+      { first := ymd 2026 1 1, value := { num := 3, den := 50, den_pos := by decide }, source := ⟨"Legea nr. 239/2025", "art. XII pct. 12, art. XIII alin. (2) lit. c)"⟩ }
+    ] }
+
+theorem intermediaryShortHoldingGainTaxRate_wellFormed : intermediaryShortHoldingGainTaxRate.wellFormed = true := by decide +kernel
+
+/-- Tax rate on the yearly net gain of art. 119 from securities and derivatives, by income year -/
+def annualCapitalGainTaxRate : Schedule Rate :=
+  { name := "annualCapitalGainTaxRate"
+    earliest := { first := ymd 2026 1 1, value := { num := 4, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 239/2025", "art. XII pct. 16, art. XIII alin. (2) lit. b)"⟩ }
+    later := [] }
+
+theorem annualCapitalGainTaxRate_wellFormed : annualCapitalGainTaxRate.wellFormed = true := by decide +kernel
+
+/-- Tax rate on the gain from transfers of virtual currency, by the date of the gain -/
+def virtualCurrencyGainTaxRate : Schedule Rate :=
+  { name := "virtualCurrencyGainTaxRate"
+    earliest := { first := ymd 2026 1 1, value := { num := 4, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 239/2025", "art. XII pct. 14, art. XIII alin. (2) lit. d)"⟩ }
+    later := [] }
+
+theorem virtualCurrencyGainTaxRate_wellFormed : virtualCurrencyGainTaxRate.wellFormed = true := by decide +kernel
+
+/-- Tax rate withheld on goods, services or overpayments a company gives a participant for personal use, art. 114 alin. (2) lit. h) and i) -/
+def participantPersonalBenefitTaxRate : Schedule Rate :=
+  { name := "participantPersonalBenefitTaxRate"
+    earliest := { first := ymd 2026 1 1, value := { num := 4, den := 25, den_pos := by decide }, source := ⟨"OUG nr. 89/2025", "art. I pct. 8, art. II alin. (1)"⟩ }
+    later := [] }
+
+theorem participantPersonalBenefitTaxRate_wellFormed : participantPersonalBenefitTaxRate.wellFormed = true := by decide +kernel
+
+/-- Tax rate on withdrawals from CEI-D savings and investment accounts -/
+def ceiDWithdrawalTaxRate : Schedule Rate :=
+  { name := "ceiDWithdrawalTaxRate"
+    earliest := { first := ymd 2027 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 202/2026", "art. 19 pct. 13, art. 20, art. 96^2"⟩ }
+    later := [] }
+
+theorem ceiDWithdrawalTaxRate_wellFormed : ceiDWithdrawalTaxRate.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Income
