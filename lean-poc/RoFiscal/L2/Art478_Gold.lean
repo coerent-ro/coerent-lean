@@ -361,7 +361,7 @@ deriving DecidableEq, Repr
 private def applyIntermediateArt489Local (ctx : LocalTaxContext) (amount : Rat) : Rat :=
   match ctx.hclAdditionalQuotaRate with
   | some q =>
-      if 0 < q && (ctx.fiscalYear == 2016 || ctx.hclAdoptedIndexation == some true) then
+      if 0 < q && ctx.hclAdoptedIndexation == some true then
         trunc2Decimals (amount / (1 + q)) * (1 + q)
       else
         amount
@@ -389,8 +389,8 @@ private def evalBoardDeclaration (lr : Art478LiabilityResult) (placementDay : Op
     and isolated certified 30-free-day declaration status. -/
 def evalArt478DisplayBoard (ctx : LocalTaxContext) (board : Art478BoardInput) :
     Verdict Art478BoardAssessment :=
-  if ctx.fiscalYear < 2016 then
-    .blocked (.outOfScope 49101)
+  if ctx.fiscalYear < TitleIX_Rem_Gold.localFeeFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.localFeeFirstCoveredYear 1 1))
   else
     Core.Verdict.bind (evalArt478Liability board.liability) fun lr =>
       if !lr.liableUnderArt478 then
@@ -467,7 +467,7 @@ private def partitionAndEvalTargetBoards
 private def aggregatePrescribedSum (ctx : LocalTaxContext) (amounts : List Rat) : Rat :=
   match ctx.hclAdditionalQuotaRate with
   | some q =>
-      if 0 < q && (ctx.fiscalYear == 2016 || ctx.hclAdoptedIndexation == some true) then
+      if 0 < q && ctx.hclAdoptedIndexation == some true then
         let baseSum2dp := amounts.foldl (fun acc amt => acc + trunc2Decimals (amt / (1 + q))) 0
         baseSum2dp * (1 + q)
       else
@@ -491,8 +491,8 @@ def evalArt478LocalBudgetSchedule
     (allBoardsInTargetBudgetIncluded : Option Bool)
     (boards : List Art478BoardInput) :
     Verdict Art478LocalBudgetScheduleResult :=
-  if ctx.fiscalYear < 2016 then
-    .blocked (.outOfScope 49101)
+  if ctx.fiscalYear < TitleIX_Rem_Gold.localFeeFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.localFeeFirstCoveredYear 1 1))
   else
     match allBoardsInTargetBudgetIncluded with
     | some true =>

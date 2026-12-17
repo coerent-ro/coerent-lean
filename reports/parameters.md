@@ -287,7 +287,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 ## LocalTaxes
 
-### Supplementary rate that the local council added to the building, land and vehicle tax of the fiscal year (OUG nr. 52/2026 art. II alin. (2)): 0 or 7.3 / Cota suplimentară adăugată de consiliul local la impozitul pe clădiri, pe teren și pe mijloacele de transport din anul fiscal (OUG nr. 52/2026 art. II alin. (2)): 0 sau 7,3
+### Supplementary rate that the local council added to the building, land and vehicle tax of the fiscal year (OUG nr. 52/2026 art. II alin. (2)): 0 or 7.3. The 0 of 2026 is inferred: the paragraph provides the rate only for fiscal year 2027 / Cota suplimentară adăugată de consiliul local la impozitul pe clădiri, pe teren și pe mijloacele de transport din anul fiscal (OUG nr. 52/2026 art. II alin. (2)): 0 sau 7,3. Valoarea 0 pentru 2026 este dedusă: alineatul prevede cota numai pentru anul fiscal 2027
 
 `councilSupplementaryRate`
 

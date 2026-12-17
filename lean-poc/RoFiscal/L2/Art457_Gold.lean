@@ -8,6 +8,7 @@ import RoFiscal.L2.TitleIX_X_Gold
 namespace RoFiscal.L2.Art457_Gold
 
 open RoFiscal.Core RoFiscal.Corpus RoFiscal.L2.TitleIX_X_Gold
+open RoFiscal.Parameters.LocalTaxes (buildingRateFloorYear)
 
 /-!
 ## 1. Source Text Pins (10 Dec 2026 Official Snapshot — All 9 Active Paragraphs & 3 Repealed Sentinels)
@@ -502,9 +503,10 @@ private def foldRenovationsArt457 (refYear origYear : Nat)
             | _, _, _ =>
                 foldRenovationsArt457 refYear origYear effRef estNext maxUnresolvedNext qualCount rest
 
-/-- Evaluate FY 2026 building age and `Art. 457(6^1)-(6^2)` reduction:
-    - Enforces `refYear == 2026` (`OUG 9/2026 Art. VII pct. 3` brackets: 15% for 50-100 years inclusive,
-      25% for over 100 years on 1 January of the reference fiscal year).
+/-- Evaluate building age and the `Art. 457(6^1)-(6^2)` reduction of fiscal year `refYear`:
+    - Every year from `firstCoveredTaxYear` (`OUG 9/2026 Art. VII pct. 3` brackets: 15% for 50-100 years
+      inclusive, 25% for over 100 years on 1 January of the reference fiscal year; the wording stays in the
+      version of 11 December 2026, the last stored for `Art. 457`).
     - Guards `originalCompletionYear ≥ refYear` (same-year completed buildings ordinarily start owing
       from 1 January of the following year under `Art. 461(2)`, matching `LocalProperty.lean`).
     - Resolves decisive non-qualification (non-structural, not accepted, or `< 50%` known value increase)
@@ -519,8 +521,6 @@ def evalArt457EffectiveAge
     (renovations : List Art457RenovationRecord) : Verdict Art457EffectiveAgeResult :=
   if refYear < firstCoveredTaxYear then
     .blocked (.beforeCoverage firstCoveredDay)
-  else if refYear != 2026 then
-    .blocked (.outOfScope refYear)
   else if originalCompletionYear == 0 || originalCompletionYear > refYear then
     .blocked (.conflict 45761 45761)
   else if originalCompletionYear == refYear then
@@ -636,8 +636,11 @@ private def classifyResolutionValidity (authOk : Option Bool) (adopted : Option 
   | some true, some true => .validlyAdoptedByCompetentAuthority
   | _, _ => .missingAuthorityOrAdoptionEvidence
 
-/-- Evaluate `Art. 457(1)`, `Art. 457(1^1)` and `HG 1/2016 Titlul IX pct. 28` for FY 2026:
-    - Scoped strictly to `refYear == 2026`.
+/-- Evaluate `Art. 457(1)`, `Art. 457(1^1)` and `HG 1/2016 Titlul IX pct. 28` for fiscal year `refYear`:
+    - Every year from `firstCoveredTaxYear`. For 2026 the floor sentence omits its target year. From the
+      wording of 11 December 2026 (`OUG nr. 52/2026 art. I`) the floor is the rate of
+      `buildingRateFloorYear` for every fiscal year, so `prior2025RateOpt` then holds that year's rate and a
+      lower rate is `.conflict 45711 floorYear`.
     - Identifies local council vs CGMB competence and distinguishes invalid issuer, unadopted decision,
       missing adoption evidence, and validly adopted rates (`effectiveAdoptedRate` is `none` unless
       both competent issuer and supplied effective annual decision hold).
@@ -656,9 +659,11 @@ def evalArt457RateAuthority
     Verdict Art457RateAuthorityResult :=
   if refYear < firstCoveredTaxYear then
     .blocked (.beforeCoverage firstCoveredDay)
-  else if refYear != 2026 then
-    .blocked (.outOfScope refYear)
   else
+    let belowStatedFloor : Bool :=
+      refYear != 2026 && (match adoptedRateOpt, prior2025RateOpt with
+        | some r, some old => r < old
+        | _, _ => false)
     let competent : Art457RateCompetence :=
       match territory with
       | .commune | .town | .municipality => .localCouncilHcl
@@ -682,6 +687,9 @@ def evalArt457RateAuthority
       .blocked (.conflict 4571 4571)
     else if badOld then
       .blocked (.conflict 45711 45711)
+    else if belowStatedFloor then
+      Core.Verdict.bind (buildingRateFloorYear.eval (ymd refYear 1 1)) fun floorYear =>
+        .blocked (.conflict 45711 floorYear)
     else
       match resValidity with
       | .invalidEnactingAuthority | .councilDecisionNotAdopted | .invalidAuthorityAndNotAdopted =>
@@ -692,7 +700,7 @@ def evalArt457RateAuthority
                 if old ≤ r then some .compliantUnderBothReadings
                 else some (.ambiguousBelow2025RateDueToOmittedYear false true)
             | _, _ => none
-          .value ⟨2026, competent, authOk, councilDecisionAdopted, resValidity,
+          .value ⟨refYear, competent, authOk, councilDecisionAdopted, resValidity,
             adoptedRateOpt.map (fun _ => true), adoptedRateOpt, none, prior2025RateOpt, floorOpt⟩
       | .validlyAdoptedByCompetentAuthority | .missingAuthorityOrAdoptionEvidence =>
           match adoptedRateOpt with
@@ -704,12 +712,12 @@ def evalArt457RateAuthority
                   let effRate : Option Rat :=
                     if resValidity == .validlyAdoptedByCompetentAuthority then some r else none
                   if old ≤ r then
-                    .value ⟨2026, competent, authOk, councilDecisionAdopted, resValidity,
+                    .value ⟨refYear, competent, authOk, councilDecisionAdopted, resValidity,
                       some true, some r, effRate, some old, some .compliantUnderBothReadings⟩
                   else
                     match floorPolicy with
                     | .surfaceOmissionBothReadings =>
-                        .value ⟨2026, competent, authOk, councilDecisionAdopted, resValidity,
+                        .value ⟨refYear, competent, authOk, councilDecisionAdopted, resValidity,
                           some true, some r, effRate, some old,
                           some (.ambiguousBelow2025RateDueToOmittedYear false true)⟩
                     | .apply2025FloorTo2026 =>
@@ -912,7 +920,7 @@ def evalArt457ResidentialTax
                 Core.Verdict.bind (evalCumulativeUtilities457 utilities) fun allUtil =>
                   Core.Verdict.bind (evalArt457GrossFloorArea areaInput) fun areaRes =>
                     Core.Verdict.bind (evalArt457EffectiveAge refYear originalCompletionYear renovations) fun ageRes =>
-                      Core.Verdict.bind (evalBuildingReliefMult456 relief disabilityTiming) fun relMult =>
+                      Core.Verdict.bind (evalBuildingReliefMult456 refYear relief disabilityTiming) fun relMult =>
                         let uVal := unitValue457 fab allUtil
                         let zc := zoneCoeff457 zone rank
                         let ordVal := areaRes.ordinaryGrossSqm * uVal * zc * ageRes.ageTaxableMultiplier
@@ -1151,7 +1159,16 @@ theorem art457_6_1_and_6_2_age_and_renovation_verified :
          r.resolutionValidity == .councilDecisionNotAdopted && r.rateInStatutoryBand == none
      | _ => false) = true ∧
     -- yearT2026: same-year original completion guarded under Art. 461(2)
-    evalArt457EffectiveAge 2026 2026 [] = .blocked (.conflict 457 461) := by
+    evalArt457EffectiveAge 2026 2026 [] = .blocked (.conflict 457 461) ∧
+    -- 2027: age on 1 January 2027, and the floor is the 2026 rate with no omitted year
+    (match evalArt457EffectiveAge 2027 1977 [] with | .value r => r.ageTaxableMultiplier == 85 / 100 | _ => false) = true ∧
+    evalArt457EffectiveAge 2025 1977 [] = .blocked (.beforeCoverage firstCoveredDay) ∧
+    (match evalArt457RateAuthority 2027 .municipality (some .localCouncil) (some true)
+        (some (12 / 10000)) (some (12 / 10000)) with
+     | .value r => r.refYear == 2027 && r.rateFloorStatus == some .compliantUnderBothReadings
+     | _ => false) = true ∧
+    evalArt457RateAuthority 2027 .municipality (some .localCouncil) (some true)
+        (some (8 / 10000)) (some (12 / 10000)) = .blocked (.conflict 45711 2026) := by
   decide +kernel
 
 /-- Art. 457(1) & Art. 457(1^1) open question: CGMB vs Bucharest sector council competence,

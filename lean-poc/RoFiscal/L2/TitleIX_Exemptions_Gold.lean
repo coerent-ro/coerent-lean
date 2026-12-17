@@ -1366,10 +1366,11 @@ def evalDeFactoPossessorHP94 (filedInOwnName provesDeFactoPossession landAlready
 /-! ## 5. `Arts. 489`, `489^1`, `493`, `494`, `495`–`495^2`, `OUG 9/2026 Arts. VIII–IX`, `OUG 26/2026 Arts. III–IV`
         (`DIV-12`–`DIV-16`, `DIV-20`) -/
 
-/-- `Art. 489(2)` statutory ceiling for local additional quotas (`DIV-12`):
-    `50%` (`1/2`) in `2016–2025`, raised to `100%` (`1`) starting `2026` (`Legea 239/2025`). -/
+/-- `Art. 489(2)` statutory ceiling for local additional quotas (`DIV-12`): `50%` (`1/2`) for 2025, the first
+    fiscal year of the stored text ("nu pot fi mai mari de 50%", `fiscal_code_dated_articles.json`), raised to
+    `100%` (`1`) starting `2026` (`Legea 239/2025 art. XII pct. 48`). An earlier year is before coverage. -/
 def art489AdditionalQuotaCap (fiscalYear : Nat) : Verdict Rat :=
-  if fiscalYear < 2016 then .blocked (.outOfScope fiscalYear)
+  if fiscalYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
   else if fiscalYear < 2026 then .value (1 / 2)
   else .value 1
 

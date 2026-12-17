@@ -134,20 +134,28 @@ theorem titleIX_rem_gold_cites_catches_single_bit_mutation :
 ## 2. Core Exact `Rat`, `HG 1/2016 pct. 11 lit. n)` Whole-Leu Rounding, `Art. 489` & `Art. 491` Guards
 -/
 
-/-- The first fiscal year of the fee assessments. The stored `Art. 489(2)` is the wording of
-    `Legea nr. 239/2025 art. XII pct. 48` and the stored `Art. 491` that of `OUG nr. 78/2025 art. I pct. 5`,
-    both in force from 18 December 2025, so they first apply to fiscal year 2026. -/
-def localFeeFirstCoveredYear : Nat := 2026
+/-- The first fiscal year the corpus holds law text for. Paragraphs that no act amended from then on govern
+    fiscal year 2025 in their stored wording. -/
+def storedTextFirstYear : Nat := 2025
 
-/-- The first fiscal year in which a council that adopts no indexation applies the indexed maximum of the
-    Code: `Art. 491(1)` for 2026, `OUG nr. 52/2026 art. II alin. (3)` for 2027, `Art. 491(1^1)` after that. -/
-def indexedMaximumFirstYear : Nat := 2026
+/-- The first fiscal year of the fee assessments. The wording of `Art. 489(2)` and `Art. 491` that governed
+    fiscal year 2025 is stored in `fiscal_code_dated_articles.json` (consolidations of 1 January and 15 March
+    2025), and their wording from 18 December 2025 in the current Code. A council that adopts no indexation
+    owes the indexed maximum in every covered year: `Art. 491(3)` in the 2025 wording ("se aplică ...
+    nivelurile maxime prevăzute de prezentul cod, indexate potrivit prevederilor alin. (1)"), `Art. 491(1)`
+    for 2026, `OUG nr. 52/2026 art. II alin. (3)` for 2027 and `Art. 491(1^1)` after that. -/
+def localFeeFirstCoveredYear : Nat := storedTextFirstYear
 
-/-- A fee assessment of `fiscalYear`. A year before `localFeeFirstCoveredYear` is before coverage, also when
-    a relief, fixed rate or refund bypasses the indexation calculation. A deadline can still fall in the
-    next year. -/
-def inLocalFeeYear {α : Type} (fiscalYear : Nat) (result : Verdict α) : Verdict α :=
-  if fiscalYear < localFeeFirstCoveredYear then .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1))
+/-- The fiscal year whose indexed levels `OUG nr. 52/2026 art. II alin. (2)` rounds: "Nivelurile rezultate în
+    urma indexării impozitelor și taxelor locale, în hotărârile autorităților deliberative, se rotunjesc la
+    sutime, prin eliminarea cifrelor rezultate peste aceasta." The paragraph governs fiscal year 2027. -/
+def indexedLevelsToHundredthsYear : Nat := 2027
+
+/-- A fee assessment of `fiscalYear`. A year before `firstYear` is before coverage, also when a relief, fixed
+    rate or refund bypasses the indexation calculation. A deadline can still fall in the next year. -/
+def inLocalFeeYear {α : Type} (fiscalYear : Nat) (result : Verdict α)
+    (firstYear : Nat := localFeeFirstCoveredYear) : Verdict α :=
+  if fiscalYear < firstYear then .blocked (.beforeCoverage (ymd firstYear 1 1))
   else result
 
 /-- Nonnegative helper for `HG 1/2016 Titlul IX pct. 11 lit. n)` whole-leu half-up rounding:
@@ -165,6 +173,10 @@ def trunc2Decimals (q : Rat) : Rat :=
     (((100 * q).floor : Int) : Rat) / 100
   else
     -((((100 * (-q)).floor : Int) : Rat) / 100)
+
+/-- A level of `fiscalYear` after the `Art. 491` indexation, cut to hundredths in `indexedLevelsToHundredthsYear`. -/
+def indexedLevel (fiscalYear : Nat) (level : Rat) : Rat :=
+  if fiscalYear == indexedLevelsToHundredthsYear then trunc2Decimals level else level
 
 /-- Exact whole-leu half-up rounding (`HG 1/2016 Titlul IX pct. 11 lit. n)`, `DIV-03` resolution):
     fractions `< 50 bani` round down, fractions `≥ 50 bani` round up (magnitude-symmetric on negatives).
@@ -202,13 +214,11 @@ def blockerMissingArt457Floor      : Blocker := .disputed 47407
 def blockerMissingArt489Quota      : Blocker := .disputed 48902
 
 /-- `Art. 491(1)` inflation indexation & `Art. 489(1)–(2)` local additional quota context (`DIV-02`, `DIV-04`, `DIV-05`, `BUG 9`):
-    - `fiscalYear < 2016`: `.blocked (.outOfScope 49101)` (the Code starts with fiscal year 2016).
-    - `fiscalYear = 2016`: enactment base factor `1` when `cumulativeIndexFactor = none`; `Art. 489(2)` cap is `+50%`.
-    - `2017 ≤ fiscalYear ≤ 2025`: requires positive `cumulativeIndexFactor` and `hclAdoptedIndexation = some true`;
-      `Art. 489(2)` cap is `+50%` (original `Legea 227/2015`); the 2026-only `Art. 491(1)` fallback does NOT apply!
-    - `fiscalYear ≥ 2026` (`Legea 239/2025`): requires positive `cumulativeIndexFactor` (`f ≤ 0` blocks `.conflict 491 491`)
+    - `fiscalYear < localFeeFirstCoveredYear`: before coverage. The wording of `Art. 489(2)` and `Art. 491` that
+      governed earlier years is not stored.
+    - from `localFeeFirstCoveredYear`: requires positive `cumulativeIndexFactor` (`f ≤ 0` blocks `.conflict 491 491`)
       AND explicit `hclAdoptedIndexation` (`none` blocks `.disputed 49101`; `some false` mandates the un-surcharged
-      indexed statutory maximum `baseHi * factor` from `indexedMaximumFirstYear`); `Art. 489(2)` cap is `+100%`. -/
+      indexed statutory maximum `baseHi * factor`); the `Art. 489(2)` cap is `art489MaxQuotaForYear`. -/
 structure LocalTaxContext where
   fiscalYear : Nat
   cumulativeIndexFactor : Option Rat := none
@@ -216,16 +226,19 @@ structure LocalTaxContext where
   hclAdditionalQuotaRate : Option Rat := none
 deriving DecidableEq, Repr
 
-/-- Versioned `Art. 489(2)` maximum local additional quota rate (`BUG 9`):
-    - `2016–2025` (original `Legea 227/2015`): `≤ 50%` (`1/2`)
-    - from `2026` (`Legea 239/2025 art. XII pct. 48`): `≤ 100%` (`1`)
-    - `< 2016`: `.blocked (.outOfScope 48902)`. -/
+/-- The first fiscal year of the `Art. 489(2)` wording of `Legea 239/2025 art. XII pct. 48`, in force from
+    18 December 2025. -/
+private def art489FullQuotaFirstYear : Nat := 2026
+
+/-- `Art. 489(2)` maximum local additional quota rate. For 2025: "nu pot fi mai mari de 50% față de nivelurile
+    maxime stabilite în prezentul titlu" (`fiscal_code_dated_articles.json`, consolidation of 1 January 2025).
+    From `art489FullQuotaFirstYear`: "pot fi de până la 100%". An earlier fiscal year is before coverage. -/
 def art489MaxQuotaForYear (fiscalYear : Nat) : Verdict Rat :=
-  if fiscalYear < 2016 then .blocked (.outOfScope 48902)
-  else if fiscalYear < 2026 then .value ((1 : Rat) / 2)
+  if fiscalYear < localFeeFirstCoveredYear then .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1))
+  else if fiscalYear < art489FullQuotaFirstYear then .value (1 / 2)
   else .value 1
 
-/-- Validate `Art. 489(2)` additional quota for `fiscalYear` (`[0, 1/2]` for `2016–2025`, `[0, 1]` from `2026`). -/
+/-- Validate the `Art. 489(2)` additional quota of `fiscalYear` against `[0, art489MaxQuotaForYear]`. -/
 def validateArt489Quota (qOpt : Option Rat) (fiscalYear : Nat := 2026) : Verdict (Option Rat) :=
   Core.Verdict.bind (art489MaxQuotaForYear fiscalYear) fun maxQ =>
     match qOpt with
@@ -234,13 +247,9 @@ def validateArt489Quota (qOpt : Option Rat) (fiscalYear : Nat := 2026) : Verdict
         if q < 0 || maxQ < q then .blocked (.conflict 48902 48902)
         else .value (some q)
 
-/-- Resolve the positive `Art. 491` cumulative inflation multiplier of a fiscal year from 2016. -/
+/-- Resolve the positive `Art. 491` cumulative inflation multiplier of a fiscal year from `localFeeFirstCoveredYear`. -/
 def resolveArt491Factor (ctx : LocalTaxContext) : Verdict Rat :=
-  if ctx.fiscalYear < 2016 then .blocked (.outOfScope 49101)
-  else if ctx.fiscalYear == 2016 then
-    match ctx.cumulativeIndexFactor with
-    | none => .value 1
-    | some f => if f == 1 then .value 1 else .blocked (.conflict 491 491)
+  if ctx.fiscalYear < localFeeFirstCoveredYear then .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1))
   else
     match ctx.cumulativeIndexFactor with
     | none => .blocked blockerMissingArt491Indexation
@@ -265,26 +274,20 @@ def validateCouncilRateWithArt489 (code : Nat) (lo hi : Rat)
               else .blocked (.conflict code 48902)
 
 /-- Resolve a local-council fixed-leu rate within an `Art. 491(1)`-indexed statutory band `[baseLo, baseHi]`
-    and versioned `Art. 489(1)–(2)` additional quota (`≤ +50%` in `2016–2025`, `≤ +100%` from `2026`;
-    the non-indexation fallback applies from `indexedMaximumFirstYear`). -/
+    and the `Art. 489(1)–(2)` additional quota (`art489MaxQuotaForYear`). A council that adopts no indexation owes
+    the indexed maximum (`localFeeFirstCoveredYear`). -/
 def resolveIndexedBandRate (code : Nat) (baseLo baseHi : Rat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat) : Verdict Rat :=
   if baseLo < 0 || baseHi < baseLo then .blocked (.conflict code 491)
-  else if ctx.fiscalYear < 2016 then .blocked (.outOfScope 49101)
   else Core.Verdict.bind (validateArt489Quota ctx.hclAdditionalQuotaRate ctx.fiscalYear) fun _ =>
     Core.Verdict.bind (resolveArt491Factor ctx) fun factor =>
-      let lo := baseLo * factor
-      let hi := baseHi * factor
-      if ctx.fiscalYear == 2016 then
-        validateCouncilRateWithArt489 code lo hi ctx.hclAdditionalQuotaRate hclRateOpt ctx.fiscalYear
-      else
-        match ctx.hclAdoptedIndexation with
-        | none => .blocked (.disputed 49101)
-        | some false =>
-            if indexedMaximumFirstYear ≤ ctx.fiscalYear then .value hi
-            else .blocked (.outOfScope 49101)
-        | some true =>
-            validateCouncilRateWithArt489 code lo hi ctx.hclAdditionalQuotaRate hclRateOpt ctx.fiscalYear
+      let lo := indexedLevel ctx.fiscalYear (baseLo * factor)
+      let hi := indexedLevel ctx.fiscalYear (baseHi * factor)
+      match ctx.hclAdoptedIndexation with
+      | none => .blocked (.disputed 49101)
+      | some false => .value hi
+      | some true =>
+          validateCouncilRateWithArt489 code lo hi ctx.hclAdditionalQuotaRate hclRateOpt ctx.fiscalYear
 
 /-- Resolve a local-council fixed-leu rate bounded by an `Art. 491(1)`-indexed upper cap `[0, baseCap]`. -/
 def resolveIndexedCappedRate (code : Nat) (baseCap : Rat) (ctx : LocalTaxContext)
@@ -292,7 +295,7 @@ def resolveIndexedCappedRate (code : Nat) (baseCap : Rat) (ctx : LocalTaxContext
   resolveIndexedBandRate code 0 baseCap ctx hclRateOpt
 
 /-- Validate a local-council percentage rate (NOT indexed by `Art. 491`, MAY carry a versioned `Art. 489(1)–(2)`
-    additional quota: up to `+50%` in `2016–2025`, up to `+100%` from `2026`). -/
+    additional quota of up to `+100%`). -/
 def resolvePercentRateWithArt489 (code : Nat) (lo hi : Rat)
     (qOpt : Option Rat) (hclRateOpt : Option Rat) (fiscalYear : Nat := 2026) : Verdict Rat :=
   if lo < 0 || hi < lo then .blocked (.conflict code code)
@@ -369,7 +372,7 @@ def roundPercentTaxWithArt489 (taxableBase rate : Rat) (qOpt : Option Rat) : Int
 private def applyIntermediateArt489OnRate (ctx : LocalTaxContext) (amount : Rat) : Rat :=
   match ctx.hclAdditionalQuotaRate with
   | some q =>
-      if 0 < q && (ctx.fiscalYear == 2016 || ctx.hclAdoptedIndexation == some true) then
+      if 0 < q && ctx.hclAdoptedIndexation == some true then
         trunc2Decimals (amount / (1 + q)) * (1 + q)
       else
         amount
@@ -550,29 +553,21 @@ def urbanismBaseBandLe1000 (areaSqm : Rat) : Option (Rat × Rat) :=
 
 private def evalUrbanismOver1000Urban (areaSqm : Rat) (ctx : LocalTaxContext) (truncIntermediate : Bool) :
     Verdict Rat :=
-  if ctx.fiscalYear < 2016 then .blocked (.outOfScope 49101)
-  else Core.Verdict.bind (validateArt489Quota ctx.hclAdditionalQuotaRate ctx.fiscalYear) fun qOpt =>
+  Core.Verdict.bind (validateArt489Quota ctx.hclAdditionalQuotaRate ctx.fiscalYear) fun qOpt =>
     Core.Verdict.bind (resolveArt491Factor ctx) fun factor =>
       let rawBaseIndexed := (14 + ((1 : Rat) / 100) * (areaSqm - 1000)) * factor
-      let baseIndexed := if truncIntermediate then trunc2Decimals rawBaseIndexed else rawBaseIndexed
-      if ctx.fiscalYear == 2016 then
-        match qOpt with
-        | none => .blocked blockerMissingArt489Quota
-        | some q => .value (baseIndexed * (1 + q))
-      else match ctx.hclAdoptedIndexation with
+      let baseIndexed :=
+        if truncIntermediate then trunc2Decimals rawBaseIndexed else indexedLevel ctx.fiscalYear rawBaseIndexed
+      match ctx.hclAdoptedIndexation with
       | some true =>
           match qOpt with
           | none => .blocked blockerMissingArt489Quota
           | some q => .value (baseIndexed * (1 + q))
-      | some false =>
-          if indexedMaximumFirstYear ≤ ctx.fiscalYear then .value baseIndexed
-          else .blocked (.outOfScope 49101)
+      | some false => .value baseIndexed
       | none =>
-          if indexedMaximumFirstYear ≤ ctx.fiscalYear then
-            match qOpt with
-            | none => .blocked blockerMissingArt489Quota
-            | some q => if 0 < q then .blocked (.disputed 49101) else .value baseIndexed
-          else .blocked (.disputed 49101)
+          match qOpt with
+          | none => .blocked blockerMissingArt489Quota
+          | some q => if 0 < q then .blocked (.disputed 49101) else .value baseIndexed
 
 /-- Exact `Art. 474(1)–(2)` urbanism certificate fee (RON, unrounded), enforcing:
     - `areaSqm > 0` (`DIV-06`),
@@ -1267,7 +1262,7 @@ def evalTaxpayerDisplaySchedule (ctx : LocalTaxContext) (boards : List DisplayBo
     let totalPrescribed : Rat :=
       match ctx.hclAdditionalQuotaRate with
       | some q =>
-          if 0 < q && (ctx.fiscalYear == 2016 || ctx.hclAdoptedIndexation == some true) then
+          if 0 < q && ctx.hclAdoptedIndexation == some true then
             let baseSum2dp := results.foldl (fun acc r => acc + trunc2Decimals (r.proratedFeeExactLei / (1 + q))) 0
             baseSum2dp * (1 + q)
           else
@@ -1512,26 +1507,25 @@ theorem gold_display_two_instalments_conserve_total (taxLei : Int) :
     (taxLei + 1) / 2 - taxLei / 2 ≤ 1 := by
   omega
 
-/-- **G-U10 (`Art. 491`)**: For ANY indexed fiscal year after 2016, omitting
+/-- **G-U10 (`Art. 491`)**: For ANY covered fiscal year, omitting
     `cumulativeIndexFactor` ALWAYS blocks fixed-leu rate resolution with `blockerMissingArt491Indexation`. -/
 theorem gold_art491_post2016_blocks_without_indexation (code : Nat) (baseLo baseHi : Rat)
-    (yr : Nat) (hyr : 2016 < yr) (hlo : 0 ≤ baseLo) (hhi : baseLo ≤ baseHi)
+    (yr : Nat) (hyr : localFeeFirstCoveredYear ≤ yr) (hlo : 0 ≤ baseLo) (hhi : baseLo ≤ baseHi)
     (hclAdopted : Option Bool) (hclRate : Option Rat) :
     resolveIndexedBandRate code baseLo baseHi ⟨yr, none, hclAdopted, none⟩ hclRate =
       .blocked blockerMissingArt491Indexation := by
   have hcond1 : (decide (baseLo < 0) || decide (baseHi < baseLo)) = false := by
     simp [Rat.not_lt.mpr hlo, Rat.not_lt.mpr hhi]
-  have hrange : ¬ (yr < 2016) := Nat.not_lt.mpr (Nat.le_of_lt hyr)
-  have hne : (yr == 2016) = false := beq_false_of_ne (Nat.ne_of_gt hyr)
+  have hrange : ¬ (yr < localFeeFirstCoveredYear) := Nat.not_lt.mpr hyr
   unfold resolveIndexedBandRate validateArt489Quota art489MaxQuotaForYear resolveArt491Factor
-  simp only [hcond1, hrange, hne, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
-  split <;> rfl
+  by_cases hfull : yr < art489FullQuotaFirstYear <;>
+    simp only [hcond1, hrange, hfull, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
 
 /-- **G-U11 (`Art. 491(1)` sent. 2 & versioned `Art. 489(2)`)**:
     (a) In fiscal year `2026`, when `hclAdoptedIndexation = some false` with valid `f > 0` and valid `q ∈ [0, 1]`,
         the fallback is ALWAYS the un-surcharged indexed statutory maximum `baseHi * f`.
     (b) In `2026`, any `Art. 489` quota `q > 1` (`> 100%`) ALWAYS blocks `.conflict 48902 48902`.
-    (c) In `2016–2025`, any `Art. 489` quota `q > 1/2` (`> 50%`) ALWAYS blocks `.conflict 48902 48902`. -/
+    (c) A fiscal year before `localFeeFirstCoveredYear` is ALWAYS before coverage. -/
 theorem gold_art491_fallback_and_art489_cap (code : Nat) (baseLo baseHi f q : Rat)
     (hlo : 0 ≤ baseLo) (hhi : baseLo ≤ baseHi) (hf : 0 < f)
     (hclRate : Option Rat) :
@@ -1541,33 +1535,30 @@ theorem gold_art491_fallback_and_art489_cap (code : Nat) (baseLo baseHi f q : Ra
     (1 < q →
       resolveIndexedBandRate code baseLo baseHi ⟨2026, some f, some true, some q⟩ hclRate =
         .blocked (.conflict 48902 48902)) ∧
-    (∀ yr, 2016 ≤ yr → yr < 2026 → ((1 : Rat) / 2) < q →
+    (∀ yr, yr < localFeeFirstCoveredYear →
       resolveIndexedBandRate code baseLo baseHi ⟨yr, some f, some true, some q⟩ hclRate =
-        .blocked (.conflict 48902 48902)) := by
+        .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1))) := by
   have hcond1 : (decide (baseLo < 0) || decide (baseHi < baseLo)) = false := by
     simp [Rat.not_lt.mpr hlo, Rat.not_lt.mpr hhi]
   have hfn : ¬ (f ≤ 0) := Rat.not_le.mpr hf
-  have h26range : ¬ (2026 < 2016) := by decide +kernel
+  have h26range : ¬ (2026 < localFeeFirstCoveredYear) := by decide +kernel
   have h26max : art489MaxQuotaForYear 2026 = .value 1 := by decide +kernel
-  have h26ne : (2026 == 2016) = false := by decide +kernel
-  have h26eq : indexedMaximumFirstYear ≤ 2026 := by decide +kernel
   refine ⟨?_, ?_, ?_⟩
   · intro hq0 hq1
     have hqCond : (decide (q < 0) || decide (1 < q)) = false := by
       simp [Rat.not_lt.mpr hq0, Rat.not_lt.mpr hq1]
-    unfold resolveIndexedBandRate validateArt489Quota resolveArt491Factor
-    simp only [hcond1, h26range, h26max, h26ne, h26eq, hqCond, hfn, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
+    have h26lvl : (2026 == indexedLevelsToHundredthsYear) = false := by decide +kernel
+    unfold resolveIndexedBandRate validateArt489Quota resolveArt491Factor indexedLevel
+    simp only [hcond1, h26range, h26max, hqCond, hfn, h26lvl, Bool.false_eq_true, ↓reduceIte,
+      Core.Verdict.bind]
   · intro hqGt
     have hqCond : (decide (q < 0) || decide (1 < q)) = true := by
       simp [hqGt]
     unfold resolveIndexedBandRate validateArt489Quota
-    simp only [hcond1, h26range, h26max, hqCond, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
-  · intro yr hloY hhiY hqGt
-    have hrange : ¬ (yr < 2016) := Nat.not_lt.mpr hloY
-    have hqCond : (decide (q < 0) || decide (((1 : Rat) / 2) < q)) = true := by
-      simp [hqGt]
+    simp only [hcond1, h26max, hqCond, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
+  · intro yr hyr
     unfold resolveIndexedBandRate validateArt489Quota art489MaxQuotaForYear
-    simp only [hcond1, hrange, hhiY, hqCond, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
+    simp only [hcond1, hyr, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
 
 /-- **G-U12 (`Art. 481(1)–(3)`)**: A valid pre-sale written charity deduction NEVER increases exact shows tax! -/
 theorem gold_art481_charity_deduction_reduces_tax (cat : ShowCategoryArt481) (rec char rate : Rat)
@@ -1602,7 +1593,7 @@ theorem gold_art481_charity_deduction_reduces_tax (cat : ShowCategoryArt481) (re
 ## 9. Regression Proof Suite for ALL 16 Adjudicated Divergences (`DIV-01`–`DIV-16`) & End-to-End Scenarios
 -/
 
-private def ctx2016 : LocalTaxContext := ⟨2016, none, none, none⟩
+private def ctxFactorOne : LocalTaxContext := ⟨2026, some 1, some true, none⟩
 private def ctx2026Missing : LocalTaxContext := ⟨2026, none, some true, none⟩
 private def ctx2026_125_hcl : LocalTaxContext := ⟨2026, some ((125 : Rat) / 100), some true, none⟩
 private def ctx2026_125_quota0 : LocalTaxContext := ⟨2026, some ((125 : Rat) / 100), some true, some 0⟩
@@ -1633,9 +1624,10 @@ theorem gold_reg_divergences_01_to_08 :
     evalSanitaryPermitFee ⟨2026, some 0, some false, none⟩ none = .blocked (.conflict 491 491) ∧
     evalSanitaryPermitFee ⟨2026, some ((125 : Rat) / 100), none, none⟩ none = .blocked (.disputed 49101) ∧
     evalSanitaryPermitFee ctx2026Missing (some 20) = .blocked blockerMissingArt491Indexation ∧
-    -- DIV-05: Fiscal year guard (pre-2016 out of scope, 2016 base enactment = factor 1)
-    evalSanitaryPermitFee ⟨2015, some 1, some true, none⟩ (some 20) = .blocked (.outOfScope 49101) ∧
-    evalSanitaryPermitFee ctx2016 (some 20) = .value 20 ∧
+    -- DIV-05: Fiscal year guard (a year before the stored wording of Art. 489 and 491 is before coverage)
+    evalSanitaryPermitFee ⟨2024, some 1, some true, none⟩ (some 20) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalSanitaryPermitFee ⟨2025, some 1, some true, none⟩ (some 20) = .value 20 ∧
+    evalSanitaryPermitFee ctxFactorOne (some 20) = .value 20 ∧
     -- DIV-06: Urbanism certificate area = 0 blocks
     evalUrbanismCertificateFee .urban 0 ctx2026_125_noHcl none = .blocked (.conflict 47401 47401) ∧
     -- DIV-07: Natural-person residential building permit missing Art. 457 floor & negative works value block
@@ -1727,7 +1719,7 @@ theorem gold_reg_end_to_end_scenarios :
     -- Demolition 0.1%, camping 2%, drilling + 30-free-day regularization, kiosks, utilities, street address, producer cert
     evalDemolitionPermitFee 100000 = .value 100 ∧
     evalCampingPermitFee 80000 = .value 1600 ∧
-    evalDrillingExcavationRegularization 300 25 (ymd 2026 4 1) ctx2016 (some 15) =
+    evalDrillingExcavationRegularization 300 25 (ymd 2026 4 1) ctxFactorOne (some 15) =
       .value ⟨375, 375, 75, 75, ymd 2026 5 4⟩ ∧
     evalPublicSpaceKioskPanelAuthFee 10 ctx2026_125_noHcl = .value 100 ∧
     evalUtilityConnectionsAuthFee 3 ctx2026_125_noHcl = .value 49 ∧
@@ -1768,7 +1760,7 @@ theorem reg_audit_astra_lane_e_blocker3_cpf_free_days :
       .value (ymd 2026 3 18) ∧
     -- Drilling regularization Art. 474(11): completed Mar 2 -> 30 free days = Apr 2 (Thu)!
     Core.Verdict.map (·.declarationDeadline)
-      (evalDrillingExcavationRegularization 150 10 (ymd 2026 3 2) ctx2016 (some 15)) =
+      (evalDrillingExcavationRegularization 150 10 (ymd 2026 3 2) ctxFactorOne (some 15)) =
       .value (ymd 2026 4 2) ∧
     -- Express ordinal-day deadline Art. 474(7)(d)-(e) ("până în cea de-a 15-a zi, inclusiv") stays +15 (Mar 2 -> Mar 17)!
     evalArt474_15DayInclusiveDeadline (ymd 2026 3 2) = .value (ymd 2026 3 17) ∧
@@ -1826,7 +1818,7 @@ theorem reg_audit_astra_lane_e_bug6_bug7_bug8_reg_trunc_and_display_agg :
     -- BUG 6: Building & drilling regularization payable adjustment = roundedFinal - roundedPaid (11 - 11 = 0!)
     evalBuildingPermitRegularization .nonResidentialOrOther 11 1050 (ymd 2026 3 2) (ymd 2026 6 1) none (some .noRelief) =
       .value ⟨(21 : Rat) / 2, 11, -(1 : Rat) / 2, 0, ymd 2026 3 18⟩ ∧
-    evalDrillingExcavationRegularization 11 ((105 : Rat) / 100) (ymd 2026 3 2) ctx2016 (some 10) =
+    evalDrillingExcavationRegularization 11 ((105 : Rat) / 100) (ymd 2026 3 2) ctxFactorOne (some 10) =
       .value ⟨(21 : Rat) / 2, 11, -(1 : Rat) / 2, 0, ymd 2026 4 2⟩ ∧
     -- BUG 7: HG pct. 11 lit. n) (iii) two-decimal intermediate truncation before Art. 489 surcharge
     trunc2Decimals ((2067 : Rat) * ((5 : Rat) / 1000)) = (1033 : Rat) / 100 ∧
@@ -1842,23 +1834,31 @@ theorem reg_audit_astra_lane_e_bug6_bug7_bug8_reg_trunc_and_display_agg :
   decide +kernel
 
 /-- **AUDIT-LANE-E-BUG-9 & BUG-10**:
-    - **BUG 9**: Versioned `Art. 489(2)` cap (`≤ +50%` in `2016–2025`, `≤ +100%` from `2026`) rejects `+100%`
-      in 2016 on `1,100 m²` urbanism certificate; the indexed maximum of a council that adopts no indexation
-      is `4,000 lei` for a `2026` and a `2027` HoReCa visa (`OUG nr. 52/2026 art. II alin. (3)`), and a
-      year before `2026` has no such fallback.
+    - **BUG 9**: The `Art. 489(2)` cap is `+50%` in the wording that governed 2025 and `+100%` from 18 December
+      2025; a fee of a fiscal year before 2025 is before coverage; the indexed maximum of a council that adopts
+      no indexation is `4,000 lei` for a 2025, 2026 and 2027 HoReCa visa (`Art. 491(3)` in the 2025 wording,
+      `Art. 491(1)`, `OUG nr. 52/2026 art. II alin. (3)`).
     - **BUG 10**: On `1,100 m²` in `2026` with `factor = 1` and `+100%` quota, `hclAdoptedIndexation = none`
       blocks `.disputed 49101` (since `some false -> 15 lei` while `some true -> 30 lei`)! -/
 theorem reg_audit_astra_lane_e_bug9_bug10_versioned_art489_491_and_gt1000 :
     inLocalFeeYear 2026 (evalShowTaxDeadline 2026 12) = .value (ymd 2027 1 11) ∧
     inLocalFeeYear 2027 (.value (0 : Int)) = .value 0 ∧
-    inLocalFeeYear 2025 (.value (0 : Int)) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
-    -- BUG 9a: 2016 +100% surcharge rejected (pre-2026 cap was +50%); +50% accepted (15 * 1.5 = 22.5 -> 23 lei)
-    evalUrbanismCertificateFee .urban 1100 ⟨2016, none, none, some 1⟩ = .blocked (.conflict 48902 48902) ∧
-    evalUrbanismCertificateFee .urban 1100 ⟨2016, none, none, some ((1 : Rat) / 2)⟩ = .value 23 ∧
+    inLocalFeeYear 2025 (.value (0 : Int)) = .value 0 ∧
+    inLocalFeeYear 2024 (.value (0 : Int)) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    -- BUG 9a: in 2025 an additional quota of 100% exceeds the cap of 50%
+    art489MaxQuotaForYear 2025 = .value (1 / 2) ∧
+    art489MaxQuotaForYear 2026 = .value 1 ∧
+    evalUrbanismCertificateFee .urban 1100 ⟨2025, some 1, some true, some 1⟩ (some 30) =
+      .blocked (.conflict 48902 48902) ∧
     -- BUG 9b: HoReCa with factor 1 & hclAdoptedIndexation = some false owes the indexed maximum from 2026
     evalHorecaOperatingVisaFee 561 400 ⟨2027, some 1, some false, none⟩ none = .value 4000 ∧
-    evalHorecaOperatingVisaFee 561 400 ⟨2025, some 1, some false, none⟩ none = .blocked (.outOfScope 49101) ∧
+    evalHorecaOperatingVisaFee 561 400 ⟨2025, some 1, some false, none⟩ none = .value 4000 ∧
     evalHorecaOperatingVisaFee 561 400 ⟨2026, some 1, some false, none⟩ none = .value 4000 ∧
+    -- 2027 levels are cut to hundredths: 23 lei times 1.073 is a cap of 24.67, not 24.679
+    resolveIndexedCappedRate 47802 23 ⟨2027, some (1073 / 1000), some true, some 0⟩ (some (2467 / 100)) =
+      .value (2467 / 100) ∧
+    resolveIndexedCappedRate 47802 23 ⟨2027, some (1073 / 1000), some true, some 0⟩ (some (24679 / 1000)) =
+      .blocked (.conflict 47802 48902) ∧
     -- BUG 10: >1,000 m² in 2026 with +100% quota & unknown HCL indexation blocks .disputed 49101;
     -- explicit false -> 15 lei, explicit true -> 30 lei!
     evalUrbanismCertificateFee .urban 1100 ⟨2026, some 1, none, some 1⟩ = .blocked (.disputed 49101) ∧

@@ -636,6 +636,9 @@ structure Art458_459IndividualBuildingFacts where
   noticeCommunicatedDay : Option Day
   nonResidentialAreaFractionArt459_1 : Option Rat
   residentialReliefMultiplier : Option Rat
+  /-- The supplementary rate in percent that the council adopted for the year (`OUG nr. 52/2026 art. II
+      alin. (2)`), when the taxpayer states it. -/
+  councilSupplementaryRatePct : Option Rat
 deriving DecidableEq, Repr
 
 structure Art458_459IndividualBuildingResult where
@@ -697,9 +700,10 @@ private def notice458 (f : Art458_459IndividualBuildingFacts) : Art458_459Indivi
 
 /-- Art. 458(1) accepts reports, works and acquisitions in the preceding five years.
     A late report takes effect on the following 1 January. Art. 459(1) uses the declared
-    area split and the Art. 457 value, rounding only the sum under HG points 11 and 46. -/
-def evalArt458_459IndividualNonResAndMixedBuilding
-    (f : Art458_459IndividualBuildingFacts) : Art458_459IndividualBuildingResult :=
+    area split and the Art. 457 value, rounding only the sum under HG points 11 and 46.
+    `supplement` is the supplementary rate of the council over the residential share. -/
+private def assess458_459 (f : Art458_459IndividualBuildingFacts) (supplement : Rat) :
+    Art458_459IndividualBuildingResult :=
   let rate := f.councilNonResRatePct
   let missing := missing458 f.valuationMode
   let assessed := fun (base : Rat) (effective : Art455YearOutcome) =>
@@ -714,7 +718,8 @@ def evalArt458_459IndividualNonResAndMixedBuilding
           if resRate < 8 / 100 || 2 / 10 < resRate || fraction ≤ 0 || 1 ≤ fraction ||
               relief < 0 || 1 < relief then invalid458
           else
-            let resTax := f.taxableValueBaseLei * (1 - fraction) * resRate * relief / 100
+            let resTax := TitleIX_X_Gold.applyCouncilSupplement
+              (f.taxableValueBaseLei * (1 - fraction) * resRate * relief / 100) supplement
             let nonResTax := f.taxableValueBaseLei * fraction * rate / 100
             checkRateFloors458 f ⟨.taxComputedCurrentYear, .notApplicable,
               .determined (roundHalfUpLei (resTax + nonResTax)), .notApplicable, .notApplicable⟩
@@ -742,6 +747,21 @@ def evalArt458_459IndividualNonResAndMixedBuilding
                           .determined (f.taxYear + 1), .notApplicable⟩
                 | _, _ => missing
             | _ => outsideCalendar458
+
+/-- The tax of a non-residential or mixed-use building of an individual (`Arts. 458, 459`). The residential
+    share of a mixed-use building is a tax "conform art. 457" (`Art. 459(1)(a)`), so from
+    `firstCoveredTaxYear` it takes the supplementary rate of the council (`OUG nr. 52/2026 art. II`): for 2027
+    a pending act until the taxpayer states the rate, and from 2028 the pending inflation rate. -/
+def evalArt458_459IndividualNonResAndMixedBuilding
+    (f : Art458_459IndividualBuildingFacts) : Verdict Art458_459IndividualBuildingResult :=
+  if f.valuationMode != .mixedUseDeclaredSplitArt459_1 || f.taxYear < firstCoveredTaxYear then
+    .value (assess458_459 f 0)
+  else match f.councilSupplementaryRatePct with
+    | some pct =>
+        if pct < 0 then .value invalid458
+        else (TitleIX_X_Gold.evalCouncilSupplement f.taxYear
+            (some ⟨pct.num.toNat, pct.den * 100, Nat.mul_pos pct.den_pos (by decide)⟩)).map (assess458_459 f)
+    | none => (TitleIX_X_Gold.evalCouncilSupplement f.taxYear).map (assess458_459 f)
 
 /-!
 ## 7. Land Optional Council Exemptions (`Art. 464(2), (3)`)
@@ -1213,6 +1233,28 @@ theorem art455_465_concrete_regressions :
       noticeCommunicatedDay := none
       nonResidentialAreaFractionArt459_1 := none
       residentialReliefMultiplier := none
+      councilSupplementaryRatePct := none
+    }
+    -- 6. Art. 459(1): a mixed-use building of 100,000 lei, half residential at 0.1%, half business at 1%
+    let mixed : Art458_459IndividualBuildingFacts := {
+      valuationMode := .mixedUseDeclaredSplitArt459_1
+      taxYear := 2026
+      councilNonResRatePct := 1
+      councilResRatePct := some (1 / 10)
+      prior2025NonResRatePct := some 1
+      prior2025ResRatePct := some (1 / 10)
+      taxableValueBaseLei := 100000
+      valuationOrEventYear := none
+      appraisalFiledDay := none
+      authorizedAppraiserVerified := none
+      deedStatesValue := none
+      lastFiscalDatabaseValueLei := none
+      taxpayerEnrolledInSpv := none
+      noticeChannelUsed := none
+      noticeCommunicatedDay := none
+      nonResidentialAreaFractionArt459_1 := some (1 / 2)
+      residentialReliefMultiplier := some 1
+      councilSupplementaryRatePct := none
     }
     -- 5. Art. 465(9): Bucharest sector council is NOT competent to set Art. 465(2)/(7) rates (must be CGMB!)
     let badAuth := evalArt465LandGovernanceCorporateExceptionAndRegister {
@@ -1242,8 +1284,20 @@ theorem art455_465_concrete_regressions :
     (evalArt456BuildingExemptionsAndGreenhouse2027 { greenhouse with taxYear := 2027 }).taxableMultiplier = .determined 0 ∧
     (evalArt456BuildingExemptionsAndGreenhouse2027 { greenhouse with taxYear := 2028 }).taxableMultiplier =
       .determined (1 / 2) ∧
-    lateApp.status = .appraisalLateEffectiveNextYearArt458_1_a ∧
-    lateApp.appraisalEffectiveYear = .determined 2027 ∧
+    lateApp.map (·.status) = .value .appraisalLateEffectiveNextYearArt458_1_a ∧
+    lateApp.map (·.appraisalEffectiveYear) = .value (.determined 2027) ∧
+    -- 6. Art. 459(1)(a): the residential share of 2027 takes the supplementary rate, 550 lei become 554
+    (evalArt458_459IndividualNonResAndMixedBuilding mixed).map (·.taxDueLei) = .value (.determined 550) ∧
+    evalArt458_459IndividualNonResAndMixedBuilding { mixed with taxYear := 2027 } =
+      .blocked (.pendingAct "councilSupplementaryRate" (ymd 2027 1 1)) ∧
+    (evalArt458_459IndividualNonResAndMixedBuilding
+      { mixed with taxYear := 2027, councilSupplementaryRatePct := some (73 / 10) }).map (·.taxDueLei) =
+      .value (.determined 554) ∧
+    (evalArt458_459IndividualNonResAndMixedBuilding
+      { mixed with taxYear := 2027, councilSupplementaryRatePct := some 0 }).map (·.taxDueLei) =
+      .value (.determined 550) ∧
+    evalArt458_459IndividualNonResAndMixedBuilding { mixed with taxYear := 2028 } =
+      .blocked (.pendingAct "localTaxInflationRate" (ymd 2028 1 1)) ∧
     badAuth.competentAuthorityVerifiedArt465_9 = .no := by
   decide +kernel
 
