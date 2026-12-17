@@ -354,7 +354,9 @@ def evalArt83RentalScopeAndShortTerm (inp : Art83RentalScopeInput) : Verdict Art
             appliesChapterXIArt89 := some false
             leaseRegistrationRequiredArt83s5 := some false }
       | .shortTermPersonalRooms =>
-          if inp.incomeYear < 2026 then
+          if inp.incomeYear < firstCoveredIncomeYear then
+            .blocked (.beforeCoverage firstCoveredDay)
+          else if inp.incomeYear < 2026 then
             .blocked (.missing [.historicalText 83 2])
           else if hasDuplicateNat (inp.dwellings.map (fun d => d.dwellingId)) then
             .blocked (.conflict scopeIdArt83DuplicateDwelling 8302)
@@ -524,7 +526,9 @@ private def sumArt85ReceiptsRon : List Art85ReceiptItem → Option Rat
       D212 filing deadline when gross > 0 (`Art. 85(10)` + `Art. 122(3)`), and state-budget payment (`Art. 85(11)`). -/
 def evalArt85ShortTermRoomsAnnual (inp : Art85ShortTermAnnualInput) : Verdict Art85ShortTermAnnualResult :=
   let yearDays : Nat := if isLeapYear (inp.incomeYear : Int) then 366 else 365
-  if inp.incomeYear < 2026 then
+  if inp.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if inp.incomeYear < 2026 then
     .blocked (.missing [.historicalText 85 1])
   else if inp.isArt68_3IndependentOperator || 7 < inp.totalShortTermRoomsAcrossDwellings then
     .blocked (.outOfScope scopeIdArt85ExcludedOperator)
@@ -966,10 +970,11 @@ def art95SumLossesBani : List Art95DerivativeOperation → Nat
     - Routes qualifying Romanian-resident / RO-PE intermediaries to per-transaction intermediary determination and
       `Art. 97(8^1)` withholding (`Art. 95(2),(5)`), and non-intermediated / foreign-broker operations to annual
       cumulative beneficiary determination (`Art. 95^1(1)-(3)`).
-    - Enforces fiscal-year operation bounds, principal bounds, and documentary support (`hasSupportingDocuments`). -/
+    - Enforces fiscal-year operation bounds, principal bounds, and documentary support (`hasSupportingDocuments`).
+    - Blocks an income year before the stored law text with `.beforeCoverage`. -/
 def evalArt95DerivativesGainLoss (inp : Art95DerivativesInput) : Verdict Art95DerivativesResult :=
-  if inp.incomeYear < 2023 then
-    .blocked (.missing [.historicalText 9501 1])
+  if inp.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
   else if inp.operations.any (fun op => !(dayInYear inp.incomeYear op.operationDay)) then
     .blocked (.conflict scopeIdArt95OpOutOfYear 9501)
   else if inp.operations.any (fun op =>
@@ -1169,14 +1174,15 @@ private def latestTaxableTxDay : List Art96s1TransactionItem → Option Day
     `CPF Art. 75` & `Art. 155(2)`).
     - Verifies entity qualification for `Art. 96^1(1)` intermediaries (resident brokers, SAI, self-managed
       investment companies, AIFMs, non-residents with RO PE) across both Romanian and foreign securities/derivatives,
-      applying date-gated `Art. 97(8^1)` rates (`1%/3%` in 2023–2025; `3%/6%` from 2026-01-01), monthly CPF Art. 155(2)
+      applying date-gated `Art. 97(8^1)` rates (`1%/3%` in 2025; `3%/6%` from 2026-01-01), monthly CPF Art. 155(2)
       remittance deadlines, annual taxpayer statement deadline (last day of Feb `Y+1`), and `Art. 132(2)` Form 205 deadline.
     - Implements `Art. 96^1(2)` obligations for investment-gold transfer entities (per-transfer gain/loss, annual
-      taxpayer information, and annual `Art. 132(2)` reporting per ANAF order — with ZERO withholding). -/
+      taxpayer information, and annual `Art. 132(2)` reporting per ANAF order, with ZERO withholding).
+    - Blocks an income year before the stored law text with `.beforeCoverage`. -/
 def evalArt96s1IntermediaryAndGoldObligations (inp : Art96s1ObligationsInput) :
     Verdict Art96s1ObligationsResult :=
-  if inp.incomeYear < 2023 then
-    .blocked (.missing [.historicalText 9601 1])
+  if inp.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
   else if inp.transactions.isEmpty then
     .blocked (.outOfScope 9601104)
   else match inp.entityRole with
@@ -1345,10 +1351,12 @@ private def sumArt96TxNet : List Art96TransactionItem → Int
     - Excludes non-gold operations effected through `Art. 96^1(1)` Romanian intermediaries (taxed at source under
       `Art. 97(8^1)`), while keeping investment gold inside `Art. 96(1)`.
     - Applies the 70% Chapter XI carried-loss offset cap (`Art. 119`), taxes the taxable annual net gain under
-      Chapter XI (`10%` in 2025, `16%` from 2026 per `Art. 123(1^2)`), and establishes taxpayer D212 filing
-      and due date (`Art. 96(2)` -> `Art. 122`). -/
+      Chapter XI at the rate of `directCapGainsTaxRateInForce` (`10%` in 2025, `16%` from 2026 per
+      `Art. 123(1^2)`; an earlier income year blocks with `.beforeCoverage`), and establishes taxpayer D212
+      filing and due date (`Art. 96(2)` -> `Art. 122`). -/
 def evalArt96_98AnnualDirectPortfolio (inp : Art96_98AnnualDirectInput) :
     Verdict Art96_98AnnualDirectResult :=
+  Core.Verdict.bind (directCapGainsTaxRateInForce inp.incomeYear) fun rate =>
   if inp.transactions.any (fun t => !(dayInYear inp.incomeYear t.txDay)) then
     .blocked (.conflict scopeIdArt96TxOutOfYear 9601)
   else if inp.transactions.any (fun t => t.effectedThroughArt96s1Intermediary && t.assetClass != .investmentGold) then
@@ -1363,8 +1371,7 @@ def evalArt96_98AnnualDirectPortfolio (inp : Art96_98AnnualDirectInput) :
       let totGains := sumArt96TxGains matched
       let totLosses := sumArt96TxLosses matched
       let annNet := sumArt96TxNet matched
-      let rate := directCapGainsTaxRate inp.incomeYear
-      let ratePct : Nat := if inp.incomeYear < 2026 then 10 else 16
+      let ratePct : Nat := rate.num * 100 / rate.den
       if annNet ≤ 0 then
         .value {
           isForeignBucket := inp.targetCountryId != 0

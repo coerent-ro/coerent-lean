@@ -2678,6 +2678,8 @@ class CapGainsCryptoPensionsInput(FactInput):
         "interest_income": ("pay_date", "account_credit_date", "gross_interest_lei", "interest_kind", "interest_exemption"),
         "prize": ("income_year", "gross_prize_lei", "excluded_under_art108"),
     }
+    # The Lean rules of these modes read the dated rate schedules and decide which years they cover.
+    LEAN_DATED_MODES: ClassVar = {"broker_sale", "direct_capgains", "crypto"}
     PERSONAL_INCOME_ONLY: ClassVar = {
         "liquidation_kind", "distribution_lei", "contribution_basis_lei", "pension_months",
         "pension_month", "survivor_total_lei", "survivor_count", "pension_rights_lei", *PENSION_CASS_FIELDS,
@@ -2700,14 +2702,14 @@ class CapGainsCryptoPensionsInput(FactInput):
     sell_fee_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     is_public_debt_title: bool | None = None
     # Direct / foreign capital gains (Arts. 94, 96, 119, 123(1^2), 133(27))
-    income_year: int | None = Field(default=None, ge=2020, le=2030)
+    income_year: int | None = Field(default=None, ge=1, le=9999)
     source_country: str | None = Field(
         default=None, min_length=2, max_length=2,
         description="ISO 3166-1 alpha-2 code only for direct_capgains. Leave null for all other modes.",
     )
     gain_nature: Literal["securities", "derivatives", "investment_gold"] | None = None
     annual_net_gain_lei: Decimal | None = Field(default=None, ge=-MAX_MONEY_LEI, le=MAX_MONEY_LEI)
-    prior_loss_year: int | None = Field(default=None, ge=2015, le=2030)
+    prior_loss_year: int | None = Field(default=None, ge=1, le=9999)
     prior_loss_eligible_same_source: bool | None = None
     prior_loss_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     # Crypto (Art. 116(2^1)) — never pre-populated with example transactions!
@@ -2997,7 +2999,11 @@ class CapGainsCryptoPensionsInput(FactInput):
         if self.mode == "interest_income" and self.interest_exemption == "public_debt" and event_year is None:
             return self
         # The pension evaluator returns a certified historical blocker before 2018.
-        if event_year not in (2025, 2026) and not (self.mode == "pension" and event_year < 2018):
+        if (
+            self.mode not in self.LEAN_DATED_MODES
+            and event_year not in (2025, 2026)
+            and not (self.mode == "pension" and event_year < 2018)
+        ):
             raise ValueError(f"{self.mode} supports taxable events in 2025 and 2026.")
         if self.mode == "broker_sale" and any(lot.lot_acquired_date > self.sale_date for lot in self.acquisition_lots or [self]):
             raise fact_conflict(

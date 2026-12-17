@@ -9,6 +9,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
 import RoFiscal.Generated.CF.T06
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Income
 
 namespace RoFiscal.L2.CapGains_Gold
 
@@ -702,6 +703,31 @@ def brokerWithholdingRate (txDay : Day) (heldDays : Nat) : Rate :=
   else
     if brokerLongTermDays ≤ heldDays then rate3Pct else rate6Pct
 
+/-- The dated schedules `intermediaryLongHoldingGainTaxRate` and `intermediaryShortHoldingGainTaxRate`
+    hold the rates of `brokerWithholdingRate` on every day from their first step, and block every
+    earlier day. A changed schedule value makes this false, so the build stops until
+    `brokerWithholdingRate` follows it. -/
+theorem brokerWithholdingRate_scheduled (d : Day) :
+    (RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate.eval d).map Rate.toRat =
+      (if d < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
+       else .value (brokerWithholdingRate d brokerLongTermDays).toRat) ∧
+    (RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate.eval d).map Rate.toRat =
+      (if d < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
+       else .value (brokerWithholdingRate d 0).toRat) := by
+  unfold Schedule.eval Schedule.on Schedule.stepOn brokerWithholdingRate
+  simp only [RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate,
+    RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate, List.foldl, Option.any_none,
+    Bool.false_eq_true, ite_false, day2026ReformStart, brokerLongTermDays]
+  by_cases h1 : d < ymd 2025 1 1
+  · simp [h1, Verdict.map]
+  · by_cases h2 : d < ymd 2026 1 1
+    · have h3 : ¬ ymd 2026 1 1 ≤ d := Int.not_le.mpr h2
+      simp only [h1, h2, h3, ↓reduceIte, Verdict.map]
+      decide +kernel
+    · have h3 : ymd 2026 1 1 ≤ d := Int.not_lt.mp h2
+      simp only [h1, h2, h3, ↓reduceIte, Verdict.map]
+      decide +kernel
+
 /-- Single-transaction resident-broker withholding tax (`Art. 97(8^1),(8^5)`). -/
 def evalBrokerGainWithholding (txDay : Day) (heldDays : Nat) (gainBani : Int) : Rat :=
   if gainBani ≤ 0 then 0
@@ -799,6 +825,9 @@ structure BrokerSaleResult where
 deriving DecidableEq, Repr
 
 /-- Gold entrypoint (`Div 4, 5, 6` & `B1, D2` resolved): execute a single sale on a symbol's resident-broker ledger.
+    - Reads the two rates of `Art. 97(8^1)` on the sale day from the dated schedules
+      `intermediaryLongHoldingGainTaxRate` and `intermediaryShortHoldingGainTaxRate`. A sale day before
+      the schedules start blocks with `.beforeCoverage`.
     - Blocks with `.outOfScope` on `qtySold = 0`, oversell (`qtySold > l.qty`), or ledger lot/qty mismatch.
     - Blocks with `.conflict` if ANY lot in `l.lots` has `acquiredDay > s.saleDay` so future purchases
       NEVER contaminate the symbol's WAC pool for an earlier sale (`Art. 97(8^1)-(8^2)`).
@@ -807,6 +836,8 @@ deriving DecidableEq, Repr
     - Uses exact `Rat` pooled symbol WAC cost (`soldCost = pooledCost * qtySold / l.qty`) so
       `soldCost + remainingLedger.pooledCostExactBani = l.pooledCostExactBani` ALWAYS holds! -/
 def evalBrokerSale (l : BrokerLedger) (s : BrokerSaleFacts) : Verdict BrokerSaleResult :=
+  (RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate.eval s.saleDay).bind fun rLong =>
+  (RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate.eval s.saleDay).bind fun rShort =>
   if s.qtySold == 0 || l.qty < s.qtySold || sumBrokerLotQty l.lots != l.qty then
     .blocked (.outOfScope scopeBrokerSaleInvalid)
   else if !allLotsOnOrBefore s.saleDay l.lots then
@@ -819,8 +850,6 @@ def evalBrokerSale (l : BrokerLedger) (s : BrokerSaleFacts) : Verdict BrokerSale
     let gain : Rat := netProceeds - soldCost
     let qLong : Nat := countLongTermQty s.saleDay taken
     let qShort : Nat := s.qtySold - qLong
-    let rLong := brokerWithholdingRate s.saleDay brokerLongTermDays
-    let rShort := brokerWithholdingRate s.saleDay 0
     let tax : Rat :=
       if s.isPublicDebtTitle || gain ≤ 0 then 0
       else
@@ -871,6 +900,22 @@ def art94FiscalValueBani : AcquisitionBasisKind → Int
 /-- Direct / foreign-broker annual capital-gains tax rate (`Art. 123(1^2)`: `10%` in 2025 -> `16%` in 2026+). -/
 def directCapGainsTaxRate (incomeYear : Nat) : Rate :=
   if incomeYear < 2026 then rate10Pct else rate16Pct
+
+/-- The rate of `Art. 123(1^2)` in force for the net gain of an income year, read from the dated
+    schedule `annualCapitalGainTaxRate` on 1 January of that year: `10%` for income of 2025 (the Code
+    as in force during 2025) and `16%` from income of 2026 (`Legea 239/2025 Art. XII pct. 16`,
+    `Art. XIII alin. (2) lit. b)`). A year before the schedule starts blocks with `.beforeCoverage`. -/
+def directCapGainsTaxRateInForce (incomeYear : Nat) : Verdict Rate :=
+  RoFiscal.Parameters.Income.annualCapitalGainTaxRate.eval (ymd incomeYear 1 1)
+
+/-- Income of 2024 is before coverage. For 2025, 2026 and 2027 the schedule holds the rate of
+    `directCapGainsTaxRate`. A changed schedule value for one of these years makes this false, so
+    the build stops until `directCapGainsTaxRate` follows it. -/
+theorem directCapGainsTaxRate_scheduled :
+    directCapGainsTaxRateInForce 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    ∀ year ∈ [2025, 2026, 2027],
+      (directCapGainsTaxRateInForce year).map Rate.toRat = .value (directCapGainsTaxRate year).toRat := by
+  decide +kernel
 
 /-- Statutory carryforward horizon (`Art. 119(2),(3)(a),(4)`): `5` consecutive fiscal years (from 2024+). -/
 def art119CarryforwardYears : Nat := 5
@@ -1029,10 +1074,10 @@ deriving DecidableEq, Repr
     - `Art. 119(3)(a)` chronological oldest-first absorption regardless of caller order,
     - Exact `Rat` carryforward conservation and `Verdict` rejection of malformed future/negative vintages. -/
 def evalDirectCapGainsBucket (f : DirectCapGainsFacts) : Verdict DirectCapGainsResult :=
+  (directCapGainsTaxRateInForce f.incomeYear).bind fun r =>
   if !(f.priorLosses.all (CapitalLossVintage.wellFormedFor f.incomeYear)) then
     .blocked (.outOfScope scopeArt119MalformedVintage)
   else
-    let r := directCapGainsTaxRate f.incomeYear
     let matching := f.priorLosses.filter (fun v => sameDirectGainBucket v.country v.nature f.country f.nature)
     let otherActive := f.priorLosses.filter (fun v =>
       !sameDirectGainBucket v.country v.nature f.country f.nature && v.isActive f.incomeYear)
@@ -1099,11 +1144,11 @@ deriving DecidableEq, Repr
     - Foreign (`.foreign iso`) entries stay strictly isolated by `(iso, nature)`, preserving untouched active losses. -/
 def evalDirectCapGainsPortfolio (incomeYear : Nat) (entries : List DirectGainEntry)
     (priorLosses : List CapitalLossVintage) : Verdict DirectCapGainsPortfolioResult :=
+  (directCapGainsTaxRateInForce incomeYear).bind fun r =>
   if !(priorLosses.all (CapitalLossVintage.wellFormedFor incomeYear)) then
     .blocked (.outOfScope scopeArt119MalformedVintage)
   else
     let merged := entries.foldl (fun acc e => mergeDirectGainEntry e acc) []
-    let r := directCapGainsTaxRate incomeYear
     let evalOne (e : DirectGainEntry) : DirectCapGainsResult :=
       let matching := priorLosses.filter (fun v => sameDirectGainBucket v.country v.nature e.country e.nature)
       if e.annualNetGainBani ≤ 0 then
@@ -2247,6 +2292,14 @@ theorem cryptoSaleFromNetGain_equiv (tx : CryptoSale) :
 def cryptoGainsTaxRate (incomeYear : Nat) : Rate :=
   if incomeYear < 2026 then rate10Pct else rate16Pct
 
+/-- The rate in force on gains from transfers of virtual currency in an income year, read from the
+    dated schedule `virtualCurrencyGainTaxRate` on 1 January of that year: `10%` for gains of 2025
+    (`Art. 116(2) lit. c)` as in force during 2025) and `16%` for gains from 1 January 2026
+    (`Legea 239/2025 Art. XII pct. 13-14`, `Art. XIII alin. (2) lit. d)`). A year before the schedule
+    starts blocks with `.beforeCoverage`. -/
+def cryptoGainsTaxRateInForce (incomeYear : Nat) : Verdict Rate :=
+  RoFiscal.Parameters.Income.virtualCurrencyGainTaxRate.eval (ymd incomeYear 1 1)
+
 def cryptoDeMinimisTxLimitBani : Int := 20000
 def cryptoDeMinimisAnnualCapBani : Int := 60000
 
@@ -2274,11 +2327,10 @@ structure CryptoAnnualResult where
   channel : CollectionChannel
 deriving DecidableEq, Repr
 
-/-- Gold entrypoint: annual virtual-currency (`Art. 116(2^1)`) D212 tax with `< 200 / ≤ 600` cliff. -/
-def evalCryptoAnnual (incomeYear : Nat) (txs : List CryptoSale) : CryptoAnnualResult :=
+/-- Annual virtual-currency (`Art. 116(2^1)`) D212 tax at a given rate, with the `< 200 / ≤ 600` cliff. -/
+def cryptoAnnualAtRate (r : Rate) (txs : List CryptoSale) : CryptoAnnualResult :=
   let total := cryptoTotalGainsBani txs
   let base := cryptoAnnualTaxableGainsBani txs
-  let r := cryptoGainsTaxRate incomeYear
   let tax := if base ≤ 0 then 0 else r.exactBani base
   { totalPositiveGainsBani := total
     taxableBaseBani := base
@@ -2286,6 +2338,41 @@ def evalCryptoAnnual (incomeYear : Nat) (txs : List CryptoSale) : CryptoAnnualRe
     taxExactBani := tax
     taxArt66RoundedBani := roundArt66HalfDownRat tax
     channel := if base ≤ 0 then .exemptZero else .selfAssessmentD212 }
+
+/-- Annual virtual-currency (`Art. 116(2^1)`) D212 tax at the rate of `cryptoGainsTaxRate`, with no
+    coverage check. `evalCryptoAnnualInForce` is the entry point that blocks a year before coverage. -/
+def evalCryptoAnnual (incomeYear : Nat) (txs : List CryptoSale) : CryptoAnnualResult :=
+  cryptoAnnualAtRate (cryptoGainsTaxRate incomeYear) txs
+
+/-- Gold entrypoint: annual virtual-currency (`Art. 116(2^1)`) D212 tax with `< 200 / ≤ 600` cliff at
+    the rate in force for the income year. A year before the rate schedule starts blocks with
+    `.beforeCoverage`. -/
+def evalCryptoAnnualInForce (incomeYear : Nat) (txs : List CryptoSale) : Verdict CryptoAnnualResult :=
+  (cryptoGainsTaxRateInForce incomeYear).map fun r => cryptoAnnualAtRate r txs
+
+/-- Gains of 2024 are before coverage. For gains of 2025, 2026 and 2027 the rate in force gives the
+    result of `evalCryptoAnnual`. A changed schedule value for one of these years makes this false,
+    so the build stops until `cryptoGainsTaxRate` follows it. -/
+theorem evalCryptoAnnualInForce_scheduled (txs : List CryptoSale) :
+    evalCryptoAnnualInForce 2024 txs = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    ∀ year ∈ [2025, 2026, 2027],
+      evalCryptoAnnualInForce year txs = .value (evalCryptoAnnual year txs) := by
+  have hrate : cryptoGainsTaxRateInForce 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+      ∀ year ∈ [2025, 2026, 2027],
+        (cryptoGainsTaxRateInForce year).map Rate.toRat = .value (cryptoGainsTaxRate year).toRat := by
+    decide +kernel
+  refine ⟨by simp [evalCryptoAnnualInForce, hrate.1, Verdict.map], ?_⟩
+  intro year hyear
+  have hyr := hrate.2 year hyear
+  unfold evalCryptoAnnualInForce evalCryptoAnnual
+  cases hr : cryptoGainsTaxRateInForce year with
+  | blocked b => rw [hr] at hyr; simp [Verdict.map] at hyr
+  | ask q y n => rw [hr] at hyr; simp [Verdict.map] at hyr
+  | value r =>
+      rw [hr] at hyr
+      simp only [Verdict.map, Verdict.value.injEq] at hyr ⊢
+      unfold cryptoAnnualAtRate Rate.exactBani
+      rw [hyr]
 
 /-! ### 8.2 Unidentified-Source Income (`Art. 117`) -/
 
@@ -2309,6 +2396,20 @@ def evalUnidentifiedSource (adjustedBaseBani : Int) : UnidentifiedSourceResult :
 
 /-! ## 9. Universal Algebraic, Conservation, Monotonicity & Boundary Theorems -/
 
+private theorem rate_toRat_nonneg (r : Rate) : 0 ≤ r.toRat := by
+  unfold Rate.toRat
+  rw [Rat.div_def]
+  have hden : (0 : Rat) < (r.den : Rat) := Rat.natCast_lt_natCast.mpr r.den_pos
+  exact Rat.mul_nonneg Rat.natCast_nonneg (Rat.le_of_lt (Rat.inv_pos.mpr hden))
+
+/-- From 1 January 2025 both intermediary schedules of `Art. 97(8^1)` hold a rate. -/
+private theorem brokerRates_covered (d : Day) (hcov : ymd 2025 1 1 ≤ d) :
+    ∃ rLong rShort,
+      RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate.eval d = .value rLong ∧
+      RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate.eval d = .value rShort := by
+  refine ⟨_, _, eval_covered _ d hcov ?_, eval_covered _ d hcov ?_⟩ <;>
+    (intro stop hstop; cases hstop)
+
 /-- T1 (`Art. 97(8^1)-(8^2)`): Universal exact cost-basis and quantity conservation for EVERY valid
     resident-broker sale (`soldCost + remainingCost = initialCost` AND `remainingQty + qtySold = initialQty`). -/
 theorem gold_broker_sale_conserves_cost_and_qty (l : BrokerLedger) (s : BrokerSaleFacts)
@@ -2318,13 +2419,22 @@ theorem gold_broker_sale_conserves_cost_and_qty (l : BrokerLedger) (s : BrokerSa
     0 ≤ r.taxWithheldExactBani ∧
     0 ≤ r.definitiveLossExactBani := by
   unfold evalBrokerSale at heq
+  cases hL : RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate.eval s.saleDay with
+  | blocked b => rw [hL] at heq; simp [Verdict.bind] at heq
+  | ask q y n => rw [hL] at heq; simp [Verdict.bind] at heq
+  | value rLong =>
+  cases hS : RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate.eval s.saleDay with
+  | blocked b => rw [hL, hS] at heq; simp [Verdict.bind] at heq
+  | ask q y n => rw [hL, hS] at heq; simp [Verdict.bind] at heq
+  | value rShort =>
+  rw [hL, hS] at heq
+  simp only [Verdict.bind] at heq
   split at heq
   · cases heq
   · rename_i hvalid
     split at heq
     · cases heq
-    · dsimp only at heq
-      injection heq with hr
+    · injection heq with hr
       subst hr
       dsimp only
       have hqty : s.qtySold ≤ l.qty := by
@@ -2367,10 +2477,8 @@ theorem gold_broker_sale_conserves_cost_and_qty (l : BrokerLedger) (s : BrokerSa
                 (s.qtySold : Rat) := by
             rw [Rat.div_def]
             exact Rat.mul_nonneg (Rat.mul_nonneg hg0 Rat.natCast_nonneg) hinv
-          have hr1 : 0 ≤ (brokerWithholdingRate s.saleDay brokerLongTermDays).toRat := by
-            unfold brokerWithholdingRate; split <;> (split <;> decide +kernel)
-          have hr2 : 0 ≤ (brokerWithholdingRate s.saleDay 0).toRat := by
-            unfold brokerWithholdingRate; split <;> (split <;> decide +kernel)
+          have hr1 : 0 ≤ rLong.toRat := rate_toRat_nonneg rLong
+          have hr2 : 0 ≤ rShort.toRat := rate_toRat_nonneg rShort
           have h1 := Rat.mul_nonneg hlong_nn hr1
           have h2 := Rat.mul_nonneg hshort_nn hr2
           have hsum := rat_add_le_add h1 h2
@@ -2385,22 +2493,29 @@ theorem gold_broker_sale_conserves_cost_and_qty (l : BrokerLedger) (s : BrokerSa
           exact Rat.le_of_lt this
         · exact Rat.le_refl
 
-/-- T2 (`Div 4` universal guard): Overselling (`s.qtySold > l.qty`) ALWAYS blocks — never silently clamps! -/
+/-- T2 (`Div 4` universal guard): Overselling (`s.qtySold > l.qty`) on a covered sale day ALWAYS blocks
+    and never silently clamps! -/
 theorem gold_broker_oversell_always_blocks (l : BrokerLedger) (s : BrokerSaleFacts)
-    (hover : l.qty < s.qtySold) :
+    (hcov : ymd 2025 1 1 ≤ s.saleDay) (hover : l.qty < s.qtySold) :
     evalBrokerSale l s = .blocked (.outOfScope scopeBrokerSaleInvalid) := by
+  obtain ⟨rLong, rShort, hL, hS⟩ := brokerRates_covered s.saleDay hcov
   unfold evalBrokerSale
+  rw [hL, hS]
   have hcond : (s.qtySold == 0 || l.qty < s.qtySold || sumBrokerLotQty l.lots != l.qty) = true := by
     simp [hover]
-  simp [hcond]
+  simp [Verdict.bind, hcond]
 
 /-- T2b (`B1` universal guard): ANY future-dated lot (`saleDay < lot.acquiredDay`) anywhere in `BrokerLedger`
-    ALWAYS blocks with `.conflict` (when qty/lot invariants hold), so future purchases NEVER enter WAC! -/
+    ALWAYS blocks a sale on a covered day with `.conflict` (when qty/lot invariants hold), so future
+    purchases NEVER enter WAC! -/
 theorem gold_broker_future_lot_always_blocks (l : BrokerLedger) (s : BrokerSaleFacts)
+    (hcov : ymd 2025 1 1 ≤ s.saleDay)
     (hpos : s.qtySold ≠ 0) (hqty : s.qtySold ≤ l.qty) (hsum : sumBrokerLotQty l.lots = l.qty)
     (lot : BrokerLot) (hmem : lot ∈ l.lots) (hfut : s.saleDay < lot.acquiredDay) :
     evalBrokerSale l s = .blocked (.conflict clauseBrokerFifoChronology clauseBrokerWacPool) := by
+  obtain ⟨rLong, rShort, hL, hS⟩ := brokerRates_covered s.saleDay hcov
   unfold evalBrokerSale
+  rw [hL, hS]
   have hvalid : (s.qtySold == 0 || l.qty < s.qtySold || sumBrokerLotQty l.lots != l.qty) = false := by
     have h1 : (s.qtySold == 0) = false := beq_false_of_ne hpos
     have h2 : ¬(l.qty < s.qtySold) := by omega
@@ -2412,7 +2527,7 @@ theorem gold_broker_future_lot_always_blocks (l : BrokerLedger) (s : BrokerSaleF
     · have hle := (List.all_eq_true.mp h) lot hmem
       simp only [decide_eq_true_eq] at hle
       exact False.elim (Int.not_lt.mpr hle hfut)
-  simp [hvalid, hall]
+  simp [Verdict.bind, hvalid, hall]
 
 /-- T3 (`Art. 97(8^1),(8^5)`): Universal 2026 broker reform scaling (`3x` long-term `1% -> 3%`,
     `2x` short-term `3% -> 6%`) and zero tax on all broker losses. -/
@@ -2561,11 +2676,13 @@ theorem absorbGoldArt119Losses_conserves_and_bounds (currentYear : Nat) (remCap 
   exact h
 
 /-- T5 (`Div 7` universal guard): Any future-dated vintage (`lossYear ≥ incomeYear`) in `priorLosses`
-    ALWAYS blocks `evalDirectCapGainsBucket`! -/
+    ALWAYS blocks `evalDirectCapGainsBucket` for an income year whose rate is in force! -/
 theorem gold_art119_future_vintage_always_blocks (f : DirectCapGainsFacts)
+    (rate : Rate) (hcov : directCapGainsTaxRateInForce f.incomeYear = .value rate)
     (v : CapitalLossVintage) (hmem : v ∈ f.priorLosses) (hfut : f.incomeYear ≤ v.lossYear) :
     evalDirectCapGainsBucket f = .blocked (.outOfScope scopeArt119MalformedVintage) := by
   unfold evalDirectCapGainsBucket
+  rw [hcov]
   have hnotwf : v.wellFormedFor f.incomeYear = false := by
     unfold CapitalLossVintage.wellFormedFor
     have : ¬(v.lossYear < f.incomeYear) := by omega
@@ -2575,7 +2692,7 @@ theorem gold_art119_future_vintage_always_blocks (f : DirectCapGainsFacts)
     · rfl
     · have := (List.all_eq_true.mp h) v hmem
       rw [hnotwf] at this; cases this
-  simp [hall]
+  simp [Verdict.bind, hall]
 
 private theorem pensionNonTaxableThresholdOpt_eq_of_cassActive (d : Day)
     (hact : pensionCassAppliesOn d = true) :
@@ -3082,7 +3199,7 @@ theorem gold_crypto_bounds_and_2026_scaling (txs : List CryptoSale) :
     · exact (hund_bounds txs).2
     · exact Int.le_refl _
   refine ⟨hbase_nn, hbase_le, ?_⟩
-  unfold evalCryptoAnnual cryptoGainsTaxRate
+  unfold evalCryptoAnnual cryptoAnnualAtRate cryptoGainsTaxRate
   dsimp only
   by_cases hb : cryptoAnnualTaxableGainsBani txs ≤ 0
   · simp [hb]

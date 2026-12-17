@@ -51,24 +51,30 @@ theorem intermediaryShortHoldingGainTaxRate_wellFormed : intermediaryShortHoldin
 /-- Tax rate on the yearly net gain of art. 119 from securities and derivatives, by income year -/
 def annualCapitalGainTaxRate : Schedule Rate :=
   { name := "annualCapitalGainTaxRate"
-    earliest := { first := ymd 2026 1 1, value := { num := 4, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 239/2025", "art. XII pct. 16, art. XIII alin. (2) lit. b)"⟩ }
-    later := [] }
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 123 alin. (1^2)"⟩ }
+    later := [
+      { first := ymd 2026 1 1, value := { num := 4, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 239/2025", "art. XII pct. 16, art. XIII alin. (2) lit. b)"⟩ }
+    ] }
 
 theorem annualCapitalGainTaxRate_wellFormed : annualCapitalGainTaxRate.wellFormed = true := by decide +kernel
 
 /-- Tax rate on the gain from transfers of virtual currency, by the date of the gain -/
 def virtualCurrencyGainTaxRate : Schedule Rate :=
   { name := "virtualCurrencyGainTaxRate"
-    earliest := { first := ymd 2026 1 1, value := { num := 4, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 239/2025", "art. XII pct. 14, art. XIII alin. (2) lit. d)"⟩ }
-    later := [] }
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 116 alin. (2) lit. c)"⟩ }
+    later := [
+      { first := ymd 2026 1 1, value := { num := 4, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 239/2025", "art. XII pct. 14, art. XIII alin. (2) lit. d)"⟩ }
+    ] }
 
 theorem virtualCurrencyGainTaxRate_wellFormed : virtualCurrencyGainTaxRate.wellFormed = true := by decide +kernel
 
 /-- Tax rate withheld on goods, services or overpayments a company gives a participant for personal use, art. 114 alin. (2) lit. h) and i) -/
 def participantPersonalBenefitTaxRate : Schedule Rate :=
   { name := "participantPersonalBenefitTaxRate"
-    earliest := { first := ymd 2026 1 1, value := { num := 4, den := 25, den_pos := by decide }, source := ⟨"OUG nr. 89/2025", "art. I pct. 8, art. II alin. (1)"⟩ }
-    later := [] }
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 115 alin. (1)"⟩ }
+    later := [
+      { first := ymd 2026 1 1, value := { num := 4, den := 25, den_pos := by decide }, source := ⟨"OUG nr. 89/2025", "art. I pct. 8, art. II alin. (1)"⟩ }
+    ] }
 
 theorem participantPersonalBenefitTaxRate_wellFormed : participantPersonalBenefitTaxRate.wellFormed = true := by decide +kernel
 
