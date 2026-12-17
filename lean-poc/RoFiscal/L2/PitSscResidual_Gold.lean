@@ -338,8 +338,9 @@ def firstCoveredDay : Day := ymd firstCoveredIncomeYear 1 1
     `data/processed/fiscal_code_dated_articles.json` holds the Code on 1 January, 15 March and
     31 December 2025: `Art. 67` has no `(1^1)`, `Art. 68^3` is absent, and `Art. 83(2^1)-(5)` and
     `Art. 85` tax another category, "închirierea în scop turistic a camerelor", on an annual income norm
-    set by ministerial order. A rule about these categories blocks an earlier year with
-    `beforeCoverage` and this day. -/
+    set by ministerial order. A rule about accommodation services or `Art. 123(2)` blocks an earlier
+    year with `beforeCoverage` and this day. `evalLeaseRegistration` and `evalArt85ShortTermRooms`
+    answer 2025 from the 2025 wording. -/
 def law239WordingFirstDay : Day := ymd 2026 1 1
 
 private def uniqueKeys {α : Type} [BEq α] : List α → Bool
@@ -1364,16 +1365,16 @@ open RoFiscal.L3.CPFBridge in
     15 March and 31 December 2025 (`fiscal_code_dated_articles.json`), with the same words:
     "în termen de cel mult 30 de zile de la încheierea/producerea modificării acestuia", for income
     "altele decât veniturile din arendare și cele din închirierea în scop turistic a camerelor".
-    The short-term rooms let by their owner are a category of `Legea 239/2025`, so that kind is before
-    coverage until 2026. -/
+    Rooms let by their owner in a personal home are exempt on every covered day: for 2025
+    `Art. 83(6)` excludes "cele din închirierea în scop turistic a camerelor situate în locuințe
+    proprietate personală", and from 2026 `Art. 83(5)` excludes "cele din închirierea pe termen scurt
+    de către proprietari a camerelor situate în locuințe proprietate personală". -/
 def evalLeaseRegistration (kind : LeaseKind) (landlord : RegistrationRole) (eventDay : Day) :
     Verdict RegistrationOutcome :=
   if eventDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     match kind, landlord with
-    | .ownerShortTermRooms, _ =>
-        if eventDay < law239WordingFirstDay then .blocked (.beforeCoverage law239WordingFirstDay)
-        else .value .exempt
+    | .ownerShortTermRooms, _ => .value .exempt
     | .agriculturalLease, _ => .value .exempt
     | .ordinary, .otherCoHolder => .value .otherHolderFiles
     | .ordinary, .notDesignatedYet =>
@@ -1502,19 +1503,43 @@ structure Art85ShortTermFacts where
   isArt68_sup3_TourismOperator : Bool
   grossReceiptsBani : Nat
   platformCommissionRetainedBani : Nat
+  /-- Income of 2025 only: the annual income of the rooms set on the annual income norm, which
+      `Art. 85(2)` as worded in 2025 leaves to an order of the tourism minister. It is the norm as
+      adjusted under `Art. 85(4^2)` and reduced to the months let under `Art. 85(4^3)-(4^5)`. -/
+  annualNormIncomeBani : Option Nat := none
 deriving DecidableEq, Repr
 
-/-- **Div 5 Resolution (`Arts. 83(3), 85(1)-(11), 133(35)`)**: Excludes `Art. 68^3` tourism operators
-    (`.outOfScope 6803`), gates `incomeYear ≥ 2026` (`.beforeCoverage law239WordingFirstDay`), requires
+/-- The annual income norm of rooms let for tourism in 2025 is set by order and is not stored. -/
+def factKeyArt85AnnualIncomeNorm : FactKey := .transitionalAct 8502001
+
+/-- **Div 5 Resolution (`Arts. 83(3), 85(1)-(11), 133(35)`)**: blocks an income year before 2025
+    (`.beforeCoverage firstCoveredDay`), then excludes `Art. 68^3` tourism operators (`.outOfScope 6803`).
+    Income of 2025 follows `Art. 85` as worded in 2025 (`fiscal_code_dated_articles.json`, kept for that
+    income by `Art. 220^8(6)`): one to five rooms "datorează un impozit pe venitul stabilit ca normă anuală
+    de venit" (`Art. 85(1)`), at "cotei de 10%" of that income (`Art. 85(6)`). The norm comes from an
+    order that is not stored, so the rule asks for `annualNormIncomeBani`. From 2026 it requires
     `1 ≤ roomsCount ≤ 7` (`.outOfScope 8501`) and `1 ≤ maxContinuousDaysSingleGuest ≤ 30` (`.outOfScope 8303`),
     applying 30% flat deduction and 10% final PIT. -/
 def evalArt85ShortTermRooms (f : Art85ShortTermFacts) : Verdict ShortTermAccommResult :=
-  if f.isArt68_sup3_TourismOperator then
-    .blocked (.outOfScope BlockId.outOfScopeArt68_sup3_OperatorInArt85)
-  else if f.incomeYear < firstCoveredIncomeYear then
+  if f.incomeYear < firstCoveredIncomeYear then
     .blocked (.beforeCoverage firstCoveredDay)
-  else if f.incomeYear < 2026 then
-    .blocked (.beforeCoverage law239WordingFirstDay)
+  else if f.isArt68_sup3_TourismOperator then
+    .blocked (.outOfScope BlockId.outOfScopeArt68_sup3_OperatorInArt85)
+  else if ymd f.incomeYear 1 1 < law239WordingFirstDay then
+    if f.roomsCount < 1 || 5 < f.roomsCount then
+      .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange)
+    else if f.maxContinuousDaysSingleGuest == 0 || 30 < f.maxContinuousDaysSingleGuest then
+      .blocked (.outOfScope BlockId.outOfScopeArt85Over30Days)
+    else
+      match f.annualNormIncomeBani with
+      | none => .blocked (.missing [factKeyArt85AnnualIncomeNorm])
+      | some norm =>
+          .value {
+            statutoryGrossExactBani := (norm : Rat)
+            flatDeduction30ExactBani := 0
+            netAnnualIncomeExactBani := (norm : Rat)
+            finalAnnualPitExactBani := applyRateRat pitStandardRate (norm : Rat)
+          }
   else if f.roomsCount < 1 || 7 < f.roomsCount then
     .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange)
   else if f.maxContinuousDaysSingleGuest == 0 || 30 < f.maxContinuousDaysSingleGuest then
@@ -1529,6 +1554,27 @@ def evalArt85ShortTermRooms (f : Art85ShortTermFacts) : Verdict ShortTermAccommR
       netAnnualIncomeExactBani := net
       finalAnnualPitExactBani := applyRateRat pitStandardRate net
     }
+
+/-- Rooms let for tourism by their owner in 2025 follow the wording of 2025: the lease is not
+    registered (`Art. 83(6)`), the tax is 10% of the annual income on the norm the user gives
+    (`Art. 85(1)`, `(6)`), so 30,000 lei give 3,000 lei, and without the norm the rule asks for it.
+    An income year before 2025 is before coverage, also for a tourism operator. -/
+theorem rooms_let_in_2025_follow_the_2025_wording :
+    evalLeaseRegistration .ownerShortTermRooms .soleHolder (ymd 2025 6 2) = .value .exempt ∧
+    Core.Verdict.map (·.finalAnnualPitExactBani) (evalArt85ShortTermRooms {
+      incomeYear := 2025, roomsCount := 3, maxContinuousDaysSingleGuest := 10
+      isArt68_sup3_TourismOperator := false, grossReceiptsBani := 0, platformCommissionRetainedBani := 0
+      annualNormIncomeBani := some 3000000 }) = .value 300000 ∧
+    evalArt85ShortTermRooms {
+      incomeYear := 2025, roomsCount := 3, maxContinuousDaysSingleGuest := 10
+      isArt68_sup3_TourismOperator := false, grossReceiptsBani := 0, platformCommissionRetainedBani := 0 } =
+      .blocked (.missing [factKeyArt85AnnualIncomeNorm]) ∧
+    evalArt85ShortTermRooms {
+      incomeYear := 2024, roomsCount := 3, maxContinuousDaysSingleGuest := 10
+      isArt68_sup3_TourismOperator := true, grossReceiptsBani := 0, platformCommissionRetainedBani := 0 } =
+      .blocked (.beforeCoverage firstCoveredDay) := by
+  repeat' apply And.intro
+  all_goals decide +kernel
 
 /-!
 ## 6. Annual Loss Carry-Forward, Bonification, D212, 3.5% Redirection & Co-Ownership

@@ -1203,7 +1203,6 @@ inductive Art180To183Status where
   | ineligibleSportsContractLitA
   | ineligibleAlreadyArt154ExemptLitC
   | art183_1NotApplicableToArt180_1_a
-  | beforeLaw141TwoTrancheEffectiveDate
   | optionFilingOutsideElectionYear
   | incompatibleCategoryAndIncomeFacts
   | incompatibleDeathFacts
@@ -1248,11 +1247,17 @@ structure Art180To183Result where
   tranche1DueDay : Option Day
   tranche2NominalDueDay : Option Day
   tranche2AdjustedDueDay : Option Day
+  /-- The one payment deadline of an option exercised by 31 July 2025 (`Art. 220^8(3)`). -/
+  paymentDueDayArt220_8_3 : Option Day
   art183_2ProcedureNote : Art183ProcedureNote
 deriving DecidableEq, Repr
 
 /-- Law 141/2025 effective date (`2025-08-01`) for Art. 182's 25%/75% two-tranche optional CASS payment schedule. -/
 private def art182Law141EffDay : Day := ymd 2025 8 1
+
+/-- `Art. 220^8(3)`: for an option exercised "până la data de 31 iulie 2025 inclusiv", "termenul de plată
+    este cel în vigoare la data exercitării opțiunii, respectiv 25 mai 2026". -/
+private def art220_8_3PaymentDay : Day := ymd 2026 5 25
 
 /-- Arts. 180(1)-(5), 182 & 183(1)-(2): Validate optional CASS eligibility (excluding Law 69/2000 sports contracts
     on `lit. a)` and already Art. 154(1)-exempt persons on `lit. c)`), verify D212 filing anytime within `optionYear`
@@ -1283,6 +1288,7 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani :
     tranche1DueDay := none
     tranche2NominalDueDay := none
     tranche2AdjustedDueDay := none
+    paymentDueDayArt220_8_3 := none
     art183_2ProcedureNote := .exOfficioByAnafProcedureApprovedByOpanaf
   }
   if jan1MinWageBani == 0 then
@@ -1292,8 +1298,6 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani :
     let dec31 : Day := ymd (f.optionYear : Int) 12 31
     if f.optionFilingDay < jan1 || f.optionFilingDay > dec31 then
       noRes .optionFilingOutsideElectionYear
-    else if f.optionFilingDay < art182Law141EffDay then
-      noRes .beforeLaw141TwoTrancheEffectiveDate
     else
       -- Step 1: Check Art. 180(1) category eligibility
       let eligGate : Option (Art180To183Status × Art153CassTriOutcome × Bool) :=
@@ -1383,14 +1387,21 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani :
                           exOfficioDeathRecalculationArt183_2 := .yes
                           fullAnnualCassBase6MwBani := some base6Mw
                           effectiveCassDueExactBani := some prorated
-                          tranche1DueAtFiling25PctExactBani := some t1Full
-                          tranche2DueByMay25NextYear75PctExactBani := some t2Full
+                          tranche1DueAtFiling25PctExactBani :=
+                            if f.optionFilingDay < art182Law141EffDay then none else some t1Full
+                          tranche2DueByMay25NextYear75PctExactBani :=
+                            if f.optionFilingDay < art182Law141EffDay then none else some t2Full
                           assessmentReductionOnDeathExactBani := some reduction
                           remainingPayableAfterDeathAndPaymentsExactBani := remOpt
                           excessPaidBeforeCpfOffsetsExactBani := excOpt
-                          tranche1DueDay := some f.optionFilingDay
-                          tranche2NominalDueDay := some nomMay25
-                          tranche2AdjustedDueDay := adjMay25
+                          tranche1DueDay :=
+                            if f.optionFilingDay < art182Law141EffDay then none else some f.optionFilingDay
+                          tranche2NominalDueDay :=
+                            if f.optionFilingDay < art182Law141EffDay then none else some nomMay25
+                          tranche2AdjustedDueDay :=
+                            if f.optionFilingDay < art182Law141EffDay then none else adjMay25
+                          paymentDueDayArt220_8_3 :=
+                            if f.optionFilingDay < art182Law141EffDay then some art220_8_3PaymentDay else none
                           art183_2ProcedureNote := .exOfficioByAnafProcedureApprovedByOpanaf
                         }
             | some false =>
@@ -1412,23 +1423,59 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani :
                     exOfficioDeathRecalculationArt183_2 := .no
                     fullAnnualCassBase6MwBani := some base6Mw
                     effectiveCassDueExactBani := some fullCass
-                    tranche1DueAtFiling25PctExactBani := some t1Full
-                    tranche2DueByMay25NextYear75PctExactBani := some t2Full
+                    tranche1DueAtFiling25PctExactBani :=
+                      if f.optionFilingDay < art182Law141EffDay then none else some t1Full
+                    tranche2DueByMay25NextYear75PctExactBani :=
+                      if f.optionFilingDay < art182Law141EffDay then none else some t2Full
                     assessmentReductionOnDeathExactBani := some 0
                     remainingPayableAfterDeathAndPaymentsExactBani := remOpt
                     excessPaidBeforeCpfOffsetsExactBani := excOpt
-                    tranche1DueDay := some f.optionFilingDay
-                    tranche2NominalDueDay := some nomMay25
-                    tranche2AdjustedDueDay := adjMay25
+                    tranche1DueDay :=
+                      if f.optionFilingDay < art182Law141EffDay then none else some f.optionFilingDay
+                    tranche2NominalDueDay :=
+                      if f.optionFilingDay < art182Law141EffDay then none else some nomMay25
+                    tranche2AdjustedDueDay :=
+                      if f.optionFilingDay < art182Law141EffDay then none else adjMay25
+                    paymentDueDayArt220_8_3 :=
+                      if f.optionFilingDay < art182Law141EffDay then some art220_8_3PaymentDay else none
                     art183_2ProcedureNote := .exOfficioByAnafProcedureApprovedByOpanaf
                   }
 
 /-- Arts. 180(1)-(5), 182 & 183(1)-(2) for an option year, with the minimum wage in force on 1 January of
     that year (`Art. 135^1(3)`), read from the wage schedule. A wage the user gives counts only for a year
-    whose wage is not published. An option year before the schedule starts is blocked with `beforeCoverage`. -/
+    whose wage is not published. An option year before the schedule starts is blocked with `beforeCoverage`.
+    An option exercised before 1 August 2025 owes the contribution of `Art. 180(2)` in one payment by
+    25 May 2026 (`Art. 220^8(3)`), not in the tranches of `Art. 182` as worded by `Legea 141/2025 Art. II
+    pct. 37`, which `Art. VII alin. (1) lit. g)` applies to options "exercitate ... începând cu data de
+    1 august 2025". Before that day `Art. 182^1` does not exist (`Art. II pct. 38`, same letter g)), so a
+    dependant's option is before coverage, and the earlier wording of `Art. 180(1) lit. d)`, which
+    `Art. II pct. 36` replaced on 1 August 2025, is not stored. -/
 def evalArt180To183OptionalCassAndDeathCessation (f : Art180To183Facts) : Verdict Art180To183Result :=
-  (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr f.jan1MinWageBani (ymd (f.optionYear : Int) 1 1)).map
-    (evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage · f)
+  (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr f.jan1MinWageBani (ymd (f.optionYear : Int) 1 1)).bind
+    fun mw =>
+      if f.optionFilingDay < art182Law141EffDay && f.category == .dependantInsuredArt182_1 then
+        .blocked (.beforeCoverage art182Law141EffDay)
+      else if f.optionFilingDay < art182Law141EffDay && f.category == .earnsIncomeWithoutCassLitD then
+        .blocked (.missing [.historicalText 180 1])
+      else .value (evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage mw f)
+
+/-- `Art. 220^8(3)`: an option exercised on 15 March 2025 owes 10% of 6 wages of 4,050 lei, 2,430 lei,
+    due in one payment on 25 May 2026 with no tranche. A dependant's option of that day is before
+    `Art. 182^1`, and one of `Art. 180(1) lit. d)` needs the wording that is not stored. -/
+theorem optional_cass_chosen_before_august_2025 :
+    Verdict.map (fun r => (r.status, r.effectiveCassDueExactBani, r.tranche1DueAtFiling25PctExactBani,
+        r.tranche2DueByMay25NextYear75PctExactBani, r.paymentDueDayArt220_8_3))
+      (evalArt180To183OptionalCassAndDeathCessation
+        ⟨.earnsArt155CtoHLitB, 2025, ymd 2025 3 15, none, none, none, some true, some false, some false, none, none⟩) =
+      .value (.calculated, some (243000 : Rat), none, none, some (ymd 2026 5 25)) ∧
+    evalArt180To183OptionalCassAndDeathCessation
+      ⟨.dependantInsuredArt182_1, 2025, ymd 2025 3 15, none, none, none, none, none, some false, none, none⟩ =
+      .blocked (.beforeCoverage (ymd 2025 8 1)) ∧
+    evalArt180To183OptionalCassAndDeathCessation
+      ⟨.earnsIncomeWithoutCassLitD, 2025, ymd 2025 3 15, none, none, none, none, none, some false, none, none⟩ =
+      .blocked (.missing [.historicalText 180 1]) := by
+  repeat' apply And.intro
+  all_goals decide +kernel
 
 /-!
 ## 8. Universal Invariants & Kernel-Verified Concrete Examples

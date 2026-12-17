@@ -2431,6 +2431,8 @@ class PitSscResidualCeiInput(FactInput):
     is_art68_3_tourism_operator: bool | None = None
     gross_receipts_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     platform_commission_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
+    # Art. 85(2) as worded in 2025: the annual income norm is set by order, so the user gives it.
+    annual_norm_income_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
 
     @field_validator("other_33pct_benefits_lei", "platform_commission_lei", mode="before")
     @classmethod
@@ -2452,6 +2454,7 @@ class PitSscResidualCeiInput(FactInput):
         "cei_amount_lei",
         "monthly_base_salary_lei",
         "gross_receipts_lei",
+        "annual_norm_income_lei",
         mode="before",
     )
     @classmethod

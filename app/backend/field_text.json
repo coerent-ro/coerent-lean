@@ -432,6 +432,10 @@
       "en": "Annual net gain/loss (lei)",
       "ro": "Câștig net anual / pierdere anuală (lei)"
     },
+    "annual_norm_income_lei": {
+      "en": "Annual income of the rooms on the income norm, 2025 (lei)",
+      "ro": "Venitul anual al camerelor pe baza normei de venit, 2025 (lei)"
+    },
     "annual_real_system_pit_due_lei": {
       "en": "Annual real system PIT due (lei)",
       "ro": "Impozit pe venit datorat anual sistem real (lei)"
