@@ -107559,6 +107559,16 @@
     "Lichidarea unei persoane juridice (art. 91 lit. e))",
     ""
   ],
+  "RoFiscal.L2.Art83_98_Gold.Art91InvestmentCategory.ceiDWithdrawal": [
+    "Sums withdrawn from a CEI-D savings and investment account (Art. 91(f))",
+    "Sume retrase dintr-un cont de economii și de investiții CEI-D (art. 91 lit. f))",
+    ""
+  ],
+  "RoFiscal.L2.Art83_98_Gold.Art91InvestmentCategory.ceiSWithdrawal": [
+    "Sums withdrawn from a CEI-S savings and investment account (Art. 91(f))",
+    "Sume retrase dintr-un cont de economii și de investiții CEI-S (art. 91 lit. f))",
+    ""
+  ],
   "RoFiscal.L2.Art83_98_Gold.Art91InvestmentCategory.otherFinancialInstruments": [
     "Other financial instrument operations (Art. 91(c))",
     "Alte operațiuni cu instrumente financiare (art. 91 lit. c))",
@@ -107582,6 +107592,16 @@
   "RoFiscal.L2.Art83_98_Gold.Art91_93ScopeInput.category": [
     "Investment income category (Art. 91)",
     "Categoria venitului din investiții (art. 91)",
+    ""
+  ],
+  "RoFiscal.L2.Art83_98_Gold.Art91_93ScopeInput.ceiAdministrator": [
+    "Administrator of the CEI account (Art. 92(c))",
+    "Administratorul contului CEI (art. 92 lit. c))",
+    ""
+  ],
+  "RoFiscal.L2.Art83_98_Gold.Art91_93ScopeInput.incomeDay": [
+    "Date the income is realized or the operation takes place",
+    "Data la care se realizează venitul sau are loc operațiunea",
     ""
   ],
   "RoFiscal.L2.Art83_98_Gold.Art91_93ScopeInput.claimedArt93s1": [
@@ -107674,6 +107694,31 @@
     "Venit impozabil din investiții",
     ""
   ],
+  "RoFiscal.L2.Art83_98_Gold.Art91_93Status.exemptCeiWithdrawal": [
+    "CEI withdrawal exempt from income tax in Romania",
+    "Retragere din contul CEI scutită de impozit pe venit în România",
+    ""
+  ],
+  "RoFiscal.L2.Art83_98_Gold.Art92CeiAdministratorKind.romanianResident": [
+    "CEI account administrator that is a Romanian tax resident",
+    "Administrator de conturi CEI rezident fiscal român",
+    ""
+  ],
+  "RoFiscal.L2.Art83_98_Gold.Art92CeiAdministratorKind.nonResidentWithRomanianPermanentEstablishment": [
+    "Non-resident CEI account administrator with a permanent establishment in Romania",
+    "Administrator de conturi CEI nerezident care are sediu permanent în România",
+    ""
+  ],
+  "RoFiscal.L2.Art83_98_Gold.Art92CeiAdministratorKind.nonResidentWithoutRomanianPermanentEstablishment": [
+    "Non-resident CEI account administrator without a permanent establishment in Romania",
+    "Administrator de conturi CEI nerezident fără sediu permanent în România",
+    ""
+  ],
+  "RoFiscal.L2.Art83_98_Gold.Art92CeiAdministratorKind.unknownAdministrator": [
+    "No CEI account, or the administrator's status is unknown",
+    "Fără cont CEI sau statutul administratorului este necunoscut",
+    ""
+  ],
   "RoFiscal.L2.Art83_98_Gold.Art92DerivativeIntermediary.nonResidentWithRoPeIntermediary": [
     "Non-resident with Romanian PE acting as intermediary",
     "Nerezident cu sediu permanent în România având calitatea de intermediar",
@@ -107714,6 +107759,11 @@
     "Titluri de plată ale titularilor inițiali din evidenta CCSD sau mostenitorilor (art. 93 alin. (1) lit. d))",
     ""
   ],
+  "RoFiscal.L2.Art83_98_Gold.Art93s1ExemptionEvent.ceiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    ""
+  ],
   "RoFiscal.L2.Art83_98_Gold.Art93s1ExemptionEvent.carMutualAidSocialFundDistribution": [
     "Mutual aid association (CAR) distributions on social fund (Art. 93(1)(b))",
     "Venituri repartizate membrilor CAR în funcție de fondul social (art. 93 alin. (1) lit. b))",
@@ -107752,6 +107802,11 @@
   "RoFiscal.L2.Art83_98_Gold.Art93s2NonTaxableEvent.contributionInKindLaw31_1990": [
     "Contribution in kind of shares/equity under Law 31/1990 (Art. 93(2)(m))",
     "Aport în natura de acțiuni/părți sociale conform Legii 31/1990 (art. 93 alin. (2) lit. m))",
+    ""
+  ],
+  "RoFiscal.L2.Art83_98_Gold.Art93s2NonTaxableEvent.ceiTransferToSameTypeAccountOrToHeirs": [
+    "Transfer of CEI assets to another account of the same type and holder, or from a deceased holder's account to the heirs (Art. 93(2)(n))",
+    "Transferul activelor din contul CEI în alt cont de același tip și cu același titular sau din contul titularului decedat în contul moștenitorilor (art. 93 alin. (2) lit. n))",
     ""
   ],
   "RoFiscal.L2.Art83_98_Gold.Art93s2NonTaxableEvent.depositaryReceiptConversion": [
@@ -165192,11 +165247,6 @@
   "RoFiscal.L2.Art84_Gold.Art84RecordsFilingStatus.determined": [
     "Obligations determined",
     "Obligații determinate",
-    "plain"
-  ],
-  "RoFiscal.L2.Art84_Gold.Art84RecordsFilingStatus.needsEventDateFor2024Oug138": [
-    "Needs 2024 event date to test OUG 138/2024 (effective 2024-12-05)",
-    "Necesită data evenimentului din 2024 pentru verificarea OUG 138/2024 (aplicabil din 2024-12-05)",
     "plain"
   ],
   "RoFiscal.L2.Art84_Gold.Art84s1PaymentMode.exclusivelyInKind": [

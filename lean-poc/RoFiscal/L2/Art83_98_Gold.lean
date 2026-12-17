@@ -354,7 +354,9 @@ def evalArt83RentalScopeAndShortTerm (inp : Art83RentalScopeInput) : Verdict Art
             appliesChapterXIArt89 := some false
             leaseRegistrationRequiredArt83s5 := some false }
       | .shortTermPersonalRooms =>
-          if inp.incomeYear < 2026 then
+          if inp.incomeYear < firstCoveredIncomeYear then
+            .blocked (.beforeCoverage firstCoveredDay)
+          else if inp.incomeYear < 2026 then
             .blocked (.missing [.historicalText 83 2])
           else if hasDuplicateNat (inp.dwellings.map (fun d => d.dwellingId)) then
             .blocked (.conflict scopeIdArt83DuplicateDwelling 8302)
@@ -524,7 +526,9 @@ private def sumArt85ReceiptsRon : List Art85ReceiptItem → Option Rat
       D212 filing deadline when gross > 0 (`Art. 85(10)` + `Art. 122(3)`), and state-budget payment (`Art. 85(11)`). -/
 def evalArt85ShortTermRoomsAnnual (inp : Art85ShortTermAnnualInput) : Verdict Art85ShortTermAnnualResult :=
   let yearDays : Nat := if isLeapYear (inp.incomeYear : Int) then 366 else 365
-  if inp.incomeYear < 2026 then
+  if inp.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if inp.incomeYear < 2026 then
     .blocked (.missing [.historicalText 85 1])
   else if inp.isArt68_3IndependentOperator || 7 < inp.totalShortTermRoomsAcrossDwellings then
     .blocked (.outOfScope scopeIdArt85ExcludedOperator)
@@ -578,7 +582,9 @@ def evalArt85ShortTermRoomsAnnual (inp : Art85ShortTermAnnualInput) : Verdict Ar
 ## 5. Articles 91, 92 & 93(1)-(2) — Investment Income Scope, Romanian Source & Non-Taxable Events
 -/
 
-/-- The five statutory investment income categories (`Art. 91(a)-(e)` + `HG 1/2016 Titlul IV pct. 22`). -/
+/-- The statutory investment income categories (`Art. 91(a)-(e)` + `HG 1/2016 Titlul IV pct. 22`), and from
+    1 January 2027 the sums withdrawn from CEI-D and CEI-S savings and investment accounts
+    (`Art. 91(f)`, added by `Legea nr. 202/2026 Art. 19`). -/
 inductive Art91InvestmentCategory where
   | dividends
   | interest
@@ -587,6 +593,8 @@ inductive Art91InvestmentCategory where
   | otherFinancialInstruments
   | investmentGoldTransfer
   | legalEntityLiquidation
+  | ceiDWithdrawal
+  | ceiSWithdrawal
   | outsideArt91
 deriving DecidableEq, Repr
 
@@ -605,16 +613,29 @@ inductive Art92DerivativeIntermediary where
   | unknownIntermediary
 deriving DecidableEq, Repr
 
-/-- Statutory non-taxable investment income events under `Art. 93(1)(a)-(d)`. -/
+/-- The administrator of the CEI account at which the holder or the heir has the account
+    (`Art. 92(c)`, in force from 1 January 2027). -/
+inductive Art92CeiAdministratorKind where
+  | romanianResident
+  | nonResidentWithRomanianPermanentEstablishment
+  | nonResidentWithoutRomanianPermanentEstablishment
+  | unknownAdministrator
+deriving DecidableEq, Repr
+
+/-- Statutory non-taxable investment income events under `Art. 93(1)(a)-(d)`, and from 1 January 2027
+    the income realized in a CEI account while it is held (`Art. 93(1)(e)`). -/
 inductive Art93s1ExemptionEvent where
   | none
   | publicDebtStateOrUatRepo
   | carMutualAidSocialFundDistribution
   | fondulProprietateaFirstTradeLaw247
   | anrpPaymentTitleCcsdEntitled
+  | ceiIncomeDuringHolding
 deriving DecidableEq, Repr
 
-/-- Statutory non-taxable transfer/corporate events under `Art. 93(2)(a)-(m)`. -/
+/-- Statutory non-taxable transfer/corporate events under `Art. 93(2)(a)-(m)`, and from 1 January 2027
+    the transfer of CEI assets to another account of the same type and holder or to the heirs' account
+    (`Art. 93(2)(n)`). -/
 inductive Art93s2NonTaxableEvent where
   | none
   | inheritanceOrDonationAtAcquisition
@@ -632,6 +653,7 @@ inductive Art93s2NonTaxableEvent where
   | securitiesLendingCollateralTransfer
   | art32_33Reorganization
   | contributionInKindLaw31_1990
+  | ceiTransferToSameTypeAccountOrToHeirs
 deriving DecidableEq, Repr
 
 /-- Classification outcome for `evalArt91_93InvestmentScopeAndExemptions`. -/
@@ -641,10 +663,13 @@ inductive Art91_93Status where
   | nonTaxableArt93s2
   | outsideArt91InvestmentIncome
   | needsSourceOrEligibilityEvidence
+  | exemptCeiWithdrawal
 deriving DecidableEq, Repr
 
-/-- Input facts for `evalArt91_93InvestmentScopeAndExemptions`. -/
+/-- Input facts for `evalArt91_93InvestmentScopeAndExemptions`. `incomeDay` is the day the income is
+    realized or the operation takes place. `ceiAdministrator` matters only for a CEI account. -/
 structure Art91_93ScopeInput where
+  incomeDay : Day
   category : Art91InvestmentCategory
   issuerResidence : Art92IssuerResidence
   derivativeIntermediary : Art92DerivativeIntermediary
@@ -653,6 +678,7 @@ structure Art91_93ScopeInput where
   claimedArt93s2 : Art93s2NonTaxableEvent
   isFirstTradeOfShares : Option Bool
   isInitialEntitledHolderOrHeir : Option Bool
+  ceiAdministrator : Art92CeiAdministratorKind
 deriving DecidableEq, Repr
 
 /-- Output of `evalArt91_93InvestmentScopeAndExemptions`. -/
@@ -664,7 +690,22 @@ structure Art91_93ScopeResult where
   applicableArt93ProvisionCode : Nat
 deriving DecidableEq, Repr
 
-private def art92SourceResult (inp : Art91_93ScopeInput) : Option Bool :=
+/-- The case is about a CEI account: a withdrawal, income while the account is held, or a transfer of its assets. -/
+private def concernsCeiAccount (inp : Art91_93ScopeInput) : Bool :=
+  inp.category == .ceiDWithdrawal || inp.category == .ceiSWithdrawal ||
+  inp.claimedArt93s1 == .ceiIncomeDuringHolding ||
+  inp.claimedArt93s2 == .ceiTransferToSameTypeAccountOrToHeirs
+
+/-- `Art. 92(c)`: CEI income is obtained from Romania when the administrator holding the account is a
+    Romanian tax resident or a non-resident with a permanent establishment in Romania. -/
+private def art92CeiSourceResult (admin : Art92CeiAdministratorKind) : Option Bool :=
+  match admin with
+  | .romanianResident | .nonResidentWithRomanianPermanentEstablishment => some true
+  | .nonResidentWithoutRomanianPermanentEstablishment => some false
+  | .unknownAdministrator => none
+
+/-- `Art. 92(a)` and `(b)`: the source test by the issuer of a security or the intermediary of a derivative. -/
+private def art92IssuerOrIntermediarySourceResult (inp : Art91_93ScopeInput) : Option Bool :=
   match inp.category with
   | .securitiesNonDerivative =>
       match inp.issuerResidence with
@@ -681,6 +722,20 @@ private def art92SourceResult (inp : Art91_93ScopeInput) : Option Bool :=
         | .unknownIntermediary => none
   | _ => none
 
+/-- `Art. 92`: income is obtained from Romania when one of its letters applies. For a CEI account letter (c)
+    comes first, and letters (a) and (b) still apply to a security or a derivative held in the account. -/
+private def art92SourceResult (inp : Art91_93ScopeInput) : Option Bool :=
+  let byIssuerOrIntermediary := art92IssuerOrIntermediarySourceResult inp
+  if concernsCeiAccount inp then
+    match art92CeiSourceResult inp.ceiAdministrator with
+    | some true => some true
+    | some false =>
+        match inp.category with
+        | .securitiesNonDerivative | .financialDerivatives => byIssuerOrIntermediary
+        | _ => some false
+    | none => if byIssuerOrIntermediary == some true then some true else none
+  else byIssuerOrIntermediary
+
 private def art93s1CompatibleWithCategory (cat : Art91InvestmentCategory) (ev : Art93s1ExemptionEvent) : Bool :=
   match ev with
   | .none => true
@@ -692,6 +747,10 @@ private def art93s1CompatibleWithCategory (cat : Art91InvestmentCategory) (ev : 
       cat == .securitiesNonDerivative
   | .anrpPaymentTitleCcsdEntitled =>
       cat == .securitiesNonDerivative || cat == .otherFinancialInstruments
+  | .ceiIncomeDuringHolding =>
+      -- `Legea nr. 202/2026 Art. 6`: CEI funds go into bonds, shares, UCITS and other listed instruments, never into derivatives.
+      cat == .dividends || cat == .interest || cat == .securitiesNonDerivative ||
+      cat == .otherFinancialInstruments || cat == .legalEntityLiquidation
 
 private def art93s2CompatibleWithCategory (cat : Art91InvestmentCategory) (ev : Art93s2NonTaxableEvent) : Bool :=
   match ev with
@@ -703,7 +762,16 @@ private def art93s2CompatibleWithCategory (cat : Art91InvestmentCategory) (ev : 
       cat == .securitiesNonDerivative || cat == .otherFinancialInstruments
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 91, 92, 93(1) & 93(2)` (+ `HG 1/2016 Titlul IV pct. 22`).
-    - Classifies all five `Art. 91` investment income categories (dividends, interest, securities/derivatives/other
+    - Blocks an `incomeDay` before `firstCoveredDay` with `.beforeCoverage`.
+    - CEI accounts (`Legea nr. 202/2026 Art. 19 and 20`, in force from 1 January 2027): `Art. 91(f)` withdrawals,
+      the `Art. 92(c)` source test by the account administrator, income while the account is held (`Art. 93(1)(e)`)
+      and transfers to a same-type account or to the heirs (`Art. 93(2)(n)`). An earlier day blocks with
+      `.outOfScope outOfScopeCeiPre2027`. A CEI-D withdrawal through a Romanian resident administrator or one with a
+      Romanian permanent establishment is taxable (`Art. 96^2`, amount in `PitSscResidual_Gold.evalCeiWithdrawal`).
+      A CEI-S withdrawal is exempt (`Legea nr. 202/2026 Art. 3(1)(a)`), and so is any withdrawal through a
+      non-resident administrator without a Romanian permanent establishment, whose income during holding is
+      taxed as foreign income instead (`Art. 130(3^2)`).
+    - Classifies the `Art. 91` investment income categories (dividends, interest, securities/derivatives/other
       financial instruments, investment gold, liquidation) and rejects incompatible `Art. 93` category-exemption pairings.
     - Determines Romanian-source status under `Art. 92(a)` (Romanian-resident issuer for non-derivative securities)
       and `Art. 92(b)` (qualifying Romanian resident or RO-PE intermediary where the taxpayer holds the account
@@ -711,6 +779,11 @@ private def art93s2CompatibleWithCategory (cat : Art91InvestmentCategory) (ev : 
     - Evaluates every `Art. 93(1)(a)-(d)` and `Art. 93(2)(a)-(m)` exemption with short-circuit failure when
       a cumulative entitlement condition is already `false`. -/
 def evalArt91_93InvestmentScopeAndExemptions (inp : Art91_93ScopeInput) : Verdict Art91_93ScopeResult :=
+  if inp.incomeDay < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if concernsCeiAccount inp && decide (inp.incomeDay < legea202_2026_effDay) then
+    .blocked (.outOfScope BlockId.outOfScopeCeiPre2027)
+  else
   match inp.category with
   | .outsideArt91 =>
       .value {
@@ -726,7 +799,47 @@ def evalArt91_93InvestmentScopeAndExemptions (inp : Art91_93ScopeInput) : Verdic
         .blocked (.conflict scopeIdArt93IncompatibleExemption 9301)
       else
       let roSource := art92SourceResult inp
+      let ceiSource := art92CeiSourceResult inp.ceiAdministrator
+      let ceiWithdrawal := cat == .ceiDWithdrawal || cat == .ceiSWithdrawal
+      if ceiWithdrawal && (cat == .ceiSWithdrawal || ceiSource == some false) then
+        .value {
+          status := .exemptCeiWithdrawal
+          isInvestmentIncomeArt91 := true
+          isRomanianSourceArt92 := roSource
+          isNonTaxableArt93 := some false
+          applicableArt93ProvisionCode := 0 }
+      else if ceiWithdrawal && ceiSource.isNone then
+        .value {
+          status := .needsSourceOrEligibilityEvidence
+          isInvestmentIncomeArt91 := true
+          isRomanianSourceArt92 := none
+          isNonTaxableArt93 := some false
+          applicableArt93ProvisionCode := 0 }
+      else
       match inp.claimedArt93s1 with
+      | .ceiIncomeDuringHolding =>
+          match ceiSource with
+          | some true =>
+              .value {
+                status := .nonTaxableArt93s1
+                isInvestmentIncomeArt91 := true
+                isRomanianSourceArt92 := roSource
+                isNonTaxableArt93 := some true
+                applicableArt93ProvisionCode := 930105 }
+          | some false =>
+              .value {
+                status := .taxableInvestmentIncome
+                isInvestmentIncomeArt91 := true
+                isRomanianSourceArt92 := roSource
+                isNonTaxableArt93 := some false
+                applicableArt93ProvisionCode := 0 }
+          | none =>
+              .value {
+                status := .needsSourceOrEligibilityEvidence
+                isInvestmentIncomeArt91 := true
+                isRomanianSourceArt92 := roSource
+                isNonTaxableArt93 := none
+                applicableArt93ProvisionCode := 930105 }
       | .publicDebtStateOrUatRepo =>
           .value {
             status := .nonTaxableArt93s1
@@ -847,6 +960,7 @@ def evalArt91_93InvestmentScopeAndExemptions (inp : Art91_93ScopeInput) : Verdic
                 | .securitiesLendingCollateralTransfer => 930213
                 | .art32_33Reorganization => 930214
                 | .contributionInKindLaw31_1990 => 930215
+                | .ceiTransferToSameTypeAccountOrToHeirs => 930216
                 | _ => 0
               .value {
                 status := .nonTaxableArt93s2
@@ -966,10 +1080,11 @@ def art95SumLossesBani : List Art95DerivativeOperation → Nat
     - Routes qualifying Romanian-resident / RO-PE intermediaries to per-transaction intermediary determination and
       `Art. 97(8^1)` withholding (`Art. 95(2),(5)`), and non-intermediated / foreign-broker operations to annual
       cumulative beneficiary determination (`Art. 95^1(1)-(3)`).
-    - Enforces fiscal-year operation bounds, principal bounds, and documentary support (`hasSupportingDocuments`). -/
+    - Enforces fiscal-year operation bounds, principal bounds, and documentary support (`hasSupportingDocuments`).
+    - Blocks an income year before the stored law text with `.beforeCoverage`. -/
 def evalArt95DerivativesGainLoss (inp : Art95DerivativesInput) : Verdict Art95DerivativesResult :=
-  if inp.incomeYear < 2023 then
-    .blocked (.missing [.historicalText 9501 1])
+  if inp.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
   else if inp.operations.any (fun op => !(dayInYear inp.incomeYear op.operationDay)) then
     .blocked (.conflict scopeIdArt95OpOutOfYear 9501)
   else if inp.operations.any (fun op =>
@@ -1169,14 +1284,15 @@ private def latestTaxableTxDay : List Art96s1TransactionItem → Option Day
     `CPF Art. 75` & `Art. 155(2)`).
     - Verifies entity qualification for `Art. 96^1(1)` intermediaries (resident brokers, SAI, self-managed
       investment companies, AIFMs, non-residents with RO PE) across both Romanian and foreign securities/derivatives,
-      applying date-gated `Art. 97(8^1)` rates (`1%/3%` in 2023–2025; `3%/6%` from 2026-01-01), monthly CPF Art. 155(2)
+      applying date-gated `Art. 97(8^1)` rates (`1%/3%` in 2025; `3%/6%` from 2026-01-01), monthly CPF Art. 155(2)
       remittance deadlines, annual taxpayer statement deadline (last day of Feb `Y+1`), and `Art. 132(2)` Form 205 deadline.
     - Implements `Art. 96^1(2)` obligations for investment-gold transfer entities (per-transfer gain/loss, annual
-      taxpayer information, and annual `Art. 132(2)` reporting per ANAF order — with ZERO withholding). -/
+      taxpayer information, and annual `Art. 132(2)` reporting per ANAF order, with ZERO withholding).
+    - Blocks an income year before the stored law text with `.beforeCoverage`. -/
 def evalArt96s1IntermediaryAndGoldObligations (inp : Art96s1ObligationsInput) :
     Verdict Art96s1ObligationsResult :=
-  if inp.incomeYear < 2023 then
-    .blocked (.missing [.historicalText 9601 1])
+  if inp.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
   else if inp.transactions.isEmpty then
     .blocked (.outOfScope 9601104)
   else match inp.entityRole with
@@ -1345,10 +1461,12 @@ private def sumArt96TxNet : List Art96TransactionItem → Int
     - Excludes non-gold operations effected through `Art. 96^1(1)` Romanian intermediaries (taxed at source under
       `Art. 97(8^1)`), while keeping investment gold inside `Art. 96(1)`.
     - Applies the 70% Chapter XI carried-loss offset cap (`Art. 119`), taxes the taxable annual net gain under
-      Chapter XI (`10%` in 2025, `16%` from 2026 per `Art. 123(1^2)`), and establishes taxpayer D212 filing
-      and due date (`Art. 96(2)` -> `Art. 122`). -/
+      Chapter XI at the rate of `evalDirectCapGainsTaxRate` (`10%` in 2025, `16%` from 2026 per
+      `Art. 123(1^2)`; an earlier income year blocks with `.beforeCoverage`), and establishes taxpayer D212
+      filing and due date (`Art. 96(2)` -> `Art. 122`). -/
 def evalArt96_98AnnualDirectPortfolio (inp : Art96_98AnnualDirectInput) :
     Verdict Art96_98AnnualDirectResult :=
+  Core.Verdict.bind (evalDirectCapGainsTaxRate inp.incomeYear) fun rate =>
   if inp.transactions.any (fun t => !(dayInYear inp.incomeYear t.txDay)) then
     .blocked (.conflict scopeIdArt96TxOutOfYear 9601)
   else if inp.transactions.any (fun t => t.effectedThroughArt96s1Intermediary && t.assetClass != .investmentGold) then
@@ -1363,8 +1481,7 @@ def evalArt96_98AnnualDirectPortfolio (inp : Art96_98AnnualDirectInput) :
       let totGains := sumArt96TxGains matched
       let totLosses := sumArt96TxLosses matched
       let annNet := sumArt96TxNet matched
-      let rate := directCapGainsTaxRate inp.incomeYear
-      let ratePct : Nat := if inp.incomeYear < 2026 then 10 else 16
+      let ratePct : Nat := rate.num * 100 / rate.den
       if annNet ≤ 0 then
         .value {
           isForeignBucket := inp.targetCountryId != 0
@@ -1693,6 +1810,8 @@ theorem art83_98_kernel_regressions :
     -- 3. Art. 91-93 F3: FP first trade by initial holder is non-taxable; short-circuit false works with omitted second flag;
     --    dividends + directTransferBetweenSpouses blocks on conflict 9300101.
     (match evalArt91_93InvestmentScopeAndExemptions {
+        incomeDay := ymd 2026 6 1
+        ceiAdministrator := .unknownAdministrator
         category := .securitiesNonDerivative
         issuerResidence := .romanianResident
         derivativeIntermediary := .unknownIntermediary
@@ -1704,6 +1823,8 @@ theorem art83_98_kernel_regressions :
       | .value r => r.status == .nonTaxableArt93s1 && r.isRomanianSourceArt92 == some true && r.applicableArt93ProvisionCode == 930103
       | _ => false) = true ∧
     (match evalArt91_93InvestmentScopeAndExemptions {
+        incomeDay := ymd 2026 6 1
+        ceiAdministrator := .unknownAdministrator
         category := .securitiesNonDerivative
         issuerResidence := .romanianResident
         derivativeIntermediary := .unknownIntermediary
@@ -1715,6 +1836,8 @@ theorem art83_98_kernel_regressions :
       | .value r => r.status == .taxableInvestmentIncome && r.isNonTaxableArt93 == some false
       | _ => false) = true ∧
     (match evalArt91_93InvestmentScopeAndExemptions {
+        incomeDay := ymd 2026 6 1
+        ceiAdministrator := .unknownAdministrator
         category := .dividends
         issuerResidence := .romanianResident
         derivativeIntermediary := .unknownIntermediary
@@ -1837,6 +1960,78 @@ theorem art96s1_loss_only_reporting :
           r.latestWithholdingRemittanceDueDay.isNone && r.mustSendAnnualTaxpayerStatement == some true &&
           r.anafArt132s2ReturnDueDay == some (ymd 2027 3 1)
       | _ => false) = true := by
+  decide +kernel
+
+/-!
+## CEI accounts in Articles 91, 92 and 93 (`Legea nr. 202/2026`, in force from 1 January 2027)
+-/
+
+private def ceiScopeCase (day : Day) (category : Art91InvestmentCategory) (administrator : Art92CeiAdministratorKind)
+    (s1 : Art93s1ExemptionEvent) (s2 : Art93s2NonTaxableEvent) : Art91_93ScopeInput :=
+  { incomeDay := day
+    category := category
+    issuerResidence := .unknownIssuerResidence
+    derivativeIntermediary := .unknownIntermediary
+    accountOpenedAtQualifyingIntermediary := none
+    claimedArt93s1 := s1
+    claimedArt93s2 := s2
+    isFirstTradeOfShares := none
+    isInitialEntitledHolderOrHeir := none
+    ceiAdministrator := administrator }
+
+/-- A day before the first covered day is blocked, whatever the category. -/
+theorem art91_93_before_coverage (inp : Art91_93ScopeInput) (h : inp.incomeDay < firstCoveredDay) :
+    evalArt91_93InvestmentScopeAndExemptions inp = .blocked (.beforeCoverage firstCoveredDay) := by
+  unfold evalArt91_93InvestmentScopeAndExemptions
+  simp [h]
+
+/-- A CEI withdrawal, CEI income or CEI transfer on a covered day before 1 January 2027 is blocked:
+    `Legea nr. 202/2026 Art. 20` applies the new letters to income realized from that day. -/
+theorem art91_93_cei_blocked_before_start (inp : Art91_93ScopeInput)
+    (hcovered : firstCoveredDay ≤ inp.incomeDay) (hcei : concernsCeiAccount inp = true)
+    (hbefore : inp.incomeDay < legea202_2026_effDay) :
+    evalArt91_93InvestmentScopeAndExemptions inp = .blocked (.outOfScope BlockId.outOfScopeCeiPre2027) := by
+  unfold evalArt91_93InvestmentScopeAndExemptions
+  have hnot : ¬ inp.incomeDay < firstCoveredDay := Int.not_lt.mpr hcovered
+  simp [hnot, hcei, hbefore]
+
+/-- `Art. 91(f)`, `92(c)`, `93(1)(e)`, `93(2)(n)` on the first day and after: the outcome follows the account
+    type and the administrator. A case without a CEI account keeps its outcome on both sides of the start day. -/
+theorem art91_93_cei_cases :
+    evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2026 12 31) .ceiDWithdrawal .romanianResident .none .none)
+      = .blocked (.outOfScope BlockId.outOfScopeCeiPre2027) ∧
+    (match evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2027 1 1) .ceiDWithdrawal .romanianResident .none .none) with
+      | .value r => r.status == .taxableInvestmentIncome && r.isInvestmentIncomeArt91 && r.isRomanianSourceArt92 == some true
+      | _ => false) = true ∧
+    (match evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2027 1 1) .ceiDWithdrawal .nonResidentWithoutRomanianPermanentEstablishment .none .none) with
+      | .value r => r.status == .exemptCeiWithdrawal && r.isRomanianSourceArt92 == some false
+      | _ => false) = true ∧
+    (match evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2027 1 1) .ceiDWithdrawal .unknownAdministrator .none .none) with
+      | .value r => r.status == .needsSourceOrEligibilityEvidence
+      | _ => false) = true ∧
+    (match evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2027 1 1) .ceiSWithdrawal .romanianResident .none .none) with
+      | .value r => r.status == .exemptCeiWithdrawal && r.isInvestmentIncomeArt91 && r.isRomanianSourceArt92 == some true
+      | _ => false) = true ∧
+    (match evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2027 3 1) .dividends .nonResidentWithRomanianPermanentEstablishment .ceiIncomeDuringHolding .none) with
+      | .value r => r.status == .nonTaxableArt93s1 && r.applicableArt93ProvisionCode == 930105 && r.isRomanianSourceArt92 == some true
+      | _ => false) = true ∧
+    (match evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2027 3 1) .dividends .nonResidentWithoutRomanianPermanentEstablishment .ceiIncomeDuringHolding .none) with
+      | .value r => r.status == .taxableInvestmentIncome && r.isNonTaxableArt93 == some false
+      | _ => false) = true ∧
+    (match evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2027 3 1) .securitiesNonDerivative .unknownAdministrator .none .ceiTransferToSameTypeAccountOrToHeirs) with
+      | .value r => r.status == .nonTaxableArt93s2 && r.applicableArt93ProvisionCode == 930216
+      | _ => false) = true ∧
+    (match evalArt91_93InvestmentScopeAndExemptions { ceiScopeCase (ymd 2027 3 1) .securitiesNonDerivative
+          .nonResidentWithoutRomanianPermanentEstablishment .ceiIncomeDuringHolding .none with issuerResidence := .romanianResident } with
+      | .value r => r.status == .taxableInvestmentIncome && r.isRomanianSourceArt92 == some true
+      | _ => false) = true ∧
+    (match evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2027 3 1) .financialDerivatives .romanianResident .ceiIncomeDuringHolding .none) with
+      | .blocked (.conflict c _) => c == scopeIdArt93IncompatibleExemption
+      | _ => false) = true ∧
+    evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2024 12 31) .dividends .unknownAdministrator .none .none)
+      = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2026 12 31) .dividends .unknownAdministrator .none .none)
+      = evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2027 1 1) .dividends .unknownAdministrator .none .none) := by
   decide +kernel
 
 end RoFiscal.L2.Art83_98_Gold

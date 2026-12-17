@@ -516,7 +516,7 @@ RoFiscal.L2.CapGains_Gold.cryptoSaleFromNetGain	internal
 RoFiscal.L2.CapGains_Gold.dayArt101_1Repealed	catalog
 RoFiscal.L2.CapGains_Gold.evalAgriNorm	adapter reference
 RoFiscal.L2.CapGains_Gold.evalBrokerSale	adapter reference
-RoFiscal.L2.CapGains_Gold.evalCryptoAnnual	adapter reference
+RoFiscal.L2.CapGains_Gold.evalCryptoAnnualInForce	adapter reference
 RoFiscal.L2.CapGains_Gold.evalDirectCapGainsBucket	adapter reference
 RoFiscal.L2.CapGains_Gold.evalGambling	adapter reference
 RoFiscal.L2.CapGains_Gold.evalInterest	adapter reference

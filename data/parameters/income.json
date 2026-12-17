@@ -71,6 +71,10 @@
       "title": {"en": "Tax rate on the yearly net gain of art. 119 from securities and derivatives, by income year", "ro": "Cota de impozit pe câștigul net anual determinat potrivit art. 119, după anul venitului"},
       "unit": "percent",
       "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 123 alin. (1^2)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "prin aplicarea cotei de 10% asupra câștigului net anual impozabil determinat potrivit prevederilor art. 119"}
+         ]},
         {"from": "2026-01-01", "value": "16", "act": "Legea nr. 239/2025", "provision": "art. XII pct. 16, art. XIII alin. (2) lit. b)",
          "evidence": [
            {"file": "fiscal_code_official.json", "quote": "prin aplicarea cotei de 16% asupra câștigului net anual impozabil determinat potrivit prevederilor art. 119"},
@@ -83,6 +87,11 @@
       "title": {"en": "Tax rate on the gain from transfers of virtual currency, by the date of the gain", "ro": "Cota de impozit pe câștigul din transferul de monedă virtuală, după data câștigului"},
       "unit": "percent",
       "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 116 alin. (2) lit. c)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "contribuțiile sociale datorate de persoanele fizice prin aplicarea cotei de 10% asupra:"},
+           {"file": "fiscal_code_dated_articles.json", "quote": "c) câștigului din transferul de monedă virtuală în cazul veniturilor prevăzute la art. 114 alin. (2) lit. m)"}
+         ]},
         {"from": "2026-01-01", "value": "16", "act": "Legea nr. 239/2025", "provision": "art. XII pct. 14, art. XIII alin. (2) lit. d)",
          "evidence": [
            {"file": "fiscal_code_official.json", "quote": "prin aplicarea cotei de 16% asupra câștigului din transferul de monedă virtuală"},
@@ -95,6 +104,10 @@
       "title": {"en": "Tax rate withheld on goods, services or overpayments a company gives a participant for personal use, art. 114 alin. (2) lit. h) and i)", "ro": "Cota de impozit reținută pentru bunurile, serviciile sau sumele acordate unui participant în folosul personal, art. 114 alin. (2) lit. h) și i)"},
       "unit": "percent",
       "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 115 alin. (1)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "prin aplicarea cotei de 10% asupra venitului brut pentru veniturile prevăzute la art. 114"}
+         ]},
         {"from": "2026-01-01", "value": "16", "act": "OUG nr. 89/2025", "provision": "art. I pct. 8, art. II alin. (1)",
          "evidence": [
            {"file": "fiscal_code_official.json", "quote": "b) 16% pentru veniturile prevăzute la art. 114 alin. (2) lit. h) și i)"},
