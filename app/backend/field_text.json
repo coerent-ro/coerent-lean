@@ -3540,6 +3540,10 @@
       "en": "Company already under the microenterprise tax regime",
       "ro": "Firmă deja în regimul microîntreprinderilor"
     },
+    "earlier_micro_tax_payer": {
+      "en": "Paid the microenterprise tax after 1 January 2023 and no longer pays it",
+      "ro": "A plătit impozit pe veniturile microîntreprinderilor după 1 ianuarie 2023 și nu îl mai plătește"
+    },
     "is_extra_management_car": {
       "en": "Additional car for the same manager",
       "ro": "Autoturism suplimentar pentru aceeași persoană de conducere"
@@ -6513,8 +6517,12 @@
       "ro": "Da"
     },
     "turnoverOver100kEur": {
-      "en": "Turnover over 100,000 EUR",
-      "ro": "Cifra de afaceri peste 100.000 EUR"
+      "en": "Revenue over the microenterprise ceiling of the fiscal year",
+      "ro": "Venituri peste plafonul microîntreprinderilor din anul fiscal"
+    },
+    "earlierMicroTaxPayer": {
+      "en": "Paid the microenterprise tax after 1 January 2023 and left it (Art. 48(2), fiscal year 2025)",
+      "ro": "A plătit impozit pe veniturile microîntreprinderilor după 1 ianuarie 2023 și a ieșit din sistem (art. 48 alin. (2), anul fiscal 2025)"
     },
     "turnover_cap_075pct_lei": {
       "en": "Turnover cap 0.75% (lei)",
@@ -6861,8 +6869,8 @@
       "ro": "Cota efectivă"
     },
     "eur_100k_ceiling_lei": {
-      "en": "Lei equivalent of the EUR 100,000 ceiling (lei)",
-      "ro": "Echivalentul în lei al plafonului de 100.000 EUR (lei)"
+      "en": "Lei equivalent of the revenue ceiling of the fiscal year (lei)",
+      "ro": "Echivalentul în lei al plafonului de venituri al anului fiscal (lei)"
     },
     "gross_floor_lei": {
       "en": "IMCA minimum tax floor (lei)",
@@ -13983,6 +13991,10 @@
     "is_existing_micro": {
       "en": "Is the company already a microenterprise?",
       "ro": "Firma este deja microîntreprindere?"
+    },
+    "earlier_micro_tax_payer": {
+      "en": "Did the company pay the microenterprise tax at any time after 1 January 2023 and then leave that regime?",
+      "ro": "Firma a plătit impozit pe veniturile microîntreprinderilor după 1 ianuarie 2023 și apoi a ieșit din acest sistem?"
     },
     "is_extra_management_car": {
       "en": "Is this an additional car for the same person with management or administration duties?",

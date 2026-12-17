@@ -330,6 +330,16 @@ No value is published from 2028-01-01. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 10 % | Codul fiscal | art. 78 alin. (2) | `fiscal_code_official`, `amendment_events` |
 
+## Profit
+
+### Profit tax rate of art. 17, by the first day of the fiscal year / Cota impozitului pe profit de la art. 17, după prima zi a anului fiscal
+
+`standardProfitTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 16 % | Legea nr. 227/2015 | art. 17 | `fiscal_code_dated_articles`, `fiscal_code_official` |
+
 ## Vat
 
 ### Standard VAT rate / Cota standard de TVA

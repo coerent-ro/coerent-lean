@@ -1,0 +1,17 @@
+{
+  "module": "Profit",
+  "parameters": [
+    {
+      "name": "standardProfitTaxRate",
+      "title": {"en": "Profit tax rate of art. 17, by the first day of the fiscal year", "ro": "Cota impozitului pe profit de la art. 17, după prima zi a anului fiscal"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "16", "act": "Legea nr. 227/2015", "provision": "art. 17",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "Cota de impozit pe profit care se aplică asupra profitului impozabil este de 16%."},
+           {"file": "fiscal_code_official.json", "quote": "Prezentul cod intră în vigoare la data de 1 ianuarie 2016, cu excepția cazului în care în prezentul cod se prevede altfel."}
+         ]}
+      ]
+    }
+  ]
+}
