@@ -423,9 +423,11 @@ private def art113TxComplete (t : Art113NotaryTransaction) : Bool :=
       liability (leaving unproven intent undetermined).
     - Under `Art. 113`, computes the monthly informative return deadline (25th inclusive of the following
       month, pulled back to 21 Dec / preceding working day for November under `CPF Art. 155(2)`) and
-      validates all 5 mandatory statutory fields (`a)-e)`). -/
+      validates all 5 mandatory statutory fields (`a)-e)`).
+    - An authentication year before `art111CoveredFrom` blocks with `.beforeCoverage` first. -/
 def evalArt112_113NotaryRectificationAndReturn (inp : Art112_113Input) : Verdict Art112_113Result :=
-  if inp.authenticationMonth < 1 || 12 < inp.authenticationMonth then
+  if ymd inp.authenticationYear 12 31 < art111CoveredFrom then .blocked (.beforeCoverage art111CoveredFrom)
+  else if inp.authenticationMonth < 1 || 12 < inp.authenticationMonth then
     .blocked (.outOfScope scopeIdArt113InvalidMonth)
   else if (!inp.postActErrorOrOmissionDetected && inp.statutoryArt111TaxBani != inp.collectedArt111TaxBani) ||
       (inp.intentionalFailureByNotaryProven == some true && inp.statutoryArt111TaxBani ≤ inp.collectedArt111TaxBani) ||
@@ -758,9 +760,12 @@ deriving DecidableEq, Repr
     - Enforces `Art. 121(1)` `≥ 2021` scope, `≤ 10%` (`≤ 1000` bps) ceiling, timely payment, and enacted
       budget-law conditions (`meetsBudgetLawConditions`).
     - Verifies `Art. 124` inscription of owners/usufructuaries/lawful holders in an official document and
-      allocates joint net income proportionally (in basis points) or equally when shares are unknown. -/
+      allocates joint net income proportionally (in basis points) or equally when shares are unknown.
+    - An income year before `firstCoveredDay` blocks with `.beforeCoverage` first. -/
 def evalArt121_124BonificatieCoOwnershipAndFinalization (inp : Art121_124Input) :
     Verdict Art121_124Result :=
+  if inp.incomeYear.any (fun y => ymd y 12 31 < RoFiscal.L2.PitSscResidual_Gold.firstCoveredDay) then
+    .blocked (.beforeCoverage RoFiscal.L2.PitSscResidual_Gold.firstCoveredDay) else
   let bonus := inp.enactedBudgetLawBonusBps.orElse fun _ => inp.enactedBudgetLawBonusPct.map (· * 100)
   let tax := inp.annualIncomeTaxBeforeBonusBani
   let joint := inp.jointAssetNetIncomeBani
@@ -1283,8 +1288,11 @@ private def art132IsD112Stream : Art132WithholdingStream → Bool
 
 /-- For payers within a withholding regime, annual reporting is independent
     of the amount collected. Art. 84^1(8)-(9) payers report even though the
-    holder, rather than the payer, owes the tax. -/
+    holder, rather than the payer, owes the tax. An income year before `firstCoveredDay` blocks with
+    `.beforeCoverage` first. -/
 def evalArt132PayerWithholdingReturns (inp : Art132Input) : Verdict Art132Result :=
+  if ymd inp.incomeYear 12 31 < RoFiscal.L2.PitSscResidual_Gold.firstCoveredDay then
+    .blocked (.beforeCoverage RoFiscal.L2.PitSscResidual_Gold.firstCoveredDay) else
   let special := inp.stream == .legalEntityRentalSpecialArt84s1_8_9
   let d112 := art132IsD112Stream inp.stream
   let uncertain := !special && inp.withheldTaxBani == 0 && inp.withholdingLegallyDue.isNone

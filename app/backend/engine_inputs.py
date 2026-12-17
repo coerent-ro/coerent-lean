@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import calendar
 import json
 import re
 from dataclasses import dataclass
@@ -3123,7 +3124,9 @@ class CapGainsCryptoPensionsInput(FactInput):
             self.reject_fields("has_severe_disability")
             if self.plant_for_own_livestock_fodder and not self.animal_count:
                 raise ValueError("Fodder for own livestock requires livestock.")
-            if self.tax_year_days != (date(self.income_year + 1, 1, 1) - date(self.income_year, 1, 1)).days:
+            # Lean blocks a year before the first stored rate before it reads the days.
+            covered = dated_value("agricultureNormIncomeTaxRate", date(self.income_year, 1, 1)) is not None
+            if covered and self.tax_year_days != (366 if calendar.isleap(self.income_year) else 365):
                 raise ValueError("tax_year_days must be the number of calendar days of the income year.")
             if self.disability_exempt_days > self.tax_year_days:
                 raise ValueError("The disability exempt days cannot exceed the days of the income year.")

@@ -1965,10 +1965,10 @@ def art111CoveredFrom : Day :=
 def transferTaxRateArt111 (a : RealEstateTransferMode) : Verdict Rate :=
   if !a.hasValidDates then
     .blocked (.outOfScope scopeRealEstateInvalidDate)
-  else if !a.hasChronologicalDates then
-    .blocked (.conflict scopeRealEstateInvalidDate scopeRealEstateInvalidDate)
   else if a.transferDay < art111CoveredFrom then
     .blocked (.beforeCoverage art111CoveredFrom)
+  else if !a.hasChronologicalDates then
+    .blocked (.conflict scopeRealEstateInvalidDate scopeRealEstateInvalidDate)
   else
     match a with
     | .interVivos acq tr =>
@@ -2133,10 +2133,10 @@ private def evalRealEstateTaxable (f : RealEstateFacts) : Verdict RealEstateTaxR
 def evalRealEstate (f : RealEstateFacts) : Verdict RealEstateTaxResult :=
   if !f.mode.hasValidDates then
     .blocked (.outOfScope scopeRealEstateInvalidDate)
-  else if !f.mode.hasChronologicalDates then
-    .blocked (.conflict scopeRealEstateInvalidDate scopeRealEstateInvalidDate)
   else if f.mode.transferDay < art111CoveredFrom then
     .blocked (.beforeCoverage art111CoveredFrom)
+  else if !f.mode.hasChronologicalDates then
+    .blocked (.conflict scopeRealEstateInvalidDate scopeRealEstateInvalidDate)
   else if f.isSuspensiveDismemberment then
     evalRealEstateTaxable f
   else if f.exemption.isUnconditionalExempt then
@@ -2248,14 +2248,16 @@ def otherSourceCoveredFrom : Day := RoFiscal.Parameters.Investment.otherSourceIn
     - `lit. k^1)` conditions advance withholding + D212 (`Art. 115(2^1), 116(1^1)`) vs final withholding
       (`Art. 115(2)`) on explicit `hasDocumentedNetAssessment : Option Bool`.
     - `lit. l)` applies `Art. 116(3^2)` proportional cost allocation across instalments.
-    - `lit. m)` crypto routes to `evalCryptoAnnualInForce`. -/
+    - `lit. m)` crypto routes to `evalCryptoAnnualInForce`.
+    - A grant day before `otherSourceCoveredFrom` blocks with `.beforeCoverage` first. -/
 def evalOtherSource (f : OtherSourceFacts) : Verdict OtherSourceResult :=
+  if f.grantDay < otherSourceCoveredFrom then
+    .blocked (.beforeCoverage otherSourceCoveredFrom)
+  else
   match f.letter with
   | .m => .blocked (.outOfScope scopeOtherSourceUseCryptoEntrypoint)
   | letter =>
-      if f.grantDay < otherSourceCoveredFrom then
-        .blocked (.beforeCoverage otherSourceCoveredFrom)
-      else if letter == .m2 && f.grantDay < dayLegea141Start then
+      if letter == .m2 && f.grantDay < dayLegea141Start then
         .blocked (.missing [.historicalText 114 222])
       else if f.grossBani ≤ 0 then
         .value {
@@ -3241,15 +3243,15 @@ theorem gold_real_estate_budget_split_conserved (f : RealEstateFacts) (r : RealE
   dsimp only at heq
   by_cases hvalid : f.mode.hasValidDates = true
   · simp only [hvalid, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at heq
+    have hcov : ¬ f.mode.transferDay < art111CoveredFrom := by
+      intro hbefore
+      simp [hbefore] at heq
+    simp only [hcov, ↓reduceIte] at heq
     have hchron : f.mode.hasChronologicalDates = true := by
       cases hc : f.mode.hasChronologicalDates
       · simp [hc] at heq
       · rfl
     simp only [hchron, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at heq
-    have hcov : ¬ f.mode.transferDay < art111CoveredFrom := by
-      intro hbefore
-      simp [hbefore] at heq
-    simp only [hcov, ↓reduceIte] at heq
     by_cases hsusp : f.isSuspensiveDismemberment = true
     · simp only [hsusp, ↓reduceIte] at heq
       exact gold_real_estate_taxable_budget_split f r heq
@@ -4326,8 +4328,10 @@ theorem gold_audit_astra63_B1_G05_M1_closed :
     (match mkEstate ⟨2024, 7, 13⟩ ⟨2026, 9, 30⟩ with | .value r => r.taxExactBani == 100000 | _ => false) = true ∧
     (match mkEstate ⟨2024, 7, 15⟩ ⟨2026, 10, 1⟩ with | .value r => r.taxExactBani == 100000 | _ => false) = true ∧
     mkEstate ⟨2024, 7, 15⟩ ⟨2026, 2, 31⟩ = .blocked (.outOfScope scopeRealEstateInvalidDate) ∧
-    -- M1 V2 closure: reversed chronology (finalization May 1, 2024 before death Jul 15, 2024) conflicts!
-    mkEstate ⟨2024, 7, 15⟩ ⟨2024, 5, 1⟩ = .blocked (.conflict scopeRealEstateInvalidDate scopeRealEstateInvalidDate) ∧
+    -- M1 V2 closure: a closing of May 1, 2024 is before coverage, tested before the reversed chronology,
+    -- and a covered closing before the death conflicts.
+    mkEstate ⟨2024, 7, 15⟩ ⟨2024, 5, 1⟩ = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    mkEstate ⟨2025, 7, 15⟩ ⟨2025, 5, 1⟩ = .blocked (.conflict scopeRealEstateInvalidDate scopeRealEstateInvalidDate) ∧
     evalRealEstate
       ⟨.interVivos ⟨2026, 5, 1⟩ ⟨2025, 1, 1⟩, .notarial, .fullOwnership, 10000000, some 10000000,
        .none, false, none, none, none, none, false⟩ =

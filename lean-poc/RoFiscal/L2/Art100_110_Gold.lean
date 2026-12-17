@@ -297,9 +297,15 @@ private def addFundPayment (inp : Art100PrivatePensionInput) (acc : FundTotals)
     }
 
 /-- Art. 100(2)-(5) uses the administrator's allocation for each instalment, even for
-    partial schedules. Each fund and instalment has its own allowance and withholding. -/
+    partial schedules. Each fund and instalment has its own allowance and withholding. A payout day before
+    `pensionCoveredFrom` blocks with `.beforeCoverage` before any other fact. -/
 def evalArt100PrivatePensionFund (inp : Art100PrivatePensionInput) : Verdict Art100PrivatePensionResult :=
-  if inp.beneficiaryKind == .ineligibleNonParticipantOrHeir then
+  let payDays := inp.fundPlans.flatMap fun fp =>
+    match fp.schedule with
+    | .lumpSum d _ => [d]
+    | .monthlyInstalments rows => rows.map (·.payDay)
+  if payDays.any (· < pensionCoveredFrom) then .blocked (.beforeCoverage pensionCoveredFrom)
+  else if inp.beneficiaryKind == .ineligibleNonParticipantOrHeir then
     .blocked (.outOfScope scopeIdArt100IneligibleBeneficiary)
   else if inp.fundPlans.isEmpty then
     .blocked (.conflict clauseIdArt100EmptyFunds clauseIdArt100EmptyFunds)
@@ -448,8 +454,11 @@ private def withholdingTiming (due : Bool) (withheld : Option Bool) : Art100_110
     | some false => .nonCompliantNotWithheldAtPayment
     | none => .unverifiedPaymentTiming
 
+/-- The result of a pension payment whose days have passed the coverage tests. A payment day outside the
+    stored holiday calendar blocks here. -/
 private def pensionResult (inp : Art101PensionTaxInput) (anchor : Day) (separate paymentLaw : Bool)
     (units gross : Nat) (t : PensionTaxes) : Verdict Art101PensionTaxResult :=
+  if !inPaymentCalendar inp.paymentDay then .blocked (.missing [.historicalText 139 1]) else
   Core.Verdict.bind (if t.due then monthlyRemittanceVerdict anchor else .value none) fun due =>
   .value {
     payerObligedToCalculateWithholdPay := t.due
@@ -479,7 +488,6 @@ private def pensionResult (inp : Art101PensionTaxInput) (anchor : Day) (separate
 def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxInput) :
     Verdict Art101PensionTaxResult :=
   if inp.paymentDay < pensionCoveredFrom then .blocked (.beforeCoverage pensionCoveredFrom)
-  else if !inPaymentCalendar inp.paymentDay then .blocked (.missing [.historicalText 139 1])
   else
     let checkCoveredMonths := fun (months : List (Int × Nat)) =>
       Core.Verdict.bind (monthsCovered months) fun _ =>
@@ -507,10 +515,10 @@ def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxInput) :
         pensionResult inp inp.paymentDay true false rows.length (rows.map (·.arrearsGrossBani)).sum
           (arrearsTaxes rows dis)
     | .survivorPensionIndividualized shares d =>
+        Core.Verdict.bind (checkEntitlement d) fun _ =>
         if shares.isEmpty then
           .blocked (.conflict clauseIdArt101EmptySurvivors clauseIdArt101EmptySurvivors)
         else
-          Core.Verdict.bind (checkEntitlement d) fun _ =>
           let taxes := shares.foldl (fun (t : PensionTaxes) s =>
             t.add (pensionMonth d s.grossShareBani s.hasSevereOrPronouncedDisability s.cassExemptArt154)) {}
           pensionResult inp d false false shares.length (shares.map (·.grossShareBani)).sum taxes

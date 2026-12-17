@@ -1581,10 +1581,13 @@ private def sumPreReformBondInterest : List Art97s1InterestPayment → Nat
       `issuerPaymentDay ≤ accountCreditDay`).
     - Splits payments around the `2025-08-01` Legea 141/2025 cutover (both payment and credit `≥ 2025-08-01`
       enter `Art. 97^1` 10% D212 self-assessment; earlier payments remain under `Art. 97(2)` payer withholding),
-      computes exact & Art. 66 tax, and derives the `Art. 122` D212 filing/payment due day. -/
+      computes exact & Art. 66 tax, and derives the `Art. 122` D212 filing/payment due day.
+    - An income year before the first step of `interestIncomeTaxRate` blocks with `.beforeCoverage` first. -/
 def evalArt97s1ForeignMarketBondInterest (inp : Art97s1BondInterestInput) :
     Verdict Art97s1BondInterestResult :=
-  if inp.payments.any (fun p =>
+  let coveredFrom := RoFiscal.Parameters.Investment.interestIncomeTaxRate.earliest.first
+  if ymd inp.incomeYear 12 31 < coveredFrom then .blocked (.beforeCoverage coveredFrom)
+  else if inp.payments.any (fun p =>
       !(dayInYear inp.incomeYear p.issuerPaymentDay) ||
       !(dayInYear inp.incomeYear p.accountCreditDay) ||
       decide (p.accountCreditDay < p.issuerPaymentDay)) then
