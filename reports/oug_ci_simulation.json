@@ -16,13 +16,17 @@
     }
   },
   "summary": {
-    "total_lean_pins_scanned": 256,
-    "total_lean_pins_invalidated_by_oug": 42,
+    "total_lean_pins_scanned": 3312,
+    "total_root_cite_entries_scanned": 3283,
+    "distinct_root_cite_keys_scanned": 3009,
+    "total_lean_pins_invalidated_by_oug": 60,
     "invalidated_pins_by_file": {
       "lean-poc/RoFiscal/Checks.lean": 4,
-      "lean-poc/RoFiscal/L2/D212_SpecA.lean": 1,
       "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean": 17,
-      "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean": 13,
+      "lean-poc/RoFiscal/L2/D212_SpecA.lean": 1,
+      "lean-poc/RoFiscal/L2/CapGains_Gold.lean": 1,
+      "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean": 28,
+      "lean-poc/RoFiscal/Registry/FcResidualPins.lean": 2,
       "lean-poc/RoFiscal/Oracles/ANAF.lean": 2,
       "lean-poc/RoFiscal/L3/NormeBridge.lean": 5
     },
@@ -310,7 +314,7 @@
       "stale_lean_cites": [
         {
           "file": "lean-poc/RoFiscal/Checks.lean",
-          "line": 32,
+          "line": 49,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(16)",
           "reason": "target_repealed",
@@ -319,7 +323,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/Checks.lean",
-          "line": 33,
+          "line": 50,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(17)",
           "reason": "target_repealed",
@@ -328,7 +332,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 25,
+          "line": 27,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(1)",
           "reason": "target_repealed",
@@ -337,7 +341,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 26,
+          "line": 28,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(2)",
           "reason": "target_repealed",
@@ -346,7 +350,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 27,
+          "line": 29,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(3)",
           "reason": "target_repealed",
@@ -355,7 +359,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 28,
+          "line": 30,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(4)",
           "reason": "target_repealed",
@@ -364,7 +368,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 29,
+          "line": 31,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(5)",
           "reason": "target_repealed",
@@ -373,7 +377,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 30,
+          "line": 32,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(9)",
           "reason": "target_repealed",
@@ -382,7 +386,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 31,
+          "line": 33,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(10)",
           "reason": "target_repealed",
@@ -391,7 +395,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 32,
+          "line": 34,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(11^1)",
           "reason": "target_repealed",
@@ -400,7 +404,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 33,
+          "line": 35,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(13)",
           "reason": "target_repealed",
@@ -409,7 +413,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 34,
+          "line": 36,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(14)",
           "reason": "target_repealed",
@@ -418,7 +422,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 35,
+          "line": 37,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(16)",
           "reason": "target_repealed",
@@ -427,7 +431,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 36,
+          "line": 38,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(17)",
           "reason": "target_repealed",
@@ -436,7 +440,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 87,
+          "line": 89,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(6)",
           "reason": "target_repealed",
@@ -445,7 +449,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 88,
+          "line": 90,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(7)",
           "reason": "target_repealed",
@@ -454,7 +458,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 89,
+          "line": 91,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(8)",
           "reason": "target_repealed",
@@ -463,7 +467,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 90,
+          "line": 92,
           "pin_kind": "Cite",
           "citation": "Art. 18^1(11)",
           "reason": "target_repealed",
@@ -471,116 +475,278 @@
           "simulated_sha256": "e3fe9e380ebacfe9ac52fee21d366fcff6fa7d2983d355370636a92ea0d68d5b"
         },
         {
-          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
-          "line": 25,
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 52,
           "pin_kind": "Cite",
-          "citation": "Art. 18^1(1)",
+          "citation": "Art. 46^2(1)",
           "reason": "target_repealed",
-          "pinned_sha256": "435e699766308f4b6309cc663507c933123714184881c9bd24c74c91f879d98c",
-          "simulated_sha256": "435e699766308f4b6309cc663507c933123714184881c9bd24c74c91f879d98c"
+          "pinned_sha256": "d77947c2aa0c3a12e797e97f471535e1a78d8ea171f396b683a824803a34c8b0",
+          "simulated_sha256": "d77947c2aa0c3a12e797e97f471535e1a78d8ea171f396b683a824803a34c8b0"
         },
         {
-          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
-          "line": 26,
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 53,
           "pin_kind": "Cite",
-          "citation": "Art. 18^1(2)",
+          "citation": "Art. 46^2(1^1)",
           "reason": "target_repealed",
-          "pinned_sha256": "a0eaa4876da3119fe1c1c5571442c10dc7dbbff11a74e3eba4b7f6065aa269b4",
-          "simulated_sha256": "a0eaa4876da3119fe1c1c5571442c10dc7dbbff11a74e3eba4b7f6065aa269b4"
+          "pinned_sha256": "1db21b1ee71a3a86da8ea9933917d7c9e0afca706c0a23964cf3dcf514ebf4bb",
+          "simulated_sha256": "1db21b1ee71a3a86da8ea9933917d7c9e0afca706c0a23964cf3dcf514ebf4bb"
         },
         {
-          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
-          "line": 27,
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 54,
           "pin_kind": "Cite",
-          "citation": "Art. 18^1(3)",
+          "citation": "Art. 46^2(1^2)",
           "reason": "target_repealed",
-          "pinned_sha256": "09d999c17263163b4ec98761f04069efeaf9d6b744e3bcec059eb64309375acf",
-          "simulated_sha256": "09d999c17263163b4ec98761f04069efeaf9d6b744e3bcec059eb64309375acf"
+          "pinned_sha256": "cc749400af6726cfc9a2a4d41822bad924390adbe410c2f252490e8c820877d0",
+          "simulated_sha256": "cc749400af6726cfc9a2a4d41822bad924390adbe410c2f252490e8c820877d0"
         },
         {
-          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
-          "line": 28,
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 55,
           "pin_kind": "Cite",
-          "citation": "Art. 18^1(4)",
+          "citation": "Art. 46^2(1^3)",
           "reason": "target_repealed",
-          "pinned_sha256": "d69e2e8fccd26bde2165b46774aec9cbf915059171b8ea4320c5b8d6726af8ce",
-          "simulated_sha256": "d69e2e8fccd26bde2165b46774aec9cbf915059171b8ea4320c5b8d6726af8ce"
+          "pinned_sha256": "dc1413d184ef7a3ff6063f4cc70765c48a45bb7331675df673e314fb18c91b0c",
+          "simulated_sha256": "dc1413d184ef7a3ff6063f4cc70765c48a45bb7331675df673e314fb18c91b0c"
         },
         {
-          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
-          "line": 29,
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 56,
           "pin_kind": "Cite",
-          "citation": "Art. 18^1(5)",
+          "citation": "Art. 46^2(1^4)",
           "reason": "target_repealed",
-          "pinned_sha256": "ad709429ce26a0619918c0c53e39bf8c28221785ab7c4c282c2d11be416d896e",
-          "simulated_sha256": "ad709429ce26a0619918c0c53e39bf8c28221785ab7c4c282c2d11be416d896e"
+          "pinned_sha256": "1ccc23bcb337e536fc2bf7f90d2248022ebcfaf7eaa209b15d8678fb5d366743",
+          "simulated_sha256": "1ccc23bcb337e536fc2bf7f90d2248022ebcfaf7eaa209b15d8678fb5d366743"
         },
         {
-          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
-          "line": 30,
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 57,
           "pin_kind": "Cite",
-          "citation": "Art. 18^1(9)",
+          "citation": "Art. 46^2(1^5)",
           "reason": "target_repealed",
-          "pinned_sha256": "5d758bf3c7aa19f041d7a8fe7e9fef4307fc726bc322663506f6082c016770d9",
-          "simulated_sha256": "5d758bf3c7aa19f041d7a8fe7e9fef4307fc726bc322663506f6082c016770d9"
+          "pinned_sha256": "829158f412d9e13f1f826696f3a0148db7dcd125309216869eddafc35aee1af6",
+          "simulated_sha256": "829158f412d9e13f1f826696f3a0148db7dcd125309216869eddafc35aee1af6"
         },
         {
-          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
-          "line": 31,
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 58,
           "pin_kind": "Cite",
-          "citation": "Art. 18^1(10)",
+          "citation": "Art. 46^2(2)",
           "reason": "target_repealed",
-          "pinned_sha256": "ad7a8f5dae9cfd8ccf24970c4ebe2b2b3ec5d51afa3401ac0621b1358fe9950b",
-          "simulated_sha256": "ad7a8f5dae9cfd8ccf24970c4ebe2b2b3ec5d51afa3401ac0621b1358fe9950b"
+          "pinned_sha256": "8fcb969bae70c52dfaf9db81c434e843764da3a94180f364adbe72992d3de321",
+          "simulated_sha256": "8fcb969bae70c52dfaf9db81c434e843764da3a94180f364adbe72992d3de321"
         },
         {
-          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
-          "line": 32,
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 59,
           "pin_kind": "Cite",
-          "citation": "Art. 18^1(11^1)",
+          "citation": "Art. 46^2(3)",
           "reason": "target_repealed",
-          "pinned_sha256": "b94c568a9bbca7b32397ec05f55e9b306fd71cbfc4bc7a44aabbb6ae3966de53",
-          "simulated_sha256": "b94c568a9bbca7b32397ec05f55e9b306fd71cbfc4bc7a44aabbb6ae3966de53"
+          "pinned_sha256": "8c8acde8dfd14cf6af46ec0c1deb130f9b49e365b6e6fc5e33525fdfe307fff0",
+          "simulated_sha256": "8c8acde8dfd14cf6af46ec0c1deb130f9b49e365b6e6fc5e33525fdfe307fff0"
         },
         {
-          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
-          "line": 33,
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 60,
           "pin_kind": "Cite",
-          "citation": "Art. 18^1(13)",
+          "citation": "Art. 46^2(3^1)",
           "reason": "target_repealed",
-          "pinned_sha256": "5e6fad7d8732f0f56aa32015b1a1c539efdc092cebfe3343c3bb5e32c7b9725f",
-          "simulated_sha256": "5e6fad7d8732f0f56aa32015b1a1c539efdc092cebfe3343c3bb5e32c7b9725f"
+          "pinned_sha256": "daeb5115016b4a43f11acfb7fd44370b2873fc429fe4147244f4cf5f0abee9f4",
+          "simulated_sha256": "daeb5115016b4a43f11acfb7fd44370b2873fc429fe4147244f4cf5f0abee9f4"
         },
         {
-          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
-          "line": 34,
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 61,
           "pin_kind": "Cite",
-          "citation": "Art. 18^1(14)",
+          "citation": "Art. 46^2(4)",
           "reason": "target_repealed",
-          "pinned_sha256": "7fcb0b8faa296eb1a09b7ba33a02b55c5cfc91df23e50eddd5b4bd461a5445e4",
-          "simulated_sha256": "7fcb0b8faa296eb1a09b7ba33a02b55c5cfc91df23e50eddd5b4bd461a5445e4"
+          "pinned_sha256": "0fbaf86c844c2b7ce7bfb5910c66fadd47d9126747343a66751a8211d31b9c5e",
+          "simulated_sha256": "0fbaf86c844c2b7ce7bfb5910c66fadd47d9126747343a66751a8211d31b9c5e"
         },
         {
-          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
-          "line": 35,
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 62,
           "pin_kind": "Cite",
-          "citation": "Art. 18^1(16)",
+          "citation": "Art. 46^2(5)",
           "reason": "target_repealed",
-          "pinned_sha256": "5b744f34b7cfedac851fef4ad2bd2871960c44dc3b8c2f70ebb8c97a04faff5b",
-          "simulated_sha256": "5b744f34b7cfedac851fef4ad2bd2871960c44dc3b8c2f70ebb8c97a04faff5b"
+          "pinned_sha256": "b3ce4f1618fbf3c48e6aad1b1ce4d60615471261db9ec09f8ec3cd22abeba91a",
+          "simulated_sha256": "b3ce4f1618fbf3c48e6aad1b1ce4d60615471261db9ec09f8ec3cd22abeba91a"
         },
         {
-          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
-          "line": 36,
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 63,
           "pin_kind": "Cite",
-          "citation": "Art. 18^1(17)",
+          "citation": "Art. 46^2(6)",
           "reason": "target_repealed",
-          "pinned_sha256": "f24a10348147cc147329ad0b2d9842c591c2cbace8b2d96b82d8fb55775e4002",
-          "simulated_sha256": "f24a10348147cc147329ad0b2d9842c591c2cbace8b2d96b82d8fb55775e4002"
+          "pinned_sha256": "8b673c11164a9e16bb30572c1a31d0a86c5820c612b7368ef6976a92db2e46e8",
+          "simulated_sha256": "8b673c11164a9e16bb30572c1a31d0a86c5820c612b7368ef6976a92db2e46e8"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 64,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(7)",
+          "reason": "target_repealed",
+          "pinned_sha256": "04e1323db85830bdb48f0cbfd25432d6b3f50190fb5214572cb634cf745e970f",
+          "simulated_sha256": "04e1323db85830bdb48f0cbfd25432d6b3f50190fb5214572cb634cf745e970f"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 65,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(8)",
+          "reason": "target_repealed",
+          "pinned_sha256": "8b836ac8c168543795eda3931f8bb847061bcdfb66f4505c0008462fdc7f3e07",
+          "simulated_sha256": "8b836ac8c168543795eda3931f8bb847061bcdfb66f4505c0008462fdc7f3e07"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 66,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(9)",
+          "reason": "target_repealed",
+          "pinned_sha256": "373d702667fea8c1f16afc02607db7da92a4fcf9aa09fe6b84ddab7181696078",
+          "simulated_sha256": "373d702667fea8c1f16afc02607db7da92a4fcf9aa09fe6b84ddab7181696078"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 67,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(10)",
+          "reason": "target_repealed",
+          "pinned_sha256": "5456855f9ec4a639dd0f6ae15a23ebd83d94d060d910f81cb9d26ef8861f2b32",
+          "simulated_sha256": "5456855f9ec4a639dd0f6ae15a23ebd83d94d060d910f81cb9d26ef8861f2b32"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 68,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(11)",
+          "reason": "target_repealed",
+          "pinned_sha256": "98c865b4507304cbff30c695fca2325bc70911ecaf3921a981d06a2e5eeba991",
+          "simulated_sha256": "98c865b4507304cbff30c695fca2325bc70911ecaf3921a981d06a2e5eeba991"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 69,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(12)",
+          "reason": "target_repealed",
+          "pinned_sha256": "44446a1a4acbe1e50204a32026110f941f73575f0407876b2b4acb649698af9a",
+          "simulated_sha256": "44446a1a4acbe1e50204a32026110f941f73575f0407876b2b4acb649698af9a"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 70,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(13)",
+          "reason": "target_repealed",
+          "pinned_sha256": "91d773e6b517588cd1e8144f21ef2785df7c57deddbd757130819629dacdf35b",
+          "simulated_sha256": "91d773e6b517588cd1e8144f21ef2785df7c57deddbd757130819629dacdf35b"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 71,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(14)",
+          "reason": "target_repealed",
+          "pinned_sha256": "85d47255ddf8ffcb8e9f594b0a3f2eb81a80b531b0de540ba389845c13b0a3b2",
+          "simulated_sha256": "85d47255ddf8ffcb8e9f594b0a3f2eb81a80b531b0de540ba389845c13b0a3b2"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 72,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(15)",
+          "reason": "target_repealed",
+          "pinned_sha256": "4ec5a133e2132002df6257fda6a48672325c9a0d3093e604f023a270500326c1",
+          "simulated_sha256": "4ec5a133e2132002df6257fda6a48672325c9a0d3093e604f023a270500326c1"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 73,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(16)",
+          "reason": "target_repealed",
+          "pinned_sha256": "06ecf6a4cdcd38f19eb45a8a6e475477715f308fb270dbdf3c3269557a5be1f2",
+          "simulated_sha256": "06ecf6a4cdcd38f19eb45a8a6e475477715f308fb270dbdf3c3269557a5be1f2"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 74,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(17)",
+          "reason": "target_repealed",
+          "pinned_sha256": "5ea25b99a363b690e438d8d7250cfd7d405ceeda0d01dddffdefa809d7ebede2",
+          "simulated_sha256": "5ea25b99a363b690e438d8d7250cfd7d405ceeda0d01dddffdefa809d7ebede2"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 75,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(18)",
+          "reason": "target_repealed",
+          "pinned_sha256": "f2f39e21e00e9d61394227c1b0bfdcdbacfe56a55e0bf30eec49eb3c886e5af2",
+          "simulated_sha256": "f2f39e21e00e9d61394227c1b0bfdcdbacfe56a55e0bf30eec49eb3c886e5af2"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 76,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(19)",
+          "reason": "target_repealed",
+          "pinned_sha256": "531cd63abd74d783329c2ca99aff94acb9daaf9af3c12ce65f252338d3c43585",
+          "simulated_sha256": "531cd63abd74d783329c2ca99aff94acb9daaf9af3c12ce65f252338d3c43585"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 77,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(20)",
+          "reason": "target_repealed",
+          "pinned_sha256": "8e784c8f99a877b53c3b2d56a434fd082b88721978a35c9f79fea5b706f80c1b",
+          "simulated_sha256": "8e784c8f99a877b53c3b2d56a434fd082b88721978a35c9f79fea5b706f80c1b"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 78,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(21)",
+          "reason": "target_repealed",
+          "pinned_sha256": "5aed5718bd1f3c65423b8ac7e1e8029074017ba1b3b5128295db43334adbb3b4",
+          "simulated_sha256": "5aed5718bd1f3c65423b8ac7e1e8029074017ba1b3b5128295db43334adbb3b4"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "line": 79,
+          "pin_kind": "Cite",
+          "citation": "Art. 46^2(22)",
+          "reason": "target_repealed",
+          "pinned_sha256": "09a0d0dc419ac119abdc463fb348af7dff6c441774007fd9ed1b965213c05a5b",
+          "simulated_sha256": "09a0d0dc419ac119abdc463fb348af7dff6c441774007fd9ed1b965213c05a5b"
+        },
+        {
+          "file": "lean-poc/RoFiscal/Registry/FcResidualPins.lean",
+          "line": 713,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(12)",
+          "reason": "target_repealed",
+          "pinned_sha256": "298dd89273fff83ff404d134e9b8f3ebf08b8775e9e016f6f2135fbfae8c1708",
+          "simulated_sha256": "298dd89273fff83ff404d134e9b8f3ebf08b8775e9e016f6f2135fbfae8c1708"
+        },
+        {
+          "file": "lean-poc/RoFiscal/Registry/FcResidualPins.lean",
+          "line": 714,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(15)",
+          "reason": "target_repealed",
+          "pinned_sha256": "ee0d0f3d5f37d8d11d559ae9dfcc7554d817dc2cf9cfaa6de35fc7af6b5b14e4",
+          "simulated_sha256": "ee0d0f3d5f37d8d11d559ae9dfcc7554d817dc2cf9cfaa6de35fc7af6b5b14e4"
         },
         {
           "file": "lean-poc/RoFiscal/L3/NormeBridge.lean",
-          "line": 148,
+          "line": 151,
           "pin_kind": "NormeBridge.targetExistsActiveNormRefs",
           "citation": "Art. 18^1",
           "reason": "target_repealed",
@@ -589,7 +755,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L3/NormeBridge.lean",
-          "line": 664,
+          "line": 751,
           "pin_kind": "NormeBridge.WorkedExampleMeta",
           "citation": "Art. 18^1",
           "reason": "target_repealed",
@@ -611,7 +777,7 @@
       "stale_lean_cites": [
         {
           "file": "lean-poc/RoFiscal/Checks.lean",
-          "line": 44,
+          "line": 61,
           "pin_kind": "Cite",
           "citation": "Art. 97(7)",
           "reason": "sha256_digest_changed",
@@ -628,8 +794,17 @@
           "simulated_sha256": "61468abe84a8b6e3c4c8d007a95c3fa05d2c3306cf44accc628d7ce54559f98a"
         },
         {
+          "file": "lean-poc/RoFiscal/L2/CapGains_Gold.lean",
+          "line": 100,
+          "pin_kind": "Cite",
+          "citation": "Art. 97(7)",
+          "reason": "sha256_digest_changed",
+          "pinned_sha256": "39745e96e3b33f60b454af738886309d1ae3b85c45793378b911959f69fede4e",
+          "simulated_sha256": "61468abe84a8b6e3c4c8d007a95c3fa05d2c3306cf44accc628d7ce54559f98a"
+        },
+        {
           "file": "lean-poc/RoFiscal/Oracles/ANAF.lean",
-          "line": 897,
+          "line": 1068,
           "pin_kind": "HistoricalAmendmentPin.shaOfficial2026_12_10",
           "citation": "Art. 97",
           "reason": "sha256_digest_changed",
@@ -914,7 +1089,7 @@
       "stale_lean_cites": [
         {
           "file": "lean-poc/RoFiscal/Checks.lean",
-          "line": 36,
+          "line": 53,
           "pin_kind": "Cite",
           "citation": "Art. 47(1)",
           "reason": "sha256_digest_changed",
@@ -923,16 +1098,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
-          "line": 43,
-          "pin_kind": "Cite",
-          "citation": "Art. 47(1)",
-          "reason": "sha256_digest_changed",
-          "pinned_sha256": "857149ed27b06de64beee27ac58ff2c06ac1f89303b746f1e4c2d3707401293d",
-          "simulated_sha256": "30a492e7ed436614007d0c110a993b2e60026a884f3c4bdb788093411823b57d"
-        },
-        {
-          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
-          "line": 43,
+          "line": 45,
           "pin_kind": "Cite",
           "citation": "Art. 47(1)",
           "reason": "sha256_digest_changed",
@@ -941,7 +1107,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/Oracles/ANAF.lean",
-          "line": 881,
+          "line": 1052,
           "pin_kind": "HistoricalAmendmentPin.shaOfficial2026_12_10",
           "citation": "Art. 47",
           "reason": "sha256_digest_changed",
@@ -950,7 +1116,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L3/NormeBridge.lean",
-          "line": 175,
+          "line": 183,
           "pin_kind": "NormeBridge.substantivelyConflictingNormRefs",
           "citation": "Art. 47(1)",
           "reason": "target_text_changed_by_oug",
@@ -959,7 +1125,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L3/NormeBridge.lean",
-          "line": 592,
+          "line": 679,
           "pin_kind": "NormeBridge.WorkedExampleMeta",
           "citation": "Art. 47",
           "reason": "target_text_changed_by_oug",
@@ -968,7 +1134,7 @@
         },
         {
           "file": "lean-poc/RoFiscal/L3/NormeBridge.lean",
-          "line": 703,
+          "line": 790,
           "pin_kind": "NormeBridge.WorkedExampleMeta",
           "citation": "Art. 47",
           "reason": "target_text_changed_by_oug",
@@ -1038,17 +1204,7 @@
     }
   },
   "preexisting_non_oug_notes": {
-    "count": 1,
-    "items": [
-      {
-        "file": "lean-poc/RoFiscal/L2/D212_SpecA.lean",
-        "line": 22,
-        "pin_kind": "Cite",
-        "citation": "Art. 27",
-        "reason": "target_repealed",
-        "pinned_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
-        "simulated_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65"
-      }
-    ]
+    "count": 0,
+    "items": []
   }
 }
