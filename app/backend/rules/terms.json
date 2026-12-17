@@ -2734,26 +2734,6 @@
     "Prelucrarea datelor personale nu respectă condițiile art. 147 alin. (20)",
     "plain"
   ],
-  "RoFiscal.L2.Art147_Gold.Art147DutyStatus.beforeArt146_2_2EmployerElectionOct2021": [
-    "Before Art. 146(2^2) employer third-party D112 election (applies from October 2021 income under OG 8/2021 Art. I pct. 29-30 and Art. III(1)(c))",
-    "Anterior opțiunii angajatorului pentru D112 la terți art. 146 alin. (2^2) (aplicabilă veniturilor din octombrie 2021 prin OG 8/2021 art. I pct. 29-30 și art. III alin. (1) lit. c))",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147DutyStatus.beforeArt147_1_1EffectiveDate": [
-    "Before Art. 147(1^1) third-party filing rule (applies from January 2021 under Law 296/2020)",
-    "Anterior aplicării art. 147 alin. (1^1) pentru terți (aplicabil din ianuarie 2021 prin Legea 296/2020)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147DutyStatus.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016 (Law 227/2015)",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016 (Legea 227/2015)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147DutyStatus.beforeThirdPartyIncomeExtension2024": [
-    "Before non-benefit third-party income extension (applies from January 2024 under OUG 115/2023)",
-    "Anterior extinderii pentru venituri neavantaje de la terți (aplicabilă din ianuarie 2024 prin OUG 115/2023)",
-    "plain"
-  ],
   "RoFiscal.L2.Art147_Gold.Art147DutyStatus.determined": [
     "Determined",
     "Stabilit",
@@ -2762,11 +2742,6 @@
   "RoFiscal.L2.Art147_Gold.Art147DutyStatus.determinedNominalOnlyOutsideCalendarRange": [
     "Determined with nominal date only (outside 2025-2032 holiday table)",
     "Stabilit doar cu termen nominal (în afara calendarului 2025-2032)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147DutyStatus.historicalJanFeb2021DirectRoPayerRequiresReview": [
-    "January-February 2021 direct Romanian third-party payment requires review under original Law 296/2020 wording (before OUG 13/2021 Art. I pct. 8 and Art. V(1)(a) from March 2021)",
-    "Plată directă din ianuarie-februarie 2021 de la terț rezident necesită verificare pe textul inițial al Legii 296/2020 (anterior OUG 13/2021 art. I pct. 8 și art. V alin. (1) lit. a) din martie 2021)",
     "plain"
   ],
   "RoFiscal.L2.Art147_Gold.Art147DutyStatus.incompatibleArrangementInputs": [
@@ -3194,11 +3169,6 @@
     "Depunere accelerată obligatorie doar cu termene nominale (în afara calendarului 2025-2032)",
     "plain"
   ],
-  "RoFiscal.L2.Art147_Gold.Art147QuarterEventStatus.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016 (Law 227/2015)",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016 (Legea 227/2015)",
-    "plain"
-  ],
   "RoFiscal.L2.Art147_Gold.Art147QuarterEventStatus.coincidesWithQuarterEnd": [
     "Month 3 event deadline coincides with the quarter-end deadline for all outstanding applicable quarter months",
     "Termenul din luna a treia coincide cu termenul trimestrial pentru toate lunile aplicabile rămase ale trimestrului",
@@ -3359,26 +3329,6 @@
     "Statutul declarațiilor rectificative D112",
     "plain"
   ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.beforeArt147_3_1EffectiveDate": [
-    "Before Art. 147(3^1) effective date on 6 December 2016 (OUG 84/2016)",
-    "Anterior intrării în vigoare a art. 147 alin. (3^1) la 6 decembrie 2016 (OUG 84/2016)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.beforeArt147_3_2EffectiveDate": [
-    "Before Art. 147(3^2) applicability (Law 296/2020 applies from January 2021 income months)",
-    "Anterior aplicării art. 147 alin. (3^2) (Legea 296/2020 se aplică începând cu veniturile din ianuarie 2021)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016 (Law 227/2015)",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016 (Legea 227/2015)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.beforeLaw296Art147_3WordingEffectiveDate": [
-    "Before Law 296/2020 first-instance enforceable judgment rule in Art. 147(3) (from January 2021)",
-    "Anterior regulii din Legea 296/2020 pentru hotărârile primei instanțe executorii de drept (din ianuarie 2021)",
-    "plain"
-  ],
   "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.determined": [
     "Determined",
     "Stabilit",
@@ -3387,16 +3337,6 @@
   "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.determinedNominalOnlyOutsideCalendarRange": [
     "Determined with nominal date only (outside 2025-2032 holiday table)",
     "Stabilit doar cu termen nominal (în afara calendarului 2025-2032)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.historicalArt147_3WordingRequiresSeparateReview": [
-    "Pre-2021 Art. 147(3) facts require separate review under the historical statutory wording",
-    "Situațiile art. 147 alin. (3) anterioare anului 2021 necesită verificare separată după textul istoric",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.historicalPre2016ReferencePeriodRequiresReview": [
-    "Affected reference periods precede 1 January 2016 and require separate historical review",
-    "Perioadele afectate preced 1 ianuarie 2016 și necesită verificare istorică separată",
     "plain"
   ],
   "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.invalidAffectedPeriods": [
@@ -3419,11 +3359,6 @@
     "Necesită confirmarea încadrării în termenul art. 40 din OUG 158/2005",
     "plain"
   ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.needsOug84Dec2016PaymentDay": [
-    "Needs exact December 2016 payment day to check 6 December 2016 OUG 84/2016 effective date",
-    "Necesită ziua exactă a plății din decembrie 2016 pentru verificarea datei de 6 decembrie 2016 (OUG 84/2016)",
-    "plain"
-  ],
   "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.needsQualifyingBasisConfirmation": [
     "Needs confirmation of qualifying legal basis",
     "Necesită confirmarea temeiului legal eligibil",
@@ -3437,11 +3372,6 @@
   "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.outsideRectifyingScope": [
     "Outside Art. 147(3)-(3^2) scope: no qualifying legal basis",
     "În afara domeniului art. 147 alin. (3)-(3^2): lipsește temeiul legal eligibil",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.unresolvedLaw296TransitionPeriod": [
-    "Mixed pre-2021 and 2021-onward reference periods: refer pre-2021 months under separate prior-law basis",
-    "Luni de referință anterioare anului 2021 și luni începând cu ianuarie 2021: analizează separat lunile dinainte de 2021",
     "plain"
   ],
   "RoFiscal.L2.Art147_Gold.Art147RectifyingTrigger.judgmentEnforceabilityDate": [
@@ -3617,11 +3547,6 @@
   "RoFiscal.L2.Art147_Gold.Art147RegimeResult.status": [
     "D112 filing regime status",
     "Statutul regimului de depunere D112",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147RegimeStatus.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016 (Law 227/2015)",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016 (Legea 227/2015)",
     "plain"
   ],
   "RoFiscal.L2.Art147_Gold.Art147RegimeStatus.continuingPriorMonthlyOption": [
