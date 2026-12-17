@@ -1018,6 +1018,7 @@ RoFiscal.L2.DttCrossBorder_Gold.requireBoolFact	RoFiscal.L2.DttCrossBorder_Gold.
 RoFiscal.L2.DttCrossBorder_Gold.totalWorkingTimeBpsIn	RoFiscal.L2.DttCrossBorder_Gold.majorWorkingTimeState	RoFiscal.L2.DttCrossBorder_Gold.evalDttAndEuA1
 RoFiscal.L2.DttCrossBorder_Gold.treatyCapForEntry	RoFiscal.L2.DttCrossBorder_Gold.applyEffectiveDttCore	RoFiscal.L2.DttCrossBorder_Gold.evalDttAndEuA1
 RoFiscal.L2.DttCrossBorder_Gold.zeroSocialRate	RoFiscal.L2.DttCrossBorder_Gold.mkRoActiveObligations	RoFiscal.L2.DttCrossBorder_Gold.evalDttAndEuA1
+RoFiscal.L2.Payroll_Gold.CeiContributionClaim.isRefused	RoFiscal.L2.Art78_82_Gold.evalArt78MonthlyTax	RoFiscal.L2.Art78_82_Gold.evalArt78MonthlyTax
 RoFiscal.L2.Payroll_Gold.EmploymentKind.isCIM	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.EmploymentKind.isFullTime	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.FringeBenefitItem.atPlaceOfWork	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll

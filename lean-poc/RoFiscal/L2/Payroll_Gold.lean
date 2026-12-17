@@ -924,17 +924,16 @@ def evalCeiContributionMonth (paymentDay : Day) : Verdict (Int × Nat) :=
 
 /-- A CEI-D contribution stated on the payslip of an income month must have been paid in that month.
     A contribution paid in another month belongs on that month's payslip, and one with no payment day
-    is not computed. `paymentDayKey` names the missing day of the employer's or the employee's contribution. -/
+    is not computed. `paymentDayKey` names the missing day of the employer's or the employee's contribution.
+    Both callers refuse an income month before `2027-01-01` before they ask for the payment day. -/
 private def evalCeiPaidInIncomeMonth (incomeMonthDay : Day) (paymentDayKey : FactKey) (paymentDay : Option Day) :
     Verdict Unit :=
-  if incomeMonthDay < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
-  else
-    match paymentDay with
-    | none => .blocked (.missing [paymentDayKey])
-    | some day =>
-        Core.Verdict.bind (evalCeiContributionMonth day) fun paidIn =>
-          if paidIn = yearMonthOf incomeMonthDay then .value ()
-          else .blocked (.outOfScope scopeIdCeiPaidInAnotherMonth)
+  match paymentDay with
+  | none => .blocked (.missing [paymentDayKey])
+  | some day =>
+      Core.Verdict.bind (evalCeiContributionMonth day) fun paidIn =>
+        if paidIn = yearMonthOf incomeMonthDay then .value ()
+        else .blocked (.outOfScope scopeIdCeiPaidInAnotherMonth)
 
 /-- Employer-ordered `Art. 76(4^1)` benefit categories (`DIV-12`, `DIV-13`, `DIV-14` + explicit repealed `teleworkIndemnity`). -/
 inductive FringeBenefitKind where
@@ -1060,9 +1059,13 @@ def evalFringeItem
   | .preferentialInterest diff =>
       .value (diff, (diff : Rat))
   | .ceiDeductibleAccount paid payDayOpt condOpt mayOpt =>
-      -- `Legea 202/2026 Art. 18, 20`: CEI accounts and lit. k) start on 2027-01-01, and
-      -- `Art. 76(13^1)` makes a contribution income of the month of payment. Lit. k) sets no limit of its own.
+      -- `Legea 202/2026 Art. 18, 20`: CEI accounts and lit. k) start on 2027-01-01. Lit. k) sets no limit
+      -- of its own. `Art. 76(13^1)` makes a contribution "în condițiile alin. (4^1) lit. k)" income of the
+      -- month of payment, so a contribution known to fail those conditions is taxed in full and its
+      -- payment day is not asked.
       if paid == 0 then .value (0, 0)
+      else if d < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
+      else if mayOpt == some false || condOpt == some false then .value (paid, 0)
       else
         Core.Verdict.bind (evalCeiPaidInIncomeMonth d factKeyCeiEmployerPaymentDay payDayOpt) fun _ =>
           match mayOpt, condOpt with
@@ -1512,14 +1515,23 @@ structure CeiContributionClaim where
   deductedByFormerEmployerBani : Option Nat
 deriving DecidableEq, Repr
 
+/-- A claim the law refuses whatever its other facts: the account administrator's supporting document is
+    known to be absent (`Art. 78(2) lit. a) pct. (vii)`: "pe baza documentelor justificative"), or the
+    holder may no longer contribute (`Legea 202/2026 Art. 5(2)`). -/
+def CeiContributionClaim.isRefused (c : CeiContributionClaim) : Bool :=
+  c.holderMayContribute == some false || c.qualifyingDocumentation == some false
+
 /-- Evaluate the `Art. 78(2) lit. a) pct. (vii)` deduction of CEI-D contributions paid in the income month.
     CEI accounts and the deduction start on `2027-01-01` (`Legea 202/2026 Art. 18, 20`).
+    A refused claim deducts nothing, and no further fact is asked for it.
     A contribution paid in another month is refused: it is deducted from the income of that month.
     The provision sets no yearly limit. The deduction is the part of the contribution that a former
     employer has not already deducted for the same month. A former employer cannot have deducted more
     than the employee paid, so such facts contradict each other. -/
 def evalArt78CeiDeduction (incomeMonthDay : Day) (c : CeiContributionClaim) : Verdict Rat :=
   if c.paidBani == 0 then .value 0
+  else if incomeMonthDay < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
+  else if c.isRefused then .value 0
   else
     Core.Verdict.bind (evalCeiPaidInIncomeMonth incomeMonthDay factKeyCeiEmployeePaymentDay c.paymentDay) fun _ =>
       match c.holderMayContribute, c.qualifyingDocumentation with
@@ -2080,9 +2092,12 @@ theorem gold_cap33_step_conservation (remCap adm gross : Rat) :
       | inr h2 => exact absurd h2 h
     exact ⟨hle, Rat.le_refl, by grind⟩
 
-/-- Universal disqualifier short-circuiting for the `300/200` slice (`DIV-05`): even with
+/-- Disqualifier short-circuiting for the `300/200` slice (`DIV-05`): even with
     `baseSalaryNotReduced = none` (unknown anti-abuse history), a part-time employee OR an employee
-    outside `funcția de bază` unconditionally resolves to `.value 0`! -/
+    outside `funcția de bază` resolves to `.value 0`. The statement assumes a day from `2025-01-01`
+    to `2026-12-31`, a positive number of working days, active days within them, and no stated
+    fraction at the minimum wage. Working time is validated first, so malformed working-time facts
+    still block. -/
 theorem gold_slice_disqualifier_short_circuits
     (d : Day) (s : PayrollSector) (baseBani : Nat) (grossRat : Rat) (w : WorkingTime)
     (hd1 : day2025Jan1 ≤ d) (hd2 : d < day2027Jan1)
@@ -2755,10 +2770,34 @@ theorem cei_contributions_apply_from_start (d : Day) (lowestMW paid : Nat) (mv h
       evalArt78CeiDeduction d ⟨paid, some d, some true, some true, some 0⟩ = .value (paid : Rat)) := by
   have hne : (paid == 0) = false := by simpa using hpaid
   refine ⟨fun hbefore => ?_, fun hfrom => ?_⟩
-  · simp [evalFringeItem, evalArt78CeiDeduction, evalCeiPaidInIncomeMonth, Core.Verdict.bind, hne, hbefore]
+  · simp [evalFringeItem, evalArt78CeiDeduction, hne, hbefore]
   · have hnot : ¬ d < day2027Jan1 := Int.not_lt.mpr hfrom
-    simp [evalFringeItem, evalArt78CeiDeduction, evalCeiPaidInIncomeMonth, evalCeiContributionMonth,
-      Core.Verdict.bind, hne, hnot]
+    simp [evalFringeItem, evalArt78CeiDeduction, CeiContributionClaim.isRefused, evalCeiPaidInIncomeMonth,
+      evalCeiContributionMonth, Core.Verdict.bind, hne, hnot]
+
+/-- A CEI-D claim that the law refuses is answered from the fact that refuses it, whatever the payment
+    day, stated or not. An employee contribution with no supporting document, or of a holder who may no
+    longer contribute, deducts nothing (`Art. 78(2) lit. a) pct. (vii)`, `Legea 202/2026 Art. 5(2)`).
+    An employer contribution that fails `Art. 76(4^1) lit. k)` is taxed in full: `Art. 76(13^1)` sets the
+    month of payment only for contributions "în condițiile alin. (4^1) lit. k)". Away from the base
+    function the employer contribution fails those conditions whatever the item states. -/
+theorem cei_refused_claim_needs_no_further_fact (d : Day) (lowestMW paid : Nat) (mv hv : Bool)
+    (bnr : Option Nat) (payDay : Option Day) (hpaid : paid ≠ 0) (hfrom : day2027Jan1 ≤ d) :
+    (∀ c : CeiContributionClaim, c.paidBani = paid → c.isRefused = true →
+      evalArt78CeiDeduction d c = .value 0) ∧
+    (∀ conditionsMet mayContribute : Option Bool, conditionsMet = some false ∨ mayContribute = some false →
+      evalFringeItem d lowestMW mv hv bnr (.ceiDeductibleAccount paid payDay conditionsMet mayContribute) =
+        .value (paid, 0)) ∧
+    (∀ conditionsMet mayContribute : Option Bool,
+      evalFringeItem d lowestMW mv hv bnr
+        ((FringeBenefitItem.ceiDeductibleAccount paid payDay conditionsMet mayContribute).atPlaceOfWork false) =
+        .value (paid, 0)) := by
+  have hne : (paid == 0) = false := by simpa using hpaid
+  have hnot : ¬ d < day2027Jan1 := Int.not_lt.mpr hfrom
+  refine ⟨fun c hc hrefused => ?_, fun conditionsMet mayContribute hfails => ?_, fun _ _ => ?_⟩
+  · simp [evalArt78CeiDeduction, hc, hne, hnot, hrefused]
+  · rcases hfails with rfl | rfl <;> simp [evalFringeItem, hne, hnot]
+  · simp [evalFringeItem, FringeBenefitItem.atPlaceOfWork, hne, hnot]
 
 private def fullTimePayslip (incomeMonthDay : Day) (contractBaseSalaryBani : Nat) : PayrollInput := {
   incomeMonthDay := incomeMonthDay
@@ -2798,7 +2837,10 @@ private def fullTimePayslip (incomeMonthDay : Day) (contractBaseSalaryBani : Nat
     - A `3,000 lei` employer CEI-D contribution is exempt up to `2,640 lei` and taxable for `360 lei`.
     - For an employee who may no longer contribute (`Legea 202/2026 Art. 5(2)`) the employer amount is
       fully taxable and the employee amount is not deducted.
-    - An employer contribution with no confirmation of the employment terms is not computed. -/
+    - An employer contribution with no confirmation of the employment terms is not computed.
+    - A contribution that the law refuses needs no payment day: the employer contribution on a payslip
+      that is not the base function is taxed, PIT `585`, and the employee contribution with no supporting
+      document is not deducted, PIT `520`. -/
 theorem payslips_after_exempt_amount_ends :
     holdsOnValue (evalMonthlyPayroll (fullTimePayslip (ymd 2027 1 1) 432500)) (fun r =>
       r.nonTaxableSliceExactBani == 0 &&
@@ -2897,7 +2939,16 @@ theorem payslips_after_exempt_amount_ends :
       isBaseFunction := false
       fringeBenefits33 := [.ceiDeductibleAccount 100000 (some (ymd 2027 1 15)) none none] }) (fun r =>
       r.fringe33ExemptExactBani == 0 &&
-      r.fringe33TaxableExactBani == 100000) = true := by
+      r.fringe33TaxableExactBani == 100000) = true ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      isBaseFunction := false
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 none (some true) (some true)] }) (fun r =>
+      r.fringe33TaxableExactBani == 100000 &&
+      r.pitDueBani == 58500) = true ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      empArt78Deductions := { ceiDeductibleAccount := ⟨50000, none, some false, none, none⟩ } }) (fun r =>
+      r.employeeArt78DeductionsExactBani == 0 &&
+      r.pitDueBani == 52000) = true := by
   decide +kernel
 
 end RoFiscal.L2.Payroll_Gold
