@@ -1,0 +1,3 @@
+[submodule "references/dvns-law"]
+	path = references/dvns-law
+	url = https://github.com/dg996/dvns-law.git

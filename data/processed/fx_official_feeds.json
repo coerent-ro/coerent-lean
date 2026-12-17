@@ -1,0 +1,105 @@
+{
+  "schema_version": "batch_a_fx_v1",
+  "normalization": "normalize_v1",
+  "generated_at_utc": "2026-12-10T10:27:53.291642+00:00",
+  "feeds": {
+    "ecb_2018_01_18_ron_eur": {
+      "series_key": "EXR.D.RON.EUR.SP00.A",
+      "title": "Romanian leu/Euro ECB reference exchange rate",
+      "title_compl": "ECB reference exchange rate, Romanian leu/Euro, 2.15 pm (C.E.T.)",
+      "decimals": 4,
+      "observation_date": "2018-01-18",
+      "rate_str": "4.6480",
+      "raw_csv_obs_value": "4.648",
+      "raw_xml_obs_value": "4.648",
+      "ron4": 46480,
+      "surrounding_observations": {
+        "2018-01-17": "4.6571",
+        "2018-01-18": "4.648",
+        "2018-01-19": "4.6594"
+      },
+      "verified_calculations": {
+        "eur_85000_to_ron": "395080.00",
+        "art_310_statutory_threshold_ron": "395000.00",
+        "headroom_above_art_310_ron": "80.00",
+        "legal_basis": "EU Council Implementing Decision (EU) 2017/1855 / Directive 2020/285 & Fiscal Code Art. 310 (395,000 RON vs EUR 85,000 * 4.6480 = 395,080.00 RON)"
+      },
+      "sources": {
+        "csv": {
+          "url": "https://data-api.ecb.europa.eu/service/data/EXR/D.RON.EUR.SP00.A?startPeriod=2018-01-17&endPeriod=2018-01-19&format=csvdata",
+          "final_url": "https://data-api.ecb.europa.eu/service/data/EXR/D.RON.EUR.SP00.A?startPeriod=2018-01-17&endPeriod=2018-01-19&format=csvdata",
+          "http_status": 200,
+          "content_type": "text/csv",
+          "bytes": 1180,
+          "raw_path": "data/raw/batch_a/ecb_2018_01_18.csv",
+          "raw_sha256": "36a4a4f5bfc56a88506678061dc2ea99b2e6be41b71d398d3251ab07f59fe4d6",
+          "fetched_at_utc": "2026-12-10T10:27:52.617491+00:00",
+          "reused_local": false,
+          "text_sha256": "34c616f1f3e8364b5f54a8f092bfc76941a586071d432f20bb08b7c693cd81d4"
+        },
+        "sdmx_xml": {
+          "url": "https://data-api.ecb.europa.eu/service/data/EXR/D.RON.EUR.SP00.A?startPeriod=2018-01-18&endPeriod=2018-01-18",
+          "final_url": "https://data-api.ecb.europa.eu/service/data/EXR/D.RON.EUR.SP00.A?startPeriod=2018-01-18&endPeriod=2018-01-18",
+          "http_status": 200,
+          "content_type": "application/vnd.sdmx.genericdata+xml;version=2.1",
+          "bytes": 2534,
+          "raw_path": "data/raw/batch_a/ecb_2018_01_18.xml",
+          "raw_sha256": "3fe68b85d6171a1627867d1569ca50fb864f726e540e15d61f03ef1a800b187c",
+          "fetched_at_utc": "2026-12-10T10:27:52.883452+00:00",
+          "reused_local": false,
+          "text_sha256": "817e15d72a73c387c435ccde39ca5d172279f2543f2c606dfc50b920218b7bf9"
+        }
+      }
+    },
+    "bnr_2025_annual_eur_xml": {
+      "publisher": "National Bank of Romania",
+      "publishing_date": "2025-12-31",
+      "xml_namespace": "http://www.bnr.ro/xsd",
+      "total_2025_business_days": 248,
+      "first_business_day": "2025-01-03",
+      "last_business_day": "2025-12-31",
+      "currency": "EUR",
+      "rate_str": "5.0985",
+      "ron4": 50985,
+      "last_5_business_days_eur": [
+        {
+          "date": "2025-12-23",
+          "eur": "5.0908"
+        },
+        {
+          "date": "2025-12-24",
+          "eur": "5.0890"
+        },
+        {
+          "date": "2025-12-29",
+          "eur": "5.0920"
+        },
+        {
+          "date": "2025-12-30",
+          "eur": "5.0963"
+        },
+        {
+          "date": "2025-12-31",
+          "eur": "5.0985"
+        }
+      ],
+      "verified_calculations": {
+        "eur_100000_to_ron": "509850.00",
+        "legal_basis": "Fiscal Code Art. 47(1)(c) microenterprise EUR 100,000 FY2026 threshold at 2025-12-31 BNR closing rate (5.0985 -> 509,850.00 RON)"
+      },
+      "source": {
+        "url": "https://curs.bnr.ro/files/xml/years/nbrfxrates2025.xml",
+        "final_url": "https://curs.bnr.ro/files/xml/years/nbrfxrates2025.xml",
+        "http_status": 200,
+        "content_type": "text/xml",
+        "bytes": 350096,
+        "raw_path": "data/raw/batch_a/bnr_nbrfxrates2025.xml",
+        "raw_sha256": "afbdbadbc54a0d99ee8867d0ca9afd4d3dfd1e8a626b083a1b7d483becb26c23",
+        "fetched_at_utc": "2026-12-10T10:27:53.284277+00:00",
+        "reused_local": false,
+        "text_sha256": "cc517d08522b7c7515fac4f0b187929349f17253ad4bdc1576c8c072031352a3"
+      },
+      "endpoint_note": "www.bnr.ro/files/xml/years/nbrfxrates2025.xml returns the BNR HTML SPA shell; curs.bnr.ro/files/xml/years/nbrfxrates2025.xml is BNR's official XML feed endpoint (HTTP 200 text/xml)."
+    }
+  }
+}

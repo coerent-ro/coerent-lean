@@ -1,0 +1,5 @@
+pydantic==2.14.4
+beautifulsoup4
+lxml
+pypdf
+z3-solver

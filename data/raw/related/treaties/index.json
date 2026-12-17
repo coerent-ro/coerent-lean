@@ -1,0 +1,462 @@
+{
+  "AE.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Emiratele_Arabe_Unite.pdf",
+    "raw_sha256": "1b8b15b45936db3a05bcfa6a04ad0cfd0f43d9a23ba523907ef3e336acb65da7",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Emiratele_Arabe_Unite.pdf"
+  },
+  "AE.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Emiratele_Arabe_Unite.htm.gz",
+    "raw_sha256": "61338be816bcc4bfc515d44b6edd2fb6f861cc4c07829ad53054552ffe96bccb",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Emiratele_Arabe_Unite.htm"
+  },
+  "AL.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Albania.pdf",
+    "raw_sha256": "8c5621365aecba311f425719fef89d3d9b9be7cc391ee3ab0fb90edda2ea2fcf",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Albania.pdf"
+  },
+  "AM.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Armenia.pdf",
+    "raw_sha256": "f12a750cdd8d774dad3ad29d9fc5c6f60e97bbabb52ef62b71ab35d069bdf5e5",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Armenia.pdf"
+  },
+  "AT.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Austria.pdf",
+    "raw_sha256": "ae85f862d6186b6683368a869f4564081e8563621a3d5cbbfbe179cc33385d71",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Austria.pdf"
+  },
+  "AT.previous": {
+    "captured_on": "2026-12-15",
+    "directory_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Austria_Veche.htm",
+    "raw_file": "data/raw/related/treaties/Austria_veche.htm.gz",
+    "raw_sha256": "739adcc2df6aa212d7bbceaadf768377b0dc5867ce86ca8147963a6b5bf4224c",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Austria_veche.htm"
+  },
+  "AU.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Australia.pdf",
+    "raw_sha256": "325f3c6c74ecdbe2259ddec2b33d20b9723ecc69ceb3b8f20bbdd113683123fc",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Australia.pdf"
+  },
+  "AZ.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Azerbaidjan.pdf",
+    "raw_sha256": "891e2a04e911a6837a321e0762847bfe6491ec1ccb064101f3966d1b76095642",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Azerbaidjan.pdf"
+  },
+  "BA.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Bosnia_si_Hertegovina.pdf",
+    "raw_sha256": "1827382e411a4d68b843cd415121e1d70afb20b52866cb389c6edd3178c7e829",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Bosnia_si_Hertegovina.pdf"
+  },
+  "BA.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Iugoslavia.htm.gz",
+    "raw_sha256": "d6fc460543a79108d31e693dcb7366e51fc35f04fe20f2e84138ef7b2c196d0a",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Iugoslavia.htm"
+  },
+  "BE.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Belgia.pdf",
+    "raw_sha256": "55ae40e3785bd67b9b370efcb6512771e9a3e031dbc911e94790665a5f57bd04",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Belgia.pdf"
+  },
+  "BE.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Belgia.htm.gz",
+    "raw_sha256": "e93b8fca6e1d22c5d6e82329c48931a331bacf47f3cbdd43c0b7f15350279528",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Belgia.htm"
+  },
+  "BG.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Bulgaria.pdf",
+    "raw_sha256": "1729d57ef981f1a41c0b49ad4645a0620f42cc60a44373c055e01a0055e6a831",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Bulgaria.pdf"
+  },
+  "BG.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Bulgaria.htm.gz",
+    "raw_sha256": "c2a375acadeb9efaabf49934cdb1b5e3c864b37c4a96ab286bc919d934f1efee",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Bulgaria.htm"
+  },
+  "CA.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Canada.pdf",
+    "raw_sha256": "f9c59daf192a7e50273e8d33bedf3c496123bd128fcc4a3c4e0bb2aeb2a615ff",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Canada.pdf"
+  },
+  "CA.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Canada.htm.gz",
+    "raw_sha256": "06fc2d1359f2e8037108830e47b5265c9d04a151d59c706ed272969ae555aea7",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Canada.htm"
+  },
+  "CN.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/China.pdf",
+    "raw_sha256": "ac3605a83b1c39a993c5ffce66423b1b29f8d8ba55715740e7c70a32ac75c159",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/China.pdf"
+  },
+  "CN.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/China.htm.gz",
+    "raw_sha256": "f6875c498e379074c7d29ce22b903efc4c78a1c69248658b2db0f6c54931704b",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/China.htm"
+  },
+  "CY.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Cipru.pdf",
+    "raw_sha256": "7027196f0c99ba6bbadeec06dd9f12e856cd6bfd569bc6eec8d6415e05298c64",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Cipru.pdf"
+  },
+  "CZ.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Cehia.pdf",
+    "raw_sha256": "181e5225309606e402cdef75f8223a99e4dbb5dc38b1078239dd0389dfb58997",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Cehia.pdf"
+  },
+  "DE.previous": {
+    "captured_on": "2026-12-15",
+    "directory_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Germania_Veche.htm",
+    "raw_file": "data/raw/related/treaties/Germania_veche.htm.gz",
+    "raw_sha256": "4a926b2220c4a628853e5a896f2c04236d442822f3e3e7dd3c6d411086b06315",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Germania_veche.htm"
+  },
+  "DK.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Danemarca.pdf",
+    "raw_sha256": "7864607be4a5abae824ef88ebd34e23496947b775b7a5ed7b04d02bcb56c4141",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Danemarca.pdf"
+  },
+  "EG.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Egipt.pdf",
+    "raw_sha256": "592302ee963ae268192bc84a8e46614993eee7e13d4c3dcbb908b854679473e5",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Egipt.pdf"
+  },
+  "ES.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Spania.pdf",
+    "raw_sha256": "1af0ca09700682cf374135c14b54df65f6548327387be89076e40e5780b4f455",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Spania.pdf"
+  },
+  "ES.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Spania.htm.gz",
+    "raw_sha256": "5b6aef29b16124a56fd202a35541f9ce98cdea546b2daae0d8c2a6727a0ce57c",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Spania.htm"
+  },
+  "FI.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Finlanda.pdf",
+    "raw_sha256": "653e7a1b24c7a9077bf12d7786444e47621e3002d03293b9f91dda7344ed3e1e",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Finlanda.pdf"
+  },
+  "FI.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Finlanda.htm.gz",
+    "raw_sha256": "12589120df808c392602f1828fc424dc0f8142f00c31b3f5e2e032cb2fd8a756",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Finlanda.htm"
+  },
+  "FR.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Franta.pdf",
+    "raw_sha256": "150e88507ce1cf2e76f780af196145ac2f31000a05984ccaaebae26ef2a2dee1",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Franta.pdf"
+  },
+  "GB.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/MareaBritanie.htm.gz",
+    "raw_sha256": "419faa0b122db92c16bab860799635430ec04ea27882336ce19f4f8ceb05e3c1",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/MareaBritanie.htm"
+  },
+  "GB.previous_mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Marea_Britanie.pdf",
+    "raw_sha256": "1fd7c38145fc20633a7e05e72f828286c7ca9dc19d425ce6e3307550a9deefee",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Marea_Britanie.pdf"
+  },
+  "GE.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Georgia.pdf",
+    "raw_sha256": "c07fc2f22f3b2a5b1d205441e6832969ad76737170dff31a489e583ad837e354",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Georgia.pdf"
+  },
+  "GR.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Grecia.pdf",
+    "raw_sha256": "0de3896af2329e7549656a0c10d81e0fc78eacf6af3204732abd84da9c14be7d",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Grecia.pdf"
+  },
+  "HK.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Hong_Kong.pdf",
+    "raw_sha256": "55b7c02052420684e8ac3dfe559fa03e258716dfe4f60be3356011be97152a58",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Hong_Kong.pdf"
+  },
+  "HR.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Croatia.pdf",
+    "raw_sha256": "666f8c69db0610d1a5a543ac99cead7a2984d17db9fd3516e0dfd4d96257b496",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Croatia.pdf"
+  },
+  "HU.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Ungaria.pdf",
+    "raw_sha256": "277af71f12183338cea2a22921a3e55ff89afd1270a059b67d846b5cb4cab7ad",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Ungaria.pdf"
+  },
+  "ID.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Indonezia.pdf",
+    "raw_sha256": "b1714bd29f8f24453ff1fbaec18e4abeedb247cf8d795ed6bba00bd06c75eb62",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Indonezia.pdf"
+  },
+  "IE.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Irlanda.pdf",
+    "raw_sha256": "c08279217ec938beb526977cd270ba690336db6956b5473522345884580ab9fa",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Irlanda.pdf"
+  },
+  "IL.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Israel.pdf",
+    "raw_sha256": "36e587fda46e068a7c1c428951cf0e07b29a8177edb6cafc1229bf9b589953d3",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Israel.pdf"
+  },
+  "IN.mli": {
+    "captured_on": "2026-12-15",
+    "directory_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/India.pdf",
+    "raw_file": "data/raw/related/treaties/India.pdf",
+    "raw_sha256": "72857acd3b94c3b7abd3e2a194a22ef5482d5000de3bca7f848b7995151877a5",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/India.pdf"
+  },
+  "IN.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/India.htm.gz",
+    "raw_sha256": "60778eaec768fd69d5a8c7d3d305ee18c1a0b0fa59e7f08156267309c74ad398",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/India.htm"
+  },
+  "IS.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Islanda.pdf",
+    "raw_sha256": "9aaafdf987676cf55561351866e2e3e2f2622e1ff8631c15d2186ad07ff68f89",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Islanda.pdf"
+  },
+  "IT.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Italia.htm.gz",
+    "raw_sha256": "b73190afc5149096ab4c338708a298048570251495a4cc8472f129b0921d17c8",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Italia.htm"
+  },
+  "JO.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Iordania.pdf",
+    "raw_sha256": "62683f8594f361fba77e5f90083f30f4f768eac997e5ec24ad260f0c0530573e",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Iordania.pdf"
+  },
+  "JP.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Japonia.pdf",
+    "raw_sha256": "bd3c471c8e41c807abf35aa37a3b26be41edfddf3c457ed8c3081eeb8f387a21",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Japonia.pdf"
+  },
+  "KR.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Coreea_de_Sud.pdf",
+    "raw_sha256": "bb603ab6e334c457622d5db324cbccad4baa688d614de900ed3e0520004f8d54",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Coreea_de_Sud.pdf"
+  },
+  "KZ.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Kazahstan.pdf",
+    "raw_sha256": "cfe22b105bbc93455cc74533c2159239009b12e677d5ec2c241e8dd4dab8da4a",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Kazahstan.pdf"
+  },
+  "LT.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Lituania.pdf",
+    "raw_sha256": "12ee61b863ba7a66fe45fcd5b9361abba61a2bdb7990f5f53686f2335b154871",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Lituania.pdf"
+  },
+  "LU.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Luxemburg.pdf",
+    "raw_sha256": "26c56864627600a8d96b3024585408cdc96254dcdf2f75f858b1cdb42c0526bf",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Luxemburg.pdf"
+  },
+  "LV.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Letonia.pdf",
+    "raw_sha256": "421f9a37370b68e018291a524a7cafa40a8a65532eacd30c3002650f9394c729",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Letonia.pdf"
+  },
+  "MA.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Maroc.htm.gz",
+    "raw_sha256": "50e54ce25b72d185f44fe768d9d1dd3bc57eee6660472a85f7a5b7f36594a266",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Maroc.htm"
+  },
+  "ME.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Muntenegru.pdf",
+    "raw_sha256": "0b528b59de7f4efe7e9fd1e34f74b8135bc7a805072f74af49bf69d353db77d9",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Muntenegru.pdf"
+  },
+  "MT.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Malta.pdf",
+    "raw_sha256": "547d2b96aab2d8fdb22872a4f695eb5b63efecd3713e1870153691ba5421957b",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Malta.pdf"
+  },
+  "MX.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Mexic.pdf",
+    "raw_sha256": "63f72d3cc8dbd918d43f99fcc42e9a34adb8bc086ae7a11956d64670053c2e9a",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Mexic.pdf"
+  },
+  "MY.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Malayezia.pdf",
+    "raw_sha256": "9bd87140181c08c70d863d9da09c9bc77d9dc740507bcb43b38a1d5dd3e5ee95",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Malayezia.pdf"
+  },
+  "NL.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Olanda.pdf",
+    "raw_sha256": "8399dc533c261d4f4f46e9ee73d7dd97579117ca618bd85827e7cec4b9050e7b",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Olanda.pdf"
+  },
+  "NL.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Olanda.htm.gz",
+    "raw_sha256": "daa141a8232a34020812480c7ead4fd383478e138c3aac1568c245febeced504",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Olanda.htm"
+  },
+  "NO.mli": {
+    "captured_on": "2026-12-15",
+    "directory_url": null,
+    "raw_file": "data/raw/related/treaties/Norvegia.pdf",
+    "raw_sha256": "812ebccaf5bfcba402bd83728e5984cb2a6266390f3095f152a0cfa033f1d98c",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Norvegia.pdf"
+  },
+  "NO.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Norvegia.htm.gz",
+    "raw_sha256": "f05d45272b4bffa58046fe912411ba5705986c6102a96d1ca4acf25efce458a6",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Norvegia.htm"
+  },
+  "PK.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Pakistan.pdf",
+    "raw_sha256": "ecd5d9ace922c4041d54d3d526952930da8ea62d0d2d7af161e0ddb7a7cf1291",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Pakistan.pdf"
+  },
+  "PK.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Pakistan.htm.gz",
+    "raw_sha256": "d6d748ca7d62358a3be5d6411de086a81d03c60a3166d16419f4039d5833d7d3",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Pakistan.htm"
+  },
+  "PL.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Polonia.pdf",
+    "raw_sha256": "cf2a259503e8a17eaeed2b4e021ced885c45755cfa881d6a1963154fa27a98ae",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Polonia.pdf"
+  },
+  "PT.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Portugalia.pdf",
+    "raw_sha256": "037bd84eb2afab179be0c9adaf315775c2f784825c4ac3cb778fd788a9c1c24c",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Portugalia.pdf"
+  },
+  "QA.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Qatar.pdf",
+    "raw_sha256": "f87cfeb7e1ff8d6949a7812ac6eae35e1046b297b840e82f1c100bda5cb64f94",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Qatar.pdf"
+  },
+  "RS.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Serbia.pdf",
+    "raw_sha256": "c3e03e55d1989d2c4b68fe3deb9e8763bef211a4320e544205152c460c8f4730",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Serbia.pdf"
+  },
+  "SA.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Arabia_Saudita.pdf",
+    "raw_sha256": "00fbdd3e6b91bd3575791c5f84409da35f6cce557cdc3d12f4d87420425d3feb",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Arabia_Saudita.pdf"
+  },
+  "SG.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Singapore.pdf",
+    "raw_sha256": "3c098cc0dceb2028b6f4140346646f2dc0fabfb605505177f813aac4ca934952",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Singapore.pdf"
+  },
+  "SI.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Slovenia.pdf",
+    "raw_sha256": "589a407de0827678883944c0fe09c4bce725d33eb568589eceec989002399436",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Slovenia.pdf"
+  },
+  "SK.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Slovacia.pdf",
+    "raw_sha256": "8ecc646d79070498fab9e80a602b07ff40be29bc6ebaaf83e1c1b828b3d527e3",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Slovacia.pdf"
+  },
+  "SM.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/San_Marino.pdf",
+    "raw_sha256": "3c105d83cb30ddd9a30971d215990f6534b0cdedbb8c309162c5fd1885a8ad38",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/San_Marino.pdf"
+  },
+  "SY.previous": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Siria.htm.gz",
+    "raw_sha256": "36e4f385ee171687a5630ec388412fed6b64b9e466e12b6cd73859f7e8a6f07f",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Siria.htm"
+  },
+  "TH.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Thailanda.pdf",
+    "raw_sha256": "f96ac94fd17890c5fdf2de4ea7e35d7d21c2b87f3aedcdf47bbc0873686aca3a",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Thailanda.pdf"
+  },
+  "TN.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Tunisia.pdf",
+    "raw_sha256": "7e2f6680b85515049e358d189cbe6a5b1375dfce4d7a5f25e0abd7d0aa56156f",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Tunisia.pdf"
+  },
+  "UA.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Ucraina.pdf",
+    "raw_sha256": "51dfafd0a6324aaa10ca5a35971733b607bdf64ca9cafdb6a3594f75ca378083",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Ucraina.pdf"
+  },
+  "UY.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Uruguay.pdf",
+    "raw_sha256": "fa7315afe5605a08f0e87c92c11dc82e7020544cce1da46a58c5f0578f53a6f5",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Uruguay.pdf"
+  },
+  "VN.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Vietnam.pdf",
+    "raw_sha256": "979dbb43e0dfe98e2a334f77e46dd198e6560d51e12556a425de04976162a3b4",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Vietnam.pdf"
+  },
+  "ZA.mli": {
+    "captured_on": "2026-12-15",
+    "raw_file": "data/raw/related/treaties/Africa_de_Sud.pdf",
+    "raw_sha256": "a5d9ce09f78c0a974e4b190cf2032121dfbd24b223d2bace35b26073f9f01970",
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/Africa_de_Sud.pdf"
+  }
+}

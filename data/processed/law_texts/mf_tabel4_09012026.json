@@ -1,0 +1,12 @@
+{
+  "source_url": "https://mfinante.gov.ro/static/10/Mfp/accize/tabel4_09012026.pdf",
+  "raw_sha256": "2f355d7c55c200d44bc067412c03afe8595a35dfd5cb3b9d92c68ad8a4f7f802",
+  "coverage": "full_text",
+  "captured_on": "2026-12-11",
+  "sections": {
+    "page_1": {
+      "text": "2026\nNivelul accizelor (lei/U.M.)\n1 Lichid cu sau fără nicotină ml 1,31\n2 Produse care conțin tutun, destinate inhalării fără ardere kg 1.198,28\n3 Produse destinate inhalării fără ardere, care conțin înlocuitori de tutun, cu sau fără nicotină kg 1.198,28\n4\nBăuturi nealcoolice cu zahăr adăugat pentru\ncare nivelul total de zahăr este cuprins între 5g-\n8g/100 ml\nhl 48,4\n5 Băuturi nealcoolice cu zahăr adăugat pentru care nivelul total de zahăr este peste 8g/100 ml hl 72,6\n6 Produse cu nicotină, care nu conțin tutun, destinate consumului pe cale orală kg 126\n7 Tutunuri pentru mestecat și tutunuri pentru uz nazal kg 1.198,28\nNr. crt. Denumirea produsului U.M."
+    }
+  },
+  "text_sha256": "05a02bffa4ec81006cef514f7211756ae191d8e5a4a3d83e55ef434a90224a1a"
+}

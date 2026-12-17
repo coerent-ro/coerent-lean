@@ -1,0 +1,13 @@
+# ABOUTME: Lake package manifest for RoFiscal, the Lean 4 formalization PoC of Legea 227/2015.
+# ABOUTME: Uses Lean 4.36.0 core only (zero external dependencies, zero Mathlib) with strict warnings.
+
+name = "RoFiscal"
+version = "0.1.0"
+defaultTargets = ["RoFiscal", "rofiscal"]
+
+[[lean_lib]]
+name = "RoFiscal"
+
+[[lean_exe]]
+name = "rofiscal"
+root = "Main"

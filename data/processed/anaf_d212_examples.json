@@ -1,0 +1,985 @@
+{
+  "source": {
+    "title": "Noutăți privind modul de completare al Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice (D212) în anul 2026 și exemple practice",
+    "issuer": "ANAF — Administrația Județeană a Finanțelor Publice Ilfov",
+    "file": "data/raw/oracles/anaf_du_2026_exemple.pdf",
+    "sha256": "e958871606978d0490bf92d3d9e19e4c163c304246a1657dc835d848fac30abb",
+    "size_bytes": 1316369,
+    "page_count": 60
+  },
+  "global_parameters_2025_2026": {
+    "minimum_wage_2025_lei": 4050,
+    "minimum_wage_2026_lei": 4050,
+    "minimum_wage_legal_basis": "HG nr. 1506/27.11.2024",
+    "d212_filing_deadline_2025_income": "2026-05-25",
+    "bonificatie_3pct_legal_basis": "OUG nr. 8/2026",
+    "bonificatie_3pct_deadline": "2026-04-15",
+    "cass_option_dependents_art_182_1_page23": {
+      "formula": "(4050 x 6) x 10% = 2430 lei",
+      "tranche_1_pct": 25,
+      "tranche_2_pct": 75,
+      "tranche_2_deadline": "25 mai anul urmator"
+    }
+  },
+  "example_count": 5,
+  "all_arithmetic_verified": false,
+  "anaf_matches_statute_on_final_taxes": true,
+  "audit_notes": [
+    "Example 3: ANAF PDF p. 46 rounds the pro-rata CAS weight to 57.6% (13,997 lei deductible CAS / 27,203 lei taxable income), differing from exact Art. 118 alin. (2^2) (14,003.39 lei / 27,196.61 lei); both yield exact 2,720 lei annual income tax.",
+    "Example 5: PDF p. 54 states only '25% (607 lei)' for Tranche 1 and '75%' without a leu amount for Tranche 2 (exact 75% = 1,822.50 lei; Art. 66 per tranche = 1,822 lei; remainder = 1,823 lei — unverified inference)."
+  ],
+  "examples": [
+    {
+      "example_number": 1,
+      "id": "anaf_du_2026_ex1",
+      "title": "Exemplul 1: Declararea impozitului si contribuțiilor pe anul 2025 - Activitate independentă la normă de venit",
+      "chapter": "Capitolul I",
+      "pages": [
+        29,
+        30,
+        31,
+        32,
+        33
+      ],
+      "income_year": 2025,
+      "filing_year": 2026,
+      "minimum_wage_lei": 4050,
+      "taxpayer_profile": {
+        "entity_type": "PFA (individual)",
+        "caen_code": "9523",
+        "activity": "Repararea și întreținerea încălțămintei și produselor din piele",
+        "age": 66,
+        "is_pensioner": true,
+        "is_employee": false,
+        "opted_for_3pct_bonificatie": true,
+        "bonificatie_deadline": "2026-04-15"
+      },
+      "income_buckets": [
+        {
+          "bucket": "independent_activity_income_norm",
+          "regime": "norma_de_venit",
+          "base_norm_lei": 44400,
+          "age_reduction_pct": 40,
+          "adjusted_norm_lei": 26640,
+          "annual_net_income_lei": 26640,
+          "taxable_income_lei": 26640,
+          "contributions_deductible_for_income_tax": false
+        }
+      ],
+      "cas": {
+        "applicable_income_lei": 26640,
+        "threshold_12_min_wages_lei": 48600,
+        "exempt_reasons": [
+          "annual_net_income_below_12_min_wages (26,640 < 48,600)",
+          "pensioner_exemption"
+        ],
+        "annual_base_lei": 0,
+        "rate_pct": 25,
+        "annual_due_lei": 0,
+        "withheld_at_source_lei": 0,
+        "balance_due_lei": 0
+      },
+      "cass": {
+        "bucket_a_independent_activities": {
+          "statutory_ref": "art. 155 alin. (1) lit. b) / art. 170 alin. (1) / art. 174 alin. (6) (6 MW floor)",
+          "cumulated_income_lei": 26640,
+          "min_floor_6_min_wages_lei": 24300,
+          "annual_base_lei": 26640,
+          "rate_pct": 10,
+          "annual_due_lei": 2664,
+          "prepaid_option_lei": 0,
+          "withheld_at_source_lei": 0,
+          "balance_due_lei": 2664
+        },
+        "bucket_b_other_categories": null,
+        "total_annual_due_lei": 2664,
+        "total_withheld_lei": 0,
+        "total_balance_due_lei": 2664
+      },
+      "income_tax": {
+        "taxable_income_lei": 26640,
+        "rate_pct": 10,
+        "annual_due_lei": 2664,
+        "advance_payments_lei": 0,
+        "bonificatie_3pct_lei": 80,
+        "payable_with_bonificatie_by_2026_04_15_lei": 2584
+      },
+      "final_balances": {
+        "d212_sec7_total_diferenta_de_plata_before_bonif_lei": 5328,
+        "bonificatie_income_tax_lei": 80,
+        "total_payable_after_bonif_lei": 5248,
+        "breakdown_after_bonif_lei": {
+          "income_tax": 2584,
+          "cas": 0,
+          "cass": 2664
+        }
+      },
+      "statutory_references": [
+        "art. 122",
+        "art. 150 alin. (1) (pensioner CAS exemption)",
+        "art. 170 alin. (1)",
+        "art. 174 alin. (6) (6 MW CASS floor)",
+        "OUG 8/2026 (bonificatie 3%)",
+        "HG 1506/2024 (4050 lei)"
+      ],
+      "arithmetic_verification": {
+        "all_passed": true,
+        "discrepancies": [],
+        "checks": {
+          "norma_ajustata": {
+            "computed": 26640,
+            "pdf_stated": 26640,
+            "exact_match": true
+          },
+          "cas_threshold_12_sm": {
+            "computed": 48600,
+            "pdf_stated": 48600,
+            "exact_match": true
+          },
+          "cas_due": {
+            "computed": 0,
+            "pdf_stated": 0,
+            "exact_match": true
+          },
+          "cass_base": {
+            "computed": 26640,
+            "pdf_stated": 26640,
+            "exact_match": true
+          },
+          "cass_due": {
+            "computed": 2664,
+            "pdf_stated": 2664,
+            "exact_match": true
+          },
+          "income_tax_due": {
+            "computed": 2664,
+            "pdf_stated": 2664,
+            "exact_match": true
+          },
+          "bonificatie_3pct": {
+            "computed": 80,
+            "pdf_stated_screenshot_p33": 80,
+            "exact_raw": "79.92",
+            "exact_match": true
+          },
+          "income_tax_after_bonif": {
+            "computed": 2584,
+            "pdf_stated": 2584,
+            "exact_match": true
+          },
+          "total_balance_due_before_bonif": {
+            "computed": 5328,
+            "pdf_stated_screenshot_p33": 5328,
+            "exact_match": true
+          },
+          "total_balance_due_after_bonif": {
+            "computed": 5248,
+            "pdf_implied": 5248,
+            "exact_match": true
+          }
+        }
+      },
+      "verbatim_pages": [
+        {
+          "page": 29,
+          "raw_text": "Exemplul 1: Declararea impozitului si contribuțiilor pe anul 2025 -\nActivitate independentă la normă de venit\n• O persoană fizică autorizată pentru activitatea de reparații încaltaminte, în varstă de 66 de ani, a obținut în anul 2025 \nvenituri din activităţi independente pentru care venitul net anual se stabileşte pe baza normelor de venit\n Norma de venit pentru  codul CAEN 9523 Repararea și intreținerea încălțămintei și produselor din piele este 44.400lei\n Coeficientul de reducere a normei după criteriul vârstei contribuabilului=40% \n Norma de venit =44.400 lei \n Norma ajustată potrivit legii =26.640 lei \n Venit net anual =26.640 lei \n Venit impozabil =26.640 lei\n Contribuabilul nu datoreaza CAS din 2 motive:\n1. Venitul net anual este sub plafonul de 12 salarii minime pe economie = 4050 x 12 = 48.600 lei, \n2. Se incadreaza in categoria persoanelor exceptate, avand calitatea de pensionar.\n CASS este calculata automat de aplicatie, dupa introducerea datelor privind Venitul net anual\n  Baza de calcul CASS, in cazul veniturilor din activitati independente, este venitul net anual = norma ajustată =  26.640lei \n     CASS datorată = 26.640 X 10%= 2.664  lei \n Impozitul se calculeaza ca 10% din Venitul impozabil = 26.640  x 10%=2.664 lei\nIn cazul veniturilor din activităţi independente pentru care venitul net anual se stabileşte pe baza normelor de ve nit, \ncontributiile nu se deduc din venitul net in vederea determinarii venitului impozabil\nContribuabilul a optat și pentru aplicarea bonificației de 3% din impozit, astfel că impozitul de plată pana la data de 15 \naprilie 2026 este de : 2.664- 2.664 x 3%  = 2584 lei.",
+          "normalized_text": "Exemplul 1: Declararea impozitului si contribuțiilor pe anul 2025 - Activitate independentă la normă de venit • O persoană fizică autorizată pentru activitatea de reparații încaltaminte, în varstă de 66 de ani, a obținut în anul 2025 venituri din activități independente pentru care venitul net anual se stabilește pe baza normelor de venit  Norma de venit pentru codul CAEN 9523 Repararea și intreținerea încălțămintei și produselor din piele este 44.400lei  Coeficientul de reducere a normei după criteriul vârstei contribuabilului=40%  Norma de venit =44.400 lei  Norma ajustată potrivit legii =26.640 lei  Venit net anual =26.640 lei  Venit impozabil =26.640 lei  Contribuabilul nu datoreaza CAS din 2 motive: 1. Venitul net anual este sub plafonul de 12 salarii minime pe economie = 4050 x 12 = 48.600 lei, 2. Se incadreaza in categoria persoanelor exceptate, avand calitatea de pensionar.  CASS este calculata automat de aplicatie, dupa introducerea datelor privind Venitul net anual  Baza de calcul CASS, in cazul veniturilor din activitati independente, este venitul net anual = norma ajustată = 26.640lei CASS datorată = 26.640 X 10%= 2.664 lei  Impozitul se calculeaza ca 10% din Venitul impozabil = 26.640 x 10%=2.664 lei In cazul veniturilor din activități independente pentru care venitul net anual se stabilește pe baza normelor de ve nit, contributiile nu se deduc din venitul net in vederea determinarii venitului impozabil Contribuabilul a optat și pentru aplicarea bonificației de 3% din impozit, astfel că impozitul de plată pana la data de 15 aprilie 2026 este de : 2.664- 2.664 x 3% = 2584 lei."
+        },
+        {
+          "page": 30,
+          "raw_text": "Exemplul 1: Declararea impozitului si contribuțiilor pe anul 2025 -\nActivitate independentă la normă de venit",
+          "normalized_text": "Exemplul 1: Declararea impozitului si contribuțiilor pe anul 2025 - Activitate independentă la normă de venit"
+        },
+        {
+          "page": 31,
+          "raw_text": "Exemplul 1: Declararea impozitului si contribuțiilor pe anul 2025 -\nActivitate independentă la normă de venit",
+          "normalized_text": "Exemplul 1: Declararea impozitului si contribuțiilor pe anul 2025 - Activitate independentă la normă de venit"
+        },
+        {
+          "page": 32,
+          "raw_text": "Exemplul 1: Declararea impozitului si contribuțiilor pe anul 2025 -\nActivitate independentă la normă de venit",
+          "normalized_text": "Exemplul 1: Declararea impozitului si contribuțiilor pe anul 2025 - Activitate independentă la normă de venit"
+        },
+        {
+          "page": 33,
+          "raw_text": "Exemplul 1: Declararea impozitului si contribuțiilor pe anul 2025 -\nActivitate independentă la normă de venit",
+          "normalized_text": "Exemplul 1: Declararea impozitului si contribuțiilor pe anul 2025 - Activitate independentă la normă de venit"
+        }
+      ]
+    },
+    {
+      "example_number": 2,
+      "id": "anaf_du_2026_ex2",
+      "title": "Exemplul 2: Declararea impozitului și contribuțiilor pe anul 2025 - Activitate independentă in sistem real",
+      "chapter": "Capitolul I",
+      "pages": [
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40
+      ],
+      "income_year": 2025,
+      "filing_year": 2026,
+      "minimum_wage_lei": 4050,
+      "taxpayer_profile": {
+        "entity_type": "PFI (profesie liberala - medic)",
+        "activity": "Activități de asistență medicală generală",
+        "is_pensioner": false,
+        "is_employee": true,
+        "salary_at_least_6mw": true,
+        "cass_6_min_wage_floor_exception": true,
+        "opted_for_3pct_bonificatie": true,
+        "bonificatie_deadline": "2026-04-15"
+      },
+      "income_buckets": [
+        {
+          "bucket": "independent_activity_real_system",
+          "regime": "sistem_real",
+          "gross_income_lei": 30000,
+          "deductible_expenses_lei": 8000,
+          "annual_net_income_lei": 22000,
+          "carried_forward_loss_lei": 0,
+          "deductible_cas_lei": 0,
+          "deductible_cass_lei": 2200,
+          "taxable_income_lei": 19800,
+          "contributions_deductible_for_income_tax": true
+        }
+      ],
+      "cas": {
+        "applicable_income_lei": 22000,
+        "threshold_12_min_wages_lei": 48600,
+        "exempt_reasons": [
+          "annual_net_income_below_12_min_wages (22,000 < 48,600)"
+        ],
+        "annual_base_lei": 0,
+        "rate_pct": 25,
+        "annual_due_lei": 0,
+        "withheld_at_source_lei": 0,
+        "balance_due_lei": 0
+      },
+      "cass": {
+        "bucket_a_independent_activities": {
+          "statutory_ref": "art. 155 alin. (1) lit. b) / art. 170 alin. (1) / art. 174 alin. (6) (6 MW floor) / art. 174 alin. (7) lit. a) (exception for salary >= 6 MW)",
+          "cumulated_income_lei": 22000,
+          "min_floor_6_min_wages_lei": 24300,
+          "floor_waived_due_to_salary_at_least_6mw": true,
+          "annual_base_lei": 22000,
+          "rate_pct": 10,
+          "annual_due_lei": 2200,
+          "prepaid_option_lei": 0,
+          "withheld_at_source_lei": 0,
+          "balance_due_lei": 2200
+        },
+        "bucket_b_other_categories": null,
+        "total_annual_due_lei": 2200,
+        "total_withheld_lei": 0,
+        "total_balance_due_lei": 2200
+      },
+      "income_tax": {
+        "recalculated_net_income_lei": 22000,
+        "deductible_cas_lei": 0,
+        "deductible_cass_lei": 2200,
+        "taxable_income_lei": 19800,
+        "rate_pct": 10,
+        "annual_due_lei": 1980,
+        "advance_payments_lei": 0,
+        "bonificatie_3pct_lei": 59,
+        "payable_with_bonificatie_by_2026_04_15_lei": 1921
+      },
+      "final_balances": {
+        "d212_sec7_total_diferenta_de_plata_before_bonif_lei": 4180,
+        "bonificatie_income_tax_lei": 59,
+        "total_payable_after_bonif_lei": 4121,
+        "breakdown_after_bonif_lei": {
+          "income_tax": 1921,
+          "cas": 0,
+          "cass": 2200
+        }
+      },
+      "statutory_references": [
+        "art. 118",
+        "art. 148 alin. (3) (CAS income cumulation; art. 148 alin. (2) sets the base)",
+        "art. 170 alin. (1)",
+        "art. 174 alin. (6) (6 MW CASS floor)",
+        "art. 174 alin. (7) lit. a) (floor exception for salary >= 6 MW)",
+        "OUG 8/2026"
+      ],
+      "arithmetic_verification": {
+        "all_passed": true,
+        "discrepancies": [],
+        "checks": {
+          "annual_net_income": {
+            "computed": 22000,
+            "pdf_stated": 22000,
+            "exact_match": true
+          },
+          "cas_threshold_12_sm": {
+            "computed": 48600,
+            "pdf_stated": 48600,
+            "exact_match": true
+          },
+          "cas_due": {
+            "computed": 0,
+            "pdf_stated": 0,
+            "exact_match": true
+          },
+          "cass_floor_6_sm": {
+            "computed": 24300,
+            "pdf_stated": 24300,
+            "exact_match": true
+          },
+          "cass_due_with_employee_exception": {
+            "computed": 2200,
+            "pdf_stated": 2200,
+            "exact_match": true
+          },
+          "taxable_income": {
+            "computed": 19800,
+            "pdf_stated": 19800,
+            "exact_match": true
+          },
+          "income_tax_due": {
+            "computed": 1980,
+            "pdf_stated": 1980,
+            "exact_match": true
+          },
+          "bonificatie_3pct": {
+            "computed": 59,
+            "pdf_stated_screenshot_p40": 59,
+            "exact_raw": "59.40",
+            "exact_match": true
+          },
+          "income_tax_after_bonif": {
+            "computed": 1921,
+            "pdf_stated": 1921,
+            "exact_match": true
+          },
+          "total_balance_due_before_bonif": {
+            "computed": 4180,
+            "pdf_stated_screenshot_p40": 4180,
+            "exact_match": true
+          },
+          "total_balance_due_after_bonif": {
+            "computed": 4121,
+            "pdf_implied": 4121,
+            "exact_match": true
+          }
+        }
+      },
+      "verbatim_pages": [
+        {
+          "page": 34,
+          "raw_text": "Exemplul 2: Declararea impozitului și contribuțiilor pe anul 2025 -\nActivitate independentă in sistem real\n O persoană fizică independentă, medic, având și calitatea de salariat, realizează si venituri din profesii \nliberale, pentru care venitul net se determină în sistem real.\n Acesta va înscrie în declaratia unică datele din evidenta contabila: \nVenitul brut                = 30.000 lei \nCheltuieli deductibile =   8.000 lei\nVenitul net                 = 22.000 lei\n Contribuabilul nu datoreaza CAS pentru ca venitul net anual este sub plafonul de 12 salarii minime pe \neconomie = 4050 x 12 = 48.600 lei.\nCASS este calculata automat de aplicatie, dupa introducerea datelor privind Venitul net anual\n  Baza de calcul CASS, in cazul veniturilor din activitati independente, este venitul net anual, dar nu mai putin decât \nnivelul a 6 salarii minime pe economie ( 6 x 4050 = 24.300 lei).\n Contribuabilul insă, având si calitatea de salariat, se incadreaza in categoria exceptiilor, iar CASS se calculeaza \nastfel\nCASS datorată = 22.000 X 10%= 2.200  lei",
+          "normalized_text": "Exemplul 2: Declararea impozitului și contribuțiilor pe anul 2025 - Activitate independentă in sistem real O persoană fizică independentă, medic, având și calitatea de salariat, realizează si venituri din profesii liberale, pentru care venitul net se determină în sistem real.  Acesta va înscrie în declaratia unică datele din evidenta contabila: Venitul brut = 30.000 lei Cheltuieli deductibile = 8.000 lei Venitul net = 22.000 lei  Contribuabilul nu datoreaza CAS pentru ca venitul net anual este sub plafonul de 12 salarii minime pe economie = 4050 x 12 = 48.600 lei. CASS este calculata automat de aplicatie, dupa introducerea datelor privind Venitul net anual  Baza de calcul CASS, in cazul veniturilor din activitati independente, este venitul net anual, dar nu mai putin decât nivelul a 6 salarii minime pe economie ( 6 x 4050 = 24.300 lei).  Contribuabilul insă, având si calitatea de salariat, se incadreaza in categoria exceptiilor, iar CASS se calculeaza astfel CASS datorată = 22.000 X 10%= 2.200 lei"
+        },
+        {
+          "page": 35,
+          "raw_text": "Exemplul 2: Declararea impozitului și contribuțiilor pe anul 2025 -\nActivitate independentă in sistem real\n Venitul  impozabil se calculează ca Venit net – CASS = 22.000 – 2.200 = 19.800 lei\n Impozitul = Venitul impozabil x 10% = 1.980 lei\n Contribuabilul a optat și pentru aplicarea bonificației de 3% din impozit, astfel că impozitul de plată pana la data de \n15 aprilie 2026 este de 1980- 1980 x 3% = 1921 lei.",
+          "normalized_text": "Exemplul 2: Declararea impozitului și contribuțiilor pe anul 2025 - Activitate independentă in sistem real  Venitul impozabil se calculează ca Venit net – CASS = 22.000 – 2.200 = 19.800 lei  Impozitul = Venitul impozabil x 10% = 1.980 lei  Contribuabilul a optat și pentru aplicarea bonificației de 3% din impozit, astfel că impozitul de plată pana la data de 15 aprilie 2026 este de 1980- 1980 x 3% = 1921 lei."
+        },
+        {
+          "page": 36,
+          "raw_text": "Exemplul 2: Declararea impozitului și contribuțiilor pe anul 2025 -\nActivitate independentă in sistem real",
+          "normalized_text": "Exemplul 2: Declararea impozitului și contribuțiilor pe anul 2025 - Activitate independentă in sistem real"
+        },
+        {
+          "page": 37,
+          "raw_text": "Exemplul 2: Declararea impozitului și contribuțiilor pe anul 2025 -\nActivitate independentă in sistem real",
+          "normalized_text": "Exemplul 2: Declararea impozitului și contribuțiilor pe anul 2025 - Activitate independentă in sistem real"
+        },
+        {
+          "page": 38,
+          "raw_text": "Exemplul 2: Declararea impozitului și contribuțiilor pe anul 2025 -\nActivitate independentă in sistem real",
+          "normalized_text": "Exemplul 2: Declararea impozitului și contribuțiilor pe anul 2025 - Activitate independentă in sistem real"
+        },
+        {
+          "page": 39,
+          "raw_text": "Exemplul 2: Declararea impozitului și contribuțiilor pe anul 2025 -\nActivitate independentă in sistem real",
+          "normalized_text": "Exemplul 2: Declararea impozitului și contribuțiilor pe anul 2025 - Activitate independentă in sistem real"
+        },
+        {
+          "page": 40,
+          "raw_text": "Exemplul 2: Declararea impozitului și contribuțiilor pe anul 2025 -\nActivitate independentă in sistem real",
+          "normalized_text": "Exemplul 2: Declararea impozitului și contribuțiilor pe anul 2025 - Activitate independentă in sistem real"
+        }
+      ]
+    },
+    {
+      "example_number": 3,
+      "id": "anaf_du_2026_ex3",
+      "title": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 - Activitate independentă in sistem real, drepturi de proprietate intelectuală cu reținere la sursă și venituri din dividende",
+      "chapter": "Capitolul I",
+      "pages": [
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48
+      ],
+      "income_year": 2025,
+      "filing_year": 2026,
+      "minimum_wage_lei": 4050,
+      "taxpayer_profile": {
+        "entity_type": "Persoana fizica (activitate independenta sistem real + IP + dividende)",
+        "is_pensioner": false,
+        "is_employee": false,
+        "opted_for_3pct_bonificatie": true,
+        "bonificatie_deadline": "2026-04-15"
+      },
+      "income_buckets": [
+        {
+          "bucket": "independent_activity_real_system",
+          "regime": "sistem_real",
+          "gross_income_lei": 100000,
+          "deductible_expenses_lei": 32000,
+          "annual_net_income_lei": 68000,
+          "carried_forward_loss_lei": 20000,
+          "recalculated_net_income_lei": 48000,
+          "withholding_income_tax": false
+        },
+        {
+          "bucket": "intellectual_property_rights",
+          "regime": "retinere_la_sursa",
+          "annual_net_income_lei": 50000,
+          "withholding_income_tax": true,
+          "cas_withheld_lei": 12150,
+          "cass_withheld_lei": 4860
+        },
+        {
+          "bucket": "dividends",
+          "regime": "retinere_la_sursa",
+          "received_income_lei": 48000,
+          "paid_net_of_withheld_tax": true,
+          "net_of_tax_basis": "art. 170 alin. (4) lit. d) ('dividendele platite, diminuate cu impozitul retinut'); PDF p. 41 'incasat' and p. 42 screenshot enter 48,000 lei as cash received net of withheld tax",
+          "withholding_income_tax": true,
+          "cas_applicable": false,
+          "cass_withheld_lei": 0
+        }
+      ],
+      "cas": {
+        "statutory_ref": "art. 148 alin. (3) (cumulation), art. 148 alin. (2) (base), art. 151 alin. (9)",
+        "applicable_income_lei": 118000,
+        "included_buckets": [
+          "independent_activity_real_system (68,000)",
+          "intellectual_property_rights (50,000)"
+        ],
+        "threshold_24_min_wages_lei": 97200,
+        "annual_base_lei": 97200,
+        "rate_pct": 25,
+        "annual_due_lei": 24300,
+        "withheld_at_source_lei": 12150,
+        "balance_due_lei": 12150
+      },
+      "cass": {
+        "bucket_a_independent_activities": {
+          "statutory_ref": "art. 155 alin. (1) lit. b), art. 174",
+          "cumulated_income_lei": 68000,
+          "min_floor_6_min_wages_lei": 24300,
+          "max_cap_60_min_wages_lei": 243000,
+          "annual_base_lei": 68000,
+          "rate_pct": 10,
+          "annual_due_lei": 6800,
+          "prepaid_option_lei": 0,
+          "withheld_at_source_lei": 0,
+          "balance_due_lei": 6800
+        },
+        "bucket_b_other_categories": {
+          "statutory_ref": "art. 155 alin. (1) lit. c)-h), art. 174^1 alin. (6)",
+          "included_buckets": [
+            "intellectual_property_rights (50,000)",
+            "dividends (48,000)"
+          ],
+          "cumulated_income_lei": 98000,
+          "bracket": ">= 24 min wages (97,200 lei)",
+          "annual_base_lei": 97200,
+          "rate_pct": 10,
+          "annual_due_lei": 9720,
+          "prepaid_option_lei": 0,
+          "withheld_at_source_lei": 4860,
+          "balance_due_lei": 4860
+        },
+        "total_annual_due_lei": 16520,
+        "total_withheld_lei": 4860,
+        "total_balance_due_lei": 11660
+      },
+      "income_tax": {
+        "recalculated_net_income_lei": 48000,
+        "cas_deductible_weight_pct_anaf_shortcut": 57.6,
+        "cas_deductible_weight_exact_art118_2_2": "68000/118000 (0.5762711864...)",
+        "deductible_cas_lei": {
+          "anaf_pdf_shortcut_value": 13997,
+          "statutory_exact_art118_2_2_value": 14003.39,
+          "statutory_rounded_lei_value": 14003
+        },
+        "deductible_cass_lei": 6800,
+        "taxable_income_lei": {
+          "anaf_pdf_shortcut_value": 27203,
+          "statutory_exact_art118_2_2_value": 27196.61,
+          "statutory_rounded_lei_value": 27197
+        },
+        "rate_pct": 10,
+        "annual_due_lei": 2720,
+        "anaf_matches_statute_on_final_tax": true,
+        "anaf_intermediate_shortcut_differs_from_statute": true,
+        "bonificatie_3pct_lei": 82,
+        "payable_with_bonificatie_by_2026_04_15_lei": 2638
+      },
+      "final_balances": {
+        "total_balance_due_before_bonif_lei": 26530,
+        "bonificatie_income_tax_lei": 82,
+        "total_payable_after_bonif_lei": 26448,
+        "breakdown_after_bonif_lei": {
+          "income_tax": 2638,
+          "cas_balance": 12150,
+          "cass_a_independent": 6800,
+          "cass_b_other_balance": 4860
+        }
+      },
+      "statutory_references": [
+        "art. 118 alin. (2^2)",
+        "art. 148 alin. (3) (CAS income cumulation; art. 148 alin. (2) sets the base)",
+        "art. 151 alin. (9)",
+        "art. 155 alin. (1) lit. b)",
+        "art. 155 alin. (1) lit. c)-h)",
+        "art. 170 alin. (4) lit. d) (dividends net of withheld tax)",
+        "art. 174 alin. (10)",
+        "art. 174^1 alin. (6)",
+        "art. 180 alin. (2)",
+        "OUG 8/2026"
+      ],
+      "arithmetic_verification": {
+        "all_passed": false,
+        "anaf_matches_statute_on_final_tax": true,
+        "anaf_intermediate_shortcut_differs_from_statute": true,
+        "discrepancies": [
+          "ANAF PDF arithmetic shortcut vs statute (Art. 118 alin. (2^2)): PDF p. 46 rounds the pro-rata CAS weight 68,000/118,000 = 57.6271...% to 1 decimal place (57.6%), yielding anaf_pdf_shortcut_value deductible CAS = 13,997 lei and taxable income = 27,203 lei, whereas statutory_exact_art118_2_2_value is 24,300 * 68,000/118,000 = 14,003.39 lei and taxable income = 27,196.61 lei (whole-leu 14,003 / 27,197). Both yield the exact same annual income tax of 2,720 lei (round(2,720.30) = round(2,719.661) = 2,720), bonus (82 lei), and net tax (2,638 lei). Test engines against final tax (2,720 lei), not ANAF's intermediate shortcut."
+        ],
+        "checks": {
+          "pfa_net_income": {
+            "computed": 68000,
+            "pdf_stated": 68000,
+            "exact_match": true
+          },
+          "loss_within_70pct_cap": {
+            "computed_cap": 47600,
+            "loss_claimed": 20000,
+            "exact_match": true
+          },
+          "recalculated_net_income": {
+            "computed": 48000,
+            "pdf_stated": 48000,
+            "exact_match": true
+          },
+          "cas_cumulated_income": {
+            "computed": 118000,
+            "pdf_stated": 118000,
+            "exact_match": true
+          },
+          "cas_base_24_sm": {
+            "computed": 97200,
+            "pdf_stated": 97200,
+            "exact_match": true
+          },
+          "cas_annual_due": {
+            "computed": 24300,
+            "pdf_stated": 24300,
+            "exact_match": true
+          },
+          "cas_balance_due": {
+            "computed": 12150,
+            "pdf_stated": 12150,
+            "exact_match": true
+          },
+          "cass_a_independent_due": {
+            "computed": 6800,
+            "pdf_stated": 6800,
+            "exact_match": true
+          },
+          "cass_b_cumulated_income": {
+            "computed": 98000,
+            "pdf_stated": 98000,
+            "exact_match": true
+          },
+          "cass_b_base_24_sm": {
+            "computed": 97200,
+            "pdf_stated": 97200,
+            "exact_match": true
+          },
+          "cass_b_annual_due": {
+            "computed": 9720,
+            "pdf_stated": 9720,
+            "exact_match": true
+          },
+          "cass_b_balance_due": {
+            "computed": 4860,
+            "pdf_stated": 4860,
+            "exact_match": true
+          },
+          "cas_deductible_anaf_1dp_weight": {
+            "anaf_pdf_shortcut_value": 13997,
+            "statutory_exact_art118_2_2_value": 14003.39,
+            "statutory_rounded_lei_value": 14003,
+            "pdf_stated": 13997,
+            "exact_match_pdf": true,
+            "exact_match_statute": false
+          },
+          "taxable_income": {
+            "anaf_pdf_shortcut_value": 27203,
+            "statutory_exact_art118_2_2_value": 27196.61,
+            "statutory_rounded_lei_value": 27197,
+            "pdf_stated": 27203,
+            "exact_match_pdf": true,
+            "exact_match_statute": false
+          },
+          "income_tax_due": {
+            "anaf_pdf_shortcut_value": 2720,
+            "statutory_exact_art118_2_2_value": 2720,
+            "pdf_stated": 2720,
+            "exact_match": true
+          },
+          "bonificatie_3pct": {
+            "computed": 82,
+            "pdf_stated": 82,
+            "exact_raw": "81.60",
+            "exact_match": true
+          },
+          "income_tax_after_bonif": {
+            "computed": 2638,
+            "pdf_stated": 2638,
+            "exact_match": true
+          }
+        }
+      },
+      "verbatim_pages": [
+        {
+          "page": 41,
+          "raw_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 -Activitate \nindependentă in sistem real, drepturi de proprietate intelectuală cu reținere la sursă și \nvenituri din dividende\n• O persoană fizică realizează in anul 2025 un venit net din activități independente în sistem real, de 68.000 lei, \nun venit net din drepturi de proprietate intelectuală de 50.000 lei, și a încasat venituri din dividende în sumă de \n48.000 lei.\n La rubrica Venituri realizate, contribuabilul va inscrie în declarația unică doar veniturile din activități \nindependente în sistem real, celelalte două categorii de venituri fiind cu reținerea la sursă a impozitului.\nAstfel, pentru veituri din activități independente – sistem real, se vor înscrie datele din evidența contabilă: \nVenitul brut =                 100.000 lei \nCheltuieli deductibile =    32.000 lei\nVenitul net anual =          68.000 lei\nPierdere fiscală reportată din anii precedenți = 20.000 lei\n• La rubrica Venituri cu reținere la sursă a impozitului pentru care se datorează CAS/CASS, contribuabilul va \nînscrie venitul net din drepturi de proprietate intelectuală și venitul încasat din dividende, precum și contribuțiile \nreținute la sursâ, conform informațiilor transmise de plătitorii de venit.\n• Pentru venitul din drepturi de proprietate intelectuală de  50.000 lei, s-au reținut la sursă\n• CASS – 4860 lei\n• CAS – 12150 lei\n• Pentru venitul din dividende de  48.000 lei, nu s-a reținut la sursă CASS, iar CAS nu datorează pentru această \ncategorie",
+          "normalized_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 -Activitate independentă in sistem real, drepturi de proprietate intelectuală cu reținere la sursă și venituri din dividende • O persoană fizică realizează in anul 2025 un venit net din activități independente în sistem real, de 68.000 lei, un venit net din drepturi de proprietate intelectuală de 50.000 lei, și a încasat venituri din dividende în sumă de 48.000 lei.  La rubrica Venituri realizate, contribuabilul va inscrie în declarația unică doar veniturile din activități independente în sistem real, celelalte două categorii de venituri fiind cu reținerea la sursă a impozitului. Astfel, pentru veituri din activități independente – sistem real, se vor înscrie datele din evidența contabilă: Venitul brut = 100.000 lei Cheltuieli deductibile = 32.000 lei Venitul net anual = 68.000 lei Pierdere fiscală reportată din anii precedenți = 20.000 lei • La rubrica Venituri cu reținere la sursă a impozitului pentru care se datorează CAS/CASS, contribuabilul va înscrie venitul net din drepturi de proprietate intelectuală și venitul încasat din dividende, precum și contribuțiile reținute la sursâ, conform informațiilor transmise de plătitorii de venit. • Pentru venitul din drepturi de proprietate intelectuală de 50.000 lei, s-au reținut la sursă • CASS – 4860 lei • CAS – 12150 lei • Pentru venitul din dividende de 48.000 lei, nu s-a reținut la sursă CASS, iar CAS nu datorează pentru această categorie"
+        },
+        {
+          "page": 42,
+          "raw_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 -Activitate independentă \nin sistem real, drepturi de proprietate intelectuală cu reținere la sursă și venituri din \ndividende",
+          "normalized_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 -Activitate independentă in sistem real, drepturi de proprietate intelectuală cu reținere la sursă și venituri din dividende"
+        },
+        {
+          "page": 43,
+          "raw_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 -Activitate independentă \nin sistem real, drepturi de proprietate intelectuală cu reținere la sursă și venituri din \ndividende\nLa rubrica CAS — Contribuția de Asigurări Sociale\n1.Total venituri anuale realizate din activități independente și drepturi de proprietate intelectuală, potrivit \nart.148 alin.(2) din Codul fiscal = 118.000 lei (suma apare completată în aplicație, după introducerea \nveniturilor)\n2. Baza anuală de calcul al CAS (venit ales pentru plata CAS) – se introduce venitul ales de contribuabil, \ndar nu mai puțin de 97.200 lei, întrucât venitul cumulat din cele două surse pentru care se datorează CAS, \ndepășește 24 de salarii minime pe economie (24 x 4050 = 97.200 lei). În acest caz se optează pentru \nplata contribuției la baza minimă permisă.\n3.CAS datorată =  Baza anuală de calcul al CAS × 25% = 97.200 x 25% = 24.300 lei\n4.CAS reținută la sursă de plătitorul de venit din drepturi de proprietate intelectuală = 12.150 lei\n5.Rezultă o diferență de plată CAS = 24.300 – 12.150 = 12.150 lei",
+          "normalized_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 -Activitate independentă in sistem real, drepturi de proprietate intelectuală cu reținere la sursă și venituri din dividende La rubrica CAS — Contribuția de Asigurări Sociale 1.Total venituri anuale realizate din activități independente și drepturi de proprietate intelectuală, potrivit art.148 alin.(2) din Codul fiscal = 118.000 lei (suma apare completată în aplicație, după introducerea veniturilor) 2. Baza anuală de calcul al CAS (venit ales pentru plata CAS) – se introduce venitul ales de contribuabil, dar nu mai puțin de 97.200 lei, întrucât venitul cumulat din cele două surse pentru care se datorează CAS, depășește 24 de salarii minime pe economie (24 x 4050 = 97.200 lei). În acest caz se optează pentru plata contribuției la baza minimă permisă. 3.CAS datorată = Baza anuală de calcul al CAS × 25% = 97.200 x 25% = 24.300 lei 4.CAS reținută la sursă de plătitorul de venit din drepturi de proprietate intelectuală = 12.150 lei 5.Rezultă o diferență de plată CAS = 24.300 – 12.150 = 12.150 lei"
+        },
+        {
+          "page": 44,
+          "raw_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 -Activitate independentă \nin sistem real, drepturi de proprietate intelectuală cu reținere la sursă și venituri din \ndividende",
+          "normalized_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 -Activitate independentă in sistem real, drepturi de proprietate intelectuală cu reținere la sursă și venituri din dividende"
+        },
+        {
+          "page": 45,
+          "raw_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 -Activitate independentă \nin sistem real, drepturi de proprietate intelectuală cu reținere la sursă și venituri din \ndividende\n La rubrica CASS - Contribuția de Asigurări Sociale de Sănătate,  sunt două categorii (sumele apar completate în \naplicație, după introducerea veniturilor):\nA. CASS datorată pentru veniturile din activități independente prevăzute la art.155 alin.(1) lit.b) din Codul fiscal\nTotal venit anual cumulat din activități independente = 68.000 lei\n      Baza anuală de calcul al CASS = Venitul net anual = 68.000 lei\nCASS anuală (Baza anuală de calcul × 10%) = 6.800 lei\nÎntrucât, în acest caz nu există CASS reținut la sursă, iar un a optat pentru plata CASS anticipat in anul 2025,\nCASS datorată = 6.800 lei.\nB. CASS datorata pentru veniturile din drepturi de proprietate intelectuală, asocierea cu o persoană juridică, \ncontribuabil potrivit titlului II sau titlului III din Codul fiscal, cedarea folosinței bunurilor, activități agricole, \nsilvicultură și piscicultură, venituri din investiții și/sau din alte surse prevăzute la art. 155 alin. (1) lit. c) - h) \ndin Codul fiscal\nVeniturile care se încadrează în această categorie sunt \n- veniturile din drepturi de proprietate intelectuală – 50000 lei și \n- veniturile din investiții (dividende) – 48000 lei\n Total venituri – 98.000 lei (  peste plafonul de 24 salarii minime = 24x 4050 = 97.200 lei)",
+          "normalized_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 -Activitate independentă in sistem real, drepturi de proprietate intelectuală cu reținere la sursă și venituri din dividende  La rubrica CASS - Contribuția de Asigurări Sociale de Sănătate, sunt două categorii (sumele apar completate în aplicație, după introducerea veniturilor): A. CASS datorată pentru veniturile din activități independente prevăzute la art.155 alin.(1) lit.b) din Codul fiscal Total venit anual cumulat din activități independente = 68.000 lei Baza anuală de calcul al CASS = Venitul net anual = 68.000 lei CASS anuală (Baza anuală de calcul × 10%) = 6.800 lei Întrucât, în acest caz nu există CASS reținut la sursă, iar un a optat pentru plata CASS anticipat in anul 2025, CASS datorată = 6.800 lei. B. CASS datorata pentru veniturile din drepturi de proprietate intelectuală, asocierea cu o persoană juridică, contribuabil potrivit titlului II sau titlului III din Codul fiscal, cedarea folosinței bunurilor, activități agricole, silvicultură și piscicultură, venituri din investiții și/sau din alte surse prevăzute la art. 155 alin. (1) lit. c) - h) din Codul fiscal Veniturile care se încadrează în această categorie sunt - veniturile din drepturi de proprietate intelectuală – 50000 lei și - veniturile din investiții (dividende) – 48000 lei Total venituri – 98.000 lei ( peste plafonul de 24 salarii minime = 24x 4050 = 97.200 lei)"
+        },
+        {
+          "page": 46,
+          "raw_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025  - Activitate \nindependentă in sistem real, drepturi de proprietate intelectuală cu reținere la sursă și \nvenituri din dividende\nBaza anuală de calcul al CASS = 97.200 lei (24 salarii minime)\n• CASS anuală = Baza anuală x 10% = 97.200 x 10% = 9.720 lei\n• In acest caz, avem CASS reținută de plătitorul de venit din drepturi de proprietate intelectuală = 4.860 lei\n• Rezultă o diferență de plată = 9.720 – 4.860 = 4.860 lei \n• Calculul impozitului pe venit (se realizează automat în aplicația de completare a declarației unice)\n• Venit net anual recalculat = Venit net anual - Pierdere fiscala compensată în anul de raportare = \n• 68.000 – 20.000 = 48.000 lei\nPentru determinarea CAS deductibil, se calculează ponderea venitului net anual din activități independente în \nsistem real în total venituri anuale realizate din activități independente și drepturi de proprietate intelectuală = \n68.000 / 118.000 x 100 = 57,6%\nCAS deductibil = 24.300 x 57,6% = 13.997 lei\n      Venitul anual impozabil = Venitul net anual recalculat – CAS deductibil – CASS deductibil = 48.000 – 13.997 - \n6.800 = 27.203 lei\n Impozit pe venitul anual =   Venitul anual impozabil x 10% = 27.203 x 10% = 2.720 lei \nÎn cazul completării in format electronic a dclarației, calculul impozitului pe venitul anual se face automat in aplicație\nContribuabilul a optat și pentru aplicarea bonificației de 3% din impozit, astfel că impozitul de plată pana la data de \n15 aprilie 2026 este de 2.720 – 2.720 x 3% = 2720 -82 = 2.638 lei",
+          "normalized_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 - Activitate independentă in sistem real, drepturi de proprietate intelectuală cu reținere la sursă și venituri din dividende Baza anuală de calcul al CASS = 97.200 lei (24 salarii minime) • CASS anuală = Baza anuală x 10% = 97.200 x 10% = 9.720 lei • In acest caz, avem CASS reținută de plătitorul de venit din drepturi de proprietate intelectuală = 4.860 lei • Rezultă o diferență de plată = 9.720 – 4.860 = 4.860 lei • Calculul impozitului pe venit (se realizează automat în aplicația de completare a declarației unice) • Venit net anual recalculat = Venit net anual - Pierdere fiscala compensată în anul de raportare = • 68.000 – 20.000 = 48.000 lei Pentru determinarea CAS deductibil, se calculează ponderea venitului net anual din activități independente în sistem real în total venituri anuale realizate din activități independente și drepturi de proprietate intelectuală = 68.000 / 118.000 x 100 = 57,6% CAS deductibil = 24.300 x 57,6% = 13.997 lei Venitul anual impozabil = Venitul net anual recalculat – CAS deductibil – CASS deductibil = 48.000 – 13.997 - 6.800 = 27.203 lei Impozit pe venitul anual = Venitul anual impozabil x 10% = 27.203 x 10% = 2.720 lei În cazul completării in format electronic a dclarației, calculul impozitului pe venitul anual se face automat in aplicație Contribuabilul a optat și pentru aplicarea bonificației de 3% din impozit, astfel că impozitul de plată pana la data de 15 aprilie 2026 este de 2.720 – 2.720 x 3% = 2720 -82 = 2.638 lei"
+        },
+        {
+          "page": 47,
+          "raw_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 -Activitate independentă \nin sistem real, drepturi de proprietate intelectuală cu reținere la sursă și venituri din \ndividende",
+          "normalized_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 -Activitate independentă in sistem real, drepturi de proprietate intelectuală cu reținere la sursă și venituri din dividende"
+        },
+        {
+          "page": 48,
+          "raw_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 -Activitate independentă in sistem \nreal, drepturi de proprietate intelectuală cu reținere la sursă și venituri din dividende",
+          "normalized_text": "Exemplul 3: Declararea impozitului și contribuțiilor pe anul 2025 -Activitate independentă in sistem real, drepturi de proprietate intelectuală cu reținere la sursă și venituri din dividende"
+        }
+      ]
+    },
+    {
+      "example_number": 4,
+      "id": "anaf_du_2026_ex4",
+      "title": "Exemplul 4: Declararea impozitului și contribuțiilor pe anul 2025 - Venituri din cedarea folosinței bunurilor",
+      "chapter": "Capitolul I",
+      "pages": [
+        49,
+        50,
+        51,
+        52,
+        53
+      ],
+      "income_year": 2025,
+      "filing_year": 2026,
+      "minimum_wage_lei": 4050,
+      "taxpayer_profile": {
+        "entity_type": "Persoana fizica (doua contracte inchiriere: chirias PF + chirias PJ)",
+        "opted_for_3pct_bonificatie": true,
+        "bonificatie_deadline": "2026-04-15"
+      },
+      "income_buckets": [
+        {
+          "bucket": "rental_income_individual_tenant",
+          "regime": "cota_forfetara_20pct",
+          "gross_income_lei": 24000,
+          "forfait_expense_rate_pct": 20,
+          "deductible_expenses_lei": 4800,
+          "annual_net_income_lei": 19200,
+          "taxable_income_lei": 19200,
+          "withholding_income_tax": false
+        },
+        {
+          "bucket": "rental_income_corporate_tenant",
+          "regime": "retinere_la_sursa_art_84_1",
+          "gross_income_lei_narrative_p49": 30000,
+          "gross_income_lei_calc_p51": 32000,
+          "forfait_expense_rate_pct": 20,
+          "annual_net_income_lei": 25600,
+          "withholding_income_tax": true,
+          "cass_withheld_lei": 0
+        }
+      ],
+      "cas": {
+        "applicable": false,
+        "annual_base_lei": 0,
+        "annual_due_lei": 0,
+        "withheld_at_source_lei": 0,
+        "balance_due_lei": 0
+      },
+      "cass": {
+        "bucket_a_independent_activities": null,
+        "bucket_b_other_categories": {
+          "statutory_ref": "art. 155 alin. (1) lit. c)-h), art. 174^1",
+          "cumulated_income_lei": 44800,
+          "bracket": "6-12 min wages ([24,300, 48,600))",
+          "annual_base_lei": 24300,
+          "rate_pct": 10,
+          "annual_due_lei": 2430,
+          "prepaid_option_lei": 0,
+          "withheld_at_source_lei": 0,
+          "balance_due_lei": 2430
+        },
+        "total_annual_due_lei": 2430,
+        "total_withheld_lei": 0,
+        "total_balance_due_lei": 2430
+      },
+      "income_tax": {
+        "taxable_income_d212_pf_contract_lei": 19200,
+        "rate_pct": 10,
+        "annual_due_d212_lei": 1920,
+        "bonificatie_3pct_lei": 58,
+        "payable_with_bonificatie_by_2026_04_15_lei": 1862,
+        "note_pj_contract": "Income tax on PJ contract withheld at source by corporate tenant under art. 84^1."
+      },
+      "final_balances": {
+        "total_balance_due_before_bonif_lei": 4350,
+        "bonificatie_income_tax_lei": 58,
+        "total_payable_after_bonif_lei": 4292,
+        "breakdown_after_bonif_lei": {
+          "income_tax_d212": 1862,
+          "cas": 0,
+          "cass": 2430
+        }
+      },
+      "statutory_references": [
+        "art. 84^1",
+        "art. 155 alin. (1) lit. c)-h)",
+        "art. 174^1 alin. (6)",
+        "art. 180 alin. (2)",
+        "OUG 8/2026"
+      ],
+      "arithmetic_verification": {
+        "all_passed": true,
+        "discrepancies": [
+          "Source slide typo in ANAF PDF: Page 49 narrative states '30.000 lei' for the corporate-tenant rental contract, while Page 51 computes '32.000 - 32.000 x 20% = 25.600 lei', and Pages 52-53 sum 19,200 + 25,600 = 44,800 lei. Both 43,200 lei (from 30,000) and 44,800 lei (from 32,000) lie inside the 6-12 minimum-wage bracket [24,300, 48,600), so the CASS base (24,300 lei) and CASS due (2,430 lei) are unaffected."
+        ],
+        "checks": {
+          "pf_forfait_deduction_20pct": {
+            "computed": 4800,
+            "pdf_stated": 4800,
+            "exact_match": true
+          },
+          "pf_net_income": {
+            "computed": 19200,
+            "pdf_stated": 19200,
+            "exact_match": true
+          },
+          "pf_income_tax_due": {
+            "computed": 1920,
+            "pdf_stated": 1920,
+            "exact_match": true
+          },
+          "bonificatie_3pct": {
+            "computed": 58,
+            "exact_raw": "57.60",
+            "pdf_implied": 58,
+            "exact_match": true
+          },
+          "income_tax_after_bonif": {
+            "computed": 1862,
+            "pdf_stated": 1862,
+            "exact_match": true
+          },
+          "pj_net_income_from_32000": {
+            "computed": 25600,
+            "pdf_stated_p51": 25600,
+            "exact_match": true
+          },
+          "cumulated_rent_for_cass": {
+            "computed": 44800,
+            "pdf_stated_p52_p53": 44800,
+            "exact_match": true
+          },
+          "cass_bracket_invariant_to_typo": {
+            "narrative_sum": 43200,
+            "slide51_sum": 44800,
+            "both_in_6_to_12_sm": true,
+            "exact_match": true
+          },
+          "cass_base_6_sm": {
+            "computed": 24300,
+            "pdf_stated": 24300,
+            "exact_match": true
+          },
+          "cass_due": {
+            "computed": 2430,
+            "pdf_stated": 2430,
+            "exact_match": true
+          }
+        }
+      },
+      "verbatim_pages": [
+        {
+          "page": 49,
+          "raw_text": "Exemplul 4: Declararea impozitului și contribuțiilor pe anul 2025  - Venituri \ndin cedarea folosinței bunurilor\nUn contribuabil a realizat in anul 2025 venituri din cedarea folosinței bunurilor, aferente a două contracte de \nînchiriere: 24.000 lei venit aferent unui contract de închiriere în care chiriașul este o persoană fizică și 30.000 lei venit \naferent unui contract de închiriere în care chiriașul este o persoană juridica, în acest caz impozitul fiind reținut la sursă \nîn conformitate cu prevederile  Art. 84^1 din Codul fiscal.\nLa rubrica Venituri realizate se introduc datele aferente contractului de închiriere în care chiriașul este o persoană \nfizică\nVenitul brut = 24.000 lei\nCheltuieli deductibile = Venitul brut x 20% = 24.000 x 20% = 4.800 lei\nVenit net anual = Venitul brut - Cheltuieli deductibile = 24.000 – 4.800 = 19.200 lei\nVenit net anual impozabil = 19.200 lei\nImpozit anual datorat  = Venit net anual impozabil x 10% = 19.200 x 10% =1.920 lei\nContribuabilul a optat și pentru aplicarea bonificației de 3% din impozit, astfel că impozitul de plată pana la data de \n15 aprilie 2026 este de 1920 - 1920 x 3% = 1.862 lei",
+          "normalized_text": "Exemplul 4: Declararea impozitului și contribuțiilor pe anul 2025 - Venituri din cedarea folosinței bunurilor Un contribuabil a realizat in anul 2025 venituri din cedarea folosinței bunurilor, aferente a două contracte de închiriere: 24.000 lei venit aferent unui contract de închiriere în care chiriașul este o persoană fizică și 30.000 lei venit aferent unui contract de închiriere în care chiriașul este o persoană juridica, în acest caz impozitul fiind reținut la sursă în conformitate cu prevederile Art. 84^1 din Codul fiscal. La rubrica Venituri realizate se introduc datele aferente contractului de închiriere în care chiriașul este o persoană fizică Venitul brut = 24.000 lei Cheltuieli deductibile = Venitul brut x 20% = 24.000 x 20% = 4.800 lei Venit net anual = Venitul brut - Cheltuieli deductibile = 24.000 – 4.800 = 19.200 lei Venit net anual impozabil = 19.200 lei Impozit anual datorat = Venit net anual impozabil x 10% = 19.200 x 10% =1.920 lei Contribuabilul a optat și pentru aplicarea bonificației de 3% din impozit, astfel că impozitul de plată pana la data de 15 aprilie 2026 este de 1920 - 1920 x 3% = 1.862 lei"
+        },
+        {
+          "page": 50,
+          "raw_text": "Exemplul 4: Declararea impozitului și contribuțiilor pe anul 2025  - Venituri \ndin cedarea folosinței bunurilor",
+          "normalized_text": "Exemplul 4: Declararea impozitului și contribuțiilor pe anul 2025 - Venituri din cedarea folosinței bunurilor"
+        },
+        {
+          "page": 51,
+          "raw_text": "Exemplul 4: Declararea impozitului și contribuțiilor pe anul 2025  - Venituri \ndin cedarea folosinței bunurilor\nLa rubrica Venituri cu reținere la sursă a impozitului pentru care se datorează CAS/CASS se înscrie venitul \nnet anual aferent contractului de închiriere cu persoana juridică, determinat ca diferență între Venitul brut și cheltuielile \ndeductibile = 32.000 – 32.000 x 20% = 25.600 lei.\nCASS reținut la sursă în acest caz este 0.",
+          "normalized_text": "Exemplul 4: Declararea impozitului și contribuțiilor pe anul 2025 - Venituri din cedarea folosinței bunurilor La rubrica Venituri cu reținere la sursă a impozitului pentru care se datorează CAS/CASS se înscrie venitul net anual aferent contractului de închiriere cu persoana juridică, determinat ca diferență între Venitul brut și cheltuielile deductibile = 32.000 – 32.000 x 20% = 25.600 lei. CASS reținut la sursă în acest caz este 0."
+        },
+        {
+          "page": 52,
+          "raw_text": "Exemplul 4: Declararea impozitului și contribuțiilor pe anul 2025  - Venituri \ndin cedarea folosinței bunurilor\nLa rubrica CASS datorata pentru veniturile din drepturi de proprietate intelectuală, \nasocierea cu o persoană juridică, contribuabil potrivit titlului II sau titlului III din Codul fiscal, \ncedarea folosinței bunurilor, activități agricole, silvicultură și piscicultură, venituri din investiții \nși/sau din alte surse prevăzute la art. 155 alin. (1) lit. c) - h) din Codul fiscal, sunt înscrise automat de \naplicația informatică, veniturile cumulate din cele două contracte de închiriere:\nVenit din cedarea folosinței bunurilor = 44.800 lei\nTotal venituri = 44.800 lei\nPentru că venitul realizat este între 6 și 12 salarii minime, \nBaza anuală de calcul al CASS = 6 salarii minime  = 24.300 lei\nCASS datorată = Baza anuală de calcul al CASS x 10% = 2.430 lei",
+          "normalized_text": "Exemplul 4: Declararea impozitului și contribuțiilor pe anul 2025 - Venituri din cedarea folosinței bunurilor La rubrica CASS datorata pentru veniturile din drepturi de proprietate intelectuală, asocierea cu o persoană juridică, contribuabil potrivit titlului II sau titlului III din Codul fiscal, cedarea folosinței bunurilor, activități agricole, silvicultură și piscicultură, venituri din investiții și/sau din alte surse prevăzute la art. 155 alin. (1) lit. c) - h) din Codul fiscal, sunt înscrise automat de aplicația informatică, veniturile cumulate din cele două contracte de închiriere: Venit din cedarea folosinței bunurilor = 44.800 lei Total venituri = 44.800 lei Pentru că venitul realizat este între 6 și 12 salarii minime, Baza anuală de calcul al CASS = 6 salarii minime = 24.300 lei CASS datorată = Baza anuală de calcul al CASS x 10% = 2.430 lei"
+        },
+        {
+          "page": 53,
+          "raw_text": "Exemplul 4: Declararea impozitului și contribuțiilor pe anul 2025  - Venituri \ndin cedarea folosinței bunurilor",
+          "normalized_text": "Exemplul 4: Declararea impozitului și contribuțiilor pe anul 2025 - Venituri din cedarea folosinței bunurilor"
+        }
+      ]
+    },
+    {
+      "example_number": 5,
+      "id": "anaf_du_2026_ex5",
+      "title": "Exemplul 5: Completarea declaraței pentru CASS prin opțiune – Cap. II",
+      "chapter": "Capitolul II",
+      "pages": [
+        54,
+        55
+      ],
+      "income_year": 2026,
+      "filing_year": 2026,
+      "minimum_wage_lei": 4050,
+      "taxpayer_profile": {
+        "entity_type": "Persoana fizica fara venituri (optiune CASS)",
+        "option_irrevocable": true,
+        "transmitted_to_cnas": true
+      },
+      "income_buckets": [],
+      "cas": {
+        "applicable": false,
+        "annual_base_lei": 0,
+        "annual_due_lei": 0,
+        "withheld_at_source_lei": 0,
+        "balance_due_lei": 0
+      },
+      "cass": {
+        "optional_cap_ii": {
+          "statutory_ref": "art. 180 alin. (2), art. 182 (two-tranche payment rule)",
+          "base_formula": "6 * minimum_wage_2026 (6 * 4050)",
+          "annual_base_lei": 24300,
+          "rate_pct": 10,
+          "annual_due_lei": 2430,
+          "tranche_1_at_filing_25pct_lei": 607,
+          "tranche_2_by_2027_05_25_75pct_pdf_stated": null,
+          "tranche_2_unverified_note": "PDF p. 54 states only '25% (607 lei)' and '75%' with no leu figure. Exact 75% of 2,430 = 1,822.50 lei; Art. 66 half-down per tranche = 1,822 lei; remainder (2,430 - 607) = 1,823 lei (unverified inference, not in PDF)."
+        },
+        "total_annual_due_lei": 2430,
+        "total_withheld_lei": 0,
+        "total_balance_due_lei": 2430
+      },
+      "income_tax": {
+        "applicable": false,
+        "annual_due_lei": 0
+      },
+      "final_balances": {
+        "total_payable_lei": 2430,
+        "tranche_1_at_filing_lei": 607,
+        "tranche_2_by_next_year_may_25_pdf_stated": null,
+        "tranche_2_unverified_note": "Not stated in lei in PDF p. 54; exact 75% = 1,822.50, Art. 66 per tranche = 1,822, remainder = 1,823."
+      },
+      "statutory_references": [
+        "art. 180 alin. (2)",
+        "art. 182 (two-tranche payment rule for art. 180 alin. (2) options; note art. 182^1 is the separate option for dependants)",
+        "HG 1506/2024 (4050 lei)"
+      ],
+      "arithmetic_verification": {
+        "all_passed": false,
+        "pdf_stated_checks_passed": true,
+        "discrepancies": [
+          "PDF p. 54 states only '25% (607 lei)' for Tranche 1 (exact 25% * 2,430 = 607.50 lei; matches half-down / floor to 607 lei, though Art. 182 sits in Titlul V without an express rounding clause) and states '75%' for Tranche 2 without a leu amount. Exact 75% = 1,822.50 lei, Art. 66 half-down per tranche = 1,822 lei, and remainder (2,430 - 607) = 1,823 lei; Tranche 2 is therefore recorded as an unverified note rather than a verified PDF check."
+        ],
+        "checks": {
+          "cass_base_6_sm_2026": {
+            "computed": 24300,
+            "pdf_stated": 24300,
+            "exact_match": true
+          },
+          "cass_due": {
+            "computed": 2430,
+            "pdf_stated": 2430,
+            "exact_match": true
+          },
+          "tranche1_25pct": {
+            "computed_exact": "607.50",
+            "art66_half_down_or_floor": 607,
+            "pdf_stated": 607,
+            "exact_match_pdf": true,
+            "note": "Exact 50-ban tie (607.50 -> 607); Titlul V contains no express rounding rule."
+          }
+        },
+        "unverified_notes": {
+          "tranche2_75pct": {
+            "pdf_stated": null,
+            "exact_75pct": "1822.50",
+            "art66_half_down_per_tranche": 1822,
+            "remainder_2430_minus_607": 1823,
+            "status": "unverified_in_pdf"
+          }
+        }
+      },
+      "verbatim_pages": [
+        {
+          "page": 54,
+          "raw_text": "Exemplul 5: Completarea declaraței pentru CASS prin opțiune – Cap. II\n• O persoană fizică fară venituri, care dorește să fie asigurat în sistemul de sănatate publică, poate opta \npentru plata CASS prin completarea și depunerea declarației unice\n• Informațiile privind exercitarea opțiunii pentru plata contribuției de asigurări sociale de sănătate pentru \nanul 2026 sunt transmise către Casa Națională de Asigurări de Sănătate în vederea dobândirii calității \nde asigurat.\n• Opțiunea astfel exprimată este definitivă, fără posibilitatea revenirii asupra acesteia.\nBaza de calcul al CASS = 6  salarii minime = 6 x 4050 = 24.300 lei\nCASS datorată = Baza de calcul al CASS x 10% = 24.300 x 10% =2.430 lei\n• Plata se efectuează în 2 tranșe, respectiv 25% (607 lei) la data depunerii declarației prin care se \nexercită opțiunea și 75% până la data de 25 mai inclusiv a anului următor celui în care s-a exercitat \nopțiunea.",
+          "normalized_text": "Exemplul 5: Completarea declaraței pentru CASS prin opțiune – Cap. II • O persoană fizică fară venituri, care dorește să fie asigurat în sistemul de sănatate publică, poate opta pentru plata CASS prin completarea și depunerea declarației unice • Informațiile privind exercitarea opțiunii pentru plata contribuției de asigurări sociale de sănătate pentru anul 2026 sunt transmise către Casa Națională de Asigurări de Sănătate în vederea dobândirii calității de asigurat. • Opțiunea astfel exprimată este definitivă, fără posibilitatea revenirii asupra acesteia. Baza de calcul al CASS = 6 salarii minime = 6 x 4050 = 24.300 lei CASS datorată = Baza de calcul al CASS x 10% = 24.300 x 10% =2.430 lei • Plata se efectuează în 2 tranșe, respectiv 25% (607 lei) la data depunerii declarației prin care se exercită opțiunea și 75% până la data de 25 mai inclusiv a anului următor celui în care s-a exercitat opțiunea."
+        },
+        {
+          "page": 55,
+          "raw_text": "Exemplul 5: Completarea declaraței pentru CASS prin opțiune – Cap. II",
+          "normalized_text": "Exemplul 5: Completarea declaraței pentru CASS prin opțiune – Cap. II"
+        }
+      ]
+    }
+  ]
+}

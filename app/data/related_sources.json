@@ -1,0 +1,116 @@
+{
+  "acts": {
+    "codul_civil": {
+      "citation": "Codul civil · Legea 287/2009",
+      "consolidated_as_of": "2026-05-03",
+      "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/309285",
+      "raw_path": "data/raw/related/codul_civil_309285.html.gz",
+      "raw_sha256": "83b9405e23d70b1f390e3fcac07058e56fda542ef46f6170b40cc89d8c9c77b4"
+    },
+    "legea_51_1995": {
+      "citation": "Legea nr. 51/1995",
+      "consolidated_as_of": "2026-07-06",
+      "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/126008",
+      "raw_path": "data/raw/related/legea_51_1995_126008.html.gz",
+      "raw_sha256": "96b500f2bc97d01de565f84e15b99cae92a056d867863cd8fe89c6e6f259a121"
+    },
+    "legea_36_1995": {
+      "citation": "Legea nr. 36/1995",
+      "consolidated_as_of": "2024-12-06",
+      "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/159087",
+      "raw_path": "data/raw/related/legea_36_1995_159087.html.gz",
+      "raw_sha256": "088b881d77fb35d2bbd64cd2f2988e42cba3c0aacd642e25541988c43da122b4"
+    },
+    "anaf_439_2016": {
+      "citation": "Decizia ANAF nr. 439/2016",
+      "source_url": "https://chat.anaf.ro/ContestatiiSite.nsf/c1cbcfc061f765f4c2256ba30027e64c/13d6ad5acc498410c2257fe9002231eb/%24FILE/decizia%20439%20din%202016.pdf",
+      "raw_path": "data/raw/related/anaf_439_2016.pdf",
+      "raw_sha256": "550003202fb0b0554164800be6dd7f094104425f0d9b9655c8d8543b80a5a8b0"
+    },
+    "oug_52_2026": {
+      "citation": "OUG nr. 52/2026",
+      "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/317178",
+      "raw_path": "data/raw/legislatie_just_ro_317178.html",
+      "raw_sha256": "89183bb4fb30fe030f1304c5743093c28de276025fd80e22540631a488014eb9"
+    },
+    "opanaf_161_2025": {
+      "citation": "OPANAF nr. 161/2025",
+      "published_on": "2025-02-06",
+      "source_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OPANAF_161_2025.pdf",
+      "raw_path": "data/raw/related/opanaf_161_2025.pdf",
+      "raw_sha256": "b364a7d67f6de0ac08d55deef8f5a58bfa95afa019dde882f07c7f010f468eb0"
+    }
+  },
+  "annexes": {
+    "omf_987_2026": {
+      "annex_1": {
+        "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/313435",
+        "raw_path": "data/raw/related/omf_987_2026_annex_1_313435.html.gz",
+        "raw_sha256": "0d14fcd43ee3cc458437ce308e7d2ca40b333ec4b6de14af8a1d7513c9e2b585",
+        "consolidated_as_of": null
+      }
+    },
+    "omf_540_2025": {
+      "annex_1": {
+        "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/306045",
+        "raw_path": "data/raw/related/omf_540_2025_annex_1_306045.html.gz",
+        "raw_sha256": "653d9e0ad474ba9f9383ecedb31462b9b96610ed15faf173f7f0b7ac22c144a8",
+        "consolidated_as_of": "2026-01-19"
+      }
+    },
+    "oug_7_2026": {
+      "annex_1": {
+        "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/307574",
+        "raw_path": "data/raw/related/oug_7_2026_annex_1_307574.html.gz",
+        "raw_sha256": "3b7ca1bfe507d515e91ab256ffe9aed614eabacd4affe087dc25fde4754e10c3",
+        "consolidated_as_of": "2026-11-12"
+      },
+      "annex_2": {
+        "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/307575",
+        "raw_path": "data/raw/related/oug_7_2026_annex_2_307575.html.gz",
+        "raw_sha256": "2f5c8596daceb6df91c93bf38f3f9239d6f1b5e2d78cbdb8976999791e09ef93",
+        "consolidated_as_of": "2026-11-12"
+      },
+      "annex_3": {
+        "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/307576",
+        "raw_path": "data/raw/related/oug_7_2026_annex_3_307576.html.gz",
+        "raw_sha256": "0bff0496844565cbb4327da81ba0bcb1d81d05997068dda70ceecc78166e7c54",
+        "consolidated_as_of": "2026-11-12"
+      }
+    },
+    "opanaf_1337_2024_order": {
+      "annex_1": {
+        "act_id": "opanaf_1337_2024_procedura"
+      }
+    },
+    "opanaf_2545_2022_order": {
+      "annex_1": {
+        "act_id": "opanaf_2545_2022_procedura"
+      }
+    },
+    "omfp_1802_2014_ordin": {
+      "annex_1": {
+        "act_id": "omfp_1802_2014_reglementari"
+      }
+    }
+  },
+  "repealed": {
+    "codul_muncii_legea_53_2003": [
+      "261",
+      "262",
+      "263"
+    ],
+    "cpc_legea_134_2010": [
+      "105",
+      "475",
+      "493",
+      "942"
+    ],
+    "legea_165_2018": [
+      "9"
+    ],
+    "oug_17_2026": [
+      "XVIII"
+    ]
+  }
+}

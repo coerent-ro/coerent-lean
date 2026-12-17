@@ -1,0 +1,1492 @@
+-- ABOUTME: Level 2 Gold formalization of Fiscal Code Art. 146(1)-(12) (Titlul V — CAS duty allocation, third-party benefits, per-source 5x cap with sourceId aggregation, dated Art. 141-gated floor/exemptions/docs, retroactive arrears/reclassification differentials/capped cumulative benefits, and foreign management CAS).
+-- ABOUTME: Enforces Romanian CAS nexus, Art. 146(4) presence exclusions, sourceId aggregation, OUG 156/2024 & OUG 89/2025 dated floor reductions, D112 rounding alignment, prior-rate differentials for (9^2), per-month 5xG caps for (10)/(11), Law 296/2020 effective-date gating for (12), and preserves the open Art. 146(5^7) birthday-month question.
+
+import RoFiscal.Core.Time
+import RoFiscal.Core.Money
+import RoFiscal.Core.Verdict
+import RoFiscal.Corpus.Model
+import RoFiscal.Generated.CF.T06
+import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.Art146_Gold
+
+open RoFiscal.Core
+open RoFiscal.Corpus
+
+/-!
+## 1. Provenance Citations (25 Active Title V Statutory Nodes in `T06`)
+
+Pins `Art. 136`, `Art. 138`, `Art. 139^1`, `Art. 140(1)`, and all 21 active paragraphs of `Art. 146`
+against `RoFiscal.Generated.CF.T06.tree` using their exact `normalize_v1` SHA-256 digests.
+-/
+
+/-- Active Title V (`T06`) statutory nodes pinned for Fiscal Code Art. 146. -/
+def art146_gold_cites : List Cite := [
+  { art := 13600, para :=    0, textSha := 0xdf6017c4e5a3229c15debbf657975c0f9b0053aeb96851ef997719e595418d49 }, -- Art. 136
+  { art := 13800, para :=    0, textSha := 0xc50ccfa322b72cc2c1405ebc2183a0d0576db99919b34907025ebb5e59e4bf4b }, -- Art. 138
+  { art := 13901, para :=    0, textSha := 0x324ed8af2695a6381d189d7faf0e3c99908d12889abe334461f814ccedc9c933 }, -- Art. 139^1
+  { art := 14000, para :=  100, textSha := 0x1606d7f3aeab539931070303f198fcdf7278b1ed58c3d2ae7be5a06c1a748eb0 }, -- Art. 140(1)
+  { art := 14600, para :=  100, textSha := 0x16dc261a09b065b661f4fd435ded7c44350f895e796037ccb56c4d21c1b38d5a }, -- Art. 146(1)
+  { art := 14600, para :=  200, textSha := 0x6776b9bb7f9e9c561d32e417a6de6cd2318205c7466760fa6646da21cca356de }, -- Art. 146(2)
+  { art := 14600, para :=  201, textSha := 0x511a75259ea4c122de548755dd93673f6da711af6e235eee5e4c919350fe850f }, -- Art. 146(2^1)
+  { art := 14600, para :=  202, textSha := 0xa5fedfff789870349ac8a2e46cab0eaf3498ecfbca7a766cafe599d1f189a569 }, -- Art. 146(2^2)
+  { art := 14600, para :=  203, textSha := 0x49883eb02115a21c4b947b2a59da6da284019a7ccbf884395082eedfbcec93ec }, -- Art. 146(2^3)
+  { art := 14600, para :=  300, textSha := 0x4fde2a81d402b0c898be5e70b8ee382c00376ec250233807b482ae209e1487d6 }, -- Art. 146(3)
+  { art := 14600, para :=  400, textSha := 0x5532df7dfca393d40718968d06f6f4cb6f1b3d7d463467274755e8ccf3ebc658 }, -- Art. 146(4)
+  { art := 14600, para :=  500, textSha := 0xd48e330d625e5211128b9f4a033dfce5a81dece2c29ce7a3d156dd88a8b16294 }, -- Art. 146(5)
+  { art := 14600, para :=  506, textSha := 0x9bca6ce13be99c1164570adf46f2aa7e70754604b71a09123529505a8872a5be }, -- Art. 146(5^6)
+  { art := 14600, para :=  507, textSha := 0xa53601e4a37f622666d71959cb7519bc13f42c3b8bd56fe36601b588fa8e25d6 }, -- Art. 146(5^7)
+  { art := 14600, para :=  508, textSha := 0xbbd14d8e1dcfebe6b76bcc370734200ccdb90b24b7c678651e733a53454b0bec }, -- Art. 146(5^8)
+  { art := 14600, para :=  509, textSha := 0x601f0d555ef27111bdb2ccec4cfe713ae98571b019cff2e6cedce1bf4e8d3d96 }, -- Art. 146(5^9)
+  { art := 14600, para :=  600, textSha := 0x676537c3f3999c1e1244cb0b309f472b068e5ce300b427eef63a955865b3a77b }, -- Art. 146(6)
+  { art := 14600, para :=  700, textSha := 0xbd254faca2bb029b686e0f30a850e1c4f8d2ce63b825d2d23a0dfa7000c6a5ab }, -- Art. 146(7)
+  { art := 14600, para :=  800, textSha := 0xd267b77e1648ae0859584fd76ed492373d2d130f447ee174bedbd8b0e9ec4ab3 }, -- Art. 146(8)
+  { art := 14600, para :=  900, textSha := 0x858b14c93e858442e1d257d92627cfbb845fb974a17de85f26a310d4c4a908b9 }, -- Art. 146(9)
+  { art := 14600, para :=  901, textSha := 0x36c57edbefb8efac5cd0645c8ee43200aaba7f6117bf6a115b74aa8b1bcd178f }, -- Art. 146(9^1)
+  { art := 14600, para :=  902, textSha := 0xfefffbf8f8c2432368fb428e326f8a1a8f069703aefe59d6635207228db47362 }, -- Art. 146(9^2)
+  { art := 14600, para := 1000, textSha := 0xdd39bdd7746feae53ef3165d7c392b69b676dbb9d1f8ba4cfed88761d25b9875 }, -- Art. 146(10)
+  { art := 14600, para := 1100, textSha := 0x259a2d906ac31236409003e1ce75cf242a5f5e1b0703cc6f5f0544c8442a85b8 }, -- Art. 146(11)
+  { art := 14600, para := 1200, textSha := 0x96d5efb4c07d3c04809cda5949a2ff86183b1b01c677f991574e8dfc27d5b727 }  -- Art. 146(12)
+]
+
+/-- Check that a pinned `Cite` exists, is active, and matches its SHA-256 digest in `T06.tree`. -/
+def citeMatchesT06 (c : Cite) : Bool :=
+  match RoFiscal.Generated.CF.T06.tree.find c.art with
+  | none => false
+  | some a =>
+      if a.repealed then false
+      else if c.para == 0 then a.textSha == c.textSha
+      else match a.paras.find c.para with
+        | none => false
+        | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
+
+/-- Every pinned Art. 136, Art. 138, Art. 139^1, Art. 140(1), and Art. 146(1)-(12) node matches `T06.tree`. -/
+theorem art146_gold_cites_fresh :
+    art146_gold_cites.length = 25 ∧
+    art146_gold_cites.all citeMatchesT06 = true := by
+  decide +kernel
+
+/-- Negative control: flipping a single bit in an Art. 146 digest fails verification immediately. -/
+theorem art146_gold_cites_catches_single_bit_mutation :
+    citeMatchesT06
+      { art := 14600, para := 201
+        textSha := 0x511a75259ea4c122de548755dd93673f6da711af6e235eee5e4c919350fe850f ^^^ 1 } = false ∧
+    citeMatchesT06
+      { art := 14600, para := 507
+        textSha := 0xa53601e4a37f622666d71959cb7519bc13f42c3b8bd56fe36601b588fa8e25d6 ^^^ 1 } = false := by
+  decide +kernel
+
+/-!
+## 2. Shared Statutory Constants and Calendar Helpers
+-/
+
+/-- Art. 138 lit. a) / Art. 146(5), (5^6), (6), (12): 25% standard individual CAS rate (from 2018-01-01). -/
+def art146StandardCasRate : Rate := { num := 25, den := 100, den_pos := by omega }
+
+/-- Art. 146(6) / Art. 143(2): monthly CAS base ceiling multiplier (5x BASS average gross salary). -/
+def art146CeilingMultiplier : Nat := 5
+
+/-- Compute nominal 25th payment date after a reference month or quarter (`Art. 146(3),(4),(8)-(11)`). -/
+def nominalDue25 (year month : Nat) (quarterly : Bool) : Option (Nat × Nat × Day) :=
+  if month < 1 || month > 12 then none
+  else
+    let lastMonth := if quarterly then ((month - 1) / 3 + 1) * 3 else month
+    let (dueY, dueM) := if lastMonth == 12 then (year + 1, 1) else (year, lastMonth + 1)
+    some (dueY, dueM, ymd (dueY : Int) dueM 25)
+
+/-- Adjust a nominal 25th payment date under CPF Art. 75 and Art. 155(2) (25 Dec rolls back to 21 Dec or
+    preceding working day; other non-working days roll forward to the next working day within 2025-2032). -/
+def adjustedDue25 (dueY dueM : Nat) : Option Day :=
+  let v :=
+    if dueM == 12 then
+      RoFiscal.L3.CPFBridge.prevWorkingDayVerdict (ymd (dueY : Int) 12 21)
+    else
+      RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd (dueY : Int) dueM 25)
+  match v with
+  | .value d => some d
+  | _ => none
+
+/-!
+## 3. Art. 146(1), (2), (2^1), (2^2), (2^3), (3), (4), (8) — CAS Duty Allocation & Payment Deadlines
+-/
+
+/-- Payment/employment arrangement governed by Art. 146(1)-(4) and (8), distinguishing institutional
+    budget-borne CAS (`136(d)` unemployment, `136(f)` missions) from withheld sickness allowances
+    (`136(d)` Art. 143(4), `136(e)` Art. 144). -/
+inductive Art146ArrangementKind where
+  | domesticOrAssimilatedEmployer
+  | art136dUnemploymentBudget
+  | art136dUnemployedSicknessWithheld
+  | art136eCnasSicknessWithheld
+  | art136fSendingUnitMission
+  | foreignEmployerEuOrTreaty
+  | foreignEmployerNonEuNonTreaty
+  | thirdPartyViaRoEmployer
+  | thirdPartyDirectByRoPayer
+  | thirdPartyDirectByNonResidentPayer
+deriving DecidableEq, Repr
+
+/-- Whether an item is direct salary/institutional pay, a third-party benefit (`2^1`-`2^2`), or
+    employment-related third-party cash/in-kind income (`2^3`). -/
+inductive Art146ThirdPartyItemKind where
+  | notThirdParty
+  | thirdPartyBenefit
+  | thirdPartyEmploymentIncome
+deriving DecidableEq, Repr
+
+/-- Qualifying legal relationship under Art. 146(2^1) & (2^3) (five statutory bases vs unrelated). -/
+inductive Art146ThirdPartyRelationship where
+  | notApplicableDirectPay
+  | employmentContract
+  | publicServiceRelation
+  | secondmentAct
+  | statutorySpecialStatus
+  | contractualRelationBetweenParties
+  | unrelatedNoQualifyingBasis
+deriving DecidableEq, Repr
+
+/-- Tax residency and social security coordination status of the employer. -/
+inductive Art146EmployerResidencyKind where
+  | romanianResidentEmployer
+  | foreignEuOrTreatyEmployer
+  | foreignNonEuNonTreatyEmployer
+  | notApplicableInstitution
+deriving DecidableEq, Repr
+
+/-- Caller-validated payment cadence under Art. 146(3) / Art. 80(2)-(4) / Art. 147(4)-(11). -/
+inductive Art146PaymentCadence where
+  | monthly
+  | quarterly
+deriving DecidableEq, Repr
+
+/-- Party responsible for calculating, withholding (where applicable), and paying CAS under Art. 146. -/
+inductive Art146LiableParty where
+  | employerOrAssimilatedPayer
+  | art136dToFInstitution
+  | romanianResidentThirdPartyPayer
+  | individualEmployee
+  | notApplicable
+  | unresolved
+deriving DecidableEq, Repr
+
+/-- Outcome status for Art. 146(1)-(4), (8) duty allocation and payment deadline determination. -/
+inductive Art146DutyStatus where
+  | determined
+  | determinedNominalOnlyOutsideCalendarRange
+  | outsideArt146ScopeNoRomanianCasDue
+  | outsideThirdPartyScopeUnrelatedBenefit
+  | needsRomanianNexusAndLiabilityCheck
+  | needsForeignEmployerPresenceCheck
+  | needsAgreementConfirmation
+  | needsEmployerElectionConfirmation
+  | invalidElectionByIneligibleEmployer
+  | unresolvedDirectThirdPartyNoAgreement
+  | incompatibleArrangementInputs
+  | invalidReferenceMonth
+deriving DecidableEq, Repr
+
+/-- Inputs for Art. 146(1), (2), (2^1)-(2^3), (3), (4), (8) CAS duty and deadline allocation.
+    - `romanianSalaryNexusAndCasDue`: confirms Romanian salary/benefit nexus and actual Romanian CAS
+      liability under Title V and applicable EU/treaty social security coordination;
+    - `foreignEmployerHasRoPresence`: whether a foreign EU/treaty employer has a registered office,
+      permanent establishment, or representative office in Romania (disqualifying Art. 146(4) employee agreement);
+    - `cadence`: caller-validated monthly or quarterly cadence under Art. 80(2)-(4) / Art. 147(4)-(11). -/
+structure Art146DutyFacts where
+  arrangement : Art146ArrangementKind
+  thirdPartyItem : Art146ThirdPartyItemKind
+  thirdPartyRelationship : Art146ThirdPartyRelationship
+  employerResidency : Art146EmployerResidencyKind
+  romanianSalaryNexusAndCasDue : Option Bool
+  foreignEmployerHasRoPresence : Option Bool
+  cadence : Art146PaymentCadence
+  agreementWithForeignEmployer : Option Bool
+  employerElectsThirdPartyCas : Option Bool
+  incomeYear : Nat
+  incomeMonth : Nat
+deriving DecidableEq, Repr
+
+/-- Structured result for Art. 146(1)-(4) and (8) duty allocation and payment deadline.
+    Uses typed `Option` flags so unresolved/incompatible states never emit false `false` ("No") defaults. -/
+structure Art146DutyResult where
+  status : Art146DutyStatus
+  liableParty : Art146LiableParty
+  withholdsAtSource : Option Bool
+  calculatesOwnOrEmployerCas : Option Bool
+  jointPaymentWithEmployerCas : Option Bool
+  employerElectionApplied : Option Bool
+  thirdPartyIncomeExtensionApplied : Option Bool
+  effectiveCadence : Option Art146PaymentCadence
+  nominalDueDay : Option Day
+  adjustedDueDay : Option Day
+deriving DecidableEq, Repr
+
+/-- True iff `arr` is one of the three third-party routes under Art. 146(2^1)-(2^3). -/
+def Art146ArrangementKind.isThirdParty : Art146ArrangementKind → Bool
+  | .thirdPartyViaRoEmployer
+  | .thirdPartyDirectByRoPayer
+  | .thirdPartyDirectByNonResidentPayer => true
+  | _ => false
+
+/-- Art. 146(1), (2), (2^1), (2^2), (2^3), (3), (4), (8): Allocate CAS calculation, withholding,
+    joint employer-CAS payment, and monthly/quarterly 25th payment deadlines (with CPF Art. 75 / 155(2)
+    working-day adjustment within 2025-2032, explicitly flagging dates outside that calendar range).
+    Rejects incompatible arrangement/item/residency/cadence combinations and requires Romanian nexus,
+    Art. 146(4) no-RO-presence (seat/PE/representative office), and the five `(2^1)/(2^3)` relationships. -/
+def evalArt146CasDutyAndDeadline (f : Art146DutyFacts) : Art146DutyResult :=
+  let noResult (st : Art146DutyStatus) (party : Art146LiableParty := .unresolved) : Art146DutyResult := {
+    status := st
+    liableParty := party
+    withholdsAtSource := none
+    calculatesOwnOrEmployerCas := none
+    jointPaymentWithEmployerCas := none
+    employerElectionApplied := none
+    thirdPartyIncomeExtensionApplied := none
+    effectiveCadence := none
+    nominalDueDay := none
+    adjustedDueDay := none
+  }
+  let ok (party : Art146LiableParty) (withholds ownOrEmp joint elected : Bool)
+      (effCad : Art146PaymentCadence) (dueY dueM : Nat) (nomDay : Day) : Art146DutyResult :=
+    let adj := adjustedDue25 dueY dueM
+    let st : Art146DutyStatus :=
+      match adj with
+      | some _ => .determined
+      | none => .determinedNominalOnlyOutsideCalendarRange
+    let tpExt : Bool :=
+      f.arrangement.isThirdParty && (f.thirdPartyItem == .thirdPartyEmploymentIncome)
+    { status := st
+      liableParty := party
+      withholdsAtSource := some withholds
+      calculatesOwnOrEmployerCas := some ownOrEmp
+      jointPaymentWithEmployerCas := some joint
+      employerElectionApplied := some elected
+      thirdPartyIncomeExtensionApplied := some tpExt
+      effectiveCadence := some effCad
+      nominalDueDay := some nomDay
+      adjustedDueDay := adj }
+  -- 1. Validate calendar month
+  match nominalDue25 f.incomeYear f.incomeMonth false, nominalDue25 f.incomeYear f.incomeMonth true with
+  | none, _ | _, none => noResult .invalidReferenceMonth
+  | some (mY, mM, mNom), some (qY, qM, qNom) =>
+      -- 2. Reject incompatible input combinations BEFORE allocating duties
+      let incompatibleItemRel : Bool :=
+        if f.arrangement.isThirdParty then
+          f.thirdPartyItem == .notThirdParty || f.thirdPartyRelationship == .notApplicableDirectPay
+        else
+          f.thirdPartyItem != .notThirdParty || f.thirdPartyRelationship != .notApplicableDirectPay
+      let incompatibleResidency : Bool :=
+        match f.arrangement with
+        | .domesticOrAssimilatedEmployer => f.employerResidency != .romanianResidentEmployer
+        | .thirdPartyViaRoEmployer => f.employerResidency != .romanianResidentEmployer
+        | .foreignEmployerEuOrTreaty => f.employerResidency != .foreignEuOrTreatyEmployer
+        | .foreignEmployerNonEuNonTreaty => f.employerResidency != .foreignNonEuNonTreatyEmployer
+        | .art136dUnemploymentBudget
+        | .art136dUnemployedSicknessWithheld
+        | .art136eCnasSicknessWithheld
+        | .art136fSendingUnitMission => f.employerResidency != .notApplicableInstitution
+        | .thirdPartyDirectByRoPayer
+        | .thirdPartyDirectByNonResidentPayer => f.employerResidency == .notApplicableInstitution
+      let incompatibleElection : Bool :=
+        f.employerElectsThirdPartyCas == some true &&
+        f.arrangement != .thirdPartyDirectByNonResidentPayer
+      let incompatibleCadence : Bool :=
+        f.cadence == .quarterly && f.arrangement != .domesticOrAssimilatedEmployer
+      if incompatibleItemRel || incompatibleResidency || incompatibleElection || incompatibleCadence then
+        noResult .incompatibleArrangementInputs
+      else if f.arrangement.isThirdParty && f.thirdPartyRelationship == .unrelatedNoQualifyingBasis then
+        noResult .outsideThirdPartyScopeUnrelatedBenefit .notApplicable
+      else
+        -- 3. Require Romanian salary/benefit nexus & actual Romanian CAS liability
+        match f.romanianSalaryNexusAndCasDue with
+        | some false => noResult .outsideArt146ScopeNoRomanianCasDue .notApplicable
+        | none => noResult .needsRomanianNexusAndLiabilityCheck
+        | some true =>
+            match f.arrangement with
+            | .domesticOrAssimilatedEmployer =>
+                match f.cadence with
+                | .monthly => ok .employerOrAssimilatedPayer true true true false .monthly mY mM mNom
+                | .quarterly => ok .employerOrAssimilatedPayer true true true false .quarterly qY qM qNom
+            | .art136dUnemploymentBudget =>
+                -- Art. 143(3)/(5) & Art. 146(1): unemployment insurance budget bears CAS (no withholding from net).
+                ok .art136dToFInstitution false true false false .monthly mY mM mNom
+            | .art136dUnemployedSicknessWithheld =>
+                -- Art. 143(4) & Art. 146(1): CAS withheld from unemployed person's sickness allowance.
+                ok .art136dToFInstitution true false false false .monthly mY mM mNom
+            | .art136eCnasSicknessWithheld =>
+                -- Art. 144 & Art. 146(1): CAS withheld from FNUASS sickness allowance.
+                ok .art136dToFInstitution true false false false .monthly mY mM mNom
+            | .art136fSendingUnitMission =>
+                -- Art. 145 & Art. 146(1): sending unit calculates and pays CAS on permanent mission spouse/personnel.
+                ok .art136dToFInstitution false true false false .monthly mY mM mNom
+            | .foreignEmployerNonEuNonTreaty =>
+                -- Art. 146(2) & (8): individual self-assesses and pays monthly by 25th.
+                ok .individualEmployee false true true false .monthly mY mM mNom
+            | .foreignEmployerEuOrTreaty =>
+                -- Art. 146(4): requires NO RO registered seat, PE, or representative office AND an agreement.
+                match f.foreignEmployerHasRoPresence with
+                | none => noResult .needsForeignEmployerPresenceCheck
+                | some true =>
+                    -- Has RO seat/PE/representative office -> Art. 146(4) exception does NOT apply; employer pays.
+                    ok .employerOrAssimilatedPayer true true true false .monthly mY mM mNom
+                | some false =>
+                    match f.agreementWithForeignEmployer with
+                    | none => noResult .needsAgreementConfirmation
+                    | some true => ok .individualEmployee false true true false .monthly mY mM mNom
+                    | some false => ok .employerOrAssimilatedPayer true true true false .monthly mY mM mNom
+            | .thirdPartyViaRoEmployer =>
+                -- Art. 146(2^1) lit. a) & (2^3): Romanian tax-resident employer calculates, withholds, and pays.
+                ok .employerOrAssimilatedPayer true false false false .monthly mY mM mNom
+            | .thirdPartyDirectByRoPayer =>
+                -- Art. 146(2^1) lit. b) & (2^3): RO resident third-party payer, EXCEPT employment contract with
+                -- non-resident EU/treaty employer lacking RO seat/PE/representative office -> Art. 146(4).
+                if f.employerResidency == .foreignEuOrTreatyEmployer &&
+                   f.thirdPartyRelationship == .employmentContract then
+                  match f.foreignEmployerHasRoPresence with
+                  | none => noResult .needsForeignEmployerPresenceCheck
+                  | some true =>
+                      -- Foreign employer has RO seat/PE/representative office -> Art. 146(4) not applicable; RO third party pays.
+                      ok .romanianResidentThirdPartyPayer true false false false .monthly mY mM mNom
+                  | some false =>
+                      match f.agreementWithForeignEmployer with
+                      | none => noResult .needsAgreementConfirmation
+                      | some true => ok .individualEmployee false true true false .monthly mY mM mNom
+                      | some false =>
+                          -- Art. 146(2^1)(b) carves out employees for whom alin. (4) applies; alin. (4) requires
+                          -- an agreement. Without an agreement, neither Art. 146(2^1)(b) nor Art. 147(13)/(15)
+                          -- resolves whether a separately paid resident third-party benefit stays with the
+                          -- resident payer or shifts to the non-resident employer.
+                          noResult .unresolvedDirectThirdPartyNoAgreement
+                else
+                  ok .romanianResidentThirdPartyPayer true false false false .monthly mY mM mNom
+            | .thirdPartyDirectByNonResidentPayer =>
+                -- Art. 146(2^1) lit. c), (2^2) & (2^3): individual pays unless an eligible employer elects to take over.
+                let employerEligibleToElect : Bool :=
+                  f.employerResidency == .romanianResidentEmployer ||
+                  f.employerResidency == .foreignEuOrTreatyEmployer
+                if !employerEligibleToElect then
+                  match f.employerElectsThirdPartyCas with
+                  | some true => noResult .invalidElectionByIneligibleEmployer
+                  | _ => ok .individualEmployee false false false false .monthly mY mM mNom
+                else
+                  match f.employerElectsThirdPartyCas with
+                  | none => noResult .needsEmployerElectionConfirmation
+                  | some true => ok .employerOrAssimilatedPayer true false false true .monthly mY mM mNom
+                  | some false => ok .individualEmployee false false false false .monthly mY mM mNom
+
+/-!
+## 4. Art. 146(6) — Per-Source 5x Average Gross Salary Ceiling for Art. 136 lit. d)-f) (Aggregated by `sourceId`)
+-/
+
+/-- Category under Art. 136 lit. d)-f) for the per-source 5x CAS base ceiling (Art. 146(6)). -/
+inductive Art146InstitutionalCategory where
+  | anofmUnemploymentLitD
+  | cnasSicknessLitE
+  | sendingUnitMissionLitF
+  | notArt136dToF
+deriving DecidableEq, Repr
+
+/-- One monthly income row for a place of income (`loc de realizare al venitului`) under Art. 146(6).
+    Multiple rows with the same `sourceId` in the same month are aggregated before applying `5 * G`. -/
+structure Art146SourceBase where
+  sourceId : Nat
+  monthlyBaseBani : Nat
+deriving DecidableEq, Repr
+
+/-- Insert/merge one row into an aggregated per-`sourceId` list, summing `monthlyBaseBani` for matching `sourceId`. -/
+def mergeSourceRow (acc : List Art146SourceBase) (row : Art146SourceBase) : List Art146SourceBase :=
+  match acc with
+  | [] => [row]
+  | h :: t =>
+      if h.sourceId == row.sourceId then
+        { h with monthlyBaseBani := h.monthlyBaseBani + row.monthlyBaseBani } :: t
+      else
+        h :: mergeSourceRow t row
+
+/-- Aggregate all monthly rows sharing the same `sourceId` before applying Art. 146(6)'s per-place `5 * G` cap. -/
+def aggregateSourcesById (xs : List Art146SourceBase) : List Art146SourceBase :=
+  xs.foldl mergeSourceRow []
+
+/-- Decision status for Art. 146(6) per-source 5x CAS base cap. -/
+inductive Art146CapStatus where
+  | calculated
+  | outsideArt146_6Scope
+  | needsAverageGrossSalary
+  | invalidAverageGrossSalary
+  | invalidEmptySources
+deriving DecidableEq, Repr
+
+/-- Inputs scoped to ONE reference month for Art. 146(6) per-source 5x BASS average gross salary ceiling. -/
+structure Art146InstitutionalSourcesFacts where
+  category : Art146InstitutionalCategory
+  avgGrossSalaryBani : Option Nat
+  sources : List Art146SourceBase
+deriving DecidableEq, Repr
+
+/-- Result for Art. 146(6): aggregates rows by `sourceId`, caps each distinct income source at `5 * G`, and applies 25% CAS. -/
+structure Art146InstitutionalSourcesResult where
+  status : Art146CapStatus
+  ceilingPerSourceBani : Option Nat
+  sourcesCount : Nat
+  sourcesCappedCount : Nat
+  totalUncappedBaseBani : Option Nat
+  totalCappedBaseBani : Option Nat
+  totalCasDueExactBani : Option Rat
+  totalCasDueRoundedBani : Option Bani
+deriving DecidableEq, Repr
+
+/-- Art. 146(6) & (5): For persons under Art. 136 lit. d)-f) in one reference month, aggregate rows by `sourceId`
+    first so a single place of income can NEVER receive the `5 * G` ceiling twice, cap each distinct source at
+    `5 * avgGrossSalaryBani`, sum capped bases, and apply 25% CAS (Art. 138 lit. a)). -/
+def evalArt146InstitutionalSourcesCap (f : Art146InstitutionalSourcesFacts) : Art146InstitutionalSourcesResult :=
+  let merged := aggregateSourcesById f.sources
+  let emptyRes (st : Art146CapStatus) : Art146InstitutionalSourcesResult := {
+    status := st
+    ceilingPerSourceBani := none
+    sourcesCount := merged.length
+    sourcesCappedCount := 0
+    totalUncappedBaseBani := none
+    totalCappedBaseBani := none
+    totalCasDueExactBani := none
+    totalCasDueRoundedBani := none
+  }
+  match f.category with
+  | .notArt136dToF => emptyRes .outsideArt146_6Scope
+  | _ =>
+      if merged.isEmpty then emptyRes .invalidEmptySources
+      else
+        match f.avgGrossSalaryBani with
+        | none => emptyRes .needsAverageGrossSalary
+        | some 0 => emptyRes .invalidAverageGrossSalary
+        | some avg =>
+            let cap : Nat := art146CeilingMultiplier * avg
+            let totalUncapped : Nat := merged.foldl (fun acc s => acc + s.monthlyBaseBani) 0
+            let totalCapped : Nat := merged.foldl (fun acc s => acc + min s.monthlyBaseBani cap) 0
+            let cappedCnt : Nat := merged.foldl (fun acc s => if cap < s.monthlyBaseBani then acc + 1 else acc) 0
+            let casExact : Rat := art146StandardCasRate.exactBani (totalCapped : Bani)
+            let casRounded : Bani := roundHalfUpRat casExact
+            {
+              status := .calculated
+              ceilingPerSourceBani := some cap
+              sourcesCount := merged.length
+              sourcesCappedCount := cappedCnt
+              totalUncappedBaseBani := some totalUncapped
+              totalCappedBaseBani := some totalCapped
+              totalCasDueExactBani := some casExact
+              totalCasDueRoundedBani := some casRounded
+            }
+
+/-!
+## 5. Art. 146(5^6), (5^7), (5^8) — Dated, Art. 141-Gated Minimum-Base CAS Floor & Open Birthday-Month Question
+-/
+
+/-- Statutory minimum wage and OUG 156/2024 LXVI(5) / OUG 89/2025 III(5) floor reduction in bani
+    for supported calendar months (`2025-01..2026-06`: `4,050 - 300 = 3,750 lei`;
+    `2026-07..2026-12`: `4,325 - 200 = 4,125 lei`; `none` outside 2025-2026). -/
+def statutoryFloorParamsBani (year month : Nat) : Option (Nat × Nat) :=
+  if month < 1 || month > 12 then none
+  else if year == 2025 then some (405000, 30000)
+  else if year == 2026 && month ≤ 6 then some (405000, 30000)
+  else if year == 2026 && month ≥ 7 then some (432500, 20000)
+  else none
+
+/-- Age relation to the Art. 146(5^7) statutory age limit (26 for students lit. a), 18 for apprentices lit. b)).
+    Explicitly separates `reachesLimitInMonth` because the statute and HG 1/2016 norms do not resolve
+    whether the exemption holds during the month the age limit is reached. -/
+inductive Art146AgeLimitTiming where
+  | strictlyBelowLimit
+  | reachesLimitInMonth
+  | aboveLimit
+deriving DecidableEq, Repr
+
+/-- Claimed exemption ground under Art. 146(5^7) lit. a)-e). -/
+inductive Art146FloorExemptionGround where
+  | noneClaimed
+  | studentLitA
+  | apprenticeLitB
+  | disabilityOrShortWorkdayLitC
+  | publicOldAgePensionerLitD
+  | multipleCimContractsLitE
+deriving DecidableEq, Repr
+
+/-- Outcome status for Art. 146(5^6)-(5^8) floor, exemption, and documentary duty assessment. -/
+inductive Art146FloorStatus where
+  | floorApplied
+  | aboveFloorNoTopUpDue
+  | exemptFromFloor
+  | exemptFromCasUnderArt141
+  | notSubjectNonCim
+  | birthdayMonthAgeLimitOpen
+  | missingSupportingDocuments
+  | needsSupportingDocsConfirmation
+  | needsMinisterialOrderProcedure
+  | outsideSupportedFloorPeriod
+  | invalidFloorInputs
+deriving DecidableEq, Repr
+
+/-- Inputs for Art. 146(5^6)-(5^8) dated CAS minimum-base floor, Art. 141 liability gate, exemptions,
+    and Art. 146(5^8) proof obligations. Derives minimum wage and OUG 156/2024 / OUG 89/2025 floor
+    reduction directly from `(incomeYear, incomeMonth)` (2025-2026). -/
+structure Art146FloorFacts where
+  isCimContract : Bool
+  exemptFromCasArt141 : Bool
+  incomeYear : Nat
+  incomeMonth : Nat
+  totalWorkingDays : Nat
+  activeWorkingDays : Nat
+  actualMonthlyCasBaseBani : Nat
+  exemptionGround : Art146FloorExemptionGround
+  ageLimitTiming : Art146AgeLimitTiming
+  specialOrNonIntegratedPension : Option Bool
+  cumulativeCimBaseBani : Option Nat
+  supportingDocsProvided : Option Bool
+deriving DecidableEq, Repr
+
+/-- Result for Art. 146(5^6)-(5^8): derives dated statutory floor base (`3,750` or `4,125` lei),
+    preserves known `actualEmployeeCasExactBani` even on `birthdayMonthAgeLimitOpen`, and aligns
+    `employerCasTopUpD112RoundedBani` with `Payroll_Gold` (`max 0 (round minCas - round actualCas)`). -/
+structure Art146FloorResult where
+  status : Art146FloorStatus
+  employerMustRequestDocs : Bool
+  ministerialOrderProcedureApplies : Bool
+  statutoryMinWageBani : Option Nat
+  statutoryFloorReductionBani : Option Nat
+  proratedFloorBaseBani : Option Rat
+  minCasFloorExactBani : Option Rat
+  actualEmployeeCasExactBani : Option Rat
+  employerCasTopUpExactBani : Option Rat
+  employerCasTopUpD112RoundedBani : Option Bani
+deriving DecidableEq, Repr
+
+/-- Art. 146(5^6), (5^7), (5^8): Assess dated (2025-2026) CAS minimum-base floor on full-time or part-time CIM
+    contracts with an explicit Art. 141 CAS-exemption gate, statutory OUG 156/2024 / OUG 89/2025 floor reduction,
+    known-CAS preservation on open birthday months, immediate zero-top-up resolution when `actualCas >= minCas`,
+    and D112 rounding reconciled with `Payroll_Gold.lean`. -/
+def evalArt146FloorAndExemptions (f : Art146FloorFacts) : Art146FloorResult :=
+  let noAmounts (st : Art146FloorStatus) (reqDocs minOrder : Bool)
+      (mwOpt redOpt : Option Nat := none) (baseOpt minCasOpt actCasOpt : Option Rat := none) :
+      Art146FloorResult := {
+    status := st
+    employerMustRequestDocs := reqDocs
+    ministerialOrderProcedureApplies := minOrder
+    statutoryMinWageBani := mwOpt
+    statutoryFloorReductionBani := redOpt
+    proratedFloorBaseBani := baseOpt
+    minCasFloorExactBani := minCasOpt
+    actualEmployeeCasExactBani := actCasOpt
+    employerCasTopUpExactBani := none
+    employerCasTopUpD112RoundedBani := none
+  }
+  if !f.isCimContract then
+    noAmounts .notSubjectNonCim false false
+  else
+    match statutoryFloorParamsBani f.incomeYear f.incomeMonth with
+    | none => noAmounts .outsideSupportedFloorPeriod false false
+    | some (mwBani, redBani) =>
+        if f.totalWorkingDays == 0 || f.activeWorkingDays > f.totalWorkingDays then
+          noAmounts .invalidFloorInputs false false (some mwBani) (some redBani)
+        else if f.exemptFromCasArt141 then
+          {
+            status := .exemptFromCasUnderArt141
+            employerMustRequestDocs := false
+            ministerialOrderProcedureApplies := false
+            statutoryMinWageBani := some mwBani
+            statutoryFloorReductionBani := some redBani
+            proratedFloorBaseBani := some 0
+            minCasFloorExactBani := some 0
+            actualEmployeeCasExactBani := some 0
+            employerCasTopUpExactBani := some 0
+            employerCasTopUpD112RoundedBani := some 0
+          }
+        else
+          let effectiveMinWage : Nat := mwBani - redBani
+          let proratedBase : Rat :=
+            ((effectiveMinWage * f.activeWorkingDays : Nat) : Rat) / (f.totalWorkingDays : Rat)
+          let minCas : Rat := proratedBase * art146StandardCasRate.toRat
+          let actualCas : Rat := art146StandardCasRate.exactBani (f.actualMonthlyCasBaseBani : Bani)
+          let diff : Rat := minCas - actualCas
+          let topUpExact : Rat := if diff ≤ 0 then 0 else diff
+          let minCasD112 : Bani := roundHalfUpRat minCas
+          let actualCasD112 : Bani := roundHalfUpRat actualCas
+          let topUpD112 : Bani := max 0 (minCasD112 - actualCasD112)
+          let mkKnown (st : Art146FloorStatus) (reqDocs minOrder : Bool) (topEx : Option Rat) (topRd : Option Bani) :
+              Art146FloorResult := {
+            status := st
+            employerMustRequestDocs := reqDocs
+            ministerialOrderProcedureApplies := minOrder
+            statutoryMinWageBani := some mwBani
+            statutoryFloorReductionBani := some redBani
+            proratedFloorBaseBani := some proratedBase
+            minCasFloorExactBani := some minCas
+            actualEmployeeCasExactBani := some actualCas
+            employerCasTopUpExactBani := topEx
+            employerCasTopUpD112RoundedBani := topRd
+          }
+          -- When actual employee CAS already meets or exceeds the prorated floor (both exact and D112),
+          -- no employer top-up is due regardless of exemptions or birthday-month ambiguity!
+          if diff ≤ 0 && topUpD112 == 0 then
+            mkKnown .aboveFloorNoTopUpDue false false (some 0) (some 0)
+          else
+            let applied (reqDocs minOrder : Bool) :=
+              mkKnown .floorApplied reqDocs minOrder (some topUpExact) (some topUpD112)
+            let exempt (reqDocs minOrder : Bool) :=
+              mkKnown .exemptFromFloor reqDocs minOrder (some 0) (some 0)
+            let pending (st : Art146FloorStatus) (reqDocs minOrder : Bool) :=
+              mkKnown st reqDocs minOrder none none
+            let checkDocs (minOrder : Bool) : Art146FloorResult :=
+              match f.supportingDocsProvided with
+              | some true => exempt true minOrder
+              | some false => pending .missingSupportingDocuments true minOrder
+              | none => pending .needsSupportingDocsConfirmation true minOrder
+            match f.exemptionGround with
+            | .noneClaimed => applied false false
+            | .studentLitA =>
+                match f.ageLimitTiming with
+                | .strictlyBelowLimit => checkDocs false
+                | .reachesLimitInMonth => pending .birthdayMonthAgeLimitOpen true false
+                | .aboveLimit => applied false false
+            | .apprenticeLitB =>
+                -- Art. 146(5^8) lists lit. a), c), d) for supporting documents and lit. e) for ministerial order; NOT lit. b).
+                match f.ageLimitTiming with
+                | .strictlyBelowLimit => exempt false false
+                | .reachesLimitInMonth => pending .birthdayMonthAgeLimitOpen false false
+                | .aboveLimit => applied false false
+            | .disabilityOrShortWorkdayLitC =>
+                checkDocs false
+            | .publicOldAgePensionerLitD =>
+                match f.specialOrNonIntegratedPension with
+                | some true => applied false false
+                | some false => checkDocs false
+                | none => pending .needsSupportingDocsConfirmation true false
+            | .multipleCimContractsLitE =>
+                match f.cumulativeCimBaseBani with
+                | none => pending .needsMinisterialOrderProcedure false true
+                | some cumBase =>
+                    if cumBase < effectiveMinWage then
+                      applied false true
+                    else
+                      match f.supportingDocsProvided with
+                      | some true => exempt false true
+                      | some false => pending .missingSupportingDocuments false true
+                      | none => pending .needsMinisterialOrderProcedure false true
+
+/-!
+## 6. Art. 146(9), (9^1), (9^2), (10), (11) — Retroactive Arrears, `(9^2)` Differentials, and Capped `(10)/(11)` Benefits
+-/
+
+/-- Type of retroactive CAS settlement governed by Art. 146(9)-(11). -/
+inductive Art146RetroactiveKind where
+  | judicialSalaryArrearsArt146_9
+  | statutorySalaryArrearsArt146_9_1
+  | judicialWorkingConditionsReclassArt146_9_2
+  | cumulativeUnemploymentArt146_10
+  | cumulativeSicknessArt146_11
+deriving DecidableEq, Repr
+
+/-- Event month triggering the 25th-of-following-month payment deadline under Art. 146(9)-(11). -/
+inductive Art146DeadlineTrigger where
+  | paymentDate
+  | judgmentEnforceabilityDate
+  | unresolved
+deriving DecidableEq, Repr
+
+/-- Statutory incidence of retroactive CAS, distinguishing employee/recipient withholding,
+    employer-borne `(9^2)` working-condition differences, and Art. 143(3) budget-borne unemployment CAS. -/
+inductive Art146RetroactiveIncidence where
+  | withheldFromEmployeeOrRecipient
+  | employerBorneDifference
+  | unemploymentBudgetBorneArt143_3
+  | unresolved
+deriving DecidableEq, Repr
+
+/-- Outcome status for Art. 146(9)-(11) retroactive CAS calculation. -/
+inductive Art146RetroactiveStatus where
+  | calculated
+  | calculatedNominalOnlyOutsideCalendarRange
+  | outsideRetroactiveScope
+  | outsideOug158Art40Term
+  | needsQualifyingBasisConfirmation
+  | needsOug158Art40Confirmation
+  | needsSicknessPayerScope
+  | needsPeriodAverageGrossSalary
+  | conflictingPeriodAverageGrossSalary
+  | beforeArt146_9_2EffectiveDate
+  | unresolvedLaw296TransitionPeriod
+  | unsupportedPre2018HistoricalRegime
+  | invalidTriggerMonth
+  | invalidFutureReferencePeriod
+  | invalidHistoricalRateOrPriorRate
+  | invalidTranches
+deriving DecidableEq, Repr
+
+/-- Payer category for Art. 146(11) cumulative medical-leave allowances:
+    - `ordinaryEmployerArt136c`: ordinary employer under Art. 136 lit. c) paying Art. 139(1) lit. o)
+      medical leave, including leave reimbursed from FNUASS (outside the Art. 146(6) 5x ceiling; uncapped CAS);
+    - `art136dToFInstitution`: Art. 136 lit. d)-f) institutional payer (ANOFM/AJOFM, CNAS/CAS, or
+      sending unit under Art. 136 lit. f)) subject to the Art. 146(6) 5x cap. -/
+inductive Art146RetroSicknessPayerScope where
+  | ordinaryEmployerArt136c
+  | art136dToFInstitution
+deriving DecidableEq, Repr
+
+/-- Whether the applied historical CAS rate is uniquely determined by statute for the tranche periods,
+    relies on a caller-supplied rate within an evidenced multi-rate statutory regime (2019-2024 standard
+    25% vs sectoral Pillar II reductions under Arts. 138^1, 138^2, 138^4), or relies on caller-supplied
+    Art. 138(b)/(c) working-condition tiers (`(9^2)` verified only for allowed tiers and ordering). -/
+inductive Art146RetroRateBasis where
+  | verifiedSingleStatutoryRate
+  | callerSuppliedWithinEvidencedRegime
+  | callerSuppliedWorkingConditionTiers
+  | notApplicable
+deriving DecidableEq, Repr
+
+/-- One monthly historical tranche allocated to a prior reference period (`Art. 146(9)-(11)`):
+    - `sourceId`: place-of-income identifier so `(10)/(11)` tranches sharing `(refYear, refMonth, sourceId)`
+      are aggregated before applying `5 * periodAvgGrossSalaryBani`;
+    - `priorRate`: required for `(9^2)` working-condition reclassifications so only the exact differential
+      `(historicalRate - priorRate) * allocatedBaseBani` is charged to the employer;
+    - `periodAvgGrossSalaryBani`: required for positive `(10)/(11)` tranches to enforce Art. 146(6) / 143(2). -/
+structure Art146RetroactiveTranche where
+  refYear : Nat
+  refMonth : Nat
+  sourceId : Nat
+  allocatedBaseBani : Nat
+  historicalRate : Rate
+  priorRate : Option Rate
+  periodAvgGrossSalaryBani : Option Nat
+deriving DecidableEq
+
+/-- Inputs for Art. 146(9), (9^1), (9^2), (10), (11) retroactive CAS settlement.
+    - `qualifyingLegalBasisConfirmed`: confirms final/enforceable judgment (or first-instance judgment
+      enforceable by law, plus employer-payment order for `(9^2)`), statutory act (`(9^1)`), or
+      statutory benefit grant (`(10)/(11)`). -/
+structure Art146RetroactiveFacts where
+  kind : Art146RetroactiveKind
+  triggerYear : Nat
+  triggerMonth : Nat
+  qualifyingLegalBasisConfirmed : Option Bool
+  withinOug158Art40Term : Option Bool
+  sicknessPayerScope : Option Art146RetroSicknessPayerScope
+  tranches : List Art146RetroactiveTranche
+deriving DecidableEq
+
+/-- Structured result for Art. 146(9)-(11) retroactive monthly allocation, historical rates/differentials,
+    per-period per-source `5 * G` capping for institutional `(10)/(11)`, incidence, rate basis, and 25th deadline. -/
+structure Art146RetroactiveResult where
+  status : Art146RetroactiveStatus
+  incidence : Art146RetroactiveIncidence
+  rateBasis : Art146RetroRateBasis
+  withheldAtPayment : Option Bool
+  employerBorneDifference : Option Bool
+  deadlineTrigger : Art146DeadlineTrigger
+  trancheCount : Nat
+  totalAllocatedBaseBani : Option Nat
+  totalCappedBaseBani : Option Nat
+  totalCasDueExactBani : Option Rat
+  totalCasDueRoundedBani : Option Bani
+  nominalDueDay : Option Day
+  adjustedDueDay : Option Day
+deriving DecidableEq, Repr
+
+/-- True iff `r` equals `numPct / 100` (exact rational check). -/
+def rateIsPct (r : Rate) (numPct : Nat) : Bool :=
+  r.num * 100 == numPct * r.den
+
+/-- True iff `r` equals `quarterPct / 400` (exact rational check, e.g. 85 -> 21.25%, 81 -> 20.25%). -/
+def rateIsQuarterPct (r : Rate) (quarterPct : Nat) : Bool :=
+  r.num * 400 == quarterPct * r.den
+
+/-- True iff `(y, m)` falls in `2019-01..2023-12` when the 3.75 pp Pillar II sectoral CAS reduction
+    (`21.25%` under Law 411/2004 Art. 43, Art. 138^1 OUG 114/2018, Art. 138^2 Law 135/2022, and
+    Law 296/2023 Art. 138^4 through December 2023) was in force. -/
+def inPillar2Reduction375Window (y m : Nat) : Bool :=
+  let ym := y * 12 + m
+  ym ≥ 2019 * 12 + 1 && ym ≤ 2023 * 12 + 12
+
+/-- True iff `(y, m)` falls in `2024-01..2024-12` when the 4.75 pp Pillar II sectoral CAS reduction
+    (`20.25%` under Law 411/2004 Art. 43 & Law 296/2023 Arts. 138^1, 138^2, 138^4, effective January 2024
+    and repealed from 2025-01 by OUG 156/2024) was in force. -/
+def inPillar2Reduction475Window (y m : Nat) : Bool :=
+  let ym := y * 12 + m
+  ym ≥ 2024 * 12 + 1 && ym ≤ 2024 * 12 + 12
+
+/-- True iff `kind` + `payerScope` may carry a sectoral Pillar II reduced CAS rate on salary/assimilated
+    income (Art. 138^1/138^2/138^4 applied to salary and ordinary-employer Art. 139(1)(o) medical leave,
+    NOT to institutional Art. 136(d)-(f) payers). -/
+def supportsSectoralPillar2Rate (kind : Art146RetroactiveKind)
+    (payerScope : Option Art146RetroSicknessPayerScope) : Bool :=
+  match kind with
+  | .judicialSalaryArrearsArt146_9 | .statutorySalaryArrearsArt146_9_1 => true
+  | .cumulativeSicknessArt146_11 => payerScope == some .ordinaryEmployerArt136c
+  | .cumulativeUnemploymentArt146_10 | .judicialWorkingConditionsReclassArt146_9_2 => false
+
+/-- Validate `historicalRate` and `priorRate` against evidenced post-2018 statutory CAS regimes:
+    - Rejects any rate > 100% (`r.num > r.den`);
+    - For `(9^2)`: requires `priorRate = some rPrev` within post-2018 tiers `{0%, 4%} -> {4%, 8%}` (`rPrev < r`);
+    - For `(9)`, `(9^1)`, and ordinary-employer `(11)`: accepts 25% in all 2018+ months, plus 21.25%
+      in `2019-01..2023-12` and 20.25% in `2024-01..2024-12` (evidenced sectoral Pillar II reductions);
+    - For institutional `(10)` and institutional `(11)`: enforces Art. 138 lit. a) 25% in all 2018+ months. -/
+def validTrancheRates (kind : Art146RetroactiveKind)
+    (payerScope : Option Art146RetroSicknessPayerScope) (t : Art146RetroactiveTranche) : Bool :=
+  let r := t.historicalRate
+  if r.num > r.den || t.refYear < 2018 then false
+  else
+    match kind with
+    | .judicialWorkingConditionsReclassArt146_9_2 =>
+        match t.priorRate with
+        | none => false
+        | some rPrev =>
+            if rPrev.num > rPrev.den then false
+            else
+              (rateIsPct rPrev 0 || rateIsPct rPrev 4) &&
+              (rateIsPct r 4 || rateIsPct r 8) &&
+              rPrev.toRat < r.toRat
+    | _ =>
+        if rateIsPct r 25 then true
+        else if supportsSectoralPillar2Rate kind payerScope then
+          (inPillar2Reduction375Window t.refYear t.refMonth && rateIsQuarterPct r 85) ||
+          (inPillar2Reduction475Window t.refYear t.refMonth && rateIsQuarterPct r 81)
+        else false
+
+/-- Determine whether the applied rates are uniquely fixed by statute (`verifiedSingleStatutoryRate`),
+    rely on a caller-supplied rate within an evidenced multi-rate window (`callerSuppliedWithinEvidencedRegime`),
+    or rely on caller-supplied working-condition tiers (`callerSuppliedWorkingConditionTiers` for `(9^2)`). -/
+def classifyRetroRateBasis (kind : Art146RetroactiveKind)
+    (payerScope : Option Art146RetroSicknessPayerScope) (xs : List Art146RetroactiveTranche) :
+    Art146RetroRateBasis :=
+  match kind with
+  | .judicialWorkingConditionsReclassArt146_9_2 => .callerSuppliedWorkingConditionTiers
+  | _ =>
+      if supportsSectoralPillar2Rate kind payerScope &&
+         xs.any (fun t => inPillar2Reduction375Window t.refYear t.refMonth ||
+                          inPillar2Reduction475Window t.refYear t.refMonth) then
+        .callerSuppliedWithinEvidencedRegime
+      else
+        .verifiedSingleStatutoryRate
+
+/-- True iff any two tranches in the same `(refYear, refMonth)` carry different positive average gross
+    salaries `G` (even across distinct `sourceId`s, preventing inconsistent or unresolved transition-month `G`). -/
+def hasConflictingSameMonthG : List Art146RetroactiveTranche → Bool
+  | [] => false
+  | h :: t =>
+      t.any (fun r =>
+        r.refYear == h.refYear && r.refMonth == h.refMonth &&
+        match h.periodAvgGrossSalaryBani, r.periodAvgGrossSalaryBani with
+        | some g1, some g2 => g1 != g2
+        | _, _ => false) ||
+      hasConflictingSameMonthG t
+
+/-- Merge two optional period average gross salaries `G` on the same `(refYear, refMonth, sourceId)`:
+    an omitted `none` (on a zero-base row) merges neutrally with a supplied `some g` in either order,
+    while two differing supplied values return `none` (conflict). -/
+private def mergeOptionalG (g1 g2 : Option Nat) : Option (Option Nat) :=
+  match g1, g2 with
+  | none, g => some g
+  | g, none => some g
+  | some a, some b => if a == b then some (some a) else none
+
+/-- Merge `(10)/(11)` tranches sharing `(refYear, refMonth, sourceId)` so each `(month, source)` receives
+    the `5 * G` cap only once. Zero-base rows with omitted `G` merge neutrally with positive rows that
+    supply `G`; duplicate rows carrying conflicting supplied `G` or `historicalRate` return `none`. -/
+def mergeRetroBucket (acc : List Art146RetroactiveTranche) (row : Art146RetroactiveTranche) :
+    Option (List Art146RetroactiveTranche) :=
+  match acc with
+  | [] => some [row]
+  | h :: t =>
+      if h.refYear == row.refYear && h.refMonth == row.refMonth && h.sourceId == row.sourceId then
+        match mergeOptionalG h.periodAvgGrossSalaryBani row.periodAvgGrossSalaryBani with
+        | none => none
+        | some mergedG =>
+            if h.historicalRate.toRat == row.historicalRate.toRat then
+              some ({ h with
+                allocatedBaseBani := h.allocatedBaseBani + row.allocatedBaseBani
+                periodAvgGrossSalaryBani := mergedG } :: t)
+            else none
+      else
+        match mergeRetroBucket t row with
+        | none => none
+        | some rest => some (h :: rest)
+
+/-- Aggregate `(10)/(11)` tranches by `(refYear, refMonth, sourceId)`. -/
+def aggregateRetroBuckets (xs : List Art146RetroactiveTranche) : Option (List Art146RetroactiveTranche) :=
+  xs.foldlM mergeRetroBucket []
+
+/-- Art. 146(9), (9^1), (9^2), (10), (11): Validate qualifying basis, reference periods (no future months),
+    and historical/prior rates; compute `(revisedRate - priorRate)` differentials for `(9^2)`; aggregate
+    and cap `(10)/(11)` benefits per `(refYear, refMonth, sourceId)` at `5 * G`; distinguish Art. 143(3)
+    budget incidence from withholding; enforce Art. 40 OUG 158/2005 for `(11)`; and compute the 25th deadline. -/
+def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Art146RetroactiveResult :=
+  let noRes (st : Art146RetroactiveStatus) : Art146RetroactiveResult := {
+    status := st
+    incidence := .unresolved
+    rateBasis := .notApplicable
+    withheldAtPayment := none
+    employerBorneDifference := none
+    deadlineTrigger := .unresolved
+    trancheCount := f.tranches.length
+    totalAllocatedBaseBani := none
+    totalCappedBaseBani := none
+    totalCasDueExactBani := none
+    totalCasDueRoundedBani := none
+    nominalDueDay := none
+    adjustedDueDay := none
+  }
+  match nominalDue25 f.triggerYear f.triggerMonth false with
+  | none => noRes .invalidTriggerMonth
+  | some (dueY, dueM, nomDay) =>
+      -- Law 296/2020 Art. I pct. 107 & Art. VII(1)(c) applies Art. 146(9^2) starting with income
+      -- attributable to January 2021 (`refYear >= 2021`). Triggers before 2021 cannot have prior
+      -- reference months >= 2021-01; individual reference months are also gated below!
+      if f.kind == .judicialWorkingConditionsReclassArt146_9_2 && f.triggerYear < 2021 then
+        noRes .beforeArt146_9_2EffectiveDate
+      else
+        match f.qualifyingLegalBasisConfirmed with
+        | none => noRes .needsQualifyingBasisConfirmation
+        | some false => noRes .outsideRetroactiveScope
+        | some true =>
+            let sicknessGate : Option Art146RetroactiveStatus :=
+              if f.kind != .cumulativeSicknessArt146_11 then none
+              else
+                match f.withinOug158Art40Term with
+                | none => some .needsOug158Art40Confirmation
+                | some false => some .outsideOug158Art40Term
+                | some true =>
+                    match f.sicknessPayerScope with
+                    | none => some .needsSicknessPayerScope
+                    | some _ => none
+            match sicknessGate with
+            | some st => noRes st
+            | none =>
+                let isPriorOnly : Bool :=
+                  f.kind == .statutorySalaryArrearsArt146_9_1 ||
+                  f.kind == .judicialWorkingConditionsReclassArt146_9_2
+                let triggerYm : Nat := f.triggerYear * 12 + f.triggerMonth
+                let basicValid : Bool :=
+                  !f.tranches.isEmpty &&
+                  f.tranches.all (fun t => 1 ≤ t.refMonth && t.refMonth ≤ 12 && t.refYear ≥ 1990)
+                if !basicValid then
+                  noRes .invalidTranches
+                else
+                  let periodOk : Bool :=
+                    f.tranches.all fun t =>
+                      let refYm := t.refYear * 12 + t.refMonth
+                      if isPriorOnly then refYm < triggerYm else refYm ≤ triggerYm
+                  if !periodOk then
+                    noRes .invalidFutureReferencePeriod
+                  else if f.kind == .judicialWorkingConditionsReclassArt146_9_2 &&
+                          f.tranches.all (fun t => t.refYear < 2021) then
+                    noRes .beforeArt146_9_2EffectiveDate
+                  else if f.kind == .judicialWorkingConditionsReclassArt146_9_2 &&
+                          f.tranches.any (fun t => t.refYear < 2021) then
+                    noRes .unresolvedLaw296TransitionPeriod
+                  else if f.tranches.any (fun t => t.refYear < 2018) then
+                    noRes .unsupportedPre2018HistoricalRegime
+                  else if !f.tranches.all (validTrancheRates f.kind f.sicknessPayerScope) then
+                    noRes .invalidHistoricalRateOrPriorRate
+                  else
+                    let adj := adjustedDue25 dueY dueM
+                    let calcStatus : Art146RetroactiveStatus :=
+                      match adj with
+                      | some _ => .calculated
+                      | none => .calculatedNominalOnlyOutsideCalendarRange
+                    let rBasis : Art146RetroRateBasis :=
+                      classifyRetroRateBasis f.kind f.sicknessPayerScope f.tranches
+                    match f.kind with
+                    | .cumulativeSicknessArt146_11 =>
+                        match f.sicknessPayerScope with
+                        | some .ordinaryEmployerArt136c =>
+                            -- Art. 136 lit. c) & Art. 139(1) lit. o): ordinary employer medical leave is OUTSIDE Art. 146(6) 5x cap!
+                            let totalBase : Nat := f.tranches.foldl (fun acc t => acc + t.allocatedBaseBani) 0
+                            let totalCasExact : Rat :=
+                              f.tranches.foldl
+                                (fun acc t => acc + t.historicalRate.exactBani (t.allocatedBaseBani : Bani)) 0
+                            {
+                              status := calcStatus
+                              incidence := .withheldFromEmployeeOrRecipient
+                              rateBasis := rBasis
+                              withheldAtPayment := some true
+                              employerBorneDifference := some false
+                              deadlineTrigger := .paymentDate
+                              trancheCount := f.tranches.length
+                              totalAllocatedBaseBani := some totalBase
+                              totalCappedBaseBani := some totalBase
+                              totalCasDueExactBani := some totalCasExact
+                              totalCasDueRoundedBani := some (roundHalfUpRat totalCasExact)
+                              nominalDueDay := some nomDay
+                              adjustedDueDay := adj
+                            }
+                        | some .art136dToFInstitution =>
+                            if f.tranches.any (fun t => t.allocatedBaseBani > 0 && t.periodAvgGrossSalaryBani.isNone) then
+                              noRes .needsPeriodAverageGrossSalary
+                            else if f.tranches.any (fun t => t.periodAvgGrossSalaryBani == some 0) then
+                              noRes .invalidTranches
+                            else if hasConflictingSameMonthG f.tranches then
+                              noRes .conflictingPeriodAverageGrossSalary
+                            else
+                              match aggregateRetroBuckets f.tranches with
+                              | none => noRes .invalidTranches
+                              | some buckets =>
+                                  let totalRaw : Nat := buckets.foldl (fun acc t => acc + t.allocatedBaseBani) 0
+                                  let cappedOf (t : Art146RetroactiveTranche) : Nat :=
+                                    match t.periodAvgGrossSalaryBani with
+                                    | some g => min t.allocatedBaseBani (art146CeilingMultiplier * g)
+                                    | none => 0
+                                  let totalCapped : Nat := buckets.foldl (fun acc t => acc + cappedOf t) 0
+                                  let totalCasExact : Rat :=
+                                    buckets.foldl
+                                      (fun acc t => acc + t.historicalRate.exactBani ((cappedOf t : Nat) : Bani)) 0
+                                  {
+                                    status := calcStatus
+                                    incidence := .withheldFromEmployeeOrRecipient
+                                    rateBasis := rBasis
+                                    withheldAtPayment := some true
+                                    employerBorneDifference := some false
+                                    deadlineTrigger := .paymentDate
+                                    trancheCount := buckets.length
+                                    totalAllocatedBaseBani := some totalRaw
+                                    totalCappedBaseBani := some totalCapped
+                                    totalCasDueExactBani := some totalCasExact
+                                    totalCasDueRoundedBani := some (roundHalfUpRat totalCasExact)
+                                    nominalDueDay := some nomDay
+                                    adjustedDueDay := adj
+                                  }
+                        | none => noRes .needsSicknessPayerScope
+                    | .cumulativeUnemploymentArt146_10 =>
+                        if f.tranches.any (fun t => t.allocatedBaseBani > 0 && t.periodAvgGrossSalaryBani.isNone) then
+                          noRes .needsPeriodAverageGrossSalary
+                        else if f.tranches.any (fun t => t.periodAvgGrossSalaryBani == some 0) then
+                          noRes .invalidTranches
+                        else if hasConflictingSameMonthG f.tranches then
+                          noRes .conflictingPeriodAverageGrossSalary
+                        else
+                          match aggregateRetroBuckets f.tranches with
+                          | none => noRes .invalidTranches
+                          | some buckets =>
+                              let totalRaw : Nat := buckets.foldl (fun acc t => acc + t.allocatedBaseBani) 0
+                              let cappedOf (t : Art146RetroactiveTranche) : Nat :=
+                                match t.periodAvgGrossSalaryBani with
+                                | some g => min t.allocatedBaseBani (art146CeilingMultiplier * g)
+                                | none => 0
+                              let totalCapped : Nat := buckets.foldl (fun acc t => acc + cappedOf t) 0
+                              let totalCasExact : Rat :=
+                                buckets.foldl
+                                  (fun acc t => acc + t.historicalRate.exactBani ((cappedOf t : Nat) : Bani)) 0
+                              {
+                                status := calcStatus
+                                incidence := .unemploymentBudgetBorneArt143_3
+                                rateBasis := rBasis
+                                withheldAtPayment := some false
+                                employerBorneDifference := some false
+                                deadlineTrigger := .paymentDate
+                                trancheCount := buckets.length
+                                totalAllocatedBaseBani := some totalRaw
+                                totalCappedBaseBani := some totalCapped
+                                totalCasDueExactBani := some totalCasExact
+                                totalCasDueRoundedBani := some (roundHalfUpRat totalCasExact)
+                                nominalDueDay := some nomDay
+                                adjustedDueDay := adj
+                              }
+                    | .judicialWorkingConditionsReclassArt146_9_2 =>
+                        -- Compute exact employer differential: (revisedRate - priorRate) * allocatedBaseBani!
+                        let totalBase : Nat := f.tranches.foldl (fun acc t => acc + t.allocatedBaseBani) 0
+                        let diffOf (t : Art146RetroactiveTranche) : Rat :=
+                          match t.priorRate with
+                          | some rPrev => (t.historicalRate.toRat - rPrev.toRat) * (t.allocatedBaseBani : Rat)
+                          | none => 0
+                        let totalCasExact : Rat := f.tranches.foldl (fun acc t => acc + diffOf t) 0
+                        {
+                          status := calcStatus
+                          incidence := .employerBorneDifference
+                          rateBasis := rBasis
+                          withheldAtPayment := some false
+                          employerBorneDifference := some true
+                          deadlineTrigger := .judgmentEnforceabilityDate
+                          trancheCount := f.tranches.length
+                          totalAllocatedBaseBani := some totalBase
+                          totalCappedBaseBani := some totalBase
+                          totalCasDueExactBani := some totalCasExact
+                          totalCasDueRoundedBani := some (roundHalfUpRat totalCasExact)
+                          nominalDueDay := some nomDay
+                          adjustedDueDay := adj
+                        }
+                    | .judicialSalaryArrearsArt146_9 | .statutorySalaryArrearsArt146_9_1 =>
+                        let totalBase : Nat := f.tranches.foldl (fun acc t => acc + t.allocatedBaseBani) 0
+                        let totalCasExact : Rat :=
+                          f.tranches.foldl
+                            (fun acc t => acc + t.historicalRate.exactBani (t.allocatedBaseBani : Bani)) 0
+                        {
+                          status := calcStatus
+                          incidence := .withheldFromEmployeeOrRecipient
+                          rateBasis := rBasis
+                          withheldAtPayment := some true
+                          employerBorneDifference := some false
+                          deadlineTrigger := .paymentDate
+                          trancheCount := f.tranches.length
+                          totalAllocatedBaseBani := some totalBase
+                          totalCappedBaseBani := some totalBase
+                          totalCasDueExactBani := some totalCasExact
+                          totalCasDueRoundedBani := some (roundHalfUpRat totalCasExact)
+                          nominalDueDay := some nomDay
+                          adjustedDueDay := adj
+                        }
+
+/-!
+## 7. Art. 146(12) — Foreign Management / Board Remuneration (Law 296/2020 effective 2021+, Art. 139^1 & Art. 122)
+-/
+
+/-- Outcome status for Art. 146(12) foreign board/management remuneration CAS. -/
+inductive Art146ForeignMgmtStatus where
+  | calculated
+  | calculatedNominalOnlyOutsideCalendarRange
+  | outsideArt146_12Scope
+  | beforeArt146_12EffectiveDate
+  | exemptUnderSocialSecurityCoordination
+  | needsSocialSecurityCoordination
+  | needsAnnualGrossAmount
+deriving DecidableEq, Repr
+
+/-- Inputs for Art. 146(12) annual CAS on foreign board/management remuneration under Art. 139^1. -/
+structure Art146ForeignMgmtFacts where
+  roleQualifies : Bool
+  activityPerformedAbroad : Bool
+  payerNonResidentNoRoPe : Bool
+  roSocialSecurityApplicable : Option Bool
+  annualGrossRemunerationBani : Option Nat
+  incomeYear : Nat
+deriving DecidableEq, Repr
+
+/-- Result for Art. 146(12): 25% CAS on the Art. 139^1 annual gross base payable by the Art. 122 D212 deadline.
+    Uses `casRatePct : Option Nat` so unknown coordination never shows `0%`, while confirmed Romanian
+    applicability preserves `casRatePct = some 25` even before annual gross is provided. -/
+structure Art146ForeignMgmtResult where
+  status : Art146ForeignMgmtStatus
+  casRatePct : Option Nat
+  annualCasBaseBani : Option Nat
+  annualCasDueExactBani : Option Rat
+  annualCasDueRoundedBani : Option Bani
+  nominalPaymentDueDay : Option Day
+  adjustedPaymentDueDay : Option Day
+deriving DecidableEq, Repr
+
+/-- Art. 146(12) (introduced by Law 296/2020 Art. I pct. 108, effective from income year 2021):
+    Rejects pre-2021 income years, avoids false `0%` on unresolved inputs, preserves known 25% rate
+    once Romanian social security applicability is confirmed, and flags nominal-only due dates outside
+    the 2025-2032 D212 working-day calendar (income years 2024-2031). -/
+def evalArt146ForeignManagementCas (f : Art146ForeignMgmtFacts) : Art146ForeignMgmtResult :=
+  let noCalc (st : Art146ForeignMgmtStatus) (rateOpt : Option Nat := none) : Art146ForeignMgmtResult := {
+    status := st
+    casRatePct := rateOpt
+    annualCasBaseBani := none
+    annualCasDueExactBani := none
+    annualCasDueRoundedBani := none
+    nominalPaymentDueDay := none
+    adjustedPaymentDueDay := none
+  }
+  if !(f.roleQualifies && f.activityPerformedAbroad && f.payerNonResidentNoRoPe) then
+    noCalc .outsideArt146_12Scope none
+  else if f.incomeYear < 2021 then
+    noCalc .beforeArt146_12EffectiveDate none
+  else
+    match f.roSocialSecurityApplicable with
+    | none => noCalc .needsSocialSecurityCoordination none
+    | some false => {
+        status := .exemptUnderSocialSecurityCoordination
+        casRatePct := none
+        annualCasBaseBani := some 0
+        annualCasDueExactBani := some 0
+        annualCasDueRoundedBani := some 0
+        nominalPaymentDueDay := none
+        adjustedPaymentDueDay := none
+      }
+    | some true =>
+        match f.annualGrossRemunerationBani with
+        | none => noCalc .needsAnnualGrossAmount (some 25)
+        | some gross =>
+            let casExact : Rat := art146StandardCasRate.exactBani (gross : Bani)
+            let nomDue : Day := ymd ((f.incomeYear + 1 : Nat) : Int) 5 25
+            let adjDue : Option Day :=
+              match RoFiscal.L3.CPFBridge.d212AnnualDueDateVerdict (f.incomeYear : Int) with
+              | .value d => some d
+              | _ => none
+            let st : Art146ForeignMgmtStatus :=
+              match adjDue with
+              | some _ => .calculated
+              | none => .calculatedNominalOnlyOutsideCalendarRange
+            {
+              status := st
+              casRatePct := some 25
+              annualCasBaseBani := some gross
+              annualCasDueExactBani := some casExact
+              annualCasDueRoundedBani := some (roundHalfUpRat casExact)
+              nominalPaymentDueDay := some nomDue
+              adjustedPaymentDueDay := adjDue
+            }
+
+/-!
+## 8. Universal Invariants, Boundary Theorems, and Kernel-Checked Review Regressions
+-/
+
+/-- Finding 1 universal invariant: splitting one income source `(sid, a + b)` into two rows
+    `[(sid, a), (sid, b)]` produces the EXACT same Art. 146(6) result (never double-counting `5 * G`). -/
+theorem art146_6_split_same_source_equals_merged (cat : Art146InstitutionalCategory)
+    (avgOpt : Option Nat) (sid a b : Nat) :
+    evalArt146InstitutionalSourcesCap ⟨cat, avgOpt, [⟨sid, a⟩, ⟨sid, b⟩]⟩ =
+    evalArt146InstitutionalSourcesCap ⟨cat, avgOpt, [⟨sid, a + b⟩]⟩ := by
+  simp [evalArt146InstitutionalSourcesCap, aggregateSourcesById, mergeSourceRow]
+
+/-- Finding 5 universal invariant: a non-EU/non-treaty foreign employer can NEVER elect to assume third-party CAS duties. -/
+theorem art146_2_2_rejects_ineligible_employer_election (f : Art146DutyFacts)
+    (hm : 1 ≤ f.incomeMonth ∧ f.incomeMonth ≤ 12)
+    (ha : f.arrangement = .thirdPartyDirectByNonResidentPayer)
+    (hi : f.thirdPartyItem = .thirdPartyBenefit ∨ f.thirdPartyItem = .thirdPartyEmploymentIncome)
+    (hrel : f.thirdPartyRelationship = .employmentContract)
+    (hr : f.employerResidency = .foreignNonEuNonTreatyEmployer)
+    (hnex : f.romanianSalaryNexusAndCasDue = some true)
+    (hcad : f.cadence = .monthly)
+    (he : f.employerElectsThirdPartyCas = some true) :
+    (evalArt146CasDutyAndDeadline f).status = .invalidElectionByIneligibleEmployer ∧
+    (evalArt146CasDutyAndDeadline f).liableParty = .unresolved := by
+  have hm1 : ¬ (f.incomeMonth < 1) := by omega
+  have hm2 : ¬ (f.incomeMonth > 12) := by omega
+  rcases hi with h | h <;>
+    simp [evalArt146CasDutyAndDeadline, Art146ArrangementKind.isThirdParty,
+          nominalDue25, hm1, hm2, ha, h, hrel, hr, hnex, hcad, he]
+
+/-- Finding 6 universal invariant: an Art. 141 CAS-exempt CIM contract ALWAYS owes zero employer top-up. -/
+theorem art146_floor_art141_exempt_zero_topup (f : Art146FloorFacts)
+    (hcim : f.isCimContract = true)
+    (hex : f.exemptFromCasArt141 = true)
+    (hper : (statutoryFloorParamsBani f.incomeYear f.incomeMonth).isSome = true)
+    (hdays : f.totalWorkingDays > 0 ∧ f.activeWorkingDays ≤ f.totalWorkingDays) :
+    (evalArt146FloorAndExemptions f).status = .exemptFromCasUnderArt141 ∧
+    (evalArt146FloorAndExemptions f).employerCasTopUpExactBani = some 0 ∧
+    (evalArt146FloorAndExemptions f).employerCasTopUpD112RoundedBani = some 0 := by
+  cases hp : statutoryFloorParamsBani f.incomeYear f.incomeMonth with
+  | none => simp [hp] at hper
+  | some pair =>
+      rcases pair with ⟨mw, red⟩
+      have h1 : f.totalWorkingDays ≠ 0 := by omega
+      have h2 : ¬ (f.activeWorkingDays > f.totalWorkingDays) := by omega
+      simp [evalArt146FloorAndExemptions, hcim, hex, hp, h1, h2]
+
+/-- Finding 7 universal invariant: Art. 146(12) never certifies income years before 2021 (Law 296/2020)
+    and never emits `0%` when coordination is unknown. -/
+theorem art146_12_pre2021_rejected_and_no_false_zero_rate (f : Art146ForeignMgmtFacts)
+    (hscope : f.roleQualifies = true ∧ f.activityPerformedAbroad = true ∧ f.payerNonResidentNoRoPe = true)
+    (hyr : f.incomeYear < 2021) :
+    (evalArt146ForeignManagementCas f).status = .beforeArt146_12EffectiveDate ∧
+    (evalArt146ForeignManagementCas f).casRatePct = none := by
+  simp [evalArt146ForeignManagementCas, hscope.1, hscope.2.1, hscope.2.2, hyr]
+
+/-- Kernel-verified regression suite covering EVERY counterexample cited in `art_146_fbe790e1.md`:
+    - F1: `G = 9,192`, rows `(7, 30,000) + (7, 20,000)` == `(7, 50,000)` -> `11,490` (1 capped source), vs `(7, 30,000) + (8, 20,000)` -> `12,500`;
+    - F2: future ref `2027-01` vs trigger `2026-08` rejected; `120%` rate on `2026-01` rejected;
+    - F3: `(9^2)` May 2025 base `10,000`, `4% -> 8%`, enforceable Oct 2026 -> due `2026-11-25`, employer difference **`400`** (not `800`);
+    - F4: `(10)` Feb (`G=8,620`) + Jun (`G=9,192`) 2026 `44,000` each paid Aug 2026 -> capped `43,100 + 44,000`, CAS **`21,775`** (not `22,000`), budget-borne (`withheldAtPayment = some false`);
+    - F5: `art136dUnemployedSicknessWithheld` & `art136eCnasSicknessWithheld` withhold at source (`some true`); contradictory inputs rejected; Dec 2032 returns `determinedNominalOnlyOutsideCalendarRange`;
+    - F6: Art. 141-exempt CIM zero base -> `0` top-up; July 2026 `2,000` -> `531.25`; July 2026 `1,999` -> exact `531.50`, D112 rounded **`531`** matching `Payroll_Gold`; birthday month at `5,000` -> `aboveFloorNoTopUpDue` with known CAS `1,250` and `0` top-up; birthday month at `2,000` -> `birthdayMonthAgeLimitOpen` preserving known CAS `500`;
+    - F7: 2016 director rejected (`beforeArt146_12EffectiveDate`); confirmed RO applicability + missing gross preserves `casRatePct = some 25`. -/
+theorem art146_review_counterexample_regressions :
+    -- F1: split same sourceId=7 vs distinct 7 & 8 at G=9,192
+    let f1Split := evalArt146InstitutionalSourcesCap ⟨.anofmUnemploymentLitD, some 919200, [⟨7, 3000000⟩, ⟨7, 2000000⟩]⟩
+    let f1Merged := evalArt146InstitutionalSourcesCap ⟨.anofmUnemploymentLitD, some 919200, [⟨7, 5000000⟩]⟩
+    let f1Distinct := evalArt146InstitutionalSourcesCap ⟨.anofmUnemploymentLitD, some 919200, [⟨7, 3000000⟩, ⟨8, 2000000⟩]⟩
+    -- F2: future ref 2027-01 vs trigger 2026-08; impossible 120% rate
+    let r25 : Rate := { num := 25, den := 100, den_pos := by omega }
+    let r120 : Rate := { num := 120, den := 100, den_pos := by omega }
+    let r4 : Rate := { num := 4, den := 100, den_pos := by omega }
+    let r8 : Rate := { num := 8, den := 100, den_pos := by omega }
+    let f2Future := evalArt146RetroactiveCas ⟨.judicialSalaryArrearsArt146_9, 2026, 8, some true, none, none, [⟨2027, 1, 1, 1000000, r25, none, none⟩]⟩
+    let f2Rate120 := evalArt146RetroactiveCas ⟨.statutorySalaryArrearsArt146_9_1, 2026, 8, some true, none, none, [⟨2026, 1, 1, 500000, r120, none, none⟩]⟩
+    -- F3: (9^2) 4% -> 8% on 10,000 May 2025, enforceable Oct 2026 -> 400 lei, due 25 Nov 2026
+    let f3Diff := evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2026, 10, some true, none, none, [⟨2025, 5, 1, 1000000, r8, some r4, none⟩]⟩
+    -- F4: (10) Feb (G=8,620) & Jun (G=9,192) 2026 at 44,000 each -> 21,775 lei, budget-borne
+    let f4Cap := evalArt146RetroactiveCas ⟨.cumulativeUnemploymentArt146_10, 2026, 8, some true, none, none, [
+      ⟨2026, 2, 1, 4400000, r25, none, some 862000⟩,
+      ⟨2026, 6, 1, 4400000, r25, none, some 919200⟩
+    ]⟩
+    -- F5: institutional sickness withholds; incompatible inputs rejected; Dec 2032 nominal-only
+    let f5SickD := evalArt146CasDutyAndDeadline ⟨.art136dUnemployedSicknessWithheld, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitution, some true, none, .monthly, none, none, 2026, 6⟩
+    let f5SickE := evalArt146CasDutyAndDeadline ⟨.art136eCnasSicknessWithheld, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitution, some true, none, .monthly, none, none, 2026, 6⟩
+    let f5BadCombo := evalArt146CasDutyAndDeadline ⟨.thirdPartyDirectByNonResidentPayer, .notThirdParty, .notApplicableDirectPay, .romanianResidentEmployer, some true, none, .monthly, none, some true, 2026, 6⟩
+    let f5Dec2032 := evalArt146CasDutyAndDeadline ⟨.domesticOrAssimilatedEmployer, .notThirdParty, .notApplicableDirectPay, .romanianResidentEmployer, some true, none, .monthly, none, none, 2032, 12⟩
+    -- F6: Art. 141 exempt; July 2026 2,000 -> 531.25; July 2026 1,999 -> exact 531.50, D112 531; birthday at 5,000 vs 2,000
+    let f6Art141 := evalArt146FloorAndExemptions ⟨true, true, 2026, 7, 23, 23, 0, .noneClaimed, .aboveLimit, none, none, none⟩
+    let f6Jul2k := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 200000, .noneClaimed, .aboveLimit, none, none, none⟩
+    let f6Jul1999 := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 199900, .noneClaimed, .aboveLimit, none, none, none⟩
+    let f6Bday5k := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 500000, .studentLitA, .reachesLimitInMonth, none, none, some true⟩
+    let f6Bday2k := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 200000, .studentLitA, .reachesLimitInMonth, none, none, some true⟩
+    -- F7: 2016 director rejected; confirmed RO + missing gross preserves 25%
+    let f7Pre2021 := evalArt146ForeignManagementCas ⟨true, true, true, some true, some 1200000, 2016⟩
+    let f7MissGross := evalArt146ForeignManagementCas ⟨true, true, true, some true, none, 2026⟩
+    f1Split = f1Merged ∧
+    f1Split.sourcesCount = 1 ∧
+    f1Split.sourcesCappedCount = 1 ∧
+    f1Split.totalCasDueExactBani = some (1149000 : Rat) ∧
+    f1Distinct.sourcesCount = 2 ∧
+    f1Distinct.totalCasDueExactBani = some (1250000 : Rat) ∧
+    f2Future.status = .invalidFutureReferencePeriod ∧
+    f2Rate120.status = .invalidHistoricalRateOrPriorRate ∧
+    f3Diff.status = .calculated ∧
+    f3Diff.rateBasis = .callerSuppliedWorkingConditionTiers ∧
+    f3Diff.totalCasDueExactBani = some (40000 : Rat) ∧
+    f3Diff.nominalDueDay = some (ymd 2026 11 25) ∧
+    f3Diff.withheldAtPayment = some false ∧
+    f3Diff.employerBorneDifference = some true ∧
+    f4Cap.status = .calculated ∧
+    f4Cap.totalCappedBaseBani = some 8710000 ∧
+    f4Cap.totalCasDueExactBani = some (2177500 : Rat) ∧
+    f4Cap.withheldAtPayment = some false ∧
+    f4Cap.incidence = .unemploymentBudgetBorneArt143_3 ∧
+    f5SickD.withholdsAtSource = some true ∧
+    f5SickE.withholdsAtSource = some true ∧
+    f5BadCombo.status = .incompatibleArrangementInputs ∧
+    f5Dec2032.status = .determinedNominalOnlyOutsideCalendarRange ∧
+    f6Art141.status = .exemptFromCasUnderArt141 ∧
+    f6Art141.employerCasTopUpExactBani = some 0 ∧
+    f6Jul2k.employerCasTopUpExactBani = some (53125 : Rat) ∧
+    f6Jul1999.employerCasTopUpExactBani = some (53150 : Rat) ∧
+    f6Jul1999.employerCasTopUpD112RoundedBani = some 53100 ∧
+    f6Bday5k.status = .aboveFloorNoTopUpDue ∧
+    f6Bday5k.actualEmployeeCasExactBani = some (125000 : Rat) ∧
+    f6Bday5k.employerCasTopUpExactBani = some 0 ∧
+    f6Bday2k.status = .birthdayMonthAgeLimitOpen ∧
+    f6Bday2k.actualEmployeeCasExactBani = some (50000 : Rat) ∧
+    f6Bday2k.employerCasTopUpExactBani = none ∧
+    f7Pre2021.status = .beforeArt146_12EffectiveDate ∧
+    f7Pre2021.casRatePct = none ∧
+    f7MissGross.status = .needsAnnualGrossAmount ∧
+    f7MissGross.casRatePct = some 25 := by
+  decide +kernel
+
+/-- Kernel-verified regression suite covering EVERY counterexample cited in `art_146_0772c69d.md`:
+    1. Ordinary employer sickness (`136(c)`) May 1,000 + June 47,000 -> `12,000` on `48,000` vs institution `11,740` on `46,960`;
+    2. Conflicting same-month `G` across two June 2026 sources rejected (`conflictingPeriodAverageGrossSalary`) vs consistent `G = 9,192` -> `22,000`;
+    3. Pre-Law-296/2020 `(9^2)` Oct 2019 rejected (`beforeArt146_9_2EffectiveDate`), Dec 2020 referred (`unresolvedLaw296TransitionPeriod`);
+       April 2019 construction `21.25%` on `5,000` -> `1,062.50` (`callerSuppliedWithinEvidencedRegime`); Jan 2017 `50%` referred (`unsupportedPre2018HistoricalRegime`);
+    4. Direct resident third-party payment with coordinated foreign employer lacking RO presence & no agreement -> `unresolvedDirectThirdPartyNoAgreement`;
+    5. Confirmed foreign-only coverage under Art. 146(12) -> `casRatePct = none` (no `0%` label) while preserving `annualCasDueExactBani = some 0`. -/
+theorem art146_rereview_counterexample_regressions :
+    let r25 : Rate := { num := 25, den := 100, den_pos := by omega }
+    let r2125 : Rate := { num := 85, den := 400, den_pos := by omega }
+    let r50 : Rate := { num := 50, den := 100, den_pos := by omega }
+    let r4 : Rate := { num := 4, den := 100, den_pos := by omega }
+    let r8 : Rate := { num := 8, den := 100, den_pos := by omega }
+    let f2Constr2019 := evalArt146RetroactiveCas ⟨.judicialSalaryArrearsArt146_9, 2026, 8, some true, none, none, [⟨2019, 4, 1, 500000, r2125, none, none⟩]⟩
+    let f2Pre2018 := evalArt146RetroactiveCas ⟨.judicialSalaryArrearsArt146_9, 2026, 8, some true, none, none, [⟨2017, 1, 1, 500000, r50, none, none⟩]⟩
+    let f3PreLaw := evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2019, 10, some true, none, none, [⟨2018, 5, 1, 1000000, r8, some r4, none⟩]⟩
+    let f3Dec2020 := evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2020, 12, some true, none, none, [⟨2019, 5, 1, 1000000, r8, some r4, none⟩]⟩
+    let f4ConflictG := evalArt146RetroactiveCas ⟨.cumulativeUnemploymentArt146_10, 2026, 8, some true, none, none, [
+      ⟨2026, 6, 1, 4400000, r25, none, some 862000⟩,
+      ⟨2026, 6, 2, 4400000, r25, none, some 919200⟩
+    ]⟩
+    let f4ConsistentG := evalArt146RetroactiveCas ⟨.cumulativeUnemploymentArt146_10, 2026, 8, some true, none, none, [
+      ⟨2026, 6, 1, 4400000, r25, none, some 919200⟩,
+      ⟨2026, 6, 2, 4400000, r25, none, some 919200⟩
+    ]⟩
+    let f4SickEmp := evalArt146RetroactiveCas ⟨.cumulativeSicknessArt146_11, 2026, 8, some true, some true, some .ordinaryEmployerArt136c, [
+      ⟨2026, 5, 7, 100000, r25, none, none⟩,
+      ⟨2026, 6, 7, 4700000, r25, none, none⟩
+    ]⟩
+    let f4SickInst := evalArt146RetroactiveCas ⟨.cumulativeSicknessArt146_11, 2026, 8, some true, some true, some .art136dToFInstitution, [
+      ⟨2026, 5, 7, 100000, r25, none, some 919200⟩,
+      ⟨2026, 6, 7, 4700000, r25, none, some 919200⟩
+    ]⟩
+    let f4SickNoScope := evalArt146RetroactiveCas ⟨.cumulativeSicknessArt146_11, 2026, 8, some true, some true, none, [
+      ⟨2026, 5, 7, 100000, r25, none, some 919200⟩
+    ]⟩
+    let f5DirectNoAgr := evalArt146CasDutyAndDeadline ⟨.thirdPartyDirectByRoPayer, .thirdPartyBenefit, .employmentContract, .foreignEuOrTreatyEmployer, some true, some false, .monthly, some false, none, 2026, 6⟩
+    let f7Exempt := evalArt146ForeignManagementCas ⟨true, true, true, some false, some 1200000, 2026⟩
+    f2Constr2019.status = .calculated ∧
+    f2Constr2019.rateBasis = .callerSuppliedWithinEvidencedRegime ∧
+    f2Constr2019.totalCasDueExactBani = some (106250 : Rat) ∧
+    f2Pre2018.status = .unsupportedPre2018HistoricalRegime ∧
+    f3PreLaw.status = .beforeArt146_9_2EffectiveDate ∧
+    f3Dec2020.status = .beforeArt146_9_2EffectiveDate ∧
+    f4ConflictG.status = .conflictingPeriodAverageGrossSalary ∧
+    f4ConsistentG.status = .calculated ∧
+    f4ConsistentG.totalCasDueExactBani = some (2200000 : Rat) ∧
+    f4SickEmp.status = .calculated ∧
+    f4SickEmp.totalCappedBaseBani = some 4800000 ∧
+    f4SickEmp.totalCasDueExactBani = some (1200000 : Rat) ∧
+    f4SickInst.status = .calculated ∧
+    f4SickInst.totalCappedBaseBani = some 4696000 ∧
+    f4SickInst.totalCasDueExactBani = some (1174000 : Rat) ∧
+    f4SickNoScope.status = .needsSicknessPayerScope ∧
+    f5DirectNoAgr.status = .unresolvedDirectThirdPartyNoAgreement ∧
+    f5DirectNoAgr.liableParty = .unresolved ∧
+    f7Exempt.status = .exemptUnderSocialSecurityCoordination ∧
+    f7Exempt.casRatePct = none ∧
+    f7Exempt.annualCasDueExactBani = some 0 := by
+  decide +kernel
+
+/-- Kernel-verified regression suite covering EVERY counterexample cited in `art_146_7e8a3e19.md`:
+    1. F2: Pillar II reduction keeps `21.25%` (`1,062.50` on `5,000`) through Oct/Nov/Dec 2023 and switches
+       to `20.25%` (`1,012.50` on `5,000`) starting Jan 2024 across `(9)`, `(9^1)`, and ordinary-employer `(11)`,
+       while accepting `25%` controls (`1,250`) and rejecting wrong-window rates;
+    2. F3 (income-month transition): Law 296/2020 Art. VII(1)(c) gates `(9^2)` per reference income month (`>= 2021-01`):
+       Dec 2020 alone -> `beforeArt146_9_2EffectiveDate`; mixed Dec 2020 + Jan 2021 -> `unresolvedLaw296TransitionPeriod`;
+       Jan 2021 alone (enforceable Oct 2026) -> `400` due `2026-11-25`;
+    3. F3 (rate basis): `(9^2)` 0%->4% and 0%->8% both report `callerSuppliedWorkingConditionTiers` (never unique rate);
+    4. F4 (zero-row G merge): zero-base row with omitted `G` on `(May 2026, source 7)` merges neutrally in BOTH
+       orders with a positive row supplying `G = 9,192` -> `250` on both `(10)` and institutional `(11)`. -/
+theorem art146_approval_pass_regressions :
+    let r25 : Rate := { num := 25, den := 100, den_pos := by omega }
+    let r2125 : Rate := { num := 85, den := 400, den_pos := by omega }
+    let r2025 : Rate := { num := 81, den := 400, den_pos := by omega }
+    let r0 : Rate := { num := 0, den := 100, den_pos := by omega }
+    let r4 : Rate := { num := 4, den := 100, den_pos := by omega }
+    let r8 : Rate := { num := 8, den := 100, den_pos := by omega }
+    -- F2: Nov 2023 & Dec 2023 accept 21.25% (1,062.50) and reject 20.25%; Jan 2024 accepts 20.25% (1,012.50) and rejects 21.25%
+    let f2Nov23Ok := evalArt146RetroactiveCas ⟨.judicialSalaryArrearsArt146_9, 2026, 8, some true, none, none, [⟨2023, 11, 1, 500000, r2125, none, none⟩]⟩
+    let f2Nov23Bad := evalArt146RetroactiveCas ⟨.statutorySalaryArrearsArt146_9_1, 2026, 8, some true, none, none, [⟨2023, 11, 1, 500000, r2025, none, none⟩]⟩
+    let f2Dec23Ok := evalArt146RetroactiveCas ⟨.cumulativeSicknessArt146_11, 2026, 8, some true, some true, some .ordinaryEmployerArt136c, [⟨2023, 12, 1, 500000, r2125, none, none⟩]⟩
+    let f2Jan24Ok := evalArt146RetroactiveCas ⟨.judicialSalaryArrearsArt146_9, 2026, 8, some true, none, none, [⟨2024, 1, 1, 500000, r2025, none, none⟩]⟩
+    let f2Jan24Bad := evalArt146RetroactiveCas ⟨.judicialSalaryArrearsArt146_9, 2026, 8, some true, none, none, [⟨2024, 1, 1, 500000, r2125, none, none⟩]⟩
+    let f2Nov23Ctrl25 := evalArt146RetroactiveCas ⟨.judicialSalaryArrearsArt146_9, 2026, 8, some true, none, none, [⟨2023, 11, 1, 500000, r25, none, none⟩]⟩
+    -- F3: (9^2) income-month gating: Dec 2020 alone vs mixed Dec 2020 + Jan 2021 vs Jan 2021 alone
+    let f3Dec20Ref := evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2026, 10, some true, none, none, [⟨2020, 12, 1, 1000000, r8, some r4, none⟩]⟩
+    let f3MixedRef := evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2026, 10, some true, none, none, [⟨2020, 12, 1, 1000000, r8, some r4, none⟩, ⟨2021, 1, 1, 1000000, r8, some r4, none⟩]⟩
+    let f3Jan21Ref := evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2026, 10, some true, none, none, [⟨2021, 1, 1, 1000000, r8, some r4, none⟩]⟩
+    -- F3: rateBasis honesty on 0%->4% and 0%->8%
+    let f3Tier4 := evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2026, 10, some true, none, none, [⟨2025, 5, 1, 1000000, r4, some r0, none⟩]⟩
+    let f3Tier8 := evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2026, 10, some true, none, none, [⟨2025, 5, 1, 1000000, r8, some r0, none⟩]⟩
+    -- F4: zero-base row with omitted G merges neutrally in BOTH orders on (10) and institutional (11)
+    let f4ZeroAfter10 := evalArt146RetroactiveCas ⟨.cumulativeUnemploymentArt146_10, 2026, 8, some true, none, none, [
+      ⟨2026, 5, 7, 100000, r25, none, some 919200⟩,
+      ⟨2026, 5, 7, 0, r25, none, none⟩
+    ]⟩
+    let f4ZeroBefore10 := evalArt146RetroactiveCas ⟨.cumulativeUnemploymentArt146_10, 2026, 8, some true, none, none, [
+      ⟨2026, 5, 7, 0, r25, none, none⟩,
+      ⟨2026, 5, 7, 100000, r25, none, some 919200⟩
+    ]⟩
+    let f4ZeroBefore11 := evalArt146RetroactiveCas ⟨.cumulativeSicknessArt146_11, 2026, 8, some true, some true, some .art136dToFInstitution, [
+      ⟨2026, 5, 7, 0, r25, none, none⟩,
+      ⟨2026, 5, 7, 100000, r25, none, some 919200⟩
+    ]⟩
+    f2Nov23Ok.status = .calculated ∧
+    f2Nov23Ok.totalCasDueExactBani = some (106250 : Rat) ∧
+    f2Nov23Bad.status = .invalidHistoricalRateOrPriorRate ∧
+    f2Dec23Ok.status = .calculated ∧
+    f2Dec23Ok.totalCasDueExactBani = some (106250 : Rat) ∧
+    f2Jan24Ok.status = .calculated ∧
+    f2Jan24Ok.totalCasDueExactBani = some (101250 : Rat) ∧
+    f2Jan24Bad.status = .invalidHistoricalRateOrPriorRate ∧
+    f2Nov23Ctrl25.status = .calculated ∧
+    f2Nov23Ctrl25.totalCasDueExactBani = some (125000 : Rat) ∧
+    f3Dec20Ref.status = .beforeArt146_9_2EffectiveDate ∧
+    f3MixedRef.status = .unresolvedLaw296TransitionPeriod ∧
+    f3Jan21Ref.status = .calculated ∧
+    f3Jan21Ref.totalCasDueExactBani = some (40000 : Rat) ∧
+    f3Jan21Ref.nominalDueDay = some (ymd 2026 11 25) ∧
+    f3Tier4.rateBasis = .callerSuppliedWorkingConditionTiers ∧
+    f3Tier4.totalCasDueExactBani = some (40000 : Rat) ∧
+    f3Tier8.rateBasis = .callerSuppliedWorkingConditionTiers ∧
+    f3Tier8.totalCasDueExactBani = some (80000 : Rat) ∧
+    f4ZeroAfter10.status = .calculated ∧
+    f4ZeroAfter10.totalCasDueExactBani = some (25000 : Rat) ∧
+    f4ZeroBefore10 = f4ZeroAfter10 ∧
+    f4ZeroBefore11.status = .calculated ∧
+    f4ZeroBefore11.totalCasDueExactBani = some (25000 : Rat) := by
+  decide +kernel
+
+end RoFiscal.L2.Art146_Gold

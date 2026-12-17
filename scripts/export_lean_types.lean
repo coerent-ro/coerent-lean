@@ -1,0 +1,100 @@
+-- ABOUTME: Exports elaborated RoFiscal signatures and direct dependencies from the compiled Lean environment.
+-- ABOUTME: Encodes binder kinds and bound indices so implicit parameters cannot disappear behind notation.
+import Lean
+import RoFiscal
+open Lean Meta
+
+namespace RenameCheck
+
+def binder : BinderInfo → String
+  | .default => "explicit"
+  | .implicit => "implicit"
+  | .strictImplicit => "strictImplicit"
+  | .instImplicit => "instance"
+
+def level (params : List Name) : Level → String
+  | .zero => "0"
+  | .succ u => "s" ++ level params u
+  | .max u v => "max(" ++ level params u ++ "," ++ level params v ++ ")"
+  | .imax u v => "imax(" ++ level params u ++ "," ++ level params v ++ ")"
+  | .param n => "u" ++ toString (params.idxOf n)
+  | .mvar _ => unreachable!
+
+-- Derived DecidableEq helpers retain the enclosing type and helper path.
+-- Their macro scope contains a hash of the declaration being renamed.
+def stableName (n : Name) : String := n.eraseMacroScopes.toString
+
+-- Prefix notation with fixed arities. Only @"..." tokens are renameable.
+-- Ignore source annotations and alpha-renaming, including universe parameter names.
+def fingerprint (params : List Name) (e : Expr) (out : String) : String :=
+  match e with
+  | .bvar i => out ++ " #" ++ toString i
+  | .sort u => out ++ " sort:" ++ level params u
+  | .const n us =>
+    let s := out ++ " @" ++ (Json.str (stableName n)).compress
+    if us.isEmpty then s else s ++ ".{" ++ String.intercalate "," (us.map (level params)) ++ "}"
+  | .app f a => fingerprint params a (fingerprint params f (out ++ " app"))
+  | .forallE _ d b bi =>
+    fingerprint params b (fingerprint params d (out ++ " forall:" ++ binder bi))
+  | .lam _ d b bi =>
+    fingerprint params b (fingerprint params d (out ++ " lambda:" ++ binder bi))
+  | .letE _ t v b _ =>
+    fingerprint params b (fingerprint params v (fingerprint params t (out ++ " let")))
+  | .lit (.natVal n) => out ++ " " ++ toString n
+  | .lit (.strVal s) => out ++ " " ++ (Json.str s).compress
+  | .proj n i b => fingerprint params b (out ++ " proj:" ++ toString i ++ " @" ++ (Json.str (stableName n)).compress)
+  | .mdata _ b => fingerprint params b out
+  | .fvar _ | .mvar _ => unreachable! -- Kernel declarations are closed.
+
+def kind (env : Environment) (ci : ConstantInfo) : String :=
+  match ci with
+  | .thmInfo _ => "theorem"
+  | .defnInfo d =>
+    if isInstanceCore env ci.name then "instance" else if d.hints.isAbbrev then "abbrev" else "def"
+  | .inductInfo _ => if isStructure env ci.name then "structure" else "inductive"
+  | .ctorInfo _ => "ctor"
+  | .recInfo _ => "recursor"
+  | .opaqueInfo _ => "opaque"
+  | .axiomInfo _ => "axiom"
+  | .quotInfo _ => "quot"
+
+-- Demangle only for selection. Kernel references must still distinguish
+-- private definitions with identical source names in separate modules.
+def inScope (env : Environment) (includeModules : Bool) (n : Name) : Bool := Id.run do
+  if (`RoFiscal).isPrefixOf (privateToUserName n) then return true
+  if !includeModules then return false
+  let some idx := env.getModuleIdxFor? n | return false
+  return (`RoFiscal).isPrefixOf env.allImportedModuleNames[idx.toNat]!
+
+def exportTypes : MetaM Unit := do
+  let env ← getEnv
+  let includeModules := (← IO.getEnv "ROFISCAL_MODULE_DECLS") == some "1"
+  let ownersOnly := (← IO.getEnv "ROFISCAL_OWNERS_ONLY") == some "1"
+  -- run_meta captures IO.println as one diagnostic. Stream rows directly to the
+  -- caller to avoid pretty-printing the entire environment as a single message.
+  let stdout ← IO.FS.Handle.mk "/dev/stdout" .append
+  for (n, ci) in env.constants do
+    unless inScope env includeModules n do continue
+    let name := privateToUserName n
+    let declKind := kind env ci
+    let mut fields := [("name", toJson (stableName name)), ("kind", toJson declKind)]
+    if n != name then fields := ("kernel_name", toJson (stableName n)) :: fields
+    if ownersOnly then
+      unless ci.isDefinition || ci.isInductive do continue
+      let some idx := env.getModuleIdxFor? n | continue
+      let modName := env.allImportedModuleNames[idx.toNat]!
+      stdout.putStrLn (Json.mkObj (("module", toJson modName.toString) :: fields)).compress
+      continue
+    let mut used := ci.type.getUsedConstantsAsSet
+    if let some body := ci.value? (allowOpaque := true) then
+      used := used ++ body.getUsedConstantsAsSet
+    let deps := used.toArray.filter (inScope env includeModules)
+    let ty := fingerprint ci.levelParams ci.type ("universes:" ++ toString ci.numLevelParams)
+    fields := ("type_pp", toJson ty) :: ("used_consts", toJson ((deps.map stableName).qsort (· < ·))) :: fields
+    stdout.putStrLn (Json.mkObj fields).compress
+  stdout.flush
+
+set_option maxHeartbeats 0 in
+run_meta exportTypes
+
+end RenameCheck

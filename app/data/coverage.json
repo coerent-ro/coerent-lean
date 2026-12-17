@@ -1,0 +1,586 @@
+{
+  "areas": [
+    {
+      "id": "payroll",
+      "modules": [
+        "RoFiscal.L2.Payroll_",
+        "RoFiscal.L2.Art60_Gold",
+        "RoFiscal.L2.Art76_Gold",
+        "RoFiscal.L2.Art77_Gold",
+        "RoFiscal.L2.Art78_82_Gold",
+        "RoFiscal.L2.Art135_150_Cas_Gold",
+        "RoFiscal.L2.Art143_Gold",
+        "RoFiscal.L2.Art146_Gold",
+        "RoFiscal.L2.Art147_Gold",
+        "RoFiscal.L2.Art153_183_Cass_Gold",
+        "RoFiscal.L2.Art157_220s5_CassCam_Gold",
+        "RoFiscal.L2.Art168_Gold",
+        "RoFiscal.L2.Art219_220s8_Gold"
+      ],
+      "label": {
+        "ro": "Salarii",
+        "en": "Salaries"
+      },
+      "detail": {
+        "ro": "Salariul minim, calculul salariului, deduceri, contribuții, tichete și cadouri. Poți verifică frecvența și termenul de depunere pentru D112.",
+        "en": "Minimum wage, payslips, deductions, contributions, vouchers and gifts. Check the filing frequency and deadline for Form 112."
+      },
+      "law": {
+        "ro": "Titlurile IV și V",
+        "en": "Titles IV and V"
+      },
+      "engines": [
+        "payroll_2025_2026"
+      ],
+      "added": "2026-12-16"
+    },
+    {
+      "id": "d212",
+      "modules": [
+        "RoFiscal.L2.D212_",
+        "RoFiscal.L2.CAS",
+        "RoFiscal.L2.PitSscResidual_",
+        "RoFiscal.L2.Attire_",
+        "RoFiscal.L2.Art58_72s1_Gold",
+        "RoFiscal.L2.Art68_Gold",
+        "RoFiscal.L2.Art68s1_73_Gold",
+        "RoFiscal.L2.Art83_98_Gold",
+        "RoFiscal.L2.Art84_Gold",
+        "RoFiscal.L2.Art99_134_Gold",
+        "RoFiscal.L2.Art116_131_Gold",
+        "RoFiscal.L2.Art118_123_Gold",
+        "RoFiscal.L2.Art133_Gold",
+        "RoFiscal.L2.Art151_Gold",
+        "RoFiscal.L2.Art174_Gold"
+      ],
+      "label": {
+        "ro": "Declarația unică: PFA, chirii, contribuții",
+        "en": "The annual return: freelancers, rent, contributions"
+      },
+      "detail": {
+        "ro": "Veniturile declarate o dată pe an, cu contribuția la pensie (CAS) și la sănătate (CASS), redirecționarea 3,5% (D230), contul CEI și alegerea între PFA și SRL micro. Pentru haine, verifici separat regulile profesiei. În sistem real, poți calcula suma deductibilă.",
+        "en": "Income declared once a year, with pension (CAS) and health (CASS) contributions, 3.5% redirection (Form 230), CEI investment accounts and the choice between freelancing and a micro company. For clothing expenses, check professional requirements and the deductible amount under the actual-income system separately."
+      },
+      "law": {
+        "ro": "Titlurile IV și V, formularul D212",
+        "en": "Titles IV and V, form D212"
+      },
+      "engines": [
+        "d212",
+        "pfa_vs_micro",
+        "pit_ssc_residual_and_cei"
+      ],
+      "added": "2026-12-15"
+    },
+    {
+      "id": "capgains",
+      "modules": [
+        "RoFiscal.L2.CapGains_",
+        "RoFiscal.L2.Dividend",
+        "RoFiscal.L2.Art94_97_Gold",
+        "RoFiscal.L2.Art100_110_Gold",
+        "RoFiscal.L2.Art111_Gold"
+      ],
+      "label": {
+        "ro": "Dividende, investiții, cripto și pensii",
+        "en": "Dividends, investments, crypto and pensions"
+      },
+      "detail": {
+        "ro": "Dividende, dobânzi, acțiuni, criptomonede, pensii inclusiv pensia de urmaș, agricultură, premii și vânzarea de imobile.",
+        "en": "Dividends, interest, shares, crypto, pensions including survivor benefits, farming, prizes and property sales."
+      },
+      "law": {
+        "ro": "Titlul IV",
+        "en": "Title IV"
+      },
+      "engines": [
+        "capgains_crypto_pensions",
+        "dividend_2025_vs_2026"
+      ],
+      "added": "2026-12-16"
+    },
+    {
+      "id": "micro",
+      "modules": [
+        "RoFiscal.L2.TitleII_III_",
+        "RoFiscal.L2.Micro",
+        "RoFiscal.L2.CompanyPayout_",
+        "RoFiscal.L2.Art46s1_57_Micro_Gold",
+        "RoFiscal.L2.Art48_Gold"
+      ],
+      "label": {
+        "ro": "Microîntreprinderi, impozit pe profit și scoaterea banilor din firmă",
+        "en": "Micro companies, profit tax and founder payouts"
+      },
+      "detail": {
+        "ro": "Cine poate fi microîntreprindere, cotele, trecerea de la un regim la altul, impozitul minim pe cifra de afaceri și comparația completă Micro-SRL vs Profit 16% vs Salariu vs PFA.",
+        "en": "Who can be a micro company, the rates, switching between regimes, minimum turnover tax and the full 4-route Micro-SRL vs 16% Profit-SRL vs Salary vs PFA payout comparison."
+      },
+      "law": {
+        "ro": "Titlurile II, III, IV și V",
+        "en": "Titles II, III, IV and V"
+      },
+      "engines": [
+        "micro_eligibility",
+        "profit_imca",
+        "company_payout_comparison"
+      ],
+      "added": "2026-12-16"
+    },
+    {
+      "id": "profit",
+      "modules": [
+        "RoFiscal.L2.ProfitDeep_",
+        "RoFiscal.L2.CitResidual_",
+        "RoFiscal.L2.Art13_19_Gold",
+        "RoFiscal.L2.Art16_Gold",
+        "RoFiscal.L2.Art20_31_Gold",
+        "RoFiscal.L2.Art25_Gold",
+        "RoFiscal.L2.Art26_Gold",
+        "RoFiscal.L2.Art28_29_Gold",
+        "RoFiscal.L2.Art41_46_Gold",
+        "RoFiscal.L2.Art45_Gold"
+      ],
+      "label": {
+        "ro": "Impozitul pe profit: cheltuieli, dobânzi și bonificația 3%",
+        "en": "Profit tax: expenses, interest and the 3% bonus"
+      },
+      "detail": {
+        "ro": "Cheltuielile deductibile, sponsorizările, amortizarea mașinilor firmei, plafonul dobânzilor, pierderile fiscale, rezervele, lichidările și bonificația de 3%.",
+        "en": "Deductible expenses, sponsorship, company car depreciation, the interest cap, tax losses, reserves, liquidations and the 3% compliance bonus."
+      },
+      "law": {
+        "ro": "Titlul II, OUG 8/2026",
+        "en": "Title II, GEO 8/2026"
+      },
+      "engines": [
+        "profit_deep_atad",
+        "cit_residual_and_bonus_3pct"
+      ],
+      "added": "2026-12-16"
+    },
+    {
+      "id": "groups",
+      "modules": [
+        "RoFiscal.L2.CitIntlPillar2_",
+        "RoFiscal.L2.Art1_8s1_221_222_Gold",
+        "RoFiscal.L2.Art8_Gold",
+        "RoFiscal.L2.Art9_12_Gold",
+        "RoFiscal.L2.Art32_Gold",
+        "RoFiscal.L2.Art33_40_Gold",
+        "RoFiscal.L2.Art40s1_40s10_Atad_Gold",
+        "RoFiscal.L2.Art42s1_42s11_Gold"
+      ],
+      "label": {
+        "ro": "Grupuri de firme și activitate în alte țări",
+        "en": "Groups of companies and business abroad"
+      },
+      "detail": {
+        "ro": "Consolidarea fiscală în grup, sediile permanente, evitarea dublei impuneri, profitul reinvestit, prețurile de transfer și impozitul minim global (Pilonul 2).",
+        "en": "Fiscal consolidation in a group, permanent establishments, double tax relief, reinvested profit, transfer pricing and the global minimum tax (Pillar 2)."
+      },
+      "law": {
+        "ro": "Titlurile I și II, Legea 431/2023",
+        "en": "Titles I and II, Law 431/2023"
+      },
+      "engines": [
+        "cit_intl_and_pillar2"
+      ],
+      "added": "2026-12-16"
+    },
+    {
+      "id": "banks-luxury",
+      "modules": [
+        "RoFiscal.L2.TitleIIs1_Xs1_",
+        "RoFiscal.L2.Art46s2_Gold"
+      ],
+      "label": {
+        "ro": "Bănci, energie și taxa pe lux",
+        "en": "Banks, energy and the luxury tax"
+      },
+      "detail": {
+        "ro": "Impozitul suplimentar pentru bănci și pentru petrol și gaze, și impozitul pe locuințele și mașinile scumpe.",
+        "en": "The extra tax on banks and on oil and gas, and the tax on expensive homes and cars."
+      },
+      "law": {
+        "ro": "Titlurile II^1 și X^1",
+        "en": "Titles II^1 and X^1"
+      },
+      "engines": [
+        "banks_icas_luxury"
+      ],
+      "added": "2026-12-15"
+    },
+    {
+      "id": "nonresidents",
+      "modules": [
+        "RoFiscal.L2.TitleVI_",
+        "RoFiscal.L2.DttCrossBorder_",
+        "RoFiscal.L2.Art223_230_Gold",
+        "RoFiscal.L2.Art226_237_Gold",
+        "RoFiscal.L2.Art255_264_Gold"
+      ],
+      "label": {
+        "ro": "Nerezidenți și tratate fiscale",
+        "en": "Non-residents and tax treaties"
+      },
+      "detail": {
+        "ro": "Veniturile câștigate în România de persoane și firme din alte țări, cotele din cele {{treaties_count:de}} tratate de evitare a dublei impuneri și formularul A1, care arată în ce țară se plătesc contribuțiile sociale în UE.",
+        "en": "Income earned in Romania by people and companies from other countries, the rates in the {{treaties_count}} double tax treaties, and the A1 form, which shows where social contributions are paid within the EU."
+      },
+      "law": {
+        "ro": "Titlul VI, tratatele de evitare a dublei impuneri, Regulamentul (CE) 883/2004",
+        "en": "Title VI, the double tax treaties, Regulation (EC) 883/2004"
+      },
+      "engines": [
+        "title6_nonresidents",
+        "dtt_and_eu_a1"
+      ],
+      "added": "2026-12-16"
+    },
+    {
+      "id": "vat",
+      "modules": [
+        "RoFiscal.L2.TitleVII_",
+        "RoFiscal.L2.VatResidual_",
+        "RoFiscal.L2.Art265_308_VatExempt_Gold",
+        "RoFiscal.L2.Art268_Gold",
+        "RoFiscal.L2.Art271_279_Gold",
+        "RoFiscal.L2.Art280_291_Gold",
+        "RoFiscal.L2.Art297_306_Gold",
+        "RoFiscal.L2.Art298_Gold",
+        "RoFiscal.L2.Art300_Gold",
+        "RoFiscal.L2.Art307_Gold",
+        "RoFiscal.L2.Art316_317_Gold",
+        "RoFiscal.L2.Art318_325_VatAdmin_Gold",
+        "RoFiscal.L2.Art319_Gold",
+        "RoFiscal.L2.Art321s2_331_Gold",
+        "RoFiscal.L2.Art322_326_Gold",
+        "RoFiscal.L2.Art332_334_VatTransition_Gold"
+      ],
+      "label": {
+        "ro": "TVA",
+        "en": "VAT"
+      },
+      "detail": {
+        "ro": "Cotele, scutirile, livrările, dreptul de deducere, înregistrarea în scopuri de TVA, facturile, decontul și plată, locuințele cu cota redusă și pragul pentru firmele mici.",
+        "en": "Rates, exemptions, supplies, the right to deduct, VAT registration, invoices, the return and payment, homes at the reduced rate and the small business threshold."
+      },
+      "law": {
+        "ro": "Titlul VII",
+        "en": "Title VII"
+      },
+      "engines": [
+        "title7_vat_operations",
+        "vat_residual_and_eu_sme"
+      ],
+      "added": "2026-12-16"
+    },
+    {
+      "id": "vat-special",
+      "modules": [
+        "RoFiscal.L2.VATSpecial_",
+        "RoFiscal.L2.Art269_270s1_Gold",
+        "RoFiscal.L2.Art310_310s2_Sme_Gold",
+        "RoFiscal.L2.Art311_315s6_SpecialVat_Gold",
+        "RoFiscal.L2.Art313_Gold",
+        "RoFiscal.L2.Art314_315s3_Gold",
+        "RoFiscal.L2.Art315s1_Gold",
+        "RoFiscal.L2.Art315s2_Gold"
+      ],
+      "label": {
+        "ro": "TVA: regimuri speciale",
+        "en": "VAT: special schemes"
+      },
+      "detail": {
+        "ro": "Agențiile de turism, bunurile second-hand și artă, aurul de investiții, agricultorii, ghișeul unic al UE (OSS) și ajustarea TVA pentru bunurile de capital.",
+        "en": "Travel agents, second-hand goods and art, investment gold, farmers, the EU one-stop shop (OSS) and VAT adjustment for capital goods."
+      },
+      "law": {
+        "ro": "Titlul VII, Art. 269, 305, 311-315^3",
+        "en": "Title VII, Art. 269, 305, 311-315^3"
+      },
+      "engines": [
+        "vat_special_regimes"
+      ],
+      "added": "2026-12-15"
+    },
+    {
+      "id": "excise",
+      "modules": [
+        "RoFiscal.L2.TitleVIII_",
+        "RoFiscal.L2.Art335_Gold",
+        "RoFiscal.L2.Art335s1_344_Gold",
+        "RoFiscal.L2.Art340_Gold",
+        "RoFiscal.L2.Art342_Gold",
+        "RoFiscal.L2.Art345_348_Gold",
+        "RoFiscal.L2.Art349_353_Gold",
+        "RoFiscal.L2.Art354_358_Gold",
+        "RoFiscal.L2.Art359_359s1_Gold",
+        "RoFiscal.L2.Art362_368_Gold",
+        "RoFiscal.L2.Art367_369_Gold",
+        "RoFiscal.L2.Art370_377_Gold",
+        "RoFiscal.L2.Art378_385_Gold",
+        "RoFiscal.L2.Art385s1_385s8_Gold",
+        "RoFiscal.L2.Art386_393s1_Gold",
+        "RoFiscal.L2.Art394_400_Gold",
+        "RoFiscal.L2.Art395_Gold",
+        "RoFiscal.L2.Art401_417_Gold",
+        "RoFiscal.L2.Art402s1_411_Gold",
+        "RoFiscal.L2.Art407_Gold",
+        "RoFiscal.L2.Art412_419_Gold",
+        "RoFiscal.L2.Art414s11_414s18_Gold",
+        "RoFiscal.L2.Art414s2_414s10_Gold",
+        "RoFiscal.L2.Art416_416s6_Gold",
+        "RoFiscal.L2.Art420_427_Gold",
+        "RoFiscal.L2.Art428_438_Gold",
+        "RoFiscal.L2.Art435_Gold",
+        "RoFiscal.L2.Art439_450_Gold",
+        "RoFiscal.L2.Art440_452_Gold",
+        "RoFiscal.L2.Art442_Gold"
+      ],
+      "label": {
+        "ro": "Accize",
+        "en": "Excise duties"
+      },
+      "detail": {
+        "ro": "Accize pentru țigarete, combustibili, alcool, lichide de vapat și alte produse. Poți verifică termenele de plată, scutirile și garanțiile.",
+        "en": "Excise on cigarettes, fuel, alcohol, vaping liquids and other goods. Check payment deadlines, exemptions and guarantees."
+      },
+      "law": {
+        "ro": "Titlul VIII",
+        "en": "Title VIII"
+      },
+      "engines": [
+        "title8_excises"
+      ],
+      "added": "2026-12-15"
+    },
+    {
+      "id": "local",
+      "modules": [
+        "RoFiscal.L2.TitleIX_X_",
+        "RoFiscal.L2.LocalProperty",
+        "RoFiscal.L2.MunicipalRates",
+        "RoFiscal.L2.Art453_476_Gold",
+        "RoFiscal.L2.Art455_465_Gold",
+        "RoFiscal.L2.Art457_Gold",
+        "RoFiscal.L2.Art460_Gold",
+        "RoFiscal.L2.Art461_462_Gold",
+        "RoFiscal.L2.Art466_471_Gold",
+        "RoFiscal.L2.Art467_Gold",
+        "RoFiscal.L2.Art489_495s2_Gold",
+        "RoFiscal.L2.Art496_503_Gold",
+        "RoFiscal.L2.Art499_Gold"
+      ],
+      "label": {
+        "ro": "Impozite locale: clădiri, teren, mașini",
+        "en": "Local taxes: buildings, land, vehicles"
+      },
+      "detail": {
+        "ro": "Impozite pe vehicule, terenuri și clădiri, inclusiv pentru clădirile firmelor la cota locală confirmată. În orașele acoperite, chatul poate estima impozitul anual pe locuință și teren în funcție de zona fiscală.",
+        "en": "Vehicle, land and building tax, including company buildings at the confirmed local rate. In covered cities, chat can use your tax zone to estimate annual home and land tax."
+      },
+      "law": {
+        "ro": "Titlurile IX și X",
+        "en": "Titles IX and X"
+      },
+      "engines": [
+        "title9_10_local_construction"
+      ],
+      "added": "2026-12-16"
+    },
+    {
+      "id": "local-fees",
+      "modules": [
+        "RoFiscal.L2.TitleIX_Rem_",
+        "RoFiscal.L2.Art477_488_Gold",
+        "RoFiscal.L2.Art478_Gold"
+      ],
+      "label": {
+        "ro": "Taxe locale: autorizații, reclamă, spectacole",
+        "en": "Local fees: permits, advertising, shows"
+      },
+      "detail": {
+        "ro": "Autorizațiile de construire și certificatele de urbanism, taxa pe reclamă și pe spectacole, și plafoanele stabilite de primării.",
+        "en": "Building permits and planning certificates, the advertising and show taxes, and the caps set by local councils."
+      },
+      "law": {
+        "ro": "Titlul IX",
+        "en": "Title IX"
+      },
+      "engines": [
+        "title9_permits_ads_shows"
+      ],
+      "added": "2026-12-16"
+    },
+    {
+      "id": "local-exemptions",
+      "modules": [
+        "RoFiscal.L2.TitleIX_Exemptions_"
+      ],
+      "label": {
+        "ro": "Scutiri și sancțiuni la impozitele locale",
+        "en": "Local tax exemptions and penalties"
+      },
+      "detail": {
+        "ro": "Cine nu plătește impozite locale, deciziile Înaltei Curți care le interpretează și amenzile pentru declarațiile întârziate.",
+        "en": "Who does not pay local taxes, the High Court rulings that interpret them and the fines for late returns."
+      },
+      "law": {
+        "ro": "Titlul IX",
+        "en": "Title IX"
+      },
+      "engines": [
+        "title9_full_exemptions"
+      ],
+      "added": "2026-12-12"
+    },
+    {
+      "id": "e-invoicing",
+      "modules": [
+        "RoFiscal.L2.Compliance2026_"
+      ],
+      "label": {
+        "ro": "e-Factura, e-Transport și SAF-T",
+        "en": "e-Invoicing, e-Transport and SAF-T"
+      },
+      "detail": {
+        "ro": "Ce facturi se trimit prin RO e-Factura, ce transporturi se declară în RO e-Transport și cine depune fișierul SAF-T (D406), cu termenele și amenzile din 2026.",
+        "en": "Which invoices go through RO e-Factura, which transports are declared in RO e-Transport and who files SAF-T (D406), with the 2026 deadlines and fines."
+      },
+      "law": {
+        "ro": "OUG 120/2021, OUG 41/2022, OPANAF 1783/2021",
+        "en": "GEO 120/2021, GEO 41/2022, ANAF Order 1783/2021"
+      },
+      "engines": [
+        "compliance_efactura_saft_etransport"
+      ],
+      "added": "2026-12-12"
+    },
+    {
+      "id": "procedure",
+      "modules": [
+        "RoFiscal.L2.CPF_Full_",
+        "RoFiscal.L2.ProcSanctions_",
+        "RoFiscal.L3.CPFBridge"
+      ],
+      "label": {
+        "ro": "Procedură fiscală: termene, inspecții, inactivitate și sancțiuni",
+        "en": "Tax procedure: deadlines, audits, inactivity and sanctions"
+      },
+      "detail": {
+        "ro": "Din Codul de procedură fiscală și legile de conformare: termene, dobânzi, penalități, compensări/restituiri, prescripție, inspecții, eșalonări, inactivitate, e-TVA, plăți în numerar, case de marcat și contabilitate.",
+        "en": "From the Fiscal Procedure Code and compliance laws: deadlines, interest, penalties, set-offs/refunds, limitation, audits, rescheduling, inactivity, e-TVA, cash caps, fiscal cash registers and accounting."
+      },
+      "law": {
+        "ro": "Legea 207/2015, OUG 70/2024, Legea 70/2015, OUG 28/1999",
+        "en": "Law 207/2015, GEO 70/2024, Law 70/2015, GEO 28/1999"
+      },
+      "engines": [
+        "cpf_deadlines_and_accessories",
+        "cpf_prescription",
+        "cpf_full_procedure",
+        "proc_sanctions"
+      ],
+      "added": "2026-12-12"
+    },
+    {
+      "id": "text",
+      "modules": [
+        "RoFiscal.L1.",
+        "RoFiscal.Corpus.",
+        "RoFiscal.Registry."
+      ],
+      "label": {
+        "ro": "Textul Codului fiscal",
+        "en": "The text of the Fiscal Code"
+      },
+      "detail": {
+        "ro": "Fiecare articol, trimiterile dintre articole și datele la care intră sau ies din vigoare.",
+        "en": "Every article, the references between articles and the dates they enter into force or expire."
+      },
+      "law": {
+        "ro": "Legea 227/2015",
+        "en": "Law 227/2015"
+      },
+      "engines": [
+        "corpus_lookup"
+      ],
+      "added": "2026-12-10"
+    },
+    {
+      "id": "norms",
+      "modules": [
+        "RoFiscal.L3.NormeBridge"
+      ],
+      "label": {
+        "ro": "Normele de aplicare",
+        "en": "The implementing rules"
+      },
+      "detail": {
+        "ro": "Trimiterile din normele de aplicare ale Codului fiscal către articolele în vigoare.",
+        "en": "The references from the Fiscal Code's implementing rules to the articles in force."
+      },
+      "law": {
+        "ro": "HG 1/2016",
+        "en": "Government Decision 1/2016"
+      },
+      "engines": [
+        "norme_lookup"
+      ],
+      "added": "2026-12-10"
+    },
+    {
+      "id": "vat-directive",
+      "modules": [
+        "RoFiscal.L3.VATDirectiveBridge"
+      ],
+      "label": {
+        "ro": "Directiva TVA a Uniunii Europene",
+        "en": "The EU VAT Directive"
+      },
+      "detail": {
+        "ro": "Legătura dintre Codul fiscal și directiva europeană, inclusiv regimul din 2025 pentru firmele mici din alte state membre.",
+        "en": "How the Fiscal Code maps onto the EU directive, including the 2025 scheme for small businesses from other member states."
+      },
+      "law": {
+        "ro": "Directiva 2006/112/CE",
+        "en": "Directive 2006/112/EC"
+      },
+      "engines": [
+        "vat_housing_and_sme"
+      ],
+      "added": "2026-12-10"
+    },
+    {
+      "id": "foundation",
+      "shared": true,
+      "modules": [
+        "RoFiscal.Core.",
+        "RoFiscal.Checks",
+        "RoFiscal.Batch",
+        "RoFiscal.Oracles.",
+        "RoFiscal.L2.Rounding",
+        "RoFiscal.L2.Z3Witnesses",
+        "RoFiscal.L2.NewFindings2026_Gold"
+      ],
+      "label": {
+        "ro": "Fundația comună",
+        "en": "The shared foundation"
+      },
+      "detail": {
+        "ro": "Sumele în lei și rotunjirea lor, calculul datelor, amprentele surselor oficiale, comparația cu exemplele ANAF și verificările care leagă domeniile între ele.",
+        "en": "Amounts in lei and their rounding, date arithmetic, fingerprints of the official sources, the comparison with ANAF's worked examples and the checks that tie the areas together."
+      },
+      "law": {
+        "ro": "Legea 227/2015 și actele legate de ea",
+        "en": "Law 227/2015 and the acts tied to it"
+      },
+      "engines": [
+        "fiscal_rule"
+      ],
+      "added": "2026-12-16"
+    }
+  ]
+}

@@ -1,0 +1,1263 @@
+-- ABOUTME: Formalizes Romanian Fiscal Code Arts. 94(1)-(10) and 97(1)-(8^5) for securities, investment gold, interest, dividends, liquidation, and broker withholding.
+-- ABOUTME: Covers gain/loss formulas, Art. 94(10)(a)-(f) timing/responsibility, Art. 97(4) regularization, per-symbol WAC/FIFO isolation, derivative definitive losses, and CPF deadlines.
+
+import RoFiscal.Core.Time
+import RoFiscal.Core.Money
+import RoFiscal.Core.Verdict
+import RoFiscal.Corpus.Model
+import RoFiscal.Generated.CF.T05
+import RoFiscal.L2.CapGains_Gold
+import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.Art94_97_Gold
+
+open RoFiscal.Core
+open RoFiscal.Corpus
+open RoFiscal.L2.CapGains_Gold
+open RoFiscal.L3.CPFBridge
+
+/-!
+## 1. Pinned Statutory Citations (`T05.tree`, 2026-12-10 Snapshot)
+
+Pins all 24 active paragraphs of `Art. 94(1)-(11)` (11 nodes) and `Art. 97(1)-(8^5)` (13 nodes).
+-/
+
+private def art94_97GoldCites : List Cite := [
+  { art := 9400, para :=  100, textSha := 0xdc637752f2cb88ae2c53caa54d10fa8a279ccfd92070816dad4d9316ea32b6ac }, -- Art. 94(1)
+  { art := 9400, para :=  200, textSha := 0xeae8c8e1ff9df24e255640558251fb2f0b43750b51eca03035f03b5f9baff85d }, -- Art. 94(2)
+  { art := 9400, para :=  300, textSha := 0x0f9b2d7a6b3b2b55d6cc26d2dc0acb719dc0b96ab66415c0b7ebbaa42045310e }, -- Art. 94(3)
+  { art := 9400, para :=  400, textSha := 0x96503907d4920f1f334c5668199ecc3d156686c71fdfdc67df7f5f489796a75f }, -- Art. 94(4)
+  { art := 9400, para :=  500, textSha := 0xbc63a2b8314df07261758521db114c3a2db8f3c455820e8bf56180d24f413ca2 }, -- Art. 94(5)
+  { art := 9400, para :=  600, textSha := 0xdbc4b948f0e6e4ec988224973f89293e90b6bd01e70cd23f859c74b3a69cf1d7 }, -- Art. 94(6)
+  { art := 9400, para :=  700, textSha := 0x5397564011b7e49c47b121867ddb9c878fa5bae34b4a5d8f2bba362225c14da6 }, -- Art. 94(7)
+  { art := 9400, para :=  800, textSha := 0xd94c53a3d3ceb30454ee8ad6eae4d9ab7f3ec7632c6f8929ef888f6fe8bf64af }, -- Art. 94(8)
+  { art := 9400, para :=  900, textSha := 0x5b5619b39a3a969f32cac1f81f910edfcc1eaf29d0ecb9e2e83e83be43dfbc00 }, -- Art. 94(9)
+  { art := 9400, para := 1000, textSha := 0xe1731f726854bf31cfdbcda9d09d7315bd47b2482b3c371dfa6f8e4e6bf57769 }, -- Art. 94(10)
+  { art := 9400, para := 1100, textSha := 0xc0c7e7e98237ad4d2fa5d01a37e0e484b0fbda7d24dd93abaf42cf5022ad6d90 }, -- Art. 94(11)
+  { art := 9700, para :=  100, textSha := 0x758a0e6178750ed67b938955c2ea095f011136227bb4151d7673936321ce9595 }, -- Art. 97(1)
+  { art := 9700, para :=  200, textSha := 0x6cfe07db4d21fd11bb9e427e1d1fd411512e5379706879f655fc58bc1421bb60 }, -- Art. 97(2)
+  { art := 9700, para :=  300, textSha := 0x422f7e8caf9c5b334d6aab13a588e5c5b515606d1eaecbc1cb2a6f1d6e3d9789 }, -- Art. 97(3)
+  { art := 9700, para :=  400, textSha := 0xeac97c6d63acc1967854225dc88d1614e61759a3f7a006d6d23591748ba72485 }, -- Art. 97(4)
+  { art := 9700, para :=  500, textSha := 0x46f60068809da95761e417d8b6cb12bdfc430b24bf43b70a8308335b867dbd90 }, -- Art. 97(5)
+  { art := 9700, para :=  600, textSha := 0x50c95baf08aef9d8aaca62cf2bf5d281229cd2c2bff49f0358a6611b4c8bd8a9 }, -- Art. 97(6)
+  { art := 9700, para :=  700, textSha := 0x39745e96e3b33f60b454af738886309d1ae3b85c45793378b911959f69fede4e }, -- Art. 97(7)
+  { art := 9700, para :=  800, textSha := 0x92979300fb317bde2eed12bc864ed943717e2d082f1328d3f0677f3ec23a4e8e }, -- Art. 97(8)
+  { art := 9700, para :=  801, textSha := 0x2f822755455be9481c3a8fa27b2e927b6ed4a83201ad5b9cb2a57c0831de62aa }, -- Art. 97(8^1)
+  { art := 9700, para :=  802, textSha := 0x58d382675f3ee6571b0ee24be3b6f6901e98834e543a4d4433866ec962da64f1 }, -- Art. 97(8^2)
+  { art := 9700, para :=  803, textSha := 0xa109c4c00b655ac9ce8aaf5262281ca94a050143de19b526388381269e5301a1 }, -- Art. 97(8^3)
+  { art := 9700, para :=  804, textSha := 0xe02133d3b319afd8ccf8d90a47a590cc3a18f1d4f84a27076a12eae64f2418fa }, -- Art. 97(8^4)
+  { art := 9700, para :=  805, textSha := 0x8ddea8df9377f5b9769d7072171e1bbfd0107c81f2cbba6ae3fbc71f7e3bffa1 }  -- Art. 97(8^5)
+]
+
+theorem art94_97_gold_cites_fresh :
+    art94_97GoldCites.length = 24 ∧
+    art94_97GoldCites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true ∧
+    art94_97GoldCites.all (fun c =>
+      !Corpus.citeFresh RoFiscal.Generated.CF.T05.tree { art := c.art, para := c.para, textSha := c.textSha ^^^ 1 }) = true := by
+  decide +kernel
+
+/-!
+## 2. Typed Blocker Identifiers & Exact Calendar / Arithmetic Helpers
+-/
+
+private def scopeIdArt94DerivativeExcluded : Nat := 9400101
+private def scopeIdArt94InvalidSopFreePrice : Nat := 9400301
+private def scopeIdArt94InvalidSopPaidPrice : Nat := 9400302
+private def scopeIdArt94ExcessDebtAdjustment : Nat := 9400801
+private def scopeIdArt97InvalidPublicDebt : Nat := 9700101
+private def scopeIdArt97LendingOutsidePeriod : Nat := 9700301
+private def scopeIdArt97LendingBadChrono : Nat := 9700302
+private def scopeIdArt97LendingConflictingReturn : Nat := 9700303
+private def scopeIdArt97RegNotPayerCalc : Nat := 9700401
+private def scopeIdArt97RegPriorTaxMismatch : Nat := 9700402
+private def scopeIdArt97DivDualInterim : Nat := 9700701
+private def scopeIdArt97DivPaymentBeforeApproval : Nat := 9700702
+private def scopeIdArt97DivPaidYearMismatch : Nat := 9700703
+private def scopeIdArt97DivInterimBeforeYear : Nat := 9700704
+private def scopeIdArt97BrokerNonQualifyingIntermediary : Nat := 9708101
+private def scopeIdArt97BrokerGoldExcluded : Nat := 9708102
+private def scopeIdArt97BrokerInvalidQty : Nat := 9708103
+private def scopeIdArt97BrokerFutureLot : Nat := 9708104
+private def scopeIdArt97BrokerBadDerivativeChrono : Nat := 9708105
+
+private def day2023Jan1 : Day := ymd 2023 1 1
+
+private def dayToYmd (z : Day) : Int × Nat × Nat :=
+  let z' : Int := z + 719468
+  let era : Int := (if z' ≥ 0 then z' else z' - 146096) / 146097
+  let doe : Nat := (z' - era * 146097).toNat
+  let yoe : Nat := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+  let y : Int := (yoe : Int) + era * 400
+  let doy : Nat := doe - (365 * yoe + yoe / 4 - yoe / 100)
+  let mp : Nat := (5 * doy + 2) / 153
+  let d : Nat := doy - (153 * mp + 2) / 5 + 1
+  let m : Nat := if mp < 10 then mp + 3 else mp - 9
+  let yFinal : Int := if m ≤ 2 then y + 1 else y
+  (yFinal, m, d)
+
+private def isLeapYear (y : Int) : Bool :=
+  (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
+
+/-- Monthly state-budget remittance deadline (`Art. 97(1)-(3),(5),(7),(8),(8^4)` + `CPF Art. 75` & `Art. 155(2)`):
+    - Month 11 (November): December 21 or preceding working day (`CPF Art. 155(2)`).
+    - Month 12 (December): January 25 next year, rolled to next working day (`CPF Art. 75`).
+    - Months 1-10: 25th of following month, rolled to next working day (`CPF Art. 75`). -/
+private def monthly25DueDateVerdict (eventDay : Day) : Verdict Day :=
+  let (y, m, _) := dayToYmd eventDay
+  if m == 11 then
+    prevWorkingDayVerdict (ymd y 12 21)
+  else if m == 12 then
+    nextWorkingDayVerdict (ymd (y + 1) 1 25)
+  else
+    nextWorkingDayVerdict (ymd y (m + 1) 25)
+
+/-- Annual `Art. 96^1(1)(c)-(d)` / `Art. 132(2)` Form 205 deadline: last day of February inclusive of
+    `incomeYear + 1` (Feb 28 or Feb 29 in leap years), rolled forward under `CPF Art. 75`. -/
+private def art132s2AnnualDueDateVerdict (incomeYear : Nat) : Verdict Day :=
+  let filingYear : Int := ((incomeYear + 1 : Nat) : Int)
+  let lastFebDay : Nat := if isLeapYear filingYear then 29 else 28
+  nextWorkingDayVerdict (ymd filingYear 2 lastFebDay)
+
+/-- Exact statutory `Art. 97(8^1)` holding rate (`2023-2025`: `1%`/`3%`; `2026+`: `3%`/`6%`),
+    with `365` days inclusive threshold. -/
+def holdingRateForDay (txDay : Day) (heldDays : Nat) : Rate :=
+  brokerWithholdingRate txDay heldDays
+
+/-- Exact gain/loss subtraction on `Int` bani. -/
+def signedGainBani (proceeds basis : Int) : Int :=
+  proceeds - basis
+
+/-!
+## 3. Universal Algebraic & Holding-Period Invariants
+-/
+
+theorem gain_add_basis_eq_proceeds (proceeds basis : Int) :
+    signedGainBani proceeds basis + basis = proceeds := by
+  unfold signedGainBani
+  omega
+
+theorem withholding_net_add_tax_eq_gross (gross tax : Rat) :
+    (gross - tax) + tax = gross :=
+  Rat.sub_add_cancel
+
+theorem wac_sold_cost_add_remaining_eq_pool (poolCost : Rat) (qtySold poolQty : Nat) :
+    (poolCost * (qtySold : Rat) / (poolQty : Rat)) +
+    (poolCost - poolCost * (qtySold : Rat) / (poolQty : Rat)) = poolCost := by
+  rw [Rat.add_comm]
+  exact Rat.sub_add_cancel
+
+theorem holdingRateForDay_longTerm_ge_365 (txDay : Day) (heldDays : Nat) (h : 365 ≤ heldDays) :
+    holdingRateForDay txDay heldDays = holdingRateForDay txDay 365 := by
+  unfold holdingRateForDay brokerWithholdingRate brokerLongTermDays
+  have h365 : (365 : Nat) ≤ 365 := Nat.le_refl 365
+  by_cases hc : txDay < day2026ReformStart
+  · simp only [hc, h, h365, ↓reduceIte]
+  · simp only [hc, h, h365, ↓reduceIte]
+
+theorem holdingRateForDay_shortTerm_lt_365 (txDay : Day) (heldDays : Nat) (h : heldDays < 365) :
+    holdingRateForDay txDay heldDays = holdingRateForDay txDay 0 := by
+  unfold holdingRateForDay brokerWithholdingRate brokerLongTermDays
+  have hnot : ¬(365 ≤ heldDays) := by omega
+  have hzero : ¬(365 ≤ 0) := by omega
+  by_cases hc : txDay < day2026ReformStart
+  · simp only [hc, hnot, hzero, ↓reduceIte]
+  · simp only [hc, hnot, hzero, ↓reduceIte]
+
+theorem holdingRateForDay_boundary_values :
+    holdingRateForDay (ymd 2025 12 31) 364 = rate3Pct ∧
+    holdingRateForDay (ymd 2025 12 31) 365 = rate1Pct ∧
+    holdingRateForDay (ymd 2026 1 1) 364 = rate6Pct ∧
+    holdingRateForDay (ymd 2026 1 1) 365 = rate3Pct := by
+  decide +kernel
+
+/-!
+## 4. Rule 1: `Art. 94(1)-(8), (10)` — Securities & Investment Gold Gain/Loss, Basis & Determination Timing
+-/
+
+/-- Specific statutory operation covered by `Art. 94(1)-(8)`. -/
+inductive Art94Operation where
+  | generalSecurityTransfer
+      (salePriceBani : Nat)
+      (fiscalValueBani : Nat)
+      (txCostsBani : Nat)
+      (lendingTransferCostsBani : Nat)
+      (costsDocumented : Option Bool)
+  | massPrivatizationSale
+      (salePriceBani : Nat)
+      (nominalValueBani : Nat)
+  | stockOptionsPlanSale
+      (salePriceBani : Nat)
+      (isFreeGrant : Bool)
+      (preferentialPriceBani : Nat)
+      (txCostsBani : Nat)
+  | ordinarySecuritySale
+      (salePriceBani : Nat)
+      (purchasePriceBani : Nat)
+      (sellAndTxCostsBani : Nat)
+  | shortSaleClose
+      (shortSaleProceedsBani : Nat)
+      (closingPurchaseFiscalValueBani : Nat)
+      (lendingCostsBani : Nat)
+      (txCostsBani : Nat)
+  | collateralEnforcementLender
+      (collateralValueBani : Nat)
+      (unreturnedSecuritiesFiscalValueBani : Nat)
+  | securitiesLendingCommission
+      (contractualLendingCommissionBani : Nat)
+  | opcRedemption
+      (redemptionValueBani : Nat)
+      (purchaseOrSubscriptionPriceBani : Nat)
+      (tradingOrSubscriptionCostsBani : Nat)
+  | opcMarketTransfer
+      (salePriceBani : Nat)
+      (purchaseOrSubscriptionPriceBani : Nat)
+      (tradingOrSubscriptionCostsBani : Nat)
+  | investmentGoldTransfer
+      (salePriceBani : Nat)
+      (fiscalValueBani : Nat)
+      (txCostsBani : Nat)
+  | exchangeOrReorganizationDisposal
+      (subsequentSalePriceBani : Nat)
+      (art32Or33FiscalValueBani : Option Nat)
+  | shareholderWithdrawalOrExclusion
+      (grossEntitlementBani : Nat)
+      (companyDebtsAdjustmentBani : Nat)
+      (transferredSecuritiesFiscalValueBani : Nat)
+deriving DecidableEq, Repr
+
+/-- Statutory gain/loss determination trigger under `Art. 94(10)(a)-(f)` and `Art. 96^1(2)`. -/
+inductive Art94DeterminationTrigger where
+  | transactionConclusionDateArt94_10a
+  | pricePaymentDateArt94_10b
+  | shortSaleConclusionDateArt94_10c
+  | lendingCommissionPaymentDateArt94_10d
+  | opcRedemptionValuationDateArt94_10e
+  | opcMarketTradeConclusionDateArt94_10f
+  | investmentGoldTransferDateArt96s1_2
+  | undetermined
+deriving DecidableEq, Repr
+
+/-- Party responsible for computing the gain/loss under `Art. 94(10)` & `Art. 96^1`. -/
+inductive Art94ResponsibleParty where
+  | art96s1IntermediaryEntity
+  | incomeBeneficiaryTaxpayer
+  | investmentGoldEntityOrTaxpayer
+  | undetermined
+deriving DecidableEq, Repr
+
+/-- Typed status for `evalArt94GainLossAndTiming`. -/
+inductive Art94GainStatus where
+  | computed
+  | needsDeterminationDate
+  | needsCostDocumentation
+  | needsArt32Or33FiscalBasis
+  | needsArt96s1IntermediaryStatus
+deriving DecidableEq, Repr
+
+/-- Input facts for `evalArt94GainLossAndTiming`. -/
+structure Art94GainInput where
+  isDerivativeInstrument : Bool
+  operation : Art94Operation
+  executedThroughArt96s1Entity : Option Bool
+  transactionConclusionDay : Option Day
+  pricePaymentDay : Option Day
+  lendingCommissionPaymentDay : Option Day
+  opcRedemptionValuationDay : Option Day
+deriving DecidableEq, Repr
+
+/-- Result of `evalArt94GainLossAndTiming`. All unresolved fields are `none` on missing-evidence states. -/
+structure Art94GainResult where
+  status : Art94GainStatus
+  effectiveProceedsBani : Option Int
+  effectiveFiscalValueAndCostsBani : Option Int
+  realizedGainOrLossSignedBani : Option Int
+  isPositiveGain : Option Bool
+  determinationTrigger : Art94DeterminationTrigger
+  responsibleParty : Art94ResponsibleParty
+  determinationDay : Option Day
+  excludedFromArt97_8s1Withholding : Option Bool
+deriving DecidableEq, Repr
+
+private def mkArt94NeedsEvidence (st : Art94GainStatus) : Art94GainResult :=
+  { status := st
+    effectiveProceedsBani := none
+    effectiveFiscalValueAndCostsBani := none
+    realizedGainOrLossSignedBani := none
+    isPositiveGain := none
+    determinationTrigger := .undetermined
+    responsibleParty := .undetermined
+    determinationDay := none
+    excludedFromArt97_8s1Withholding := none }
+
+private def art94IsGold : Art94Operation → Bool
+  | .investmentGoldTransfer _ _ _ => true
+  | _ => false
+
+/-- `Art. 94(1)-(8)` & `Art. 94(10)(a)-(f)` (+ `Art. 96^1(2)`):
+    Computes exact realized gain or loss across all non-derivative securities and investment-gold
+    operations (general transfers with documented lending/transaction costs, mass privatization,
+    free/preferential stock options plan, ordinary sale, short sale, collateral enforcement,
+    lending commission, OPC redemption/market transfer, investment gold, Art. 32/33 exchange
+    or reorganization disposal, and shareholder withdrawal/exclusion), and assigns the exact
+    `Art. 94(10)` determination trigger, date, and responsible party. -/
+def evalArt94GainLossAndTiming (f : Art94GainInput) : Verdict Art94GainResult :=
+  if f.isDerivativeInstrument then
+    .blocked (.outOfScope scopeIdArt94DerivativeExcluded)
+  else
+    let operationConflict : Option Nat :=
+      match f.operation with
+      | .stockOptionsPlanSale _ true pref _ =>
+          if pref > 0 then some scopeIdArt94InvalidSopFreePrice else none
+      | .stockOptionsPlanSale _ false pref _ =>
+          if pref == 0 then some scopeIdArt94InvalidSopPaidPrice else none
+      | .shareholderWithdrawalOrExclusion gross debts _ =>
+          if debts > gross then some scopeIdArt94ExcessDebtAdjustment else none
+      | _ => none
+    match operationConflict with
+    | some cid => .blocked (.conflict cid 94)
+    | none =>
+        let calcOpt : (Int × Int) ⊕ Art94GainStatus :=
+          match f.operation with
+          | .generalSecurityTransfer sale fv txC lendC docOpt =>
+              if (txC > 0 || lendC > 0) && docOpt == none then
+                .inr .needsCostDocumentation
+              else
+                let allowedCosts : Nat := if docOpt == some true then txC + lendC else 0
+                .inl ((sale : Int), ((fv + allowedCosts : Nat) : Int))
+          | .massPrivatizationSale sale nom =>
+              .inl ((sale : Int), (nom : Int))
+          | .stockOptionsPlanSale sale true _ _ =>
+              -- Art. 94(3) final sentence: free SOP grant has strictly 0 fiscal value.
+              .inl ((sale : Int), 0)
+          | .stockOptionsPlanSale sale false pref txC =>
+              .inl ((sale : Int), ((pref + txC : Nat) : Int))
+          | .ordinarySecuritySale sale purch costs =>
+              .inl ((sale : Int), ((purch + costs : Nat) : Int))
+          | .shortSaleClose shortProc closeFv lendC txC =>
+              .inl ((shortProc : Int), ((closeFv + lendC + txC : Nat) : Int))
+          | .collateralEnforcementLender collVal unretFv =>
+              .inl ((collVal : Int), (unretFv : Int))
+          | .securitiesLendingCommission comm =>
+              .inl ((comm : Int), 0)
+          | .opcRedemption redVal purchOrSub costs =>
+              .inl ((redVal : Int), ((purchOrSub + costs : Nat) : Int))
+          | .opcMarketTransfer sale purchOrSub costs =>
+              .inl ((sale : Int), ((purchOrSub + costs : Nat) : Int))
+          | .investmentGoldTransfer sale fv costs =>
+              .inl ((sale : Int), ((fv + costs : Nat) : Int))
+          | .exchangeOrReorganizationDisposal sale (some art32Fv) =>
+              .inl ((sale : Int), (art32Fv : Int))
+          | .exchangeOrReorganizationDisposal _ none =>
+              .inr .needsArt32Or33FiscalBasis
+          | .shareholderWithdrawalOrExclusion grossEnt debts fv =>
+              .inl ((grossEnt : Int) - debts, (fv : Int))
+        match calcOpt with
+        | .inr missSt => .value (mkArt94NeedsEvidence missSt)
+        | .inl (proceeds, basis) =>
+            if !art94IsGold f.operation && f.executedThroughArt96s1Entity == none then
+              .value (mkArt94NeedsEvidence .needsArt96s1IntermediaryStatus)
+            else
+              let gain := signedGainBani proceeds basis
+              let isThru := f.executedThroughArt96s1Entity == some true
+              let (trigger, respParty, detDay) :
+                  Art94DeterminationTrigger × Art94ResponsibleParty × Option Day :=
+                match f.operation with
+                | .investmentGoldTransfer _ _ _ =>
+                    (.investmentGoldTransferDateArt96s1_2, .investmentGoldEntityOrTaxpayer, f.transactionConclusionDay)
+                | .shortSaleClose _ _ _ _ =>
+                    (.shortSaleConclusionDateArt94_10c,
+                     if isThru then .art96s1IntermediaryEntity else .incomeBeneficiaryTaxpayer,
+                     f.transactionConclusionDay)
+                | .securitiesLendingCommission _ =>
+                    (.lendingCommissionPaymentDateArt94_10d,
+                     if isThru then .art96s1IntermediaryEntity else .incomeBeneficiaryTaxpayer,
+                     f.lendingCommissionPaymentDay)
+                | .opcRedemption _ _ _ =>
+                    (.opcRedemptionValuationDateArt94_10e,
+                     if isThru then .art96s1IntermediaryEntity else .incomeBeneficiaryTaxpayer,
+                     f.opcRedemptionValuationDay)
+                | .opcMarketTransfer _ _ _ =>
+                    (.opcMarketTradeConclusionDateArt94_10f,
+                     if isThru then .art96s1IntermediaryEntity else .incomeBeneficiaryTaxpayer,
+                     f.transactionConclusionDay)
+                | _ =>
+                    if isThru then
+                      (.transactionConclusionDateArt94_10a, .art96s1IntermediaryEntity, f.transactionConclusionDay)
+                    else
+                      (.pricePaymentDateArt94_10b, .incomeBeneficiaryTaxpayer, f.pricePaymentDay)
+              .value {
+                status := if detDay.isSome then .computed else .needsDeterminationDate
+                effectiveProceedsBani := some proceeds
+                effectiveFiscalValueAndCostsBani := some basis
+                realizedGainOrLossSignedBani := some gain
+                isPositiveGain := some (decide (0 < gain))
+                determinationTrigger := trigger
+                responsibleParty := respParty
+                determinationDay := detDay
+                excludedFromArt97_8s1Withholding := some (art94IsGold f.operation || !isThru) }
+
+/-- Universal `Art. 94(3)` free stock-options-plan theorem: free SOP grant always uses fiscal value 0
+    and realizes exact gain equal to `salePriceBani` regardless of `txCostsBani`. -/
+theorem sop_free_grant_zero_basis (salePrice txCosts : Nat) (isThru : Bool) (d : Option Day) :
+    (match evalArt94GainLossAndTiming {
+        isDerivativeInstrument := false
+        operation := .stockOptionsPlanSale salePrice true 0 txCosts
+        executedThroughArt96s1Entity := some isThru
+        transactionConclusionDay := d, pricePaymentDay := d
+        lendingCommissionPaymentDay := none, opcRedemptionValuationDay := none } with
+      | .value r =>
+          r.effectiveFiscalValueAndCostsBani == some 0 &&
+          r.realizedGainOrLossSignedBani == some (salePrice : Int)
+      | _ => false) = true := by
+  unfold evalArt94GainLossAndTiming art94IsGold signedGainBani
+  simp
+
+/-!
+## 5. Rule 2: `Art. 97(1), (2), (3), (4), (8)` — Interest Withholding, Borrowed-Securities Payouts & Discovery Regularization
+-/
+
+/-- Event category under `Art. 97(1)-(4)` and `Art. 97(8)`. -/
+inductive Art97InterestEvent where
+  | sightDepositOrHousingSavings
+      (accountCreditDay : Day)
+      (grossInterestBani : Nat)
+  | termDeposit
+      (accountCreditDay : Day)
+      (grossInterestBani : Nat)
+  | savingsInstrumentRedemption
+      (redemptionDay : Day)
+      (grossInterestBani : Nat)
+  | civilContractLoanInterest
+      (interestPaymentDay : Day)
+      (grossInterestBani : Nat)
+  | borrowedSecuritiesInterest
+      (lendingStartDay : Day)
+      (securitiesReturnDay : Option Day)
+      (paidBeforeReturn : Option Bool)
+      (paymentDay : Day)
+      (grossInterestBani : Nat)
+  | borrowedSecuritiesDividend
+      (lendingStartDay : Day)
+      (securitiesReturnDay : Option Day)
+      (paidBeforeReturn : Option Bool)
+      (distributionApprovalDay : Option Day)
+      (paymentDay : Day)
+      (grossDividendBani : Nat)
+      (is2024InterimProtected : Bool)
+      (is2025InterimProtected : Bool)
+  | interestRegularizationDiscovery
+      (discoveryDay : Day)
+      (originalInterestBaseBani : Nat)
+      (revisedInterestBaseBani : Nat)
+      (taxAlreadyWithheldBani : Nat)
+      (payerPerformedInitialCalc : Option Bool)
+deriving DecidableEq, Repr
+
+/-- Exact statutory withholding trigger under `Art. 97(1)-(4), (8)`. -/
+inductive Art97InterestTrigger where
+  | atAccountCreditMonthly25
+  | atSavingsRedemptionMonthly25
+  | atCivilLoanInterestPaymentImmediate
+  | atBorrowedSecuritiesPaymentMonthly25
+  | atDiscoveryMonthRegularizationArt97_4
+  | exemptPublicDebtArt93_1a
+  | undetermined
+deriving DecidableEq, Repr
+
+/-- Typed status for `evalArt97InterestAndRegularization`. -/
+inductive Art97InterestStatus where
+  | computed
+  | exemptPublicDebt
+  | needsPaymentBeforeReturnEvidence
+  | needsDistributionApprovalDay
+  | needsPayerInitialCalcEvidence
+deriving DecidableEq, Repr
+
+/-- Input facts for `evalArt97InterestAndRegularization`. -/
+structure Art97InterestInput where
+  isExemptPublicDebtArt93_1a : Bool
+  event : Art97InterestEvent
+deriving DecidableEq, Repr
+
+/-- Result of `evalArt97InterestAndRegularization`. -/
+structure Art97InterestResult where
+  status : Art97InterestStatus
+  trigger : Art97InterestTrigger
+  rateRat : Option Rat
+  taxExactBani : Option Rat
+  taxArt66RoundedBani : Option Int
+  netPaidToBeneficiaryBani : Option Rat
+  taxDifferenceSignedBani : Option Int
+  regularizationStartYear : Option Nat
+  regularizationStartMonth : Option Nat
+  taxIsFinal : Option Bool
+  remittanceDueDay : Option Day
+deriving DecidableEq, Repr
+
+private def emptyInterestResult (st : Art97InterestStatus) : Art97InterestResult :=
+  { status := st
+    trigger := .undetermined
+    rateRat := none
+    taxExactBani := none
+    taxArt66RoundedBani := none
+    netPaidToBeneficiaryBani := none
+    taxDifferenceSignedBani := none
+    regularizationStartYear := none
+    regularizationStartMonth := none
+    taxIsFinal := none
+    remittanceDueDay := none }
+
+/-- The distribution determines the rate (OUG 156/2024 Art. LXV and Law 141/2025
+    Art. VII(1)(c),(2)). Payment determines the Art. 97(8) withholding date. -/
+private def dividendRateVerdict (distDay : Day) (prot24 prot25 : Bool) : Verdict Rate :=
+  if prot24 && prot25 then
+    .blocked (.conflict scopeIdArt97DivDualInterim 97)
+  else if distDay < day2024Start then
+    .blocked (.missing [.historicalText 97 7])
+  else if prot25 && distDay < dayOug156Start then
+    .blocked (.conflict scopeIdArt97DivInterimBeforeYear 97)
+  else
+    .value (if prot24 || distDay < dayOug156Start then rate8Pct
+      else if prot25 || distDay < day2026ReformStart then rate10Pct
+      else rate16Pct)
+
+/-- The date alone cannot establish priority when payment and return occur on the
+    same day. An outstanding loan can also be evidenced without a return date. -/
+private def withLendingPeriod (startDay : Day) (ret : Option Day) (before : Option Bool)
+    (payDay : Day) (payout : Unit → Verdict Art97InterestResult) : Verdict Art97InterestResult :=
+  if ret.any (· < startDay) then
+    .blocked (.conflict scopeIdArt97LendingBadChrono 97)
+  else if payDay < startDay || ret.any (· < payDay) then
+    .blocked (.outOfScope scopeIdArt97LendingOutsidePeriod)
+  else if ret.any (payDay < ·) then
+    if before == some false then .blocked (.conflict scopeIdArt97LendingConflictingReturn 97)
+    else payout ()
+  else
+    match before with
+    | none => .value (emptyInterestResult .needsPaymentBeforeReturnEvidence)
+    | some false => .blocked (.outOfScope scopeIdArt97LendingOutsidePeriod)
+    | some true => payout ()
+
+private def interestPayout (trigger : Art97InterestTrigger) (gross : Nat)
+    (rate : Rate) (day : Day) : Verdict Art97InterestResult :=
+  let tax := rate.exactBani (gross : Int)
+  let rounded := roundArt66HalfDownRat tax
+  let due := if rounded == 0 || trigger == .atCivilLoanInterestPaymentImmediate then Verdict.value day
+             else monthly25DueDateVerdict day
+  Core.Verdict.bind due fun dueDay =>
+    .value { (emptyInterestResult .computed) with
+      trigger := trigger
+      rateRat := some rate.toRat
+      taxExactBani := some tax
+      taxArt66RoundedBani := some rounded
+      netPaidToBeneficiaryBani := some ((gross : Rat) - (rounded : Rat))
+      taxIsFinal := some true
+      remittanceDueDay := if rounded > 0 then some dueDay else none }
+
+/-- Art. 93(1)(a) leaves the full interest with the beneficiary. -/
+private def exemptDebtInterest (gross : Nat) : Verdict Art97InterestResult :=
+  .value { (emptyInterestResult .exemptPublicDebt) with
+    trigger := .exemptPublicDebtArt93_1a
+    rateRat := some 0
+    taxExactBani := some 0
+    taxArt66RoundedBani := some 0
+    netPaidToBeneficiaryBani := some (gross : Rat) }
+
+/-- Art. 97(1)-(4),(8): distinguish withholding at credit, redemption or payment
+    from a payer's subsequent discovery and regularization of a change to the base. -/
+def evalArt97InterestAndRegularization (f : Art97InterestInput) : Verdict Art97InterestResult :=
+  if f.isExemptPublicDebtArt93_1a then
+    match f.event with
+    | .savingsInstrumentRedemption _ gross => exemptDebtInterest gross
+    | .borrowedSecuritiesInterest startDay ret before payDay gross =>
+        withLendingPeriod startDay ret before payDay fun _ => exemptDebtInterest gross
+    | _ => .blocked (.conflict scopeIdArt97InvalidPublicDebt 97)
+  else
+    match f.event with
+    | .sightDepositOrHousingSavings creditDay gross | .termDeposit creditDay gross =>
+        interestPayout .atAccountCreditMonthly25 gross rate10Pct creditDay
+    | .savingsInstrumentRedemption redDay gross =>
+        interestPayout .atSavingsRedemptionMonthly25 gross rate10Pct redDay
+    | .civilContractLoanInterest payDay gross =>
+        interestPayout .atCivilLoanInterestPaymentImmediate gross rate10Pct payDay
+    | .borrowedSecuritiesInterest startDay ret before payDay gross =>
+        withLendingPeriod startDay ret before payDay fun _ =>
+          interestPayout .atBorrowedSecuritiesPaymentMonthly25 gross rate10Pct payDay
+    | .borrowedSecuritiesDividend startDay ret before distOpt payDay gross prot24 prot25 =>
+        if prot24 && prot25 then
+          .blocked (.conflict scopeIdArt97DivDualInterim 97)
+        else
+          withLendingPeriod startDay ret before payDay fun _ =>
+            match distOpt with
+            | none => .value (emptyInterestResult .needsDistributionApprovalDay)
+            | some distDay =>
+                if payDay < distDay then .blocked (.conflict scopeIdArt97DivPaymentBeforeApproval 97)
+                else Core.Verdict.bind (dividendRateVerdict distDay prot24 prot25) fun rate =>
+                  interestPayout .atBorrowedSecuritiesPaymentMonthly25 gross rate payDay
+    | .interestRegularizationDiscovery discDay origBase revBase alreadyWithheld payerCalcOpt =>
+        match payerCalcOpt with
+        | some false => .blocked (.outOfScope scopeIdArt97RegNotPayerCalc)
+        | none => .value (emptyInterestResult .needsPayerInitialCalcEvidence)
+        | some true =>
+            -- A discrepancy in the initial withholding itself is not a change of base.
+            let priorTax := roundArt66HalfDownRat (rate10Pct.exactBani (origBase : Int))
+            if priorTax != (alreadyWithheld : Int) then
+              .blocked (.conflict scopeIdArt97RegPriorTaxMismatch 97)
+            else
+              let (discY, discM, _) := dayToYmd discDay
+              let revTaxExact := rate10Pct.exactBani (revBase : Int)
+              let revTaxRounded := roundArt66HalfDownRat revTaxExact
+              -- Art. 97(4) specifies the start month, without a separate due date.
+              .value { (emptyInterestResult .computed) with
+                trigger := .atDiscoveryMonthRegularizationArt97_4
+                rateRat := some rate10Pct.toRat
+                taxExactBani := some revTaxExact
+                taxArt66RoundedBani := some revTaxRounded
+                taxDifferenceSignedBani := some (revTaxRounded - priorTax)
+                regularizationStartYear := some discY.toNat
+                regularizationStartMonth := some discM
+                taxIsFinal := some true }
+
+/-!
+## 6. Rule 3: `Art. 97(5), (7)` (+ `Art. 94(11)` & `HG IV pct. 25`) — Dated Dividend, Liquidation & Capital-Reduction Withholding
+-/
+
+/-- Operation category under `Art. 97(5)` and `Art. 97(7)`. -/
+inductive Art97DistOrLiqEvent where
+  | dividendOrOpcDistribution
+      (distributionApprovalDay : Day)
+      (grossDistributionBani : Nat)
+      (is2024InterimProtected : Bool)
+      (is2025InterimProtected : Bool)
+      (paidByYearEnd : Option Bool)
+      (actualPaymentDay : Option Day)
+  | corporateLiquidation
+      (distributionBani : Nat)
+      (contributedCapitalBani : Option Nat)
+      (finalFinancialStatementOnrcFilingDay : Option Day)
+  | capitalReduction
+      (distributionBani : Nat)
+      (fiscalValueOrContributionBani : Option Nat)
+      (isPureContributionReturn : Bool)
+      (distributionDay : Option Day)
+deriving DecidableEq, Repr
+
+/-- Responsible payer identified by `Art. 97(5)`, `HG IV pct. 25`, or `Art. 97(7)`. -/
+inductive Art97DistPayerRole where
+  | legalPersonDistributorArt97_7
+  | legalRepresentativeArt97_5
+  | legalPersonCapitalReductionArt97_5
+  | notApplicableExempt
+  | undetermined
+deriving DecidableEq, Repr
+
+/-- Typed status for `evalArt97DividendAndLiquidation`. -/
+inductive Art97DistOrLiqStatus where
+  | computed
+  | exemptNoTaxableExcess
+  | needsPaidByYearEndStatus
+  | needsPaymentDate
+  | needsContributedCapitalEvidence
+  | needsOnrcFilingDate
+  | needsDistributionDate
+deriving DecidableEq, Repr
+
+/-- Input facts for `evalArt97DividendAndLiquidation`. -/
+structure Art97DistOrLiqInput where
+  event : Art97DistOrLiqEvent
+deriving DecidableEq, Repr
+
+/-- Result of `evalArt97DividendAndLiquidation`. -/
+structure Art97DistOrLiqResult where
+  status : Art97DistOrLiqStatus
+  responsiblePayer : Art97DistPayerRole
+  taxableBaseBani : Option Int
+  rateRat : Option Rat
+  taxExactBani : Option Rat
+  taxArt66RoundedBani : Option Int
+  netDistributionBani : Option Rat
+  taxIsFinal : Option Bool
+  remittanceDueDay : Option Day
+deriving DecidableEq, Repr
+
+private def mkDistNeedsEvidence (st : Art97DistOrLiqStatus) (payer : Art97DistPayerRole) : Art97DistOrLiqResult :=
+  { status := st
+    responsiblePayer := payer
+    taxableBaseBani := none
+    rateRat := none
+    taxExactBani := none
+    taxArt66RoundedBani := none
+    netDistributionBani := none
+    taxIsFinal := none
+    remittanceDueDay := none }
+
+/-- `Art. 97(5)` & `Art. 97(7)` (+ `Art. 94(11)`, `HG IV pct. 25`, `CPF Art. 75` & `Art. 155(2)`):
+    Computes exact final withholding tax and concrete remittance deadlines for:
+    - Dividends and OPC distributions (`8%` 2024, `10%` 2025 / protected 2025 interim, `16%` 2026+):
+      paid-by-year-end due 25th of month following payment (with CPF Art. 155(2) Dec 21/19 for November),
+      unpaid-by-year-end due January 25 of the following year (rolled under CPF Art. 75).
+    - Corporate liquidation (`10%` on excess over contributed capital): due by ONRC final financial statement
+      filing date, with responsibility of the legal representative under `HG IV pct. 25`.
+    - Capital reduction (`10%` on non-return excess over fiscal value): due 25th of month following distribution. -/
+def evalArt97DividendAndLiquidation (f : Art97DistOrLiqInput) : Verdict Art97DistOrLiqResult :=
+  match f.event with
+  | .dividendOrOpcDistribution distDay gross prot24 prot25 paidOpt payDayOpt =>
+      Core.Verdict.bind (dividendRateVerdict distDay prot24 prot25) fun r =>
+        let (distY, _, _) := dayToYmd distDay
+        let yearEnd := ymd distY 12 31
+        let badBeforeApproval : Bool :=
+          match payDayOpt with
+          | some pDay => decide (pDay < distDay)
+          | none => false
+        if badBeforeApproval then
+          .blocked (.conflict scopeIdArt97DivPaymentBeforeApproval 97)
+        else
+          let badPaidYear : Bool :=
+            match paidOpt, payDayOpt with
+            | some true, some pDay => decide (yearEnd < pDay)
+            | some false, some pDay => decide (pDay ≤ yearEnd)
+            | _, _ => false
+          if badPaidYear then
+            .blocked (.conflict scopeIdArt97DivPaidYearMismatch 97)
+          else if gross == 0 then
+            .value {
+              status := .exemptNoTaxableExcess
+              responsiblePayer := .notApplicableExempt
+              taxableBaseBani := some 0
+              rateRat := some 0
+              taxExactBani := some 0
+              taxArt66RoundedBani := some 0
+              netDistributionBani := some 0
+              taxIsFinal := some true
+              remittanceDueDay := none }
+          else
+            let tax := r.exactBani (gross : Int)
+            let rounded := roundArt66HalfDownRat tax
+            match paidOpt.orElse (fun _ => payDayOpt.map (fun d => decide (d ≤ yearEnd))) with
+            | none => .value (mkDistNeedsEvidence .needsPaidByYearEndStatus .legalPersonDistributorArt97_7)
+            | some false =>
+                Core.Verdict.bind (nextWorkingDayVerdict (ymd (distY + 1) 1 25)) fun jan25Due =>
+                  .value {
+                    status := .computed
+                    responsiblePayer := .legalPersonDistributorArt97_7
+                    taxableBaseBani := some (gross : Int)
+                    rateRat := some r.toRat
+                    taxExactBani := some tax
+                    taxArt66RoundedBani := some rounded
+                    netDistributionBani := some ((gross : Rat) - (rounded : Rat))
+                    taxIsFinal := some true
+                    remittanceDueDay := if rounded > 0 then some jan25Due else none }
+            | some true =>
+                match payDayOpt with
+                | none => .value (mkDistNeedsEvidence .needsPaymentDate .legalPersonDistributorArt97_7)
+                | some pDay =>
+                    Core.Verdict.bind (monthly25DueDateVerdict pDay) fun dueDay =>
+                      .value {
+                        status := .computed
+                        responsiblePayer := .legalPersonDistributorArt97_7
+                        taxableBaseBani := some (gross : Int)
+                        rateRat := some r.toRat
+                        taxExactBani := some tax
+                        taxArt66RoundedBani := some rounded
+                        netDistributionBani := some ((gross : Rat) - (rounded : Rat))
+                        taxIsFinal := some true
+                        remittanceDueDay := if rounded > 0 then some dueDay else none }
+  | .corporateLiquidation distBani contribOpt onrcDayOpt =>
+      match contribOpt with
+      | none => .value (mkDistNeedsEvidence .needsContributedCapitalEvidence .legalRepresentativeArt97_5)
+      | some contrib =>
+          let base : Int := if contrib < distBani then ((distBani - contrib : Nat) : Int) else 0
+          if base == 0 then
+            .value {
+              status := .exemptNoTaxableExcess
+              responsiblePayer := .notApplicableExempt
+              taxableBaseBani := some 0
+              rateRat := some 0
+              taxExactBani := some 0
+              taxArt66RoundedBani := some 0
+              netDistributionBani := some (distBani : Rat)
+              taxIsFinal := some true
+              remittanceDueDay := none }
+          else
+            match onrcDayOpt with
+            | none => .value (mkDistNeedsEvidence .needsOnrcFilingDate .legalRepresentativeArt97_5)
+            | some onrcDay =>
+                let tax := rate10Pct.exactBani base
+                let rounded := roundArt66HalfDownRat tax
+                .value {
+                  status := .computed
+                  responsiblePayer := .legalRepresentativeArt97_5
+                  taxableBaseBani := some base
+                  rateRat := some rate10Pct.toRat
+                  taxExactBani := some tax
+                  taxArt66RoundedBani := some rounded
+                  netDistributionBani := some ((distBani : Rat) - (rounded : Rat))
+                  taxIsFinal := some true
+                  remittanceDueDay := if rounded > 0 then some onrcDay else none }
+  | .capitalReduction distBani fvOpt isPureReturn distDayOpt =>
+      if isPureReturn then
+        .value {
+          status := .exemptNoTaxableExcess
+          responsiblePayer := .notApplicableExempt
+          taxableBaseBani := some 0
+          rateRat := some 0
+          taxExactBani := some 0
+          taxArt66RoundedBani := some 0
+          netDistributionBani := some (distBani : Rat)
+          taxIsFinal := some true
+          remittanceDueDay := none }
+      else
+        match fvOpt with
+        | none => .value (mkDistNeedsEvidence .needsContributedCapitalEvidence .legalPersonCapitalReductionArt97_5)
+        | some fv =>
+            let base : Int := if fv < distBani then ((distBani - fv : Nat) : Int) else 0
+            if base == 0 then
+              .value {
+                status := .exemptNoTaxableExcess
+                responsiblePayer := .notApplicableExempt
+                taxableBaseBani := some 0
+                rateRat := some 0
+                taxExactBani := some 0
+                taxArt66RoundedBani := some 0
+                netDistributionBani := some (distBani : Rat)
+                taxIsFinal := some true
+                remittanceDueDay := none }
+            else
+              match distDayOpt with
+              | none => .value (mkDistNeedsEvidence .needsDistributionDate .legalPersonCapitalReductionArt97_5)
+              | some dDay =>
+                  Core.Verdict.bind (monthly25DueDateVerdict dDay) fun dueDay =>
+                    let tax := rate10Pct.exactBani base
+                    let rounded := roundArt66HalfDownRat tax
+                    .value {
+                      status := .computed
+                      responsiblePayer := .legalPersonCapitalReductionArt97_5
+                      taxableBaseBani := some base
+                      rateRat := some rate10Pct.toRat
+                      taxExactBani := some tax
+                      taxArt66RoundedBani := some rounded
+                      netDistributionBani := some ((distBani : Rat) - (rounded : Rat))
+                      taxIsFinal := some true
+                      remittanceDueDay := if rounded > 0 then some dueDay else none }
+
+/-!
+## 7. Rule 4: `Art. 97(8^1)-(8^5)` (+ `Art. 96^1(1)`) — Multi-Symbol Broker WAC/FIFO & Derivative Withholding
+-/
+
+/-- Statutory intermediary category tested against `Art. 96^1(1)`. -/
+inductive Art97IntermediaryKind where
+  | roResidentIntermediary
+  | roResidentSaiOrSelfManagedInvestmentCo
+  | roResidentAifm
+  | nonResidentWithRoPeIntermediary
+  | nonResidentWithoutRoPe
+  | directOffMarketNoIntermediary
+  | unknownIntermediary
+deriving DecidableEq, Repr
+
+/-- One acquisition lot tagged with its exact `symbolId` for per-symbol WAC & FIFO isolation (`Art. 97(8^1)-(8^2)`). -/
+structure Art97SymbolLot where
+  symbolId : Nat
+  acquiredDay : Day
+  qty : Nat
+  totalLotCostWithFeesBani : Nat
+deriving DecidableEq, Repr
+
+/-- Transaction executed through an `Art. 96^1(1)` intermediary (`Art. 97(8^1)(a)` securities vs `(b)` derivatives). -/
+inductive Art97BrokerOperation where
+  | securitiesSymbolDisposal
+      (disposalSymbolId : Nat)
+      (disposalDay : Day)
+      (qtySold : Nat)
+      (grossProceedsBani : Nat)
+      (sellFeesBani : Nat)
+      (isExemptPublicDebt : Bool)
+      (portfolioLots : List Art97SymbolLot)
+  | derivativeOperation
+      (openedDay : Day)
+      (closedOrSettledDay : Day)
+      (grossClosedReceiptsExPrincipalBani : Nat)
+      (closedExpensesAndFeesExPrincipalBani : Nat)
+deriving DecidableEq, Repr
+
+/-- Typed status for `evalArt97BrokerWithholding`. -/
+inductive Art97BrokerStatus where
+  | withheldGainArt97_8s1
+  | definitiveLossArt97_8s5
+  | breakEvenZeroTax
+  | exemptPublicDebtArt93_1a
+  | needsIntermediaryEligibilityEvidence
+deriving DecidableEq, Repr
+
+/-- Input facts for `evalArt97BrokerWithholding`. -/
+structure Art97BrokerInput where
+  intermediaryKind : Art97IntermediaryKind
+  isInvestmentGold : Bool
+  operation : Art97BrokerOperation
+deriving DecidableEq, Repr
+
+/-- Result of `evalArt97BrokerWithholding`. -/
+structure Art97BrokerResult where
+  status : Art97BrokerStatus
+  symbolMatchedPoolQty : Option Nat
+  symbolWacPoolCostBani : Option Rat
+  soldFiscalCostExactBani : Option Rat
+  realizedGainOrLossExactBani : Option Rat
+  longTermQtyOrFlag : Option Nat
+  shortTermQtyOrFlag : Option Nat
+  longTermRateRat : Option Rat
+  shortTermRateRat : Option Rat
+  taxWithheldExactBani : Option Rat
+  taxArt66RoundedBani : Option Int
+  definitiveLossExactBani : Option Rat
+  lossCanBeOffsetOrCarriedForward : Option Bool
+  taxIsFinal : Option Bool
+  remittanceDueDay : Option Day
+  annualArt132s2StatementDueDay : Option Day
+deriving DecidableEq, Repr
+
+private def mkBrokerNeedsEvidence : Art97BrokerResult :=
+  { status := .needsIntermediaryEligibilityEvidence
+    symbolMatchedPoolQty := none
+    symbolWacPoolCostBani := none
+    soldFiscalCostExactBani := none
+    realizedGainOrLossExactBani := none
+    longTermQtyOrFlag := none
+    shortTermQtyOrFlag := none
+    longTermRateRat := none
+    shortTermRateRat := none
+    taxWithheldExactBani := none
+    taxArt66RoundedBani := none
+    definitiveLossExactBani := none
+    lossCanBeOffsetOrCarriedForward := none
+    taxIsFinal := none
+    remittanceDueDay := none
+    annualArt132s2StatementDueDay := none }
+
+private def isQualifyingArt96s1 : Art97IntermediaryKind → Bool
+  | .roResidentIntermediary
+  | .roResidentSaiOrSelfManagedInvestmentCo
+  | .roResidentAifm
+  | .nonResidentWithRoPeIntermediary => true
+  | _ => false
+
+/-- `Art. 97(8^1)-(8^5)` (+ `Art. 96^1(1)`, `Art. 132(2)`, `CPF Art. 75` & `Art. 155(2)`):
+    Verifies `Art. 96^1(1)` intermediary eligibility (excluding non-resident brokers without RO PE,
+    off-market trades, and investment gold), builds exact per-symbol WAC fiscal cost pools and
+    per-symbol chronological FIFO holding queues (`≥ 365` days inclusive vs `< 365` days), supports
+    BOTH securities (`(8^1)(a)`) and financial derivatives (`(8^1)(b)`), applies date-gated rates
+    (`1%/3%` in 2023–2025; `3%/6%` from 2026-01-01), enforces definitive non-carryforward loss status
+    for both securities and derivatives (`(8^5)`), and computes monthly CPF Art. 155(2) remittance
+    and annual `Art. 132(2)` Form 205 deadlines. -/
+def evalArt97BrokerWithholding (f : Art97BrokerInput) : Verdict Art97BrokerResult :=
+  if f.isInvestmentGold then
+    .blocked (.outOfScope scopeIdArt97BrokerGoldExcluded)
+  else
+    match f.intermediaryKind with
+    | .nonResidentWithoutRoPe | .directOffMarketNoIntermediary =>
+        .blocked (.outOfScope scopeIdArt97BrokerNonQualifyingIntermediary)
+    | .unknownIntermediary =>
+        .value mkBrokerNeedsEvidence
+    | _ =>
+        match f.operation with
+        | .securitiesSymbolDisposal symId dispDay qtySold grossProc sellFees isPubDebt allLots =>
+            if dispDay < day2023Jan1 then
+              .blocked (.missing [.historicalText 97 801])
+            else
+              let symLots := allLots.filter (fun l => l.symbolId == symId)
+              let poolQty : Nat := symLots.foldl (fun acc l => acc + l.qty) 0
+              if qtySold == 0 || poolQty < qtySold || symLots.any (·.qty == 0) then
+                .blocked (.conflict scopeIdArt97BrokerInvalidQty 97081)
+              else if symLots.any (fun l => decide (dispDay < l.acquiredDay)) then
+                .blocked (.conflict scopeIdArt97BrokerFutureLot 97081)
+              else
+                let (dispY, _, _) := dayToYmd dispDay
+                Core.Verdict.bind (art132s2AnnualDueDateVerdict dispY.toNat) fun form205Due =>
+                  let poolCost : Rat := symLots.foldl (fun acc l => acc + (l.totalLotCostWithFeesBani : Rat)) 0
+                  let soldCost : Rat := poolCost * (qtySold : Rat) / (poolQty : Rat)
+                  let netProc : Rat := ((grossProc : Int) - (sellFees : Int) : Rat)
+                  let gain : Rat := netProc - soldCost
+                  let fifoLots := sortBrokerLotsByDay (symLots.map (fun l => { acquiredDay := l.acquiredDay, qty := l.qty }))
+                  let (taken, _) := fifoTakeLots fifoLots qtySold
+                  let qLong := countLongTermQty dispDay taken
+                  let qShort := qtySold - qLong
+                  let rLong := holdingRateForDay dispDay 365
+                  let rShort := holdingRateForDay dispDay 0
+                  if isPubDebt then
+                    .value {
+                      status := .exemptPublicDebtArt93_1a
+                      symbolMatchedPoolQty := some poolQty
+                      symbolWacPoolCostBani := some poolCost
+                      soldFiscalCostExactBani := some soldCost
+                      realizedGainOrLossExactBani := some gain
+                      longTermQtyOrFlag := some qLong
+                      shortTermQtyOrFlag := some qShort
+                      longTermRateRat := some 0
+                      shortTermRateRat := some 0
+                      taxWithheldExactBani := some 0
+                      taxArt66RoundedBani := some 0
+                      definitiveLossExactBani := some 0
+                      lossCanBeOffsetOrCarriedForward := none
+                      taxIsFinal := none
+                      remittanceDueDay := none
+                      annualArt132s2StatementDueDay := some form205Due }
+                  else if gain < 0 then
+                    .value {
+                      status := .definitiveLossArt97_8s5
+                      symbolMatchedPoolQty := some poolQty
+                      symbolWacPoolCostBani := some poolCost
+                      soldFiscalCostExactBani := some soldCost
+                      realizedGainOrLossExactBani := some gain
+                      longTermQtyOrFlag := some qLong
+                      shortTermQtyOrFlag := some qShort
+                      longTermRateRat := some rLong.toRat
+                      shortTermRateRat := some rShort.toRat
+                      taxWithheldExactBani := some 0
+                      taxArt66RoundedBani := some 0
+                      definitiveLossExactBani := some (-gain)
+                      lossCanBeOffsetOrCarriedForward := some false
+                      taxIsFinal := some true
+                      remittanceDueDay := none
+                      annualArt132s2StatementDueDay := some form205Due }
+                  else if gain == 0 then
+                    .value {
+                      status := .breakEvenZeroTax
+                      symbolMatchedPoolQty := some poolQty
+                      symbolWacPoolCostBani := some poolCost
+                      soldFiscalCostExactBani := some soldCost
+                      realizedGainOrLossExactBani := some 0
+                      longTermQtyOrFlag := some qLong
+                      shortTermQtyOrFlag := some qShort
+                      longTermRateRat := some rLong.toRat
+                      shortTermRateRat := some rShort.toRat
+                      taxWithheldExactBani := some 0
+                      taxArt66RoundedBani := some 0
+                      definitiveLossExactBani := some 0
+                      lossCanBeOffsetOrCarriedForward := none
+                      taxIsFinal := some true
+                      remittanceDueDay := none
+                      annualArt132s2StatementDueDay := some form205Due }
+                  else
+                    Core.Verdict.bind (monthly25DueDateVerdict dispDay) fun remitDue =>
+                      let longGain := gain * (qLong : Rat) / (qtySold : Rat)
+                      let shortGain := gain * (qShort : Rat) / (qtySold : Rat)
+                      let tax := longGain * rLong.toRat + shortGain * rShort.toRat
+                      let rounded := roundArt66HalfDownRat tax
+                      .value {
+                        status := .withheldGainArt97_8s1
+                        symbolMatchedPoolQty := some poolQty
+                        symbolWacPoolCostBani := some poolCost
+                        soldFiscalCostExactBani := some soldCost
+                        realizedGainOrLossExactBani := some gain
+                        longTermQtyOrFlag := some qLong
+                        shortTermQtyOrFlag := some qShort
+                        longTermRateRat := some rLong.toRat
+                        shortTermRateRat := some rShort.toRat
+                        taxWithheldExactBani := some tax
+                        taxArt66RoundedBani := some rounded
+                        definitiveLossExactBani := some 0
+                        lossCanBeOffsetOrCarriedForward := none
+                        taxIsFinal := some true
+                        remittanceDueDay := if rounded > 0 then some remitDue else none
+                        annualArt132s2StatementDueDay := some form205Due }
+        | .derivativeOperation openDay closeDay receipts expenses =>
+            if closeDay < openDay then
+              .blocked (.conflict scopeIdArt97BrokerBadDerivativeChrono 97081)
+            else if closeDay < day2023Jan1 then
+              .blocked (.missing [.historicalText 97 801])
+            else
+              let (closeY, _, _) := dayToYmd closeDay
+              Core.Verdict.bind (art132s2AnnualDueDateVerdict closeY.toNat) fun form205Due =>
+                let heldDays : Nat := (closeDay - openDay).toNat
+                let isLong := decide (365 ≤ heldDays)
+                let rLong := holdingRateForDay closeDay 365
+                let rShort := holdingRateForDay closeDay 0
+                let appliedRate := if isLong then rLong else rShort
+                let gain : Rat := ((receipts : Int) - (expenses : Int) : Rat)
+                if gain < 0 then
+                  .value {
+                    status := .definitiveLossArt97_8s5
+                    symbolMatchedPoolQty := none
+                    symbolWacPoolCostBani := none
+                    soldFiscalCostExactBani := some (expenses : Rat)
+                    realizedGainOrLossExactBani := some gain
+                    longTermQtyOrFlag := some (if isLong then 1 else 0)
+                    shortTermQtyOrFlag := some (if isLong then 0 else 1)
+                    longTermRateRat := some rLong.toRat
+                    shortTermRateRat := some rShort.toRat
+                    taxWithheldExactBani := some 0
+                    taxArt66RoundedBani := some 0
+                    definitiveLossExactBani := some (-gain)
+                    lossCanBeOffsetOrCarriedForward := some false
+                    taxIsFinal := some true
+                    remittanceDueDay := none
+                    annualArt132s2StatementDueDay := some form205Due }
+                else if gain == 0 then
+                  .value {
+                    status := .breakEvenZeroTax
+                    symbolMatchedPoolQty := none
+                    symbolWacPoolCostBani := none
+                    soldFiscalCostExactBani := some (expenses : Rat)
+                    realizedGainOrLossExactBani := some 0
+                    longTermQtyOrFlag := some (if isLong then 1 else 0)
+                    shortTermQtyOrFlag := some (if isLong then 0 else 1)
+                    longTermRateRat := some rLong.toRat
+                    shortTermRateRat := some rShort.toRat
+                    taxWithheldExactBani := some 0
+                    taxArt66RoundedBani := some 0
+                    definitiveLossExactBani := some 0
+                    lossCanBeOffsetOrCarriedForward := none
+                    taxIsFinal := some true
+                    remittanceDueDay := none
+                    annualArt132s2StatementDueDay := some form205Due }
+                else
+                  Core.Verdict.bind (monthly25DueDateVerdict closeDay) fun remitDue =>
+                    let tax := gain * appliedRate.toRat
+                    let rounded := roundArt66HalfDownRat tax
+                    .value {
+                      status := .withheldGainArt97_8s1
+                      symbolMatchedPoolQty := none
+                      symbolWacPoolCostBani := none
+                      soldFiscalCostExactBani := some (expenses : Rat)
+                      realizedGainOrLossExactBani := some gain
+                      longTermQtyOrFlag := some (if isLong then 1 else 0)
+                      shortTermQtyOrFlag := some (if isLong then 0 else 1)
+                      longTermRateRat := some rLong.toRat
+                      shortTermRateRat := some rShort.toRat
+                      taxWithheldExactBani := some tax
+                      taxArt66RoundedBani := some rounded
+                      definitiveLossExactBani := some 0
+                      lossCanBeOffsetOrCarriedForward := none
+                      taxIsFinal := some true
+                      remittanceDueDay := if rounded > 0 then some remitDue else none
+                      annualArt132s2StatementDueDay := some form205Due }
+
+/-!
+## 8. Kernel-Checked Boundary & Regression Theorems
+-/
+
+theorem borrowed_dividend_distribution_and_payment :
+    (match evalArt97InterestAndRegularization {
+        isExemptPublicDebtArt93_1a := false
+        event := .borrowedSecuritiesDividend (ymd 2025 11 10) (some (ymd 2026 4 15)) none
+          (some (ymd 2025 12 29)) (ymd 2026 1 3) 1000000 false false } with
+      | .value r =>
+          r.rateRat == some (10 / 100) &&
+          r.taxArt66RoundedBani == some 100000 &&
+          r.remittanceDueDay == some (ymd 2026 2 25)
+      | _ => false) = true := by
+  decide +kernel
+
+theorem art94_97_comprehensive_regressions :
+    -- 1. Art. 94(2) mass privatization: sale 15,000 - nominal 2,500 = +12,500 (through Art. 96^1 -> conclusion date)
+    (match evalArt94GainLossAndTiming {
+        isDerivativeInstrument := false
+        operation := .massPrivatizationSale 1500000 250000
+        executedThroughArt96s1Entity := some true
+        transactionConclusionDay := some (ymd 2026 3 10), pricePaymentDay := none
+        lendingCommissionPaymentDay := none, opcRedemptionValuationDay := none } with
+      | .value r =>
+          r.realizedGainOrLossSignedBani == some 1250000 &&
+          r.determinationTrigger == .transactionConclusionDateArt94_10a &&
+          r.responsibleParty == .art96s1IntermediaryEntity &&
+          r.determinationDay == some (ymd 2026 3 10)
+      | _ => false) = true ∧
+    -- 2. Art. 94(4) short sale + Art. 94(10)(c): proceeds 20,000 - close 14,000 - lending 500 - tx 200 = +5,300
+    (match evalArt94GainLossAndTiming {
+        isDerivativeInstrument := false
+        operation := .shortSaleClose 2000000 1400000 50000 20000
+        executedThroughArt96s1Entity := some false
+        transactionConclusionDay := some (ymd 2026 4 15), pricePaymentDay := some (ymd 2026 4 17)
+        lendingCommissionPaymentDay := none, opcRedemptionValuationDay := none } with
+      | .value r =>
+          r.realizedGainOrLossSignedBani == some 530000 &&
+          r.determinationTrigger == .shortSaleConclusionDateArt94_10c &&
+          r.responsibleParty == .incomeBeneficiaryTaxpayer &&
+          r.determinationDay == some (ymd 2026 4 15)
+      | _ => false) = true ∧
+    -- 3. Art. 94(6) investment gold excluded from Art. 97(8^1) withholding even if through entity
+    (match evalArt94GainLossAndTiming {
+        isDerivativeInstrument := false
+        operation := .investmentGoldTransfer 5000000 4200000 100000
+        executedThroughArt96s1Entity := some true
+        transactionConclusionDay := some (ymd 2026 5 12), pricePaymentDay := none
+        lendingCommissionPaymentDay := none, opcRedemptionValuationDay := none } with
+      | .value r =>
+          r.realizedGainOrLossSignedBani == some 700000 &&
+          r.excludedFromArt97_8s1Withholding == some true &&
+          r.determinationTrigger == .investmentGoldTransferDateArt96s1_2
+      | _ => false) = true ∧
+    -- 4. Art. 94(8) shareholder withdrawal with company debts: gross 100,000 - debts 30,000 = 70,000 - fv 20,000 = +50,000
+    (match evalArt94GainLossAndTiming {
+        isDerivativeInstrument := false
+        operation := .shareholderWithdrawalOrExclusion 10000000 3000000 2000000
+        executedThroughArt96s1Entity := some false
+        transactionConclusionDay := none, pricePaymentDay := some (ymd 2026 6 20)
+        lendingCommissionPaymentDay := none, opcRedemptionValuationDay := none } with
+      | .value r =>
+          r.effectiveProceedsBani == some 7000000 &&
+          r.realizedGainOrLossSignedBani == some 5000000 &&
+          r.determinationTrigger == .pricePaymentDateArt94_10b
+      | _ => false) = true ∧
+    -- 5. Art. 97(2) civil-contract loan interest -> due AT payment day (NOT next month 25th)
+    (match evalArt97InterestAndRegularization {
+        isExemptPublicDebtArt93_1a := false
+        event := .civilContractLoanInterest (ymd 2026 11 10) 1000000 } with
+      | .value r =>
+          r.trigger == .atCivilLoanInterestPaymentImmediate &&
+          r.taxArt66RoundedBani == some 100000 &&
+          r.remittanceDueDay == some (ymd 2026 11 10)
+      | _ => false) = true ∧
+    -- 6. Art. 97(4) discovery in Nov 2025 -> diff +500 lei, start 2025/11, no independent deadline.
+    (match evalArt97InterestAndRegularization {
+        isExemptPublicDebtArt93_1a := false
+        event := .interestRegularizationDiscovery (ymd 2025 11 18) 1000000 1500000 100000 (some true) } with
+      | .value r =>
+          r.taxDifferenceSignedBani == some 50000 &&
+          r.regularizationStartYear == some 2025 &&
+          r.regularizationStartMonth == some 11 &&
+          r.remittanceDueDay == none
+      | _ => false) = true ∧
+    -- 7. Art. 97(7) 2026 16% dividend paid Nov 2026 -> due 2026-12-21; unpaid 2025 10% -> due 2026-01-26 (Mon)
+    (match evalArt97DividendAndLiquidation {
+        event := .dividendOrOpcDistribution (ymd 2026 11 5) 1000000 false false (some true) (some (ymd 2026 11 10)) } with
+      | .value r => r.rateRat == some (16 / 100) && r.taxArt66RoundedBani == some 160000 && r.remittanceDueDay == some (ymd 2026 12 21)
+      | _ => false) = true ∧
+    (match evalArt97DividendAndLiquidation {
+        event := .dividendOrOpcDistribution (ymd 2025 10 5) 1000000 false false (some false) none } with
+      | .value r => r.rateRat == some (10 / 100) && r.taxArt66RoundedBani == some 100000 && r.remittanceDueDay == some (ymd 2026 1 26)
+      | _ => false) = true ∧
+    -- 8. Art. 97(8^1)-(8^2) multi-symbol isolation: Symbol 2 (cost 999,999, 2020) does NOT pollute Symbol 1 WAC or FIFO!
+    --    Symbol 1 has 10 shares from 2025-01-01 (cost 1,000 lei) + 10 shares from 2026-06-01 (cost 2,000 lei) -> pool 20 shares, 3,000 lei.
+    --    Sell 15 shares on 2026-11-10 for 4,500 lei (0 fee): soldCost = 3,000 * 15 / 20 = 2,250 -> gain = 2,250.
+    --    FIFO: 10 long-term (>=365d -> 3%) + 5 short-term (<365d -> 6%) -> tax = 1,500*3% + 750*6% = 45 + 45 = 90 lei! Due 2026-12-21!
+    (match evalArt97BrokerWithholding {
+        intermediaryKind := .roResidentIntermediary, isInvestmentGold := false
+        operation := .securitiesSymbolDisposal 1 (ymd 2026 11 10) 15 450000 0 false [
+          { symbolId := 2, acquiredDay := ymd 2020 1 1, qty := 100, totalLotCostWithFeesBani := 99999900 },
+          { symbolId := 1, acquiredDay := ymd 2026 6 1, qty := 10, totalLotCostWithFeesBani := 200000 },
+          { symbolId := 1, acquiredDay := ymd 2025 1 1, qty := 10, totalLotCostWithFeesBani := 100000 }
+        ] } with
+      | .value r =>
+          r.status == .withheldGainArt97_8s1 &&
+          r.symbolMatchedPoolQty == some 20 &&
+          r.soldFiscalCostExactBani == some 225000 &&
+          r.longTermQtyOrFlag == some 10 &&
+          r.shortTermQtyOrFlag == some 5 &&
+          r.taxArt66RoundedBani == some 9000 &&
+          r.remittanceDueDay == some (ymd 2026 12 21) &&
+          r.annualArt132s2StatementDueDay == some (ymd 2027 3 1)
+      | _ => false) = true ∧
+    -- 9. Art. 97(8^5) derivative definitive loss -> tax 0, lossCanBeOffsetOrCarriedForward = some false
+    (match evalArt97BrokerWithholding {
+        intermediaryKind := .nonResidentWithRoPeIntermediary, isInvestmentGold := false
+        operation := .derivativeOperation (ymd 2026 1 10) (ymd 2026 8 10) 500000 800000 } with
+      | .value r =>
+          r.status == .definitiveLossArt97_8s5 &&
+          r.definitiveLossExactBani == some 300000 &&
+          r.lossCanBeOffsetOrCarriedForward == some false &&
+          r.taxArt66RoundedBani == some 0
+      | _ => false) = true := by
+  decide +kernel
+
+end RoFiscal.L2.Art94_97_Gold

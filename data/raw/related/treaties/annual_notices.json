@@ -1,0 +1,20 @@
+[
+  {
+    "countries": ["AT", "PL"],
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/InformareCEDI_MentinereCotaZero_AU_PL.pdf",
+    "raw_file": "data/raw/related/treaties/InformareCEDI_MentinereCotaZero_AU_PL.pdf",
+    "raw_sha256": "6921b841bc1228251b5f097233f318c260e6f0624f9a499ad0a4f54e64c3b925",
+    "captured_on": "2026-12-15",
+    "kind": "reciprocity",
+    "application_dates": "2026"
+  },
+  {
+    "countries": ["CH", "DE", "HK", "NL"],
+    "source_url": "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Conventii/InformareCEDI_MentinereCotaZero.pdf",
+    "raw_file": "data/raw/related/treaties/InformareCEDI_MentinereCotaZero.pdf",
+    "raw_sha256": "e9a44c7821f4b8714e23fd2a8c353f5c88f29ec2a2a6a7a3d1c9bdfd59dd5a5a",
+    "captured_on": "2026-12-15",
+    "kind": "reciprocity",
+    "application_dates": "2026"
+  }
+]

@@ -1,0 +1,1054 @@
+{
+  "mode": "simulate_oug",
+  "synthetic_act": {
+    "id": "OUG_SIM_2026_999",
+    "effective_date": "2027-01-01",
+    "in_memory_only": true,
+    "workspace_mutated": false,
+    "baseline_snapshot_date": "2026-12-10",
+    "baseline_raw_sha256": "d61055e7bd9d2efb8bfb8fe77b584ea10e47e576bc6d8fbb8ac2548b8a630a23",
+    "simulation_assumptions": {
+      "minimum_wage_lei": 4050,
+      "minimum_wage_note": "Explicit simulation assumption: reuses the 2026 Jan-1 statutory minimum wage (4,050 lei) as a proxy for hypothetical 2027-01-01 impacts.",
+      "bnr_rate_ron_per_eur": 5.0985,
+      "bnr_rate_note": "Explicit simulation assumption: reuses the 2025-12-31 BNR year-end fixing (5.0985 RON/EUR) as a proxy for hypothetical 2027-01-01 impacts.",
+      "art_52_exit_cap_note": "Edit 3 amends Art. 47(1)(c) entry ceiling from EUR 100,000 to EUR 80,000; Art. 52(1),(5^1) in-year exit remains EUR 100,000 unless amended separately."
+    }
+  },
+  "summary": {
+    "total_lean_pins_scanned": 256,
+    "total_lean_pins_invalidated_by_oug": 42,
+    "invalidated_pins_by_file": {
+      "lean-poc/RoFiscal/Checks.lean": 4,
+      "lean-poc/RoFiscal/L2/D212_SpecA.lean": 1,
+      "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean": 17,
+      "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean": 13,
+      "lean-poc/RoFiscal/Oracles/ANAF.lean": 2,
+      "lean-poc/RoFiscal/L3/NormeBridge.lean": 5
+    },
+    "edit1_fiscal_code_broken_occurrences": 19,
+    "edit1_fiscal_code_unique_paragraphs": 10,
+    "edit1_norme_broken_point_refs": 7,
+    "edit1_norme_broken_worked_examples": 3,
+    "edit2_paradoxical_band_drop_profiles_triggered": 4,
+    "edit3_affected_turnover_band_eur": [
+      80000,
+      100000
+    ],
+    "edit3_affected_turnover_band_ron_at_5_0985": [
+      407880.0,
+      509850.0
+    ],
+    "ci_gate_status": "RED_ACTION_REQUIRED"
+  },
+  "edits": {
+    "edit_1_repeal_art_18_1_and_art_46_2": {
+      "description": "Repeal Art. 18^1 (IMCA) and Art. 46^2 (ICAS) effective 2027-01-01",
+      "repealed_articles": {
+        "18^1": {
+          "article_desig": "18^1",
+          "paragraphs_repealed": 18,
+          "orig_article_sha256": "ec57d27eff741ad0f4cb4ada1cbe400b32123688191a8ed32664c00e5312e07b"
+        },
+        "46^2": {
+          "article_desig": "46^2",
+          "paragraphs_repealed": 28,
+          "orig_article_sha256": "af5ce7ea715fca3b5ac0af53911b6bef050e73fb2db3f93602731477ebdba841"
+        }
+      },
+      "l1_broken_ref_diff": {
+        "fiscal_code_official": {
+          "total_occurrences": 19,
+          "unique_active_paragraphs": 10,
+          "by_target": {
+            "18^1": 12,
+            "46^2": 7
+          },
+          "items": [
+            {
+              "corpus": "fiscal_code_official.json",
+              "src_art": "20^1",
+              "src_para": "4",
+              "dst_art": "18^1",
+              "occurrence_count": 1,
+              "matched_tokens": [
+                "art. 18^1"
+              ],
+              "pre_repeal_triage_status": "sunset_2027_candidate_live",
+              "has_2026_12_31_anchor": false,
+              "self_anchored": false
+            },
+            {
+              "corpus": "fiscal_code_official.json",
+              "src_art": "25",
+              "src_para": "4",
+              "dst_art": "18^1",
+              "occurrence_count": 1,
+              "matched_tokens": [
+                "art. 18^1"
+              ],
+              "pre_repeal_triage_status": "sunset_2027_candidate_live",
+              "has_2026_12_31_anchor": false,
+              "self_anchored": false
+            },
+            {
+              "corpus": "fiscal_code_official.json",
+              "src_art": "25",
+              "src_para": "4",
+              "dst_art": "46^2",
+              "occurrence_count": 1,
+              "matched_tokens": [
+                "art. 46^1 și 46^2"
+              ],
+              "pre_repeal_triage_status": "unclassified_46_2_ref",
+              "has_2026_12_31_anchor": false,
+              "self_anchored": false
+            },
+            {
+              "corpus": "fiscal_code_official.json",
+              "src_art": "40^2",
+              "src_para": "4",
+              "dst_art": "18^1",
+              "occurrence_count": 1,
+              "matched_tokens": [
+                "art. 18^1"
+              ],
+              "pre_repeal_triage_status": "sunset_2027_candidate_live",
+              "has_2026_12_31_anchor": false,
+              "self_anchored": false
+            },
+            {
+              "corpus": "fiscal_code_official.json",
+              "src_art": "40^2",
+              "src_para": "7^1",
+              "dst_art": "18^1",
+              "occurrence_count": 4,
+              "matched_tokens": [
+                "art. 18^1",
+                "art. 18^1",
+                "art. 18^1",
+                "art. 18^1"
+              ],
+              "pre_repeal_triage_status": "sunset_2027_candidate_live",
+              "has_2026_12_31_anchor": false,
+              "self_anchored": false
+            },
+            {
+              "corpus": "fiscal_code_official.json",
+              "src_art": "45",
+              "src_para": "20",
+              "dst_art": "18^1",
+              "occurrence_count": 1,
+              "matched_tokens": [
+                "art. 18^1"
+              ],
+              "pre_repeal_triage_status": "sunset_2027_exhausted_cohort",
+              "has_2026_12_31_anchor": false,
+              "self_anchored": false
+            },
+            {
+              "corpus": "fiscal_code_official.json",
+              "src_art": "45",
+              "src_para": "21",
+              "dst_art": "18^1",
+              "occurrence_count": 1,
+              "matched_tokens": [
+                "art. 18^1"
+              ],
+              "pre_repeal_triage_status": "sunset_2027_anchored_ok",
+              "has_2026_12_31_anchor": false,
+              "self_anchored": true
+            },
+            {
+              "corpus": "fiscal_code_official.json",
+              "src_art": "45",
+              "src_para": "21",
+              "dst_art": "46^2",
+              "occurrence_count": 1,
+              "matched_tokens": [
+                "art. 46^2"
+              ],
+              "pre_repeal_triage_status": "unclassified_46_2_ref",
+              "has_2026_12_31_anchor": false,
+              "self_anchored": true
+            },
+            {
+              "corpus": "fiscal_code_official.json",
+              "src_art": "45",
+              "src_para": "21^1",
+              "dst_art": "18^1",
+              "occurrence_count": 2,
+              "matched_tokens": [
+                "art. 18^1",
+                "art. 18^1"
+              ],
+              "pre_repeal_triage_status": "sunset_2027_anchored_ok",
+              "has_2026_12_31_anchor": true,
+              "self_anchored": false
+            },
+            {
+              "corpus": "fiscal_code_official.json",
+              "src_art": "45",
+              "src_para": "21^1",
+              "dst_art": "46^2",
+              "occurrence_count": 2,
+              "matched_tokens": [
+                "art. 46^2",
+                "art. 46^2"
+              ],
+              "pre_repeal_triage_status": "unclassified_46_2_ref",
+              "has_2026_12_31_anchor": true,
+              "self_anchored": false
+            },
+            {
+              "corpus": "fiscal_code_official.json",
+              "src_art": "45",
+              "src_para": "21^2",
+              "dst_art": "18^1",
+              "occurrence_count": 1,
+              "matched_tokens": [
+                "art. 18^1"
+              ],
+              "pre_repeal_triage_status": "sunset_2027_anchored_ok",
+              "has_2026_12_31_anchor": true,
+              "self_anchored": false
+            },
+            {
+              "corpus": "fiscal_code_official.json",
+              "src_art": "45",
+              "src_para": "21^2",
+              "dst_art": "46^2",
+              "occurrence_count": 1,
+              "matched_tokens": [
+                "art. 46^2"
+              ],
+              "pre_repeal_triage_status": "unclassified_46_2_ref",
+              "has_2026_12_31_anchor": true,
+              "self_anchored": false
+            },
+            {
+              "corpus": "fiscal_code_official.json",
+              "src_art": "45",
+              "src_para": "22",
+              "dst_art": "46^2",
+              "occurrence_count": 1,
+              "matched_tokens": [
+                "art. 46^1 și 46^2"
+              ],
+              "pre_repeal_triage_status": "unclassified_46_2_ref",
+              "has_2026_12_31_anchor": false,
+              "self_anchored": false
+            },
+            {
+              "corpus": "fiscal_code_official.json",
+              "src_art": "45",
+              "src_para": "23",
+              "dst_art": "46^2",
+              "occurrence_count": 1,
+              "matched_tokens": [
+                "art. 46^2"
+              ],
+              "pre_repeal_triage_status": "unclassified_46_2_ref",
+              "has_2026_12_31_anchor": false,
+              "self_anchored": false
+            }
+          ]
+        },
+        "hg_1_2016_norme": {
+          "total_point_ref_occurrences": 7,
+          "affected_points_count": 1,
+          "affected_worked_examples_count": 3,
+          "points": [
+            {
+              "corpus": "hg_1_2016_norme.json",
+              "point_key": "Titlul II | pct. 4^1",
+              "title_label": "Titlul II",
+              "section_name": "Impozit minim",
+              "broken_ref_count": 7,
+              "targets": [
+                "18^1",
+                "18^1(1)",
+                "18^1(10)",
+                "18^1(11^1)",
+                "18^1(14)",
+                "18^1(3)",
+                "18^1(8)"
+              ]
+            }
+          ],
+          "worked_examples": [
+            {
+              "corpus": "hg_1_2016_norme.json (worked_examples)",
+              "label": "Exemplul 1",
+              "parent_point": "4^1",
+              "title_label": "Titlul II",
+              "targets": [
+                "18^1"
+              ]
+            },
+            {
+              "corpus": "hg_1_2016_norme.json (worked_examples)",
+              "label": "Exemplul 2",
+              "parent_point": "4^1",
+              "title_label": "Titlul II",
+              "targets": [
+                "18^1"
+              ]
+            },
+            {
+              "corpus": "hg_1_2016_norme.json (worked_examples)",
+              "label": "Exemplul 3",
+              "parent_point": "4^1",
+              "title_label": "Titlul II",
+              "targets": [
+                "18^1"
+              ]
+            }
+          ]
+        }
+      },
+      "stale_lean_cites": [
+        {
+          "file": "lean-poc/RoFiscal/Checks.lean",
+          "line": 32,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(16)",
+          "reason": "target_repealed",
+          "pinned_sha256": "5b744f34b7cfedac851fef4ad2bd2871960c44dc3b8c2f70ebb8c97a04faff5b",
+          "simulated_sha256": "5b744f34b7cfedac851fef4ad2bd2871960c44dc3b8c2f70ebb8c97a04faff5b"
+        },
+        {
+          "file": "lean-poc/RoFiscal/Checks.lean",
+          "line": 33,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(17)",
+          "reason": "target_repealed",
+          "pinned_sha256": "f24a10348147cc147329ad0b2d9842c591c2cbace8b2d96b82d8fb55775e4002",
+          "simulated_sha256": "f24a10348147cc147329ad0b2d9842c591c2cbace8b2d96b82d8fb55775e4002"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 25,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(1)",
+          "reason": "target_repealed",
+          "pinned_sha256": "435e699766308f4b6309cc663507c933123714184881c9bd24c74c91f879d98c",
+          "simulated_sha256": "435e699766308f4b6309cc663507c933123714184881c9bd24c74c91f879d98c"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 26,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(2)",
+          "reason": "target_repealed",
+          "pinned_sha256": "a0eaa4876da3119fe1c1c5571442c10dc7dbbff11a74e3eba4b7f6065aa269b4",
+          "simulated_sha256": "a0eaa4876da3119fe1c1c5571442c10dc7dbbff11a74e3eba4b7f6065aa269b4"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 27,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(3)",
+          "reason": "target_repealed",
+          "pinned_sha256": "09d999c17263163b4ec98761f04069efeaf9d6b744e3bcec059eb64309375acf",
+          "simulated_sha256": "09d999c17263163b4ec98761f04069efeaf9d6b744e3bcec059eb64309375acf"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 28,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(4)",
+          "reason": "target_repealed",
+          "pinned_sha256": "d69e2e8fccd26bde2165b46774aec9cbf915059171b8ea4320c5b8d6726af8ce",
+          "simulated_sha256": "d69e2e8fccd26bde2165b46774aec9cbf915059171b8ea4320c5b8d6726af8ce"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 29,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(5)",
+          "reason": "target_repealed",
+          "pinned_sha256": "ad709429ce26a0619918c0c53e39bf8c28221785ab7c4c282c2d11be416d896e",
+          "simulated_sha256": "ad709429ce26a0619918c0c53e39bf8c28221785ab7c4c282c2d11be416d896e"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 30,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(9)",
+          "reason": "target_repealed",
+          "pinned_sha256": "5d758bf3c7aa19f041d7a8fe7e9fef4307fc726bc322663506f6082c016770d9",
+          "simulated_sha256": "5d758bf3c7aa19f041d7a8fe7e9fef4307fc726bc322663506f6082c016770d9"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 31,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(10)",
+          "reason": "target_repealed",
+          "pinned_sha256": "ad7a8f5dae9cfd8ccf24970c4ebe2b2b3ec5d51afa3401ac0621b1358fe9950b",
+          "simulated_sha256": "ad7a8f5dae9cfd8ccf24970c4ebe2b2b3ec5d51afa3401ac0621b1358fe9950b"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 32,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(11^1)",
+          "reason": "target_repealed",
+          "pinned_sha256": "b94c568a9bbca7b32397ec05f55e9b306fd71cbfc4bc7a44aabbb6ae3966de53",
+          "simulated_sha256": "b94c568a9bbca7b32397ec05f55e9b306fd71cbfc4bc7a44aabbb6ae3966de53"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 33,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(13)",
+          "reason": "target_repealed",
+          "pinned_sha256": "5e6fad7d8732f0f56aa32015b1a1c539efdc092cebfe3343c3bb5e32c7b9725f",
+          "simulated_sha256": "5e6fad7d8732f0f56aa32015b1a1c539efdc092cebfe3343c3bb5e32c7b9725f"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 34,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(14)",
+          "reason": "target_repealed",
+          "pinned_sha256": "7fcb0b8faa296eb1a09b7ba33a02b55c5cfc91df23e50eddd5b4bd461a5445e4",
+          "simulated_sha256": "7fcb0b8faa296eb1a09b7ba33a02b55c5cfc91df23e50eddd5b4bd461a5445e4"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 35,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(16)",
+          "reason": "target_repealed",
+          "pinned_sha256": "5b744f34b7cfedac851fef4ad2bd2871960c44dc3b8c2f70ebb8c97a04faff5b",
+          "simulated_sha256": "5b744f34b7cfedac851fef4ad2bd2871960c44dc3b8c2f70ebb8c97a04faff5b"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 36,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(17)",
+          "reason": "target_repealed",
+          "pinned_sha256": "f24a10348147cc147329ad0b2d9842c591c2cbace8b2d96b82d8fb55775e4002",
+          "simulated_sha256": "f24a10348147cc147329ad0b2d9842c591c2cbace8b2d96b82d8fb55775e4002"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 87,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(6)",
+          "reason": "target_repealed",
+          "pinned_sha256": "5795664631e0972784dbbe499d6c23dad139e522aeb07f800421510f0128a8f8",
+          "simulated_sha256": "5795664631e0972784dbbe499d6c23dad139e522aeb07f800421510f0128a8f8"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 88,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(7)",
+          "reason": "target_repealed",
+          "pinned_sha256": "589db1184f949e46cbb5b192a946ae08fb4fff386e83032b6f6edda3b0a6c4c8",
+          "simulated_sha256": "589db1184f949e46cbb5b192a946ae08fb4fff386e83032b6f6edda3b0a6c4c8"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 89,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(8)",
+          "reason": "target_repealed",
+          "pinned_sha256": "9672e3d409b494035ec6450d26773d1fdaa434db9a4c3a36fc3f9de8fd86b0bd",
+          "simulated_sha256": "9672e3d409b494035ec6450d26773d1fdaa434db9a4c3a36fc3f9de8fd86b0bd"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 90,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(11)",
+          "reason": "target_repealed",
+          "pinned_sha256": "e3fe9e380ebacfe9ac52fee21d366fcff6fa7d2983d355370636a92ea0d68d5b",
+          "simulated_sha256": "e3fe9e380ebacfe9ac52fee21d366fcff6fa7d2983d355370636a92ea0d68d5b"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
+          "line": 25,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(1)",
+          "reason": "target_repealed",
+          "pinned_sha256": "435e699766308f4b6309cc663507c933123714184881c9bd24c74c91f879d98c",
+          "simulated_sha256": "435e699766308f4b6309cc663507c933123714184881c9bd24c74c91f879d98c"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
+          "line": 26,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(2)",
+          "reason": "target_repealed",
+          "pinned_sha256": "a0eaa4876da3119fe1c1c5571442c10dc7dbbff11a74e3eba4b7f6065aa269b4",
+          "simulated_sha256": "a0eaa4876da3119fe1c1c5571442c10dc7dbbff11a74e3eba4b7f6065aa269b4"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
+          "line": 27,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(3)",
+          "reason": "target_repealed",
+          "pinned_sha256": "09d999c17263163b4ec98761f04069efeaf9d6b744e3bcec059eb64309375acf",
+          "simulated_sha256": "09d999c17263163b4ec98761f04069efeaf9d6b744e3bcec059eb64309375acf"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
+          "line": 28,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(4)",
+          "reason": "target_repealed",
+          "pinned_sha256": "d69e2e8fccd26bde2165b46774aec9cbf915059171b8ea4320c5b8d6726af8ce",
+          "simulated_sha256": "d69e2e8fccd26bde2165b46774aec9cbf915059171b8ea4320c5b8d6726af8ce"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
+          "line": 29,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(5)",
+          "reason": "target_repealed",
+          "pinned_sha256": "ad709429ce26a0619918c0c53e39bf8c28221785ab7c4c282c2d11be416d896e",
+          "simulated_sha256": "ad709429ce26a0619918c0c53e39bf8c28221785ab7c4c282c2d11be416d896e"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
+          "line": 30,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(9)",
+          "reason": "target_repealed",
+          "pinned_sha256": "5d758bf3c7aa19f041d7a8fe7e9fef4307fc726bc322663506f6082c016770d9",
+          "simulated_sha256": "5d758bf3c7aa19f041d7a8fe7e9fef4307fc726bc322663506f6082c016770d9"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
+          "line": 31,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(10)",
+          "reason": "target_repealed",
+          "pinned_sha256": "ad7a8f5dae9cfd8ccf24970c4ebe2b2b3ec5d51afa3401ac0621b1358fe9950b",
+          "simulated_sha256": "ad7a8f5dae9cfd8ccf24970c4ebe2b2b3ec5d51afa3401ac0621b1358fe9950b"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
+          "line": 32,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(11^1)",
+          "reason": "target_repealed",
+          "pinned_sha256": "b94c568a9bbca7b32397ec05f55e9b306fd71cbfc4bc7a44aabbb6ae3966de53",
+          "simulated_sha256": "b94c568a9bbca7b32397ec05f55e9b306fd71cbfc4bc7a44aabbb6ae3966de53"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
+          "line": 33,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(13)",
+          "reason": "target_repealed",
+          "pinned_sha256": "5e6fad7d8732f0f56aa32015b1a1c539efdc092cebfe3343c3bb5e32c7b9725f",
+          "simulated_sha256": "5e6fad7d8732f0f56aa32015b1a1c539efdc092cebfe3343c3bb5e32c7b9725f"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
+          "line": 34,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(14)",
+          "reason": "target_repealed",
+          "pinned_sha256": "7fcb0b8faa296eb1a09b7ba33a02b55c5cfc91df23e50eddd5b4bd461a5445e4",
+          "simulated_sha256": "7fcb0b8faa296eb1a09b7ba33a02b55c5cfc91df23e50eddd5b4bd461a5445e4"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
+          "line": 35,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(16)",
+          "reason": "target_repealed",
+          "pinned_sha256": "5b744f34b7cfedac851fef4ad2bd2871960c44dc3b8c2f70ebb8c97a04faff5b",
+          "simulated_sha256": "5b744f34b7cfedac851fef4ad2bd2871960c44dc3b8c2f70ebb8c97a04faff5b"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
+          "line": 36,
+          "pin_kind": "Cite",
+          "citation": "Art. 18^1(17)",
+          "reason": "target_repealed",
+          "pinned_sha256": "f24a10348147cc147329ad0b2d9842c591c2cbace8b2d96b82d8fb55775e4002",
+          "simulated_sha256": "f24a10348147cc147329ad0b2d9842c591c2cbace8b2d96b82d8fb55775e4002"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L3/NormeBridge.lean",
+          "line": 148,
+          "pin_kind": "NormeBridge.targetExistsActiveNormRefs",
+          "citation": "Art. 18^1",
+          "reason": "target_repealed",
+          "pinned_sha256": null,
+          "simulated_sha256": "ec57d27eff741ad0f4cb4ada1cbe400b32123688191a8ed32664c00e5312e07b"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L3/NormeBridge.lean",
+          "line": 664,
+          "pin_kind": "NormeBridge.WorkedExampleMeta",
+          "citation": "Art. 18^1",
+          "reason": "target_repealed",
+          "pinned_sha256": null,
+          "simulated_sha256": "ec57d27eff741ad0f4cb4ada1cbe400b32123688191a8ed32664c00e5312e07b"
+        }
+      ]
+    },
+    "edit_2_amend_art_97_7_dividend_16pct_to_18pct": {
+      "description": "Amend Art. 97 alin. (7) dividend withholding rate from 16% to 18%",
+      "text_change": {
+        "old": "se impozitează cu o cotă de 16% din suma acestora",
+        "new": "se impozitează cu o cotă de 18% din suma acestora",
+        "orig_para_sha256": "39745e96e3b33f60b454af738886309d1ae3b85c45793378b911959f69fede4e",
+        "simulated_para_sha256": "61468abe84a8b6e3c4c8d007a95c3fa05d2c3306cf44accc628d7ce54559f98a",
+        "orig_article_sha256": "f1367e789ae538ab75bf764b4e8dcd206ed6925ceafc872873f63442c3198937",
+        "simulated_article_sha256": "0da4d1f4ffc3cb25434353d5cfbaebc15c9d0d4d2894806a55c6ed83ae60f6bb"
+      },
+      "stale_lean_cites": [
+        {
+          "file": "lean-poc/RoFiscal/Checks.lean",
+          "line": 44,
+          "pin_kind": "Cite",
+          "citation": "Art. 97(7)",
+          "reason": "sha256_digest_changed",
+          "pinned_sha256": "39745e96e3b33f60b454af738886309d1ae3b85c45793378b911959f69fede4e",
+          "simulated_sha256": "61468abe84a8b6e3c4c8d007a95c3fa05d2c3306cf44accc628d7ce54559f98a"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/D212_SpecA.lean",
+          "line": 32,
+          "pin_kind": "Cite",
+          "citation": "Art. 97(7)",
+          "reason": "sha256_digest_changed",
+          "pinned_sha256": "39745e96e3b33f60b454af738886309d1ae3b85c45793378b911959f69fede4e",
+          "simulated_sha256": "61468abe84a8b6e3c4c8d007a95c3fa05d2c3306cf44accc628d7ce54559f98a"
+        },
+        {
+          "file": "lean-poc/RoFiscal/Oracles/ANAF.lean",
+          "line": 897,
+          "pin_kind": "HistoricalAmendmentPin.shaOfficial2026_12_10",
+          "citation": "Art. 97",
+          "reason": "sha256_digest_changed",
+          "pinned_sha256": "f1367e789ae538ab75bf764b4e8dcd206ed6925ceafc872873f63442c3198937",
+          "simulated_sha256": "0da4d1f4ffc3cb25434353d5cfbaebc15c9d0d4d2894806a55c6ed83ae60f6bb"
+        }
+      ],
+      "taxpayer_impact_mw_4050": {
+        "minimum_wage_lei": 4050,
+        "parameter_assumption": "2026 Jan-1 minimum wage (4,050 lei) reused as simulation assumption for 2027-01-01",
+        "paradoxical_band_drop_windows_16pct_to_18pct": [
+          {
+            "cass_threshold": "6 MW (24,300 lei net)",
+            "threshold_bani": 2430000,
+            "rational_lower_bound_bani": "20250000/7",
+            "rational_lower_bound_bani_decimal": "2892857.142857",
+            "rational_upper_bound_bani": "121500000/41",
+            "rational_upper_bound_bani_decimal": "2963414.634146",
+            "rational_band_drop_interval_bani": "[20250000/7, 121500000/41)",
+            "rational_band_drop_interval_lei": "[202500/7, 1215000/41)",
+            "rational_16pct_threshold_open_bani": "(2892857.142857..., inf)",
+            "min_gross_bani_int": 2892858,
+            "max_gross_bani_int": 2963414,
+            "min_gross_lei_ban_grid": "28928.58",
+            "max_gross_lei_ban_grid": "29634.14",
+            "cass_saved_lei": 2430
+          },
+          {
+            "cass_threshold": "12 MW (48,600 lei net)",
+            "threshold_bani": 4860000,
+            "rational_lower_bound_bani": "40500000/7",
+            "rational_lower_bound_bani_decimal": "5785714.285714",
+            "rational_upper_bound_bani": "243000000/41",
+            "rational_upper_bound_bani_decimal": "5926829.268293",
+            "rational_band_drop_interval_bani": "[40500000/7, 243000000/41)",
+            "rational_band_drop_interval_lei": "[405000/7, 2430000/41)",
+            "rational_16pct_threshold_open_bani": "(5785714.285714..., inf)",
+            "min_gross_bani_int": 5785715,
+            "max_gross_bani_int": 5926829,
+            "min_gross_lei_ban_grid": "57857.15",
+            "max_gross_lei_ban_grid": "59268.29",
+            "cass_saved_lei": 2430
+          },
+          {
+            "cass_threshold": "24 MW (97,200 lei net)",
+            "threshold_bani": 9720000,
+            "rational_lower_bound_bani": "81000000/7",
+            "rational_lower_bound_bani_decimal": "11571428.571429",
+            "rational_upper_bound_bani": "486000000/41",
+            "rational_upper_bound_bani_decimal": "11853658.536585",
+            "rational_band_drop_interval_bani": "[81000000/7, 486000000/41)",
+            "rational_band_drop_interval_lei": "[810000/7, 4860000/41)",
+            "rational_16pct_threshold_open_bani": "(11571428.571429..., inf)",
+            "min_gross_bani_int": 11571429,
+            "max_gross_bani_int": 11853658,
+            "min_gross_lei_ban_grid": "115714.29",
+            "max_gross_lei_ban_grid": "118536.58",
+            "cass_saved_lei": 4860
+          }
+        ],
+        "profiles": [
+          {
+            "gross_dividend_lei": 20000,
+            "at_16pct": {
+              "withholding_tax_lei": 3200.0,
+              "net_dividend_lei": 16800.0,
+              "cass_band": "< 6 MW",
+              "cass_due_lei": 0,
+              "total_tax_and_cass_lei": 3200.0,
+              "net_cash_kept_lei": 16800.0
+            },
+            "at_18pct": {
+              "withholding_tax_lei": 3600.0,
+              "net_dividend_lei": 16400.0,
+              "cass_band": "< 6 MW",
+              "cass_due_lei": 0,
+              "total_tax_and_cass_lei": 3600.0,
+              "net_cash_kept_lei": 16400.0
+            },
+            "delta_withholding_tax_lei": 400.0,
+            "delta_cass_lei": 0,
+            "delta_net_cash_kept_lei": -400.0,
+            "paradoxical_band_drop": false
+          },
+          {
+            "gross_dividend_lei": 28929,
+            "at_16pct": {
+              "withholding_tax_lei": 4628.64,
+              "net_dividend_lei": 24300.36,
+              "cass_band": "6-12 MW",
+              "cass_due_lei": 2430,
+              "total_tax_and_cass_lei": 7058.64,
+              "net_cash_kept_lei": 21870.36
+            },
+            "at_18pct": {
+              "withholding_tax_lei": 5207.22,
+              "net_dividend_lei": 23721.78,
+              "cass_band": "< 6 MW",
+              "cass_due_lei": 0,
+              "total_tax_and_cass_lei": 5207.22,
+              "net_cash_kept_lei": 23721.78
+            },
+            "delta_withholding_tax_lei": 578.58,
+            "delta_cass_lei": -2430,
+            "delta_net_cash_kept_lei": 1851.42,
+            "paradoxical_band_drop": true
+          },
+          {
+            "gross_dividend_lei": 29000,
+            "at_16pct": {
+              "withholding_tax_lei": 4640.0,
+              "net_dividend_lei": 24360.0,
+              "cass_band": "6-12 MW",
+              "cass_due_lei": 2430,
+              "total_tax_and_cass_lei": 7070.0,
+              "net_cash_kept_lei": 21930.0
+            },
+            "at_18pct": {
+              "withholding_tax_lei": 5220.0,
+              "net_dividend_lei": 23780.0,
+              "cass_band": "< 6 MW",
+              "cass_due_lei": 0,
+              "total_tax_and_cass_lei": 5220.0,
+              "net_cash_kept_lei": 23780.0
+            },
+            "delta_withholding_tax_lei": 580.0,
+            "delta_cass_lei": -2430,
+            "delta_net_cash_kept_lei": 1850.0,
+            "paradoxical_band_drop": true
+          },
+          {
+            "gross_dividend_lei": 50000,
+            "at_16pct": {
+              "withholding_tax_lei": 8000.0,
+              "net_dividend_lei": 42000.0,
+              "cass_band": "6-12 MW",
+              "cass_due_lei": 2430,
+              "total_tax_and_cass_lei": 10430.0,
+              "net_cash_kept_lei": 39570.0
+            },
+            "at_18pct": {
+              "withholding_tax_lei": 9000.0,
+              "net_dividend_lei": 41000.0,
+              "cass_band": "6-12 MW",
+              "cass_due_lei": 2430,
+              "total_tax_and_cass_lei": 11430.0,
+              "net_cash_kept_lei": 38570.0
+            },
+            "delta_withholding_tax_lei": 1000.0,
+            "delta_cass_lei": 0,
+            "delta_net_cash_kept_lei": -1000.0,
+            "paradoxical_band_drop": false
+          },
+          {
+            "gross_dividend_lei": 58000,
+            "at_16pct": {
+              "withholding_tax_lei": 9280.0,
+              "net_dividend_lei": 48720.0,
+              "cass_band": "12-24 MW",
+              "cass_due_lei": 4860,
+              "total_tax_and_cass_lei": 14140.0,
+              "net_cash_kept_lei": 43860.0
+            },
+            "at_18pct": {
+              "withholding_tax_lei": 10440.0,
+              "net_dividend_lei": 47560.0,
+              "cass_band": "6-12 MW",
+              "cass_due_lei": 2430,
+              "total_tax_and_cass_lei": 12870.0,
+              "net_cash_kept_lei": 45130.0
+            },
+            "delta_withholding_tax_lei": 1160.0,
+            "delta_cass_lei": -2430,
+            "delta_net_cash_kept_lei": 1270.0,
+            "paradoxical_band_drop": true
+          },
+          {
+            "gross_dividend_lei": 100000,
+            "at_16pct": {
+              "withholding_tax_lei": 16000.0,
+              "net_dividend_lei": 84000.0,
+              "cass_band": "12-24 MW",
+              "cass_due_lei": 4860,
+              "total_tax_and_cass_lei": 20860.0,
+              "net_cash_kept_lei": 79140.0
+            },
+            "at_18pct": {
+              "withholding_tax_lei": 18000.0,
+              "net_dividend_lei": 82000.0,
+              "cass_band": "12-24 MW",
+              "cass_due_lei": 4860,
+              "total_tax_and_cass_lei": 22860.0,
+              "net_cash_kept_lei": 77140.0
+            },
+            "delta_withholding_tax_lei": 2000.0,
+            "delta_cass_lei": 0,
+            "delta_net_cash_kept_lei": -2000.0,
+            "paradoxical_band_drop": false
+          },
+          {
+            "gross_dividend_lei": 116000,
+            "at_16pct": {
+              "withholding_tax_lei": 18560.0,
+              "net_dividend_lei": 97440.0,
+              "cass_band": ">= 24 MW",
+              "cass_due_lei": 9720,
+              "total_tax_and_cass_lei": 28280.0,
+              "net_cash_kept_lei": 87720.0
+            },
+            "at_18pct": {
+              "withholding_tax_lei": 20880.0,
+              "net_dividend_lei": 95120.0,
+              "cass_band": "12-24 MW",
+              "cass_due_lei": 4860,
+              "total_tax_and_cass_lei": 25740.0,
+              "net_cash_kept_lei": 90260.0
+            },
+            "delta_withholding_tax_lei": 2320.0,
+            "delta_cass_lei": -4860,
+            "delta_net_cash_kept_lei": 2540.0,
+            "paradoxical_band_drop": true
+          },
+          {
+            "gross_dividend_lei": 200000,
+            "at_16pct": {
+              "withholding_tax_lei": 32000.0,
+              "net_dividend_lei": 168000.0,
+              "cass_band": ">= 24 MW",
+              "cass_due_lei": 9720,
+              "total_tax_and_cass_lei": 41720.0,
+              "net_cash_kept_lei": 158280.0
+            },
+            "at_18pct": {
+              "withholding_tax_lei": 36000.0,
+              "net_dividend_lei": 164000.0,
+              "cass_band": ">= 24 MW",
+              "cass_due_lei": 9720,
+              "total_tax_and_cass_lei": 45720.0,
+              "net_cash_kept_lei": 154280.0
+            },
+            "delta_withholding_tax_lei": 4000.0,
+            "delta_cass_lei": 0,
+            "delta_net_cash_kept_lei": -4000.0,
+            "paradoxical_band_drop": false
+          },
+          {
+            "gross_dividend_lei": 500000,
+            "at_16pct": {
+              "withholding_tax_lei": 80000.0,
+              "net_dividend_lei": 420000.0,
+              "cass_band": ">= 24 MW",
+              "cass_due_lei": 9720,
+              "total_tax_and_cass_lei": 89720.0,
+              "net_cash_kept_lei": 410280.0
+            },
+            "at_18pct": {
+              "withholding_tax_lei": 90000.0,
+              "net_dividend_lei": 410000.0,
+              "cass_band": ">= 24 MW",
+              "cass_due_lei": 9720,
+              "total_tax_and_cass_lei": 99720.0,
+              "net_cash_kept_lei": 400280.0
+            },
+            "delta_withholding_tax_lei": 10000.0,
+            "delta_cass_lei": 0,
+            "delta_net_cash_kept_lei": -10000.0,
+            "paradoxical_band_drop": false
+          }
+        ]
+      }
+    },
+    "edit_3_amend_art_47_1_c_micro_cap_100k_to_80k": {
+      "description": "Amend Art. 47 alin. (1) lit. c) microenterprise revenue cap from 100.000 euro to 80.000 euro",
+      "text_change": {
+        "old": "echivalentul în lei a 100.000 euro",
+        "new": "echivalentul în lei a 80.000 euro",
+        "orig_para_sha256": "857149ed27b06de64beee27ac58ff2c06ac1f89303b746f1e4c2d3707401293d",
+        "simulated_para_sha256": "30a492e7ed436614007d0c110a993b2e60026a884f3c4bdb788093411823b57d",
+        "orig_article_sha256": "86675f9550bb93f7b0167b3f427ae72e145530806d2b9e724ac8067d32226f18",
+        "simulated_article_sha256": "fc56069d19b0f0b1d9eb020bfab4c24bab10a8a3bd14816d59be9e20fb520d62"
+      },
+      "stale_lean_cites": [
+        {
+          "file": "lean-poc/RoFiscal/Checks.lean",
+          "line": 36,
+          "pin_kind": "Cite",
+          "citation": "Art. 47(1)",
+          "reason": "sha256_digest_changed",
+          "pinned_sha256": "857149ed27b06de64beee27ac58ff2c06ac1f89303b746f1e4c2d3707401293d",
+          "simulated_sha256": "30a492e7ed436614007d0c110a993b2e60026a884f3c4bdb788093411823b57d"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_Gold.lean",
+          "line": 43,
+          "pin_kind": "Cite",
+          "citation": "Art. 47(1)",
+          "reason": "sha256_digest_changed",
+          "pinned_sha256": "857149ed27b06de64beee27ac58ff2c06ac1f89303b746f1e4c2d3707401293d",
+          "simulated_sha256": "30a492e7ed436614007d0c110a993b2e60026a884f3c4bdb788093411823b57d"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L2/TitleII_III_SpecA.lean",
+          "line": 43,
+          "pin_kind": "Cite",
+          "citation": "Art. 47(1)",
+          "reason": "sha256_digest_changed",
+          "pinned_sha256": "857149ed27b06de64beee27ac58ff2c06ac1f89303b746f1e4c2d3707401293d",
+          "simulated_sha256": "30a492e7ed436614007d0c110a993b2e60026a884f3c4bdb788093411823b57d"
+        },
+        {
+          "file": "lean-poc/RoFiscal/Oracles/ANAF.lean",
+          "line": 881,
+          "pin_kind": "HistoricalAmendmentPin.shaOfficial2026_12_10",
+          "citation": "Art. 47",
+          "reason": "sha256_digest_changed",
+          "pinned_sha256": "86675f9550bb93f7b0167b3f427ae72e145530806d2b9e724ac8067d32226f18",
+          "simulated_sha256": "fc56069d19b0f0b1d9eb020bfab4c24bab10a8a3bd14816d59be9e20fb520d62"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L3/NormeBridge.lean",
+          "line": 175,
+          "pin_kind": "NormeBridge.substantivelyConflictingNormRefs",
+          "citation": "Art. 47(1)",
+          "reason": "target_text_changed_by_oug",
+          "pinned_sha256": null,
+          "simulated_sha256": "30a492e7ed436614007d0c110a993b2e60026a884f3c4bdb788093411823b57d"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L3/NormeBridge.lean",
+          "line": 592,
+          "pin_kind": "NormeBridge.WorkedExampleMeta",
+          "citation": "Art. 47",
+          "reason": "target_text_changed_by_oug",
+          "pinned_sha256": null,
+          "simulated_sha256": "fc56069d19b0f0b1d9eb020bfab4c24bab10a8a3bd14816d59be9e20fb520d62"
+        },
+        {
+          "file": "lean-poc/RoFiscal/L3/NormeBridge.lean",
+          "line": 703,
+          "pin_kind": "NormeBridge.WorkedExampleMeta",
+          "citation": "Art. 47",
+          "reason": "target_text_changed_by_oug",
+          "pinned_sha256": null,
+          "simulated_sha256": "fc56069d19b0f0b1d9eb020bfab4c24bab10a8a3bd14816d59be9e20fb520d62"
+        }
+      ],
+      "affected_turnover_band": {
+        "bnr_rate_ron_per_eur": 5.0985,
+        "parameter_assumption": "2025-12-31 BNR closing rate (5.0985 RON/EUR) reused as simulation assumption for 2027-01-01",
+        "scope_note": "Amends Art. 47(1)(c) entry ceiling; Art. 52(1),(5^1) in-year exit remains EUR 100,000 unless amended.",
+        "old_cap_eur": 100000,
+        "new_cap_eur": 80000,
+        "old_cap_ron": 509850.0,
+        "new_cap_ron": 407880.0,
+        "band_width_eur": 20000,
+        "band_width_ron": 101970.0,
+        "affected_interval_ron": "(407,880.00, 509,850.00]",
+        "affected_interval_bani": [
+          40788001,
+          50985000
+        ],
+        "breakeven_profit_margin_pct_1pct_micro_vs_16pct_cit": 6.25,
+        "sample_90k_eur_margin_profiles": [
+          {
+            "turnover_eur": 90000,
+            "turnover_ron": 458865.0,
+            "profit_margin_pct": 5,
+            "micro_tax_1pct_ron": 4588.65,
+            "corporate_profit_tax_16pct_ron": 3670.92,
+            "delta_tax_ron": -917.73
+          },
+          {
+            "turnover_eur": 90000,
+            "turnover_ron": 458865.0,
+            "profit_margin_pct": 10,
+            "micro_tax_1pct_ron": 4588.65,
+            "corporate_profit_tax_16pct_ron": 7341.84,
+            "delta_tax_ron": 2753.19
+          },
+          {
+            "turnover_eur": 90000,
+            "turnover_ron": 458865.0,
+            "profit_margin_pct": 25,
+            "micro_tax_1pct_ron": 4588.65,
+            "corporate_profit_tax_16pct_ron": 18354.6,
+            "delta_tax_ron": 13765.95
+          },
+          {
+            "turnover_eur": 90000,
+            "turnover_ron": 458865.0,
+            "profit_margin_pct": 50,
+            "micro_tax_1pct_ron": 4588.65,
+            "corporate_profit_tax_16pct_ron": 36709.2,
+            "delta_tax_ron": 32120.55
+          },
+          {
+            "turnover_eur": 90000,
+            "turnover_ron": 458865.0,
+            "profit_margin_pct": 80,
+            "micro_tax_1pct_ron": 4588.65,
+            "corporate_profit_tax_16pct_ron": 58734.72,
+            "delta_tax_ron": 54146.07
+          }
+        ]
+      }
+    }
+  },
+  "preexisting_non_oug_notes": {
+    "count": 1,
+    "items": [
+      {
+        "file": "lean-poc/RoFiscal/L2/D212_SpecA.lean",
+        "line": 22,
+        "pin_kind": "Cite",
+        "citation": "Art. 27",
+        "reason": "target_repealed",
+        "pinned_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+        "simulated_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65"
+      }
+    ]
+  }
+}

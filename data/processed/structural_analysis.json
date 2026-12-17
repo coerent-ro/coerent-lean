@@ -1,0 +1,940 @@
+{
+  "totals": {
+    "articles_total": 645,
+    "articles_active": 548,
+    "articles_repealed": 97,
+    "superscript_articles": 142,
+    "paragraphs_total": 3017,
+    "paragraphs_active": 2833,
+    "paragraphs_repealed": 184,
+    "total_amendment_notes": 2375,
+    "distinct_amendment_dates": 121,
+    "earliest_amendment_date": "2016-01-01",
+    "latest_amendment_date": "2026-10-25",
+    "internal_refs_scanned": 3494,
+    "internal_refs_ok": 3460,
+    "candidate_faults_repealed_article": 14,
+    "candidate_faults_missing_article": 0,
+    "candidate_faults_repealed_paragraph": 12,
+    "candidate_faults_missing_paragraph": 8,
+    "repeated_words": 0,
+    "impossible_dates": 0,
+    "duplicate_article_numbers": 0,
+    "numbering_gaps": 0
+  },
+  "notes_by_year": {
+    "2016": 41,
+    "2017": 47,
+    "2018": 177,
+    "2019": 27,
+    "2020": 115,
+    "2021": 104,
+    "2022": 62,
+    "2023": 110,
+    "2024": 141,
+    "2025": 124,
+    "2026": 108
+  },
+  "by_title": [
+    {
+      "title_label": "Titlul I",
+      "title_name": "Dispoziții generale",
+      "articles_total": 13,
+      "articles_active": 13,
+      "articles_repealed": 0,
+      "paragraphs_total": 53,
+      "paragraphs_active": 53,
+      "paragraphs_repealed": 0,
+      "amendment_notes": 22,
+      "superscript_articles": 1
+    },
+    {
+      "title_label": "Titlul II",
+      "title_name": "Impozitul pe profit",
+      "articles_total": 61,
+      "articles_active": 57,
+      "articles_repealed": 4,
+      "paragraphs_total": 337,
+      "paragraphs_active": 332,
+      "paragraphs_repealed": 5,
+      "amendment_notes": 222,
+      "superscript_articles": 27
+    },
+    {
+      "title_label": "Titlul II^1",
+      "title_name": "Impozit suplimentar",
+      "articles_total": 2,
+      "articles_active": 2,
+      "articles_repealed": 0,
+      "paragraphs_total": 37,
+      "paragraphs_active": 37,
+      "paragraphs_repealed": 0,
+      "amendment_notes": 19,
+      "superscript_articles": 2
+    },
+    {
+      "title_label": "Titlul III",
+      "title_name": "Impozitul pe veniturile microîntreprinderilor",
+      "articles_total": 12,
+      "articles_active": 12,
+      "articles_repealed": 0,
+      "paragraphs_total": 78,
+      "paragraphs_active": 48,
+      "paragraphs_repealed": 30,
+      "amendment_notes": 96,
+      "superscript_articles": 1
+    },
+    {
+      "title_label": "Titlul IV",
+      "title_name": "Impozitul pe venit",
+      "articles_total": 93,
+      "articles_active": 81,
+      "articles_repealed": 12,
+      "paragraphs_total": 476,
+      "paragraphs_active": 425,
+      "paragraphs_repealed": 51,
+      "amendment_notes": 544,
+      "superscript_articles": 16
+    },
+    {
+      "title_label": "Titlul V",
+      "title_name": "Contribuții sociale obligatorii",
+      "articles_total": 116,
+      "articles_active": 57,
+      "articles_repealed": 59,
+      "paragraphs_total": 231,
+      "paragraphs_active": 200,
+      "paragraphs_repealed": 31,
+      "amendment_notes": 443,
+      "superscript_articles": 30
+    },
+    {
+      "title_label": "Titlul VI",
+      "title_name": "Impozitul pe veniturile obținute din România de nerezidenți și impozitul pe reprezentanțele firmelor străine înființate în România",
+      "articles_total": 44,
+      "articles_active": 27,
+      "articles_repealed": 17,
+      "paragraphs_total": 79,
+      "paragraphs_active": 78,
+      "paragraphs_repealed": 1,
+      "amendment_notes": 71,
+      "superscript_articles": 0
+    },
+    {
+      "title_label": "Titlul VII",
+      "title_name": "Taxa pe valoarea adăugată",
+      "articles_total": 85,
+      "articles_active": 84,
+      "articles_repealed": 1,
+      "paragraphs_total": 651,
+      "paragraphs_active": 632,
+      "paragraphs_repealed": 19,
+      "amendment_notes": 266,
+      "superscript_articles": 15
+    },
+    {
+      "title_label": "Titlul VIII",
+      "title_name": "Accize și alte taxe speciale",
+      "articles_total": 160,
+      "articles_active": 158,
+      "articles_repealed": 2,
+      "paragraphs_total": 752,
+      "paragraphs_active": 727,
+      "paragraphs_repealed": 25,
+      "amendment_notes": 445,
+      "superscript_articles": 42
+    },
+    {
+      "title_label": "Titlul IX",
+      "title_name": "Impozite și taxe locale",
+      "articles_total": 48,
+      "articles_active": 47,
+      "articles_repealed": 1,
+      "paragraphs_total": 291,
+      "paragraphs_active": 269,
+      "paragraphs_repealed": 22,
+      "amendment_notes": 208,
+      "superscript_articles": 5
+    },
+    {
+      "title_label": "Titlul X",
+      "title_name": "Impozitul pe construcții",
+      "articles_total": 5,
+      "articles_active": 4,
+      "articles_repealed": 1,
+      "paragraphs_total": 21,
+      "paragraphs_active": 21,
+      "paragraphs_repealed": 0,
+      "amendment_notes": 26,
+      "superscript_articles": 0
+    },
+    {
+      "title_label": "Titlul X^1",
+      "title_name": "Impozitul special pe bunurile imobile și mobile de valoare mare",
+      "articles_total": 3,
+      "articles_active": 3,
+      "articles_repealed": 0,
+      "paragraphs_total": 7,
+      "paragraphs_active": 7,
+      "paragraphs_repealed": 0,
+      "amendment_notes": 11,
+      "superscript_articles": 3
+    },
+    {
+      "title_label": "Titlul XI",
+      "title_name": "Dispoziții finale",
+      "articles_total": 3,
+      "articles_active": 3,
+      "articles_repealed": 0,
+      "paragraphs_total": 4,
+      "paragraphs_active": 4,
+      "paragraphs_repealed": 0,
+      "amendment_notes": 2,
+      "superscript_articles": 0
+    }
+  ],
+  "cross_source_diff": {
+    "official_articles": 645,
+    "lexifina_articles": 645,
+    "lexifina_latest_date": "2026-08-08",
+    "official_latest_date": "2026-10-25",
+    "only_in_official": [],
+    "only_in_lexifina": [],
+    "amended_after_lexifina_count": 2,
+    "amended_after_lexifina": [
+      {
+        "art": "342",
+        "title": "Titlul VIII",
+        "heading": "Nivelul accizelor",
+        "official_last_amended": "2026-10-25",
+        "lexifina_last_changed": "2025-12-15"
+      },
+      {
+        "art": "291",
+        "title": "Titlul VII",
+        "heading": "Cotele",
+        "official_last_amended": "2026-10-18",
+        "lexifina_last_changed": "2025-08-01"
+      }
+    ]
+  },
+  "churn_hotspots": [
+    {
+      "art": "76",
+      "title": "Titlul IV",
+      "heading": "Definirea veniturilor din salarii și asimilate salariilor",
+      "notes_count": 67,
+      "lexifina_versions": 20,
+      "last_amended": "2026-03-01",
+      "paragraphs": 16
+    },
+    {
+      "art": "142",
+      "title": "Titlul V",
+      "heading": "Venituri din salarii și venituri asimilate salariilor care nu se cuprind în baza lunară de calcul al contribuțiilor de asigurări sociale",
+      "notes_count": 41,
+      "lexifina_versions": 18,
+      "last_amended": "2026-03-01",
+      "paragraphs": 0
+    },
+    {
+      "art": "25",
+      "title": "Titlul II",
+      "heading": "Cheltuieli",
+      "notes_count": 38,
+      "lexifina_versions": 23,
+      "last_amended": "2026-02-25",
+      "paragraphs": 18
+    },
+    {
+      "art": "168",
+      "title": "Titlul V",
+      "heading": "Stabilirea și plata contribuției de asigurări sociale de sănătate",
+      "notes_count": 34,
+      "lexifina_versions": 19,
+      "last_amended": "2025-08-01",
+      "paragraphs": 27
+    },
+    {
+      "art": "68",
+      "title": "Titlul IV",
+      "heading": "Reguli generale de stabilire a venitului net anual din activități independente, determinat în sistem real, pe baza datelor din contabilitate",
+      "notes_count": 32,
+      "lexifina_versions": 14,
+      "last_amended": "2026-03-01",
+      "paragraphs": 12
+    },
+    {
+      "art": "146",
+      "title": "Titlul V",
+      "heading": "Stabilirea și plata contribuțiilor de asigurări sociale",
+      "notes_count": 30,
+      "lexifina_versions": 15,
+      "last_amended": "2025-01-01",
+      "paragraphs": 26
+    },
+    {
+      "art": "456",
+      "title": "Titlul IX",
+      "heading": "Scutiri",
+      "notes_count": 30,
+      "lexifina_versions": 22,
+      "last_amended": "2026-04-16",
+      "paragraphs": 16
+    },
+    {
+      "art": "133",
+      "title": "Titlul IV",
+      "heading": "Dispoziții tranzitorii",
+      "notes_count": 29,
+      "lexifina_versions": 14,
+      "last_amended": "2025-12-18",
+      "paragraphs": 42
+    },
+    {
+      "art": "336",
+      "title": "Titlul VIII",
+      "heading": "Definiții",
+      "notes_count": 29,
+      "lexifina_versions": 7,
+      "last_amended": "2026-03-31",
+      "paragraphs": 0
+    },
+    {
+      "art": "153",
+      "title": "Titlul V",
+      "heading": "Contribuabilii/Plătitorii de venit la sistemul de asigurări sociale de sănătate",
+      "notes_count": 27,
+      "lexifina_versions": 12,
+      "last_amended": "2025-08-01",
+      "paragraphs": 2
+    },
+    {
+      "art": "342",
+      "title": "Titlul VIII",
+      "heading": "Nivelul accizelor",
+      "notes_count": 27,
+      "lexifina_versions": 12,
+      "last_amended": "2026-10-25",
+      "paragraphs": 35
+    },
+    {
+      "art": "78",
+      "title": "Titlul IV",
+      "heading": "Determinarea impozitului pe veniturile din salarii și asimilate salariilor",
+      "notes_count": 26,
+      "lexifina_versions": 12,
+      "last_amended": "2026-03-01",
+      "paragraphs": 7
+    },
+    {
+      "art": "154",
+      "title": "Titlul V",
+      "heading": "Categorii de persoane fizice exceptate de la plata contribuției de asigurări sociale de sănătate",
+      "notes_count": 25,
+      "lexifina_versions": 17,
+      "last_amended": "2025-08-01",
+      "paragraphs": 3
+    },
+    {
+      "art": "47",
+      "title": "Titlul III",
+      "heading": "Definiția microîntreprinderii",
+      "notes_count": 24,
+      "lexifina_versions": 10,
+      "last_amended": "2026-02-25",
+      "paragraphs": 7
+    },
+    {
+      "art": "449",
+      "title": "Titlul VIII",
+      "heading": "Contravenții și sancțiuni",
+      "notes_count": 24,
+      "lexifina_versions": 10,
+      "last_amended": "2026-07-01",
+      "paragraphs": 5
+    },
+    {
+      "art": "464",
+      "title": "Titlul IX",
+      "heading": "Scutiri",
+      "notes_count": 23,
+      "lexifina_versions": 16,
+      "last_amended": "2026-04-16",
+      "paragraphs": 15
+    },
+    {
+      "art": "130",
+      "title": "Titlul IV",
+      "heading": "Venituri obținute din străinătate",
+      "notes_count": 22,
+      "lexifina_versions": 9,
+      "last_amended": "2025-08-01",
+      "paragraphs": 13
+    },
+    {
+      "art": "435",
+      "title": "Titlul VIII",
+      "heading": "Condiții de distribuție și comercializare",
+      "notes_count": 22,
+      "lexifina_versions": 12,
+      "last_amended": "2026-05-08",
+      "paragraphs": 33
+    },
+    {
+      "art": "111",
+      "title": "Titlul IV",
+      "heading": "Definirea venitului din transferul proprietăților imobiliare din patrimoniul personal",
+      "notes_count": 21,
+      "lexifina_versions": 5,
+      "last_amended": "2024-12-05",
+      "paragraphs": 27
+    },
+    {
+      "art": "139",
+      "title": "Titlul V",
+      "heading": "Baza de calcul al contribuției de asigurări sociale în cazul persoanelor fizice care realizează venituri din salarii sau asimilate salariilor",
+      "notes_count": 20,
+      "lexifina_versions": 11,
+      "last_amended": "2023-12-15",
+      "paragraphs": 4
+    }
+  ],
+  "top_external_acts": [
+    [
+      "Legea nr. 207/2015",
+      41
+    ],
+    [
+      "Regulamentul nr. 952/2013",
+      12
+    ],
+    [
+      "Legea nr. 209/2019",
+      10
+    ],
+    [
+      "Regulamentul nr. 2",
+      7
+    ],
+    [
+      "Hotărârea Guvernului nr. 38/2008",
+      6
+    ],
+    [
+      "Legea nr. 399/2006",
+      6
+    ],
+    [
+      "Ordonanța Guvernului nr. 105/1999",
+      6
+    ],
+    [
+      "Ordonanța de urgență a Guvernului nr. 153/2020",
+      5
+    ],
+    [
+      "Ordonanța de urgență a Guvernului nr. 158/2005",
+      5
+    ],
+    [
+      "Hotărârea Guvernului nr. 323/1996",
+      5
+    ],
+    [
+      "Hotărârea Guvernului nr. 395/1996",
+      5
+    ],
+    [
+      "Legea nr. 182/2016",
+      4
+    ],
+    [
+      "Hotărârea Guvernului nr. 1",
+      4
+    ],
+    [
+      "Legea nr. 411/2004",
+      3
+    ],
+    [
+      "Legea nr. 324/2003",
+      3
+    ],
+    [
+      "Legea nr. 243/2002",
+      3
+    ],
+    [
+      "Ordonanța Guvernului nr. 39/2015",
+      3
+    ],
+    [
+      "Regulamentul nr. 904/2010",
+      3
+    ],
+    [
+      "Legea nr. 422/2001",
+      3
+    ],
+    [
+      "Regulamentul nr. 1",
+      2
+    ],
+    [
+      "Legea nr. 227/2007",
+      2
+    ],
+    [
+      "Legea nr. 74/2015",
+      2
+    ],
+    [
+      "Ordonanța de urgență a Guvernului nr. 32/2012",
+      2
+    ],
+    [
+      "Legea nr. 237/2015",
+      2
+    ],
+    [
+      "Ordonanța Guvernului nr. 57/2002",
+      2
+    ]
+  ],
+  "duplicate_article_numbers": [],
+  "numbering_gaps": [],
+  "candidate_faults": {
+    "repealed_article": [
+      {
+        "src_art": "40^2",
+        "src_art_num": 4002,
+        "src_para": "4",
+        "src_title": "Titlul II",
+        "target_art": "18^3",
+        "target_art_num": 1803,
+        "target_para": "2",
+        "target_para_num": 200,
+        "snippet": "ivit art. 18^1 alin. (3) și (12) , respectiv art. 18^3 alin. (2) și (9) , și care sunt efectuate cu persoane afiliate, definite p",
+        "outcome": "target_article_repealed"
+      },
+      {
+        "src_art": "40^2",
+        "src_art_num": 4002,
+        "src_para": "7^1",
+        "src_title": "Titlul II",
+        "target_art": "18^3",
+        "target_art_num": 1803,
+        "target_para": "2",
+        "target_para_num": 200,
+        "snippet": "ite potrivit art. 18^1 alin. (3) și (12) sau art. 18^3 alin. (2) și (9) , respectiv cu persoane neafiliate/persoane afiliate care",
+        "outcome": "target_article_repealed"
+      },
+      {
+        "src_art": "40^2",
+        "src_art_num": 4002,
+        "src_para": "7^1",
+        "src_title": "Titlul II",
+        "target_art": "18^3",
+        "target_art_num": 1803,
+        "target_para": "2",
+        "target_para_num": 200,
+        "snippet": "ite potrivit art. 18^1 alin. (3) și (12) sau art. 18^3 alin. (2) și (9) , astfel: a) se determină ponderea costului excedentar ne",
+        "outcome": "target_article_repealed"
+      },
+      {
+        "src_art": "40^2",
+        "src_art_num": 4002,
+        "src_para": "7^1",
+        "src_title": "Titlul II",
+        "target_art": "18^3",
+        "target_art_num": 1803,
+        "target_para": "2",
+        "target_para_num": 200,
+        "snippet": "ivit art. 18^1 alin. (3) și (12) , respectiv art. 18^3 alin. (2) și (9) , în costurile totale excedentare ale îndatorării nededus",
+        "outcome": "target_article_repealed"
+      },
+      {
+        "src_art": "40^2",
+        "src_art_num": 4002,
+        "src_para": "7^1",
+        "src_title": "Titlul II",
+        "target_art": "18^3",
+        "target_art_num": 1803,
+        "target_para": "2",
+        "target_para_num": 200,
+        "snippet": "ite potrivit art. 18^1 alin. (3) și (12) sau art. 18^3 alin. (2) și (9) , în costurile totale excedentare ale îndatorării nededus",
+        "outcome": "target_article_repealed"
+      },
+      {
+        "src_art": "40^2",
+        "src_art_num": 4002,
+        "src_para": "9",
+        "src_title": "Titlul II",
+        "target_art": "27",
+        "target_art_num": 2700,
+        "target_para": "",
+        "target_para_num": 0,
+        "snippet": "urs valutar, reportate potrivit prevederilor art. 27 , prevederi în vigoare până la data de 31 decembrie 2017 inclusi",
+        "outcome": "target_article_repealed"
+      },
+      {
+        "src_art": "40^2",
+        "src_art_num": 4002,
+        "src_para": "9",
+        "src_title": "Titlul II",
+        "target_art": "27",
+        "target_art_num": 2700,
+        "target_para": "",
+        "target_para_num": 0,
+        "snippet": "urs valutar, reportate potrivit prevederilor art. 27 în vigoare până la data de 31 decembrie 2017 inclusiv, sunt inte",
+        "outcome": "target_article_repealed"
+      },
+      {
+        "src_art": "45",
+        "src_art_num": 4500,
+        "src_para": "23",
+        "src_title": "Titlul II",
+        "target_art": "18^3",
+        "target_art_num": 1803,
+        "target_para": "2",
+        "target_para_num": 200,
+        "snippet": "cepe în anul 2025, trimiterea la prevederile art. 18^3 alin. (2) și (9) din cadrul art. 40^2 se consideră efectuată la prevederil",
+        "outcome": "target_article_repealed"
+      },
+      {
+        "src_art": "68",
+        "src_art_num": 6800,
+        "src_para": "5",
+        "src_title": "Titlul IV",
+        "target_art": "27",
+        "target_art_num": 2700,
+        "target_para": "7",
+        "target_para_num": 700,
+        "snippet": "pentru împrumuturile în valută, prevăzută la art. 27 alin. (7) lit. b) ; o) cheltuielile efectuate de utilizator, reprezentând ",
+        "outcome": "target_article_repealed"
+      },
+      {
+        "src_art": "133",
+        "src_art_num": 13300,
+        "src_para": "14",
+        "src_title": "Titlul IV",
+        "target_art": "120",
+        "target_art_num": 12000,
+        "target_para": "",
+        "target_para_num": 0,
+        "snippet": "e reguli: a) prin excepție de la prevederile art. 120 , termenul de depunere a declarației unice privind impozitul pe ",
+        "outcome": "target_article_repealed"
+      },
+      {
+        "src_art": "133",
+        "src_art_num": 13300,
+        "src_para": "14",
+        "src_title": "Titlul IV",
+        "target_art": "120^1",
+        "target_art_num": 12001,
+        "target_para": "",
+        "target_para_num": 0,
+        "snippet": "l impozitului pe venitul estimat prevăzut la art. 120^1 se efectuează de contribuabili în cadrul aceluiași termen.",
+        "outcome": "target_article_repealed"
+      },
+      {
+        "src_art": "133",
+        "src_art_num": 13300,
+        "src_para": "15",
+        "src_title": "Titlul IV",
+        "target_art": "120",
+        "target_art_num": 12000,
+        "target_para": "",
+        "target_para_num": 0,
+        "snippet": "i depunerii numai a declarației prevăzute la art. 120 se acordă de către organul fiscal.",
+        "outcome": "target_article_repealed"
+      },
+      {
+        "src_art": "133",
+        "src_art_num": 13300,
+        "src_para": "15^3",
+        "src_title": "Titlul IV",
+        "target_art": "87",
+        "target_art_num": 8700,
+        "target_para": "",
+        "target_para_num": 0,
+        "snippet": "Prevederile art. 85 alin. (2)-(4^9) și (6) , art. 87 , art. 89 alin. (2) și art. 122 alin. (4) lit. a) se aplică pent",
+        "outcome": "target_article_repealed"
+      },
+      {
+        "src_art": "133",
+        "src_art_num": 13300,
+        "src_para": "15^3",
+        "src_title": "Titlul IV",
+        "target_art": "86",
+        "target_art_num": 8600,
+        "target_para": "",
+        "target_para_num": 0,
+        "snippet": "itoare la prevederile art. 85 alin. (8^1) și art. 86 se aplică începând cu aceeași dată.",
+        "outcome": "target_article_repealed"
+      }
+    ],
+    "missing_article": [],
+    "repealed_paragraph": [
+      {
+        "src_art": "56",
+        "src_art_num": 5600,
+        "src_para": "1^3",
+        "src_title": "Titlul III",
+        "target_art": "56",
+        "target_art_num": 5600,
+        "target_para": "2^2",
+        "target_para_num": 202,
+        "same_article": true,
+        "snippet": "ile care efectuează cheltuieli potrivit alin. (2^2) și sponsorizări au obligația de a depune declarația informa",
+        "outcome": "target_paragraph_repealed"
+      },
+      {
+        "src_art": "56",
+        "src_art_num": 5600,
+        "src_para": "1^3",
+        "src_title": "Titlul III",
+        "target_art": "56",
+        "target_art_num": 5600,
+        "target_para": "1^1",
+        "target_para_num": 101,
+        "same_article": true,
+        "snippet": "strat cheltuielile respective, potrivit alin. (1^1) și (2^2) , incluzând, după caz, și beneficiarii sumelor rep",
+        "outcome": "target_paragraph_repealed"
+      },
+      {
+        "src_art": "56",
+        "src_art_num": 5600,
+        "src_para": "2^3",
+        "src_title": "Titlul III",
+        "target_art": "56",
+        "target_art_num": 5600,
+        "target_para": "2^1",
+        "target_para_num": 201,
+        "same_article": true,
+        "snippet": "formularului de redirecționare potrivit alin. (2^1) , impozitul pe veniturile microîntreprinderilor datorat al ",
+        "outcome": "target_paragraph_repealed"
+      },
+      {
+        "src_art": "133",
+        "src_art_num": 13300,
+        "src_para": "28",
+        "src_title": "Titlul IV",
+        "target_art": "68^1",
+        "target_art_num": 6801,
+        "target_para": "7",
+        "target_para_num": 700,
+        "snippet": "5% din impozitul pe venit, stabilit potrivit art. 68^1 alin. (7) , art. 72 alin. (8) , art. 101 alin. (12), art. 123 alin. (3) și",
+        "outcome": "target_paragraph_repealed"
+      },
+      {
+        "src_art": "133",
+        "src_art_num": 13300,
+        "src_para": "28",
+        "src_title": "Titlul IV",
+        "target_art": "72",
+        "target_art_num": 7200,
+        "target_para": "8",
+        "target_para_num": 800,
+        "snippet": "nit, stabilit potrivit art. 68^1 alin. (7) , art. 72 alin. (8) , art. 101 alin. (12), art. 123 alin. (3) și (4) , art. 130 alin",
+        "outcome": "target_paragraph_repealed"
+      },
+      {
+        "src_art": "133",
+        "src_art_num": 13300,
+        "src_para": "28",
+        "src_title": "Titlul IV",
+        "target_art": "123",
+        "target_art_num": 12300,
+        "target_para": "3",
+        "target_para_num": 300,
+        "snippet": ") , art. 72 alin. (8) , art. 101 alin. (12), art. 123 alin. (3) și (4) , art. 130 alin. (7)-(9) , precum și procedura de aplicar",
+        "outcome": "target_paragraph_repealed"
+      },
+      {
+        "src_art": "133",
+        "src_art_num": 13300,
+        "src_para": "28",
+        "src_title": "Titlul IV",
+        "target_art": "130",
+        "target_art_num": 13000,
+        "target_para": "7",
+        "target_para_num": 700,
+        "snippet": " 101 alin. (12), art. 123 alin. (3) și (4) , art. 130 alin. (7)-(9) , precum și procedura de aplicare a prevederilor corespunzăt",
+        "outcome": "target_paragraph_repealed"
+      },
+      {
+        "src_art": "133",
+        "src_art_num": 13300,
+        "src_para": "28",
+        "src_title": "Titlul IV",
+        "target_art": "130",
+        "target_art_num": 13000,
+        "target_para": "10",
+        "target_para_num": 1000,
+        "snippet": " corespunzătoare, prevăzută la art. 123^1 și art. 130 alin. (10) , în vigoare până la data de 31 decembrie 2023, pentru susținere",
+        "outcome": "target_paragraph_repealed"
+      },
+      {
+        "src_art": "291",
+        "src_art_num": 29100,
+        "src_para": "3^5",
+        "src_title": "Titlul VII",
+        "target_art": "291",
+        "target_art_num": 29100,
+        "target_para": "3",
+        "target_para_num": 300,
+        "same_article": true,
+        "snippet": "prietate pentru locuințele prevăzute la alin. (3) lit. c) pct. 3 , autentificate începând cu data de 1 ianuar",
+        "outcome": "target_paragraph_repealed"
+      },
+      {
+        "src_art": "291",
+        "src_art_num": 29100,
+        "src_para": "3^5",
+        "src_title": "Titlul VII",
+        "target_art": "291",
+        "target_art_num": 29100,
+        "target_para": "3",
+        "target_para_num": 300,
+        "same_article": true,
+        "snippet": "prietate pentru locuințele prevăzute la alin. (3) lit. c) pct. 3 ; c) să înscrie în actele juridice între vii",
+        "outcome": "target_paragraph_repealed"
+      },
+      {
+        "src_art": "291",
+        "src_art_num": 29100,
+        "src_para": "3^5",
+        "src_title": "Titlul VII",
+        "target_art": "291",
+        "target_art_num": 29100,
+        "target_para": "3",
+        "target_para_num": 300,
+        "same_article": true,
+        "snippet": "ru achiziția unei locuințe prevăzute la alin. (3) lit. c) pct. 3 mențiuni cu privire la respectarea obligații",
+        "outcome": "target_paragraph_repealed"
+      },
+      {
+        "src_art": "291",
+        "src_art_num": 29100,
+        "src_para": "3^5",
+        "src_title": "Titlul VII",
+        "target_art": "291",
+        "target_art_num": 29100,
+        "target_para": "3",
+        "target_para_num": 300,
+        "same_article": true,
+        "snippet": "în avans pentru locuințele prevăzute la alin. (3) lit. c) pct. 3 cota de TVA aplicată, indiferent dacă TVA se",
+        "outcome": "target_paragraph_repealed"
+      }
+    ],
+    "missing_paragraph": [
+      {
+        "src_art": "133",
+        "src_art_num": 13300,
+        "src_para": "15^3",
+        "src_title": "Titlul IV",
+        "target_art": "85",
+        "target_art_num": 8500,
+        "target_para": "8^1",
+        "target_para_num": 801,
+        "snippet": "ie 2021, iar cele referitoare la prevederile art. 85 alin. (8^1) și art. 86 se aplică începând cu aceeași dată.",
+        "outcome": "target_paragraph_missing"
+      },
+      {
+        "src_art": "133",
+        "src_art_num": 13300,
+        "src_para": "28",
+        "src_title": "Titlul IV",
+        "target_art": "101",
+        "target_art_num": 10100,
+        "target_para": "12",
+        "target_para_num": 1200,
+        "snippet": "it art. 68^1 alin. (7) , art. 72 alin. (8) , art. 101 alin. (12), art. 123 alin. (3) și (4) , art. 130 alin. (7)-(9) , precum și ",
+        "outcome": "target_paragraph_missing"
+      },
+      {
+        "src_art": "317",
+        "src_art_num": 31700,
+        "src_para": "11",
+        "src_title": "Titlul VII",
+        "target_art": "317",
+        "target_art_num": 31700,
+        "target_para": "12",
+        "target_para_num": 1200,
+        "same_article": true,
+        "snippet": "le art. 316 alin. (11) lit. a) și f) și alin. (12) lit. a) se aplică corespunzător și pentru persoanele înregi",
+        "outcome": "target_paragraph_missing"
+      },
+      {
+        "src_art": "493",
+        "src_art_num": 49300,
+        "src_para": "2",
+        "src_title": "Titlul IX",
+        "target_art": "493",
+        "target_art_num": 49300,
+        "target_para": "12",
+        "target_para_num": 1200,
+        "same_article": true,
+        "snippet": " (2) , (6) , (7) , alin. (10) lit. c) , alin. (12) și (13) , art. 466 alin. (2) , (5) , alin. (7) lit. c) , al",
+        "outcome": "target_paragraph_missing"
+      },
+      {
+        "src_art": "493",
+        "src_art_num": 49300,
+        "src_para": "2",
+        "src_title": "Titlul IX",
+        "target_art": "493",
+        "target_art_num": 49300,
+        "target_para": "9",
+        "target_para_num": 900,
+        "same_article": true,
+        "snippet": "6 alin. (2) , (5) , alin. (7) lit. c) , alin. (9) și (10) , art. 471 alin. (2) , (4) , (5) și alin. (6) lit. ",
+        "outcome": "target_paragraph_missing"
+      },
+      {
+        "src_art": "493",
+        "src_art_num": 49300,
+        "src_para": "2",
+        "src_title": "Titlul IX",
+        "target_art": "493",
+        "target_art_num": 49300,
+        "target_para": "12",
+        "target_para_num": 1200,
+        "same_article": true,
+        "snippet": " (2) , (6) , (7) , alin. (10) lit. c) , alin. (12) și (13) , art. 466 alin. (2) , (5) și alin. (7) lit. c) , a",
+        "outcome": "target_paragraph_missing"
+      },
+      {
+        "src_art": "493",
+        "src_art_num": 49300,
+        "src_para": "2",
+        "src_title": "Titlul IX",
+        "target_art": "493",
+        "target_art_num": 49300,
+        "target_para": "9",
+        "target_para_num": 900,
+        "same_article": true,
+        "snippet": " alin. (2) , (5) și alin. (7) lit. c) , alin. (9) și (10) , art. 471 alin. (2) , (4) , (5) și alin. (6) lit. ",
+        "outcome": "target_paragraph_missing"
+      },
+      {
+        "src_art": "502",
+        "src_art_num": 50200,
+        "src_para": "1",
+        "src_title": "Titlul XI",
+        "target_art": "502",
+        "target_art_num": 50200,
+        "target_para": "5",
+        "target_para_num": 500,
+        "same_article": true,
+        "snippet": " și completările ulterioare; 13. art. V alin. (5) și (6) din Legea nr. 77/2012 pentru modificarea și completa",
+        "outcome": "target_paragraph_missing"
+      }
+    ],
+    "repeated_words": [],
+    "impossible_dates": []
+  },
+  "internal_refs_sample_count": 3494
+}

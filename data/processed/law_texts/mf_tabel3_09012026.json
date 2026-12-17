@@ -1,0 +1,12 @@
+{
+  "source_url": "https://mfinante.gov.ro/static/10/Mfp/accize/tabel3_09012026.pdf",
+  "raw_sha256": "5428752f5ba7a090ed8358ff561afe427da1344803a45eee08ed51b0ded524c7",
+  "coverage": "full_text",
+  "captured_on": "2026-12-11",
+  "sections": {
+    "page_1": {
+      "text": "1 Țigarete 1.000 țigarete 718,97\n2 Ţigări şi ţigări de foi 1.000 bucăți 634\n3 Tutun de fumat fin tăiat, destinat rulării în ţigarete kg 634\n4 Alte tutunuri de fumat kg 634\nTutun prelucrat"
+    }
+  },
+  "text_sha256": "3438d48bd89e0e8b233b0cbbaf495f1c7140ab84b1f9d7a99f5bdc775a77e785"
+}

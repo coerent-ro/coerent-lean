@@ -1,0 +1,1103 @@
+{
+  "sources": {
+    "hg_1_2016": {
+      "file": "data/processed/hg_1_2016_norme.json",
+      "raw_sha256": "5969edba08b064dcc68c387bdf7c28dbb28903ba2d1ba9a36d0cc7c5e7f21ab1",
+      "latest_amendment_date": "2026-03-31",
+      "top_level_point_count": 671,
+      "active_point_count": 640,
+      "repealed_point_count": 31,
+      "total_alineate_count": 2380,
+      "total_clean_text_chars": 1720272
+    },
+    "legea_227_2015": {
+      "file": "data/processed/fiscal_code_official.json",
+      "snapshot_date": "2026-12-10",
+      "raw_sha256": "d61055e7bd9d2efb8bfb8fe77b584ea10e47e576bc6d8fbb8ac2548b8a630a23",
+      "article_count": 645,
+      "repealed_article_count": 97
+    }
+  },
+  "summary": {
+    "total_active_hg_norm_refs": 1848,
+    "target_article_active": 1829,
+    "target_article_repealed_raw": 19,
+    "target_article_missing": 0,
+    "target_article_repealed_triage": {
+      "genuine_stale_defect": 18,
+      "historically_anchored": 1
+    },
+    "genuine_stale_article_ref_count": 18,
+    "genuine_stale_distinct_hg_points": 11,
+    "genuine_stale_distinct_cf_articles": [
+      "102",
+      "120",
+      "120^1",
+      "18^3",
+      "79"
+    ],
+    "active_article_repealed_paragraph_ref_count": 9,
+    "active_article_missing_paragraph_raw": 6,
+    "active_article_missing_paragraph_triage": {
+      "genuine_missing_paragraph": 6
+    },
+    "genuine_missing_paragraph_ref_count": 6,
+    "substantively_conflicting_active_target_sample_count": 3
+  },
+  "repealed_article_findings": [
+    {
+      "point_key": "Titlul II | pct. 4^1",
+      "title_label": "Titlul II",
+      "title_idx": 2,
+      "point_desig_str": "4^1",
+      "point_desig_num": 401,
+      "target_art": "18^3",
+      "target_art_desig_num": 1803,
+      "target_para": "2",
+      "target_para_desig_num": 200,
+      "target_cf_last_amended": "2025-01-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "; în același mod se determină și indicatorul «venituri totale (VT)» prevăzut la art. 18^3 alin. (2) din Codul fiscal; b) determinarea limitelor prevăzute la art. 18^1 alin. (10) din Codul fiscal se efectuează astfel: – pentru stabilirea limitei prevăzute la art. 18^1 alin. (10) ",
+      "occurrence_span": [
+        420,
+        439
+      ],
+      "occurrence_count": 2,
+      "point_sha256": "8a97bbc0344ccbe6d3a9e3b0ff25f6b998176c92effaa8b2657c496c12caf4b4",
+      "point_sha256_nat": "62687262819656738968337340360904053836590415552882514670899360501851069543604"
+    },
+    {
+      "point_key": "Titlul II | pct. 4^1",
+      "title_label": "Titlul II",
+      "title_idx": 2,
+      "point_desig_str": "4^1",
+      "point_desig_num": 401,
+      "target_art": "18^3",
+      "target_art_desig_num": 1803,
+      "target_para": "1",
+      "target_para_desig_num": 100,
+      "target_cf_last_amended": "2025-01-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "pe profit. (3) În aplicarea prevederilor art. 18^1 alin. (1) și (14), respectiv art. 18^3 alin. (1), (10) și (11) din Codul fiscal, se au în vedere următoarele: a) în aplicarea prevederilor art. 18^1 alin. (1) și art. 18^3 alin. (1) din Codul fiscal, pentru determinarea cifrei d",
+      "occurrence_span": [
+        15812,
+        15831
+      ],
+      "occurrence_count": 2,
+      "point_sha256": "8a97bbc0344ccbe6d3a9e3b0ff25f6b998176c92effaa8b2657c496c12caf4b4",
+      "point_sha256_nat": "62687262819656738968337340360904053836590415552882514670899360501851069543604"
+    },
+    {
+      "point_key": "Titlul II | pct. 4^1",
+      "title_label": "Titlul II",
+      "title_idx": 2,
+      "point_desig_str": "4^1",
+      "point_desig_num": 401,
+      "target_art": "18^3",
+      "target_art_desig_num": 1803,
+      "target_para": "10",
+      "target_para_desig_num": 1000,
+      "target_cf_last_amended": "2025-01-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "veniturile aferente activităților menționate la art. 18^1 alin. (14), respectiv art. 18^3 alin. (10) și (11) din Codul fiscal; b) următoarele activități, realizate ca urmare a respectării de către contribuabili a obligațiilor care îi revin în calitate de titular al licenței de di",
+      "occurrence_span": [
+        16220,
+        16240
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "8a97bbc0344ccbe6d3a9e3b0ff25f6b998176c92effaa8b2657c496c12caf4b4",
+      "point_sha256_nat": "62687262819656738968337340360904053836590415552882514670899360501851069543604"
+    },
+    {
+      "point_key": "Titlul II | pct. 4^1",
+      "title_label": "Titlul II",
+      "title_idx": 2,
+      "point_desig_str": "4^1",
+      "point_desig_num": 401,
+      "target_art": "18^3",
+      "target_art_desig_num": 1803,
+      "target_para": "11",
+      "target_para_desig_num": 1100,
+      "target_cf_last_amended": "2025-01-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "pe profit. (3) În aplicarea prevederilor art. 18^1 alin. (1) și (14), respectiv art. 18^3 alin. (1), (10) și (11) din Codul fiscal, se au în vedere următoarele: a) în aplicarea prevederilor art. 18^1 alin. (1) și art. 18^3 alin. (1) din Codul fiscal, pentru determinarea cifrei de afaceri se i",
+      "occurrence_span": [
+        15812,
+        15845
+      ],
+      "occurrence_count": 2,
+      "point_sha256": "8a97bbc0344ccbe6d3a9e3b0ff25f6b998176c92effaa8b2657c496c12caf4b4",
+      "point_sha256_nat": "62687262819656738968337340360904053836590415552882514670899360501851069543604"
+    },
+    {
+      "point_key": "Titlul II | pct. 40^1",
+      "title_label": "Titlul II",
+      "title_idx": 2,
+      "point_desig_str": "40^1",
+      "point_desig_num": 4001,
+      "target_art": "27",
+      "target_art_desig_num": 2700,
+      "target_para": null,
+      "target_para_desig_num": 0,
+      "target_cf_last_amended": "2018-01-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "historically_anchored",
+      "context": "înregistrate până la data de 31 decembrie 2017, inclusiv, se aplică prevederile art. 27 din Codul fiscal, în vigoare până la data de 31 decembrie 2017, inclusiv; în acest scop se iau în considerare veniturile, cheltuielile, precum și alte elemente necesare pentru det",
+      "occurrence_span": [
+        1384,
+        1391
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "ee126a5d90bd850fab6b8248d192b8a2bf0d1ef7dace96649283b692133f6eb8",
+      "point_sha256_nat": "107682995317614145107279897923868265014389256165917515414627934855431779741368"
+    },
+    {
+      "point_key": "Titlul IV | pct. 1",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "1",
+      "point_desig_num": 100,
+      "target_art": "120",
+      "target_art_desig_num": 12000,
+      "target_para": null,
+      "target_para_desig_num": 0,
+      "target_cf_last_amended": "2025-01-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "ul pe venit și contribuțiile sociale datorate de persoanele fizice prevăzută la art. 120 și 122 din Codul fiscal, se arhivează la domiciliul fiscal al contribuabililor.",
+      "occurrence_span": [
+        1017,
+        1025
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "0eb118284109c85dd2eb6ef72159a1517328d0da3b46cb6ed0ced995aba57e35",
+      "point_sha256_nat": "6645278537791016443380510221724616056873686894885442362884199231701670788661"
+    },
+    {
+      "point_key": "Titlul IV | pct. 11^1",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "11^1",
+      "point_desig_num": 1101,
+      "target_art": "120",
+      "target_art_desig_num": 12000,
+      "target_para": null,
+      "target_para_desig_num": 0,
+      "target_cf_last_amended": "2025-01-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "enitului net în sistem real se exercită prin depunerea declarației prevăzute la art. 120 din Codul fiscal la termenul și în condițiile prevăzute de lege.",
+      "occurrence_span": [
+        146,
+        154
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "de8f14199c31cc82556817219abc5480312c6019545d6523dae2794077f4818f",
+      "point_sha256_nat": "100666250241123253232650642810824541946409667243413184726394513316438368092559"
+    },
+    {
+      "point_key": "Titlul IV | pct. 15",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "15",
+      "point_desig_num": 1500,
+      "target_art": "79",
+      "target_art_desig_num": 7900,
+      "target_para": null,
+      "target_para_desig_num": 0,
+      "target_cf_last_amended": "2019-04-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "(1) În înțelesul art. 79 din Codul fiscal, în categoria entităților nonprofit se cuprind, de exemplu: asociațiile, fundațiile, organizațiile sindicale, patronatele, camerele de comerț, partidele politice,",
+      "occurrence_span": [
+        17,
+        24
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "a32cfcfa9d26c3d73232defd819564a4bb25fc3f962e4f67f5e9b6b54f8bfdad",
+      "point_sha256_nat": "73806481586538705014072287718296630681057282341717207828683078403508935589293"
+    },
+    {
+      "point_key": "Titlul IV | pct. 15",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "15",
+      "point_desig_num": 1500,
+      "target_art": "79",
+      "target_art_desig_num": 7900,
+      "target_para": "4",
+      "target_para_desig_num": 400,
+      "target_cf_last_amended": "2019-04-01",
+      "explicit_cod_fiscal_cue": false,
+      "triage": "genuine_stale_defect",
+      "context": "e plată al impozitului, începând cu luna exercitării opțiunii. (5) În aplicarea art. 79 alin. (4) în situația în care opțiunea se exercită potrivit alin. (2) lit. b) și alin. (3) lit. b) se aplică în mod corespunzător prevederile pct. 7^1 alin. (7) . (6) În situația în care op",
+      "occurrence_span": [
+        1664,
+        1681
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "a32cfcfa9d26c3d73232defd819564a4bb25fc3f962e4f67f5e9b6b54f8bfdad",
+      "point_sha256_nat": "73806481586538705014072287718296630681057282341717207828683078403508935589293"
+    },
+    {
+      "point_key": "Titlul IV | pct. 27",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "27",
+      "point_desig_num": 2700,
+      "target_art": "102",
+      "target_art_desig_num": 10200,
+      "target_para": null,
+      "target_para_desig_num": 0,
+      "target_cf_last_amended": "2019-04-01",
+      "explicit_cod_fiscal_cue": false,
+      "triage": "genuine_stale_defect",
+      "context": "(1) În sensul prevederilor art. 102 contribuabilii pot dispune asupra destinației unei sume reprezentând 2% sau 3,5% din impozitul datorat pe venitul din pensii prin depunerea la organul fiscal competent a unei cere",
+      "occurrence_span": [
+        27,
+        35
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "6904d0bc22155cf4756b81b67cfb255a5950fbd3889a5acdee3813c9c380eb65",
+      "point_sha256_nat": "47501357124801596366554342525264163507464189517249927401652253128041447877477"
+    },
+    {
+      "point_key": "Titlul IV | pct. 27",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "27",
+      "point_desig_num": 2700,
+      "target_art": "102",
+      "target_art_desig_num": 10200,
+      "target_para": "1",
+      "target_para_desig_num": 100,
+      "target_cf_last_amended": "2019-04-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "ute la alin. (1) lit. a) și c) sau acordarea de burse private. (3) În înțelesul art. 102 alin. (1) din Codul fiscal, sfera de cuprindere a entităților nonprofit este cea prevăzută la pct. 15 . (4) În situația prevăzută la alin. (1) lit. b) , contribuabilii vor prezenta organulu",
+      "occurrence_span": [
+        802,
+        820
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "6904d0bc22155cf4756b81b67cfb255a5950fbd3889a5acdee3813c9c380eb65",
+      "point_sha256_nat": "47501357124801596366554342525264163507464189517249927401652253128041447877477"
+    },
+    {
+      "point_key": "Titlul IV | pct. 31",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "31",
+      "point_desig_num": 3100,
+      "target_art": "120",
+      "target_art_desig_num": 12000,
+      "target_para": null,
+      "target_para_desig_num": 0,
+      "target_cf_last_amended": "2025-01-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "torat, calculat potrivit alin. (1) , se efectuează prin declarația prevăzută la art. 120 din Codul fiscal, iar termenul legal de depunere este până la data de 15 martie, inclusiv, a anului în curs. (3) În situația modificării structurii suprafețelor destinate producți",
+      "occurrence_span": [
+        575,
+        583
+      ],
+      "occurrence_count": 5,
+      "point_sha256": "a9dfe7c90f0415f827a4cebd002d86384f6c6d0351dea11c8e650104f189d3ef",
+      "point_sha256_nat": "76836478029954353241080256039454418150724764590123202895240679002403670447087"
+    },
+    {
+      "point_key": "Titlul IV | pct. 36",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "36",
+      "point_desig_num": 3600,
+      "target_art": "120",
+      "target_art_desig_num": 12000,
+      "target_para": null,
+      "target_para_desig_num": 0,
+      "target_cf_last_amended": "2025-01-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "(1) În sensul art. 120 din Codul fiscal, contribuabilii care în cursul anului realizează venituri dintre cele prevăzute la art. 61 lit. a), a^1), c) și f) din Codul fiscal, cu excepția celor pentru care",
+      "occurrence_span": [
+        14,
+        22
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "2d17a788769d2c155a627fb3f250e3df59d3cb52efec14b2610920db30caeb00",
+      "point_sha256_nat": "20395871939421058383093433829587979406576396020072699467113269535226748136192"
+    },
+    {
+      "point_key": "Titlul IV | pct. 36",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "36",
+      "point_desig_num": 3600,
+      "target_art": "120",
+      "target_art_desig_num": 12000,
+      "target_para": "7",
+      "target_para_desig_num": 700,
+      "target_cf_last_amended": "2025-01-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "ți, pentru care determinarea venitului brut se efectuează potrivit prevederilor art. 120 alin. (7) din Codul fiscal și în care chiria este exprimată în lei sau reprezintă echivalentul în lei al unei sume în valută, depun în termen de 30 de zile de la data producerii evenimentul",
+      "occurrence_span": [
+        4208,
+        4226
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "2d17a788769d2c155a627fb3f250e3df59d3cb52efec14b2610920db30caeb00",
+      "point_sha256_nat": "20395871939421058383093433829587979406576396020072699467113269535226748136192"
+    },
+    {
+      "point_key": "Titlul IV | pct. 37",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "37",
+      "point_desig_num": 3700,
+      "target_art": "120^1",
+      "target_art_desig_num": 12001,
+      "target_para": null,
+      "target_para_desig_num": 0,
+      "target_cf_last_amended": "2025-01-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "(1) În sensul art. 120^1 din Codul fiscal, impozitul pe veniturile realizate datorat în anul curent de către contribuabilii prevăzuți la pct. 36 se determină de către aceștia prin aplicarea cotei de impoz",
+      "occurrence_span": [
+        14,
+        24
+      ],
+      "occurrence_count": 2,
+      "point_sha256": "7f122a72cd327cb2ce687e9822b09c9f9812a7c2e8c9db0c6e7d0a02dae15594",
+      "point_sha256_nat": "57475827985631116481920125801429255666996131398402250826817715842509711693204"
+    },
+    {
+      "point_key": "Titlul IV | pct. 37",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "37",
+      "point_desig_num": 3700,
+      "target_art": "120",
+      "target_art_desig_num": 12000,
+      "target_para": null,
+      "target_para_desig_num": 0,
+      "target_cf_last_amended": "2025-01-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "rie în valoare de 500 euro/lună (6.000 euro/an). Depune declarația prevăzută la art. 120 din Codul fiscal în data de 15 ianuarie 2018. Cursul de schimb comunicat de Banca Națională a României, valabil în ziua de 14 ianuarie 2018, este de 4,6377 lei/euro. Venitul brut ",
+      "occurrence_span": [
+        896,
+        904
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "7f122a72cd327cb2ce687e9822b09c9f9812a7c2e8c9db0c6e7d0a02dae15594",
+      "point_sha256_nat": "57475827985631116481920125801429255666996131398402250826817715842509711693204"
+    },
+    {
+      "point_key": "Titlul IV | pct. 41",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "41",
+      "point_desig_num": 4100,
+      "target_art": "120",
+      "target_art_desig_num": 12000,
+      "target_para": "3",
+      "target_para_desig_num": 300,
+      "target_cf_last_amended": "2025-01-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "asociația este înregistrată în evidența fiscală, în conformitate cu prevederile art. 120 alin. (3) din Codul fiscal; d) să înregistreze contractul de asociere, precum și orice modificare a acestuia la organul fiscal la care asociația este înregistrată în evidența fiscală, în te",
+      "occurrence_span": [
+        1226,
+        1244
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "b87b1474dca66257b70e2b09c14fa1c472a0e1a54d3a9b2f14f50e27e323a385",
+      "point_sha256_nat": "83443027513806656570716459407777165033400328283053828556578827214630766748549"
+    },
+    {
+      "point_key": "Titlul V | pct. 8",
+      "title_label": "Titlul V",
+      "title_idx": 5,
+      "point_desig_str": "8",
+      "point_desig_num": 800,
+      "target_art": "120",
+      "target_art_desig_num": 12000,
+      "target_para": null,
+      "target_para_desig_num": 0,
+      "target_cf_last_amended": "2025-01-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "l pe venit și contribuțiile sociale datorate de persoanele fizice, prevăzută la art. 120 din Codul fiscal, până la data de 15 martie, inclusiv, a anului în curs. Pentru anul 2018, declarația se depune până la data de 15 iulie 2018, inclusiv. (3) Persoanele prevăzute l",
+      "occurrence_span": [
+        2745,
+        2753
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "e2403a612a6fba91a3ac225f889b0bf076928b7507a80d0186c23199e059169f",
+      "point_sha256_nat": "102336184912836039741990607211987968786616087360636080143526285208977883600543"
+    },
+    {
+      "point_key": "Titlul V | pct. 16",
+      "title_label": "Titlul V",
+      "title_idx": 5,
+      "point_desig_str": "16",
+      "point_desig_num": 1600,
+      "target_art": "120",
+      "target_art_desig_num": 12000,
+      "target_para": null,
+      "target_para_desig_num": 0,
+      "target_cf_last_amended": "2025-01-01",
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_stale_defect",
+      "context": "me brute pe țară, în vigoare la termenul de depunere a declarației prevăzute la art. 120 din Codul fiscal. În această categorie intră și persoanele fizice care realizează de la mai mulți plătitori venituri din drepturi de proprietate intelectuală, din activități indep",
+      "occurrence_span": [
+        499,
+        507
+      ],
+      "occurrence_count": 2,
+      "point_sha256": "29b3c7a2cca4329cc0019d1b95034b11b1f6a21d76d29433254f0a350c391e61",
+      "point_sha256_nat": "18862470253094878636972947140339679591191087588450794520989174188226958138977"
+    }
+  ],
+  "repealed_paragraph_findings": [
+    {
+      "point_key": "Titlul II | pct. 33",
+      "title_label": "Titlul II",
+      "title_idx": 2,
+      "point_desig_str": "33",
+      "point_desig_num": 3300,
+      "target_art": "48",
+      "target_art_desig_num": 4800,
+      "target_para": "5^2",
+      "target_para_desig_num": 502,
+      "explicit_cod_fiscal_cue": true,
+      "triage": "historical_context",
+      "context": "e, în cursul anului 2017, la sistemul de plată a impozitului pe profit potrivit art. 48 alin. (5^2), respectiv art. 52 din Codul fiscal, pierderea fiscală înregistrată în perioada 1 ianuarie-31 ianuarie 2017 inclusiv este luată în calcul la stabilirea rezultatului fiscal aferent",
+      "occurrence_span": [
+        5321,
+        5340
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "24eeff31ef2024fd63f2debb990c4f20669f211f1f1493da022613c063ee6d4a",
+      "point_sha256_nat": "16705533441953524921598445285094746266183297697187043050142232942783847361866"
+    },
+    {
+      "point_key": "Titlul IV | pct. 7^1",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "7^1",
+      "point_desig_num": 701,
+      "target_art": "68^1",
+      "target_art_desig_num": 6801,
+      "target_para": "9",
+      "target_para_desig_num": 900,
+      "explicit_cod_fiscal_cue": true,
+      "triage": "operative_stale_paragraph",
+      "context": "indere a entităților nonprofit este cea prevăzută la pct. 15 . (7) În aplicarea art. 68^1 alin. (9) din Codul fiscal, pentru acordarea de burse private contribuabilii au următoarele obligații: a) să prezinte, în copie și original, contractul de bursă privată încheiat în condiții",
+      "occurrence_span": [
+        2075,
+        2094
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "d2d270edc144f4cbe01db52397ba6eedf7d0b78133807ff66071230a76392c33",
+      "point_sha256_nat": "95357515491541242167592148595162509037720515866486676458043992637675824294963"
+    },
+    {
+      "point_key": "Titlul IV | pct. 11",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "11",
+      "point_desig_num": 1100,
+      "target_art": "72",
+      "target_art_desig_num": 7200,
+      "target_para": "10",
+      "target_para_desig_num": 1000,
+      "explicit_cod_fiscal_cue": false,
+      "triage": "operative_stale_paragraph",
+      "context": "ndere a entităților nonprofit este cea prevăzută la pct. 15 . (10) În aplicarea art. 72 alin. (10) în situația în care opțiunea se exercită potrivit alin. (6) lit. b) și alin. (7) lit. b) , se aplică în mod corespunzător prevederile pct. 7^1 alin. (7) . (11) În situația în care",
+      "occurrence_span": [
+        4265,
+        4283
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "7a0aec9692d0867b7025ace45791717c6a328cd78f678c11ac34440fbbf927f7",
+      "point_sha256_nat": "55201468869397502795612521041725086875531186178950967148358622190516164962295"
+    },
+    {
+      "point_key": "Titlul IV | pct. 39",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "39",
+      "point_desig_num": 3900,
+      "target_art": "123",
+      "target_art_desig_num": 12300,
+      "target_para": "3",
+      "target_para_desig_num": 300,
+      "explicit_cod_fiscal_cue": true,
+      "triage": "operative_stale_paragraph",
+      "context": " anului următor celui de realizare a veniturilor. (3) În aplicarea prevederilor art. 123 alin. (3) din Codul fiscal, contribuabilii pot dispune asupra destinației unei sume reprezentând 2% sau 3,5% din impozitul datorat pe venitul net anual impozabil/câștigul net anual impozabi",
+      "occurrence_span": [
+        441,
+        459
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "c7abf6b6af8f6181ecc12ab146a20331967cf7e342aa06f3c96cf186d94e5b65",
+      "point_sha256_nat": "90314090470947353425221765967820314876258085144082759293692293866669969660773"
+    },
+    {
+      "point_key": "Titlul IV | pct. 39",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "39",
+      "point_desig_num": 3900,
+      "target_art": "123",
+      "target_art_desig_num": 12300,
+      "target_para": "4",
+      "target_para_desig_num": 400,
+      "explicit_cod_fiscal_cue": true,
+      "triage": "operative_stale_paragraph",
+      "context": "serviciu social licențiat, în condițiile legii. (4) Contribuabilii prevăzuți la art. 123 alin. (4) din Codul fiscal pot dispune asupra destinației unei sume reprezentând 2% sau 3,5% din impozitul datorat pe venitul anual, prin depunerea la organul fiscal competent a unei cereri",
+      "occurrence_span": [
+        1286,
+        1304
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "c7abf6b6af8f6181ecc12ab146a20331967cf7e342aa06f3c96cf186d94e5b65",
+      "point_sha256_nat": "90314090470947353425221765967820314876258085144082759293692293866669969660773"
+    },
+    {
+      "point_key": "Titlul V | pct. 6",
+      "title_label": "Titlul V",
+      "title_idx": 5,
+      "point_desig_str": "6",
+      "point_desig_num": 600,
+      "target_art": "146",
+      "target_art_desig_num": 14600,
+      "target_para": "5^1",
+      "target_para_desig_num": 501,
+      "explicit_cod_fiscal_cue": true,
+      "triage": "operative_stale_paragraph",
+      "context": "ale care erau în vigoare în acea perioadă. (3) În sensul aplicării prevederilor art. 146 alin. (5^1) din Codul fiscal, prin perioada în care contractul individual de muncă este activ se înțelege perioada în care contractul individual de muncă nu este suspendat potrivit Legii nr. ",
+      "occurrence_span": [
+        528,
+        548
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "fd6ea279620a594af648a35e0d871bfd7c7a3ec08e4eea0eb4eb54030df5c4fd",
+      "point_sha256_nat": "114630625224078607164208389420388577190078881391512900776765434021294021919997"
+    },
+    {
+      "point_key": "Titlul VII | pct. 79",
+      "title_label": "Titlul VII",
+      "title_idx": 7,
+      "point_desig_str": "79",
+      "point_desig_num": 7900,
+      "target_art": "305",
+      "target_art_desig_num": 30500,
+      "target_para": "9",
+      "target_para_desig_num": 900,
+      "explicit_cod_fiscal_cue": true,
+      "triage": "operative_stale_paragraph",
+      "context": "e operațiuni similare, efectuate în legătură cu bunurile imobile. (4) În sensul art. 305 alin. (9) din Codul fiscal, nu se efectuează ajustarea taxei deductibile aferente bunurilor de capital în situația în care suma care ar rezulta ca urmare a fiecărei ajustări aferente unui b",
+      "occurrence_span": [
+        3150,
+        3168
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "e8d5f94c1ec1a739d15693476269ba872b145d871c2a9d833cca9a9aa15328c2",
+      "point_sha256_nat": "105314639883150928585172754497318606573268553409104818502497343927972286113986"
+    },
+    {
+      "point_key": "Titlul IX | pct. 37",
+      "title_label": "Titlul IX",
+      "title_idx": 9,
+      "point_desig_str": "37",
+      "point_desig_num": 3700,
+      "target_art": "457",
+      "target_art_desig_num": 45700,
+      "target_para": "7",
+      "target_para_desig_num": 700,
+      "explicit_cod_fiscal_cue": true,
+      "triage": "historical_context",
+      "context": "ător zonei C și rangului III, respectiv 2,10, care se diminuează cu 0,1 conform art. 457 alin. (7) din Codul fiscal: 93.800 lei x 2 = 187.600 lei; (iii) vechimea clădirii este cuprinsă între 50 de ani și 100 de ani, astfel că valoarea impozabilă se reduce cu 30%, conform art. 4",
+      "occurrence_span": [
+        1414,
+        1432
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "aaf94fe9dfadac8dc9ba16dbfce2ed6c9bbecb05a9f3b08a78ce7bcf7086766e",
+      "point_sha256_nat": "77333680721470160019723309316729810063571728608485319216301469413574250493550"
+    },
+    {
+      "point_key": "Titlul IX | pct. 37",
+      "title_label": "Titlul IX",
+      "title_idx": 9,
+      "point_desig_str": "37",
+      "point_desig_num": 3700,
+      "target_art": "457",
+      "target_art_desig_num": 45700,
+      "target_para": "8",
+      "target_para_desig_num": 800,
+      "explicit_cod_fiscal_cue": true,
+      "triage": "historical_context",
+      "context": "0 de ani și 100 de ani, astfel că valoarea impozabilă se reduce cu 30%, conform art. 457 alin. (8) lit. b) din Codul fiscal: 187.600 lei x 30% = 56.280 lei 187.600 lei - 56.280 lei = 131.320 lei; (iv) se determină impozitul pe clădiri anual: 131.320 lei x 0,1% = 131,32 lei; (v)",
+      "occurrence_span": [
+        1606,
+        1624
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "aaf94fe9dfadac8dc9ba16dbfce2ed6c9bbecb05a9f3b08a78ce7bcf7086766e",
+      "point_sha256_nat": "77333680721470160019723309316729810063571728608485319216301469413574250493550"
+    }
+  ],
+  "missing_article_findings": [],
+  "missing_paragraph_findings": [
+    {
+      "point_key": "Titlul IV | pct. 7",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "7",
+      "point_desig_num": 700,
+      "target_art": "298",
+      "target_art_desig_num": 29800,
+      "target_para": "6",
+      "target_para_desig_num": 600,
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_missing_paragraph",
+      "context": " semnificațiile prevăzute la pct. 68 din normele metodologice date în aplicarea art. 298 alin. (6) din Codul fiscal din titlul VII \"Taxa pe valoarea adăugată\". Dacă vehiculele respective nu sunt utilizate exclusiv în scopul desfășurării activității, se limitează la 50% dreptul ",
+      "occurrence_span": [
+        9019,
+        9037
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "b7202fe841fe7b45d6564bd394e50c6a8be1afc27c96dd53ca588e80e1872495",
+      "point_sha256_nat": "82830121040546569895912536213142702359405714541617902271840336750446809392277"
+    },
+    {
+      "point_key": "Titlul IV | pct. 26",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "26",
+      "point_desig_num": 2600,
+      "target_art": "101",
+      "target_art_desig_num": 10100,
+      "target_para": "8",
+      "target_para_desig_num": 800,
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_missing_paragraph",
+      "context": "la fiecare fond de pensii. (4) Diferențele de venituri din pensii, prevăzute la art. 101 alin. (8) din Codul fiscal, primite de la același plătitor și stabilite pentru perioadele anterioare se impozitează separat față de drepturile de pensie ale lunii curente, prin aplicarea co",
+      "occurrence_span": [
+        493,
+        511
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "c4f84ad69b97993135e911d5c48051ebb182676243e9425428464131856f557d",
+      "point_sha256_nat": "89092012909429269882951255391709051586657655406173771934359286872871768380797"
+    },
+    {
+      "point_key": "Titlul V | pct. 8",
+      "title_label": "Titlul V",
+      "title_idx": 5,
+      "point_desig_str": "8",
+      "point_desig_num": 800,
+      "target_art": "151",
+      "target_art_desig_num": 15100,
+      "target_para": "21",
+      "target_para_desig_num": 2100,
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_missing_paragraph",
+      "context": " 151 alin. (5) din Codul fiscal. Plătitorul de venit are, potrivit prevederilor art. 151 alin. (21) din Codul fiscal, obligația calculării, reținerii, declarării și plății contribuției datorate de persoana fizică, astfel: – pentru prima tranșă plătită persoanei fizice, nivelul c",
+      "occurrence_span": [
+        10131,
+        10150
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "e2403a612a6fba91a3ac225f889b0bf076928b7507a80d0186c23199e059169f",
+      "point_sha256_nat": "102336184912836039741990607211987968786616087360636080143526285208977883600543"
+    },
+    {
+      "point_key": "Titlul V | pct. 16^1",
+      "title_label": "Titlul V",
+      "title_idx": 5,
+      "point_desig_str": "16^1",
+      "point_desig_num": 1601,
+      "target_art": "151",
+      "target_art_desig_num": 15100,
+      "target_para": "22",
+      "target_para_desig_num": 2200,
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_missing_paragraph",
+      "context": "(1) În aplicarea art. 151 alin. (22) și art. 174 alin. (22) din Codul fiscal, persoanele fizice beneficiază în mod corespunzător de prevederile pct. 37^1 ale titlului IV date în aplicarea art. 121 din Codul fiscal. (",
+      "occurrence_span": [
+        17,
+        36
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "4c58d2e0815bb526df03bbdc22af94c645376e7c2b1e35966022662568fbe36a",
+      "point_sha256_nat": "34532714453412634751221754721544417977340659370815763716732311858692801422186"
+    },
+    {
+      "point_key": "Titlul V | pct. 16^1",
+      "title_label": "Titlul V",
+      "title_idx": 5,
+      "point_desig_str": "16^1",
+      "point_desig_num": 1601,
+      "target_art": "174",
+      "target_art_desig_num": 17400,
+      "target_para": "22",
+      "target_para_desig_num": 2200,
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_missing_paragraph",
+      "context": "(1) În aplicarea art. 151 alin. (22) și art. 174 alin. (22) din Codul fiscal, persoanele fizice beneficiază în mod corespunzător de prevederile pct. 37^1 ale titlului IV date în aplicarea art. 121 din Codul fiscal. (2) Exemplu privind apli",
+      "occurrence_span": [
+        40,
+        59
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "4c58d2e0815bb526df03bbdc22af94c645376e7c2b1e35966022662568fbe36a",
+      "point_sha256_nat": "34532714453412634751221754721544417977340659370815763716732311858692801422186"
+    },
+    {
+      "point_key": "Titlul VIII | pct. 126",
+      "title_label": "Titlul VIII",
+      "title_idx": 8,
+      "point_desig_str": "126",
+      "point_desig_num": 12600,
+      "target_art": "336",
+      "target_art_desig_num": 33600,
+      "target_para": "9",
+      "target_para_desig_num": 900,
+      "explicit_cod_fiscal_cue": true,
+      "triage": "genuine_missing_paragraph",
+      "context": " deplasarea se efectuează de către un expeditor înregistrat în România potrivit art. 336 alin. (9) din Codul fiscal și cu condiția ca deplasarea să fie acoperită de documentul administrativ electronic. (3) Proiectul documentului administrativ electronic trebuie încărcat în sist",
+      "occurrence_span": [
+        589,
+        607
+      ],
+      "occurrence_count": 1,
+      "point_sha256": "410ce457221d18ef7ffc79f9b2cacbf08ab6b5515e1421679075a0f19aa1ba51",
+      "point_sha256_nat": "29423113269964672041520380687673615330262380138046963158562859434466028403281"
+    }
+  ],
+  "sample_target_exists_active_refs": [
+    {
+      "point_key": "Titlul I | pct. 2",
+      "title_label": "Titlul I",
+      "title_idx": 1,
+      "point_desig_str": "2",
+      "point_desig_num": 200,
+      "target_art": "7",
+      "target_art_desig_num": 700,
+      "target_para": null,
+      "target_para_desig_num": 0,
+      "point_sha256": "3baaf3d4135a2518df5f150c3a6c5f75c9c5af3cccb29b9061bb655d39ee67cd",
+      "point_sha256_nat": "26988504909334022800068713213546274754910912722205011993495785256171399440333"
+    },
+    {
+      "point_key": "Titlul II | pct. 4^1",
+      "title_label": "Titlul II",
+      "title_idx": 2,
+      "point_desig_str": "4^1",
+      "point_desig_num": 401,
+      "target_art": "18^1",
+      "target_art_desig_num": 1801,
+      "target_para": null,
+      "target_para_desig_num": 0,
+      "point_sha256": "8a97bbc0344ccbe6d3a9e3b0ff25f6b998176c92effaa8b2657c496c12caf4b4",
+      "point_sha256_nat": "62687262819656738968337340360904053836590415552882514670899360501851069543604"
+    },
+    {
+      "point_key": "Titlul II | pct. 11",
+      "title_label": "Titlul II",
+      "title_idx": 2,
+      "point_desig_str": "11",
+      "point_desig_num": 1100,
+      "target_art": "22",
+      "target_art_desig_num": 2200,
+      "target_para": "1",
+      "target_para_desig_num": 100,
+      "point_sha256": "b63a0680d448e33f33262ced5bf099da3c5221f94ce3ee44cae39381ba0f1da4",
+      "point_sha256_nat": "82423460455619073201138980991952437503898998728570672317660078333796732050852"
+    },
+    {
+      "point_key": "Titlul IV | pct. 46",
+      "title_label": "Titlul IV",
+      "title_idx": 4,
+      "point_desig_str": "46",
+      "point_desig_num": 4600,
+      "target_art": "131",
+      "target_art_desig_num": 13100,
+      "target_para": null,
+      "target_para_desig_num": 0,
+      "point_sha256": "88279ba38779718049db4c88022e64863f233e3a7b4167af5f8af9e4a4ce8154",
+      "point_sha256_nat": "61584528622272763367960342846866423760169667324776470233735913444588961825108"
+    },
+    {
+      "point_key": "Titlul VII | pct. 37",
+      "title_label": "Titlul VII",
+      "title_idx": 7,
+      "point_desig_str": "37",
+      "point_desig_num": 3700,
+      "target_art": "291",
+      "target_art_desig_num": 29100,
+      "target_para": "2",
+      "target_para_desig_num": 200,
+      "point_sha256": "21e90e42ea00f396628eac0c2077ba44b364e9c9cfcc3752e3dbf4f991eaf01b",
+      "point_sha256_nat": "15338097797789957145316871345072603823105855911851591194337799192575923122203"
+    },
+    {
+      "point_key": "Titlul VII | pct. 79",
+      "title_label": "Titlul VII",
+      "title_idx": 7,
+      "point_desig_str": "79",
+      "point_desig_num": 7900,
+      "target_art": "305",
+      "target_art_desig_num": 30500,
+      "target_para": "2",
+      "target_para_desig_num": 200,
+      "point_sha256": "e8d5f94c1ec1a739d15693476269ba872b145d871c2a9d833cca9a9aa15328c2",
+      "point_sha256_nat": "105314639883150928585172754497318606573268553409104818502497343927972286113986"
+    }
+  ],
+  "substantively_conflicting_norm_refs": [
+    {
+      "point_key": "Titlul III | pct. 1",
+      "title_label": "Titlul III",
+      "title_idx": 3,
+      "point_desig_str": "1",
+      "point_desig_num": 100,
+      "target_art": "47",
+      "target_art_desig_num": 4700,
+      "target_para": "1",
+      "target_para_desig_num": 100,
+      "conflict_reason": "Cites stale Art. 53 taxable base for microenterprise threshold instead of live FY 2026 Art. 54(1) accounting turnover (cifra de afaceri) and stale EUR 500,000 ceiling vs live EUR 100,000.",
+      "point_sha256": "13cc0531c2d838603af64db2df8849bada8deb467bcbae95b9df4c34c233aeeb",
+      "point_sha256_nat": "8954416774585504847901870343885479751339437114668759070690442103010515726059"
+    },
+    {
+      "point_key": "Titlul V | pct. 8",
+      "title_label": "Titlul V",
+      "title_idx": 5,
+      "point_desig_str": "8",
+      "point_desig_num": 800,
+      "target_art": "148",
+      "target_art_desig_num": 14800,
+      "target_para": "1",
+      "target_para_desig_num": 100,
+      "conflict_reason": "Applies the superseded estimated-income threshold test, repealed Art. 120 procedure (15 March filing), and only a single 12-MW floor, whereas live Art. 148(1)-(2) tests realized income declared under Art. 122 while retaining a taxpayer-chosen base ('venitul ales') floored at 12 MW or 24 MW (24,300 lei vs 12,150 lei minimum CAS on 100,000 lei net).",
+      "point_sha256": "e2403a612a6fba91a3ac225f889b0bf076928b7507a80d0186c23199e059169f",
+      "point_sha256_nat": "102336184912836039741990607211987968786616087360636080143526285208977883600543"
+    },
+    {
+      "point_key": "Titlul V | pct. 16",
+      "title_label": "Titlul V",
+      "title_idx": 5,
+      "point_desig_str": "16",
+      "point_desig_num": 1600,
+      "target_art": "170",
+      "target_art_desig_num": 17000,
+      "target_para": "1",
+      "target_para_desig_num": 100,
+      "conflict_reason": "Applies flat 12-minimum-wage estimated CASS (4,860 lei) tied to repealed Art. 120. Under live 2026 law, independent activities under Art. 170(1) + Art. 174(6)-(8) (Art. 155(1)(b)) use realized net income (or income norm) capped at 72 minimum wages, with a conditional 6-MW minimum on positive income subject to Art. 174(7)-(8) exceptions (e.g. qualifying salary >= 6 MW under Art. 174(7)(a) waives the difference up to 6 MW, and 0 net income owes 0 lei; 20,000 lei CASS on 200,000 lei PFA net), while Art. 155(1)(c)-(h) categories (e.g. rent, dividends) use the 6/12/24 minimum-wage bands under Art. 170(2)-(3) (9,720 lei CASS on 100,000 lei rent).",
+      "point_sha256": "29b3c7a2cca4329cc0019d1b95034b11b1f6a21d76d29433254f0a350c391e61",
+      "point_sha256_nat": "18862470253094878636972947140339679591191087588450794520989174188226958138977"
+    }
+  ],
+  "worked_examples_audit": {
+    "total_worked_examples": 111,
+    "rate_drift_summary": {
+      "stale_vat_20_or_24_pct_examples": [
+        44,
+        45,
+        52,
+        58,
+        60,
+        61,
+        62,
+        63,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        83,
+        87,
+        88,
+        89,
+        98,
+        99,
+        100,
+        101,
+        102
+      ],
+      "stale_vat_20_or_24_pct_count": 26,
+      "stale_vat_9_or_5_pct_examples": [
+        46,
+        52,
+        56
+      ],
+      "stale_vat_9_or_5_pct_count": 3,
+      "updated_vat_21_or_11_pct_examples": [
+        64,
+        65,
+        66,
+        68,
+        69
+      ],
+      "updated_vat_21_or_11_pct_count": 5,
+      "stale_dividend_5_pct_examples": [
+        20
+      ],
+      "stale_micro_500k_eur_examples": [
+        17,
+        18
+      ],
+      "stale_imca_1_pct_examples": [
+        5,
+        6
+      ],
+      "stale_2018_cass_cas_22800_examples": [
+        22,
+        23,
+        24,
+        25,
+        27,
+        28
+      ],
+      "stale_pfa_100_pct_loss_carryforward_examples": [
+        19
+      ]
+    },
+    "curated_examples": [
+      {
+        "index": 9,
+        "status_2026": "matches_2026",
+        "location": "Titlul II | Cap. II Secț. 3 (Art. 22 / pct. 11)",
+        "title_label": "Titlul II",
+        "parent_point": "",
+        "label": "Exemplul 1",
+        "fiscal_code_articles_referenced": [
+          "28"
+        ],
+        "summary": "Reinvested profit 16% tax exemption & 5% legal reserve split",
+        "text_sha256": "8b76d5d59806366222f2defd646601e038e010315ee25943aeb4932fa2cebadd",
+        "text_sha256_nat": "63081449737168407809079861478793703236254094100166227584375270496767023430365"
+      },
+      {
+        "index": 16,
+        "status_2026": "matches_2026",
+        "location": "Titlul III | pct. 1 (Art. 47(1^1))",
+        "title_label": "Titlul III",
+        "parent_point": "1",
+        "label": "Exemplul 1",
+        "fiscal_code_articles_referenced": [
+          "47",
+          "53"
+        ],
+        "summary": "Microenterprise linked enterprises direct/indirect holding chains (70%, 35%, 41% > 25%)",
+        "text_sha256": "9c7c710e268a13d6244fa65274999887e96bee0f567120629efc18d8c9e00968",
+        "text_sha256_nat": "70780673693857185783569548485806274327700153145965383460463546076153765693800"
+      },
+      {
+        "index": 21,
+        "status_2026": "matches_2026",
+        "location": "Titlul IV | pct. 46 (Art. 131 & Art. 66)",
+        "title_label": "Titlul IV",
+        "parent_point": "46",
+        "label": "Exemplul 2",
+        "fiscal_code_articles_referenced": [
+          "131",
+          "59",
+          "61"
+        ],
+        "summary": "Foreign interest tax credit (Malta 3,000 EUR; 10% RO tax = 1,370.50 -> 1,370 lei Art. 66 half-down; net 685 lei)",
+        "text_sha256": "06d9d551d95036113bfa68f972cdee1cf17b58b1bda18f5e29f1c4873f9f65ac",
+        "text_sha256_nat": "3098755183169818425107180920161332787694881930868565752913012268710865364396"
+      },
+      {
+        "index": 82,
+        "status_2026": "matches_2026",
+        "location": "Titlul VII | pct. 79 (Art. 305)",
+        "title_label": "Titlul VII",
+        "parent_point": "79",
+        "label": "Exemplul",
+        "fiscal_code_articles_referenced": [
+          "305"
+        ],
+        "summary": "Capital goods 20-year VAT negative adjustment (5,000,000 * 14/20 = 3,500,000 lei)",
+        "text_sha256": "e4ec57aefdf860bcb480c05986ce6eda27be87ba4cc291008bbf3e3b0169e194",
+        "text_sha256_nat": "103544910553981512639432575042900363874277049124668277526233729205365679710612"
+      },
+      {
+        "index": 5,
+        "status_2026": "stale_pre_2026_rate",
+        "location": "Titlul II | pct. 4^1 (Art. 18^1)",
+        "title_label": "Titlul II",
+        "parent_point": "4^1",
+        "label": "Exemplul 1",
+        "fiscal_code_articles_referenced": [
+          "1",
+          "18^1",
+          "18^3",
+          "22",
+          "25"
+        ],
+        "summary": "IMCA 1% = 6,700 vs 2026 Art. 18^1(16) 0.5% = 3,350 (< 4,300 comparison profit tax: flips off IMCA!)",
+        "text_sha256": "bc2402d7903ed57562a5a25b7e9ec1fc79bbbbce54f4050dfd1f0e11cd88c9a9",
+        "text_sha256_nat": "85098441643058148204118932945484152321602668673516859593072493323417941494185"
+      },
+      {
+        "index": 17,
+        "status_2026": "stale_pre_2026_threshold",
+        "location": "Titlul III | pct. 1 (Art. 47(1)(c) & (1^1)(d))",
+        "title_label": "Titlul III",
+        "parent_point": "1",
+        "label": "Exemplul 2",
+        "fiscal_code_articles_referenced": [
+          "47",
+          "53"
+        ],
+        "summary": "Linked PJ+PFA 1,500,000 lei vs stale 500,000 EUR (eligible) vs 2026 100,000 EUR (disqualified!)",
+        "text_sha256": "0cc735dca2f5fbb16efa711c0593ad65c70803e4856e40189a98c5adc5cfda89",
+        "text_sha256_nat": "5779728489796524674747938992903717596749867116519655566089047821549243980425"
+      },
+      {
+        "index": 20,
+        "status_2026": "stale_pre_2026_rate",
+        "location": "Titlul IV | pct. 46 (Art. 131 & Art. 97(7))",
+        "title_label": "Titlul IV",
+        "parent_point": "46",
+        "label": "Exemplul 1",
+        "fiscal_code_articles_referenced": [
+          "131",
+          "59",
+          "61"
+        ],
+        "summary": "Czech dividend credit uses stale 5% RO rate (1,142 -> 0 due) vs 2026 16% (3,655 -> 1,371 lei due!)",
+        "text_sha256": "38e728934daba850a14a66ec1e99f6b4b8958f035dc5550aa0434e9ca6068635",
+        "text_sha256_nat": "25737941233772418472754235987917246171644090450972341119550410046195827639861"
+      },
+      {
+        "index": 52,
+        "status_2026": "stale_pre_2026_rate",
+        "location": "Titlul VII | Cap. VII Secț. 1 (Art. 286 & Art. 291)",
+        "title_label": "Titlul VII",
+        "parent_point": "",
+        "label": "Exemplul nr. 2",
+        "fiscal_code_articles_referenced": [],
+        "summary": "10% invoice discount uses stale 20%/9% VAT (360+405=765) vs 2026 21%/11% (378+495=873, +108 lei!)",
+        "text_sha256": "80ddcad9478863bdbc80acb1d98c578719906525b3d67913470796cce47b2563",
+        "text_sha256_nat": "58287917830577879255474460568559370983026439954667460143492390718163805480291"
+      }
+    ]
+  }
+}

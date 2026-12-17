@@ -1,0 +1,626 @@
+{
+  "schema_version": "batch_a_acts_v1",
+  "normalization": "normalize_v1",
+  "generated_at_utc": "2026-12-10T11:12:39.411689+00:00",
+  "act_count": 14,
+  "acts": [
+    {
+      "act_id": "oug_153_2020",
+      "citation": "OUG nr. 153/2020",
+      "official_gazette": "MO nr. 817 din 4 septembrie 2020",
+      "format": "pdf",
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_153_2020.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_153_2020.pdf",
+        "http_status": 200,
+        "content_type": "cached-local",
+        "bytes": 116249,
+        "raw_path": "data/raw/batch_a/oug_153_2020.pdf",
+        "raw_sha256": "42e6a9954e5a4fb46a4af6e17729f5d0a5107f9ce2e2f1c1595dcd3a043bf0a4",
+        "fetched_at_utc": "2026-12-10T11:12:36.489761+00:00",
+        "reused_local": true
+      },
+      "full_text_chars": 24800,
+      "full_text_sha256": "86a9cf0b861546d6d44947460214ce837d0dacd02f069271e83fc13063d1d9f4",
+      "key_extract_sha256": "42129e51802c5cae5efe1cc38728d01f4e4aa207ed8ce007ef0130678a8c526e",
+      "key_extracts": {
+        "art_I_alin_1_bonuses": {
+          "text": "Articolul I (1) Contribuabilii plătitori de impozit pe profit, indiferent de sistemul de declarare și plată prevăzut la art. 41 din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare, denumită în continuare Codul fiscal, contribuabilii plătitori de impozit pe veniturile microîntreprinderilor potrivit titlului III „Impozitul pe veniturile microîntreprinderilor“ din Codul fiscal, precum și contribuabilii care intră sub incidența prevederilor Legii nr. 170/2016 privind impozitul specific unor activități, cu completările ulterioare, beneficiază de reduceri ale impozitului pe profit anual/impozitului pe veniturile microîntreprinderilor/impozitului specific unor activități, astfel: a) 2%, în cazul în care capitalul propriu contabil, prezentat în situațiile financiare anuale, respectiv în raportările contabile anuale pentru sediile permanente ale persoanelor juridice rezidente în state aparținând Spațiului Economic European, în anul pentru care datorează impozitul, este pozitiv. Pentru contribuabilii care, potrivit prevederilor legale, au obligația constituirii capitalului social, capitalul propriu contabil trebuie să îndeplinească concomitent și condiția de a fi la nivelul unei valori cel puțin egale cu jumătate din capitalul social subscris; b) dacă înregistrează o creștere anuală a capitalului propriu ajustat al anului pentru care datorează impozitul față de capitalul propriu ajustat înregistrat în anul precedent și îndeplinește concomitent condiția prevăzută la lit. a), reducerile au următoarele valori: Procentul de reducere a impozitului Intervalele de creștere anuală a capitalului propriu ajustat 5% până la 5% inclusiv 6% peste 5% și până la 10% inclusiv 7% peste 10% și până la 15% inclusiv 8% peste 15% și până la 20% inclusiv 9% peste 20% și până la 25% inclusiv 10% peste 25% c) 3%, dacă înregistrează o creștere peste nivelul prevăzut la alin. (4) a capitalului propriu ajustat al anului pentru care datorează impozitul față de capitalul propriu ajustat înregistrat în anul 2020 și dacă îndeplinește concomitent condiția prevăzută la lit. a). Prevederile prezentei litere se aplică începând cu anul 2022, respectiv începând cu anul fiscal modificat care începe în anul 2022. (2) În cazul în care sunt aplicabile două sau trei din reducerile prevăzute la alin. (1), pentru determinarea valorii reducerii, procentele corespunzătoare acestora se adună, iar valoarea rezultată se aplică asupra impozitului.",
+          "chars": 2467,
+          "text_sha256": "14b47b8b313f1bde0c471486685e229870a1853218aa59c232fdfbb64733d202"
+        },
+        "art_I_alin_13_deadlines": {
+          "text": "(13) Pe perioada aplicării prevederilor prezentului articol, termenele pentru depunerea declarațiilor și pentru plata impozitului sunt următoarele: a) pentru contribuabilii plătitori de impozit pe profit, prin derogare de la prevederile art. 41 și 42 din Codul fiscal, termenul pentru depunerea declarației anuale privind impozitul pe profit și plata impozitului pe profit aferent anului fiscal respectiv este până la data de 25 iunie inclusiv a anului următor, iar pentru contribuabilii care intră sub incidența prevederilor art. 16 alin. (5) din Codul fiscal până la data de 25 a celei de-a șasea luni inclusiv de la închiderea anului fiscal modificat; b) pentru contribuabilii plătitori de impozit pe veniturile microîntreprinderilor, prin derogare de la prevederile art. 56 din Codul fiscal, termenul pentru depunerea declarației aferente trimestrului IV și plata impozitului aferent acestui trimestru este până la data de 25 iunie inclusiv a anului următor; c) pentru plătitorii de impozit specific unor activități, prin derogare de la prevederile art. 8 din Legea nr. 170/2016, cu completările ulterioare, termenul pentru depunerea declarației aferente semestrului II și plata impozitului aferent acestui semestru este până la data de 25 iunie inclusiv a anului următor.",
+          "chars": 1276,
+          "text_sha256": "ec6aed9bb020fa2bc24ee8e9b80bc2188e1c50d95e1fcca4aa0dd005ba6d7f87"
+        },
+        "art_VI_period": {
+          "text": "Articolul VI Prevederile art. I intră în vigoare începând cu data de 1 ianuarie 2021 și se aplică pentru perioada 2021-2025.",
+          "chars": 124,
+          "text_sha256": "76d8c6b7a25e4ffc666ba3bb265ba3fb9f96fbd185c66f092fcbebd8c9846fb1"
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 9,
+        "application_period": "2021-2025",
+        "d101_profit_tax_deadline": "25 iunie inclusiv (or 25th of 6th month for modified FY)",
+        "q4_micro_deadline": "25 iunie inclusiv",
+        "equity_bonus_tiers": "2% (positive equity >= 50% share capital) + 5%-10% (annual growth 5%-25%+) + 3% (multi-year growth vs 2020)"
+      }
+    },
+    {
+      "act_id": "oug_156_2024",
+      "citation": "OUG nr. 156/2024",
+      "official_gazette": "MO nr. 1334 din 31 decembrie 2024",
+      "format": "pdf",
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_156_2024.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_156_2024.pdf",
+        "http_status": 200,
+        "content_type": "cached-local",
+        "bytes": 245356,
+        "raw_path": "data/raw/batch_a/oug_156_2024.pdf",
+        "raw_sha256": "1e52bf2722bbb7d19ea8ba2868fad591684277957923891aa9e92cc0f3fecccf",
+        "fetched_at_utc": "2026-12-10T11:12:36.656090+00:00",
+        "reused_local": true
+      },
+      "full_text_chars": 96597,
+      "full_text_sha256": "ddd9cb02f47f0e9b0443c2dac7de34ab7eb2026c8a294f8dda433a48e0409035",
+      "key_extract_sha256": "697a6f11cdf8cc3be1e72f784af8d447858a3bd9a2b6f63dd1a4bd16cbeb5bfc",
+      "key_extracts": {
+        "art_LXV": {
+          "text": "Art. LXV - (1) Prevederile art. LXIV intră în vigoare la data de 1 ianuarie 2025. (2) Prin excepție de la alin. (1), pentru contribuabilii care intră sub incidența art. 16 alin. (5) din Codul fiscal, prevederile art. LXIV pct. 1 intră în vigoare în prima zi a anului fiscal modificat care începe în anul 2025. (3) Prevederile art. LXIV pct. 7, 8 și 10 - 14 se aplică începând cu veniturile aferente lunii ianuarie 2025. (4) Prevederile art. LXIV pct. 1, 9 și 15 se aplică veniturilor din dividende distribuite după data de 1 ianuarie 2025. (5) În cazul dividendelor distribuite în baza situațiilor financiare interimare întocmite în cursul anului 2024/anului fiscal modificat care începe în anul 2024, cota de impozit pe dividende este de 8%, fără recalcularea impozitului pe dividendele respective, după regularizarea acestora pe baza situațiilor financiare anuale aferente exercițiului financiar 2024/anului fiscal modificat care începe în anul 2024, aprobate potrivit legii.",
+          "chars": 977,
+          "text_sha256": "697a6f11cdf8cc3be1e72f784af8d447858a3bd9a2b6f63dd1a4bd16cbeb5bfc"
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 22,
+        "art_LXIV_effective_date": "2025-01-01",
+        "dividend_10pct_applies_from": "dividends distributed after 2025-01-01 (Art. LXV(4))",
+        "interim_2024_dividend_rate_pct": 8,
+        "interim_2024_no_recalculation": true
+      }
+    },
+    {
+      "act_id": "legea_141_2025",
+      "citation": "Legea nr. 141/2025",
+      "official_gazette": "MO nr. 699 din 25 iulie 2025",
+      "format": "pdf",
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/L_141_2025.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/L_141_2025.pdf",
+        "http_status": 200,
+        "content_type": "cached-local",
+        "bytes": 531837,
+        "raw_path": "data/raw/batch_a/legea_141_2025.pdf",
+        "raw_sha256": "ee46f1e5164bdd0262de8707269cb83d263dadf40366f5b273e79699bbc434ef",
+        "fetched_at_utc": "2026-12-10T11:12:36.732600+00:00",
+        "reused_local": true
+      },
+      "full_text_chars": 162855,
+      "full_text_sha256": "5a089063e635693996cf17d1cc2ea407349164ebee6becaf7624cc859d35ef2b",
+      "key_extract_sha256": "2d761fe9907f3db78edc3232c957edcf884cdb9cbbd8b9fd25f52c53563a0c11",
+      "key_extracts": {
+        "art_III_transitional_housing_vat_9pct": {
+          "text": "Art. III - (1) Persoana fizică, în mod individual sau în comun cu altă persoană fizică/alte persoane fizice, poate achiziționa în perioada 1 august 2025 - 31 iulie 2026 inclusiv o singură locuință cu cota redusă de TVA de 9%, dacă se îndeplinesc în mod cumulativ următoarele condiții: a) locuința are o suprafață utilă de maximum 120 mp, exclusiv anexele gospodărești, și o valoare, inclusiv a terenului pe care este construită, care nu depășește suma de 600.000 lei, exclusiv taxa pe valoarea adăugată; b) locuința în momentul livrării, care nu poate depăși data de 31 iulie 2026, să poată fi locuită ca atare, conform condițiilor legale în vigoare la data încheierii actelor juridice între vii care au ca obiect plata în avans pentru achiziționarea unei astfel de locuințe. Suprafața utilă a locuinței este cea definită prin Legea locuinței nr. 114/1996, republicată, cu modificările și completările ulterioare. Anexele gospodărești sunt cele definite prin Legea nr. 50/1991 privind autorizarea executării lucrărilor de construcții, republicată, cu modificările și completările ulterioare; c) nu a achiziționat o altă locuință cu cotă redusă de TVA începând cu 1 ianuarie 2023, conform informațiilor din \"Registrul achizițiilor de locuințe cu cota redusă de TVA\", prevăzut de Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare; d) a încheiat până la data de 1 august 2025 un act juridic între vii care are ca obiect plata în avans pentru achiziționarea unei astfel de locuințe. (2) Pentru a beneficia de cota redusă de 9%, pe lângă condițiile prevăzute la alin. (1), persoana fizică, în mod individual sau în comun cu altă persoană fizică/alte persoane fizice, pentru actele juridice între vii care au ca obiect plata în avans pentru achiziționarea unei locuințe, încheiate în perioada 3 iulie - 31 iulie 2025 inclusiv, la data livrării locuinței trebuie să facă dovada achitării unui avans de 20% din valoarea locuinței exclusiv TVA, achitat integral până la data de 31 iulie 2025 inclusiv. (3) În \"Registrul achizițiilor de locuințe cu cota redusă de TVA\" se înscriu și informațiile din actele juridice între vii care au ca obiect transferul dreptului de proprietate pentru locuințele prevăzute la alin. (1) și (2), autentificate până la data de 31 iulie 2026 inclusiv. Notarii publici sunt obligați: a) să verifice îndeplinirea condiției referitoare la achiziția unei singure locuințe cu cota redusă de TVA, prin consultarea \"Registrului achizițiilor de locuințe cu cota redusă de TVA\", înainte de autentificarea actelor juridice între vii care au ca obiect transferul dreptului de proprietate sau plata în avans pentru achiziția unei astfel de locuințe și, în situația în care constată că nu este îndeplinită această condiție, să le autentifice doar dacă livrarea se efectuează cu cota standard de TVA; b) să completeze \"Registrul achizițiilor de locuințe cu cota redusă de TVA\" la data autentificării actelor juridice între vii care au ca obiect transferul dreptului de proprietate pentru locuințele prevăzute la alin. (1) și (2); c) să înscrie în actele juridice între vii care au ca obiect transferul dreptului de proprietate sau plata în avans pentru achiziția unei astfel de locuințe cu cota redusă de TVA de 9% mențiuni cu privire la respectarea obligațiilor prevăzute la lit. a) și, după caz, la lit. b); d) să înscrie în actele juridice între vii care au ca obiect transferul dreptului de proprietate sau plata în avans pentru locuințele prevăzute la alin. (1) și (2) cota de TVA aplicată, indiferent dacă TVA se aplică la preț sau este inclusă în preț. (4) Până la data de 1 august 2026 se aplică o cotă redusă de TVA de 9% pentru livrarea de clădiri, inclusiv a terenului pe care sunt construite, către primării în vederea atribuirii de către acestea cu chirie subvenționată unor persoane sau familii a căror situație economică nu le permite accesul la o locuință în proprietate sau închirierea unei locuințe în condițiile pieței, dacă au fost încheiate până la data de 1 august 2025 acte juridice între vii care au ca obiect plata în avans pentru achiziționarea acestora.",
+          "chars": 4121,
+          "text_sha256": "17ec69743f545b06753764d448844c25c2c92633ab7141dd73866242ad3f7c3f"
+        },
+        "art_VII_commencement_dates": {
+          "text": "Art. VII - (1) Prevederile art. II - VI intră în vigoare la data de 1 august 2025 și se aplică după cum urmează: a) prevederile art. II pct. 1, referitoare la modificarea art. 43 alin. (2) din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare, se aplică veniturilor din dividende distribuite începând cu data de 1 ianuarie 2026, respectiv începând cu prima zi a anului fiscal modificat care începe în anul 2026 pentru contribuabilii care intră sub incidența art. 16 alin. (5) din Legea nr. 227/2015, cu modificările și completările ulterioare; b) prevederile art. II pct. 4, 8 și 9 se aplică pentru veniturile plătite începând cu data de 1 august 2025; c) prevederile art. II pct. 5 referitor la modificarea dispozițiilor art. 97 alin. (7) din Legea nr. 227/2015, cu modificările și completările ulterioare, se aplică veniturilor din dividende distribuite începând cu data de 1 ianuarie 2026; d) prevederile art. II pct. 6 se aplică veniturilor plătite de societatea emitentă și înregistrate în contul contribuabilului începând cu data de 1 august 2025, indiferent de data emiterii obligațiunilor de societăți, persoane juridice rezidente în România, pe piețe de capital din afara României; e) prevederile art. II pct. 7, 10, 12, 13, 21, 22, 24, 25 - 28 și 30 - 32 se aplică veniturilor aferente lunii august 2025; f) prevederile art. II pct. 34 și 35 se aplică veniturilor anului 2025 pentru care termenul de declarare este până la data de 25 mai 2026; g) prevederile art. II pct. 37 și 38 se aplică în cazul opțiunilor exercitate pentru plata contribuției de asigurări sociale de sănătate începând cu data de 1 august 2025; h) prevederile art. II pct. 41 se aplică veniturilor din dividende distribuite începând cu data de 1 ianuarie 2026, respectiv începând cu prima zi a anului fiscal modificat care începe în anul 2026 pentru contribuabilii care intră sub incidența art. 16 alin. (5) din Legea nr. 227/2015, cu modificările și completările ulterioare. (2) În cazul dividendelor distribuite în baza situațiilor financiare interimare întocmite în cursul anului 2025/anului fiscal modificat care începe în anul 2025, cota de impozit pe dividende este de 10%, fără recalcularea impozitului pe dividendele respective, după regularizarea acestora pe baza situațiilor financiare anuale aferente exercițiului financiar 2025/anului fiscal modificat care începe în anul 2025, aprobate potrivit legii. (3) Prevederile art. II referitoare la obligațiile fiscale privind contribuția de asigurări sociale de sănătate datorată pentru veniturile din pensii se aplică veniturilor aferente perioadei cuprinse între 1 august 2025 și 31 decembrie 2027.\"",
+          "chars": 2672,
+          "text_sha256": "98b96c90cd15115d6828f5100c699bd0a7d30f9c422db74ff98c1adb5c3fb223"
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 45,
+        "housing_vat_9pct_window": "2025-08-01 to 2026-07-31 inclusive",
+        "housing_max_usable_area_sqm": 120,
+        "housing_max_value_ron_excl_vat": 600000,
+        "housing_july_3_to_31_2025_advance_pct": 20,
+        "housing_municipalities_deadline": "2026-08-01 (exclusive; last direct 9% day 2026-07-31)",
+        "dividend_16pct_art_97_7_commencement": "2026-01-01 distributions (Art. VII(1)(c))",
+        "interim_2025_dividend_10pct_protection": true,
+        "art_II_pct_34_35_2025_income_d212_deadline": "2026-05-25 (Art. VII(1)(f))",
+        "pensions_cass_window": "2025-08-01 to 2027-12-31 (Art. VII(3))"
+      }
+    },
+    {
+      "act_id": "oug_8_2026",
+      "citation": "OUG nr. 8/2026",
+      "official_gazette": "MO nr. 147 din 25 februarie 2026",
+      "format": "pdf",
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_8_2026.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_8_2026.pdf",
+        "http_status": 200,
+        "content_type": "cached-local",
+        "bytes": 201044,
+        "raw_path": "data/raw/batch_a/oug_8_2026.pdf",
+        "raw_sha256": "0bc0a3da81524f9edb91e645108b24ac475b46b4ac1a3b0ddedf7576a09d223e",
+        "fetched_at_utc": "2026-12-10T11:12:36.882920+00:00",
+        "reused_local": true
+      },
+      "full_text_chars": 103598,
+      "full_text_sha256": "22a5f25970db636ec4e79267f2fd1657e4c15bc3361593a4f738c622beacb4f7",
+      "key_extract_sha256": "2b08f24ebcef2cd9c278c709ea42f67a6a83225961dfa9f6403e7e9773565a7a",
+      "key_extracts": {
+        "art_6_pct_2_art_20_1_rd_credit": {
+          "text": "2. După articolul 20 se introduce un nou articol, art. 201, cu următorul cuprins: \"Credit fiscal pentru cheltuielile de cercetare-dezvoltare Art. 201 - (1) Pentru determinarea impozitului pe profit/impozitului minim pe cifra de afaceri, contribuabilii aplică stimulentul fiscal prevăzut la art. 20 alin. (1) lit. a) sau creditul fiscal pentru cheltuielile de cercetare- dezvoltare prevăzut de prezentul articol. (2) Creditul fiscal reprezintă suma determinată prin aplicarea procentului de 10% la valoarea cheltuielilor eligibile pentru activitățile de cercetare-dezvoltare, potrivit prevederilor art. 20, înregistrate de contribuabil în perioada fiscală pentru care se efectuează calculul impozitului pe profit sau al impozitului minim pe cifra de afaceri. (3) Creditul fiscal determinat potrivit prevederilor alin. (2) se scade anual din impozitul pe profit/impozitul minim pe cifra de afaceri datorat și se înregistrează în registrul de evidență fiscală al contribuabilului. În cazul în care creditul fiscal este scăzut parțial din impozitul pe profit anual/impozitul minim pe cifra de afaceri anual, diferența se compensează sau se restituie în condițiile prevăzute la alin. (4) și (5). (4) Creditul fiscal, care se compensează sau se restituie, se stabilește la sfârșitul anului fiscal/anului fiscal modificat în care acesta este determinat. Pentru calculul diferenței care se compensează/restituie potrivit alin. (3) se au în vedere următoarele: a) impozitul pe profit anual reprezintă impozitul pe profit anual după scăderea, în ordinea prevăzută de prezenta literă, a sumelor reprezentând: credit fiscal extern, impozit pe profit scutit potrivit prevederilor art. 22, impozit pe profit scutit potrivit Legii nr. 566/2004, cu modificările și completările ulterioare, sponsorizare/mecenat, alte sume care se scad din impozitul pe profit potrivit legilor speciale, după caz; b) impozitul minim pe cifra de afaceri anual reprezintă impozitul minim pe cifra de afaceri anual rezultat după scăderea, în ordinea prevăzută de prezenta literă, a sumelor reprezentând: credit fiscal extern și sponsorizare/mecenat. În cazul grupului fiscal, impozitul minim pe cifra de afaceri anual reprezintă impozitul minim pe cifra de afaceri anual rezultat după scăderea sumelor reprezentând creditul fiscal extern, sponsorizare/ mecenat, precum și a valorii rezultate prin aplicarea cotei de 16% asupra deducerii suplimentare pentru cercetare-dezvoltare, după caz, dacă un membru al grupului a optat pentru aplicarea prevederilor art. 181 alin. (111). (5) Diferența de credit fiscal prevăzută la alin. (3) și (4) reprezintă creanță fiscală a contribuabilului și poate fi utilizată, în următorii 4 ani fiscali/ani fiscali modificați, consecutivi, pentru stingerea, prin compensare, a obligațiilor fiscale restante reprezentând impozit pe profit/impozit minim pe cifra de afaceri sau alte taxe, impozite și contribuții, cu excepția impozitului suplimentar sau a impozitului suplimentar național reglementat de prevederile Legii nr. 431/2023 privind asigurarea unui nivel minim global de impozitare a grupurilor de întreprinderi multinaționale și a grupurilor naționale de mari dimensiuni, cu modificările și completările ulterioare, și a obligațiilor fiscale cu reținere la sursă stabilite prin declarații fiscale depuse de contribuabil sau prin restituire, în condițiile prevăzute de prevederile art. 167 și 168 din Legea nr. 207/2015, cu modificările și completările ulterioare. (6) Prin derogare de la prevederile art. 219 din Legea nr. 207/2015, cu modificările și completările ulterioare, dreptul contribuabililor de a cere restituirea diferenței de credit fiscal prevăzută la alin. (3) și (4) este supus termenului special de prescripție de 4 ani prevăzut la alin. (5). (7) Termenul special de prescripție de 4 ani prevăzut la alin. (5) începe să curgă din prima zi a anului fiscal/anului fiscal modificat, următor celui pentru care se determină creditul fiscal potrivit prezentului articol. (8) Prevederile art. 20 alin. (1) lit. b) se aplică și în situația în care contribuabilul optează pentru aplicarea creditului fiscal potrivit prezentului articol. (9) Prevederile art. 20 alin. (2)-(6) se aplică în mod corespunzător. (10) În cazul grupului fiscal se au în vedere și următoarele reguli: a) membrul grupului fiscal care optează pentru aplicarea prevederilor prezentului articol determină și comunică persoanei juridice responsabile valoarea reprezentând creditul fiscal pentru cheltuielile de cercetare- dezvoltare, în funcție de situația individuală; b) persoana juridică responsabilă însumează valorile reprezentând creditul fiscal pentru cheltuielile de cercetare-dezvoltare transmise de membrii grupului fiscal și aplică, în mod corespunzător, prevederile alin. (3) - (7). (11) Procedura de compensare/restituire a diferenței de credit fiscal, precum și modelul formularului se aprobă prin ordin al președintelui Agenției Naționale de Administrare Fiscală.\"",
+          "chars": 4958,
+          "text_sha256": "633872d348cd8206e2a652da534222567275bb3dc39645ccc21cb92d3599c667"
+        },
+        "art_6_pct_15_24_micro_art_47_54": {
+          "text": "15. La articolul 47 alineatul (1), litera c) se modifică și va avea următorul cuprins: \"c) a realizat venituri care nu au depășit echivalentul în lei a 100.000 euro. Cursul de schimb pentru determinarea echivalentului în euro este cel valabil la închiderea exercițiului financiar în care s-au înregistrat veniturile;\". 16. La articolul 47, partea introductivă a alineatului (11) se modifică și va avea următorul cuprins: \"(11) În aplicarea prevederilor alin. (1) lit. c) limita privind veniturile realizate se verifică luând în calcul veniturile realizate de persoana juridică română, cumulate cu veniturile întreprinderilor legate cu aceasta, iar veniturile care se iau în calcul sunt cele care constituie cifra de afaceri definită potrivit reglementărilor contabile aplicabile/veniturile menționate la lit. d), după caz. În sensul prezentului titlu, persoana juridică română este legată cu o altă persoană dacă există oricare dintre următoarele raporturi:\". 17. La articolul 48, alineatul (2) se modifică și va avea următorul cuprins: \"(2) Persoanele juridice române pot opta să aplice impozitul reglementat de prezentul titlu începând cu anul fiscal următor celui în care îndeplinesc condițiile de microîntreprindere prevăzute la art. 47 alin. (1). Pentru aplicarea sistemului de impunere pe veniturile microîntreprinderii în anul fiscal 2026, condiția prevăzută la art. 47 alin. (1) lit. i) se consideră îndeplinită dacă situațiile financiare anuale sunt depuse până la data de 31 martie 2026 inclusiv.\" 18. La articolul 48, alineatele (3) și (31) se modifică și vor avea următorul cuprins: \"(3) O persoană juridică română care este nou-înființată poate opta să plătească impozit pe veniturile microîntreprinderilor începând cu primul an fiscal, dacă condițiile prevăzute la art. 47 alin. (1) lit. d) și h) sunt îndeplinite la data înregistrării în registrul comerțului, iar cea prevăzută la lit. g) în termen de 90 de zile inclusiv de la data înregistrării persoanei juridice respective. În cazul în care, în acest termen, nu se îndeplinește condiția de la art. 47 alin. (1) lit. g), microîntreprinderea datorează impozit pe profit începând cu trimestrul următor celui în care expiră perioada de 90 de zile. (31) În sensul prezentului titlu, în cazul în care raportul de muncă este suspendat, potrivit legii, condiția prevăzută la art. 47 alin. (1) lit. g) se consideră îndeplinită dacă perioada de suspendare este mai mică de 30 de zile și situația este înregistrată pentru prima dată în anul fiscal respectiv. În caz contrar sunt aplicabile, în mod corespunzător, dispozițiile art. 52 alin. (3).\" 19. La articolul 48, după alineatul (32) se introduce un nou alineat, alin. (33), cu următorul cuprins: \"(33) În sensul prezentului titlu, prin excepție de la prevederile alin. (31), condiția referitoare la deținerea unui salariat se consideră îndeplinită dacă salariatul se află în concediu pentru incapacitate temporară de muncă, potrivit legii, cu condiția ca perioada cumulată a concediului pentru incapacitate temporară de muncă, pe întreg anul fiscal, să nu depășească 30 de zile. În caz contrar sunt aplicabile, în mod corespunzător, dispozițiile art. 52 alin. (3).\" 20. La articolul 52, alineatul (1) se modifică și va avea următorul cuprins: \"(1) Dacă în cursul unui an fiscal o microîntreprindere realizează venituri mai mari de 100.000 euro, aceasta datorează impozit pe profit începând cu trimestrul în care s-a depășit această limită.\" 21. La articolul 52, alineatele (2), (3) și (51) se modifică și vor avea următorul cuprins: \"(2) În cazul în care, în cursul unui an fiscal, o microîntreprindere nu a depus în termen situațiile financiare anuale pentru exercițiul financiar precedent anului fiscal respectiv, dacă avea această obligație potrivit legii, microîntreprinderea datorează impozit pe profit începând cu trimestrul în care nu mai este îndeplinită această condiție. (3) În cazul în care, în cursul unui an fiscal, o microîntreprindere nu mai îndeplinește condiția prevăzută la art. 47 alin. (1) lit. g) microîntreprinderea datorează impozit pe profit începând cu trimestrul următor celui în care a încetat raportul de muncă. Pentru o microîntreprindere cu un singur salariat, al cărui raport de muncă încetează, condiția prevăzută la art. 47 alin. (1) lit. g) se consideră îndeplinită dacă, în termen de 30 de zile de la încetarea raportului de muncă, este angajat un nou salariat cu contract individual de muncă pe durată nedeterminată sau pe durată determinată pe o perioadă de cel puțin 12 luni. În cazul în care, în acest termen nu se angajează un nou salariat, microîntreprinderea datorează impozit pe profit începând cu trimestrul următor celui în care a încetat raportul de muncă. .................................................................................................. (51) În cazul microîntreprinderii care, în cursul anului fiscal, se găsește în situația prevăzută la art. 47 alin. (11), suplimentar față de regulile prevăzute la alin. (5), limita fiscală privitoare la plafonul de 100.000 euro, prevăzută la alin. (1), se verifică luând în calcul veniturile realizate de microîntreprindere, potrivit prevederilor art. 54 alin. (1), însumate cu veniturile care constituie cifra de afaceri definită potrivit reglementărilor contabile aplicabile/veniturile menționate la art. 47 alin. (11) lit. d), după caz, ale persoanelor cu care microîntreprinderea este legată.\" 22. La articolul 53 alineatul (1), litera e1) se abrogă. 23. La articolul 53 alineatul (1), după litera o) se introduce o nouă literă, lit. p), cu următorul cuprins: \"p) veniturile reprezentând bonificația acordată de către organul fiscal;\". 24. La articolul 54, alineatul (1) se modifică și va avea următorul cuprins: \"(1) Pentru încadrarea în condițiile privind nivelul veniturilor prevăzute la art. 47 alin. (1) lit. c) și la art. 52 alin. (1) se iau în calcul veniturile care constituie cifra de afaceri definită potrivit reglementărilor contabile aplicabile. Pentru aplicarea prevederilor art. 52 alin. (1), la calculul cifrei de afaceri se adaugă și veniturile din transferul mijloacelor fixe/terenurilor înregistrate cumulat de la începutul anului fiscal, în situația în care microîntreprinderea transferă, în cursul anului fiscal, mai mult de un activ din oricare subgrupă, astfel cum sunt prevăzute în Catalogul privind clasificarea și duratele normale de funcționare a mijloacelor fixe, aprobat prin hotărâre a Guvernului, respectiv mai mult de un teren.\"",
+          "chars": 6477,
+          "text_sha256": "77eda96c8554206de418ccc8b4b6eab2599a77807d1acb3815bf6f6ec5f0e9a2"
+        },
+        "art_8_d212_bonificatie_3pct": {
+          "text": "Art. 8 - Acordarea unei bonificații în cazul impozitului pe venit datorat de persoanele fizice (1) Prin derogare de la dispozițiile art. 121 din Legea nr. 227/2015, contribuabilii persoane fizice beneficiază de o bonificație de 3% din impozitul pe venit datorat pentru veniturile realizate în anul 2025, pentru care există obligația depunerii declarației prevăzute la art. 122 din aceeași lege în vederea stabilirii impozitului pe venit. (2) Bonificația prevăzută la alin. (1) se acordă dacă sunt îndeplinite, cumulativ, următoarele condiții: a) impozitul pe venit, contribuția de asigurări sociale și contribuția de asigurări sociale de sănătate datorate pentru veniturile realizate în anul 2025, inclusiv contribuția de asigurări sociale de sănătate datorată potrivit art. 180 alin. (2) din Legea nr. 227/2015 pentru anul 2025, se sting prin plată și/sau compensare, integral până la data 15 aprilie 2026 inclusiv; b) declarația unică privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice prevăzută la art. 122 din Legea nr. 227/2015 se depune până la 15 aprilie 2026 inclusiv. (3) Bonificația se determină de contribuabil și se evidențiază în mod distinct în declarația unică privind impozitul pe venit și contribuțiile sociale datorate de persoane fizice, sub rezerva verificării ulterioare. Impozitul pe venit de plată se determină prin diminuarea acestuia cu valoarea bonificației. (4) Contribuabilii care au depus Declarația unică privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice prevăzută la art. 122 din Legea nr. 227/2015, pentru veniturile realizate în anul 2025, fără acordarea bonificației prevăzute la alin. (1), pot beneficia de aceasta, prin depunerea unei declarații rectificative până la data de 15 aprilie 2026 inclusiv, cu respectarea condiției prevăzute la alin. (2) lit. a). (5) În cazul în care plata impozitului pe venit datorat pentru anul 2025 a fost efectuată până la data intrării în vigoare a prezentei ordonanțe de urgență sau ulterior acestei date, dar nu mai târziu de data de 15 aprilie 2026 inclusiv, aceasta se ia în considerare pentru acordarea bonificației în condițiile prevăzute la alin. (2). Pentru sumele achitate în plus față de impozitul aferent anului 2025 se aplică în mod corespunzător prevederile art. 167 sau 168, după caz, din Legea nr. 207/2015, cu modificările și completările ulterioare.",
+          "chars": 2400,
+          "text_sha256": "f3f6f18ae7ce1f378465dd41b21f8db52f607572580999b0a5e8438cf3d21ec7"
+        },
+        "art_10_commencement_fy2026": {
+          "text": "Art. 10 - (1) Prin derogare de la prevederile art. 4 din Legea nr. 227/2015, cu modificările și completările ulterioare, prevederile art. 6 intră în vigoare la data publicării în Monitorul Oficial al României, Partea I, cu excepția prevederilor punctelor 25-44 care intră în vigoare la data de 1 martie 2026. (2) Prevederile art. 6 pct. 1 - 14 se aplică începând cu anul fiscal 2026, iar pentru contribuabilii care intră sub incidența prevederilor art. 16 alin. (5) începând cu anul fiscal modificat care începe în anul 2026. (3) Prevederile art. 6 pct. 15 - 17 și 24 se aplică pentru verificarea condițiilor prevăzute de Titlul III - Impozitul pe veniturile microîntreprinderilor din Legea nr. 227/2015, cu modificările și completările ulterioare, inclusiv pentru încadrarea ca microîntreprindere în anul fiscal 2026. (4) Contribuabilii care, în perioada cuprinsă între 1 ianuarie 2026 și data intrării în vigoare a prevederilor prezentei ordonanțe de urgență, au comunicat organelor fiscale competente aplicarea sistemului de impunere pe veniturile microîntreprinderilor, respectiv ieșirea din sistemul de impunere pe veniturile microîntreprinderilor, depun, după caz, o nouă declarație de mențiuni pentru încadrarea în condițiile prevăzute de titlul III - Impozitul pe veniturile microîntreprinderilor din Legea nr. 227/2015, cu modificările și completările ulterioare. (5) Prevederile art. 6 pct. 20 se aplică pentru calculul plafonului microîntreprinderilor începând cu trimestrul I 2026. (6) Prevederile art. 6 pct. 26 și 27 se aplică începând cu veniturile aferente anului 2026. (7) Prevederile art. 6 pct. 28 se aplică începând cu veniturile aferente anului 2026 pentru sumele plătite și decontate începând cu data de 1 martie 2026. (8) Prevederile art. 6 pct. 29, 30, 32 - 34, 36 și 37 se aplică începând cu veniturile aferente lunii martie 2026. (9) În anul 2026, la verificarea încadrării în limita echivalentului în lei a 400 euro anual prevăzută la art. 6 pct. 26, 29, 32 și 36 se iau în calcul și sumele plătite în perioada 1 ianuarie-28 februarie 2026 în cazul pensiilor facultative. (10) În cazul contribuțiilor la fonduri de pensii ocupaționale potrivit Legii nr. 1/2020 privind pensiile ocupaționale, cu modificările și completările ulterioare, și celor reprezentând contribuții la schemele de pensii ocupaționale, calificate astfel în conformitate cu legislația privind pensiile ocupaționale de către Autoritatea de Supraveghere Financiară, administrate de către entități autorizate, stabilite în state membre ale Uniunii Europene sau aparținând Spațiului Economic European ori de către entități autorizate într-un stat aderent la codurile de liberalizare ale Organizației pentru Cooperare și Dezvoltare Economică, precum și al contribuțiilor la produse paneuropene de pensii personale potrivit Regulamentului (UE) 2019/1.238 al Parlamentului European și al Consiliului din 20 iunie 2019 privind un produs paneuropean de pensii personale (PEPP) prevederile art. 6 pct. 27, 30, 33 și 37 se aplică pentru contribuțiile plătite începând cu data de 1 martie 2026. (11) Prevederile art. 6 pct. 34 se aplică începând cu veniturile aferente lunii martie 2026 pentru acțiunile, obligațiunile și/sau titlurile de participare emise de organisme de plasament colectiv în valori mobiliare tranzacționabile, Exchange Traded Fund - ETF, definite potrivit legislației în materie, plătite și decontate începând cu data de 1 martie 2026.",
+          "chars": 3439,
+          "text_sha256": "12b23c3a73cec23831db8293c652ba1028f79ccceff8e51187ed9c570ce95b6a"
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 23,
+        "rd_credit_article": "Art. 20^1 (PDF renders superscript as 201)",
+        "rd_credit_rate_pct": 10,
+        "rd_credit_carryforward_or_refund_years": 4,
+        "micro_threshold_eur": 100000,
+        "micro_fy2026_financial_statements_deadline": "2026-03-31 inclusive",
+        "d212_2025_bonificatie_pct": 3,
+        "d212_2025_bonificatie_deadline": "2026-04-15 inclusive",
+        "art_6_pct_1_14_effective": "FY 2026 (Art. 10(2))",
+        "art_6_pct_15_17_24_effective": "FY 2026 micro eligibility check (Art. 10(3))",
+        "art_6_pct_25_44_entry_into_force": "2026-03-01 (Art. 10(1))"
+      }
+    },
+    {
+      "act_id": "legea_161_2026",
+      "citation": "Legea nr. 161/2026",
+      "official_gazette": "MO nr. 642 din 4 august 2026",
+      "format": "pdf",
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/L_161_2026.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/L_161_2026.pdf",
+        "http_status": 200,
+        "content_type": "cached-local",
+        "bytes": 121459,
+        "raw_path": "data/raw/batch_a/legea_161_2026.pdf",
+        "raw_sha256": "0970a90d88487fda4777e4bf8402a9cdefa2199c8427de7eab47f38aaf47aafd",
+        "fetched_at_utc": "2026-12-10T11:12:36.963419+00:00",
+        "reused_local": true
+      },
+      "full_text_chars": 8292,
+      "full_text_sha256": "519e46809985fe43edfd2a5c79cf697624c971076d696b5141f97adb0d3d9c0c",
+      "key_extract_sha256": "3baea996ca3b662ac77e3072f26c04cfbb808609934a69cf7644a29ae7112df5",
+      "key_extracts": {
+        "art_I_housing_vat_9pct_extension": {
+          "text": "Art. I - (1) În perioada cuprinsă între data intrării în vigoare a prezentei legi și data de 30 septembrie 2026 inclusiv, persoana fizică, în mod individual sau în comun cu altă persoană fizică/alte persoane fizice, poate achiziționa o singură locuință cu cota redusă de TVA de 9%, dacă se îndeplinesc în mod cumulativ următoarele condiții: a) locuința are o suprafață utilă de maximum 120 mp, exclusiv anexele gospodărești, și o valoare, inclusiv a terenului pe care este construită, care nu depășește suma de 600.000 lei, exclusiv taxa pe valoarea adăugată; b) locuința în momentul livrării, care nu poate depăși data de 30 septembrie 2026, poate fi locuită ca atare, conform condițiilor legale în vigoare la data încheierii actelor juridice între vii care au ca obiect plata în avans pentru achiziționarea unei astfel de locuințe. Suprafața utilă a locuinței este cea definită prin Legea locuinței nr. 114/1996, republicată, cu modificările și completările ulterioare. Anexele gospodărești sunt cele definite prin Legea nr. 50/1991 privind autorizarea executării lucrărilor de construcții, republicată, cu modificările și completările ulterioare; c) nu a achiziționat o altă locuință cu cotă redusă de TVA începând cu data de 1 ianuarie 2023, conform informațiilor din \"Registrul achizițiilor de locuințe cu cota redusă de TVA\", prevăzut de Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare; d) a încheiat până la data de 1 august 2025 un act juridic între vii care are ca obiect plata în avans pentru achiziționarea unei astfel de locuințe. (2) Pentru a beneficia de cota redusă de 9%, pe lângă condițiile prevăzute la alin. (1), persoana fizică, în mod individual sau în comun cu altă persoană fizică/alte persoane fizice, pentru actele juridice între vii care au ca obiect plata în avans pentru achiziționarea unei locuințe, încheiate în perioada 3 iulie - 31 iulie 2025 inclusiv, la data livrării locuinței trebuie să facă dovada achitării unui avans de 20% din valoarea locuinței exclusiv TVA, achitat integral până la data de 31 iulie 2025 inclusiv. (3) În \"Registrul achizițiilor de locuințe cu cota redusă de TVA\" se înscriu și informațiile din actele juridice între vii care au ca obiect transferul dreptului de proprietate pentru locuințele prevăzute la alin. (1) și (2), autentificate până la data de 30 septembrie 2026 inclusiv. Notarii publici sunt obligați: a) să verifice îndeplinirea condiției referitoare la achiziția unei singure locuințe cu cota redusă de TVA, prin consultarea \"Registrului achizițiilor de locuințe cu cota redusă de TVA\", înainte de autentificarea actelor juridice între vii care au ca obiect transferul dreptului de proprietate sau plata în avans pentru achiziția unei astfel de locuințe și, în situația în care constată că nu este îndeplinită această condiție, să le autentifice doar dacă livrarea se efectuează cu cota standard de TVA; b) să completeze \"Registrul achizițiilor de locuințe cu cota redusă de TVA\" la data autentificării actelor juridice între vii care au ca obiect transferul dreptului de proprietate pentru locuințele prevăzute la alin. (1) și (2); c) să înscrie în actele juridice între vii care au ca obiect transferul dreptului de proprietate sau plata în avans pentru achiziția unei astfel de locuințe cu cota redusă de TVA de 9% mențiuni cu privire la respectarea obligațiilor prevăzute la lit. a) și, după caz, la lit. b); d) să înscrie în actele juridice între vii care au ca obiect transferul dreptului de proprietate sau plata în avans pentru locuințele prevăzute la alin. (1) și (2) cota de TVA aplicată, indiferent dacă TVA se aplică la preț sau este inclusă în preț. (4) Până la data de 1 octombrie 2026 se aplică o cotă redusă de TVA de 9% pentru livrarea de clădiri, inclusiv a terenului pe care sunt construite, către primării în vederea atribuirii de către acestea cu chirie subvenționată unor persoane sau familii a căror situație economică nu le permite accesul la o locuință în proprietate sau închirierea unei locuințe în condițiile pieței, dacă au fost încheiate până la data de 1 august 2025 acte juridice între vii care au ca obiect plata în avans pentru achiziționarea acestora.",
+          "chars": 4195,
+          "text_sha256": "8ec5e953580efa96e895d8f81c9ce4838546559e9d38c8a9788259db93fb9e0a"
+        },
+        "art_II_gap_window_refund": {
+          "text": "Art. II - (1) Persoana fizică, care a achiziționat în mod individual sau în comun cu altă persoană fizică/alte persoane fizice, una sau mai multe locuințe cu cota standard de TVA în perioada cuprinsă între data de 1 august 2026 și data intrării în vigoare a prezentei legi, poate solicita restituirea sumei rezultate din diferența între cota standard de TVA și cota redusă de TVA de 9%, pentru o singură locuință achiziționată, dacă se îndeplinesc în mod cumulativ următoarele condiții: a) locuința are o suprafață utilă de maximum 120 mp, exclusiv anexele gospodărești, și o valoare, inclusiv a terenului pe care este construită, care nu depășește suma de 600.000 lei, exclusiv taxa pe valoarea adăugată; b) locuința, în momentul livrării, poate fi locuită ca atare, conform condițiilor legale în vigoare la data încheierii actelor juridice între vii care au ca obiect plata în avans pentru achiziționarea unei astfel de locuințe. Suprafața utilă a locuinței este cea definită prin Legea locuinței nr. 114/1996, republicată, cu modificările și completările ulterioare. Anexele gospodărești sunt cele definite prin Legea nr. 50/1991 privind autorizarea executării lucrărilor de construcții, republicată, cu modificările și completările ulterioare; c) nu a achiziționat o altă locuință cu cotă redusă de TVA începând cu data de 1 ianuarie 2023, conform informațiilor din \"Registrul achizițiilor de locuințe cu cota redusă de TVAˮ, prevăzut de Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare; d) a încheiat până la data de 1 august 2025 un act juridic între vii care are ca obiect plata în avans pentru achiziționarea unei astfel de locuințe. (2) Pentru a beneficia de restituire, pe lângă condițiile prevăzute la alin. (1), persoana fizică, în mod individual sau în comun cu altă persoană fizică/alte persoane fizice, pentru actele juridice între vii care au ca obiect plata în avans pentru achiziționarea unei locuințe, încheiate în perioada 3 iulie - 31 iulie 2025 inclusiv, trebuie să facă dovada achitării unui avans de 20% din valoarea locuinței exclusiv TVA, achitat integral până la data de 31 iulie 2025 inclusiv. (3) În cazul în care au fost achiziționate, în perioada cuprinsă între data de 1 august 2026 și data intrării în vigoare a prezentei legi, mai multe locuințe cu cota standard de TVA care îndeplinesc condițiile prevăzute la alin. (1) și (2), se restituie suma rezultată din diferența între cota standard de TVA și cota redusă de TVA de 9% pentru locuința al cărei fapt generator de TVA a intervenit primul. (4) Primăriile care au achiziționat cu cota standard de TVA, în perioada cuprinsă între data de 1 august 2026 și data intrării în vigoare a prezentei legi, clădiri, inclusiv terenul pe care sunt construite, în vederea atribuirii de către acestea cu chirie subvenționată unor persoane sau familii a căror situație economică nu le permite accesul la o locuință în proprietate sau închirierea unei locuințe în condițiile pieței, pot solicita restituirea sumei rezultate din diferența între cota standard de TVA și cota redusă de TVA de 9%, dacă au fost încheiate până la data de 1 august 2025 acte juridice între vii care au ca obiect plata în avans pentru achiziționarea acestora. (5) Restituirea sumelor prevăzute la alin. (1) și (4) poate fi solicitată începând cu data de 1 octombrie 2026, potrivit procedurii aprobate în termen de 30 de zile de la data intrării în vigoare a prezentei legi, prin ordin al președintelui Agenției Naționale de Administrare Fiscală, care se publică în Monitorul Oficial al României, Partea I.",
+          "chars": 3587,
+          "text_sha256": "af5fbd796ffdd2f2fe78fc1ad56efac9d5985e766d0fc838a3596ac055b95da0"
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 3,
+        "published_date": "2026-08-04",
+        "entry_into_force_rule": "No separate entry-into-force article; enters into force 3 days after MO publication under Art. 78 Romanian Constitution -> 2026-08-07",
+        "entry_into_force_date": "2026-08-07",
+        "housing_vat_9pct_extended_through": "2026-09-30 inclusive",
+        "municipalities_vat_9pct_window": "2026-08-07 .. 2026-09-30 inclusive (< 2026-10-01 exclusive, Art. I(4); Aug 1-6 gap refunded under Art. II(4))",
+        "refund_gap_window": "2026-08-01 to entry-into-force date (2026-08-07) for standard-rate VAT paid (Art. II(1), (4))",
+        "refund_request_start_date": "2026-10-01 (Art. II(5))"
+      }
+    },
+    {
+      "act_id": "og_3_2025",
+      "citation": "OG nr. 3/2025",
+      "official_gazette": "MO nr. 92 din 31 ianuarie 2025",
+      "format": "pdf",
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/O_3_2025.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/O_3_2025.pdf",
+        "http_status": 200,
+        "content_type": "cached-local",
+        "bytes": 64437,
+        "raw_path": "data/raw/batch_a/og_3_2025.pdf",
+        "raw_sha256": "87504b9d1e5c6b0f838a9236fd2c4cb4fd26184df4b799f00f7b03acf5d88ac1",
+        "fetched_at_utc": "2026-12-10T11:12:36.999378+00:00",
+        "reused_local": true
+      },
+      "full_text_chars": 12055,
+      "full_text_sha256": "ade818d2f8e06a3355241528e8a7967b143086c70250a94c9f18fed24d1d84b0",
+      "key_extract_sha256": "e0145f3173ede215e3648d9165da48d91d246f228a3e943e0886abdd8b30d369",
+      "key_extracts": {
+        "art_IV_icas_modified_fy_2024": {
+          "text": "Art. IV - Contribuabilii cu an fiscal modificat început în anul 2024, care au intrat sub incidența prevederilor art. 183 din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare, în vigoare până la data de 31 decembrie 2024 inclusiv, aplică aceste prevederi până la încheierea anului fiscal modificat respectiv.",
+          "chars": 342,
+          "text_sha256": "e0145f3173ede215e3648d9165da48d91d246f228a3e943e0886abdd8b30d369"
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 4,
+        "scope": "Modified FY begun in 2024 under Art. 18^3 (ICAS) as in force through 2024-12-31 continues until end of that modified FY",
+        "superscript_note": "PDF text renders 'art. 18^3' as 'art. 183'; confirmed as Art. 18^3 in Fiscal Code Portalul Legislativ Note"
+      }
+    },
+    {
+      "act_id": "hg_1506_2024",
+      "citation": "HG nr. 1506/2024",
+      "official_gazette": "MO nr. 1185 din 28 noiembrie 2024",
+      "format": "pdf",
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/HG_1506_2024.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/HG_1506_2024.pdf",
+        "http_status": 200,
+        "content_type": "cached-local",
+        "bytes": 53670,
+        "raw_path": "data/raw/batch_a/hg_1506_2024.pdf",
+        "raw_sha256": "c829e477306d69e8f1e1d523baf2b6375cda7961dd34219bc36a9d6ae4d5e4f5",
+        "fetched_at_utc": "2026-12-10T11:12:37.025208+00:00",
+        "reused_local": true
+      },
+      "full_text_chars": 1225,
+      "full_text_sha256": "7c9dc9a6daa5faf533def1c591199faccda629006f1ce62fc4fba075f808588c",
+      "key_extract_sha256": "9b90fb04e760c3803d01936f5e947287f39d20e12a173a8efa7524023bdb9a37",
+      "key_extracts": {
+        "art_1_and_art_2": {
+          "text": "Articolul 1 Începând cu data de 1 ianuarie 2025, salariul de bază minim brut pe țară garantat în plată se stabilește în bani, fără a include sporuri și alte adaosuri, la suma de 4.050 lei lunar, pentru un program normal de lucru în medie de 165,334 ore pe lună, reprezentând 24,496 lei/oră. Articolul 2 La data prevăzută la art. 1, Hotărârea Guvernului nr. 598/2024 pentru stabilirea salariului de bază minim brut pe țară garantat în plată, publicată în Monitorul Oficial al României, Partea I, nr. 529 din 6 iunie 2024, se abrogă.",
+          "chars": 531,
+          "text_sha256": "9b90fb04e760c3803d01936f5e947287f39d20e12a173a8efa7524023bdb9a37"
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 1,
+        "effective_date": "2025-01-01",
+        "gross_minimum_wage_ron": 4050,
+        "avg_monthly_hours": "165.334",
+        "hourly_rate_ron": "24.496",
+        "repeals": "HG nr. 598/2024"
+      }
+    },
+    {
+      "act_id": "hg_146_2026",
+      "citation": "HG nr. 146/2026",
+      "official_gazette": "MO nr. 196 din 13 martie 2026",
+      "format": "pdf",
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/HG_146_2026.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/HG_146_2026.pdf",
+        "http_status": 200,
+        "content_type": "cached-local",
+        "bytes": 34948,
+        "raw_path": "data/raw/batch_a/hg_146_2026.pdf",
+        "raw_sha256": "3dce4be85c2330ff6c79049014c538081c2e55de647125072e8b6937cc8f2488",
+        "fetched_at_utc": "2026-12-10T11:12:37.028664+00:00",
+        "reused_local": true
+      },
+      "full_text_chars": 1381,
+      "full_text_sha256": "13381d0134f7c58c9fa426e8aaf9937d3b37e951546b52d8edde5b14bc289734",
+      "key_extract_sha256": "0dba491f17e13f027003d177cdbcfc273d950f9db5a446903dc4007ecd94139d",
+      "key_extracts": {
+        "art_1_and_art_2": {
+          "text": "Art. 1 - Începând cu data de 1 iulie 2026, salariul de bază minim brut pe țară garantat în plată, prevăzut la art. 164 alin. (1) din Legea nr. 53/2003 - Codul muncii, republicată, cu modificările și completările ulterioare, se stabilește în bani, fără a include sporuri și alte adaosuri, la suma de 4.325 lei lunar, pentru un program normal de lucru în medie de 166,667 ore pe lună, reprezentând 25,949 lei/oră. Art. 2 - La data prevăzută la art. 1, Hotărârea Guvernului nr. 1.506/2024 pentru stabilirea salariului de bază minim brut pe țară garantat în plată, publicată în Monitorul Oficial al României, Partea I, nr. 1185 din 28 noiembrie 2024, se abrogă.",
+          "chars": 657,
+          "text_sha256": "0dba491f17e13f027003d177cdbcfc273d950f9db5a446903dc4007ecd94139d"
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 1,
+        "effective_date": "2026-07-01",
+        "gross_minimum_wage_ron": 4325,
+        "avg_monthly_hours": "166.667",
+        "hourly_rate_ron": "25.949",
+        "repeals": "HG nr. 1506/2024"
+      }
+    },
+    {
+      "act_id": "hg_1393_2024",
+      "citation": "HG nr. 1393/2024",
+      "official_gazette": "MO nr. 1125 din 11 noiembrie 2024",
+      "format": "pdf",
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/H_1393_2024.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/H_1393_2024.pdf",
+        "http_status": 200,
+        "content_type": "cached-local",
+        "bytes": 259694,
+        "raw_path": "data/raw/batch_a/hg_1393_2024.pdf",
+        "raw_sha256": "b84a54ede7806aeffe0bdfb18ce025d7aee81f88659422111e20c4d5c9db8c03",
+        "fetched_at_utc": "2026-12-10T11:12:37.033502+00:00",
+        "reused_local": true
+      },
+      "full_text_chars": 31725,
+      "full_text_sha256": "20fe624a537e18ea783e1a8e9c4c85de8c6788c4d98b5b235d2bc854ff8994f4",
+      "key_extract_sha256": "eef2bc915cba43b7fcd0a78e72c2265fc28304daab44eae1a8a6977226190baa",
+      "key_extracts": {
+        "art_I_A_titlul_II_pct_4_1_imca": {
+          "text": "A.Titlul II „Impozitul pe profit“ 1. La capitolul I „Dispoziții generale“, după secțiunea a 3-a „Regimul special pentru contribuabilii care desfășoară activități de natura barurilor de noapte, cluburilor de noapte, discotecilor, cazinourilor“ se introduce o nouă secțiune, secțiunea a 4-a, cu următorul cuprins: Secțiunea a 4-a Impozit minim 4^1. (1)În aplicarea prevederilor art. 18^1 din Codul fiscal, se au în vedere următoarele: a)indicatorul «venituri totale (VT)» prevăzut la art. 18^1 alin. (3) din Codul fiscal reprezintă totalul veniturilor înregistrate potrivit reglementărilor contabile aplicabile, din care au fost scăzute reducerile comerciale acordate ulterior facturării; în același mod se determină și indicatorul «venituri totale (VT)» prevăzut la art. 18^3 alin. (2) din Codul fiscal; b)determinarea limitelor prevăzute la art. 18^1 alin. (10) din Codul fiscal se efectuează astfel: – pentru stabilirea limitei prevăzute la art. 18^1 alin. (10) lit. a) din Codul fiscal se au în vedere normele metodologice date în aplicarea prevederilor art. 25 alin. (4) lit. i) din Codul fiscal; – pentru stabilirea limitei prevăzute la art. 18^1 alin. (10) lit. b) din Codul fiscal, procentul de 20% se aplică la impozitul pe profit determinat potrivit regulilor generale prevăzute în cadrul titlului II din Codul fiscal care ar fi fost datorat dacă contribuabilii nu ar fi fost obligați la plata impozitului minim pe cifra de afaceri potrivit dispozițiilor art. 18^1 din Codul fiscal, denumit în continuare IMCA; c)pentru stabilirea impozitului pe profit/minim datorat trimestrial, din impozitul pe profit/minim calculat cumulat de la începutul anului fiscal se scade impozitul minim sau impozitul pe profit datorat pentru perioada anterioară celei de calcul, după caz; d)scăderea veniturilor reprezentând accizele care au fost reflectate concomitent în conturile de cheltuieli se efectuează de către plătitorii de accize, potrivit dispozițiilor titlului VIII «Accize și alte taxe speciale» din Codul fiscal, după cum urmează: 1. antrepozitarul autorizat, destinatarul înregistrat sau orice altă persoană care eliberează produsele accizabile din regimul suspensiv de accize sau în numele căreia se efectuează această eliberare, astfel cum este prevăzut la art. 341 alin. (1) lit. a) pct. 1 din Codul fiscal; 2. importatorul, astfel cum este prevăzut la art. 341 alin. (1) lit. d) din Codul fiscal; 3. destinatarul certificat, astfel cum este prevăzut la art. 341 alin. (1) lit. f) din Codul fiscal; 4. distribuitorii sau redistribuitorii autorizați de gaz natural, astfel cum este prevăzut la art. 356 alin. (1) din Codul fiscal; 5. operatorii economici producători sau operatorii economici care efectuează achiziții intracomunitare ori care importă cărbune, cocs și lignit, astfel cum este prevăzut la art. 357 din Codul fiscal; 6. producătorii, distribuitorii sau redistribuitorii de energie electrică, astfel cum este prevăzut la art. 358 alin. (2) din Codul fiscal; 7. operatorii economici care produc și comercializează în România produsele prevăzute la art. 439 din Codul fiscal, achiziționează din teritoriul Uniunii Europene ori importă respectivele produse, astfel cum este prevăzut la art. 444 alin. (1) din Codul fiscal; e)în cazul în care contribuabilii datorează impozit pe profit la nivelul impozitului minim pe cifra de afaceri, creditul fiscal extern care se scade din acesta este cel determinat potrivit dispozițiilor art. 39 din Codul fiscal; f)impozitul pe profit la nivelul impozitului minim pe cifra de afaceri, datorat potrivit dispozițiilor art. 18^1 din Codul fiscal, reprezintă impozit pe profit pentru aplicarea convențiilor de evitare a dublei impuneri; g)în cazul în care, în urma comparației efectuate între impozitul pe profit și impozitul minim pe cifra de afaceri, potrivit dispozițiilor art. 18^1 alin. (1) din Codul fiscal, contribuabilul este obligat la plata impozitului pe profit, acesta se datorează și în situația în care, după scăderea sumelor reprezentând credit fiscal extern, impozit pe profit scutit potrivit dispozițiilor art. 22 din Codul fiscal și impozit pe profit scutit potrivit Legii cooperației agricole nr. 566/2004, cu modificările și completările ulterioare, după caz, valoarea redusă a impozitului pe profit scade sub valoarea impozitului minim pe cifra de afaceri; h)în situația în care, în urma comparației efectuate între impozitul pe profit și impozitul minim pe cifra de afaceri, potrivit dispozițiilor art. 18^1 alin. (1) din Codul fiscal, contribuabilul este obligat la plata impozitului minim pe cifra de afaceri, acesta se datorează și în cazul în care, după scăderea sumelor reprezentând credit fiscal extern, sponsorizări/mecenat, potrivit dispozițiilor art. 18^1 alin. (10) din Codul fiscal, și a sumelor determinate potrivit dispozițiilor art. 18^1 alin. (11^1) din Codul fiscal, valoarea redusă a impozitului minim pe cifra de afaceri scade sub valoarea impozitului pe profit. (2) Determinarea impozitului minim pe cifra de afaceri și a impozitului pe profit pentru efectuarea comparației cu impozitul minim pe cifra de afaceri - exemple de calcul: Exemplul 1 - Determinarea impozitului minim pe cifra de afaceri și a impozitului pe profit pentru efectuarea comparației cu impozitul minim pe cifra de afaceri de către contribuabilii care aplică sistemul trimestrial de declarare și plată a impozitului pe profitLa sfârșitul trimestrului I al anului N, societatea A înregistrează următoarea situație: - mii lei - Nr. crt. Date financiare Trimestrul I anul N 1. Venituri din vânzarea produselor finite 150.000 2. Venituri din vânzarea mărfurilor 250.000 3. Venituri din prestări servicii 300.000 4. Venituri aferente costurilor stocurilor de produse 30.000 5. Venituri aferente costurilor serviciilor în curs de execuție 15.000 6. Venituri din producția de imobilizări corporale și necorporale 25.000 7. Venituri din subvenții 12.000 8. Venituri totale (rd. 1 + rd. 2 + rd. 3 + rd. 4 + rd. 5 + rd. 6 + rd. 7) 782.000 9. Venituri care se scad din veniturile totale (Vs) (rd. 4 + rd. 5 + rd. 6 + rd. 7) 82.000 10. Imobilizări în curs de execuție* 14.000 11. Amortizare contabilă aferentă activelor achiziționate/produse după data de 1 ianuarie 2024** 16.000 12. IMCA = 1% x (rd. 8 – rd. 9 – rd. 10 – rd. 11) 6.700 * Imobilizările în curs de execuție sunt ocazionate de achiziția/producția unor active care se regăsesc în Ordinul ministrului finanțelor nr. 10/2024 pentru stabilirea activelor care se cuprind în indicatorii I și A prevăzuți la art. 18^1 alin. (3) și art. 18^3 alin. (2) din Legea nr. 227/2015 privind Codul fiscal; categoriile de active eligibile se regăsesc în cuprinsul art. 1 din respectivul ordin. ** Nu cuprinde amortizarea contabilă a activelor incluse în valoarea imobilizărilor în curs de execuție, de la rd. 10. Pentru determinarea impozitului pe profit în scopul efectuării comparației cu impozitul minim pe cifra de afaceri, la data de 31 martie anul N, societatea prezintă următoarea situație: -mii lei- 1. Rezultatul fiscal 30.000 2. Impozit pe profit (16% x rd. 1) 4.800 3. Impozit pe profit scutit potrivit dispozițiilor art. 22 din Codul fiscal 2.000 4. Cheltuieli de sponsorizare care îndeplinesc limitele de scădere din impozitul pe profit prevăzute la art. 25 alin. (4) lit. i) din Codul fiscal 500 5. Impozit pe profit determinat pentru efectuarea comparației cu impozitul minim pe cifra de afaceri (rd. 2 – rd. 4) 4.300 Având în vedere faptul că, potrivit calculelor efectuate, impozitul pe profit determinat pentru efectuarea comparației, în valoare de 4.300 mii lei, este mai mic decât impozitul minim pe cifra de afaceri, în valoare de 6.700 mii lei, contribuabilul datorează impozit pe profit la nivelul impozitului minim pe cifra de afaceri, din care, potrivit prevederilor art. 18^1 alin. (10) din Codul fiscal, se scad sponsorizările efectuate. Astfel, valoarea impozitului pe profit la nivelul impozitului minim pe cifra de afaceri datorat este de 6.700 mii lei – 500 mii lei = 6.200 mii lei.Exemplul 2 - Determinarea impozitului minim pe cifra de afaceri și a impozitului pe profit datorat, la nivelul grupului fiscalEtape de calcul a)Determinarea la nivelul grupului fiscal a cifrei de afaceri înregistrate în anul N – 1 Grupul fiscal aplică sistemul de plată trimestrial, iar anul fiscal este anul calendaristic. În vederea aplicării prevederilor art. 18^1 alin. (8) din Codul fiscal, persoana juridică responsabilă însumează cifrele de afaceri ale membrilor grupului, luând în considerare faptul că pentru calculul cifrei de afaceri din veniturile totale se scad anumite venituri prevăzute la art. 18^1 alin. (3) din Codul fiscal, denumite în continuare Vs. Membrii grupului fiscal, M_1, M_2, M_3, prezintă următoarele date financiare la data de 31 decembrie N – 1: - mii lei - Nr. crt. Date financiare la data de 31 decembrie N – 1 M_1 M_2 M_3 1. Venituri din vânzarea produselor finite 150.000 400.000 - 2. Venituri din vânzarea mărfurilor 40.000 90.000 250.000 3. Venituri din dividende* - 160.000 - 4. Venituri aferente costurilor stocurilor de produse 120.000 80.000 - 5. Venituri aferente costurilor serviciilor în curs de execuție - 70.000 - 6. Venituri din producția de imobilizări corporale și necorporale 50.000 500.000 700.000 7. Venituri din subvenții - - 40.000 8. Venituri totale (VT) (rd. 1 + rd. 2 + rd. 3 + rd. 4 + rd. 5 + rd. 6 + rd. 7) 360.000 1.300.000 990.000 9. Venituri care se scad (Vs) (rd. 3 + rd. 4 + rd. 5 + rd. 6 + rd. 7) 170.000 810.000 740.000 10. Cifra de afaceri/membru (rd. 8 – rd. 9) 190.000 490.000 250.000 11. Cifra de afaceri însumată la nivelul grupului fiscal 930.000 * Îndeplinesc condițiile de venituri neimpozabile potrivit prevederilor art. 23 din Codul fiscal. Cifra de afaceri la nivelul grupului fiscal este de 930.000 mii lei, prin urmare, în anul fiscal N, există obligația de efectuare a comparației impozitului pe profit datorat cu impozitul minim pe cifra de afaceri. b)Stabilirea impozitului pe profit datorat pentru trimestrul III anul NPentru stabilirea impozitului pe profit datorat pentru trimestrul III anul N se calculează impozitul minim pe cifra de afaceri la nivelul grupului fiscal. - mii lei - Nr. crt. Date financiare la data de 30 septembrie anul N M_1 M_2 M_3 1. Venituri din vânzarea produselor finite 37.500 100.000 - 2. Venituri din vânzarea mărfurilor 10.000 22.500 62.500 3. Venituri din prestări servicii - 140.000 - 4. Venituri din vânzarea titlurilor de participare deținute la o persoană juridică română* - 10.000 - 5. Venituri aferente costurilor stocurilor de produse 30.000 20.000 - 6. Venituri aferente costurilor serviciilor în curs de execuție - 38.000 - 7. Venituri din producția de imobilizări corporale și necorporale 40.000 10.000 175.000 8. Venituri din subvenții - - 10.000 9. Venituri totale (rd. 1 + rd. 2 + rd. 3 + rd. 4 + rd. 5 + rd. 6 + rd. 7 + rd. 8) 117.500 340.500 247.500 10. Venituri care se scad (Vs) (rd. 4 + rd. 5 + rd. 6 + rd. 7 + rd. 8) 70.000 78.000 185.000 11. Venituri totale - Vs (rd. 9 – rd. 10) 47.500 262.500 62.500 12. Imobilizări în curs de execuție** 40.000 10.000 175.000 13. Amortizare contabilă aferentă activelor achiziționate/produse după data de 1 ianuarie 2024 - 5.000 - 14. IMCA transmis de membrii grupului fiscal (IMCA = 1% (rd. 11 – rd. 12 – rd. 13) 75 2.475 0*** 15. IMCA la nivelul grupului fiscal 2.550 * Îndeplinesc condițiile de venituri neimpozabile potrivit prevederilor art. 23 din Codul fiscal. ** Imobilizările în curs de execuție sunt aferente unor active care se regăsesc în Ordinul ministrului finanțelor nr. 10/2024. *** Din formula de calcul rezultă o valoare negativă. Pentru determinarea impozitului pe profit în scopul efectuării comparației cu impozitul minim pe cifra de afaceri, la data de 30 septembrie anul N, grupul fiscal prezintă următoarea situație: - mii lei - Nr. crt. Elemente fiscale la data de 30 septembrie anul N M_1 M_2 M_3 1. Rezultatul fiscal 9.000 3.250 –4.000 2. Impozit pe profit scutit potrivit dispozițiilor art. 22 din Codul fiscal 1.000 200 - 3. Sponsorizare sau acte de mecenat* 60 40 - 4. Sume determinate potrivit dispozițiilor art. 18^1 alin. (11^1) din Codul fiscal pentru activitățile de cercetare-dezvoltare** 200 300 500 5. Rezultat fiscal consolidat la nivelul grupului fiscal (9.000 + 3.250 – 4.000) 8.250 6. Impozit pe profit la nivelul grupului fiscal pentru efectuarea comparației cu impozitul minim pe cifra de afaceri Rd. 6 = (16% x rd. 5) – rd. 3 = (16% x 8.250) – (60 + 40) = 1.320 – 100 = 1.220 mii lei 1.220 * Sumele se transmit reprezentantului grupului fiscal de către fiecare membru al grupului și se determină potrivit prevederilor art. 25 alin. (4) lit. i) din Codul fiscal, având în vedere și prevederile art. 42^5 alin. (4) și (4^1) din Codul fiscal.** Sumele se transmit reprezentantului grupului fiscal de către fiecare membru al grupului, după caz, și se determină potrivit prevederilor art. 18^1 alin. (11^1) din Codul fiscal.Având în vedere faptul că, potrivit calculelor efectuate, cumulat de la începutul anului, impozitul pe profit determinat pentru efectuarea comparației cu impozitul minim pe cifra de afaceri este mai mic decât impozitul minim pe cifra de afaceri, grupul fiscal datorează impozit pe profit la nivelul impozitului minim pe cifra de afaceri din care se scad sponsorizările efectuate, potrivit prevederilor art. 18^1 alin. (10) din Codul fiscal, sumele determinate potrivit dispozițiilor art. 18^1 alin. (11^1) din Codul fiscal, valoarea impozitului pe profit la nivelul impozitului minim pe cifra de afaceri datorat fiind de 2.550 mii lei – 100 mii lei – 1.000 mii lei = 1.450 mii lei. Pentru determinarea impozitului pe profit la nivelul impozitului minim pe cifra de afaceri datorat pentru trimestrul III, din impozitul minim calculat cumulat de la începutul anului fiscal se scade impozitul minim sau impozitul pe profit datorat pentru perioada anterioară celei de calcul, după caz. Exemplul 3 - Determinarea impozitului pe profit/impozitului minim datorat, trimestrial, în cazul contribuabililor care aplică sistemul anual de plată cu efectuarea de plăți anticipate - mii lei - Trimestrul Plăți anticipate trimestriale Impozit minim pe cifra de afaceri (IMCA) cumulat de la începutul anului Impozit datorat trimestrial I 280 350 350 II 300 550 300 III 300 900 250 Impozitul datorat se determină astfel: – pentru trimestrul I - se compară plata anticipată în sumă de 280 mii lei cu impozitul minim pe cifra de afaceri aferent trimestrului I în sumă de 350 mii lei. Ca urmare a comparației, impozitul datorat este 350 mii lei; – pentru trimestrul II - se compară suma plăților anticipate aferente trimestrelor I și II în sumă de 580 mii lei, respectiv 580 mii lei = 280 mii lei + 300 mii lei, cu impozitul minim pe cifra de afaceri aferent trimestrului II determinat cumulat de la începutul anului, în sumă de 550 mii lei. Ca urmare a comparației, suma plăților anticipate este mai mare decât impozitul minim pe cifra de afaceri aferent trimestrului II determinat cumulat de la începutul anului, astfel că impozitul pentru trimestrul II este la nivelul sumei reprezentând plata anticipată pentru trimestrul II, respectiv suma de 300 mii lei; – pentru trimestrul III - se compară suma plăților anticipate aferente trimestrelor I-III în sumă de 880 mii lei, respectiv 880 mii lei = 280 mii lei + 300 mii lei + 300 mii lei, cu impozitul minim pe cifra de afaceri aferent trimestrului III determinat cumulat de la începutul anului, în sumă de 900 mii lei. Ca urmare a comparației, impozitul cumulat datorat este 900 mii lei. Pentru determinarea impozitului datorat aferent trimestrului III, din suma de 900 mii lei se scade impozitul datorat pentru trimestrele I și II în sumă de 650 mii lei, rezultând suma de 250 mii lei. Pentru trimestrul IV se efectuează plata anticipată, potrivit dispozițiilor art. 41 din Codul fiscal, fără efectuarea comparației cu impozitul minim pe cifra de afaceri, urmând ca definitivarea impozitului pe profit anual să se efectueze până la termenul de depunere a declarației anuale de impozit pe profit. (3)În aplicarea prevederilor art. 18^1 alin. (1) și (14), respectiv art. 18^3 alin. (1), (10) și (11) din Codul fiscal, se au în vedere următoarele: a)în aplicarea prevederilor art. 18^1 alin. (1) și art. 18^3 alin. (1) din Codul fiscal, pentru determinarea cifrei de afaceri se iau în considerare veniturile menționate în cadrul acestor alineate aferente întregii activități, fără a fi excluse veniturile aferente activităților menționate la art. 18^1 alin. (14), respectiv art. 18^3 alin. (10) și (11) din Codul fiscal; b)următoarele activități, realizate ca urmare a respectării de către contribuabili a obligațiilor care îi revin în calitate de titular al licenței de distribuție a energiei electrice și a altor reglementări din domenii precum telecomunicații, mediu și altele asemenea, sunt incluse în sfera activității de distribuție a energiei electrice: – serviciul de distribuție a energiei electrice pe baza tarifelor reglementate; – activități de racordare a locurilor de consum și/sau de producere care cuprind și serviciile de emitere a avizelor și studiilor necesare în procesul de racordare a utilizatorilor la rețelele electrice de distribuție; – alte activități desfășurate la cererea utilizatorilor, dar pe baza obligațiilor prevăzute în reglementări, de exemplu: servicii de conectare-deconectare la cerere, servicii de verificare a grupurilor de măsurare la cerere și altele asemenea; – alte activități care au legătură în general cu activele deținute și utilizate pentru prestarea serviciului de distribuție, de exemplu: închiriere stâlpi pentru amplasarea rețelelor de telecomunicații, activitate reglementată prin acte normative specifice din domeniul telecomunicațiilor, valorificare deșeuri; c)următoarele activități sunt incluse în sfera activităților de distribuție a gazelor naturale, fiind activități realizate în baza obligațiilor ce revin titularilor licențelor de distribuție a gazelor naturale: – activități de distribuție a gazelor naturale; – activități de racordare la sistemul de distribuție a gazelor naturale; – prestarea serviciilor conexe; în categoria activităților conexe sunt incluse următoarele activități: emiterea avizelor referitoare la sistemul de distribuție conform prevederilor legale privind autorizarea executării lucrărilor în construcții, punerea în funcțiune a instalațiilor de utilizare a gazelor naturale aparținând clienților finali, eliberarea de copii după documentația tehnică și altele asemenea; – regularizarea diferențelor dintre cantitățile de gaze naturale alocate și cele distribuite este o activitate aferentă serviciilor de distribuție a gazelor naturale.",
+          "chars": 18699,
+          "text_sha256": "7357358e63b244bae08606c50108a6716f11417fa0e0a9d0505d6fa2afca7b1b"
+        },
+        "art_I_B_titlul_III_pct_1_ownership": {
+          "text": "B.Titlul III „Impozitul pe veniturile microîntreprinderilor“ 2. La punctul 1, alineatele (2) și (3) se modifică și vor avea următorul cuprins: (2)Pentru aplicarea sistemului de impozitare pe veniturile microîntreprinderilor, potrivit prevederilor art. 47 alin. (1) din Codul fiscal, o persoană juridică română cu asociați/acționari care dețin, în mod direct sau indirect, 25% sau mai puțin de 25% din valoarea/numărul titlurilor sale de participare sau a/al drepturilor de vot verifică, la data de 31 decembrie a anului fiscal precedent, condițiile prevăzute la art. 47 alin. (1) lit. c)-g) și i) din Codul fiscal, coroborate, după caz, cu cele prevăzute la alin. (1^1) al aceluiași articol. Pentru asociații/acționarii persoanei juridice respective, procentul de deținere din valoarea/numărul titlurilor de participare sau a/al drepturilor de vot se calculează pe baza deținerilor existente la data de 31 decembrie a anului fiscal precedent. (3)În aplicarea prevederilor art. 47 alin. (1) lit. h) din Codul fiscal, respectiv a celor prevăzute la alin. (1^1) al aceluiași articol, deținerea indirectă se referă la situația în care o persoană deține o cotă-parte din capitalul social sau din totalul drepturilor de vot la o persoană juridică, prin intermediul unei alte persoane juridice la care persoana respectivă deține titluri de participare sau drepturi de vot. Deținerea indirectă se calculează prin înmulțirea procentelor deținerilor, începând cu procentul deținerii sale directe la prima persoană juridică română deținută și continuând cu procentele de deținere, pe lanțul de persoane juridice, până la cea pentru care se verifică statutul de microîntreprindere. Prevederile art. 47 alin. (1^1) din Codul fiscal sunt aplicabile dacă procentul deținerii indirecte, astfel calculat, este de peste 25% sau dacă rezultatul însumării procentelor de deținere directă și indirectă este de peste 25%.Exemplul 1Persoana juridică română, PJ1, prezintă la sfârșitul anului precedent dețineri directe și/sau indirecte la alte trei persoane juridice române, respectiv PJ2, PJ3 și PJ4. – Societatea PJ1 deține direct 70% din valoarea/numărul titlurilor sale de participare sau a/al drepturilor de vot la societatea PJ2; – Societatea PJ1 deține indirect 35% din valoarea/numărul titlurilor sale de participare sau a/al drepturilor de vot la societatea PJ3, respectiv 70% x 50% = 35%; – Societatea PJ1 are în PJ4 o deținere totală de 41%, formată din deținerea directă, de 20%, și din deținerea indirectă, de 21%, respectiv 70% x 50% x 60% = 21%. Exemplul 2 O persoană fizică, PF, deține, la sfârșitul anului fiscal precedent, 30% din valoarea/numărul titlurilor de participare sau a/al drepturilor de vot la o persoană juridică română, PJ, și desfășoară, totodată, activitate prin intermediul unei persoane fizice autorizate, PFA. PJ verifică condiția referitoare la întreprinderi legate, potrivit prevederilor art. 47 alin. (1^1) lit. d) din Codul fiscal, având în vedere următoarea situație, la data de 31 decembrie a anului fiscal precedent, astfel: – PJ a realizat venituri de 1.000.000 lei, potrivit reglementărilor contabile aplicabile; – PFA a realizat venituri încasate, înregistrate în registrul-jurnal de încasări și plăți, potrivit reglementărilor contabile aplicabile, de 500.000 lei. Veniturile realizate de 1.000.000 lei, respectiv de 500.000 lei sunt din categoriile de venituri care constituie baza impozabilă potrivit dispozițiilor art. 53 din Codul fiscal. PJ este întreprindere legată cu PFA, prin intermediul deținerii PF, de peste 25% din capitalul PJ, persoana juridică calculează valoarea totală a veniturilor prin însumarea veniturilor celor două persoane, PJ și PFA. Având în vedere că suma totală a veniturilor este de 1.500.000 lei și nu depășește echivalentul în lei al plafonului de 500.000 euro, la un curs de schimb de 5 lei/euro, PJ ar putea aplica sistemul de impozitare pe veniturile microîntreprinderilor, pentru anul fiscal următor, dacă îndeplinește și celelalte condiții pentru aplicarea sistemului de impunere, prevăzute la art. 47 din Codul fiscal. Exemplul 3 La sfârșitul trimestrului II al unui an fiscal, o persoană fizică, PF, deține 40% din valoarea/numărul titlurilor de participare sau a/al drepturilor de vot la o persoană juridică română, PJ, plătitoare de impozit pe veniturile microîntreprinderilor și desfășoară, totodată, activitate prin intermediul unei persoane fizice autorizate, PFA. PJ verifică condiția referitoare la întreprinderi legate, potrivit prevederilor art. 47 alin. (1^1) lit. d) din Codul fiscal, având în vedere următoarea situație, la data de 30 iunie, după cum urmează: – PJ a realizat venituri cumulate de 500.000 lei, potrivit reglementărilor contabile aplicabile; – PFA a realizat venituri încasate, înregistrate în registrul-jurnal de încasări și plăți, potrivit reglementărilor contabile aplicabile, de 2.500.000 lei. Veniturile realizate de 500.000 lei, respectiv de 2.500.000 lei sunt din categoriile de venituri care constituie baza impozabilă potrivit dispozițiilor art. 53 din Codul fiscal. PJ calculează valoarea totală prin însumarea veniturilor înregistrate de PJ și PFA. Având în vedere că suma veniturilor, respectiv suma de 3.000.000 lei, depășește echivalentul în lei al plafonului de 500.000 euro, la un curs de schimb de 5 lei/euro, începând cu trimestrul II al anului respectiv, PJ datorează impozit pe profit. 3. La punctul 1, după alineatul (3) se introduc trei noi alineate, alin. (4)-(6), cu următorul cuprins: (4) În aplicarea prevederilor art. 47 alin. (1^1) lit. d) din Codul fiscal, se au în vedere următoarele: a)activitățile economice desfășurate de persoane fizice autorizate/întreprinderi individuale/întreprinderi familiale/altă formă de organizare, fără personalitate juridică, autorizată potrivit legilor în vigoare, includ activități de comerț, prestări servicii, activități specifice profesiilor liberale, realizate în mod individual și/sau într-o formă de asociere, precum și activități adiacente, vizate de titlul IV din Codul fiscal; b)veniturile persoanei fizice autorizate/întreprinderii individuale/întreprinderii familiale/altei forme de organizare a unei activități economice fără personalitate juridică, autorizată potrivit legilor în vigoare, care se cumulează cu cele realizate de persoana juridică română/alte întreprinderi legate, sunt cele prevăzute la art. 53 din Codul fiscal, încasate și înregistrate în registrul-jurnal de încasări și plăți, potrivit reglementărilor contabile aplicabile. (5)Pentru aplicarea în anul fiscal N a sistemului de impozitare pe veniturile microîntreprinderilor, în ceea ce privește îndeplinirea condiției prevăzute la art. 47 alin. (1) lit. i) din Codul fiscal, referirea la situațiile financiare anuale vizează doar persoana juridică română care nu a depus situațiile financiare corespunzătoare exercițiului financiar al anului N – 2 și/sau cele corespunzătoare anilor anteriori anului N – 2 din perioada de existență a persoanei juridice române respective. (6)Persoanele juridice române care nu intră sub incidența sistemului de impunere pe veniturile microîntreprinderilor, potrivit dispozițiilor art. 47 alin. (3) lit. f)-i) din Codul fiscal, sunt următoarele: a)persoanele juridice - instituții de credit, definite potrivit legilor speciale de organizare și funcționare din domeniul bancar, cum sunt: băncile, organizațiile cooperatiste de credit, băncile de economisire și creditare în domeniul locativ și băncile de credit ipotecar; b)persoanele juridice care se organizează și funcționează potrivit legilor speciale din domeniul asigurărilor și reasigurărilor, respectiv din domeniul pieței de capital, cum sunt: societăți de asigurare, societăți de reasigurare, societăți de asigurare-reasigurare, burse de valori sau de mărfuri, societăți de servicii de investiții financiare, societăți de registru, societăți de depozitare; c)persoanele juridice române care desfășoară activități de intermediere/distribuție în domeniul asigurărilor și reasigurărilor, respectiv al pieței de capital, cu excepția intermediarilor secundari de asigurări și/sau reasigurări, definiți potrivit legii, care au realizat venituri din activitatea de distribuție de asigurări/reasigurări în proporție de până la 15% inclusiv din veniturile totale; d)persoanele juridice care desfășoară activități în domeniul jocurilor de noroc, potrivit legii speciale de organizare și funcționare; e)persoanele juridice care desfășoară activități de explorare, dezvoltare, exploatare a zăcămintelor petroliere și gazelor naturale, potrivit legilor speciale de organizare și funcționare. 4. Punctele 2^1 și 4 se abrogă. 5. Punctul 4^1 se modifică și va avea următorul cuprins: 4^1. În cursul anului fiscal N, prevederile art. 52 alin. (2) din Codul fiscal se aplică prin referință la situațiile financiare anuale pentru exercițiul financiar N – 1 și la termenul de depunere la organele fiscale competente, conform Legii contabilității nr. 82/1991, republicată, cu modificările și completările ulterioare. 6. La punctul 5, alineatul (1) se modifică și va avea următorul cuprins: 5. (1)Baza impozabilă asupra căreia se aplică cotele de impozitare prevăzute la art. 51 alin. (1) din Codul fiscal este reprezentată de totalul veniturilor trimestriale care sunt înregistrate în creditul conturilor din clasa a 7-a «Conturi de venituri», potrivit reglementărilor contabile aplicabile, din care se scad categoriile de venituri prevăzute la art. 53 alin. (1) din Codul fiscal, la care se adaugă și elementele prevăzute la alin. (2) al aceluiași articol. 7. La punctul 5, alineatul (3) se abrogă.",
+          "chars": 9604,
+          "text_sha256": "cca54630ee24add192e5b04167fa8736ed35ca5d33e9ab686d2bf0ca2c72d529"
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 10,
+        "title_II_enacted_point_number": "pct. 4^1 (Secțiunea a 4-a Impozit minim; note: enacted as pct. 4^1, not 5^1)",
+        "title_II_covers": "IMCA VT/Vs/I/A formulas, foreign tax credit (credit fiscal extern), quarterly advance and fiscal group worked examples",
+        "title_III_pct_1_rule": "Indirect ownership = product along chain; linked-enterprise test applies if indirect > 25% OR direct + indirect > 25%",
+        "title_III_worked_examples": "Exemplul 1: PJ1->PJ3 indirect 70%*50%=35%; PJ1->PJ4 direct 20% + indirect 70%*50%*60%=21% -> total 41%; Exemplul 2: PF 30% in PJ + PFA"
+      }
+    },
+    {
+      "act_id": "opanaf_727_2019",
+      "citation": "OPANAF nr. 727/2019",
+      "official_gazette": "MO nr. 227 din 25 martie 2019",
+      "format": "pdf",
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/OPANAF_727_2019.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OPANAF_727_2019.pdf",
+        "http_status": 200,
+        "content_type": "cached-local",
+        "bytes": 145043,
+        "raw_path": "data/raw/batch_a/opanaf_727_2019.pdf",
+        "raw_sha256": "9a19f12498e78f81d370dfb16ae3755d7d7eb64282ed87cb1a1cc6ce9b69e823",
+        "fetched_at_utc": "2026-12-10T11:12:37.094127+00:00",
+        "reused_local": true
+      },
+      "full_text_chars": 25403,
+      "full_text_sha256": "99e8c1f65a1a37c9ab1b1af180b09138b4b7f8cd473fda3a11c5a788c2ba36e9",
+      "key_extract_sha256": "c94f9ad687664ae75f8fc222574be6b8b40c9df2475c383c6e94a6f6f2187e5e",
+      "key_extracts": {
+        "anexa_1_cap_I_pct_11_accessories_rounding": {
+          "text": "11. Sumele reprezentând obligații fiscale accesorii se rotunjesc la un leu pentru fracțiunile de peste 50 de bani inclusiv și se neglijează fracțiunile de până la 49 de bani inclusiv.",
+          "chars": 183,
+          "text_sha256": "3f347d043273b7b080ffa1d8bff2be2420d100375b31447ef09495a767dc7102"
+        },
+        "anexa_1_cap_II_pct_11_nondeclaration_rounding": {
+          "text": "11. Sumele reprezentând penalități de nedeclarare se rotunjesc la un leu pentru fracțiunile de peste 50 de bani inclusiv și se neglijează fracțiunile de până la 49 de bani inclusiv.",
+          "chars": 181,
+          "text_sha256": "dcca720378a184daa1277baf993159a88ade3059d6531fbd9151e83db4f56265"
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 8,
+        "rounding_rule": "Whole-leu half-up: >= 50 bani inclusive rounds up to 1 leu; <= 49 bani inclusive is neglected (rounds down)",
+        "applies_to": "Anexa 1 Cap. I pct. 11 (obligații fiscale accesorii) and Cap. II pct. 11 (penalități de nedeclarare)"
+      }
+    },
+    {
+      "act_id": "cpc_legea_134_2010",
+      "citation": "Legea nr. 134/2010 (Codul de procedură civilă, republicat)",
+      "official_gazette": "MO nr. 247 din 10 aprilie 2015 (consolidated on legislatie.just.ro/Public/DetaliiDocument/140271)",
+      "format": "html",
+      "source": {
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/140271",
+        "final_url": "https://legislatie.just.ro/Public/DetaliiDocument/140271",
+        "http_status": 200,
+        "content_type": "cached-local",
+        "bytes": 3736632,
+        "raw_path": "data/raw/batch_a/cpc_legea_134_2010_140271.html",
+        "raw_sha256": "8aca3a704f7a583d2281268bd59127c2bebb6265e0c9e0a8af71d0aaaa44b44e",
+        "fetched_at_utc": "2026-12-10T11:12:37.272471+00:00",
+        "reused_local": true
+      },
+      "full_text_chars": 989811,
+      "full_text_sha256": "dd71175d9a26bb761fa19dabdb0e24b669732e262b380472fe93026f4e5188b2",
+      "key_extract_sha256": "75677980005c3748065be6230044280eeb68cf21ed4616c0240936fa3bd31bd2",
+      "key_extracts": {
+        "art_181_calculul_termenelor": {
+          "text": "Articolul 181 Calculul termenelor (1) Termenele, în afară de cazul în care legea dispune altfel, se calculează după cum urmează: 1. când termenul se socotește pe ore, acesta începe să curgă de la ora zero a zilei următoare; 2. când termenul se socotește pe zile, nu intră în calcul ziua de la care începe să curgă termenul, nici ziua când acesta se împlinește; 3. când termenul se socotește pe săptămâni, luni sau ani, el se împlinește în ziua corespunzătoare din ultima săptămână ori lună sau din ultimul an. Dacă ultima lună nu are zi corespunzătoare celei în care termenul a început să curgă, termenul se împlinește în ultima zi a acestei luni. (2) Când ultima zi a unui termen cade într-o zi nelucrătoare, termenul se prelungește până în prima zi lucrătoare care urmează.",
+          "chars": 775,
+          "text_sha256": "5475b935ef72dff433f06127421f679d194f4a90ac9c15b767baf0a64ce15b20"
+        },
+        "art_182_implinirea_termenului": {
+          "text": "Articolul 182 Împlinirea termenului (1) Termenul care se socotește pe zile, săptămâni, luni sau ani se împlinește la ora 24,00 a ultimei zile în care se poate îndeplini actul de procedură. (2) Cu toate acestea, dacă este vorba de un act ce trebuie depus la instanță sau într-un alt loc, termenul se va împlini la ora la care activitatea încetează în acel loc în mod legal, dispozițiile art. 183 fiind aplicabile.",
+          "chars": 412,
+          "text_sha256": "2bb4f0074a0d6aec332ffe2ec9f1b796006a3b7d04bb9e876781d417c3a1e6f3"
+        }
+      },
+      "verified_facts": {
+        "portal_title": "COD PR CIVILA (R) 01/07/2010 - Portal Legislativ",
+        "hour_terms": "Start at 00:00 of the following day (Art. 181(1) pct. 1)",
+        "day_terms": "Free-day computation: excludes start day and expiry day (Art. 181(1) pct. 2)",
+        "week_month_year_terms_and_leap_clamp": "Expires on corresponding day; if last month lacks corresponding day (e.g. Feb 28/29), clamps to last day of that month (Art. 181(1) pct. 3)",
+        "non_working_day_extension": "Extends to the first following working day (Art. 181(2))",
+        "expiry_hour": "24:00 of the last day (Art. 182(1)), or official closing hour if filed physically at court/institution (Art. 182(2))"
+      },
+      "article_notes": {
+        "art_181": [
+          {
+            "date": "",
+            "text": "Notă ... Decizie de admitere: RIL nr. 8/2024 , publicată în Monitorul Oficial nr. 573 din 19 iunie 2024: În interpretarea și aplicarea unitară a dispozițiilor art. 75 alin. (1) și art. 278 alin. (1) din Codul muncii , termenul de preaviz începe să curgă din ziua următoare comunicării notificării de preaviz și se împlinește în ultima zi a termenului, dispozițiile art. 181 alin. (1) pct. 2 și alin. (2) din Codul de procedură civilă , precum și cele ale art. 2.553 alin. (1) din Codul civil nefiind aplicabile."
+          },
+          {
+            "date": "",
+            "text": "Decizie de admitere: RIL nr. 8/2024 , publicată în Monitorul Oficial nr. 573 din 19 iunie 2024:"
+          },
+          {
+            "date": "",
+            "text": "În interpretarea și aplicarea unitară a dispozițiilor art. 75 alin. (1) și art. 278 alin. (1) din Codul muncii , termenul de preaviz începe să curgă din ziua următoare comunicării notificării de preaviz și se împlinește în ultima zi a termenului, dispozițiile art. 181 alin. (1) pct. 2 și alin. (2) din Codul de procedură civilă , precum și cele ale art. 2.553 alin. (1) din Codul civil nefiind aplicabile."
+          }
+        ],
+        "art_182": []
+      }
+    },
+    {
+      "act_id": "codul_muncii_legea_53_2003",
+      "citation": "Legea nr. 53/2003 (Codul muncii, republicat)",
+      "official_gazette": "MO nr. 345 din 18 mai 2011 (consolidated on legislatie.just.ro/Public/DetaliiDocument/128647)",
+      "format": "html",
+      "source": {
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/128647",
+        "final_url": "https://legislatie.just.ro/Public/DetaliiDocument/128647",
+        "http_status": 200,
+        "content_type": "cached-local",
+        "bytes": 1310716,
+        "raw_path": "data/raw/batch_a/codul_muncii_legea_53_2003_128647.html",
+        "raw_sha256": "8283b84d24170b0a77ca4fd51cf4cf8a318d627d1818297a55a0e84d47134dc3",
+        "fetched_at_utc": "2026-12-10T11:12:37.870973+00:00",
+        "reused_local": true
+      },
+      "full_text_chars": 341790,
+      "full_text_sha256": "226ea5a7448459473b4a8aaaf51fb8bed550ebff8a693d87a97cbc8ce7b03ef7",
+      "key_extract_sha256": "b02a5e0d0b057df1b6fe5c8db3b6b63ae55467a1c980ee6c33061270ceb9f3c8",
+      "key_extracts": {
+        "art_139_sarbatori_legale": {
+          "text": "Articolul 139 (1) Zilele de sărbătoare legală în care nu se lucrează sunt: – 1 și 2 ianuarie; – 6 ianuarie - Botezul Domnului - Boboteaza; – 7 ianuarie - Soborul Sfântului Proroc Ioan Botezătorul; – 24 ianuarie – Ziua Unirii Principatelor Române; – Vinerea Mare, ultima zi de vineri înaintea Paștelui; – prima și a doua zi de Paști; – 1 mai; – 1 iunie; – prima și a doua zi de Rusalii; – Adormirea Maicii Domnului; – 30 noiembrie - Sfântul Apostol Andrei, cel Întâi chemat, Ocrotitorul României; – 1 decembrie; – prima și a doua zi de Crăciun; – două zile pentru fiecare dintre cele 3 sărbători religioase anuale, declarate astfel de cultele religioase legale, altele decât cele creștine, pentru persoanele aparținând acestora. (2) Acordarea zilelor libere se face de către angajator. (2^1) Pentru salariații care aparțin de un cult religios legal, creștin, zilele libere pentru Vinerea Mare - ultima zi de vineri înaintea Paștelui, prima și a doua zi de Paști, prima și a doua zi de Rusalii se acordă în funcție de data la care sunt celebrate de acel cult. (3) Zilele libere stabilite potrivit alin. (1) pentru persoanele aparținând cultelor religioase legale, altele decât cele creștine, se acordă de către angajator în alte zile decât zilele de sărbătoare legală stabilite potrivit legii sau de concediu de odihnă anual. (3^1) Salariații care au beneficiat de zilele libere pentru Vinerea Mare - ultima zi de vineri înaintea Paștelui, prima și a doua zi de Paști, prima și a doua zi de Rusalii, atât la datele stabilite pentru cultul religios legal, creștin, de care aparțin, cât și pentru alt cult creștin, vor recupera zilele libere suplimentare pe baza unui program stabilit de angajator. (4) Până la data de 15 ianuarie a fiecărui an, se stabilesc prin hotărâre a Guvernului, pentru personalul din sistemul bugetar, zilele lucrătoare pentru care se acordă zile libere, zile care precedă și/sau care succedă zilelor de sărbătoare legală în care nu se lucrează, prevăzute la alin. (1) , precum și zilele în care se recuperează orele de muncă neefectuate.",
+          "chars": 2059,
+          "text_sha256": "b02a5e0d0b057df1b6fe5c8db3b6b63ae55467a1c980ee6c33061270ceb9f3c8"
+        }
+      },
+      "verified_facts": {
+        "portal_title": "CODUL MUNCII (R) 24/01/2003 - Portal Legislativ",
+        "statutory_bullet_clause_count": 14,
+        "national_public_holiday_days_count": 17,
+        "holiday_clauses": [
+          "1 și 2 ianuarie",
+          "6 ianuarie - Botezul Domnului - Boboteaza",
+          "7 ianuarie - Soborul Sfântului Proroc Ioan Botezătorul",
+          "24 ianuarie – Ziua Unirii Principatelor Române",
+          "Vinerea Mare, ultima zi de vineri înaintea Paștelui",
+          "prima și a doua zi de Paști",
+          "1 mai",
+          "1 iunie",
+          "prima și a doua zi de Rusalii",
+          "Adormirea Maicii Domnului",
+          "30 noiembrie - Sfântul Apostol Andrei, cel Întâi chemat, Ocrotitorul României",
+          "1 decembrie",
+          "prima și a doua zi de Crăciun",
+          "două zile pentru fiecare dintre cele 3 sărbători religioase anuale, declarate astfel de cultele religioase legale, altele decât cele creștine, pentru persoanele aparținând acestora"
+        ],
+        "includes_2023_additions_jan_6_and_7": true,
+        "non_christian_clause_present": true
+      },
+      "article_notes": {
+        "art_139": [
+          {
+            "date": "2023-03-09",
+            "text": "(la 09-03-2023, Alineatul (1) din Articolul 139 , Sectiunea a 3-a , Capitolul II , Titlul III a fost completat de ARTICOLUL UNIC din LEGEA nr. 52 din 3 martie 2023, publicată în MONITORUL OFICIAL nr. 186 din 06 martie 2023 )"
+          },
+          {
+            "date": "2018-03-16",
+            "text": "(la 16-03-2018, Alineatul (1) din Articolul 139 , Sectiunea a 3-a , Capitolul II , Titlul III a fost completat de ARTICOL UNIC din LEGEA nr. 64 din 12 martie 2018, publicată în MONITORUL OFICIAL nr. 226 din 13 martie 2018 )"
+          },
+          {
+            "date": "2016-11-21",
+            "text": "(la 21-11-2016, Alineatul (1) din Articolul 139 , Sectiunea a 3-a , Capitolul II , Titlul III a fost completat de ARTICOLUL UNIC din LEGEA nr. 220 din 17 noiembrie 2016, publicată în MONITORUL OFICIAL nr. 931 din 18 noiembrie 2016 )"
+          },
+          {
+            "date": "2016-10-16",
+            "text": "(la 16-10-2016, Alineatul (1) din Articolul 139 , Sectiunea a 3-a , Capitolul II , Titlul III a fost modificat de ARTICOL UNIC din LEGEA nr. 176 din 7 octombrie 2016, publicată în MONITORUL OFICIAL nr. 808 din 13 octombrie 2016 )"
+          },
+          {
+            "date": "2020-04-06",
+            "text": "(la 06-04-2020, Articolul 139 din Sectiunea a 3-a , Capitolul II , Titlul III a fost completat de Punctul 1, Articolul I din LEGEA nr. 37 din 2 aprilie 2020, publicată în MONITORUL OFICIAL nr. 280 din 03 aprilie 2020 )"
+          },
+          {
+            "date": "2018-04-13",
+            "text": "(la 13-04-2018, Articolul 139 din Sectiunea a 3-a , Capitolul II , Titlul III a fost completat de Punctul 4^1, Punctul 5, ARTICOL UNIC din LEGEA nr. 88 din 4 aprilie 2018, publicată în MONITORUL OFICIAL nr. 315 din 10 aprilie 2018 )"
+          },
+          {
+            "date": "2020-04-06",
+            "text": "(la 06-04-2020, Articolul 139 din Sectiunea a 3-a , Capitolul II , Titlul III a fost completat de Punctul 2, Articolul I din LEGEA nr. 37 din 2 aprilie 2020, publicată în MONITORUL OFICIAL nr. 280 din 03 aprilie 2020 )"
+          },
+          {
+            "date": "2019-07-29",
+            "text": "(la 29-07-2019, Articolul 139 din Sectiunea a 3-a , Capitolul II , Titlul III a fost completat de ARTICOLUL UNIC din LEGEA nr. 153 din 24 iulie 2019, publicată în MONITORUL OFICIAL nr. 623 din 26 iulie 2019 )"
+          }
+        ]
+      }
+    },
+    {
+      "act_id": "legea_239_2025",
+      "citation": "Legea nr. 239/2025",
+      "official_gazette": "MO nr. 1160 din 15 decembrie 2025",
+      "format": "pdf",
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/L_239_2025.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/L_239_2025.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "bytes": 622994,
+        "raw_path": "data/raw/batch_a/L_239_2025.pdf",
+        "raw_sha256": "376bcec34439ffc37f2e74a83d12f828eab1ba6471e772ec6ce12dc2981ccd08",
+        "fetched_at_utc": "2026-12-10T11:12:38.312135+00:00",
+        "reused_local": false
+      },
+      "full_text_chars": 231874,
+      "full_text_sha256": "71ba9a46d5708c5899e0f9b34cd3b740e1e2da2d9f52836a66052d5d084dc19a",
+      "key_extract_sha256": "35edc19a1f9166d9e59ec17b5db3a4444d13014e41ebf94a0fd45b11949730ff",
+      "key_extracts": {
+        "art_XII_pct_2_art_45_alin_24": {
+          "text": "2. La articolul 45, după alineatul (23) se introduce un nou alineat, alin. (24), cu următorul cuprins: \"(24) Contribuabilii care au scăzut valoarea imobilizărilor în curs de execuție/activelor potrivit indicatorilor I și A din cadrul art. 462 alin. (2), în vigoare până la data 31 decembrie 2025/ultima zi a anului fiscal modificat care se încheie în anul 2026, au obligația de a păstra în patrimoniu activele respective cel puțin o perioadă egală cu jumătate din durata de utilizare economică, stabilită potrivit reglementărilor contabile aplicabile, dar nu mai mult de 5 ani. În cazul nerespectării acestei condiții, pentru sumele respective se recalculează impozitul minim pe cifra de afaceri și, după caz, se percep creanțe fiscale accesorii potrivit Codului de procedură fiscală, de la trimestrul/anul scăderii acestora, potrivit art. 462 alin. (2), în vigoare până la data 31 decembrie 2025/ultima zi a anului fiscal modificat care se încheie în anul 2026. În acest caz, contribuabilul are obligația depunerii declarației fiscale rectificative. Nu intră sub incidența acestor prevederi activele care se înscriu în oricare dintre următoarele situații: a) sunt transferate în cadrul operațiunilor de reorganizare, efectuate potrivit legii; b) sunt înstrăinate în procedura de lichidare/faliment, potrivit legii; c) sunt distruse, pierdute, furate sau defecte și înlocuite, în condițiile în care aceste situații sunt demonstrate sau confirmate în mod corespunzător de contribuabil. În cazul activelor furate, contribuabilul demonstrează furtul pe baza actelor doveditoare emise de organele judiciare; d) sunt scoase din patrimoniu ca urmare a îndeplinirii unor obligații prevăzute de lege.\"",
+          "chars": 1693,
+          "text_sha256": "72aadfe504c976b42bea117abcb3e2bfda5b1e867e790c6cc6495d94dce0e4e7"
+        },
+        "art_XIII_alin_1_lit_a_commencement": {
+          "text": "Art. XIII - (1) Prin derogare de la prevederile Legii nr. 227/2015 privind Codul Fiscal, cu modificările și completările ulterioare, prevederile art. XII intră în vigoare după cum urmează: a) prevederile pct. 1 - 2, 12 - 15, 16 referitoare la dispozițiile art. 123 alin. (12), 18 - 20, 22 - 31, 34 - 43, 44 referitoare la art. 470 alin. (22), 45 - 47, 51 și 52 intră în vigoare la data de 1 ianuarie 2026;",
+          "chars": 405,
+          "text_sha256": "2d62380e275c681bdcb195873cb46202f82a691c2a49dbf1dc205425f987df74"
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 58,
+        "published_date": "2025-12-15",
+        "art_45_24_inserted_by": "Art. XII pct. 2",
+        "art_45_24_scheduled_commencement": "2026-01-01 (Art. XIII(1)(a), expressly derogating from 3-day rule)",
+        "art_45_24_modified_fy_applicability": "Modified FY beginning in 2026 (Art. XIII(2)(a))"
+      }
+    },
+    {
+      "act_id": "oug_89_2025",
+      "citation": "OUG nr. 89/2025",
+      "official_gazette": "MO nr. 1203 din 24 decembrie 2025",
+      "format": "pdf",
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_89_2025.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_89_2025.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "bytes": 338697,
+        "raw_path": "data/raw/batch_a/OUG_89_2025.pdf",
+        "raw_sha256": "135051fde8008bcddc8982586827fbfaddc49a57c1fa50b25d8dc4521e7ba728",
+        "fetched_at_utc": "2026-12-10T11:12:39.144008+00:00",
+        "reused_local": false
+      },
+      "full_text_chars": 144142,
+      "full_text_sha256": "45635f06da1a352f5fb0b95462a2a575deff2f625c8560ececed39064dfa3baa",
+      "key_extract_sha256": "f5009b4cf78c71b6b3c103aacdc2477a27aa1fbf53907ef89e6dc507cfbe925b",
+      "key_extracts": {
+        "art_VI_pct_1_repeals_legea_239_art_XII_pct_2": {
+          "text": "Art. VI - Legea nr. 239/2025 privind stabilirea unor măsuri de redresare și eficientizare a resurselor publice și pentru modificarea și completarea unor acte normative, publicată în Monitorul Oficial al României, Partea I, nr. 1160 din 15 decembrie 2025, cu modificările și completările ulterioare, se modifică după cum urmează: 1. La articolul XII, punctul 2 se abrogă.",
+          "chars": 370,
+          "text_sha256": "33c477d89bb12de83271a9d6a6d5a7153a81b817514c8babb35c32c4e6562d6b"
+        },
+        "art_VIII_alin_1_commencement": {
+          "text": "Art. VIII - (1) Prevederile art. VI intră în vigoare la 1 ianuarie 2026.",
+          "chars": 72,
+          "text_sha256": "be854abe4f9bbc4bde13752587cbe5aeeda5bbd8abbec4ec58f279b4436e6539"
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 33,
+        "published_date": "2025-12-24",
+        "repeals_provision": "Legea nr. 239/2025 Art. XII pct. 2 (which inserted Fiscal Code Art. 45(24))",
+        "effective_date": "2026-01-01 (Art. VIII(1), coinciding with Legea 239/2025 Art. XIII(1)(a) commencement)",
+        "art_45_24_ever_operative": false
+      }
+    }
+  ]
+}

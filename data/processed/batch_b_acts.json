@@ -1,0 +1,1182 @@
+{
+  "schema_version": "batch_b_acts_v1",
+  "normalization": "normalize_v1",
+  "generated_at_utc": "2026-12-11T17:36:30.883518+00:00",
+  "source_manifests": [
+    "data/processed/batch_b_title8.json",
+    "data/processed/batch_b_payroll.json"
+  ],
+  "act_count": 19,
+  "annex_count": 2,
+  "ins_cpi_month_count": 24,
+  "acts": [
+    {
+      "act_id": "oug_19_2026",
+      "label": "OUG nr. 19/2026 (MO nr. 237/2026-03-26)",
+      "citation": "OUG nr. 19/2026",
+      "official_gazette": "MO nr. 237 din 26 martie 2026",
+      "format": "pdf",
+      "origin_manifest": "data/processed/batch_b_title8.json",
+      "rel_raw_path": "data/raw/batch_b/oug_19_2026.pdf",
+      "raw_sha256": "cd2506c91eb2453deebdc6147f84c9483045e0661c5ce5224bed94077200a8c4",
+      "bytes": 101180,
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_19_2026.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_19_2026.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "bytes": 101180,
+        "raw_path": "data/raw/batch_b/oug_19_2026.pdf",
+        "raw_sha256": "cd2506c91eb2453deebdc6147f84c9483045e0661c5ce5224bed94077200a8c4",
+        "fetched_at_utc": "2026-12-11T17:32:45.303753+00:00",
+        "reused_local": false,
+        "rel_raw_path": "data/raw/batch_b/oug_19_2026.pdf"
+      },
+      "full_text_chars": 36320,
+      "full_text_sha256": "87e42f724484104168b251ff67837a951cc75ce7a5cbf850b92adc22f018aaf0",
+      "key_extract_sha256": "9d018a5a220fbf1fb646297f39e04c5f02ea6169899fe1a6cc7b6573b2dd7fec",
+      "key_extract": "Art. 1 - Se declară situație de criză pe piața țițeiului și/sau a produselor petroliere până la data de 30 iunie 2026 inclusiv. Art. 2 - (1) Măsurile de protecție a economiei și populației, prevăzute de prezenta ordonanță de urgență, se aplică pe piața țițeiului și/sau a produselor petroliere pe durata situației de criză stabilită potrivit art. 1. (2) Durata situației de criză prevăzută la art. 1 poate fi prelungită succesiv pentru durate de câte cel mult 3 luni, cât timp persistă împrejurările care au determinat situația de criză, prin acte normative emise de Parlamentul sau Guvernul României. (3) Încetarea situației de criză și a măsurilor de protecție se poate dispune înainte de împlinirea termenului prevăzut la alin. (1).",
+      "key_extracts": {
+        "art_1_and_2_crisis_period": {
+          "text": "Art. 1 - Se declară situație de criză pe piața țițeiului și/sau a produselor petroliere până la data de 30 iunie 2026 inclusiv. Art. 2 - (1) Măsurile de protecție a economiei și populației, prevăzute de prezenta ordonanță de urgență, se aplică pe piața țițeiului și/sau a produselor petroliere pe durata situației de criză stabilită potrivit art. 1. (2) Durata situației de criză prevăzută la art. 1 poate fi prelungită succesiv pentru durate de câte cel mult 3 luni, cât timp persistă împrejurările care au determinat situația de criză, prin acte normative emise de Parlamentul sau Guvernul României. (3) Încetarea situației de criză și a măsurilor de protecție se poate dispune înainte de împlinirea termenului prevăzut la alin. (1).",
+          "chars": 735,
+          "text_sha256": "9d018a5a220fbf1fb646297f39e04c5f02ea6169899fe1a6cc7b6573b2dd7fec"
+        }
+      },
+      "verified_facts": {
+        "published_date": "2026-03-26",
+        "crisis_end_date_inclusive": "2026-06-30",
+        "extendable_by_max_months": 3,
+        "referenced_by": "OUG nr. 24/2026 Art. 1 (temporary diesel excise reduction duration)",
+        "pdf_pages": 9
+      }
+    },
+    {
+      "act_id": "oug_24_2026",
+      "label": "OUG nr. 24/2026 (MO nr. 272/2026-04-03)",
+      "citation": "OUG nr. 24/2026",
+      "official_gazette": "MO nr. 272 din 3 aprilie 2026",
+      "format": "pdf",
+      "origin_manifest": "data/processed/batch_b_title8.json",
+      "rel_raw_path": "data/raw/batch_b/oug_24_2026.pdf",
+      "raw_sha256": "6f2c6a733118506ad5c75627b0892230ec1c49fe6fae5ef8527e346e07740d87",
+      "bytes": 89341,
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_24_2026.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_24_2026.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "bytes": 89341,
+        "raw_path": "data/raw/batch_b/oug_24_2026.pdf",
+        "raw_sha256": "6f2c6a733118506ad5c75627b0892230ec1c49fe6fae5ef8527e346e07740d87",
+        "fetched_at_utc": "2026-12-11T17:32:45.303753+00:00",
+        "reused_local": false,
+        "rel_raw_path": "data/raw/batch_b/oug_24_2026.pdf"
+      },
+      "full_text_chars": 20435,
+      "full_text_sha256": "4a4e2993386a250c36f392d493e642e16852abe13118b78a352d354400f0f0d2",
+      "key_extract_sha256": "64ffcd69f61f48ec1b0f9fe0b374ce54d058367c87b5b7ad7e39c585f0d6374b",
+      "key_extract": "Art. 1 - Începând cu data de 7 aprilie 2026, pe durata situației de criză pe piața țițeiului și/sau a produselor petroliere, declarată potrivit dispozițiilor Ordonanței de urgență a Guvernului nr. 19/2026 privind declararea situației de criză pe piața țițeiului și/sau a produselor petroliere, respectiv benzină și motorină, și pentru instituirea unor măsuri de protejare a economiei și populației pe durata situației de criză, precum și pentru modificarea Ordonanței de urgență a Guvernului nr. 12/2026 privind măsurile aplicabile clienților casnici din piața de gaze naturale în perioada 1 aprilie 2026 - 31 martie 2027, pentru motorina standard comercializată pe piața internă, nivelul accizei prevăzut la nr. crt. 12 din anexa nr. 1 de la titlul VIII \"Accize și alte taxe speciale\" din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare, se reduce temporar de la 2.804,29 lei/1.000 litri la 2.504,29 lei/1.000 litri, respectiv de la 3.318,74 lei/tonă la 2.963,70 lei/tonă.\n\nArt. 9 - (1) Prevederile art. 7 alin. (2) intră în vigoare la 10 zile de la data publicării prezentei ordonanțe de urgență în Monitorul Oficial al României, Partea I. (2) Prin derogare de la prevederile art. 4 alin. (2) din Ordonanța Guvernului nr. 2/2001, aprobată cu modificări și completări prin Legea nr. 180/2002, cu modificările și completările ulterioare, prevederile pct. 2 - 5 de la art. 8 intră în vigoare la 5 zile de la data publicării în Monitorul Oficial al României, Partea I, a prezentei ordonanțe de urgență.",
+      "key_extracts": {
+        "art_1_diesel_excise_reduction": {
+          "text": "Art. 1 - Începând cu data de 7 aprilie 2026, pe durata situației de criză pe piața țițeiului și/sau a produselor petroliere, declarată potrivit dispozițiilor Ordonanței de urgență a Guvernului nr. 19/2026 privind declararea situației de criză pe piața țițeiului și/sau a produselor petroliere, respectiv benzină și motorină, și pentru instituirea unor măsuri de protejare a economiei și populației pe durata situației de criză, precum și pentru modificarea Ordonanței de urgență a Guvernului nr. 12/2026 privind măsurile aplicabile clienților casnici din piața de gaze naturale în perioada 1 aprilie 2026 - 31 martie 2027, pentru motorina standard comercializată pe piața internă, nivelul accizei prevăzut la nr. crt. 12 din anexa nr. 1 de la titlul VIII \"Accize și alte taxe speciale\" din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare, se reduce temporar de la 2.804,29 lei/1.000 litri la 2.504,29 lei/1.000 litri, respectiv de la 3.318,74 lei/tonă la 2.963,70 lei/tonă.",
+          "chars": 1009,
+          "text_sha256": "e2472d55d228771fcdc3489f0156c110089d1b7249ad65aa45d8be3c0f5f51f4"
+        },
+        "art_9_entry_into_force": {
+          "text": "Art. 9 - (1) Prevederile art. 7 alin. (2) intră în vigoare la 10 zile de la data publicării prezentei ordonanțe de urgență în Monitorul Oficial al României, Partea I. (2) Prin derogare de la prevederile art. 4 alin. (2) din Ordonanța Guvernului nr. 2/2001, aprobată cu modificări și completări prin Legea nr. 180/2002, cu modificările și completările ulterioare, prevederile pct. 2 - 5 de la art. 8 intră în vigoare la 5 zile de la data publicării în Monitorul Oficial al României, Partea I, a prezentei ordonanțe de urgență.",
+          "chars": 525,
+          "text_sha256": "72106a0dd29917e9b666cdffbc474da2483f16235446ae99faf718c6383e5e99"
+        }
+      },
+      "verified_facts": {
+        "published_date": "2026-04-03",
+        "effective_start_date": "2026-04-07",
+        "effective_end_date_inclusive": "2026-06-30 (via OUG nr. 19/2026 Art. 1 crisis duration)",
+        "product_scope": "motorina standard comercializata pe piata interna (Annex 1 nr. crt. 12)",
+        "normal_rate_per_1000L_bani": 280429,
+        "reduced_rate_per_1000L_bani": 250429,
+        "reduction_per_1000L_bani": 30000,
+        "normal_rate_per_tonne_bani": 331874,
+        "reduced_rate_per_tonne_bani": 296370,
+        "reduction_per_tonne_bani": 35504,
+        "pdf_pages": 6
+      }
+    },
+    {
+      "act_id": "legea_162_2026",
+      "label": "Legea nr. 162/2026 (MO nr. 642/2026-08-04)",
+      "citation": "Legea nr. 162/2026",
+      "official_gazette": "MO nr. 642 din 4 august 2026",
+      "format": "pdf",
+      "origin_manifest": "data/processed/batch_b_title8.json",
+      "rel_raw_path": "data/raw/batch_b/legea_162_2026.pdf",
+      "raw_sha256": "e03010a163dfa3b3b235709a4e5350420eece9b474a539638fcf1b71dc806ff0",
+      "bytes": 261490,
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/L_162_2026.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/L_162_2026.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "bytes": 261490,
+        "raw_path": "data/raw/batch_b/legea_162_2026.pdf",
+        "raw_sha256": "e03010a163dfa3b3b235709a4e5350420eece9b474a539638fcf1b71dc806ff0",
+        "fetched_at_utc": "2026-12-11T17:32:45.303753+00:00",
+        "reused_local": false,
+        "rel_raw_path": "data/raw/batch_b/legea_162_2026.pdf"
+      },
+      "full_text_chars": 45948,
+      "full_text_sha256": "be81ae99127b1b37082aa4c45788807533120996ef6670680d5bae1770c42255",
+      "key_extract_sha256": "7c1b420561864f534dd7633038a33ad9a29b913ad3973158ea8efd2e081b8908",
+      "key_extract": "Art. 1 - Declararea situației de criză (1) Se instituie situația de criză pe piața țițeiului și/sau a produselor petroliere, respectiv benzină și motorină, de la data intrării în vigoare a prezentei legi până la data de 31 octombrie 2026 inclusiv. Durata acesteia poate fi prelungită, succesiv, prin hotărâre a Guvernului, pentru perioade de câte cel mult 3 luni, cât timp persistă împrejurările care au determinat instituirea situației de criză. (2) Ulterior încetării situației de criză prevăzute la alin. (1), în cazul în care constată îndeplinirea a cel puțin uneia dintre condițiile prevăzute la alin. (3), Guvernul poate declara situația de criză pe piața țițeiului și/sau a produselor petroliere, prin hotărâre, la propunerea comună a Ministerului Finanțelor și a Ministerului Energiei, pentru o perioadă de cel mult 3 luni. Durata poate fi prelungită, succesiv, prin hotărâre a Guvernului, pentru perioade de câte cel mult 3 luni, cât timp persistă împrejurările care au determinat declararea situației de criză. (3) Situația de criză poate fi declarată potrivit alin. (2) în cazul apariției sau iminenței unor perturbări majore pe piața țițeiului și/sau a produselor petroliere, determinate de conflicte armate, sancțiuni internaționale, întreruperi ale lanțurilor de aprovizionare ori alte evenimente excepționale, concretizate în cel puțin una dintre următoarele împrejurări: a) creșterea cu cel puțin 20% a mediei cotațiilor Platts pentru motorină și/sau a cotațiilor țițeiului Brent, calculată pe o perioadă de 30 de zile calendaristice consecutive, față de media acelorași cotații aferentă ultimelor 12 luni; b) creșterea cu cel puțin 20% a prețului mediu la pompă al benzinei standard și/sau al motorinei standard, calculată pe o perioadă de 30 de zile calendaristice consecutive, față de media ultimelor 12 luni; c) riscul întreruperii sau întreruperea aprovizionării cu țiței și/sau produse petroliere a pieței interne, constatată pe baza datelor oficiale comunicate de Consiliul Concurenței, de Ministerul Energiei sau de autoritățile competente ale Uniunii Europene. (4) Pe durata situației de criză instituite potrivit alin. (1) sau declarate potrivit alin. (2) se aplică măsurile de protecție a economiei și populației prevăzute de prezenta lege. Încetarea situației de criză și a măsurilor de protecție se poate dispune, prin hotărâre a Guvernului, înainte de împlinirea termenului. (5) În cazul situațiilor de criză declarate potrivit alin. (2), hotărârea Guvernului de declarare stabilește, cu aplicarea corespunzătoare a prezentei legi: a) perioada de referință, reprezentând o lună calendaristică anterioară declarării; b) anul de referință pentru determinarea valorii medii anuale a adaosului comercial, reprezentând anul calendaristic anterior declarării. Trimiterile prezentei legi la anul 2025 și la perioada de referință 1 februarie 2026 - 29 martie 2026 se consideră făcute, în mod corespunzător, la reperele stabilite prin hotărârea Guvernului, iar termenele care curg de la data intrării în vigoare a prezentei legi, inclusiv cele prevăzute la art. 8 alin. (4) și (5), curg de la data intrării în vigoare a hotărârii Guvernului de declarare. (6) Guvernul informează Parlamentul cu privire la hotărârile adoptate potrivit alin. (1) și (2), în termen de 5 zile de la publicarea acestora în Monitorul Oficial al României, Partea I.\n\nArt. 5 - Reducerea temporară a nivelului accizei aplicabil motorinei standard (1) Pe durata situației de criză stabilite potrivit art. 1 se instituie un mecanism temporar de diminuare a nivelului accizei aplicabil motorinei standard comercializate pe piața internă, în condițiile și potrivit metodologiei prevăzute în anexa care face parte integrantă din prezenta lege. (2) Prin derogare de la art. 342 alin. (1) din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare, nivelul accizei aplicabil motorinei standard comercializate pe piața internă se diminuează temporar numai dacă sunt îndeplinite cumulativ condițiile minime prevăzute la art. 7 alin. (1) din anexă. (3) În sensul prezentului capitol, termenii și expresiile de mai jos au următorul înțeles: 1. motorină standard reprezintă sortimentele standard de motorină comercializate pe piața internă, pentru care se aplică nivelul de acciză prevăzut la nr. crt. 12 din anexa nr. 1 de la titlul VIII \"Accize și alte taxe speciale\" din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare; 2. segment bilunar reprezintă una dintre următoarele perioade din cadrul fiecărei luni calendaristice: a) zilele 1 - 15; b) zilele 16 - ultima zi a lunii; 3. perioadă de referință reprezintă intervalul fix cuprins între 1 februarie 2026 și 29 martie 2026 inclusiv; 4. perioadă de analiză reprezintă primele 11 zile calendaristice ale fiecărui segment bilunar; 5. date oficiale reprezintă datele comunicate Ministerului Finanțelor de către Consiliul Concurenței, utilizate la determinarea indicatorilor prevăzuți în anexă. Art. 6 - Condițiile și nivelul diminuării accizei (1) Nivelul diminuării accizei se stabilește gradual, între 5% și 25% din nivelul accizei în vigoare prevăzut la nr. crt. 12 din anexa nr. 1 de la titlul VIII \"Accize și alte taxe speciale\" din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare, în funcție de pragul inferior comun rezultat din analiza cumulativă a următorilor indicatori: 1. variația procentuală a situației cotațiilor Platts pentru motorină; 2. variația procentuală a prețului mediu la pompă al motorinei standard. (2) În cazul în care, potrivit analizei efectuate conform anexei, condițiile de activare nu mai sunt îndeplinite, nivelul diminuării accizei aplicabil segmentului bilunar următor este 0%. Art. 7 - Procedura de calcul al diminuării accizei (1) Ministerul Finanțelor analizează de două ori pe lună evoluția indicatorilor prevăzuți în anexă, pe baza datelor oficiale transmise de Consiliul Concurenței, aferente perioadei de analiză corespunzătoare. (2) Pentru fiecare segment bilunar, Ministerul Finanțelor determină nivelul diminuării accizei aplicabil segmentului bilunar imediat următor. (3) Nivelul diminuării accizei aplicabil segmentului bilunar următor se determină de Ministerul Finanțelor prin aplicarea metodologiei prevăzute în anexă și se publică pe pagina de internet a Ministerului Finanțelor în zilele rămase din segmentul analizat, ulterior expirării perioadei de analiză. (4) Nivelul diminuării accizei rezultat potrivit alin. (3) se aplică începând cu prima zi a segmentului bilunar următor. (5) Nivelul diminuării publicat potrivit alin. (3) se aplică exclusiv produselor pentru care exigibilitatea accizei intervine începând cu data prevăzută la alin. (4). Art. 8 - Durata și încetarea mecanismului de diminuare a accizei (1) Mecanismul prevăzut de prezentul capitol produce efecte pentru unul sau mai multe segmente bilunare succesive, fără ca durata totală de aplicare a diminuării accizei să depășească durata situației de criză stabilite potrivit art. 1. (2) După împlinirea duratei situației de criză, mecanismul încetează de drept. (3) Ministerul Finanțelor publică pe pagina proprie de internet rezultatul fiecărei analize efectuate potrivit anexei și nivelul diminuării accizei aplicabil fiecărui segment bilunar. (4) Prin excepție de la prevederile art. 7 alin. (3), prima analiză efectuată după intrarea în vigoare a prezentei legi vizează primul segment bilunar care începe după expirarea unui termen de 3 zile lucrătoare de la data intrării în vigoare a prezentei legi, denumit în continuare primul segment de aplicare ; perioada de analiză utilizată este cea aferentă acestui segment, potrivit art. 3 alin. (4) sau (5) din anexă. Consiliul Concurenței transmite Ministerului Finanțelor datele oficiale necesare primei analize în termen de două zile lucrătoare de la data intrării în vigoare a prezentei legi, iar rezultatul primei analize se publică pe pagina de internet a Ministerului Finanțelor cel târziu în ziua anterioară începerii primului segment de aplicare. (5) Prima diminuare a accizei, rezultată potrivit alin. (4), se aplică începând cu prima zi a primului segment de aplicare, dispozițiile art. 7 alin. (4) și (5) aplicându-se în mod corespunzător. Pentru segmentul bilunar în curs la data intrării în vigoare a prezentei legi nu se aplică diminuarea accizei.\n\nAnexă METODOLOGIE de determinare a diminuării nivelului accizei aplicabil motorinei standard Art. 1 - Prezenta metodologie stabilește modul de determinare a diminuării nivelului accizei aplicabil motorinei standard, pe baza analizei cumulative a următorilor indicatori: 1. variația procentuală a situației cotațiilor Platts pentru motorină; 2. variația procentuală a prețului mediu la pompă al motorinei standard. Art. 2 - În sensul prezentei metodologii, termenii și expresiile de mai jos au următorul înțeles: 1. situația cotațiilor Platts pentru motorină reprezintă valorile comunicate oficial Ministerului Finanțelor de către Consiliul Concurenței, aferente cotațiilor Platts relevante pentru motorină; 2. preț mediu la pompă al motorinei standard reprezintă media prețurilor finale de comercializare cu amănuntul ale motorinei standard practicată pe piața internă, determinată pe baza datelor oficiale comunicate de Consiliul Concurenței; 3. prag inferior comun reprezintă cel mai mare prag de diminuare pentru care sunt îndeplinite cumulativ condițiile aferente ambilor indicatori prevăzuți la art. 1. Art. 3 - (1) Pentru aplicarea prezentei metodologii se utilizează: 1. perioada de referință prevăzută la art. 5 alin. (3) pct. 3 din lege; 2. segmentele bilunare prevăzute la art. 5 alin. (3) pct. 2 din lege; 3. perioadele de analiză prevăzute la art. 5 alin. (3) pct. 4 din lege. (2) Analiza indicatorilor prevăzuți de prezenta metodologie se realizează de două ori pe lună, pe baza datelor aferente perioadei de analiză. (3) Nivelul diminuării accizei determinat pe baza analizei unui segment bilunar se aplică segmentului bilunar imediat următor. (4) Pentru segmentul bilunar reprezentat de zilele 1-15 ale fiecărei luni, perioada de analiză utilizată este intervalul 16-26 al lunii anterioare. (5) Pentru segmentul bilunar reprezentat de zilele 16-ultima zi a lunii, perioada de analiză utilizată este intervalul 1-11 al aceleiași luni. Art. 4 - (1) Variația procentuală a situației cotațiilor Platts pentru motorină se calculează potrivit următoarei formule: VPM = ((Pma - Pmr)/Pmr) × 100, unde: VPM reprezintă variația procentuală a situației cotațiilor Platts pentru motorină; Pma reprezintă valoarea medie a situației cotațiilor Platts pentru motorină în perioada de analiză; Pmr reprezintă valoarea medie a situației cotațiilor Platts pentru motorină în perioada de referință. (2) Variația procentuală a prețului mediu la pompă al motorinei standard se calculează potrivit următoarei formule: VM = ((Ma - Mr)/Mr) × 100, unde: VM reprezintă variația procentuală a prețului mediu la pompă al motorinei standard; Ma reprezintă prețul mediu la pompă al motorinei standard în perioada de analiză; Mr reprezintă prețul mediu la pompă al motorinei standard în perioada de referință. (3) În vederea calculului indicatorului VM prevăzut la alin. (2), prețul mediu la pompă al motorinei standard utilizat în perioada de analiză (Ma) se ajustează prin adăugarea echivalentului în lei pe litru al diminuării temporare a accizei aplicate în segmentul bilunar corespunzător perioadei de analiză, inclusiv a taxei pe valoarea adăugată aferente acestei diminuări. Ajustarea asigură că indicatorul VM reflectă exclusiv variația prețului de piață, fără influența măsurilor fiscale adoptate în temeiul prezentei legi. (4) În situația în care în perioada de analiză nu este aplicabilă nicio diminuare temporară a accizei în temeiul prezentei legi, prețul mediu la pompă al motorinei standard (Ma) se utilizează fără ajustare. Art. 5 - (1) Pentru determinarea variației procentuale a situației cotațiilor Platts pentru motorină, precum și a prețului mediu la pompă al motorinei standard, atât în perioada de referință, cât și în perioada de analiză, se utilizează prețul mediu. (2) Prețul mediu prevăzut la alin. (1) se stabilește pe baza valorilor disponibile în sursele de date utilizate, în funcție de numărul de zile calendaristice corespunzătoare fiecărei valori din intervalul analizat. (3) În cazul în care pentru anumite zile din perioada de referință sau din perioada de analiză nu este disponibilă o nouă valoare oficială comunicată se utilizează ultima valoare oficială disponibilă. Art. 6 - (1) Determinarea nivelului diminuării accizei pentru fiecare segment bilunar se realizează în mod independent, exclusiv pe baza indicatorilor aferenți perioadei de analiză corespunzătoare. (2) La stabilirea nivelului diminuării accizei pentru un segment bilunar nu se iau în considerare nivelurile de diminuare aplicate anterior și nu se cumulează efectele acestora. (3) În scopul asigurării independenței evaluării, indicatorul VM se calculează cu ajustarea prețului mediu la pompă conform art. 4 alin. (3), pentru a elimina influența oricărei diminuări temporare a accizei aplicate în segmentul bilunar aferent perioadei de analiză. Această ajustare garantează că nivelul diminuării pentru segmentul următor este determinat exclusiv de condițiile reale de piață. Art. 7 - (1) Mecanismul de diminuare a nivelului accizei se activează numai dacă sunt îndeplinite cumulativ următoarele condiții minime: 1. VPM este de cel puțin 5%; 2. VM este de cel puțin 5%. (2) În lipsa îndeplinirii cumulative a condițiilor prevăzute la alin. (1), nivelul diminuării temporare a accizei este 0%. Art. 8 - (1) Nivelul diminuării temporare a accizei se stabilește gradual, după cum urmează: 1. diminuare cu 5% din nivelul accizei în vigoare, dacă VPM și VM sunt de cel puțin 5%; 2. diminuare cu 10% din nivelul accizei în vigoare, dacă VPM și VM sunt de cel puțin 10%; 3. diminuare cu 15% din nivelul accizei în vigoare, dacă VPM și VM sunt de cel puțin 15%; 4. diminuare cu 20% din nivelul accizei în vigoare, dacă VPM și VM sunt de cel puțin 20%; 5. diminuare cu 25% din nivelul accizei în vigoare, dacă VPM și VM sunt de cel puțin 25%. (2) Nivelul diminuării se stabilește în funcție de pragul inferior comun rezultat din analiza indicatorilor prevăzuți la alin. (1). (3) Nivelul diminuării temporare a accizei nu poate depăși 25% din nivelul accizei în vigoare. Art. 9 - Diminuarea temporară a accizei încetează în cazul în care: 1. nu mai sunt îndeplinite cumulativ condițiile minime prevăzute la art. 7 alin. (1); 2. este atinsă durata maximă prevăzută la art. 8 alin. (1) din lege.",
+      "key_extracts": {
+        "art_1_crisis_period": {
+          "text": "Art. 1 - Declararea situației de criză (1) Se instituie situația de criză pe piața țițeiului și/sau a produselor petroliere, respectiv benzină și motorină, de la data intrării în vigoare a prezentei legi până la data de 31 octombrie 2026 inclusiv. Durata acesteia poate fi prelungită, succesiv, prin hotărâre a Guvernului, pentru perioade de câte cel mult 3 luni, cât timp persistă împrejurările care au determinat instituirea situației de criză. (2) Ulterior încetării situației de criză prevăzute la alin. (1), în cazul în care constată îndeplinirea a cel puțin uneia dintre condițiile prevăzute la alin. (3), Guvernul poate declara situația de criză pe piața țițeiului și/sau a produselor petroliere, prin hotărâre, la propunerea comună a Ministerului Finanțelor și a Ministerului Energiei, pentru o perioadă de cel mult 3 luni. Durata poate fi prelungită, succesiv, prin hotărâre a Guvernului, pentru perioade de câte cel mult 3 luni, cât timp persistă împrejurările care au determinat declararea situației de criză. (3) Situația de criză poate fi declarată potrivit alin. (2) în cazul apariției sau iminenței unor perturbări majore pe piața țițeiului și/sau a produselor petroliere, determinate de conflicte armate, sancțiuni internaționale, întreruperi ale lanțurilor de aprovizionare ori alte evenimente excepționale, concretizate în cel puțin una dintre următoarele împrejurări: a) creșterea cu cel puțin 20% a mediei cotațiilor Platts pentru motorină și/sau a cotațiilor țițeiului Brent, calculată pe o perioadă de 30 de zile calendaristice consecutive, față de media acelorași cotații aferentă ultimelor 12 luni; b) creșterea cu cel puțin 20% a prețului mediu la pompă al benzinei standard și/sau al motorinei standard, calculată pe o perioadă de 30 de zile calendaristice consecutive, față de media ultimelor 12 luni; c) riscul întreruperii sau întreruperea aprovizionării cu țiței și/sau produse petroliere a pieței interne, constatată pe baza datelor oficiale comunicate de Consiliul Concurenței, de Ministerul Energiei sau de autoritățile competente ale Uniunii Europene. (4) Pe durata situației de criză instituite potrivit alin. (1) sau declarate potrivit alin. (2) se aplică măsurile de protecție a economiei și populației prevăzute de prezenta lege. Încetarea situației de criză și a măsurilor de protecție se poate dispune, prin hotărâre a Guvernului, înainte de împlinirea termenului. (5) În cazul situațiilor de criză declarate potrivit alin. (2), hotărârea Guvernului de declarare stabilește, cu aplicarea corespunzătoare a prezentei legi: a) perioada de referință, reprezentând o lună calendaristică anterioară declarării; b) anul de referință pentru determinarea valorii medii anuale a adaosului comercial, reprezentând anul calendaristic anterior declarării. Trimiterile prezentei legi la anul 2025 și la perioada de referință 1 februarie 2026 - 29 martie 2026 se consideră făcute, în mod corespunzător, la reperele stabilite prin hotărârea Guvernului, iar termenele care curg de la data intrării în vigoare a prezentei legi, inclusiv cele prevăzute la art. 8 alin. (4) și (5), curg de la data intrării în vigoare a hotărârii Guvernului de declarare. (6) Guvernul informează Parlamentul cu privire la hotărârile adoptate potrivit alin. (1) și (2), în termen de 5 zile de la publicarea acestora în Monitorul Oficial al României, Partea I.",
+          "chars": 3362,
+          "text_sha256": "6620969548f9fda13601496764c7d8b70a18fd846d03ac719095ce0cc476446b"
+        },
+        "art_5_to_8_diesel_mechanism": {
+          "text": "Art. 5 - Reducerea temporară a nivelului accizei aplicabil motorinei standard (1) Pe durata situației de criză stabilite potrivit art. 1 se instituie un mecanism temporar de diminuare a nivelului accizei aplicabil motorinei standard comercializate pe piața internă, în condițiile și potrivit metodologiei prevăzute în anexa care face parte integrantă din prezenta lege. (2) Prin derogare de la art. 342 alin. (1) din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare, nivelul accizei aplicabil motorinei standard comercializate pe piața internă se diminuează temporar numai dacă sunt îndeplinite cumulativ condițiile minime prevăzute la art. 7 alin. (1) din anexă. (3) În sensul prezentului capitol, termenii și expresiile de mai jos au următorul înțeles: 1. motorină standard reprezintă sortimentele standard de motorină comercializate pe piața internă, pentru care se aplică nivelul de acciză prevăzut la nr. crt. 12 din anexa nr. 1 de la titlul VIII \"Accize și alte taxe speciale\" din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare; 2. segment bilunar reprezintă una dintre următoarele perioade din cadrul fiecărei luni calendaristice: a) zilele 1 - 15; b) zilele 16 - ultima zi a lunii; 3. perioadă de referință reprezintă intervalul fix cuprins între 1 februarie 2026 și 29 martie 2026 inclusiv; 4. perioadă de analiză reprezintă primele 11 zile calendaristice ale fiecărui segment bilunar; 5. date oficiale reprezintă datele comunicate Ministerului Finanțelor de către Consiliul Concurenței, utilizate la determinarea indicatorilor prevăzuți în anexă. Art. 6 - Condițiile și nivelul diminuării accizei (1) Nivelul diminuării accizei se stabilește gradual, între 5% și 25% din nivelul accizei în vigoare prevăzut la nr. crt. 12 din anexa nr. 1 de la titlul VIII \"Accize și alte taxe speciale\" din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare, în funcție de pragul inferior comun rezultat din analiza cumulativă a următorilor indicatori: 1. variația procentuală a situației cotațiilor Platts pentru motorină; 2. variația procentuală a prețului mediu la pompă al motorinei standard. (2) În cazul în care, potrivit analizei efectuate conform anexei, condițiile de activare nu mai sunt îndeplinite, nivelul diminuării accizei aplicabil segmentului bilunar următor este 0%. Art. 7 - Procedura de calcul al diminuării accizei (1) Ministerul Finanțelor analizează de două ori pe lună evoluția indicatorilor prevăzuți în anexă, pe baza datelor oficiale transmise de Consiliul Concurenței, aferente perioadei de analiză corespunzătoare. (2) Pentru fiecare segment bilunar, Ministerul Finanțelor determină nivelul diminuării accizei aplicabil segmentului bilunar imediat următor. (3) Nivelul diminuării accizei aplicabil segmentului bilunar următor se determină de Ministerul Finanțelor prin aplicarea metodologiei prevăzute în anexă și se publică pe pagina de internet a Ministerului Finanțelor în zilele rămase din segmentul analizat, ulterior expirării perioadei de analiză. (4) Nivelul diminuării accizei rezultat potrivit alin. (3) se aplică începând cu prima zi a segmentului bilunar următor. (5) Nivelul diminuării publicat potrivit alin. (3) se aplică exclusiv produselor pentru care exigibilitatea accizei intervine începând cu data prevăzută la alin. (4). Art. 8 - Durata și încetarea mecanismului de diminuare a accizei (1) Mecanismul prevăzut de prezentul capitol produce efecte pentru unul sau mai multe segmente bilunare succesive, fără ca durata totală de aplicare a diminuării accizei să depășească durata situației de criză stabilite potrivit art. 1. (2) După împlinirea duratei situației de criză, mecanismul încetează de drept. (3) Ministerul Finanțelor publică pe pagina proprie de internet rezultatul fiecărei analize efectuate potrivit anexei și nivelul diminuării accizei aplicabil fiecărui segment bilunar. (4) Prin excepție de la prevederile art. 7 alin. (3), prima analiză efectuată după intrarea în vigoare a prezentei legi vizează primul segment bilunar care începe după expirarea unui termen de 3 zile lucrătoare de la data intrării în vigoare a prezentei legi, denumit în continuare primul segment de aplicare ; perioada de analiză utilizată este cea aferentă acestui segment, potrivit art. 3 alin. (4) sau (5) din anexă. Consiliul Concurenței transmite Ministerului Finanțelor datele oficiale necesare primei analize în termen de două zile lucrătoare de la data intrării în vigoare a prezentei legi, iar rezultatul primei analize se publică pe pagina de internet a Ministerului Finanțelor cel târziu în ziua anterioară începerii primului segment de aplicare. (5) Prima diminuare a accizei, rezultată potrivit alin. (4), se aplică începând cu prima zi a primului segment de aplicare, dispozițiile art. 7 alin. (4) și (5) aplicându-se în mod corespunzător. Pentru segmentul bilunar în curs la data intrării în vigoare a prezentei legi nu se aplică diminuarea accizei.",
+          "chars": 5001,
+          "text_sha256": "eb4e541a9cadd92765aa99717d4095d479bbca87ad53edb138390ed0497d0bce"
+        },
+        "anexa_metodologie_full": {
+          "text": "Anexă METODOLOGIE de determinare a diminuării nivelului accizei aplicabil motorinei standard Art. 1 - Prezenta metodologie stabilește modul de determinare a diminuării nivelului accizei aplicabil motorinei standard, pe baza analizei cumulative a următorilor indicatori: 1. variația procentuală a situației cotațiilor Platts pentru motorină; 2. variația procentuală a prețului mediu la pompă al motorinei standard. Art. 2 - În sensul prezentei metodologii, termenii și expresiile de mai jos au următorul înțeles: 1. situația cotațiilor Platts pentru motorină reprezintă valorile comunicate oficial Ministerului Finanțelor de către Consiliul Concurenței, aferente cotațiilor Platts relevante pentru motorină; 2. preț mediu la pompă al motorinei standard reprezintă media prețurilor finale de comercializare cu amănuntul ale motorinei standard practicată pe piața internă, determinată pe baza datelor oficiale comunicate de Consiliul Concurenței; 3. prag inferior comun reprezintă cel mai mare prag de diminuare pentru care sunt îndeplinite cumulativ condițiile aferente ambilor indicatori prevăzuți la art. 1. Art. 3 - (1) Pentru aplicarea prezentei metodologii se utilizează: 1. perioada de referință prevăzută la art. 5 alin. (3) pct. 3 din lege; 2. segmentele bilunare prevăzute la art. 5 alin. (3) pct. 2 din lege; 3. perioadele de analiză prevăzute la art. 5 alin. (3) pct. 4 din lege. (2) Analiza indicatorilor prevăzuți de prezenta metodologie se realizează de două ori pe lună, pe baza datelor aferente perioadei de analiză. (3) Nivelul diminuării accizei determinat pe baza analizei unui segment bilunar se aplică segmentului bilunar imediat următor. (4) Pentru segmentul bilunar reprezentat de zilele 1-15 ale fiecărei luni, perioada de analiză utilizată este intervalul 16-26 al lunii anterioare. (5) Pentru segmentul bilunar reprezentat de zilele 16-ultima zi a lunii, perioada de analiză utilizată este intervalul 1-11 al aceleiași luni. Art. 4 - (1) Variația procentuală a situației cotațiilor Platts pentru motorină se calculează potrivit următoarei formule: VPM = ((Pma - Pmr)/Pmr) × 100, unde: VPM reprezintă variația procentuală a situației cotațiilor Platts pentru motorină; Pma reprezintă valoarea medie a situației cotațiilor Platts pentru motorină în perioada de analiză; Pmr reprezintă valoarea medie a situației cotațiilor Platts pentru motorină în perioada de referință. (2) Variația procentuală a prețului mediu la pompă al motorinei standard se calculează potrivit următoarei formule: VM = ((Ma - Mr)/Mr) × 100, unde: VM reprezintă variația procentuală a prețului mediu la pompă al motorinei standard; Ma reprezintă prețul mediu la pompă al motorinei standard în perioada de analiză; Mr reprezintă prețul mediu la pompă al motorinei standard în perioada de referință. (3) În vederea calculului indicatorului VM prevăzut la alin. (2), prețul mediu la pompă al motorinei standard utilizat în perioada de analiză (Ma) se ajustează prin adăugarea echivalentului în lei pe litru al diminuării temporare a accizei aplicate în segmentul bilunar corespunzător perioadei de analiză, inclusiv a taxei pe valoarea adăugată aferente acestei diminuări. Ajustarea asigură că indicatorul VM reflectă exclusiv variația prețului de piață, fără influența măsurilor fiscale adoptate în temeiul prezentei legi. (4) În situația în care în perioada de analiză nu este aplicabilă nicio diminuare temporară a accizei în temeiul prezentei legi, prețul mediu la pompă al motorinei standard (Ma) se utilizează fără ajustare. Art. 5 - (1) Pentru determinarea variației procentuale a situației cotațiilor Platts pentru motorină, precum și a prețului mediu la pompă al motorinei standard, atât în perioada de referință, cât și în perioada de analiză, se utilizează prețul mediu. (2) Prețul mediu prevăzut la alin. (1) se stabilește pe baza valorilor disponibile în sursele de date utilizate, în funcție de numărul de zile calendaristice corespunzătoare fiecărei valori din intervalul analizat. (3) În cazul în care pentru anumite zile din perioada de referință sau din perioada de analiză nu este disponibilă o nouă valoare oficială comunicată se utilizează ultima valoare oficială disponibilă. Art. 6 - (1) Determinarea nivelului diminuării accizei pentru fiecare segment bilunar se realizează în mod independent, exclusiv pe baza indicatorilor aferenți perioadei de analiză corespunzătoare. (2) La stabilirea nivelului diminuării accizei pentru un segment bilunar nu se iau în considerare nivelurile de diminuare aplicate anterior și nu se cumulează efectele acestora. (3) În scopul asigurării independenței evaluării, indicatorul VM se calculează cu ajustarea prețului mediu la pompă conform art. 4 alin. (3), pentru a elimina influența oricărei diminuări temporare a accizei aplicate în segmentul bilunar aferent perioadei de analiză. Această ajustare garantează că nivelul diminuării pentru segmentul următor este determinat exclusiv de condițiile reale de piață. Art. 7 - (1) Mecanismul de diminuare a nivelului accizei se activează numai dacă sunt îndeplinite cumulativ următoarele condiții minime: 1. VPM este de cel puțin 5%; 2. VM este de cel puțin 5%. (2) În lipsa îndeplinirii cumulative a condițiilor prevăzute la alin. (1), nivelul diminuării temporare a accizei este 0%. Art. 8 - (1) Nivelul diminuării temporare a accizei se stabilește gradual, după cum urmează: 1. diminuare cu 5% din nivelul accizei în vigoare, dacă VPM și VM sunt de cel puțin 5%; 2. diminuare cu 10% din nivelul accizei în vigoare, dacă VPM și VM sunt de cel puțin 10%; 3. diminuare cu 15% din nivelul accizei în vigoare, dacă VPM și VM sunt de cel puțin 15%; 4. diminuare cu 20% din nivelul accizei în vigoare, dacă VPM și VM sunt de cel puțin 20%; 5. diminuare cu 25% din nivelul accizei în vigoare, dacă VPM și VM sunt de cel puțin 25%. (2) Nivelul diminuării se stabilește în funcție de pragul inferior comun rezultat din analiza indicatorilor prevăzuți la alin. (1). (3) Nivelul diminuării temporare a accizei nu poate depăși 25% din nivelul accizei în vigoare. Art. 9 - Diminuarea temporară a accizei încetează în cazul în care: 1. nu mai sunt îndeplinite cumulativ condițiile minime prevăzute la art. 7 alin. (1); 2. este atinsă durata maximă prevăzută la art. 8 alin. (1) din lege.",
+          "chars": 6271,
+          "text_sha256": "70996a3b7fcd7b657c05d780b784ae43f273dee1ea48d20be3e58e5e763c0375"
+        }
+      },
+      "verified_facts": {
+        "published_date": "2026-08-04",
+        "promulgated_by": "Decretul nr. 713 din 4 august 2026",
+        "entry_into_force_date": "2026-08-07 (3 days after MO publication per Const. Art. 78)",
+        "initial_crisis_end_date_inclusive": "2026-10-31 (Art. 1(1), extended to 2027-02-01 by HG nr. 937/2026)",
+        "first_application_segment_start": "2026-08-16 (Art. 8(4)-(5): first half-month segment after 3 working days from entry into force)",
+        "reference_period": "2026-02-01 to 2026-03-29 inclusive (Art. 5(3) pct. 3)",
+        "half_month_segments": [
+          "days 1-15 (analysis days 16-26 of prior month)",
+          "days 16-end of month (analysis days 1-11 of same month)"
+        ],
+        "product_scope": "motorina standard comercializata pe piata interna (Annex 1 nr. crt. 12)",
+        "allowed_reduction_steps_pct": [
+          0,
+          5,
+          10,
+          15,
+          20,
+          25
+        ],
+        "activation_threshold_pct": "VPM >= 5% AND VM >= 5% (common lower threshold, max 25%)",
+        "applies_to_exigibilitate_from": "first day of next half-month segment (Art. 7(4)-(5))",
+        "pdf_pages": 12
+      }
+    },
+    {
+      "act_id": "hg_937_2026",
+      "label": "HG nr. 937/2026 (MO nr. 911/2026-10-30)",
+      "citation": "HG nr. 937/2026",
+      "official_gazette": "MO nr. 911 din 30 octombrie 2026",
+      "format": "pdf",
+      "origin_manifest": "data/processed/batch_b_title8.json",
+      "rel_raw_path": "data/raw/batch_b/hg_937_2026.pdf",
+      "raw_sha256": "8a7c0b675ee1ffd5e0dcab6b3afedeb2d8eb9beff1955f1e4016d2b62dca6214",
+      "bytes": 78713,
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/HG_937_2026.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/HG_937_2026.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "bytes": 78713,
+        "raw_path": "data/raw/batch_b/hg_937_2026.pdf",
+        "raw_sha256": "8a7c0b675ee1ffd5e0dcab6b3afedeb2d8eb9beff1955f1e4016d2b62dca6214",
+        "fetched_at_utc": "2026-12-11T17:32:45.303753+00:00",
+        "reused_local": false,
+        "rel_raw_path": "data/raw/batch_b/hg_937_2026.pdf"
+      },
+      "full_text_chars": 1857,
+      "full_text_sha256": "391e10e5fb41bb03cdb0ceacc2f64bc401312d41805604ccb349d1e0c87f9670",
+      "key_extract_sha256": "316993a677a566a44aa02b2fa8d9a4d25b81010ba039885b3e6e8d1425620d42",
+      "key_extract": "Articol unic. - Durata situației de criză pe piața țițeiului și/sau a produselor petroliere, respectiv benzină și motorină, instituită potrivit art. 1 alin. (1) din Legea nr. 162/2026 privind declararea situației de criză pe piața țițeiului și/sau a produselor petroliere, reducerea temporară a nivelului accizei la motorină, instituirea contribuției de solidaritate, precum și pentru stabilirea unor măsuri de protecție a economiei, populației și de funcționare a pieței energiei, se prelungește cu 3 luni, respectiv de la 1 noiembrie 2026 până la 1 februarie 2027.",
+      "key_extracts": {
+        "articol_unic_extension": {
+          "text": "Articol unic. - Durata situației de criză pe piața țițeiului și/sau a produselor petroliere, respectiv benzină și motorină, instituită potrivit art. 1 alin. (1) din Legea nr. 162/2026 privind declararea situației de criză pe piața țițeiului și/sau a produselor petroliere, reducerea temporară a nivelului accizei la motorină, instituirea contribuției de solidaritate, precum și pentru stabilirea unor măsuri de protecție a economiei, populației și de funcționare a pieței energiei, se prelungește cu 3 luni, respectiv de la 1 noiembrie 2026 până la 1 februarie 2027.",
+          "chars": 566,
+          "text_sha256": "316993a677a566a44aa02b2fa8d9a4d25b81010ba039885b3e6e8d1425620d42"
+        }
+      },
+      "verified_facts": {
+        "published_date": "2026-10-30",
+        "extends_act": "Legea nr. 162/2026 Art. 1(1)",
+        "extension_months": 3,
+        "extension_period": "2026-11-01 to 2027-02-01",
+        "pdf_pages": 1
+      }
+    },
+    {
+      "act_id": "oug_68_2025",
+      "label": "OUG nr. 68/2025 (MO nr. 1132/2025-12-08)",
+      "citation": "OUG nr. 68/2025",
+      "official_gazette": "MO nr. 1132 din 8 decembrie 2025",
+      "format": "pdf",
+      "origin_manifest": "data/processed/batch_b_title8.json",
+      "rel_raw_path": "data/raw/batch_b/oug_68_2025.pdf",
+      "raw_sha256": "56ebd4eaef0b82622e22084ca39e8f2d0dc03d195e978d68eba32888fe69189e",
+      "bytes": 116640,
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_68_2025.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_68_2025.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "bytes": 116640,
+        "raw_path": "data/raw/batch_b/oug_68_2025.pdf",
+        "raw_sha256": "56ebd4eaef0b82622e22084ca39e8f2d0dc03d195e978d68eba32888fe69189e",
+        "fetched_at_utc": "2026-12-11T17:32:45.303753+00:00",
+        "reused_local": false,
+        "rel_raw_path": "data/raw/batch_b/oug_68_2025.pdf"
+      },
+      "full_text_chars": 20170,
+      "full_text_sha256": "db29ed1bd4e17880ecfdc2fd0f67290b4102a85767820d03183b624fcada985b",
+      "key_extract_sha256": "58e992246722b7c6006534dac9e61b90f2b67b27b6569e359adf7e7b37d4c89e",
+      "key_extract": "8. La articolul 439 alineatul (2), după litera f) se introduce o nouă literă, lit. g), cu următorul cuprins: \"g) tutunuri pentru mestecat și tutunuri pentru uz nazal de la codul NC 2403 99 10 00.\" 20. La anexa nr. 2, după numărul curent 6 se introduce un nou număr curent, nr. crt. 7, cu următorul cuprins: \"7 Tutunuri pentru mestecat și tutunuri pentru uz nazal kg - 1.172,45 1.198,28\"\n\nArt. III - (1) Prin derogare de la prevederile art. 440 și 441 din Legea nr. 227/2015, cu modificările și completările ulterioare, pentru produsele prevăzute la art. 439 alin. (2) lit. g) din același act normativ, aflate în stoc la data de 15 decembrie 2025, faptul generator și exigibilitatea intervin la data vânzării pe piața internă a produselor. (2) Pentru cantitățile de vin liniștit comercializate de către micii producători independenți, altele decât cele prevăzute la art. 342 alin. (21) din Legea nr. 227/2015, cu modificările și completările ulterioare, în perioada 1 august 2025 - 15 decembrie 2025, termenul de plată a accizelor este până la data de 25 ianuarie 2026 inclusiv. Art. IV - Aplicarea dispozițiilor art. 10 lit. f), precum și ale art. 11 alin. (1) lit. h) din Ordonanța de urgență a Guvernului nr. 28/1999 privind obligația operatorilor economici de a utiliza aparate de marcat electronice fiscale, republicată, cu modificările și completările ulterioare, pentru săvârșirea faptei de emitere a bonului fiscal fără ca acesta să conțină codul de identificare al beneficiarului, numărul de identificare al bonului, precum și, sub formă de cod QR, datele prevăzute la art. 4 alin. (21) din aceeași ordonanță de urgență, se suspendă până la data de 1 noiembrie 2026. Art. V - (1) Prin derogare de la prevederile art. 4 alin. (1) din Legea nr. 227/2015, cu modificările și completările ulterioare, prevederile art. I intră în vigoare la data de 15 decembrie 2025, cu următoarele excepții: a) prevederile pct. 16 și 19, care intră în vigoare la data de 31 decembrie 2025; b) prevederile pct. 1, 15 și 17, care intră în vigoare la data de 1 iulie 2026. (2) Până la data de 20 mai 2026 prevederile art. 4441 din Legea nr. 227/2015, cu modificările și completările ulterioare, precum și cu modificările și completările aduse prin prezenta ordonanță de urgență, nu se aplică produselor accizabile prevăzute la art. 439 alin. (2) lit. g) din aceeași lege, care au fost produse în Uniunea Europeană sau importate în Uniunea Europeană înainte de data de 20 mai 2024, iar acestea pot rămâne în liberă circulație și valorificate fără să fie marcate conform art. 4441 din Legea nr. 227/2015, cu modificările și completările ulterioare, și fără să poarte un element de siguranță prevăzut de Legea nr. 201/2016 privind stabilirea condițiilor pentru fabricarea, prezentarea și vânzarea produselor din tutun și a produselor conexe și de modificare a Legii nr. 349/2002 pentru prevenirea și combaterea efectelor consumului produselor din tutun, cu modificările și completările ulterioare.",
+      "key_extracts": {
+        "art_I_pct_8_and_20_annex2_row7": {
+          "text": "8. La articolul 439 alineatul (2), după litera f) se introduce o nouă literă, lit. g), cu următorul cuprins: \"g) tutunuri pentru mestecat și tutunuri pentru uz nazal de la codul NC 2403 99 10 00.\" 20. La anexa nr. 2, după numărul curent 6 se introduce un nou număr curent, nr. crt. 7, cu următorul cuprins: \"7 Tutunuri pentru mestecat și tutunuri pentru uz nazal kg - 1.172,45 1.198,28\"",
+          "chars": 386,
+          "text_sha256": "3f7edd2e3c54b630bcbd3be637ed178af1a3aeb271de852fa0c910d9668eaf2b"
+        },
+        "art_III_and_V_commencement": {
+          "text": "Art. III - (1) Prin derogare de la prevederile art. 440 și 441 din Legea nr. 227/2015, cu modificările și completările ulterioare, pentru produsele prevăzute la art. 439 alin. (2) lit. g) din același act normativ, aflate în stoc la data de 15 decembrie 2025, faptul generator și exigibilitatea intervin la data vânzării pe piața internă a produselor. (2) Pentru cantitățile de vin liniștit comercializate de către micii producători independenți, altele decât cele prevăzute la art. 342 alin. (21) din Legea nr. 227/2015, cu modificările și completările ulterioare, în perioada 1 august 2025 - 15 decembrie 2025, termenul de plată a accizelor este până la data de 25 ianuarie 2026 inclusiv. Art. IV - Aplicarea dispozițiilor art. 10 lit. f), precum și ale art. 11 alin. (1) lit. h) din Ordonanța de urgență a Guvernului nr. 28/1999 privind obligația operatorilor economici de a utiliza aparate de marcat electronice fiscale, republicată, cu modificările și completările ulterioare, pentru săvârșirea faptei de emitere a bonului fiscal fără ca acesta să conțină codul de identificare al beneficiarului, numărul de identificare al bonului, precum și, sub formă de cod QR, datele prevăzute la art. 4 alin. (21) din aceeași ordonanță de urgență, se suspendă până la data de 1 noiembrie 2026. Art. V - (1) Prin derogare de la prevederile art. 4 alin. (1) din Legea nr. 227/2015, cu modificările și completările ulterioare, prevederile art. I intră în vigoare la data de 15 decembrie 2025, cu următoarele excepții: a) prevederile pct. 16 și 19, care intră în vigoare la data de 31 decembrie 2025; b) prevederile pct. 1, 15 și 17, care intră în vigoare la data de 1 iulie 2026. (2) Până la data de 20 mai 2026 prevederile art. 4441 din Legea nr. 227/2015, cu modificările și completările ulterioare, precum și cu modificările și completările aduse prin prezenta ordonanță de urgență, nu se aplică produselor accizabile prevăzute la art. 439 alin. (2) lit. g) din aceeași lege, care au fost produse în Uniunea Europeană sau importate în Uniunea Europeană înainte de data de 20 mai 2024, iar acestea pot rămâne în liberă circulație și valorificate fără să fie marcate conform art. 4441 din Legea nr. 227/2015, cu modificările și completările ulterioare, și fără să poarte un element de siguranță prevăzut de Legea nr. 201/2016 privind stabilirea condițiilor pentru fabricarea, prezentarea și vânzarea produselor din tutun și a produselor conexe și de modificare a Legii nr. 349/2002 pentru prevenirea și combaterea efectelor consumului produselor din tutun, cu modificările și completările ulterioare.",
+          "chars": 2591,
+          "text_sha256": "09a0ec4fa57b0e715f7c24445b2ffa459f9cbeffb4ea67d9c46a862b6a4c5fc7"
+        }
+      },
+      "verified_facts": {
+        "published_date": "2025-12-08",
+        "art_I_entry_into_force": "2025-12-15 (Art. V(1))",
+        "pct_1_15_17_anti_forestalling_entry_into_force": "2026-07-01 (Art. V(1)(b))",
+        "pct_16_19_entry_into_force": "2025-12-31 (Art. V(1)(a))",
+        "annex2_row7_product": "Tutunuri pentru mestecat și tutunuri pentru uz nazal (NC 2403 99 10 00)",
+        "annex2_row7_um": "kg",
+        "annex2_row7_2025_rate_bani": 117245,
+        "annex2_row7_2026_rate_bani": 119828,
+        "small_still_wine_producer_aug_dec_2025_payment_deadline": "2026-01-25 inclusive (Art. III(2))",
+        "pdf_pages": 5
+      }
+    },
+    {
+      "act_id": "omf_377_2026",
+      "label": "OMF nr. 377/2026 (MO nr. 252/2026-03-31)",
+      "citation": "OMF nr. 377/2026",
+      "official_gazette": "MO nr. 252 din 31 martie 2026",
+      "format": "pdf",
+      "origin_manifest": "data/processed/batch_b_title8.json",
+      "rel_raw_path": "data/raw/batch_b/omf_377_2026.pdf",
+      "raw_sha256": "61a3a1a7a95dc1d7e723b9127ce31dee3d60dbd3a8c9e38b81e11685e9eee30b",
+      "bytes": 30591,
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/OMF_377_2026.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OMF_377_2026.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "bytes": 30591,
+        "raw_path": "data/raw/batch_b/omf_377_2026.pdf",
+        "raw_sha256": "61a3a1a7a95dc1d7e723b9127ce31dee3d60dbd3a8c9e38b81e11685e9eee30b",
+        "fetched_at_utc": "2026-12-11T17:32:45.303753+00:00",
+        "reused_local": false,
+        "rel_raw_path": "data/raw/batch_b/omf_377_2026.pdf"
+      },
+      "full_text_chars": 776,
+      "full_text_sha256": "5814043ea60e19a6dc9d5e32e1f7ad471d400499120b31e53ba494b814d0fbb2",
+      "key_extract_sha256": "614e1c38ca684d9f2f63b1e3485816a6b646059486e8d1a0380a6d9aa6f97748",
+      "key_extract": "Art. 1 - Nivelul accizei specifice la țigarete începând cu 1 aprilie 2026 este de 584,025 lei/1.000 țigarete. Art. 2 - Prezentul ordin se publică în Monitorul Oficial al României, Partea I.",
+      "key_extracts": {
+        "art_1_specific_cigarette_excise": {
+          "text": "Art. 1 - Nivelul accizei specifice la țigarete începând cu 1 aprilie 2026 este de 584,025 lei/1.000 țigarete. Art. 2 - Prezentul ordin se publică în Monitorul Oficial al României, Partea I.",
+          "chars": 189,
+          "text_sha256": "614e1c38ca684d9f2f63b1e3485816a6b646059486e8d1a0380a6d9aa6f97748"
+        }
+      },
+      "verified_facts": {
+        "order_date": "2026-03-27",
+        "published_date": "2026-03-31",
+        "effective_from": "2026-04-01",
+        "specific_cigarette_excise_per_1000_ron": "584.025",
+        "specific_cigarette_excise_per_1000_scaled_1000": 584025,
+        "pdf_pages": 1
+      }
+    },
+    {
+      "act_id": "mf_tabel1_09012026",
+      "label": "MF Tabel nr. 1 Accize armonizate 2026-01-01 (tabel1_09012026.pdf)",
+      "citation": "MF Tabel nr. 1 — Nivelul accizelor armonizate aplicabil de la 1 ianuarie 2026",
+      "official_gazette": "Publicat pe mfinante.gov.ro (Regim accize, tabel1_09012026.pdf)",
+      "format": "pdf",
+      "origin_manifest": "data/processed/batch_b_title8.json",
+      "rel_raw_path": "data/raw/batch_b/mf_tabel1_09012026.pdf",
+      "raw_sha256": "927e199639744fc597b9437f6386ada60b7b3e0c33d6c2ceeaafd2257c70f2b2",
+      "bytes": 40042,
+      "source": {
+        "url": "https://mfinante.gov.ro/static/10/Mfp/accize/tabel1_09012026.pdf",
+        "final_url": "https://mfinante.gov.ro/static/10/Mfp/accize/tabel1_09012026.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "bytes": 40042,
+        "raw_path": "data/raw/batch_b/mf_tabel1_09012026.pdf",
+        "raw_sha256": "927e199639744fc597b9437f6386ada60b7b3e0c33d6c2ceeaafd2257c70f2b2",
+        "fetched_at_utc": "2026-12-11T17:32:45.303753+00:00",
+        "reused_local": false,
+        "rel_raw_path": "data/raw/batch_b/mf_tabel1_09012026.pdf"
+      },
+      "full_text_chars": 2091,
+      "full_text_sha256": "fd1f4c9140177d833348f377ccea09da4679f14570078839b9df515419c8f6cc",
+      "key_extract_sha256": "fd1f4c9140177d833348f377ccea09da4679f14570078839b9df515419c8f6cc",
+      "key_extract": "2026 Nivelul accizelor (lei/U.M.) Bere, din care: 5,83 1.1. Bere produsă de producătorii independenți a căror producție anuală nu depășește 200 mii hl 3,21 Vinuri 2.1. Vinuri liniștite 11 2.2. Vinuri spumoase 83,81 Băuturi fermentate, altele decât bere și vinuri 3.1. liniștite, din care: 701,83 3.1.1. cidru de mere și de pere 11 3.1.2. hidromel obținut prin fermentarea unei soluții de miere în apă 11 3.1.3. obținute din fructe de pădure, fără alte adaosuri de arome sau alcool 11 3.2. spumoase 83,81 3.2.1. cidru de mere și de pere 11 4 Produse intermediare hl de produs 701,83 Alcool etilic, din care: 5.848,49 5.1. Alcool etilic produs de micile distilerii 2.924,23 6 Țigarete 1.000 țigarete 703,47 7 Țigări și țigări de foi 1.000 bucăți 620 8 Tutun de fumat fin tăiat, destinat rulării în țigarete kg 620 9 Alte tutunuri de fumat kg 620 tonă 4.674,00 1.000 litri 3.598,98 tonă 3.973,79 1.000 litri 3.059,80 tonă 3.318,74 1.000 litri 2.804,29 Păcură 13.1. utilizată în scop comercial 115,15 13.2. utilizată în scop necomercial 115,15 Gaz petrolier lichefiat 14.1. utilizat drept combustibil pentru motor 984,60 14.2. utilizat drept combustibil pentru încălzire 871,28 14.3. utilizat în consum casnic* 0,00 Gaz natural 15.1. utilizat drept combustibil pentru motor 19,96 15.2. utilizat drept combustibil pentru încălzire 15.2.1. în scop comercial 1,31 15.2.2. în scop necomercial 2,46 Petrol lampant (kerosen)** tonă 4.278,82 1.000 litri 3.423,05 tonă 3.607,13 1.000 litri 2.885,69 Cărbune și cocs 17.1. utilizat în scopuri comerciale 1,15 17.2. utilizat în scopuri necomerciale 2,30 Electricitate 18.1. Electricitate utilizată în scop comercial 3,84 18.2. Electricitate utilizată în scop necomercial 7,68 18 Mwh 15 GJ 16 16.1. utilizat drept combustibil pentru motor 16.2. utilizat drept combustibil pentru încălzire 17 GJ 12 Motorină 13 tonă 14 tonă Tutun prelucrat1) Produse energetice2) 10 Benzină cu plumb 11 Benzină fără plumb 2 hl de produs 3 hl de produs 5 hl de alcool pur Nr. crt. Denumirea produsului sau a grupei de produse U.M. Alcool și băuturi alcoolice 1 hl/1 grad Plato",
+      "key_extracts": {
+        "full_table_jan_2026": {
+          "text": "2026 Nivelul accizelor (lei/U.M.) Bere, din care: 5,83 1.1. Bere produsă de producătorii independenți a căror producție anuală nu depășește 200 mii hl 3,21 Vinuri 2.1. Vinuri liniștite 11 2.2. Vinuri spumoase 83,81 Băuturi fermentate, altele decât bere și vinuri 3.1. liniștite, din care: 701,83 3.1.1. cidru de mere și de pere 11 3.1.2. hidromel obținut prin fermentarea unei soluții de miere în apă 11 3.1.3. obținute din fructe de pădure, fără alte adaosuri de arome sau alcool 11 3.2. spumoase 83,81 3.2.1. cidru de mere și de pere 11 4 Produse intermediare hl de produs 701,83 Alcool etilic, din care: 5.848,49 5.1. Alcool etilic produs de micile distilerii 2.924,23 6 Țigarete 1.000 țigarete 703,47 7 Țigări și țigări de foi 1.000 bucăți 620 8 Tutun de fumat fin tăiat, destinat rulării în țigarete kg 620 9 Alte tutunuri de fumat kg 620 tonă 4.674,00 1.000 litri 3.598,98 tonă 3.973,79 1.000 litri 3.059,80 tonă 3.318,74 1.000 litri 2.804,29 Păcură 13.1. utilizată în scop comercial 115,15 13.2. utilizată în scop necomercial 115,15 Gaz petrolier lichefiat 14.1. utilizat drept combustibil pentru motor 984,60 14.2. utilizat drept combustibil pentru încălzire 871,28 14.3. utilizat în consum casnic* 0,00 Gaz natural 15.1. utilizat drept combustibil pentru motor 19,96 15.2. utilizat drept combustibil pentru încălzire 15.2.1. în scop comercial 1,31 15.2.2. în scop necomercial 2,46 Petrol lampant (kerosen)** tonă 4.278,82 1.000 litri 3.423,05 tonă 3.607,13 1.000 litri 2.885,69 Cărbune și cocs 17.1. utilizat în scopuri comerciale 1,15 17.2. utilizat în scopuri necomerciale 2,30 Electricitate 18.1. Electricitate utilizată în scop comercial 3,84 18.2. Electricitate utilizată în scop necomercial 7,68 18 Mwh 15 GJ 16 16.1. utilizat drept combustibil pentru motor 16.2. utilizat drept combustibil pentru încălzire 17 GJ 12 Motorină 13 tonă 14 tonă Tutun prelucrat1) Produse energetice2) 10 Benzină cu plumb 11 Benzină fără plumb 2 hl de produs 3 hl de produs 5 hl de alcool pur Nr. crt. Denumirea produsului sau a grupei de produse U.M. Alcool și băuturi alcoolice 1 hl/1 grad Plato",
+          "chars": 2091,
+          "text_sha256": "fd1f4c9140177d833348f377ccea09da4679f14570078839b9df515419c8f6cc"
+        }
+      },
+      "verified_facts": {
+        "effective_from": "2026-01-01",
+        "cpi_factor_used_for_rows_13_to_18": "1.6202",
+        "rows_10_12_frozen_by": "Legea nr. 141/2025 Art. V(1)",
+        "rows_6_9_tobacco_valid_until": "2026-03-31 (superseded by mf_tabel3_09012026 from 2026-04-01)",
+        "pdf_pages": 1
+      }
+    },
+    {
+      "act_id": "mf_tabel2_09012026",
+      "label": "MF Tabel nr. 2 Accize nearmonizate 2026-01-01..03-31 (tabel2_09012026.pdf)",
+      "citation": "MF Tabel nr. 2 — Nivelul accizelor nearmonizate (Anexa nr. 2) aplicabil 1 ianuarie – 31 martie 2026",
+      "official_gazette": "Publicat pe mfinante.gov.ro (Regim accize, tabel2_09012026.pdf)",
+      "format": "pdf",
+      "origin_manifest": "data/processed/batch_b_title8.json",
+      "rel_raw_path": "data/raw/batch_b/mf_tabel2_09012026.pdf",
+      "raw_sha256": "44dfe302cb995d9dea66f40f02d618bbc7616d3504c11f1cc141ca468098216a",
+      "bytes": 34175,
+      "source": {
+        "url": "https://mfinante.gov.ro/static/10/Mfp/accize/tabel2_09012026.pdf",
+        "final_url": "https://mfinante.gov.ro/static/10/Mfp/accize/tabel2_09012026.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "bytes": 34175,
+        "raw_path": "data/raw/batch_b/mf_tabel2_09012026.pdf",
+        "raw_sha256": "44dfe302cb995d9dea66f40f02d618bbc7616d3504c11f1cc141ca468098216a",
+        "fetched_at_utc": "2026-12-11T17:32:45.303753+00:00",
+        "reused_local": false,
+        "rel_raw_path": "data/raw/batch_b/mf_tabel2_09012026.pdf"
+      },
+      "full_text_chars": 658,
+      "full_text_sha256": "1b5f815f33eb0d925b862e292d593ee5d4202e077f32d697b6c4fe99a226a0f8",
+      "key_extract_sha256": "1b5f815f33eb0d925b862e292d593ee5d4202e077f32d697b6c4fe99a226a0f8",
+      "key_extract": "2026 Nivelul accizelor (lei/U.M.) 1 Lichid cu sau fără nicotină ml 1,09 2 Produse care conțin tutun, destinate inhalării fără ardere kg 1.172,45 3 Produse destinate inhalării fără ardere, care conțin înlocuitori de tutun, cu sau fără nicotină kg 1.172,45 4 Băuturi nealcoolice cu zahăr adăugat pentru care nivelul total de zahăr este cuprins între 5g-8g/100 ml hl 44 5 Băuturi nealcoolice cu zahăr adăugat pentru care nivelul total de zahăr este peste 8g/100 ml hl 66 6 Produse cu nicotină, care nu conțin tutun, destinate consumului pe cale orală kg 120,5 7 Tutunuri pentru mestecat și tutunuri pentru uz nazal kg 1.172,45 Nr. crt. Denumirea produsului U.M.",
+      "key_extracts": {
+        "full_table_non_harmonized_jan_mar_2026": {
+          "text": "2026 Nivelul accizelor (lei/U.M.) 1 Lichid cu sau fără nicotină ml 1,09 2 Produse care conțin tutun, destinate inhalării fără ardere kg 1.172,45 3 Produse destinate inhalării fără ardere, care conțin înlocuitori de tutun, cu sau fără nicotină kg 1.172,45 4 Băuturi nealcoolice cu zahăr adăugat pentru care nivelul total de zahăr este cuprins între 5g-8g/100 ml hl 44 5 Băuturi nealcoolice cu zahăr adăugat pentru care nivelul total de zahăr este peste 8g/100 ml hl 66 6 Produse cu nicotină, care nu conțin tutun, destinate consumului pe cale orală kg 120,5 7 Tutunuri pentru mestecat și tutunuri pentru uz nazal kg 1.172,45 Nr. crt. Denumirea produsului U.M.",
+          "chars": 658,
+          "text_sha256": "1b5f815f33eb0d925b862e292d593ee5d4202e077f32d697b6c4fe99a226a0f8"
+        }
+      },
+      "verified_facts": {
+        "effective_window": "2026-01-01 to 2026-03-31",
+        "includes_annex2_row7": true,
+        "annex2_row7_rate_bani": 117245,
+        "pdf_pages": 1
+      }
+    },
+    {
+      "act_id": "mf_tabel3_09012026",
+      "label": "MF Tabel nr. 3 Tutun prelucrat 2026-04-01 (tabel3_09012026.pdf)",
+      "citation": "MF Tabel nr. 3 — Nivelul accizelor tutun prelucrat aplicabil de la 1 aprilie 2026",
+      "official_gazette": "Publicat pe mfinante.gov.ro (Regim accize, tabel3_09012026.pdf)",
+      "format": "pdf",
+      "origin_manifest": "data/processed/batch_b_title8.json",
+      "rel_raw_path": "data/raw/batch_b/mf_tabel3_09012026.pdf",
+      "raw_sha256": "5428752f5ba7a090ed8358ff561afe427da1344803a45eee08ed51b0ded524c7",
+      "bytes": 29175,
+      "source": {
+        "url": "https://mfinante.gov.ro/static/10/Mfp/accize/tabel3_09012026.pdf",
+        "final_url": "https://mfinante.gov.ro/static/10/Mfp/accize/tabel3_09012026.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "bytes": 29175,
+        "raw_path": "data/raw/batch_b/mf_tabel3_09012026.pdf",
+        "raw_sha256": "5428752f5ba7a090ed8358ff561afe427da1344803a45eee08ed51b0ded524c7",
+        "fetched_at_utc": "2026-12-11T17:32:45.303753+00:00",
+        "reused_local": false,
+        "rel_raw_path": "data/raw/batch_b/mf_tabel3_09012026.pdf"
+      },
+      "full_text_chars": 187,
+      "full_text_sha256": "63d9d5e791463c38c5e88ba103b6b8d132a2311f7ff1c8995ae02619d9447e16",
+      "key_extract_sha256": "63d9d5e791463c38c5e88ba103b6b8d132a2311f7ff1c8995ae02619d9447e16",
+      "key_extract": "1 Țigarete 1.000 țigarete 718,97 2 Țigări și țigări de foi 1.000 bucăți 634 3 Tutun de fumat fin tăiat, destinat rulării în țigarete kg 634 4 Alte tutunuri de fumat kg 634 Tutun prelucrat",
+      "key_extracts": {
+        "full_table_tobacco_apr_2026": {
+          "text": "1 Țigarete 1.000 țigarete 718,97 2 Țigări și țigări de foi 1.000 bucăți 634 3 Tutun de fumat fin tăiat, destinat rulării în țigarete kg 634 4 Alte tutunuri de fumat kg 634 Tutun prelucrat",
+          "chars": 187,
+          "text_sha256": "63d9d5e791463c38c5e88ba103b6b8d132a2311f7ff1c8995ae02619d9447e16"
+        }
+      },
+      "verified_facts": {
+        "effective_from": "2026-04-01",
+        "cigarettes_total_per_1000_bani": 71897,
+        "cigars_per_1000_bani": 63400,
+        "fine_cut_tobacco_per_kg_bani": 63400,
+        "other_smoking_tobacco_per_kg_bani": 63400,
+        "pdf_pages": 1
+      }
+    },
+    {
+      "act_id": "mf_tabel4_09012026",
+      "label": "MF Tabel nr. 4 Accize nearmonizate 2026-04-01 (tabel4_09012026.pdf)",
+      "citation": "MF Tabel nr. 4 — Nivelul accizelor nearmonizate (Anexa nr. 2) aplicabil de la 1 aprilie 2026",
+      "official_gazette": "Publicat pe mfinante.gov.ro (Regim accize, tabel4_09012026.pdf)",
+      "format": "pdf",
+      "origin_manifest": "data/processed/batch_b_title8.json",
+      "rel_raw_path": "data/raw/batch_b/mf_tabel4_09012026.pdf",
+      "raw_sha256": "2f355d7c55c200d44bc067412c03afe8595a35dfd5cb3b9d92c68ad8a4f7f802",
+      "bytes": 34397,
+      "source": {
+        "url": "https://mfinante.gov.ro/static/10/Mfp/accize/tabel4_09012026.pdf",
+        "final_url": "https://mfinante.gov.ro/static/10/Mfp/accize/tabel4_09012026.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "bytes": 34397,
+        "raw_path": "data/raw/batch_b/mf_tabel4_09012026.pdf",
+        "raw_sha256": "2f355d7c55c200d44bc067412c03afe8595a35dfd5cb3b9d92c68ad8a4f7f802",
+        "fetched_at_utc": "2026-12-11T17:32:45.303753+00:00",
+        "reused_local": false,
+        "rel_raw_path": "data/raw/batch_b/mf_tabel4_09012026.pdf"
+      },
+      "full_text_chars": 661,
+      "full_text_sha256": "a206e7e3ef95e921a9424fda93d0b3d76773c27203bfe324b9d3b9e3ec40835d",
+      "key_extract_sha256": "a206e7e3ef95e921a9424fda93d0b3d76773c27203bfe324b9d3b9e3ec40835d",
+      "key_extract": "2026 Nivelul accizelor (lei/U.M.) 1 Lichid cu sau fără nicotină ml 1,31 2 Produse care conțin tutun, destinate inhalării fără ardere kg 1.198,28 3 Produse destinate inhalării fără ardere, care conțin înlocuitori de tutun, cu sau fără nicotină kg 1.198,28 4 Băuturi nealcoolice cu zahăr adăugat pentru care nivelul total de zahăr este cuprins între 5g- 8g/100 ml hl 48,4 5 Băuturi nealcoolice cu zahăr adăugat pentru care nivelul total de zahăr este peste 8g/100 ml hl 72,6 6 Produse cu nicotină, care nu conțin tutun, destinate consumului pe cale orală kg 126 7 Tutunuri pentru mestecat și tutunuri pentru uz nazal kg 1.198,28 Nr. crt. Denumirea produsului U.M.",
+      "key_extracts": {
+        "full_table_non_harmonized_apr_2026": {
+          "text": "2026 Nivelul accizelor (lei/U.M.) 1 Lichid cu sau fără nicotină ml 1,31 2 Produse care conțin tutun, destinate inhalării fără ardere kg 1.198,28 3 Produse destinate inhalării fără ardere, care conțin înlocuitori de tutun, cu sau fără nicotină kg 1.198,28 4 Băuturi nealcoolice cu zahăr adăugat pentru care nivelul total de zahăr este cuprins între 5g- 8g/100 ml hl 48,4 5 Băuturi nealcoolice cu zahăr adăugat pentru care nivelul total de zahăr este peste 8g/100 ml hl 72,6 6 Produse cu nicotină, care nu conțin tutun, destinate consumului pe cale orală kg 126 7 Tutunuri pentru mestecat și tutunuri pentru uz nazal kg 1.198,28 Nr. crt. Denumirea produsului U.M.",
+          "chars": 661,
+          "text_sha256": "a206e7e3ef95e921a9424fda93d0b3d76773c27203bfe324b9d3b9e3ec40835d"
+        }
+      },
+      "verified_facts": {
+        "effective_from": "2026-04-01",
+        "includes_annex2_row7": true,
+        "annex2_row7_rate_bani": 119828,
+        "pdf_pages": 1
+      }
+    },
+    {
+      "act_id": "mf_regim_accize_2026",
+      "label": "MF Portal Regim Accize 2026 (Legea 162/2026 publicatii bilunare)",
+      "citation": "Ministerul Finanțelor — Portal oficial Regim Accize 2026 (note + publicații bilunare Legea nr. 162/2026)",
+      "official_gazette": "mfinante.gov.ro/domenii/fiscalitate/impozite-si-taxe/regim-accize",
+      "format": "html",
+      "origin_manifest": "data/processed/batch_b_title8.json",
+      "rel_raw_path": "data/raw/batch_b/mf_regim_accize.html",
+      "raw_sha256": "576eda84496d9d8a64beeda863822b0cc04c30f421c6c1763372d2bc7972666e",
+      "bytes": 343494,
+      "source": {
+        "url": "https://mfinante.gov.ro/domenii/fiscalitate/impozite-si-taxe/regim-accize",
+        "final_url": "https://mfinante.gov.ro/domenii/fiscalitate/impozite-si-taxe/regim-accize",
+        "http_status": 200,
+        "content_type": "text/html;charset=UTF-8",
+        "bytes": 343494,
+        "raw_path": "data/raw/batch_b/mf_regim_accize.html",
+        "raw_sha256": "576eda84496d9d8a64beeda863822b0cc04c30f421c6c1763372d2bc7972666e",
+        "fetched_at_utc": "2026-12-11T17:32:45.303753+00:00",
+        "reused_local": false,
+        "rel_raw_path": "data/raw/batch_b/mf_regim_accize.html"
+      },
+      "full_text_chars": 35609,
+      "full_text_sha256": "feb6e94082de8f639198c1d51fce1b98b629a91f173d78f8f2af3d31f8bb8acd",
+      "key_extract_sha256": "f36aca23e6ee65de20eb0bc7dcaf4c474eba71fbd3f24ef18e0bd31e0e8b19ed",
+      "key_extract": "În conformitate cu prevederile art.7 alin.(3) și art.8 alin.(3) - (4) din Legea nr.162/2026 privind declararea situației de criză pe piața țițeiului și/sau a produselor petroliere, reducerea temporară a nivelului accizei la motorină, instituirea contribuției de solidaritate, precum și pentru stabilirea unor măsuri de protecție a economiei, populației și de funcționare a pieței energiei , publicată în Monitorul Oficial al României, Partea I, Nr.642 din 4 august 2026, pentru motorina standard comercializată pe piața internă, în segmentul bilunar 16 – 31 august 2026, inclusiv, rezultatul analizei de determinare a diminuării nivelului accizei, precum și nivelul diminuării accizei, sunt: Variația procentuală a situației cotațiilor Platts pentru motorină (VPM) este: + 34,13%. Variația procentuală a prețului mediu la pompă al motorinei standard (VM) este: + 23,01%. Nivelul accizei prevăzut în coloana 5 la nr. crt.12 din Anexa nr.1 de la Titlul VIII - Accize și alte taxe speciale din Legea nr.227/2015 privind Codul fiscal, cu modificările și completările ulterioare, se diminuează temporar cu 20%, reprezentând 560,86 lei/1.000 litri, respectiv 663,75 lei/tonă. Nivelul diminuat al accizei, aplicabil în segmentul bilunar 16 – 31 august 2026, inclusiv, pentru motorina standard comercializată pe piața internă este de 2.243,43 lei/1.000 litri, respectiv 2.654,99 lei/tonă.\n\nNivelul accizelor aplicabil în anul 2026 În conformitate cu prevederile art.342 alin.(1), (1 8 ), (1 9 ), (2), (4) și art.442 alin.(1) din Legea nr.227/2015 privind Codul fiscal , cu modificările și completările ulterioare, precum și prevederile art.V alin.(1) din Legea nr.141/2025 privind unele măsuri fiscal – bugetare , nivelul accizelor prevăzut în coloana 5 din Anexa nr.1 de la Titlul VIII - Accize și alte taxe speciale din Codul fiscal, începând cu data de 1 ianuarie 2026 este următorul: * Prin gaze petroliere lichefiate utilizate în consum casnic se înțeleg gazele petroliere lichefiate, distribuite în butelii tip aragaz. Buteliile tip aragaz sunt acele butelii cu o capacitate de până la maximum 12,5 kg. ** Petrolul lampant utilizat drept combustibil de persoanele fizice nu se accizează. 1) Începând cu data de 1 aprilie 2026, nivelul accizelor pentru produsele din tutun prelucrat se modifică. 2) Potrivit art.V alin.(1) din Legea nr.141/2025 privind unele măsuri fiscal – bugetare , prin derogare de la prevederile art.342 alin.(1) din Legea nr.227/2015, cu modificările și completările ulterioare, în perioada 1 ianuarie 2026 - 31 decembrie 2026 inclusiv, pentru produsele prevăzute la nr. crt.10 - 12 din anexa nr.1 la titlul VIII - \"Accize și alte taxe speciale\" din Legea nr.227/2015, cu modificările și completările ulterioare, nivelul prevăzut în coloana nr.5 din această anexă nu se actualizează cu creșterea prețurilor de consum din ultimele 12 luni, calculată în luna septembrie a anului 2025, față de perioada octombrie 2014 - septembrie 2015. Nivelul accizelor pentru produsele prevăzute în Anexa nr.2 la Codul fiscal, aplicabil în anul 2026 este următorul 3 : 3) Începând cu data de 1 aprilie 2026, nivelul accizelor pentru produsele supuse accizelor nearmonizate se modifică. Nivelul accizelor pentru produsele din tutun prelucrat aplicabil începând cu 1 aprilie 2026 este următorul: Nivelul accizelor pentru produsele prevăzute în Anexa nr.2 la Codul fiscal, aplicabil începând cu 1 aprilie 2026 este următorul: regim accize 2025 Nivelul accizelor pentru produsele prevăzute în Anexa nr.2 la Codul fiscal, aplicabil în anul 2025 este următorul: * Începând cu 15 decembrie 2025 Nivelul accizelor aplicabil începând cu data de 1 august 2025 În conformitate cu prevederile art.342 alin. (1), (18), (19), (2) și art. 442 alin.(1) din Legea nr.227/2015 privind Codul fiscal, cu modificările și completările ulterioare, precum și prevederile art.II pct.49 și 50 din Legea nr.141/2025 privind unele măsuri fiscal-bugetare, nivelul accizelor prevăzut în coloana 4 din Anexa nr.1 de la Titlul VIII - Accize și alte taxe speciale din Codul fiscal, începând cu data de 1 august 2025 este următorul: * Prin gaze petroliere lichefiate utilizate în consum casnic se înțeleg gazele petroliere lichefiate, distribuite în butelii tip aragaz. Buteliile tip aragaz sunt acele butelii cu o capacitate de până la maximum 12,5 kg. ** Petrolul lampant utilizat drept combustibil de persoanele fizice nu se accizează. Nivelul accizelor pentru produsele prevăzute în Anexa nr.2 la Codul fiscal, aplicabil începând cu data de 1 august 2025 este următorul:",
+      "key_extracts": {
+        "first_legea_162_diesel_publication_aug_16_31_2026": {
+          "text": "În conformitate cu prevederile art.7 alin.(3) și art.8 alin.(3) - (4) din Legea nr.162/2026 privind declararea situației de criză pe piața țițeiului și/sau a produselor petroliere, reducerea temporară a nivelului accizei la motorină, instituirea contribuției de solidaritate, precum și pentru stabilirea unor măsuri de protecție a economiei, populației și de funcționare a pieței energiei , publicată în Monitorul Oficial al României, Partea I, Nr.642 din 4 august 2026, pentru motorina standard comercializată pe piața internă, în segmentul bilunar 16 – 31 august 2026, inclusiv, rezultatul analizei de determinare a diminuării nivelului accizei, precum și nivelul diminuării accizei, sunt: Variația procentuală a situației cotațiilor Platts pentru motorină (VPM) este: + 34,13%. Variația procentuală a prețului mediu la pompă al motorinei standard (VM) este: + 23,01%. Nivelul accizei prevăzut în coloana 5 la nr. crt.12 din Anexa nr.1 de la Titlul VIII - Accize și alte taxe speciale din Legea nr.227/2015 privind Codul fiscal, cu modificările și completările ulterioare, se diminuează temporar cu 20%, reprezentând 560,86 lei/1.000 litri, respectiv 663,75 lei/tonă. Nivelul diminuat al accizei, aplicabil în segmentul bilunar 16 – 31 august 2026, inclusiv, pentru motorina standard comercializată pe piața internă este de 2.243,43 lei/1.000 litri, respectiv 2.654,99 lei/tonă.",
+          "chars": 1380,
+          "text_sha256": "f51b5c5484ea51567fead8ac1947d2204986f1455af25ef7c1605ab49cc3c4d4"
+        },
+        "nivelul_accizelor_2026_notes": {
+          "text": "Nivelul accizelor aplicabil în anul 2026 În conformitate cu prevederile art.342 alin.(1), (1 8 ), (1 9 ), (2), (4) și art.442 alin.(1) din Legea nr.227/2015 privind Codul fiscal , cu modificările și completările ulterioare, precum și prevederile art.V alin.(1) din Legea nr.141/2025 privind unele măsuri fiscal – bugetare , nivelul accizelor prevăzut în coloana 5 din Anexa nr.1 de la Titlul VIII - Accize și alte taxe speciale din Codul fiscal, începând cu data de 1 ianuarie 2026 este următorul: * Prin gaze petroliere lichefiate utilizate în consum casnic se înțeleg gazele petroliere lichefiate, distribuite în butelii tip aragaz. Buteliile tip aragaz sunt acele butelii cu o capacitate de până la maximum 12,5 kg. ** Petrolul lampant utilizat drept combustibil de persoanele fizice nu se accizează. 1) Începând cu data de 1 aprilie 2026, nivelul accizelor pentru produsele din tutun prelucrat se modifică. 2) Potrivit art.V alin.(1) din Legea nr.141/2025 privind unele măsuri fiscal – bugetare , prin derogare de la prevederile art.342 alin.(1) din Legea nr.227/2015, cu modificările și completările ulterioare, în perioada 1 ianuarie 2026 - 31 decembrie 2026 inclusiv, pentru produsele prevăzute la nr. crt.10 - 12 din anexa nr.1 la titlul VIII - \"Accize și alte taxe speciale\" din Legea nr.227/2015, cu modificările și completările ulterioare, nivelul prevăzut în coloana nr.5 din această anexă nu se actualizează cu creșterea prețurilor de consum din ultimele 12 luni, calculată în luna septembrie a anului 2025, față de perioada octombrie 2014 - septembrie 2015. Nivelul accizelor pentru produsele prevăzute în Anexa nr.2 la Codul fiscal, aplicabil în anul 2026 este următorul 3 : 3) Începând cu data de 1 aprilie 2026, nivelul accizelor pentru produsele supuse accizelor nearmonizate se modifică. Nivelul accizelor pentru produsele din tutun prelucrat aplicabil începând cu 1 aprilie 2026 este următorul: Nivelul accizelor pentru produsele prevăzute în Anexa nr.2 la Codul fiscal, aplicabil începând cu 1 aprilie 2026 este următorul: regim accize 2025 Nivelul accizelor pentru produsele prevăzute în Anexa nr.2 la Codul fiscal, aplicabil în anul 2025 este următorul: * Începând cu 15 decembrie 2025 Nivelul accizelor aplicabil începând cu data de 1 august 2025 În conformitate cu prevederile art.342 alin. (1), (18), (19), (2) și art. 442 alin.(1) din Legea nr.227/2015 privind Codul fiscal, cu modificările și completările ulterioare, precum și prevederile art.II pct.49 și 50 din Legea nr.141/2025 privind unele măsuri fiscal-bugetare, nivelul accizelor prevăzut în coloana 4 din Anexa nr.1 de la Titlul VIII - Accize și alte taxe speciale din Codul fiscal, începând cu data de 1 august 2025 este următorul: * Prin gaze petroliere lichefiate utilizate în consum casnic se înțeleg gazele petroliere lichefiate, distribuite în butelii tip aragaz. Buteliile tip aragaz sunt acele butelii cu o capacitate de până la maximum 12,5 kg. ** Petrolul lampant utilizat drept combustibil de persoanele fizice nu se accizează. Nivelul accizelor pentru produsele prevăzute în Anexa nr.2 la Codul fiscal, aplicabil începând cu data de 1 august 2025 este următorul:",
+          "chars": 3161,
+          "text_sha256": "9dddc704d397fc224856e2152e13612c3022db96adf589dc53789d2f01d045a5"
+        }
+      },
+      "verified_facts": {
+        "half_month_diesel_publications_count": 8,
+        "first_published_segment": "16 – 31 august 2026",
+        "latest_published_segment": "1 – 15 decembrie 2026",
+        "confirms_round_half_up_cents": true,
+        "confirms_rows_10_12_2026_cpi_freeze": true,
+        "note_mf_html_duplicate": "MF portal HTML prints '1 - 15 noiembrie 2026' twice identically; deduplicated to 8 distinct half-month segments."
+      }
+    },
+    {
+      "act_id": "legea_165_2018",
+      "label": "Legea nr. 165/2018 (Bilete de valoare, consolidata 2026)",
+      "citation": "Legea nr. 165/2018",
+      "official_gazette": "MO nr. 599 din 13 iulie 2018 (consolidated on legislatie.just.ro/Public/DetaliiDocument/304332)",
+      "format": "html",
+      "origin_manifest": "data/processed/batch_b_payroll.json",
+      "rel_raw_path": "data/raw/batch_b/legea_165_2018_304332.html",
+      "raw_sha256": "a656f0b351f428e4b26befa72bc64b1243788bce5e9412f61ecb05faade1fbd7",
+      "bytes": 200364,
+      "source": {
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/304332",
+        "final_url": "https://legislatie.just.ro/Public/DetaliiDocument/304332",
+        "bytes": 200364,
+        "raw_path": "data/raw/batch_b/legea_165_2018_304332.html",
+        "rel_raw_path": "data/raw/batch_b/legea_165_2018_304332.html",
+        "raw_sha256": "a656f0b351f428e4b26befa72bc64b1243788bce5e9412f61ecb05faade1fbd7"
+      },
+      "key_extract_sha256": "8c4ffa9f3edc4d3ffa89504b7a492f394c4cc4f247097f72fe30b58f4e91c37c",
+      "key_extract": "Articolul 14 Valoarea nominală a unui tichet de masă nu poate depăși suma de 45 lei. (la 01-12-2025, Articolul 14 , Capitolul II a fost modificat de Punctul 1. , Articolul I din LEGEA nr. 201 din 28 noiembrie 2025, publicată în MONITORUL OFICIAL nr. 1106 din 28 noiembrie 2025 ) Notă ... Articolul II din LEGEA nr. 201 din 28 noiembrie 2025 , publicată în MONITORUL OFICIAL nr. 1106 din 28 noiembrie 2025 prevede: Articolul II (1) Prevederile art. I pct. 1 se aplică începând cu drepturile aferente lunii noiembrie 2025. (2) Prin derogare de la prevederile art. 32 din Legea nr. 165/2018 privind acordarea biletelor de valoare, cu modificările și completările ulterioare, valoarea nominală a tichetelor de masă prevăzută la art. I pct. 1 din prezenta lege se aplică și în semestrul I al anului 2026, precum și în primele trei luni ale semestrului II al anului 2026, respectiv iulie, august și septembrie 2026. + Articolul 32 (1) Valoarea nominală maximă a biletelor de valoare prevăzute de prezenta lege se indexează, semestrial, după cum urmează: a) în cazul tichetelor de masă, cu indicele prețurilor de consum, înregistrat la mărfurile alimentare, comunicat de Institutul Național de Statistică; ... b) în cazul celorlalte bilete de valoare, cu indicele inflației comunicat de Institutul Național de Statistică, în funcție de evoluția tarifelor/prețurilor la serviciile/bunurile a căror contravaloare poate fi achitată cu aceste bilete de valoare, potrivit prezentei legi. ... (2) În cazul în care din aplicarea prevederilor alin. (1) rezultă o valoare nominală indexată mai mică decât ultima valoare nominală indexată, pentru perioadele următoare, valoarea nominală a biletului de valoare rămâne nemodificată. (3) Indexarea biletelor de valoare, potrivit alin. (1) , se face prin ordin comun al ministrului finanțelor publice și al ministrului de resort. +",
+      "key_extracts": {
+        "art_14_meal_voucher_cap": {
+          "article": "Art. 14",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Articolul 14 Valoarea nominală a unui tichet de masă nu poate depăși suma de 45 lei. (la 01-12-2025, Articolul 14 , Capitolul II a fost modificat de Punctul 1. , Articolul I din LEGEA nr. 201 din 28 noiembrie 2025, publicată în MONITORUL OFICIAL nr. 1106 din 28 noiembrie 2025 ) Notă ... Articolul II din LEGEA nr. 201 din 28 noiembrie 2025 , publicată în MONITORUL OFICIAL nr. 1106 din 28 noiembrie 2025 prevede: Articolul II (1) Prevederile art. I pct. 1 se aplică începând cu drepturile aferente lunii noiembrie 2025. (2) Prin derogare de la prevederile art. 32 din Legea nr. 165/2018 privind acordarea biletelor de valoare, cu modificările și completările ulterioare, valoarea nominală a tichetelor de masă prevăzută la art. I pct. 1 din prezenta lege se aplică și în semestrul I al anului 2026, precum și în primele trei luni ale semestrului II al anului 2026, respectiv iulie, august și septembrie 2026. +",
+          "chars": 911,
+          "text_sha256": "70b8c1fd43e84dbaa0594c7e988588f326698ad8855c495a2225d69f3cc07720"
+        },
+        "art_32_semestral_indexation": {
+          "article": "Art. 32",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Articolul 32 (1) Valoarea nominală maximă a biletelor de valoare prevăzute de prezenta lege se indexează, semestrial, după cum urmează: a) în cazul tichetelor de masă, cu indicele prețurilor de consum, înregistrat la mărfurile alimentare, comunicat de Institutul Național de Statistică; ... b) în cazul celorlalte bilete de valoare, cu indicele inflației comunicat de Institutul Național de Statistică, în funcție de evoluția tarifelor/prețurilor la serviciile/bunurile a căror contravaloare poate fi achitată cu aceste bilete de valoare, potrivit prezentei legi. ... (2) În cazul în care din aplicarea prevederilor alin. (1) rezultă o valoare nominală indexată mai mică decât ultima valoare nominală indexată, pentru perioadele următoare, valoarea nominală a biletului de valoare rămâne nemodificată. (3) Indexarea biletelor de valoare, potrivit alin. (1) , se face prin ordin comun al ministrului finanțelor publice și al ministrului de resort. +",
+          "chars": 948,
+          "text_sha256": "ecf15034ab9266911bbbaba4d3cc6ac57e9f16dfc68fc9324babbe98a3989802"
+        }
+      },
+      "verified_facts": {
+        "art_14_statutory_cap_ron": 45,
+        "art_14_last_amended_by": "Legea nr. 201/2025 Art. I pct. 1 (in force 2025-12-01, applies from Nov 2025 entitlements)",
+        "art_32_indexation_mechanism": "Semiannual joint order of Minister of Finance and Minister of Labor using INS food CPI; cannot decrease below previous indexed value"
+      }
+    },
+    {
+      "act_id": "omf_4679_2024",
+      "label": "OMF nr. 4.679/2024 & OMMSS nr. 2.024/2024 (MO nr. 956/2024-09-24)",
+      "citation": "Ordinul comun MF nr. 4.679/2024 și MMSS nr. 2.024/2024",
+      "official_gazette": "MO nr. 956 din 24 septembrie 2024",
+      "format": "pdf",
+      "origin_manifest": "data/processed/batch_b_payroll.json",
+      "rel_raw_path": "data/raw/batch_b/omf_4679_2024.pdf",
+      "raw_sha256": "6039b5364cd82eda420422c871900c8464a1afffd51f67cdd1305dfbd54409ab",
+      "bytes": 46278,
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/OMF_4679_2024.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OMF_4679_2024.pdf",
+        "bytes": 46278,
+        "raw_path": "data/raw/batch_b/omf_4679_2024.pdf",
+        "rel_raw_path": "data/raw/batch_b/omf_4679_2024.pdf",
+        "raw_sha256": "6039b5364cd82eda420422c871900c8464a1afffd51f67cdd1305dfbd54409ab"
+      },
+      "key_extract_sha256": "a47f5c7499646c02f16c2b17f94773618bc9243b34c8a93c870f285b3a32fe15",
+      "key_extract": "Articolul 1 Pentru semestrul II al anului 2024, începând cu luna octombrie 2024, valoarea nominală a unui tichet de masă, stabilită potrivit prevederilor art. 33 din Normele metodologice de aplicare a Legii nr. 165/2018 privind acordarea biletelor de valoare, aprobate prin Hotărârea Guvernului nr. 1.045/2018, cu modificările ulterioare, nu poate depăși cuantumul de 40,04 lei. Articolul 2 Valoarea nominală stabilită la art. 1 se aplică și pentru primele două luni ale semestrului I al anului 2025, respectiv februarie 2025 și martie 2025.",
+      "key_extracts": {
+        "art_1_art_2_40_04_lei": {
+          "article": "Art. 1 - Art. 2",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Articolul 1 Pentru semestrul II al anului 2024, începând cu luna octombrie 2024, valoarea nominală a unui tichet de masă, stabilită potrivit prevederilor art. 33 din Normele metodologice de aplicare a Legii nr. 165/2018 privind acordarea biletelor de valoare, aprobate prin Hotărârea Guvernului nr. 1.045/2018, cu modificările ulterioare, nu poate depăși cuantumul de 40,04 lei. Articolul 2 Valoarea nominală stabilită la art. 1 se aplică și pentru primele două luni ale semestrului I al anului 2025, respectiv februarie 2025 și martie 2025.",
+          "chars": 541,
+          "text_sha256": "a47f5c7499646c02f16c2b17f94773618bc9243b34c8a93c870f285b3a32fe15",
+          "pages": [
+            1
+          ]
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 1,
+        "meal_voucher_cap_ron": "40.04",
+        "effective_months": "2024-10 to 2025-03 inclusive (Sem II 2024 from Oct 2024 + Feb-Mar 2025)"
+      }
+    },
+    {
+      "act_id": "omf_484_280_2025",
+      "label": "OMF nr. 484/2025 & OMMFTSS nr. 280/2025 (MO nr. 276/2025-03-28)",
+      "citation": "Ordinul comun MF nr. 484/2025 și MMFTSS nr. 280/2025",
+      "official_gazette": "MO nr. 276 din 28 martie 2025",
+      "format": "html",
+      "origin_manifest": "data/processed/batch_b_payroll.json",
+      "rel_raw_path": "data/raw/batch_b/omf_484_280_2025_295977.html",
+      "raw_sha256": "c32a8cacd55e6cf506074ab6f3d9f40e92c8759b552e4b6982573492a953af99",
+      "bytes": 55801,
+      "source": {
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/295977",
+        "final_url": "https://legislatie.just.ro/Public/DetaliiDocument/295977",
+        "bytes": 55801,
+        "raw_path": "data/raw/batch_b/omf_484_280_2025_295977.html",
+        "rel_raw_path": "data/raw/batch_b/omf_484_280_2025_295977.html",
+        "raw_sha256": "c32a8cacd55e6cf506074ab6f3d9f40e92c8759b552e4b6982573492a953af99"
+      },
+      "key_extract_sha256": "a5647fb2e445b5eb9cd3cb46fbdd3dfff64aa60204a8bd4990999e4e47e62536",
+      "key_extract": "Articolul 1 Pentru semestrul I al anului 2025, începând cu luna aprilie 2025, valoarea nominală a unui tichet de masă, stabilită potrivit prevederilor art. 33 din Normele metodologice de aplicare a Legii nr. 165/2018 privind acordarea biletelor de valoare, aprobate prin Hotărârea Guvernului nr. 1.045/2018 , cu modificările ulterioare, nu poate depăși cuantumul de 40,18 lei. + Articolul 2 Valoarea nominală stabilită la art. 1 se aplică și pentru primele 2 luni ale semestrului II al anului 2025, respectiv august 2025 și septembrie 2025.",
+      "key_extracts": {
+        "art_1_art_2_40_18_lei": {
+          "article": "Art. 1 - Art. 2",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Articolul 1 Pentru semestrul I al anului 2025, începând cu luna aprilie 2025, valoarea nominală a unui tichet de masă, stabilită potrivit prevederilor art. 33 din Normele metodologice de aplicare a Legii nr. 165/2018 privind acordarea biletelor de valoare, aprobate prin Hotărârea Guvernului nr. 1.045/2018 , cu modificările ulterioare, nu poate depăși cuantumul de 40,18 lei. + Articolul 2 Valoarea nominală stabilită la art. 1 se aplică și pentru primele 2 luni ale semestrului II al anului 2025, respectiv august 2025 și septembrie 2025.",
+          "chars": 540,
+          "text_sha256": "a5647fb2e445b5eb9cd3cb46fbdd3dfff64aa60204a8bd4990999e4e47e62536"
+        }
+      },
+      "verified_facts": {
+        "meal_voucher_cap_ron": "40.18",
+        "effective_months": "2025-04 to 2025-09 inclusive (Sem I 2025 from Apr 2025 + Aug-Sep 2025; no separate Oct 2025 order issued before Legea 201/2025 raised cap to 45 lei from Nov 2025)"
+      }
+    },
+    {
+      "act_id": "legea_201_2025",
+      "label": "Legea nr. 201/2025 (MO nr. 1106/2025-11-28)",
+      "citation": "Legea nr. 201/2025",
+      "official_gazette": "MO nr. 1106 din 28 noiembrie 2025",
+      "format": "html",
+      "origin_manifest": "data/processed/batch_b_payroll.json",
+      "rel_raw_path": "data/raw/batch_b/legea_201_2025_304840.html",
+      "raw_sha256": "841939435920932298e43b64cf73af6d89dd11fecb333a1e31af3b3fdd8d407c",
+      "bytes": 55824,
+      "source": {
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/304840",
+        "final_url": "https://legislatie.just.ro/Public/DetaliiDocument/304840",
+        "bytes": 55824,
+        "raw_path": "data/raw/batch_b/legea_201_2025_304840.html",
+        "rel_raw_path": "data/raw/batch_b/legea_201_2025_304840.html",
+        "raw_sha256": "841939435920932298e43b64cf73af6d89dd11fecb333a1e31af3b3fdd8d407c"
+      },
+      "key_extract_sha256": "247c50230e36346396739a5e5c40415f637f1aae203b9134b7258170973fab2b",
+      "key_extract": "Articolul I Legea nr. 165/2018 privind acordarea biletelor de valoare, publicată în Monitorul Oficial al României, Partea I, nr. 599 din 13 iulie 2018, cu modificările și completările ulterioare, se modifică și se completează după cum urmează: 1. Articolul 14 se modifică și va avea următorul cuprins: + Articolul 14 Valoarea nominală a unui tichet de masă nu poate depăși suma de 45 lei. ... 2. După articolul 20 se introduce un nou articol, art. 20^1, cu următorul cuprins: + Articolul 20^1 În situația în care tichetele de creșă nu pot fi emise pe suport electronic, contravaloarea acestora este achitată în mod direct de către angajator creșei sau entității asimilate acesteia în care angajatul are copilul înscris. ... + Articolul II (1) Prevederile art. I pct. 1 se aplică începând cu drepturile aferente lunii noiembrie 2025. (2) Prin derogare de la prevederile art. 32 din Legea nr. 165/2018 privind acordarea biletelor de valoare, cu modificările și completările ulterioare, valoarea nominală a tichetelor de masă prevăzută la art. I pct. 1 din prezenta lege se aplică și în semestrul I al anului 2026, precum și în primele trei luni ale semestrului II al anului 2026, respectiv iulie, august și septembrie 2026.",
+      "key_extracts": {
+        "art_I_art_II_45_lei": {
+          "article": "Art. I - Art. II",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Articolul I Legea nr. 165/2018 privind acordarea biletelor de valoare, publicată în Monitorul Oficial al României, Partea I, nr. 599 din 13 iulie 2018, cu modificările și completările ulterioare, se modifică și se completează după cum urmează: 1. Articolul 14 se modifică și va avea următorul cuprins: + Articolul 14 Valoarea nominală a unui tichet de masă nu poate depăși suma de 45 lei. ... 2. După articolul 20 se introduce un nou articol, art. 20^1, cu următorul cuprins: + Articolul 20^1 În situația în care tichetele de creșă nu pot fi emise pe suport electronic, contravaloarea acestora este achitată în mod direct de către angajator creșei sau entității asimilate acesteia în care angajatul are copilul înscris. ... + Articolul II (1) Prevederile art. I pct. 1 se aplică începând cu drepturile aferente lunii noiembrie 2025. (2) Prin derogare de la prevederile art. 32 din Legea nr. 165/2018 privind acordarea biletelor de valoare, cu modificările și completările ulterioare, valoarea nominală a tichetelor de masă prevăzută la art. I pct. 1 din prezenta lege se aplică și în semestrul I al anului 2026, precum și în primele trei luni ale semestrului II al anului 2026, respectiv iulie, august și septembrie 2026.",
+          "chars": 1221,
+          "text_sha256": "247c50230e36346396739a5e5c40415f637f1aae203b9134b7258170973fab2b"
+        }
+      },
+      "verified_facts": {
+        "meal_voucher_cap_ron": "45.00",
+        "effective_months": "2025-11 to 2026-09 inclusive (Nov-Dec 2025 + Sem I 2026 + Jul-Sep 2026 by derogation from Art. 32 of Legea 165/2018)",
+        "nursery_voucher_clause": "Introduces Art. 20^1 direct payment to nursery when electronic issuance unavailable"
+      }
+    },
+    {
+      "act_id": "omf_1254_1188_2026",
+      "label": "OMF nr. 1.254/2026 & OMMFTSS nr. 1.188/2026 (MO nr. 830/2026-09-30)",
+      "citation": "Ordinul comun MF nr. 1.254/2026 și MMFTSS nr. 1.188/2026",
+      "official_gazette": "MO nr. 830 din 30 septembrie 2026",
+      "format": "pdf",
+      "origin_manifest": "data/processed/batch_b_payroll.json",
+      "rel_raw_path": "data/raw/batch_b/omf_1254_1188_2026.pdf",
+      "raw_sha256": "8671e3b817a2304765181c67820742fe7dfe2941c943ffe72112f9d144b0e39a",
+      "bytes": 79346,
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/OMF_1254_2026.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OMF_1254_2026.pdf",
+        "bytes": 79346,
+        "raw_path": "data/raw/batch_b/omf_1254_1188_2026.pdf",
+        "rel_raw_path": "data/raw/batch_b/omf_1254_1188_2026.pdf",
+        "raw_sha256": "8671e3b817a2304765181c67820742fe7dfe2941c943ffe72112f9d144b0e39a"
+      },
+      "key_extract_sha256": "e0b9634c5996b2136132d11b7aa48371c1e467a9ac93493245d875b07cf8cc5a",
+      "key_extract": "Art. 1 - Pentru semestrul II al anului 2026, începând cu luna octombrie 2026, valoarea nominală a unui tichet de masă, stabilită potrivit prevederilor art. 33 din Normele metodologice de aplicare a Legii nr. 165/2018 privind acordarea biletelor de valoare, aprobate prin Hotărârea Guvernului nr. 1.045/2018, cu modificările ulterioare, nu poate depăși cuantumul de 45 lei. Art. 2 - Valoarea nominală stabilită la art. 1 se aplică și pentru primele două luni ale semestrului I al anului 2027, respectiv februarie 2027 și martie 2027.",
+      "key_extracts": {
+        "art_1_art_2_45_lei": {
+          "article": "Art. 1 - Art. 2",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Art. 1 - Pentru semestrul II al anului 2026, începând cu luna octombrie 2026, valoarea nominală a unui tichet de masă, stabilită potrivit prevederilor art. 33 din Normele metodologice de aplicare a Legii nr. 165/2018 privind acordarea biletelor de valoare, aprobate prin Hotărârea Guvernului nr. 1.045/2018, cu modificările ulterioare, nu poate depăși cuantumul de 45 lei. Art. 2 - Valoarea nominală stabilită la art. 1 se aplică și pentru primele două luni ale semestrului I al anului 2027, respectiv februarie 2027 și martie 2027.",
+          "chars": 532,
+          "text_sha256": "e0b9634c5996b2136132d11b7aa48371c1e467a9ac93493245d875b07cf8cc5a",
+          "pages": [
+            1
+          ]
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 1,
+        "meal_voucher_cap_ron": "45.00",
+        "effective_months": "2026-10 to 2027-03 inclusive (Sem II 2026 from Oct 2026 + Feb-Mar 2027)"
+      }
+    },
+    {
+      "act_id": "oug_93_2023",
+      "label": "OUG nr. 93/2023 (MO nr. 993/2023-11-01)",
+      "citation": "OUG nr. 93/2023",
+      "official_gazette": "MO nr. 993 din 1 noiembrie 2023",
+      "format": "pdf",
+      "origin_manifest": "data/processed/batch_b_payroll.json",
+      "rel_raw_path": "data/raw/batch_b/oug_93_2023.pdf",
+      "raw_sha256": "95f4e48303616de840d1f3b2d9498cf876518200c0eea5db24414bb8f959516f",
+      "bytes": 43632,
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_93_2023.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_93_2023.pdf",
+        "bytes": 43632,
+        "raw_path": "data/raw/batch_b/oug_93_2023.pdf",
+        "rel_raw_path": "data/raw/batch_b/oug_93_2023.pdf",
+        "raw_sha256": "95f4e48303616de840d1f3b2d9498cf876518200c0eea5db24414bb8f959516f"
+      },
+      "key_extract_sha256": "849bd2f294e518a80a7a6110be484bfd9e2cee0b8f9973bf1261f362ab56c83f",
+      "key_extract": "Articolul 1 (1)Prin derogare de la prevederile art. 164 alin. (1) din Legea nr. 53/2003 - Codul muncii, republicată, cu modificările și completările ulterioare, pentru sectorul construcții salariul de bază minim brut pe țară garantat în plată se stabilește în bani, fără a include indemnizațiile, sporurile și alte adaosuri, la suma de 4.582 lei lunar, pentru un program normal de lucru în medie de 165,333 ore pe lună, reprezentând în medie 27,714 lei/oră. (2)Prevederile alin. (1) se aplică exclusiv domeniilor de activitate prevăzute la art. 60 pct. 5 din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare. (3)Nerespectarea prevederilor alin. (1) de către societăți constituie contravenție și se sancționează potrivit dispozițiilor art. 260 alin. (1) lit. a) din Legea nr. 53/2003, republicată, cu modificările și completările ulterioare, și atrage anularea acordării facilităților fiscale. Articolul 2 (1)Prin derogare de la prevederile art. 164 alin. (1) din Legea nr. 53/2003, republicată, cu modificările și completările ulterioare, pentru sectorul agricol și industria alimentară, salariul de bază minim brut pe țară garantat în plată va fi de 3.436 lei lunar, fără a include indemnizațiile, sporurile și alte adaosuri, pentru un program normal de lucru în medie de 165,333 ore pe lună, reprezentând în medie 20,782 lei/oră. (2)Prevederile alin. (1) se aplică exclusiv domeniilor de activitate prevăzute la art. 60 pct. 7 din Legea nr. 227/2015, cu modificările și completările ulterioare. (3)Nerespectarea prevederilor alin. (1) de către societăți constituie contravenție și se sancționează potrivit dispozițiilor art. 260 alin. (1) lit. a) din Legea nr. 53/2003, republicată, cu modificările și completările ulterioare, și atrage anularea acordării facilităților fiscale. Articolul 3 La data intrării în vigoare a prezentei ordonanțe de urgență se abrogă: a)art. XLI din Ordonanța de urgență a Guvernului nr. 168/2022 privind unele măsuri fiscal- bugetare, prorogarea unor termene, precum și pentru modificarea și completarea unor acte normative, publicată în Monitorul Oficial al României, Partea I, nr. 1186 din 9 decembrie 2022, cu modificările și completările ulterioare; b)art. III din Legea nr. 135/2022 pentru modificarea și completarea unor acte normative, publicată în Monitorul Oficial al României, Partea I, nr. 489 din 17 mai 2022; c)art. 2 din Hotărârea Guvernului nr. 900/2023 pentru stabilirea salariului de bază minim brut pe țară garantat în plată, publicată în Monitorul Oficial al României, Partea I, nr. 877 din 28 septembrie 2023. Articolul 4 Prevederile prezentei ordonanțe de urgență se aplică începând cu veniturile aferente lunii noiembrie 2023.",
+      "key_extracts": {
+        "art_1_art_4_sector_mw_2023_2024": {
+          "article": "Art. 1 - Art. 4",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Articolul 1 (1)Prin derogare de la prevederile art. 164 alin. (1) din Legea nr. 53/2003 - Codul muncii, republicată, cu modificările și completările ulterioare, pentru sectorul construcții salariul de bază minim brut pe țară garantat în plată se stabilește în bani, fără a include indemnizațiile, sporurile și alte adaosuri, la suma de 4.582 lei lunar, pentru un program normal de lucru în medie de 165,333 ore pe lună, reprezentând în medie 27,714 lei/oră. (2)Prevederile alin. (1) se aplică exclusiv domeniilor de activitate prevăzute la art. 60 pct. 5 din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare. (3)Nerespectarea prevederilor alin. (1) de către societăți constituie contravenție și se sancționează potrivit dispozițiilor art. 260 alin. (1) lit. a) din Legea nr. 53/2003, republicată, cu modificările și completările ulterioare, și atrage anularea acordării facilităților fiscale. Articolul 2 (1)Prin derogare de la prevederile art. 164 alin. (1) din Legea nr. 53/2003, republicată, cu modificările și completările ulterioare, pentru sectorul agricol și industria alimentară, salariul de bază minim brut pe țară garantat în plată va fi de 3.436 lei lunar, fără a include indemnizațiile, sporurile și alte adaosuri, pentru un program normal de lucru în medie de 165,333 ore pe lună, reprezentând în medie 20,782 lei/oră. (2)Prevederile alin. (1) se aplică exclusiv domeniilor de activitate prevăzute la art. 60 pct. 7 din Legea nr. 227/2015, cu modificările și completările ulterioare. (3)Nerespectarea prevederilor alin. (1) de către societăți constituie contravenție și se sancționează potrivit dispozițiilor art. 260 alin. (1) lit. a) din Legea nr. 53/2003, republicată, cu modificările și completările ulterioare, și atrage anularea acordării facilităților fiscale. Articolul 3 La data intrării în vigoare a prezentei ordonanțe de urgență se abrogă: a)art. XLI din Ordonanța de urgență a Guvernului nr. 168/2022 privind unele măsuri fiscal- bugetare, prorogarea unor termene, precum și pentru modificarea și completarea unor acte normative, publicată în Monitorul Oficial al României, Partea I, nr. 1186 din 9 decembrie 2022, cu modificările și completările ulterioare; b)art. III din Legea nr. 135/2022 pentru modificarea și completarea unor acte normative, publicată în Monitorul Oficial al României, Partea I, nr. 489 din 17 mai 2022; c)art. 2 din Hotărârea Guvernului nr. 900/2023 pentru stabilirea salariului de bază minim brut pe țară garantat în plată, publicată în Monitorul Oficial al României, Partea I, nr. 877 din 28 septembrie 2023. Articolul 4 Prevederile prezentei ordonanțe de urgență se aplică începând cu veniturile aferente lunii noiembrie 2023.",
+          "chars": 2714,
+          "text_sha256": "849bd2f294e518a80a7a6110be484bfd9e2cee0b8f9973bf1261f362ab56c83f",
+          "pages": [
+            1,
+            2,
+            3
+          ]
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 3,
+        "construction_min_wage_ron": 4582,
+        "agriculture_food_min_wage_ron": 3436,
+        "effective_from": "November 2023 income",
+        "repealed_by": "OUG nr. 156/2024 Art. LXVIII (effective 2025-01-01; replaced by Art. LXIX = 4,582 lei construction and Art. LXX = 4,050 lei agriculture/food)"
+      }
+    },
+    {
+      "act_id": "og_16_2022",
+      "label": "OG nr. 16/2022 (MO nr. 716/2022-07-15)",
+      "citation": "OG nr. 16/2022",
+      "official_gazette": "MO nr. 716 din 15 iulie 2022",
+      "format": "pdf",
+      "origin_manifest": "data/processed/batch_b_payroll.json",
+      "rel_raw_path": "data/raw/batch_b/og_16_2022.pdf",
+      "raw_sha256": "c051061fe5f80bcf291a477549a631d7484dd64c4f148d4f3ec7d8e7616f3cde",
+      "bytes": 281616,
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/OG_16_2022.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OG_16_2022.pdf",
+        "bytes": 281616,
+        "raw_path": "data/raw/batch_b/og_16_2022.pdf",
+        "rel_raw_path": "data/raw/batch_b/og_16_2022.pdf",
+        "raw_sha256": "c051061fe5f80bcf291a477549a631d7484dd64c4f148d4f3ec7d8e7616f3cde"
+      },
+      "key_extract_sha256": "bb9707c1b6aa245f896f5ed1f4b37b8ba3cc537cf9c409cf02ea6cfd94850e9b",
+      "key_extract": "40. Articolul 77 se modifică și va avea următorul cuprins: \"ART. 77 Deducere personală (1) Persoanele fizice prevăzute la art. 59 alin. (1) lit. a), alin. (2) și (2^1) au dreptul la deducerea din venitul net lunar din salarii a unei sume sub formă de deducere personală, acordată pentru fiecare lună a perioadei impozabile numai pentru veniturile din salarii la locul unde se află funcția de bază. (2) Deducerea personală cuprinde deducerea personală de bază și deducerea personală suplimentară și se acordă în limita venitului impozabil lunar realizat. (3) Deducerea personală de bază se acordă pentru persoanele fizice care au un venit lunar brut de până la 2.000 de lei peste nivelul salariului de bază minim brut pe țară garantat în plată aprobat prin hotărâre a Guvernului, în vigoare în luna de realizare a venitului. În situația în care, în cursul aceleiași luni, se utilizează mai multe valori ale salariului minim brut pe țară, se ia în calcul valoarea cea mai mică a salariului minim brut pe țară. Pentru contribuabilii care realizează venituri brute lunare din salarii de peste nivelul prevăzut la alin. (3) nu se acordă deducerea personală de bază. (5) Persoana în întreținere poate fi soția/soțul, copiii sau alți membri de familie, rudele contribuabilului sau ale soțului/soției acestuia până la gradul al doilea inclusiv, ale cărei venituri, impozabile și neimpozabile, nu depășesc lunar 20% din salariul de bază minim brut pe țară garantat în plată, cu excepția veniturilor prevăzute la art. 62 lit. o), w) și x) și/sau a pensiilor de urmaș cuvenite conform legii, precum și a prestațiilor sociale acordate potrivit art. 58 din Legea nr. 448/2006 privind protecția și promovarea drepturilor persoanelor cu handicap, republicată, cu modificările și completările ulterioare. (6) În cazul în care o persoană este întreținută de mai mulți contribuabili, suma reprezentând deducerea personală de bază se atribuie unui singur contribuabil, conform înțelegerii între părți. Pentru copiii minori ai contribuabililor, suma reprezentând deducerea personală de bază se atribuie fiecărui contribuabil în întreținerea căruia/cărora se află aceștia. (7) Copiii minori, în vârstă de până la 18 ani împliniți, ai contribuabilului sunt considerați întreținuți. (8) Suma reprezentând deducerea personală de bază se acordă pentru persoanele aflate în întreținerea contribuabilului, pentru acea perioadă impozabilă din anul fiscal în care acestea au fost întreținute. Perioada se rotunjește la luni întregi în favoarea contribuabilului. (9) Nu sunt considerate persoane aflate în întreținere persoanele fizice care dețin terenuri agricole și silvice în suprafață de peste 10.000 m2 în zonele colinare și de șes și de peste 20.000 m2 în zonele montane. (10) Deducerea personală suplimentară se acordă astfel: a) 15% din salariul de bază minim brut pe țară garantat în plată pentru persoanele fizice cu vârsta de până la 26 de ani, care realizează venituri din salarii al căror nivel este de până la nivelul prevăzut la alin. (3); b) 100 de lei lunar pentru fiecare copil cu vârsta de până la 18 ani, dacă acesta este înscris într-o unitate de învățământ, părintelui care realizează venituri din salarii, indiferent de nivelul acestora. (11) Prin părinte, în sensul alin. (10) lit. b), se înțelege: părintele firesc, potrivit Legii nr. 287/2009 privind Codul civil, republicată, cu modificările ulterioare, adoptatorul, persoana care are copilul/copiii în încredințare în vederea adopției, persoana care are în plasament copilul sau în tutelă, persoana desemnată conform art. 104 alin. (2) din Legea nr. 272/2004 privind protecția și promovarea drepturilor copilului, republicată, cu modificările și completările ulterioare. (12) În cazul în care copilul este întreținut de ambii părinți, deducerea personală suplimentară prevăzută la alin. (10) lit. b) se acordă unuia dintre părinți prin prezentarea documentului care atestă înscrierea copilului într-o unitate de învățământ și a unei declarații pe propria răspundere din partea părintelui beneficiar. (13) În situația în care părintele desfășoară activitate la mai mulți angajatori, în plus față de documentele prevăzute la alin. (12), părintele care beneficiază de deducerea personală suplimentară prevăzută la alin. (10) lit. b) are obligația să declare că nu beneficiază de astfel de deduceri de la un alt angajator. (14) Deducerea personală determinată potrivit prezentului articol nu se acordă personalului trimis în misiune permanentă în străinătate, potrivit legii.\"",
+      "key_extracts": {
+        "art_I_pct_40_art_77_1_3": {
+          "article": "Art. I pct. 40 — Art. 77(1)-(3)",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "40. Articolul 77 se modifică și va avea următorul cuprins: \"ART. 77 Deducere personală (1) Persoanele fizice prevăzute la art. 59 alin. (1) lit. a), alin. (2) și (2^1) au dreptul la deducerea din venitul net lunar din salarii a unei sume sub formă de deducere personală, acordată pentru fiecare lună a perioadei impozabile numai pentru veniturile din salarii la locul unde se află funcția de bază. (2) Deducerea personală cuprinde deducerea personală de bază și deducerea personală suplimentară și se acordă în limita venitului impozabil lunar realizat. (3) Deducerea personală de bază se acordă pentru persoanele fizice care au un venit lunar brut de până la 2.000 de lei peste nivelul salariului de bază minim brut pe țară garantat în plată aprobat prin hotărâre a Guvernului, în vigoare în luna de realizare a venitului. În situația în care, în cursul aceleiași luni, se utilizează mai multe valori ale salariului minim brut pe țară, se ia în calcul valoarea cea mai mică a salariului minim brut pe țară.",
+          "chars": 1007,
+          "text_sha256": "97fc7214ee37c03bb7c1e459ec24175d8d11c5e865a77791ac567531b3a91081",
+          "pages": [
+            11
+          ]
+        },
+        "art_I_pct_40_art_77_5_14": {
+          "article": "Art. I pct. 40 — Art. 77(5)-(14)",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Pentru contribuabilii care realizează venituri brute lunare din salarii de peste nivelul prevăzut la alin. (3) nu se acordă deducerea personală de bază. (5) Persoana în întreținere poate fi soția/soțul, copiii sau alți membri de familie, rudele contribuabilului sau ale soțului/soției acestuia până la gradul al doilea inclusiv, ale cărei venituri, impozabile și neimpozabile, nu depășesc lunar 20% din salariul de bază minim brut pe țară garantat în plată, cu excepția veniturilor prevăzute la art. 62 lit. o), w) și x) și/sau a pensiilor de urmaș cuvenite conform legii, precum și a prestațiilor sociale acordate potrivit art. 58 din Legea nr. 448/2006 privind protecția și promovarea drepturilor persoanelor cu handicap, republicată, cu modificările și completările ulterioare. (6) În cazul în care o persoană este întreținută de mai mulți contribuabili, suma reprezentând deducerea personală de bază se atribuie unui singur contribuabil, conform înțelegerii între părți. Pentru copiii minori ai contribuabililor, suma reprezentând deducerea personală de bază se atribuie fiecărui contribuabil în întreținerea căruia/cărora se află aceștia. (7) Copiii minori, în vârstă de până la 18 ani împliniți, ai contribuabilului sunt considerați întreținuți. (8) Suma reprezentând deducerea personală de bază se acordă pentru persoanele aflate în întreținerea contribuabilului, pentru acea perioadă impozabilă din anul fiscal în care acestea au fost întreținute. Perioada se rotunjește la luni întregi în favoarea contribuabilului. (9) Nu sunt considerate persoane aflate în întreținere persoanele fizice care dețin terenuri agricole și silvice în suprafață de peste 10.000 m2 în zonele colinare și de șes și de peste 20.000 m2 în zonele montane. (10) Deducerea personală suplimentară se acordă astfel: a) 15% din salariul de bază minim brut pe țară garantat în plată pentru persoanele fizice cu vârsta de până la 26 de ani, care realizează venituri din salarii al căror nivel este de până la nivelul prevăzut la alin. (3); b) 100 de lei lunar pentru fiecare copil cu vârsta de până la 18 ani, dacă acesta este înscris într-o unitate de învățământ, părintelui care realizează venituri din salarii, indiferent de nivelul acestora. (11) Prin părinte, în sensul alin. (10) lit. b), se înțelege: părintele firesc, potrivit Legii nr. 287/2009 privind Codul civil, republicată, cu modificările ulterioare, adoptatorul, persoana care are copilul/copiii în încredințare în vederea adopției, persoana care are în plasament copilul sau în tutelă, persoana desemnată conform art. 104 alin. (2) din Legea nr. 272/2004 privind protecția și promovarea drepturilor copilului, republicată, cu modificările și completările ulterioare. (12) În cazul în care copilul este întreținut de ambii părinți, deducerea personală suplimentară prevăzută la alin. (10) lit. b) se acordă unuia dintre părinți prin prezentarea documentului care atestă înscrierea copilului într-o unitate de învățământ și a unei declarații pe propria răspundere din partea părintelui beneficiar. (13) În situația în care părintele desfășoară activitate la mai mulți angajatori, în plus față de documentele prevăzute la alin. (12), părintele care beneficiază de deducerea personală suplimentară prevăzută la alin. (10) lit. b) are obligația să declare că nu beneficiază de astfel de deduceri de la un alt angajator. (14) Deducerea personală determinată potrivit prezentului articol nu se acordă personalului trimis în misiune permanentă în străinătate, potrivit legii.\"",
+          "chars": 3512,
+          "text_sha256": "5fbc96b37cd4a37b0c8a609854b521fdcf95f8a06aa2efb3cca88cb5fbc13d65",
+          "pages": [
+            15,
+            16
+          ]
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 47,
+        "no_omf_140_2023_exists": "Verified on legislatie.just.ro: personal deduction table is directly codified in Fiscal Code Art. 77(4) (enacted by OG 16/2022 Art. I pct. 40, full 41-row table already in fiscal_code_official.json); rounding rule is directly codified in Fiscal Code Art. 66 (<= 50 bani down, > 50 bani up).",
+        "basic_deduction_window": "Gross monthly salary <= MW + 2,000 lei; 41 brackets (0..MW, then 50-lei steps up to MW+2,000); base percentages at <= MW are 20% (0 dep), 25% (1 dep), 30% (2 dep), 35% (3 dep), 45% (4+ dep), tapering by 0.50% per 50-lei bracket",
+        "supplementary_deductions_art_77_10": "15% of MW for age <= 26 with gross <= MW + 2,000 lei; 100 lei/month per child <= 18 enrolled in school (no income cap)"
+      }
+    },
+    {
+      "act_id": "oug_21_2025",
+      "label": "OUG nr. 21/2025 (MO nr. 300/2025-04-04)",
+      "citation": "OUG nr. 21/2025",
+      "official_gazette": "MO nr. 300 din 4 aprilie 2025",
+      "format": "pdf",
+      "origin_manifest": "data/processed/batch_b_payroll.json",
+      "rel_raw_path": "data/raw/batch_b/oug_21_2025.pdf",
+      "raw_sha256": "c5931d67005c92d9c25b29a6c92ccd22bff83363afe7489809cb7f79e4a05941",
+      "bytes": 145183,
+      "source": {
+        "url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_21_2025.pdf",
+        "final_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_21_2025.pdf",
+        "bytes": 145183,
+        "raw_path": "data/raw/batch_b/oug_21_2025.pdf",
+        "rel_raw_path": "data/raw/batch_b/oug_21_2025.pdf",
+        "raw_sha256": "c5931d67005c92d9c25b29a6c92ccd22bff83363afe7489809cb7f79e4a05941"
+      },
+      "key_extract_sha256": "e524fde2d51d25b5d430abd7993be1fc8826af951c3685c58b08e427cdc40be9",
+      "key_extract": "Art. I - Titlul X din Legea nr. 227/2015 privind Codul fiscal, publicată în Monitorul Oficial al României, Partea I, nr. 688 din 10 septembrie 2015, cu modificările și completările ulterioare, se modifică și se completează după cum urmează: 1. La articolul 498, alineatul (1) se modifică și va avea următorul cuprins: \"(1) Impozitul pe construcții anual se calculează astfel: a) prin aplicarea unei cote de 0,5% asupra valorii nete a construcțiilor, altele decât cele prevăzute la lit. b), pentru care nu se datorează impozit pe clădiri/taxa pe clădiri potrivit prevederilor titlului IX, existente în patrimoniul contribuabililor la data de 31 decembrie a anului anterior/în ultima zi a anului fiscal modificat anterior celui pentru care se datorează impozitul pe construcții; b) prin aplicarea unei cote de 0,25% asupra valorii construcțiilor din contracte/acorduri sau alte acte juridice prin care se constituie drepturi de administrare/concesiune/folosință cu titlu gratuit/închiriere, în cazul celor aparținând domeniului public/privat al statului sau al unităților administrativ-teritoriale, existente la data de 31 decembrie a anului anterior/în ultima zi a anului fiscal modificat anterior celui pentru care se datorează impozitul pe construcții, pentru care nu se datorează taxa pe clădiri potrivit prevederilor titlului IX; în acest caz, impozitul este datorat de contribuabilii care le au în administrare/concesiune/ folosință cu titlu gratuit/închiriere.\" 2. La articolul 498, după alineatul (1) se introduc patru noi alineate, alin. (11) - (14), cu următorul cuprins: \"(11) Construcțiile prevăzute la alin. (1) sunt cele situate pe teritoriul României reprezentând teritoriul delimitat de frontiera de stat a României, în conformitate cu prevederile Ordonanței de urgență a Guvernului nr. 105/2001, aprobată cu modificări prin Legea nr. 243/2002, cu modificările și completările ulterioare. Nu intră sub incidența prevederilor prezentului titlu construcțiile situate în marea teritorială a României, astfel cum este definită de Legea nr. 17/1990 privind regimul juridic al apelor maritime interioare, al mării teritoriale, al zonei contigue și al zonei economice exclusive ale României, republicată, cu completările ulterioare. (12) În sensul alin. (1) lit. a), valoarea netă a construcțiilor reprezintă valoarea evidențiată în soldul debitor al conturilor corespunzătoare construcțiilor din care se scade valoarea contabilă cumulată a amortizării acestora. (13) Nu sunt considerate construcții, în sensul alin. (1), investițiile efectuate de contribuabili la construcțiile care sunt utilizate în baza unor contracte/acorduri sau a altor acte juridice prin care se constituie drepturi de administrare/concesiune/ folosință cu titlu gratuit/închiriere sau, după caz, în baza unor contracte de închiriere/locație de gestiune/asociere în participațiune și altele asemenea, dacă, până la data de 31 decembrie a anului anterior/în ultima zi a anului fiscal modificat anterior celui pentru care se datorează impozitul pe construcții, aceste investiții nu se concretizează în construcții definite potrivit art. 497. (14) Nu se datorează impozit pe construcții pentru construcțiile care sunt scutite de impozitul pe clădiri/taxa pe clădiri potrivit prevederilor titlului IX.\" 3. La articolul 498, după alineatul (2) se introduc două noi alineate, alin. (21) și (22), cu următorul cuprins: \"(21) Contribuabilii care încetează să existe în cursul anului recalculează, în mod corespunzător, impozitul pe construcții, determinat potrivit prezentului articol, aferent perioadei din anul calendaristic/anul modificat pentru care contribuabilul a existat, prin împărțirea impozitului pe construcții anual la 365 de zile calendaristice și înmulțirea cu numărul de zile aferent perioadei din anul calendaristic/anul modificat pentru care contribuabilul a existat. (22) Contribuabilii nou-înființați datorează impozit pe construcții începând cu anul înființării, iar impozitul pe construcții se determină luând în considerare construcțiile din patrimoniu și/sau din contractele de administrare/concesiune/folosință cu titlu gratuit/închiriere, existente în a 30-a zi inclusiv de la data înregistrării contribuabililor, potrivit legii, în situația în care această dată nu depășește ultima zi a anului înființării. În acest caz, impozitul pe construcții determinat potrivit regulilor prezentului articol se recalculează pentru perioada cuprinsă între data înregistrării contribuabililor și ultima zi inclusiv a anului calendaristic/anului modificat, în care contribuabilul s-a înființat, prin împărțirea impozitului pe construcții anual la 365 de zile calendaristice și înmulțirea cu numărul de zile aferent perioadei respective.\" 4. La articolul 499, după alineatul (2) se introduce un nou alineat, alin. (21), cu următorul cuprins: \"(21) Contribuabilii care intră sub incidența art. 16 alin. (5) au în vedere și următoarele: a) calcularea și declararea impozitului pe construcții se efectuează până la data de 25 inclusiv a lunii a cincea a anului fiscal modificat pentru care se datorează impozitul; b) plata impozitului pe construcții se efectuează în două rate egale până în ultima zi inclusiv a celei de-a șasea luni a anului fiscal modificat, respectiv până în ultima zi inclusiv a celei de-a zecea luni a anului fiscal modificat, pentru care se datorează impozitul.\" 5. La articolul 499, alineatele (3) și (4) se modifică și vor avea următorul cuprins: \"(3) Prin excepție de la alin. (1) - (21), contribuabilii care încetează să existe în cursul anului au obligația de a declara și de a plăti impozitul determinat conform art. 498, până la data încheierii perioadei din an în care contribuabilii au existat. În cazul în care contribuabilii încetează să existe ulterior termenului prevăzut la alin. (1), respectiv la alin. (21) lit. a), după caz, se depune declarație rectificativă. (4) Prin excepție de la alin. (1) - (21), contribuabilii nou-înființați au obligația de a declara și plăti impozitul determinat conform art. 498, până la data de 25 ianuarie inclusiv a anului următor celui în care s-au înființat, respectiv până la data de 25 inclusiv a primei luni a anului fiscal modificat următor celui în care s-au înființat.\" 6. La articolul 499, după alineatul (4) se introduc două noi alineate, alin. (41) și (42), cu următorul cuprins: \"(41) Contribuabilii care declară și plătesc anticipat impozitul anual pe construcții până la data de 25 mai inclusiv a anului pentru care se datorează impozitul, respectiv până la data de 25 inclusiv a lunii a cincea a anului fiscal modificat pentru care se datorează impozitul beneficiază de o bonificație de 10% din valoarea impozitului. (42) Contribuabilii care încetează să existe în cursul anului și au plătit anticipat impozitul anual pe construcții potrivit alin. (41) recalculează bonificația de 10% prin raportare la impozitul determinat potrivit art. 498 alin. (21).\" Art. II - (1) Prin derogare de la prevederile art. 4 alin. (3) din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare, prevederile art. I intră în vigoare la data publicării prezentei ordonanțe de urgență în Monitorul Oficial al României, Partea I. (2) Prevederile art. I se aplică începând cu anul fiscal 2025/anul fiscal modificat care începe în anul 2025.",
+      "key_extracts": {
+        "art_I_and_art_II_title_X_0_5pct_0_25pct_10pct_bonus": {
+          "article": "Art. I - Art. II",
+          "lanes": [
+            "lane-t2s1-t10s1"
+          ],
+          "text": "Art. I - Titlul X din Legea nr. 227/2015 privind Codul fiscal, publicată în Monitorul Oficial al României, Partea I, nr. 688 din 10 septembrie 2015, cu modificările și completările ulterioare, se modifică și se completează după cum urmează: 1. La articolul 498, alineatul (1) se modifică și va avea următorul cuprins: \"(1) Impozitul pe construcții anual se calculează astfel: a) prin aplicarea unei cote de 0,5% asupra valorii nete a construcțiilor, altele decât cele prevăzute la lit. b), pentru care nu se datorează impozit pe clădiri/taxa pe clădiri potrivit prevederilor titlului IX, existente în patrimoniul contribuabililor la data de 31 decembrie a anului anterior/în ultima zi a anului fiscal modificat anterior celui pentru care se datorează impozitul pe construcții; b) prin aplicarea unei cote de 0,25% asupra valorii construcțiilor din contracte/acorduri sau alte acte juridice prin care se constituie drepturi de administrare/concesiune/folosință cu titlu gratuit/închiriere, în cazul celor aparținând domeniului public/privat al statului sau al unităților administrativ-teritoriale, existente la data de 31 decembrie a anului anterior/în ultima zi a anului fiscal modificat anterior celui pentru care se datorează impozitul pe construcții, pentru care nu se datorează taxa pe clădiri potrivit prevederilor titlului IX; în acest caz, impozitul este datorat de contribuabilii care le au în administrare/concesiune/ folosință cu titlu gratuit/închiriere.\" 2. La articolul 498, după alineatul (1) se introduc patru noi alineate, alin. (11) - (14), cu următorul cuprins: \"(11) Construcțiile prevăzute la alin. (1) sunt cele situate pe teritoriul României reprezentând teritoriul delimitat de frontiera de stat a României, în conformitate cu prevederile Ordonanței de urgență a Guvernului nr. 105/2001, aprobată cu modificări prin Legea nr. 243/2002, cu modificările și completările ulterioare. Nu intră sub incidența prevederilor prezentului titlu construcțiile situate în marea teritorială a României, astfel cum este definită de Legea nr. 17/1990 privind regimul juridic al apelor maritime interioare, al mării teritoriale, al zonei contigue și al zonei economice exclusive ale României, republicată, cu completările ulterioare. (12) În sensul alin. (1) lit. a), valoarea netă a construcțiilor reprezintă valoarea evidențiată în soldul debitor al conturilor corespunzătoare construcțiilor din care se scade valoarea contabilă cumulată a amortizării acestora. (13) Nu sunt considerate construcții, în sensul alin. (1), investițiile efectuate de contribuabili la construcțiile care sunt utilizate în baza unor contracte/acorduri sau a altor acte juridice prin care se constituie drepturi de administrare/concesiune/ folosință cu titlu gratuit/închiriere sau, după caz, în baza unor contracte de închiriere/locație de gestiune/asociere în participațiune și altele asemenea, dacă, până la data de 31 decembrie a anului anterior/în ultima zi a anului fiscal modificat anterior celui pentru care se datorează impozitul pe construcții, aceste investiții nu se concretizează în construcții definite potrivit art. 497. (14) Nu se datorează impozit pe construcții pentru construcțiile care sunt scutite de impozitul pe clădiri/taxa pe clădiri potrivit prevederilor titlului IX.\" 3. La articolul 498, după alineatul (2) se introduc două noi alineate, alin. (21) și (22), cu următorul cuprins: \"(21) Contribuabilii care încetează să existe în cursul anului recalculează, în mod corespunzător, impozitul pe construcții, determinat potrivit prezentului articol, aferent perioadei din anul calendaristic/anul modificat pentru care contribuabilul a existat, prin împărțirea impozitului pe construcții anual la 365 de zile calendaristice și înmulțirea cu numărul de zile aferent perioadei din anul calendaristic/anul modificat pentru care contribuabilul a existat. (22) Contribuabilii nou-înființați datorează impozit pe construcții începând cu anul înființării, iar impozitul pe construcții se determină luând în considerare construcțiile din patrimoniu și/sau din contractele de administrare/concesiune/folosință cu titlu gratuit/închiriere, existente în a 30-a zi inclusiv de la data înregistrării contribuabililor, potrivit legii, în situația în care această dată nu depășește ultima zi a anului înființării. În acest caz, impozitul pe construcții determinat potrivit regulilor prezentului articol se recalculează pentru perioada cuprinsă între data înregistrării contribuabililor și ultima zi inclusiv a anului calendaristic/anului modificat, în care contribuabilul s-a înființat, prin împărțirea impozitului pe construcții anual la 365 de zile calendaristice și înmulțirea cu numărul de zile aferent perioadei respective.\" 4. La articolul 499, după alineatul (2) se introduce un nou alineat, alin. (21), cu următorul cuprins: \"(21) Contribuabilii care intră sub incidența art. 16 alin. (5) au în vedere și următoarele: a) calcularea și declararea impozitului pe construcții se efectuează până la data de 25 inclusiv a lunii a cincea a anului fiscal modificat pentru care se datorează impozitul; b) plata impozitului pe construcții se efectuează în două rate egale până în ultima zi inclusiv a celei de-a șasea luni a anului fiscal modificat, respectiv până în ultima zi inclusiv a celei de-a zecea luni a anului fiscal modificat, pentru care se datorează impozitul.\" 5. La articolul 499, alineatele (3) și (4) se modifică și vor avea următorul cuprins: \"(3) Prin excepție de la alin. (1) - (21), contribuabilii care încetează să existe în cursul anului au obligația de a declara și de a plăti impozitul determinat conform art. 498, până la data încheierii perioadei din an în care contribuabilii au existat. În cazul în care contribuabilii încetează să existe ulterior termenului prevăzut la alin. (1), respectiv la alin. (21) lit. a), după caz, se depune declarație rectificativă. (4) Prin excepție de la alin. (1) - (21), contribuabilii nou-înființați au obligația de a declara și plăti impozitul determinat conform art. 498, până la data de 25 ianuarie inclusiv a anului următor celui în care s-au înființat, respectiv până la data de 25 inclusiv a primei luni a anului fiscal modificat următor celui în care s-au înființat.\" 6. La articolul 499, după alineatul (4) se introduc două noi alineate, alin. (41) și (42), cu următorul cuprins: \"(41) Contribuabilii care declară și plătesc anticipat impozitul anual pe construcții până la data de 25 mai inclusiv a anului pentru care se datorează impozitul, respectiv până la data de 25 inclusiv a lunii a cincea a anului fiscal modificat pentru care se datorează impozitul beneficiază de o bonificație de 10% din valoarea impozitului. (42) Contribuabilii care încetează să existe în cursul anului și au plătit anticipat impozitul anual pe construcții potrivit alin. (41) recalculează bonificația de 10% prin raportare la impozitul determinat potrivit art. 498 alin. (21).\" Art. II - (1) Prin derogare de la prevederile art. 4 alin. (3) din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare, prevederile art. I intră în vigoare la data publicării prezentei ordonanțe de urgență în Monitorul Oficial al României, Partea I. (2) Prevederile art. I se aplică începând cu anul fiscal 2025/anul fiscal modificat care începe în anul 2025.",
+          "chars": 7312,
+          "text_sha256": "e524fde2d51d25b5d430abd7993be1fc8826af951c3685c58b08e427cdc40be9",
+          "pages": [
+            3,
+            4,
+            5
+          ]
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 10,
+        "private_constructions_rate_pct": "0.5% on net book value (debit balance minus accumulated accounting depreciation)",
+        "public_domain_concessions_rate_pct": "0.25% on contract value",
+        "early_payment_bonus": "10% bonus if declared and paid in full by May 25 inclusive (Art. 499(4^1))",
+        "applicable_from": "FY 2025 / modified FY starting 2025 (repealed from FY 2027 by OUG 89/2025 Art. I pct. 52)"
+      }
+    }
+  ],
+  "title8_annexes": [
+    {
+      "annex_id": "title8_anexa_1",
+      "title": "Anexa nr. 1 la Titlul VIII (Accize armonizate)",
+      "dom_id": "id_anxA1000506249",
+      "source_rel_raw_path": "data/raw/legislatie_just_ro_171282.html",
+      "source_raw_html_path": "data/raw/legislatie_just_ro_171282.html",
+      "source_raw_html_sha256": "d61055e7bd9d2efb8bfb8fe77b584ea10e47e576bc6d8fbb8ac2548b8a630a23",
+      "byte_start": 6841665,
+      "byte_end": 6891821,
+      "span_bytes": 50156,
+      "span_sha256": "5c4c101165658ca3fbdadabb97f57898538e210907f328feab305c866b30a334",
+      "normalized_text_chars": 2949,
+      "normalized_text_sha256": "220c933dcbffc4cd71e979258bb472bf65991eb89f56646989cfa2c9c7abc148",
+      "normalized_text": "Anexa nr. 1 Nr. crt. Denumirea produsului sau a grupei de produse U.M. Acciza (lei/U.M.) 2024 2025 2026 0 1 2 3 4 5 Alcool și băuturi alcoolice 1. Bere, din care: 4,62 5,30 5,83 1.1. Bere produsă de producătorii independenți a căror producție anuală nu depășește 200 mii hl hl/1 grad Plato 2,54 2,92 3,21 2. Vinuri hl de produs 2.1. vinuri liniștite 0,00 10 11 2.2. vinuri spumoase 66,34 76,19 83,81 3. Băuturi fermentate, altele decât bere și vinuri hl de produs 3.1. liniștite, din care: 555,58 638,03 701,83 3.1.1. cidru de mere și de pere 0,00 10 11 3.1.2. hidromel obținut prin fermentarea unei soluții de miere în apă 0,00 10 11 3.1.3. obținute din fructe de pădure, fără alte adaosuri de arome sau alcool 0,00 10 11 3.2. spumoase 66,34 76,19 83,81 3.2.1. cidru de mere și de pere 0,00 10 11 4. Produse intermediare hl de produs 555,58 638,03 701,83 5. Alcool etilic, din care: hl de alcool pur 4.629,75 5.316,81 5.848,49 5.1. Alcool etilic produs de micile distilerii 2.314,87 2.658,39 2.924,23 Tutun prelucrat 6. Țigarete 1.000 țigarete 672,92 703,47 718,97 7. Țigări și țigări de foi 1.000 buc. 591,25 620,00 634,00 8. Tutun de fumat fin tăiat, destinat rulării în țigarete kg 591,25 620,00 634,00 9. Alte tutunuri de fumat kg 591,25 620,00 634,00 Produse energetice 10. Benzină cu plumb tonă 2.530,17 4.249,09 4.674,00 1.000 l 1.948,23 3.271,80 3.598,98 11. Benzină fără plumb tonă 2.151,13 3.612,54 3.973,79 1.000 l 1.656,36 2.781,64 3.059,80 12. Motorină tonă 1.796,53 3.017,04 3.318,74 1.000 l 1.518,04 2.549,35 2.804,29 13. Păcură tonă 13.1. utilizată în scop comercial 71,07 71,07 71,07 13.2. utilizată în scop necomercial 71,07 71,07 71,07 14. Gaz petrolier lichefiat tonă 14.1. utilizat drept combustibil pentru motor 607,70 607,70 607,70 14.2. utilizat drept combustibil pentru încălzire 537,76 537,76 537,76 14.3. utilizat în consum casnic*) 0,00 0,00 0,00 15. Gaz natural GJ 15.1. utilizat drept combustibil pentru motor 12,32 12,32 12,32 15.2. utilizat drept combustibil pentru încălzire 15.2.1. în scop comercial 0,81 0,81 0,81 15.2.2. în scop necomercial 1,52 1,52 1,52 16. Petrol lampant (kerosen)**) 16.1. utilizat drept combustibil pentru motor tonă 2.640,92 2.640,92 2.640,92 1.000 litri 2.112,73 2.112,73 2.112,73 16.2. utilizat drept combustibil pentru încălzire tonă 2.226,35 2.226,35 2.226,35 1.000 litri 1.781,07 1.781,07 1.781,07 17. Cărbune și cocs GJ 17.1. utilizat în scopuri comerciale 0,71 0,71 0,71 17.2. utilizat în scopuri necomerciale 1,42 1,42 1,42 18. Electricitate MWh 18.1. Electricitate utilizată în scop comercial 2,37 2,37 2,37 18.2. Electricitate utilizată în scop necomercial 4,74 4,74 4,74 *) Prin gaze petroliere lichefiate utilizate în consum casnic se înțeleg gazele petroliere lichefiate, distribuite în butelii tip aragaz. Buteliile tip aragaz sunt acele butelii cu o capacitate de până la maximum 12,5 kg. **) Petrolul lampant utilizat drept combustibil de persoanele fizice nu se accizează.",
+      "row_count": 39
+    },
+    {
+      "annex_id": "title8_anexa_2",
+      "title": "Anexa nr. 2 la Titlul VIII (Accize nearmonizate)",
+      "dom_id": "id_anxA1000507161",
+      "source_rel_raw_path": "data/raw/legislatie_just_ro_171282.html",
+      "source_raw_html_path": "data/raw/legislatie_just_ro_171282.html",
+      "source_raw_html_sha256": "d61055e7bd9d2efb8bfb8fe77b584ea10e47e576bc6d8fbb8ac2548b8a630a23",
+      "byte_start": 6891821,
+      "byte_end": 6903856,
+      "span_bytes": 12035,
+      "span_sha256": "263e60e36c36f710ee6eba012ea798dfbbb7e390f02d35963c94cde53a8e60da",
+      "normalized_text_chars": 764,
+      "normalized_text_sha256": "d8533a2571a86e79c21ea2e540ca86a8bb9f7346aa23b7e260125a4584121831",
+      "normalized_text": "Anexa nr. 2 Nr. crt. Denumirea produsului U.M Acciza (lei/U.M.) 2024 2025 2026 0 1 2 3 4 5 1 Lichid cu sau fără nicotină ml 0,81 1,09 1,31 2 Produse care conțin tutun, destinate inhalării fără ardere kg 1.094,93 1.172,45 1.198,28 3 Produse destinate inhalării fără ardere, care conțin înlocuitori de tutun, cu sau fără nicotină kg 1.094,93 1.172,45 1.198,28 4 Băuturi nealcoolice cu zahăr adăugat pentru care nivelul total de zahăr este cuprins între 5 g-8 g/100 ml hl 40 44 48,4 5 Băuturi nealcoolice cu zahăr adăugat pentru care nivelul total de zahăr este peste 8 g/100 ml hl 60 66 72,6 6 Produse cu nicotină, care nu conțin tutun, destinate consumului pe cale orală kg 115 120,5 126 7 Tutunuri pentru mestecat și tutunuri pentru uz nazal kg - 1.172,45 1.198,28",
+      "row_count": 7
+    }
+  ],
+  "ins_cpi_2026": {
+    "source_url": "http://statistici.insse.ro/shop/?page=ipc1&lang=ro",
+    "post_endpoint": "http://statistici.insse.ro/shop/ (page=ipc2, seriet=1, perReferinta=I9010)",
+    "base_period": "1990 - Octombrie",
+    "comparison_september_year": 2025,
+    "applies_to_calendar_year": 2026,
+    "reference_period": "Oct 2014 - Sep 2015",
+    "current_period": "Oct 2024 - Sep 2025",
+    "month_count": 24,
+    "reference_months": [
+      {
+        "period_code": "1410",
+        "period_label": "2014 - Octombrie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "407799,42",
+        "ipc_total_scaled_100": 40779942,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1410_vs_9010.html",
+        "bytes": 12795,
+        "raw_sha256": "abce414312486c6fa469853f379b8b19678b06850cf3da8ba6023b614254962d",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1410_vs_9010.html"
+      },
+      {
+        "period_code": "1411",
+        "period_label": "2014 - Noiembrie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "407014,56",
+        "ipc_total_scaled_100": 40701456,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1411_vs_9010.html",
+        "bytes": 12795,
+        "raw_sha256": "6715b7c18d558f6a83d8814adc0965aec12e5df11fd54c2cb0f304e24c9f5682",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1411_vs_9010.html"
+      },
+      {
+        "period_code": "1412",
+        "period_label": "2014 - Decembrie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "406618,98",
+        "ipc_total_scaled_100": 40661898,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1412_vs_9010.html",
+        "bytes": 12795,
+        "raw_sha256": "097fe0f24b1c9f2923f13433211197fbc74c3a8765b18b54319ad5b0179e22aa",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1412_vs_9010.html"
+      },
+      {
+        "period_code": "1501",
+        "period_label": "2015 - Ianuarie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "408360,50",
+        "ipc_total_scaled_100": 40836050,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1501_vs_9010.html",
+        "bytes": 12792,
+        "raw_sha256": "1e787421879fa691c2db6082734d1c05fb4859ca7c591db3df0858b99b0832c0",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1501_vs_9010.html"
+      },
+      {
+        "period_code": "1502",
+        "period_label": "2015 - Februarie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "409708,23",
+        "ipc_total_scaled_100": 40970823,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1502_vs_9010.html",
+        "bytes": 12795,
+        "raw_sha256": "5118ab6066cab7559d1b65df2419341c8abe4ece63d9acd353ba82fbeeeabb4f",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1502_vs_9010.html"
+      },
+      {
+        "period_code": "1503",
+        "period_label": "2015 - Martie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "411373,97",
+        "ipc_total_scaled_100": 41137397,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1503_vs_9010.html",
+        "bytes": 12786,
+        "raw_sha256": "245671d1199bc8a7d21be29ece6d1055ca9cca521da17d7214968b8265a8f664",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1503_vs_9010.html"
+      },
+      {
+        "period_code": "1504",
+        "period_label": "2015 - Aprilie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "411905,66",
+        "ipc_total_scaled_100": 41190566,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1504_vs_9010.html",
+        "bytes": 12789,
+        "raw_sha256": "674fb18d49315c2152d8914facda5e163e3838552da697f14d9e55768bb6977c",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1504_vs_9010.html"
+      },
+      {
+        "period_code": "1505",
+        "period_label": "2015 - Mai",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "413850,65",
+        "ipc_total_scaled_100": 41385065,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1505_vs_9010.html",
+        "bytes": 12777,
+        "raw_sha256": "521927b85b5e947ab5f2ba45530563855e9e94b905e65dca31ae1d2eb83f575f",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1505_vs_9010.html"
+      },
+      {
+        "period_code": "1506",
+        "period_label": "2015 - Iunie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "401660,39",
+        "ipc_total_scaled_100": 40166039,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1506_vs_9010.html",
+        "bytes": 12783,
+        "raw_sha256": "35d4bd5b650192bd4135456dc1adc458919e8c950a894df24410e13f58c143c2",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1506_vs_9010.html"
+      },
+      {
+        "period_code": "1507",
+        "period_label": "2015 - Iulie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "400981,50",
+        "ipc_total_scaled_100": 40098150,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1507_vs_9010.html",
+        "bytes": 12783,
+        "raw_sha256": "9b5aaa84aff0811e36923559ed9bd8ffaa23825f97e1b647f23bb0f68e27f303",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1507_vs_9010.html"
+      },
+      {
+        "period_code": "1508",
+        "period_label": "2015 - August",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "398918,06",
+        "ipc_total_scaled_100": 39891806,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1508_vs_9010.html",
+        "bytes": 12786,
+        "raw_sha256": "a7c504759063f4bae34b199572e9943a87f6ed93271733a8def1aa3860127655",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1508_vs_9010.html"
+      },
+      {
+        "period_code": "1509",
+        "period_label": "2015 - Septembrie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "399973,43",
+        "ipc_total_scaled_100": 39997343,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1509_vs_9010.html",
+        "bytes": 12798,
+        "raw_sha256": "30bc3542c76bca20ce6934eb518984c2ece5a1d9306c8349c33b9752296b24c0",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_1509_vs_9010.html"
+      }
+    ],
+    "current_months": [
+      {
+        "period_code": "2410",
+        "period_label": "2024 - Octombrie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "636026,35",
+        "ipc_total_scaled_100": 63602635,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2410_vs_9010.html",
+        "bytes": 12795,
+        "raw_sha256": "9dcb41297075811a8e2bdac3f3344433550d20d7bcaf8d2a91838348c77cf8e5",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2410_vs_9010.html"
+      },
+      {
+        "period_code": "2411",
+        "period_label": "2024 - Noiembrie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "638638,07",
+        "ipc_total_scaled_100": 63863807,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2411_vs_9010.html",
+        "bytes": 12795,
+        "raw_sha256": "ebccb2682c7127a61faf27849a1757f80be1e785554d7a60eb3fe693678eeaf2",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2411_vs_9010.html"
+      },
+      {
+        "period_code": "2412",
+        "period_label": "2024 - Decembrie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "640469,18",
+        "ipc_total_scaled_100": 64046918,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2412_vs_9010.html",
+        "bytes": 12795,
+        "raw_sha256": "b6acd6eb45901744f35d2fd26b7e533aed51a8986e5b6f433e0ee96d2e6d93a1",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2412_vs_9010.html"
+      },
+      {
+        "period_code": "2501",
+        "period_label": "2025 - Ianuarie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "646337,05",
+        "ipc_total_scaled_100": 64633705,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2501_vs_9010.html",
+        "bytes": 12792,
+        "raw_sha256": "87646d5799aeda266414339d821c915acba798abbe50db2948ca79261d2498bb",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2501_vs_9010.html"
+      },
+      {
+        "period_code": "2502",
+        "period_label": "2025 - Februarie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "652033,19",
+        "ipc_total_scaled_100": 65203319,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2502_vs_9010.html",
+        "bytes": 12795,
+        "raw_sha256": "0e8a53074b02746caf2fabee3b35fe12db524974d19669ec21160d94a9a92fb4",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2502_vs_9010.html"
+      },
+      {
+        "period_code": "2503",
+        "period_label": "2025 - Martie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "653813,48",
+        "ipc_total_scaled_100": 65381348,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2503_vs_9010.html",
+        "bytes": 12786,
+        "raw_sha256": "ceb7afadf743fa71f5a02e837ecce598971e000501719b6217a74c8bbc835016",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2503_vs_9010.html"
+      },
+      {
+        "period_code": "2504",
+        "period_label": "2025 - Aprilie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "654245,42",
+        "ipc_total_scaled_100": 65424542,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2504_vs_9010.html",
+        "bytes": 12789,
+        "raw_sha256": "22e0e744e043a91d2916fd8a973c34a5f125df9c4b74356b2fe004cf1ab7c40b",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2504_vs_9010.html"
+      },
+      {
+        "period_code": "2505",
+        "period_label": "2025 - Mai",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "657255,65",
+        "ipc_total_scaled_100": 65725565,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2505_vs_9010.html",
+        "bytes": 12777,
+        "raw_sha256": "d611509aa3a0251270c733d40f4f6da5df5c5cd38f7bc219411a9862a8e4fe4f",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2505_vs_9010.html"
+      },
+      {
+        "period_code": "2506",
+        "period_label": "2025 - Iunie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "660181,02",
+        "ipc_total_scaled_100": 66018102,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2506_vs_9010.html",
+        "bytes": 12783,
+        "raw_sha256": "a1a2eed25ac54a4d47da3bb4f059cf0407c8963ee0d87fb95f272ac78a92ec9a",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2506_vs_9010.html"
+      },
+      {
+        "period_code": "2507",
+        "period_label": "2025 - Iulie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "677892,49",
+        "ipc_total_scaled_100": 67789249,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2507_vs_9010.html",
+        "bytes": 12783,
+        "raw_sha256": "76ce4337710c058a41a7b46d486749be5663763eb538c191711031a5ffbcaca0",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2507_vs_9010.html"
+      },
+      {
+        "period_code": "2508",
+        "period_label": "2025 - August",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "692122,71",
+        "ipc_total_scaled_100": 69212271,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2508_vs_9010.html",
+        "bytes": 12786,
+        "raw_sha256": "a5b16b8f0e6d84cf997dfa949c4af780ab7a0083dd7d1f71bd97bfb232b5c2be",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2508_vs_9010.html"
+      },
+      {
+        "period_code": "2509",
+        "period_label": "2025 - Septembrie",
+        "reference_base": "1990 - Octombrie",
+        "ipc_total_raw": "694603,01",
+        "ipc_total_scaled_100": 69460301,
+        "raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2509_vs_9010.html",
+        "bytes": 12798,
+        "raw_sha256": "f1ad9c4fede762b4580a3a576d8ad0ebe1bc746f0b8e4fbe89c6bced36feba1e",
+        "rel_raw_path": "data/raw/batch_b/ins_ipc_monthly/ipc_2509_vs_9010.html"
+      }
+    ],
+    "sum_reference_scaled_100": 487816535,
+    "sum_current_scaled_100": 790361762,
+    "exact_ratio_numerator": 790361762,
+    "exact_ratio_denominator": 487816535,
+    "exact_ratio_pct_str": "162.0202894516480463295488744",
+    "rounded_pct_half_up": "162.02",
+    "factor_str": "1.6202",
+    "factor_scaled_10000": 16202,
+    "canonical_series_text": "INSSE IPC TOTAL (base 1990 - Octombrie = 100) — Art. 342(1),(3),(4) 2026 indexation | Reference (Oct 2014 - Sep 2015): 1410=407799,42, 1411=407014,56, 1412=406618,98, 1501=408360,50, 1502=409708,23, 1503=411373,97, 1504=411905,66, 1505=413850,65, 1506=401660,39, 1507=400981,50, 1508=398918,06, 1509=399973,43 | Current (Oct 2024 - Sep 2025): 2410=636026,35, 2411=638638,07, 2412=640469,18, 2501=646337,05, 2502=652033,19, 2503=653813,48, 2504=654245,42, 2505=657255,65, 2506=660181,02, 2507=677892,49, 2508=692122,71, 2509=694603,01 | SumRef=487816535/100 SumCur=790361762/100 RatioPct=162.02% Factor=1.6202",
+    "canonical_series_sha256": "50698c5dc41b73d9920f34e4daa90ecc129519e4c1420e683ff3327ae43b2a93"
+  }
+}

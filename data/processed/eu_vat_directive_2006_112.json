@@ -1,0 +1,268 @@
+{
+  "metadata": {
+    "title": "Council Directive 2006/112/EC of 28 November 2006 on the common system of value added tax (consolidated text)",
+    "celex_id": "02006L0112-20250414",
+    "base_celex_id": "32006L0112",
+    "effective_date": "2025-04-14",
+    "includes_sme_directive_2020_285_from": "2025-01-01",
+    "eurlex_canonical_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02006L0112-20250414",
+    "cellar_api_url": "https://publications.europa.eu/resource/celex/02006L0112-20250414",
+    "cellar_resolved_url": "http://publications.europa.eu/resource/cellar/03c42d77-512a-11f0-a9d0-01aa75ed71a1.0007.02/DOC_1",
+    "raw_file": "data/raw/eu_vat_directive_02006L0112_20250414.xhtml",
+    "raw_sha256": "8c6ef16ededd16f2cb7ae09d9a79ceb38e95bb017e1cd1f75c6b57f56f2811b6",
+    "raw_size_bytes": 1831475,
+    "extracted_article_count": 9
+  },
+  "verified_invariants": {
+    "standard_vat_rate_min_pct": 15,
+    "standard_vat_rate_article": "Article 97",
+    "reduced_vat_rate_min_pct": 5,
+    "reduced_vat_rate_max_count": 2,
+    "reduced_vat_rate_article": "Article 98(1)",
+    "sme_domestic_threshold_max_eur": 85000,
+    "sme_eu_wide_threshold_max_eur": 100000,
+    "sme_threshold_article": "Article 284(1) & (2)(a)",
+    "sme_fx_conversion_article": "Article 284(6)",
+    "sme_fx_conversion_rate_ecb_2018_01_18_ron_per_eur": 4.648,
+    "sme_amendment_basis": "Council Directive (EU) 2020/285 (effective 2025-01-01)",
+    "romania_2026_compliance_notes": {
+      "ro_standard_vat_21pct_ge_15pct": true,
+      "ro_reduced_vat_11pct_ge_5pct": true,
+      "ro_sme_threshold_395000_ron_vs_85000_eur": "395,000 RON (OG 22/2025 effective 2025-09-01) <= 395,080 RON (EUR 85,000 x ECB 2018-01-18 reference rate 4.6480 mandated by Directive Art. 284(6)), leaving 80 RON headroom"
+    }
+  },
+  "verification_checks": {
+    "art_97_standard_rate_min_15_pct": true,
+    "art_98_reduced_rate_min_5_pct": true,
+    "art_98_max_two_reduced_rates": true,
+    "art_284_member_state_sme_threshold_max_eur_85000": true,
+    "art_284_eu_wide_cross_border_threshold_eur_100000": true
+  },
+  "articles": {
+    "96": {
+      "article": "Article 96",
+      "eli_id": "art_96",
+      "clause_count": 1,
+      "clauses": [
+        {
+          "id": "",
+          "text": "Member States shall apply a standard rate of VAT, which shall be fixed by each Member State as a percentage of the taxable amount and which shall be the same for the supply of goods and for the supply of services."
+        }
+      ],
+      "verbatim_text": "Article 96 Member States shall apply a standard rate of VAT, which shall be fixed by each Member State as a percentage of the taxable amount and which shall be the same for the supply of goods and for the supply of services.",
+      "text_sha256": "60a89edf50c6c9dd5d27e6ce121fa6115cbe7ec02c18d810943aedc4623dc272"
+    },
+    "97": {
+      "article": "Article 97",
+      "eli_id": "art_97",
+      "clause_count": 1,
+      "clauses": [
+        {
+          "id": "",
+          "text": "The standard rate shall not be lower than 15 %."
+        }
+      ],
+      "verbatim_text": "Article 97 The standard rate shall not be lower than 15 %.",
+      "text_sha256": "976df517f5b283aaf0a79e515ad4a2a617cc32e79c25c121d41d258d2694cb86"
+    },
+    "98": {
+      "article": "Article 98",
+      "eli_id": "art_98",
+      "clause_count": 11,
+      "clauses": [
+        {
+          "id": "",
+          "text": "1. Member States may apply a maximum of two reduced rates."
+        },
+        {
+          "id": "",
+          "text": "The reduced rates shall be fixed as a percentage of the taxable amount, which shall not be less than 5 % and shall apply only to the supplies of goods and services listed in Annex III."
+        },
+        {
+          "id": "",
+          "text": "Member States may apply the reduced rates to supplies of goods or services covered in a maximum of 24 points in Annex III."
+        },
+        {
+          "id": "",
+          "text": "2. Member States may, in addition to the two reduced rates referred to in paragraph 1 of this Article, apply a reduced rate lower than the minimum of 5 % and an exemption with deductibility of the VAT paid at the preceding stage to supplies of goods or services covered in a maximum of seven points in Annex III."
+        },
+        {
+          "id": "",
+          "text": "The reduced rate lower than the minimum of 5 % and the exemption with deductibility of the VAT paid at the preceding stage may only be applied to supplies of goods or services covered in the following points of Annex III:"
+        },
+        {
+          "id": "",
+          "text": "(a) points (1) to (6) and (10c);"
+        },
+        {
+          "id": "",
+          "text": "(b) any other point of Annex III falling under the options provided for in Article 105a(1)."
+        },
+        {
+          "id": "",
+          "text": "For the purposes of point (b) of the second subparagraph of this paragraph, the transactions regarding housing referred to in Article 105a(1), second subparagraph, shall be regarded as falling under Annex III, point (10)."
+        },
+        {
+          "id": "",
+          "text": "Member States applying, on 1 January 2021, reduced rates lower than the minimum of 5 % or granting exemptions with deductibility of the VAT paid at the preceding stage to supplies of goods or services covered in more than seven points in Annex III, shall limit the application of those reduced rates or the granting of those exemptions to comply with the first subparagraph of this paragraph by 1 January 2032 or by the adoption of the definitive arrangements referred to in Article 402, whichever is the earlier. Member States shall be free to determine to which supplies of goods or services they will continue to apply those reduced rates or grant those exemptions."
+        },
+        {
+          "id": "",
+          "text": "3. The reduced rates and the exemptions referred to in paragraphs 1 and 2 of this Article shall not apply to electronically supplied services, except to those listed in Annex III, points (6), (7), (8) and (13)."
+        },
+        {
+          "id": "",
+          "text": "4. When applying the reduced rates and exemptions provided for in this Directive, Member States may use the Combined Nomenclature or the statistical classification of products by activity, or both, to establish the precise coverage of the category concerned."
+        }
+      ],
+      "verbatim_text": "Article 98 1. Member States may apply a maximum of two reduced rates. The reduced rates shall be fixed as a percentage of the taxable amount, which shall not be less than 5 % and shall apply only to the supplies of goods and services listed in Annex III. Member States may apply the reduced rates to supplies of goods or services covered in a maximum of 24 points in Annex III. 2. Member States may, in addition to the two reduced rates referred to in paragraph 1 of this Article, apply a reduced rate lower than the minimum of 5 % and an exemption with deductibility of the VAT paid at the preceding stage to supplies of goods or services covered in a maximum of seven points in Annex III. The reduced rate lower than the minimum of 5 % and the exemption with deductibility of the VAT paid at the preceding stage may only be applied to supplies of goods or services covered in the following points of Annex III: (a) points (1) to (6) and (10c); (b) any other point of Annex III falling under the options provided for in Article 105a(1). For the purposes of point (b) of the second subparagraph of this paragraph, the transactions regarding housing referred to in Article 105a(1), second subparagraph, shall be regarded as falling under Annex III, point (10). Member States applying, on 1 January 2021, reduced rates lower than the minimum of 5 % or granting exemptions with deductibility of the VAT paid at the preceding stage to supplies of goods or services covered in more than seven points in Annex III, shall limit the application of those reduced rates or the granting of those exemptions to comply with the first subparagraph of this paragraph by 1 January 2032 or by the adoption of the definitive arrangements referred to in Article 402, whichever is the earlier. Member States shall be free to determine to which supplies of goods or services they will continue to apply those reduced rates or grant those exemptions. 3. The reduced rates and the exemptions referred to in paragraphs 1 and 2 of this Article shall not apply to electronically supplied services, except to those listed in Annex III, points (6), (7), (8) and (13). 4. When applying the reduced rates and exemptions provided for in this Directive, Member States may use the Combined Nomenclature or the statistical classification of products by activity, or both, to establish the precise coverage of the category concerned.",
+      "text_sha256": "a1e437d93eab8d0d1e2a61db761871b00f1a6946fd09a644b1b835beeef046a0"
+    },
+    "281": {
+      "article": "Article 281",
+      "eli_id": "art_281",
+      "clause_count": 1,
+      "clauses": [
+        {
+          "id": "",
+          "text": "Member States which might encounter difficulties in applying the normal VAT arrangements to small enterprises, by reason of the activities or structure of such enterprises, may, subject to such conditions and limits as they may set, and after consulting the VAT Committee, apply simplified procedures, such as flat-rate schemes, for charging and collecting VAT provided that they do not lead to a reduction thereof."
+        }
+      ],
+      "verbatim_text": "Article 281 Member States which might encounter difficulties in applying the normal VAT arrangements to small enterprises, by reason of the activities or structure of such enterprises, may, subject to such conditions and limits as they may set, and after consulting the VAT Committee, apply simplified procedures, such as flat-rate schemes, for charging and collecting VAT provided that they do not lead to a reduction thereof.",
+      "text_sha256": "d5f66314cc5197d3f881a4d8ce4f67fc93bdda2594802a343d76cad1ab4cdddd"
+    },
+    "284": {
+      "article": "Article 284",
+      "eli_id": "art_284",
+      "clause_count": 10,
+      "clauses": [
+        {
+          "id": "",
+          "text": "1. Member States may exempt the supply of goods and services made within their territory by taxable persons who are established in that territory and whose Member State annual turnover, attributable to such supplies, does not exceed the threshold fixed by those Member States for the application of this exemption. That threshold shall be no higher than EUR 85 000 or the equivalent in national currency."
+        },
+        {
+          "id": "",
+          "text": "Member States may fix varying thresholds for different business sectors based on objective criteria. However, none of those thresholds shall exceed the threshold of EUR 85 000 or the equivalent in national currency."
+        },
+        {
+          "id": "",
+          "text": "Member States shall ensure that a taxable person eligible to benefit from more than one sectoral threshold can only use one of those thresholds."
+        },
+        {
+          "id": "",
+          "text": "Thresholds set by a Member State shall not differentiate between taxable persons who are established and those who are not established in that Member State."
+        },
+        {
+          "id": "",
+          "text": "2. Member States that have put in place the exemption under paragraph 1 shall also grant that exemption to the supplies of goods and services in their own territory made by taxable persons established in another Member State, provided that the following conditions are fulfilled: (a) the Union annual turnover of that taxable person does not exceed EUR 100 000 ; (b) the value of the supplies in the Member State where the taxable person is not established does not exceed the threshold applicable in that Member State for granting the exemption to taxable persons established in that Member State."
+        },
+        {
+          "id": "",
+          "text": "3. Notwithstanding Article 292b, in order for a taxable person to avail itself of the exemption in a Member State in which that taxable person is not established, the taxable person shall: (a) give prior notification to the Member State of establishment; and (b) be identified for the application of the exemption by an individual number in the Member State of establishment only. Member States may use the individual VAT identification number already allocated to the taxable person in respect of that person’s obligations under the internal system or apply the structure of a VAT number or any other number for the purpose of the identification referred to in point (b) of the first subparagraph. The individual identification number referred to in point (b) of the first subparagraph shall have the suffix ‘EX’, or the suffix ‘EX’ shall be added to that number."
+        },
+        {
+          "id": "",
+          "text": "4. The taxable person shall inform the Member State of establishment in advance, by means of an update to a prior notification, of any changes to the information previously provided in accordance with the first subparagraph of paragraph 3, including the intention to avail itself of the exemption in a Member State or Member States other than the ones indicated in the prior notification and the decision to cease applying the exemption scheme in a Member State or Member States in which that taxable person is not established."
+        },
+        {
+          "id": "",
+          "text": "The cessation shall be effective as of the first day of the next calendar quarter following the receipt of the information from the taxable person or, where such information is received during the last month of a calendar quarter, as of the first day of the second month of the next calendar quarter."
+        },
+        {
+          "id": "",
+          "text": "5. The exemption shall apply as regards the Member State in which the taxable person is not established and where that taxable person intends to avail itself of the exemption according to: (a) a prior notification, from the date of informing the taxable person of the individual identification number by the Member State of establishment; or (b) an update to a prior notification, from the date of confirming the number to the taxable person in consequence of his update by the Member State of establishment. The date referred to in the first subparagraph shall be no later than 35 working days following the receipt of the prior notification or the update to the prior notification referred to in the first subparagraph of paragraph 3 and in the first subparagraph of paragraph 4, except in specific cases where in order to prevent tax evasion or avoidance Member States may require additional time to carry out the necessary checks."
+        },
+        {
+          "id": "",
+          "text": "6. The corresponding value in national currency of the amount referred to in this Article shall be calculated by applying the exchange rate published by the European Central Bank on 18 January 2018."
+        }
+      ],
+      "verbatim_text": "Article 284 1. Member States may exempt the supply of goods and services made within their territory by taxable persons who are established in that territory and whose Member State annual turnover, attributable to such supplies, does not exceed the threshold fixed by those Member States for the application of this exemption. That threshold shall be no higher than EUR 85 000 or the equivalent in national currency. Member States may fix varying thresholds for different business sectors based on objective criteria. However, none of those thresholds shall exceed the threshold of EUR 85 000 or the equivalent in national currency. Member States shall ensure that a taxable person eligible to benefit from more than one sectoral threshold can only use one of those thresholds. Thresholds set by a Member State shall not differentiate between taxable persons who are established and those who are not established in that Member State. 2. Member States that have put in place the exemption under paragraph 1 shall also grant that exemption to the supplies of goods and services in their own territory made by taxable persons established in another Member State, provided that the following conditions are fulfilled: (a) the Union annual turnover of that taxable person does not exceed EUR 100 000 ; (b) the value of the supplies in the Member State where the taxable person is not established does not exceed the threshold applicable in that Member State for granting the exemption to taxable persons established in that Member State. 3. Notwithstanding Article 292b, in order for a taxable person to avail itself of the exemption in a Member State in which that taxable person is not established, the taxable person shall: (a) give prior notification to the Member State of establishment; and (b) be identified for the application of the exemption by an individual number in the Member State of establishment only. Member States may use the individual VAT identification number already allocated to the taxable person in respect of that person’s obligations under the internal system or apply the structure of a VAT number or any other number for the purpose of the identification referred to in point (b) of the first subparagraph. The individual identification number referred to in point (b) of the first subparagraph shall have the suffix ‘EX’, or the suffix ‘EX’ shall be added to that number. 4. The taxable person shall inform the Member State of establishment in advance, by means of an update to a prior notification, of any changes to the information previously provided in accordance with the first subparagraph of paragraph 3, including the intention to avail itself of the exemption in a Member State or Member States other than the ones indicated in the prior notification and the decision to cease applying the exemption scheme in a Member State or Member States in which that taxable person is not established. The cessation shall be effective as of the first day of the next calendar quarter following the receipt of the information from the taxable person or, where such information is received during the last month of a calendar quarter, as of the first day of the second month of the next calendar quarter. 5. The exemption shall apply as regards the Member State in which the taxable person is not established and where that taxable person intends to avail itself of the exemption according to: (a) a prior notification, from the date of informing the taxable person of the individual identification number by the Member State of establishment; or (b) an update to a prior notification, from the date of confirming the number to the taxable person in consequence of his update by the Member State of establishment. The date referred to in the first subparagraph shall be no later than 35 working days following the receipt of the prior notification or the update to the prior notification referred to in the first subparagraph of paragraph 3 and in the first subparagraph of paragraph 4, except in specific cases where in order to prevent tax evasion or avoidance Member States may require additional time to carry out the necessary checks. 6. The corresponding value in national currency of the amount referred to in this Article shall be calculated by applying the exchange rate published by the European Central Bank on 18 January 2018.",
+      "text_sha256": "9026c916ee5a0e61bbec0e2bb4042684c606f58b4b1dcf518a99cb76c8f5365a"
+    },
+    "284a": {
+      "article": "Article 284a",
+      "eli_id": "art_284a",
+      "clause_count": 3,
+      "clauses": [
+        {
+          "id": "",
+          "text": "1. The prior notification referred to in point (a) of the first subparagraph of Article 284(3) shall contain at least the following information: (a) the name, activity, legal form and address of the taxable person; (b) the Member State or Member States in which the taxable person intends to avail itself of the exemption; (c) the total value of supplies of goods and/or services carried out in the Member State in which the taxable person is established and in each of the other Member States during the previous calendar year; (d) the total value of supplies of goods and/or services carried out in the Member State in which the taxable person is established and in each of the other Member States during the current calendar year prior to the notification. The information referred to in point (c) of the first subparagraph of this paragraph has to be given for each previous calendar year belonging to the period referred to in the first subparagraph of Article 288a(1) as regards any Member State which applies the option stipulated therein."
+        },
+        {
+          "id": "",
+          "text": "2. Where the taxable person informs the Member State of establishment in accordance with Article 284(4) that it intends to avail itself of the exemption in a Member State or Member States other than the ones indicated in the prior notification, that person is not obliged to give the information referred to in paragraph 1 of this Article in so far as that information has already been included in reports previously submitted under Article 284b."
+        },
+        {
+          "id": "",
+          "text": "The update to a prior notification referred to in the first subparagraph shall include the individual identification number referred to in point (b) of Article 284(3)."
+        }
+      ],
+      "verbatim_text": "Article 284a 1. The prior notification referred to in point (a) of the first subparagraph of Article 284(3) shall contain at least the following information: (a) the name, activity, legal form and address of the taxable person; (b) the Member State or Member States in which the taxable person intends to avail itself of the exemption; (c) the total value of supplies of goods and/or services carried out in the Member State in which the taxable person is established and in each of the other Member States during the previous calendar year; (d) the total value of supplies of goods and/or services carried out in the Member State in which the taxable person is established and in each of the other Member States during the current calendar year prior to the notification. The information referred to in point (c) of the first subparagraph of this paragraph has to be given for each previous calendar year belonging to the period referred to in the first subparagraph of Article 288a(1) as regards any Member State which applies the option stipulated therein. 2. Where the taxable person informs the Member State of establishment in accordance with Article 284(4) that it intends to avail itself of the exemption in a Member State or Member States other than the ones indicated in the prior notification, that person is not obliged to give the information referred to in paragraph 1 of this Article in so far as that information has already been included in reports previously submitted under Article 284b. The update to a prior notification referred to in the first subparagraph shall include the individual identification number referred to in point (b) of Article 284(3).",
+      "text_sha256": "25d5d3938807934ebbff01c1e899c503aeae431b313574e56db1e466b44d5eed"
+    },
+    "284b": {
+      "article": "Article 284b",
+      "eli_id": "art_284b",
+      "clause_count": 3,
+      "clauses": [
+        {
+          "id": "",
+          "text": "1. A taxable person availing itself of the exemption provided for in Article 284(1) in a Member State in which that person is not established in accordance with the procedure under Article 284(3) and (4) shall report for each calendar quarter to the Member State of establishment the following information, including the individual identification number referred to in point (b) of Article 284(3): (a) the total value of supplies carried out during the calendar quarter in the Member State of establishment or ‘0’ if no supplies have been made; (b) the total value of supplies carried out during the calendar quarter in each of the Member States other than the Member State of establishment or ‘0’ if no supplies have been made."
+        },
+        {
+          "id": "",
+          "text": "2. The taxable person shall communicate the information set out in paragraph 1 within one month from the end of the calendar quarter."
+        },
+        {
+          "id": "",
+          "text": "3. When the Union annual turnover threshold referred to in point (a) of Article 284(2) is exceeded, the taxable person shall inform the Member State of establishment within 15 working days. At the same time, the taxable person shall be required to report the value of the supplies referred to in paragraph 1 that have been made from the beginning of the current calendar quarter up until the date the Union annual turnover threshold was exceeded."
+        }
+      ],
+      "verbatim_text": "Article 284b 1. A taxable person availing itself of the exemption provided for in Article 284(1) in a Member State in which that person is not established in accordance with the procedure under Article 284(3) and (4) shall report for each calendar quarter to the Member State of establishment the following information, including the individual identification number referred to in point (b) of Article 284(3): (a) the total value of supplies carried out during the calendar quarter in the Member State of establishment or ‘0’ if no supplies have been made; (b) the total value of supplies carried out during the calendar quarter in each of the Member States other than the Member State of establishment or ‘0’ if no supplies have been made. 2. The taxable person shall communicate the information set out in paragraph 1 within one month from the end of the calendar quarter. 3. When the Union annual turnover threshold referred to in point (a) of Article 284(2) is exceeded, the taxable person shall inform the Member State of establishment within 15 working days. At the same time, the taxable person shall be required to report the value of the supplies referred to in paragraph 1 that have been made from the beginning of the current calendar quarter up until the date the Union annual turnover threshold was exceeded.",
+      "text_sha256": "b1d43799e12d65506d94f6770c0f4c8998bb3ef023dd9593ab95c4d46431b41b"
+    },
+    "288": {
+      "article": "Article 288",
+      "eli_id": "art_288",
+      "clause_count": 2,
+      "clauses": [
+        {
+          "id": "",
+          "text": "1. The annual turnover serving as a reference for applying the exemption provided for in Article 284 shall consist of the following amounts, exclusive of VAT: (a) the value of supplies of goods and services, in so far as they would be taxed were they supplied by a non-exempt taxable person; (b) the value of transactions which are exempt, with deductibility of the VAT paid at the preceding stage, pursuant to Article 98(2) or Article 105a; (c) the value of transactions which are exempt pursuant to Articles 146 to 149 and Articles 151, 152 and 153; (d) the value of transactions which are exempt pursuant to Article 138 where the exemption provided for in that Article applies; (e) the value of real estate transactions, financial transactions as referred to in Article 135(1), points (b) to (g), and insurance and reinsurance services, unless those transactions are ancillary transactions."
+        },
+        {
+          "id": "",
+          "text": "2. Disposals of the tangible or intangible capital assets of a taxable person shall not be taken into account for the purposes of calculating the turnover referred to in paragraph 1."
+        }
+      ],
+      "verbatim_text": "Article 288 1. The annual turnover serving as a reference for applying the exemption provided for in Article 284 shall consist of the following amounts, exclusive of VAT: (a) the value of supplies of goods and services, in so far as they would be taxed were they supplied by a non-exempt taxable person; (b) the value of transactions which are exempt, with deductibility of the VAT paid at the preceding stage, pursuant to Article 98(2) or Article 105a; (c) the value of transactions which are exempt pursuant to Articles 146 to 149 and Articles 151, 152 and 153; (d) the value of transactions which are exempt pursuant to Article 138 where the exemption provided for in that Article applies; (e) the value of real estate transactions, financial transactions as referred to in Article 135(1), points (b) to (g), and insurance and reinsurance services, unless those transactions are ancillary transactions. 2. Disposals of the tangible or intangible capital assets of a taxable person shall not be taken into account for the purposes of calculating the turnover referred to in paragraph 1.",
+      "text_sha256": "f4bcecd0746b98c62f5aa2a584d44ab639ca15a47a7d70899559e81d73cdb775"
+    },
+    "288a": {
+      "article": "Article 288a",
+      "eli_id": "art_288a",
+      "clause_count": 4,
+      "clauses": [
+        {
+          "id": "",
+          "text": "1. A taxable person, whether or not established in the Member State granting the exemption provided for in Article 284(1), shall not be able to benefit from that exemption during a period of one calendar year where the threshold laid down in accordance with that paragraph was exceeded in the preceding calendar year. The Member State granting the exemption may extend this period to two calendar years. Where, during a calendar year, the threshold referred to in Article 284(1) is exceeded by: (a) not more than 10 %, a taxable person shall be able to continue to benefit from the exemption provided for in Article 284(1) during that calendar year; (b) more than 10 %, the exemption provided for in Article 284(1) shall cease to apply as of that time. Notwithstanding points (a) and (b) of the second subparagraph, Member States may set a ceiling of 25 % or allow the taxable person to continue to benefit from the exemption provided for in Article 284(1) without any ceiling during the calendar year when the threshold is exceeded. However, the application of this ceiling or option may not result in exempting a taxable person whose turnover within the Member State granting the exemption exceeds EUR 100 000 . By derogation from the second and third subparagraphs, Member States may determine that the exemption provided for in Article 284(1) shall cease to apply as of the time when the threshold laid down in accordance with that paragraph is exceeded."
+        },
+        {
+          "id": "",
+          "text": "2. A taxable person not established in the Member State granting the exemption provided for in Article 284(1) shall not be able to benefit from that exemption, where the Union annual turnover threshold referred to in point (a) of Article 284(2) was exceeded in the preceding calendar year."
+        },
+        {
+          "id": "",
+          "text": "Where, during a calendar year, the Union annual turnover threshold referred to in point (a) of Article 284(2) is exceeded, the exemption provided for in Article 284(1) granted to a taxable person not established in the Member State granting that exemption shall cease to apply as of that time."
+        },
+        {
+          "id": "",
+          "text": "3. The corresponding value in national currency of the amount referred to in paragraph 1 shall be calculated by applying the exchange rate published by the European Central Bank on 18 January 2018."
+        }
+      ],
+      "verbatim_text": "Article 288a 1. A taxable person, whether or not established in the Member State granting the exemption provided for in Article 284(1), shall not be able to benefit from that exemption during a period of one calendar year where the threshold laid down in accordance with that paragraph was exceeded in the preceding calendar year. The Member State granting the exemption may extend this period to two calendar years. Where, during a calendar year, the threshold referred to in Article 284(1) is exceeded by: (a) not more than 10 %, a taxable person shall be able to continue to benefit from the exemption provided for in Article 284(1) during that calendar year; (b) more than 10 %, the exemption provided for in Article 284(1) shall cease to apply as of that time. Notwithstanding points (a) and (b) of the second subparagraph, Member States may set a ceiling of 25 % or allow the taxable person to continue to benefit from the exemption provided for in Article 284(1) without any ceiling during the calendar year when the threshold is exceeded. However, the application of this ceiling or option may not result in exempting a taxable person whose turnover within the Member State granting the exemption exceeds EUR 100 000 . By derogation from the second and third subparagraphs, Member States may determine that the exemption provided for in Article 284(1) shall cease to apply as of the time when the threshold laid down in accordance with that paragraph is exceeded. 2. A taxable person not established in the Member State granting the exemption provided for in Article 284(1) shall not be able to benefit from that exemption, where the Union annual turnover threshold referred to in point (a) of Article 284(2) was exceeded in the preceding calendar year. Where, during a calendar year, the Union annual turnover threshold referred to in point (a) of Article 284(2) is exceeded, the exemption provided for in Article 284(1) granted to a taxable person not established in the Member State granting that exemption shall cease to apply as of that time. 3. The corresponding value in national currency of the amount referred to in paragraph 1 shall be calculated by applying the exchange rate published by the European Central Bank on 18 January 2018.",
+      "text_sha256": "1f5bc2889b3ce84f3ddd9716a722f0bb892e2b8ac7ab5a0244b547cc674d8fad"
+    }
+  }
+}

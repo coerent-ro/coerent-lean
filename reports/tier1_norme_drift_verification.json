@@ -1,0 +1,845 @@
+{
+  "report_metadata": {
+    "report_type": "independent_statutory_drift_and_provenance_verification",
+    "generated_at_utc": "2026-12-11T20:15:06Z",
+    "audited_artifact": {
+      "path": "data/processed/batch_b_norme_tier1.json",
+      "schema_version": "batch_b_norme_tier1_v1",
+      "sha256": "0fe632f554f54397f93db48ed7496b764d08fbf4626f77742c90eef6fb87bf81"
+    },
+    "verified_sources": {
+      "hg_1_2016_norme_json": {
+        "path": "data/processed/hg_1_2016_norme.json",
+        "sha256": "e283943cf63d4f810cbfb1a7da4e0ca3976e63d9fa426b6adef8f3fd2caa1419",
+        "latest_amendment_date": "2026-03-31"
+      },
+      "hg_1_2016_norme_raw_html": {
+        "path": "data/raw/hg_1_2016_norme.html",
+        "note": "Present as data/raw/hg_1_2016_norme.html (legislatie.just.ro doc 174823); no data/raw/legislatie_just_ro_174823.html filename exists.",
+        "sha256": "5969edba08b064dcc68c387bdf7c28dbb28903ba2d1ba9a36d0cc7c5e7f21ab1",
+        "matches_tier1_metadata_raw_sha256": true
+      },
+      "fiscal_code_official_json": {
+        "path": "data/processed/fiscal_code_official.json",
+        "snapshot_date": "2026-12-10",
+        "sha256": "2b1e15d003a44720ee1ee6e964d61edbb9ca0dd2ca09715de7c74a1b374e17f4"
+      },
+      "fiscal_code_raw_html": {
+        "path": "data/raw/legislatie_just_ro_171282.html",
+        "sha256": "d61055e7bd9d2efb8bfb8fe77b584ea10e47e576bc6d8fbb8ac2548b8a630a23",
+        "matches_tier1_metadata_raw_sha256": true
+      },
+      "batch_b_acts_json": {
+        "path": "data/processed/batch_b_acts.json",
+        "sha256": "5a509c6338ac6a3631b3e479a363d08cadd77294db081253b698175d3f6ba905",
+        "act_count": 19
+      }
+    }
+  },
+  "summary": {
+    "total_distinct_stale_points_audited": 18,
+    "total_stale_lane_occurrences": 21,
+    "cross_lane_duplicates_identical": true,
+    "total_individual_findings_audited": 28,
+    "verified_true_stale_points": 18,
+    "false_positive_points": 0,
+    "verified_true_findings": 28,
+    "false_positive_findings": 0,
+    "hash_mismatches": 0,
+    "raw_html_sha256_matches": 18,
+    "points_with_nuances_or_additional_drift_flagged": 17,
+    "metadata_summary_counts_verified": true,
+    "high_priority_nuances_summary": {
+      "minor_overstatements_or_imprecisions_in_finding_detail": [
+        "Titlul IV | pct. 13 (no worked examples; 510 lei appears 8x in paras (4),(6),(7),(8))",
+        "Titlul V | pct. 8 (live Art. 148(2) still uses 'venitul ales'; drift is estimated vs realised + 12/24 MW bands + Art. 120->122)",
+        "Titlul V | pct. 16 (conflates Art. 170(1) 72-MW independent cap with Art. 170(2)-(3) 6/12/24-MW passive bands)",
+        "Titlul II | pct. 16 ('400 lei VAT' / 20% is implicit in Examples 1 & 2 arithmetic; paras (1)-(3) normative rule remains valid)"
+      ],
+      "triage_or_origin_nuances": [
+        "Titlul II | pct. 33 (Art. 48(5^2) in para (5) lit. c) is historically anchored to 2017 transition like Art. 27 in pct. 40^1, though point IS substantively stale under Art. 31(1)/(7))",
+        "Titlul IV | pct. 7 (Art. 298(6) is a 2016 drafting carryover from Law 571/2003 Art. 145^1(6), never existed in Law 227/2015)"
+      ],
+      "unflagged_additional_2026_drift_discovered": [
+        "Titlul II | pct. 4^1: IMCA worked examples use 1% (Art. 18^1(3)) instead of FY 2026 0.5% rate (Art. 18^1(16)) + 2026-12-31 sunset (Art. 18^1(17))",
+        "Titlul II | pct. 33: para (2) lit. a) uses 100%/7-year loss carryforward vs live Art. 31(1)/(7) 70%/5-year rule; para (5) cites renumbered Art. 31(4) -> Art. 31(5)",
+        "Titlul IV | pct. 12: para (3) also cites repealed Art. 76(4) lit. ș) and lit. t)",
+        "Titlul IV | pct. 13: para (3) cites renumbered Art. 77(3) -> Art. 77(5)",
+        "Titlul V | pct. 5: para (2) excludes non-lit. b) gift vouchers under Art. 142 lit. r), removed from live Art. 142 lit. r)",
+        "Titlul V | pct. 16: also cites repealed Legea 170/2016 and renumbered Art. 174(13)",
+        "Titlul IV | pct. 26: para (4) lump-sum arrears taxation conflicts with live Art. 101(4) monthly allocation",
+        "Titlul IV | pct. 41: para (4) states 15 March deadline vs live Art. 125(4) last day of February"
+      ]
+    }
+  },
+  "points": [
+    {
+      "index": 1,
+      "point_id": "Titlul IV | pct. 12",
+      "dom_id": "id_pctA99947127",
+      "lanes": [
+        "lane_a_payroll",
+        "lane_b_capgains",
+        "lane_c_profit_deep"
+      ],
+      "last_norm_amendment_date": "2018-05-25",
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "71813d1e83697f5629a645017fc7b762754f61bebad32edf9fde8c9583d0a606",
+        "recomputed_from_tier1_text_sha256": "71813d1e83697f5629a645017fc7b762754f61bebad32edf9fde8c9583d0a606",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "71813d1e83697f5629a645017fc7b762754f61bebad32edf9fde8c9583d0a606",
+        "recomputed_from_raw_html_sha256": "71813d1e83697f5629a645017fc7b762754f61bebad32edf9fde8c9583d0a606",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 25510
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 1,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 76(4) lit. a)",
+          "finding_kind": "substantive_2026_drift",
+          "finding_verified": true,
+          "live_status": "active_substantive_drift",
+          "evidence": "Norme para (11) states 'limita de 150 lei' (twice). Live 2026 Art. 76(4) lit. a) (last_amended 2026-03-01) sets the non-taxable cap at '300 lei' per person per occasion (Easter/Christmas/similar holidays, March 8, June 1). Live Art. 76(4^1) imposes a 33% monthly cumulated benefits cap (effective 2023-01-01), absent from this 2018-05-25 Norme point."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "unflagged_additional_drift",
+          "detail": "Para (3) lit. h) and para (3) lit. h) sub-point c) also cite Art. 76(4) lit. t) (private health insurance) and Art. 76(4) lit. ș) (voluntary pensions), both of which are explicitly marked 'abrogată' in live 2026 Art. 76(4) (moved under the 33% monthly cap in Art. 76(4^1))."
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "point_id": "Titlul IV | pct. 13",
+      "dom_id": "id_pctA974",
+      "lanes": [
+        "lane_a_payroll"
+      ],
+      "last_norm_amendment_date": "2018-05-25",
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "a45fc84a35977f55bd690d5a937a5207ad925dc4c7146926441e95629f1b7d8f",
+        "recomputed_from_tier1_text_sha256": "a45fc84a35977f55bd690d5a937a5207ad925dc4c7146926441e95629f1b7d8f",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "a45fc84a35977f55bd690d5a937a5207ad925dc4c7146926441e95629f1b7d8f",
+        "recomputed_from_raw_html_sha256": "a45fc84a35977f55bd690d5a937a5207ad925dc4c7146926441e95629f1b7d8f",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 9767
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 1,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 77(3)-(5), (10)",
+          "finding_kind": "substantive_2026_drift",
+          "finding_verified": true,
+          "live_status": "active_substantive_drift",
+          "evidence": "Norme uses stale '510 lei lunar' dependent income limit 8 times across paras (4), (6), (7), and (8). Live 2026 Art. 77(5) (last_amended 2023-01-01 via OG 16/2022, verified in batch_b_acts.json og_16_2022) sets the dependent income ceiling at '20% din salariul de bază minim brut pe țară garantat în plată'; Art. 77(3)-(4) & (10) replaced fixed-lei tables with percentage-of-minimum-wage basic deductions (<= MW + 2,000 lei) plus supplementary deductions (15% MW age <=26; 100 lei/child <=18 in school)."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "minor_overstatement_in_detail",
+          "detail": "Finding detail says 'Para (4) and examples use stale 510 lei monthly dependent income limit', whereas pct. 13 has no worked examples (paras (1)-(14)); the 510 lei cap appears 8 times across paras (4), (6), (7), and (8)."
+        },
+        {
+          "type": "unflagged_additional_drift",
+          "detail": "Para (3) cites 'art. 77 alin. (3)' for the definition of 'alt membru de familie aflat în întreținere', which was renumbered to Art. 77(5) in live 2026 (live Art. 77(3) is the MW + 2,000 lei gross salary eligibility threshold)."
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "point_id": "Titlul IV | pct. 15",
+      "dom_id": "id_pctA21863599",
+      "lanes": [
+        "lane_a_payroll"
+      ],
+      "last_norm_amendment_date": "2018-05-25",
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "a32cfcfa9d26c3d73232defd819564a4bb25fc3f962e4f67f5e9b6b54f8bfdad",
+        "recomputed_from_tier1_text_sha256": "a32cfcfa9d26c3d73232defd819564a4bb25fc3f962e4f67f5e9b6b54f8bfdad",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "a32cfcfa9d26c3d73232defd819564a4bb25fc3f962e4f67f5e9b6b54f8bfdad",
+        "recomputed_from_raw_html_sha256": "a32cfcfa9d26c3d73232defd819564a4bb25fc3f962e4f67f5e9b6b54f8bfdad",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 2393
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 2,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 79",
+          "finding_kind": "repealed_article_ref",
+          "finding_verified": true,
+          "live_status": "repealed_article",
+          "evidence": "Norme para (1) implements 'art. 79 din Codul fiscal' (2%/3.5% salary tax redirection). Live 2026 Art. 79 has repealed=True, last_amended='2019-04-01', paras (1)-(5) all 'Abrogat.'."
+        },
+        {
+          "finding_target": "Art. 79(4)",
+          "finding_kind": "repealed_article_ref",
+          "finding_verified": true,
+          "live_status": "repealed_article",
+          "evidence": "Norme para (5) explicitly cites 'art. 79 alin. (4)'; Art. 79(4) is 'Abrogat.' effective 2019-04-01."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "statutory_context",
+          "detail": "The 3.5% salary-tax redirection mechanism was relocated to Art. 123^1 (without the old 2% tier or employer withholding option)."
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "point_id": "Titlul V | pct. 5",
+      "dom_id": "id_pctA1563",
+      "lanes": [
+        "lane_a_payroll"
+      ],
+      "last_norm_amendment_date": null,
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "f4a82c498165ee51b57703dbe496cba79c34e069565a38f95dfccaacf2a1867a",
+        "recomputed_from_tier1_text_sha256": "f4a82c498165ee51b57703dbe496cba79c34e069565a38f95dfccaacf2a1867a",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "f4a82c498165ee51b57703dbe496cba79c34e069565a38f95dfccaacf2a1867a",
+        "recomputed_from_raw_html_sha256": "f4a82c498165ee51b57703dbe496cba79c34e069565a38f95dfccaacf2a1867a",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 860
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 1,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 142 lit. b)",
+          "finding_kind": "substantive_2026_drift",
+          "finding_verified": true,
+          "live_status": "active_substantive_drift",
+          "evidence": "Norme para (1) states 'limita de 150 lei' under Art. 142 lit. b). Live 2026 Art. 142 lit. b) (last_amended 2026-03-01) sets the exclusion cap at '300 lei' per person per occasion."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "unflagged_additional_drift",
+          "detail": "Para (2) states that gift vouchers ('tichetele cadou') granted outside Art. 142 lit. b) occasions are excluded from mandatory social contributions under Art. 142 lit. r). Live 2026 Art. 142 lit. r) covers only meal tickets, holiday vouchers, nursery vouchers, and cultural vouchers — gift vouchers were removed from Art. 142 lit. r)."
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "point_id": "Titlul V | pct. 6",
+      "dom_id": "id_pctA99827089",
+      "lanes": [
+        "lane_a_payroll"
+      ],
+      "last_norm_amendment_date": "2018-05-25",
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "fd6ea279620a594af648a35e0d871bfd7c7a3ec08e4eea0eb4eb54030df5c4fd",
+        "recomputed_from_tier1_text_sha256": "fd6ea279620a594af648a35e0d871bfd7c7a3ec08e4eea0eb4eb54030df5c4fd",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "fd6ea279620a594af648a35e0d871bfd7c7a3ec08e4eea0eb4eb54030df5c4fd",
+        "recomputed_from_raw_html_sha256": "fd6ea279620a594af648a35e0d871bfd7c7a3ec08e4eea0eb4eb54030df5c4fd",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 1002
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 1,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 146(5^1)",
+          "finding_kind": "repealed_paragraph_ref",
+          "finding_verified": true,
+          "live_status": "repealed_paragraph",
+          "evidence": "Norme para (3) explicitly implements 'art. 146 alin. (5^1) din Codul fiscal' (part-time minimum-wage CAS floor). Live 2026 Art. 146(5^1) is 'Abrogat.' (repealed=True, last_note_date='2020-01-01'); the successor minimum-wage CAS floor resides in live Art. 146(5^6)-(5^8)."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "provenance_note",
+          "detail": "In raw HTML (id_pctA99827089), para (3) ends with an embedded formula image (<img src='../../../ImaginiDinActe/307847_A690.jpg'/>) right after 'se stabilește după cum urmează:'; text normalization cleanly matches all text characters up to the colon."
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "point_id": "Titlul V | pct. 8",
+      "dom_id": "id_pctA62420970",
+      "lanes": [
+        "lane_a_payroll"
+      ],
+      "last_norm_amendment_date": "2018-05-25",
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "e2403a612a6fba91a3ac225f889b0bf076928b7507a80d0186c23199e059169f",
+        "recomputed_from_tier1_text_sha256": "e2403a612a6fba91a3ac225f889b0bf076928b7507a80d0186c23199e059169f",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "e2403a612a6fba91a3ac225f889b0bf076928b7507a80d0186c23199e059169f",
+        "recomputed_from_raw_html_sha256": "e2403a612a6fba91a3ac225f889b0bf076928b7507a80d0186c23199e059169f",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 12548
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 3,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 120",
+          "finding_kind": "repealed_article_ref",
+          "finding_verified": true,
+          "live_status": "repealed_article",
+          "evidence": "Norme para (2) explicitly cites 'declarația... prevăzută la art. 120 din Codul fiscal' (with 15 March / 15 July 2018 deadlines). Live 2026 Art. 120 is 'Abrogat.' (repealed=True, last_amended='2025-01-01')."
+        },
+        {
+          "finding_target": "Art. 151(21)",
+          "finding_kind": "missing_paragraph_ref",
+          "finding_verified": true,
+          "live_status": "missing_paragraph",
+          "evidence": "Norme Example 4 explicitly cites 'art. 151 alin. (21) din Codul fiscal'. Live 2026 Art. 151 (last_amended='2025-01-01') contains only paragraphs (1) through (16); paragraph (21) does not exist."
+        },
+        {
+          "finding_target": "Art. 148(1)",
+          "finding_kind": "substantive_2026_drift",
+          "finding_verified": true,
+          "live_status": "active_substantive_drift",
+          "evidence": "Norme applies the 2018 estimated-income single 12-MW threshold and mid-year pro-rata recalculation regime (Examples 1-5 use 1,900 lei 2018 MW and estimated annual income). Live 2026 Art. 148(1)-(2) (last_amended='2026-01-01') applies realised annual income across two statutory floors (12 MW and 24 MW) declared under Art. 122."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "minor_wording_imprecision",
+          "detail": "Finding 3 detail writes \"Applies estimated-income CAS regime ('venitul ales') tied to repealed Art. 120 instead of live Art. 148 realised-income bands declared under Art. 122.\" Live Art. 148(2) still uses 'venitul ales' as the chosen contribution base (>= 12 MW or >= 24 MW); the substantive drift is estimated vs realised income, 12-only vs 12/24 bands, mid-year pro-rata recalculation, and Art. 120 vs Art. 122."
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "point_id": "Titlul V | pct. 16",
+      "dom_id": "id_pctA29652591",
+      "lanes": [
+        "lane_a_payroll"
+      ],
+      "last_norm_amendment_date": "2018-05-25",
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "29b3c7a2cca4329cc0019d1b95034b11b1f6a21d76d29433254f0a350c391e61",
+        "recomputed_from_tier1_text_sha256": "29b3c7a2cca4329cc0019d1b95034b11b1f6a21d76d29433254f0a350c391e61",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "29b3c7a2cca4329cc0019d1b95034b11b1f6a21d76d29433254f0a350c391e61",
+        "recomputed_from_raw_html_sha256": "29b3c7a2cca4329cc0019d1b95034b11b1f6a21d76d29433254f0a350c391e61",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 7472
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 2,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 120",
+          "finding_kind": "repealed_article_ref",
+          "finding_verified": true,
+          "live_status": "repealed_article",
+          "evidence": "Norme paras (1) lit. a) and (2) explicitly cite 'art. 120 din Codul fiscal' (with 15 March / 15 July 2018 deadlines). Live 2026 Art. 120 is 'Abrogat.' (repealed=True, last_amended='2025-01-01')."
+        },
+        {
+          "finding_target": "Art. 170(1)",
+          "finding_kind": "substantive_2026_drift",
+          "finding_verified": true,
+          "live_status": "active_substantive_drift",
+          "evidence": "Norme applies a flat 12-minimum-wage estimated-income CASS base (10% x 12 MW, 1,900 lei 2018 MW) across all non-salary categories, conflicting with live 2026 Art. 170 (last_amended='2026-01-01')."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "minor_overstatement_in_detail",
+          "detail": "Finding 2 targets 'Art. 170(1)' and states 'instead of live Art. 170 realised-income 6/12/24 minimum-wage bands'. In live 2026 Art. 170, para (1) applies to independent activities (Art. 155(1) lit. b)) on actual realised net income capped at 72 minimum wages (not 6/12/24 bands), while the 6/12/24 minimum-wage bands are in Art. 170(2)-(3) for Art. 155(1) lit. c)-h) categories. The Norme point conflicts with both."
+        },
+        {
+          "type": "unflagged_additional_drift",
+          "detail": "Point also cites repealed Legea nr. 170/2016 (HoReCa specific tax, repealed 2023-01-01) and Art. 174(13) for mid-year CASS recalculation (in live 2026 Art. 174, para (13) is the sports-contract payer certificate obligation)."
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "point_id": "Titlul IV | pct. 26",
+      "dom_id": "id_pctA99838940",
+      "lanes": [
+        "lane_b_capgains"
+      ],
+      "last_norm_amendment_date": "2018-05-25",
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "c4f84ad69b97993135e911d5c48051ebb182676243e9425428464131856f557d",
+        "recomputed_from_tier1_text_sha256": "c4f84ad69b97993135e911d5c48051ebb182676243e9425428464131856f557d",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "c4f84ad69b97993135e911d5c48051ebb182676243e9425428464131856f557d",
+        "recomputed_from_raw_html_sha256": "c4f84ad69b97993135e911d5c48051ebb182676243e9425428464131856f557d",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 1408
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 2,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 101(8)",
+          "finding_kind": "missing_paragraph_ref",
+          "finding_verified": true,
+          "live_status": "missing_paragraph",
+          "evidence": "Norme para (4) explicitly cites 'art. 101 alin. (8) din Codul fiscal' for retroactive pension differences. Live 2026 Art. 101 (last_amended='2025-03-13') has only paragraphs (1) through (6); paragraph (8) does not exist."
+        },
+        {
+          "finding_target": "Art. 100(1)",
+          "finding_kind": "substantive_2026_drift",
+          "finding_verified": true,
+          "live_status": "active_substantive_drift",
+          "evidence": "Norme para (4) computes taxable pension income solely by deducting the monthly non-taxable ceiling under Art. 100. Live 2026 Art. 100(1) (last_amended='2025-08-01') also deducts CASS owed under Title V (Art. 157^6, effective 2025-08-01, on monthly pension amounts exceeding 3,000 lei)."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "unflagged_additional_drift",
+          "detail": "Para (4) also conflicts with live Art. 101(4) on arrears allocation: live Art. 101(4) requires retroactive pension rights to be allocated back to each month they pertain to ('se defalcă pe lunile la care se referă'), rather than deducting a single monthly non-taxable ceiling from the lump sum."
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "point_id": "Titlul IV | pct. 27",
+      "dom_id": "id_pctA41367691",
+      "lanes": [
+        "lane_b_capgains"
+      ],
+      "last_norm_amendment_date": "2018-05-25",
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "6904d0bc22155cf4756b81b67cfb255a5950fbd3889a5acdee3813c9c380eb65",
+        "recomputed_from_tier1_text_sha256": "6904d0bc22155cf4756b81b67cfb255a5950fbd3889a5acdee3813c9c380eb65",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "6904d0bc22155cf4756b81b67cfb255a5950fbd3889a5acdee3813c9c380eb65",
+        "recomputed_from_raw_html_sha256": "6904d0bc22155cf4756b81b67cfb255a5950fbd3889a5acdee3813c9c380eb65",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 1377
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 2,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 102",
+          "finding_kind": "repealed_article_ref",
+          "finding_verified": true,
+          "live_status": "repealed_article",
+          "evidence": "Norme para (1) implements 'art. 102' (2%/3.5% pension tax redirection). Live 2026 Art. 102 has repealed=True, last_amended='2019-04-01', paras (1)-(3) all 'Abrogat.'."
+        },
+        {
+          "finding_target": "Art. 102(1)",
+          "finding_kind": "repealed_article_ref",
+          "finding_verified": true,
+          "live_status": "repealed_article",
+          "evidence": "Norme para (3) explicitly cites 'art. 102 alin. (1) din Codul fiscal' (and cross-references stale pct. 15); Art. 102(1) is 'Abrogat.' effective 2019-04-01."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "statutory_context",
+          "detail": "Even under successor Art. 123^1, pension income is no longer eligible for 3.5% redirection (restricted exclusively to salary/assimilated income since 2024)."
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "point_id": "Titlul IV | pct. 31",
+      "dom_id": "id_pctA12630780",
+      "lanes": [
+        "lane_b_capgains"
+      ],
+      "last_norm_amendment_date": "2018-05-25",
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "a9dfe7c90f0415f827a4cebd002d86384f6c6d0351dea11c8e650104f189d3ef",
+        "recomputed_from_tier1_text_sha256": "a9dfe7c90f0415f827a4cebd002d86384f6c6d0351dea11c8e650104f189d3ef",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "a9dfe7c90f0415f827a4cebd002d86384f6c6d0351dea11c8e650104f189d3ef",
+        "recomputed_from_raw_html_sha256": "a9dfe7c90f0415f827a4cebd002d86384f6c6d0351dea11c8e650104f189d3ef",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 4763
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 1,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 120",
+          "finding_kind": "repealed_article_ref",
+          "finding_verified": true,
+          "live_status": "repealed_article",
+          "evidence": "Norme explicitly cites 'declarația prevăzută la art. 120 din Codul fiscal' five times (paras (2), (4), and three times in para (6) Example) with obsolete 15 March deadline. Live 2026 Art. 120 is 'Abrogat.' (repealed=True, last_amended='2025-01-01'); live Art. 107(2),(7) routes agricultural norm-of-income declaration/payment to Art. 122."
+        }
+      ],
+      "nuances_and_flags": []
+    },
+    {
+      "index": 11,
+      "point_id": "Titlul IV | pct. 41",
+      "dom_id": "id_pctA1380",
+      "lanes": [
+        "lane_b_capgains"
+      ],
+      "last_norm_amendment_date": "2018-05-25",
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "b87b1474dca66257b70e2b09c14fa1c472a0e1a54d3a9b2f14f50e27e323a385",
+        "recomputed_from_tier1_text_sha256": "b87b1474dca66257b70e2b09c14fa1c472a0e1a54d3a9b2f14f50e27e323a385",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "b87b1474dca66257b70e2b09c14fa1c472a0e1a54d3a9b2f14f50e27e323a385",
+        "recomputed_from_raw_html_sha256": "b87b1474dca66257b70e2b09c14fa1c472a0e1a54d3a9b2f14f50e27e323a385",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 5414
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 1,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 120(3)",
+          "finding_kind": "repealed_article_ref",
+          "finding_verified": true,
+          "live_status": "repealed_article",
+          "evidence": "Norme para (2) lit. c) explicitly requires filing an estimated income/expense return 'în conformitate cu prevederile art. 120 alin. (3) din Codul fiscal'. Live 2026 Art. 120 is 'Abrogat.' (repealed=True, last_amended='2025-01-01')."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "unflagged_additional_drift",
+          "detail": "Para (4) states a '15 martie a anului următor' filing deadline for associations under Art. 125(4), whereas live 2026 Art. 125(4) requires filing 'până în ultima zi a lunii februarie inclusiv a anului următor'."
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "point_id": "Titlul II | pct. 16",
+      "dom_id": "id_pctA335",
+      "lanes": [
+        "lane_c_profit_deep"
+      ],
+      "last_norm_amendment_date": null,
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "afa57ad397d6ba4225f7595b5259b2031bd90cf5cab2405b64d7684642920575",
+        "recomputed_from_tier1_text_sha256": "afa57ad397d6ba4225f7595b5259b2031bd90cf5cab2405b64d7684642920575",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "afa57ad397d6ba4225f7595b5259b2031bd90cf5cab2405b64d7684642920575",
+        "recomputed_from_raw_html_sha256": "afa57ad397d6ba4225f7595b5259b2031bd90cf5cab2405b64d7684642920575",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 2939
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 1,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 25(3) lit. l) / Art. 298",
+          "finding_kind": "substantive_2026_drift",
+          "finding_verified": true,
+          "live_status": "active_substantive_drift",
+          "evidence": "Worked Example 1 (2,000 lei maintenance -> 200 lei non-deductible VAT) and Example 2 (1,000 lei fuel -> 100 lei non-deductible VAT) arithmetically embed the historical 2016 20% standard VAT rate (50% x 20% = 10% of base). Live FY 2026 standard VAT rate under Art. 291(1) (amended effective 2025-08-01) is 21%, yielding 210 lei / 1,105 lei in Example 1 and 105 lei / 552.50 lei in Example 2."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "minor_overstatement_in_detail",
+          "detail": "Finding detail parenthetically writes '(e.g., 2,000 lei base + 400 lei VAT, 200 lei non-deductible VAT)'; the 400 lei total VAT / 20% rate is mathematically implied rather than printed verbatim in pct. 16. Moreover, the underlying normative rule in paras (1)-(3) (50% CIT cap applied after 50% VAT restriction under Art. 25(3) lit. l) and Art. 298) remains valid in 2026; only the illustrative worked-example figures are stale."
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "point_id": "Titlul II | pct. 16^1",
+      "dom_id": "id_pctA83334845",
+      "lanes": [
+        "lane_c_profit_deep"
+      ],
+      "last_norm_amendment_date": "2018-05-25",
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "264bd6a0d280c60260697a80ebab59343a7a7eaca279e5fb8b8540133957f848",
+        "recomputed_from_tier1_text_sha256": "264bd6a0d280c60260697a80ebab59343a7a7eaca279e5fb8b8540133957f848",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "264bd6a0d280c60260697a80ebab59343a7a7eaca279e5fb8b8540133957f848",
+        "recomputed_from_raw_html_sha256": "264bd6a0d280c60260697a80ebab59343a7a7eaca279e5fb8b8540133957f848",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 1115
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 1,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 25(3) lit. n)",
+          "finding_kind": "eliminated_letter_ref",
+          "finding_verified": true,
+          "live_status": "eliminated_letter",
+          "evidence": "Entire point implements 'art. 25 alin. (3) lit. n) din Codul fiscal' (30% deductibility cap on the gross value of assigned receivables). In live 2026 Art. 25(3), letter n) literally reads 'n) Eliminată.'."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "statutory_context",
+          "detail": "Live 2026 Art. 25(10) replaced Art. 25(3) lit. n) with a substantively different rule: 30% deductibility cap on the net loss (assignment price minus receivable value), not 30% of the gross value of assigned receivables as implemented in pct. 16^1."
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "point_id": "Titlul II | pct. 18",
+      "dom_id": "id_pctA356",
+      "lanes": [
+        "lane_c_profit_deep"
+      ],
+      "last_norm_amendment_date": null,
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "40b9dd24a6abd7aef5ed1a62e88994c878d1b6b4b8596ae99d5ffc89afe18012",
+        "recomputed_from_tier1_text_sha256": "40b9dd24a6abd7aef5ed1a62e88994c878d1b6b4b8596ae99d5ffc89afe18012",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "40b9dd24a6abd7aef5ed1a62e88994c878d1b6b4b8596ae99d5ffc89afe18012",
+        "recomputed_from_raw_html_sha256": "40b9dd24a6abd7aef5ed1a62e88994c878d1b6b4b8596ae99d5ffc89afe18012",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 3952
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 1,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 25(4) lit. i)",
+          "finding_kind": "substantive_2026_drift",
+          "finding_verified": true,
+          "live_status": "active_substantive_drift",
+          "evidence": "Norme para (2) worked example uses '0,5% din cifra de afaceri' (5,010 lei on 1,002,000 lei) and carries forward unused sponsorship (9,990 lei) for 'următorii 7 ani consecutivi'. Live 2026 Art. 25(4) lit. i) sets the cap at min(0.75% turnover, 20% CIT) — which flips the binding prong in the example to 20% CIT = 5,024 lei vs 0.75% turnover = 7,515 lei — abolished the 7-year carryforward, and requires beneficiary registration under Art. 25(4^1)."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "scope_nuance",
+          "detail": "Para (1) ('cifra de afaceri' definition for IFRS / credit institutions) remains valid and explicitly invoked by live Art. 25(4) lit. i) pct. 1; finding accurately scopes staleness to para (2)."
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "point_id": "Titlul II | pct. 40^1",
+      "dom_id": "id_pctA67012089",
+      "lanes": [
+        "lane_c_profit_deep"
+      ],
+      "last_norm_amendment_date": "2018-05-25",
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "ee126a5d90bd850fab6b8248d192b8a2bf0d1ef7dace96649283b692133f6eb8",
+        "recomputed_from_tier1_text_sha256": "ee126a5d90bd850fab6b8248d192b8a2bf0d1ef7dace96649283b692133f6eb8",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "ee126a5d90bd850fab6b8248d192b8a2bf0d1ef7dace96649283b692133f6eb8",
+        "recomputed_from_raw_html_sha256": "ee126a5d90bd850fab6b8248d192b8a2bf0d1ef7dace96649283b692133f6eb8",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 5555
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 2,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 27",
+          "finding_kind": "repealed_article_ref",
+          "finding_verified": true,
+          "live_status": "repealed_article_historically_anchored",
+          "evidence": "Norme para (3) lit. a) cites Art. 27 expressly 'în vigoare până la data de 31 decembrie 2017, inclusiv' for 2017-2018 split-year taxpayers. Live 2026 Art. 27 is 'Abrogat.' (repealed=True, last_amended='2018-01-01'). Triage 'historically_anchored' is accurate."
+        },
+        {
+          "finding_target": "Art. 40^2(1), (4)",
+          "finding_kind": "substantive_2026_drift",
+          "finding_verified": true,
+          "live_status": "active_substantive_drift",
+          "evidence": "Norme para (2) and para (5) worked example use stale 2018 ATAD limits: EUR 200,000 ceiling (920,000 lei at 4.6) and 10% EBITDA cap (4,815,000 lei). Live 2026 Art. 40^2(1) & (4) (last_amended='2024-12-05') set EUR 1,000,000 general ceiling, EUR 500,000 affiliated non-asset-financing ceiling (which would govern para (5)'s affiliated-loan example where A owns 50% of B), and 30% EBITDA cap."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "upstream_fiscal_code_note",
+          "detail": "Note that live 2026 Art. 40^2(4) itself still contains an upstream dangling reference to repealed 'art. 18^3 alin. (2) și (9)'; Art. 40^2(8) cited in pct. 40^1 para (4) remains active."
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "point_id": "Titlul II | pct. 4^1",
+      "dom_id": "id_pctA99948393",
+      "lanes": [
+        "lane_c_profit_deep",
+        "lane_d_t2s1_t10s1"
+      ],
+      "last_norm_amendment_date": null,
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "8a97bbc0344ccbe6d3a9e3b0ff25f6b998176c92effaa8b2657c496c12caf4b4",
+        "recomputed_from_tier1_text_sha256": "8a97bbc0344ccbe6d3a9e3b0ff25f6b998176c92effaa8b2657c496c12caf4b4",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "8a97bbc0344ccbe6d3a9e3b0ff25f6b998176c92effaa8b2657c496c12caf4b4",
+        "recomputed_from_raw_html_sha256": "8a97bbc0344ccbe6d3a9e3b0ff25f6b998176c92effaa8b2657c496c12caf4b4",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 18373
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 4,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 18^3(2)",
+          "finding_kind": "repealed_article_ref",
+          "finding_verified": true,
+          "live_status": "repealed_article",
+          "evidence": "Cited in para (1) lit. a) and para (2) footnote; live 2026 Art. 18^3 is 'Abrogat.' (repealed=True, last_amended='2025-01-01', ICAS moved to Art. 46^2)."
+        },
+        {
+          "finding_target": "Art. 18^3(1)",
+          "finding_kind": "repealed_article_ref",
+          "finding_verified": true,
+          "live_status": "repealed_article",
+          "evidence": "Cited in para (3) intro and lit. a); live 2026 Art. 18^3 is 'Abrogat.' effective 2025-01-01."
+        },
+        {
+          "finding_target": "Art. 18^3(10)",
+          "finding_kind": "repealed_article_ref",
+          "finding_verified": true,
+          "live_status": "repealed_article",
+          "evidence": "Cited in para (3) intro and lit. a); live 2026 Art. 18^3 is 'Abrogat.' effective 2025-01-01."
+        },
+        {
+          "finding_target": "Art. 18^3(11)",
+          "finding_kind": "repealed_article_ref",
+          "finding_verified": true,
+          "live_status": "repealed_article",
+          "evidence": "Cited in para (3) intro and lit. a); live 2026 Art. 18^3 is 'Abrogat.' effective 2025-01-01."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "unflagged_additional_drift",
+          "detail": "Major FY 2026 rate drift missed by batch_b_norme_tier1: para (2) IMCA worked examples compute 'IMCA = 1% x (VT - Vs - I - A)' (the 2024-2025 rate in Art. 18^1(3)), whereas live 2026 Art. 18^1(16) halves the IMCA rate for FY 2026 to 0.5% (and Art. 18^1(17) sunsets Art. 18^1 on 2026-12-31)."
+        },
+        {
+          "type": "metadata_note",
+          "detail": "last_norm_amendment_date is null in batch_b_norme_tier1.json because the HG 1.393/2024 insertion note (2024-11-11, MO 1125/2024) sits as a next-sibling S_PAR (id_parA99949024) outside id_pctA99948393 in raw HTML."
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "point_id": "Titlul II | pct. 33",
+      "dom_id": "id_pctA505",
+      "lanes": [
+        "lane_c_profit_deep"
+      ],
+      "last_norm_amendment_date": "2017-05-04",
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "24eeff31ef2024fd63f2debb990c4f20669f211f1f1493da022613c063ee6d4a",
+        "recomputed_from_tier1_text_sha256": "24eeff31ef2024fd63f2debb990c4f20669f211f1f1493da022613c063ee6d4a",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "24eeff31ef2024fd63f2debb990c4f20669f211f1f1493da022613c063ee6d4a",
+        "recomputed_from_raw_html_sha256": "24eeff31ef2024fd63f2debb990c4f20669f211f1f1493da022613c063ee6d4a",
+        "raw_html_used_following_siblings": true,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 5902
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 1,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 48(5^2)",
+          "finding_kind": "repealed_paragraph_ref",
+          "finding_verified": true,
+          "live_status": "repealed_paragraph",
+          "evidence": "Norme para (5) lit. c) cites 'art. 48 alin. (5^2)'. Live 2026 Art. 48(5^2) is 'Abrogat.' (repealed=True, last_note_date='2018-01-01')."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "triage_consistency_nuance",
+          "detail": "Art. 48(5^2) is triaged 'genuine_stale_defect', but in para (5) lit. c) it is expressly anchored to a 2017 microenterprise-to-CIT transition ('revine, în cursul anului 2017... potrivit art. 48 alin. (5^2)'), making that specific citation 'historically_anchored' (analogous to Art. 27 in Titlul II | pct. 40^1), though its 7-year window (2018-2024) has also expired by 2026."
+        },
+        {
+          "type": "unflagged_additional_drift",
+          "detail": "Major FY 2026 substantive drift missed by batch_b_norme_tier1: para (2) lit. a) states 100% CIT loss recovery over 'perioada inițială de 7 ani', whereas live 2026 Art. 31(1) (effective 2024-01-01) caps annual loss carryforward at 70% of taxable profit over 5 consecutive years (and Art. 31(7) caps pre-2024 residual losses at 70% over remaining 7 years). Also para (5) cites Art. 31(4) for micro-to-CIT loss recovery, which was renumbered to Art. 31(5) (live Art. 31(4) is foreign permanent establishments)."
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "point_id": "Titlul IV | pct. 7",
+      "dom_id": "id_pctA99838939",
+      "lanes": [
+        "lane_c_profit_deep"
+      ],
+      "last_norm_amendment_date": "2018-05-25",
+      "provenance_and_hash": {
+        "stored_norm_text_sha256": "b7202fe841fe7b45d6564bd394e50c6a8be1afc27c96dd53ca588e80e1872495",
+        "recomputed_from_tier1_text_sha256": "b7202fe841fe7b45d6564bd394e50c6a8be1afc27c96dd53ca588e80e1872495",
+        "recomputed_from_hg_1_2016_norme_json_sha256": "b7202fe841fe7b45d6564bd394e50c6a8be1afc27c96dd53ca588e80e1872495",
+        "recomputed_from_raw_html_sha256": "b7202fe841fe7b45d6564bd394e50c6a8be1afc27c96dd53ca588e80e1872495",
+        "raw_html_used_following_siblings": false,
+        "sha_nat_consistent": true,
+        "sha_hex_consistent": true,
+        "hash_match": true,
+        "text_length_chars": 10337
+      },
+      "verdict": "verified_true_stale",
+      "is_false_positive": false,
+      "findings_count": 1,
+      "live_fiscal_code_verification": [
+        {
+          "finding_target": "Art. 298(6)",
+          "finding_kind": "missing_paragraph_ref",
+          "finding_verified": true,
+          "live_status": "missing_paragraph",
+          "evidence": "Norme text explicitly cites 'pct. 68 din normele metodologice date în aplicarea art. 298 alin. (6) din Codul fiscal'. Live 2026 Art. 298 (verified in both fiscal_code_official.json and raw HTML legislatie_just_ro_171282.html) has only paragraphs (1) through (5), with para (5) being the norms delegation clause."
+        }
+      ],
+      "nuances_and_flags": [
+        {
+          "type": "drafting_origin_nuance",
+          "detail": "Art. 298 has amend_dates=[] and never had a paragraph (6) under Law 227/2015; 'art. 298 alin. (6)' is an original HG 1/2016 drafting carryover from old Fiscal Code Law 571/2003 Art. 145^1(6) rather than post-2016 legislative drift. The substantive cross-reference to Titlul VII pct. 68 (50% vehicle deduction rules) remains operationally clear."
+        }
+      ]
+    }
+  ]
+}

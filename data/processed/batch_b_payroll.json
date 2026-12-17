@@ -1,0 +1,895 @@
+{
+  "schema_version": "batch_b_payroll_v1",
+  "normalization": "normalize_v1",
+  "generated_at_utc": "2026-12-11T17:32:39.354358+00:00",
+  "batch_a_audited_count": 7,
+  "new_batch_b_acts_count": 8,
+  "batch_a_verified_payroll_extracts": [
+    {
+      "act_id": "oug_156_2024",
+      "citation": "OUG nr. 156/2024",
+      "official_gazette": "MO nr. 1334 din 31 decembrie 2024",
+      "rel_raw_path": "data/raw/batch_a/oug_156_2024.pdf",
+      "raw_sha256": "1e52bf2722bbb7d19ea8ba2868fad591684277957923891aa9e92cc0f3fecccf",
+      "pdf_pages": 22,
+      "extracts": {
+        "art_LXIV_pct_7_14_repeal_it_constr_agri_and_cas_floor": {
+          "article": "Art. LXIV pct. 7-14",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "7. La articolul 60, punctele 2, 5 și 7 se abrogă. 8. Articolul 601 se abrogă. 9. La articolul 97, alineatul (7) se modifică și va avea următorul cuprins: \"(7) Veniturile sub formă de dividende, inclusiv câștigul obținut ca urmare a deținerii de titluri de participare definite de legislația în materie la organisme de plasament colectiv, se impozitează cu o cotă de 10% din suma acestora, impozitul fiind final. Obligația calculării și reținerii impozitului pe veniturile sub formă de dividende revine persoanelor juridice, odată cu plata dividendelor/sumelor reprezentând câștigul obținut ca urmare a deținerii de titluri de participare de către acționari/asociați/investitori. Termenul de virare a impozitului este până la data de 25 inclusiv a lunii următoare celei în care se face plata. În cazul dividendelor/câștigurilor obținute ca urmare a deținerii de titluri de participare, distribuite, dar care nu au fost plătite acționarilor/asociaților/investitorilor până la sfârșitul anului în care s-a aprobat distribuirea acestora, impozitul pe dividende/câștig se plătește până la data de 25 ianuarie inclusiv a anului următor distribuirii. Impozitul datorat se virează integral la bugetul de stat.\" 10. Articolul 1381 se abrogă. 11. Articolul 1382 se abrogă. 12. Articolul 1384 se abrogă. 13. Articolul 1385 se abrogă. 14. La articolul 146, alineatele (5) și (56) se modifică și vor avea următorul cuprins: \"(5) Calculul contribuției de asigurări sociale datorate de către persoanele fizice care obțin venituri din salarii sau asimilate salariilor, precum și de către instituțiile prevăzute la art. 136 lit. d) - f) se realizează prin aplicarea cotei prevăzute la art. 138 lit. a) asupra bazelor lunare de calcul prevăzute la art. 139, art. 143 - 145, după caz, în care nu se includ veniturile prevăzute la art. 141 și 142. .................................................................................................. (56) Contribuția de asigurări sociale datorată de către persoanele fizice care obțin venituri din salarii sau asimilate salariilor, în baza unui contract individual de muncă cu normă întreagă sau cu timp parțial, calculată potrivit alin. (5), nu poate fi mai mică decât nivelul contribuției de asigurări sociale calculate prin aplicarea cotei prevăzute la art. 138 lit. a) asupra salariului de bază minim brut pe țară în vigoare în luna pentru care se datorează contribuția de asigurări sociale, corespunzător numărului zilelor lucrătoare din lună în care contractul a fost activ.\"",
+          "chars": 2508,
+          "text_sha256": "1eb3896dc3b9a5d9313ab7e01804d1c3647bd604b6950fcc3c3e27a9a3b9395c",
+          "pages": [
+            18,
+            19
+          ],
+          "notes": "Repeals Art. 60 pct. 2 (IT), pct. 5 (construction), pct. 7 (agriculture/food), Art. 60^1, Art. 138^1, 138^2, 138^4, 138^5; amends Art. 97(7) dividends to 10% and Art. 146(5),(5^6) CAS calculation & part-time floor. PDF renders superscripts without ^ (601, 1381, 1382, 1384, 1385, 56)."
+        },
+        "art_LXIV_pct_16_19_title_X_construction_tax_1pct": {
+          "article": "Art. LXIV pct. 16-19",
+          "lanes": [
+            "lane-t2s1-t10s1"
+          ],
+          "text": "16. La articolul 498, alineatele (1) și (2) se modifică și vor avea următorul cuprins: \"(1) Impozitul pe construcții se calculează prin aplicarea unei cote de 1% asupra valorii construcțiilor existente în patrimoniul contribuabililor la data de 31 decembrie a anului anterior, din care se scade valoarea clădirilor pentru care se datorează impozit pe clădiri potrivit prevederilor titlului IX. Intră sub incidența acestor prevederi și valoarea clădirilor din parcurile industriale, științifice și tehnologice care, potrivit legii, nu beneficiază de scutirea de la plata impozitului pe clădiri. În situația construcțiilor de natura domeniului public/privat al statului sau al unităților administrativ-teritoriale, impozitul este datorat de contribuabilii care le au în administrare/concesiune/folosință cu titlu gratuit/închiriere. (2) În situația în care, în cursul anului curent, se înregistrează operațiuni de majorare sau diminuare a valorii construcțiilor menționate la art. 497, impozitul pe construcții calculat potrivit alin. (1) nu se recalculează. Aceste modificări sunt luate în considerare pentru determinarea impozitului pe construcții datorat pentru anul următor.\" 17. La articolul 498, după alineatul (3) se introduce un nou alineat, alin. (4), cu următorul cuprins: \"(4) Pentru contribuabilii care intră sub incidența art. 16 alin. (5), prevederile prezentului titlu se aplică cu anul fiscal modificat care începe în anul 2025.\" 18. La articolul 499, alineatul (2) se modifică și va avea următorul cuprins: \"(2) Impozitul pe construcții, declarat potrivit alin. (1), se plătește în două rate egale până la datele de 30 iunie, respectiv 31 octombrie inclusiv.\" 19. Articolul 500 se abrogă.",
+          "chars": 1703,
+          "text_sha256": "cbad975442b33e051e9d25b5699e448d78e85eadadb6b514308dc4954f7fbb20",
+          "pages": [
+            19
+          ],
+          "notes": "Initial 2025 reactivation of Title X construction tax at 1% (subsequently amended to 0.5%/0.25% + 10% bonus by OUG 21/2025, and repealed from 2027 by OUG 89/2025 Art. I pct. 52)."
+        },
+        "art_LXV_commencement": {
+          "article": "Art. LXV",
+          "lanes": [
+            "lane-payroll",
+            "lane-capgains",
+            "lane-t2s1-t10s1"
+          ],
+          "text": "Art. LXV - (1) Prevederile art. LXIV intră în vigoare la data de 1 ianuarie 2025. (2) Prin excepție de la alin. (1), pentru contribuabilii care intră sub incidența art. 16 alin. (5) din Codul fiscal, prevederile art. LXIV pct. 1 intră în vigoare în prima zi a anului fiscal modificat care începe în anul 2025. (3) Prevederile art. LXIV pct. 7, 8 și 10 - 14 se aplică începând cu veniturile aferente lunii ianuarie 2025. (4) Prevederile art. LXIV pct. 1, 9 și 15 se aplică veniturilor din dividende distribuite după data de 1 ianuarie 2025. (5) În cazul dividendelor distribuite în baza situațiilor financiare interimare întocmite în cursul anului 2024/anului fiscal modificat care începe în anul 2024, cota de impozit pe dividende este de 8%, fără recalcularea impozitului pe dividendele respective, după regularizarea acestora pe baza situațiilor financiare anuale aferente exercițiului financiar 2024/anului fiscal modificat care începe în anul 2024, aprobate potrivit legii.",
+          "chars": 977,
+          "text_sha256": "697a6f11cdf8cc3be1e72f784af8d447858a3bd9a2b6f63dd1a4bd16cbeb5bfc",
+          "pages": [
+            19
+          ],
+          "notes": "Art. LXIV enters into force 2025-01-01; pct. 7, 8, 10-14 apply from January 2025 income; pct. 1, 9, 15 (10% dividends) apply to dividends distributed after 2025-01-01; 2024 interim dividends stay at 8% without recalculation."
+        },
+        "art_LXVI_2025_300_lei_nontaxable_slice": {
+          "article": "Art. LXVI",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Art. LXVI - (1) Prin derogare de la prevederile art. 78, art. 139 alin. (1), art. 140, art. 157 alin. (1) și ale art. 2204 alin. (1) din Legea nr. 227/2015, cu modificările și completările ulterioare, începând cu data de 1 ianuarie 2025, în cazul salariaților care desfășoară activitate în baza contractului individual de muncă, încadrați cu normă întreagă, la locul unde se află funcția de bază, nu se datorează impozit pe venit și nu se cuprinde în baza lunară de calcul al contribuțiilor sociale obligatorii suma de 300 lei/lună, reprezentând venituri din salarii și asimilate salariilor, dacă sunt îndeplinite cumulativ următoarele condiții: a) nivelul salariului de bază brut lunar stabilit potrivit contractului individual de muncă, fără a include sporuri și alte adaosuri, este egal cu nivelul salariului minim brut pe țară garantat în plată stabilit prin hotărâre a Guvernului, în vigoare în luna căreia îi sunt aferente veniturile; b) venitul brut realizat din salarii și asimilate salariilor, astfel cum este definit la art. 76 alin. (1) - (3) din Legea nr. 227/2015, cu modificările și completările ulterioare, fără a include contravaloarea tichetelor de masă, voucherelor de vacanță, respectiv indemnizația de hrană, după caz, acordate potrivit legii, în baza aceluiași contract individual de muncă, pentru aceeași lună, nu depășește nivelul de 4.300 lei inclusiv. (2) Condiția prevăzută la alin. (1) lit. a) nu se consideră a fi îndeplinită dacă, în perioada cuprinsă între data intrării în vigoare a prezentei ordonanțe de urgență și 31 decembrie 2025, este diminuat nivelul salariului de bază brut lunar stabilit potrivit contractului individual de muncă, fără a include sporuri și alte adaosuri. (3) Prevederile alin. (1) și (2) se aplică în aceleași condiții și în cazul veniturilor din salarii și asimilate salariilor, astfel cum sunt definite la art. 76 alin. (1) - (3) din Legea nr. 227/2015, cu modificările și completările ulterioare, obținute în baza unui raport de serviciu, potrivit legii. (4) Suma de 300 lei prevăzută la alin. (1) se diminuează în funcție de: a) perioada din lună în care salariul de bază/solda lunar(ă) din contractul individual de muncă sau raportul de serviciu, după caz, este menținut(ă) la nivelul salariului minim brut pe țară garantat în plată stabilit prin act normativ; b) data de la care angajații noi sunt încadrați în muncă la un nivel al salariului/soldei lunar(e), după caz, egal cu nivelul salariului minim brut pe țară garantat în plată; c) fracția din lună pentru care se determină veniturile din salarii și asimilate salariilor; d) data de la care încetează contractul individual de muncă/raportul de serviciu, după caz. (5) Prin derogare de la prevederile art. 146 alin. (56) și ale art. 168 alin. (61) din Legea nr. 227/2015, cu modificările și completările ulterioare, pentru veniturile aferente anului 2025, nivelul salariului de bază minim brut pe țară garantat în plată în vigoare în luna pentru care se aplică prevederile art. 146 alin. (56) - (59) și ale art. 168 alin. (61) din Legea nr. 227/2015, cu modificările și completările ulterioare, se diminuează cu suma de 300 lei lunar. (6) Prevederile prezentului articol se aplică veniturilor aferente lunilor ianuarie - decembrie 2025 inclusiv.",
+          "chars": 3263,
+          "text_sha256": "fa60961a109fefff4aff1e5e5977d9409cf299b1a40cb3feed1bcca3b51343ad",
+          "pages": [
+            19,
+            20
+          ],
+          "notes": "2025 300 lei/month non-taxable and non-contributory slice (Jan-Dec 2025 inclusive) for full-time CIM at base function with base salary == HG minimum wage (4,050 lei) and gross Art. 76(1)-(3) income excluding meal/holiday vouchers & food allowance <= 4,300 lei inclusive. Art. LXVI(5) also deducts 300 lei from the part-time CAS/CASS floor (Art. 146(5^6)-(5^9), 168(6^1))."
+        },
+        "art_LXVIII_LXIX_LXX_sector_min_wages_2025": {
+          "article": "Art. LXVIII - Art. LXX",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Art. LXVIII - La data intrării în vigoare a prezentei ordonanțe de urgență se abrogă Ordonan ț a de urgen ță a Guvernului nr. 93/2023 pentru stabilirea salariului de bază minim brut pe țară garantat în plată pentru sectoarele construcții, agricol și industria alimentară, publicată în Monitorul Oficial al României, Partea I, nr. 993 din 1 noiembrie 2023. Art. LXIX - (1) Prin derogare de la prevederile art. 164 alin. (1) din Legea nr. 53/2003 - Codul muncii, republicată, cu modificările și completările ulterioare, începând cu data de 1 ianuarie 2025, pentru sectorul construcții, salariul de bază minim brut pe țară garantat în plată se stabilește în bani, fără a include indemnizațiile, sporurile și alte adaosuri, la suma de 4.582 lei lunar, pentru un program normal de lucru în medie de 165,334 ore pe lună, reprezentând în medie 27,714 lei/oră. (2) Nerespectarea prevederilor alin. (1) de către societăți constituie contravenție și se sancționează potrivit dispozițiilor art. 260 alin. (1) lit. a) din Legea nr. 53/2003, republicată, cu modificările și completările ulterioare, și atrage anularea acordării facilităților fiscale. Art. LXX - (1) Prin derogare de la prevederile art. 164 alin. (1) din Legea nr. 53/2003, republicată, cu modificările și completările ulterioare, începând cu data de 1 ianuarie 2025, pentru sectorul agricol și industria alimentară, salariul de bază minim brut pe țară garantat în plată va fi de 4.050 lei lunar, fără a include indemnizațiile, sporurile și alte adaosuri, pentru un program normal de lucru în medie de 165,334 ore pe lună, reprezentând în medie 24,496 lei/oră. (2) Nerespectarea prevederilor alin. (1) de către societăți constituie contravenție și se sancționează potrivit dispozițiilor art. 260 alin. (1) lit. a) din Legea nr. 53/2003, republicată, cu modificările și completările ulterioare, și atrage anularea acordării facilităților fiscale.",
+          "chars": 1898,
+          "text_sha256": "4bec95345890ccee9371ac00cbe23f97663a6d2de67a395ded8d8f3b77815fbb",
+          "pages": [
+            20,
+            21
+          ],
+          "notes": "Art. LXVIII repeals OUG 93/2023. Art. LXIX sets construction minimum wage from 2025-01-01 to 4,582 lei/month (165.334 hrs/month, 27.714 lei/hr). Art. LXX sets agriculture & food industry minimum wage from 2025-01-01 to 4,050 lei/month (165.334 hrs/month, 24.496 lei/hr)."
+        }
+      }
+    },
+    {
+      "act_id": "oug_89_2025",
+      "citation": "OUG nr. 89/2025",
+      "official_gazette": "MO nr. 1203 din 24 decembrie 2025",
+      "rel_raw_path": "data/raw/batch_a/OUG_89_2025.pdf",
+      "raw_sha256": "135051fde8008bcddc8982586827fbfaddc49a57c1fa50b25d8dc4521e7ba728",
+      "pdf_pages": 33,
+      "extracts": {
+        "art_I_pct_1_3_imca_0_5pct_and_icas_sunset": {
+          "article": "Art. I pct. 1-3",
+          "lanes": [
+            "lane-t2s1-t10s1"
+          ],
+          "text": "1. La articolul 181, după alineatul (15) se introduc două noi alineate, alin. (16) și (17), cu următorul cuprins: \"(16) Pentru anul fiscal 2026/anul fiscal modificat care începe în anul 2026, cota de impozit din cadrul formulei prevăzute la alin. (3) este 0,5%. (17) Prevederile prezentului articol se aplică până la data de 31 decembrie 2026 inclusiv/ultima zi a anului fiscal modificat care se încheie în anul 2027 inclusiv.\" 2. La articolul 45, după alineatul (21) se introduc două noi alineate, alin. (211) și (212), cu următorul cuprins: \"(211) Contribuabilii care au scăzut valoarea imobilizărilor în curs de execuție/activelor potrivit indicatorilor I și A din cadrul art. 181 alin. (3), în vigoare până la data de 31 decembrie 2026 inclusiv/ultima zi a anului fiscal modificat care se încheie în anul 2027 inclusiv, respectiv din cadrul art. 462 alin. (2), în vigoare până la data de 31 decembrie 2026 inclusiv/ultima zi a anului fiscal modificat care se încheie în anul 2027 inclusiv, au obligația de a păstra în patrimoniu activele respective pe perioada rămasă din perioada egală cu jumătate din durata de utilizare economică, stabilită potrivit reglementărilor contabile aplicabile, dar nu mai mult de 5 ani. În cazul nerespectării obligației, pentru sumele respective se recalculează impozitul minim pe cifra de afaceri/impozitul specific pe cifra de afaceri și, după caz, se percep creanțe fiscale accesorii potrivit Legii nr. 207/2015 privind Codului de procedură fiscală, cu modificările și completările ulterioare, de la trimestrul/anul scăderii acestora, potrivit prevederilor art. 181 alin. (3), în vigoare până la data de 31 decembrie 2026 inclusiv/ultima zi a anului fiscal modificat care se încheie în anul 2027 inclusiv, respectiv potrivit prevederilor art. 462 alin. (2), în vigoare până la data de 31 decembrie 2026 inclusiv/ultima zi a anului fiscal modificat care se încheie în anul 2027 inclusiv. În acest caz, contribuabilul are obligația depunerii declarației fiscale rectificative. Nu intră sub incidența acestor prevederi activele care se înscriu în oricare dintre următoarele situații: a) sunt transferate în cadrul operațiunilor de reorganizare, efectuate potrivit legii; b) sunt înstrăinate în procedura de lichidare/faliment, potrivit legii; c) sunt distruse, pierdute, furate sau defecte și înlocuite, în condițiile în care aceste situații sunt demonstrate sau confirmate în mod corespunzător de contribuabil. În cazul activelor furate, contribuabilul demonstrează furtul pe baza actelor doveditoare emise de organele judiciare; d) sunt scoase din patrimoniu ca urmare a îndeplinirii unor obligații prevăzute de lege. (212) Costurile excedentare ale îndatorării rezultate din tranzacții/operațiuni care au finanțat achiziția/producția imobilizărilor în curs de execuție/activelor stabilite potrivit prevederilor art. 181 alin. (3) și (12), în vigoare până la data de 31 decembrie 2026 inclusiv/ultima zi a anului fiscal modificat care se încheie în anul 2027 inclusiv, respectiv potrivit prevederilor art. 462 alin. (2), în vigoare până la data de 31 decembrie 2026 inclusiv/ultima zi a anului fiscal modificat care se încheie în anul 2027 inclusiv, se alocă, pentru aplicarea prevederilor art. 402 alin. (4) în anii fiscali următori, plafonului deductibil reprezentat de echivalentul în lei al sumei de 1.000.000 euro.\" 3. La articolul 462, alineatul (10) se modifică și va avea următorul cuprins: \"(10) Prevederile prezentului articol se aplică până la data de 31 decembrie 2026 inclusiv, respectiv ultima zi a anului fiscal modificat care se încheie în anul 2027 inclusiv.\"",
+          "chars": 3613,
+          "text_sha256": "d3f31040a46b32394763a66ca24c952ef3e3465a6a6f3dc43d6e4d9e55635e0c",
+          "pages": [
+            5
+          ],
+          "notes": "Reduces IMCA (Art. 18^1) rate to 0.5% for FY 2026 and sunsets both IMCA (Art. 18^1(17)) and ICAS oil & gas (Title II^1 Art. 46^2(10)) on 2026-12-31 inclusive (or end of modified FY ending in 2027)."
+        },
+        "art_I_pct_8_art_115_other_sources_10pct_16pct": {
+          "article": "Art. I pct. 8",
+          "lanes": [
+            "lane-capgains"
+          ],
+          "text": "8. La articolul 115, alineatul (1) se modifică și va avea următorul cuprins: \"(1) Impozitul pe venit se calculează prin reținere la sursă la momentul acordării veniturilor de către plătitorii de venituri, prin aplicarea asupra venitului brut a unei cote de: a) 10% pentru veniturile prevăzute la art. 114 alin. (2) lit. a) - g), j) - k1) și m2); b) 16% pentru veniturile prevăzute la art. 114 alin. (2) lit. h) și i).\"",
+          "chars": 418,
+          "text_sha256": "c2060209179e95e89d7614abb9aeca938f048dee99d1d0a3f49c08ca65b3832f",
+          "pages": [
+            6
+          ],
+          "notes": "Amends Art. 115(1) withholding on other-source income: 10% for Art. 114(2) lit. a)-g), j)-k^1) and m^2); 16% for Art. 114(2) lit. h) and i)."
+        },
+        "art_I_pct_52_and_art_II_title_X_repeal_2027": {
+          "article": "Art. I pct. 52 & Art. II",
+          "lanes": [
+            "lane-t2s1-t10s1"
+          ],
+          "text": "52. Începând cu anul 2027/anul fiscal modificat care începe în anul 2027, titlul X - Impozitul pe construcții se abrogă. Art. II - (1) Prin derogare de la prevederile art. 4 din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare, prevederile art. I intră în vigoare la data de 1 ianuarie 2026. (2) Pentru contribuabilii care intră sub incidența prevederilor art. 16 alin. (5) din Legea nr. 227/2015, cu modificările și completările ulterioare, prevederile art. I pct. 1 - 3 se aplică începând cu anul fiscal modificat care începe în anul 2026. (3) Prin excepție de la alin. (1), prevederile art. I pct. 9 - 51 intră în vigoare la data de 1 martie 2026.",
+          "chars": 685,
+          "text_sha256": "738beb839b9aab781f6b500ff3634911b6e49feb6fb8797af229db82fd26c82b",
+          "pages": [
+            16
+          ],
+          "notes": "Repeals Title X (Impozitul pe construcții) starting FY 2027 / modified FY beginning in 2027. Art. II sets 2026-01-01 entry into force for Art. I pct. 1-8 and 52."
+        },
+        "art_III_2026_300_lei_to_200_lei_slice": {
+          "article": "Art. III",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Art. III - (1) Prin derogare de la prevederile art. 78, art. 139 alin. (1), art. 140, art. 157 alin. (1) și ale art. 2204 alin. (1) din Legea nr. 227/2015, cu modificările și completările ulterioare, în cazul salariaților care desfășoară activitate în baza contractului individual de muncă, încadrați cu normă întreagă, la locul unde se află funcția de bază, pentru suma de 300 lei/lună din veniturile din salarii și asimilate salariilor aferente perioadei 1 ianuarie - 30 iunie 2026, respectiv pentru suma de 200 lei/lună, din veniturile din salarii și asimilate salariilor aferente perioadei 1 iulie - 31 decembrie 2026, nu se datorează impozit pe venit și contribuții sociale obligatorii dacă sunt îndeplinite cumulativ următoarele condiții: a) nivelul salariului de bază brut lunar stabilit potrivit contractului individual de muncă, fără a include sporuri și alte adaosuri, este egal cu nivelul salariului minim brut pe țară garantat în plată stabilit prin act normativ, în vigoare în luna căreia îi sunt aferente veniturile; b) venitul brut realizat din salarii și asimilate salariilor, astfel cum este definit la art. 76 alin. (1) - (3) din Legea nr. 227/2015, cu modificările și completările ulterioare, fără a include contravaloarea tichetelor de masă, voucherelor de vacanță, respectiv indemnizația de hrană, după caz, acordate potrivit legii, în baza aceluiași contract individual de muncă, pentru aceeași lună, nu depășește nivelul de 4.300 lei inclusiv în perioada cuprinsă între 1 ianuarie 2026 - 30 iunie 2026, respectiv nivelul de 4.600 lei inclusiv în perioada cuprinsă între 1 iulie 2026 - 31 decembrie 2026. (2) Condiția prevăzută la alin. (1) lit. a) nu se consideră a fi îndeplinită dacă, în perioada cuprinsă între data intrării în vigoare a prezentei ordonanțe de urgență și data de 31 decembrie 2026, este diminuat nivelul salariului de bază brut lunar stabilit potrivit contractului individual de muncă, fără a include sporuri și alte adaosuri. (3) Prevederile alin. (1) și (2) se aplică în aceleași condiții și în cazul veniturilor din salarii și asimilate salariilor, astfel cum sunt definite la art. 76 alin. (1) - (3) din Legea nr. 227/2015, cu modificările și completările ulterioare, obținute în baza unui raport de serviciu, potrivit legii. (4) Suma de 300 lei, respectiv suma de 200 lei prevăzută la alin. (1) se diminuează în funcție de: a) perioada din lună în care salariul de bază/solda lunar(ă) din contractul individual de muncă sau raportul de serviciu, după caz, este menținut(ă) la nivelul salariului minim brut pe țară garantat în plată stabilit prin act normativ; b) data de la care angajații noi sunt încadrați în muncă la un nivel al salariului/soldei lunar(e), după caz, egal cu nivelul salariului minim brut pe țară garantat în plată; c) fracția din lună pentru care se determină veniturile din salarii și asimilate salariilor; d) data de la care încetează contractul individual de muncă/raportul de serviciu, după caz. (5) Prin derogare de la prevederile art. 146 alin. (56) și ale art. 168 alin. (61) din Legea nr. 227/2015, cu modificările și completările ulterioare, nivelul salariului de bază minim brut pe țară garantat în plată în vigoare în luna pentru care se aplică prevederile art. 146 alin. (56) - (59) și ale art. 168 alin. (61) din Legea nr. 227/2015, cu modificările și completările ulterioare, se diminuează astfel: a) pentru veniturile aferente perioadei 1 ianuarie-30 iunie 2026, cu suma de 300 lei lunar; b) pentru veniturile aferente perioadei 1 iulie-31 decembrie 2026, cu suma de 200 lei lunar. (6) Prevederile prezentului articol se aplică veniturilor aferente lunilor ianuarie - decembrie 2026 inclusiv.",
+          "chars": 3675,
+          "text_sha256": "f9f5e0cad26ef0b40efd068c4057875f6a665ff376fdd61cc0ac73a83b388b7b",
+          "pages": [
+            16,
+            17
+          ],
+          "notes": "2026 non-taxable/non-contributory slice: 300 lei/month for 2026-01-01..2026-06-30 with gross cap <= 4,300 lei inclusive; drops to 200 lei/month for 2026-07-01..2026-12-31 with gross cap <= 4,600 lei inclusive (excluding meal vouchers, holiday vouchers, indemnizația de hrană). Base salary must equal statutory minimum wage ('stabilit prin act normativ'). Art. III(5) reduces part-time CAS/CASS floor by 300 lei (H1 2026) / 200 lei (H2 2026)."
+        }
+      }
+    },
+    {
+      "act_id": "legea_239_2025",
+      "citation": "Legea nr. 239/2025",
+      "official_gazette": "MO nr. 1160 din 15 decembrie 2025",
+      "rel_raw_path": "data/raw/batch_a/L_239_2025.pdf",
+      "raw_sha256": "376bcec34439ffc37f2e74a83d12f828eab1ba6471e772ec6ce12dc2981ccd08",
+      "pdf_pages": 58,
+      "extracts": {
+        "art_XII_pct_12_art_97_8_1_broker_3pct_6pct": {
+          "article": "Art. XII pct. 12 (Art. 97 alin. (8^1))",
+          "lanes": [
+            "lane-capgains"
+          ],
+          "text": "12. La articolul 97, alineatul (81) se modifică și va avea următorul cuprins: \"(81) Veniturile sub forma câștigurilor din transferul titlurilor de valoare și din operațiuni cu instrumente financiare derivate, determinate conform art. 94 și 95, pentru transferuri/operațiuni efectuate prin entitățile prevăzute la art. 961 alin. (1), se impun prin reținere la sursă astfel: a) în cazul titlurilor de valoare: (i) prin aplicarea unei cote de 3% asupra fiecărui câștig din transferul titlurilor de valoare care au fost dobândite și înstrăinate într-o perioadă mai mare de 365 de zile inclusiv de la data dobândirii; (ii) prin aplicarea unei cote de 6% asupra fiecărui câștig din transferul titlurilor de valoare care au fost dobândite și înstrăinate într-o perioadă mai mică de 365 de zile de la data dobândirii; b) în cazul operațiunilor cu instrumente financiare derivate: (i) prin aplicarea unei cote de 3% asupra fiecărui câștig din efectuarea de operațiuni cu instrumente financiare derivate deținute o perioadă mai mare de 365 de zile inclusiv de la data dobândirii; (ii) prin aplicarea unei cote de 6% asupra fiecărui câștig din efectuarea de operațiuni cu instrumente financiare derivate deținute o perioadă mai mică de 365 de zile de la data dobândirii. Pentru determinarea perioadei în care au fost deținute se consideră că titlurile de valoare și instrumentele financiare sunt înstrăinate/răscumpărate în aceeași ordine în care au fost dobândite, respectiv primul intrat - primul ieșit, pe fiecare simbol.\"",
+          "chars": 1514,
+          "text_sha256": "c950b22810939b338ced0a6efa84f62ee3cb4a376a844315bd14e858c472280f",
+          "pages": [
+            20,
+            21
+          ],
+          "notes": "Effective 2026-01-01: withholding by Art. 96^1(1) resident intermediaries raised from 1%/3% to 3% (held >= 365 days inclusive) and 6% (held < 365 days) for both securities and derivatives, FIFO per symbol."
+        },
+        "art_XII_pct_13_16_crypto_16pct_and_direct_capgains_16pct": {
+          "article": "Art. XII pct. 13-16 (Art. 116(2^1) & Art. 123(1^2))",
+          "lanes": [
+            "lane-capgains"
+          ],
+          "text": "13. La articolul 116 alineatul (2), litera c) se abrogă. 14. La articolul 116, după alineatul (2) se introduce un nou alineat, alin. (21), cu următorul cuprins: \"(21) În cazul veniturilor din transferul de monedă virtuală prevăzute la art. 114 alin. (2) lit. m), impozitul pe venit datorat se calculează de către contribuabil, pe baza Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice prin aplicarea cotei de 16% asupra câștigului din transferul de monedă virtuală, determinat ca diferență pozitivă între prețul de vânzare și prețul de achiziție, inclusiv costurile directe aferente tranzacției. Câștigul sub nivelul a 200 lei/tranzacție nu se impozitează cu condiția ca totalul câștigurilor într-un an fiscal să nu depășească nivelul de 600 lei.\" 15. La articolul 116, alineatul (31) se modifică și va avea următorul cuprins: \"(31) În aplicarea prevederilor alin. (21) se pot emite norme.\" 16. La articolul 123, alineatele (12) și (2) se modifică și vor avea următorul cuprins: \"(12) Impozitul anual datorat se stabilește de contribuabili în Declarația unică privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice, pentru veniturile realizate în anul fiscal anterior, prin aplicarea cotei de 16% asupra câștigului net anual impozabil determinat potrivit prevederilor art. 119. ............................................................................................... (2) Impozitul anual datorat de contribuabilii care realizează venituri din cedarea folosinței bunurilor, altele decât cele pentru care este prevăzută reținerea la sursă potrivit art. 84 și 841, sau din închirierea pe termen scurt a camerelor situate în locuințe proprietate personală, precum și de cei care realizează venituri din drepturi de proprietate intelectuală pentru care determinarea venitului net anual se efectuează potrivit prevederilor art. 721 se stabilește prin aplicarea cotei de 10% asupra venitului net anual.\"",
+          "chars": 1979,
+          "text_sha256": "ede00ed96262fa4c9caa6d52ebabbab09749efdef2b69464389a27e76c388097",
+          "pages": [
+            21
+          ],
+          "notes": "Effective 2026-01-01: crypto/virtual currency gains (Art. 116(2^1)) taxed at 16% (up from 10%) via D212, preserving de minimis exemption (< 200 lei/tx if annual gains <= 600 lei). Direct/foreign-broker net annual capital gains (Art. 123(1^2) -> Art. 119) taxed at 16% (up from 10%) via D212."
+        },
+        "art_XII_pct_19_20_cass_cap_72_mw": {
+          "article": "Art. XII pct. 19-20 (Art. 170(1) & Art. 174(4),(5),(11))",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "19. La articolul 170, alineatul (1) și litera c) a alineatului (4) se modifică și vor avea următorul cuprins: \"(1) Persoanele fizice care în anul fiscal pentru care se depune declarația prevăzută la art. 122 au realizat venituri din cele prevăzute la art. 155 alin. (1) lit. b), din una sau mai multe surse, datorează contribuția de asigurări sociale de sănătate la o bază anuală de calcul egală cu suma rezultată prin cumularea venitului net anual realizat/brut sau normei anuale de venit, respectiv a normei anuale de venit ajustate, după caz, stabilite potrivit art. 68, 681, 683 și 69, după caz, care nu poate fi mai mare decât cea corespunzătoare unei baze anuale de calcul egale cu nivelul de 72 de salarii minime brute pe țară. La determinarea bazei anuale de calcul al contribuției de asigurări sociale de sănătate nu se iau în considerare pierderile fiscale anuale prevăzute la art. 118. .................................................................................................. c) venitul net pentru veniturile din cedarea folosinței bunurilor, stabilite potrivit art. 84 - 85;\". 20. La articolul 174, alineatele (4), (5) și (11) se modifică și vor avea următorul cuprins: \"(4) Prin excepție de la prevederile alin. (3), persoanele fizice care în cursul anului fiscal obțin exclusiv venituri din activități independente realizate în baza contractelor de activitate sportivă, pentru care plătitorii de venituri au obligația calculării, reținerii, plății și declarării contribuției de asigurări sociale de sănătate în situația în care baza anuală de calcul, din una sau mai multe surse de venit cumulate, este mai mică sau egală cu nivelul de 72 de salarii minime brute pe țară, nu au obligația depunerii Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice, prevăzută la art. 122, în vederea stabilirii contribuției de asigurări sociale de sănătate. (5) În cazul veniturilor realizate în baza contractelor de activitate sportivă, plătitorii veniturilor prevăzuți la art. 681 alin. (2) calculează și rețin contribuția de asigurări sociale de sănătate datorată de către beneficiarul venitului, la momentul plății venitului, prin aplicarea cotei prevăzute la art. 156 asupra bazei de calcul egale cu venitul brut, care nu poate fi mai mare decât cea corespunzătoare unei baze anuale de calcul egale cu nivelul de 72 de salarii minime brute pe țară. Plătitorul de venit depune declarația prevăzută la art. 147 alin. (1) și plătește contribuția până la data de 25 inclusiv a lunii următoare celei în care a fost reținută. .................................................................................................. (11) În situația în care, în cursul anului de realizare a veniturilor, persoanele fizice realizează venituri din cele prevăzute la art. 155 alin. (1) lit. b) și contribuția de asigurări sociale de sănătate reținută la sursă, de către plătitorii de venituri prevăzuți la art. 681 alin. (2), este mai mare decât cea corespunzătoare unei baze de calcul egale cu nivelul de 72 de salarii minime brute pe țară, acestea au obligația recalculării contribuției de asigurări sociale de sănătate, prin depunerea Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice până la termenul prevăzut la art. 122 alin. (3). Pentru diferența de contribuție de asigurări sociale de sănătate rezultată în plus, în urma recalculării, persoana fizică are obligația calculării, declarării și plății impozitului pe venit.\"",
+          "chars": 3522,
+          "text_sha256": "918afa5366c25f992ecfb41c6be841cc2af5799a01a49ce71e66687fa381f49d",
+          "pages": [
+            22
+          ],
+          "notes": "Effective 2026-01-01: raises independent-activity (PFA/II/IF/sports contracts) annual CASS cap from 60 to 72 gross minimum wages."
+        },
+        "art_XII_pct_51_title_X_1_art_500_2_luxury_tax_0_9pct": {
+          "article": "Art. XII pct. 51 (Title X^1 Art. 500^2)",
+          "lanes": [
+            "lane-t2s1-t10s1"
+          ],
+          "text": "51. La articolul 5002, literele a) și b) se modifică și vor avea următorul cuprins: \"a) în cazul proprietăților reprezentând clădiri rezidențiale, prin aplicarea unei cote de 0,9% asupra diferenței dintre valoarea impozabilă a clădirii comunicată de către organul fiscal local și plafonul de 2.500.000 lei; b) în cazul proprietăților reprezentând autoturisme, prin aplicarea unei cote de 0,9% asupra diferenței dintre valoarea de achiziție și plafonul de 375.000 lei.\"",
+          "chars": 468,
+          "text_sha256": "ce654db71a502a11b46e80b17b2ce0c4cf03e48d39937a3c66b0b07689093d86",
+          "pages": [
+            34
+          ],
+          "notes": "Effective 2026-01-01: triples Title X^1 special tax on high-value assets from 0.3% to 0.9% on excess over 2,500,000 lei (residential buildings) and 375,000 lei (cars)."
+        },
+        "art_XIII_commencement": {
+          "article": "Art. XIII",
+          "lanes": [
+            "lane-capgains",
+            "lane-payroll",
+            "lane-t2s1-t10s1"
+          ],
+          "text": "Art. XIII - (1) Prin derogare de la prevederile Legii nr. 227/2015 privind Codul Fiscal, cu modificările și completările ulterioare, prevederile art. XII intră în vigoare după cum urmează: a) prevederile pct. 1 - 2, 12 - 15, 16 referitoare la dispozițiile art. 123 alin. (12), 18 - 20, 22 - 31, 34 - 43, 44 referitoare la art. 470 alin. (22), 45 - 47, 51 și 52 intră în vigoare la data de 1 ianuarie 2026; b) prevederile pct. 3 - 11 și 16 referitoare la dispozițiile art. 123 alin. (2) intră în vigoare la data de întâi a lunii următoare publicării în Monitorul Oficial al României, Partea I, a prezentei legi; c) prevederile pct. 32 și 33 intră în vigoare la data de 1 ianuarie 2027. (2) Prevederile art. XII se aplică după cum urmează: a) pentru contribuabilii care intră sub incidența prevederilor art. 16 alin. (5), prevederile art. XII pct. 1 - 5 se aplică începând cu anul fiscal modificat care începe în anul 2026; b) prevederile art. XII pct. 3 - 11, 16 și 18 - 20 se aplică începând cu veniturile aferente anului 2026; c) prevederile art. XII pct. 12 se aplică câștigurilor din transferul titlurilor de valoare și din operațiuni cu instrumente financiare derivate obținute din transferuri/operațiuni efectuate începând cu data de 1 ianuarie 2026; d) prevederile art. XII pct. 13 și 14 se aplică câștigurilor din transferul de monedă virtuală obținute începând cu data de 1 ianuarie 2026.",
+          "chars": 1396,
+          "text_sha256": "e36cb05ea53096d531c0cfe0679601d5e626e26a6213a7d3c250cc288ef0db1d",
+          "pages": [
+            34,
+            35
+          ],
+          "notes": "Art. XII pct. 12-15, 16 (Art. 123(1^2)), 18-20, 51 enter into force 2026-01-01; pct. 12 applies to securities/derivatives transfers from 2026-01-01; pct. 13-14 apply to crypto gains from 2026-01-01."
+        }
+      }
+    },
+    {
+      "act_id": "legea_141_2025",
+      "citation": "Legea nr. 141/2025",
+      "official_gazette": "MO nr. 699 din 25 iulie 2025",
+      "rel_raw_path": "data/raw/batch_a/legea_141_2025.pdf",
+      "raw_sha256": "ee46f1e5164bdd0262de8707269cb83d263dadf40366f5b273e79699bbc434ef",
+      "pdf_pages": 45,
+      "extracts": {
+        "art_II_pct_1_3_dividends_16pct_and_bank_tax_art_46_1": {
+          "article": "Art. II pct. 1-3 (Art. 43(2) & Title II^1 Art. 46^1)",
+          "lanes": [
+            "lane-capgains",
+            "lane-t2s1-t10s1"
+          ],
+          "text": "1. La articolul 43, alineatul (2) se modifică și va avea următorul cuprins: \"(2) Impozitul pe dividende se stabilește prin aplicarea unei cote de impozit de 16% asupra dividendului brut plătit unei persoane juridice române. Impozitul pe dividende se declară și se plătește la bugetul de stat, până la data de 25 inclusiv a lunii următoare celei în care se plătește dividendul.\" 2. La articolul 461, alineatul (1) se modifică și va avea următorul cuprins: \"Art. 461 - (1) Instituțiile de credit - persoane juridice române și sucursalele din România ale instituțiilor de credit - persoane juridice străine datorează suplimentar impozitului pe profit un impozit specific pe cifra de afaceri calculat prin aplicarea asupra cifrei de afaceri a următoarelor cote de impozitare: a) 2%, pentru perioada 1 ianuarie 2025 - 30 iunie 2025 inclusiv, respectiv 4%, pentru perioada 1 iulie 2025 - 31 decembrie 2025 inclusiv; b) 4%, pentru perioada 1 ianuarie 2026 - 31 decembrie 2026 inclusiv; c) 2%, pentru perioada 1 iulie 2025 - 31 decembrie 2026 inclusiv, prin excepție de la lit. a) și b), pentru instituțiile de credit - persoane juridice române și sucursalele din România ale instituțiilor de credit - persoane juridice străine, care dețin o cotă de piață mai mică de 0,2% din totalul activelor nete ale sectorului bancar din România, calculată ca medie aritmetică a cotelor de piață ale instituției de credit/sucursalei, din anul precedent celui de calcul. Cota de piață reprezintă procentul aferent activelor instituției de credit/sucursalei în totalul activelor sectorului bancar și se calculează ca raport între totalul activelor contabile nete ale instituției de credit/sucursalei și totalul activelor contabile nete agregate pentru sectorul bancar, inclusiv sucursalele din România ale instituțiilor de credit persoane juridice străine.\" 3. La articolul 461, după alineatul (4) se introduc trei noi alineate, alin. (41) - (43), cu următorul cuprins: \"(41) Prin excepție de la prevederile alin. (4), pentru determinarea impozitului pe cifra de afaceri aferent perioadei 1 iulie 2025 - 31 decembrie 2025 inclusiv, cota de impozitare de 4% prevăzută la alin. (1) lit. a) se aplică asupra cifrei de afaceri prevăzute la alin. (2) realizate începând cu data de 1 iulie 2025. (42) Contribuabilii care aplică cota de impozitare de 4% prevăzute alin. (1) lit. a), care în perioada 1 iulie 2025 - 31 decembrie 2025 inclusiv efectuează operațiuni, potrivit reglementărilor contabile, ce determină creșterea/diminuarea elementelor cuprinse în calculul cifrei de afaceri corespunzătoare perioadei 1 ianuarie 2025 - 30 iunie 2025 inclusiv, recalculează impozitul pe cifra de afaceri aferent perioadei 1 ianuarie 2025 - 30 iunie 2025 inclusiv, prin depunerea unei declarații rectificative în condițiile prevăzute de Codul de procedură fiscală. (43) Pentru determinarea impozitului pe cifra de afaceri, erorile constatate, definite potrivit reglementărilor contabile aplicabile, care se corectează pe seama rezultatului reportat, pentru elementele cifrei de afaceri corespunzătoare unor ani fiscali anteriori, se iau în calculul cifrei de afaceri a anului pentru care se constată eroarea, prin depunerea unei declarații rectificative în condițiile prevăzute de Codul de procedură fiscală.\"",
+          "chars": 3272,
+          "text_sha256": "4b1fa206b142809ff12665f1e12601d284d489cf85ad57932a8d2dc71ab8958c",
+          "pages": [
+            2,
+            3
+          ],
+          "notes": "Raises corporate dividend tax (Art. 43(2)) to 16% from 2026-01-01. Amends Title II^1 Art. 46^1 bank turnover tax: 2% (2025-01-01..2025-06-30), 4% (2025-07-01..2025-12-31 and full FY 2026), reduced 2% exception (2025-07-01..2026-12-31) for banks with market share < 0.2% of aggregate banking net assets."
+        },
+        "art_II_pct_5_7_dividends_16pct_bonds_10pct_pension_tax_3000": {
+          "article": "Art. II pct. 5-7 (Art. 97(7), Art. 97^1, Art. 100)",
+          "lanes": [
+            "lane-capgains",
+            "lane-payroll"
+          ],
+          "text": "5. La articolul 97, alineatul (7) se modifică și va avea următorul cuprins: \"(7) Veniturile sub formă de dividende, inclusiv câștigul obținut ca urmare a deținerii de titluri de participare definite de legislația în materie la organisme de plasament colectiv, se impozitează cu o cotă de 16% din suma acestora, impozitul fiind final. Obligația calculării și reținerii impozitului pe veniturile sub formă de dividende revine persoanelor juridice, odată cu plata dividendelor/sumelor reprezentând câștigul obținut ca urmare a deținerii de titluri de participare de către acționari/asociați/investitori. Termenul de virare a impozitului este până la data de 25 inclusiv a lunii următoare celei în care se face plata. În cazul dividendelor/câștigurilor obținute ca urmare a deținerii de titluri de participare, distribuite, dar care nu au fost plătite acționarilor/asociaților/investitorilor până la sfârșitul anului în care s-a aprobat distribuirea acestora, impozitul pe dividende/câștig se plătește până la data de 25 ianuarie inclusiv a anului următor distribuirii. Impozitul datorat se virează integral la bugetul de stat.\" 6. După articolul 97 se introduce un nou articol, art. 971, cu următorul cuprins: \" Art. 971 - Stabilirea impozitului pentru unele venituri din dobânzi (1) Prin excepție de la prevederile art. 97 alin. (2), în cazul obligațiunilor emise de societăți, persoane juridice rezidente în România, pe piețe de capital din afara României, veniturile sub formă de dobânzi plătite de societatea emitentă și înregistrate în contul contribuabilului în cursul anului fiscal se impun cu o cotă de 10% din suma acestora. (2) Impozitul pe veniturile sub formă de dobânzi se calculează de contribuabili pe baza declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice, depusă potrivit prevederilor art. 122.\" 7. Articolul 100 se modifică și va avea următorul cuprins: \" Art. 100 - Stabilirea venitului impozabil lunar din pensii (1) Venitul impozabil lunar din pensii se stabilește prin deducerea din venitul din pensie a sumei neimpozabile lunare de 3.000 lei și, după caz, a contribuției de asigurări sociale de sănătate datorate potrivit prevederilor titlului V - Contribuții sociale obligatorii. (2) Pentru sumele primite ca plată unică de către participanții la fondurile de pensii administrate privat și moștenitorii acestora, în conformitate cu prevederile Legii nr. 411/2004, republicată, cu modificările și completările ulterioare, venitul impozabil este constituit din sumele care depășesc contribuțiile nete ale participanților, la care fiecare fond de pensii acordă un singur plafon de venit neimpozabil stabilit conform prevederilor alin. (1) și, după caz, deduce contribuția de asigurări sociale de sănătate datorată potrivit prevederilor titlului V - Contribuții sociale obligatorii, în limita venitului impozabil. (3) Pentru sumele primite ca plăți eșalonate în rate de către participanții la fondurile de pensii administrate privat și moștenitorii acestora, în conformitate cu prevederile Legii nr. 411/2004, republicată, cu modificările și completările ulterioare, venitul impozabil este constituit din sumele care depășesc contribuțiile nete ale participanților, la care se aplică plafonul de venit neimpozabil stabilit conform prevederilor alin. (1) și, după caz, se deduce contribuția de asigurări sociale de sănătate datorată potrivit prevederilor titlului V - Contribuții sociale obligatorii, în limita venitului impozabil, pentru fiecare rată lunară de la fiecare fond de pensii. (4) Pentru sumele primite ca plată unică de către participanții la fondurile de pensii facultative și/sau fondurile de pensii ocupaționale și moștenitorii acestora, în conformitate cu prevederile Legii nr. 204/2006, cu modificările și completările ulterioare, și ale Legii nr. 1/2020, cu modificările și completările ulterioare, venitul impozabil este constituit din sumele care depășesc contribuțiile nete ale participanților, la care fiecare fond de pensii acordă un singur plafon de venit neimpozabil stabilit conform prevederilor alin. (1) și, după caz, deduce contribuția de asigurări sociale de sănătate datorată potrivit prevederilor titlului V - Contribuții sociale obligatorii, în limita venitului impozabil. (5) Pentru sumele primite ca plăți eșalonate în rate de către participanții la fondurile de pensii facultative și/sau ocupaționale, precum și moștenitorii acestora, în conformitate cu prevederile Legii nr. 204/2006, cu modificările și completările ulterioare, și ale Legii nr. 1/2020, cu modificările și completările ulterioare, venitul impozabil este constituit din sumele care depășesc contribuțiile nete ale participanților, la care se aplică plafonul de venit neimpozabil stabilit conform prevederilor alin. (1) și, după caz, se deduce contribuția de asigurări sociale de sănătate datorată potrivit prevederilor titlului V - Contribuții sociale obligatorii, în limita venitului impozabil, pentru fiecare rată lunară de la fiecare fond de pensii.\"",
+          "chars": 5023,
+          "text_sha256": "edf71ef7c52f22c555e25952fb36221fac9fda29e5be82a7cac8270e22524ade",
+          "pages": [
+            3,
+            4
+          ],
+          "notes": "Raises individual dividend tax (Art. 97(7)) to 16% for distributions from 2026-01-01. Introduces Art. 97^1 (10% via D212 on interest from foreign-market bonds issued by Romanian companies, from 2025-08-01). Amends Art. 100: monthly pension taxable income = pension - 3,000 lei non-taxable floor - CASS due under Title V (effective from Aug 2025 income)."
+        },
+        "art_II_pct_8_art_110_gambling_4_20_40": {
+          "article": "Art. II pct. 8 (Art. 110(2), (2^2))",
+          "lanes": [
+            "lane-capgains"
+          ],
+          "text": "8. La articolul 110, alineatele (2) și (22) se modifică și vor avea următorul cuprins: \"(2) Veniturile din jocuri de noroc se impozitează prin reținere la sursă. Impozitul datorat se determină la fiecare plată, prin aplicarea următorului barem de impunere asupra fiecărui venit brut primit de un participant de la un organizator sau plătitor de venituri din jocuri de noroc: Tranșe de venit brut - lei - Impozit - lei - până la 10.000 inclusiv 4% peste 10.000 - 66.750 inclusiv 400 + 20% pentru ceea ce depășește suma de 10.000 peste 66.750 11.750 + 40% pentru ceea ce depășește suma de 66.750 ...................................................................................................................... . (22) Impozitul datorat în cazul veniturilor obținute ca urmare a participării la jocurile de noroc caracteristice cazinourilor, cluburilor de poker, slot-machine și lozuri, cu valoare mai mare decât plafonul neimpozabil de 66.750 lei, se determină prin aplicarea baremului prevăzut la alin. (2) asupra fiecărui venit brut primit de un participant, iar din rezultatul obținut se scade suma de 11.750 lei.\"",
+          "chars": 1119,
+          "text_sha256": "fe5ea332c1bedda36afec1f6fada82d47cdbd4e6b06ec1487ccf0b44b31e034f",
+          "pages": [
+            4
+          ],
+          "notes": "Raises gambling withholding schedule from 2025-08-01: <=10,000 lei: 4%; (10,000, 66,750]: 400 + 20% excess; >66,750: 11,750 + 40% excess."
+        },
+        "art_II_pct_18_25_pension_cass_3000_lei": {
+          "article": "Art. II pct. 18, 21, 25 (Art. 154(1) lit. h^2), Art. 155(1) lit. a^2), Art. 157^6)",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "18. La articolul 154 alineatul (1), după litera h1) se introduce o nouă literă, lit. h2), cu următorul cuprins: \"h2) persoanele fizice care au calitatea de pensionari, pentru veniturile din pensii de până la suma de 3.000 lei lunar inclusiv, pentru care nu se datorează contribuția de asigurări sociale de sănătate;\". 19. La articolul 154 alineatul (1), literele j) - l) și o) se abrogă. 20. La articolul 155 alineatul (1), litera a1) se abrogă. 21. La articolul 155 alineatul (1), după litera a1) se introduce o nouă literă, lit. a2), cu următorul cuprins: \"a2) venituri din pensii, definite conform art. 99;\". 22. La articolul 155 alineatul (1), după litera i) se introduc patru noi litere, lit. j) - m), cu următorul cuprins: \"j) indemnizații de șomaj acordate potrivit Legii nr. 76/2002 privind sistemul asigurărilor pentru șomaj și stimularea ocupării forței de muncă, cu modificările și completările ulterioare; k) indemnizații lunare acordate potrivit art. 50 alin. (1) din Legea nr. 273/2004, republicată, cu modificările și completările ulterioare, respectiv potrivit art. 2 alin. (1) și art. 31 alin. (2) din Ordonanța de urgență a Guvernului nr. 111/2010, aprobată cu modificări prin legea nr. 132/2011, cu modificările și completările ulterioare; l) ajutorul de incluziune și ajutorul pentru familia cu copii acordate potrivit Legii nr. 196/2016, cu modificările și completările ulterioare; m) drepturi bănești acordate potrivit actelor normative prevăzute la art. 153 alin. (1) lit. f9).\" 23. Articolul 1573 se abrogă. 24. Articolul 1574 se modifică și va avea următorul cuprins: \"Art. 1574 - Baza lunară de calcul al contribuției de asigurări sociale de sănătate datorate pentru persoanele fizice prevăzute la art. 153 alin. (1) lit. f4) și f5) Baza lunară de calcul al contribuției de asigurări sociale de sănătate datorată de persoanele fizice prevăzute la art. 153 alin. (1) lit. f4) și f5) o reprezintă cuantumul indemnizației de șomaj sau, după caz, al altor drepturi de protecție socială ori al indemnizației de asigurări sociale de sănătate de care beneficiază conform prevederilor legale.\" 25. După articolul 1575 se introduc patru noi articole, art. 1576 - 1579, cu următorul cuprins: \"Art. 1576 - Baza lunară de calcul al contribuției de asigurări sociale de sănătate datorate pentru persoanele fizice care realizează venituri din pensii prevăzute la art. 155 alin. (1) lit. a2) Baza lunară de calcul al contribuției de asigurări sociale de sănătate, în cazul persoanelor fizice care realizează venituri din pensii, se stabilește prin deducerea din venitul din pensie a sumei lunare de 3.000 lei, pentru fiecare drept de pensie. Art. 1577 - Baza lunară de calcul al contribuției de asigurări sociale de sănătate datorate pentru persoanele fizice care realizează venituri din cele prevăzute la art. 155 alin. (1) lit. k) Baza lunară de calcul al contribuției de asigurări sociale de sănătate datorate de persoanele fizice care realizează venituri din indemnizații de natura celor prevăzute la art. 155 alin. (1) lit. k) o reprezintă cuantumul indemnizației de care acestea beneficiază conform legii. Art. 1578 - Baza lunară de calcul al contribuției de asigurări sociale de sănătate datorate pentru persoanele fizice care realizează venituri din cele prevăzute la art. 155 alin. (1) lit. l) Baza lunară de calcul al contribuției de asigurări sociale de sănătate datorate de persoanele fizice care realizează venituri de natura celor prevăzute la art. 155 alin. (1) lit. l) o reprezintă cuantumul drepturilor de care acestea beneficiază conform legii. Art. 1579 - Baza lunară de calcul al contribuției de asigurări sociale de sănătate datorate pentru persoanele fizice care realizează venituri din cele prevăzute la art. 155 alin. (1) lit. m) Baza lunară de calcul al contribuției de asigurări sociale de sănătate datorate de persoanele fizice care realizează venituri de natura celor prevăzute la art. 155 alin. (1) lit. m) o reprezintă cuantumul drepturilor bănești de care acestea beneficiază conform legii.\"",
+          "chars": 4033,
+          "text_sha256": "d093ade8c836da2c26ebd630a13f6d6eb21bbf00d3507bb3fdd527a7ada844c7",
+          "pages": [
+            5,
+            6
+          ],
+          "notes": "Introduces 10% CASS on pension income exceeding 3,000 lei/month per pension right (Art. 154(1) lit. h^2) exempts <= 3,000 lei inclusive; Art. 157^6 base = pension - 3,000 lei per pension right; effective 2025-08-01 through 2027-12-31 per Art. VII(3) & Art. 220^8(4))."
+        },
+        "art_II_pct_26_28_37_41_cass_withholding_and_sunset_2028": {
+          "article": "Art. II pct. 26-28, 37-41 (Art. 168, Art. 182, Art. 182^1, Art. 220^8(4), Art. 224(4) lit. b))",
+          "lanes": [
+            "lane-payroll",
+            "lane-capgains"
+          ],
+          "text": "26. La articolul 168, alineatele (1) și (13) se modifică și vor avea următorul cuprins: \"Art. 168 - (1) Persoanele fizice și juridice care au calitatea de angajatori sau sunt asimilate acestora, precum și plătitorii de venituri din pensii, prevăzuți la art. 153 alin. (1) lit. f3) și f7), au obligația de a calcula și de a reține la sursă contribuția de asigurări sociale de sănătate datorată de către persoanele fizice care obțin venituri din salarii și asimilate salariilor ori venituri din pensii. ...................................................................................................................... . (13) Plătitorii de venit prevăzuți la art. 153 alin. (1) lit. f4) și f5) au obligația de a calcula și de a reține la sursă contribuția de asigurări sociale de sănătate datorată pentru indemnizațiile prevăzute la art. 155 alin. (1) lit. i) și j).\" 27. La articolul 168, după alineatul (14) se introduc două noi alineate, alin. (15) și (16), cu următorul cuprins: \"(15) Persoanele prevăzute la art. 153 alin. (1) lit. f8) calculează și plătesc contribuția de asigurări sociale de sănătate pentru drepturile bănești prevăzute la art. 155 alin. (1) lit. k) și l). (16) Persoanele prevăzute la art. 153 alin. (1) lit. f9) calculează și plătesc contribuția de asigurări sociale de sănătate pentru drepturile bănești prevăzute la art. 155 alin. (1) lit. m).\" 28. La articolul 168, alineatul (5) se modifică și va avea următorul cuprins: \"(5) Calculul contribuției de asigurări sociale de sănătate se realizează prin aplicarea cotei prevăzute la art. 156 asupra bazelor lunare de calcul menționate la art. 157, 1571 sau 1574 - 1579, după caz.\" 29. La articolul 168, alineatul (71) se abrogă. 30. La articolul 168, după alineatul (71) se introduce un nou alineat, alin. (72), cu următorul cuprins: \"(72) În cazul în care au fost acordate sume reprezentând pensii sau diferențe de pensii, stabilite prin lege sau în baza unor hotărâri judecătorești rămase definitive și irevocabile/hotărâri judecătorești definitive și executorii, aferente unor perioade în care se datorează contribuția individuală de asigurări sociale de sănătate/contribuția de asigurări sociale de sănătate, după caz, pentru sumele respective se utilizează cotele de contribuții în vigoare în acele perioade. Contribuțiile de asigurări sociale de sănătate datorate potrivit legii se calculează, se rețin la data efectuării plății și se plătesc până la data de 25 inclusiv a lunii următoare celei în care au fost plătite aceste sume.\" 31. La articolul 169 alineatul (1), literele a) și c) se modifică și vor avea următorul cuprins: \"a) persoanele fizice și juridice care au calitatea de angajatori sau persoanele asimilate acestora, precum și plătitorii de venit prevăzuți la art. 153 alin. (1) lit. f3) și f7) - f9); ...................................................................................................................... . c) instituțiile publice și alte entități care plătesc drepturi de natura celor menționate la art. 168 alin. (7), (72) și (10), aferente perioadelor în care contribuția de asigurări sociale de sănătate era suportată, potrivit legii, de către aceste instituții sau de către beneficiarii de venit, după caz.\" 32. La articolul 169, alineatul (32) se modifică și va avea următorul cuprins: \"(32) În cazul în care au fost acordate sume de natura celor prevăzute la art. 168 alin. (72) și (10), pentru perioadele în care contribuția de asigurări sociale de sănătate era suportată, potrivit legii, de către instituțiile plătitoare sau de către beneficiarii de venit, după caz, contribuțiile de asigurări sociale de sănătate datorate se declară până la data de 25 a lunii următoare celei în care au fost plătite aceste sume, prin depunerea declarației prevăzute la alin. (1).\" 33. La articolul 1692, denumirea marginală se modifică și va avea următorul cuprins: Obligații declarative pentru persoanele fizice care obțin din străinătate venituri din pensii prevăzute la art. 155 alin. (1) lit. a2)\". 34. La articolul 174 alineatul (7), după litera b) se introduce o nouă literă, lit. c), cu următorul cuprins: \"c) venituri din pensii, definite conform art. 99.\" 35. La articolul 174 alineatul (8), litera a) se modifică și va avea următorul cuprins: \"a) s-au încadrat în categoriile de persoane exceptate de la plata contribuției de asigurări sociale de sănătate prevăzute la art. 154 alin. (1) lit. a), b), e) și f);\". 36. La articolul 180 alineatul (1), litera d) se modifică și va avea următorul cuprins: \"d) persoanele fizice care realizează venituri de natura celor prevăzute la art. 155 sau alte venituri, pentru care nu se datorează contribuția de asigurări sociale de sănătate.\" 37. Articolul 182 se modifică și va avea următorul cuprins: \"Art. 182 - Plata contribuției Plata contribuției de asigurări sociale de sănătate datorate potrivit dispozițiilor art. 180 alin. (2) se efectuează în 2 tranșe, după cum urmează: a) 25% din contribuția de asigurări sociale de sănătate datorată, la data depunerii declarației prin care se exercită opțiunea; b) 75% din contribuția de asigurări sociale de sănătate datorată, până la data de 25 mai inclusiv a anului următor celui în care s-a exercitat opțiunea.\" 38. După articolul 182 se introduce un nou articol, art. 1821, cu următorul cuprins: \"Art. 1821 - Contribuția de asigurări sociale de sănătate datorată de persoanele fizice pentru persoanele aflate în întreținere (1) Persoanele fizice care realizează venituri din cele prevăzute la art. 155 alin. (1) pentru care datorează contribuția de asigurări sociale de sănătate pot opta pentru plata contribuției de asigurări sociale de sănătate, pentru persoanele prevăzute la art. 224 alin. (12) din Legea nr. 95/2006, republicată, cu modificările și completările ulterioare. (2) Contribuția de asigurări sociale de sănătate datorată de persoanele fizice care optează potrivit alin. (1), pentru fiecare persoană pentru care se exercită opțiunea, se determină prin aplicarea cotei prevăzute la art. 156 asupra bazei de calcul, reprezentând valoarea a 6 salarii de bază minime brute pe țară, în vigoare la data de 1 ianuarie a anului în care se exercită opțiunea. (3) Opțiunea prevăzută la alin. (1) se exercită oricând în cursul anului, prin depunerea Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice, în care se evidențiază contribuția de asigurări sociale de sănătate datorată. (4) Plata contribuției de asigurări sociale de sănătate datorate potrivit alin. (2) pentru fiecare persoană pentru care se exercită opțiunea se efectuează în 2 tranșe, după cum urmează: a) 25% din contribuția de asigurări sociale de sănătate datorată, la data depunerii declarației prin care se exercită opțiunea; b) 75% din contribuția de asigurări sociale de sănătate datorată, până la data de 25 mai inclusiv a anului următor celui în care s-a exercitat opțiunea.\" 39. La articolul 183, alineatul (1) se modifică și va avea următorul cuprins: \"Art. 183 - (1) Pentru persoanele fizice prevăzute la art. 180 alin. (1) lit. b) - d), precum și pentru persoanele fizice pentru care se datorează contribuția de asigurări sociale de sănătate potrivit art. 1821, care au decedat în perioada pentru care sunt asigurate potrivit legii, contribuția de asigurări sociale de sănătate datorată este cea aferentă perioadei de până la luna în care survine decesul.\" 40. La articolul 2208, după alineatul (2) se introduc două noi alineate, alin. (3) și (4), cu următorul cuprins: \"(3) În cazul persoanelor fizice care au optat, până la data de 31 iulie 2025 inclusiv, pentru plata contribuției de asigurări sociale de sănătate potrivit prevederilor art. 180, termenul de plată este cel în vigoare la data exercitării opțiunii, respectiv 25 mai 2026. (4) Persoanele fizice care au calitatea de pensionari sunt exceptate de la plata contribuției sociale de sănătate pentru veniturile din pensii realizate începând cu data de 1 ianuarie 2028.\" 41. La articolul 224 alineatul (4), litera b) se modifică și va avea următorul cuprins: \"b) 16% pentru veniturile din dividende prevăzute la art. 223 alin. (1) lit. a);\".",
+          "chars": 8137,
+          "text_sha256": "7de3cf85ef9638f3662abf3add1a9cdcc4f75e28c44ea6502d24c47b9b6c7eec",
+          "pages": [
+            6,
+            7,
+            8
+          ],
+          "notes": "Pension payers withhold 10% CASS at source (Art. 168(1),(5)). Optional CASS paid 25% at filing + 75% by May 25 next year (Art. 182); co-insured dependents opt-in at 6 MW (Art. 182^1). Art. 220^8(4) exempts pensioners from CASS again starting 2028-01-01. Art. 224(4) lit. b) raises non-resident dividend WHT to 16% from 2026-01-01."
+        },
+        "art_VII_commencement_and_pension_cass_window": {
+          "article": "Art. VII",
+          "lanes": [
+            "lane-payroll",
+            "lane-capgains",
+            "lane-t2s1-t10s1"
+          ],
+          "text": "Art. VII - (1) Prevederile art. II - VI intră în vigoare la data de 1 august 2025 și se aplică după cum urmează: a) prevederile art. II pct. 1, referitoare la modificarea art. 43 alin. (2) din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare, se aplică veniturilor din dividende distribuite începând cu data de 1 ianuarie 2026, respectiv începând cu prima zi a anului fiscal modificat care începe în anul 2026 pentru contribuabilii care intră sub incidența art. 16 alin. (5) din Legea nr. 227/2015, cu modificările și completările ulterioare; b) prevederile art. II pct. 4, 8 și 9 se aplică pentru veniturile plătite începând cu data de 1 august 2025; c) prevederile art. II pct. 5 referitor la modificarea dispozițiilor art. 97 alin. (7) din Legea nr. 227/2015, cu modificările și completările ulterioare, se aplică veniturilor din dividende distribuite începând cu data de 1 ianuarie 2026; d) prevederile art. II pct. 6 se aplică veniturilor plătite de societatea emitentă și înregistrate în contul contribuabilului începând cu data de 1 august 2025, indiferent de data emiterii obligațiunilor de societăți, persoane juridice rezidente în România, pe piețe de capital din afara României; e) prevederile art. II pct. 7, 10, 12, 13, 21, 22, 24, 25 - 28 și 30 - 32 se aplică veniturilor aferente lunii august 2025; f) prevederile art. II pct. 34 și 35 se aplică veniturilor anului 2025 pentru care termenul de declarare este până la data de 25 mai 2026; g) prevederile art. II pct. 37 și 38 se aplică în cazul opțiunilor exercitate pentru plata contribuției de asigurări sociale de sănătate începând cu data de 1 august 2025; h) prevederile art. II pct. 41 se aplică veniturilor din dividende distribuite începând cu data de 1 ianuarie 2026, respectiv începând cu prima zi a anului fiscal modificat care începe în anul 2026 pentru contribuabilii care intră sub incidența art. 16 alin. (5) din Legea nr. 227/2015, cu modificările și completările ulterioare. (2) În cazul dividendelor distribuite în baza situațiilor financiare interimare întocmite în cursul anului 2025/anului fiscal modificat care începe în anul 2025, cota de impozit pe dividende este de 10%, fără recalcularea impozitului pe dividendele respective, după regularizarea acestora pe baza situațiilor financiare anuale aferente exercițiului financiar 2025/anului fiscal modificat care începe în anul 2025, aprobate potrivit legii. (3) Prevederile art. II referitoare la obligațiile fiscale privind contribuția de asigurări sociale de sănătate datorată pentru veniturile din pensii se aplică veniturilor aferente perioadei cuprinse între 1 august 2025 și 31 decembrie 2027.\"",
+          "chars": 2672,
+          "text_sha256": "98b96c90cd15115d6828f5100c699bd0a7d30f9c422db74ff98c1adb5c3fb223",
+          "pages": [
+            14
+          ],
+          "notes": "General entry into force 2025-08-01; 16% dividends apply from 2026-01-01 (2025 interim dividends stay at 10% without recalculation); pension CASS applies 2025-08-01 to 2027-12-31."
+        }
+      }
+    },
+    {
+      "act_id": "hg_1506_2024",
+      "citation": "HG nr. 1506/2024",
+      "official_gazette": "MO nr. 1185 din 28 noiembrie 2024",
+      "rel_raw_path": "data/raw/batch_a/hg_1506_2024.pdf",
+      "raw_sha256": "c829e477306d69e8f1e1d523baf2b6375cda7961dd34219bc36a9d6ae4d5e4f5",
+      "pdf_pages": 1,
+      "extracts": {
+        "art_1_and_art_2": {
+          "article": "Art. 1 - Art. 2",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Articolul 1 Începând cu data de 1 ianuarie 2025, salariul de bază minim brut pe țară garantat în plată se stabilește în bani, fără a include sporuri și alte adaosuri, la suma de 4.050 lei lunar, pentru un program normal de lucru în medie de 165,334 ore pe lună, reprezentând 24,496 lei/oră. Articolul 2 La data prevăzută la art. 1, Hotărârea Guvernului nr. 598/2024 pentru stabilirea salariului de bază minim brut pe țară garantat în plată, publicată în Monitorul Oficial al României, Partea I, nr. 529 din 6 iunie 2024, se abrogă.",
+          "chars": 531,
+          "text_sha256": "9b90fb04e760c3803d01936f5e947287f39d20e12a173a8efa7524023bdb9a37",
+          "pages": [
+            1
+          ],
+          "notes": "Sets national gross minimum wage from 2025-01-01 to 4,050 lei/month (165.334 hrs/month, 24.496 lei/hr); repeals HG 598/2024."
+        }
+      }
+    },
+    {
+      "act_id": "hg_146_2026",
+      "citation": "HG nr. 146/2026",
+      "official_gazette": "MO nr. 196 din 13 martie 2026",
+      "rel_raw_path": "data/raw/batch_a/hg_146_2026.pdf",
+      "raw_sha256": "3dce4be85c2330ff6c79049014c538081c2e55de647125072e8b6937cc8f2488",
+      "pdf_pages": 1,
+      "extracts": {
+        "art_1_and_art_2": {
+          "article": "Art. 1 - Art. 2",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Art. 1 - Începând cu data de 1 iulie 2026, salariul de bază minim brut pe țară garantat în plată, prevăzut la art. 164 alin. (1) din Legea nr. 53/2003 - Codul muncii, republicată, cu modificările și completările ulterioare, se stabilește în bani, fără a include sporuri și alte adaosuri, la suma de 4.325 lei lunar, pentru un program normal de lucru în medie de 166,667 ore pe lună, reprezentând 25,949 lei/oră. Art. 2 - La data prevăzută la art. 1, Hotărârea Guvernului nr. 1.506/2024 pentru stabilirea salariului de bază minim brut pe țară garantat în plată, publicată în Monitorul Oficial al României, Partea I, nr. 1185 din 28 noiembrie 2024, se abrogă.",
+          "chars": 657,
+          "text_sha256": "0dba491f17e13f027003d177cdbcfc273d950f9db5a446903dc4007ecd94139d",
+          "pages": [
+            1
+          ],
+          "notes": "Sets national gross minimum wage from 2026-07-01 to 4,325 lei/month (166.667 hrs/month, 25.949 lei/hr); repeals HG 1506/2024."
+        }
+      }
+    },
+    {
+      "act_id": "oug_8_2026",
+      "citation": "OUG nr. 8/2026",
+      "official_gazette": "MO nr. 147 din 25 februarie 2026",
+      "rel_raw_path": "data/raw/batch_a/oug_8_2026.pdf",
+      "raw_sha256": "0bc0a3da81524f9edb91e645108b24ac475b46b4ac1a3b0ddedf7576a09d223e",
+      "pdf_pages": 23,
+      "extracts": {
+        "art_6_pct_1_imca_comparison_adjustment": {
+          "article": "Art. 6 pct. 1 (Art. 18^1(5))",
+          "lanes": [
+            "lane-t2s1-t10s1"
+          ],
+          "text": "1. La articolul 181, alineatul (5) se modifică și va avea următorul cuprins: \"(5) În sensul prezentului articol, pentru efectuarea comparației între impozitul pe profit și impozitul minim pe cifra de afaceri potrivit dispozițiilor alin. (1), impozitul pe profit trimestrial/anual reprezintă impozitul pe profit înainte de scăderea sumelor potrivit legii, ajustat astfel: din acest impozit pe profit se scad sumele reprezentând sponsorizare/mecenat, alte sume care se scad din impozitul pe profit, potrivit legilor speciale, după caz, și nu se scad sumele reprezentând creditul fiscal extern, impozitul pe profit scutit potrivit dispozițiilor art. 22, impozitul pe profit scutit potrivit Legii cooperației agricole nr. 566/2004, cu modificările și completările ulterioare, precum și suma aferentă creditului fiscal pentru cheltuielile de cercetare-dezvoltare care se scade din impozitul pe profit în anul de calcul, după caz.\"",
+          "chars": 925,
+          "text_sha256": "574a6d6cbf02c9aed295d52296016866bf7dbe3a3381b7bf4f3331fbcbaea246",
+          "pages": [
+            9
+          ],
+          "notes": "Amends IMCA comparison formula in Art. 18^1(5) to exclude new Art. 20^1 10% R&D tax credit from subtraction when comparing corporate profit tax against IMCA. No Title II^1 or Title X^1 amendments in OUG 8/2026."
+        },
+        "art_6_pct_28_37_payroll_pensions_and_etf_400_eur": {
+          "article": "Art. 6 pct. 28-37 (Art. 68(5) lit. s), Art. 76(4^1) lit. e)/e^1), Art. 76(9), Art. 78(2) lit. a) pct. (iii)-(iii^2),(vi), Art. 142 lit. aa^1) pct. 5/5^1)",
+          "lanes": [
+            "lane-payroll",
+            "lane-capgains"
+          ],
+          "text": "28. La articolul 68 alineatul (5), după litera r) se introduce o nouă literă, lit. s), cu următorul cuprins: \"s) sumele plătite în scopul personal al contribuabilului, pentru dobândirea de acțiuni, obligațiuni și/sau titluri de participare emise de organisme de plasament colectiv în valori mobiliare tranzacționabile (Exchange Traded Fund - ETF) definite potrivit legislației în materie, prin intermediul entităților prevăzute la art. 961 alin. (1), indiferent dacă activitatea se desfășoară individual sau într-o formă de asociere, în limita echivalentului în lei a 400 euro anual pentru fiecare persoană, fără a include costurile aferente tranzacției. Deducerea sumelor se realizează pe baza documentelor justificative emise de către entitățile prevăzute la art. 961 alin. (1), indiferent de numărul acestora. Documentul justificativ cuprinde cel puțin următoarele elemente: datele de identificare ale persoanei fizice, data decontării tranzacției, acțiunile, obligațiunile și/sau titlurile de participare emise de organisme de plasament colectiv în valori mobiliare tranzacționabile (Exchange Traded Fund - ETF), definite potrivit legislației în materie, dobândite și valoarea acestora, precum și faptul că emitentul documentului justificativ este entitate prevăzută la art. 961 alin. (1).\" 29. La articolul 76 alineatul (41), litera e) se modifică și va avea următorul cuprins: \"e) contribuțiile la un fond de pensii facultative potrivit Legii nr. 204/2006, cu modificările și completările ulterioare, și cele reprezentând contribuții la scheme de pensii facultative, calificate astfel în conformitate cu legislația privind pensiile facultative de către Autoritatea de Supraveghere Financiară, administrate de către entități autorizate stabilite în state membre ale Uniunii Europene sau aparținând Spațiului Economic European ori de către entități autorizate într-un stat aderent la codurile de liberalizare ale Organizației pentru Cooperare și Dezvoltare Economică, suportate de angajator pentru angajații proprii, în limita a 400 euro anual pentru fiecare persoană;\". 30. La articolul 76 alineatul (41), după litera e) se introduce o nouă literă, lit. e1), cu următorul cuprins: \"e1) contribuțiile la un fond de pensii ocupațional potrivit Legii nr. 1/2020, cu modificările și completările ulterioare, și cele reprezentând contribuții la scheme de pensii ocupaționale, calificate astfel în conformitate cu legislația privind pensiile ocupaționale de către Autoritatea de Supraveghere Financiară, administrate de către entități autorizate stabilite în state membre ale Uniunii Europene sau aparținând Spațiului Economic European ori de către entități autorizate într-un stat aderent la codurile de liberalizare ale Organizației pentru Cooperare și Dezvoltare Economică, suportate de angajator pentru angajații proprii, în limita a 400 euro anual pentru fiecare persoană;\". 31. La articolul 76, alineatul (9) se modifică și va avea următorul cuprins: \"(9) Sumele reprezentând contribuțiile la un fond de pensii facultative, după caz, contribuții la un fond de pensii ocupaționale suportate de angajator pentru angajații proprii, în condițiile alin. (41) lit. e) și e1), se consideră venituri aferente lunilor corespunzătoare celor pentru care s-a efectuat plata, pe baza documentelor justificative.\" 32. La articolul 78 alineatul (2) litera a), punctul (iii) se modifică și va avea următorul cuprins: \"(iii) contribuțiile la fondurile de pensii facultative potrivit Legii nr. 204/2006, cu modificările și completările ulterioare, și cele reprezentând contribuții la scheme de pensii facultative, calificate astfel în conformitate cu legislația privind pensiile facultative de către Autoritatea de Supraveghere Financiară, administrate de către entități autorizate stabilite în state membre ale Uniunii Europene sau aparținând Spațiului Economic European, ori de către entități autorizate într-un stat aderent la codurile de liberalizare ale Organizației pentru Cooperare și Dezvoltare Economică, suportate de angajați, astfel încât la nivelul anului să nu se depășească echivalentul în lei al sumei de 400 euro;\". 33. La articolul 78 alineatul (2) litera a), după punctul (iii) se introduc două noi puncte, pct. (iii1) și (iii2), cu următorul cuprins: \"(iii1) contribuțiile la fondurile de pensii ocupaționale potrivit Legii nr. 1/2020, cu modificările și completările ulterioare și cele reprezentând contribuții la scheme de pensii ocupaționale, calificate astfel în conformitate cu legislația privind pensiile ocupaționale de către Autoritatea de Supraveghere Financiară, administrate de către entități autorizate stabilite în state membre ale Uniunii Europene sau aparținând Spațiului Economic European ori de către entități autorizate într-un stat aderent la codurile de liberalizare ale Organizației pentru Cooperare și Dezvoltare Economică, suportate de angajați, astfel încât la nivelul anului să nu se depășească echivalentul în lei al sumei de 400 euro; (iii2) contribuțiile la produsele paneuropene de pensii personale potrivit Regulamentului (UE) 2019/1.238 al Parlamentului European și al Consiliului din 20 iunie 2019, suportate de angajați, astfel încât la nivelul anului să nu se depășească echivalentul în lei al sumei de 400 euro;\". 34. La articolul 78 alineatul (2) litera a), după punctul (v) se introduce un nou punct, pct. (vi), cu următorul cuprins: \"(vi) sumele suportate de angajați pentru dobândirea de acțiuni, obligațiuni și/sau titluri de participare emise de organisme de plasament colectiv în valori mobiliare tranzacționabile (Exchange Traded Fund - ETF) definite potrivit legislației în materie, prin intermediul entităților prevăzute la art. 961 alin. (1), astfel încât la nivelul anului să nu se depășească echivalentul în lei al sumei de 400 euro, fără a include costurile aferente tranzacției. Sumele se deduc din veniturile lunii în care s-a efectuat decontarea tranzacției, pe baza documentelor justificative emise de către entitățile prevăzute la art. 961 alin. (1), indiferent de numărul acestora. Documentul justificativ cuprinde cel puțin următoarele elemente: datele de identificare ale persoanei fizice, data decontării tranzacției, acțiunile, obligațiunile și/sau titlurile de participare emise de organisme de plasament colectiv în valori mobiliare tranzacționabile (Exchange Traded Fund - ETF), definite potrivit legislației în materie, dobândite și valoarea acestora, precum și faptul că emitentul documentului justificativ este entitate prevăzută la art. 961 alin. (1). Pentru verificarea încadrării în plafonul anual, cursul de schimb utilizat pentru determinarea echivalentului în euro este cursul leu/euro comunicat de Banca Națională a României, în vigoare în ultima zi a lunii pentru care se plătesc drepturile salariale. În cazul unui angajat care se mută în cursul anului la un alt angajator unde obține venituri din salarii la funcția de bază, verificarea încadrării în plafonul anual a sumelor, suportate de angajați, pentru dobândirea de acțiuni, obligațiuni și/sau titluri de participare emise de organisme de plasament colectiv în valori mobiliare tranzacționabile (Exchange Traded Fund - ETF) definite potrivit legislației în materie, prin intermediul entităților prevăzute la art. 961 alin. (1), pentru care se acordă deducerea, se efectuează în baza documentelor justificative eliberate de către angajatorul anterior prin care se atestă nivelul deducerilor acordate până la momentul mutării.\" 35. La articolul 125 alineatul (1), litera a) se modifică și va avea următorul cuprins: \"a) fondurilor de pensii administrate privat, fondurilor de pensii facultative și fondurile de pensii ocupaționale constituite conform prevederilor legislației specifice în materie;\". 36. La articolul 142 litera aa1), punctul 5 se modifică și va avea următorul cuprins: \"5. contribuțiile la un fond de pensii facultative potrivit Legii nr. 204/2006, cu modificările și completările ulterioare, și cele reprezentând contribuții la scheme de pensii facultative, calificate astfel în conformitate cu legislația privind pensiile facultative de către Autoritatea de Supraveghere Financiară, administrate de către entități autorizate stabilite în state membre ale Uniunii Europene sau aparținând Spațiului Economic European ori de către entități autorizate într-un stat aderent la codurile de liberalizare ale Organizației pentru Cooperare și Dezvoltare Economică, suportate de angajator pentru angajații proprii, în limita a 400 euro anual pentru fiecare persoană;\". 37. La articolul 142, litera aa1), după punctul 5 se introduce un nou punct, pct. 51, cu următorul cuprins: \"51. contribuțiile la un fond de pensii ocupațional potrivit Legii nr. 1/2020, cu modificările și completările ulterioare și cele reprezentând contribuții la scheme de pensii ocupaționale, calificate astfel în conformitate cu legislația privind pensiile ocupaționale de către Autoritatea de Supraveghere Financiară, administrate de către entități autorizate stabilite în state membre ale Uniunii Europene sau aparținând Spațiului Economic European ori de către entități autorizate într-un stat aderent la codurile de liberalizare ale Organizației pentru Cooperare și Dezvoltare Economică, suportate de angajator pentru angajații proprii, în limita a 400 euro anual pentru fiecare persoană;\".",
+          "chars": 9311,
+          "text_sha256": "d886f98e5e6714d62b272cde8670a160fefc89018aebea803026473ce15f8c3c",
+          "pages": [
+            15,
+            16,
+            17
+          ],
+          "notes": "Effective from March 2026 income (Art. 10(1),(7)-(11)): extends employer non-taxable/non-CAS/CASS benefits (within 33% monthly cap) to occupational pensions (400 EUR/yr) alongside voluntary pensions (400 EUR/yr), and adds employee salary tax deductions at base function of up to 400 EUR/yr each for voluntary pensions, occupational pensions, PEPP, and purchases of stocks/bonds/ETFs via Art. 96^1(1) intermediaries (excl. transaction costs, converted at BNR EUR rate on last day of month)."
+        },
+        "art_10_commencement_fy2026_and_march_2026": {
+          "article": "Art. 10",
+          "lanes": [
+            "lane-payroll",
+            "lane-capgains",
+            "lane-t2s1-t10s1"
+          ],
+          "text": "Art. 10 - (1) Prin derogare de la prevederile art. 4 din Legea nr. 227/2015, cu modificările și completările ulterioare, prevederile art. 6 intră în vigoare la data publicării în Monitorul Oficial al României, Partea I, cu excepția prevederilor punctelor 25-44 care intră în vigoare la data de 1 martie 2026. (2) Prevederile art. 6 pct. 1 - 14 se aplică începând cu anul fiscal 2026, iar pentru contribuabilii care intră sub incidența prevederilor art. 16 alin. (5) începând cu anul fiscal modificat care începe în anul 2026. (3) Prevederile art. 6 pct. 15 - 17 și 24 se aplică pentru verificarea condițiilor prevăzute de Titlul III - Impozitul pe veniturile microîntreprinderilor din Legea nr. 227/2015, cu modificările și completările ulterioare, inclusiv pentru încadrarea ca microîntreprindere în anul fiscal 2026. (4) Contribuabilii care, în perioada cuprinsă între 1 ianuarie 2026 și data intrării în vigoare a prevederilor prezentei ordonanțe de urgență, au comunicat organelor fiscale competente aplicarea sistemului de impunere pe veniturile microîntreprinderilor, respectiv ieșirea din sistemul de impunere pe veniturile microîntreprinderilor, depun, după caz, o nouă declarație de mențiuni pentru încadrarea în condițiile prevăzute de titlul III - Impozitul pe veniturile microîntreprinderilor din Legea nr. 227/2015, cu modificările și completările ulterioare. (5) Prevederile art. 6 pct. 20 se aplică pentru calculul plafonului microîntreprinderilor începând cu trimestrul I 2026. (6) Prevederile art. 6 pct. 26 și 27 se aplică începând cu veniturile aferente anului 2026. (7) Prevederile art. 6 pct. 28 se aplică începând cu veniturile aferente anului 2026 pentru sumele plătite și decontate începând cu data de 1 martie 2026. (8) Prevederile art. 6 pct. 29, 30, 32 - 34, 36 și 37 se aplică începând cu veniturile aferente lunii martie 2026. (9) În anul 2026, la verificarea încadrării în limita echivalentului în lei a 400 euro anual prevăzută la art. 6 pct. 26, 29, 32 și 36 se iau în calcul și sumele plătite în perioada 1 ianuarie-28 februarie 2026 în cazul pensiilor facultative. (10) În cazul contribuțiilor la fonduri de pensii ocupaționale potrivit Legii nr. 1/2020 privind pensiile ocupaționale, cu modificările și completările ulterioare, și celor reprezentând contribuții la schemele de pensii ocupaționale, calificate astfel în conformitate cu legislația privind pensiile ocupaționale de către Autoritatea de Supraveghere Financiară, administrate de către entități autorizate, stabilite în state membre ale Uniunii Europene sau aparținând Spațiului Economic European ori de către entități autorizate într-un stat aderent la codurile de liberalizare ale Organizației pentru Cooperare și Dezvoltare Economică, precum și al contribuțiilor la produse paneuropene de pensii personale potrivit Regulamentului (UE) 2019/1.238 al Parlamentului European și al Consiliului din 20 iunie 2019 privind un produs paneuropean de pensii personale (PEPP) prevederile art. 6 pct. 27, 30, 33 și 37 se aplică pentru contribuțiile plătite începând cu data de 1 martie 2026. (11) Prevederile art. 6 pct. 34 se aplică începând cu veniturile aferente lunii martie 2026 pentru acțiunile, obligațiunile și/sau titlurile de participare emise de organisme de plasament colectiv în valori mobiliare tranzacționabile, Exchange Traded Fund - ETF, definite potrivit legislației în materie, plătite și decontate începând cu data de 1 martie 2026.",
+          "chars": 3439,
+          "text_sha256": "12b23c3a73cec23831db8293c652ba1028f79ccceff8e51187ed9c570ce95b6a",
+          "pages": [
+            21,
+            22
+          ],
+          "notes": "Art. 6 pct. 1-14 apply from FY 2026; pct. 25-44 enter into force 2026-03-01; payroll deductions (pct. 29, 30, 32-34, 36, 37) apply from March 2026 income."
+        }
+      }
+    }
+  ],
+  "new_batch_b_acts": [
+    {
+      "act_id": "legea_165_2018",
+      "label": "Legea nr. 165/2018 privind acordarea biletelor de valoare (consolidată 2026)",
+      "citation": "Legea nr. 165/2018",
+      "official_gazette": "MO nr. 599 din 13 iulie 2018 (consolidated on legislatie.just.ro/Public/DetaliiDocument/304332)",
+      "format": "html",
+      "rel_raw_path": "data/raw/batch_b/legea_165_2018_304332.html",
+      "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/304332",
+      "bytes": 200364,
+      "raw_sha256": "a656f0b351f428e4b26befa72bc64b1243788bce5e9412f61ecb05faade1fbd7",
+      "key_extract_sha256": "8c4ffa9f3edc4d3ffa89504b7a492f394c4cc4f247097f72fe30b58f4e91c37c",
+      "key_extract": "Articolul 14 Valoarea nominală a unui tichet de masă nu poate depăși suma de 45 lei. (la 01-12-2025, Articolul 14 , Capitolul II a fost modificat de Punctul 1. , Articolul I din LEGEA nr. 201 din 28 noiembrie 2025, publicată în MONITORUL OFICIAL nr. 1106 din 28 noiembrie 2025 ) Notă ... Articolul II din LEGEA nr. 201 din 28 noiembrie 2025 , publicată în MONITORUL OFICIAL nr. 1106 din 28 noiembrie 2025 prevede: Articolul II (1) Prevederile art. I pct. 1 se aplică începând cu drepturile aferente lunii noiembrie 2025. (2) Prin derogare de la prevederile art. 32 din Legea nr. 165/2018 privind acordarea biletelor de valoare, cu modificările și completările ulterioare, valoarea nominală a tichetelor de masă prevăzută la art. I pct. 1 din prezenta lege se aplică și în semestrul I al anului 2026, precum și în primele trei luni ale semestrului II al anului 2026, respectiv iulie, august și septembrie 2026. + Articolul 32 (1) Valoarea nominală maximă a biletelor de valoare prevăzute de prezenta lege se indexează, semestrial, după cum urmează: a) în cazul tichetelor de masă, cu indicele prețurilor de consum, înregistrat la mărfurile alimentare, comunicat de Institutul Național de Statistică; ... b) în cazul celorlalte bilete de valoare, cu indicele inflației comunicat de Institutul Național de Statistică, în funcție de evoluția tarifelor/prețurilor la serviciile/bunurile a căror contravaloare poate fi achitată cu aceste bilete de valoare, potrivit prezentei legi. ... (2) În cazul în care din aplicarea prevederilor alin. (1) rezultă o valoare nominală indexată mai mică decât ultima valoare nominală indexată, pentru perioadele următoare, valoarea nominală a biletului de valoare rămâne nemodificată. (3) Indexarea biletelor de valoare, potrivit alin. (1) , se face prin ordin comun al ministrului finanțelor publice și al ministrului de resort. +",
+      "key_extracts": {
+        "art_14_meal_voucher_cap": {
+          "article": "Art. 14",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Articolul 14 Valoarea nominală a unui tichet de masă nu poate depăși suma de 45 lei. (la 01-12-2025, Articolul 14 , Capitolul II a fost modificat de Punctul 1. , Articolul I din LEGEA nr. 201 din 28 noiembrie 2025, publicată în MONITORUL OFICIAL nr. 1106 din 28 noiembrie 2025 ) Notă ... Articolul II din LEGEA nr. 201 din 28 noiembrie 2025 , publicată în MONITORUL OFICIAL nr. 1106 din 28 noiembrie 2025 prevede: Articolul II (1) Prevederile art. I pct. 1 se aplică începând cu drepturile aferente lunii noiembrie 2025. (2) Prin derogare de la prevederile art. 32 din Legea nr. 165/2018 privind acordarea biletelor de valoare, cu modificările și completările ulterioare, valoarea nominală a tichetelor de masă prevăzută la art. I pct. 1 din prezenta lege se aplică și în semestrul I al anului 2026, precum și în primele trei luni ale semestrului II al anului 2026, respectiv iulie, august și septembrie 2026. +",
+          "chars": 911,
+          "text_sha256": "70b8c1fd43e84dbaa0594c7e988588f326698ad8855c495a2225d69f3cc07720"
+        },
+        "art_32_semestral_indexation": {
+          "article": "Art. 32",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Articolul 32 (1) Valoarea nominală maximă a biletelor de valoare prevăzute de prezenta lege se indexează, semestrial, după cum urmează: a) în cazul tichetelor de masă, cu indicele prețurilor de consum, înregistrat la mărfurile alimentare, comunicat de Institutul Național de Statistică; ... b) în cazul celorlalte bilete de valoare, cu indicele inflației comunicat de Institutul Național de Statistică, în funcție de evoluția tarifelor/prețurilor la serviciile/bunurile a căror contravaloare poate fi achitată cu aceste bilete de valoare, potrivit prezentei legi. ... (2) În cazul în care din aplicarea prevederilor alin. (1) rezultă o valoare nominală indexată mai mică decât ultima valoare nominală indexată, pentru perioadele următoare, valoarea nominală a biletului de valoare rămâne nemodificată. (3) Indexarea biletelor de valoare, potrivit alin. (1) , se face prin ordin comun al ministrului finanțelor publice și al ministrului de resort. +",
+          "chars": 948,
+          "text_sha256": "ecf15034ab9266911bbbaba4d3cc6ac57e9f16dfc68fc9324babbe98a3989802"
+        }
+      },
+      "verified_facts": {
+        "art_14_statutory_cap_ron": 45,
+        "art_14_last_amended_by": "Legea nr. 201/2025 Art. I pct. 1 (in force 2025-12-01, applies from Nov 2025 entitlements)",
+        "art_32_indexation_mechanism": "Semiannual joint order of Minister of Finance and Minister of Labor using INS food CPI; cannot decrease below previous indexed value"
+      }
+    },
+    {
+      "act_id": "omf_4679_2024",
+      "label": "Ordinul comun MF/MMSS nr. 4.679/2.024/2024 — tichet de masă 40,04 lei (oct. 2024 – mar. 2025)",
+      "citation": "Ordinul comun MF nr. 4.679/2024 și MMSS nr. 2.024/2024",
+      "official_gazette": "MO nr. 956 din 24 septembrie 2024",
+      "format": "pdf",
+      "rel_raw_path": "data/raw/batch_b/omf_4679_2024.pdf",
+      "source_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OMF_4679_2024.pdf",
+      "bytes": 46278,
+      "raw_sha256": "6039b5364cd82eda420422c871900c8464a1afffd51f67cdd1305dfbd54409ab",
+      "key_extract_sha256": "a47f5c7499646c02f16c2b17f94773618bc9243b34c8a93c870f285b3a32fe15",
+      "key_extract": "Articolul 1 Pentru semestrul II al anului 2024, începând cu luna octombrie 2024, valoarea nominală a unui tichet de masă, stabilită potrivit prevederilor art. 33 din Normele metodologice de aplicare a Legii nr. 165/2018 privind acordarea biletelor de valoare, aprobate prin Hotărârea Guvernului nr. 1.045/2018, cu modificările ulterioare, nu poate depăși cuantumul de 40,04 lei. Articolul 2 Valoarea nominală stabilită la art. 1 se aplică și pentru primele două luni ale semestrului I al anului 2025, respectiv februarie 2025 și martie 2025.",
+      "key_extracts": {
+        "art_1_art_2_40_04_lei": {
+          "article": "Art. 1 - Art. 2",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Articolul 1 Pentru semestrul II al anului 2024, începând cu luna octombrie 2024, valoarea nominală a unui tichet de masă, stabilită potrivit prevederilor art. 33 din Normele metodologice de aplicare a Legii nr. 165/2018 privind acordarea biletelor de valoare, aprobate prin Hotărârea Guvernului nr. 1.045/2018, cu modificările ulterioare, nu poate depăși cuantumul de 40,04 lei. Articolul 2 Valoarea nominală stabilită la art. 1 se aplică și pentru primele două luni ale semestrului I al anului 2025, respectiv februarie 2025 și martie 2025.",
+          "chars": 541,
+          "text_sha256": "a47f5c7499646c02f16c2b17f94773618bc9243b34c8a93c870f285b3a32fe15",
+          "pages": [
+            1
+          ]
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 1,
+        "meal_voucher_cap_ron": "40.04",
+        "effective_months": "2024-10 to 2025-03 inclusive (Sem II 2024 from Oct 2024 + Feb-Mar 2025)"
+      }
+    },
+    {
+      "act_id": "omf_484_280_2025",
+      "label": "Ordinul comun MF/MMFTSS nr. 484/280/2025 — tichet de masă 40,18 lei (apr. – sept. 2025)",
+      "citation": "Ordinul comun MF nr. 484/2025 și MMFTSS nr. 280/2025",
+      "official_gazette": "MO nr. 276 din 28 martie 2025",
+      "format": "html",
+      "rel_raw_path": "data/raw/batch_b/omf_484_280_2025_295977.html",
+      "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/295977",
+      "bytes": 55801,
+      "raw_sha256": "c32a8cacd55e6cf506074ab6f3d9f40e92c8759b552e4b6982573492a953af99",
+      "key_extract_sha256": "a5647fb2e445b5eb9cd3cb46fbdd3dfff64aa60204a8bd4990999e4e47e62536",
+      "key_extract": "Articolul 1 Pentru semestrul I al anului 2025, începând cu luna aprilie 2025, valoarea nominală a unui tichet de masă, stabilită potrivit prevederilor art. 33 din Normele metodologice de aplicare a Legii nr. 165/2018 privind acordarea biletelor de valoare, aprobate prin Hotărârea Guvernului nr. 1.045/2018 , cu modificările ulterioare, nu poate depăși cuantumul de 40,18 lei. + Articolul 2 Valoarea nominală stabilită la art. 1 se aplică și pentru primele 2 luni ale semestrului II al anului 2025, respectiv august 2025 și septembrie 2025.",
+      "key_extracts": {
+        "art_1_art_2_40_18_lei": {
+          "article": "Art. 1 - Art. 2",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Articolul 1 Pentru semestrul I al anului 2025, începând cu luna aprilie 2025, valoarea nominală a unui tichet de masă, stabilită potrivit prevederilor art. 33 din Normele metodologice de aplicare a Legii nr. 165/2018 privind acordarea biletelor de valoare, aprobate prin Hotărârea Guvernului nr. 1.045/2018 , cu modificările ulterioare, nu poate depăși cuantumul de 40,18 lei. + Articolul 2 Valoarea nominală stabilită la art. 1 se aplică și pentru primele 2 luni ale semestrului II al anului 2025, respectiv august 2025 și septembrie 2025.",
+          "chars": 540,
+          "text_sha256": "a5647fb2e445b5eb9cd3cb46fbdd3dfff64aa60204a8bd4990999e4e47e62536"
+        }
+      },
+      "verified_facts": {
+        "meal_voucher_cap_ron": "40.18",
+        "effective_months": "2025-04 to 2025-09 inclusive (Sem I 2025 from Apr 2025 + Aug-Sep 2025; no separate Oct 2025 order issued before Legea 201/2025 raised cap to 45 lei from Nov 2025)"
+      }
+    },
+    {
+      "act_id": "legea_201_2025",
+      "label": "Legea nr. 201/2025 — majorare tichet de masă la 45 lei (nov. 2025 – sept. 2026)",
+      "citation": "Legea nr. 201/2025",
+      "official_gazette": "MO nr. 1106 din 28 noiembrie 2025",
+      "format": "html",
+      "rel_raw_path": "data/raw/batch_b/legea_201_2025_304840.html",
+      "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/304840",
+      "bytes": 55824,
+      "raw_sha256": "841939435920932298e43b64cf73af6d89dd11fecb333a1e31af3b3fdd8d407c",
+      "key_extract_sha256": "247c50230e36346396739a5e5c40415f637f1aae203b9134b7258170973fab2b",
+      "key_extract": "Articolul I Legea nr. 165/2018 privind acordarea biletelor de valoare, publicată în Monitorul Oficial al României, Partea I, nr. 599 din 13 iulie 2018, cu modificările și completările ulterioare, se modifică și se completează după cum urmează: 1. Articolul 14 se modifică și va avea următorul cuprins: + Articolul 14 Valoarea nominală a unui tichet de masă nu poate depăși suma de 45 lei. ... 2. După articolul 20 se introduce un nou articol, art. 20^1, cu următorul cuprins: + Articolul 20^1 În situația în care tichetele de creșă nu pot fi emise pe suport electronic, contravaloarea acestora este achitată în mod direct de către angajator creșei sau entității asimilate acesteia în care angajatul are copilul înscris. ... + Articolul II (1) Prevederile art. I pct. 1 se aplică începând cu drepturile aferente lunii noiembrie 2025. (2) Prin derogare de la prevederile art. 32 din Legea nr. 165/2018 privind acordarea biletelor de valoare, cu modificările și completările ulterioare, valoarea nominală a tichetelor de masă prevăzută la art. I pct. 1 din prezenta lege se aplică și în semestrul I al anului 2026, precum și în primele trei luni ale semestrului II al anului 2026, respectiv iulie, august și septembrie 2026.",
+      "key_extracts": {
+        "art_I_art_II_45_lei": {
+          "article": "Art. I - Art. II",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Articolul I Legea nr. 165/2018 privind acordarea biletelor de valoare, publicată în Monitorul Oficial al României, Partea I, nr. 599 din 13 iulie 2018, cu modificările și completările ulterioare, se modifică și se completează după cum urmează: 1. Articolul 14 se modifică și va avea următorul cuprins: + Articolul 14 Valoarea nominală a unui tichet de masă nu poate depăși suma de 45 lei. ... 2. După articolul 20 se introduce un nou articol, art. 20^1, cu următorul cuprins: + Articolul 20^1 În situația în care tichetele de creșă nu pot fi emise pe suport electronic, contravaloarea acestora este achitată în mod direct de către angajator creșei sau entității asimilate acesteia în care angajatul are copilul înscris. ... + Articolul II (1) Prevederile art. I pct. 1 se aplică începând cu drepturile aferente lunii noiembrie 2025. (2) Prin derogare de la prevederile art. 32 din Legea nr. 165/2018 privind acordarea biletelor de valoare, cu modificările și completările ulterioare, valoarea nominală a tichetelor de masă prevăzută la art. I pct. 1 din prezenta lege se aplică și în semestrul I al anului 2026, precum și în primele trei luni ale semestrului II al anului 2026, respectiv iulie, august și septembrie 2026.",
+          "chars": 1221,
+          "text_sha256": "247c50230e36346396739a5e5c40415f637f1aae203b9134b7258170973fab2b"
+        }
+      },
+      "verified_facts": {
+        "meal_voucher_cap_ron": "45.00",
+        "effective_months": "2025-11 to 2026-09 inclusive (Nov-Dec 2025 + Sem I 2026 + Jul-Sep 2026 by derogation from Art. 32 of Legea 165/2018)",
+        "nursery_voucher_clause": "Introduces Art. 20^1 direct payment to nursery when electronic issuance unavailable"
+      }
+    },
+    {
+      "act_id": "omf_1254_1188_2026",
+      "label": "Ordinul comun MF/MMFTSS nr. 1.254/1.188/2026 — tichet de masă 45 lei (oct. 2026 – mar. 2027)",
+      "citation": "Ordinul comun MF nr. 1.254/2026 și MMFTSS nr. 1.188/2026",
+      "official_gazette": "MO nr. 830 din 30 septembrie 2026",
+      "format": "pdf",
+      "rel_raw_path": "data/raw/batch_b/omf_1254_1188_2026.pdf",
+      "source_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OMF_1254_2026.pdf",
+      "bytes": 79346,
+      "raw_sha256": "8671e3b817a2304765181c67820742fe7dfe2941c943ffe72112f9d144b0e39a",
+      "key_extract_sha256": "e0b9634c5996b2136132d11b7aa48371c1e467a9ac93493245d875b07cf8cc5a",
+      "key_extract": "Art. 1 - Pentru semestrul II al anului 2026, începând cu luna octombrie 2026, valoarea nominală a unui tichet de masă, stabilită potrivit prevederilor art. 33 din Normele metodologice de aplicare a Legii nr. 165/2018 privind acordarea biletelor de valoare, aprobate prin Hotărârea Guvernului nr. 1.045/2018, cu modificările ulterioare, nu poate depăși cuantumul de 45 lei. Art. 2 - Valoarea nominală stabilită la art. 1 se aplică și pentru primele două luni ale semestrului I al anului 2027, respectiv februarie 2027 și martie 2027.",
+      "key_extracts": {
+        "art_1_art_2_45_lei": {
+          "article": "Art. 1 - Art. 2",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Art. 1 - Pentru semestrul II al anului 2026, începând cu luna octombrie 2026, valoarea nominală a unui tichet de masă, stabilită potrivit prevederilor art. 33 din Normele metodologice de aplicare a Legii nr. 165/2018 privind acordarea biletelor de valoare, aprobate prin Hotărârea Guvernului nr. 1.045/2018, cu modificările ulterioare, nu poate depăși cuantumul de 45 lei. Art. 2 - Valoarea nominală stabilită la art. 1 se aplică și pentru primele două luni ale semestrului I al anului 2027, respectiv februarie 2027 și martie 2027.",
+          "chars": 532,
+          "text_sha256": "e0b9634c5996b2136132d11b7aa48371c1e467a9ac93493245d875b07cf8cc5a",
+          "pages": [
+            1
+          ]
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 1,
+        "meal_voucher_cap_ron": "45.00",
+        "effective_months": "2026-10 to 2027-03 inclusive (Sem II 2026 from Oct 2026 + Feb-Mar 2027)"
+      }
+    },
+    {
+      "act_id": "oug_93_2023",
+      "label": "OUG nr. 93/2023 — salarii minime construcții (4.582 lei) și agricultură (3.436 lei) [abrogată de OUG 156/2024]",
+      "citation": "OUG nr. 93/2023",
+      "official_gazette": "MO nr. 993 din 1 noiembrie 2023",
+      "format": "pdf",
+      "rel_raw_path": "data/raw/batch_b/oug_93_2023.pdf",
+      "source_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_93_2023.pdf",
+      "bytes": 43632,
+      "raw_sha256": "95f4e48303616de840d1f3b2d9498cf876518200c0eea5db24414bb8f959516f",
+      "key_extract_sha256": "849bd2f294e518a80a7a6110be484bfd9e2cee0b8f9973bf1261f362ab56c83f",
+      "key_extract": "Articolul 1 (1)Prin derogare de la prevederile art. 164 alin. (1) din Legea nr. 53/2003 - Codul muncii, republicată, cu modificările și completările ulterioare, pentru sectorul construcții salariul de bază minim brut pe țară garantat în plată se stabilește în bani, fără a include indemnizațiile, sporurile și alte adaosuri, la suma de 4.582 lei lunar, pentru un program normal de lucru în medie de 165,333 ore pe lună, reprezentând în medie 27,714 lei/oră. (2)Prevederile alin. (1) se aplică exclusiv domeniilor de activitate prevăzute la art. 60 pct. 5 din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare. (3)Nerespectarea prevederilor alin. (1) de către societăți constituie contravenție și se sancționează potrivit dispozițiilor art. 260 alin. (1) lit. a) din Legea nr. 53/2003, republicată, cu modificările și completările ulterioare, și atrage anularea acordării facilităților fiscale. Articolul 2 (1)Prin derogare de la prevederile art. 164 alin. (1) din Legea nr. 53/2003, republicată, cu modificările și completările ulterioare, pentru sectorul agricol și industria alimentară, salariul de bază minim brut pe țară garantat în plată va fi de 3.436 lei lunar, fără a include indemnizațiile, sporurile și alte adaosuri, pentru un program normal de lucru în medie de 165,333 ore pe lună, reprezentând în medie 20,782 lei/oră. (2)Prevederile alin. (1) se aplică exclusiv domeniilor de activitate prevăzute la art. 60 pct. 7 din Legea nr. 227/2015, cu modificările și completările ulterioare. (3)Nerespectarea prevederilor alin. (1) de către societăți constituie contravenție și se sancționează potrivit dispozițiilor art. 260 alin. (1) lit. a) din Legea nr. 53/2003, republicată, cu modificările și completările ulterioare, și atrage anularea acordării facilităților fiscale. Articolul 3 La data intrării în vigoare a prezentei ordonanțe de urgență se abrogă: a)art. XLI din Ordonanța de urgență a Guvernului nr. 168/2022 privind unele măsuri fiscal- bugetare, prorogarea unor termene, precum și pentru modificarea și completarea unor acte normative, publicată în Monitorul Oficial al României, Partea I, nr. 1186 din 9 decembrie 2022, cu modificările și completările ulterioare; b)art. III din Legea nr. 135/2022 pentru modificarea și completarea unor acte normative, publicată în Monitorul Oficial al României, Partea I, nr. 489 din 17 mai 2022; c)art. 2 din Hotărârea Guvernului nr. 900/2023 pentru stabilirea salariului de bază minim brut pe țară garantat în plată, publicată în Monitorul Oficial al României, Partea I, nr. 877 din 28 septembrie 2023. Articolul 4 Prevederile prezentei ordonanțe de urgență se aplică începând cu veniturile aferente lunii noiembrie 2023.",
+      "key_extracts": {
+        "art_1_art_4_sector_mw_2023_2024": {
+          "article": "Art. 1 - Art. 4",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Articolul 1 (1)Prin derogare de la prevederile art. 164 alin. (1) din Legea nr. 53/2003 - Codul muncii, republicată, cu modificările și completările ulterioare, pentru sectorul construcții salariul de bază minim brut pe țară garantat în plată se stabilește în bani, fără a include indemnizațiile, sporurile și alte adaosuri, la suma de 4.582 lei lunar, pentru un program normal de lucru în medie de 165,333 ore pe lună, reprezentând în medie 27,714 lei/oră. (2)Prevederile alin. (1) se aplică exclusiv domeniilor de activitate prevăzute la art. 60 pct. 5 din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare. (3)Nerespectarea prevederilor alin. (1) de către societăți constituie contravenție și se sancționează potrivit dispozițiilor art. 260 alin. (1) lit. a) din Legea nr. 53/2003, republicată, cu modificările și completările ulterioare, și atrage anularea acordării facilităților fiscale. Articolul 2 (1)Prin derogare de la prevederile art. 164 alin. (1) din Legea nr. 53/2003, republicată, cu modificările și completările ulterioare, pentru sectorul agricol și industria alimentară, salariul de bază minim brut pe țară garantat în plată va fi de 3.436 lei lunar, fără a include indemnizațiile, sporurile și alte adaosuri, pentru un program normal de lucru în medie de 165,333 ore pe lună, reprezentând în medie 20,782 lei/oră. (2)Prevederile alin. (1) se aplică exclusiv domeniilor de activitate prevăzute la art. 60 pct. 7 din Legea nr. 227/2015, cu modificările și completările ulterioare. (3)Nerespectarea prevederilor alin. (1) de către societăți constituie contravenție și se sancționează potrivit dispozițiilor art. 260 alin. (1) lit. a) din Legea nr. 53/2003, republicată, cu modificările și completările ulterioare, și atrage anularea acordării facilităților fiscale. Articolul 3 La data intrării în vigoare a prezentei ordonanțe de urgență se abrogă: a)art. XLI din Ordonanța de urgență a Guvernului nr. 168/2022 privind unele măsuri fiscal- bugetare, prorogarea unor termene, precum și pentru modificarea și completarea unor acte normative, publicată în Monitorul Oficial al României, Partea I, nr. 1186 din 9 decembrie 2022, cu modificările și completările ulterioare; b)art. III din Legea nr. 135/2022 pentru modificarea și completarea unor acte normative, publicată în Monitorul Oficial al României, Partea I, nr. 489 din 17 mai 2022; c)art. 2 din Hotărârea Guvernului nr. 900/2023 pentru stabilirea salariului de bază minim brut pe țară garantat în plată, publicată în Monitorul Oficial al României, Partea I, nr. 877 din 28 septembrie 2023. Articolul 4 Prevederile prezentei ordonanțe de urgență se aplică începând cu veniturile aferente lunii noiembrie 2023.",
+          "chars": 2714,
+          "text_sha256": "849bd2f294e518a80a7a6110be484bfd9e2cee0b8f9973bf1261f362ab56c83f",
+          "pages": [
+            1,
+            2,
+            3
+          ]
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 3,
+        "construction_min_wage_ron": 4582,
+        "agriculture_food_min_wage_ron": 3436,
+        "effective_from": "November 2023 income",
+        "repealed_by": "OUG nr. 156/2024 Art. LXVIII (effective 2025-01-01; replaced by Art. LXIX = 4,582 lei construction and Art. LXX = 4,050 lei agriculture/food)"
+      }
+    },
+    {
+      "act_id": "og_16_2022",
+      "label": "OG nr. 16/2022 — instituirea grilei procentuale art. 77 deducere personală și deducere suplimentară",
+      "citation": "OG nr. 16/2022",
+      "official_gazette": "MO nr. 716 din 15 iulie 2022",
+      "format": "pdf",
+      "rel_raw_path": "data/raw/batch_b/og_16_2022.pdf",
+      "source_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OG_16_2022.pdf",
+      "bytes": 281616,
+      "raw_sha256": "c051061fe5f80bcf291a477549a631d7484dd64c4f148d4f3ec7d8e7616f3cde",
+      "key_extract_sha256": "bb9707c1b6aa245f896f5ed1f4b37b8ba3cc537cf9c409cf02ea6cfd94850e9b",
+      "key_extract": "40. Articolul 77 se modifică și va avea următorul cuprins: \"ART. 77 Deducere personală (1) Persoanele fizice prevăzute la art. 59 alin. (1) lit. a), alin. (2) și (2^1) au dreptul la deducerea din venitul net lunar din salarii a unei sume sub formă de deducere personală, acordată pentru fiecare lună a perioadei impozabile numai pentru veniturile din salarii la locul unde se află funcția de bază. (2) Deducerea personală cuprinde deducerea personală de bază și deducerea personală suplimentară și se acordă în limita venitului impozabil lunar realizat. (3) Deducerea personală de bază se acordă pentru persoanele fizice care au un venit lunar brut de până la 2.000 de lei peste nivelul salariului de bază minim brut pe țară garantat în plată aprobat prin hotărâre a Guvernului, în vigoare în luna de realizare a venitului. În situația în care, în cursul aceleiași luni, se utilizează mai multe valori ale salariului minim brut pe țară, se ia în calcul valoarea cea mai mică a salariului minim brut pe țară. Pentru contribuabilii care realizează venituri brute lunare din salarii de peste nivelul prevăzut la alin. (3) nu se acordă deducerea personală de bază. (5) Persoana în întreținere poate fi soția/soțul, copiii sau alți membri de familie, rudele contribuabilului sau ale soțului/soției acestuia până la gradul al doilea inclusiv, ale cărei venituri, impozabile și neimpozabile, nu depășesc lunar 20% din salariul de bază minim brut pe țară garantat în plată, cu excepția veniturilor prevăzute la art. 62 lit. o), w) și x) și/sau a pensiilor de urmaș cuvenite conform legii, precum și a prestațiilor sociale acordate potrivit art. 58 din Legea nr. 448/2006 privind protecția și promovarea drepturilor persoanelor cu handicap, republicată, cu modificările și completările ulterioare. (6) În cazul în care o persoană este întreținută de mai mulți contribuabili, suma reprezentând deducerea personală de bază se atribuie unui singur contribuabil, conform înțelegerii între părți. Pentru copiii minori ai contribuabililor, suma reprezentând deducerea personală de bază se atribuie fiecărui contribuabil în întreținerea căruia/cărora se află aceștia. (7) Copiii minori, în vârstă de până la 18 ani împliniți, ai contribuabilului sunt considerați întreținuți. (8) Suma reprezentând deducerea personală de bază se acordă pentru persoanele aflate în întreținerea contribuabilului, pentru acea perioadă impozabilă din anul fiscal în care acestea au fost întreținute. Perioada se rotunjește la luni întregi în favoarea contribuabilului. (9) Nu sunt considerate persoane aflate în întreținere persoanele fizice care dețin terenuri agricole și silvice în suprafață de peste 10.000 m2 în zonele colinare și de șes și de peste 20.000 m2 în zonele montane. (10) Deducerea personală suplimentară se acordă astfel: a) 15% din salariul de bază minim brut pe țară garantat în plată pentru persoanele fizice cu vârsta de până la 26 de ani, care realizează venituri din salarii al căror nivel este de până la nivelul prevăzut la alin. (3); b) 100 de lei lunar pentru fiecare copil cu vârsta de până la 18 ani, dacă acesta este înscris într-o unitate de învățământ, părintelui care realizează venituri din salarii, indiferent de nivelul acestora. (11) Prin părinte, în sensul alin. (10) lit. b), se înțelege: părintele firesc, potrivit Legii nr. 287/2009 privind Codul civil, republicată, cu modificările ulterioare, adoptatorul, persoana care are copilul/copiii în încredințare în vederea adopției, persoana care are în plasament copilul sau în tutelă, persoana desemnată conform art. 104 alin. (2) din Legea nr. 272/2004 privind protecția și promovarea drepturilor copilului, republicată, cu modificările și completările ulterioare. (12) În cazul în care copilul este întreținut de ambii părinți, deducerea personală suplimentară prevăzută la alin. (10) lit. b) se acordă unuia dintre părinți prin prezentarea documentului care atestă înscrierea copilului într-o unitate de învățământ și a unei declarații pe propria răspundere din partea părintelui beneficiar. (13) În situația în care părintele desfășoară activitate la mai mulți angajatori, în plus față de documentele prevăzute la alin. (12), părintele care beneficiază de deducerea personală suplimentară prevăzută la alin. (10) lit. b) are obligația să declare că nu beneficiază de astfel de deduceri de la un alt angajator. (14) Deducerea personală determinată potrivit prezentului articol nu se acordă personalului trimis în misiune permanentă în străinătate, potrivit legii.\"",
+      "key_extracts": {
+        "art_I_pct_40_art_77_1_3": {
+          "article": "Art. I pct. 40 — Art. 77(1)-(3)",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "40. Articolul 77 se modifică și va avea următorul cuprins: \"ART. 77 Deducere personală (1) Persoanele fizice prevăzute la art. 59 alin. (1) lit. a), alin. (2) și (2^1) au dreptul la deducerea din venitul net lunar din salarii a unei sume sub formă de deducere personală, acordată pentru fiecare lună a perioadei impozabile numai pentru veniturile din salarii la locul unde se află funcția de bază. (2) Deducerea personală cuprinde deducerea personală de bază și deducerea personală suplimentară și se acordă în limita venitului impozabil lunar realizat. (3) Deducerea personală de bază se acordă pentru persoanele fizice care au un venit lunar brut de până la 2.000 de lei peste nivelul salariului de bază minim brut pe țară garantat în plată aprobat prin hotărâre a Guvernului, în vigoare în luna de realizare a venitului. În situația în care, în cursul aceleiași luni, se utilizează mai multe valori ale salariului minim brut pe țară, se ia în calcul valoarea cea mai mică a salariului minim brut pe țară.",
+          "chars": 1007,
+          "text_sha256": "97fc7214ee37c03bb7c1e459ec24175d8d11c5e865a77791ac567531b3a91081",
+          "pages": [
+            11
+          ]
+        },
+        "art_I_pct_40_art_77_5_14": {
+          "article": "Art. I pct. 40 — Art. 77(5)-(14)",
+          "lanes": [
+            "lane-payroll"
+          ],
+          "text": "Pentru contribuabilii care realizează venituri brute lunare din salarii de peste nivelul prevăzut la alin. (3) nu se acordă deducerea personală de bază. (5) Persoana în întreținere poate fi soția/soțul, copiii sau alți membri de familie, rudele contribuabilului sau ale soțului/soției acestuia până la gradul al doilea inclusiv, ale cărei venituri, impozabile și neimpozabile, nu depășesc lunar 20% din salariul de bază minim brut pe țară garantat în plată, cu excepția veniturilor prevăzute la art. 62 lit. o), w) și x) și/sau a pensiilor de urmaș cuvenite conform legii, precum și a prestațiilor sociale acordate potrivit art. 58 din Legea nr. 448/2006 privind protecția și promovarea drepturilor persoanelor cu handicap, republicată, cu modificările și completările ulterioare. (6) În cazul în care o persoană este întreținută de mai mulți contribuabili, suma reprezentând deducerea personală de bază se atribuie unui singur contribuabil, conform înțelegerii între părți. Pentru copiii minori ai contribuabililor, suma reprezentând deducerea personală de bază se atribuie fiecărui contribuabil în întreținerea căruia/cărora se află aceștia. (7) Copiii minori, în vârstă de până la 18 ani împliniți, ai contribuabilului sunt considerați întreținuți. (8) Suma reprezentând deducerea personală de bază se acordă pentru persoanele aflate în întreținerea contribuabilului, pentru acea perioadă impozabilă din anul fiscal în care acestea au fost întreținute. Perioada se rotunjește la luni întregi în favoarea contribuabilului. (9) Nu sunt considerate persoane aflate în întreținere persoanele fizice care dețin terenuri agricole și silvice în suprafață de peste 10.000 m2 în zonele colinare și de șes și de peste 20.000 m2 în zonele montane. (10) Deducerea personală suplimentară se acordă astfel: a) 15% din salariul de bază minim brut pe țară garantat în plată pentru persoanele fizice cu vârsta de până la 26 de ani, care realizează venituri din salarii al căror nivel este de până la nivelul prevăzut la alin. (3); b) 100 de lei lunar pentru fiecare copil cu vârsta de până la 18 ani, dacă acesta este înscris într-o unitate de învățământ, părintelui care realizează venituri din salarii, indiferent de nivelul acestora. (11) Prin părinte, în sensul alin. (10) lit. b), se înțelege: părintele firesc, potrivit Legii nr. 287/2009 privind Codul civil, republicată, cu modificările ulterioare, adoptatorul, persoana care are copilul/copiii în încredințare în vederea adopției, persoana care are în plasament copilul sau în tutelă, persoana desemnată conform art. 104 alin. (2) din Legea nr. 272/2004 privind protecția și promovarea drepturilor copilului, republicată, cu modificările și completările ulterioare. (12) În cazul în care copilul este întreținut de ambii părinți, deducerea personală suplimentară prevăzută la alin. (10) lit. b) se acordă unuia dintre părinți prin prezentarea documentului care atestă înscrierea copilului într-o unitate de învățământ și a unei declarații pe propria răspundere din partea părintelui beneficiar. (13) În situația în care părintele desfășoară activitate la mai mulți angajatori, în plus față de documentele prevăzute la alin. (12), părintele care beneficiază de deducerea personală suplimentară prevăzută la alin. (10) lit. b) are obligația să declare că nu beneficiază de astfel de deduceri de la un alt angajator. (14) Deducerea personală determinată potrivit prezentului articol nu se acordă personalului trimis în misiune permanentă în străinătate, potrivit legii.\"",
+          "chars": 3512,
+          "text_sha256": "5fbc96b37cd4a37b0c8a609854b521fdcf95f8a06aa2efb3cca88cb5fbc13d65",
+          "pages": [
+            15,
+            16
+          ]
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 47,
+        "no_omf_140_2023_exists": "Verified on legislatie.just.ro: personal deduction table is directly codified in Fiscal Code Art. 77(4) (enacted by OG 16/2022 Art. I pct. 40, full 41-row table already in fiscal_code_official.json); rounding rule is directly codified in Fiscal Code Art. 66 (<= 50 bani down, > 50 bani up).",
+        "basic_deduction_window": "Gross monthly salary <= MW + 2,000 lei; 41 brackets (0..MW, then 50-lei steps up to MW+2,000); base percentages at <= MW are 20% (0 dep), 25% (1 dep), 30% (2 dep), 35% (3 dep), 45% (4+ dep), tapering by 0.50% per 50-lei bracket",
+        "supplementary_deductions_art_77_10": "15% of MW for age <= 26 with gross <= MW + 2,000 lei; 100 lei/month per child <= 18 enrolled in school (no income cap)"
+      }
+    },
+    {
+      "act_id": "oug_21_2025",
+      "label": "OUG nr. 21/2025 — modificare Titlul X Impozit pe construcții (0,5% net / 0,25% domeniu public + 10% bonificație)",
+      "citation": "OUG nr. 21/2025",
+      "official_gazette": "MO nr. 300 din 4 aprilie 2025",
+      "format": "pdf",
+      "rel_raw_path": "data/raw/batch_b/oug_21_2025.pdf",
+      "source_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_21_2025.pdf",
+      "bytes": 145183,
+      "raw_sha256": "c5931d67005c92d9c25b29a6c92ccd22bff83363afe7489809cb7f79e4a05941",
+      "key_extract_sha256": "e524fde2d51d25b5d430abd7993be1fc8826af951c3685c58b08e427cdc40be9",
+      "key_extract": "Art. I - Titlul X din Legea nr. 227/2015 privind Codul fiscal, publicată în Monitorul Oficial al României, Partea I, nr. 688 din 10 septembrie 2015, cu modificările și completările ulterioare, se modifică și se completează după cum urmează: 1. La articolul 498, alineatul (1) se modifică și va avea următorul cuprins: \"(1) Impozitul pe construcții anual se calculează astfel: a) prin aplicarea unei cote de 0,5% asupra valorii nete a construcțiilor, altele decât cele prevăzute la lit. b), pentru care nu se datorează impozit pe clădiri/taxa pe clădiri potrivit prevederilor titlului IX, existente în patrimoniul contribuabililor la data de 31 decembrie a anului anterior/în ultima zi a anului fiscal modificat anterior celui pentru care se datorează impozitul pe construcții; b) prin aplicarea unei cote de 0,25% asupra valorii construcțiilor din contracte/acorduri sau alte acte juridice prin care se constituie drepturi de administrare/concesiune/folosință cu titlu gratuit/închiriere, în cazul celor aparținând domeniului public/privat al statului sau al unităților administrativ-teritoriale, existente la data de 31 decembrie a anului anterior/în ultima zi a anului fiscal modificat anterior celui pentru care se datorează impozitul pe construcții, pentru care nu se datorează taxa pe clădiri potrivit prevederilor titlului IX; în acest caz, impozitul este datorat de contribuabilii care le au în administrare/concesiune/ folosință cu titlu gratuit/închiriere.\" 2. La articolul 498, după alineatul (1) se introduc patru noi alineate, alin. (11) - (14), cu următorul cuprins: \"(11) Construcțiile prevăzute la alin. (1) sunt cele situate pe teritoriul României reprezentând teritoriul delimitat de frontiera de stat a României, în conformitate cu prevederile Ordonanței de urgență a Guvernului nr. 105/2001, aprobată cu modificări prin Legea nr. 243/2002, cu modificările și completările ulterioare. Nu intră sub incidența prevederilor prezentului titlu construcțiile situate în marea teritorială a României, astfel cum este definită de Legea nr. 17/1990 privind regimul juridic al apelor maritime interioare, al mării teritoriale, al zonei contigue și al zonei economice exclusive ale României, republicată, cu completările ulterioare. (12) În sensul alin. (1) lit. a), valoarea netă a construcțiilor reprezintă valoarea evidențiată în soldul debitor al conturilor corespunzătoare construcțiilor din care se scade valoarea contabilă cumulată a amortizării acestora. (13) Nu sunt considerate construcții, în sensul alin. (1), investițiile efectuate de contribuabili la construcțiile care sunt utilizate în baza unor contracte/acorduri sau a altor acte juridice prin care se constituie drepturi de administrare/concesiune/ folosință cu titlu gratuit/închiriere sau, după caz, în baza unor contracte de închiriere/locație de gestiune/asociere în participațiune și altele asemenea, dacă, până la data de 31 decembrie a anului anterior/în ultima zi a anului fiscal modificat anterior celui pentru care se datorează impozitul pe construcții, aceste investiții nu se concretizează în construcții definite potrivit art. 497. (14) Nu se datorează impozit pe construcții pentru construcțiile care sunt scutite de impozitul pe clădiri/taxa pe clădiri potrivit prevederilor titlului IX.\" 3. La articolul 498, după alineatul (2) se introduc două noi alineate, alin. (21) și (22), cu următorul cuprins: \"(21) Contribuabilii care încetează să existe în cursul anului recalculează, în mod corespunzător, impozitul pe construcții, determinat potrivit prezentului articol, aferent perioadei din anul calendaristic/anul modificat pentru care contribuabilul a existat, prin împărțirea impozitului pe construcții anual la 365 de zile calendaristice și înmulțirea cu numărul de zile aferent perioadei din anul calendaristic/anul modificat pentru care contribuabilul a existat. (22) Contribuabilii nou-înființați datorează impozit pe construcții începând cu anul înființării, iar impozitul pe construcții se determină luând în considerare construcțiile din patrimoniu și/sau din contractele de administrare/concesiune/folosință cu titlu gratuit/închiriere, existente în a 30-a zi inclusiv de la data înregistrării contribuabililor, potrivit legii, în situația în care această dată nu depășește ultima zi a anului înființării. În acest caz, impozitul pe construcții determinat potrivit regulilor prezentului articol se recalculează pentru perioada cuprinsă între data înregistrării contribuabililor și ultima zi inclusiv a anului calendaristic/anului modificat, în care contribuabilul s-a înființat, prin împărțirea impozitului pe construcții anual la 365 de zile calendaristice și înmulțirea cu numărul de zile aferent perioadei respective.\" 4. La articolul 499, după alineatul (2) se introduce un nou alineat, alin. (21), cu următorul cuprins: \"(21) Contribuabilii care intră sub incidența art. 16 alin. (5) au în vedere și următoarele: a) calcularea și declararea impozitului pe construcții se efectuează până la data de 25 inclusiv a lunii a cincea a anului fiscal modificat pentru care se datorează impozitul; b) plata impozitului pe construcții se efectuează în două rate egale până în ultima zi inclusiv a celei de-a șasea luni a anului fiscal modificat, respectiv până în ultima zi inclusiv a celei de-a zecea luni a anului fiscal modificat, pentru care se datorează impozitul.\" 5. La articolul 499, alineatele (3) și (4) se modifică și vor avea următorul cuprins: \"(3) Prin excepție de la alin. (1) - (21), contribuabilii care încetează să existe în cursul anului au obligația de a declara și de a plăti impozitul determinat conform art. 498, până la data încheierii perioadei din an în care contribuabilii au existat. În cazul în care contribuabilii încetează să existe ulterior termenului prevăzut la alin. (1), respectiv la alin. (21) lit. a), după caz, se depune declarație rectificativă. (4) Prin excepție de la alin. (1) - (21), contribuabilii nou-înființați au obligația de a declara și plăti impozitul determinat conform art. 498, până la data de 25 ianuarie inclusiv a anului următor celui în care s-au înființat, respectiv până la data de 25 inclusiv a primei luni a anului fiscal modificat următor celui în care s-au înființat.\" 6. La articolul 499, după alineatul (4) se introduc două noi alineate, alin. (41) și (42), cu următorul cuprins: \"(41) Contribuabilii care declară și plătesc anticipat impozitul anual pe construcții până la data de 25 mai inclusiv a anului pentru care se datorează impozitul, respectiv până la data de 25 inclusiv a lunii a cincea a anului fiscal modificat pentru care se datorează impozitul beneficiază de o bonificație de 10% din valoarea impozitului. (42) Contribuabilii care încetează să existe în cursul anului și au plătit anticipat impozitul anual pe construcții potrivit alin. (41) recalculează bonificația de 10% prin raportare la impozitul determinat potrivit art. 498 alin. (21).\" Art. II - (1) Prin derogare de la prevederile art. 4 alin. (3) din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare, prevederile art. I intră în vigoare la data publicării prezentei ordonanțe de urgență în Monitorul Oficial al României, Partea I. (2) Prevederile art. I se aplică începând cu anul fiscal 2025/anul fiscal modificat care începe în anul 2025.",
+      "key_extracts": {
+        "art_I_and_art_II_title_X_0_5pct_0_25pct_10pct_bonus": {
+          "article": "Art. I - Art. II",
+          "lanes": [
+            "lane-t2s1-t10s1"
+          ],
+          "text": "Art. I - Titlul X din Legea nr. 227/2015 privind Codul fiscal, publicată în Monitorul Oficial al României, Partea I, nr. 688 din 10 septembrie 2015, cu modificările și completările ulterioare, se modifică și se completează după cum urmează: 1. La articolul 498, alineatul (1) se modifică și va avea următorul cuprins: \"(1) Impozitul pe construcții anual se calculează astfel: a) prin aplicarea unei cote de 0,5% asupra valorii nete a construcțiilor, altele decât cele prevăzute la lit. b), pentru care nu se datorează impozit pe clădiri/taxa pe clădiri potrivit prevederilor titlului IX, existente în patrimoniul contribuabililor la data de 31 decembrie a anului anterior/în ultima zi a anului fiscal modificat anterior celui pentru care se datorează impozitul pe construcții; b) prin aplicarea unei cote de 0,25% asupra valorii construcțiilor din contracte/acorduri sau alte acte juridice prin care se constituie drepturi de administrare/concesiune/folosință cu titlu gratuit/închiriere, în cazul celor aparținând domeniului public/privat al statului sau al unităților administrativ-teritoriale, existente la data de 31 decembrie a anului anterior/în ultima zi a anului fiscal modificat anterior celui pentru care se datorează impozitul pe construcții, pentru care nu se datorează taxa pe clădiri potrivit prevederilor titlului IX; în acest caz, impozitul este datorat de contribuabilii care le au în administrare/concesiune/ folosință cu titlu gratuit/închiriere.\" 2. La articolul 498, după alineatul (1) se introduc patru noi alineate, alin. (11) - (14), cu următorul cuprins: \"(11) Construcțiile prevăzute la alin. (1) sunt cele situate pe teritoriul României reprezentând teritoriul delimitat de frontiera de stat a României, în conformitate cu prevederile Ordonanței de urgență a Guvernului nr. 105/2001, aprobată cu modificări prin Legea nr. 243/2002, cu modificările și completările ulterioare. Nu intră sub incidența prevederilor prezentului titlu construcțiile situate în marea teritorială a României, astfel cum este definită de Legea nr. 17/1990 privind regimul juridic al apelor maritime interioare, al mării teritoriale, al zonei contigue și al zonei economice exclusive ale României, republicată, cu completările ulterioare. (12) În sensul alin. (1) lit. a), valoarea netă a construcțiilor reprezintă valoarea evidențiată în soldul debitor al conturilor corespunzătoare construcțiilor din care se scade valoarea contabilă cumulată a amortizării acestora. (13) Nu sunt considerate construcții, în sensul alin. (1), investițiile efectuate de contribuabili la construcțiile care sunt utilizate în baza unor contracte/acorduri sau a altor acte juridice prin care se constituie drepturi de administrare/concesiune/ folosință cu titlu gratuit/închiriere sau, după caz, în baza unor contracte de închiriere/locație de gestiune/asociere în participațiune și altele asemenea, dacă, până la data de 31 decembrie a anului anterior/în ultima zi a anului fiscal modificat anterior celui pentru care se datorează impozitul pe construcții, aceste investiții nu se concretizează în construcții definite potrivit art. 497. (14) Nu se datorează impozit pe construcții pentru construcțiile care sunt scutite de impozitul pe clădiri/taxa pe clădiri potrivit prevederilor titlului IX.\" 3. La articolul 498, după alineatul (2) se introduc două noi alineate, alin. (21) și (22), cu următorul cuprins: \"(21) Contribuabilii care încetează să existe în cursul anului recalculează, în mod corespunzător, impozitul pe construcții, determinat potrivit prezentului articol, aferent perioadei din anul calendaristic/anul modificat pentru care contribuabilul a existat, prin împărțirea impozitului pe construcții anual la 365 de zile calendaristice și înmulțirea cu numărul de zile aferent perioadei din anul calendaristic/anul modificat pentru care contribuabilul a existat. (22) Contribuabilii nou-înființați datorează impozit pe construcții începând cu anul înființării, iar impozitul pe construcții se determină luând în considerare construcțiile din patrimoniu și/sau din contractele de administrare/concesiune/folosință cu titlu gratuit/închiriere, existente în a 30-a zi inclusiv de la data înregistrării contribuabililor, potrivit legii, în situația în care această dată nu depășește ultima zi a anului înființării. În acest caz, impozitul pe construcții determinat potrivit regulilor prezentului articol se recalculează pentru perioada cuprinsă între data înregistrării contribuabililor și ultima zi inclusiv a anului calendaristic/anului modificat, în care contribuabilul s-a înființat, prin împărțirea impozitului pe construcții anual la 365 de zile calendaristice și înmulțirea cu numărul de zile aferent perioadei respective.\" 4. La articolul 499, după alineatul (2) se introduce un nou alineat, alin. (21), cu următorul cuprins: \"(21) Contribuabilii care intră sub incidența art. 16 alin. (5) au în vedere și următoarele: a) calcularea și declararea impozitului pe construcții se efectuează până la data de 25 inclusiv a lunii a cincea a anului fiscal modificat pentru care se datorează impozitul; b) plata impozitului pe construcții se efectuează în două rate egale până în ultima zi inclusiv a celei de-a șasea luni a anului fiscal modificat, respectiv până în ultima zi inclusiv a celei de-a zecea luni a anului fiscal modificat, pentru care se datorează impozitul.\" 5. La articolul 499, alineatele (3) și (4) se modifică și vor avea următorul cuprins: \"(3) Prin excepție de la alin. (1) - (21), contribuabilii care încetează să existe în cursul anului au obligația de a declara și de a plăti impozitul determinat conform art. 498, până la data încheierii perioadei din an în care contribuabilii au existat. În cazul în care contribuabilii încetează să existe ulterior termenului prevăzut la alin. (1), respectiv la alin. (21) lit. a), după caz, se depune declarație rectificativă. (4) Prin excepție de la alin. (1) - (21), contribuabilii nou-înființați au obligația de a declara și plăti impozitul determinat conform art. 498, până la data de 25 ianuarie inclusiv a anului următor celui în care s-au înființat, respectiv până la data de 25 inclusiv a primei luni a anului fiscal modificat următor celui în care s-au înființat.\" 6. La articolul 499, după alineatul (4) se introduc două noi alineate, alin. (41) și (42), cu următorul cuprins: \"(41) Contribuabilii care declară și plătesc anticipat impozitul anual pe construcții până la data de 25 mai inclusiv a anului pentru care se datorează impozitul, respectiv până la data de 25 inclusiv a lunii a cincea a anului fiscal modificat pentru care se datorează impozitul beneficiază de o bonificație de 10% din valoarea impozitului. (42) Contribuabilii care încetează să existe în cursul anului și au plătit anticipat impozitul anual pe construcții potrivit alin. (41) recalculează bonificația de 10% prin raportare la impozitul determinat potrivit art. 498 alin. (21).\" Art. II - (1) Prin derogare de la prevederile art. 4 alin. (3) din Legea nr. 227/2015 privind Codul fiscal, cu modificările și completările ulterioare, prevederile art. I intră în vigoare la data publicării prezentei ordonanțe de urgență în Monitorul Oficial al României, Partea I. (2) Prevederile art. I se aplică începând cu anul fiscal 2025/anul fiscal modificat care începe în anul 2025.",
+          "chars": 7312,
+          "text_sha256": "e524fde2d51d25b5d430abd7993be1fc8826af951c3685c58b08e427cdc40be9",
+          "pages": [
+            3,
+            4,
+            5
+          ]
+        }
+      },
+      "verified_facts": {
+        "pdf_pages": 10,
+        "private_constructions_rate_pct": "0.5% on net book value (debit balance minus accumulated accounting depreciation)",
+        "public_domain_concessions_rate_pct": "0.25% on contract value",
+        "early_payment_bonus": "10% bonus if declared and paid in full by May 25 inclusive (Art. 499(4^1))",
+        "applicable_from": "FY 2025 / modified FY starting 2025 (repealed from FY 2027 by OUG 89/2025 Art. I pct. 52)"
+      }
+    }
+  ],
+  "summary_rates_and_thresholds_2025_2026": {
+    "minimum_wage_general": {
+      "2025-01-01_to_2026-06-30": {
+        "gross_ron": 4050,
+        "hours": "165.334",
+        "hourly_ron": "24.496",
+        "act": "HG nr. 1506/2024 Art. 1"
+      },
+      "2026-07-01_onward": {
+        "gross_ron": 4325,
+        "hours": "166.667",
+        "hourly_ron": "25.949",
+        "act": "HG nr. 146/2026 Art. 1"
+      }
+    },
+    "minimum_wage_sectors": {
+      "construction_2025_2026": {
+        "gross_ron": 4582,
+        "hours": "165.334",
+        "hourly_ron": "27.714",
+        "act": "OUG nr. 156/2024 Art. LXIX (repealed OUG 93/2023 via Art. LXVIII)"
+      },
+      "agriculture_food_2025": {
+        "gross_ron": 4050,
+        "hours": "165.334",
+        "hourly_ron": "24.496",
+        "act": "OUG nr. 156/2024 Art. LXX"
+      }
+    },
+    "sector_tax_exemptions_repeal": {
+      "effective_date": "2025-01-01 (from January 2025 income)",
+      "repealed_provisions": [
+        "Art. 60 pct. 2 (IT)",
+        "Art. 60 pct. 5 (construction)",
+        "Art. 60 pct. 7 (agriculture/food)",
+        "Art. 60^1",
+        "Art. 138^1",
+        "Art. 138^2",
+        "Art. 138^4",
+        "Art. 138^5"
+      ],
+      "act": "OUG nr. 156/2024 Art. LXIV pct. 7, 8, 10-13 & Art. LXV(3)"
+    },
+    "nontaxable_min_wage_slice": {
+      "2025-01-01_to_2025-12-31": {
+        "slice_ron": 300,
+        "gross_cap_ron_incl": 4300,
+        "base_salary_req": "equal to HG MW (4,050)",
+        "part_time_floor_reduction_ron": 300,
+        "act": "OUG nr. 156/2024 Art. LXVI"
+      },
+      "2026-01-01_to_2026-06-30": {
+        "slice_ron": 300,
+        "gross_cap_ron_incl": 4300,
+        "base_salary_req": "equal to statutory MW (4,050)",
+        "part_time_floor_reduction_ron": 300,
+        "act": "OUG nr. 89/2025 Art. III"
+      },
+      "2026-07-01_to_2026-12-31": {
+        "slice_ron": 200,
+        "gross_cap_ron_incl": 4600,
+        "base_salary_req": "equal to statutory MW (4,325)",
+        "part_time_floor_reduction_ron": 200,
+        "act": "OUG nr. 89/2025 Art. III"
+      },
+      "excluded_from_gross_cap": [
+        "tichete de masa",
+        "vouchere de vacanta",
+        "indemnizatia de hrana"
+      ]
+    },
+    "meal_voucher_max_nominal_ron": {
+      "2024-10_to_2025-03": {
+        "cap_ron": "40.04",
+        "act": "Ordin comun MF/MMSS nr. 4.679/2.024/2024"
+      },
+      "2025-04_to_2025-10": {
+        "cap_ron": "40.18",
+        "act": "Ordin comun MF/MMFTSS nr. 484/280/2025 (Apr-Sep 2025; no separate Oct 2025 order)"
+      },
+      "2025-11_to_2026-09": {
+        "cap_ron": "45.00",
+        "act": "Legea nr. 201/2025 Art. I pct. 1 & Art. II (amending Legea 165/2018 Art. 14)"
+      },
+      "2026-10_to_2027-03": {
+        "cap_ron": "45.00",
+        "act": "Ordin comun MF/MMFTSS nr. 1.254/1.188/2026"
+      }
+    },
+    "personal_deduction_and_rounding": {
+      "table_source": "Fiscal Code Art. 77(4) (enacted by OG nr. 16/2022 Art. I pct. 40; NO separate OMF 140/2023)",
+      "rounding_rule": "Fiscal Code Art. 66: <= 50 bani inclusive rounds DOWN, > 50 bani rounds UP to 1 leu (differs from OPANAF 727/2019 accessories rule >= 50 bani UP)",
+      "additional_2026_payroll_deductions": "OUG nr. 8/2026 Art. 6 pct. 29-37 (from March 2026 income): 400 EUR/yr occupational pensions & PEPP + 400 EUR/yr employee ETF/stocks/bonds via Art. 96^1(1) intermediaries"
+    },
+    "pensions_2025_2027": {
+      "income_tax_floor_ron": 3000,
+      "cass_rate_pct": 10,
+      "cass_threshold_ron_per_pension_right": 3000,
+      "cass_window": "2025-08-01 to 2027-12-31 (exempt again from 2028-01-01 per Art. 220^8(4))",
+      "income_tax_base_formula": "max(0, gross_pension - 3000 - CASS)",
+      "act": "Legea nr. 141/2025 Art. II pct. 7, 18, 21, 25, 26, 28, 40 & Art. VII(3)"
+    },
+    "capital_gains_and_dividends": {
+      "dividends_2025": {
+        "rate_pct": 10,
+        "act": "OUG nr. 156/2024 Art. LXIV pct. 1, 9, 15 (2024 interim dividends protected at 8%)"
+      },
+      "dividends_2026": {
+        "rate_pct": 16,
+        "act": "Legea nr. 141/2025 Art. II pct. 1, 5, 41 & Art. VII(1)(a),(c),(h) (2025 interim dividends protected at 10%)"
+      },
+      "resident_broker_art_97_8_1_2025": {
+        "gte_365d_pct": 1,
+        "lt_365d_pct": 3
+      },
+      "resident_broker_art_97_8_1_2026": {
+        "gte_365d_pct": 3,
+        "lt_365d_pct": 6,
+        "ordering": "FIFO per symbol",
+        "act": "Legea nr. 239/2025 Art. XII pct. 12 & Art. XIII(1)(a),(2)(c)"
+      },
+      "direct_or_foreign_broker_art_123_1_2_2026": {
+        "rate_pct": 16,
+        "act": "Legea nr. 239/2025 Art. XII pct. 16 & Art. XIII(1)(a)"
+      },
+      "crypto_art_116_2_1_2026": {
+        "rate_pct": 16,
+        "de_minimis_tx_lt_ron": 200,
+        "de_minimis_annual_lte_ron": 600,
+        "act": "Legea nr. 239/2025 Art. XII pct. 13-15 & Art. XIII(1)(a),(2)(d)"
+      },
+      "foreign_market_ro_corporate_bonds_art_97_1": {
+        "rate_pct": 10,
+        "via": "D212",
+        "effective": "2025-08-01",
+        "act": "Legea nr. 141/2025 Art. II pct. 6"
+      },
+      "gambling_art_110_2_from_2025_08_01": {
+        "brackets": "4% <=10,000; 400+20% (10,000..66,750]; 11,750+40% >66,750",
+        "act": "Legea nr. 141/2025 Art. II pct. 8"
+      },
+      "other_sources_art_115_1_2026": {
+        "rate_10pct": "art. 114(2) lit. a)-g), j)-k^1), m^2)",
+        "rate_16pct": "art. 114(2) lit. h), i)",
+        "act": "OUG nr. 89/2025 Art. I pct. 8"
+      }
+    },
+    "title_II_1_and_title_X_and_title_X_1": {
+      "title_II_1_bank_tax_art_46_1": {
+        "2025_H1_pct": 2,
+        "2025_H2_pct": 4,
+        "2026_pct": 4,
+        "small_bank_lt_0_2pct_market_share_pct": 2,
+        "act": "Legea nr. 141/2025 Art. II pct. 2-3"
+      },
+      "title_II_1_oil_gas_icas_art_46_2": {
+        "rate_pct": 0.5,
+        "sunset": "2026-12-31 inclusive (or end of modified FY ending 2027)",
+        "act": "OUG nr. 89/2025 Art. I pct. 3"
+      },
+      "title_II_imca_art_18_1": {
+        "2025_pct": 1.0,
+        "2026_pct": 0.5,
+        "sunset": "2026-12-31 inclusive",
+        "act": "OUG nr. 89/2025 Art. I pct. 1"
+      },
+      "title_X_construction_tax_art_498_499": {
+        "private_net_val_pct": 0.5,
+        "public_domain_pct": 0.25,
+        "may_25_bonus_pct": 10,
+        "repealed_from": "FY 2027",
+        "acts": [
+          "OUG nr. 156/2024 Art. LXIV pct. 16-19",
+          "OUG nr. 21/2025 Art. I-II",
+          "OUG nr. 89/2025 Art. I pct. 52"
+        ]
+      },
+      "title_X_1_luxury_tax_art_500_2": {
+        "2025_pct": 0.3,
+        "2026_pct": 0.9,
+        "residential_threshold_ron": 2500000,
+        "car_threshold_ron": 375000,
+        "act": "Legea nr. 239/2025 Art. XII pct. 51 & Art. XIII(1)(a)"
+      }
+    }
+  }
+}

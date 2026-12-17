@@ -1,0 +1,208 @@
+{
+  "source": "legislatie.just.ro/Public/DetaliiDocument/171282",
+  "snapshot_date": "2026-12-10",
+  "defects": [
+    {
+      "defect_id": "PORTAL_DEFECT_ART_168_PARA_9_3",
+      "severity": "medium",
+      "category": "mislabelled_paragraph_designation",
+      "art": "168",
+      "art_dom_id": "id_artA3390",
+      "expected_para": "9^3",
+      "displayed_para": "9^2",
+      "both_repealed": true,
+      "summary": "Portalul Legislativ renders Art. 168 alin. (9^3) with S_ALN_TTL '(9^2)' at id_litA100002106, creating a duplicate '(9^2)' immediately after the real '(9^2)' (id_litA100002105). The node's own embedded repeal note (id_parA13864717) explicitly names 'Alineatul (9^3) din Articolul 168' repealed effective 2018-01-01 by OUG nr. 79/2017 Art. I pct. 76 (MO nr. 885 / 10.11.2017).",
+      "dom_relationship": "consecutive_siblings_in_id_artA3390_bdy",
+      "adjacent_true_node": {
+        "dom_id": "id_litA100002105",
+        "dom_class": "S_ALN",
+        "parent_dom_id": "id_artA3390_bdy",
+        "parent_class": "S_ART_BDY",
+        "displayed_label": "(9^2)",
+        "clean_text": "Abrogat.",
+        "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+        "byte_start": 3297009,
+        "byte_end": 3297819,
+        "byte_len": 810,
+        "span_sha256": "0a3028fb126d2f048a16fbd28a869deb712709d76c75a6476bb4006ce4e193d3",
+        "embedded_notes": [
+          {
+            "dom_id": "id_parA13864716",
+            "text": "(la 01-01-2018, Alineatul (9^2) din Articolul 168 , Sectiunea a 4-a , Capitolul III , Titlul V a fost abrogat de Punctul 76, Articolul I din ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017, publicată în MONITORUL OFICIAL nr. 885 din 10 noiembrie 2017 )"
+          }
+        ],
+        "raw_html": "<span class=\"S_ALN\" style=\"display: block; color:blue;\" id=\"id_litA100002105\"><span class=\"S_ALN_TTL\" id=\"id_litA100002105_ttl\" onMouseOver=\"marcheaza(id_litA100002105_ttl,id_litA100002105)\" onMouseOut=\"demarcheaza(id_litA100002105_ttl,id_litA100002105)\" onMouseDown=\"plusMinus(id_litA100002105_short,id_litA100002105_bdy)\">(9^2)<!----></span> <span class=\"S_ALN_BDY\" id=\"id_litA100002105_bdy\">Abrogat.<span class=\"S_PAR\" style=\"display: block; color:blue;white-space:normal;line-height:100%;\" id=\"id_parA13864716\">\n\t\t\t(la 01-01-2018, \n\t\t\tAlineatul (9^2)  din  Articolul 168 , Sectiunea a 4-a , Capitolul III , Titlul V  a fost abrogat de Punctul 76, Articolul I din ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017, publicată în MONITORUL OFICIAL nr. 885 din 10 noiembrie 2017\n\t\t\t)\n\t</span></span></span>"
+      },
+      "defective_node": {
+        "dom_id": "id_litA100002106",
+        "dom_class": "S_ALN",
+        "parent_dom_id": "id_artA3390_bdy",
+        "parent_class": "S_ART_BDY",
+        "displayed_label": "(9^2)",
+        "clean_text": "Abrogat.",
+        "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+        "byte_start": 3297819,
+        "byte_end": 3298629,
+        "byte_len": 810,
+        "span_sha256": "c2450749d1d6e2e39821ebbe8a14c7874befbccbc1728cd6ef528e946551c1a5",
+        "embedded_notes": [
+          {
+            "dom_id": "id_parA13864717",
+            "text": "(la 01-01-2018, Alineatul (9^3) din Articolul 168 , Sectiunea a 4-a , Capitolul III , Titlul V a fost abrogat de Punctul 76, Articolul I din ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017, publicată în MONITORUL OFICIAL nr. 885 din 10 noiembrie 2017 )"
+          }
+        ],
+        "raw_html": "<span class=\"S_ALN\" style=\"display: block; color:blue;\" id=\"id_litA100002106\"><span class=\"S_ALN_TTL\" id=\"id_litA100002106_ttl\" onMouseOver=\"marcheaza(id_litA100002106_ttl,id_litA100002106)\" onMouseOut=\"demarcheaza(id_litA100002106_ttl,id_litA100002106)\" onMouseDown=\"plusMinus(id_litA100002106_short,id_litA100002106_bdy)\">(9^2)<!----></span> <span class=\"S_ALN_BDY\" id=\"id_litA100002106_bdy\">Abrogat.<span class=\"S_PAR\" style=\"display: block; color:blue;white-space:normal;line-height:100%;\" id=\"id_parA13864717\">\n\t\t\t(la 01-01-2018, \n\t\t\tAlineatul (9^3)  din  Articolul 168 , Sectiunea a 4-a , Capitolul III , Titlul V  a fost abrogat de Punctul 76, Articolul I din ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017, publicată în MONITORUL OFICIAL nr. 885 din 10 noiembrie 2017\n\t\t\t)\n\t</span></span></span>"
+      },
+      "propagated_to_lexifina": true,
+      "lexifina_lines": [
+        {
+          "line": 29,
+          "text": "(9^2) Abrogat."
+        },
+        {
+          "line": 30,
+          "text": "(9^2) Abrogat."
+        }
+      ]
+    },
+    {
+      "defect_id": "PORTAL_DEFECT_ART_342_PARA_1_3",
+      "severity": "high",
+      "category": "duplicate_active_operative_paragraph",
+      "art": "342",
+      "art_dom_id": "id_artA6668",
+      "expected_para": "1^3",
+      "displayed_para": "1^3",
+      "both_active": true,
+      "summary": "Portalul Legislativ emits two consecutive, byte-contiguous active sibling S_ALN spans for Art. 342 alin. (1^3) directly inside id_artA6668_bdy (NOT nested): id_litA11447093 and id_litA38066496. Both have identical normalize_v1 clean statutory text (SHA-256 identical) and consecutive amendment note IDs (id_parA26143849 and id_parA26143850) citing the exact same OG nr. 4/2022 Art. I pct. 22 (MO nr. 92 / 28.01.2022, effective 2022-02-01).",
+      "dom_relationship": "contiguous_siblings_in_id_artA6668_bdy_not_nested",
+      "clean_text_identical": true,
+      "first_node": {
+        "dom_id": "id_litA11447093",
+        "dom_class": "S_ALN",
+        "parent_dom_id": "id_artA6668_bdy",
+        "parent_class": "S_ART_BDY",
+        "displayed_label": "(1^3)",
+        "clean_text": "În situația în care doi sau mai mulți mici producători independenți cooperează, iar producția lor cumulată realizată în ultimele 12 luni consecutive de funcționare nu depășește limitele cantitative prevăzute la alin. (1^2) , se consideră că producția este realizată de un singur mic producător independent.",
+        "text_sha256": "e03eb1d5ced814d43b075f4e96a4eccb96fa3334ac31f2b2864b9ffcf9339ddc",
+        "byte_start": 5589803,
+        "byte_end": 5590918,
+        "byte_len": 1115,
+        "span_sha256": "9fe8280c6b9455933b58bf7c48a6b129fc3cc1784d1314d5377c115add7fa6a1",
+        "embedded_notes": [
+          {
+            "dom_id": "id_parA26143849",
+            "text": "(la 01-02-2022, Articolul 342 din Sectiunea a 2-a , Capitolul I , Titlul VIII a fost completat de Punctul 22, Articolul I din ORDONANȚA nr. 4 din 27 ianuarie 2022, publicată în MONITORUL OFICIAL nr. 92 din 28 ianuarie 2022 )"
+          }
+        ],
+        "raw_html": "<span class=\"S_ALN\" style=\"display: block; color:blue;\" id=\"id_litA11447093\"><span class=\"S_ALN_TTL\" id=\"id_litA11447093_ttl\" onMouseOver=\"marcheaza(id_litA11447093_ttl,id_litA11447093)\" onMouseOut=\"demarcheaza(id_litA11447093_ttl,id_litA11447093)\" onMouseDown=\"plusMinus(id_litA11447093_short,id_litA11447093_bdy)\">(1^3)<!----></span> <span class=\"S_ALN_BDY\" id=\"id_litA11447093_bdy\">În situația în care doi sau mai mulți mici producători independenți cooperează, iar producția lor cumulată realizată în ultimele 12 luni consecutive de funcționare nu depășește limitele cantitative prevăzute la <span class=\"S_LGI\">alin. (1^2)</span>, se consideră că producția este realizată de un singur mic producător independent.<span class=\"S_PAR\" style=\"display: block; color:blue;white-space:normal;line-height:100%;\" id=\"id_parA26143849\">\n\t\t\t(la 01-02-2022, \n\t\t\tArticolul 342  din  Sectiunea a 2-a , Capitolul I , Titlul VIII  a fost completat de Punctul 22, Articolul I din ORDONANȚA nr. 4 din 27 ianuarie 2022, publicată în MONITORUL OFICIAL nr. 92 din 28 ianuarie 2022\n\t\t\t)\n\t</span></span></span>"
+      },
+      "duplicate_node": {
+        "dom_id": "id_litA38066496",
+        "dom_class": "S_ALN",
+        "parent_dom_id": "id_artA6668_bdy",
+        "parent_class": "S_ART_BDY",
+        "displayed_label": "(1^3)",
+        "clean_text": "În situația în care doi sau mai mulți mici producători independenți cooperează, iar producția lor cumulată realizată în ultimele 12 luni consecutive de funcționare nu depășește limitele cantitative prevăzute la alin. (1^2) , se consideră că producția este realizată de un singur mic producător independent.",
+        "text_sha256": "e03eb1d5ced814d43b075f4e96a4eccb96fa3334ac31f2b2864b9ffcf9339ddc",
+        "byte_start": 5590918,
+        "byte_end": 5592033,
+        "byte_len": 1115,
+        "span_sha256": "b57b7d743de04f580880c9fdad0bea111b125cad6f147ac467b9234e57b8dce8",
+        "embedded_notes": [
+          {
+            "dom_id": "id_parA26143850",
+            "text": "(la 01-02-2022, Articolul 342 din Sectiunea a 2-a , Capitolul I , Titlul VIII a fost completat de Punctul 22, Articolul I din ORDONANȚA nr. 4 din 27 ianuarie 2022, publicată în MONITORUL OFICIAL nr. 92 din 28 ianuarie 2022 )"
+          }
+        ],
+        "raw_html": "<span class=\"S_ALN\" style=\"display: block; color:blue;\" id=\"id_litA38066496\"><span class=\"S_ALN_TTL\" id=\"id_litA38066496_ttl\" onMouseOver=\"marcheaza(id_litA38066496_ttl,id_litA38066496)\" onMouseOut=\"demarcheaza(id_litA38066496_ttl,id_litA38066496)\" onMouseDown=\"plusMinus(id_litA38066496_short,id_litA38066496_bdy)\">(1^3)<!----></span> <span class=\"S_ALN_BDY\" id=\"id_litA38066496_bdy\">În situația în care doi sau mai mulți mici producători independenți cooperează, iar producția lor cumulată realizată în ultimele 12 luni consecutive de funcționare nu depășește limitele cantitative prevăzute la <span class=\"S_LGI\">alin. (1^2)</span>, se consideră că producția este realizată de un singur mic producător independent.<span class=\"S_PAR\" style=\"display: block; color:blue;white-space:normal;line-height:100%;\" id=\"id_parA26143850\">\n\t\t\t(la 01-02-2022, \n\t\t\tArticolul 342  din  Sectiunea a 2-a , Capitolul I , Titlul VIII  a fost completat de Punctul 22, Articolul I din ORDONANȚA nr. 4 din 27 ianuarie 2022, publicată în MONITORUL OFICIAL nr. 92 din 28 ianuarie 2022\n\t\t\t)\n\t</span></span></span>"
+      },
+      "propagated_to_lexifina": true,
+      "lexifina_lines": [
+        {
+          "line": 13,
+          "text": "(1^3) În situația în care doi sau mai mulți mici producători independenți cooperează, iar producția lor cumulată realizată în ultimele 12 luni consecutive de funcționare nu depășește limitele cantitative prevăzute la alin. (1^2), se consideră că producția este realizată de un singur mic producător independent."
+        },
+        {
+          "line": 14,
+          "text": "(1^3) În situația în care doi sau mai mulți mici producători independenți cooperează, iar producția lor cumulată realizată în ultimele 12 luni consecutive de funcționare nu depășește limitele cantitative prevăzute la alin. (1^2), se consideră că producția este realizată de un singur mic producător independent."
+        }
+      ]
+    }
+  ],
+  "quarantined_editorial_note_paragraphs": {
+    "count": 4,
+    "description": "S_ALN spans nested inside S_NTA editorial notes (excluded from operative corpus by DOM ownership gate).",
+    "items": [
+      {
+        "art": "46^2",
+        "dom_id": "id_litA1000505346",
+        "displayed_label": "(1)",
+        "owner_note_dom_id": "id_ntaA1000505342",
+        "byte_start": 1475284,
+        "byte_end": 1476780
+      },
+      {
+        "art": "46^2",
+        "dom_id": "id_litA1000505347",
+        "displayed_label": "(2)",
+        "owner_note_dom_id": "id_ntaA1000505342",
+        "byte_start": 1476780,
+        "byte_end": 1477552
+      },
+      {
+        "art": "46^2",
+        "dom_id": "id_litA1000505348",
+        "displayed_label": "(3)",
+        "owner_note_dom_id": "id_ntaA1000505342",
+        "byte_start": 1477552,
+        "byte_end": 1478470
+      },
+      {
+        "art": "46^2",
+        "dom_id": "id_litA1000505349",
+        "displayed_label": "(4)",
+        "owner_note_dom_id": "id_ntaA1000505342",
+        "byte_start": 1478470,
+        "byte_end": 1479122
+      }
+    ]
+  },
+  "non_operative_special_cases": {
+    "count": 1,
+    "description": "S_ALN paragraphs that are NOT marked 'Abrogat.' in Portalul Legislativ (so repealed=false for abrogat-prefix parity) yet contain NO operative statutory text because their enabling amending point was repealed before taking effect. Marked legal_status='eliminated', eliminated=true, operative=false in provenance/manifest.jsonl.",
+    "items": [
+      {
+        "case_id": "NON_OPERATIVE_ELIMINATED_ART_45_PARA_24",
+        "category": "eliminated_via_repeal_of_enabling_amending_point",
+        "art": "45",
+        "para": "24",
+        "dom_id": "id_litA1000508401",
+        "legal_status": "eliminated",
+        "repealed": false,
+        "eliminated": true,
+        "eliminated_on": "2026-01-01",
+        "operative": false,
+        "ever_applied": false,
+        "enabling_provision_repealed": "Art. XII pct. 2 din Legea nr. 239/2025 (MO nr. 1160 / 15.12.2025)",
+        "eliminating_act": "OUG nr. 89/2025 Art. VI pct. 1 (MO nr. 1203 / 2025-12-24)",
+        "summary": "Art. 45 alin. (24) (id_litA1000508401) carries only an elimination notice in its S_ALN_BDY because OUG nr. 89/2025 Art. VI pct. 1 (MO nr. 1203 / 24.12.2025) repealed Art. XII pct. 2 of Legea nr. 239/2025 before its proposed text took effect. Substantive lookups must treat this paragraph as non-operative (legal_status='eliminated', operative=false) while keeping repealed=false strictly for 'Abrogat.' provisions.",
+        "node": {
+          "dom_id": "id_litA1000508401",
+          "dom_class": "S_ALN",
+          "parent_dom_id": "id_artA1161_bdy",
+          "parent_class": "S_ART_BDY",
+          "displayed_label": "(24)",
+          "clean_text": "Eliminat prin abrogarea punctului 2, articolul XII din LEGEA nr. 239 din 15 decembrie 2025, publicată în MONITORUL OFICIAL nr. 1160 din 15 decembrie 2025 de către punctul 1, articolul VI din ORDONANȚA DE URGENȚĂ nr. 89 din 23 decembrie 2025, publicată în MONITORUL OFICIAL nr. 1203 din 24 decembrie 2025.",
+          "text_sha256": "f3318505d8d6c7bd86757a580c362ea0a2aa03ed039d83e901997933e41f9d4c",
+          "byte_start": 1294434,
+          "byte_end": 1295162,
+          "byte_len": 728,
+          "span_sha256": "94c21cf26561692834e7ff185b10d40c2bb447eadd5c841fcc83cd21dff3b163",
+          "embedded_notes": [],
+          "raw_html": "<span class=\"S_ALN\" style=\"display: block; color:blue;\" id=\"id_litA1000508401\"><span class=\"S_ALN_TTL\" id=\"id_litA1000508401_ttl\" onMouseOver=\"marcheaza(id_litA1000508401_ttl,id_litA1000508401)\" onMouseOut=\"demarcheaza(id_litA1000508401_ttl,id_litA1000508401)\" onMouseDown=\"plusMinus(id_litA1000508401_short,id_litA1000508401_bdy)\">(24)<!----></span> <span class=\"S_ALN_BDY\" id=\"id_litA1000508401_bdy\">Eliminat prin abrogarea punctului 2, articolul XII din LEGEA nr. 239 din 15 decembrie 2025, publicată în MONITORUL OFICIAL nr. 1160 din 15 decembrie 2025 de către punctul 1, articolul VI din ORDONANȚA DE URGENȚĂ nr. 89 din 23 decembrie 2025, publicată în MONITORUL OFICIAL nr. 1203 din 24 decembrie 2025.</span></span>"
+        }
+      }
+    ]
+  }
+}

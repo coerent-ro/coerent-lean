@@ -1,0 +1,3877 @@
+{
+  "source": "github.com/lexifina/romania-law (lege/2015/227)",
+  "header": "Codul fiscal · 149 versions, from 2016-01-01 (latest in force: 2026-08-08) · <https://legislatie.just.ro/Public/DetaliiDocument/171282>",
+  "article_count": 645,
+  "articles": {
+    "1": {
+      "file": "art-001.md",
+      "length": 1352,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "2": {
+      "file": "art-002.md",
+      "length": 948,
+      "changes": 3,
+      "last_changed": "2025-01-01"
+    },
+    "3": {
+      "file": "art-003.md",
+      "length": 1503,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "4": {
+      "file": "art-004.md",
+      "length": 1249,
+      "changes": 1,
+      "last_changed": "2023-09-20"
+    },
+    "5": {
+      "file": "art-005.md",
+      "length": 1630,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "6": {
+      "file": "art-006.md",
+      "length": 212,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "7": {
+      "file": "art-007.md",
+      "length": 27519,
+      "changes": 5,
+      "last_changed": "2021-01-01"
+    },
+    "8^1": {
+      "file": "art-008-1.md",
+      "length": 3966,
+      "changes": 1,
+      "last_changed": "2021-01-01"
+    },
+    "8": {
+      "file": "art-008.md",
+      "length": 5366,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "9": {
+      "file": "art-009.md",
+      "length": 1331,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "10": {
+      "file": "art-010.md",
+      "length": 289,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "11": {
+      "file": "art-011.md",
+      "length": 12099,
+      "changes": 1,
+      "last_changed": "2017-01-01"
+    },
+    "12": {
+      "file": "art-012.md",
+      "length": 2738,
+      "changes": 1,
+      "last_changed": "2021-01-01"
+    },
+    "13": {
+      "file": "art-013.md",
+      "length": 3094,
+      "changes": 5,
+      "last_changed": "2021-01-01"
+    },
+    "14": {
+      "file": "art-014.md",
+      "length": 907,
+      "changes": 1,
+      "last_changed": "2021-01-01"
+    },
+    "15": {
+      "file": "art-015.md",
+      "length": 5815,
+      "changes": 1,
+      "last_changed": "2016-01-01"
+    },
+    "16": {
+      "file": "art-016.md",
+      "length": 5214,
+      "changes": 2,
+      "last_changed": "2021-09-03"
+    },
+    "17": {
+      "file": "art-017.md",
+      "length": 116,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "18^1": {
+      "file": "art-018-1.md",
+      "length": 11905,
+      "changes": 5,
+      "last_changed": "2026-03-01"
+    },
+    "18^2": {
+      "file": "art-018-2.md",
+      "length": 26,
+      "changes": 2,
+      "last_changed": "2025-01-01"
+    },
+    "18^3": {
+      "file": "art-018-3.md",
+      "length": 26,
+      "changes": 3,
+      "last_changed": "2025-01-01"
+    },
+    "18": {
+      "file": "art-018.md",
+      "length": 613,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "19": {
+      "file": "art-019.md",
+      "length": 3137,
+      "changes": 1,
+      "last_changed": "2018-10-09"
+    },
+    "20^1": {
+      "file": "art-020-1.md",
+      "length": 4879,
+      "changes": 1,
+      "last_changed": "2026-03-01"
+    },
+    "20": {
+      "file": "art-020.md",
+      "length": 1833,
+      "changes": 1,
+      "last_changed": "2023-01-01"
+    },
+    "21": {
+      "file": "art-021.md",
+      "length": 4729,
+      "changes": 1,
+      "last_changed": "2018-10-09"
+    },
+    "22^1": {
+      "file": "art-022-1.md",
+      "length": 602,
+      "changes": 2,
+      "last_changed": "2017-09-15"
+    },
+    "22": {
+      "file": "art-022.md",
+      "length": 7069,
+      "changes": 11,
+      "last_changed": "2026-03-01"
+    },
+    "23": {
+      "file": "art-023.md",
+      "length": 5739,
+      "changes": 2,
+      "last_changed": "2026-03-01"
+    },
+    "24": {
+      "file": "art-024.md",
+      "length": 5892,
+      "changes": 2,
+      "last_changed": "2022-07-18"
+    },
+    "25^1": {
+      "file": "art-025-1.md",
+      "length": 26,
+      "changes": 2,
+      "last_changed": "2026-02-02"
+    },
+    "25": {
+      "file": "art-025.md",
+      "length": 25518,
+      "changes": 23,
+      "last_changed": "2026-03-01"
+    },
+    "26": {
+      "file": "art-026.md",
+      "length": 13950,
+      "changes": 5,
+      "last_changed": "2026-03-01"
+    },
+    "27": {
+      "file": "art-027.md",
+      "length": 24,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "28": {
+      "file": "art-028.md",
+      "length": 22938,
+      "changes": 4,
+      "last_changed": "2026-03-01"
+    },
+    "29": {
+      "file": "art-029.md",
+      "length": 3701,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "30": {
+      "file": "art-030.md",
+      "length": 1328,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "31": {
+      "file": "art-031.md",
+      "length": 4208,
+      "changes": 2,
+      "last_changed": "2024-01-01"
+    },
+    "32": {
+      "file": "art-032.md",
+      "length": 8548,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "33": {
+      "file": "art-033.md",
+      "length": 13372,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "34": {
+      "file": "art-034.md",
+      "length": 1067,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "35": {
+      "file": "art-035.md",
+      "length": 783,
+      "changes": 1,
+      "last_changed": "2021-01-01"
+    },
+    "36": {
+      "file": "art-036.md",
+      "length": 2212,
+      "changes": 1,
+      "last_changed": "2024-01-01"
+    },
+    "37": {
+      "file": "art-037.md",
+      "length": 2430,
+      "changes": 1,
+      "last_changed": "2024-01-01"
+    },
+    "38": {
+      "file": "art-038.md",
+      "length": 1555,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "39": {
+      "file": "art-039.md",
+      "length": 4228,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "40^1": {
+      "file": "art-040-1.md",
+      "length": 15811,
+      "changes": 2,
+      "last_changed": "2020-02-03"
+    },
+    "40^10": {
+      "file": "art-040-10.md",
+      "length": 693,
+      "changes": 1,
+      "last_changed": "2020-02-03"
+    },
+    "40^2": {
+      "file": "art-040-2.md",
+      "length": 7485,
+      "changes": 4,
+      "last_changed": "2024-12-05"
+    },
+    "40^3": {
+      "file": "art-040-3.md",
+      "length": 8618,
+      "changes": 3,
+      "last_changed": "2021-09-03"
+    },
+    "40^4": {
+      "file": "art-040-4.md",
+      "length": 895,
+      "changes": 1,
+      "last_changed": "2018-01-01"
+    },
+    "40^5": {
+      "file": "art-040-5.md",
+      "length": 5047,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "40^6": {
+      "file": "art-040-6.md",
+      "length": 4728,
+      "changes": 3,
+      "last_changed": "2020-12-24"
+    },
+    "40^7": {
+      "file": "art-040-7.md",
+      "length": 1129,
+      "changes": 1,
+      "last_changed": "2020-02-03"
+    },
+    "40^8": {
+      "file": "art-040-8.md",
+      "length": 824,
+      "changes": 1,
+      "last_changed": "2020-02-03"
+    },
+    "40^9": {
+      "file": "art-040-9.md",
+      "length": 514,
+      "changes": 1,
+      "last_changed": "2020-02-03"
+    },
+    "40": {
+      "file": "art-040.md",
+      "length": 602,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "41": {
+      "file": "art-041.md",
+      "length": 17502,
+      "changes": 3,
+      "last_changed": "2026-03-01"
+    },
+    "42^1": {
+      "file": "art-042-1.md",
+      "length": 171,
+      "changes": 1,
+      "last_changed": "2021-01-01"
+    },
+    "42^10": {
+      "file": "art-042-10.md",
+      "length": 488,
+      "changes": 1,
+      "last_changed": "2021-01-01"
+    },
+    "42^11": {
+      "file": "art-042-11.md",
+      "length": 227,
+      "changes": 1,
+      "last_changed": "2021-01-01"
+    },
+    "42^2": {
+      "file": "art-042-2.md",
+      "length": 2153,
+      "changes": 1,
+      "last_changed": "2021-01-01"
+    },
+    "42^3": {
+      "file": "art-042-3.md",
+      "length": 2754,
+      "changes": 2,
+      "last_changed": "2024-01-01"
+    },
+    "42^4": {
+      "file": "art-042-4.md",
+      "length": 1353,
+      "changes": 1,
+      "last_changed": "2021-01-01"
+    },
+    "42^5": {
+      "file": "art-042-5.md",
+      "length": 3087,
+      "changes": 3,
+      "last_changed": "2024-01-01"
+    },
+    "42^6": {
+      "file": "art-042-6.md",
+      "length": 569,
+      "changes": 1,
+      "last_changed": "2021-01-01"
+    },
+    "42^7": {
+      "file": "art-042-7.md",
+      "length": 1369,
+      "changes": 2,
+      "last_changed": "2024-01-01"
+    },
+    "42^8": {
+      "file": "art-042-8.md",
+      "length": 4268,
+      "changes": 1,
+      "last_changed": "2021-01-01"
+    },
+    "42^9": {
+      "file": "art-042-9.md",
+      "length": 2428,
+      "changes": 2,
+      "last_changed": "2026-03-01"
+    },
+    "42": {
+      "file": "art-042.md",
+      "length": 3422,
+      "changes": 7,
+      "last_changed": "2026-03-01"
+    },
+    "43": {
+      "file": "art-043.md",
+      "length": 2886,
+      "changes": 7,
+      "last_changed": "2025-08-01"
+    },
+    "44": {
+      "file": "art-044.md",
+      "length": 387,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "45": {
+      "file": "art-045.md",
+      "length": 12564,
+      "changes": 10,
+      "last_changed": "2026-03-01"
+    },
+    "46^1": {
+      "file": "art-046-1.md",
+      "length": 4923,
+      "changes": 2,
+      "last_changed": "2025-08-01"
+    },
+    "46^2": {
+      "file": "art-046-2.md",
+      "length": 13759,
+      "changes": 3,
+      "last_changed": "2026-01-01"
+    },
+    "46": {
+      "file": "art-046.md",
+      "length": 1764,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "47": {
+      "file": "art-047.md",
+      "length": 6223,
+      "changes": 10,
+      "last_changed": "2026-03-01"
+    },
+    "48": {
+      "file": "art-048.md",
+      "length": 4104,
+      "changes": 9,
+      "last_changed": "2026-03-01"
+    },
+    "49": {
+      "file": "art-049.md",
+      "length": 206,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "50": {
+      "file": "art-050.md",
+      "length": 267,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "51": {
+      "file": "art-051.md",
+      "length": 883,
+      "changes": 10,
+      "last_changed": "2026-01-01"
+    },
+    "52": {
+      "file": "art-052.md",
+      "length": 4157,
+      "changes": 9,
+      "last_changed": "2026-03-01"
+    },
+    "53": {
+      "file": "art-053.md",
+      "length": 4526,
+      "changes": 6,
+      "last_changed": "2026-03-01"
+    },
+    "54^1": {
+      "file": "art-054-1.md",
+      "length": 291,
+      "changes": 2,
+      "last_changed": "2024-01-01"
+    },
+    "54": {
+      "file": "art-054.md",
+      "length": 1849,
+      "changes": 8,
+      "last_changed": "2026-03-01"
+    },
+    "55": {
+      "file": "art-055.md",
+      "length": 1598,
+      "changes": 3,
+      "last_changed": "2024-01-01"
+    },
+    "56": {
+      "file": "art-056.md",
+      "length": 2830,
+      "changes": 12,
+      "last_changed": "2024-01-01"
+    },
+    "57": {
+      "file": "art-057.md",
+      "length": 387,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "58": {
+      "file": "art-058.md",
+      "length": 464,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "59": {
+      "file": "art-059.md",
+      "length": 4597,
+      "changes": 1,
+      "last_changed": "2021-01-01"
+    },
+    "60^1": {
+      "file": "art-060-1.md",
+      "length": 26,
+      "changes": 2,
+      "last_changed": "2025-01-01"
+    },
+    "60": {
+      "file": "art-060.md",
+      "length": 2752,
+      "changes": 16,
+      "last_changed": "2025-01-01"
+    },
+    "61": {
+      "file": "art-061.md",
+      "length": 889,
+      "changes": 1,
+      "last_changed": "2018-03-23"
+    },
+    "62": {
+      "file": "art-062.md",
+      "length": 9582,
+      "changes": 8,
+      "last_changed": "2026-03-01"
+    },
+    "63": {
+      "file": "art-063.md",
+      "length": 2194,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "64": {
+      "file": "art-064.md",
+      "length": 590,
+      "changes": 2,
+      "last_changed": "2018-03-23"
+    },
+    "65": {
+      "file": "art-065.md",
+      "length": 290,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "66": {
+      "file": "art-066.md",
+      "length": 206,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "67^1": {
+      "file": "art-067-1.md",
+      "length": 273,
+      "changes": 2,
+      "last_changed": "2018-03-23"
+    },
+    "67": {
+      "file": "art-067.md",
+      "length": 915,
+      "changes": 2,
+      "last_changed": "2026-01-01"
+    },
+    "68^1": {
+      "file": "art-068-1.md",
+      "length": 1760,
+      "changes": 3,
+      "last_changed": "2024-01-01"
+    },
+    "68^2": {
+      "file": "art-068-2.md",
+      "length": 1900,
+      "changes": 2,
+      "last_changed": "2022-02-03"
+    },
+    "68^3": {
+      "file": "art-068-3.md",
+      "length": 3084,
+      "changes": 1,
+      "last_changed": "2026-01-01"
+    },
+    "68": {
+      "file": "art-068.md",
+      "length": 16650,
+      "changes": 14,
+      "last_changed": "2026-03-01"
+    },
+    "69^1": {
+      "file": "art-069-1.md",
+      "length": 1726,
+      "changes": 3,
+      "last_changed": "2025-01-01"
+    },
+    "69^2": {
+      "file": "art-069-2.md",
+      "length": 818,
+      "changes": 3,
+      "last_changed": "2025-01-01"
+    },
+    "69^3": {
+      "file": "art-069-3.md",
+      "length": 259,
+      "changes": 1,
+      "last_changed": "2018-03-23"
+    },
+    "69": {
+      "file": "art-069.md",
+      "length": 4493,
+      "changes": 5,
+      "last_changed": "2026-01-01"
+    },
+    "70": {
+      "file": "art-070.md",
+      "length": 420,
+      "changes": 1,
+      "last_changed": "2018-03-23"
+    },
+    "71": {
+      "file": "art-071.md",
+      "length": 348,
+      "changes": 1,
+      "last_changed": "2018-03-23"
+    },
+    "72^1": {
+      "file": "art-072-1.md",
+      "length": 1172,
+      "changes": 1,
+      "last_changed": "2018-03-23"
+    },
+    "72": {
+      "file": "art-072.md",
+      "length": 2116,
+      "changes": 5,
+      "last_changed": "2024-01-01"
+    },
+    "73": {
+      "file": "art-073.md",
+      "length": 1872,
+      "changes": 4,
+      "last_changed": "2025-01-01"
+    },
+    "74": {
+      "file": "art-074.md",
+      "length": 24,
+      "changes": 1,
+      "last_changed": "2018-03-23"
+    },
+    "75": {
+      "file": "art-075.md",
+      "length": 24,
+      "changes": 2,
+      "last_changed": "2018-03-23"
+    },
+    "76": {
+      "file": "art-076.md",
+      "length": 29891,
+      "changes": 20,
+      "last_changed": "2026-03-01"
+    },
+    "77": {
+      "file": "art-077.md",
+      "length": 8403,
+      "changes": 2,
+      "last_changed": "2023-01-01"
+    },
+    "78": {
+      "file": "art-078.md",
+      "length": 9120,
+      "changes": 12,
+      "last_changed": "2026-03-01"
+    },
+    "79": {
+      "file": "art-079.md",
+      "length": 171,
+      "changes": 3,
+      "last_changed": "2019-04-01"
+    },
+    "80": {
+      "file": "art-080.md",
+      "length": 1781,
+      "changes": 1,
+      "last_changed": "2016-01-03"
+    },
+    "81": {
+      "file": "art-081.md",
+      "length": 1167,
+      "changes": 2,
+      "last_changed": "2022-07-18"
+    },
+    "82": {
+      "file": "art-082.md",
+      "length": 3076,
+      "changes": 3,
+      "last_changed": "2020-12-24"
+    },
+    "83": {
+      "file": "art-083.md",
+      "length": 2308,
+      "changes": 4,
+      "last_changed": "2026-01-01"
+    },
+    "84^1": {
+      "file": "art-084-1.md",
+      "length": 3707,
+      "changes": 3,
+      "last_changed": "2026-01-01"
+    },
+    "84": {
+      "file": "art-084.md",
+      "length": 4000,
+      "changes": 6,
+      "last_changed": "2026-01-01"
+    },
+    "85": {
+      "file": "art-085.md",
+      "length": 2797,
+      "changes": 6,
+      "last_changed": "2026-01-01"
+    },
+    "86": {
+      "file": "art-086.md",
+      "length": 24,
+      "changes": 4,
+      "last_changed": "2021-01-01"
+    },
+    "87": {
+      "file": "art-087.md",
+      "length": 24,
+      "changes": 5,
+      "last_changed": "2026-01-01"
+    },
+    "88": {
+      "file": "art-088.md",
+      "length": 24,
+      "changes": 2,
+      "last_changed": "2024-01-01"
+    },
+    "89": {
+      "file": "art-089.md",
+      "length": 206,
+      "changes": 2,
+      "last_changed": "2024-01-01"
+    },
+    "90": {
+      "file": "art-090.md",
+      "length": 24,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "91": {
+      "file": "art-091.md",
+      "length": 409,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "92": {
+      "file": "art-092.md",
+      "length": 711,
+      "changes": 2,
+      "last_changed": "2023-01-01"
+    },
+    "93": {
+      "file": "art-093.md",
+      "length": 4579,
+      "changes": 2,
+      "last_changed": "2021-01-01"
+    },
+    "94": {
+      "file": "art-094.md",
+      "length": 8017,
+      "changes": 2,
+      "last_changed": "2023-01-01"
+    },
+    "95^1": {
+      "file": "art-095-1.md",
+      "length": 1226,
+      "changes": 1,
+      "last_changed": "2023-01-01"
+    },
+    "95": {
+      "file": "art-095.md",
+      "length": 2003,
+      "changes": 1,
+      "last_changed": "2023-01-01"
+    },
+    "96^1": {
+      "file": "art-096-1.md",
+      "length": 2199,
+      "changes": 1,
+      "last_changed": "2023-01-01"
+    },
+    "96": {
+      "file": "art-096.md",
+      "length": 1088,
+      "changes": 5,
+      "last_changed": "2023-01-01"
+    },
+    "97^1": {
+      "file": "art-097-1.md",
+      "length": 656,
+      "changes": 1,
+      "last_changed": "2025-08-01"
+    },
+    "97": {
+      "file": "art-097.md",
+      "length": 7622,
+      "changes": 7,
+      "last_changed": "2026-01-01"
+    },
+    "98": {
+      "file": "art-098.md",
+      "length": 333,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "99": {
+      "file": "art-099.md",
+      "length": 806,
+      "changes": 2,
+      "last_changed": "2024-01-01"
+    },
+    "100": {
+      "file": "art-100.md",
+      "length": 3107,
+      "changes": 7,
+      "last_changed": "2025-08-01"
+    },
+    "101^1": {
+      "file": "art-101-1.md",
+      "length": 27,
+      "changes": 2,
+      "last_changed": "2025-03-13"
+    },
+    "101": {
+      "file": "art-101.md",
+      "length": 2327,
+      "changes": 8,
+      "last_changed": "2025-03-13"
+    },
+    "102": {
+      "file": "art-102.md",
+      "length": 146,
+      "changes": 3,
+      "last_changed": "2019-04-01"
+    },
+    "103": {
+      "file": "art-103.md",
+      "length": 777,
+      "changes": 1,
+      "last_changed": "2020-11-23"
+    },
+    "104": {
+      "file": "art-104.md",
+      "length": 1601,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "105": {
+      "file": "art-105.md",
+      "length": 2208,
+      "changes": 6,
+      "last_changed": "2022-01-01"
+    },
+    "106": {
+      "file": "art-106.md",
+      "length": 3266,
+      "changes": 4,
+      "last_changed": "2025-01-01"
+    },
+    "107": {
+      "file": "art-107.md",
+      "length": 4226,
+      "changes": 8,
+      "last_changed": "2025-01-01"
+    },
+    "108": {
+      "file": "art-108.md",
+      "length": 1148,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "109": {
+      "file": "art-109.md",
+      "length": 145,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "110": {
+      "file": "art-110.md",
+      "length": 2950,
+      "changes": 6,
+      "last_changed": "2025-08-01"
+    },
+    "111": {
+      "file": "art-111.md",
+      "length": 13360,
+      "changes": 5,
+      "last_changed": "2024-12-05"
+    },
+    "112": {
+      "file": "art-112.md",
+      "length": 877,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "113": {
+      "file": "art-113.md",
+      "length": 768,
+      "changes": 3,
+      "last_changed": "2024-01-01"
+    },
+    "114": {
+      "file": "art-114.md",
+      "length": 6858,
+      "changes": 8,
+      "last_changed": "2025-08-01"
+    },
+    "115": {
+      "file": "art-115.md",
+      "length": 1639,
+      "changes": 8,
+      "last_changed": "2026-01-01"
+    },
+    "116": {
+      "file": "art-116.md",
+      "length": 3481,
+      "changes": 8,
+      "last_changed": "2026-01-01"
+    },
+    "117": {
+      "file": "art-117.md",
+      "length": 384,
+      "changes": 1,
+      "last_changed": "2024-07-01"
+    },
+    "118": {
+      "file": "art-118.md",
+      "length": 4265,
+      "changes": 6,
+      "last_changed": "2025-01-01"
+    },
+    "119": {
+      "file": "art-119.md",
+      "length": 1373,
+      "changes": 3,
+      "last_changed": "2024-01-01"
+    },
+    "120^1": {
+      "file": "art-120-1.md",
+      "length": 27,
+      "changes": 5,
+      "last_changed": "2025-01-01"
+    },
+    "120": {
+      "file": "art-120.md",
+      "length": 25,
+      "changes": 7,
+      "last_changed": "2025-01-01"
+    },
+    "121": {
+      "file": "art-121.md",
+      "length": 402,
+      "changes": 2,
+      "last_changed": "2021-01-01"
+    },
+    "122": {
+      "file": "art-122.md",
+      "length": 5396,
+      "changes": 8,
+      "last_changed": "2025-01-01"
+    },
+    "123^1": {
+      "file": "art-123-1.md",
+      "length": 3914,
+      "changes": 5,
+      "last_changed": "2025-01-01"
+    },
+    "123": {
+      "file": "art-123.md",
+      "length": 2061,
+      "changes": 15,
+      "last_changed": "2026-01-01"
+    },
+    "124": {
+      "file": "art-124.md",
+      "length": 447,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "125": {
+      "file": "art-125.md",
+      "length": 5500,
+      "changes": 10,
+      "last_changed": "2026-03-01"
+    },
+    "126": {
+      "file": "art-126.md",
+      "length": 699,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "127": {
+      "file": "art-127.md",
+      "length": 233,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "128": {
+      "file": "art-128.md",
+      "length": 1238,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "129": {
+      "file": "art-129.md",
+      "length": 694,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "130": {
+      "file": "art-130.md",
+      "length": 2943,
+      "changes": 9,
+      "last_changed": "2025-08-01"
+    },
+    "131": {
+      "file": "art-131.md",
+      "length": 3996,
+      "changes": 3,
+      "last_changed": "2025-01-01"
+    },
+    "132": {
+      "file": "art-132.md",
+      "length": 1238,
+      "changes": 8,
+      "last_changed": "2024-12-05"
+    },
+    "133": {
+      "file": "art-133.md",
+      "length": 16305,
+      "changes": 14,
+      "last_changed": "2025-12-18"
+    },
+    "134": {
+      "file": "art-134.md",
+      "length": 301,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "135^1": {
+      "file": "art-135-1.md",
+      "length": 1146,
+      "changes": 5,
+      "last_changed": "2025-01-01"
+    },
+    "135^2": {
+      "file": "art-135-2.md",
+      "length": 465,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "135": {
+      "file": "art-135.md",
+      "length": 163,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "136": {
+      "file": "art-136.md",
+      "length": 3207,
+      "changes": 2,
+      "last_changed": "2024-01-01"
+    },
+    "137": {
+      "file": "art-137.md",
+      "length": 1616,
+      "changes": 4,
+      "last_changed": "2020-07-30"
+    },
+    "138^1": {
+      "file": "art-138-1.md",
+      "length": 27,
+      "changes": 7,
+      "last_changed": "2025-01-01"
+    },
+    "138^2": {
+      "file": "art-138-2.md",
+      "length": 27,
+      "changes": 4,
+      "last_changed": "2025-01-01"
+    },
+    "138^3": {
+      "file": "art-138-3.md",
+      "length": 27,
+      "changes": 3,
+      "last_changed": "2024-01-01"
+    },
+    "138^4": {
+      "file": "art-138-4.md",
+      "length": 27,
+      "changes": 4,
+      "last_changed": "2025-01-01"
+    },
+    "138^5": {
+      "file": "art-138-5.md",
+      "length": 27,
+      "changes": 2,
+      "last_changed": "2025-01-01"
+    },
+    "138": {
+      "file": "art-138.md",
+      "length": 788,
+      "changes": 1,
+      "last_changed": "2018-01-01"
+    },
+    "139^1": {
+      "file": "art-139-1.md",
+      "length": 1105,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "139": {
+      "file": "art-139.md",
+      "length": 8753,
+      "changes": 11,
+      "last_changed": "2023-12-15"
+    },
+    "140": {
+      "file": "art-140.md",
+      "length": 595,
+      "changes": 8,
+      "last_changed": "2023-11-01"
+    },
+    "141": {
+      "file": "art-141.md",
+      "length": 1168,
+      "changes": 2,
+      "last_changed": "2018-01-01"
+    },
+    "142": {
+      "file": "art-142.md",
+      "length": 15670,
+      "changes": 18,
+      "last_changed": "2026-03-01"
+    },
+    "143": {
+      "file": "art-143.md",
+      "length": 2252,
+      "changes": 3,
+      "last_changed": "2018-02-08"
+    },
+    "144": {
+      "file": "art-144.md",
+      "length": 967,
+      "changes": 3,
+      "last_changed": "2018-02-08"
+    },
+    "145": {
+      "file": "art-145.md",
+      "length": 1685,
+      "changes": 3,
+      "last_changed": "2018-02-08"
+    },
+    "146": {
+      "file": "art-146.md",
+      "length": 11826,
+      "changes": 15,
+      "last_changed": "2025-01-01"
+    },
+    "147^1": {
+      "file": "art-147-1.md",
+      "length": 862,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "147": {
+      "file": "art-147.md",
+      "length": 10319,
+      "changes": 7,
+      "last_changed": "2024-01-01"
+    },
+    "148": {
+      "file": "art-148.md",
+      "length": 2311,
+      "changes": 9,
+      "last_changed": "2026-01-01"
+    },
+    "149": {
+      "file": "art-149.md",
+      "length": 25,
+      "changes": 4,
+      "last_changed": "2019-01-20"
+    },
+    "150": {
+      "file": "art-150.md",
+      "length": 607,
+      "changes": 2,
+      "last_changed": "2018-04-01"
+    },
+    "151": {
+      "file": "art-151.md",
+      "length": 8798,
+      "changes": 10,
+      "last_changed": "2025-01-01"
+    },
+    "152": {
+      "file": "art-152.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "153": {
+      "file": "art-153.md",
+      "length": 6434,
+      "changes": 12,
+      "last_changed": "2025-08-01"
+    },
+    "154": {
+      "file": "art-154.md",
+      "length": 5825,
+      "changes": 17,
+      "last_changed": "2025-08-01"
+    },
+    "155": {
+      "file": "art-155.md",
+      "length": 3155,
+      "changes": 10,
+      "last_changed": "2025-08-01"
+    },
+    "156": {
+      "file": "art-156.md",
+      "length": 320,
+      "changes": 1,
+      "last_changed": "2018-01-01"
+    },
+    "157^1": {
+      "file": "art-157-1.md",
+      "length": 557,
+      "changes": 1,
+      "last_changed": "2020-06-01"
+    },
+    "157^2": {
+      "file": "art-157-2.md",
+      "length": 1138,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "157^3": {
+      "file": "art-157-3.md",
+      "length": 27,
+      "changes": 2,
+      "last_changed": "2025-08-01"
+    },
+    "157^4": {
+      "file": "art-157-4.md",
+      "length": 527,
+      "changes": 2,
+      "last_changed": "2025-08-01"
+    },
+    "157^5": {
+      "file": "art-157-5.md",
+      "length": 594,
+      "changes": 1,
+      "last_changed": "2024-03-25"
+    },
+    "157^6": {
+      "file": "art-157-6.md",
+      "length": 451,
+      "changes": 1,
+      "last_changed": "2025-08-01"
+    },
+    "157^7": {
+      "file": "art-157-7.md",
+      "length": 476,
+      "changes": 1,
+      "last_changed": "2025-08-01"
+    },
+    "157^8": {
+      "file": "art-157-8.md",
+      "length": 457,
+      "changes": 1,
+      "last_changed": "2025-08-01"
+    },
+    "157^9": {
+      "file": "art-157-9.md",
+      "length": 465,
+      "changes": 1,
+      "last_changed": "2025-08-01"
+    },
+    "157": {
+      "file": "art-157.md",
+      "length": 9295,
+      "changes": 14,
+      "last_changed": "2024-04-12"
+    },
+    "158": {
+      "file": "art-158.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "159": {
+      "file": "art-159.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "160": {
+      "file": "art-160.md",
+      "length": 25,
+      "changes": 5,
+      "last_changed": "2019-01-20"
+    },
+    "161": {
+      "file": "art-161.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "162": {
+      "file": "art-162.md",
+      "length": 25,
+      "changes": 4,
+      "last_changed": "2019-01-20"
+    },
+    "163": {
+      "file": "art-163.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "164": {
+      "file": "art-164.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "165": {
+      "file": "art-165.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "166": {
+      "file": "art-166.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "167": {
+      "file": "art-167.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "168": {
+      "file": "art-168.md",
+      "length": 9550,
+      "changes": 19,
+      "last_changed": "2025-08-01"
+    },
+    "169^1": {
+      "file": "art-169-1.md",
+      "length": 955,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "169^2": {
+      "file": "art-169-2.md",
+      "length": 532,
+      "changes": 2,
+      "last_changed": "2025-08-01"
+    },
+    "169": {
+      "file": "art-169.md",
+      "length": 2664,
+      "changes": 11,
+      "last_changed": "2025-08-01"
+    },
+    "170": {
+      "file": "art-170.md",
+      "length": 3542,
+      "changes": 10,
+      "last_changed": "2026-01-01"
+    },
+    "171": {
+      "file": "art-171.md",
+      "length": 25,
+      "changes": 4,
+      "last_changed": "2019-01-20"
+    },
+    "172": {
+      "file": "art-172.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "173": {
+      "file": "art-173.md",
+      "length": 25,
+      "changes": 4,
+      "last_changed": "2019-01-20"
+    },
+    "174^1": {
+      "file": "art-174-1.md",
+      "length": 8002,
+      "changes": 2,
+      "last_changed": "2025-01-01"
+    },
+    "174": {
+      "file": "art-174.md",
+      "length": 8691,
+      "changes": 12,
+      "last_changed": "2026-01-01"
+    },
+    "175": {
+      "file": "art-175.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "176": {
+      "file": "art-176.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "177": {
+      "file": "art-177.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "178": {
+      "file": "art-178.md",
+      "length": 25,
+      "changes": 4,
+      "last_changed": "2019-01-20"
+    },
+    "179": {
+      "file": "art-179.md",
+      "length": 25,
+      "changes": 5,
+      "last_changed": "2019-01-20"
+    },
+    "180": {
+      "file": "art-180.md",
+      "length": 2465,
+      "changes": 9,
+      "last_changed": "2025-08-01"
+    },
+    "181": {
+      "file": "art-181.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2018-03-23"
+    },
+    "182^1": {
+      "file": "art-182-1.md",
+      "length": 1610,
+      "changes": 1,
+      "last_changed": "2025-08-01"
+    },
+    "182": {
+      "file": "art-182.md",
+      "length": 464,
+      "changes": 6,
+      "last_changed": "2025-08-01"
+    },
+    "183": {
+      "file": "art-183.md",
+      "length": 739,
+      "changes": 7,
+      "last_changed": "2025-08-01"
+    },
+    "184": {
+      "file": "art-184.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "185": {
+      "file": "art-185.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "186": {
+      "file": "art-186.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "187": {
+      "file": "art-187.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "188": {
+      "file": "art-188.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "189": {
+      "file": "art-189.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "190": {
+      "file": "art-190.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "191": {
+      "file": "art-191.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "192": {
+      "file": "art-192.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "193": {
+      "file": "art-193.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "194": {
+      "file": "art-194.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "195": {
+      "file": "art-195.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "196": {
+      "file": "art-196.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "197": {
+      "file": "art-197.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "198": {
+      "file": "art-198.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "199": {
+      "file": "art-199.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "200": {
+      "file": "art-200.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "201": {
+      "file": "art-201.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "202": {
+      "file": "art-202.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "203": {
+      "file": "art-203.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "204": {
+      "file": "art-204.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "205": {
+      "file": "art-205.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "206": {
+      "file": "art-206.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "207": {
+      "file": "art-207.md",
+      "length": 25,
+      "changes": 4,
+      "last_changed": "2019-01-20"
+    },
+    "208": {
+      "file": "art-208.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "209": {
+      "file": "art-209.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "210": {
+      "file": "art-210.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "211": {
+      "file": "art-211.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "212": {
+      "file": "art-212.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "213": {
+      "file": "art-213.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2019-01-20"
+    },
+    "214": {
+      "file": "art-214.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "215": {
+      "file": "art-215.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "216": {
+      "file": "art-216.md",
+      "length": 1899,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "217": {
+      "file": "art-217.md",
+      "length": 333,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "218": {
+      "file": "art-218.md",
+      "length": 279,
+      "changes": 1,
+      "last_changed": "2021-09-03"
+    },
+    "219": {
+      "file": "art-219.md",
+      "length": 1433,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "220^1": {
+      "file": "art-220-1.md",
+      "length": 1032,
+      "changes": 1,
+      "last_changed": "2018-01-01"
+    },
+    "220^2": {
+      "file": "art-220-2.md",
+      "length": 607,
+      "changes": 1,
+      "last_changed": "2018-01-01"
+    },
+    "220^3": {
+      "file": "art-220-3.md",
+      "length": 151,
+      "changes": 4,
+      "last_changed": "2023-11-01"
+    },
+    "220^4": {
+      "file": "art-220-4.md",
+      "length": 7209,
+      "changes": 7,
+      "last_changed": "2023-12-15"
+    },
+    "220^5": {
+      "file": "art-220-5.md",
+      "length": 305,
+      "changes": 1,
+      "last_changed": "2018-01-01"
+    },
+    "220^6": {
+      "file": "art-220-6.md",
+      "length": 5513,
+      "changes": 8,
+      "last_changed": "2024-01-01"
+    },
+    "220^7": {
+      "file": "art-220-7.md",
+      "length": 1735,
+      "changes": 4,
+      "last_changed": "2024-01-01"
+    },
+    "220^8": {
+      "file": "art-220-8.md",
+      "length": 1904,
+      "changes": 3,
+      "last_changed": "2025-12-18"
+    },
+    "220": {
+      "file": "art-220.md",
+      "length": 1328,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "221": {
+      "file": "art-221.md",
+      "length": 192,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "222": {
+      "file": "art-222.md",
+      "length": 242,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "223": {
+      "file": "art-223.md",
+      "length": 5315,
+      "changes": 4,
+      "last_changed": "2026-08-08"
+    },
+    "224": {
+      "file": "art-224.md",
+      "length": 4968,
+      "changes": 9,
+      "last_changed": "2026-08-08"
+    },
+    "225": {
+      "file": "art-225.md",
+      "length": 2576,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "226": {
+      "file": "art-226.md",
+      "length": 2595,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "227": {
+      "file": "art-227.md",
+      "length": 3050,
+      "changes": 1,
+      "last_changed": "2021-01-01"
+    },
+    "228": {
+      "file": "art-228.md",
+      "length": 2451,
+      "changes": 2,
+      "last_changed": "2023-04-02"
+    },
+    "229": {
+      "file": "art-229.md",
+      "length": 6101,
+      "changes": 4,
+      "last_changed": "2023-01-01"
+    },
+    "230": {
+      "file": "art-230.md",
+      "length": 8455,
+      "changes": 5,
+      "last_changed": "2023-01-01"
+    },
+    "231": {
+      "file": "art-231.md",
+      "length": 733,
+      "changes": 4,
+      "last_changed": "2021-09-03"
+    },
+    "232": {
+      "file": "art-232.md",
+      "length": 540,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "233": {
+      "file": "art-233.md",
+      "length": 3638,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "234": {
+      "file": "art-234.md",
+      "length": 2625,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "235": {
+      "file": "art-235.md",
+      "length": 207,
+      "changes": 1,
+      "last_changed": "2018-01-01"
+    },
+    "236": {
+      "file": "art-236.md",
+      "length": 374,
+      "changes": 1,
+      "last_changed": "2018-01-01"
+    },
+    "237": {
+      "file": "art-237.md",
+      "length": 1291,
+      "changes": 1,
+      "last_changed": "2018-01-01"
+    },
+    "238": {
+      "file": "art-238.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "239": {
+      "file": "art-239.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "240": {
+      "file": "art-240.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "241": {
+      "file": "art-241.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "242": {
+      "file": "art-242.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "243": {
+      "file": "art-243.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "244": {
+      "file": "art-244.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "245": {
+      "file": "art-245.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "246": {
+      "file": "art-246.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "247": {
+      "file": "art-247.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "248": {
+      "file": "art-248.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "249": {
+      "file": "art-249.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "250": {
+      "file": "art-250.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "251": {
+      "file": "art-251.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "252": {
+      "file": "art-252.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "253": {
+      "file": "art-253.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "254": {
+      "file": "art-254.md",
+      "length": 25,
+      "changes": 2,
+      "last_changed": "2018-03-30"
+    },
+    "255": {
+      "file": "art-255.md",
+      "length": 6219,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "256": {
+      "file": "art-256.md",
+      "length": 465,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "257": {
+      "file": "art-257.md",
+      "length": 617,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "258": {
+      "file": "art-258.md",
+      "length": 2797,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "259": {
+      "file": "art-259.md",
+      "length": 1173,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "260": {
+      "file": "art-260.md",
+      "length": 435,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "261": {
+      "file": "art-261.md",
+      "length": 281,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "262": {
+      "file": "art-262.md",
+      "length": 177,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "263": {
+      "file": "art-263.md",
+      "length": 4869,
+      "changes": 1,
+      "last_changed": "2016-01-03"
+    },
+    "264": {
+      "file": "art-264.md",
+      "length": 313,
+      "changes": 2,
+      "last_changed": "2016-03-25"
+    },
+    "265": {
+      "file": "art-265.md",
+      "length": 194,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "266": {
+      "file": "art-266.md",
+      "length": 13414,
+      "changes": 6,
+      "last_changed": "2025-09-01"
+    },
+    "267": {
+      "file": "art-267.md",
+      "length": 2121,
+      "changes": 2,
+      "last_changed": "2024-07-01"
+    },
+    "268": {
+      "file": "art-268.md",
+      "length": 7196,
+      "changes": 4,
+      "last_changed": "2025-09-01"
+    },
+    "269": {
+      "file": "art-269.md",
+      "length": 4482,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "270^1": {
+      "file": "art-270-1.md",
+      "length": 6687,
+      "changes": 1,
+      "last_changed": "2020-02-03"
+    },
+    "270": {
+      "file": "art-270.md",
+      "length": 9855,
+      "changes": 5,
+      "last_changed": "2021-09-03"
+    },
+    "271": {
+      "file": "art-271.md",
+      "length": 2922,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "272": {
+      "file": "art-272.md",
+      "length": 315,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "273": {
+      "file": "art-273.md",
+      "length": 3015,
+      "changes": 1,
+      "last_changed": "2022-07-01"
+    },
+    "274^1": {
+      "file": "art-274-1.md",
+      "length": 3143,
+      "changes": 1,
+      "last_changed": "2019-04-20"
+    },
+    "274": {
+      "file": "art-274.md",
+      "length": 446,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "275": {
+      "file": "art-275.md",
+      "length": 6233,
+      "changes": 2,
+      "last_changed": "2021-07-01"
+    },
+    "276": {
+      "file": "art-276.md",
+      "length": 1580,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "277": {
+      "file": "art-277.md",
+      "length": 1188,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "278^1": {
+      "file": "art-278-1.md",
+      "length": 2286,
+      "changes": 1,
+      "last_changed": "2021-07-01"
+    },
+    "278": {
+      "file": "art-278.md",
+      "length": 11058,
+      "changes": 3,
+      "last_changed": "2025-09-01"
+    },
+    "279": {
+      "file": "art-279.md",
+      "length": 962,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "280": {
+      "file": "art-280.md",
+      "length": 2765,
+      "changes": 1,
+      "last_changed": "2025-09-01"
+    },
+    "281": {
+      "file": "art-281.md",
+      "length": 3957,
+      "changes": 3,
+      "last_changed": "2018-02-08"
+    },
+    "282": {
+      "file": "art-282.md",
+      "length": 10852,
+      "changes": 5,
+      "last_changed": "2026-03-01"
+    },
+    "283": {
+      "file": "art-283.md",
+      "length": 686,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "284": {
+      "file": "art-284.md",
+      "length": 758,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "285": {
+      "file": "art-285.md",
+      "length": 1684,
+      "changes": 1,
+      "last_changed": "2022-07-30"
+    },
+    "286": {
+      "file": "art-286.md",
+      "length": 5716,
+      "changes": 3,
+      "last_changed": "2021-03-29"
+    },
+    "287": {
+      "file": "art-287.md",
+      "length": 4296,
+      "changes": 4,
+      "last_changed": "2024-03-08"
+    },
+    "288": {
+      "file": "art-288.md",
+      "length": 980,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "289": {
+      "file": "art-289.md",
+      "length": 1257,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "290": {
+      "file": "art-290.md",
+      "length": 1475,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "291": {
+      "file": "art-291.md",
+      "length": 11431,
+      "changes": 18,
+      "last_changed": "2025-08-01"
+    },
+    "292^1": {
+      "file": "art-292-1.md",
+      "length": 215,
+      "changes": 1,
+      "last_changed": "2021-07-01"
+    },
+    "292": {
+      "file": "art-292.md",
+      "length": 8977,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "293": {
+      "file": "art-293.md",
+      "length": 6755,
+      "changes": 3,
+      "last_changed": "2022-07-01"
+    },
+    "294^1": {
+      "file": "art-294-1.md",
+      "length": 1464,
+      "changes": 1,
+      "last_changed": "2018-06-25"
+    },
+    "294": {
+      "file": "art-294.md",
+      "length": 13790,
+      "changes": 9,
+      "last_changed": "2026-08-08"
+    },
+    "295": {
+      "file": "art-295.md",
+      "length": 2124,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "296": {
+      "file": "art-296.md",
+      "length": 421,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "297": {
+      "file": "art-297.md",
+      "length": 3810,
+      "changes": 7,
+      "last_changed": "2025-09-01"
+    },
+    "298": {
+      "file": "art-298.md",
+      "length": 1784,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "299": {
+      "file": "art-299.md",
+      "length": 2943,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "300": {
+      "file": "art-300.md",
+      "length": 13147,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "301": {
+      "file": "art-301.md",
+      "length": 1987,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "302": {
+      "file": "art-302.md",
+      "length": 2770,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "303": {
+      "file": "art-303.md",
+      "length": 6278,
+      "changes": 2,
+      "last_changed": "2021-03-29"
+    },
+    "304": {
+      "file": "art-304.md",
+      "length": 1134,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "305": {
+      "file": "art-305.md",
+      "length": 10052,
+      "changes": 2,
+      "last_changed": "2024-07-01"
+    },
+    "306": {
+      "file": "art-306.md",
+      "length": 1273,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "307": {
+      "file": "art-307.md",
+      "length": 4754,
+      "changes": 3,
+      "last_changed": "2025-09-01"
+    },
+    "308": {
+      "file": "art-308.md",
+      "length": 790,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "309": {
+      "file": "art-309.md",
+      "length": 186,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "310^1": {
+      "file": "art-310-1.md",
+      "length": 11292,
+      "changes": 1,
+      "last_changed": "2025-09-01"
+    },
+    "310^2": {
+      "file": "art-310-2.md",
+      "length": 3701,
+      "changes": 1,
+      "last_changed": "2025-09-01"
+    },
+    "310": {
+      "file": "art-310.md",
+      "length": 8915,
+      "changes": 2,
+      "last_changed": "2025-09-01"
+    },
+    "311": {
+      "file": "art-311.md",
+      "length": 4087,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "312": {
+      "file": "art-312.md",
+      "length": 9799,
+      "changes": 1,
+      "last_changed": "2025-09-01"
+    },
+    "313": {
+      "file": "art-313.md",
+      "length": 4269,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "314": {
+      "file": "art-314.md",
+      "length": 7870,
+      "changes": 3,
+      "last_changed": "2024-03-08"
+    },
+    "315^1": {
+      "file": "art-315-1.md",
+      "length": 12967,
+      "changes": 1,
+      "last_changed": "2017-01-01"
+    },
+    "315^2": {
+      "file": "art-315-2.md",
+      "length": 15608,
+      "changes": 2,
+      "last_changed": "2024-03-08"
+    },
+    "315^3": {
+      "file": "art-315-3.md",
+      "length": 3411,
+      "changes": 1,
+      "last_changed": "2021-07-01"
+    },
+    "315^4": {
+      "file": "art-315-4.md",
+      "length": 619,
+      "changes": 1,
+      "last_changed": "2021-07-01"
+    },
+    "315^5": {
+      "file": "art-315-5.md",
+      "length": 2911,
+      "changes": 2,
+      "last_changed": "2024-12-20"
+    },
+    "315^6": {
+      "file": "art-315-6.md",
+      "length": 86,
+      "changes": 1,
+      "last_changed": "2024-07-01"
+    },
+    "315": {
+      "file": "art-315.md",
+      "length": 12980,
+      "changes": 5,
+      "last_changed": "2025-09-01"
+    },
+    "316": {
+      "file": "art-316.md",
+      "length": 19454,
+      "changes": 12,
+      "last_changed": "2026-08-08"
+    },
+    "317": {
+      "file": "art-317.md",
+      "length": 5904,
+      "changes": 3,
+      "last_changed": "2025-09-01"
+    },
+    "318": {
+      "file": "art-318.md",
+      "length": 1537,
+      "changes": 1,
+      "last_changed": "2021-01-01"
+    },
+    "319": {
+      "file": "art-319.md",
+      "length": 23653,
+      "changes": 9,
+      "last_changed": "2025-09-01"
+    },
+    "320": {
+      "file": "art-320.md",
+      "length": 5268,
+      "changes": 1,
+      "last_changed": "2024-12-05"
+    },
+    "321^1": {
+      "file": "art-321-1.md",
+      "length": 1327,
+      "changes": 1,
+      "last_changed": "2021-07-01"
+    },
+    "321^2": {
+      "file": "art-321-2.md",
+      "length": 8314,
+      "changes": 1,
+      "last_changed": "2024-03-08"
+    },
+    "321": {
+      "file": "art-321.md",
+      "length": 2526,
+      "changes": 2,
+      "last_changed": "2020-07-30"
+    },
+    "322": {
+      "file": "art-322.md",
+      "length": 5106,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "323": {
+      "file": "art-323.md",
+      "length": 1376,
+      "changes": 1,
+      "last_changed": "2025-09-01"
+    },
+    "324": {
+      "file": "art-324.md",
+      "length": 17950,
+      "changes": 3,
+      "last_changed": "2026-03-01"
+    },
+    "325": {
+      "file": "art-325.md",
+      "length": 7683,
+      "changes": 4,
+      "last_changed": "2024-07-01"
+    },
+    "326": {
+      "file": "art-326.md",
+      "length": 5033,
+      "changes": 2,
+      "last_changed": "2024-01-01"
+    },
+    "327": {
+      "file": "art-327.md",
+      "length": 395,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "328": {
+      "file": "art-328.md",
+      "length": 374,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "329": {
+      "file": "art-329.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-07-21"
+    },
+    "330": {
+      "file": "art-330.md",
+      "length": 4055,
+      "changes": 2,
+      "last_changed": "2025-09-01"
+    },
+    "331": {
+      "file": "art-331.md",
+      "length": 15391,
+      "changes": 5,
+      "last_changed": "2023-01-01"
+    },
+    "332": {
+      "file": "art-332.md",
+      "length": 14100,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "333": {
+      "file": "art-333.md",
+      "length": 3503,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "334": {
+      "file": "art-334.md",
+      "length": 1993,
+      "changes": 2,
+      "last_changed": "2023-07-14"
+    },
+    "335^1": {
+      "file": "art-335-1.md",
+      "length": 969,
+      "changes": 3,
+      "last_changed": "2026-03-31"
+    },
+    "335": {
+      "file": "art-335.md",
+      "length": 502,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "336": {
+      "file": "art-336.md",
+      "length": 13557,
+      "changes": 7,
+      "last_changed": "2026-03-31"
+    },
+    "337": {
+      "file": "art-337.md",
+      "length": 1247,
+      "changes": 2,
+      "last_changed": "2023-02-13"
+    },
+    "338": {
+      "file": "art-338.md",
+      "length": 307,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "339": {
+      "file": "art-339.md",
+      "length": 344,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "340": {
+      "file": "art-340.md",
+      "length": 7710,
+      "changes": 3,
+      "last_changed": "2026-08-08"
+    },
+    "341": {
+      "file": "art-341.md",
+      "length": 2927,
+      "changes": 2,
+      "last_changed": "2025-12-15"
+    },
+    "342^1": {
+      "file": "art-342-1.md",
+      "length": 674,
+      "changes": 1,
+      "last_changed": "2024-01-01"
+    },
+    "342": {
+      "file": "art-342.md",
+      "length": 12794,
+      "changes": 12,
+      "last_changed": "2025-12-15"
+    },
+    "343": {
+      "file": "art-343.md",
+      "length": 2971,
+      "changes": 4,
+      "last_changed": "2022-08-01"
+    },
+    "344": {
+      "file": "art-344.md",
+      "length": 410,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "345": {
+      "file": "art-345.md",
+      "length": 8615,
+      "changes": 6,
+      "last_changed": "2026-03-31"
+    },
+    "346": {
+      "file": "art-346.md",
+      "length": 1024,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "347": {
+      "file": "art-347.md",
+      "length": 229,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "348": {
+      "file": "art-348.md",
+      "length": 5017,
+      "changes": 4,
+      "last_changed": "2026-03-31"
+    },
+    "349": {
+      "file": "art-349.md",
+      "length": 1889,
+      "changes": 1,
+      "last_changed": "2022-02-01"
+    },
+    "350": {
+      "file": "art-350.md",
+      "length": 2790,
+      "changes": 1,
+      "last_changed": "2022-02-01"
+    },
+    "351": {
+      "file": "art-351.md",
+      "length": 5490,
+      "changes": 3,
+      "last_changed": "2022-07-01"
+    },
+    "352": {
+      "file": "art-352.md",
+      "length": 750,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "353": {
+      "file": "art-353.md",
+      "length": 3500,
+      "changes": 2,
+      "last_changed": "2022-04-29"
+    },
+    "354": {
+      "file": "art-354.md",
+      "length": 3562,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "355": {
+      "file": "art-355.md",
+      "length": 4099,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "356": {
+      "file": "art-356.md",
+      "length": 1269,
+      "changes": 3,
+      "last_changed": "2024-12-05"
+    },
+    "357": {
+      "file": "art-357.md",
+      "length": 544,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "358": {
+      "file": "art-358.md",
+      "length": 1449,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "359^1": {
+      "file": "art-359-1.md",
+      "length": 1683,
+      "changes": 1,
+      "last_changed": "2026-03-31"
+    },
+    "359": {
+      "file": "art-359.md",
+      "length": 1286,
+      "changes": 6,
+      "last_changed": "2026-08-08"
+    },
+    "360": {
+      "file": "art-360.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "361": {
+      "file": "art-361.md",
+      "length": 25,
+      "changes": 3,
+      "last_changed": "2019-01-20"
+    },
+    "362": {
+      "file": "art-362.md",
+      "length": 3685,
+      "changes": 4,
+      "last_changed": "2023-02-13"
+    },
+    "363": {
+      "file": "art-363.md",
+      "length": 2452,
+      "changes": 3,
+      "last_changed": "2022-02-01"
+    },
+    "364": {
+      "file": "art-364.md",
+      "length": 3892,
+      "changes": 3,
+      "last_changed": "2024-10-24"
+    },
+    "365": {
+      "file": "art-365.md",
+      "length": 1916,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "366": {
+      "file": "art-366.md",
+      "length": 687,
+      "changes": 1,
+      "last_changed": "2017-07-24"
+    },
+    "367": {
+      "file": "art-367.md",
+      "length": 11042,
+      "changes": 3,
+      "last_changed": "2026-03-31"
+    },
+    "368": {
+      "file": "art-368.md",
+      "length": 339,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "369": {
+      "file": "art-369.md",
+      "length": 6638,
+      "changes": 2,
+      "last_changed": "2026-03-31"
+    },
+    "370": {
+      "file": "art-370.md",
+      "length": 430,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "371": {
+      "file": "art-371.md",
+      "length": 896,
+      "changes": 1,
+      "last_changed": "2017-07-24"
+    },
+    "372": {
+      "file": "art-372.md",
+      "length": 2067,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "373": {
+      "file": "art-373.md",
+      "length": 1577,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "374": {
+      "file": "art-374.md",
+      "length": 555,
+      "changes": 1,
+      "last_changed": "2017-07-24"
+    },
+    "375": {
+      "file": "art-375.md",
+      "length": 3415,
+      "changes": 5,
+      "last_changed": "2026-03-31"
+    },
+    "376": {
+      "file": "art-376.md",
+      "length": 302,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "377": {
+      "file": "art-377.md",
+      "length": 3323,
+      "changes": 3,
+      "last_changed": "2026-03-31"
+    },
+    "378": {
+      "file": "art-378.md",
+      "length": 210,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "379": {
+      "file": "art-379.md",
+      "length": 435,
+      "changes": 1,
+      "last_changed": "2017-07-24"
+    },
+    "380": {
+      "file": "art-380.md",
+      "length": 1044,
+      "changes": 1,
+      "last_changed": "2017-07-24"
+    },
+    "381": {
+      "file": "art-381.md",
+      "length": 1471,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "382": {
+      "file": "art-382.md",
+      "length": 553,
+      "changes": 1,
+      "last_changed": "2017-07-24"
+    },
+    "383": {
+      "file": "art-383.md",
+      "length": 639,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "384": {
+      "file": "art-384.md",
+      "length": 171,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "385^1": {
+      "file": "art-385-1.md",
+      "length": 434,
+      "changes": 1,
+      "last_changed": "2026-03-31"
+    },
+    "385^2": {
+      "file": "art-385-2.md",
+      "length": 417,
+      "changes": 1,
+      "last_changed": "2026-03-31"
+    },
+    "385^3": {
+      "file": "art-385-3.md",
+      "length": 1061,
+      "changes": 1,
+      "last_changed": "2026-03-31"
+    },
+    "385^4": {
+      "file": "art-385-4.md",
+      "length": 1258,
+      "changes": 1,
+      "last_changed": "2026-03-31"
+    },
+    "385^5": {
+      "file": "art-385-5.md",
+      "length": 530,
+      "changes": 1,
+      "last_changed": "2026-03-31"
+    },
+    "385^6": {
+      "file": "art-385-6.md",
+      "length": 473,
+      "changes": 1,
+      "last_changed": "2026-03-31"
+    },
+    "385^7": {
+      "file": "art-385-7.md",
+      "length": 171,
+      "changes": 1,
+      "last_changed": "2026-03-31"
+    },
+    "385^8": {
+      "file": "art-385-8.md",
+      "length": 2603,
+      "changes": 1,
+      "last_changed": "2026-03-31"
+    },
+    "385": {
+      "file": "art-385.md",
+      "length": 2634,
+      "changes": 2,
+      "last_changed": "2026-03-31"
+    },
+    "386": {
+      "file": "art-386.md",
+      "length": 519,
+      "changes": 1,
+      "last_changed": "2026-03-31"
+    },
+    "387": {
+      "file": "art-387.md",
+      "length": 396,
+      "changes": 2,
+      "last_changed": "2026-03-31"
+    },
+    "388": {
+      "file": "art-388.md",
+      "length": 1770,
+      "changes": 2,
+      "last_changed": "2026-03-31"
+    },
+    "389": {
+      "file": "art-389.md",
+      "length": 1475,
+      "changes": 1,
+      "last_changed": "2026-03-31"
+    },
+    "390": {
+      "file": "art-390.md",
+      "length": 535,
+      "changes": 2,
+      "last_changed": "2026-03-31"
+    },
+    "391": {
+      "file": "art-391.md",
+      "length": 2796,
+      "changes": 1,
+      "last_changed": "2026-03-31"
+    },
+    "392": {
+      "file": "art-392.md",
+      "length": 169,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "393^1": {
+      "file": "art-393-1.md",
+      "length": 468,
+      "changes": 2,
+      "last_changed": "2026-03-31"
+    },
+    "393": {
+      "file": "art-393.md",
+      "length": 3964,
+      "changes": 2,
+      "last_changed": "2026-03-31"
+    },
+    "394": {
+      "file": "art-394.md",
+      "length": 2104,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "395": {
+      "file": "art-395.md",
+      "length": 3551,
+      "changes": 2,
+      "last_changed": "2023-02-13"
+    },
+    "396": {
+      "file": "art-396.md",
+      "length": 1307,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "397": {
+      "file": "art-397.md",
+      "length": 4305,
+      "changes": 1,
+      "last_changed": "2022-02-01"
+    },
+    "398": {
+      "file": "art-398.md",
+      "length": 329,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "399": {
+      "file": "art-399.md",
+      "length": 4009,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "400": {
+      "file": "art-400.md",
+      "length": 1339,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "401": {
+      "file": "art-401.md",
+      "length": 4892,
+      "changes": 4,
+      "last_changed": "2023-02-13"
+    },
+    "402^1": {
+      "file": "art-402-1.md",
+      "length": 1960,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "402": {
+      "file": "art-402.md",
+      "length": 4851,
+      "changes": 5,
+      "last_changed": "2023-02-13"
+    },
+    "403": {
+      "file": "art-403.md",
+      "length": 1022,
+      "changes": 2,
+      "last_changed": "2022-03-17"
+    },
+    "404": {
+      "file": "art-404.md",
+      "length": 1956,
+      "changes": 2,
+      "last_changed": "2022-03-17"
+    },
+    "405": {
+      "file": "art-405.md",
+      "length": 1625,
+      "changes": 2,
+      "last_changed": "2023-02-13"
+    },
+    "406": {
+      "file": "art-406.md",
+      "length": 2290,
+      "changes": 4,
+      "last_changed": "2024-01-01"
+    },
+    "407": {
+      "file": "art-407.md",
+      "length": 3416,
+      "changes": 2,
+      "last_changed": "2024-03-29"
+    },
+    "408": {
+      "file": "art-408.md",
+      "length": 2685,
+      "changes": 5,
+      "last_changed": "2024-01-01"
+    },
+    "409": {
+      "file": "art-409.md",
+      "length": 968,
+      "changes": 4,
+      "last_changed": "2024-03-29"
+    },
+    "410": {
+      "file": "art-410.md",
+      "length": 641,
+      "changes": 2,
+      "last_changed": "2022-03-17"
+    },
+    "411": {
+      "file": "art-411.md",
+      "length": 1931,
+      "changes": 2,
+      "last_changed": "2023-01-16"
+    },
+    "412": {
+      "file": "art-412.md",
+      "length": 3675,
+      "changes": 4,
+      "last_changed": "2024-12-05"
+    },
+    "413": {
+      "file": "art-413.md",
+      "length": 2814,
+      "changes": 2,
+      "last_changed": "2025-12-15"
+    },
+    "414^1": {
+      "file": "art-414-1.md",
+      "length": 884,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "414^10": {
+      "file": "art-414-10.md",
+      "length": 1723,
+      "changes": 3,
+      "last_changed": "2026-03-31"
+    },
+    "414^11": {
+      "file": "art-414-11.md",
+      "length": 449,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "414^12": {
+      "file": "art-414-12.md",
+      "length": 1197,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "414^13": {
+      "file": "art-414-13.md",
+      "length": 1743,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "414^14": {
+      "file": "art-414-14.md",
+      "length": 1345,
+      "changes": 2,
+      "last_changed": "2024-01-01"
+    },
+    "414^15": {
+      "file": "art-414-15.md",
+      "length": 304,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "414^16": {
+      "file": "art-414-16.md",
+      "length": 290,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "414^17": {
+      "file": "art-414-17.md",
+      "length": 304,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "414^18": {
+      "file": "art-414-18.md",
+      "length": 1703,
+      "changes": 3,
+      "last_changed": "2026-03-31"
+    },
+    "414^2": {
+      "file": "art-414-2.md",
+      "length": 489,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "414^3": {
+      "file": "art-414-3.md",
+      "length": 684,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "414^4": {
+      "file": "art-414-4.md",
+      "length": 1238,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "414^5": {
+      "file": "art-414-5.md",
+      "length": 1978,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "414^6": {
+      "file": "art-414-6.md",
+      "length": 1785,
+      "changes": 2,
+      "last_changed": "2024-01-01"
+    },
+    "414^7": {
+      "file": "art-414-7.md",
+      "length": 383,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "414^8": {
+      "file": "art-414-8.md",
+      "length": 1499,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "414^9": {
+      "file": "art-414-9.md",
+      "length": 297,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "414": {
+      "file": "art-414.md",
+      "length": 2659,
+      "changes": 2,
+      "last_changed": "2023-02-13"
+    },
+    "415": {
+      "file": "art-415.md",
+      "length": 1577,
+      "changes": 2,
+      "last_changed": "2023-02-13"
+    },
+    "416^1": {
+      "file": "art-416-1.md",
+      "length": 1898,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "416^2": {
+      "file": "art-416-2.md",
+      "length": 2144,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "416^3": {
+      "file": "art-416-3.md",
+      "length": 1705,
+      "changes": 2,
+      "last_changed": "2024-03-29"
+    },
+    "416^4": {
+      "file": "art-416-4.md",
+      "length": 1240,
+      "changes": 2,
+      "last_changed": "2024-03-29"
+    },
+    "416^5": {
+      "file": "art-416-5.md",
+      "length": 425,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "416^6": {
+      "file": "art-416-6.md",
+      "length": 1114,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "416": {
+      "file": "art-416.md",
+      "length": 2138,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "417": {
+      "file": "art-417.md",
+      "length": 2895,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "418": {
+      "file": "art-418.md",
+      "length": 2108,
+      "changes": 2,
+      "last_changed": "2024-01-01"
+    },
+    "419": {
+      "file": "art-419.md",
+      "length": 2478,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "420": {
+      "file": "art-420.md",
+      "length": 562,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "421": {
+      "file": "art-421.md",
+      "length": 512,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "422": {
+      "file": "art-422.md",
+      "length": 237,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "423": {
+      "file": "art-423.md",
+      "length": 851,
+      "changes": 2,
+      "last_changed": "2023-02-13"
+    },
+    "424": {
+      "file": "art-424.md",
+      "length": 1081,
+      "changes": 1,
+      "last_changed": "2023-02-13"
+    },
+    "425": {
+      "file": "art-425.md",
+      "length": 1320,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "426": {
+      "file": "art-426.md",
+      "length": 1158,
+      "changes": 1,
+      "last_changed": "2024-01-18"
+    },
+    "427": {
+      "file": "art-427.md",
+      "length": 3413,
+      "changes": 1,
+      "last_changed": "2024-01-18"
+    },
+    "428": {
+      "file": "art-428.md",
+      "length": 662,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "429": {
+      "file": "art-429.md",
+      "length": 890,
+      "changes": 1,
+      "last_changed": "2024-01-18"
+    },
+    "430": {
+      "file": "art-430.md",
+      "length": 1695,
+      "changes": 1,
+      "last_changed": "2024-01-18"
+    },
+    "431": {
+      "file": "art-431.md",
+      "length": 1549,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "432": {
+      "file": "art-432.md",
+      "length": 702,
+      "changes": 2,
+      "last_changed": "2022-03-17"
+    },
+    "433": {
+      "file": "art-433.md",
+      "length": 236,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "434": {
+      "file": "art-434.md",
+      "length": 248,
+      "changes": 2,
+      "last_changed": "2022-03-17"
+    },
+    "435": {
+      "file": "art-435.md",
+      "length": 13921,
+      "changes": 12,
+      "last_changed": "2026-08-08"
+    },
+    "436": {
+      "file": "art-436.md",
+      "length": 1093,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "437": {
+      "file": "art-437.md",
+      "length": 1733,
+      "changes": 1,
+      "last_changed": "2020-04-16"
+    },
+    "438": {
+      "file": "art-438.md",
+      "length": 815,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "439": {
+      "file": "art-439.md",
+      "length": 2913,
+      "changes": 5,
+      "last_changed": "2025-12-15"
+    },
+    "440": {
+      "file": "art-440.md",
+      "length": 200,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "441": {
+      "file": "art-441.md",
+      "length": 353,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "442": {
+      "file": "art-442.md",
+      "length": 942,
+      "changes": 5,
+      "last_changed": "2025-12-15"
+    },
+    "443": {
+      "file": "art-443.md",
+      "length": 702,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "444^1": {
+      "file": "art-444-1.md",
+      "length": 1992,
+      "changes": 2,
+      "last_changed": "2025-12-15"
+    },
+    "444": {
+      "file": "art-444.md",
+      "length": 1512,
+      "changes": 3,
+      "last_changed": "2025-12-15"
+    },
+    "445": {
+      "file": "art-445.md",
+      "length": 819,
+      "changes": 1,
+      "last_changed": "2024-01-01"
+    },
+    "446": {
+      "file": "art-446.md",
+      "length": 362,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "447": {
+      "file": "art-447.md",
+      "length": 366,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "448^1": {
+      "file": "art-448-1.md",
+      "length": 1572,
+      "changes": 3,
+      "last_changed": "2025-12-15"
+    },
+    "448^2": {
+      "file": "art-448-2.md",
+      "length": 577,
+      "changes": 2,
+      "last_changed": "2025-12-15"
+    },
+    "448^3": {
+      "file": "art-448-3.md",
+      "length": 2156,
+      "changes": 1,
+      "last_changed": "2025-12-15"
+    },
+    "448": {
+      "file": "art-448.md",
+      "length": 504,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "449": {
+      "file": "art-449.md",
+      "length": 8108,
+      "changes": 10,
+      "last_changed": "2026-08-08"
+    },
+    "450": {
+      "file": "art-450.md",
+      "length": 1417,
+      "changes": 4,
+      "last_changed": "2026-03-31"
+    },
+    "451^1": {
+      "file": "art-451-1.md",
+      "length": 556,
+      "changes": 1,
+      "last_changed": "2025-12-15"
+    },
+    "451": {
+      "file": "art-451.md",
+      "length": 291,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "452": {
+      "file": "art-452.md",
+      "length": 4520,
+      "changes": 6,
+      "last_changed": "2025-12-31"
+    },
+    "453": {
+      "file": "art-453.md",
+      "length": 2548,
+      "changes": 3,
+      "last_changed": "2020-12-24"
+    },
+    "454": {
+      "file": "art-454.md",
+      "length": 419,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "455": {
+      "file": "art-455.md",
+      "length": 2823,
+      "changes": 2,
+      "last_changed": "2026-01-01"
+    },
+    "456": {
+      "file": "art-456.md",
+      "length": 14032,
+      "changes": 22,
+      "last_changed": "2026-08-08"
+    },
+    "457": {
+      "file": "art-457.md",
+      "length": 5141,
+      "changes": 5,
+      "last_changed": "2026-02-27"
+    },
+    "458": {
+      "file": "art-458.md",
+      "length": 2234,
+      "changes": 4,
+      "last_changed": "2026-01-01"
+    },
+    "459": {
+      "file": "art-459.md",
+      "length": 1104,
+      "changes": 3,
+      "last_changed": "2021-09-03"
+    },
+    "460": {
+      "file": "art-460.md",
+      "length": 4930,
+      "changes": 5,
+      "last_changed": "2026-03-01"
+    },
+    "461": {
+      "file": "art-461.md",
+      "length": 12476,
+      "changes": 3,
+      "last_changed": "2026-03-01"
+    },
+    "462": {
+      "file": "art-462.md",
+      "length": 1908,
+      "changes": 2,
+      "last_changed": "2020-12-24"
+    },
+    "463": {
+      "file": "art-463.md",
+      "length": 2738,
+      "changes": 2,
+      "last_changed": "2026-01-01"
+    },
+    "464": {
+      "file": "art-464.md",
+      "length": 10190,
+      "changes": 16,
+      "last_changed": "2026-08-08"
+    },
+    "465": {
+      "file": "art-465.md",
+      "length": 4295,
+      "changes": 7,
+      "last_changed": "2026-01-01"
+    },
+    "466": {
+      "file": "art-466.md",
+      "length": 5451,
+      "changes": 2,
+      "last_changed": "2020-12-24"
+    },
+    "467": {
+      "file": "art-467.md",
+      "length": 1937,
+      "changes": 2,
+      "last_changed": "2020-12-24"
+    },
+    "468": {
+      "file": "art-468.md",
+      "length": 777,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "469": {
+      "file": "art-469.md",
+      "length": 4849,
+      "changes": 12,
+      "last_changed": "2026-02-27"
+    },
+    "470": {
+      "file": "art-470.md",
+      "length": 8751,
+      "changes": 6,
+      "last_changed": "2026-01-01"
+    },
+    "471": {
+      "file": "art-471.md",
+      "length": 9277,
+      "changes": 4,
+      "last_changed": "2026-03-01"
+    },
+    "472": {
+      "file": "art-472.md",
+      "length": 1026,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "473": {
+      "file": "art-473.md",
+      "length": 323,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "474": {
+      "file": "art-474.md",
+      "length": 5444,
+      "changes": 5,
+      "last_changed": "2017-10-01"
+    },
+    "475": {
+      "file": "art-475.md",
+      "length": 1866,
+      "changes": 2,
+      "last_changed": "2016-01-03"
+    },
+    "476": {
+      "file": "art-476.md",
+      "length": 3845,
+      "changes": 1,
+      "last_changed": "2016-06-02"
+    },
+    "477": {
+      "file": "art-477.md",
+      "length": 1779,
+      "changes": 1,
+      "last_changed": "2016-06-02"
+    },
+    "478": {
+      "file": "art-478.md",
+      "length": 2022,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "479": {
+      "file": "art-479.md",
+      "length": 1186,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "480": {
+      "file": "art-480.md",
+      "length": 466,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "481": {
+      "file": "art-481.md",
+      "length": 2172,
+      "changes": 2,
+      "last_changed": "2021-09-03"
+    },
+    "482": {
+      "file": "art-482.md",
+      "length": 121,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "483": {
+      "file": "art-483.md",
+      "length": 742,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "484": {
+      "file": "art-484.md",
+      "length": 1155,
+      "changes": 1,
+      "last_changed": "2018-03-30"
+    },
+    "485": {
+      "file": "art-485.md",
+      "length": 1906,
+      "changes": 2,
+      "last_changed": "2016-06-02"
+    },
+    "486": {
+      "file": "art-486.md",
+      "length": 1747,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "487^1": {
+      "file": "art-487-1.md",
+      "length": 27,
+      "changes": 2,
+      "last_changed": "2026-01-01"
+    },
+    "487": {
+      "file": "art-487.md",
+      "length": 1219,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "488": {
+      "file": "art-488.md",
+      "length": 558,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "489^1": {
+      "file": "art-489-1.md",
+      "length": 1625,
+      "changes": 2,
+      "last_changed": "2026-01-30"
+    },
+    "489^2": {
+      "file": "art-489-2.md",
+      "length": 1898,
+      "changes": 1,
+      "last_changed": "2025-12-18"
+    },
+    "489": {
+      "file": "art-489.md",
+      "length": 1504,
+      "changes": 2,
+      "last_changed": "2025-12-18"
+    },
+    "490": {
+      "file": "art-490.md",
+      "length": 299,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "491": {
+      "file": "art-491.md",
+      "length": 2154,
+      "changes": 3,
+      "last_changed": "2025-12-18"
+    },
+    "492": {
+      "file": "art-492.md",
+      "length": 189,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "493": {
+      "file": "art-493.md",
+      "length": 2358,
+      "changes": 3,
+      "last_changed": "2020-12-24"
+    },
+    "494": {
+      "file": "art-494.md",
+      "length": 3810,
+      "changes": 2,
+      "last_changed": "2020-12-24"
+    },
+    "495^1": {
+      "file": "art-495-1.md",
+      "length": 612,
+      "changes": 1,
+      "last_changed": "2016-03-25"
+    },
+    "495^2": {
+      "file": "art-495-2.md",
+      "length": 686,
+      "changes": 1,
+      "last_changed": "2020-12-24"
+    },
+    "495": {
+      "file": "art-495.md",
+      "length": 3266,
+      "changes": 4,
+      "last_changed": "2016-06-02"
+    },
+    "496": {
+      "file": "art-496.md",
+      "length": 816,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "497": {
+      "file": "art-497.md",
+      "length": 208,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "498": {
+      "file": "art-498.md",
+      "length": 4884,
+      "changes": 2,
+      "last_changed": "2025-04-04"
+    },
+    "499": {
+      "file": "art-499.md",
+      "length": 2659,
+      "changes": 2,
+      "last_changed": "2025-04-04"
+    },
+    "500^1": {
+      "file": "art-500-1.md",
+      "length": 2555,
+      "changes": 2,
+      "last_changed": "2024-04-30"
+    },
+    "500^2": {
+      "file": "art-500-2.md",
+      "length": 593,
+      "changes": 3,
+      "last_changed": "2026-01-01"
+    },
+    "500^3": {
+      "file": "art-500-3.md",
+      "length": 1788,
+      "changes": 2,
+      "last_changed": "2024-04-30"
+    },
+    "500": {
+      "file": "art-500.md",
+      "length": 25,
+      "changes": 1,
+      "last_changed": "2025-01-01"
+    },
+    "501": {
+      "file": "art-501.md",
+      "length": 181,
+      "changes": 0,
+      "last_changed": ""
+    },
+    "502": {
+      "file": "art-502.md",
+      "length": 4767,
+      "changes": 2,
+      "last_changed": "2026-01-01"
+    },
+    "503": {
+      "file": "art-503.md",
+      "length": 1171,
+      "changes": 0,
+      "last_changed": ""
+    }
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "theorems_verified": 49,
+  "leanchecker_passed": true,
+  "forbidden_token_hits": [],
+  "distinct_axioms_used": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "forbidden_axioms_found": {},
+  "theorems_axioms": {
+    "RoFiscal.Core.validDate_feb29_2024": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.Core.validDate_feb29_2026": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.Core.adjacent_unique": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.Core.adjacent_disjoint": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.Core.rat_core_sanity": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.Core.rate_ten_percent_one_ban": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.Core.verdict_collapse_same": [
+      "propext"
+    ],
+    "RoFiscal.Corpus.ATree.find_eq_listSpec": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L1.Findings.art68_5_n_repealed_ancestor": [
+      "propext"
+    ],
+    "RoFiscal.L1.Findings.art40_2_redirects_both": [
+      "propext"
+    ],
+    "RoFiscal.L1.Findings.art40_2_unmapped_para_not_redirected": [
+      "propext"
+    ],
+    "RoFiscal.L1.Findings.og3_saved_modified_fy_and_regressions": [
+      "propext"
+    ],
+    "RoFiscal.L1.Findings.para_repeal_date_and_enactment_bound": [
+      "propext"
+    ],
+    "RoFiscal.L1.Findings.art40_2_9_anchored_ok_and_control": [
+      "propext"
+    ],
+    "RoFiscal.L1.Findings.art133_28_cohort": [
+      "propext"
+    ],
+    "RoFiscal.L1.Findings.breaks_on_2027_01_01_calendar_and_modFY": [
+      "propext"
+    ],
+    "RoFiscal.L1.Findings.findings_in_scope_2026_12_10": [
+      "propext"
+    ],
+    "RoFiscal.L2.CAS.minBase_spec": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.CAS.minDueBani_exact": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.CAS.cliff12": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.CAS.cliff24": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.CAS.net_of_cas_drops_at_12": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.CAS.net_of_cas_drops_at_24": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.CASS.pfa_exempt_lipschitz": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.CASS.pfa_cliff_at_zero": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.CASS.pfa_capped_at_72_mw": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.CASS.band_spec": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.CASS.band_monotone": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.CASS.inv_cliffs_6_12_24": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.CASS.net_drops_at_six_exact": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.CASS.anaf_ex3_group_b": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.Dividend.kept_drops_at_threshold": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.Micro.boundary_consistent": [
+      "propext",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.Micro.art68_5_n_propagates_from_live_L1": [
+      "propext"
+    ],
+    "RoFiscal.L2.Rounding.art66_half_down_spec": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.L2.Rounding.d212_trap_vector_and_exact_rat_regressions": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "RoFiscal.Core.ymd_epoch": [],
+    "RoFiscal.Core.ymd_y2k_mar1": [],
+    "RoFiscal.Core.ymd_deadline_30": [],
+    "RoFiscal.Core.disqualifier_short_circuits": [],
+    "RoFiscal.L1.Findings.corpus_tree_wellFormed": [],
+    "RoFiscal.L1.Findings.corpus_article_count": [],
+    "RoFiscal.L1.Findings.art46_2_para2_owner": [],
+    "RoFiscal.L1.Findings.portal_duplicate_observations": [],
+    "RoFiscal.L2.Dividend.dividend_net_not_gross": [],
+    "RoFiscal.L2.Micro.micro_boundary_witnesses": [],
+    "RoFiscal.L2.Micro.linked_pfa_arithmetic_witness": [],
+    "RoFiscal.Checks.citations_fresh": [],
+    "RoFiscal.Checks.citations_fresh_catches_mutation": []
+  },
+  "mutants": [
+    {
+      "mutant": "M1_redirect_9_to_9",
+      "target_module": "RoFiscal.L1.Findings",
+      "killed": true,
+      "exit_code": 1,
+      "first_error": "error: RoFiscal/L1/Findings.lean:77:2: Tactic `decide` proved that the proposition"
+    },
+    {
+      "mutant": "M2_cass_strict_at_six",
+      "target_module": "RoFiscal.L2.CASS",
+      "killed": true,
+      "exit_code": 1,
+      "first_error": "error: RoFiscal/L2/CASS.lean:73:2: `grind` failed"
+    },
+    {
+      "mutant": "M3_art66_half_up_swap",
+      "target_module": "RoFiscal.L2.Rounding",
+      "killed": true,
+      "exit_code": 1,
+      "first_error": "error: RoFiscal/L2/Rounding.lean:44:2: Tactic `decide` failed to reduce"
+    },
+    {
+      "mutant": "M4_oug_amends_art97_7_hash",
+      "target_module": "RoFiscal.Checks",
+      "killed": true,
+      "exit_code": 1,
+      "first_error": "error: RoFiscal/Checks.lean:60:2: Tactic `decide` proved that the proposition"
+    }
+  ],
+  "all_mutants_killed": true,
+  "all_passed": true,
+  "cli_output": {
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "corpus_articles": 645,
+    "bst_well_formed": true,
+    "l2_citations_fresh": true,
+    "l2_citations_count": 25,
+    "duplicate_operative_paras_count": 2,
+    "art18_1_2027_sunset_unanchored_ids": [
+      100,
+      101,
+      102,
+      103,
+      104,
+      105
+    ],
+    "anaf_ex3_base_bani": 9720000,
+    "anaf_ex3_annual_cass_lei": "9720",
+    "anaf_ex3_balance_due_lei": "4860",
+    "art66_trap_verdict": "RoFiscal.Core.Verdict.ask   (RoFiscal.Core.Question.roundingScopeArt66)   (RoFiscal.Core.Verdict.value 123400)   (RoFiscal.Core.Verdict.value 123500)",
+    "art66_501_exact_rat_verdict": "RoFiscal.Core.Verdict.value 100"
+  }
+}

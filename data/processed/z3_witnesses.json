@@ -1,0 +1,1208 @@
+{
+  "schema_version": "1.0",
+  "trust_boundary": "untrusted_smt_witness_generator: replay and certify every integer witness in Lean 4 via `decide +kernel`",
+  "solver": {
+    "name": "Z3",
+    "version": "5.5.0"
+  },
+  "statutory_parameters_2026": {
+    "mw_jan1_lei": 4050,
+    "mw_jan1_bani": 405000,
+    "mw_jul1_hg146_2026_lei": 4325,
+    "mw_jul1_hg146_2026_bani": 432500,
+    "bnr_fixing_date": "2025-12-31",
+    "bnr_currency_pair": "EUR/RON",
+    "bnr_ron4": 50985,
+    "eur100k_bani": 50985000,
+    "micro_rate_pct": 1,
+    "dividend_rate_pct": 16,
+    "cas_rate_pct": 25,
+    "cass_rate_pct": 10,
+    "income_tax_rate_pct": 10,
+    "cam_rate_bps": 225
+  },
+  "queries": {
+    "query1_art47_1_1_linked_enterprise_trap": {
+      "statutory_basis": [
+        "Legea 227/2015 Art. 47 alin. (1) lit. c)",
+        "Legea 227/2015 Art. 47 alin. (1^1) lit. c), d)",
+        "Legea 227/2015 Art. 52 alin. (1), (5^1)"
+      ],
+      "constraints_summary": "BNR rate (2025-12-31) = 5.0985 RON/EUR (ron4=50985), cap = 50985000 bani (509850.00 RON); 2 SRLs + 1 PFA linked via shareholder P1 (>25% each SRL + PFA operator); all individuals and strict pairs <= cap; cumulated == cap + 1 ban.",
+      "minimal_tipping_1ban_pfa": {
+        "status": "sat",
+        "minimality_objective": "lexicographic_min(share_p1_srl_a_pct + share_p1_srl_b_pct, rev_pfa_bani, |rev_srl_a - rev_srl_b|)",
+        "bnr_ron4": 50985,
+        "eur_100k_cap_bani": 50985000,
+        "eur_100k_cap_lei": "509850.00",
+        "ownership_graph": {
+          "shareholder": "P1",
+          "share_p1_srl_a_pct": 26,
+          "share_p1_srl_b_pct": 26,
+          "p1_operates_pfa": true,
+          "linked_srl_a_srl_b_art47_1_1_c": true,
+          "linked_srl_a_pfa_art47_1_1_d": true
+        },
+        "revenues_bani": {
+          "srl_a": 25492500,
+          "srl_b": 25492500,
+          "pfa": 1,
+          "cumulated": 50985001,
+          "excess_over_cap_bani": 1
+        },
+        "revenues_lei": {
+          "srl_a": "254925.00",
+          "srl_b": "254925.00",
+          "pfa": "0.01",
+          "cumulated": "509850.01"
+        },
+        "individual_and_pairwise_eligible": true,
+        "cumulated_eligible_art47_1_c": false,
+        "exits_micro_art52_1": true,
+        "minimality_verified_unsat_below": true
+      },
+      "minimal_balanced_max_rev": {
+        "status": "sat",
+        "minimality_objective": "lexicographic_min(share_p1_srl_a_pct + share_p1_srl_b_pct, max(rev_srl_a, rev_srl_b, rev_pfa))",
+        "bnr_ron4": 50985,
+        "eur_100k_cap_bani": 50985000,
+        "ownership_graph": {
+          "shareholder": "P1",
+          "share_p1_srl_a_pct": 26,
+          "share_p1_srl_b_pct": 26,
+          "p1_operates_pfa": true
+        },
+        "revenues_bani": {
+          "srl_a": 16995001,
+          "srl_b": 16995000,
+          "pfa": 16995000,
+          "cumulated": 50985001,
+          "excess_over_cap_bani": 1
+        },
+        "revenues_lei": {
+          "srl_a": "169950.01",
+          "srl_b": "169950.00",
+          "pfa": "169950.00",
+          "cumulated": "509850.01"
+        },
+        "minimality_verified_unsat_below": true
+      },
+      "boundary_control_25pct_unlinked": {
+        "status": "sat",
+        "description": "Control witness: lowering P1 shareholding in SRL_B from 26% to 25% breaks Art. 47(1^1)(c) linkage; SRL_A + PFA stays eligible.",
+        "share_p1_srl_a_pct": 26,
+        "share_p1_srl_b_pct": 25,
+        "linked_srl_a_srl_b": false,
+        "cumulated_bani": 25492501,
+        "cumulated_lei": "254925.01",
+        "eligible_art47_1_c": true
+      }
+    },
+    "query2_multi_regime_extraction_2026": {
+      "statutory_basis": [
+        "Legea 227/2015 Art. 47(1)(c),(g), Art. 51(1),(4)(b) (1% micro, mandatory full-time MW employee/mandate)",
+        "Legea 227/2015 Art. 64(1), Art. 66, Art. 68, Art. 118(2)(b) (10% PFA income tax, CAS/CASS deductibility)",
+        "Legea 227/2015 Art. 97(7) (16% dividend withholding tax in 2026)",
+        "Legea 227/2015 Art. 138(a), Art. 148(2) (25% CAS at 12/24 MW cliffs)",
+        "Legea 227/2015 Art. 156, Art. 170(1)-(4) (10% CASS: PFA 6..72 MW vs dividends 6/12/24 MW bands)",
+        "Legea 227/2015 Art. 220^3 (2.25% employer CAM)"
+      ],
+      "model_assumptions": {
+        "mw_jan1_bani": 405000,
+        "mw_jan1_lei": 4050,
+        "mw_jul1_hg146_2026_bani": 432500,
+        "mw_jul1_hg146_2026_lei": 4325,
+        "annual_gross_mandate_bani": 5025000,
+        "annual_gross_mandate_lei": "50250.00",
+        "mandatory_employee_mode": "owner_as_mandate_administrator_Art_51_4_b_HG_146_2026 (6x4050 + 6x4325 = 50,250 lei gross; exact Rat CAM 1,130.625 lei vs monthly whole-leu rounded CAM 1,128 lei; no Art. 77 CIM personal deduction; net salary flows to owner)",
+        "employer_payroll_cost_exact_bani": {
+          "num": 10276125,
+          "den": 2,
+          "decimal_approx": "5138062.500000"
+        },
+        "payroll_tax_wedge_exact_bani": {
+          "num": 4396875,
+          "den": 2,
+          "decimal_approx": "2198437.500000"
+        },
+        "owner_net_salary_bani": 2939625,
+        "monthly_rounded_cam_reference_lei": 1128,
+        "exact_integer_scale": 10000
+      },
+      "part_a_pfa_1ban_cas_and_income_tax_discontinuities": {
+        "minimal_12mw_crossing": {
+          "status": "sat",
+          "label": "12_mw_cliff_48600_lei",
+          "minimality_verified_unsat_below": true,
+          "revenue_bani": 4859999,
+          "expenses_bani": 0,
+          "before": {
+            "profit_bani": 4859999,
+            "profit_lei": "48599.99",
+            "cas_bani": 0,
+            "cas_lei": "0.00",
+            "exact_rational_bani": {
+              "cass": {
+                "num": 4859999,
+                "den": 10,
+                "decimal_approx": "485999.900000"
+              },
+              "taxable_income": {
+                "num": 43739991,
+                "den": 10,
+                "decimal_approx": "4373999.100000"
+              },
+              "income_tax": {
+                "num": 43739991,
+                "den": 100,
+                "decimal_approx": "437399.910000"
+              },
+              "total_tax": {
+                "num": 92339981,
+                "den": 100,
+                "decimal_approx": "923399.810000"
+              },
+              "net_kept": {
+                "num": 393659919,
+                "den": 100,
+                "decimal_approx": "3936599.190000"
+              }
+            },
+            "art66_d212_whole_leu_bani": {
+              "cas": 0,
+              "cass": 486000,
+              "income_tax": 437400,
+              "total_tax": 923400,
+              "net_kept": 3936599
+            }
+          },
+          "after_plus_1_ban": {
+            "profit_bani": 4860000,
+            "profit_lei": "48600.00",
+            "cas_bani": 1215000,
+            "cas_lei": "12150.00",
+            "exact_rational_bani": {
+              "cass": {
+                "num": 486000,
+                "den": 1,
+                "decimal_approx": "486000.000000"
+              },
+              "taxable_income": {
+                "num": 3159000,
+                "den": 1,
+                "decimal_approx": "3159000.000000"
+              },
+              "income_tax": {
+                "num": 315900,
+                "den": 1,
+                "decimal_approx": "315900.000000"
+              },
+              "total_tax": {
+                "num": 2016900,
+                "den": 1,
+                "decimal_approx": "2016900.000000"
+              },
+              "net_kept": {
+                "num": 2843100,
+                "den": 1,
+                "decimal_approx": "2843100.000000"
+              }
+            },
+            "art66_d212_whole_leu_bani": {
+              "cas": 1215000,
+              "cass": 486000,
+              "income_tax": 315900,
+              "total_tax": 2016900,
+              "net_kept": 2843100
+            }
+          },
+          "deltas_on_plus_1_ban": {
+            "cas_delta_bani": 1215000,
+            "cas_delta_lei": "12150.00",
+            "income_tax_delta_exact_bani": {
+              "num": -12149991,
+              "den": 100,
+              "decimal_approx": "-121499.910000"
+            },
+            "income_tax_delta_art66_bani": -121500,
+            "income_tax_delta_art66_lei": "-1215.00",
+            "net_kept_delta_exact_bani": {
+              "num": -109349919,
+              "den": 100,
+              "decimal_approx": "-1093499.190000"
+            },
+            "net_kept_delta_art66_bani": -1093499,
+            "net_kept_delta_art66_lei": "-10934.99"
+          }
+        },
+        "second_24mw_crossing": {
+          "status": "sat",
+          "label": "24_mw_cliff_97200_lei",
+          "minimality_verified_unsat_below": true,
+          "revenue_bani": 9719999,
+          "expenses_bani": 0,
+          "before": {
+            "profit_bani": 9719999,
+            "profit_lei": "97199.99",
+            "cas_bani": 1215000,
+            "cas_lei": "12150.00",
+            "exact_rational_bani": {
+              "cass": {
+                "num": 9719999,
+                "den": 10,
+                "decimal_approx": "971999.900000"
+              },
+              "taxable_income": {
+                "num": 75329991,
+                "den": 10,
+                "decimal_approx": "7532999.100000"
+              },
+              "income_tax": {
+                "num": 75329991,
+                "den": 100,
+                "decimal_approx": "753299.910000"
+              },
+              "total_tax": {
+                "num": 294029981,
+                "den": 100,
+                "decimal_approx": "2940299.810000"
+              },
+              "net_kept": {
+                "num": 677969919,
+                "den": 100,
+                "decimal_approx": "6779699.190000"
+              }
+            },
+            "art66_d212_whole_leu_bani": {
+              "cas": 1215000,
+              "cass": 972000,
+              "income_tax": 753300,
+              "total_tax": 2940300,
+              "net_kept": 6779699
+            }
+          },
+          "after_plus_1_ban": {
+            "profit_bani": 9720000,
+            "profit_lei": "97200.00",
+            "cas_bani": 2430000,
+            "cas_lei": "24300.00",
+            "exact_rational_bani": {
+              "cass": {
+                "num": 972000,
+                "den": 1,
+                "decimal_approx": "972000.000000"
+              },
+              "taxable_income": {
+                "num": 6318000,
+                "den": 1,
+                "decimal_approx": "6318000.000000"
+              },
+              "income_tax": {
+                "num": 631800,
+                "den": 1,
+                "decimal_approx": "631800.000000"
+              },
+              "total_tax": {
+                "num": 4033800,
+                "den": 1,
+                "decimal_approx": "4033800.000000"
+              },
+              "net_kept": {
+                "num": 5686200,
+                "den": 1,
+                "decimal_approx": "5686200.000000"
+              }
+            },
+            "art66_d212_whole_leu_bani": {
+              "cas": 2430000,
+              "cass": 972000,
+              "income_tax": 631800,
+              "total_tax": 4033800,
+              "net_kept": 5686200
+            }
+          },
+          "deltas_on_plus_1_ban": {
+            "cas_delta_bani": 1215000,
+            "cas_delta_lei": "12150.00",
+            "income_tax_delta_exact_bani": {
+              "num": -12149991,
+              "den": 100,
+              "decimal_approx": "-121499.910000"
+            },
+            "income_tax_delta_art66_bani": -121500,
+            "income_tax_delta_art66_lei": "-1215.00",
+            "net_kept_delta_exact_bani": {
+              "num": -109349919,
+              "den": 100,
+              "decimal_approx": "-1093499.190000"
+            },
+            "net_kept_delta_art66_bani": -1093499,
+            "net_kept_delta_art66_lei": "-10934.99"
+          }
+        },
+        "art118_2_b_sub6mw_regression": {
+          "status": "sat",
+          "label": "art118_2_b_sub6mw_non_deductible_cass_topup_20000_lei",
+          "profit_bani": 2000000,
+          "profit_lei": "20000.00",
+          "cas_bani": 0,
+          "cass_paid_bani": 243000,
+          "cass_deductible_art118_2_b_bani": 200000,
+          "taxable_income_bani": 1800000,
+          "income_tax_bani": 180000,
+          "net_kept_exact_bani": 1577000,
+          "net_kept_art66_bani": 1577000
+        }
+      },
+      "part_b_pfa_vs_micro_srl_crossovers": {
+        "pfa_beats_micro_low_income_minimal": {
+          "status": "sat",
+          "minimality_objective": "min(revenue_bani) subject to E=0, solvent Micro-SRL (gross_div >= 0), PFA_net > MicroSRL_net",
+          "revenue_bani": 5189963,
+          "revenue_lei": "51899.63",
+          "expenses_bani": 0,
+          "expenses_lei": "0.00",
+          "profit_before_tax_bani": 5189963,
+          "profit_before_tax_lei": "51899.63",
+          "pfa": {
+            "cas_bani": 1215000,
+            "cass_exact_bani": {
+              "num": 5189963,
+              "den": 10,
+              "decimal_approx": "518996.300000"
+            },
+            "income_tax_exact_bani": {
+              "num": 34559667,
+              "den": 100,
+              "decimal_approx": "345596.670000"
+            },
+            "total_tax_exact_bani": {
+              "num": 207959297,
+              "den": 100,
+              "decimal_approx": "2079592.970000"
+            },
+            "net_kept_exact_bani": {
+              "num": 311037003,
+              "den": 100,
+              "decimal_approx": "3110370.030000"
+            },
+            "net_kept_scaled_10000": 31103700300
+          },
+          "micro_srl_owner_employee": {
+            "micro_tax_1pct_exact_bani": {
+              "num": 5189963,
+              "den": 100,
+              "decimal_approx": "51899.630000"
+            },
+            "employer_payroll_cost_exact_bani": {
+              "num": 10276125,
+              "den": 2,
+              "decimal_approx": "5138062.500000"
+            },
+            "payroll_tax_wedge_exact_bani": {
+              "num": 4396875,
+              "den": 2,
+              "decimal_approx": "2198437.500000"
+            },
+            "owner_net_salary_bani": 2939625,
+            "gross_dividend_exact_bani": {
+              "num": 87,
+              "den": 100,
+              "decimal_approx": "0.870000"
+            },
+            "dividend_tax_16pct_exact_bani": {
+              "num": 87,
+              "den": 625,
+              "decimal_approx": "0.139200"
+            },
+            "net_dividend_exact_bani": {
+              "num": 1827,
+              "den": 2500,
+              "decimal_approx": "0.730800"
+            },
+            "dividend_cass_base_bani": 0,
+            "dividend_cass_exact_bani": {
+              "num": 0,
+              "den": 1,
+              "decimal_approx": "0.000000"
+            },
+            "total_tax_exact_bani": {
+              "num": 5625843173,
+              "den": 2500,
+              "decimal_approx": "2250337.269200"
+            },
+            "net_kept_exact_bani": {
+              "num": 7349064327,
+              "den": 2500,
+              "decimal_approx": "2939625.730800"
+            },
+            "net_kept_scaled_10000": 29396257308
+          },
+          "pfa_minus_micro_exact_bani": {
+            "num": 106715187,
+            "den": 625,
+            "decimal_approx": "170744.299200"
+          },
+          "pfa_minus_micro_exact_lei": {
+            "num": 106715187,
+            "den": 62500,
+            "decimal_approx": "1707.442992"
+          },
+          "winner": "PFA"
+        },
+        "lower_crossover_micro_overtakes_pfa": {
+          "status": "sat",
+          "minimality_objective": "min(revenue_bani) where PFA >= Micro-SRL at R and Micro-SRL > PFA at R + 1 ban (E=0)",
+          "at_r": {
+            "revenue_bani": 9719999,
+            "revenue_lei": "97199.99",
+            "expenses_bani": 0,
+            "expenses_lei": "0.00",
+            "profit_before_tax_bani": 9719999,
+            "profit_before_tax_lei": "97199.99",
+            "pfa": {
+              "cas_bani": 1215000,
+              "cass_exact_bani": {
+                "num": 9719999,
+                "den": 10,
+                "decimal_approx": "971999.900000"
+              },
+              "income_tax_exact_bani": {
+                "num": 75329991,
+                "den": 100,
+                "decimal_approx": "753299.910000"
+              },
+              "total_tax_exact_bani": {
+                "num": 294029981,
+                "den": 100,
+                "decimal_approx": "2940299.810000"
+              },
+              "net_kept_exact_bani": {
+                "num": 677969919,
+                "den": 100,
+                "decimal_approx": "6779699.190000"
+              },
+              "net_kept_scaled_10000": 67796991900
+            },
+            "micro_srl_owner_employee": {
+              "micro_tax_1pct_exact_bani": {
+                "num": 9719999,
+                "den": 100,
+                "decimal_approx": "97199.990000"
+              },
+              "employer_payroll_cost_exact_bani": {
+                "num": 10276125,
+                "den": 2,
+                "decimal_approx": "5138062.500000"
+              },
+              "payroll_tax_wedge_exact_bani": {
+                "num": 4396875,
+                "den": 2,
+                "decimal_approx": "2198437.500000"
+              },
+              "owner_net_salary_bani": 2939625,
+              "gross_dividend_exact_bani": {
+                "num": 448473651,
+                "den": 100,
+                "decimal_approx": "4484736.510000"
+              },
+              "dividend_tax_16pct_exact_bani": {
+                "num": 448473651,
+                "den": 625,
+                "decimal_approx": "717557.841600"
+              },
+              "net_dividend_exact_bani": {
+                "num": 9417946671,
+                "den": 2500,
+                "decimal_approx": "3767178.668400"
+              },
+              "dividend_cass_base_bani": 2430000,
+              "dividend_cass_exact_bani": {
+                "num": 243000,
+                "den": 1,
+                "decimal_approx": "243000.000000"
+              },
+              "total_tax_exact_bani": {
+                "num": 8140488329,
+                "den": 2500,
+                "decimal_approx": "3256195.331600"
+              },
+              "net_kept_exact_bani": {
+                "num": 16159509171,
+                "den": 2500,
+                "decimal_approx": "6463803.668400"
+              },
+              "net_kept_scaled_10000": 64638036684
+            },
+            "pfa_minus_micro_exact_bani": {
+              "num": 197434701,
+              "den": 625,
+              "decimal_approx": "315895.521600"
+            },
+            "pfa_minus_micro_exact_lei": {
+              "num": 197434701,
+              "den": 62500,
+              "decimal_approx": "3158.955216"
+            },
+            "winner": "PFA"
+          },
+          "at_r_plus_1_ban": {
+            "revenue_bani": 9720000,
+            "revenue_lei": "97200.00",
+            "expenses_bani": 0,
+            "expenses_lei": "0.00",
+            "profit_before_tax_bani": 9720000,
+            "profit_before_tax_lei": "97200.00",
+            "pfa": {
+              "cas_bani": 2430000,
+              "cass_exact_bani": {
+                "num": 972000,
+                "den": 1,
+                "decimal_approx": "972000.000000"
+              },
+              "income_tax_exact_bani": {
+                "num": 631800,
+                "den": 1,
+                "decimal_approx": "631800.000000"
+              },
+              "total_tax_exact_bani": {
+                "num": 4033800,
+                "den": 1,
+                "decimal_approx": "4033800.000000"
+              },
+              "net_kept_exact_bani": {
+                "num": 5686200,
+                "den": 1,
+                "decimal_approx": "5686200.000000"
+              },
+              "net_kept_scaled_10000": 56862000000
+            },
+            "micro_srl_owner_employee": {
+              "micro_tax_1pct_exact_bani": {
+                "num": 97200,
+                "den": 1,
+                "decimal_approx": "97200.000000"
+              },
+              "employer_payroll_cost_exact_bani": {
+                "num": 10276125,
+                "den": 2,
+                "decimal_approx": "5138062.500000"
+              },
+              "payroll_tax_wedge_exact_bani": {
+                "num": 4396875,
+                "den": 2,
+                "decimal_approx": "2198437.500000"
+              },
+              "owner_net_salary_bani": 2939625,
+              "gross_dividend_exact_bani": {
+                "num": 8969475,
+                "den": 2,
+                "decimal_approx": "4484737.500000"
+              },
+              "dividend_tax_16pct_exact_bani": {
+                "num": 717558,
+                "den": 1,
+                "decimal_approx": "717558.000000"
+              },
+              "net_dividend_exact_bani": {
+                "num": 7534359,
+                "den": 2,
+                "decimal_approx": "3767179.500000"
+              },
+              "dividend_cass_base_bani": 2430000,
+              "dividend_cass_exact_bani": {
+                "num": 243000,
+                "den": 1,
+                "decimal_approx": "243000.000000"
+              },
+              "total_tax_exact_bani": {
+                "num": 6512391,
+                "den": 2,
+                "decimal_approx": "3256195.500000"
+              },
+              "net_kept_exact_bani": {
+                "num": 12927609,
+                "den": 2,
+                "decimal_approx": "6463804.500000"
+              },
+              "net_kept_scaled_10000": 64638045000
+            },
+            "pfa_minus_micro_exact_bani": {
+              "num": -1555209,
+              "den": 2,
+              "decimal_approx": "-777604.500000"
+            },
+            "pfa_minus_micro_exact_lei": {
+              "num": -1555209,
+              "den": 200,
+              "decimal_approx": "-7776.045000"
+            },
+            "winner": "Micro-SRL"
+          }
+        },
+        "micro_beats_pfa_global_peak": {
+          "status": "sat",
+          "minimality_objective": "max(MicroSRL_net - PFA_net) over 0 < R <= 100k EUR (E=0)",
+          "revenue_bani": 11034117,
+          "revenue_lei": "110341.17",
+          "expenses_bani": 0,
+          "expenses_lei": "0.00",
+          "profit_before_tax_bani": 11034117,
+          "profit_before_tax_lei": "110341.17",
+          "pfa": {
+            "cas_bani": 2430000,
+            "cass_exact_bani": {
+              "num": 11034117,
+              "den": 10,
+              "decimal_approx": "1103411.700000"
+            },
+            "income_tax_exact_bani": {
+              "num": 75007053,
+              "den": 100,
+              "decimal_approx": "750070.530000"
+            },
+            "total_tax_exact_bani": {
+              "num": 428348223,
+              "den": 100,
+              "decimal_approx": "4283482.230000"
+            },
+            "net_kept_exact_bani": {
+              "num": 675063477,
+              "den": 100,
+              "decimal_approx": "6750634.770000"
+            },
+            "net_kept_scaled_10000": 67506347700
+          },
+          "micro_srl_owner_employee": {
+            "micro_tax_1pct_exact_bani": {
+              "num": 11034117,
+              "den": 100,
+              "decimal_approx": "110341.170000"
+            },
+            "employer_payroll_cost_exact_bani": {
+              "num": 10276125,
+              "den": 2,
+              "decimal_approx": "5138062.500000"
+            },
+            "payroll_tax_wedge_exact_bani": {
+              "num": 4396875,
+              "den": 2,
+              "decimal_approx": "2198437.500000"
+            },
+            "owner_net_salary_bani": 2939625,
+            "gross_dividend_exact_bani": {
+              "num": 578571333,
+              "den": 100,
+              "decimal_approx": "5785713.330000"
+            },
+            "dividend_tax_16pct_exact_bani": {
+              "num": 578571333,
+              "den": 625,
+              "decimal_approx": "925714.132800"
+            },
+            "net_dividend_exact_bani": {
+              "num": 12149997993,
+              "den": 2500,
+              "decimal_approx": "4859999.197200"
+            },
+            "dividend_cass_base_bani": 2430000,
+            "dividend_cass_exact_bani": {
+              "num": 243000,
+              "den": 1,
+              "decimal_approx": "243000.000000"
+            },
+            "total_tax_exact_bani": {
+              "num": 8693732007,
+              "den": 2500,
+              "decimal_approx": "3477492.802800"
+            },
+            "net_kept_exact_bani": {
+              "num": 18891560493,
+              "den": 2500,
+              "decimal_approx": "7556624.197200"
+            },
+            "net_kept_scaled_10000": 75566241972
+          },
+          "pfa_minus_micro_exact_bani": {
+            "num": -503743392,
+            "den": 625,
+            "decimal_approx": "-805989.427200"
+          },
+          "pfa_minus_micro_exact_lei": {
+            "num": -125935848,
+            "den": 15625,
+            "decimal_approx": "-8059.894272"
+          },
+          "winner": "Micro-SRL"
+        },
+        "upper_crossover_pfa_overtakes_micro_again": {
+          "status": "sat",
+          "minimality_objective": "min(revenue_bani >= 72*MW) where Micro-SRL >= PFA at R and PFA > Micro-SRL at R + 1 ban (E=0)",
+          "at_r": {
+            "revenue_bani": 36009539,
+            "revenue_lei": "360095.39",
+            "expenses_bani": 0,
+            "expenses_lei": "0.00",
+            "profit_before_tax_bani": 36009539,
+            "profit_before_tax_lei": "360095.39",
+            "pfa": {
+              "cas_bani": 2430000,
+              "cass_exact_bani": {
+                "num": 2916000,
+                "den": 1,
+                "decimal_approx": "2916000.000000"
+              },
+              "income_tax_exact_bani": {
+                "num": 30663539,
+                "den": 10,
+                "decimal_approx": "3066353.900000"
+              },
+              "total_tax_exact_bani": {
+                "num": 84123539,
+                "den": 10,
+                "decimal_approx": "8412353.900000"
+              },
+              "net_kept_exact_bani": {
+                "num": 275971851,
+                "den": 10,
+                "decimal_approx": "27597185.100000"
+              },
+              "net_kept_scaled_10000": 275971851000
+            },
+            "micro_srl_owner_employee": {
+              "micro_tax_1pct_exact_bani": {
+                "num": 36009539,
+                "den": 100,
+                "decimal_approx": "360095.390000"
+              },
+              "employer_payroll_cost_exact_bani": {
+                "num": 10276125,
+                "den": 2,
+                "decimal_approx": "5138062.500000"
+              },
+              "payroll_tax_wedge_exact_bani": {
+                "num": 4396875,
+                "den": 2,
+                "decimal_approx": "2198437.500000"
+              },
+              "owner_net_salary_bani": 2939625,
+              "gross_dividend_exact_bani": {
+                "num": 3051138111,
+                "den": 100,
+                "decimal_approx": "30511381.110000"
+              },
+              "dividend_tax_16pct_exact_bani": {
+                "num": 3051138111,
+                "den": 625,
+                "decimal_approx": "4881820.977600"
+              },
+              "net_dividend_exact_bani": {
+                "num": 64073900331,
+                "den": 2500,
+                "decimal_approx": "25629560.132400"
+              },
+              "dividend_cass_base_bani": 9720000,
+              "dividend_cass_exact_bani": {
+                "num": 972000,
+                "den": 1,
+                "decimal_approx": "972000.000000"
+              },
+              "total_tax_exact_bani": {
+                "num": 21030884669,
+                "den": 2500,
+                "decimal_approx": "8412353.867600"
+              },
+              "net_kept_exact_bani": {
+                "num": 68992962831,
+                "den": 2500,
+                "decimal_approx": "27597185.132400"
+              },
+              "net_kept_scaled_10000": 275971851324
+            },
+            "pfa_minus_micro_exact_bani": {
+              "num": -81,
+              "den": 2500,
+              "decimal_approx": "-0.032400"
+            },
+            "pfa_minus_micro_exact_lei": {
+              "num": -81,
+              "den": 250000,
+              "decimal_approx": "-0.000324"
+            },
+            "winner": "Micro-SRL"
+          },
+          "at_r_plus_1_ban": {
+            "revenue_bani": 36009540,
+            "revenue_lei": "360095.40",
+            "expenses_bani": 0,
+            "expenses_lei": "0.00",
+            "profit_before_tax_bani": 36009540,
+            "profit_before_tax_lei": "360095.40",
+            "pfa": {
+              "cas_bani": 2430000,
+              "cass_exact_bani": {
+                "num": 2916000,
+                "den": 1,
+                "decimal_approx": "2916000.000000"
+              },
+              "income_tax_exact_bani": {
+                "num": 3066354,
+                "den": 1,
+                "decimal_approx": "3066354.000000"
+              },
+              "total_tax_exact_bani": {
+                "num": 8412354,
+                "den": 1,
+                "decimal_approx": "8412354.000000"
+              },
+              "net_kept_exact_bani": {
+                "num": 27597186,
+                "den": 1,
+                "decimal_approx": "27597186.000000"
+              },
+              "net_kept_scaled_10000": 275971860000
+            },
+            "micro_srl_owner_employee": {
+              "micro_tax_1pct_exact_bani": {
+                "num": 1800477,
+                "den": 5,
+                "decimal_approx": "360095.400000"
+              },
+              "employer_payroll_cost_exact_bani": {
+                "num": 10276125,
+                "den": 2,
+                "decimal_approx": "5138062.500000"
+              },
+              "payroll_tax_wedge_exact_bani": {
+                "num": 4396875,
+                "den": 2,
+                "decimal_approx": "2198437.500000"
+              },
+              "owner_net_salary_bani": 2939625,
+              "gross_dividend_exact_bani": {
+                "num": 305113821,
+                "den": 10,
+                "decimal_approx": "30511382.100000"
+              },
+              "dividend_tax_16pct_exact_bani": {
+                "num": 610227642,
+                "den": 125,
+                "decimal_approx": "4881821.136000"
+              },
+              "net_dividend_exact_bani": {
+                "num": 6407390241,
+                "den": 250,
+                "decimal_approx": "25629560.964000"
+              },
+              "dividend_cass_base_bani": 9720000,
+              "dividend_cass_exact_bani": {
+                "num": 972000,
+                "den": 1,
+                "decimal_approx": "972000.000000"
+              },
+              "total_tax_exact_bani": {
+                "num": 2103088509,
+                "den": 250,
+                "decimal_approx": "8412354.036000"
+              },
+              "net_kept_exact_bani": {
+                "num": 6899296491,
+                "den": 250,
+                "decimal_approx": "27597185.964000"
+              },
+              "net_kept_scaled_10000": 275971859640
+            },
+            "pfa_minus_micro_exact_bani": {
+              "num": 9,
+              "den": 250,
+              "decimal_approx": "0.036000"
+            },
+            "pfa_minus_micro_exact_lei": {
+              "num": 9,
+              "den": 25000,
+              "decimal_approx": "0.000360"
+            },
+            "winner": "PFA"
+          }
+        },
+        "expenses_flip_micro_peak_to_pfa": {
+          "status": "sat",
+          "minimality_objective": "min(expenses_bani) at R=11034117 bani (110341.17 lei) flipping winner from Micro-SRL to PFA",
+          "revenue_bani": 11034117,
+          "revenue_lei": "110341.17",
+          "expenses_bani": 1314118,
+          "expenses_lei": "13141.18",
+          "profit_before_tax_bani": 9719999,
+          "profit_before_tax_lei": "97199.99",
+          "pfa": {
+            "cas_bani": 1215000,
+            "cass_exact_bani": {
+              "num": 9719999,
+              "den": 10,
+              "decimal_approx": "971999.900000"
+            },
+            "income_tax_exact_bani": {
+              "num": 75329991,
+              "den": 100,
+              "decimal_approx": "753299.910000"
+            },
+            "total_tax_exact_bani": {
+              "num": 294029981,
+              "den": 100,
+              "decimal_approx": "2940299.810000"
+            },
+            "net_kept_exact_bani": {
+              "num": 677969919,
+              "den": 100,
+              "decimal_approx": "6779699.190000"
+            },
+            "net_kept_scaled_10000": 67796991900
+          },
+          "micro_srl_owner_employee": {
+            "micro_tax_1pct_exact_bani": {
+              "num": 11034117,
+              "den": 100,
+              "decimal_approx": "110341.170000"
+            },
+            "employer_payroll_cost_exact_bani": {
+              "num": 10276125,
+              "den": 2,
+              "decimal_approx": "5138062.500000"
+            },
+            "payroll_tax_wedge_exact_bani": {
+              "num": 4396875,
+              "den": 2,
+              "decimal_approx": "2198437.500000"
+            },
+            "owner_net_salary_bani": 2939625,
+            "gross_dividend_exact_bani": {
+              "num": 447159533,
+              "den": 100,
+              "decimal_approx": "4471595.330000"
+            },
+            "dividend_tax_16pct_exact_bani": {
+              "num": 447159533,
+              "den": 625,
+              "decimal_approx": "715455.252800"
+            },
+            "net_dividend_exact_bani": {
+              "num": 9390350193,
+              "den": 2500,
+              "decimal_approx": "3756140.077200"
+            },
+            "dividend_cass_base_bani": 2430000,
+            "dividend_cass_exact_bani": {
+              "num": 243000,
+              "den": 1,
+              "decimal_approx": "243000.000000"
+            },
+            "total_tax_exact_bani": {
+              "num": 8168084807,
+              "den": 2500,
+              "decimal_approx": "3267233.922800"
+            },
+            "net_kept_exact_bani": {
+              "num": 16131912693,
+              "den": 2500,
+              "decimal_approx": "6452765.077200"
+            },
+            "net_kept_scaled_10000": 64527650772
+          },
+          "pfa_minus_micro_exact_bani": {
+            "num": 408667641,
+            "den": 1250,
+            "decimal_approx": "326934.112800"
+          },
+          "pfa_minus_micro_exact_lei": {
+            "num": 408667641,
+            "den": 125000,
+            "decimal_approx": "3269.341128"
+          },
+          "winner": "PFA"
+        }
+      }
+    },
+    "query3_cass_multibucket_and_dividend_boundary": {
+      "statutory_basis": [
+        "Legea 227/2015 Art. 97 alin. (7) (16% dividend withholding in 2026)",
+        "Legea 227/2015 Art. 155 alin. (1) lit. b) vs lit. c)-h) (multi-bucket CASS isolation)",
+        "Legea 227/2015 Art. 170 alin. (2)-(4) lit. d) (paid NET dividends enter 6/12/24 MW bands)",
+        "Lean kernel theorem: RoFiscal.L2.Dividend.kept_drops_at_threshold"
+      ],
+      "lean_integer_withholding_boundaries": {
+        "mw_6_crossing": {
+          "status": "sat",
+          "threshold_mw_multiple": 6,
+          "threshold_bani": 2430000,
+          "threshold_lei": "24300.00",
+          "unique_crossing_verified_unsat_elsewhere": true,
+          "minimal_g_bani": 2892855,
+          "at_g": {
+            "gross_bani": 2892855,
+            "gross_lei": "28928.55",
+            "tax_withheld_bani": 462856,
+            "net_dividend_bani": 2429999,
+            "net_dividend_lei": "24299.99",
+            "cass_band_base_bani": 0,
+            "cass_due_bani": 0,
+            "cass_due_lei": "0.00",
+            "cash_kept_bani": 2429999,
+            "cash_kept_lei": "24299.99"
+          },
+          "at_g_plus_1": {
+            "gross_bani": 2892856,
+            "gross_lei": "28928.56",
+            "tax_withheld_bani": 462856,
+            "net_dividend_bani": 2430000,
+            "net_dividend_lei": "24300.00",
+            "cass_band_base_bani": 2430000,
+            "cass_due_bani": 243000,
+            "cass_due_lei": "2430.00",
+            "cash_kept_bani": 2187000,
+            "cash_kept_lei": "21870.00"
+          },
+          "cash_kept_delta_bani": -242999,
+          "cash_kept_delta_lei": "-2429.99"
+        },
+        "mw_12_crossing": {
+          "status": "sat",
+          "threshold_mw_multiple": 12,
+          "threshold_bani": 4860000,
+          "threshold_lei": "48600.00",
+          "unique_crossing_verified_unsat_elsewhere": true,
+          "minimal_g_bani": 5785713,
+          "at_g": {
+            "gross_bani": 5785713,
+            "gross_lei": "57857.13",
+            "tax_withheld_bani": 925714,
+            "net_dividend_bani": 4859999,
+            "net_dividend_lei": "48599.99",
+            "cass_band_base_bani": 2430000,
+            "cass_due_bani": 243000,
+            "cass_due_lei": "2430.00",
+            "cash_kept_bani": 4616999,
+            "cash_kept_lei": "46169.99"
+          },
+          "at_g_plus_1": {
+            "gross_bani": 5785714,
+            "gross_lei": "57857.14",
+            "tax_withheld_bani": 925714,
+            "net_dividend_bani": 4860000,
+            "net_dividend_lei": "48600.00",
+            "cass_band_base_bani": 4860000,
+            "cass_due_bani": 486000,
+            "cass_due_lei": "4860.00",
+            "cash_kept_bani": 4374000,
+            "cash_kept_lei": "43740.00"
+          },
+          "cash_kept_delta_bani": -242999,
+          "cash_kept_delta_lei": "-2429.99"
+        },
+        "mw_24_crossing": {
+          "status": "sat",
+          "threshold_mw_multiple": 24,
+          "threshold_bani": 9720000,
+          "threshold_lei": "97200.00",
+          "unique_crossing_verified_unsat_elsewhere": true,
+          "minimal_g_bani": 11571427,
+          "at_g": {
+            "gross_bani": 11571427,
+            "gross_lei": "115714.27",
+            "tax_withheld_bani": 1851428,
+            "net_dividend_bani": 9719999,
+            "net_dividend_lei": "97199.99",
+            "cass_band_base_bani": 4860000,
+            "cass_due_bani": 486000,
+            "cass_due_lei": "4860.00",
+            "cash_kept_bani": 9233999,
+            "cash_kept_lei": "92339.99"
+          },
+          "at_g_plus_1": {
+            "gross_bani": 11571428,
+            "gross_lei": "115714.28",
+            "tax_withheld_bani": 1851428,
+            "net_dividend_bani": 9720000,
+            "net_dividend_lei": "97200.00",
+            "cass_band_base_bani": 9720000,
+            "cass_due_bani": 972000,
+            "cass_due_lei": "9720.00",
+            "cash_kept_bani": 8748000,
+            "cash_kept_lei": "87480.00"
+          },
+          "cash_kept_delta_bani": -485999,
+          "cash_kept_delta_lei": "-4859.99"
+        }
+      },
+      "exact_rational_withholding_6mw_crossing": {
+        "status": "sat",
+        "unique_crossing_verified_unsat_elsewhere": true,
+        "minimal_g_bani": 2892857,
+        "minimal_g_lei": "28928.57",
+        "at_g": {
+          "gross_bani": 2892857,
+          "net_exact_bani": {
+            "num": 60749997,
+            "den": 25,
+            "decimal_approx": "2429999.880000"
+          },
+          "cass_exact_bani": {
+            "num": 0,
+            "den": 1,
+            "decimal_approx": "0.000000"
+          },
+          "kept_exact_bani": {
+            "num": 60749997,
+            "den": 25,
+            "decimal_approx": "2429999.880000"
+          }
+        },
+        "at_g_plus_1": {
+          "gross_bani": 2892858,
+          "net_exact_bani": {
+            "num": 60750018,
+            "den": 25,
+            "decimal_approx": "2430000.720000"
+          },
+          "cass_exact_bani": {
+            "num": 243000,
+            "den": 1,
+            "decimal_approx": "243000.000000"
+          },
+          "kept_exact_bani": {
+            "num": 54675018,
+            "den": 25,
+            "decimal_approx": "2187000.720000"
+          }
+        },
+        "cash_kept_delta_exact_bani": {
+          "num": -6074979,
+          "den": 25,
+          "decimal_approx": "-242999.160000"
+        },
+        "cash_kept_delta_exact_lei": {
+          "num": -6074979,
+          "den": 2500,
+          "decimal_approx": "-2429.991600"
+        },
+        "note_vs_floor_withholding": "Integer floor withholding (g*16/100 in RoFiscal.L2.Dividend) crosses at g=2892855 bani because floor drops 0.96 bani at g+1=2,892,856; exact rational 84/100 crosses 2 bani higher at g=2892857 bani."
+      },
+      "cass_multibucket_isolation_double_trap": {
+        "status": "sat",
+        "minimality_objective": "lexicographic_min(div_gross_bani, pfa_net_bani) where gross >= 6*MW, net_div < 6*MW, and pfa_net + net_div >= 24*MW",
+        "mw_bani": 405000,
+        "div_gross_bani": 2430000,
+        "div_gross_lei": "24300.00",
+        "div_withheld_16pct_bani": 388800,
+        "div_net_paid_bani": 2041200,
+        "div_net_paid_lei": "20412.00",
+        "pfa_net_bani": 7678800,
+        "pfa_net_lei": "76788.00",
+        "statutory_group_ch_aggregate_bani": 2041200,
+        "statutory_group_ch_cass_bani": 0,
+        "buggy_gross_dividend_cass_bani": 243000,
+        "buggy_cross_bucket_sum_bani": 9720000,
+        "buggy_cross_bucket_ch_cass_bani": 972000
+      }
+    }
+  }
+}

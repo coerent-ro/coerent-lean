@@ -1,0 +1,1687 @@
+{
+  "cpf": {
+    "1": "Definitions",
+    "2": "Subject matter and scope of the Fiscal Procedure Code",
+    "3": "Relationship of the Fiscal Procedure Code to other legislative acts",
+    "4": "Principle of legality",
+    "5": "Uniform application of legislation",
+    "6": "Exercise of discretion",
+    "7": "Active role and other rules of conduct for the tax authority",
+    "8": "Official language in tax administration",
+    "9": "Right to be heard",
+    "10": "Obligation to cooperate",
+    "11": "Tax secrecy",
+    "12": "Good faith",
+    "13": "Interpretation of the law",
+    "14": "Primacy of the economic substance of fiscally relevant situations",
+    "15": "Circumvention of tax legislation",
+    "16": "Content of the tax legal relationship",
+    "17": "Subjects of the tax legal relationship",
+    "18": "Authorised representatives",
+    "19": "Appointment of a tax curator",
+    "20": "Obligations of legal representatives",
+    "21": "When tax claims and obligations arise",
+    "22": "Settlement of tax claims",
+    "23": "Assumption of a tax obligation",
+    "24": "Securing of tax obligations",
+    "25": "Joint and several liability",
+    "26": "Special provisions on establishing liability",
+    "27": "Rights and obligations of successors",
+    "28": "Provisions on assignment of the taxpayer's/payer's tax claims",
+    "29": "General competence of the central tax authority",
+    "30": "Subject-matter and territorial competence of the central tax authority",
+    "31": "Tax domicile in relation to tax claims administered by the central tax authority",
+    "32": "Registration/amendment of tax domicile",
+    "33": "Competence in relation to secondary offices",
+    "34": "Competence regarding tax and contributions relating to income from agricultural activities",
+    "35": "Competence in relation to non-resident taxpayers",
+    "36": "Change of competence",
+    "37": "General competence of the local tax authority",
+    "38": "Territorial competence of the local tax authority",
+    "39": "Tax domicile in relation to tax claims administered by the local tax authority",
+    "40": "Special competence",
+    "41": "Conflict of competence",
+    "42": "Conflict of competence in the case of central tax authorities",
+    "43": "Conflict of competence in the case of local tax authorities",
+    "44": "Conflict of interest",
+    "45": "Abstention and recusal",
+    "46": "Content and reasoning of the tax administrative act",
+    "47": "Communication of the tax administrative act",
+    "48": "Opposability of the tax administrative act",
+    "49": "Nullity of the tax administrative act",
+    "50": "Annulment, abolition or modification of the tax administrative act",
+    "51": "Effects of annulment of the tax administrative act",
+    "52": "Individual advance tax ruling and advance pricing agreement",
+    "53": "Correction of material errors in the tax administrative act",
+    "54": "Corresponding application of Articles 46-51 and 53 to enforcement acts and other acts issued by tax authorities, unless otherwise provided by law",
+    "55": "Means of evidence",
+    "56": "Right of the tax authority to request the taxpayer/payer to attend at its premises",
+    "57": "Communication of information between tax authorities",
+    "58": "Obligation to provide information",
+    "59": "Periodic provision of information",
+    "60": "Reporting obligations regarding residents of other European Union Member States",
+    "61": "Obligation of credit institutions, payment institutions and electronic money issuers to provide information",
+    "62": "Obligation of reporting financial institutions to provide information on financial accounts of non-resident taxpayers",
+    "63": "Expert assessment",
+    "64": "Submission of documents",
+    "65": "On-site ascertainment",
+    "66": "Right of relatives to refuse to provide information, undergo expert assessments and submit documents",
+    "67": "Right of other persons to refuse to provide information",
+    "68": "Obligation of public authorities and institutions to provide information and submit documents",
+    "69": "Cooperation between public authorities, public institutions or institutions of public interest",
+    "70": "Conditions and limits of cooperation",
+    "71": "Interstate cooperation between public authorities",
+    "72": "Evidential value of supporting documents and accounting records",
+    "73": "Burden of proof in establishing the relevant tax facts",
+    "74": "Evidence of the holder of the right of ownership for taxation purposes",
+    "75": "Calculation of time limits",
+    "76": "Extension of time limits",
+    "77": "Time limit for settling requests by the taxpayer/payer",
+    "78": "Force majeure and fortuitous events",
+    "79": "Transmission of requests to the tax authority by electronic remote transmission means",
+    "80": "Identification of the taxpayer/payer in the electronic environment",
+    "81": "Scope of tax registration activity",
+    "82": "Obligation of tax registration",
+    "83": "Special provisions on tax registration of non-resident persons",
+    "84": "Identification of the taxpayer/payer in relation to the local tax authority",
+    "85": "Declaration of branches and secondary offices",
+    "86": "Form and content of the tax registration declaration",
+    "87": "Tax registration certificate",
+    "88": "Subsequent changes to tax registration",
+    "89": "Subsequent changes to tax registration for natural or legal persons or other entities subject to registration in the trade register",
+    "90": "Cancellation of tax registration",
+    "91": "Register of taxpayers/payers",
+    "92": "Register of inactive/reactivated taxpayers/payers",
+    "93": "Scope and acts establishing tax claims",
+    "94": "Establishment of tax claims subject to subsequent verification",
+    "95": "Assessment decision",
+    "96": "Waiver of establishment of the tax claim",
+    "97": "Form and content of the assessment decision",
+    "98": "Tax administrative acts assimilated to assessment decisions",
+    "99": "Decisions relating to tax bases",
+    "100": "Decisions on the establishment of budgetary claims",
+    "101": "Obligation to file the tax declaration",
+    "102": "Form and content of the tax declaration",
+    "103": "Filing of the tax declaration",
+    "104": "Certification of the tax declaration submitted to the central tax authority",
+    "105": "Correction of the tax declaration",
+    "106": "Right of the tax authority to establish the tax base by estimation",
+    "107": "Ex officio establishment of tax claims following failure to submit the assessment declaration",
+    "108": "Obligation to keep tax records",
+    "109": "Rules for keeping accounting and tax records",
+    "110": "Subject matter, time limit and starting point of the limitation period for the right to establish tax claims",
+    "111": "Interruption and suspension of the limitation period for the right to establish tax claims",
+    "112": "Effect of expiry of the limitation period for the right to establish tax claims",
+    "113": "Subject matter of tax inspection",
+    "114": "Persons subject to tax inspection",
+    "115": "Forms and scope of tax inspection",
+    "116": "Control methods",
+    "117": "Period subject to tax inspection",
+    "118": "Rules on tax inspection",
+    "119": "Competence to carry out tax inspection",
+    "121": "Selection of taxpayers/payers for tax inspection",
+    "122": "Tax inspection notice",
+    "123": "Commencement of tax inspection",
+    "124": "Obligation of the taxpayer/payer to cooperate",
+    "125": "Place and time of tax inspection",
+    "126": "Duration of tax inspection",
+    "127": "Suspension of tax inspection",
+    "128": "Re-verification",
+    "129": "Repetition of tax inspection",
+    "130": "Right of the taxpayer/payer to be informed",
+    "131": "Outcome of tax inspection",
+    "132": "Referral to criminal investigation bodies",
+    "133": "Provisional assessment decision",
+    "134": "Subject matter of unannounced inspections",
+    "135": "Rules for conducting unannounced inspections",
+    "136": "Competence, subject matter and rules for conducting anti-fraud inspections",
+    "137": "Rules for anti-fraud inspections",
+    "138": "Subject matter and rules for verification of individuals",
+    "139": "Rights and obligations of the central tax authority",
+    "140": "Period, place and duration of verification of personal tax situations",
+    "141": "Verification notice",
+    "142": "Suspension of verification",
+    "143": "Right of cooperation of the individual being verified",
+    "144": "Re-verification",
+    "145": "Verification report",
+    "146": "Assessment decision",
+    "147": "Other applicable rules",
+    "148": "Scope and subject matter of documentary verification",
+    "149": "Result of documentary verification",
+    "150": "Legal regime for referrals to criminal investigation bodies",
+    "151": "Final provisions on tax inspections carried out by central and local tax authorities",
+    "152": "Collection of tax claims",
+    "153": "Records of tax claims",
+    "154": "Due dates of tax claims",
+    "155": "Special provisions on due dates and declaration of tax claims",
+    "156": "Payment deadlines",
+    "157": "Outstanding tax obligations",
+    "158": "Tax attestation certificate issued by the central tax authority",
+    "159": "Tax attestation certificate issued by the local tax authority",
+    "160": "Request for a tax attestation certificate by persons other than the taxpayer",
+    "161": "Payment of tax obligations in special cases",
+    "162": "Publication of lists of debtors with outstanding tax obligations",
+    "163": "Provisions on making payments",
+    "164": "Provisions on correcting errors in payment documents",
+    "165": "Order for settlement of tax obligations",
+    "166": "Special rules on settlement of tax claims",
+    "167": "Set-off",
+    "168": "Refunds of sums",
+    "170": "Special provisions on refunds of personal income tax withheld at source",
+    "171": "Regularisation of tax obligations where a transaction is reconsidered by the central tax authority",
+    "172": "Obligations of banks subject to special supervision or special administration",
+    "173": "General provisions on interest and late payment penalties",
+    "174": "Interest",
+    "175": "Interest in the case of taxes administered by the central tax authority with an annual tax period",
+    "176": "Late payment penalties",
+    "177": "Interest and late payment penalties in the case of payments made by bank settlement",
+    "178": "Interest and late payment penalties in the case of set-off",
+    "179": "Interest and late payment penalties in the case of the opening of insolvency proceedings",
+    "180": "Interest and late payment penalties in the case of debtors subject to a dissolution decision",
+    "181": "Non-declaration penalty in the case of tax claims administered by the central tax authority",
+    "182": "Interest in the case of amounts to be refunded or reimbursed from the budget",
+    "183": "Late payment surcharges in the case of tax obligations payable to local budgets",
+    "184": "Payment by instalments granted by the central tax authority",
+    "185": "Payment facilities granted by the local tax authority",
+    "186": "Conditions for granting payment by instalments",
+    "187": "Application for payment by instalments",
+    "188": "Withdrawal of an application for payment by instalments",
+    "189": "Special provisions on the settlement of tax obligations",
+    "190": "Other special provisions on the settlement of tax obligations administered by the central tax authority",
+    "191": "Issue of the tax clearance certificate",
+    "192": "Procedure for dealing with the application",
+    "193": "Guarantees",
+    "194": "Conditions for maintaining the validity of payment by instalments",
+    "195": "Amendment of the payment by instalments decision during the validity period of the instalments",
+    "196": "Waiver of payment by instalments",
+    "197": "Interest and late payment penalties",
+    "198": "Penalty",
+    "199": "Loss of validity of payment by instalments and the consequences of such loss",
+    "200": "Maintenance of payment by instalments",
+    "201": "Interest in the case of loss of validity of payment by instalments",
+    "202": "Enforcement of guarantees",
+    "203": "Suspension of enforcement",
+    "204": "Special regime applicable to tax obligations whose payment determines maintenance of the authorisation, agreement or other similar administrative act",
+    "205": "Calculation of time limits",
+    "206": "Special provisions for payment by instalments granted by tax authorities",
+    "207": "Final provisions",
+    "208": "Deferral of payment of late payment penalties",
+    "209": "Implementing normative acts",
+    "210": "Establishment of guarantees",
+    "211": "Types of guarantees",
+    "212": "Realisation of guarantees",
+    "213": "Garnishment and precautionary seizure",
+    "214": "Lifting of precautionary measures",
+    "215": "Commencement of the limitation period",
+    "216": "Suspension of the limitation period",
+    "217": "Interruption of the limitation period",
+    "218": "Effects of expiry of the limitation period",
+    "219": "Limitation of the right to claim repayment",
+    "220": "Enforcement bodies",
+    "221": "Special rules on enforcement of tax claims administered by the local tax authority",
+    "222": "Enforcement in the case of joint and several debtors",
+    "223": "Tax enforcement officers",
+    "224": "Enforcement against revenues of the consolidated general budget",
+    "225": "Enforcement against an association without legal personality",
+    "226": "Enforcement order and conditions for commencing enforcement",
+    "227": "Rules on enforcement",
+    "228": "Obligation to inform",
+    "229": "Specification of the nature of the debt",
+    "230": "Demand notice",
+    "231": "Rights and obligations of the third party",
+    "232": "Valuation of assets subject to enforcement",
+    "233": "Suspension of enforcement",
+    "234": "Termination of enforcement and lifting of enforcement measures",
+    "235": "Suspension of enforcement where a letter of guarantee/guarantee insurance policy is provided",
+    "236": "Enforcement against sums due to debtors",
+    "237": "Enforcement against the garnishee",
+    "238": "Enforcement against movable assets",
+    "239": "Minutes of seizure",
+    "240": "Custodian",
+    "241": "Replacement of seized assets",
+    "242": "Enforcement against immovable property",
+    "243": "Appointment of the administrator-sequestrator",
+    "244": "Suspension of enforcement against immovable property",
+    "245": "Enforcement against unharvested fruit and crops rooted in the ground",
+    "246": "Enforcement against a group of assets",
+    "247": "Methods of realising seized assets",
+    "248": "Sale of seized assets by agreement of the parties",
+    "249": "Sale of seized assets by direct sale",
+    "250": "Sale of seized assets at auction",
+    "251": "Auction commission",
+    "252": "Adjudication",
+    "253": "Payment in instalments",
+    "254": "Minutes of adjudication",
+    "255": "Resumption of the procedure for selling seized assets",
+    "256": "Enforcement costs",
+    "257": "Sums recovered through enforcement",
+    "258": "Order of distribution",
+    "259": "Rules on release and distribution",
+    "260": "Challenge to enforcement",
+    "261": "Time limit for lodging a challenge",
+    "262": "Hearing of the challenge",
+    "263": "Dation in payment",
+    "264": "Conversion of tax obligations into shares",
+    "265": "Conduct of the tax authority in cases of insolvency and opening of insolvency proceedings under Law No 85/2014",
+    "266": "Cancellation of tax claims",
+    "267": "Special provisions on collection",
+    "268": "Possibility to challenge",
+    "269": "Form and content of the challenge",
+    "270": "Time limit for lodging the challenge",
+    "271": "Withdrawal of the challenge",
+    "272": "Competent authority",
+    "273": "Decision resolving the challenge",
+    "274": "Form and content of the decision resolving the challenge",
+    "275": "Inclusion of other persons in the resolution procedure",
+    "276": "Resolution of the challenge",
+    "277": "Suspension of the administrative resolution procedure for the challenge",
+    "278": "Suspension of enforcement of the tax administrative act",
+    "279": "Decisions on the challenge",
+    "280": "Dismissal of the challenge for failure to meet procedural conditions",
+    "281": "Notification of the decision and right of appeal",
+    "282": "Amicable procedure",
+    "283": "Procedure for eliminating double taxation between affiliated Romanian persons",
+    "284": "Purpose",
+    "285": "Scope of application",
+    "286": "Definitions",
+    "287": "Competent authority in Romania",
+    "288": "Procedure applicable to exchange of information on request",
+    "289": "Administrative enquiries",
+    "290": "Time limits for exchange of information on request",
+    "291": "Scope and conditions of mandatory automatic exchange of information",
+    "292": "Scope and conditions of spontaneous exchange of information",
+    "293": "Time limits for spontaneous exchange of information",
+    "294": "Scope and conditions",
+    "295": "Simultaneous controls",
+    "296": "Requests for notification",
+    "297": "Conditions",
+    "298": "Scope and conditions",
+    "299": "Transmission of information and documents",
+    "300": "Limits",
+    "301": "Obligations",
+    "302": "Broadening of extended cooperation offered to a third country",
+    "303": "Standard forms and electronic formats",
+    "304": "Practical measures",
+    "305": "Special obligations",
+    "306": "Evaluation",
+    "307": "Exchange of information with third countries",
+    "308": "Data protection",
+    "309": "Retention of information",
+    "310": "Purpose",
+    "311": "Scope of application",
+    "312": "Definitions",
+    "313": "Competent authority in Romania",
+    "314": "Provision of information",
+    "315": "Exchange of information without prior request",
+    "316": "Presence in administrative offices and participation in administrative enquiries",
+    "317": "Request to notify certain documents relating to claims",
+    "318": "Means of notification",
+    "319": "Request for recovery",
+    "320": "Conditions applicable to requests for recovery",
+    "321": "Enforcement order and other accompanying documents",
+    "322": "Recovery of the tax claim",
+    "323": "Disputes",
+    "324": "Amendment or withdrawal of a request for assistance for recovery",
+    "325": "Request for precautionary measures",
+    "326": "Rules applicable to requests for precautionary measures",
+    "327": "Limits on the obligations of the requested authority",
+    "328": "Matters concerning prescription",
+    "329": "Costs",
+    "330": "Standard forms and means of communication",
+    "331": "Language used",
+    "332": "Disclosure of information and documents",
+    "333": "Application of other assistance agreements",
+    "334": "Implementing rules",
+    "335": "Reporting",
+    "336": "Contraventions",
+    "337": "Contraventions in the case of recapitulative statements",
+    "338": "Ascertainment of contraventions and application of sanctions",
+    "339": "Applicable provisions",
+    "340": "Provisions concerning the customs regime",
+    "341": "Provisions concerning civil servants within tax authorities",
+    "342": "Implementing normative acts",
+    "343": "Exemption of tax authorities from the payment of fees",
+    "344": "Exemption from payment of extrajudicial stamp duties",
+    "345": "Registration of claims in the Electronic Archive of Movable Real Guarantees",
+    "346": "Temporal conflict of normative acts",
+    "347": "Provisions concerning time limits",
+    "348": "Confiscations",
+    "349": "Ascertainment of acts that may constitute criminal offences",
+    "350": "Cooperation with criminal prosecution authorities",
+    "351": "Resolution of appeals against tax administrative acts concerning debtors in insolvency",
+    "352": "Application of the new law and ultra-activity of the old law",
+    "353": "Entry into force",
+    "354": "Repeals",
+    "33^1": "Competence in relation to individuals carrying out economic activities independently or practising liberal professions",
+    "59^1": "Obligation to submit the standard tax control file",
+    "61^1": "Central electronic register for payment accounts and bank accounts",
+    "61^2": "Obligation of entities within the authorisation, regulation, supervision and control remit of the Financial Supervisory Authority to report information on life insurance and other financial products",
+    "62^1": "Access of the central tax authority to information on combating money laundering",
+    "70^1": "Method of cooperation",
+    "85^1": "Special provisions on registration of secondary offices as payers of salaries and income assimilated to salaries under Law No. 273/2006",
+    "121^1": "Compliance notification issued by the central tax authority for tax inspection",
+    "137^1": "Results of anti-fraud inspections",
+    "140^1": "Compliance notification issued by the central tax authority in connection with verification of personal tax situations",
+    "148^1": "Rules on documentary verification",
+    "162^1": "Publication of lists of taxpayers with no outstanding obligations",
+    "166^1": "Special rules on settlement of tax claims without payment",
+    "170^1": "Special provisions on refunds of dividend tax",
+    "184^1": "Special rules on payment by instalments of the tax calculated under Article 40^3 of the Fiscal Code",
+    "193^1": "Suretyship agreement",
+    "209^1": "Introduction of the possibility of granting payment by instalments in simplified form by the central tax authority",
+    "209^2": "Issue of the tax clearance certificate",
+    "209^3": "Procedure for dealing with the application",
+    "209^4": "Conditions for maintaining the validity of payment by instalments",
+    "209^5": "Amendment of the payment by instalments decision during the validity period of the instalments",
+    "209^6": "Waiver of payment by instalments",
+    "209^7": "Interest and late payment penalties",
+    "209^8": "Penalty",
+    "209^9": "Loss of validity of payment by instalments and the consequences of such loss",
+    "209^10": "Maintenance of payment by instalments",
+    "209^11": "Suspension of enforcement",
+    "209^12": "Special provisions applicable to debtors with ongoing payment facilities",
+    "209^13": "Special provisions for debtors whose activity is restricted/closed by the competent state bodies",
+    "209^14": "Procedure for granting payment by instalments in simplified form",
+    "227^1": "Special rules on commencing or continuing enforcement",
+    "230^1": "Mediation procedure",
+    "250^1": "Sale of seized assets at electronic auction",
+    "264^1": "Assignment of budgetary claims",
+    "266^1": "Scope of application",
+    "266^2": "Communication of enforcement documents in special cases",
+    "266^3": "Enforcement in the case of insolvent debtors",
+    "266^4": "Enforcement order and conditions for commencing enforcement",
+    "266^5": "Conditions for commencing enforcement in special cases",
+    "281^1": "Re-examination of the decision resolving the challenge",
+    "283^1": "Object and scope of application",
+    "283^2": "Definitions",
+    "283^3": "Complaints",
+    "283^4": "Decision of the competent authority on the complaint",
+    "283^5": "Amicable procedure",
+    "283^6": "Settlement of disputes by the advisory commission",
+    "283^7": "Appointment by the competent courts or by the national body empowered to make appointments",
+    "283^8": "Advisory commission",
+    "283^9": "List of independent persons",
+    "283^10": "Alternative dispute resolution commission",
+    "283^11": "Operating rules",
+    "283^12": "Costs of the procedures",
+    "283^13": "Information, evidence and hearings",
+    "283^14": "Opinion of the advisory commission or alternative dispute resolution commission",
+    "283^15": "Final decision",
+    "283^16": "Interaction with national procedures and derogations",
+    "283^17": "Special provisions for individuals, micro-enterprises and small enterprises",
+    "283^18": "Publication",
+    "283^19": "Role of the Commission and administrative support",
+    "288^1": "Foreseeable relevance",
+    "291^1": "Scope and conditions of mandatory exchange of information on cross-border advance tax rulings and advance pricing agreements",
+    "291^2": "Statistics on automatic exchanges",
+    "291^3": "Scope and conditions of mandatory automatic exchange of information on country-by-country reports",
+    "291^4": "Scope and conditions of mandatory automatic exchange of information on reportable cross-border arrangements",
+    "291^5": "Scope and conditions of mandatory automatic exchange of information reported by platform operators",
+    "291^6": "Scope and conditions for mandatory automatic exchange of information reported by reporting crypto-asset service providers",
+    "291^7": "Format for filing returns and exchanging information on supplementary tax information returns under Article 48 of Law No. 431/2023, as subsequently amended and supplemented",
+    "291^8": "First reporting fiscal year and communication of information under Article 291^7",
+    "291^9": "Cooperation on corrections, compliance with and application of the rules relating to supplementary tax information returns",
+    "295^1": "Joint controls",
+    "306^1": "Confidentiality of information",
+    "335^1": "Purpose",
+    "335^2": "Scope of application",
+    "335^3": "Competent authority",
+    "337^1": "Contraventions applicable for breaches of the provisions relating to the standard tax control file"
+  },
+  "hg_norme": {
+    "Titlul I | Capitolul I | Sectiunea 1": "Independent activity",
+    "Titlul I | Capitolul I | Sectiunea a 2-a": "Affiliated persons",
+    "Titlul I | Capitolul I | Sectiunea a 3-a": "Definition of permanent establishment",
+    "Titlul I | Capitolul II | Sectiunea 1": "Rules for the reclassification of transactions/activities",
+    "Titlul I | Capitolul II | Sectiunea a 2-a": "Rules for applying the market value principle",
+    "Titlul I | Capitolul II | Sectiunea 2^1": "Special rules for the application of VAT",
+    "Titlul I | Capitolul II | Sectiunea a 3-a": "Provisions on compliance with state aid rules",
+    "Titlul II | Capitolul I | Sectiunea 1": "Taxpayers",
+    "Titlul II | Capitolul I | Sectiunea a 2-a": "Special taxation rules",
+    "Titlul II | Capitolul I | Sectiunea a 3-a": "Special regime for taxpayers carrying out activities such as night bars, nightclubs, discotheques and casinos",
+    "Titlul II | Capitolul I | Sectiunea a 4-a": "Minimum tax",
+    "Titlul II | Capitolul II | Sectiunea 1": "General rules",
+    "Titlul II | Capitolul II | Sectiunea a 2-a": "Tax rules for taxpayers applying accounting regulations in accordance with International Financial Reporting Standards",
+    "Titlul II | Capitolul II | Sectiunea a 3-a": "Tax exemption for reinvested profit",
+    "Titlul II | Capitolul II | Sectiunea a 4-a": "Non-taxable income",
+    "Titlul II | Capitolul II | Sectiunea a 5-a": "Expenses",
+    "Titlul II | Capitolul II | Sectiunea a 6-a": "Provisions/adjustments for depreciation and reserves",
+    "Titlul II | Capitolul II | Sectiunea a 7-a": "Repealed",
+    "Titlul II | Capitolul II | Sectiunea a 8-a": "Tax depreciation",
+    "Titlul II | Capitolul II | Sectiunea a 9-a": "Leasing contracts",
+    "Titlul II | Capitolul II | Sectiunea a 10-a": "Tax losses",
+    "Titlul II | Capitolul II | Sectiunea a 11-a": "Tax regime applicable to mergers, total divisions, partial divisions, asset transfers and acquisitions of participating interests between Romanian legal persons",
+    "Titlul II | Capitolul II | Sectiunea a 12-a": "Common tax regime applicable to mergers, total divisions, partial divisions, asset transfers and exchanges of shares between companies in Romania and companies in other European Union Member States",
+    "Titlul II | Capitolul II | Sectiunea a 13-a": "Associations with legal personality",
+    "Titlul II | Capitolul III | Sectiunea 1": "Tax result of a permanent establishment",
+    "Titlul II | Capitolul III | Sectiunea a 2-a": "Income of a foreign legal person obtained from the transfer of immovable property situated in Romania or of any rights relating to that property, income from the exploitation of natural resources situated in Romania and income from the sale-assignment of holdings in a Romanian legal person",
+    "Titlul II | Capitolul III | Sectiunea a 3-a": "Avoidance of double taxation",
+    "Titlul II | Capitolul III | Sectiunea a 4-a": "External tax losses",
+    "Titlul II | Capitolul III^1": "Rules against practices of avoiding tax obligations which have a direct impact on the functioning of the internal market",
+    "Titlul II | Capitolul IV": "Payment of tax and filing of tax returns. Declaration and payment of corporate income tax",
+    "Titlul II | Capitolul V": "Dividend tax Declaration, withholding and payment of dividend tax",
+    "Titlul III | Sectiunea 1": "Definition of a micro-enterprise",
+    "Titlul III | Sectiunea a 2-a": "Rules for applying the system of taxation on micro-enterprise income",
+    "Titlul III | Sectiunea a 3-a": "Tax year",
+    "Titlul III | Sectiunea a 4-a": "Tax rates",
+    "Titlul III | Sectiunea 4^1": "Rules for exiting the micro-enterprise income taxation system during the year",
+    "Titlul III | Sectiunea a 5-a": "Taxable base",
+    "Titlul IV | Capitolul I | Sectiunea 1": "Exemptions",
+    "Titlul IV | Capitolul I | Sectiunea a 2-a": "Non-taxable income",
+    "Titlul IV | Capitolul I | Sectiunea a 3-a": "Tax rates",
+    "Titlul IV | Capitolul I | Sectiunea a 4-a": "Taxable period",
+    "Titlul IV | Capitolul II | Sectiunea 1": "Definition of income from independent activities",
+    "Titlul IV | Capitolul II | Sectiunea a 2-a": "General rules for determining annual net income from independent activities, determined under the actual system on the basis of accounting records",
+    "Titlul IV | Capitolul II | Sectiunea a 2^1-a": "Determining tax on income from independent activities carried out under sports activity contracts, in accordance with the law",
+    "Titlul IV | Capitolul II | Sectiunea a 3-a": "Determining annual net income on the basis of income norms",
+    "Titlul IV | Capitolul II | Sectiunea a 3^1-a": "Option to determine annual net income using accounting records",
+    "Titlul IV | Capitolul II | Sectiunea a 4-a": "Determining annual net income from intellectual property rights",
+    "Titlul IV | Capitolul II | Sectiunea a 5-a": "Repealed",
+    "Titlul IV | Capitolul II | Sectiunea a 6-a": "Determining tax on income from intellectual property rights subject to withholding tax",
+    "Titlul IV | Capitolul II | Sectiunea a 7-a": "Option to determine annual net income using accounting records",
+    "Titlul IV | Capitolul III | Sectiunea 1": "Definition of salary and salary-like income",
+    "Titlul IV | Capitolul III | Sectiunea a 2-a": "Personal deduction",
+    "Titlul IV | Capitolul III | Sectiunea a 3-a": "Determination of personal income tax on salary and salary-like income",
+    "Titlul IV | Capitolul III | Sectiunea a 4-a": "Granting the taxpayer the right to direct the use of a sum of tax",
+    "Titlul IV | Capitolul III | Sectiunea a 5-a": "Deadline for payment of tax",
+    "Titlul IV | Capitolul III | Sectiunea a 6-a": "Reporting obligations of payers of salary income",
+    "Titlul IV | Capitolul III | Sectiunea a 7-a": "Payment of tax on certain salary and salary-like income",
+    "Titlul IV | Capitolul IV | Sectiunea 1": "Definition of taxable income from granting the use of assets",
+    "Titlul IV | Capitolul IV | Sectiunea a 2-a": "Determining annual net income from granting the use of assets",
+    "Titlul IV | Capitolul IV | Sectiunea a 3-a": "Social security contributions on income from granting the use of assets",
+    "Titlul IV | Capitolul V | Sectiunea 1": "Definition of investment income",
+    "Titlul IV | Capitolul V | Sectiunea a 2-a": "Determining the gain/loss from the transfer of securities, other than derivative financial instruments, and from the transfer of financial gold",
+    "Titlul IV | Capitolul V | Sectiunea a 3-a": "Determining income from transactions in derivative financial instruments",
+    "Titlul IV | Capitolul V | Sectiunea a 4-a": "Withholding of tax on investment income",
+    "Titlul IV | Capitolul VI | Sectiunea 1": "Withholding of tax from pension income",
+    "Titlul IV | Capitolul VI | Sectiunea a 2-a": "Granting the taxpayer the right to direct the use of a sum of tax",
+    "Titlul IV | Capitolul VII | Sectiunea 1": "Definition of income",
+    "Titlul IV | Capitolul VII | Sectiunea a 2-a": "Non-taxable income",
+    "Titlul IV | Capitolul VII | Sectiunea a 3-a": "Determination of annual income from agricultural activities on the basis of income norms",
+    "Titlul IV | Capitolul VII | Sectiunea a 4-a": "Calculation, declaration and payment of tax relating to income from agricultural activities",
+    "Titlul IV | Capitolul VIII": "Income from prizes and gambling",
+    "Titlul IV | Capitolul IX | Sectiunea 1": "Definition of income from the transfer of immovable property in personal assets",
+    "Titlul IV | Capitolul X": "Income from other sources",
+    "Titlul IV | Capitolul XI | Sectiunea 1": "Determination of annual taxable net income",
+    "Titlul IV | Capitolul XI | Sectiunea a 2-a": "Declarations on estimated income/income norm",
+    "Titlul IV | Capitolul XI | Sectiunea a 3-a": "Determination and payment of tax on estimated annual income",
+    "Titlul IV | Capitolul XI | Sectiunea a 3^1-a": "Discounts for advance payment of tax on estimated annual income",
+    "Titlul IV | Capitolul XI | Sectiunea a 4-a": "The single declaration on personal income tax and social contributions payable by individuals",
+    "Titlul IV | Capitolul XI": "Annual taxable net income",
+    "Titlul IV | Capitolul XI | Sectiunea a 6-a": "Joint ownership and associations without legal personality",
+    "Titlul IV | Capitolul XI | Sectiunea a 7-a": "Rules on associations without legal personality",
+    "Titlul IV | Capitolul XII | Sectiunea 1": "Income of non-resident individuals from independent activities",
+    "Titlul IV | Capitolul XII | Sectiunea a 2-a": "Income of non-resident individuals from dependent activities",
+    "Titlul IV | Capitolul XII | Sectiunea a 3-a": "Other income of non-resident individuals",
+    "Titlul IV | Capitolul XII | Sectiunea a 4-a": "Income obtained from abroad",
+    "Titlul IV | Capitolul XII | Sectiunea a 5-a": "Avoidance of double taxation by the tax credit method or the exemption method",
+    "Titlul V | Capitolul I | Sectiunea 1": "Definitions",
+    "Titlul V | Capitolul II | Sectiunea 1": "Contributors/income payers to the public pension system",
+    "Titlul V | Capitolul II | Sectiunea a 2-a": "Social security contribution base for salary and salary-equivalent income and for beneficiaries of social benefits paid by public institutions",
+    "Titlul V | Capitolul II | Sectiunea a 3-a": "Assessment, payment and reporting of social security contributions for employers and equivalent persons, institutions under Article 136(d)–(f) of the Fiscal Code, and individuals receiving salary or salary-equivalent income in Romania from employers abroad",
+    "Titlul V | Capitolul II | Sectiunea a 4-a": "Calculation base for the social security contribution payable by individuals earning income from independent activities",
+    "Titlul V | Capitolul II | Sectiunea a 5-a": "Social security contributions payable to the state social insurance budget",
+    "Titlul V | Capitolul III | Sectiunea 1": "Contributors and payers of income under the health insurance system",
+    "Titlul V | Capitolul III | Sectiunea a 5-a": "Repealed",
+    "Titlul V | Capitolul III | Sectiunea a 9-a": "Determining the health insurance contribution for people with no income",
+    "Titlul V | Capitolul IV | Sectiunea 1": "Repealed",
+    "Titlul V | Capitolul IV | Sectiunea a 2-a": "Repealed",
+    "Titlul V | Capitolul V | Sectiunea 1": "Repealed",
+    "Titlul V | Capitolul V | Sectiunea a 2-a": "Repealed",
+    "Titlul V | Capitolul VI | Sectiunea 1": "Repealed",
+    "Titlul V | Capitolul VI | Sectiunea a 2-a": "Repealed",
+    "Titlul V | Capitolul VII | Sectiunea 1": "Repealed",
+    "Titlul V | Capitolul VIII | Sectiunea 1": "Contributors liable for the labour insurance contribution",
+    "Titlul V | Capitolul VIII | Sectiunea a 2-a": "Income subject to the contribution, contribution rate and calculation base",
+    "Titlul VI | Capitolul I | Sectiunea 1": "Taxable income obtained in Romania",
+    "Titlul VI | Capitolul I | Sectiunea a 2-a": "Withholding of tax from taxable income obtained in Romania",
+    "Titlul VI | Capitolul I | Sectiunea a 3-a": "Tax treatment of interest income obtained in Romania by legal persons resident in a Member State of the European Union or of the European Economic Area",
+    "Titlul VI | Capitolul I | Sectiunea a 4-a": "Tax treatment of categories of income from independent activities taxable in Romania obtained by individuals resident in a Member State of the European Union or of the European Economic Area",
+    "Titlul VI | Capitolul I | Sectiunea a 5-a": "Withholding of tax from income obtained in Romania by persons resident in a Member State of the European Union or in a state with which Romania has concluded a double taxation convention from activities carried out by artists and sportspeople",
+    "Titlul VI | Capitolul I | Sectiunea a 6-a": "Exemptions from the tax provided for in this chapter",
+    "Titlul VI | Capitolul I | Sectiunea a 7-a": "Coordination of the provisions of the Tax Code with those of double taxation conventions and European Union legislation",
+    "Titlul VI | Capitolul I | Sectiunea a 8-a": "Annual declarations on withholding at source",
+    "Titlul VI | Capitolul I | Sectiunea a 9-a": "Certificates attesting tax paid by non-residents",
+    "Titlul VI | Capitolul II | Sectiunea 1": "Taxpayers",
+    "Titlul VI | Capitolul II | Sectiunea a 2-a": "Determination of tax",
+    "Titlul VI | Capitolul II | Sectiunea a 3-a": "Payment of tax and filing of the tax return",
+    "Titlul VII | Capitolul I | Sectiunea 1": "Meaning of certain terms and expressions",
+    "Titlul VII | Capitolul I | Sectiunea a 2-a": "Territorial application",
+    "Titlul VII | Capitolul II": "Taxable transactions",
+    "Titlul VII | Capitolul III": "Taxable persons",
+    "Titlul VII | Capitolul IV | Sectiunea 1": "Supply of goods",
+    "Titlul VII | Capitolul IV | Sectiunea a 2-a": "Supply of services",
+    "Titlul VII | Capitolul IV | Sectiunea a 3-a": "Exchange of goods or services",
+    "Titlul VII | Capitolul IV | Sectiunea a 4-a": "Intra-Community acquisitions of goods",
+    "Titlul VII | Capitolul IV | Sectiunea a 5-a": "Common provisions for supplies of goods and services",
+    "Titlul VII | Capitolul V | Sectiunea 1": "Place of supply of goods",
+    "Titlul VII | Capitolul V | Sectiunea a 2-a": "Place of intra-Community acquisition of goods",
+    "Titlul VII | Capitolul V | Sectiunea a 3-a": "Place of supply of services",
+    "Titlul VII | Capitolul VI | Sectiunea 1": "Chargeable event and chargeability - definitions",
+    "Titlul VII | Capitolul VI | Sectiunea a 2-a": "Chargeable event for supplies of goods and services",
+    "Titlul VII | Capitolul VI | Sectiunea a 3-a": "Chargeability for supplies of goods and services",
+    "Titlul VII | Capitolul VI | Sectiunea a 4-a": "Chargeability for intra-Community supplies and acquisitions of goods",
+    "Titlul VII | Capitolul VI | Sectiunea a 5-a": "Chargeable event and chargeability for imports of goods",
+    "Titlul VII | Capitolul VII | Sectiunea 1": "Taxable amount for supplies of goods and services carried out within the country",
+    "Titlul VII | Capitolul VII | Sectiunea a 2-a": "Adjustment of the taxable amount",
+    "Titlul VII | Capitolul VII | Sectiunea a 3-a": "Taxable amount for intra-Community acquisitions",
+    "Titlul VII | Capitolul VII | Sectiunea a 4-a": "Taxable amount for imports",
+    "Titlul VII | Capitolul VII | Sectiunea a 5-a": "Exchange rate",
+    "Titlul VII | Capitolul VIII": "VAT rates",
+    "Titlul VII | Capitolul IX | Sectiunea 1": "Exemptions for certain activities in the public interest and exemptions for other activities",
+    "Titlul VII | Capitolul IX | Sectiunea a 2-a": "Exemptions for imports of goods and for intra-Community acquisitions",
+    "Titlul VII | Capitolul IX | Sectiunea a 3-a": "Exemptions with right of deduction",
+    "Titlul VII | Capitolul X | Sectiunea 1": "Scope of the right of deduction",
+    "Titlul VII | Capitolul X | Sectiunea a 2-a": "Special limitations on the right of deduction",
+    "Titlul VII | Capitolul X | Sectiunea a 3-a": "Conditions for exercising the right of deduction",
+    "Titlul VII | Capitolul X | Sectiunea a 4-a": "VAT deduction for taxable persons with mixed status and partly taxable persons",
+    "Titlul VII | Capitolul X | Sectiunea a 5-a": "Right of deduction exercised through the VAT return",
+    "Titlul VII | Capitolul X | Sectiunea a 6-a": "VAT refunds",
+    "Titlul VII | Capitolul X | Sectiunea a 7-a": "Adjustment of deductible VAT on acquisitions of services and goods other than capital goods",
+    "Titlul VII | Capitolul X | Sectiunea a 8-a": "Adjustment of deductible VAT in the case of capital goods",
+    "Titlul VII | Capitolul X | Sectiunea a 9-a": "Transitional provisions on adjustment",
+    "Titlul VII | Capitolul XI | Sectiunea 1": "Person liable to pay VAT for taxable transactions in Romania",
+    "Titlul VII | Capitolul XI | Sectiunea a 2-a": "Person liable to pay VAT on imports of goods",
+    "Titlul VII | Capitolul XII | Sectiunea 1": "Special exemption scheme for small enterprises",
+    "Titlul VII | Capitolul XII | Sectiunea a 2-a": "Special scheme for travel agencies",
+    "Titlul VII | Capitolul XII | Sectiunea a 3-a": "Special schemes for second-hand goods, works of art, collectors' items and antiques",
+    "Titlul VII | Capitolul XII | Sectiunea a 4-a": "Special scheme for investment gold",
+    "Titlul VII | Capitolul XII | Sectiunea a 5-a": "Special scheme for farmers",
+    "Titlul VII | Capitolul XIII | Sectiunea 1": "Registration of taxable persons for VAT purposes",
+    "Titlul VII | Capitolul XIII | Sectiunea a 2-a": "Registration for VAT purposes of other persons carrying out intra-Community acquisitions or supplies of services",
+    "Titlul VII | Capitolul XIII | Sectiunea a 3-a": "General provisions on registration",
+    "Titlul VII | Capitolul XIII | Sectiunea a 4-a": "Invoicing",
+    "Titlul VII | Capitolul XIII | Sectiunea a 5-a": "Records of transactions",
+    "Titlul VII | Capitolul XIII | Sectiunea a 5^1-a": "Special records",
+    "Titlul VII | Capitolul XIII | Sectiunea a 6-a": "Tax period",
+    "Titlul VII | Capitolul XIII | Sectiunea a 7-a": "Special VAT return and other declarations",
+    "Titlul VII | Capitolul XIII | Sectiunea a 8-a": "Recapitulative statement",
+    "Titlul VII | Capitolul XIII | Sectiunea a 9-a": "Payment of VAT to the budget",
+    "Titlul VII | Capitolul XIII | Sectiunea a 10-a": "Register of intra-Community operators",
+    "Titlul VII | Capitolul XIV | Sectiunea 1": "Correction of invoices",
+    "Titlul VII | Capitolul XIV | Sectiunea a 2-a": "Simplification measures",
+    "Titlul VII | Capitolul XV": "Transitional provisions",
+    "Titlul VIII | Capitolul I | Sectiunea 1": "General provisions",
+    "Titlul VIII | Capitolul I | Sectiunea a 2-a": "Levels and calculation of excise duty",
+    "Titlul VIII | Capitolul I | Sectiunea a 3-a": "Obligations of excise duty payers",
+    "Titlul VIII | Capitolul I | Sectiunea a 4-a": "Alcohol and alcoholic beverages",
+    "Titlul VIII | Capitolul I | Sectiunea a 5-a": "Manufactured tobacco",
+    "Titlul VIII | Capitolul I | Sectiunea a 6-a": "Energy products",
+    "Titlul VIII | Capitolul I | Sectiunea a 7-a": "Electricity",
+    "Titlul VIII | Capitolul I | Sectiunea a 7^1-a": "Authorisation of economic operators carrying out activities involving excise goods under duty suspension arrangement",
+    "Titlul VIII | Capitolul I | Sectiunea a 8-a": "Authorisation of economic operators carrying out activities involving excise goods under duty suspension arrangement",
+    "Titlul VIII | Capitolul I | Sectiunea a 9-a": "Warehousing regime",
+    "Titlul VIII | Capitolul I | Sectiunea a 10-a": "Registered consignee",
+    "Titlul VIII | Capitolul I | Sectiunea a 11-a": "Registered consignor",
+    "Titlul VIII | Capitolul I | Sectiunea a 12-a": "Authorised importer",
+    "Titlul VIII | Capitolul I | Sectiunea a 13-a": "Exceptions from the excise duty regime for energy products and electricity",
+    "Titlul VIII | Capitolul I | Sectiunea a 14-a": "Exemptions from payment of excise duty",
+    "Titlul VIII | Capitolul I | Sectiunea a 15-a": "Harmonised excise duty regime",
+    "Titlul VIII | Capitolul I | Sectiunea a 16-a": "Harmonised excise duty regime",
+    "Titlul VIII | Capitolul I | Sectiunea a 17-a": "Harmonised excise duty regime",
+    "Titlul VIII | Capitolul I | Sectiunea a 18-a": "Movement of excise goods under exemption or direct exemption",
+    "Titlul VIII | Capitolul I | Sectiunea a 19-a": "Marking of alcoholic products and manufactured tobacco",
+    "Titlul VIII | Capitolul I | Sectiunea a 20-a": "Marking and colouring of fuel oil and products assimilated thereto",
+    "Titlul VIII | Capitolul I | Sectiunea a 21-a": "Marking and colouring of diesel fuel",
+    "Titlul VIII | Capitolul I | Sectiunea a 22-a": "Other obligations for economic operators dealing in excise goods",
+    "Titlul VIII | Capitolul II | Sectiunea 1": "Levels and calculation of excise duty",
+    "Titlul VIII | Capitolul II | Sectiunea a 2-a": "Exemptions",
+    "Titlul VIII | Capitolul II | Sectiunea a 3-a": "Excise duty payers",
+    "Titlul VIII | Capitolul III | Sectiunea 1": "Contraventions and sanctions",
+    "Titlul VIII | Capitolul III | Sectiunea a 2-a": "Ascertainment of contraventions and application of sanctions",
+    "Titlul VIII | Capitolul III | Sectiunea a 3-a": "Applicable provisions",
+    "Titlul VIII | Capitolul IV": "Transitional provisions",
+    "Titlul IX | Capitolul I | Sectiunea 1": "Definitions",
+    "Titlul IX | Capitolul II | Sectiunea 1": "General rules",
+    "Titlul IX | Capitolul II | Sectiunea a 2-a": "Reliefs and exemptions",
+    "Titlul IX | Capitolul II | Sectiunea a 3-a": "Calculation of tax on residential buildings owned by individuals",
+    "Titlul IX | Capitolul II | Sectiunea a 4-a": "Calculation of tax on non-residential buildings",
+    "Titlul IX | Capitolul II | Sectiunea a 5-a": "Calculation of tax on mixed-use buildings",
+    "Titlul IX | Capitolul II | Sectiunea a 6-a": "Declaration, acquisition, disposal and alteration of buildings",
+    "Titlul IX | Capitolul II | Sectiunea a 7-a": "Payment of tax on buildings",
+    "Titlul IX | Capitolul III | Sectiunea 1": "General rules",
+    "Titlul IX | Capitolul III | Sectiunea a 2-a": "Exemptions",
+    "Titlul IX | Capitolul III | Sectiunea a 3-a": "Calculation of tax on land",
+    "Titlul IX | Capitolul III | Sectiunea a 4-a": "Declaration and liability for tax on land",
+    "Titlul IX | Capitolul III | Sectiunea a 5-a": "Payment of tax on land",
+    "Titlul IX | Capitolul IV | Sectiunea 1": "General rules",
+    "Titlul IX | Capitolul IV | Sectiunea a 2-a": "Exemptions",
+    "Titlul IX | Capitolul IV | Sectiunea a 3-a": "Calculation of tax",
+    "Titlul IX | Capitolul IV | Sectiunea a 4-a": "Declaration and liability for tax on vehicles",
+    "Titlul IX | Capitolul IV | Sectiunea a 5-a": "Payment of tax on vehicles",
+    "Titlul IX | Capitolul V | Sectiunea 1": "General rules",
+    "Titlul IX | Capitolul V | Sectiunea a 2-a": "Fee for issuing town planning certificates, building permits and other opinions and permits",
+    "Titlul IX | Capitolul V | Sectiunea a 3-a": "Fee for issuing authorisations for carrying out certain activities",
+    "Titlul IX | Capitolul V | Sectiunea a 4-a": "Exemptions",
+    "Titlul IX | Capitolul VI | Sectiunea 1": "Fee for advertising and publicity services",
+    "Titlul IX | Capitolul VI | Sectiunea a 2-a": "Fee for display for advertising and publicity purposes",
+    "Titlul IX | Capitolul VII | Sectiunea 1": "General rules",
+    "Titlul IX | Capitolul VII | Sectiunea a 2-a": "Calculation of tax",
+    "Titlul IX | Capitolul VII | Sectiunea a 3-a": "Exemptions",
+    "Titlul IX | Capitolul VIII | Sectiunea 1": "Special taxes",
+    "Titlul IX | Capitolul VIII | Sectiunea a 2-a": "Exemptions",
+    "Titlul IX | Capitolul IX": "Other local taxes",
+    "Titlul IX | Capitolul X | Sectiunea 1": "Increase of local taxes and duties by local councils or county councils",
+    "Titlul IX | Capitolul XI | Sectiunea 1": "Budgetary implications of local taxes and duties",
+    "Titlul IX | Capitolul XI | Sectiunea a 2-a": "Transitional provisions",
+    "Titlul X | Sectiunea 1": "Definition of buildings",
+    "Titlul X | Sectiunea a 2-a": "Tax rate and taxable base"
+  },
+  "acts": {
+    "legea_207_2015_cpf": {
+      "label_en": "Law No 207/2015",
+      "heading_en": "Fiscal Procedure Code"
+    },
+    "legea_431_2023_pillar2": {
+      "label_en": "Law No 431/2023",
+      "heading_en": "Global minimum level of taxation for multinational enterprise groups and large domestic groups"
+    },
+    "oug_120_2021_efactura": {
+      "label_en": "Emergency Ordinance No 120/2021",
+      "heading_en": "Administration, operation and implementation of the national RO e-Factura electronic invoicing system"
+    },
+    "oug_41_2022_etransport": {
+      "label_en": "Emergency Ordinance No 41/2022",
+      "heading_en": "Establishment of RO e-Transport, the national system for monitoring the road transport of goods"
+    },
+    "opanaf_1783_2021_saft": {
+      "label_en": "ANAF Order No 1783/2021",
+      "heading_en": "Information to be declared in the standard audit file for tax (SAF-T / D406)"
+    },
+    "oug_129_2024": {
+      "label_en": "Emergency Ordinance No 129/2024",
+      "heading_en": "Amendments to Emergency Ordinance No 41/2022 on phased confiscation and UIT edits after expiry",
+      "heading_ro": "Modificarea OUG nr. 41/2022 privind confiscarea progresivă și rectificările UIT după expirare"
+    },
+    "oug_29_2025": {
+      "label_en": "Emergency Ordinance No 29/2025",
+      "heading_en": "Suspension of provisions of Emergency Ordinance No 41/2022 on GPS penalties until 31 December 2025",
+      "heading_ro": "Suspendarea unor dispoziții din OUG nr. 41/2022 privind sancțiunile GPS până la 31 decembrie 2025"
+    },
+    "legea_102_2025": {
+      "label_en": "Law No 102/2025",
+      "heading_en": "Approval of Emergency Ordinance No 129/2024"
+    },
+    "opanaf_1337_2024_order": {
+      "label_en": "ANAF/AVR Joint Order No 1337/1268/2024",
+      "heading_en": "Approval of the RO e-Transport procedure and repeal of Order No 2545/6316/2022",
+      "heading_ro": "Aprobarea procedurii RO e-Transport și abrogarea Ordinului nr. 2545/6316/2022"
+    },
+    "opanaf_1337_2024_procedura": {
+      "label_en": "ANAF/AVR Procedure No 1337/1268/2024",
+      "heading_en": "Procedure for using and operating the national RO e-Transport system"
+    },
+    "opanaf_2545_2022_order": {
+      "label_en": "ANAF/AVR Joint Order No 2545/6316/2022 (superseded)",
+      "heading_en": "RO e-Transport procedure repealed by Order No 1337/1268/2024",
+      "heading_ro": "Procedura RO e-Transport abrogată prin Ordinul nr. 1337/1268/2024",
+      "label_ro": "OPANAF/OAVR nr. 2545/6316/2022 (ordin abrogat)"
+    },
+    "opanaf_2545_2022_procedura": {
+      "label_en": "ANAF/AVR Procedure No 2545/6316/2022 (superseded)",
+      "heading_en": "RO e-Transport procedure repealed by Order No 1337/1268/2024",
+      "heading_ro": "Procedura RO e-Transport abrogată prin Ordinul nr. 1337/1268/2024",
+      "label_ro": "OPANAF/OAVR nr. 2545/6316/2022 (procedură abrogată)"
+    },
+    "oug_70_2024_etva": {
+      "label_en": "Emergency Ordinance No 70/2024",
+      "heading_en": "Implementation and use of the pre-filled RO e-TVA return, data governance and related measures"
+    },
+    "oug_70_2024_etva_hist_2025_09_01": {
+      "label_en": "Emergency Ordinance No 70/2024 (1 September 2025)",
+      "heading_en": "Consolidated text before the repeal of Articles 5, 7, 8 and 16 by Emergency Ordinances No 89/2025 and No 13/2026",
+      "heading_ro": "Forma consolidată anterior abrogării articolelor 5, 7, 8 și 16 prin OUG nr. 89/2025 și OUG nr. 13/2026"
+    },
+    "legea_70_2015_numerar": {
+      "label_en": "Law No 70/2015",
+      "heading_en": "Financial discipline for cash receipts and payments and amendments to Emergency Ordinance No 193/2002"
+    },
+    "oug_28_1999_amef": {
+      "label_en": "Emergency Ordinance No 28/1999 (republished)",
+      "heading_en": "Requirement for businesses to use electronic fiscal cash registers"
+    },
+    "legea_82_1991_contabilitate": {
+      "label_en": "Law No 82/1991 (republished)",
+      "heading_en": "Accounting Law"
+    },
+    "omfp_1802_2014_ordin": {
+      "label_en": "Public Finance Order No 1802/2014",
+      "heading_en": "Approval of accounting rules on individual and consolidated annual financial statements"
+    },
+    "omfp_1802_2014_reglementari": {
+      "label_en": "Public Finance Order No 1802/2014 (annex)",
+      "heading_en": "Accounting rules on individual and consolidated annual financial statements"
+    },
+    "legea_448_2006_handicap": {
+      "label_en": "Law No 448/2006 (republished)",
+      "heading_en": "Protection and promotion of the rights of persons with disabilities"
+    },
+    "og_2_2001_contraventii": {
+      "label_en": "Government Ordinance No 2/2001",
+      "heading_en": "Legal framework for administrative offences"
+    },
+    "cpc_legea_134_2010": {
+      "label_en": "Law No 134/2010",
+      "heading_en": "Code of Civil Procedure (republished)"
+    },
+    "codul_muncii_legea_53_2003": {
+      "label_en": "Law No 53/2003",
+      "heading_en": "Labour Code (republished)",
+      "heading_ro": "Codul muncii (republicat)"
+    },
+    "mf_tabel1_09012026": {
+      "label_en": "Ministry of Finance, Table 1",
+      "heading_en": "Harmonised excise duty rates from 1 January 2026"
+    },
+    "mf_tabel2_09012026": {
+      "label_en": "Ministry of Finance, Table 2",
+      "heading_en": "Non-harmonised excise duty rates (Annex 2) from 1 January to 31 March 2026"
+    },
+    "mf_tabel3_09012026": {
+      "label_en": "Ministry of Finance, Table 3",
+      "heading_en": "Excise duty rates on manufactured tobacco from 1 April 2026"
+    },
+    "mf_tabel4_09012026": {
+      "label_en": "Ministry of Finance, Table 4",
+      "heading_en": "Non-harmonised excise duty rates (Annex 2) from 1 April 2026"
+    },
+    "mf_regim_accize_2026": {
+      "heading_ro": "MF Portal Regim Accize 2026 (Legea 162/2026 publicații bilunare)",
+      "label_en": "Ministry of Finance, excise duties portal",
+      "heading_en": "Excise duty regime for 2026 and twice-monthly publications under Law No 162/2026"
+    },
+    "legea_165_2018": {
+      "heading_ro": "Legea nr. 165/2018 (Bilete de valoare, consolidată 2026)",
+      "label_en": "Law No 165/2018",
+      "heading_en": "Employee vouchers (consolidated in 2026)"
+    },
+    "omf_4679_2024": {
+      "label_en": "MF Order No 4679/2024 and MMSS Order No 2024/2024",
+      "heading_en": "Official Gazette No 956 of 24 September 2024"
+    },
+    "omf_484_280_2025": {
+      "label_en": "MF Order No 484/2025 and MMFTSS Order No 280/2025",
+      "heading_en": "Official Gazette No 276 of 28 March 2025"
+    },
+    "omf_1254_1188_2026": {
+      "label_en": "MF Order No 1254/2026 and MMFTSS Order No 1188/2026",
+      "heading_en": "Official Gazette No 830 of 30 September 2026"
+    },
+    "og_22_2025": {
+      "label_en": "Government Ordinance No 22/2025",
+      "heading_en": "28 August 2025"
+    },
+    "og_6_2026": {
+      "label_en": "Government Ordinance No 6/2026",
+      "heading_en": "30 January 2026"
+    },
+    "og_3_2025": {
+      "label_en": "Government Ordinance No 3/2025",
+      "heading_en": "Government Ordinance No 3/2025"
+    },
+    "og_16_2022": {
+      "label_en": "Government Ordinance No 16/2022",
+      "heading_en": "Official Gazette No 716 of 15 July 2022"
+    },
+    "oug_78_2025": {
+      "label_en": "Emergency Ordinance No 78/2025",
+      "heading_en": "17 December 2025"
+    },
+    "oug_9_2026": {
+      "label_en": "Emergency Ordinance No 9/2026",
+      "heading_en": "27 February 2026"
+    },
+    "oug_26_2026": {
+      "label_en": "Emergency Ordinance No 26/2026",
+      "heading_en": "9 April 2026"
+    },
+    "oug_6_2026": {
+      "label_en": "Emergency Ordinance No 6/2026",
+      "heading_en": "19 February 2026"
+    },
+    "oug_7_2026": {
+      "label_en": "Emergency Ordinance No 7/2026",
+      "heading_en": "24 February 2026"
+    },
+    "oug_13_2026": {
+      "label_en": "Emergency Ordinance No 13/2026",
+      "heading_en": "5 March 2026"
+    },
+    "oug_17_2026": {
+      "label_en": "Emergency Ordinance No 17/2026",
+      "heading_en": "12 March 2026"
+    },
+    "oug_38_2026": {
+      "label_en": "Emergency Ordinance No 38/2026",
+      "heading_en": "4 May 2026"
+    },
+    "oug_43_2026": {
+      "label_en": "Emergency Ordinance No 43/2026",
+      "heading_en": "30 October 2026"
+    },
+    "oug_47_2026": {
+      "label_en": "Emergency Ordinance No 47/2026",
+      "heading_en": "26 November 2026"
+    },
+    "oug_153_2020": {
+      "label_en": "Emergency Ordinance No 153/2020",
+      "heading_en": "Emergency Ordinance No 153/2020"
+    },
+    "oug_156_2024": {
+      "label_en": "Emergency Ordinance No 156/2024",
+      "heading_en": "Emergency Ordinance No 156/2024"
+    },
+    "oug_8_2026": {
+      "label_en": "Emergency Ordinance No 8/2026",
+      "heading_en": "Emergency Ordinance No 8/2026"
+    },
+    "oug_89_2025": {
+      "label_en": "Emergency Ordinance No 89/2025",
+      "heading_en": "Emergency Ordinance No 89/2025"
+    },
+    "oug_19_2026": {
+      "label_en": "Emergency Ordinance No 19/2026",
+      "heading_en": "Official Gazette No 237 of 26 March 2026"
+    },
+    "oug_24_2026": {
+      "label_en": "Emergency Ordinance No 24/2026",
+      "heading_en": "Official Gazette No 272 of 3 April 2026"
+    },
+    "oug_68_2025": {
+      "label_en": "Emergency Ordinance No 68/2025",
+      "heading_en": "Official Gazette No 1132 of 8 December 2025"
+    },
+    "oug_93_2023": {
+      "label_en": "Emergency Ordinance No 93/2023",
+      "heading_en": "Official Gazette No 993 of 1 November 2023"
+    },
+    "oug_21_2025": {
+      "label_en": "Emergency Ordinance No 21/2025",
+      "heading_en": "Official Gazette No 300 of 4 April 2025"
+    },
+    "legea_202_2026": {
+      "label_en": "Law No 202/2026",
+      "heading_en": "Savings and investment accounts (CEI)",
+      "heading_ro": "Conturi de economii și de investiții (CEI)"
+    },
+    "legea_213_2026": {
+      "label_en": "Law No 213/2026",
+      "heading_en": "12 November 2026"
+    },
+    "legea_137_2026": {
+      "label_en": "Law No 137/2026",
+      "heading_en": "13 July 2026"
+    },
+    "legea_170_2026": {
+      "label_en": "Law No 170/2026",
+      "heading_en": "5 August 2026"
+    },
+    "legea_199_2026": {
+      "label_en": "Law No 199/2026",
+      "heading_en": "15 October 2026"
+    },
+    "legea_204_2026": {
+      "label_en": "Law No 204/2026",
+      "heading_en": "22 October 2026"
+    },
+    "legea_141_2025": {
+      "label_en": "Law No 141/2025",
+      "heading_en": "Law No 141/2025"
+    },
+    "legea_161_2026": {
+      "label_en": "Law No 161/2026",
+      "heading_en": "Law No 161/2026"
+    },
+    "legea_239_2025": {
+      "label_en": "Law No 239/2025",
+      "heading_en": "Law No 239/2025"
+    },
+    "legea_162_2026": {
+      "label_en": "Law No 162/2026",
+      "heading_en": "Official Gazette No 642 of 4 August 2026"
+    },
+    "legea_201_2025": {
+      "label_en": "Law No 201/2025",
+      "heading_en": "Official Gazette No 1106 of 28 November 2025"
+    },
+    "omf_987_2026": {
+      "label_en": "Finance Ministry Order No 987/2026",
+      "heading_en": "Procedure for the 2025 corporate and microenterprise tax bonus",
+      "heading_ro": "Procedura pentru bonificația la impozitul pe profit și la impozitul pe veniturile microîntreprinderilor pentru 2025"
+    },
+    "omf_540_2025": {
+      "label_en": "Finance Ministry Order No 540/2025",
+      "heading_en": "31 March 2025"
+    },
+    "omf_5_2026": {
+      "label_en": "Finance Ministry Order No 5/2026",
+      "heading_en": "5 January 2026"
+    },
+    "omf_377_2026": {
+      "label_en": "Finance Ministry Order No 377/2026",
+      "heading_en": "Official Gazette No 252 of 31 March 2026"
+    },
+    "hg_1506_2024": {
+      "label_en": "Government Decision No 1506/2024",
+      "heading_en": "Government Decision No 1506/2024"
+    },
+    "hg_146_2026": {
+      "label_en": "Government Decision No 146/2026",
+      "heading_en": "Government Decision No 146/2026"
+    },
+    "hg_1393_2024": {
+      "label_en": "Government Decision No 1393/2024",
+      "heading_en": "Government Decision No 1393/2024"
+    },
+    "hg_937_2026": {
+      "label_en": "Government Decision No 937/2026",
+      "heading_en": "Official Gazette No 911 of 30 October 2026"
+    },
+    "opanaf_727_2019": {
+      "label_en": "ANAF Order No 727/2019",
+      "heading_en": "ANAF Order No 727/2019"
+    },
+    "iccj_ril_6_2026": {
+      "label_en": "High Court decision on an appeal in the interests of the law No 6/2026",
+      "heading_en": "20 April 2026"
+    },
+    "iccj_hp_67_2026": {
+      "label_en": "High Court preliminary ruling No 67/2026",
+      "heading_en": "4 May 2026"
+    },
+    "iccj_hp_94_2026": {
+      "label_en": "High Court preliminary ruling No 94/2026",
+      "heading_en": "12 October 2026"
+    },
+    "codul_civil": {
+      "label_en": "Civil Code · Law 287/2009",
+      "heading_en": "Civil Code",
+      "heading_ro": "Codul civil"
+    },
+    "legea_51_1995": {
+      "label_en": "Law No 51/1995",
+      "heading_en": "Organisation and practice of the legal profession",
+      "heading_ro": "Organizarea și exercitarea profesiei de avocat"
+    },
+    "legea_36_1995": {
+      "label_en": "Law No 36/1995",
+      "heading_en": "Notaries public and notarial work",
+      "heading_ro": "Notarii publici și activitatea notarială"
+    },
+    "anaf_439_2016": {
+      "label_en": "ANAF Decision No 439/2016",
+      "heading_en": "Historical appeal by a law office, specific to this case",
+      "heading_ro": "Contestație a unui cabinet de avocat, exemplu istoric valabil pentru această speță"
+    },
+    "oug_52_2026": {
+      "label_en": "Emergency Ordinance No 52/2026",
+      "heading_en": "Local government finances and fiscal measures",
+      "heading_ro": "Finanțele administrației locale și măsuri fiscal-bugetare"
+    },
+    "opanaf_161_2025": {
+      "label_en": "ANAF Order 161/2025",
+      "heading_en": "Registering leases and changes to leases · Amendments to Order 114/2019 and instructions for form C168",
+      "heading_ro": "Înregistrarea contractelor de locațiune și a modificărilor acestora · Modificarea Ordinului 114/2019 și instrucțiuni pentru formularul C168"
+    }
+  },
+  "articles": {
+    "oug_8_2026": {
+      "7": {
+        "ro": "Bonificația pentru impozitul pe profit și impozitul pe veniturile microîntreprinderilor aferente anului fiscal 2025",
+        "en": "Bonus for corporate profit tax and microenterprise tax for fiscal year 2025"
+      },
+      "page_19": {
+        "ro": "Art. 7 · Condițiile bonificației de 3% pentru anul fiscal 2025",
+        "en": "Article 7 · Eligibility for the 3% bonus for fiscal year 2025"
+      },
+      "page_20": {
+        "ro": "Art. 7 (continuare) · Acordarea și utilizarea bonificației",
+        "en": "Article 7 (continued) · Award and use of the bonus"
+      },
+      "10": {
+        "ro": "Intrarea în vigoare și aplicarea modificărilor fiscale",
+        "en": "Entry into force and application of the tax amendments"
+      }
+    },
+    "legea_239_2025": {
+      "XIII": {
+        "ro": "Intrarea în vigoare și aplicarea modificărilor Codului fiscal",
+        "en": "Entry into force and application of the Fiscal Code amendments"
+      }
+    },
+    "oug_89_2025": {
+      "page_16": {
+        "ro": "Art. III — Condițiile scutirii pentru salariul minim în 2026",
+        "en": "Article III — Eligibility for minimum wage tax relief in 2026"
+      },
+      "page_17": {
+        "ro": "Art. III (continuare) — Calculul proporțional și perioada de aplicare a scutirii",
+        "en": "Article III (continued) — How the relief is prorated and when it applies"
+      }
+    },
+    "oug_120_2021_efactura": {
+      "1": {
+        "ro": "Sistemul național RO e-Factura",
+        "en": "National RO e-Factura system"
+      },
+      "5": {
+        "ro": "Facturarea electronică în achiziții publice",
+        "en": "Electronic invoicing in public procurement"
+      },
+      "6": {
+        "ro": "Contracte clasificate și alte excepții",
+        "en": "Classified contracts and other exceptions"
+      },
+      "11": {
+        "ro": "Acceptarea facturării electronice",
+        "en": "Acceptance of electronic invoicing"
+      },
+      "13": {
+        "ro": "Opțiunea operatorilor economici nestabiliți în România",
+        "en": "Option for businesses not established in Romania"
+      },
+      "17": {
+        "ro": "Aplicarea art. 319 din Codul fiscal",
+        "en": "Application of Article 319 of the Fiscal Code"
+      },
+      "18": {
+        "ro": "Resurse pentru funcționarea RO e-Factura",
+        "en": "Resources for operating RO e-Factura"
+      },
+      "19": {
+        "ro": "OG nr. 78/2000 privind omologarea vehiculelor",
+        "en": "Government Ordinance No 78/2000 on vehicle approval"
+      },
+      "20": {
+        "ro": "Abrogarea Legii nr. 199/2020",
+        "en": "Repeal of Law No 199/2020"
+      },
+      "9^1": {
+        "ro": "Livrări de bunuri și prestări de servicii în România",
+        "en": "Supplies of goods and services in Romania"
+      },
+      "10^3": {
+        "ro": "Operațiuni în afara sferei TVA și sume excluse din baza de impozitare",
+        "en": "Transactions outside the scope of VAT and amounts excluded from the taxable amount"
+      },
+      "10^4": {
+        "ro": "Autofacturi în relația B2B",
+        "en": "Self-invoicing in B2B transactions"
+      },
+      "10^9": {
+        "ro": "Facturi neprimite la termen",
+        "en": "Invoices not received by the deadline"
+      },
+      "13^3": {
+        "ro": "Regimul contravențiilor",
+        "en": "Rules on administrative offences"
+      }
+    },
+    "oug_41_2022_etransport": {
+      "2": {
+        "ro": "Definiții",
+        "en": "Definitions"
+      },
+      "3": {
+        "ro": "Scopul sistemului RO e-Transport",
+        "en": "Purpose of RO e-Transport"
+      },
+      "5": {
+        "ro": "Monitorizarea transporturilor de bunuri",
+        "en": "Monitoring the transport of goods"
+      },
+      "7": {
+        "ro": "Acces gratuit la modulele informatice",
+        "en": "Free access to software modules"
+      },
+      "16": {
+        "ro": "Transporturi exceptate",
+        "en": "Exempt shipments"
+      },
+      "18": {
+        "ro": "Intrarea în vigoare a articolelor 13 și 14",
+        "en": "Entry into force of Articles 13 and 14"
+      },
+      "19": {
+        "ro": "Abrogarea art. XXVIII din OUG nr. 130/2021",
+        "en": "Repeal of Article XXVIII of Emergency Ordinance No 130/2021"
+      },
+      "8^1": {
+        "ro": "Declararea transportului internațional de bunuri",
+        "en": "Reporting the international transport of goods"
+      },
+      "8^3": {
+        "ro": "Obligațiile conducătorului privind dispozitivul de poziționare",
+        "en": "Driver obligations for the positioning device"
+      }
+    },
+    "opanaf_1783_2021_saft": {
+      "1": {
+        "ro": "Informații declarate prin SAF-T",
+        "en": "Information reported in SAF-T"
+      },
+      "2": {
+        "ro": "Transmiterea SAF-T prin declarația D406",
+        "en": "Filing SAF-T via form D406"
+      },
+      "3": {
+        "ro": "Procedura și condițiile de transmitere",
+        "en": "Filing procedure and conditions"
+      },
+      "4": {
+        "ro": "Termene de transmitere",
+        "en": "Filing deadlines"
+      },
+      "5": {
+        "ro": "Date de aplicare și categorii exceptate",
+        "en": "Effective dates and exempt categories"
+      },
+      "6": {
+        "ro": "Anexele nr. 1-5",
+        "en": "Annexes 1 to 5"
+      },
+      "7": {
+        "ro": "Data aplicării ordinului",
+        "en": "Effective date of the order"
+      },
+      "8": {
+        "ro": "Publicarea în Monitorul Oficial",
+        "en": "Publication in the Official Gazette"
+      },
+      "annex_5": {
+        "en": "Who must file SAF-T and exemptions",
+        "ro": "Cine depune SAF-T și excepții"
+      }
+    },
+    "oug_129_2024": {
+      "I": {
+        "ro": "Modificarea OUG nr. 41/2022",
+        "en": "Amendments to Emergency Ordinance No 41/2022"
+      },
+      "II": {
+        "ro": "Aplicarea art. 13^1 din OUG nr. 41/2022",
+        "en": "Application of Article 13^1 of Emergency Ordinance No 41/2022"
+      },
+      "III": {
+        "ro": "Ordinul comun al ANAF, AVR și MAI",
+        "en": "Joint order of ANAF, AVR and the Ministry of Internal Affairs"
+      },
+      "IV": {
+        "ro": "Intrarea în vigoare a modificărilor la art. 13^1",
+        "en": "Entry into force of amendments to Article 13^1"
+      }
+    },
+    "oug_29_2025": {
+      "UNIC": {
+        "ro": "Suspendarea unor dispoziții din OUG nr. 41/2022",
+        "en": "Suspension of provisions of Emergency Ordinance No 41/2022"
+      }
+    },
+    "legea_102_2025": {
+      "UNIC": {
+        "ro": "Aprobarea OUG nr. 129/2024",
+        "en": "Approval of Emergency Ordinance No 129/2024"
+      }
+    },
+    "legea_70_2015_numerar": {
+      "2": {
+        "ro": "Definiții",
+        "en": "Definitions"
+      },
+      "5": {
+        "ro": "Operațiuni exceptate de la plafoane",
+        "en": "Transactions exempt from the limits"
+      },
+      "6": {
+        "ro": "Interzicerea avantajelor oferite clienților pentru plăți în numerar",
+        "en": "Prohibition of incentives for customers to pay in cash"
+      },
+      "18": {
+        "ro": "Aplicarea art. 15",
+        "en": "Application of Article 15"
+      }
+    },
+    "oug_28_1999_amef": {
+      "2": {
+        "ro": "Încasări exceptate de la art. 1 alin. (1)",
+        "en": "Receipts exempt from Article 1(1)"
+      }
+    },
+    "legea_82_1991_contabilitate": {
+      "13": {
+        "ro": "Înregistrarea, evaluarea și prezentarea activelor, datoriilor și capitalurilor proprii",
+        "en": "Recording, measurement and presentation of assets, liabilities and equity"
+      },
+      "15": {
+        "ro": "Evidența titlurilor emise și a vărsămintelor de capital",
+        "en": "Accounting for securities issued and capital contributions"
+      },
+      "16": {
+        "ro": "Evidența clienților, furnizorilor, creanțelor și obligațiilor",
+        "en": "Accounting for customers, suppliers, receivables and payables"
+      },
+      "22": {
+        "ro": "Balanța de verificare",
+        "en": "Trial balance"
+      },
+      "41": {
+        "ro": "Contravenții",
+        "en": "Administrative offences"
+      },
+      "45": {
+        "ro": "Controlul exercitat de Ministerul Finanțelor Publice",
+        "en": "Oversight by the Ministry of Public Finance"
+      },
+      "46": {
+        "ro": "Intrarea în vigoare",
+        "en": "Entry into force"
+      },
+      "25^1": {
+        "ro": "Arhivarea documentelor la reorganizare",
+        "en": "Document retention upon reorganisation"
+      },
+      "36^1": {
+        "ro": "Depunerea situațiilor financiare anuale",
+        "en": "Filing annual financial statements"
+      }
+    },
+    "omfp_1802_2014_ordin": {
+      "12": {
+        "ro": "Publicarea în Monitorul Oficial",
+        "en": "Publication in the Official Gazette"
+      }
+    },
+    "legea_448_2006_handicap": {
+      "1": {
+        "ro": "Drepturile și obligațiile persoanelor cu handicap",
+        "en": "Rights and obligations of persons with disabilities"
+      },
+      "5": {
+        "ro": "Definiții",
+        "en": "Definitions"
+      },
+      "102": {
+        "ro": "Intrarea în vigoare a unor prevederi din articolele 43 și 58",
+        "en": "Entry into force of provisions of Articles 43 and 58"
+      },
+      "58^2": {
+        "ro": "Inaplicabil începând cu anul 2026",
+        "en": "Inapplicable from 2026"
+      }
+    },
+    "og_2_2001_contraventii": {
+      "35": {
+        "ro": "Prioritatea plângerilor contravenționale",
+        "en": "Priority for challenges to administrative offence notices"
+      },
+      "40": {
+        "ro": "Executarea sancțiunilor contravenționale complementare",
+        "en": "Enforcement of additional penalties for administrative offences"
+      },
+      "47": {
+        "ro": "Completarea dispozițiilor ordonanței",
+        "en": "Supplementary provisions"
+      },
+      "49": {
+        "ro": "Cauze aflate în curs de soluționare",
+        "en": "Pending cases"
+      }
+    },
+    "legea_431_2023_pillar2": {
+      "1": {
+        "ro": "Scopul și sfera de aplicare",
+        "en": "Purpose and scope"
+      },
+      "2": {
+        "ro": "Contribuabili",
+        "en": "Taxpayers"
+      },
+      "3": {
+        "ro": "Impozitele reglementate de prezenta lege",
+        "en": "Taxes governed by this law"
+      },
+      "4": {
+        "ro": "Norme metodologice, instrucțiuni și ordine",
+        "en": "Methodological norms, instructions and orders"
+      },
+      "5": {
+        "ro": "Prevederi speciale",
+        "en": "Special provisions"
+      },
+      "6": {
+        "ro": "Definiții",
+        "en": "Definitions"
+      },
+      "7": {
+        "ro": "Sediul entității constitutive",
+        "en": "Registered office of the constituent entity"
+      },
+      "8": {
+        "ro": "Societatea-mamă finală din România",
+        "en": "Ultimate parent company in Romania"
+      },
+      "9": {
+        "ro": "Societatea-mamă intermediară din România",
+        "en": "Intermediate parent company in Romania"
+      },
+      "10": {
+        "ro": "Societatea-mamă intermediară cu sediul în România și care este deținută de o societate-mamă finală exclusă",
+        "en": "Intermediate parent company headquartered in Romania and owned by an excluded ultimate parent company"
+      },
+      "11": {
+        "ro": "Societatea-mamă deținută parțial din România",
+        "en": "Partially-owned parent company in Romania"
+      },
+      "12": {
+        "ro": "Alocarea impozitului suplimentar în temeiul IIR",
+        "en": "Allocation of top-up tax under the IIR"
+      },
+      "13": {
+        "ro": "Mecanismul de compensare a IIR",
+        "en": "IIR offset mechanism"
+      },
+      "14": {
+        "ro": "Aplicarea UTPR la nivelul grupului de întreprinderi multinaționale",
+        "en": "Application of the UTPR at the level of the multinational enterprise group"
+      },
+      "15": {
+        "ro": "Aplicarea UTPR în jurisdicția societății-mamă finale",
+        "en": "Application of the UTPR in the jurisdiction of the ultimate parent company"
+      },
+      "16": {
+        "ro": "Calculul și alocarea cuantumului impozitului suplimentar determinat în temeiul UTPR",
+        "en": "Calculation and allocation of the amount of top-up tax determined under the UTPR"
+      },
+      "17": {
+        "ro": "Impozitul suplimentar național",
+        "en": "Domestic top-up tax"
+      },
+      "18": {
+        "ro": "Reguli specifice privind calculul impozitului suplimentar național",
+        "en": "Specific rules for calculating the domestic top-up tax"
+      },
+      "19": {
+        "ro": "Determinarea profitului sau a pierderii calificate",
+        "en": "Determination of qualified profit or loss"
+      },
+      "20": {
+        "ro": "Ajustări pentru determinarea profitului sau a pierderii calificate",
+        "en": "Adjustments for determining qualified profit or loss"
+      },
+      "21": {
+        "ro": "Excluderea profiturilor obținute din transportul maritim internațional",
+        "en": "Exclusion of profits from international shipping"
+      },
+      "22": {
+        "ro": "Alocarea profitului sau a pierderii calificate între o entitate principală și un sediu permanent",
+        "en": "Allocation of qualified profit or loss between a main entity and a permanent establishment"
+      },
+      "23": {
+        "ro": "Alocarea profitului sau a pierderii calificate a unei entități transparente",
+        "en": "Allocation of the qualified profit or loss of a transparent entity"
+      },
+      "24": {
+        "ro": "Impozitele acoperite",
+        "en": "Covered taxes"
+      },
+      "25": {
+        "ro": "Impozitele acoperite ajustate",
+        "en": "Adjusted covered taxes"
+      },
+      "26": {
+        "ro": "Valoarea totală a ajustării impozitului amânat",
+        "en": "Total amount of the deferred tax adjustment"
+      },
+      "27": {
+        "ro": "Opțiunea pierderii calificate",
+        "en": "Qualified loss election"
+      },
+      "28": {
+        "ro": "Alocarea specifică a impozitelor acoperite datorate de anumite tipuri de entități constitutive",
+        "en": "Specific allocation of covered taxes payable by certain types of constituent entity"
+      },
+      "29": {
+        "ro": "Ajustări ulterioare declarării și modificări ale cotei de impozitare",
+        "en": "Post-filing adjustments and changes in the tax rate"
+      },
+      "30": {
+        "ro": "Determinarea cotei efective de impozitare",
+        "en": "Determination of the effective tax rate"
+      },
+      "31": {
+        "ro": "Calculul impozitului suplimentar",
+        "en": "Calculation of the top-up tax"
+      },
+      "32": {
+        "ro": "Excluderea profitului pentru activitățile cu substanță economică",
+        "en": "Substance-based income exclusion"
+      },
+      "33": {
+        "ro": "Impozitul suplimentar adițional",
+        "en": "Additional top-up tax"
+      },
+      "34": {
+        "ro": "Excluderea de minimis",
+        "en": "De minimis exclusion"
+      },
+      "35": {
+        "ro": "Entități constitutive deținute de acționari minoritari",
+        "en": "Constituent entities owned by minority shareholders"
+      },
+      "36": {
+        "ro": "Regimurile de protecție",
+        "en": "Safe harbours"
+      },
+      "37": {
+        "ro": "Aplicarea pragului privind veniturile consolidate în cazul fuziunilor și al divizărilor grupului",
+        "en": "Application of the consolidated revenue threshold in the event of group mergers and demergers"
+      },
+      "38": {
+        "ro": "Entități constitutive care se alătură și care părăsesc un grup de întreprinderi multinaționale sau un grup național de mari dimensiuni",
+        "en": "Constituent entities joining and leaving a multinational enterprise group or a large-scale domestic group"
+      },
+      "39": {
+        "ro": "Transferul de active și pasive",
+        "en": "Transfer of assets and liabilities"
+      },
+      "40": {
+        "ro": "Asocieri în participație",
+        "en": "Joint ventures"
+      },
+      "41": {
+        "ro": "Grupuri de întreprinderi multinaționale cu mai multe societăți-mamă",
+        "en": "Multinational enterprise groups with multiple parent companies"
+      },
+      "42": {
+        "ro": "Societatea-mamă finală care este o entitate transparentă",
+        "en": "Ultimate parent company that is a transparent entity"
+      },
+      "43": {
+        "ro": "Societatea-mamă finală care face obiectul unui regim privind dividendele deductibile",
+        "en": "Ultimate parent company subject to a deductible dividend regime"
+      },
+      "44": {
+        "ro": "Sisteme eligibile de impozitare la distribuirea profiturilor",
+        "en": "Eligible systems of taxation on profit distributions"
+      },
+      "45": {
+        "ro": "Determinarea cotei efective de impozitare și a impozitului suplimentar ale unei entități de investiții",
+        "en": "Determination of the effective tax rate and top-up tax of an investment entity"
+      },
+      "46": {
+        "ro": "Opțiunea de a trata o entitate de investiții drept entitate transparentă fiscal",
+        "en": "Election to treat an investment entity as a tax-transparent entity"
+      },
+      "47": {
+        "ro": "Opțiunea de aplicare a unei metode de distribuire impozabilă",
+        "en": "Option to apply a taxable distribution method"
+      },
+      "48": {
+        "ro": "Obligații de declarare și plată",
+        "en": "Reporting and payment obligations"
+      },
+      "49": {
+        "ro": "Opțiuni",
+        "en": "Options"
+      },
+      "50": {
+        "ro": "Sancțiuni",
+        "en": "Penalties"
+      },
+      "51": {
+        "ro": "Tratamentul fiscal al creanțelor privind impozitul amânat, al datoriilor privind impozitul amânat și al activelor transferate înainte de începerea anului de tranziție",
+        "en": "Tax treatment of deferred tax assets, deferred tax liabilities and assets transferred before the start of the transition year"
+      },
+      "52": {
+        "ro": "Scutirea tranzitorie pentru excluderea profitului pentru activitățile cu substanță economică",
+        "en": "Transitional exemption for exclusion of profit for activities with economic substance"
+      },
+      "53": {
+        "ro": "Faza inițială de excludere din IIR, UTPR și de la impozitul suplimentar național a grupurilor de întreprinderi multinaționale și a grupurilor naționale de mari dimensiuni",
+        "en": "Initial phase for excluding groups of multinational enterprises and large national groups from the IIR, UTPR and national supplementary tax"
+      },
+      "54": {
+        "ro": "Opțiunea amânării aplicării a IIR și a UTPR",
+        "en": "Option to defer application of the IIR and UTPR"
+      },
+      "55": {
+        "ro": "Scutirea tranzitorie pentru obligațiile de raportare",
+        "en": "Transitional exemption for reporting obligations"
+      },
+      "56": {
+        "ro": "Tratamentul fiscal la calculul impozitului pe profit",
+        "en": "Tax treatment when calculating corporate income tax"
+      },
+      "57": {
+        "ro": "Intrarea în vigoare",
+        "en": "Entry into force"
+      }
+    },
+    "opanaf_1337_2024_procedura": {
+      "1": {
+        "ro": "Dispoziții generale",
+        "en": "General provisions"
+      },
+      "2": {
+        "ro": "Declararea transporturilor de bunuri în Sistemul RO e-Transport",
+        "en": "Reporting of transports of goods in the RO e-Transport System"
+      },
+      "3": {
+        "ro": "Date declarate în Sistemul RO e-Transport",
+        "en": "Data reported in the RO e-Transport System"
+      },
+      "4": {
+        "ro": "Modificarea datelor declarate în Sistemul RO e-Transport după obținerea codului UIT",
+        "en": "Amendment of data reported in the RO e-Transport System after obtaining the UIT code"
+      },
+      "5": {
+        "ro": "Confirmarea datelor declarate în Sistemul RO e-Transport după obținerea codului UIT",
+        "en": "Confirmation of data reported in the RO e-Transport System after obtaining the UIT code"
+      },
+      "6": {
+        "ro": "Transmiterea datelor în Sistemul RO e-Transport",
+        "en": "Transmission of data in the RO e-Transport System"
+      },
+      "7": {
+        "ro": "Notificarea părților implicate",
+        "en": "Notification of parties involved"
+      },
+      "8": {
+        "ro": "Obligațiile operatorului de transport",
+        "en": "Obligations of the transport operator"
+      },
+      "9": {
+        "ro": "Obligațiile conducătorului vehiculului de transport",
+        "en": "Obligations of the driver of the transport vehicle"
+      },
+      "10": {
+        "ro": "Monitorizarea transporturilor de bunuri prin Sistemul RO e-Transport",
+        "en": "Monitoring of goods transports through the RO e-Transport System"
+      },
+      "11": {
+        "ro": "Obligațiile utilizatorilor",
+        "en": "Obligations of users"
+      },
+      "12": {
+        "ro": "Stabilirea contravalorii bunurilor nedeclarate ce urmează a fi confiscate",
+        "en": "Determination of the value of undeclared goods to be confiscated"
+      },
+      "13": {
+        "ro": "Precizări referitoare la transportul bunurilor cu risc fiscal ridicat reprezentând produse agricole",
+        "en": "Clarifications on the transport of high tax risk goods consisting of agricultural products"
+      },
+      "14": {
+        "ro": "Precizări referitoare la transportul bunurilor cu risc fiscal ridicat comercializate în sistemul cash and carry",
+        "en": "Clarifications on the transport of high tax risk goods sold under the cash and carry system"
+      }
+    },
+    "opanaf_2545_2022_procedura": {
+      "1": {
+        "ro": "Dispoziții generale",
+        "en": "General provisions"
+      },
+      "2": {
+        "ro": "Declararea transporturilor de bunuri cu risc fiscal ridicat în Sistemul RO e-Transport",
+        "en": "Reporting of transports of high tax risk goods in the RO e-Transport System"
+      },
+      "3": {
+        "ro": "Date declarate în Sistemul RO e-Transport",
+        "en": "Data reported in the RO e-Transport System"
+      },
+      "4": {
+        "ro": "Modificarea datelor declarate în sistemul RO e-Transport după obținerea codului UIT",
+        "en": "Amendment of data reported in the RO e-Transport System after obtaining the UIT code"
+      },
+      "5": {
+        "ro": "Transmiterea datelor în Sistemul RO e-Transport",
+        "en": "Transmission of data in the RO e-Transport System"
+      },
+      "6": {
+        "ro": "Notificarea părților implicate",
+        "en": "Notification of parties involved"
+      },
+      "7": {
+        "ro": "Stabilirea contravalorii bunurilor nedeclarate ce urmează a fi confiscate",
+        "en": "Determination of the value of undeclared goods to be confiscated"
+      },
+      "8": {
+        "ro": "Precizări referitoare la transportul bunurilor cu risc fiscal ridicat reprezentând produse agricole",
+        "en": "Clarifications on the transport of high tax risk goods consisting of agricultural products"
+      }
+    },
+    "codul_civil": {
+      "2534": {
+        "en": "Effects of suspending the limitation period",
+        "ro": "Efectele suspendării prescripției"
+      }
+    },
+    "codul_muncii_legea_53_2003": {
+      "139": {
+        "en": "Public holidays",
+        "ro": "Sărbători legale"
+      }
+    },
+    "legea_51_1995": {
+      "46": {
+        "en": "Court robes for lawyers",
+        "ro": "Roba de avocat în instanță"
+      }
+    },
+    "legea_202_2026": {
+      "4": {
+        "en": "Eligibility",
+        "ro": "Eligibilitate"
+      },
+      "20": {
+        "en": "Entry into force of Article 19",
+        "ro": "Intrarea în vigoare a articolului 19"
+      }
+    },
+    "omf_987_2026": {
+      "annex_1": {
+        "en": "Tax bonus procedure",
+        "ro": "Procedura de acordare a bonificației"
+      }
+    }
+  }
+}

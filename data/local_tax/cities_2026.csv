@@ -1,0 +1,42 @@
+uat_siruta,city,display_name,decision,home_pct,prior_pct,home_rule,land_rule,land_a,land_b,land_c,land_d,rank
+1017,Alba Iulia,Alba Iulia,403/2025,0.1,0.1,standard,published,9510,6635,4200,2220,II
+151790,Alexandria,Alexandria,127/2025,0.08,0.08,,,,,,,
+9262,Arad,Arad,822/2025,0.15,0.15,standard,published,11375.00,8125.00,5000.00,2750.00,II
+20297,Bacau,Bacău,553/2025,0.1,0.1,standard,published,15105,11066,6905,3398,I
+106318,Baia Mare,Baia Mare,576/2025,0.12,0.12,standard,published,13107,9761,6555,3347,II
+32394,Bistrita,Bistrița,302/2025,0.08,0.08,standard,published,12500,8720,5520,2920,II
+35731,Botosani,Botoșani,602/2025,0.1,0.1,standard,published,9999,6973,4410,2331,II
+42682,Braila,Brăila,716/2025,0.107,0.107,standard,published,16644,12586,8607,4094,I
+40198,Brasov,Brașov,1142/2025,0.1,0.1,standard,published,16111.01,12128.51,8146.01,3801.48,I
+179132,Bucuresti,București,514/2025,0.1,0.1,standard,published,16291,13528,10226,6997,0
+44818,Buzau,Buzău,244/2025,0.12,0.12,standard,published,12319,8592,5439,2874,II
+92569,Calarasi,Călărași,241/2025,0.104,0.104,standard,published,12204,8517,5390,2849,II
+54975,Cluj-Napoca,Cluj-Napoca,760/2025,0.1,0.1,permit,published,15616,10459,9065,4183,I
+60419,Constanta,Constanța,462/2025,0.11,0.11,standard,published,17849,11244,7693,3657,I
+69900,Craiova,Craiova,496/2025,0.1,0.1,standard,published,19785,14957,10235,4862,I
+86687,Deva,Deva,549/2025,0.1,0.1,standard,published,12918.25,9011.93,5704.49,3015.24,II
+109773,Drobeta-Turnu Severin,Drobeta-Turnu Severin,,,,,,,,,,
+174744,Focsani,Focșani,474/2025 + 91/2026,0.10,0.10,standard,published,14306,11446,7153,4292,II
+75098,Galati,Galați,416/2025 + 670/2025,0.09,0.09,standard,published,13886.10,10497.39,7184.38,3412.51,I
+100521,Giurgiu,Giurgiu,84/2025 + 317/2025,0.1,0.1,standard,published,13672,9539,6035,3191,II
+95060,Iasi,Iași,507/2025,0.08,0.08,standard,published,25621,19367,13252,6297,I
+83320,Miercurea Ciuc,Miercurea Ciuc,354/2025,0.1,0.1,standard,published,13377,9290,5826,3116,II
+26564,Oradea,Oradea,854/2025,0.111,0.111,domicile,published,13600,10100,6900,3380,I
+120726,Piatra Neamt,Piatra Neamț,551/2025,0.1,,,published,14262,9951,6296,3332,
+13169,Pitesti,Pitești,180/2025 + 625/2025,0.1,0.1,standard,published,13551,9452,5984,3163,II
+130534,Ploiesti,Ploiești,744/2025,0.095,0.095,ordinal,published,14005.74,10588.03,7244.53,3443.05,I
+167473,Ramnicu Valcea,Râmnicu Vâlcea,356/2025 + 389/2025,0.12,0.12,standard,conflict,11730,8183,5179,2738,
+50790,Resita,Reșița,727/2025,0.15,,,,,,,,
+136483,Satu Mare,Satu Mare,98/2025 + 343/2025,0.1184,0.1184,standard,published,11889.25,8293.88,5250.13,2775,II
+63394,Sfantu Gheorghe,Sfântu Gheorghe,557/2025 + 75/2026,0.08,0.08,standard,,9507.73,6632.58,,2218.11,
+143450,Sibiu,Sibiu,125/2025 + 462/2025,0.08,0.08,standard,published,11885,8293,5247,2775,II
+125347,Slatina,Slatina,559/2025,0.08,,,,,,,,
+92658,Slobozia,Slobozia,454/2025 + 230/2026,0.08,0.08,standard,published,9510,6636,4201,2223,II
+146263,Suceava,Suceava,329/2025,0.10,0.10,standard,published,15032,10486,6637,3509,II
+65342,Targoviste,Târgoviște,434/2025,0.09,0.09,standard,published,12500,8700,5600,3200,II
+77812,Targu Jiu,Târgu Jiu,645/2025,0.1,,,,9510.78,6634.87,4199.73,,
+114319,Targu Mures,Târgu Mureș,330/2025,0.085,0.085,standard,published,12608,8796,5567,2942,II
+155243,Timisoara,Timișoara,719/2025,0.10,0.10,standard,published,16856,12741,8719,4141,I
+159614,Tulcea,Tulcea,370/2025,0.1,0.1,standard,published,11730,8183,5180,2738,II
+161945,Vaslui,Vaslui,382/2025,0.09,0.09,standard,published,13073,9121,5774,3050,II
+139704,Zalau,Zalău,415/2025,0.1,0.1,standard,published,12400,8600,5500,2900,II

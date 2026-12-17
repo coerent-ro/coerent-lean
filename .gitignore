@@ -1,0 +1,9 @@
+.venv/
+lean-poc/.lake/
+data/raw/romania-law-sparse/
+**/__pycache__/
+*.pyc
+.DS_Store
+.env
+reports/*.log
+model-inputs.json

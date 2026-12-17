@@ -1,0 +1,799 @@
+{
+  "schema_version": "batch_c_refresh_check_v1",
+  "generated_at_utc": "2026-12-11T21:33:49.729514+00:00",
+  "workspace": ".",
+  "task1_live_legislative_refresh": {
+    "legea_227_2015_171282": {
+      "label": "Legea 227/2015 privind Codul fiscal",
+      "doc_id": "171282",
+      "url": "https://legislatie.just.ro/Public/DetaliiDocument/171282",
+      "latest_consolidation_date_ro": "25.10.2026",
+      "baseline": {
+        "path": "data/raw/legislatie_just_ro_171282.html",
+        "bytes": 7670491,
+        "raw_sha256": "d61055e7bd9d2efb8bfb8fe77b584ea10e47e576bc6d8fbb8ac2548b8a630a23",
+        "normalized_text_sha256": "fa5718e0cc817ff672802aa6bea8cc432e3477963e83743aaf626ff64f6b3c65"
+      },
+      "live": {
+        "path": "data/raw/batch_c/live_check_171282.html",
+        "bytes": 7670491,
+        "raw_sha256": "d0f8926b8650555dc18c27e8c92e0cc8bcf579874d58e53740e0bcb57f296043",
+        "normalized_text_sha256": "fa5718e0cc817ff672802aa6bea8cc432e3477963e83743aaf626ff64f6b3c65"
+      },
+      "raw_html_identical": false,
+      "raw_line_diff_block_count": 1,
+      "raw_line_diffs": [
+        {
+          "op": "replace",
+          "old_lines": [
+            419,
+            419
+          ],
+          "new_lines": [
+            419,
+            419
+          ],
+          "old_sample": [
+            "<a target=\"_blank\" class=\"btn btn-primary btn-xs\" href=/Public/FormaPrintabila/00000G1VI89VQX30BF80ABQ0M2TYHXVU>"
+          ],
+          "new_sample": [
+            "<a target=\"_blank\" class=\"btn btn-primary btn-xs\" href=/Public/FormaPrintabila/00000G29PFTUMK5UZAY224IW80E1XC4S>"
+          ]
+        }
+      ],
+      "statutory_text_identical": true,
+      "counts": {
+        "S_ART_baseline": 645,
+        "S_ART_live": 645,
+        "S_ALN_baseline": 3021,
+        "S_ALN_live": 3021,
+        "S_PAR_baseline": 4413,
+        "S_PAR_live": 4413,
+        "S_NTA_baseline": 323,
+        "S_NTA_live": 323
+      },
+      "changed_article_count": 0,
+      "changed_articles": [],
+      "changed_paragraph_count": 0,
+      "changed_note_count": 0
+    },
+    "hg_1_2016_norme_174823": {
+      "label": "HG 1/2016 Normele metodologice de aplicare a Legii 227/2015",
+      "doc_id": "174823",
+      "url": "https://legislatie.just.ro/Public/DetaliiDocument/174823",
+      "latest_consolidation_date_ro": "31.03.2026",
+      "baseline": {
+        "path": "data/raw/hg_1_2016_norme.html",
+        "bytes": 6704874,
+        "raw_sha256": "5969edba08b064dcc68c387bdf7c28dbb28903ba2d1ba9a36d0cc7c5e7f21ab1",
+        "normalized_text_sha256": "0a68c3ac6871edbf6f0939a1e5d6237e725c3dd4161fba94ac4811cdd5b4957b"
+      },
+      "live": {
+        "path": "data/raw/batch_c/live_check_174823.html",
+        "bytes": 6704874,
+        "raw_sha256": "248d003e82dedfd8a5e87045c45cf2a722f8be036272204a021e689e65436a11",
+        "normalized_text_sha256": "0a68c3ac6871edbf6f0939a1e5d6237e725c3dd4161fba94ac4811cdd5b4957b"
+      },
+      "raw_html_identical": false,
+      "raw_line_diff_block_count": 1,
+      "raw_line_diffs": [
+        {
+          "op": "replace",
+          "old_lines": [
+            419,
+            419
+          ],
+          "new_lines": [
+            419,
+            419
+          ],
+          "old_sample": [
+            "<a target=\"_blank\" class=\"btn btn-primary btn-xs\" href=/Public/FormaPrintabila/00000G2NP4V27XVXYGT0UY14MK0HWZPG>"
+          ],
+          "new_sample": [
+            "<a target=\"_blank\" class=\"btn btn-primary btn-xs\" href=/Public/FormaPrintabila/00000G2OE3VXEJK3XWB2H7L115JI81YM>"
+          ]
+        }
+      ],
+      "statutory_text_identical": true,
+      "counts": {
+        "S_ART_baseline": 0,
+        "S_ART_live": 0,
+        "S_ALN_baseline": 2383,
+        "S_ALN_live": 2383,
+        "S_PAR_baseline": 7780,
+        "S_PAR_live": 7780,
+        "S_NTA_baseline": 45,
+        "S_NTA_live": 45
+      },
+      "changed_article_count": 0,
+      "changed_articles": [],
+      "changed_paragraph_count": 0,
+      "changed_note_count": 0
+    },
+    "overall_statutory_text_changed": false,
+    "summary": "ZERO statutory text diffs between 2026-12-10 baseline and 2026-12-11 live fetch for both Legea 227/2015 (171282, latest consolidation 25.10.2026) and HG 1/2016 (174823). Raw HTML SHA-256 differs by exactly 1 line in each file: the ephemeral /Public/FormaPrintabila/<token> print-link hash."
+  },
+  "task2_live_fx_feeds": {
+    "bnr_endpoint_note": "https://www.bnr.ro/nbrfxrates.xml and https://www.bnr.ro/files/xml/years/nbrfxrates2026.xml both return the 118 KB BNR HTML SPA shell (sha256=b48a3a4087bf59423f33d49ac1273337fce59cd0d7827a8ec20dff4bcc22db7e); BNR's official XML feed host is https://curs.bnr.ro/.",
+    "bnr_daily": {
+      "url": "https://curs.bnr.ro/nbrfxrates.xml",
+      "raw_path": "data/raw/batch_c/bnr_nbrfxrates.xml",
+      "bytes": 1796,
+      "raw_sha256": "9deefa8376c6b0c39ad2a2e3ce91f1590198db00ab7274f01aec4066367a5418",
+      "publishing_date": "2026-12-11",
+      "cube_date": "2026-12-11",
+      "eur_ron": "5.3496",
+      "eur_ron4": 53496,
+      "usd_ron": "4.9396",
+      "gbp_ron": "6.3998",
+      "chf_ron": "5.7631"
+    },
+    "bnr_2026_annual": {
+      "url": "https://curs.bnr.ro/files/xml/years/nbrfxrates2026.xml",
+      "raw_path": "data/raw/batch_c/bnr_nbrfxrates2026.xml",
+      "bytes": 326532,
+      "raw_sha256": "b70571606df0c7f3f7693ab8a9dd9ce93e21ae5452250139335131efcb2a6eb7",
+      "publishing_date": "2026-12-11",
+      "business_days_ytd": 237,
+      "first_day": {
+        "date": "2026-01-05",
+        "eur_ron": "5.0905"
+      },
+      "latest_day": {
+        "date": "2026-12-11",
+        "eur_ron": "5.3496"
+      },
+      "ytd_min_eur_ron": {
+        "date": "2026-01-08",
+        "eur_ron": "5.0871"
+      },
+      "ytd_max_eur_ron": {
+        "date": "2026-10-06",
+        "eur_ron": "5.3527"
+      },
+      "last_5_business_days": [
+        {
+          "date": "2026-12-07",
+          "eur_ron": "5.3477"
+        },
+        {
+          "date": "2026-12-08",
+          "eur_ron": "5.3482"
+        },
+        {
+          "date": "2026-12-09",
+          "eur_ron": "5.3494"
+        },
+        {
+          "date": "2026-12-10",
+          "eur_ron": "5.3497"
+        },
+        {
+          "date": "2026-12-11",
+          "eur_ron": "5.3496"
+        }
+      ]
+    },
+    "bnr_2025_closing_verification": {
+      "url": "https://curs.bnr.ro/files/xml/years/nbrfxrates2025.xml",
+      "raw_path": "data/raw/batch_c/bnr_nbrfxrates2025.xml",
+      "bytes": 350096,
+      "raw_sha256": "afbdbadbc54a0d99ee8867d0ca9afd4d3dfd1e8a626b083a1b7d483becb26c23",
+      "batch_a_raw_sha256": "afbdbadbc54a0d99ee8867d0ca9afd4d3dfd1e8a626b083a1b7d483becb26c23",
+      "matches_batch_a_byte_for_byte": true,
+      "closing_date": "2025-12-31",
+      "closing_eur_ron": "5.0985",
+      "expected_eur_ron": "5.0985",
+      "unchanged": true,
+      "statutory_use": "Art. 47(1)(c) FY2026 microenterprise EUR 100,000 threshold = 509,850.00 RON"
+    },
+    "ecb_daily": {
+      "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
+      "raw_path": "data/raw/batch_c/ecb_eurofxref_daily.xml",
+      "bytes": 1547,
+      "raw_sha256": "4ef29add9d31dfdd2f962b4b9fdf8409aef93cfc80c941f2f85d50f7d8b4529f",
+      "observation_date": "2026-12-11",
+      "eur_ron": "5.3491",
+      "eur_ron4": 53491,
+      "eur_usd": "1.0820",
+      "eur_gbp": "0.83505",
+      "eur_chf": "0.9297"
+    },
+    "ecb_2018_01_18_verification": {
+      "url": "https://data-api.ecb.europa.eu/service/data/EXR/D.RON.EUR.SP00.A?startPeriod=2018-01-18&endPeriod=2018-01-18&format=csvdata",
+      "raw_path": "data/raw/batch_c/ecb_2018_01_18.csv",
+      "bytes": 610,
+      "raw_sha256": "76b54e9b5cfebb19320c497bb3e4394326eb67871341aa37cfa6a491e920105b",
+      "observation_date": "2018-01-18",
+      "raw_obs_value": "4.648",
+      "formatted_rate_str": "4.6480",
+      "expected_rate_str": "4.6480",
+      "unchanged": true,
+      "statutory_use": "Art. 310 VAT exemption EUR 85,000 * 4.6480 = 395,080.00 RON (vs 395,000.00 RON statutory threshold)"
+    }
+  },
+  "task3_2025_2026_fiscal_act_gap_scan": {
+    "inventory_counts": {
+      "distinct_2025_2026_legislative_acts_in_171282_text": 34,
+      "binding_2026_iccj_decisions_in_171282_notes": 3,
+      "amending_2025_2026_hgs_in_174823_norme": 3,
+      "extra_2026_acts_discovered_via_referitDe": 5,
+      "already_in_batch_a_or_batch_b_from_171282": 11,
+      "batch_a_total_acts": 14,
+      "batch_b_total_acts": 19,
+      "newly_fetched_raw_html_in_batch_c": 24,
+      "minor_consolidated_or_superseded_not_fetched": 11
+    },
+    "batch_a_keys": [
+      "codul_muncii_legea_53_2003",
+      "cpc_legea_134_2010",
+      "hg_1393_2024",
+      "hg_146_2026",
+      "hg_1506_2024",
+      "legea_141_2025",
+      "legea_161_2026",
+      "legea_239_2025",
+      "og_3_2025",
+      "opanaf_727_2019",
+      "oug_153_2020",
+      "oug_156_2024",
+      "oug_89_2025",
+      "oug_8_2026"
+    ],
+    "batch_b_keys": [
+      "hg_937_2026",
+      "legea_162_2026",
+      "legea_165_2018",
+      "legea_201_2025",
+      "mf_regim_accize_2026",
+      "mf_tabel1_09012026",
+      "mf_tabel2_09012026",
+      "mf_tabel3_09012026",
+      "mf_tabel4_09012026",
+      "og_16_2022",
+      "omf_1254_1188_2026",
+      "omf_377_2026",
+      "omf_4679_2024",
+      "omf_484_280_2025",
+      "oug_19_2026",
+      "oug_21_2025",
+      "oug_24_2026",
+      "oug_68_2025",
+      "oug_93_2023"
+    ],
+    "already_in_batch_a_or_b": [
+      {
+        "act": "OG 3/2025",
+        "batch": "batch_a",
+        "batch_key": "og_3_2025",
+        "doc_id": "294173",
+        "citations_in_171282": 30
+      },
+      {
+        "act": "OUG 21/2025",
+        "batch": "batch_b",
+        "batch_key": "oug_21_2025",
+        "doc_id": "296421",
+        "citations_in_171282": 16
+      },
+      {
+        "act": "Legea 141/2025",
+        "batch": "batch_a",
+        "batch_key": "legea_141_2025",
+        "doc_id": "300022",
+        "citations_in_171282": 111
+      },
+      {
+        "act": "OUG 68/2025",
+        "batch": "batch_b",
+        "batch_key": "oug_68_2025",
+        "doc_id": "305009",
+        "citations_in_171282": 39
+      },
+      {
+        "act": "Legea 239/2025",
+        "batch": "batch_a",
+        "batch_key": "legea_239_2025",
+        "doc_id": "305208",
+        "citations_in_171282": 107
+      },
+      {
+        "act": "OUG 89/2025",
+        "batch": "batch_a",
+        "batch_key": "oug_89_2025",
+        "doc_id": "305817",
+        "citations_in_171282": 122
+      },
+      {
+        "act": "OUG 8/2026",
+        "batch": "batch_a",
+        "batch_key": "oug_8_2026",
+        "doc_id": "307580",
+        "citations_in_171282": 116
+      },
+      {
+        "act": "OMF 377/2026",
+        "batch": "batch_b",
+        "batch_key": "omf_377_2026",
+        "doc_id": null,
+        "citations_in_171282": 1
+      },
+      {
+        "act": "OUG 24/2026",
+        "batch": "batch_b",
+        "batch_key": "oug_24_2026",
+        "doc_id": null,
+        "citations_in_171282": 1
+      },
+      {
+        "act": "Legea 161/2026",
+        "batch": "batch_a",
+        "batch_key": "legea_161_2026",
+        "doc_id": "313202",
+        "citations_in_171282": 1
+      },
+      {
+        "act": "Legea 162/2026",
+        "batch": "batch_b",
+        "batch_key": "legea_162_2026",
+        "doc_id": null,
+        "citations_in_171282": 2
+      }
+    ],
+    "uncollected_2025_2026_acts_fetched_to_batch_c": [
+      {
+        "act": "OG 22/2025",
+        "priority": "HIGH",
+        "category": "major_amending_with_unconsolidated_transitorii",
+        "source_discovery": "171282 S_NTA + actiuniSuferite",
+        "citations_in_171282": 53,
+        "affected_fiscal_code_articles_count": 25,
+        "summary": "Major fiscal ordinance: transposed EU SME VAT scheme & raised VAT threshold to 395,000 RON (Art. 310), amended 25 Fiscal Code articles, and amended Legea 141/2025 Art. VII entry-into-force & transitional rules (standalone Art. III, VI).",
+        "doc_id": "301801",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/301801",
+        "raw_path": "data/raw/batch_c/og_22_2025_301801.html",
+        "bytes": 182528,
+        "raw_sha256": "804abb8e70179613c1ce268c4224993f6485686b67aa3f34e6b5df9814e02431",
+        "official_gazette": "MONITORUL OFICIAL nr. 806 din 29 august 2025",
+        "portal_heading": "ORDONANȚĂ nr. 22 din 28 august 2025"
+      },
+      {
+        "act": "OUG 78/2025",
+        "priority": "HIGH",
+        "category": "deferred_2027_and_2026_transitorii",
+        "source_discovery": "171282 S_NTA + actiuniSuferite",
+        "citations_in_171282": 11,
+        "affected_fiscal_code_articles_count": 6,
+        "summary": "Amends Legea 239/2025 Art. XII/XIII and Title IX property taxes (Art. 460, 464, 470, 489^1, 489^2, 491): FY2026 building-tax rate floor vs FY2025 and deferred 01-01-2027 repeals/modifications (unconsolidated in 171282 body).",
+        "doc_id": "305617",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/305617",
+        "raw_path": "data/raw/batch_c/oug_78_2025_305617.html",
+        "bytes": 94454,
+        "raw_sha256": "3523ec01fed0f52b116648a0b503cfb2ab8c80051838b1b7edaa0df0dc2dfaef",
+        "official_gazette": "MONITORUL OFICIAL nr. 1172 din 17 decembrie 2025",
+        "portal_heading": "ORDONANȚĂ DE URGENȚĂ nr. 78 din 17 decembrie 2025"
+      },
+      {
+        "act": "OG 6/2026",
+        "priority": "HIGH",
+        "category": "major_amending_with_unconsolidated_transitorii",
+        "source_discovery": "171282 S_NTA + actiuniSuferite",
+        "citations_in_171282": 11,
+        "affected_fiscal_code_articles_count": 7,
+        "summary": "Repeals/revises CIT affiliate-expense cap Art. 25^1 with standalone Art. V transitional deductibility rules for FY2026 Q1/annual CIT (Art. 16, 25, 25^1), plus Title IX amendments (Art. 456, 464, 469, 489^1).",
+        "doc_id": "306803",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/306803",
+        "raw_path": "data/raw/batch_c/og_6_2026_306803.html",
+        "bytes": 82498,
+        "raw_sha256": "0a56df16b976ecf2f4097da5ac2448910da9535a6def98cce690b991ef7aa885",
+        "official_gazette": "MONITORUL OFICIAL nr. 77 din 30 ianuarie 2026",
+        "portal_heading": "ORDONANȚĂ nr. 6 din 30 ianuarie 2026"
+      },
+      {
+        "act": "OUG 9/2026",
+        "priority": "HIGH",
+        "category": "major_amending_with_unconsolidated_transitorii",
+        "source_discovery": "171282 S_NTA + actiuniSuferite",
+        "citations_in_171282": 31,
+        "affected_fiscal_code_articles_count": 8,
+        "summary": "Major Title IX local tax FY2026 relief & retroactive exemptions (standalone Art. VIII, IX, XIII allowing local councils to reduce 2026 additional rates and apply exemptions retroactively for all of FY2026) + Title VIII excise dates amending OUG 89/2025 Art. II & V.",
+        "doc_id": "307948",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/307948",
+        "raw_path": "data/raw/batch_c/oug_9_2026_307948.html",
+        "bytes": 179691,
+        "raw_sha256": "2c7bb638a138061f9f47433d67012d79321fa8655b5dbee2c86177cfb96c0f96",
+        "official_gazette": "MONITORUL OFICIAL nr. 157 din 27 februarie 2026",
+        "portal_heading": "ORDONANȚĂ DE URGENȚĂ nr. 9 din 27 februarie 2026"
+      },
+      {
+        "act": "OUG 26/2026",
+        "priority": "HIGH",
+        "category": "amending_with_standalone_2026_regularization",
+        "source_discovery": "171282 S_NTA + actiuniSuferite",
+        "citations_in_171282": 10,
+        "affected_fiscal_code_articles_count": 2,
+        "summary": "Amends Title IX Art. 456 & 464 and adds standalone Art. III–IV mandating FY2026 regularization/offset/refund of local taxes already paid and derogating from Art. 4(3).",
+        "doc_id": "309612",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/309612",
+        "raw_path": "data/raw/batch_c/oug_26_2026_309612.html",
+        "bytes": 187915,
+        "raw_sha256": "e7f030b0c2c253dff432c8f44740914c2cc9f870938efffa7a30d876c04f4739",
+        "official_gazette": "MONITORUL OFICIAL nr. 305 din 16 aprilie 2026",
+        "portal_heading": "ORDONANȚĂ DE URGENȚĂ nr. 26 din 9 aprilie 2026"
+      },
+      {
+        "act": "Legea 202/2026",
+        "priority": "HIGH",
+        "category": "deferred_2027_unconsolidated_major_law",
+        "source_discovery": "171282 S_NTA + referitDe",
+        "citations_in_171282": 36,
+        "affected_fiscal_code_articles_count": 12,
+        "summary": "Major standalone law establishing CEI-S & CEI-D savings/investment accounts with 12 Fiscal Code amendments (Art. 60, 68, 76, 78, 91, 92, 93, 96^1, etc.) entering into force 01-01-2027 (Art. 19–20) — completely unconsolidated in 171282 body.",
+        "doc_id": "315218",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/315218",
+        "raw_path": "data/raw/batch_c/legea_202_2026_315218.html",
+        "bytes": 148434,
+        "raw_sha256": "05ac5e90e5d9259a1cf27c6d9da1ec0591c411eba601c3b1409f6d07f19ff2e9",
+        "official_gazette": "MONITORUL OFICIAL nr. 865 din 15 octombrie 2026",
+        "portal_heading": "LEGE nr. 202 din 15 octombrie 2026"
+      },
+      {
+        "act": "Legea 213/2026",
+        "priority": "HIGH",
+        "category": "deferred_2027_unconsolidated_major_law",
+        "source_discovery": "171282 S_NTA + legislatie.just.ro search",
+        "citations_in_171282": 1,
+        "affected_fiscal_code_articles_count": 1,
+        "summary": "Amends Art. 8(5)(a) (Permanent Establishment dependent-agent definition aligned with OECD BEPS Action 7) effective 01-01-2027 — unconsolidated in 171282 body.",
+        "doc_id": "316193",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/316193",
+        "raw_path": "data/raw/batch_c/legea_213_2026_316193.html",
+        "bytes": 55285,
+        "raw_sha256": "5b88a37c04613afb8726f021fd2c893443e3a75c9b278f7922b4a91cd870239f",
+        "official_gazette": "MONITORUL OFICIAL nr. 945 din 12 noiembrie 2026",
+        "portal_heading": "LEGE nr. 213 din 12 noiembrie 2026"
+      },
+      {
+        "act": "OMF 987/2026",
+        "priority": "HIGH",
+        "category": "standalone_implementing_procedure_2026",
+        "source_discovery": "referitDe on OUG 8/2026 (doc 307580)",
+        "citations_in_171282": 0,
+        "affected_fiscal_code_articles_count": 0,
+        "summary": "Official Ministry of Finance procedure implementing OUG 8/2026 Art. 7: 3% fiscal bonification on FY2025 annual CIT and microenterprise income tax (not cited in 171282 yet; discovered via OUG 8/2026 referitDe).",
+        "doc_id": "313434",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/313434",
+        "raw_path": "data/raw/batch_c/omf_987_2026_313434.html",
+        "bytes": 82817,
+        "raw_sha256": "93fe9a76847740b57dd7b02cde682d6a777daf6211006a7d95c6f0fd3f9fdf93",
+        "official_gazette": "MONITORUL OFICIAL nr. 678 din 17 august 2026",
+        "portal_heading": "ORDIN nr. 987 din 3 august 2026"
+      },
+      {
+        "act": "OMF 540/2025",
+        "priority": "MEDIUM",
+        "category": "standalone_implementing_procedure_2025",
+        "source_discovery": "171282 S_NTA @ Art. 41",
+        "citations_in_171282": 1,
+        "affected_fiscal_code_articles_count": 1,
+        "summary": "Procedure for the 3% CIT & microenterprise bonification for FY2024 (OUG 107/2024), as amended by OMF 5/2026.",
+        "doc_id": "296616",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/296616",
+        "raw_path": "data/raw/batch_c/omf_540_2025_296616.html",
+        "bytes": 86577,
+        "raw_sha256": "bef67e7e418114d7e8ca30e0f50736487fbe79456d924a9efda4318b99dc82f2",
+        "official_gazette": "MONITORUL OFICIAL nr. 331 din 14 aprilie 2025",
+        "portal_heading": "ORDIN nr. 540 din 31 martie 2025"
+      },
+      {
+        "act": "OMF 5/2026",
+        "priority": "MEDIUM",
+        "category": "standalone_implementing_procedure_2026",
+        "source_discovery": "171282 S_NTA @ Art. 41",
+        "citations_in_171282": 1,
+        "affected_fiscal_code_articles_count": 1,
+        "summary": "Amends OMF 540/2025 on the FY2024 3% CIT & microenterprise fiscal bonification procedure.",
+        "doc_id": "306492",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/306492",
+        "raw_path": "data/raw/batch_c/omf_5_2026_306492.html",
+        "bytes": 57940,
+        "raw_sha256": "ccbe521e259b6c3a809a640e77f58a00dd8525f9d00d63ed509c082328d3ec82",
+        "official_gazette": "MONITORUL OFICIAL nr. 37 din 19 ianuarie 2026",
+        "portal_heading": "ORDIN nr. 5 din 5 ianuarie 2026"
+      },
+      {
+        "act": "OUG 6/2026",
+        "priority": "MEDIUM",
+        "category": "standalone_derogation_from_fiscal_code",
+        "source_discovery": "171282 referitDe (DEROGARE)",
+        "citations_in_171282": 0,
+        "affected_fiscal_code_articles_count": 1,
+        "summary": "Standalone derogation from Legea 227/2015 (including Art. 147 D112): wage guarantee fund payments to employees of insolvent/concordat employers are paid net with direct withholding/remittance by territorial agencies.",
+        "doc_id": "307523",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/307523",
+        "raw_path": "data/raw/batch_c/oug_6_2026_307523.html",
+        "bytes": 98556,
+        "raw_sha256": "c08f167be93c56e1dfc0bc31499d171182b93bafba91d166cc898fee4b9d4e86",
+        "official_gazette": "MONITORUL OFICIAL nr. 137 din 20 februarie 2026",
+        "portal_heading": "ORDONANȚĂ DE URGENȚĂ nr. 6 din 19 februarie 2026"
+      },
+      {
+        "act": "OUG 7/2026",
+        "priority": "MEDIUM",
+        "category": "amending_with_transitorii",
+        "source_discovery": "171282 S_NTA + actiuniSuferite",
+        "citations_in_171282": 14,
+        "affected_fiscal_code_articles_count": 3,
+        "summary": "Amends Title IX Art. 460, 461, 471 (local building/vehicle tax declarations & cadastral data exchange) plus standalone Art. LII joint ministerial order mandate.",
+        "doc_id": "307573",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/307573",
+        "raw_path": "data/raw/batch_c/oug_7_2026_307573.html",
+        "bytes": 681950,
+        "raw_sha256": "9a53d970252d11ad696ff010ab541aafa59b11aa51c969dccdcf8b099eb75803",
+        "official_gazette": "MONITORUL OFICIAL nr. 146 din 25 februarie 2026",
+        "portal_heading": "ORDONANȚĂ DE URGENȚĂ nr. 7 din 24 februarie 2026"
+      },
+      {
+        "act": "OUG 13/2026",
+        "priority": "MEDIUM",
+        "category": "amending_with_transitorii",
+        "source_discovery": "171282 S_NTA + actiuniSuferite",
+        "citations_in_171282": 25,
+        "affected_fiscal_code_articles_count": 10,
+        "summary": "Amends Title VIII excises (Art. 345, 359, 435, etc.) + standalone Art. VI implementing orders for Romanian Customs Authority / ANAF.",
+        "doc_id": "308122",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/308122",
+        "raw_path": "data/raw/batch_c/oug_13_2026_308122.html",
+        "bytes": 111552,
+        "raw_sha256": "e17b2498ecd2c58e0352fe2f2269a4507e7124e3950dc2fb1866d026825ee7c7",
+        "official_gazette": "MONITORUL OFICIAL nr. 181 din 9 martie 2026",
+        "portal_heading": "ORDONANȚĂ DE URGENȚĂ nr. 13 din 5 martie 2026"
+      },
+      {
+        "act": "OUG 17/2026",
+        "priority": "MEDIUM",
+        "category": "standalone_transitorii_amendment",
+        "source_discovery": "171282 S_NTA + referitDe",
+        "citations_in_171282": 3,
+        "affected_fiscal_code_articles_count": 3,
+        "summary": "Art. XX amends OUG 9/2026 Art. XIII on retroactive FY2026 application of Title IX local tax exemptions (Art. 456, 464, 469).",
+        "doc_id": "308251",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/308251",
+        "raw_path": "data/raw/batch_c/oug_17_2026_308251.html",
+        "bytes": 391936,
+        "raw_sha256": "8c2ee1ff9a01c7d31b15fedd747129c184e54a005d77f513fc953be706b010ab",
+        "official_gazette": "MONITORUL OFICIAL nr. 199 din 13 martie 2026",
+        "portal_heading": "ORDONANȚĂ DE URGENȚĂ nr. 17 din 12 martie 2026"
+      },
+      {
+        "act": "OUG 38/2026",
+        "priority": "MEDIUM",
+        "category": "standalone_transitorii_amendment",
+        "source_discovery": "171282 S_NTA + actiuniSuferite",
+        "citations_in_171282": 2,
+        "affected_fiscal_code_articles_count": 2,
+        "summary": "Art. XII amends OUG 89/2025 Art. V (Title VIII excise re-authorization deadline 31 May 2026; Art. 365, 435).",
+        "doc_id": "310375",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/310375",
+        "raw_path": "data/raw/batch_c/oug_38_2026_310375.html",
+        "bytes": 143215,
+        "raw_sha256": "2004cb9caadc8cc144714e8cdf680bc3fcf9a3b065d621ddb36adb9c288f3c48",
+        "official_gazette": "MONITORUL OFICIAL nr. 393 din 8 mai 2026",
+        "portal_heading": "ORDONANȚĂ DE URGENȚĂ nr. 38 din 4 mai 2026"
+      },
+      {
+        "act": "Legea 137/2026",
+        "priority": "MEDIUM",
+        "category": "standalone_derogation_from_fiscal_code",
+        "source_discovery": "171282 referitDe (DEROGARE)",
+        "citations_in_171282": 0,
+        "affected_fiscal_code_articles_count": 0,
+        "summary": "Standalone derogation from Legea 227/2015 granting local tax exemption for one dwelling, its land, and one vehicle.",
+        "doc_id": "312234",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/312234",
+        "raw_path": "data/raw/batch_c/legea_137_2026_312234.html",
+        "bytes": 110087,
+        "raw_sha256": "55d0a7f688e65dd4303da814618dc45aa7d17d058c91f070e2866f1a9611f8f6",
+        "official_gazette": "MONITORUL OFICIAL nr. 574 din 13 iulie 2026",
+        "portal_heading": "LEGE nr. 137 din 13 iulie 2026"
+      },
+      {
+        "act": "Legea 170/2026",
+        "priority": "MEDIUM",
+        "category": "amending_with_standalone_derogation",
+        "source_discovery": "171282 S_NTA + actiuniSuferite",
+        "citations_in_171282": 2,
+        "affected_fiscal_code_articles_count": 2,
+        "summary": "Completes Art. 294 (VAT) and adds standalone Art. III derogation from Art. 111(3) (inheritance tax waived for successions completed by 30 Sept 2026 whose 2-year deadline fell in 14 Jul–30 Sep 2026).",
+        "doc_id": "313247",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/313247",
+        "raw_path": "data/raw/batch_c/legea_170_2026_313247.html",
+        "bytes": 122786,
+        "raw_sha256": "6e4e24912d588ddc8d778b9480cad6d67a38b8ca37978792cea61ac119b68449",
+        "official_gazette": "MONITORUL OFICIAL nr. 648 din 5 august 2026",
+        "portal_heading": "LEGE nr. 170 din 5 august 2026"
+      },
+      {
+        "act": "Legea 199/2026",
+        "priority": "LOW",
+        "category": "consolidated_amending_late_2026",
+        "source_discovery": "171282 actiuniSuferite (consolidated 18.10.2026)",
+        "citations_in_171282": 1,
+        "affected_fiscal_code_articles_count": 1,
+        "summary": "Completes Art. 291(2) (VAT reduced rate); already consolidated in 171282 on 18.10.2026.",
+        "doc_id": "315212",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/315212",
+        "raw_path": "data/raw/batch_c/legea_199_2026_315212.html",
+        "bytes": 51393,
+        "raw_sha256": "afa3e1a2cdbb18337e36608b769660cba6d2d85e12c41e86e394fc7ef58bbdb7",
+        "official_gazette": "MONITORUL OFICIAL nr. 865 din 15 octombrie 2026",
+        "portal_heading": "LEGE nr. 199 din 15 octombrie 2026"
+      },
+      {
+        "act": "Legea 204/2026",
+        "priority": "LOW",
+        "category": "consolidated_amending_late_2026",
+        "source_discovery": "171282 actiuniSuferite (consolidated 25.10.2026)",
+        "citations_in_171282": 2,
+        "affected_fiscal_code_articles_count": 1,
+        "summary": "Completes Art. 342 (Title VIII excises); already consolidated in 171282 on 25.10.2026 (most recent consolidation event).",
+        "doc_id": "315641",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/315641",
+        "raw_path": "data/raw/batch_c/legea_204_2026_315641.html",
+        "bytes": 54626,
+        "raw_sha256": "89f3e5e17c8f8dca61392f13ced71e6084277bce4979331f6d87ae2a7d9cda44",
+        "official_gazette": "MONITORUL OFICIAL nr. 886 din 22 octombrie 2026",
+        "portal_heading": "LEGE nr. 204 din 22 octombrie 2026"
+      },
+      {
+        "act": "OUG 43/2026",
+        "priority": "MEDIUM",
+        "category": "late_2026_amending_batch_b_act",
+        "source_discovery": "171282 referitDe (30.10.2026)",
+        "citations_in_171282": 0,
+        "affected_fiscal_code_articles_count": 0,
+        "summary": "Art. III amends OUG 68/2025 Art. IV (Batch B act) extending the post-1 Nov 2026 suspension of cash-register receipt data sanctions.",
+        "doc_id": "315973",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/315973",
+        "raw_path": "data/raw/batch_c/oug_43_2026_315973.html",
+        "bytes": 293686,
+        "raw_sha256": "128ef5055ec7fd315e0299b836bc92735d1347b41bbcfd062873ae517cdce1d5",
+        "official_gazette": "MONITORUL OFICIAL nr. 915 din 30 octombrie 2026",
+        "portal_heading": "ORDONANȚĂ DE URGENȚĂ nr. 43 din 30 octombrie 2026"
+      },
+      {
+        "act": "OUG 47/2026",
+        "priority": "LOW",
+        "category": "late_2026_amending_batch_a_act_budgetary",
+        "source_discovery": "171282 referitDe (26.11.2026)",
+        "citations_in_171282": 0,
+        "affected_fiscal_code_articles_count": 0,
+        "summary": "Art. VII amends OUG 89/2025 Art. XXXVI(2) (budgetary wage-bill ceiling for state-owned enterprises under OG 26/2013; non-tax budgetary provision).",
+        "doc_id": "316685",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/316685",
+        "raw_path": "data/raw/batch_c/oug_47_2026_316685.html",
+        "bytes": 96775,
+        "raw_sha256": "f743aef0579844a26b50663da43f148c603e7ed672d53bf3e0ae6333ca99f7ef",
+        "official_gazette": "MONITORUL OFICIAL nr. 987 din 26 noiembrie 2026",
+        "portal_heading": "ORDONANȚĂ DE URGENȚĂ nr. 47 din 26 noiembrie 2026"
+      },
+      {
+        "act": "ICCJ RIL 6/2026",
+        "priority": "HIGH",
+        "category": "binding_iccj_decision_2026",
+        "source_discovery": "171282 S_NTA @ Art. 303",
+        "citations_in_171282": 1,
+        "affected_fiscal_code_articles_count": 1,
+        "summary": "Binding High Court RIL decision interpreting Art. 303(7) Fiscal Code (and Art. 147^3(6) old Fiscal Code) on VAT refund.",
+        "doc_id": "310999",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/310999",
+        "raw_path": "data/raw/batch_c/iccj_ril_6_2026_310999.html",
+        "bytes": 284555,
+        "raw_sha256": "0b6fc1109a72e27131eb7850e702fa60818dbaedf25ac7596def22736c28824a",
+        "official_gazette": "MONITORUL OFICIAL nr. 443 din 26 mai 2026",
+        "portal_heading": "DECIZIA nr. 6 din 20 aprilie 2026"
+      },
+      {
+        "act": "ICCJ HP 67/2026",
+        "priority": "HIGH",
+        "category": "binding_iccj_decision_2026",
+        "source_discovery": "171282 S_NTA @ Art. 456",
+        "citations_in_171282": 1,
+        "affected_fiscal_code_articles_count": 1,
+        "summary": "Binding High Court HP decision interpreting Art. 456(1)(h) Fiscal Code local building tax exemption.",
+        "doc_id": "312274",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/312274",
+        "raw_path": "data/raw/batch_c/iccj_hp_67_2026_312274.html",
+        "bytes": 194644,
+        "raw_sha256": "9e536b5e666ab9a5232a3f132868a68d711121cd0c26315dbaf209544c2ef981",
+        "official_gazette": "MONITORUL OFICIAL nr. 580 din 15 iulie 2026",
+        "portal_heading": "DECIZIA nr. 67 din 4 mai 2026"
+      },
+      {
+        "act": "ICCJ HP 94/2026",
+        "priority": "HIGH",
+        "category": "binding_iccj_decision_2026",
+        "source_discovery": "171282 S_NTA @ Art. 463 & 466",
+        "citations_in_171282": 2,
+        "affected_fiscal_code_articles_count": 2,
+        "summary": "Binding High Court HP decision on Art. 463/466 Fiscal Code: tax authority must accept land tax declaration filed by de facto possessor.",
+        "doc_id": "316446",
+        "url": "https://legislatie.just.ro/Public/DetaliiDocument/316446",
+        "raw_path": "data/raw/batch_c/iccj_hp_94_2026_316446.html",
+        "bytes": 251728,
+        "raw_sha256": "46dd7c600f9f1413681bc7ec56e9e9c0c6518e2835cb0c308d2e73b47c649a59",
+        "official_gazette": "MONITORUL OFICIAL nr. 967 din 20 noiembrie 2026",
+        "portal_heading": "DECIZIA nr. 94 din 12 octombrie 2026"
+      }
+    ],
+    "minor_consolidated_or_superseded_acts": [
+      {
+        "act": "Legea 14/2025",
+        "doc_id": "295342",
+        "mo": "MO 218/12.03.2025",
+        "reason": "Already fully consolidated into 171282 (Art. 25(6)(b^1)); no unconsolidated S_NTA notes."
+      },
+      {
+        "act": "OUG 11/2025",
+        "doc_id": "295400",
+        "mo": "MO 225/13.03.2025",
+        "reason": "Already fully consolidated into 171282 (Art. 101, 101^1); no unconsolidated S_NTA notes."
+      },
+      {
+        "act": "Legea 138/2025",
+        "doc_id": "299948",
+        "mo": "MO 685/22.07.2025",
+        "reason": "Expired excise transitional window (until 20 May 2026 for pre-20 May 2024 EU stock under Art. 444^1)."
+      },
+      {
+        "act": "OMF 485/2025",
+        "doc_id": null,
+        "mo": "MO 249/21.03.2025",
+        "reason": "FY2025 specific cigarette excise (543.81 RON/1,000); superseded on 01.04.2026 by OMF 377/2026 (already in Batch B)."
+      },
+      {
+        "act": "Ordin 420/1205/2025",
+        "doc_id": null,
+        "mo": "MO 261/25.03.2025",
+        "reason": "Joint ANAF/AVR excise guarantee procedural order (Art. 348(1^1) & 435(3^2))."
+      },
+      {
+        "act": "Ordin 419/1207/2025",
+        "doc_id": null,
+        "mo": "MO 261/25.03.2025",
+        "reason": "Joint ANAF/AVR excise operator monitoring order (Art. 435(3^1))."
+      },
+      {
+        "act": "Ordin 689/1750/2025",
+        "doc_id": null,
+        "mo": "MO 503/29.05.2025",
+        "reason": "Joint implementing order referenced under Art. 46^2 (ICAS)."
+      },
+      {
+        "act": "OUG 50/2026",
+        "doc_id": "317146",
+        "mo": "MO 1015/10.12.2026",
+        "reason": "Only cites OUG 89/2025 Art. XXXIV pct. 1 (non-tax social protection measure); does not amend Fiscal Code."
+      },
+      {
+        "act": "HG 602/2025",
+        "doc_id": "300407",
+        "mo": "MO 722/31.07.2025",
+        "reason": "Amends HG 1/2016 Title VII VAT Norme (25 cites); already fully consolidated in 174823."
+      },
+      {
+        "act": "HG 39/2026",
+        "doc_id": "307112",
+        "mo": "MO 77/30.01.2026",
+        "reason": "Amends HG 1/2016 Title VIII Excise Norme (17 cites); already fully consolidated in 174823."
+      },
+      {
+        "act": "HG 184/2026",
+        "doc_id": "308948",
+        "mo": "MO 247/26.03.2026",
+        "reason": "Amends HG 1/2016 Title VIII Excise Norme (100 cites); already fully consolidated in 174823."
+      }
+    ]
+  }
+}
