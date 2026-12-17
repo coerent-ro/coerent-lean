@@ -415,6 +415,19 @@ def collect_fx_feeds(reuse_raw: bool) -> dict[str, Any]:
     }
 
 
+def write_fx_feeds(reuse_raw: bool) -> dict[str, Any]:
+    """Rebuild the ECB feed and the 2025 BNR feed and write them together with every other stored feed.
+
+    A stored feed this run does not rebuild, such as a year-end rate added with --bnr-year-end, keeps the
+    record of its own fetch."""
+    fx_data = collect_fx_feeds(reuse_raw=reuse_raw)
+    if OUT_FX.exists():
+        for name, feed in json.loads(OUT_FX.read_text(encoding="utf-8"))["feeds"].items():
+            fx_data["feeds"].setdefault(name, feed)
+    OUT_FX.write_text(json.dumps(fx_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return fx_data
+
+
 def make_act_record(
     act_id: str,
     citation: str,
@@ -1093,8 +1106,7 @@ def main() -> None:
         return
 
     if not args.acts_only:
-        fx_data = collect_fx_feeds(reuse_raw=args.reuse_raw)
-        OUT_FX.write_text(json.dumps(fx_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        fx_data = write_fx_feeds(reuse_raw=args.reuse_raw)
 
         # Print verification summary table
         print("=== OFFICIAL FX FEEDS ===")
