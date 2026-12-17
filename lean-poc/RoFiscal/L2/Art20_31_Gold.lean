@@ -1408,8 +1408,7 @@ private def mkArt31Err (st : Art31Outcome) : Art31LossResult :=
     - Requires explicit `pre2024RemainingLossLeiArt31_7` and `post2024RemainingLossLeiArt31_1` (NO silent `getD 0`).
     - Evaluates each loss bucket against its OWN statutory origin year & horizon (`< 2024` -> 7 yrs, `>= 2024` -> 5 yrs)
       in strict FIFO order (pre-2024 first, then post-2024) under the single cap.
-    - Applies the 70% cap ONLY from recovery year `>= 2024` (`OUG 115/2023`, *"incepand cu anul 2024"*); pre-2024
-      recovery years have 100% profit capacity.
+    - Applies the 70% cap of the stored wording to every covered recovery year.
     - When `liqBounds = some (liqStartY, liqCloseY)`, collapses `[liqStartY + 1 .. liqCloseY]` into ONE single year. -/
 private def evalArt31RecoveryCommon
     (f : Art31LossFacts)
@@ -1441,8 +1440,7 @@ private def evalArt31RecoveryCommon
             (match liqBounds with
              | some (ls, lc) => ls < qy || lc ≤ qy
              | none => effRecYear ≤ qy)
-      -- The Code governs recovery from 2016; older losses still run out under their own seven years.
-      if effRecYear < 2016 || badPreYr || badPostYr then
+      if badPreYr || badPostYr then
         mkArt31Err .invalidInput
       else match f.positiveTaxableProfitLei, f.pre2024RemainingLossLeiArt31_7, f.post2024RemainingLossLeiArt31_1 with
       | some prof, some preL, some postL =>
@@ -1451,7 +1449,7 @@ private def evalArt31RecoveryCommon
           if needPreYr || needPostYr then
             mkArt31Err .needsEvidence
           else
-            let cap : Rat := if effRecYear < 2024 then prof else prof * (70 : Rat) / 100
+            let cap : Rat := prof * (70 : Rat) / 100
             let elapsedFor (origY : Nat) : Nat :=
               match liqBounds with
               | some (ls, lc) => (ls - origY) + (if lc > ls then 1 else 0)
@@ -1498,15 +1496,15 @@ private def evalArt31RecoveryCommon
               , survivingTransferorRetainedLossLeiArt31_2 := .notApplicable }
       | _, _, _ => mkArt31Err .needsEvidence
 
-/-- Evaluates `Arts. 31(1)-(7)` (consistent with protected `Art. 31(8)`):
+/-- Evaluates `Arts. 31(1)-(7)` (consistent with protected `Art. 31(8)`) for a covered recovery year:
     - `(1),(7),(8)`: D101-established pre-2024 losses (`7-yr` horizon) & `>= 2024` losses (`5-yr` horizon)
-      evaluated against their separate origin years in FIFO order under the single cap (`70%` from 2024, `100%` pre-2024).
+      evaluated against their separate origin years in FIFO order under the single `70%` cap.
     - `(2),(3)`: Merger/total division & partial spin-off (`desprindere`) proportional asset allocation
       (including retained loss for surviving transferor under BOTH `(2)` and `(3)(a)-(c)`).
     - `(4)`: Foreign legal person PE-attributable / designated-PE aggregation restriction + D101 check.
     - `(5)`: Returning microenterprise recovery resumption from Title II return year + D101 check.
     - `(6)`: Liquidation collapse counting `[liqStart + 1 .. liqClose]` as ONE single recovery year + D101 check! -/
-def evalArt31FiscalLossRecoveryAndSpecialRegimes (f : Art31LossFacts) : Art31LossResult :=
+private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
   let badNeg : Bool :=
     (match f.positiveTaxableProfitLei with | some v => decide (v < 0) | none => false) ||
     (match f.pre2024RemainingLossLeiArt31_7 with | some v => decide (v < 0) | none => false) ||
@@ -1634,6 +1632,28 @@ def evalArt31FiscalLossRecoveryAndSpecialRegimes (f : Art31LossFacts) : Art31Los
           else evalArt31RecoveryCommon f liqCloseY (some (liqStartY, liqCloseY))
       | _, _ => mkArt31Err .needsEvidence
 
+/-- First recovery year whose `Art. 31` wording the corpus holds. An earlier recovery year is answered with
+    `beforeCoverage`. -/
+def art31FirstCoveredRecoveryYear : Nat := 2025
+
+/-- The year whose profit recovers the loss: the closure year of a liquidation (`Art. 31(6)`), otherwise the
+    stated recovery year. A transfer on reorganization (`Art. 31(2)-(3)`) recovers nothing in a year. -/
+private def art31RecoveryYearOfCheck (f : Art31LossFacts) : Option Nat :=
+  match f.checkKind with
+  | .liquidationCollapsedRecoveryYearArt31_6 => f.liquidationClosureYearArt31_6
+  | .reorganizationAndMicroHistoryTransferArt31_2_3 => none
+  | _ => f.recoveryYear
+
+/-- `Arts. 31(1)-(7)`: a recovery year before `art31FirstCoveredRecoveryYear` is before coverage, whatever the
+    other facts say. Every other case is `art31LossOutcome`. -/
+def evalArt31FiscalLossRecoveryAndSpecialRegimes (f : Art31LossFacts) : Verdict Art31LossResult :=
+  match art31RecoveryYearOfCheck f with
+  | some y =>
+      if y < art31FirstCoveredRecoveryYear then
+        .blocked (.beforeCoverage (ymd art31FirstCoveredRecoveryYear 1 1))
+      else .value (art31LossOutcome f)
+  | none => .value (art31LossOutcome f)
+
 /-!
 ## 8. Universal Lean Proofs & Concrete Kernel Regressions
 -/
@@ -1743,7 +1763,7 @@ theorem art22_9_bars_superaccelerated_always (f : Art22_22s1Facts)
 theorem art31_6_same_year_liquidation_rejected
     (y : Nat) (prof postL : Rat)
     (hProf : ¬(prof < 0)) (hPost : ¬(postL < 0)) :
-    (evalArt31FiscalLossRecoveryAndSpecialRegimes {
+    (art31LossOutcome {
       checkKind := .liquidationCollapsedRecoveryYearArt31_6
       establishedByCitReturnD101Art31_1_7 := some true
       pre2024LossOriginYearArt31_7 := none
@@ -1759,7 +1779,7 @@ theorem art31_6_same_year_liquidation_rejected
       liquidationCommencementYearArt31_6 := some y
       liquidationClosureYearArt31_6 := some y
     }).status = .invalidInput := by
-  simp [evalArt31FiscalLossRecoveryAndSpecialRegimes, evalArt31RecoveryCommon, mkArt31Err, hProf, hPost]
+  simp [art31LossOutcome, evalArt31RecoveryCommon, mkArt31Err, hProf, hPost]
 
 /-- Universal invariant (`Art. 31(1),(7),(8)`): `RatUtil.minRat` strictly enforces the 70% taxable-profit ceiling. -/
 theorem art31_recovery_bounded_by_70pct (avail prof : Rat) :
@@ -1873,7 +1893,7 @@ theorem reg_art24_2_retroactive_1yr_completion_refund :
   decide +kernel
 
 theorem reg_art31_6_liquidation_collapses_years_to_one :
-    let res := evalArt31FiscalLossRecoveryAndSpecialRegimes
+    let res := art31LossOutcome
       { checkKind := .liquidationCollapsedRecoveryYearArt31_6
       , establishedByCitReturnD101Art31_1_7 := some true
       , pre2024LossOriginYearArt31_7 := some 2020
@@ -1897,7 +1917,7 @@ theorem reg_art31_6_liquidation_collapses_years_to_one :
 /-- Kernel regressions closing ALL F1–F5 & M2 counterexamples from Audit #9 AND all 7 P1 groups from astra-2. -/
 theorem reg_art20_31_crossval_f1_to_f5_and_m2 :
     -- F1 Counterexample A: 2018 pre-2024 loss (50k) expired in 2026 (elapsed 8 > 7); only 2024 loss (10k) recovered!
-    let f1a := evalArt31FiscalLossRecoveryAndSpecialRegimes {
+    let f1a := art31LossOutcome {
       checkKind := .combinedLossRecoveryAndCapArt31_1_7_8
       establishedByCitReturnD101Art31_1_7 := some true
       pre2024LossOriginYearArt31_7 := some 2018, post2024LossOriginYearArt31_1 := some 2024
@@ -1909,7 +1929,7 @@ theorem reg_art20_31_crossval_f1_to_f5_and_m2 :
       returnedToCitFromMicroArt31_5 := none, returnToCitYearArt31_5 := none
       liquidationCommencementYearArt31_6 := none, liquidationClosureYearArt31_6 := none }
     -- F1 Counterexample B: 2024 loss (50k) in 2030 (elapsed 6 > 5) MUST expire (NOT granted 7-yr horizon)!
-    let f1b := evalArt31FiscalLossRecoveryAndSpecialRegimes {
+    let f1b := art31LossOutcome {
       checkKind := .combinedLossRecoveryAndCapArt31_1_7_8
       establishedByCitReturnD101Art31_1_7 := some true
       pre2024LossOriginYearArt31_7 := some 2023, post2024LossOriginYearArt31_1 := some 2024
@@ -1920,7 +1940,7 @@ theorem reg_art20_31_crossval_f1_to_f5_and_m2 :
       incomeAndExpensesAttributableToRoPeOrDesignatedPeArt31_4 := none
       returnedToCitFromMicroArt31_5 := none, returnToCitYearArt31_5 := none
       liquidationCommencementYearArt31_6 := none, liquidationClosureYearArt31_6 := none }
-    -- F1 Counterexample C: 2020 loss recovered in 2023 (pre-OUG 115/2023) -> 100% profit capacity (100,000 lei, NOT 70k)!
+    -- F1 Counterexample C: a recovery year before 2025 is before coverage, whatever the loss.
     let f1c := evalArt31FiscalLossRecoveryAndSpecialRegimes {
       checkKind := .combinedLossRecoveryAndCapArt31_1_7_8
       establishedByCitReturnD101Art31_1_7 := some true
@@ -2024,7 +2044,7 @@ theorem reg_art20_31_crossval_f1_to_f5_and_m2 :
       exclusiveOg57InnovationRdActivityArt22s1 := none, stateAidCompliantArt22s1 := none
       activityCommencementDayArt22s1 := none, evaluationDayArt22s1 := none }
     -- Astra-2 P1 #6: HG II pct. 33(4) non-independent spin-off leaves 0/100k; 2-beneficiary spin-off leaves 50k retained!
-    let p1NonBranch := evalArt31FiscalLossRecoveryAndSpecialRegimes {
+    let p1NonBranch := art31LossOutcome {
       checkKind := .reorganizationAndMicroHistoryTransferArt31_2_3
       establishedByCitReturnD101Art31_1_7 := none, recoveryYear := none
       positiveTaxableProfitLei := none, pre2024RemainingLossLeiArt31_7 := none, post2024RemainingLossLeiArt31_1 := none
@@ -2037,8 +2057,7 @@ theorem reg_art20_31_crossval_f1_to_f5_and_m2 :
     f1a.recoveredOrBeneficiaryLossLei = .determined 10000 ∧
     f1b.status = .lossExpiredOutsideHorizon ∧
     f1b.recoveredOrBeneficiaryLossLei = .determined 0 ∧
-    f1c.maxRecoverableAt70PctCapLei = .determined 100000 ∧
-    f1c.recoveredOrBeneficiaryLossLei = .determined 100000 ∧
+    f1c = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     f2Fire.status = .reliefOrComplianceApproved ∧
     f2Fire.requiredMinimumRetentionMonthsArt22_8 = some ((37 : Rat) / 2) ∧
     f3Full.status = .creditAppliedWithOffsetOrRefundWindow ∧
@@ -2081,8 +2100,9 @@ theorem reg_art23_o_return_capped_for_every_shareholder :
      (.partiallyNonTaxableUpToCostArt23_o_Hg12_6, .determined 8000)] := by
   decide +kernel
 
-private def oldAndNewLoss (originYear recoveryYear : Nat) (oldLoss newLoss : Rat) : Art31Outcome × Art20_31AmountOutcome :=
-  let r := evalArt31FiscalLossRecoveryAndSpecialRegimes
+private def oldAndNewLoss (originYear recoveryYear : Nat) (oldLoss newLoss : Rat) :
+    Verdict (Art31Outcome × Art20_31AmountOutcome) :=
+  Core.Verdict.bind (evalArt31FiscalLossRecoveryAndSpecialRegimes
     { checkKind := .combinedLossRecoveryAndCapArt31_1_7_8, establishedByCitReturnD101Art31_1_7 := some true
       pre2024LossOriginYearArt31_7 := some originYear
       post2024LossOriginYearArt31_1 := if newLoss = 0 then none else some 2024
@@ -2092,18 +2112,18 @@ private def oldAndNewLoss (originYear recoveryYear : Nat) (oldLoss newLoss : Rat
       transferredAssetsLei := none, totalTransferorAssetsLei := none
       incomeAndExpensesAttributableToRoPeOrDesignatedPeArt31_4 := none
       returnedToCitFromMicroArt31_5 := none, returnToCitYearArt31_5 := none
-      liquidationCommencementYearArt31_6 := none, liquidationClosureYearArt31_6 := none }
-  (r.status, r.recoveredOrBeneficiaryLossLei)
+      liquidationCommencementYearArt31_6 := none, liquidationClosureYearArt31_6 := none })
+    fun r => .value (r.status, r.recoveredOrBeneficiaryLossLei)
 
-/-- Art. 31(7): a 2015 loss is recoverable through 2022, then expires without blocking a later loss; recovery years
-    before 2016 fall outside the Code. -/
+/-- Art. 31(7): a 2015 loss has run out by every covered recovery year and never blocks a later loss; a recovery
+    year before 2025 is before coverage. -/
 theorem reg_art31_7_loss_before_2016_runs_out_under_its_own_horizon :
-    [oldAndNewLoss 2015 2022 10000 0, oldAndNewLoss 2015 2023 10000 0,
+    [oldAndNewLoss 2015 2022 10000 0, oldAndNewLoss 2015 2025 10000 0,
      oldAndNewLoss 2015 2026 10000 40000, oldAndNewLoss 2014 2015 10000 0] =
-    [(.lossEligibleAndRecoveredOrAllocated, .determined 10000),
-     (.lossExpiredOutsideHorizon, .determined 0),
-     (.lossEligibleAndRecoveredOrAllocated, .determined 40000),
-     (.invalidInput, .notApplicable)] := by
+    [.blocked (.beforeCoverage (ymd 2025 1 1)),
+     .value (.lossExpiredOutsideHorizon, .determined 0),
+     .value (.lossEligibleAndRecoveredOrAllocated, .determined 40000),
+     .blocked (.beforeCoverage (ymd 2025 1 1))] := by
   decide +kernel
 
 private def yearEndReserve (legalReserve : Rat) (capital opening : Option Rat) : Art22Outcome × Art20_31AmountOutcome :=

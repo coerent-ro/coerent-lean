@@ -1479,10 +1479,10 @@ private def art40FifoRecover (curYear : Nat) (availProfit : Rat) :
         else (usedHere + u, ex, remHere + rem)
 
 /-- Evaluate `Art. 40` external foreign PE loss ring-fencing and strict 5-year per-PE / per-country
-    FIFO recovery (applying HG 1/2016 Titlul II pct. 40 + Art. 31(1)/(7) 70% cap from FY 2024 onward,
+    FIFO recovery in a covered fiscal year (applying HG 1/2016 Titlul II pct. 40 + the Art. 31(1)/(7) 70% cap,
     rejecting future loss vintages, and preserving zero offset against other PEs or domestic profits). -/
-def evalArt40ForeignPeLossIsolation (inp : Art40ForeignPeLossInput) : Art40ForeignPeLossResult :=
-  if inp.currentFiscalYear < 2016 || inp.targetPeSameSourceTaxableProfitLei < 0 ||
+private def art40LossOutcome (inp : Art40ForeignPeLossInput) : Art40ForeignPeLossResult :=
+  if inp.targetPeSameSourceTaxableProfitLei < 0 ||
       inp.otherPesAndDomesticRoProfitLei < 0 ||
       inp.lossVintages.any (fun v => decide (v.lossAmountLei < 0) || v.originYear > inp.currentFiscalYear) then
     art40MkEmpty .invalidInputsOrUnsortedVintages
@@ -1512,7 +1512,7 @@ def evalArt40ForeignPeLossIsolation (inp : Art40ForeignPeLossInput) : Art40Forei
       | some false =>
           { art40MkEmpty .notRingFencedRouteToArt31 with isRingFencedArt40 := some false }
       | some true =>
-          let capPct : Rat := if inp.currentFiscalYear ≥ 2024 then 70 else 100
+          let capPct : Rat := 70
           let availCap : Rat := inp.targetPeSameSourceTaxableProfitLei * capPct / 100
           let (used, expired, remCarry) := art40FifoRecover inp.currentFiscalYear availCap samePeVs
           let otherTotal := sumRats (otherVs.map (·.lossAmountLei))
@@ -1526,6 +1526,16 @@ def evalArt40ForeignPeLossIsolation (inp : Art40ForeignPeLossInput) : Art40Forei
             otherPeOrCountryVintagesExcludedLei := some otherTotal
             remainingCarryforwardSamePeLei := some remCarry
             remainingTargetPeTaxableProfitLei := some (inp.targetPeSameSourceTaxableProfitLei - used) }
+
+/-- First fiscal year whose `Art. 40` and `Art. 31` wording the corpus holds. -/
+def art40FirstCoveredYear : Nat := 2025
+
+/-- `Art. 40`: a fiscal year before `art40FirstCoveredYear` is before coverage, whatever the other facts say.
+    Every other case is `art40LossOutcome`. -/
+def evalArt40ForeignPeLossIsolation (inp : Art40ForeignPeLossInput) : Verdict Art40ForeignPeLossResult :=
+  if inp.currentFiscalYear < art40FirstCoveredYear then
+    .blocked (.beforeCoverage (ymd art40FirstCoveredYear 1 1))
+  else .value (art40LossOutcome inp)
 
 /-!
 ## 11. Universal Theorems & Kernel-Checked Regression Proofs
@@ -1787,7 +1797,7 @@ theorem art33_40_kernel_regressions :
       cPe.allowedForeignTaxCreditLei = some 12800 ∧
       cPe.unusedForeignTaxNonCarryforwardLei = some 17200) ∧
     -- 8. Art. 40 ring-fenced PE loss isolation (FY 2025: HG pct. 40 + Art. 31 70% cap -> 35k of 50k used, 2019 expired, domestic 200k untouched)
-    (let l := evalArt40ForeignPeLossIsolation {
+    (let l := art40LossOutcome {
         currentFiscalYear := 2025
         targetPeId := 1
         targetSourceCountryId := 840
@@ -1996,8 +2006,8 @@ theorem art33_40_neon7_crossval_regressions :
       alreadyEx.status = .exemptForeignPeProfitArt39_7 ∧
       alreadyEx.netRomanianCitAfterReliefLei = some 147200 ∧
       whtEx.status = .exemptionMethodNotApplicableToWhtChannelArt39_7) ∧
-    -- F5: Art. 40 rejects future vintage (2030 in 2025); pre-2024 uses 100% cap
-    (let fut := evalArt40ForeignPeLossIsolation {
+    -- F5: Art. 40 rejects future vintage (2030 in 2025); a fiscal year before 2025 is before coverage
+    (let fut := art40LossOutcome {
         currentFiscalYear := 2025
         targetPeId := 1
         targetSourceCountryId := 840
@@ -2018,8 +2028,7 @@ theorem art33_40_neon7_crossval_regressions :
         otherPesAndDomesticRoProfitLei := 100000
         lossVintages := [⟨1, 840, 2021, 70000⟩] };
       fut.status = .invalidInputsOrUnsortedVintages ∧
-      pre24.samePeRecoveryCapAppliedPct = some 100 ∧
-      pre24.offsetAgainstSamePeProfitLei = some 50000) ∧
+      pre24 = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     -- F6: Art. 38 pre-2021 uses March 25 & ignores depreciation on rental; Art. 35 short-circuits otherArticle & clears annex flags on POEM=false
     (let y2020 := evalArt38ForeignDirectSourceCit {
         fiscalYear := 2020

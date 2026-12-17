@@ -6,8 +6,9 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
+from functools import cache
 from pathlib import Path
 from typing import Annotated, ClassVar, Any, Literal, Union
 
@@ -398,25 +399,52 @@ class EmploymentContractInput(FactInput):
 
 
 # Calendar year thresholds use the last published EUR fixing of the previous year.
-# BNR annual XML feeds for 29 Dec 2023, 31 Dec 2024 and 31 Dec 2025.
-BNR_PREVIOUS_CLOSE = {2024: Decimal("4.9746"), 2025: Decimal("4.9741"), 2026: Decimal("5.0985")}
+# BNR annual XML feeds for 31 Dec 2024 and 31 Dec 2025.
+BNR_PREVIOUS_CLOSE = {2025: Decimal("4.9741"), 2026: Decimal("5.0985")}
 
 # Keep only the supplied side of alternative monetary representations in canonical inputs.
 OptionalAmount = Annotated[Decimal | None, Field(ge=0, le=MAX_MONEY_LEI, decimal_places=2, exclude_if=lambda v: v is None)]
 
+# Last fiscal year whose annual entry asks whether the company paid the microenterprise tax after 1 January 2023
+# (Art. 48(2) as in force on 1 January 2025; OUG 8/2026 Art. 6 pct. 17 and Art. 10(3) drop it for 2026).
+MICRO_REENTRY_BAR_LAST_YEAR = 2025
 
-def micro_turnover_lei(lei: Decimal | None, eur: Decimal | None) -> Decimal:
-    if eur is None:
-        if lei is None:
-            raise fact_missing("turnover_lei")
-        return lei
-    if lei is not None:
+
+def micro_dated_before_coverage(day: date | None) -> bool:
+    """The microenterprise entry is dated before the first stored microenterprise ceiling. Lean blocks it before
+    it reads any fact, so no fact is asked for it."""
+    return day is not None and day < date.fromisoformat(
+        _dated_parameters()["microenterpriseRevenueCeiling"]["steps"][0]["from"]
+    )
+
+
+@cache
+def _dated_parameters() -> dict[str, dict[str, Any]]:
+    """Each dated parameter of data/parameters by the name of its schedule. Lean reads the same tables."""
+    return {
+        parameter["name"]: parameter
+        for path in sorted((ROOT / "data" / "parameters").glob("*.json"))
+        for parameter in json.loads(path.read_text(encoding="utf-8"))["parameters"]
+    }
+
+
+def dated_value(name: str, day: date) -> str | None:
+    """The value of a dated parameter on a day, as its table writes it. None before the first value, where the
+    law holds none, and from the first day an act has not published."""
+    parameter = _dated_parameters()[name]
+    stop = parameter.get("published_before")
+    if stop and day >= date.fromisoformat(stop):
+        return None
+    started = [step for step in parameter["steps"] if date.fromisoformat(step["from"]) <= day]
+    return started[-1]["value"] if started else None
+
+
+def one_turnover_currency(lei: Decimal | None, eur: Decimal | None) -> None:
+    """A turnover is stated once, in lei or in euro."""
+    if eur is None and lei is None:
+        raise fact_missing("turnover_lei")
+    if eur is not None and lei is not None:
         raise fact_conflict("Enter turnover in one currency only.", "Introdu cifra de afaceri într-o singură monedă.")
-    converted = eur * BNR_PREVIOUS_CLOSE[2026]
-    if converted > MAX_MONEY_LEI or converted != converted.quantize(Decimal("0.01")):
-        raise fact_conflict("Supply the accounting turnover in lei to the nearest ban.",
-                            "Introdu cifra de afaceri din contabilitate în lei, cu precizie de un ban.")
-    return converted
 
 
 class LinkedEntityNodeInput(FactInput):
@@ -432,7 +460,7 @@ class LinkedEntityNodeInput(FactInput):
 
     @model_validator(mode="after")
     def _check_turnover(self):
-        micro_turnover_lei(self.turnover_lei, self.turnover_eur)
+        one_turnover_currency(self.turnover_lei, self.turnover_eur)
         return self
 
 
@@ -482,7 +510,7 @@ class MicroEligibilityInput(FactInput):
     designated_as_sole_micro_by_mar31: bool = False
     designated_as_sole_micro_at_registration: bool = False
     entry_route: Literal["annual", "newly_incorporated", "resume_activity"]
-    tax_year: int | None = Field(default=None, ge=2024, le=2030)
+    tax_year: int | None = Field(default=None, ge=1000, le=9999)
     in_dissolution_with_liquidation: bool | None = None
     has_filing_obligation: bool | None = None
     filed_on_time: bool | None = None
@@ -496,6 +524,10 @@ class MicroEligibilityInput(FactInput):
     linked_pfa_links: list[tuple[int, int]] | None = Field(default=None)
     bnr_close_prev_fy: Decimal | None = None
     artificial_split_txn_id: int | None = Field(default=None, ge=1, le=1000000)
+    earlier_micro_tax_payer: bool | None = Field(
+        default=None,
+        description="The company paid the microenterprise tax after 1 January 2023 and does not pay it now.",
+    )
 
     @staticmethod
     def conditional_facts(get):
@@ -503,6 +535,10 @@ class MicroEligibilityInput(FactInput):
         route = get("entry_route")
         if route == "annual":
             needed.extend(("tax_year", "in_dissolution_with_liquidation", "has_filing_obligation"))
+            year = get("tax_year")
+            if (isinstance(year, int) and year <= MICRO_REENTRY_BAR_LAST_YEAR and not get("is_existing_micro")
+                    and not micro_dated_before_coverage(date(year, 1, 1))):
+                needed.append("earlier_micro_tax_payer")
         if route == "resume_activity" or (route == "annual" and get("has_filing_obligation") is True):
             if not get("statements_filed_on") and get("statements_unfiled") is not True:
                 needed.append("filed_on_time")
@@ -576,47 +612,55 @@ class MicroEligibilityInput(FactInput):
             self.reject_fields("employee_grace_first_or_qualifying")
         if self.employee_grace_kind in ("suspended", "medical_leave") and self.employee_grace_days == 0:
             raise ValueError("Suspension or medical-leave absence duration must be at least 1 day.")
-        if self.tax_year not in (None, 2026) or (self.registration_day and self.entry_route != "annual" and self.registration_day.year != 2026):
-            raise ValueError("This microenterprise eligibility test covers FY2026 only.")
-        if self.bnr_close_prev_fy is not None and self.bnr_close_prev_fy != BNR_PREVIOUS_CLOSE[2026]:
-            raise ValueError("The FY2026 annual threshold uses the BNR close of 5.0985 on 31 December 2025.")
-        assessment: int | None = None
+        # The day the staffing condition is tested: 31 December of the year before an annual entry (Art. 47(1)),
+        # or the stated number of days after the registration or the resumption mention (Art. 48(3), (3^2)).
+        staffing_day: date | None = None
         if self.entry_route == "annual":
             self.reject_fields("registration_day", "days_since_registration_or_mention", "first_qualifying_hire_day")
-            wages = (4050,)
-        elif self.registration_day is None or self.days_since_registration_or_mention is None:
-            wages = (4050, 4325)
-        else:
-            assessment = self.registration_day.toordinal() + self.days_since_registration_or_mention
-            if assessment > date(2026, 12, 31).toordinal():
-                raise ValueError("This staffing assessment must fall in 2026.")
-            wages = (4325,) if assessment >= date(2026, 7, 1).toordinal() else (4050,)
+            staffing_day = date(self.tax_year - 1, 12, 31)
+        elif self.registration_day is not None and self.days_since_registration_or_mention is not None:
+            staffing_day = self.registration_day + timedelta(days=self.days_since_registration_or_mention)
+        # Art. 48(2): statements filed by 31 March 2026 count as filed on time for fiscal year 2026.
+        filing_date_decides = self.entry_year == 2026
         if self.entry_route == "resume_activity" or (self.entry_route == "annual" and self.has_filing_obligation):
             if self.statements_unfiled and self.statements_filed_on:
                 raise ValueError("Unfiled statements cannot also have been filed.")
             if (
                 self.entry_route == "resume_activity"
-                and assessment is not None
+                and staffing_day is not None
                 and self.statements_filed_on is not None
-                and self.statements_filed_on.toordinal() > assessment
+                and self.statements_filed_on > staffing_day
             ):
                 raise ValueError("Annual financial statements filing date cannot be after the assessment date.")
-            if self.statements_unfiled or self.statements_filed_on:
+            if self.statements_unfiled or (self.statements_filed_on and filing_date_decides):
                 on_time = not self.statements_unfiled and self.statements_filed_on <= date(2026, 3, 31)
                 if self.filed_on_time is not None and self.filed_on_time != on_time:
-                    raise ValueError("The reported filing status conflicts with the 31 March 2026 cutoff.")
+                    raise ValueError("The reported filing status conflicts with the filing facts.")
                 self.filed_on_time = on_time
-            elif not self.filed_on_time:
+            elif self.filed_on_time is None:
+                raise fact_missing("filed_on_time" if self.statements_filed_on else "statements_filed_on")
+            elif not self.filed_on_time and not self.statements_filed_on and filing_date_decides:
                 raise fact_missing("statements_filed_on")
         else:
             self.reject_fields("statements_unfiled", "statements_filed_on", "filed_on_time")
+        wage = dated_value("minimumGrossWage", staffing_day) if staffing_day else None
         if self.min_wage_lei is None:
-            if len(wages) > 1:
+            if wage is not None:
+                self.min_wage_lei = Decimal(wage)
+            elif staffing_day is None:
                 raise fact_missing(*(k for k in ("registration_day", "days_since_registration_or_mention")
                                      if getattr(self, k) is None))
-            self.min_wage_lei = Decimal(wages[0])
-        if self.min_wage_lei not in wages:
-            raise ValueError("The minimum gross wage must match the staffing date in 2026.")
+            elif not self.dated_before_coverage and any(
+                contract.kind == "mandate_contract" for contract in self.contracts + (self.active_contracts or [])
+            ):
+                # No stored wage for the staffing day, and a mandate contract is measured against it (Art. 51(4)(b)).
+                raise fact_missing("min_wage_lei")
+        elif wage is not None and self.min_wage_lei != Decimal(wage):
+            raise ValueError("The minimum gross wage must be the one in force on the day the staffing is tested.")
+        elif staffing_day is None and self.min_wage_lei not in {
+            Decimal(step["value"]) for step in _dated_parameters()["minimumGrossWage"]["steps"]
+        }:
+            raise ValueError("The minimum gross wage must be one that a government decision set.")
         if self.linked_nodes or self.linked_controls or self.linked_pfa_links:
             nodes = {n.id: n for n in self.linked_nodes}
             if len(nodes) != len(self.linked_nodes) or self.entity_id not in nodes:
@@ -625,6 +669,8 @@ class MicroEligibilityInput(FactInput):
             if (subject.kind == "romanian_legal_person") != self.is_romanian_legal_person:
                 raise ValueError("The subject node and its Romanian legal status must agree.")
             self.reject_fields("turnover_lei", "turnover_eur")
+            for node in self.linked_nodes:
+                self.turnover_in_lei(node.turnover_lei, node.turnover_eur)
             for edge in self.linked_controls:
                 if edge.holder not in nodes or edge.target not in nodes or edge.share_num > edge.share_den:
                     raise ValueError("Check linked control endpoints and ownership ratios.")
@@ -632,15 +678,53 @@ class MicroEligibilityInput(FactInput):
                 if owner not in nodes or pfa not in nodes or nodes[pfa].kind not in ("pfa_actual_receipts", "pfa_income_norm"):
                     raise ValueError("Every PFA link must reference its owner and a PFA node.")
         else:
-            micro_turnover_lei(self.turnover_lei, self.turnover_eur)
+            self.turnover_in_lei(self.turnover_lei, self.turnover_eur)
         return self
+
+    @property
+    def dated_before_coverage(self) -> bool:
+        """The entry is dated before the first stored microenterprise ceiling. Lean blocks it before it reads
+        any amount, so no rate and no wage is asked for."""
+        day = date(self.tax_year, 1, 1) if self.entry_route == "annual" else self.registration_day
+        return micro_dated_before_coverage(day)
+
+    @property
+    def entry_year(self) -> int | None:
+        """The fiscal year of the entry: the stated one, or the year of the registration or of the resumption
+        mention when that day is given."""
+        return self.tax_year if self.entry_route == "annual" else getattr(self.registration_day, "year", None)
+
+    @property
+    def turnover_rate(self) -> Decimal | None:
+        """The BNR rate that converts a turnover stated in euro: the published rate of 31 December of the year
+        before the entry, or the rate the user gave while the bank has not published one."""
+        year = self.entry_year
+        published = dated_value("bnrYearEndEurRate", date(year - 1, 12, 31)) if year else None
+        return Decimal(published) if published else self.bnr_close_prev_fy
+
+    def turnover_in_lei(self, lei: Decimal | None, eur: Decimal | None) -> Decimal:
+        """An enterprise's turnover in lei, with an amount stated in euro converted at `turnover_rate`. An entry
+        dated before the stored law text gets zero for a euro amount, because no rate is stored for it."""
+        one_turnover_currency(lei, eur)
+        if eur is None:
+            return lei
+        rate = self.turnover_rate
+        if rate is None:
+            if self.dated_before_coverage:
+                return Decimal(0)
+            raise fact_missing("bnr_close_prev_fy")
+        converted = eur * rate
+        if converted > MAX_MONEY_LEI or converted != converted.quantize(Decimal("0.01")):
+            raise fact_conflict("Supply the accounting turnover in lei to the nearest ban.",
+                                "Introdu cifra de afaceri din contabilitate în lei, cu precizie de un ban.")
+        return converted
 
 
 # ---------------------------------------------------------------------------
 # Engine 4: profit_imca (RoFiscal.L2.TitleII_III_Gold.evalProfitTaxDue)
 # ---------------------------------------------------------------------------
 class LossVintageInput(FactInput):
-    origin_year: int = Field(..., ge=2015, le=2030)
+    origin_year: int = Field(..., ge=1000, le=9999)
     balance_lei: Decimal = Field(..., ge=0, le=MAX_MONEY_LEI)
 
     @field_validator("balance_lei", mode="before")
@@ -675,7 +759,7 @@ class ImcaMemberInput(FactInput):
 
 
 class ProfitImcaInput(FactInput):
-    fiscal_year: int = Field(..., ge=2024, le=2030)
+    fiscal_year: int = Field(..., ge=1000, le=9999)
     assessment_day: date
     settlement_period: Literal["annual_final", "interim_quarter"] = "annual_final"
     is_art15_exempt_entity: bool = False
@@ -792,14 +876,8 @@ class ProfitImcaInput(FactInput):
 
     @model_validator(mode="after")
     def _check_profit_inputs(self) -> "ProfitImcaInput":
-        # Art. 18^1(1) uses the rate at the preceding financial close for a calendar FY.
-        close = BNR_PREVIOUS_CLOSE.get(self.fiscal_year)
-        if close is None:
-            raise ValueError("Profit and IMCA calculations cover calendar FY2024 through FY2026.")
         if self.assessment_day.year != self.fiscal_year:
             raise ValueError("assessment_day must be in the requested calendar year.")
-        if self.bnr_close_prev_fy is not None and self.bnr_close_prev_fy != close:
-            raise ValueError(f"FY{self.fiscal_year} requires the previous BNR EUR close of {close}.")
         if (self.assessment_day == date(self.fiscal_year, 12, 31)) != (self.settlement_period == "annual_final"):
             raise ValueError("Calendar year end is the annual settlement, not an interim quarter.")
         if self.imca_members:
@@ -3600,7 +3678,7 @@ class BanksIcasLuxuryInput(FactInput):
         "luxury_car_art500_1",
     ]
     # Shared FY / quarter for Title II^1
-    fiscal_year: int | None = Field(default=None, ge=2024, le=2028)
+    fiscal_year: int | None = Field(default=None, ge=1000, le=9999)
     quarter: Literal["q1", "q2", "q3", "q4"] | None = None
     prior_quarters_tax_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     # Bank turnover tax (Art. 46^1)
@@ -3643,7 +3721,7 @@ class BanksIcasLuxuryInput(FactInput):
     indicator_i_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     indicator_a_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     # Title X^1 Luxury building & car (Arts. 500^1-500^3)
-    tax_year: int | None = Field(default=None, ge=2020, le=2030)
+    tax_year: int | None = Field(default=None, ge=1000, le=9999)
     owner_kind: Literal["individual", "legal_person"] | None = None
     located_in_romania: bool | None = None
     is_residential: bool | None = None
@@ -3658,7 +3736,7 @@ class BanksIcasLuxuryInput(FactInput):
     ] | None = None
     registered_in_romania: bool | None = None
     acquisition_value_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
-    handover_year: int | None = Field(default=None, ge=2015, le=2030)
+    handover_year: int | None = Field(default=None, ge=1000, le=9999)
 
     @staticmethod
     def conditional_facts(get):

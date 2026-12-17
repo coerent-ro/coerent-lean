@@ -76374,11 +76374,6 @@
     "Plată anticipată aferentă trimestrului IV (art. 41 alin. (8): 25 a ultimei luni a anului fiscal; 21 dec sau ziua lucrătoare anterioară CPF art. 155 alin. (2) dacă cade în decembrie)",
     "plain"
   ],
-  "RoFiscal.L2.Art42s1_42s11_Gold.Art42s5_42s7Outcome.notApplicablePre2024BeforeOug115Cap": [
-    "Pre-2024 recovery year: Art. 42^7(2^1) 70% cap entered into force from 2024 under OUG 115/2023",
-    "An de recuperare anterior lui 2024: plafonul de 70% art. 42^7 alin. (2^1) a intrat în vigoare din 2024 prin OUG 115/2023",
-    "plain"
-  ],
   "RoFiscal.L2.Art42s1_42s11_Gold.Art42s6_9_10ComplianceResult.memberCommunicationDeadlineArt42s9_1": [
     "Member internal communication deadline to responsible entity (Art. 42^9(1))",
     "Termen intern de comunicare a rezultatului fiscal de către membru persoanei responsabile (art. 42^9 alin. (1))",
@@ -78713,11 +78708,6 @@
     "Portion of this year's 70% taxable-profit cap already consumed by earlier FIFO loss vintages",
     "Partea din plafonul de 70% al anului curent deja consumata de pierderi din ani anteriori (FIFO)",
     "lei"
-  ],
-  "RoFiscal.L2.Art41_46_Gold.Art44_46Outcome.notApplicablePre2024BeforeOug115Cap": [
-    "Pre-2024 recovery year precedes the OUG 115/2023 70% Art. 31 cap (out of scope for 2024+ cap)",
-    "Anul de recuperare anterior 2024 precede plafonul de 70% OUG 115/2023 (în afara regimului din 2024)",
-    "plain"
   ],
   "RoFiscal.L2.Art41_46_Gold.Art44_46Result.remainingExemptLossAfterThisYearLei": [
     "Remaining unrecovered exempt-period loss balance after this year's recovery (Art. 44)",
@@ -130877,11 +130867,6 @@
   "RoFiscal.L2.Art13_19_Gold.Art18s1Outcome.advanceComparisonImcaHigher": [
     "Cumulative IMCA exceeds scheduled advances",
     "IMCA cumulat depășește plățile anticipate cumulate",
-    "plain"
-  ],
-  "RoFiscal.L2.Art13_19_Gold.Art18s1Outcome.beforeImcaCommencement": [
-    "Fiscal year starts before IMCA took effect in 2024",
-    "An fiscal început înainte de aplicarea IMCA în 2024",
     "plain"
   ],
   "RoFiscal.L2.Art13_19_Gold.Art18s1Outcome.excludedFromImcaUnderAnreArt18s1_14": [

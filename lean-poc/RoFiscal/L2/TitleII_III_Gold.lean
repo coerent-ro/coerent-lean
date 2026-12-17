@@ -5,6 +5,10 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
+import RoFiscal.Core.Dated
+import RoFiscal.Parameters.Companies
+import RoFiscal.Parameters.ExchangeRates
+import RoFiscal.Parameters.Profit
 import RoFiscal.Corpus.Model
 import RoFiscal.BatchA.Provenance
 
@@ -144,6 +148,18 @@ def MicroVerdict.map (f : α → β) : MicroVerdict α → MicroVerdict β
   | .ask q y n => .ask q (y.map f) (n.map f)
   | .blocked b => .blocked b
 
+/-- A core verdict as a verdict of this module, with its blockers and questions kept. -/
+def MicroVerdict.ofCore : Verdict α → MicroVerdict α
+  | .value x => .value x
+  | .blocked b => .blocked b
+  | .ask q y n => .ask (.core q) (ofCore y) (ofCore n)
+
+def MicroVerdict.bind (v : MicroVerdict α) (f : α → MicroVerdict β) : MicroVerdict β :=
+  match v with
+  | .value x => f x
+  | .blocked b => .blocked b
+  | .ask q y n => .ask q (y.bind f) (n.bind f)
+
 def MicroVerdict.collapse [DecidableEq α] : MicroVerdict α → MicroVerdict α
   | .value x => .value x
   | .blocked b => .blocked b
@@ -162,10 +178,15 @@ theorem goldVerdict_collapse_same [DecidableEq α] (q : MicroQuestion) (x : α) 
 def profitTaxRate : Rate :=
   { num := 16, den := 100, den_pos := by omega }
 
-/-- Exact RON equivalent in bani of EUR 50,000,000 at 4-decimal BNR rate `ron4`:
-    `50,000,000 * (ron4 / 10,000) * 100 = 500,000 * ron4` bani (exact!). -/
-def eur50mInBani (rate : BnrRate) : Nat :=
-  rate.ron4 * 500000
+/-- The profit tax rate in force on the first day of a fiscal year (`Art. 17`), or `beforeCoverage` for a
+    fiscal year that starts before the first day the stored law text covers. -/
+def evalProfitTaxRate (fy : FiscalYear) : Verdict Rate :=
+  RoFiscal.Parameters.Profit.standardProfitTaxRate.eval fy.startDay
+
+/-- The scheduled rate of the first covered day is the 16% that the undated rules of this module use. -/
+theorem profitTaxRate_is_scheduled :
+    RoFiscal.Parameters.Profit.standardProfitTaxRate.earliest.value.toRat = profitTaxRate.toRat := by
+  decide +kernel
 
 /-- Validates internal `FiscalYear` consistency and half-open membership `fy.startDay ≤ day < fy.endDayExcl`:
     `fy.startDay` MUST belong to calendar year `fy.startYear` (`[ymd startYear 1 1, ymd (startYear+1) 1 1)`). -/
@@ -176,30 +197,45 @@ def isFiscalYearWellFormed (fy : FiscalYear) (day : Day) : Bool :=
   decide (ymd (fy.startYear : Int) 1 1 ≤ fy.startDay) &&
   decide (fy.startDay < ymd ((fy.startYear + 1 : Nat) : Int) 1 1)
 
-/-- Remediated IMCA rate schedule fixing SpecA, SpecB, and Opus G-15 (Art. 16(6) liquidation years):
-    - Requires well-formed `FiscalYear` (`fy.startDay` in `fy.startYear`, `fy.startDay ≤ day < fy.endDayExcl`)
-      and `2024 ≤ fy.startYear`.
-    - Non-modified FY (`!fy.isModified`, including Art. 16(6) multi-year liquidation): Art. 18^1(17) ends IMCA
-      on `2026-12-31` inclusive (`day ≤ ymd 2026 12 31`); 2024/2025 -> `1/100` (1%), 2026 -> `1/200` (0.5%), else `none`.
-    - Modified FY (`fy.isModified`): requires `fy.endDayExcl ≤ ymd 2028 1 1` AND `fy.startYear ≤ 2026`,
-      then `2026 => 1/200` (0.5%), `2024 | 2025 => 1/100` (1%). -/
+/-- Rate of the minimum turnover tax (IMCA) of `Art. 18^1` for a fiscal year, on an assessment day.
+    - Requires a well-formed `FiscalYear` (`fy.startDay` in `fy.startYear`, `fy.startDay ≤ day < fy.endDayExcl`).
+    - The rate is the one in force on the first day of the fiscal year (`minimumTurnoverTaxRate`): 1% for a year
+      that starts in 2025, 0.5% for one that starts in 2026 (`Art. 18^1(16)`), none from 2027.
+    - `Art. 18^1(17)`: the article applies "până la data de 31 decembrie 2026 inclusiv/ultima zi a anului fiscal
+      modificat care se încheie în anul 2027 inclusiv". A fiscal year that is not modified, including an
+      `Art. 16(6)` liquidation year, has no rate after 31 December 2026. A modified one has a rate only when it
+      ends in 2027 at the latest.
+    A fiscal year that starts before the first stored rate has none here: `evalProfitTaxDue` blocks it first. -/
 def imcaRateForFiscalYear (fy : FiscalYear) (day : Day) : Option Rat :=
-  if !isFiscalYearWellFormed fy day || decide (fy.startYear < 2024) then
+  if !isFiscalYearWellFormed fy day then
     none
-  else if !fy.isModified then
-    if decide (ymd 2026 12 31 < day) then
-      none
-    else
-      match fy.startYear with
-      | 2024 | 2025 => some ((1 : Rat) / 100)
-      | 2026 => some ((1 : Rat) / 200)
-      | _ => none
+  else if !fy.isModified && decide (ymd 2026 12 31 < day) then
+    none
+  else if fy.isModified && !decide (fy.endDayExcl ≤ ymd 2028 1 1) then
+    none
   else
-    if decide (fy.endDayExcl ≤ ymd 2028 1 1) && decide (fy.startYear ≤ 2026) then
-      if fy.startYear == 2026 then some ((1 : Rat) / 200)
-      else some ((1 : Rat) / 100)
-    else
-      none
+    match RoFiscal.Parameters.Companies.minimumTurnoverTaxRate.on fy.startDay with
+    | .inForce (some rate) _ => some rate.toRat
+    | _ => none
+
+/-- Previous-year turnover in bani above which `Art. 18^1(1)` applies to a fiscal year: the euro amount in
+    force on its first day, at the BNR rate "valabil la închiderea exercițiului financiar în care s-au
+    înregistrat veniturile". For a calendar fiscal year that is the published rate of the day before it starts,
+    and a rate the caller gives stands in only where the bank has published none. A modified fiscal year closes
+    its previous year on another day, whose rate the caller gives. `none` where the law holds no such
+    amount on the first day of the fiscal year. -/
+def evalImcaScopeTurnoverBani (fy : FiscalYear) (givenRate : Option BnrRate) : Verdict (Option Nat) :=
+  match RoFiscal.Parameters.Companies.minimumTurnoverTaxScopeTurnover.on fy.startDay with
+  | .inForce (some scopeEur) _ =>
+      let rate : Verdict Nat :=
+        if fy.isModified then
+          match givenRate with
+          | some given => .value given.ron4
+          | none => .blocked (.missing [.bnrFixingCloseFY])
+        else
+          RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.evalOr (givenRate.map (·.ron4)) (fy.startDay - 1)
+      rate.bind fun ron4 => .value (some (scopeEur * ron4 / 100))
+  | _ => .value none
 
 /-- Regression 5A: July 2026 modified FY extended through 2027-12-31 (`endDayExcl = ymd 2028 1 1`)
     assessed on its last inclusive day `2027-12-31` yields `some (1/200)` (0.5%), fixing SpecA! -/
@@ -214,10 +250,10 @@ theorem gold_reg5b_modified_fy_2027_stub_none :
     imcaRateForFiscalYear (modifiedFY 2027 4 1 2028 1 1) (ymd 2027 6 30) = none := by
   decide +kernel
 
-/-- Schedule sanity across calendar and standard modified fiscal years 2023–2027. -/
+/-- Schedule sanity across calendar and standard modified fiscal years 2024–2027. A fiscal year that starts
+    before 2025 has no stored rate. -/
 theorem gold_reg5c_imca_rate_schedule :
-    imcaRateForFiscalYear (calendarFY 2023) (ymd 2023 6 30) = none ∧
-    imcaRateForFiscalYear (calendarFY 2024) (ymd 2024 6 30) = some ((1 : Rat) / 100) ∧
+    imcaRateForFiscalYear (calendarFY 2024) (ymd 2024 6 30) = none ∧
     imcaRateForFiscalYear (calendarFY 2025) (ymd 2025 6 30) = some ((1 : Rat) / 100) ∧
     imcaRateForFiscalYear (calendarFY 2026) (ymd 2026 6 30) = some ((1 : Rat) / 200) ∧
     imcaRateForFiscalYear (calendarFY 2027) (ymd 2027 6 30) = none ∧
@@ -663,17 +699,17 @@ theorem art20_1CreditEligible_false_on_interim (fy : FiscalYear) (day : Day) (cm
        per-member zero clamp before summing, and term-matched comparator validation (`G-12`).
     5. Art. 18^1(16)-(17) & Art. 16(6): well-formed `FiscalYear`, liquidation-year 2026-12-31 IMCA cutoff (`G-15`),
        and explicit `.blocked` on the contested 2027-start/2027-end modified FY stub (`G-14`).
-    6. Art. 31: FY ≥ 2024 year gate (`G-17`), vintage ordinal/year consistency (`G-18`), sorted exact-`Rat` FIFO,
+    6. Art. 31: vintage ordinal/year consistency (`G-18`), sorted exact-`Rat` FIFO,
        and current-year annual loss carryforward appended to `closingLossLedger` (`G-19`).
-    7. Art. 18: casino/nightclub 5% regime explicitly blocked (`G-30`). -/
+    7. Art. 18: casino/nightclub 5% regime explicitly blocked (`G-30`).
+    8. A fiscal year that starts before the stored law text is `beforeCoverage`, before any other test. -/
 def profitTaxDueCoreGold (f : ProfitFactsGold) : MicroVerdict ProfitTaxResult :=
+  (MicroVerdict.ofCore (evalProfitTaxRate f.fy)).bind fun profitRate =>
   -- Pre-computation statutory domain & input consistency gates
   if f.isCasinoNightclubArt18 then
     .blocked (.missing [.historicalText 18 1])
   else if !isFiscalYearWellFormed f.fy f.assessmentDay then
     .blocked (.conflict 1601 1606)
-  else if decide (f.fy.startYear < 2024) then
-    .blocked (.missing [.historicalText 31 1])
   else if f.fy.isModified && f.fy.startYear == 2027 && decide (f.fy.endDayExcl ≤ ymd 2028 1 1) then
     .blocked (.disputed 1817)
   else if f.imcaMembers.isEmpty then
@@ -725,8 +761,8 @@ def profitTaxDueCoreGold (f : ProfitFactsGold) : MicroVerdict ProfitTaxResult :=
     else
       fifoRes.closingLedger
   let netProfit : Rat := if grossRes ≤ 0 then 0 else RatUtil.clampNonneg ((grossRes : Rat) - fifoRes.totalRecoveredRat)
-  -- Step 3: Art. 17 16% ordinary profit tax before credits/deductions
-  let stdTaxBeforeCredits : Rat := netProfit * profitTaxRate.toRat
+  -- Step 3: Art. 17 ordinary profit tax before credits/deductions, at the rate of the fiscal year
+  let stdTaxBeforeCredits : Rat := netProfit * profitRate.toRat
   -- Step 4: Art. 18^1(5) comparison tax (clamped at 0; excludes foreign tax credit, Art. 22, Law 566, Art. 20^1 credit).
   -- Per HG 1393/2024 Art. I, A. Titlul II, pct. 1 -> pct. 4^1(1) lit. b), the Art. 18^1(10)(b) 20% sponsorship limit
   -- applies to ordinary Title II profit tax (stdTaxBeforeCredits), NOT to IMCA due.
@@ -779,10 +815,8 @@ def profitTaxDueCoreGold (f : ProfitFactsGold) : MicroVerdict ProfitTaxResult :=
     match imcaRateForFiscalYear f.fy f.assessmentDay with
     | none => mkOrdinary .exemptOutsideScope cmpTaxOrd
     | some imcaRate =>
-        match f.bnrClosePrevFY with
-        | none => .blocked (.missing [.bnrFixingCloseFY])
-        | some bnr =>
-            if prevTurn ≤ (eur50mInBani bnr : Int) then
+        (MicroVerdict.ofCore (evalImcaScopeTurnoverBani f.fy f.bnrClosePrevFY)).bind fun scopeTurnoverBani =>
+            if scopeTurnoverBani.all (fun scopeBani => prevTurn ≤ (scopeBani : Int)) then
               mkOrdinary .exemptOutsideScope cmpTaxOrd
             else
               match f.imcaComparator with
@@ -941,6 +975,7 @@ def profitTaxDueCoreGold (f : ProfitFactsGold) : MicroVerdict ProfitTaxResult :=
 /-- Full Gold Title II evaluation with Art. 11(1) artificial-transaction branching and collapse
     (rejects negative `artificialAdjustmentBani` with `.blocked (.conflict 1101 1101)`, G-28). -/
 def evalProfitTaxDue (f : ProfitFactsGold) : MicroVerdict ProfitTaxResult :=
+  (MicroVerdict.ofCore (evalProfitTaxRate f.fy)).bind fun _ =>
   if decide (f.artificialAdjustmentBani < 0) then
     .blocked (.conflict 1101 1101)
   else
@@ -1082,7 +1117,8 @@ theorem gold_reg4b_advances_and_annual_no_interim :
     - When `stdTax = 160` and `otherSpecialLawDeductions = 200` against IMCA floor `0`, `cmpTax` clamps to `0`
       so `0 < 0` is false -> `.ordinaryApplies 0` (NEVER `.imcaBinds 0`!). -/
 theorem gold_reg4c_anre_95pct_and_zero_floor_clamp :
-    let turn : Bani := 25000000001
+    -- one ban above 50,000,000 EUR at the published rate of 31 December 2025 (5.0985)
+    let turn : Bani := 25492500001
     let exact95 : Rat := (turn : Rat) * 95 / 100
     let baseEnergy : ProfitFactsGold := {
       fy := calendarFY 2026
@@ -1578,6 +1614,9 @@ inductive MicroDisqualificationReason where
   | turnoverOver100kEur
   | missingSubjectInGraph
   | artificialFragmentationArt11
+  /-- `Art. 48(2)` as in force for fiscal year 2025: no option for a company that paid the microenterprise
+      tax after 1 January 2023 and no longer pays it. -/
+  | earlierMicroTaxPayer
 deriving DecidableEq, Repr
 
 inductive MicroEligibilityResult where
@@ -1626,10 +1665,55 @@ structure MicroFactsGold where
   /-- Art. 48(3): condition Art. 47(1)(h) verified specifically at the registration date (`la data inregistrarii`, G-26). -/
   designatedAsSoleMicroAtRegistration : Bool := false
   route : MicroEntryRoute
+  /-- The amounts `Art. 47(1^1)` counts against the ceiling, per enterprise. For fiscal year 2025 they are the
+      revenues that make up the tax base of `Art. 53`. From fiscal year 2026 they are the accounting turnover
+      (`OUG 8/2026 Art. 6 pct. 16, Art. 10(3)`). -/
   linkedGraph : LinkedGraphGold
+  /-- BNR euro rate at the close of the year before the fiscal year, as the caller gives it. An annual entry
+      reads the published rate and uses this one only where the bank has published none. -/
   bnrClosePrevFY : Option BnrRate
   artificialSplitTxnId : Option Nat := none
+  /-- The company paid the microenterprise tax after 1 January 2023 and does not pay it now. Read only for an
+      annual entry of a fiscal year up to `entryReentryBarLastYear`. -/
+  earlierMicroTaxPayer : Bool := false
 deriving Repr
+
+/-- Last fiscal year whose entry option carries the bar of `Art. 48(2)` as in force on 1 January 2025: "și dacă
+    nu au mai fost plătitoare de impozit pe veniturile microîntreprinderilor ulterior datei de 1 ianuarie 2023".
+    `OUG 8/2026 Art. 6 pct. 17` rewrote the paragraph, and its `Art. 10(3)` applies the new wording to the
+    conditions of fiscal year 2026. -/
+def entryReentryBarLastYear : Nat := 2025
+
+/-- First fiscal year whose annual entry has the medical leave exception of `Art. 48(3^3)`, which
+    `OUG 8/2026 Art. 6 pct. 19` added. Before it a medical leave is a suspension under `Art. 48(3^1)`,
+    from which (3^3) is the exception. -/
+def medicalLeaveExceptionFirstYear : Nat := 2026
+
+/-- The day an annual entry of a fiscal year is dated on: 1 January of that year. -/
+def annualEntryDay (taxYear : Nat) : Day := ymd taxYear 1 1
+
+/-- The `Art. 47(1)(c)` ceiling of an annual entry in bani: the euro ceiling of the fiscal year at the BNR rate
+    of 31 December of the year before, "cel valabil la închiderea exercițiului financiar în care s-au
+    înregistrat veniturile". A fiscal year before the first stored ceiling is `beforeCoverage`. Where the bank
+    has not published the rate, the rate the caller gives stands in, or the result is `pendingAct`. A given
+    rate never replaces a published one. -/
+def evalAnnualEntryCeilingBani (taxYear : Nat) (givenRate : Option BnrRate) : Verdict Nat :=
+  (RoFiscal.Parameters.Companies.microenterpriseRevenueCeiling.eval (annualEntryDay taxYear)).bind fun ceilingEur =>
+    (RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.evalOr (givenRate.map (·.ron4))
+      (ymd ((taxYear : Int) - 1) 12 31)).bind fun ron4 =>
+        .value (ceilingEur * ron4 / 100)
+
+/-- The blocker of an entry dated before the first day the stored law text covers: the fiscal year of an annual
+    entry, or the registration day when one is given on the other two routes. -/
+def entryBeforeCoverage (route : MicroEntryRoute) (registrationDay : Option Day) : Option Blocker :=
+  let firstDay := RoFiscal.Parameters.Companies.microenterpriseRevenueCeiling.earliest.first
+  match route with
+  | .annual taxYear _ _ _ _ =>
+      if annualEntryDay taxYear < firstDay then some (.beforeCoverage firstDay) else none
+  | _ =>
+      match registrationDay with
+      | some day => if day < firstDay then some (.beforeCoverage firstDay) else none
+      | none => none
 
 /-- Windowed staffing evaluator for `Art. 48(3)` (`.newlyIncorporated`, `limit = 90`, `routeCode = 4803`)
     and `Art. 48(3^2)` (`.resumeActivity`, `limit = 30`, `routeCode = 4832`), closing Astra V5 #1:
@@ -1734,15 +1818,22 @@ def collapseMicroEligibility : MicroVerdict MicroEligibilityResult → MicroVerd
               .ask q y' n'
         | _, _ => .ask q y' n'
 
-/-- Core Gold Title III eligibility evaluation across all three statutory entry routes. -/
+/-- Core Gold Title III eligibility evaluation across all three statutory entry routes. An entry dated before
+    the stored law text is `beforeCoverage`, whatever the other facts are. -/
 def evalMicroEntryConditions (f : MicroFactsGold) : MicroVerdict MicroEligibilityResult :=
+  match entryBeforeCoverage f.route f.registrationDay with
+  | some beforeCoverage => .blocked beforeCoverage
+  | none =>
   -- Art. 47(3) excluded sector always applies (even during Art. 48(2^3) temporary inactivity).
   if isSectorExcludedFromMicro f.excludedSector then
     .value (.ineligible [.excludedSector])
   else if hasInvalidPartTimeContract f.contracts then
     .blocked (.conflict 5104 5104)
-  else if (match f.route with | .annual taxYear _ _ _ _ => taxYear != 2026 | _ => false) then
-    .blocked (.missing [.historicalText 47 1])
+  else if (match f.route, f.employeeGrace with
+      | .annual taxYear _ _ _ _, .medicalLeave _ => decide (taxYear < medicalLeaveExceptionFirstYear)
+      | _, _ => false) then
+    -- Art. 48(3^3) does not exist for this fiscal year: the leave is a suspension under Art. 48(3^1).
+    .blocked (.conflict 4833 4831)
   else if (match f.route with | .resumeActivity _ _ => !f.isExistingMicro | _ => false) then
     .blocked (.conflict 4803 4832)
   else if !f.linkedGraph.hasUniqueEntityIds then
@@ -1840,17 +1931,22 @@ def evalMicroEntryConditions (f : MicroFactsGold) : MicroVerdict MicroEligibilit
               let commonDs :=
                 if !soleMicroOk then baseCommonDs ++ [.shareholderMultiMicroNotSelected] else baseCommonDs
               let ds := if dissolving then commonDs ++ [.dissolutionWithLiquidation] else commonDs
+              let ds :=
+                if decide (taxYear ≤ entryReentryBarLastYear) && !f.isExistingMicro && f.earlierMicroTaxPayer then
+                  ds ++ [.earlierMicroTaxPayer]
+                else ds
               let filingOk := annualFilingSatisfied taxYear hasOblig filedOnTime filedDay
               let nonEmpDs := if !filingOk then ds ++ [.lateAnnualFinancialStatements] else ds
+              let ceiling := evalAnnualEntryCeilingBani taxYear f.bnrClosePrevFY
               -- Pre-compute unconditional turnover disqualification (if graph + BNR rate are present) so an
-              -- ambiguous absence (`.disputed 4701`) does not mask an already-established >100k EUR turnover breach!
+              -- ambiguous absence (`.disputed 4701`) does not mask an already-established turnover breach!
               let turnoverOverDs : List MicroDisqualificationReason :=
                 if !f.linkedGraph.hasNode f.entityId then [.missingSubjectInGraph]
-                else match f.bnrClosePrevFY with
-                     | some rate =>
-                         if f.linkedGraph.cumulatedTurnoverOneHop f.entityId ≤ eur100kInBani rate then []
+                else match ceiling with
+                     | .value ceilingBani =>
+                         if f.linkedGraph.cumulatedTurnoverOneHop f.entityId ≤ ceilingBani then []
                          else [.turnoverOver100kEur]
-                     | none => []
+                     | _ => []
               match evalEmployeeCondition f.contracts f.minWageBani f.employeeGrace f.activeContracts with
               | .blocked b =>
                   if (b == .disputed 4701 || b == .disputed 5203) && !(nonEmpDs ++ turnoverOverDs).isEmpty then
@@ -1867,13 +1963,11 @@ def evalMicroEntryConditions (f : MicroFactsGold) : MicroVerdict MicroEligibilit
                   else if !f.linkedGraph.hasNode f.entityId then
                     .value (.ineligible [.missingSubjectInGraph])
                   else
-                    match f.bnrClosePrevFY with
-                    | none => .blocked (.missing [.bnrFixingCloseFY])
-                    | some rate =>
-                        if f.linkedGraph.cumulatedTurnoverOneHop f.entityId ≤ eur100kInBani rate then
-                          .value .eligible
-                        else
-                          .value (.ineligible [.turnoverOver100kEur])
+                    (MicroVerdict.ofCore ceiling).bind fun ceilingBani =>
+                      if f.linkedGraph.cumulatedTurnoverOneHop f.entityId ≤ ceilingBani then
+                        .value .eligible
+                      else
+                        .value (.ineligible [.turnoverOver100kEur])
 
 def evalMicroEligibilityGold (f : MicroFactsGold) : MicroVerdict MicroEligibilityResult :=
   let base := evalMicroEntryConditions f
@@ -2303,23 +2397,49 @@ theorem gold_reg8c_group_loss_override_and_instalments :
       .value (.ordinaryApplies 10000, false, 12000, 7000) := by
   decide +kernel
 
-/-- **Regression 8D (Annual Micro Entry Year Guard — Never Apply 2026 EUR 100k Cap to FY 2025):**
-    A qualifying company with `800,000 lei` (`80,000,000` bani) turnover at `4.9741 RON/EUR` evaluated for
-    FY 2025 (`route := .annual 2025 ...`) returns `.blocked (.missing [.historicalText 47 1])` rather than
-    misapplying the 2026 EUR 100,000 ceiling! -/
-theorem gold_reg8d_micro_annual_blocks_2025 :
-    let bnr49741 : BnrRate := { ron4 := 49741, pos := by omega }
-    let g : LinkedGraphGold := {
-      nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 80000000 }]
-      controls := [], pfaLinks := []
-    }
-    let mf2025 : MicroFactsGold := {
+/-- An annual entry by fiscal year, for a company with one full-time employee and no linked enterprise.
+    2024 is before the stored law text, whatever the other facts are. 2025 has the 250,000 EUR ceiling at the
+    BNR rate of 31 December 2024 (1,243,525.00 lei). 2026 has the 100,000 EUR ceiling at the rate of
+    31 December 2025 (509,850.00 lei), and a rate the caller gives does not move it. 2027 needs the rate of
+    31 December 2026: without it the entry is a pending act unless another ground already decides, and with a
+    given 5.1000 the ceiling is 510,000.00 lei. The bar of `Art. 48(2)` on a company that paid the
+    microenterprise tax earlier counts for 2025 only, and the medical leave exception starts with 2026. -/
+theorem annual_entry_follows_the_stored_law :
+    let mk (taxYear turnoverBani : Nat) (rate : Option BnrRate) : MicroFactsGold := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
       contracts := [.fullTimeCIM], minWageBani := 405000
-      route := .annual 2025 false true true none
-      linkedGraph := g, bnrClosePrevFY := some bnr49741
+      route := .annual taxYear false true true none
+      linkedGraph := {
+        nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := turnoverBani }]
+        controls := [], pfaLinks := [] }
+      bnrClosePrevFY := rate
     }
-    evalMicroEligibilityGold mf2025 = .blocked (.missing [.historicalText 47 1]) := by
+    let given51 : Option BnrRate := some { ron4 := 51000, pos := by omega }
+    evalMicroEligibilityGold (mk 2024 80000000 none) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalMicroEligibilityGold { mk 2024 80000000 none with excludedSector := .banking } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalMicroEligibilityGold { mk 2026 100 none with
+      route := .newlyIncorporated (some 10), registrationDay := some (ymd 2024 12 31) } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalMicroEligibilityGold (mk 2025 124352500 none) = .value .eligible ∧
+    evalMicroEligibilityGold (mk 2025 124352501 none) = .value (.ineligible [.turnoverOver100kEur]) ∧
+    evalMicroEligibilityGold (mk 2026 50985000 none) = .value .eligible ∧
+    evalMicroEligibilityGold (mk 2026 50985001 none) = .value (.ineligible [.turnoverOver100kEur]) ∧
+    evalMicroEligibilityGold (mk 2026 50985001 given51) = .value (.ineligible [.turnoverOver100kEur]) ∧
+    evalMicroEligibilityGold (mk 2027 50985001 none) =
+      .blocked (.pendingAct "bnrYearEndEurRate" (ymd 2026 12 31)) ∧
+    evalMicroEligibilityGold { mk 2027 50985001 none with contracts := [] } =
+      .value (.ineligible [.noQualifyingEmployee]) ∧
+    evalMicroEligibilityGold (mk 2027 51000000 given51) = .value .eligible ∧
+    evalMicroEligibilityGold (mk 2027 51000001 given51) = .value (.ineligible [.turnoverOver100kEur]) ∧
+    evalMicroEligibilityGold { mk 2025 100 none with earlierMicroTaxPayer := true } =
+      .value (.ineligible [.earlierMicroTaxPayer]) ∧
+    evalMicroEligibilityGold { mk 2025 100 none with earlierMicroTaxPayer := true, isExistingMicro := true } =
+      .value .eligible ∧
+    evalMicroEligibilityGold { mk 2026 100 none with earlierMicroTaxPayer := true } = .value .eligible ∧
+    evalMicroEligibilityGold { mk 2025 100 none with employeeGrace := .medicalLeave 10 } =
+      .blocked (.conflict 4833 4831) ∧
+    evalMicroEligibilityGold { mk 2026 100 none with employeeGrace := .medicalLeave 10 } = .value .eligible := by
   decide +kernel
 
 /-! ### Final Sign-Off Closure Regressions (Regressions 9A–9C: Astra #1 & Opus G-5) -/
@@ -2586,27 +2706,31 @@ theorem gold_reg_g15_liquidation_2027_no_imca :
     evalProfitTaxDue fStub2027 = .blocked (.disputed 1817) := by
   decide +kernel
 
-/-- **Regression G-17 & G-18 (FY < 2024 Year Gate on 70% Loss Cap & Vintage Consistency):**
-    1. FY 2023 returns `.blocked (.missing [.historicalText 31 1])` (never misapplies post-2024 70% cap!).
+/-- **Regression G-17 & G-18 (Fiscal Years Before the Stored Law Text & Vintage Consistency):**
+    1. Fiscal year 2024 returns `beforeCoverage` with 1 January 2025, also for a casino, a negative adjustment
+       or a fiscal year that is not well formed, which are tested after the date.
     2. Mismatched loss vintage `{ originPeriod := 2025, originFYStartYear := 2019 }` returns `.blocked (.conflict 3101 3107)`. -/
-theorem gold_reg_g17_fy2023_blocked :
-    let f2023 : ProfitFactsGold := {
-      fy := calendarFY 2023
-      assessmentDay := ymd 2023 12 31
-      currentPeriodOrdinal := 2023
+theorem gold_reg_g17_fy2024_before_coverage :
+    let f2024 : ProfitFactsGold := {
+      fy := calendarFY 2024
+      assessmentDay := ymd 2024 12 31
+      currentPeriodOrdinal := 2024
       imcaMembers := [{ prevYearVT := 1000000, currentIndicators := { vtBani := 10000 } }]
       bnrClosePrevFY := some sampleBnrRate5
       resultInputs := { accountingRevenues := 10000, accountingExpenses := 0 }
       priorLosses := [{ originPeriod := 2020, originFYStartYear := 2020, balanceRat := 10000 }]
     }
     let fMismatch : ProfitFactsGold := {
-      f2023 with
+      f2024 with
       fy := calendarFY 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
       priorLosses := [{ originPeriod := 2025, originFYStartYear := 2019, balanceRat := 10000 }]
     }
-    evalProfitTaxDue f2023 = .blocked (.missing [.historicalText 31 1]) ∧
+    evalProfitTaxDue f2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalProfitTaxDue { f2024 with isCasinoNightclubArt18 := true } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalProfitTaxDue { f2024 with artificialAdjustmentBani := -1 } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalProfitTaxDue { f2024 with assessmentDay := ymd 2026 1 1 } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalProfitTaxDue fMismatch = .blocked (.conflict 3101 3107) := by
   decide +kernel
 
@@ -3408,7 +3532,7 @@ theorem gold_reg_c_bug06_inactivity_art45_21_and_over100_graph :
       linkedGraph := gOver100
       bnrClosePrevFY := some sampleBnrRate5
     }
-    evalMicroEligibilityGold nonRoStateEntity1999 = .blocked (.missing [.historicalText 47 1]) ∧
+    evalMicroEligibilityGold nonRoStateEntity1999 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalMicroEligibilityGold nonRoStateEntity1999 ≠ .value .eligible ∧
     evalMicroEligibilityGold nonRoStateEntity2026 =
       .value (.ineligible [.notRomanianLegalPerson]) ∧

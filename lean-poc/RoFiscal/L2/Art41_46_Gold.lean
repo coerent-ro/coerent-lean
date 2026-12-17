@@ -1387,7 +1387,6 @@ deriving DecidableEq, Repr
 inductive Art44_46Outcome where
   | computed
   | lossWindowExpiredUnderArt31
-  | notApplicablePre2024BeforeOug115Cap
   | creditBalanceReserveTaxedArt26_5
   | debitBalanceThreeYearExpenseTranches
   | zeroNetBalance
@@ -1421,17 +1420,17 @@ deriving DecidableEq, Repr
 
 private def mkArt44_46Err (st : Art44_46Outcome) : Art44_46Result :=
   { status := st
-  , netLossOrTransitionBalanceLei := if st == .invalidInput || st == .notApplicablePre2024BeforeOug115Cap then .notApplicable else .pendingEvidence
-  , recoverableThisYearOrAnnualTrancheLei := if st == .invalidInput || st == .notApplicablePre2024BeforeOug115Cap then .notApplicable else .pendingEvidence
-  , remainingExemptLossAfterThisYearLei := if st == .invalidInput || st == .notApplicablePre2024BeforeOug115Cap then .notApplicable else .pendingEvidence
+  , netLossOrTransitionBalanceLei := if st == .invalidInput then .notApplicable else .pendingEvidence
+  , recoverableThisYearOrAnnualTrancheLei := if st == .invalidInput then .notApplicable else .pendingEvidence
+  , remainingExemptLossAfterThisYearLei := if st == .invalidInput then .notApplicable else .pendingEvidence
   , remainingArt31RecoveryYears := none
   , treatedAsArt26_5ReserveArt46 := .notApplicable }
 
 /-- Evaluates `Art. 44` (net exempt-period fiscal loss + subsequent `Art. 31(1),(7),(8)` recovery tracking
-    BOTH prior-year recovery of this exempt loss AND shared-cap consumption by earlier vintages, gating
-    pre-2024 recovery years under OUG 115/2023 and rejecting `lossOriginYear < 2016`) and `Art. 46`
+    BOTH prior-year recovery of this exempt loss AND shared-cap consumption by earlier vintages in a covered
+    recovery year, rejecting `lossOriginYear < 2016`) and `Art. 46`
     (credit institutions' 31 Dec 2011 BNR Reg. 3/2009 vs 1 Jan 2012 IFRS retained-earnings difference). -/
-def evalArt44ExemptLossAndArt46BankIfrs (f : Art44_46Facts) : Art44_46Result :=
+private def art44_46Outcome (f : Art44_46Facts) : Art44_46Result :=
   let badNeg : Bool :=
     (match f.exemptPeriodTotalLossesLei with | some v => decide (v < 0) | none => false) ||
     (match f.exemptPeriodTotalProfitsLei with | some v => decide (v < 0) | none => false) ||
@@ -1475,18 +1474,9 @@ def evalArt44ExemptLossAndArt46BankIfrs (f : Art44_46Facts) : Art44_46Result :=
             , remainingArt31RecoveryYears := some 0
             , treatedAsArt26_5ReserveArt46 := .notApplicable }
           else
-            -- 2. Check origin & recovery years BEFORE demanding 2024+ 70% cap balances (`NoCapHistorical`)!
             match f.lossOriginYear, f.recoveryYear with
             | some origYr, some recYr =>
-                if recYr < 2024 then
-                  -- F7 (Loss2022X2023 / NoCapHistorical): OUG 115/2023 introduced the 70% cap from 2024!
-                  { status := .notApplicablePre2024BeforeOug115Cap
-                  , netLossOrTransitionBalanceLei := .determined netLoss
-                  , recoverableThisYearOrAnnualTrancheLei := .notApplicable
-                  , remainingExemptLossAfterThisYearLei := .notApplicable
-                  , remainingArt31RecoveryYears := none
-                  , treatedAsArt26_5ReserveArt46 := .notApplicable }
-                else match f.futureTaxableProfitLei,
+                match f.futureTaxableProfitLei,
                            f.alreadyRecoveredFromThisExemptLossPriorYearsLei,
                            f.alreadyUsedOf70PctCapThisYearByEarlierVintagesLei with
                 | some futProf, some priorRec, some capUsed =>
@@ -1557,6 +1547,19 @@ def evalArt44ExemptLossAndArt46BankIfrs (f : Art44_46Facts) : Art44_46Result :=
             , remainingArt31RecoveryYears := none
             , treatedAsArt26_5ReserveArt46 := .no }
       | _, _ => mkArt44_46Err .needsEvidence
+
+/-- First recovery year whose `Art. 31` wording the corpus holds. -/
+def art44FirstCoveredRecoveryYear : Nat := 2025
+
+/-- `Art. 44`: a recovery year before `art44FirstCoveredRecoveryYear` is before coverage, whatever the other
+    facts say. Every other case, and every `Art. 46` case, is `art44_46Outcome`. -/
+def evalArt44ExemptLossAndArt46BankIfrs (f : Art44_46Facts) : Verdict Art44_46Result :=
+  match f.operationKind, f.recoveryYear with
+  | .exemptPeriodLossAndArt31RecoveryArt44, some y =>
+      if y < art44FirstCoveredRecoveryYear then
+        .blocked (.beforeCoverage (ymd art44FirstCoveredRecoveryYear 1 1))
+      else .value (art44_46Outcome f)
+  | _, _ => .value (art44_46Outcome f)
 
 /-!
 ## 8. Universal Kernel-Checked Proofs & Concrete Regressions
@@ -1795,7 +1798,7 @@ theorem art41_46_concrete_regressions :
       originalCitDueLei := none, rectifiedCitDueLei := none, redirectedAmountLei := none, postRectificationMaxAllowanceLei := none
     }
     -- 5. Finding 7: Year-2 loss reuse (100 net - 70 prior = 30 remaining); shared cap (70 - 60 = 10); Loss2022X2023 gated!
-    let lossYr2 := evalArt44ExemptLossAndArt46BankIfrs {
+    let lossYr2 := art44_46Outcome {
       operationKind := .exemptPeriodLossAndArt31RecoveryArt44
       exemptPeriodTotalLossesLei := some 150, exemptPeriodTotalProfitsLei := some 50
       lossOriginYear := some 2024, recoveryYear := some 2026, futureTaxableProfitLei := some 100
@@ -1803,7 +1806,7 @@ theorem art41_46_concrete_regressions :
       alreadyUsedOf70PctCapThisYearByEarlierVintagesLei := some 0
       bnrReg3_2009SpecificProvisionsDec31_2011Lei := none, ifrsImpairmentAdjustmentsJan1_2012Lei := none
     }
-    let lossCapShare := evalArt44ExemptLossAndArt46BankIfrs {
+    let lossCapShare := art44_46Outcome {
       operationKind := .exemptPeriodLossAndArt31RecoveryArt44
       exemptPeriodTotalLossesLei := some 150, exemptPeriodTotalProfitsLei := some 50
       lossOriginYear := some 2024, recoveryYear := some 2026, futureTaxableProfitLei := some 100
@@ -1837,7 +1840,7 @@ theorem art41_46_concrete_regressions :
       transferredAssetLiabilitySharePct := none, transferorContinuesToExistArt41_13_b := none
       cpiIndexAdjustmentPct := some 5
     }
-    let firstBan := evalArt44ExemptLossAndArt46BankIfrs {
+    let firstBan := art44_46Outcome {
       operationKind := .exemptPeriodLossAndArt31RecoveryArt44
       exemptPeriodTotalLossesLei := some 100, exemptPeriodTotalProfitsLei := some 0
       lossOriginYear := some 2024, recoveryYear := some 2025, futureTaxableProfitLei := some 100
@@ -1987,12 +1990,12 @@ theorem art41_46_concrete_regressions :
     lossYr2.recoverableThisYearOrAnnualTrancheLei = .determined 30 ∧
     lossYr2.remainingExemptLossAfterThisYearLei = .determined 0 ∧
     lossCapShare.recoverableThisYearOrAnnualTrancheLei = .determined 10 ∧
-    loss2023.status = .notApplicablePre2024BeforeOug115Cap ∧
+    loss2023 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     earlyPay0.adjustedPriorYearBaseLei = .determined 140000 ∧
     earlyPay0.quarterlyAdvanceAmountLei = .determined 10500 ∧
     earlyNewco.status = .invalidInput ∧
     firstBan.status = .invalidInput ∧
-    noCapHist.status = .notApplicablePre2024BeforeOug115Cap ∧
+    noCapHist = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     longFy.status = .invalidInput ∧
     interim2016.status = .invalidInput ∧
     trans16_5Ask.status = .needsEvidence ∧

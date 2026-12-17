@@ -7,6 +7,7 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
 import RoFiscal.L1.Resolve
+import RoFiscal.Parameters.Companies
 
 namespace RoFiscal.L2.Art13_19_Gold
 
@@ -398,7 +399,6 @@ inductive Art18s1Outcome where
   | ordinaryCitOrAdvanceExceedsImca
   | outsideImcaTurnoverBelow50MEurOrArt15
   | imcaRepealedAfterSunsetArt18s1_17
-  | beforeImcaCommencement
   | excludedFromImcaUnderAnreArt18s1_14
   | missingGroupCommunicationArt18s1_8
   | advanceComparisonImcaHigher
@@ -598,22 +598,36 @@ private def inScopeImca (f : Art18s1ImcaFacts) (prior rate : Rat) : Art18s1ImcaR
   if vt < 0 || vs < 0 || i < 0 || a < 0 then return invalid
   return settle (imcaFloor rate vt vs i a) []
 
+/-- First fiscal year whose `Art. 18^1` wording the corpus holds. An earlier fiscal year is answered with
+    `beforeCoverage`. -/
+def imcaFirstCoveredYear : Nat := 2025
+
 /-- Art. 18^1(1),(8),(13)-(17). Check the period and threshold before any member reports.
-    The closing exchange rate and prior turnover concern the entire preceding financial year. -/
-def evalArt18s1Imca2026RateScopeCreditsAndGroup (f : Art18s1ImcaFacts) : Art18s1ImcaResult :=
-  if f.fiscalYearEndYear != f.fiscalYearStartYear + (if f.isModifiedFiscalYear then 1 else 0) then
-    { status := .invalidInput }
-  else if f.fiscalYearStartYear > 2026 then outsideImca .imcaRepealedAfterSunsetArt18s1_17
-  else if f.fiscalYearStartYear < 2024 then outsideImca .beforeImcaCommencement
-  else if f.isArt15ExcludedEntity then outsideImca .outsideImcaTurnoverBelow50MEurOrArt15
-  else match f.priorYearTurnoverVtMinusVsLei, f.priorFyClosingEurRate with
-  | some prior, some fx =>
-      if prior < 0 || fx ≤ 0 then { status := .invalidInput }
-      else if prior ≤ 50000000 * fx then outsideImca .outsideImcaTurnoverBelow50MEurOrArt15
-      else inScopeImca f prior (if f.fiscalYearStartYear == 2026 then 1 / 2 else 1)
-  | _, _ =>
-      { status := .needsEvidence, grossImcaBeforeCreditsLei := .pendingEvidence
-        comparisonTaxOrAdvancesLei := .pendingEvidence, netTaxDueAfterImcaCreditsLei := .pendingEvidence }
+    The closing exchange rate and prior turnover concern the entire preceding financial year.
+    A fiscal year before `imcaFirstCoveredYear` is before coverage, whatever the other facts say. The rate
+    (`minimumTurnoverTaxRate`, in percent here) and the euro scope amount (`minimumTurnoverTaxScopeTurnover`)
+    are those in force on 1 January of the start year: 1% for 2025 and 0.5% for 2026 (`Art. 18^1(16)`). -/
+def evalArt18s1Imca2026RateScopeCreditsAndGroup (f : Art18s1ImcaFacts) : Verdict Art18s1ImcaResult :=
+  if f.fiscalYearStartYear < imcaFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd imcaFirstCoveredYear 1 1))
+  else if f.fiscalYearEndYear != f.fiscalYearStartYear + (if f.isModifiedFiscalYear then 1 else 0) then
+    .value { status := .invalidInput }
+  else if f.fiscalYearStartYear > 2026 then .value (outsideImca .imcaRepealedAfterSunsetArt18s1_17)
+  else if f.isArt15ExcludedEntity then .value (outsideImca .outsideImcaTurnoverBelow50MEurOrArt15)
+  else
+    let firstDay := ymd f.fiscalYearStartYear 1 1
+    match Parameters.Companies.minimumTurnoverTaxRate.on firstDay,
+      Parameters.Companies.minimumTurnoverTaxScopeTurnover.on firstDay with
+    | .inForce (some rate) _, .inForce (some scopeEur) _ =>
+        match f.priorYearTurnoverVtMinusVsLei, f.priorFyClosingEurRate with
+        | some prior, some fx =>
+            if prior < 0 || fx ≤ 0 then .value { status := .invalidInput }
+            else if prior ≤ (scopeEur : Rat) * fx then .value (outsideImca .outsideImcaTurnoverBelow50MEurOrArt15)
+            else .value (inScopeImca f prior (rate.toRat * 100))
+        | _, _ =>
+            .value { status := .needsEvidence, grossImcaBeforeCreditsLei := .pendingEvidence
+                     comparisonTaxOrAdvancesLei := .pendingEvidence, netTaxDueAfterImcaCreditsLei := .pendingEvidence }
+    | _, _ => .value (outsideImca .imcaRepealedAfterSunsetArt18s1_17)
 
 /-!
 ## 6. IMCA OMFP Asset Eligibility, ANRE >95% Energy Exclusion & I/A Asset Retention (`Arts. 18^1(12), (14), (15)`)
@@ -912,8 +926,17 @@ theorem art18s1_17_repealed_after_sunset
     (f : Art18s1ImcaFacts)
     (hEq : f.fiscalYearEndYear = f.fiscalYearStartYear + (if f.isModifiedFiscalYear then 1 else 0))
     (hGt : f.fiscalYearStartYear > 2026) :
-    (evalArt18s1Imca2026RateScopeCreditsAndGroup f).status = .imcaRepealedAfterSunsetArt18s1_17 := by
-  simp [evalArt18s1Imca2026RateScopeCreditsAndGroup, hEq, hGt, outsideImca]
+    evalArt18s1Imca2026RateScopeCreditsAndGroup f = .value (outsideImca .imcaRepealedAfterSunsetArt18s1_17) := by
+  have hCovered : ¬ f.fiscalYearStartYear < imcaFirstCoveredYear := by unfold imcaFirstCoveredYear; omega
+  simp [evalArt18s1Imca2026RateScopeCreditsAndGroup, hCovered, hEq, hGt]
+
+/-- A fiscal year that starts before 2025 is before coverage, whatever the other facts say. -/
+theorem art18s1_before_2025_is_before_coverage (f : Art18s1ImcaFacts) (hBefore : f.fiscalYearStartYear < 2025) :
+    evalArt18s1Imca2026RateScopeCreditsAndGroup f = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  have h : f.fiscalYearStartYear < imcaFirstCoveredYear := hBefore
+  unfold evalArt18s1Imca2026RateScopeCreditsAndGroup
+  simp only [h, ↓reduceIte]
+  rfl
 
 /-- Art. 15(5) blocks the specific entity exemption regardless of unrelated amounts. -/
 theorem art15_5_state_aid_noncompliance_blocks_art15
@@ -966,7 +989,7 @@ theorem art13_19_concrete_regressions :
       art18ActivityTaxableProfitLei := some 100000
     }
     -- 3. Art. 18^1(16)+(11^1): Modified FY 2026-2027 uses 0.5% rate; base 400M -> 2M IMCA; R&D 5M -> 400k credit -> 1.6M net
-    let imca26 := evalArt18s1Imca2026RateScopeCreditsAndGroup {
+    let imca26 := match evalArt18s1Imca2026RateScopeCreditsAndGroup {
       isModifiedFiscalYear := true, fiscalYearStartYear := 2026, fiscalYearEndYear := 2027
       isArt15ExcludedEntity := false, isFiscalGroup := false
       regulatedOrLicensedByAnreArt18s1_14 := some false
@@ -986,7 +1009,9 @@ theorem art13_19_concrete_regressions :
       beneficiaryInAnafRegistryAtContractDateArt18s1_11 := none
       eligibleRdProjectExpensesArt20Lei := some 5000000
       allGroupMembersCommunicatedIndividualImcaArt18s1_8 := none
-    }
+    } with
+      | .value r => r
+      | _ => { status := .invalidInput }
     -- 4. Art. 18^1(14): ANRE operator 96M / 100M = 96% (> 95%) -> excluded from IMCA
     let anre := evalArt18s1AnreExclusionAndAssetRetention {
       checkKind := .anreEnergyExclusionArt18s1_14

@@ -7,4 +7,5 @@ import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Investment
 import RoFiscal.Parameters.LocalTaxes
 import RoFiscal.Parameters.Payroll
+import RoFiscal.Parameters.Profit
 import RoFiscal.Parameters.Vat
