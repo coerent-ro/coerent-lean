@@ -20415,8 +20415,8 @@
     "plain"
   ],
   "RoFiscal.L2.Art457_Gold.Art457RateAuthorityResult.prior2025Rate": [
-    "Prior 2025 council residential building rate",
-    "Cota consiliului pentru clădiri rezidențiale stabilită pentru anul 2025",
+    "Council residential building rate of the floor year (2025 for fiscal year 2026, 2026 from fiscal year 2027)",
+    "Cota consiliului pentru clădiri rezidențiale din anul de prag (2025 pentru anul fiscal 2026, 2026 din anul fiscal 2027)",
     "rate"
   ],
   "RoFiscal.L2.Art457_Gold.Art457RateAuthorityResult.rateFloorStatus": [
@@ -20990,8 +20990,8 @@
     "plain"
   ],
   "RoFiscal.L2.Art457_Gold.evalArt457RateAuthority.prior2025RateOpt": [
-    "Council residential building rate established for 2025",
-    "Cota impozitului pe clădiri rezidențiale stabilită pentru anul 2025",
+    "Council residential building rate of the floor year (2025 for fiscal year 2026, 2026 from fiscal year 2027)",
+    "Cota impozitului pe clădiri rezidențiale din anul de prag (2025 pentru anul fiscal 2026, 2026 din anul fiscal 2027)",
     "rate"
   ],
   "RoFiscal.L2.Art457_Gold.evalArt457RateAuthority.refYear": [
@@ -55220,8 +55220,8 @@
     "rate"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.CouncilRate.prior2025Rate": [
-    "Local council tax rate for 2025",
-    "Cota stabilită de consiliul local pentru 2025",
+    "Local council rate of the floor year (2025 for fiscal year 2026, 2026 from fiscal year 2027)",
+    "Cota stabilită de consiliul local pentru anul de prag (2025 pentru anul fiscal 2026, 2026 din anul fiscal 2027)",
     "rate"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.Delivery.never": [

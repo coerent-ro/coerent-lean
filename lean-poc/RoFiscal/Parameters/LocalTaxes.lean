@@ -8,7 +8,7 @@ namespace RoFiscal.Parameters.LocalTaxes
 
 open RoFiscal.Core
 
-/-- Supplementary rate that the local council added to the building, land and vehicle tax of the fiscal year (OUG nr. 52/2026 art. II alin. (2)): 0 or 7.3 -/
+/-- Supplementary rate that the local council added to the building, land and vehicle tax of the fiscal year (OUG nr. 52/2026 art. II alin. (2)): 0 or 7.3. The 0 of 2026 is inferred: the paragraph provides the rate only for fiscal year 2027 -/
 def councilSupplementaryRate : Schedule Rate :=
   { name := "councilSupplementaryRate"
     earliest := { first := ymd 2026 1 1, value := { num := 0, den := 1, den_pos := by decide }, source := ⟨"OUG nr. 52/2026", "art. II alin. (2)"⟩ }
