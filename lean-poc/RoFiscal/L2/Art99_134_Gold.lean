@@ -665,11 +665,14 @@ structure Art117Result where
 deriving DecidableEq, Repr
 
 /-- Public Gold catalog evaluator for `Fiscal Code Art. 117`.
+    - Blocks a decision day before `firstCoveredDay` with `.beforeCoverage`, before any other fact.
     - Verifies tax-authority CPF establishment and unidentified-source status (short-circuiting to
       `.outOfScope` whenever either cumulative requirement is `some false`, and requesting missing
-      evidence otherwise), gates the 70% rate from `2024-07-01` onward, and combines 70% tax with
-      CPF tax-decision accessories (`interest + penalties`). -/
+      evidence otherwise), and combines 70% tax with CPF tax-decision accessories (`interest + penalties`). -/
 def evalArt117UnidentifiedSourceAssessment (inp : Art117Input) : Verdict Art117Result :=
+  if inp.taxDecisionDay < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else
   match inp.establishedByTaxAuthorityUnderCpf, inp.incomeSourceUnidentified with
   | some false, _ | _, some false =>
       .blocked (.outOfScope scopeIdArt117SourceIdentifiedOrNoAudit)
@@ -683,9 +686,6 @@ def evalArt117UnidentifiedSourceAssessment (inp : Art117Input) : Verdict Art117R
         totalDecisionPayableBani := none
         assessedByTaxAuthorityDecision := none }
   | some true, some true =>
-      if inp.taxDecisionDay < firstCoveredDay then
-        .blocked (.beforeCoverage firstCoveredDay)
-      else
         let tax : Rat := (inp.adjustedTaxableBaseBani : Rat) * rate70Pct.toRat
         let taxR : Bani := roundArt66HalfDownRat tax
         let acc : Nat := inp.assessedCpfInterestBani + inp.assessedCpfPenaltiesBani
@@ -697,6 +697,12 @@ def evalArt117UnidentifiedSourceAssessment (inp : Art117Input) : Verdict Art117R
           totalAccessoriesBani := some acc
           totalDecisionPayableBani := some (taxR + (acc : Int))
           assessedByTaxAuthorityDecision := some true }
+
+/-- A decision day before the first covered day is blocked, whatever the audit facts, also missing ones. -/
+theorem art117_before_coverage (inp : Art117Input) (h : inp.taxDecisionDay < firstCoveredDay) :
+    evalArt117UnidentifiedSourceAssessment inp = .blocked (.beforeCoverage firstCoveredDay) := by
+  unfold evalArt117UnidentifiedSourceAssessment
+  simp [h]
 
 /-!
 ## 7. Articles 121(1) & 124 — Annual Tax Bonification & Co-Ownership Allocation

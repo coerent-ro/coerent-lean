@@ -32,4 +32,98 @@ def propertyTransferLongHoldingTaxRate : Schedule Rate :=
 
 theorem propertyTransferLongHoldingTaxRate_wellFormed : propertyTransferLongHoldingTaxRate.wellFormed = true := by decide +kernel
 
+/-- Monthly non-taxable amount deducted from a pension, art. 100 alin. (1), by the pension month -/
+def pensionNonTaxableMonthlyAmount : Schedule Nat :=
+  { name := "pensionNonTaxableMonthlyAmount"
+    earliest := { first := ymd 2025 1 1, value := 300000, source := ⟨"Legea nr. 227/2015", "art. 100 alin. (1)"⟩ }
+    later := [] }
+
+theorem pensionNonTaxableMonthlyAmount_wellFormed : pensionNonTaxableMonthlyAmount.wellFormed = true := by decide +kernel
+
+/-- Tax rate on the monthly taxable income from pensions, art. 101 alin. (2), by the pension month -/
+def pensionIncomeTaxRate : Schedule Rate :=
+  { name := "pensionIncomeTaxRate"
+    earliest := { first := ymd 2025 3 13, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"OUG nr. 11/2025", "art. I pct. 1; Legea nr. 227/2015 art. 101 alin. (2)"⟩ }
+    later := [] }
+
+theorem pensionIncomeTaxRate_wellFormed : pensionIncomeTaxRate.wellFormed = true := by decide +kernel
+
+/-- Tax rate on a gambling payout up to 10,000 lei, art. 110 alin. (2), by the payment date -/
+def gamblingFirstBracketTaxRate : Schedule Rate :=
+  { name := "gamblingFirstBracketTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 3, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 110 alin. (2)"⟩ }
+    later := [
+      { first := ymd 2025 8 1, value := { num := 1, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 141/2025", "art. II pct. 8; art. VII alin. (1) lit. b)"⟩ }
+    ] }
+
+theorem gamblingFirstBracketTaxRate_wellFormed : gamblingFirstBracketTaxRate.wellFormed = true := by decide +kernel
+
+/-- Fixed tax on the first 10,000 lei of a gambling payout above 10,000 lei up to 66,750 lei, art. 110 alin. (2), by the payment date -/
+def gamblingSecondBracketBaseAmount : Schedule Nat :=
+  { name := "gamblingSecondBracketBaseAmount"
+    earliest := { first := ymd 2025 1 1, value := 30000, source := ⟨"Legea nr. 227/2015", "art. 110 alin. (2)"⟩ }
+    later := [
+      { first := ymd 2025 8 1, value := 40000, source := ⟨"Legea nr. 141/2025", "art. II pct. 8; art. VII alin. (1) lit. b)"⟩ }
+    ] }
+
+theorem gamblingSecondBracketBaseAmount_wellFormed : gamblingSecondBracketBaseAmount.wellFormed = true := by decide +kernel
+
+/-- Fixed tax on the first 66,750 lei of a gambling payout above 66,750 lei, art. 110 alin. (2) and (2^2), by the payment date -/
+def gamblingThirdBracketBaseAmount : Schedule Nat :=
+  { name := "gamblingThirdBracketBaseAmount"
+    earliest := { first := ymd 2025 1 1, value := 1165000, source := ⟨"Legea nr. 227/2015", "art. 110 alin. (2)"⟩ }
+    later := [
+      { first := ymd 2025 8 1, value := 1175000, source := ⟨"Legea nr. 141/2025", "art. II pct. 8; art. VII alin. (1) lit. b)"⟩ }
+    ] }
+
+theorem gamblingThirdBracketBaseAmount_wellFormed : gamblingThirdBracketBaseAmount.wellFormed = true := by decide +kernel
+
+/-- Tax rate on interest income of art. 97 alin. (1) to (3), by the day the interest is credited -/
+def interestIncomeTaxRate : Schedule Rate :=
+  { name := "interestIncomeTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 97 alin. (1)-(3)"⟩ }
+    later := [] }
+
+theorem interestIncomeTaxRate_wellFormed : interestIncomeTaxRate.wellFormed = true := by decide +kernel
+
+/-- Tax rate on the net income from each prize, art. 110 alin. (1), by the income year -/
+def prizeIncomeTaxRate : Schedule Rate :=
+  { name := "prizeIncomeTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 110 alin. (1)"⟩ }
+    later := [] }
+
+theorem prizeIncomeTaxRate_wellFormed : prizeIncomeTaxRate.wellFormed = true := by decide +kernel
+
+/-- Non-taxable amount of each prize, art. 110 alin. (4) lit. a), by the income year -/
+def prizeNonTaxableAmount : Schedule Nat :=
+  { name := "prizeNonTaxableAmount"
+    earliest := { first := ymd 2025 1 1, value := 60000, source := ⟨"Legea nr. 227/2015", "art. 110 alin. (4) lit. a)"⟩ }
+    later := [] }
+
+theorem prizeNonTaxableAmount_wellFormed : prizeNonTaxableAmount.wellFormed = true := by decide +kernel
+
+/-- Tax rate on income from the liquidation of a legal person or a reduction of its share capital, art. 97 alin. (5), by the income year -/
+def liquidationIncomeTaxRate : Schedule Rate :=
+  { name := "liquidationIncomeTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 97 alin. (5)"⟩ }
+    later := [] }
+
+theorem liquidationIncomeTaxRate_wellFormed : liquidationIncomeTaxRate.wellFormed = true := by decide +kernel
+
+/-- Tax rate on income whose source has not been identified, art. 117, by the income year -/
+def unidentifiedSourceIncomeTaxRate : Schedule Rate :=
+  { name := "unidentifiedSourceIncomeTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 7, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 117"⟩ }
+    later := [] }
+
+theorem unidentifiedSourceIncomeTaxRate_wellFormed : unidentifiedSourceIncomeTaxRate.wellFormed = true := by decide +kernel
+
+/-- Tax rate on agricultural income set by the annual income norm, art. 107 alin. (1), by the income year -/
+def agricultureNormIncomeTaxRate : Schedule Rate :=
+  { name := "agricultureNormIncomeTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 107 alin. (1)"⟩ }
+    later := [] }
+
+theorem agricultureNormIncomeTaxRate_wellFormed : agricultureNormIncomeTaxRate.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Investment

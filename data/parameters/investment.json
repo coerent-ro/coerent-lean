@@ -18,10 +18,12 @@
       "title": {"en": "Tax rate on the transfer between living persons of real property held up to 3 years, by the transfer date", "ro": "Cota de impozit la transferul prin acte între vii al proprietăților imobiliare deținute până la 3 ani inclusiv, după data transferului"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "3", "act": "Legea nr. 227/2015", "provision": "art. 111 alin. (1) lit. a)",
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "3", "act": "Legea nr. 227/2015", "provision": "art. 111 alin. (1) lit. a)",
          "evidence": [
            {"file": "fiscal_code_dated_articles.json", "quote": "a) 3% pentru construcțiile de orice fel și terenurile aferente acestora, precum și asupra terenurilor de orice fel fără construcții, deținute o perioadă de până la 3 ani inclusiv"},
-           {"file": "fiscal_code_official.json", "quote": "a) 3% pentru construcțiile de orice fel și terenurile aferente acestora, precum și asupra terenurilor de orice fel fără construcții, deținute o perioadă de până la 3 ani inclusiv"}
+           {"file": "fiscal_code_official.json", "quote": "a) 3% pentru construcțiile de orice fel și terenurile aferente acestora, precum și asupra terenurilor de orice fel fără construcții, deținute o perioadă de până la 3 ani inclusiv"},
+           {"file": "law_texts/og_16_2022.json", "quote": "a) 3% pentru construcţiile de orice fel şi terenurile aferente acestora, precum şi asupra terenurilor de orice fel fără construcţii, deţinute o perioadă de până la 3 ani inclusiv"},
+           {"file": "law_texts/og_16_2022.json", "quote": "prevederile art. I intră în vigoare la data de 1 ianuarie 2023, cu următoarele excepţii"}
          ]}
       ]
     },
@@ -30,10 +32,162 @@
       "title": {"en": "Tax rate on the transfer between living persons of real property held more than 3 years, by the transfer date", "ro": "Cota de impozit la transferul prin acte între vii al proprietăților imobiliare deținute mai mult de 3 ani, după data transferului"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "1", "act": "Legea nr. 227/2015", "provision": "art. 111 alin. (1) lit. b)",
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "1", "act": "Legea nr. 227/2015", "provision": "art. 111 alin. (1) lit. b)",
          "evidence": [
            {"file": "fiscal_code_dated_articles.json", "quote": "b) 1% pentru imobilele descrise la lit. a) , deținute o perioadă mai mare de 3 ani"},
-           {"file": "fiscal_code_official.json", "quote": "b) 1% pentru imobilele descrise la lit. a) , deținute o perioadă mai mare de 3 ani"}
+           {"file": "fiscal_code_official.json", "quote": "b) 1% pentru imobilele descrise la lit. a) , deținute o perioadă mai mare de 3 ani"},
+           {"file": "law_texts/og_16_2022.json", "quote": "b) 1% pentru imobilele descrise la lit. a), deţinute o perioadă mai mare de 3 ani"},
+           {"file": "law_texts/og_16_2022.json", "quote": "prevederile art. I intră în vigoare la data de 1 ianuarie 2023, cu următoarele excepţii"}
+         ]}
+      ]
+    },
+    {
+      "name": "pensionNonTaxableMonthlyAmount",
+      "title": {"en": "Monthly non-taxable amount deducted from a pension, art. 100 alin. (1), by the pension month", "ro": "Suma neimpozabilă lunară dedusă din venitul din pensie, art. 100 alin. (1), după luna pensiei"},
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "3000", "act": "Legea nr. 227/2015", "provision": "art. 100 alin. (1)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "Venitul impozabil lunar din pensii se stabilește prin deducerea din venitul din pensie a sumei neimpozabile lunare de 3.000 lei."},
+           {"file": "fiscal_code_official.json", "quote": "Venitul impozabil lunar din pensii se stabilește prin deducerea din venitul din pensie a sumei neimpozabile lunare de 3.000 lei și, după caz, a contribuției de asigurări sociale de sănătate"}
+         ]}
+      ]
+    },
+    {
+      "name": "pensionIncomeTaxRate",
+      "title": {"en": "Tax rate on the monthly taxable income from pensions, art. 101 alin. (2), by the pension month", "ro": "Cota de impozit pe venitul impozabil lunar din pensii, art. 101 alin. (2), după luna pensiei"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-03-13", "value": "10", "act": "OUG nr. 11/2025", "provision": "art. I pct. 1; Legea nr. 227/2015 art. 101 alin. (2)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "Impozitul se calculează prin aplicarea cotei de impunere de 10% asupra venitului impozabil lunar din pensii determinat potrivit art. 100"},
+           {"file": "amendment_events.jsonl", "quote": "la 13-03-2025, Articolul 101 , Capitolul VI , Titlul IV a fost modificat de Punctul 1. , Articolul I din ORDONANȚA DE URGENȚĂ nr. 11 din 13 martie 2025"}
+         ]}
+      ]
+    },
+    {
+      "name": "gamblingFirstBracketTaxRate",
+      "title": {"en": "Tax rate on a gambling payout up to 10,000 lei, art. 110 alin. (2), by the payment date", "ro": "Cota de impozit pe un câștig din jocuri de noroc de până la 10.000 lei, art. 110 alin. (2), după data plății"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "3", "act": "Legea nr. 227/2015", "provision": "art. 110 alin. (2)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "până la 10.000 inclusiv 3%"}
+         ]},
+        {"from": "2025-08-01", "value": "4", "act": "Legea nr. 141/2025", "provision": "art. II pct. 8; art. VII alin. (1) lit. b)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "până la 10.000 inclusiv 4%"},
+           {"file": "fiscal_code_official.json", "quote": "până la 10.000 inclusiv 4%"},
+           {"file": "amendment_events.jsonl", "quote": "la 01-08-2025, Alineatul (2) , Articolul 110 , Capitolul VIII , Titlul IV a fost modificat de Punctul 8. , Articolul II din LEGEA nr. 141 din 25 iulie 2025"},
+           {"file": "amendment_events.jsonl", "quote": "b) prevederile art. II pct. 4, 8 și 9 se aplică pentru veniturile plătite începând cu data de 1 august 2025"}
+         ]}
+      ]
+    },
+    {
+      "name": "gamblingSecondBracketBaseAmount",
+      "title": {"en": "Fixed tax on the first 10,000 lei of a gambling payout above 10,000 lei up to 66,750 lei, art. 110 alin. (2), by the payment date", "ro": "Impozitul fix pe primii 10.000 lei ai unui câștig din jocuri de noroc de peste 10.000 lei până la 66.750 lei, art. 110 alin. (2), după data plății"},
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "300", "act": "Legea nr. 227/2015", "provision": "art. 110 alin. (2)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "peste 10.000-66.750 inclusiv 300 + 20% pentru ceea ce depășește suma de 10.000"}
+         ]},
+        {"from": "2025-08-01", "value": "400", "act": "Legea nr. 141/2025", "provision": "art. II pct. 8; art. VII alin. (1) lit. b)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "peste 10.000-66.750 inclusiv 400 + 20% pentru ceea ce depășește suma de 10.000"},
+           {"file": "fiscal_code_official.json", "quote": "peste 10.000-66.750 inclusiv 400 + 20% pentru ceea ce depășește suma de 10.000"},
+           {"file": "amendment_events.jsonl", "quote": "la 01-08-2025, Alineatul (2) , Articolul 110 , Capitolul VIII , Titlul IV a fost modificat de Punctul 8. , Articolul II din LEGEA nr. 141 din 25 iulie 2025"},
+           {"file": "amendment_events.jsonl", "quote": "b) prevederile art. II pct. 4, 8 și 9 se aplică pentru veniturile plătite începând cu data de 1 august 2025"}
+         ]}
+      ]
+    },
+    {
+      "name": "gamblingThirdBracketBaseAmount",
+      "title": {"en": "Fixed tax on the first 66,750 lei of a gambling payout above 66,750 lei, art. 110 alin. (2) and (2^2), by the payment date", "ro": "Impozitul fix pe primii 66.750 lei ai unui câștig din jocuri de noroc de peste 66.750 lei, art. 110 alin. (2) și (2^2), după data plății"},
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "11650", "act": "Legea nr. 227/2015", "provision": "art. 110 alin. (2)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "peste 66.750 11.650 + 40% pentru ceea ce depășește suma de 66.750"}
+         ]},
+        {"from": "2025-08-01", "value": "11750", "act": "Legea nr. 141/2025", "provision": "art. II pct. 8; art. VII alin. (1) lit. b)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "peste 66.750 11.750 + 40% pentru ceea ce depășește suma de 66.750"},
+           {"file": "fiscal_code_official.json", "quote": "peste 66.750 11.750 + 40% pentru ceea ce depășește suma de 66.750"},
+           {"file": "amendment_events.jsonl", "quote": "la 01-08-2025, Alineatul (2) , Articolul 110 , Capitolul VIII , Titlul IV a fost modificat de Punctul 8. , Articolul II din LEGEA nr. 141 din 25 iulie 2025"},
+           {"file": "amendment_events.jsonl", "quote": "b) prevederile art. II pct. 4, 8 și 9 se aplică pentru veniturile plătite începând cu data de 1 august 2025"}
+         ]}
+      ]
+    },
+    {
+      "name": "interestIncomeTaxRate",
+      "title": {"en": "Tax rate on interest income of art. 97 alin. (1) to (3), by the day the interest is credited", "ro": "Cota de impozit pe veniturile din dobânzi de la art. 97 alin. (1)-(3), după data înregistrării dobânzii în cont"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 97 alin. (1)-(3)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "se impun cu o cotă de 10% din suma acestora, impozitul fiind final, indiferent de data constituirii raportului juridic"},
+           {"file": "fiscal_code_official.json", "quote": "se impun cu o cotă de 10% din suma acestora, impozitul fiind final, indiferent de data constituirii raportului juridic"}
+         ]}
+      ]
+    },
+    {
+      "name": "prizeIncomeTaxRate",
+      "title": {"en": "Tax rate on the net income from each prize, art. 110 alin. (1), by the income year", "ro": "Cota de impozit pe venitul net din fiecare premiu, art. 110 alin. (1), după anul venitului"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 110 alin. (1)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "Veniturile sub formă de premii se impun, prin reținerea la sursă, cu o cotă de 10% aplicată asupra venitului net realizat din fiecare premiu"},
+           {"file": "fiscal_code_official.json", "quote": "Veniturile sub formă de premii se impun, prin reținerea la sursă, cu o cotă de 10% aplicată asupra venitului net realizat din fiecare premiu"}
+         ]}
+      ]
+    },
+    {
+      "name": "prizeNonTaxableAmount",
+      "title": {"en": "Non-taxable amount of each prize, art. 110 alin. (4) lit. a), by the income year", "ro": "Suma neimpozabilă a fiecărui premiu, art. 110 alin. (4) lit. a), după anul venitului"},
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "600", "act": "Legea nr. 227/2015", "provision": "art. 110 alin. (4) lit. a)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "a) premii sub valoarea sumei neimpozabile stabilite în sumă de 600 lei, inclusiv, realizate de contribuabil pentru fiecare premiu"},
+           {"file": "fiscal_code_official.json", "quote": "a) premii sub valoarea sumei neimpozabile stabilite în sumă de 600 lei, inclusiv, realizate de contribuabil pentru fiecare premiu"}
+         ]}
+      ]
+    },
+    {
+      "name": "liquidationIncomeTaxRate",
+      "title": {"en": "Tax rate on income from the liquidation of a legal person or a reduction of its share capital, art. 97 alin. (5), by the income year", "ro": "Cota de impozit pe venitul din lichidarea unei persoane juridice sau din reducerea capitalului social, art. 97 alin. (5), după anul venitului"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 97 alin. (5)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "care nu reprezintă distribuții în bani sau în natură ca urmare a restituirii cotei-părți din aporturi se impun cu o cotă de 10%, impozitul fiind final"},
+           {"file": "fiscal_code_official.json", "quote": "care nu reprezintă distribuții în bani sau în natură ca urmare a restituirii cotei-părți din aporturi se impun cu o cotă de 10%, impozitul fiind final"}
+         ]}
+      ]
+    },
+    {
+      "name": "unidentifiedSourceIncomeTaxRate",
+      "title": {"en": "Tax rate on income whose source has not been identified, art. 117, by the income year", "ro": "Cota de impozit pe veniturile a căror sursă nu a fost identificată, art. 117, după anul venitului"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "70", "act": "Legea nr. 227/2015", "provision": "art. 117",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "se impun cu o cotă de 70% aplicată asupra bazei impozabile ajustate"},
+           {"file": "fiscal_code_official.json", "quote": "se impun cu o cotă de 70% aplicată asupra bazei impozabile ajustate"}
+         ]}
+      ]
+    },
+    {
+      "name": "agricultureNormIncomeTaxRate",
+      "title": {"en": "Tax rate on agricultural income set by the annual income norm, art. 107 alin. (1), by the income year", "ro": "Cota de impozit pe venitul din activități agricole stabilit pe baza normei anuale de venit, art. 107 alin. (1), după anul venitului"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 107 alin. (1)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "Impozitul pe venitul din activități agricole se calculează de către contribuabil prin aplicarea unei cote de 10% asupra venitului anual din activități agricole stabilit pe baza normei anuale de venit"},
+           {"file": "fiscal_code_official.json", "quote": "Impozitul pe venitul din activități agricole se calculează de către contribuabil prin aplicarea unei cote de 10% asupra venitului anual din activități agricole stabilit pe baza normei anuale de venit"}
          ]}
       ]
     }

@@ -285,11 +285,15 @@ private def stayIsInvalidOrOutsideYear (year : Nat) (s : Art83GuestStayRecord) :
       derives per-dwelling `(guestId, roomId)` calendar-year continuous stays merging contiguous/back-to-back
       bookings and counting fractional days and year-end nights accurately (`Art. 83(3)`), and prioritizes
       mandatory `> 7` rooms reclassification to `Art. 68^3` (`Art. 83(4)`) before reverting `≤ 7` rooms with
-      `> 30`-day stays to ordinary Chapter XI rental (`Art. 89`). -/
+      `> 30`-day stays to ordinary Chapter XI rental (`Art. 89`).
+    - Blocks an income year before `firstCoveredIncomeYear` with `.beforeCoverage`, for every kind of letting. -/
 def evalArt83RentalScopeAndShortTerm (inp : Art83RentalScopeInput) : Verdict Art83RentalScopeResult :=
   let totalRooms := if inp.rentalNature == .shortTermPersonalRooms then
       inp.dwellings.foldl (fun acc d => acc + d.roomsLetShortTermCount) 0
     else 0
+  if inp.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else
   match inp.holderCapacity with
   | .unknownHolderCapacity =>
       .value {
@@ -354,9 +358,7 @@ def evalArt83RentalScopeAndShortTerm (inp : Art83RentalScopeInput) : Verdict Art
             appliesChapterXIArt89 := some false
             leaseRegistrationRequiredArt83s5 := some false }
       | .shortTermPersonalRooms =>
-          if inp.incomeYear < firstCoveredIncomeYear then
-            .blocked (.beforeCoverage firstCoveredDay)
-          else if inp.incomeYear < 2026 then
+          if inp.incomeYear < 2026 then
             .blocked (.missing [.historicalText 83 2])
           else if hasDuplicateNat (inp.dwellings.map (fun d => d.dwellingId)) then
             .blocked (.conflict scopeIdArt83DuplicateDwelling 8302)
@@ -1250,9 +1252,11 @@ structure Art96s1ObligationsResult where
   anafArt132s2ReturnDueDay : Option Day
 deriving DecidableEq, Repr
 
-private def art96s1TxWithholdingTax (tx : Art96s1TransactionItem) : Rat :=
-  if tx.instrumentKind == .investmentGoldArt96s1_2 || tx.gainOrLossBani ≤ 0 then 0
-  else (brokerWithholdingRate tx.txDay tx.heldDays).exactBani tx.gainOrLossBani
+/-- Tax withheld on one transaction: none on investment gold (`Art. 96^1(2)`), otherwise the
+    `Art. 97(8^1)` tax at the rate in force on the day of the transaction. -/
+private def art96s1TxWithholdingTax (tx : Art96s1TransactionItem) : Verdict Rat :=
+  if tx.instrumentKind == .investmentGoldArt96s1_2 then .value 0
+  else evalBrokerGainWithholding tx.txDay tx.heldDays tx.gainOrLossBani
 
 private def sumArt96s1Gains : List Art96s1TransactionItem → Nat
   | [] => 0
@@ -1262,13 +1266,12 @@ private def sumArt96s1Losses : List Art96s1TransactionItem → Nat
   | [] => 0
   | t :: rest => (if t.gainOrLossBani < 0 then (-t.gainOrLossBani).toNat else 0) + sumArt96s1Losses rest
 
-private def sumArt96s1TaxExact : List Art96s1TransactionItem → Rat
-  | [] => 0
-  | t :: rest => art96s1TxWithholdingTax t + sumArt96s1TaxExact rest
-
-private def sumArt96s1TaxArt66 : List Art96s1TransactionItem → Bani
-  | [] => 0
-  | t :: rest => roundArt66HalfDownRat (art96s1TxWithholdingTax t) + sumArt96s1TaxArt66 rest
+/-- The exact tax of all transactions and the sum of the per-transaction `Art. 66` rounded amounts. -/
+private def sumArt96s1Tax : List Art96s1TransactionItem → Verdict (Rat × Bani)
+  | [] => .value (0, 0)
+  | t :: rest =>
+      Core.Verdict.bind (art96s1TxWithholdingTax t) fun tax =>
+      (sumArt96s1Tax rest).map fun (exact, rounded) => (tax + exact, roundArt66HalfDownRat tax + rounded)
 
 private def latestTaxableTxDay : List Art96s1TransactionItem → Option Day
   | [] => none
@@ -1284,7 +1287,7 @@ private def latestTaxableTxDay : List Art96s1TransactionItem → Option Day
     `CPF Art. 75` & `Art. 155(2)`).
     - Verifies entity qualification for `Art. 96^1(1)` intermediaries (resident brokers, SAI, self-managed
       investment companies, AIFMs, non-residents with RO PE) across both Romanian and foreign securities/derivatives,
-      applying date-gated `Art. 97(8^1)` rates (`1%/3%` in 2025; `3%/6%` from 2026-01-01), monthly CPF Art. 155(2)
+      applying the `Art. 97(8^1)` rate in force on the day of each transaction (`1%/3%` in 2025; `3%/6%` from 2026-01-01), monthly CPF Art. 155(2)
       remittance deadlines, annual taxpayer statement deadline (last day of Feb `Y+1`), and `Art. 132(2)` Form 205 deadline.
     - Implements `Art. 96^1(2)` obligations for investment-gold transfer entities (per-transfer gain/loss, annual
       taxpayer information, and annual `Art. 132(2)` reporting per ANAF order, with ZERO withholding).
@@ -1350,8 +1353,7 @@ def evalArt96s1IntermediaryAndGoldObligations (inp : Art96s1ObligationsInput) :
                 taxpayerAnnualStatementDueDay := some febDue
                 anafArt132s2ReturnDueDay := some febDue }
           | _ =>
-              let taxExact := sumArt96s1TaxExact inp.transactions
-              let taxArt66 := sumArt96s1TaxArt66 inp.transactions
+              Core.Verdict.bind (sumArt96s1Tax inp.transactions) fun (taxExact, taxArt66) =>
               match latestTaxableTxDay inp.transactions with
               | none =>
                   .value {
@@ -1717,14 +1719,16 @@ theorem art97s1_tax_plus_net_conservation (grossBani : Nat) :
     `≥ 365` days uses 3%, `< 365` days uses 6%, and non-positive gains bear 0 tax. -/
 theorem art96s1_2026_holding_rates_and_loss_zero (d : Day) (hd : day2026ReformStart ≤ d)
     (held : Nat) (g : Int) :
-    (brokerWithholdingRate d held = if 365 ≤ held then rate3Pct else rate6Pct) ∧
-    (g ≤ 0 → evalBrokerGainWithholding d held g = 0) := by
+    ((evalBrokerWithholdingRate d held).map Rate.toRat =
+      .value (if 365 ≤ held then rate3Pct.toRat else rate6Pct.toRat)) ∧
+    (g ≤ 0 → evalBrokerGainWithholding d held g = .value 0) := by
   have hnot : ¬(d < day2026ReformStart) := Int.not_lt.mpr hd
-  constructor
-  · simp [brokerWithholdingRate, brokerLongTermDays, hnot]
-    rfl
-  · intro hg
-    simp [evalBrokerGainWithholding, hg]
+  have hcov : ymd 2025 1 1 ≤ d := Int.le_trans (by decide +kernel) hd
+  have h := gold_broker_2026_scaling_and_loss_zero d hcov held g
+  refine ⟨?_, h.2⟩
+  rw [h.1]
+  simp only [hnot, ↓reduceIte]
+  rfl
 
 /-- Kernel regressions covering all 7 public evaluators across boundary, FX, reclassification,
     exemption, derivative, intermediary/gold, portfolio, and foreign-market bond scenarios. -/
@@ -1978,6 +1982,12 @@ private def ceiScopeCase (day : Day) (category : Art91InvestmentCategory) (admin
     isFirstTradeOfShares := none
     isInitialEntitledHolderOrHeir := none
     ceiAdministrator := administrator }
+
+/-- An income year before the first covered year is blocked, whatever the holder and the kind of letting. -/
+theorem art83_before_coverage (inp : Art83RentalScopeInput) (h : inp.incomeYear < firstCoveredIncomeYear) :
+    evalArt83RentalScopeAndShortTerm inp = .blocked (.beforeCoverage firstCoveredDay) := by
+  unfold evalArt83RentalScopeAndShortTerm
+  simp [h]
 
 /-- A day before the first covered day is blocked, whatever the category. -/
 theorem art91_93_before_coverage (inp : Art91_93ScopeInput) (h : inp.incomeDay < firstCoveredDay) :

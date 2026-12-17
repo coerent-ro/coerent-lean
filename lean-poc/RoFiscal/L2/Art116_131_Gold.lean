@@ -211,7 +211,8 @@ private def maxDefensibleAnrpAdvanceBani : List Art116ClaimOperation → Nat
       clarifying omitted total claim entitlement rather than rejecting without a prompt.
     - Regularizes `lit. k^1)` against compatible actual advance tax withheld (`Art. 115(1^2),(2^1)` / `Art. 123(8)`),
       bounding claimed advances by the sum of defensible `Art. 115(1^2)` per-payment Art. 66-rounded amounts (zero receipts contribute 0).
-    - Delegates `lit. m)` crypto to `CapGains_Gold.evalCryptoAnnual` (`10%` pre-2026 / `16%` 2026+, `< 200 / ≤ 600` lei cliff).
+    - Computes `lit. m)` crypto with `CapGains_Gold.cryptoAnnualAtRate` at the rate of the schedule `virtualCurrencyGainTaxRate`
+      for the income year (`10%` for 2025, `16%` from 2026, `< 200 / ≤ 600` lei cliff).
     - Reports Art. 66 rounded net settlement (`netTaxPayableOrRefundArt66Bani`) separately from the exact intermediate,
       establishes state-budget payment by CPF Art. 75 adjusted May 25 (`Art. 116(5)`), and scopes `Art. 116(7)` register &
       accounting exemptions strictly to `Art. 116(1)` taxpayers (leaving `Art. 116(1^1)` bookkeeping basis outside `116(7)`). -/
@@ -360,7 +361,7 @@ def evalArt116OtherSourceD212 (inp : Art116OtherSourceInput) : Verdict Art116Oth
               }
     | .litMVirtualCurrencyArt116_2s1 txs =>
         Core.Verdict.bind (RoFiscal.Parameters.Income.virtualCurrencyGainTaxRate.eval (ymd (inp.incomeYear : Int) 1 1)) fun rate =>
-        let cr := evalCryptoAnnual inp.incomeYear txs
+        let cr := cryptoAnnualAtRate rate txs
         let ratePct : Nat := wholePercent rate
         let hasTaxable : Bool := 0 < cr.taxableBaseBani
         let dueV : Verdict (Option Day) :=
@@ -961,8 +962,11 @@ private def isPensionCassMonth (incomeYear month : Nat) : Bool :=
   (incomeYear == 2025 && 8 ≤ month && month ≤ 12) ||
   ((incomeYear == 2026 || incomeYear == 2027) && 1 ≤ month && month ≤ 12)
 
-/-- Monthly `Art. 100(1)` non-taxable pension allowance: 3,000 lei. -/
-private def monthlyPensionAllowanceBani : Rat := 300000
+/-- Monthly `Art. 100(1)` non-taxable pension allowance in force in a month of `incomeYear`, read from the
+    schedule `pensionNonTaxableMonthlyAmount`. `evalArt130ForeignIncomeTax` tests the income year for coverage
+    first. -/
+private def monthlyPensionAllowanceBani (incomeYear month : Nat) : Rat :=
+  ((RoFiscal.Parameters.Investment.pensionNonTaxableMonthlyAmount.stepOn (ymd incomeYear month 1)).value : Rat)
 
 /-- Exact schedule calculation for standard foreign pensions (`Art. 130(2^1)`, `HG 1/2016 IV pct. 45(3)`,
     `Art. 153(2)`, `Art. 155(1)`, `Art. 157^6`):
@@ -982,7 +986,7 @@ private def evalForeignStandardPensionSchedule (incomeYear : Nat)
         (fun (gAcc, aAcc, kAcc, uAcc) e =>
           let g : Rat := (e.grossPaymentRonBani : Rat)
           let al : Rat :=
-            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani else 0
+            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani incomeYear e.month else 0
           let potCass : Rat :=
             if isPensionCassMonth incomeYear e.month then
               ratMaxZeroLocal (g - (300000 : Rat)) * rate10Pct.toRat
@@ -1022,7 +1026,7 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
         (fun (gAcc, aAcc, kAcc, uAcc) e =>
           let g : Rat := (e.grossPaymentRonBani : Rat)
           let al : Rat :=
-            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani else 0
+            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani incomeYear e.month else 0
           let potCass : Rat :=
             if isPensionCassMonth incomeYear e.month then
               ratMaxZeroLocal (g - (300000 : Rat)) * rate10Pct.toRat
@@ -1046,7 +1050,7 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
           let cDoc : Rat := (e.documentedNetContributionsRonBani : Rat)
           let base : Rat := ratMaxZeroLocal (g - cDoc)
           let al : Rat :=
-            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani else 0
+            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani incomeYear e.month else 0
           let preCass : Rat := ratMaxZeroLocal (base - al)
           let potCass : Rat :=
             if isPensionCassMonth incomeYear e.month then
