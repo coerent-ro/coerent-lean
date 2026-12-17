@@ -483,14 +483,14 @@ def evalArt146InstitutionalSourcesCap (f : Art146InstitutionalSourcesFacts) : Ar
 /-- Statutory minimum wage and OUG 156/2024 LXVI(5) / OUG 89/2025 III(5) floor reduction in bani
     for a calendar month, read from the dated payroll schedules on the first day of the month
     (`2025-01..2026-06`: `4,050 - 300 = 3,750 lei`; `2026-07..2026-12`: `4,325 - 200 = 4,125 lei`;
-    no reduction from `2027-01`; `none` before 2025). -/
+    from `2027-01` the law holds no exempt amount, so nothing reduces the floor; `none` before 2025). -/
 def statutoryFloorParamsBani (year month : Nat) : Option (Nat × Nat) :=
   if month < 1 || month > 12 then none
   else
     let firstDay := ymd year month 1
     match RoFiscal.Parameters.Payroll.minimumGrossWage.on firstDay,
           RoFiscal.Parameters.Payroll.minimumWageExemptAmount.on firstDay with
-    | .inForce wageBani _, .inForce reductionBani _ => some (wageBani, reductionBani)
+    | .inForce wageBani _, .inForce reductionBani _ => some (wageBani, reductionBani.getD 0)
     | _, _ => none
 
 /-- For every month of 2025 and 2026 the schedules give the pinned wage and reduction. -/

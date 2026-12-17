@@ -87,8 +87,8 @@
       "title": {"en": "Rate of the minimum turnover tax of art. 18^1, by the first day of the fiscal year", "ro": "Cota impozitului minim pe cifra de afaceri de la art. 18^1, după prima zi a anului fiscal"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "1", "act": "Legea nr. 227/2015", "provision": "art. 18^1 alin. (3)",
-         "evidence": [{"file": "fiscal_code_official.json", "quote": "IMCA = 1% x (VT – Vs – I – A)"}]},
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "1", "act": "Legea nr. 227/2015", "provision": "art. 18^1 alin. (3)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "IMCA = 1% x (VT – Vs – I – A)"}, {"file": "amendment_events.jsonl", "quote": "(la 01-01-2024, Litera (iv), Alineatul (3), Articolul 18^1, Capitolul I, Titlul II a fost modificată de Punctul 1., Articolul LXVIII, Capitolul II din ORDONANȚA DE URGENȚĂ nr. 115 din 14 decembrie 2023"}]},
         {"from": "2026-01-01", "value": "0.5", "act": "OUG nr. 89/2025", "provision": "art. I pct. 1, art. 18^1 alin. (16)",
          "evidence": [
            {"file": "fiscal_code_official.json", "quote": "(16) Pentru anul fiscal 2026/anul fiscal modificat care începe în anul 2026, cota de impozit din cadrul formulei prevăzute la alin. (3) este 0,5%."},
@@ -103,8 +103,8 @@
       "title": {"en": "Previous-year turnover above which the minimum turnover tax of art. 18^1 applies, by the first day of the fiscal year", "ro": "Cifra de afaceri a anului precedent peste care se aplică impozitul minim pe cifra de afaceri de la art. 18^1, după prima zi a anului fiscal"},
       "unit": "eur",
       "steps": [
-        {"from": "2025-01-01", "value": "50000000", "act": "Legea nr. 227/2015", "provision": "art. 18^1 alin. (1)",
-         "evidence": [{"file": "fiscal_code_official.json", "quote": "care înregistrează în anul precedent o cifră de afaceri de peste 50.000.000 euro"}]},
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "50000000", "act": "Legea nr. 227/2015", "provision": "art. 18^1 alin. (1)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "care înregistrează în anul precedent o cifră de afaceri de peste 50.000.000 euro"}, {"file": "amendment_events.jsonl", "quote": "(la 01-01-2024, Capitolul I, Titlul II a fost completat de Punctul 2., Articolul III, Capitolul II din LEGEA nr. 296 din 26 octombrie 2023"}]},
         {"from": "2027-01-01", "value": null, "act": "OUG nr. 89/2025", "provision": "art. I pct. 1, art. 18^1 alin. (17)",
          "evidence": [{"file": "fiscal_code_official.json", "quote": "(17) Prevederile prezentului articol se aplică până la data de 31 decembrie 2026 inclusiv/ultima zi a anului fiscal modificat care se încheie în anul 2027 inclusiv."}]}
       ]

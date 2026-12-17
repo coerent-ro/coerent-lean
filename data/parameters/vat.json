@@ -6,7 +6,7 @@
       "title": {"en": "Standard VAT rate", "ro": "Cota standard de TVA"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "19", "act": "Legea nr. 227/2015", "provision": "art. 291 alin. (1) lit. b)",
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "19", "act": "Legea nr. 227/2015", "provision": "art. 291 alin. (1) lit. b)",
          "evidence": [{"file": "historical_2025_regimes.json", "quote": "b) 19% începând cu data de 1 ianuarie 2017."}]},
         {"from": "2025-08-01", "value": "21", "act": "Legea nr. 141/2025", "provision": "art. II pct. 42",
          "evidence": [
