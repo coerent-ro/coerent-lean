@@ -538,27 +538,27 @@ theorem inv07_capgains_pension_cass_3000_matches_payroll_and_d212 :
         "description": "Dividend WHT schedule (8% 2024 / 10% 2025 & 2025-interim / 16% 2026+) matches across CapGains_Gold, D212_Gold, and TitleVI_Gold.",
         "code": """
 theorem inv08_capgains_dividend_rates_match_d212_and_titleVI :
-    (RoFiscal.L2.CapGains_Gold.dividendWithholdingRate
+    (RoFiscal.L2.CapGains_Gold.evalDividendWithholdingRate
       { distDay := ymd 2025 6 15, grossDividendBani := 1000000,
         is2024InterimProtected := false, is2025InterimProtected := false,
-        paidByYearEnd := some true }).toRat =
-      (RoFiscal.L2.D212_Gold.dividendRateForDistributedYear 2025).toRat ∧
+        paidByYearEnd := some true }).map Rate.toRat =
+      (RoFiscal.L2.D212_Gold.dividendRateForDistributedYear 2025).map Rate.toRat ∧
     RoFiscal.L2.TitleVI_Gold.dividendDomesticRate
       { distributionDay := ymd 2025 6 15, payerFY := calendarFY 2025 } =
-      .value (RoFiscal.L2.D212_Gold.dividendRateForDistributedYear 2025).toRat ∧
-    (RoFiscal.L2.CapGains_Gold.dividendWithholdingRate
+      (RoFiscal.L2.D212_Gold.dividendRateForDistributedYear 2025).map Rate.toRat ∧
+    (RoFiscal.L2.CapGains_Gold.evalDividendWithholdingRate
       { distDay := ymd 2026 3 15, grossDividendBani := 1000000,
         is2024InterimProtected := false, is2025InterimProtected := false,
-        paidByYearEnd := some true }).toRat =
-      (RoFiscal.L2.D212_Gold.dividendRateForDistributedYear 2026).toRat ∧
+        paidByYearEnd := some true }).map Rate.toRat =
+      (RoFiscal.L2.D212_Gold.dividendRateForDistributedYear 2026).map Rate.toRat ∧
     RoFiscal.L2.TitleVI_Gold.dividendDomesticRate
       { distributionDay := ymd 2026 3 15, payerFY := calendarFY 2026 } =
-      .value (RoFiscal.L2.D212_Gold.dividendRateForDistributedYear 2026).toRat ∧
-    (RoFiscal.L2.CapGains_Gold.dividendWithholdingRate
+      (RoFiscal.L2.D212_Gold.dividendRateForDistributedYear 2026).map Rate.toRat ∧
+    (RoFiscal.L2.CapGains_Gold.evalDividendWithholdingRate
       { distDay := ymd 2026 2 10, grossDividendBani := 1000000,
         is2024InterimProtected := false, is2025InterimProtected := true,
-        paidByYearEnd := some true }).toRat =
-      (RoFiscal.L2.D212_Gold.dividendRateForDistribution
+        paidByYearEnd := some true }).map Rate.toRat =
+      .value (RoFiscal.L2.D212_Gold.dividendRateForDistribution
         { grossBani := 1000000, distributedYear := 2026,
           distributingEntityFyStartYear := some 2025, isInterimDistribution := true }).toRat ∧
     RoFiscal.L2.TitleVI_Gold.dividendDomesticRate
@@ -1028,14 +1028,16 @@ theorem inv36_dtt_dividend_rate_matches_cit_residual_and_capgains :
     RoFiscal.L2.DttCrossBorder_Gold.bps1600 = 1600 ∧
     RoFiscal.L2.CitResidual_Gold.dividendWhtRatePct 2026 none = some 16 ∧
     RoFiscal.L2.CitResidual_Gold.dividendWhtRatePct 2026 (some 2025) = some 10 ∧
-    (RoFiscal.L2.CapGains_Gold.dividendWithholdingRate
+    (RoFiscal.L2.CapGains_Gold.evalDividendWithholdingRate
       { distDay := ymd 2026 3 1, grossDividendBani := 100000,
         is2024InterimProtected := false, is2025InterimProtected := false,
-        paidByYearEnd := some true }).toRat = (16 : Rat) / 100 ∧
-    (RoFiscal.L2.CapGains_Gold.dividendWithholdingRate
+        paidByYearEnd := some true }).map Rate.toRat =
+      .value ((16 : Rat) / 100) ∧
+    (RoFiscal.L2.CapGains_Gold.evalDividendWithholdingRate
       { distDay := ymd 2026 3 1, grossDividendBani := 100000,
         is2024InterimProtected := false, is2025InterimProtected := true,
-        paidByYearEnd := some true }).toRat = (10 : Rat) / 100 := by
+        paidByYearEnd := some true }).map Rate.toRat =
+      .value ((10 : Rat) / 100) := by
   decide +kernel
 """,
     },

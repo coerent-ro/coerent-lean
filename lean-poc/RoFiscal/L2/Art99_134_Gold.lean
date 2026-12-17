@@ -541,7 +541,7 @@ private def art115WithheldByPayerCategory : Art114Category → Bool
 
 /-- `Art. 115(1)`: the rate withheld on the payment day, read from the dated schedules
     `participantPersonalBenefitTaxRate` (letters `h)` and `i)`) and `otherSourceIncomeTaxRate`. -/
-private def art115RateForCategory (payDay : Day) (cat : Art114Category) : Verdict Rate :=
+private def evalArt115RateForCategory (payDay : Day) (cat : Art114Category) : Verdict Rate :=
   match cat with
   | .shareholderPersonalUseGoodsServices_h | .shareholderOverMarketPayment_i =>
       RoFiscal.Parameters.Income.participantPersonalBenefitTaxRate.eval payDay
@@ -583,7 +583,7 @@ def evalArt114_115OtherSourceScopeAndWithholding (inp : Art114_115Input) : Verdi
       cecBankWithholdsOnAnrpDataArt115_1s2 := false }
     let withhold (base : Nat) : Verdict Art114_115Result :=
       let (y, m, _) := dayToYmd inp.paymentDay
-      Core.Verdict.bind (art115RateForCategory inp.paymentDay inp.category) fun rate =>
+      Core.Verdict.bind (evalArt115RateForCategory inp.paymentDay inp.category) fun rate =>
       Core.Verdict.bind (monthly25TaxDueVerdict y m) fun dueDay =>
         let tax := (base : Rat) * rate.toRat
         let rounded := roundArt66HalfDownRat tax
@@ -1108,7 +1108,7 @@ private def realEstate129 (s : Art129SourceItem) : Bool :=
   s.category == .realEstateTransferLongTerm1Pct || s.category == .realEstateTransferShortTerm3Pct
 
 private def evalArt129 (year : Nat) (sources : List Art129SourceItem) : Verdict Art126_129Result :=
-  Core.Verdict.bind (directCapGainsTaxRateInForce year) fun capitalGainRate =>
+  Core.Verdict.bind (evalDirectCapGainsTaxRate year) fun capitalGainRate =>
   if sources.isEmpty || sources.any (fun s => s.category == .excludedArt126Or127OrTitleVI) then
     .blocked (.outOfScope scopeIdArt129ExcludedScope)
   else if year < 2026 && sources.any (fun s => s.category == .shortTermRooms30PctFlat) then

@@ -1461,12 +1461,12 @@ private def sumArt96TxNet : List Art96TransactionItem → Int
     - Excludes non-gold operations effected through `Art. 96^1(1)` Romanian intermediaries (taxed at source under
       `Art. 97(8^1)`), while keeping investment gold inside `Art. 96(1)`.
     - Applies the 70% Chapter XI carried-loss offset cap (`Art. 119`), taxes the taxable annual net gain under
-      Chapter XI at the rate of `directCapGainsTaxRateInForce` (`10%` in 2025, `16%` from 2026 per
+      Chapter XI at the rate of `evalDirectCapGainsTaxRate` (`10%` in 2025, `16%` from 2026 per
       `Art. 123(1^2)`; an earlier income year blocks with `.beforeCoverage`), and establishes taxpayer D212
       filing and due date (`Art. 96(2)` -> `Art. 122`). -/
 def evalArt96_98AnnualDirectPortfolio (inp : Art96_98AnnualDirectInput) :
     Verdict Art96_98AnnualDirectResult :=
-  Core.Verdict.bind (directCapGainsTaxRateInForce inp.incomeYear) fun rate =>
+  Core.Verdict.bind (evalDirectCapGainsTaxRate inp.incomeYear) fun rate =>
   if inp.transactions.any (fun t => !(dayInYear inp.incomeYear t.txDay)) then
     .blocked (.conflict scopeIdArt96TxOutOfYear 9601)
   else if inp.transactions.any (fun t => t.effectedThroughArt96s1Intermediary && t.assetClass != .investmentGold) then

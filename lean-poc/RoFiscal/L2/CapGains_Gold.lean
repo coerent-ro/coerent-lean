@@ -661,7 +661,7 @@ def dividendCoveredFrom : Day := RoFiscal.Parameters.Income.dividendTaxRate.earl
     `dividendTaxRate`. Dividends distributed on interim financial statements keep the rate of the year
     the statements were drawn up, with no recalculation after the annual statements: `8%` for 2024
     (`OUG 156/2024 Art. LXV(5)`) and `10%` for 2025 (`Legea 141/2025 Art. VII(2)`). -/
-def dividendWithholdingRate (f : DividendFacts) : Verdict Rate :=
+def evalDividendWithholdingRate (f : DividendFacts) : Verdict Rate :=
   if f.is2024InterimProtected then .value rate8Pct
   else if f.is2025InterimProtected then .value rate10Pct
   else RoFiscal.Parameters.Income.dividendTaxRate.eval f.distDay
@@ -686,7 +686,7 @@ def evalDividend (f : DividendFacts) : Verdict DividendTaxResult :=
     match f.paidByYearEnd with
     | none => .blocked (.missing [.dividendPaidStatus])
     | some paid =>
-        (dividendWithholdingRate f).bind fun r =>
+        (evalDividendWithholdingRate f).bind fun r =>
         let tax := r.exactBani f.grossDividendBani
         .value {
           rateRat := r.toRat
@@ -909,16 +909,16 @@ def directCapGainsTaxRate (incomeYear : Nat) : Rate :=
     schedule `annualCapitalGainTaxRate` on 1 January of that year: `10%` for income of 2025 (the Code
     as in force during 2025) and `16%` from income of 2026 (`Legea 239/2025 Art. XII pct. 16`,
     `Art. XIII alin. (2) lit. b)`). A year before the schedule starts blocks with `.beforeCoverage`. -/
-def directCapGainsTaxRateInForce (incomeYear : Nat) : Verdict Rate :=
+def evalDirectCapGainsTaxRate (incomeYear : Nat) : Verdict Rate :=
   RoFiscal.Parameters.Income.annualCapitalGainTaxRate.eval (ymd incomeYear 1 1)
 
 /-- Income of 2024 is before coverage. For 2025, 2026 and 2027 the schedule holds the rate of
     `directCapGainsTaxRate`. A changed schedule value for one of these years makes this false, so
     the build stops until `directCapGainsTaxRate` follows it. -/
 theorem directCapGainsTaxRate_scheduled :
-    directCapGainsTaxRateInForce 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalDirectCapGainsTaxRate 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     ∀ year ∈ [2025, 2026, 2027],
-      (directCapGainsTaxRateInForce year).map Rate.toRat = .value (directCapGainsTaxRate year).toRat := by
+      (evalDirectCapGainsTaxRate year).map Rate.toRat = .value (directCapGainsTaxRate year).toRat := by
   decide +kernel
 
 /-- Statutory carryforward horizon (`Art. 119(2),(3)(a),(4)`): `5` consecutive fiscal years (from 2024+). -/
@@ -1078,7 +1078,7 @@ deriving DecidableEq, Repr
     - `Art. 119(3)(a)` chronological oldest-first absorption regardless of caller order,
     - Exact `Rat` carryforward conservation and `Verdict` rejection of malformed future/negative vintages. -/
 def evalDirectCapGainsBucket (f : DirectCapGainsFacts) : Verdict DirectCapGainsResult :=
-  (directCapGainsTaxRateInForce f.incomeYear).bind fun r =>
+  (evalDirectCapGainsTaxRate f.incomeYear).bind fun r =>
   if !(f.priorLosses.all (CapitalLossVintage.wellFormedFor f.incomeYear)) then
     .blocked (.outOfScope scopeArt119MalformedVintage)
   else
@@ -1148,7 +1148,7 @@ deriving DecidableEq, Repr
     - Foreign (`.foreign iso`) entries stay strictly isolated by `(iso, nature)`, preserving untouched active losses. -/
 def evalDirectCapGainsPortfolio (incomeYear : Nat) (entries : List DirectGainEntry)
     (priorLosses : List CapitalLossVintage) : Verdict DirectCapGainsPortfolioResult :=
-  (directCapGainsTaxRateInForce incomeYear).bind fun r =>
+  (evalDirectCapGainsTaxRate incomeYear).bind fun r =>
   if !(priorLosses.all (CapitalLossVintage.wellFormedFor incomeYear)) then
     .blocked (.outOfScope scopeArt119MalformedVintage)
   else
@@ -2325,7 +2325,7 @@ def cryptoGainsTaxRate (incomeYear : Nat) : Rate :=
     (`Art. 116(2) lit. c)` as in force during 2025) and `16%` for gains from 1 January 2026
     (`Legea 239/2025 Art. XII pct. 13-14`, `Art. XIII alin. (2) lit. d)`). A year before the schedule
     starts blocks with `.beforeCoverage`. -/
-def cryptoGainsTaxRateInForce (incomeYear : Nat) : Verdict Rate :=
+def evalCryptoGainsTaxRate (incomeYear : Nat) : Verdict Rate :=
   RoFiscal.Parameters.Income.virtualCurrencyGainTaxRate.eval (ymd incomeYear 1 1)
 
 def cryptoDeMinimisTxLimitBani : Int := 20000
@@ -2376,7 +2376,7 @@ def evalCryptoAnnual (incomeYear : Nat) (txs : List CryptoSale) : CryptoAnnualRe
     the rate in force for the income year. A year before the rate schedule starts blocks with
     `.beforeCoverage`. -/
 def evalCryptoAnnualInForce (incomeYear : Nat) (txs : List CryptoSale) : Verdict CryptoAnnualResult :=
-  (cryptoGainsTaxRateInForce incomeYear).map fun r => cryptoAnnualAtRate r txs
+  (evalCryptoGainsTaxRate incomeYear).map fun r => cryptoAnnualAtRate r txs
 
 /-- Gains of 2024 are before coverage. For gains of 2025, 2026 and 2027 the rate in force gives the
     result of `evalCryptoAnnual`. A changed schedule value for one of these years makes this false,
@@ -2385,15 +2385,15 @@ theorem evalCryptoAnnualInForce_scheduled (txs : List CryptoSale) :
     evalCryptoAnnualInForce 2024 txs = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     ∀ year ∈ [2025, 2026, 2027],
       evalCryptoAnnualInForce year txs = .value (evalCryptoAnnual year txs) := by
-  have hrate : cryptoGainsTaxRateInForce 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+  have hrate : evalCryptoGainsTaxRate 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
       ∀ year ∈ [2025, 2026, 2027],
-        (cryptoGainsTaxRateInForce year).map Rate.toRat = .value (cryptoGainsTaxRate year).toRat := by
+        (evalCryptoGainsTaxRate year).map Rate.toRat = .value (cryptoGainsTaxRate year).toRat := by
     decide +kernel
   refine ⟨by simp [evalCryptoAnnualInForce, hrate.1, Verdict.map], ?_⟩
   intro year hyear
   have hyr := hrate.2 year hyear
   unfold evalCryptoAnnualInForce evalCryptoAnnual
-  cases hr : cryptoGainsTaxRateInForce year with
+  cases hr : evalCryptoGainsTaxRate year with
   | blocked b => rw [hr] at hyr; simp [Verdict.map] at hyr
   | ask q y n => rw [hr] at hyr; simp [Verdict.map] at hyr
   | value r =>
@@ -2706,7 +2706,7 @@ theorem absorbGoldArt119Losses_conserves_and_bounds (currentYear : Nat) (remCap 
 /-- T5 (`Div 7` universal guard): Any future-dated vintage (`lossYear ≥ incomeYear`) in `priorLosses`
     ALWAYS blocks `evalDirectCapGainsBucket` for an income year whose rate is in force! -/
 theorem gold_art119_future_vintage_always_blocks (f : DirectCapGainsFacts)
-    (rate : Rate) (hcov : directCapGainsTaxRateInForce f.incomeYear = .value rate)
+    (rate : Rate) (hcov : evalDirectCapGainsTaxRate f.incomeYear = .value rate)
     (v : CapitalLossVintage) (hmem : v ∈ f.priorLosses) (hfut : f.incomeYear ≤ v.lossYear) :
     evalDirectCapGainsBucket f = .blocked (.outOfScope scopeArt119MalformedVintage) := by
   unfold evalDirectCapGainsBucket
