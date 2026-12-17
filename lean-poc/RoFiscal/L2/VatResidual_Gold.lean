@@ -939,11 +939,11 @@ def platformClocks282 (paymentAccepted : Day) : TaxClock × TaxClock :=
   ({ event := paymentAccepted, charge := paymentAccepted },
    { event := paymentAccepted, charge := paymentAccepted })
 
-/-- Cash-accounting ceiling of `Art. 282(3)` in bani on a day from `2026-03-01`, the first day of the text
-    of `OUG nr. 8/2026` art. 6 pct. 38, read from its dated schedule. `none` on an earlier day. -/
+/-- Cash-accounting ceiling of `Art. 282(3)` in bani on a day, read from its dated schedule: `4,500,000 lei`
+    until `2026-02-28`, then the ceilings of `OUG nr. 8/2026` art. 6 pct. 38. `none` on a day the schedule
+    does not answer. -/
 def cashAccountingCap282 (whenDue : Day) : Option Nat :=
-  if whenDue < ymd 2026 3 1 then none
-  else match RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval whenDue with
+  match RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval whenDue with
     | .value bani => some bani
     | _ => none
 
@@ -953,6 +953,8 @@ inductive CashApplicant where
   | established (previousBani priorCapBani : Nat) (continuing : Bool)
 deriving DecidableEq, Repr
 
+/-- First day of cash accounting under `Art. 282(3)`. The turnover `taxable`, `exempt` and `abroad` is in whole
+    lei, as the public inputs give it, and is compared with the ceiling in bani. -/
 def cashAccountingEntry282 (priorExcess : Bool) (kind : CashApplicant) (dateOfChoice nextPeriod : Day)
     (registered316 roSeat grouped : Bool) (taxable exempt abroad : Nat) : Verdict (Option Day) :=
   if dateOfChoice < RoFiscal.Parameters.Vat.cashAccountingVatCeiling.earliest.first then
@@ -961,7 +963,7 @@ def cashAccountingEntry282 (priorExcess : Bool) (kind : CashApplicant) (dateOfCh
     | none => .blocked (.missing [.historicalText 282 3])
     | some cap =>
         if priorExcess || !registered316 || !roSeat || grouped then .value none
-        else if taxable + exempt + abroad > cap then .value none
+        else if (taxable + exempt + abroad) * 100 > cap then .value none
         else match kind with
           | .established prior c stays =>
               if prior > c || (!stays && prior == c) then .value none
