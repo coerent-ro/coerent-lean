@@ -165,8 +165,8 @@ deriving DecidableEq, Repr
 def evalArt269TaxablePersonStatus (f : TaxablePerson269Facts) : Verdict TaxablePerson269Result :=
   if !f.operationDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if f.operationDate.day < codeInForceDay then
-    .blocked (.missing [.historicalText 269 1])
+  else if f.operationDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match f.actorProfile with
     | .occasionalNewVehicleIntraEuSupplier =>
@@ -530,8 +530,8 @@ private def emptySupply270 (st : GoodsSupply270Status) : GoodsSupply270Result :=
 def evalArt270SupplyAndDeemedOperations (f : GoodsSupply270Facts) : Verdict GoodsSupply270Result :=
   if !f.operationDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if f.operationDate.day < codeInForceDay then
-    .blocked (.missing [.historicalText 270 1])
+  else if f.operationDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match f.operationKind with
     | .transferOfDisposalRightArt270_1 =>
@@ -1181,7 +1181,7 @@ theorem art269_4_employees_never_taxable (kind : Option EconomicActivityKind269_
         activityKind := kind } =
       .value ⟨.nonTaxableEmployeeNotIndependentArt269_4, some false, none⟩ := by
   have hV : CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
-  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < codeInForceDay := by decide
+  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
   unfold evalArt269TaxablePersonStatus
   simp [hV, hD]
 
@@ -1198,7 +1198,7 @@ theorem art269_8_occasional_new_vehicle_always_taxable
         activityKind := kind } =
       .value ⟨.taxablePersonOccasionalNewVehicleIcsArt269_8, some true, none⟩ := by
   have hV : CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
-  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < codeInForceDay := by decide
+  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
   unfold evalArt269TaxablePersonStatus
   simp [hV, hD]
 
@@ -1261,7 +1261,7 @@ theorem art269_270s1_statutory_boundaries_verified :
         alreadyConstructingImmovableForSale := some false
       } = .value ⟨.nonTaxableIndividualPersonalOrSingleOccasionalSaleHG4, some false, some false⟩) ∧
     (evalArt269TaxablePersonStatus {
-        operationDate := { y := 2016, m := 2, d := 15 }, actorProfile := .individualRealEstateSellerHG4,
+        operationDate := { y := 2026, m := 2, d := 15 }, actorProfile := .individualRealEstateSellerHG4,
         individualRealEstatePattern := some .purchasedForResaleHG4_5,
         resaleTransactionsInCalendarYear := some 1, alreadyTaxablePerson := some true,
         alreadyConstructingImmovableForSale := some false

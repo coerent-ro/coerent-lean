@@ -69,14 +69,14 @@ structure DomesticScope268Result where
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 268(1)(a)-(d)`, `Art. 268(10)`, and `HG 1/2016 Titlul VII pct. 3(1)-(2),(15)`:
-    - Blocks pre-2016 dates (`< 2016-01-01`) for historical text (`Art. 501`);
+    - Blocks a day before `2025-01-01` as before coverage;
     - Short-circuits on any definite condition failure (`some false`) even if other optional facts are omitted;
     - Handles R&D projects without transfer of results (`Art. 268(10)`) as outside VAT scope while qualifying
       input-VAT deduction strictly as potential eligibility subject to `Arts. 297-300` (or requesting actor facts);
     - Preserves `inScope = none` when required evidence is missing rather than emitting a false `false`. -/
 def evalArt268DomesticScope (f : DomesticScope268Facts) : Verdict DomesticScope268Result :=
-  if f.supplyDay < codeInForceDay then
-    .blocked (.missing [.historicalText 268 1])
+  if f.supplyDay < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
   else
     let rdEligibility : Option RdInputDeductionEligibility268_10 :=
       if f.isRdInnovationProject && f.rdResultsTransferredToOtherPerson == some false then
@@ -614,7 +614,7 @@ structure IcaScope268Result where
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 268(3)(a)-(c)`, `Art. 268(4)`, `Art. 268(8)(a)-(d)`, and `HG 1/2016 Titlul VII pct. 3(3)-(4),(13)`:
-    - Blocks pre-2016 dates (`< 2016-01-01`);
+    - Blocks a day before `2025-01-01` as before coverage;
     - Enforces `Art. 273(4)` restriction so `postImportNonTaxableLegalArt273_4` is valid ONLY for a
       `nonTaxableLegalPerson` (never bypassing the `Art. 268(3)(a)` supplier test for ordinary taxable buyers);
     - Reconciles outer buyer, place, consideration, and category facts against nested `Art307_Gold.evalArt307Triangulation`
@@ -623,8 +623,8 @@ deriving DecidableEq, Repr
       and both `Art. 268(8)(d)` customs-suspension/internal-transit conditions;
     - Applies the resolved `Art. 268(4)(b)` conjunctive two-year ceiling (`≤ 34,000 lei` in BOTH years). -/
 def evalArt268IcaScope (f : IcaScope268Facts) : Verdict IcaScope268Result :=
-  if f.acquisitionDay < codeInForceDay then
-    .blocked (.missing [.historicalText 268 3])
+  if f.acquisitionDay < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
   else
     let triDetRaw : TriangulationDetermination :=
       match f.triangulation with
@@ -805,8 +805,8 @@ deriving DecidableEq, Repr
     - Enforces `2025-09-01` effective date (`OG 22/2025`) for `Art. 310^2` (`(9)(e)`);
     - Enforces `(9)(e)` precedence over `(a)-(c)` domestic supplies, while rejecting mutually exclusive combinations. -/
 def evalArt268OperationTreatment (f : OperationTreatment268Facts) : Verdict OperationTreatment268Result :=
-  if f.operationDay < codeInForceDay then
-    .blocked (.missing [.historicalText 268 9])
+  if f.operationDay < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
   else
     let hasConflict : Bool :=
       (f.exemptImportOrIcaArt293 && f.operationKind == .domesticSupplyOrService) ||
@@ -845,11 +845,11 @@ def evalArt268OperationTreatment (f : OperationTreatment268Facts) : Verdict Oper
 -/
 
 /-- **Universal `Art. 268(1)` & `HG 1/2016 pct. 3(1)` Cumulative-Gate Theorem**:
-    For any post-2015 date, failing ANY one of the four statutory conditions (`a`, `b`, `c`, or `d`)
+    For any covered date, failing ANY one of the four statutory conditions (`a`, `b`, `c`, or `d`)
     deterministically places the operation outside Romanian VAT scope (`inScope = some false`),
     even when the remaining conditions are omitted (`none`). -/
 theorem art268_1_any_failed_condition_excludes_scope (f : DomesticScope268Facts)
-    (hDate : ¬ f.supplyDay < codeInForceDay)
+    (hDate : ¬ f.supplyDay < firstCoveredDay)
     (hFail : f.supplyOrDeemedWithConsideration = some false ∨
              f.placeInRomaniaArt275Or278 = some false ∨
              f.byTaxablePersonActingAsSuch = some false ∨
@@ -913,7 +913,7 @@ theorem art268_4b_open_question_either_year_exceeds_breaks_exception (f : IcaThr
     (including `privateConsumer`), regardless of `priorYearCountedIcaBani`, `currentYearCountedIcaInclThisBani`,
     or `optedOrLockedInGeneralRegimeArt268_6`. -/
 theorem art268_3b_new_vehicle_always_in_scope_for_any_buyer (f : IcaScope268Facts)
-    (hDate : ¬ f.acquisitionDay < codeInForceDay)
+    (hDate : ¬ f.acquisitionDay < firstCoveredDay)
     (hCat : f.category = .newMeansOfTransportArt268_3b)
     (hCons : f.forConsiderationOrDeemedArt273 = some true)
     (hPlace : f.placeInRomaniaArt276 = some true)
@@ -939,12 +939,12 @@ theorem art268_3b_new_vehicle_always_in_scope_for_any_buyer (f : IcaScope268Fact
   simp [hDate, hCat, hCons, hPlace, hPriv, hNoEx294, hNoTri, hNoMargin, hMF, hNoCustoms, hCF]
 
 /-- **Cross-Article Consistency Theorem (`Art. 268(8)(b)` ↔ `Art. 307(4)`)**:
-    Whenever `Art307_Gold.qualifiesArt307_4RecipientLiable tri = .applies` on a post-2015 paid in-Romania
+    Whenever `Art307_Gold.qualifiesArt307_4RecipientLiable tri = .applies` on a covered paid in-Romania
     ordinary ICA with a **taxable acquiring reseller** (`normalTaxablePerson` or `exemptOnlyNoDeductionTaxablePerson`,
     `Art. 268(8)(b)` pct. 1) whose outer facts reconcile with `tri`, `evalArt268IcaScope` excludes the triangular ICA
     under `Art. 268(8)(b)`. -/
 theorem art268_8b_consistent_with_art307_4 (f : IcaScope268Facts) (tri : TriangulationFacts307)
-    (hDate : ¬ f.acquisitionDay < codeInForceDay)
+    (hDate : ¬ f.acquisitionDay < firstCoveredDay)
     (hCat : f.category = .ordinaryGoodsArt268_3a)
     (hCons : f.forConsiderationOrDeemedArt273 = some true)
     (hPlace : f.placeInRomaniaArt276 = some true)

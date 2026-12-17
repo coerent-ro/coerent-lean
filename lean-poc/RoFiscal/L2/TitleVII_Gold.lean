@@ -315,9 +315,9 @@ structure TaxableOpFacts where
   fromEconomicActivity : Option Bool
 deriving DecidableEq, Repr
 
-/-- Art. 268(1) evaluator: blocks pre-2016; short-circuits on any `some false`; blocks on `none`. -/
+/-- Art. 268(1) evaluator: blocks a day before coverage; short-circuits on any `some false`; blocks on `none`. -/
 def evalTaxableOpInRO (d : Day) (f : TaxableOpFacts) : Verdict Bool :=
-  if d < codeInForceDay then .blocked (.missing [.historicalText 268 1])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     let k := FactKey.historicalText 268 1
     allOfFacts [(f.forConsideration, k), (f.placeInRomania, k),
@@ -835,7 +835,7 @@ deriving DecidableEq, Repr
     3. `consideration > marketValue` ∧ supplier lacks full deduction right (`Arts. 297, 300`). -/
 def evalTaxableBase (exigibilityDay : Day) (items : List BaseItem)
     (affiliated : Option AffiliatedValuationFacts := none) : Verdict Bani :=
-  if exigibilityDay < ymd 2021 3 29 then .blocked (.missing [.historicalText 286 1])
+  if exigibilityDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     let consideration : Bani := (items.map BaseItem.contribution).sum
     match affiliated with
@@ -906,7 +906,7 @@ def fiveYearWindowEnd (y : Int) : Day := ymd (y + 6) 1 1
 /-- Gold `Art. 287(a)-(f)` base reduction eligibility on `adjustmentDate`. -/
 def evalBaseReduction287 (adjustment : CivilDate) (ev : BaseReductionEvent) : Verdict Bool :=
   if !adjustment.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if adjustment.day < ymd 2024 3 8 then .blocked (.missing [.historicalText 287 0])
+  else if adjustment.day < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     let a := adjustment.day
     match ev with
@@ -995,7 +995,7 @@ structure ExportFacts where
 deriving DecidableEq, Repr
 
 def evalExportZeroRate (d : Day) (f : ExportFacts) : Verdict Bool :=
-  if d < ymd 2022 7 1 then .blocked (.missing [.historicalText 294 1])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if f.destination != .nonEU then
     .value false
   else if f.isPrivatePleasureTransportEquipmentByBuyer then
@@ -1050,7 +1050,7 @@ structure LicFacts where
 deriving DecidableEq, Repr
 
 def evalLicZeroRate (d : Day) (f : LicFacts) : Verdict Bool :=
-  if d < ymd 2020 2 3 then .blocked (.missing [.historicalText 294 2, .historicalText 294 201])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     let destOtherEU := match f.destination with | .otherEU _ => true | _ => false
     if !destOtherEU || f.isMarginSchemeArt312 then
@@ -1116,7 +1116,7 @@ def evalLicZeroRate (d : Day) (f : LicFacts) : Verdict Bool :=
     - Non-EU export with unknown transport proof ALWAYS blocks `[fkExportTransportProof]`;
     - Standard LIC with unknown VIES ID ALWAYS blocks `[fkLicViesVatId]`;
     - Standard LIC with incorrect D390 and unknown justification ALWAYS blocks `[fkLicD390Proof]`. -/
-theorem gold_art294_zero_rating_evidence_blocking (d : Day) (hd : ymd 2022 7 1 ≤ d) (ms : Nat) :
+theorem gold_art294_zero_rating_evidence_blocking (d : Day) (hd : firstCoveredDay ≤ d) (ms : Nat) :
     evalExportZeroRate d { destination := .nonEU, isPrivatePleasureTransportEquipmentByBuyer := false,
                            hasExportTransportProof := none, hasJustifyingDocuments := some true,
                            transportRoute := .supplierOrOnBehalfArt294_1a } =
@@ -1133,9 +1133,8 @@ theorem gold_art294_zero_rating_evidence_blocking (d : Day) (hd : ymd 2022 7 1 �
                         hasValidBuyerViesId := some true, d390Correct := some false,
                         d390DeficiencyJustified := none, hasJustifyingDocuments := some true } =
       .blocked (.missing [fkLicD390Proof]) := by
-  have h1 : ¬ (d < ymd 2022 7 1) := Int.not_lt.mpr hd
-  have h2 : ¬ (d < ymd 2020 2 3) := Int.not_lt.mpr (Int.le_trans (by decide +kernel) hd)
-  simp [evalExportZeroRate, evalLicZeroRate, allOfFacts, orFact, dedupKeys, dedupKeysFrom, h1, h2]
+  have h1 : ¬ (d < firstCoveredDay) := Int.not_lt.mpr hd
+  simp [evalExportZeroRate, evalLicZeroRate, allOfFacts, orFact, dedupKeys, dedupKeysFrom, h1]
 
 /-!
 ## 6. Input VAT Deduction, Formal Invoice, 50% Vehicle Cap & Mixed Pro-Rata
@@ -1206,7 +1205,7 @@ def vehicleExemptFrom50PctCap (f : VehicleVatFacts) : Bool :=
     - Enforces exclusive business use on `.emergencySecurityCourier` (`Art. 298(3)(a)` — B5: mixed use -> 50%, `none` blocks);
     - Enforces the 1-vehicle-per-agent limit on `.salesPurchasingAgent` (`Art. 298(3)(b)`, `HG VII pct. 68(6)(b)-(c)` — G10). -/
 def evalVehicleInputVat (d : Day) (f : VehicleVatFacts) : Verdict Rat :=
-  if d < codeInForceDay then .blocked (.missing [.historicalText 298 1])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else match f.documentHeldArt299 with
     | none => .blocked (.missing [fkArt299InvoiceDoc])
     | some false => .value 0
@@ -1698,7 +1697,7 @@ private def evalSingleKnownAgentSlot (aid : Nat) (cars : List VehicleVatFacts) :
          blocking on `missing [fkArt298AgentSingleVehicle]` (`29804`) otherwise. -/
 def evalAgentFleetVehicleInputVat (d : Day) (fleet : List (Option Nat × VehicleVatFacts)) : Verdict Rat :=
   if fleet.isEmpty then .value 0
-  else if d < codeInForceDay then .blocked (.missing [.historicalText 298 1])
+  else if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     let nonSlotCars := sortVehiclesCanon (fleet.filterMap (fun (_, v) =>
       if !vehicleNeedsAgent3bSlot v then some v else none))
@@ -2042,7 +2041,7 @@ def proRataCeilPct (deductibleTurnoverBani exemptNoDeductBani : Nat) : Option Na
   else some ((100 * deductibleTurnoverBani + den - 1) / den)
 
 def evalProRataPct (d : Day) (deductibleTurnoverBani exemptNoDeductBani : Nat) : Verdict Nat :=
-  if d < codeInForceDay then .blocked (.missing [.historicalText 300 6])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else match proRataCeilPct deductibleTurnoverBani exemptNoDeductBani with
     | some p => .value p
     | none => .blocked (.missing [fkProRataZeroTurnover])
@@ -2381,7 +2380,7 @@ structure DomesticReverseChargeFacts where
 deriving DecidableEq, Repr
 
 def evalDomesticReverseCharge (f : DomesticReverseChargeFacts) : Verdict Bool :=
-  if f.exigibilityDay < ymd 2023 1 1 then .blocked (.missing [.historicalText 331 2])
+  if f.exigibilityDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if !f.placeInRomania || !f.isTaxableOp || !f.supplierRegisteredArt316 || !f.buyerRegisteredArt316 then
     .value false
   else match f.category with
@@ -2505,14 +2504,14 @@ def evalPersonLiable (f : PersonLiableFacts) : Verdict PersonLiable :=
     else
       fallbackArt331Or307_1
 
-/-- Universal `Art. 331(7)` `22,500 lei` electronics reverse-charge iff theorem (`2023-01-01 ≤ d ≤ 2030-12-31`). -/
+/-- Universal `Art. 331(7)` `22,500 lei` electronics reverse-charge iff theorem (`2025-01-01 ≤ d ≤ 2030-12-31`). -/
 theorem gold_art331_7_electronics_22500_iff (d : Day) (cat : ReverseChargeCategory)
     (baseBani : Nat) (trList : Option Bool) (route : EnergyTraderRoute)
-    (hGe : ymd 2023 1 1 ≤ d) (hLe : d ≤ art331SunsetDay)
+    (hGe : firstCoveredDay ≤ d) (hLe : d ≤ art331SunsetDay)
     (hElec : cat = .mobilePhones ∨ cat = .integratedCircuits ∨ cat = .consolesTabletsLaptops) :
     evalDomesticReverseCharge ⟨d, true, true, true, true, some cat, baseBani, trList, route⟩ =
       .value (decide (art331ElectronicsThresholdBani ≤ baseBani)) := by
-  have h1 : ¬ (d < ymd 2023 1 1) := Int.not_lt.mpr hGe
+  have h1 : ¬ (d < firstCoveredDay) := Int.not_lt.mpr hGe
   have h2 : ¬ (art331SunsetDayOn d < d) := fun h => Int.not_lt.mpr hLe ((art331_sunset_has_no_gap d).mp h)
   unfold evalDomesticReverseCharge
   rcases hElec with rfl | rfl | rfl <;> (
@@ -2910,7 +2909,7 @@ def evalCrossBorderSme310_2 (d : Day)
 /-- Gold `Art. 322(1)-(2)` annual fiscal period (`HG 1/2016 Norme` Dec 31 BNR fixing + ICA short-circuit). -/
 def evalFiscalPeriod (d : Day) (priorYearTurnoverBani : Nat) (hadPriorYearIca : Bool)
     (bnrClosePriorYear : Option BnrRate) : Verdict FiscalPeriod :=
-  if d < codeInForceDay then .blocked (.missing [.historicalText 322 1])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if hadPriorYearIca then .value .monthly
   else match bnrClosePriorYear with
     | none => .blocked (.missing [.bnrFixingCloseFY])
@@ -2921,7 +2920,7 @@ def evalFiscalPeriod (d : Day) (priorYearTurnoverBani : Nat) (hadPriorYearIca : 
 /-- Gold `Art. 322(3)` new-registrant pro-rated fiscal period (`est * 12 ≤ eur100k * monthsRemaining`). -/
 def evalFiscalPeriodNewRegistrant (d : Day) (estimatedRemainingBani monthsRemaining : Nat)
     (bnrClosePriorYear : Option BnrRate) : Verdict FiscalPeriod :=
-  if d < codeInForceDay then .blocked (.missing [.historicalText 322 3])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if monthsRemaining = 0 ∨ 12 < monthsRemaining then
     .blocked (.outOfScope BlockId.monthsRemaining322)
   else match bnrClosePriorYear with
@@ -3080,10 +3079,10 @@ theorem gold_d300_accounting_partition (f : D300ReturnFacts) :
           simp [hNotNeg]
     · left; rfl
 
-/-- Universal `Art. 322(2)` prior-year ICA short-circuit theorem (`∀ d ≥ 2016-01-01`). -/
-theorem gold_art322_prior_ica_short_circuits_bnr (d : Day) (hd : codeInForceDay ≤ d) (turnover : Nat) :
+/-- Universal `Art. 322(2)` prior-year ICA short-circuit theorem, for every covered day. -/
+theorem gold_art322_prior_ica_short_circuits_bnr (d : Day) (hd : firstCoveredDay ≤ d) (turnover : Nat) :
     evalFiscalPeriod d turnover true none = .value .monthly := by
-  have h : ¬ (d < codeInForceDay) := Int.not_lt.mpr hd
+  have h : ¬ (d < firstCoveredDay) := Int.not_lt.mpr hd
   simp [evalFiscalPeriod, h]
 
 /-!
