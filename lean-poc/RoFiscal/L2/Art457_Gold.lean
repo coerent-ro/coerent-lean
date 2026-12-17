@@ -517,7 +517,9 @@ def evalArt457EffectiveAge
     (refYear : Nat)
     (originalCompletionYear : Nat)
     (renovations : List Art457RenovationRecord) : Verdict Art457EffectiveAgeResult :=
-  if refYear != 2026 then
+  if refYear < firstCoveredTaxYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if refYear != 2026 then
     .blocked (.outOfScope refYear)
   else if originalCompletionYear == 0 || originalCompletionYear > refYear then
     .blocked (.conflict 45761 45761)
@@ -652,7 +654,9 @@ def evalArt457RateAuthority
     (prior2025RateOpt : Option Rat)
     (floorPolicy : Art457FloorPolicy := .surfaceOmissionBothReadings) :
     Verdict Art457RateAuthorityResult :=
-  if refYear != 2026 then
+  if refYear < firstCoveredTaxYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if refYear != 2026 then
     .blocked (.outOfScope refYear)
   else
     let competent : Art457RateCompetence :=
@@ -881,7 +885,9 @@ def evalArt457ResidentialTax
     (art489NeglectedRate : Rat := 0)
     (floorPolicy : Art457FloorPolicy := .surfaceOmissionBothReadings) :
     Verdict Art457ResidentialTaxResult :=
-  if refYear != 2026 then
+  if refYear < firstCoveredTaxYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if refYear != 2026 then
     .blocked (.outOfScope refYear)
   else if art489AdditionalRate < 0 || 1 < art489AdditionalRate then
     .blocked (.conflict 4892 4892)
