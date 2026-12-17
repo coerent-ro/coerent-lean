@@ -55814,6 +55814,11 @@
     "Cota stabilită de consiliul local",
     "plain"
   ],
+  "RoFiscal.L2.TitleIX_X_Gold.evalBuildingTaxResPF.councilSupplement": [
+    "Supplementary rate adopted by the local council (OUG 52/2026 Art. II(2))",
+    "Cota suplimentară adoptată de consiliul local (OUG 52/2026 art. II alin. (2))",
+    "rate"
+  ],
   "RoFiscal.L2.TitleIX_X_Gold.evalBuildingTaxResPF.title": [
     "Individual's residential building tax under Art. 457 Fiscal Code",
     "Impozit pe clădirea rezidențială a persoanei fizice conform art. 457 Cod fiscal",
@@ -55833,6 +55838,11 @@
     "Rate set by the local council",
     "Cota stabilită de consiliul local",
     "plain"
+  ],
+  "RoFiscal.L2.TitleIX_X_Gold.evalBuildingTaxResPFFromBase.councilSupplement": [
+    "Supplementary rate adopted by the local council (OUG 52/2026 Art. II(2))",
+    "Cota suplimentară adoptată de consiliul local (OUG 52/2026 art. II alin. (2))",
+    "rate"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.evalBuildingTaxResPFFromBase.disabilityTiming": [
     "When the disability relief starts",
@@ -55914,6 +55924,11 @@
     "Categoria de folosință a terenului",
     "plain"
   ],
+  "RoFiscal.L2.TitleIX_X_Gold.evalLandTax.councilSupplement": [
+    "Supplementary rate adopted by the local council (OUG 52/2026 Art. II(2))",
+    "Cota suplimentară adoptată de consiliul local (OUG 52/2026 art. II alin. (2))",
+    "rate"
+  ],
   "RoFiscal.L2.TitleIX_X_Gold.evalLandTax.disabilityTiming": [
     "When the disability relief starts",
     "Momentul de la care se aplică facilitatea pentru dizabilitate",
@@ -55973,6 +55988,11 @@
     "Engine capacity in cm³",
     "Capacitatea cilindrică în cm³",
     "plain"
+  ],
+  "RoFiscal.L2.TitleIX_X_Gold.evalMotorcycleWithSidecarTaxFromSpec.councilSupplement": [
+    "Supplementary rate adopted by the local council (OUG 52/2026 Art. II(2))",
+    "Cota suplimentară adoptată de consiliul local (OUG 52/2026 art. II alin. (2))",
+    "rate"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.evalMotorcycleWithSidecarTaxFromSpec.disability": [
     "Disability relief for the vehicle",

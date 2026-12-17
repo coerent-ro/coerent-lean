@@ -7,12 +7,14 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T10
 import RoFiscal.Generated.CF.T11
+import RoFiscal.Parameters.LocalTaxes
 import RoFiscal.L2.TitleIX_Rem_Gold
 
 namespace RoFiscal.L2.TitleIX_X_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
+open RoFiscal.Parameters.LocalTaxes
 
 /-!
 ## 1. Provenance Citations (`normalize_v1` 256-bit Nat SHA-256 digests pinned against `T10.tree` & `T11.tree`)
@@ -23,8 +25,9 @@ is pinned below and kernel-verified fresh against the official `legislatie.just.
 Fiscal Code (`OUG 156/2024`, `OUG 21/2025`, `Legea 239/2025`, `OUG 78/2025`,
 `OUG 7/2026`, `OUG 9/2026`). These are the assessment-year snapshot pins.
 OUG 52/2026 (M.Of. 1019 of 11 December 2026, document 317178), Arts. I, II
-and XV, is a separate amendment. The 2026 assessments retain the applicable
-2025 rate comparator. The later rate floors and 2027 quotas are outside this calculation.
+and XV, is a separate amendment, read from `RoFiscal.Parameters.LocalTaxes`: the 2026 assessments
+keep the 2025 rate comparator, later fiscal years compare with the 2026 rate, and the tax of
+2027 under `Arts. 457, 465, 470(2), (3^1)` takes the supplementary rate of the council.
 -/
 
 /-- All 124 active operational Titlul IX (102 nodes) and Titlul X (22 nodes) statutory citations
@@ -216,6 +219,53 @@ def requireInBand (code : Nat) (lo hi : Rat) (opt : Option Rat) : Verdict Rat :=
   | none => .blocked (.disputed code)
   | some v => if v < lo || hi < v then .blocked (.conflict code code) else .value v
 
+/-- The first fiscal year whose amounts the stored Title IX text sets. `Legea nr. 239/2025 art. XII` and
+    `OUG nr. 78/2025 art. I` rewrote the tables of `Arts. 457, 465, 470` from 1 January 2026, and the corpus
+    holds no earlier wording of them. -/
+def firstCoveredTaxYear : Nat := 2026
+
+/-- 1 January of `firstCoveredTaxYear`. -/
+def firstCoveredDay : Day := ymd firstCoveredTaxYear 1 1
+
+/-- The dated values of a local tax start on the first covered day. -/
+theorem dated_values_start_on_first_covered_day :
+    councilSupplementaryRate.earliest.first = firstCoveredDay ∧
+    buildingRateFloorYear.earliest.first = firstCoveredDay ∧
+    greenhouseBuildingTaxReduction.earliest.first = firstCoveredDay := by
+  decide +kernel
+
+/-- Whether the lei amounts of the Code apply unchanged in a fiscal year. `Art. 491(1)` excepts the tables of
+    `Arts. 457, 465(4), (7), 470(2), (3^1)` from the 2026 indexation, and `OUG nr. 52/2026 art. II alin. (1)`
+    stops the indexation of `Arts. 457, 465, 470(2), (3^1)` for 2027. From 2028 `Art. 491(1^1)` indexes them
+    by an inflation rate that is not published, so the year is blocked as a pending act. -/
+def evalCodeAmountsYear (taxYear : Nat) : Verdict Unit :=
+  if taxYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
+  else match localTaxInflationRate.on (ymd taxYear 1 1) with
+    | .pendingAct day => .blocked (.pendingAct localTaxInflationRate.name day)
+    | _ => .value ()
+
+/-- The supplementary rate of a fiscal year over a tax of `Arts. 457, 465, 470(2), (3^1)`
+    (`OUG nr. 52/2026 art. II alin. (2)`). 2026 has none. For 2027 no council decision is stored, so the
+    rate the taxpayer gives stands in: zero, or the inflation rate of that year. Any other rate is blocked
+    as `.conflict 522026 2`. -/
+def evalCouncilSupplement (taxYear : Nat) (givenRate : Option Rate := none) : Verdict Rat :=
+  Core.Verdict.bind (evalCodeAmountsYear taxYear) fun _ =>
+    let day := ymd taxYear 1 1
+    Core.Verdict.bind (councilSupplementaryRate.evalOr givenRate day) fun rate =>
+      match localTaxInflationRate.on day with
+      | .inForce inflation _ =>
+          if rate.toRat == 0 || rate.toRat == inflation.toRat then .value rate.toRat
+          else .blocked (.conflict 522026 2)
+      | _ => .value rate.toRat
+
+/-- `Art. 460(10)` in the wording of `OUG nr. 52/2026 art. I`, in force from 11 December 2026
+    (`art. XV alin. (1)`): from then the rate of a company's building has a floor too. -/
+def companyRateFloorFirstDay : Day := ymd 2026 12 11
+
+/-- The first covered year keeps the amounts of the Code. -/
+theorem first_covered_year_keeps_code_amounts : evalCodeAmountsYear 2026 = .value () := by
+  decide +kernel
+
 /-- Distinguishes unknown delivery/filing status from established non-delivery and dated delivery. -/
 inductive Delivery where
   | unknown
@@ -289,24 +339,28 @@ theorem zoneCoeff457_bounds (z : LocalityZone) (r : LocalityRank) :
   cases z <;> cases r <;> decide +kernel
 
 /-- Local council rate evidence (exact rational ratios, e.g. `10 / 10000` for `0.10%`).
-    For PF (`Arts. 457(1^1)` & `458(2)`), `prior2025Rate` is MANDATORY (`D01` fix): the 2026 rate
-    cannot be lower than the 2025 rate. -/
+    `prior2025Rate` holds the rate of the floor year: 2025 for a 2026 assessment, 2026 for a later one
+    (`buildingRateFloorYear`). For PF (`Arts. 457(1^1)` & `458(2)`) it is MANDATORY (`D01` fix): the rate
+    cannot be lower than the rate of the floor year. -/
 structure CouncilRate where
   currentRate   : Option Rat
   prior2025Rate : Option Rat := none
 deriving DecidableEq, Repr
 
-/-- Validate a local building tax rate against its statutory `[lo, hi]` band and (for PF) the
-    mandatory `Art. 457(1^1)` / `Art. 458(2)` 2025 rate floor (`D01` fix). -/
-def validateBuildingRate (residential individual : Bool) (c : CouncilRate) : Verdict Rat :=
+/-- Validate a local building tax rate against its statutory `[lo, hi]` band and the rate floor of
+    `Art. 457(1^1)` / `Art. 458(2)` (`D01` fix) and, from `companyRateFloorFirstDay`, of `Art. 460(10)`.
+    A rate under the floor is blocked as `.conflict code floorYear`. -/
+def validateBuildingRate (residential individual : Bool) (c : CouncilRate)
+    (taxYear : Nat := firstCoveredTaxYear) : Verdict Rat :=
   let code := if individual then (if residential then 4571 else 4581) else 46010
   let lo := if residential then rateResMin else rateNonResMin
   let hi := if residential then rateResMax else rateNonResMax
   Core.Verdict.bind (requireInBand code lo hi c.currentRate) fun r =>
-    if individual then
-      Core.Verdict.bind (requireDisputedFact code c.prior2025Rate) fun old =>
-        if old < 0 || r < old then .blocked (.conflict code 2025)
-        else .value r
+    if individual || companyRateFloorFirstDay ≤ ymd taxYear 1 1 then
+      Core.Verdict.bind (buildingRateFloorYear.eval (ymd taxYear 1 1)) fun floorYear =>
+        Core.Verdict.bind (requireDisputedFact code c.prior2025Rate) fun old =>
+          if old < 0 || r < old then .blocked (.conflict code floorYear)
+          else .value r
     else
       .value r
 
@@ -382,10 +436,14 @@ def titleIXInstalmentSchedule (fy : Int) (annual : Rat)
     | none =>
         .value splitDues
 
-/-- The public assessment uses the 2026 tax base and council decisions only. -/
+/-- The first fiscal year of the payment terms. `Arts. 462, 467, 472` were last amended on 24 December 2020,
+    and the corpus holds no law text before 1 January 2025. -/
+def instalmentsFirstCoveredYear : Int := 2025
+
+/-- The payment terms of `Arts. 462, 467, 472` for a tax of fiscal year `fy`. -/
 def evalTitleIXInstalments (fy : Int) (annual : Rat)
     (fullAdvancePaidDay : Option Day) (bonificatieRate : Option Rat) : Verdict (List Due) :=
-  if fy != 2026 then .blocked (.outOfScope fy.toNat)
+  if fy < instalmentsFirstCoveredYear then .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
   else titleIXInstalmentSchedule fy annual fullAdvancePaidDay bonificatieRate
 
 /-- `Arts. 461(1), 466(1), 471(1)`: ordinary ownership liability for tax year `fy` depends strictly on
@@ -395,7 +453,7 @@ def ownerLiableForYear (fy : Int) (owned : Option Window) : Verdict Bool :=
     if !w.wellFormed then .blocked (.conflict 4611 4612)
     else .value (w.contains (ymd (fy - 1) 12 31))
 
-/-- Ordinary owner's annual liability for 2026 (`B2` tax-year guard!) after ownership check
+/-- Ordinary owner's annual liability for a fiscal year from `firstCoveredTaxYear` after ownership check
     (`Arts. 461(1), 466(1), 471(1)`), vehicle registration/deregistration gates (`Art. 471(1), (4)`, `VX-F2` fix!),
     co-ownership/liable share `f ∈ [0, 1]`, and whole-leu rounding (`HG 1/2016 pct. 11 lit. n)`).
     Non-owners, unregistered/deregistered vehicles, and `f == 0` short-circuit to `0`.
@@ -406,7 +464,7 @@ def evalOwnerAnnualTax (fy : Int) (owned : Option Window) (liableShare : Option 
     (baseTax : Verdict Rat)
     (registeredInRoOnDec31 : Bool := true)
     (deregisteredBeforeTaxYear : Bool := false) : Verdict Rat :=
-  if fy != 2026 then .blocked (.outOfScope fy.toNat)
+  if fy < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else if !registeredInRoOnDec31 || deregisteredBeforeTaxYear then .value 0
   else
     Core.Verdict.bind (ownerLiableForYear fy owned) fun liable =>
@@ -466,7 +524,7 @@ inductive BuildingRelief456 where
   | apuseniOrDanubeDeltaDomicile    -- Art. 456(2^4): 50% reduction on domicile building (HG 323/1996 & HG 395/1996)
   | domicileSevereDisability        -- Art. 456(2^5): 50% reduction on domicile building
   | domicileAccentuatedDisability   -- Art. 456(2^6): 25% reduction on domicile building
-  | greenhouseSilo (fy : Int)       -- Art. 456(3), (3^1): exempt in 2026–27, half reduction from 2028
+  | greenhouseSilo (fy : Int)       -- Art. 456(3), (3^1): the reduction of `greenhouseBuildingTaxReduction`
 deriving DecidableEq, Repr
 
 /-- Exact 2026 `Art. 457(2)` unit taxable values (lei/sqm) for PF residential buildings (`Legea 239/2025`). -/
@@ -557,7 +615,10 @@ def reliefMultiplier456 : BuildingRelief456 → Rat
   | .apuseniOrDanubeDeltaDomicile  => 1 / 2
   | .domicileSevereDisability      => 1 / 2
   | .domicileAccentuatedDisability => 3 / 4
-  | .greenhouseSilo fy             => if fy < 2026 then 1 else if fy ≤ 2027 then 0 else 1 / 2
+  | .greenhouseSilo fy             =>
+      match greenhouseBuildingTaxReduction.on (ymd fy 1 1) with
+      | .inForce reduction _ => 1 - reduction.toRat
+      | _ => 1
 
 /-- Timing-aware `Art. 456(1), (2^4)–(2^8), (3)` taxable multiplier (`B6` closure):
     requires explicit `disabilityTiming` whenever `relief` is `.domicileSevereDisability` or
@@ -571,7 +632,7 @@ def evalBuildingReliefMult456 (relief : BuildingRelief456)
   | .domicileSevereDisability      => evalDisabilityTaxableMultiplier (1 / 2) disabilityTiming
   | .domicileAccentuatedDisability => evalDisabilityTaxableMultiplier (1 / 4) disabilityTiming
   | .greenhouseSilo fy             =>
-      if fy == 2026 then .value 0 else .blocked (.conflict 456 2026)
+      (greenhouseBuildingTaxReduction.eval (ymd fy 1 1)).map fun reduction => 1 - reduction.toRat
 
 /-- Input for computing a PF residential building's `Art. 457` taxable base. -/
 structure Building457Input where
@@ -587,11 +648,11 @@ structure Building457Input where
   disabilityTiming : Option DisabilityTiming := none
 deriving DecidableEq, Repr
 
-/-- Exact 2026 `Art. 457(2)–(6^1)` taxable base in lei, guarding `refYear == 2026` (`B2` fix!),
-    negative area, `effectiveYear = 0`, and `effectiveYear > refYear` (`D02` fix!). -/
+/-- Exact `Art. 457(2)–(6^1)` taxable base in lei for a fiscal year whose unit values are those of the Code
+    (`evalCodeAmountsYear`), guarding negative area, `effectiveYear = 0`, and `effectiveYear > refYear`
+    (`D02` fix!). -/
 def evalResidentialBase457 (b : Building457Input) : Verdict Rat :=
-  if b.refYear != 2026 then .blocked (.outOfScope b.refYear)
-  else
+  Core.Verdict.bind (evalCodeAmountsYear b.refYear) fun _ =>
     let m := surfaceSqm457 b.floorArea
     if m < 0 || b.effectiveYear == 0 || b.effectiveYear > b.refYear then
       .blocked (.conflict 457 457)
@@ -601,34 +662,41 @@ def evalResidentialBase457 (b : Building457Input) : Verdict Rat :=
               roomFactor457 b.level *
               ageMultiplier457 b.refYear b.effectiveYear)
 
-/-- Exact (pre-rounding) 2026 `Art. 457` PF residential building tax in lei (given `base ≥ 0`,
+/-- Exact (pre-rounding) `Art. 457` PF residential building tax in lei (given `base ≥ 0`,
     `relief`, `CouncilRate`, `refYear`, and `disabilityTiming`). Short-circuits `0%` exemptions without requiring
-    council rates, enforces `refYear == 2026` (`B2` fix!), enforces the 2025 rate floor (`D01` fix!), and
-    applies `OUG 9/2026` + `OUG 17/2026 Art. XVII` monthly disability proration (`B6` fix!). -/
+    council rates, blocks a year before `firstCoveredTaxYear`, enforces the rate floor (`D01` fix!),
+    applies `OUG 9/2026` + `OUG 17/2026 Art. XVII` monthly disability proration (`B6` fix!), and adds the
+    supplementary rate of the council for the year (`evalCouncilSupplement`). -/
 def evalBuildingTaxResPFFromBaseExact (base : Rat) (relief : BuildingRelief456) (c : CouncilRate)
-    (refYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none) : Verdict Rat :=
-  if refYear != 2026 then .blocked (.outOfScope refYear)
+    (refYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
+    (councilSupplement : Option Rate := none) : Verdict Rat :=
+  if refYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else if base < 0 then .blocked (.conflict 457 457)
   else
     Core.Verdict.bind (evalBuildingReliefMult456 relief disabilityTiming) fun mult =>
       if mult == 0 then .value 0
-      else Core.Verdict.bind (validateBuildingRate true true c) fun r => .value (base * r * mult)
+      else Core.Verdict.bind (validateBuildingRate true true c refYear) fun r =>
+        Core.Verdict.bind (evalCouncilSupplement refYear councilSupplement) fun supplement =>
+          .value (base * r * mult * (1 + supplement))
 
-/-- Whole-leu rounded (`HG 1/2016 pct. 11 lit. n)`, `B1` fix!) 2026 `Art. 457` PF residential building tax
+/-- Whole-leu rounded (`HG 1/2016 pct. 11 lit. n)`, `B1` fix!) `Art. 457` PF residential building tax
     from an already computed `base ≥ 0`. -/
 def evalBuildingTaxResPFFromBase (base : Rat) (relief : BuildingRelief456) (c : CouncilRate)
-    (refYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none) : Verdict Rat :=
-  Core.Verdict.bind (evalBuildingTaxResPFFromBaseExact base relief c refYear disabilityTiming) fun exact =>
-    .value (roundHalfUpLei exact : Rat)
+    (refYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
+    (councilSupplement : Option Rate := none) : Verdict Rat :=
+  Core.Verdict.bind (evalBuildingTaxResPFFromBaseExact base relief c refYear disabilityTiming councilSupplement)
+    fun exact => .value (roundHalfUpLei exact : Rat)
 
-/-- Exact (pre-rounding) end-to-end 2026 `Art. 457` PF residential building tax from full `Building457Input`. -/
-def evalBuildingTaxResPFExact (b : Building457Input) (c : CouncilRate) : Verdict Rat :=
+/-- Exact (pre-rounding) end-to-end `Art. 457` PF residential building tax from full `Building457Input`. -/
+def evalBuildingTaxResPFExact (b : Building457Input) (c : CouncilRate)
+    (councilSupplement : Option Rate := none) : Verdict Rat :=
   Core.Verdict.bind (evalResidentialBase457 b) fun base =>
-    evalBuildingTaxResPFFromBaseExact base b.relief c b.refYear b.disabilityTiming
+    evalBuildingTaxResPFFromBaseExact base b.relief c b.refYear b.disabilityTiming councilSupplement
 
-/-- Whole-leu rounded (`B1` fix!) end-to-end 2026 `Art. 457` PF residential building tax from full `Building457Input`. -/
-def evalBuildingTaxResPF (b : Building457Input) (c : CouncilRate) : Verdict Rat :=
-  Core.Verdict.bind (evalBuildingTaxResPFExact b c) fun exact =>
+/-- Whole-leu rounded (`B1` fix!) end-to-end `Art. 457` PF residential building tax from full `Building457Input`. -/
+def evalBuildingTaxResPF (b : Building457Input) (c : CouncilRate)
+    (councilSupplement : Option Rate := none) : Verdict Rat :=
+  Core.Verdict.bind (evalBuildingTaxResPFExact b c councilSupplement) fun exact =>
     .value (roundHalfUpLei exact : Rat)
 
 /-- `Art. 458(1)(a)–(c)` non-residential PF valuation evidence (`D03` fix). -/
@@ -659,18 +727,18 @@ def resolveIndividualBasis458 (refYear : Nat) : IndividualBasis458 → Verdict (
       if !inPriorFiveYears refYear y then .value none
       else Core.Verdict.bind (requireDisputedFact 4581 (deed.orElse (fun _ => roll))) fun v => .value (some v)
 
-/-- Exact (pre-rounding) 2026 `Art. 458(1)–(4)` PF non-residential building tax (`D01`, `D03`, `B2`, `BL-03` fixes):
-    - Enforces `refYear == 2026` (`B2` fix!).
+/-- Exact (pre-rounding) `Art. 458(1)–(4)` PF non-residential building tax (`D01`, `D03`, `B2`, `BL-03` fixes):
+    - Blocks a `refYear` before `firstCoveredTaxYear` as before coverage.
     - Applies `Art. 456(1)` & `Art. 456(3)` greenhouse/silo relief (`BL-03` fix!; domicile reliefs rejected as `.conflict 456 458`).
     - If a qualifying basis exists within prior 5 years (and timely filed by March 31 for appraisals):
-      `val * rate458 * mult` (with mandatory 2025 floor check).
+      `val * rate458 * mult` (with the mandatory floor check of `Art. 458(2)`).
     - Otherwise (`Art. 458(4)`): if fiscal organ notified owner by Oct 31 of `refYear - 1`, `2%`
       of `residentialFallback * mult`; if NOT notified by Oct 31, normal `rate458` applied to `residentialFallback * mult`;
       if notification unknown, `.blocked (.disputed 4584)`. -/
 def evalBuildingTaxNonResPFExact (refYear : Nat) (basis : IndividualBasis458)
     (residentialFallback : Rat) (notice : Delivery) (c : CouncilRate)
     (relief : BuildingRelief456 := .none) : Verdict Rat :=
-  if refYear != 2026 then .blocked (.outOfScope refYear)
+  if refYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else
     let multV : Verdict Rat := match relief with
       | .none => .value 1
@@ -685,15 +753,15 @@ def evalBuildingTaxNonResPFExact (refYear : Nat) (basis : IndividualBasis458)
           match optVal with
           | some v =>
               if v < 0 then .blocked (.conflict 4581 4581)
-              else Core.Verdict.bind (validateBuildingRate false true c) fun r => .value (v * r * mult)
+              else Core.Verdict.bind (validateBuildingRate false true c refYear) fun r => .value (v * r * mult)
           | none =>
               if residentialFallback < 0 then .blocked (.conflict 457 4584)
               else
                 Core.Verdict.bind (evalTimely 4584 (ymd ((refYear : Int) - 1) 10 31) notice) fun notified =>
                   if notified then .value (residentialFallback * rateNonResFallbackPF * mult)
-                  else Core.Verdict.bind (validateBuildingRate false true c) fun r => .value (residentialFallback * r * mult)
+                  else Core.Verdict.bind (validateBuildingRate false true c refYear) fun r => .value (residentialFallback * r * mult)
 
-/-- Whole-leu rounded (`B1` fix!) 2026 `Art. 458(1)–(4)` PF non-residential building tax. -/
+/-- Whole-leu rounded (`B1` fix!) `Art. 458(1)–(4)` PF non-residential building tax. -/
 def evalBuildingTaxNonResPF (refYear : Nat) (basis : IndividualBasis458)
     (residentialFallback : Rat) (notice : Delivery) (c : CouncilRate)
     (relief : BuildingRelief456 := .none) : Verdict Rat :=
@@ -708,8 +776,9 @@ inductive MixedUsePF where
   | declaredNonResBase (nonresBase457 : Rat)
 deriving DecidableEq, Repr
 
-/-- Exact (pre-rounding) 2026 `Art. 459(1)–(3)` PF mixed-use building tax (`D01`, `D04`, `B2`, `BL-10` fixes):
-    - Enforces `refYear == 2026` (`B2` fix!).
+/-- Exact (pre-rounding) `Art. 459(1)–(3)` PF mixed-use building tax (`D01`, `D04`, `B2`, `BL-10` fixes):
+    - Blocks a `refYear` before `firstCoveredTaxYear` as before coverage.
+    - The residential share is a tax computed under `Art. 457`, so it takes the supplementary rate of the council.
     - Applies `residentialRelief : BuildingRelief456` (`Art. 456(2^4)–(2^6)`) on the residential share (`BL-10` fix!).
     - Short-circuits zero residential share (`nonres == total`) or zero non-res share (`nonres == 0`)
       so the unused council rate is NOT required (`D04` fix!).
@@ -717,13 +786,15 @@ deriving DecidableEq, Repr
 def evalBuildingTaxMixedPFExact (totalBase457 : Rat) (useCase : MixedUsePF)
     (homeRate businessRate : CouncilRate)
     (residentialRelief : BuildingRelief456 := .none) (refYear : Nat := 2026)
-    (disabilityTiming : Option DisabilityTiming := none) : Verdict Rat :=
-  if refYear != 2026 then .blocked (.outOfScope refYear)
+    (disabilityTiming : Option DisabilityTiming := none)
+    (councilSupplement : Option Rate := none) : Verdict Rat :=
+  if refYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else if totalBase457 < 0 then .blocked (.conflict 459 457)
   else match useCase with
   | .unknown => .blocked (.disputed 459)
   | .fiscalDomicileNoEconomicActivity =>
       evalBuildingTaxResPFFromBaseExact totalBase457 residentialRelief homeRate refYear disabilityTiming
+        councilSupplement
   | .nonresAreaUndeclared =>
       Core.Verdict.bind (evalBuildingReliefMult456 residentialRelief disabilityTiming) fun mult =>
         .value (totalBase457 * rateMixedUndeclPF * mult)
@@ -733,17 +804,20 @@ def evalBuildingTaxMixedPFExact (totalBase457 : Rat) (useCase : MixedUsePF)
         let homeV :=
           if totalBase457 == n then .value (0 : Rat)
           else evalBuildingTaxResPFFromBaseExact (totalBase457 - n) residentialRelief homeRate refYear disabilityTiming
+            councilSupplement
         Core.Verdict.bind homeV fun home =>
           if n == 0 then .value home
-          else Core.Verdict.bind (validateBuildingRate false true businessRate) fun rNr =>
+          else Core.Verdict.bind (validateBuildingRate false true businessRate refYear) fun rNr =>
             .value (home + n * rNr)
 
-/-- Whole-leu rounded (`B1` fix!) 2026 `Art. 459(1)–(3)` PF mixed-use building tax. -/
+/-- Whole-leu rounded (`B1` fix!) `Art. 459(1)–(3)` PF mixed-use building tax. -/
 def evalBuildingTaxMixedPF (totalBase457 : Rat) (useCase : MixedUsePF)
     (homeRate businessRate : CouncilRate)
     (residentialRelief : BuildingRelief456 := .none) (refYear : Nat := 2026)
-    (disabilityTiming : Option DisabilityTiming := none) : Verdict Rat :=
-  Core.Verdict.bind (evalBuildingTaxMixedPFExact totalBase457 useCase homeRate businessRate residentialRelief refYear disabilityTiming)
+    (disabilityTiming : Option DisabilityTiming := none)
+    (councilSupplement : Option Rate := none) : Verdict Rat :=
+  Core.Verdict.bind (evalBuildingTaxMixedPFExact totalBase457 useCase homeRate businessRate residentialRelief refYear
+    disabilityTiming councilSupplement)
     fun exact => .value (roundHalfUpLei exact : Rat)
 
 /-- Allocated `Art. 460(5)` PJ building taxable values as of prior Dec 31 (disjoint 3-way split, `D06`). -/
@@ -791,9 +865,15 @@ def sumOrdinaryComponentsArt460 (h n a : Rat) : Rat :=
   else
     TitleIX_Rem_Gold.trunc2Decimals h + TitleIX_Rem_Gold.trunc2Decimals n + TitleIX_Rem_Gold.trunc2Decimals a
 
-/-- Exact (pre-rounding) 2026 `Art. 460(1)–(8)` PJ building tax (`D05`, `D06`, `B2`, `BL-03` fixes):
-    - Enforces `refYear == 2026` (`B2` fix!).
-    - Applies `Art. 456(3)` greenhouse/silo relief (`100%` exempt in 2026 on `b.agricultural`, while rooms
+/-- The first fiscal year without `Art. 460(1)` and `(4)`: `Legea nr. 239/2025 art. XII pct. 32` repeals them,
+    and `art. XIII alin. (1) lit. c)`, in the wording of `OUG nr. 52/2026 art. III`, sets 1 January 2028. -/
+def residentialCompanyRateLastYear : Nat := 2027
+
+/-- Exact (pre-rounding) `Art. 460(1)–(8)` PJ building tax (`D05`, `D06`, `B2`, `BL-03` fixes):
+    - Blocks a `refYear` before `firstCoveredTaxYear` as before coverage.
+    - A residential share after `residentialCompanyRateLastYear` is blocked as `.unresolvedRef 4601`: the
+      stored text of that year holds no rate for it.
+    - Applies `Art. 456(3)`, `(3^1)` greenhouse/silo relief (`greenhouseBuildingTaxReduction` on `b.agricultural`, while rooms
       used for other economic activities `b.nonres` / `b.home` remain taxable per verbatim `Art. 456(3)`, `BL-03` fix!).
     - 3-way `CorporateBasePJ` (`home`, `nonres`, `agricultural`) with zero-component short-circuit (`D06`)
     - `.exemptArt456_1` -> `0` (`Art. 460(7^1)`)
@@ -806,8 +886,9 @@ def sumOrdinaryComponentsArt460 (h n a : Rat) : Rat :=
 def evalBuildingTaxPJExact (refYear : Nat) (b : CorporateBasePJ) (status : UpdateStatusPJ)
     (notice : Delivery) (homeRate businessRate : CouncilRate)
     (relief : BuildingRelief456 := .none) : Verdict Rat :=
-  if refYear != 2026 then .blocked (.outOfScope refYear)
+  if refYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else if b.home < 0 || b.nonres < 0 || b.agricultural < 0 then .blocked (.conflict 460 460)
+  else if residentialCompanyRateLastYear < refYear && 0 < b.home then .blocked (.unresolvedRef 4601)
   else
     let agriMultV : Verdict (Option Rat) := match relief with
       | .none => .value (some 1)
@@ -834,23 +915,23 @@ def evalBuildingTaxPJExact (refYear : Nat) (b : CorporateBasePJ) (status : Updat
                 else
                   let hV :=
                     if b.home == 0 then .value (0 : Rat)
-                    else Core.Verdict.bind (validateBuildingRate true false homeRate) fun r => .value (b.home * r)
+                    else Core.Verdict.bind (validateBuildingRate true false homeRate refYear) fun r => .value (b.home * r)
                   Core.Verdict.bind hV fun h =>
                     let nV :=
                       if b.nonres == 0 then .value (0 : Rat)
-                      else Core.Verdict.bind (validateBuildingRate false false businessRate) fun r => .value (b.nonres * r)
+                      else Core.Verdict.bind (validateBuildingRate false false businessRate refYear) fun r => .value (b.nonres * r)
                     Core.Verdict.bind nV fun n => .value (sumOrdinaryComponentsArt460 h n 0)
           | .current | .finalBankruptcy =>
               let hV :=
                 if b.home == 0 then .value (0 : Rat)
-                else Core.Verdict.bind (validateBuildingRate true false homeRate) fun r => .value (b.home * r)
+                else Core.Verdict.bind (validateBuildingRate true false homeRate refYear) fun r => .value (b.home * r)
               Core.Verdict.bind hV fun h =>
                 let nV :=
                   if b.nonres == 0 then .value (0 : Rat)
-                  else Core.Verdict.bind (validateBuildingRate false false businessRate) fun r => .value (b.nonres * r)
+                  else Core.Verdict.bind (validateBuildingRate false false businessRate refYear) fun r => .value (b.nonres * r)
                 Core.Verdict.bind nV fun n => .value (sumOrdinaryComponentsArt460 h n (effAgri * rateAgriPJ))
 
-/-- Whole-leu rounded (`B1` fix!) 2026 `Art. 460(1)–(8)` PJ building tax. -/
+/-- Whole-leu rounded (`B1` fix!) `Art. 460(1)–(8)` PJ building tax. -/
 def evalBuildingTaxPJ (refYear : Nat) (b : CorporateBasePJ) (status : UpdateStatusPJ)
     (notice : Delivery) (homeRate businessRate : CouncilRate)
     (relief : BuildingRelief456 := .none) : Verdict Rat :=
@@ -1021,8 +1102,9 @@ def evalLandReliefMult464 (landRelief : LandRelief464)
   | .domicileSevereDisability      => evalDisabilityTaxableMultiplier (1 / 2) disabilityTiming
   | .domicileAccentuatedDisability => evalDisabilityTaxableMultiplier (1 / 4) disabilityTiming
 
-/-- Exact (pre-rounding) 2026 `Art. 465` + `Art. 491(1)` land tax in lei (`D07`, `D08`, `D09`, `B2`, `B6`, `BL-05`, `BL-07` fixes):
-    - Enforces `taxYear == 2026` (`B2` fix!)
+/-- Exact (pre-rounding) `Art. 465` + `Art. 491(1)` land tax in lei (`D07`, `D08`, `D09`, `B2`, `B6`, `BL-05`, `BL-07` fixes):
+    - Blocks a `taxYear` before `firstCoveredTaxYear` as before coverage, and adds the supplementary rate of
+      the council for the year to a tax above zero (`evalCouncilSupplement`)
     - `roadsRailways` and `nonProductive` -> unconditional `0`
     - `landRelief : LandRelief464` (`Art. 464(1), (2^4)–(2^8)`, `BL-05` & `B6` fixes): `exemptArt464_1` short-circuits
       to `0`; disability reliefs require explicit `disabilityTiming` (`OUG 9/2026` + `OUG 17/2026 Art. XVII`)
@@ -1037,8 +1119,9 @@ def evalLandTaxExact (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
     (cat : LandUseCategory) (regime : LandRegime)
     (extraCouncilLeiHa : Option Rat) (religiousNonEconomic : Option Bool)
     (landRelief : LandRelief464 := .none) (taxYear : Nat := 2026)
-    (disabilityTiming : Option DisabilityTiming := none) : Verdict Rat :=
-  if taxYear != 2026 then .blocked (.outOfScope taxYear)
+    (disabilityTiming : Option DisabilityTiming := none)
+    (councilSupplement : Option Rate := none) : Verdict Rat :=
+  if taxYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else if hectares < 0 then .blocked (.conflict 4651 4651)
   else if cat == .roadsRailways || cat == .nonProductive then .value 0
   else
@@ -1079,15 +1162,19 @@ def evalLandTaxExact (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
                   let (lo, hi) := extravilanBand465_7 cat
                   Core.Verdict.bind (requireInBand 4657 (lo : Rat) (hi : Rat) extraCouncilLeiHa) fun rate =>
                     .value (hectares * rate * zoneCoeff457 z r)
-            Core.Verdict.bind baseV fun base => .value (base * mult)
+            Core.Verdict.bind baseV fun base =>
+              Core.Verdict.bind (evalCouncilSupplement taxYear councilSupplement) fun supplement =>
+                .value (base * mult * (1 + supplement))
 
-/-- Whole-leu rounded (`HG 1/2016 pct. 11 lit. n)`, `B1` fix!) 2026 `Art. 465` + `Art. 491(1)` land tax. -/
+/-- Whole-leu rounded (`HG 1/2016 pct. 11 lit. n)`, `B1` fix!) `Art. 465` + `Art. 491(1)` land tax. -/
 def evalLandTax (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
     (cat : LandUseCategory) (regime : LandRegime)
     (extraCouncilLeiHa : Option Rat) (religiousNonEconomic : Option Bool)
     (landRelief : LandRelief464 := .none) (taxYear : Nat := 2026)
-    (disabilityTiming : Option DisabilityTiming := none) : Verdict Rat :=
-  Core.Verdict.bind (evalLandTaxExact hectares z r cat regime extraCouncilLeiHa religiousNonEconomic landRelief taxYear disabilityTiming)
+    (disabilityTiming : Option DisabilityTiming := none)
+    (councilSupplement : Option Rate := none) : Verdict Rat :=
+  Core.Verdict.bind (evalLandTaxExact hectares z r cat regime extraCouncilLeiHa religiousNonEconomic landRelief taxYear
+    disabilityTiming councilSupplement)
     fun exact => .value (roundHalfUpLei exact : Rat)
 
 /-!
@@ -1164,8 +1251,8 @@ def evalVehicleDisabilityMult469 (relief : VehicleDisabilityRelief) (cc : Nat)
   | .severe      => if cc < 2000 then evalDisabilityTaxableMultiplier (1 / 2) disabilityTiming else .value 1
   | .accentuated => if cc < 2000 then evalDisabilityTaxableMultiplier (1 / 4) disabilityTiming else .value 1
 
-/-- Exact (pre-rounding) 2026 `Art. 470(2), (3), (3^1)` & `Art. 469(1), (2^1)–(2^3)` motor vehicle tax in lei:
-    - Enforces `taxYear == 2026` (`B2` fix!)
+/-- Exact (pre-rounding) `Art. 470(2), (3), (3^1)` & `Art. 469(1), (2^1)–(2^3)` motor vehicle tax in lei, by
+    the table of the Code, before the supplementary rate of the council:
     - `exempt469 = some true` -> `0` (`none` blocks `.disputed 469`)
     - `.electric` -> `40 lei` flat (`Art. 470(3^1)`) when `disability == .none`; blocks `.disputed 46921`
       when `disability ≠ .none` because electric vehicles have no cylinder capacity (`VX-F7` fix!)
@@ -1174,52 +1261,66 @@ def evalVehicleDisabilityMult469 (relief : VehicleDisabilityRelief) (cc : Nat)
     - Applies `Art. 470(3)` low-CO2 hybrid (`≤ 50 g/km`, `≤ 30%` local reduction) across ALL 4 engine classes (`D13` fix!)
     - Applies `Art. 469(2^1)–(2^3)` + `OUG 9/2026` + `OUG 17/2026 Art. XVII` disability relief strictly `< 2000 cmc`
       with mandatory `disabilityTiming` (`D16`, `B6`, `I3` fixes!). -/
+def evalMotorVehicleTableTaxExact (kind : EngineClass) (ccOpt : Option Nat) (prop : Propulsion)
+    (exempt469 : Option Bool) (disability : VehicleDisabilityRelief := .none)
+    (disabilityTiming : Option DisabilityTiming := none) : Verdict Rat :=
+  Core.Verdict.bind (requireDisputedFact 469 exempt469) fun isExempt =>
+    if isExempt then .value 0
+    else match prop with
+    | .electric =>
+        match disability with
+        | .none => .value electricVehicleTaxLei
+        | .severe | .accentuated => .blocked (.disputed 46921)
+    | .combustion normOpt =>
+        Core.Verdict.bind (requireDisputedFact 4709 ccOpt) fun cc =>
+          if cc == 0 then .blocked (.conflict 4702 4709)
+          else
+            Core.Verdict.bind (per200Row470_2 kind cc) fun row =>
+              Core.Verdict.bind (requireDisputedFact 4702 normOpt) fun norm =>
+                Core.Verdict.bind (evalVehicleDisabilityMult469 disability cc disabilityTiming) fun disMult =>
+                  let idx : Fin 5 := match norm with
+                    | .nonEuroOrE0E3 => 0 | .euro4 => 1 | .euro5 => 2 | .euro6 => 3
+                  let base := (groups200 cc : Rat) * ((row[idx] : Nat) : Rat) / 10
+                  .value (base * disMult)
+    | .hybrid gramsOpt redOpt =>
+        Core.Verdict.bind (requireDisputedFact 4709 ccOpt) fun cc =>
+          if cc == 0 then .blocked (.conflict 4702 4709)
+          else
+            Core.Verdict.bind (per200Row470_2 kind cc) fun row =>
+              Core.Verdict.bind (requireDisputedFact 4703 gramsOpt) fun g =>
+                if g < 0 then .blocked (.conflict 4703 4703)
+                else
+                  let base := (groups200 cc : Rat) * ((row[4] : Nat) : Rat) / 10
+                  let afterHybridV :=
+                    if g > 50 then .value base
+                    else
+                      Core.Verdict.bind (requireInBand 4703 0 rateMaxHybridRed redOpt) fun red =>
+                        .value (base * (1 - red))
+                  Core.Verdict.bind afterHybridV fun afterHybrid =>
+                    Core.Verdict.bind (evalVehicleDisabilityMult469 disability cc disabilityTiming) fun disMult =>
+                      .value (afterHybrid * disMult)
+
+/-- Exact (pre-rounding) motor vehicle tax of a fiscal year: the table tax of `evalMotorVehicleTableTaxExact`
+    plus the supplementary rate of the council for that year (`evalCouncilSupplement`). A year before
+    `firstCoveredTaxYear` is blocked as before coverage. A tax of zero needs no supplementary rate. -/
 def evalMotorVehicleTaxExact (kind : EngineClass) (ccOpt : Option Nat) (prop : Propulsion)
     (exempt469 : Option Bool) (disability : VehicleDisabilityRelief := .none)
-    (taxYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none) : Verdict Rat :=
-  if taxYear != 2026 then .blocked (.outOfScope taxYear)
+    (taxYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
+    (councilSupplement : Option Rate := none) : Verdict Rat :=
+  if taxYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else
-    Core.Verdict.bind (requireDisputedFact 469 exempt469) fun isExempt =>
-      if isExempt then .value 0
-      else match prop with
-      | .electric =>
-          match disability with
-          | .none => .value electricVehicleTaxLei
-          | .severe | .accentuated => .blocked (.disputed 46921)
-      | .combustion normOpt =>
-          Core.Verdict.bind (requireDisputedFact 4709 ccOpt) fun cc =>
-            if cc == 0 then .blocked (.conflict 4702 4709)
-            else
-              Core.Verdict.bind (per200Row470_2 kind cc) fun row =>
-                Core.Verdict.bind (requireDisputedFact 4702 normOpt) fun norm =>
-                  Core.Verdict.bind (evalVehicleDisabilityMult469 disability cc disabilityTiming) fun disMult =>
-                    let idx : Fin 5 := match norm with
-                      | .nonEuroOrE0E3 => 0 | .euro4 => 1 | .euro5 => 2 | .euro6 => 3
-                    let base := (groups200 cc : Rat) * ((row[idx] : Nat) : Rat) / 10
-                    .value (base * disMult)
-      | .hybrid gramsOpt redOpt =>
-          Core.Verdict.bind (requireDisputedFact 4709 ccOpt) fun cc =>
-            if cc == 0 then .blocked (.conflict 4702 4709)
-            else
-              Core.Verdict.bind (per200Row470_2 kind cc) fun row =>
-                Core.Verdict.bind (requireDisputedFact 4703 gramsOpt) fun g =>
-                  if g < 0 then .blocked (.conflict 4703 4703)
-                  else
-                    let base := (groups200 cc : Rat) * ((row[4] : Nat) : Rat) / 10
-                    let afterHybridV :=
-                      if g > 50 then .value base
-                      else
-                        Core.Verdict.bind (requireInBand 4703 0 rateMaxHybridRed redOpt) fun red =>
-                          .value (base * (1 - red))
-                    Core.Verdict.bind afterHybridV fun afterHybrid =>
-                      Core.Verdict.bind (evalVehicleDisabilityMult469 disability cc disabilityTiming) fun disMult =>
-                        .value (afterHybrid * disMult)
+    Core.Verdict.bind (evalMotorVehicleTableTaxExact kind ccOpt prop exempt469 disability disabilityTiming) fun tax =>
+      if tax == 0 then .value 0
+      else Core.Verdict.bind (evalCouncilSupplement taxYear councilSupplement) fun supplement =>
+        .value (tax * (1 + supplement))
 
-/-- Whole-leu rounded (`HG 1/2016 pct. 114`, `B1` fix!) 2026 motor vehicle tax (`e.g. 225.9 -> 226`). -/
+/-- Whole-leu rounded (`HG 1/2016 pct. 114`, `B1` fix!) motor vehicle tax (`e.g. 225.9 -> 226`). -/
 def evalMotorVehicleTax (kind : EngineClass) (ccOpt : Option Nat) (prop : Propulsion)
     (exempt469 : Option Bool) (disability : VehicleDisabilityRelief := .none)
-    (taxYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none) : Verdict Rat :=
-  Core.Verdict.bind (evalMotorVehicleTaxExact kind ccOpt prop exempt469 disability taxYear disabilityTiming) fun exact =>
+    (taxYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
+    (councilSupplement : Option Rate := none) : Verdict Rat :=
+  Core.Verdict.bind (evalMotorVehicleTaxExact kind ccOpt prop exempt469 disability taxYear disabilityTiming
+    councilSupplement) fun exact =>
     .value (roundHalfUpLei exact : Rat)
 
 /-- Exact (pre-rounding) `Art. 470(4)` standalone sidecar tax: `50%` of the motorcycle's tax (`D14`). -/
@@ -1252,9 +1353,11 @@ def evalMotorcycleWithSidecarTax (motorcycleTax : Verdict Rat) : Verdict Rat :=
     Opus `N2`: `600 cmc` Euro 6 = `49.5 + 24.75 = 74.25 -> 74`, never double-rounded to `75`). -/
 def evalMotorcycleWithSidecarTaxFromSpec (ccOpt : Option Nat) (prop : Propulsion)
     (exempt469 : Option Bool) (disability : VehicleDisabilityRelief := .none)
-    (taxYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none) : Verdict Rat :=
+    (taxYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
+    (councilSupplement : Option Rate := none) : Verdict Rat :=
   evalMotorcycleWithSidecarTax
-    (evalMotorVehicleTaxExact .motorcycleTricycleQuad ccOpt prop exempt469 disability taxYear disabilityTiming)
+    (evalMotorVehicleTaxExact .motorcycleTricycleQuad ccOpt prop exempt469 disability taxYear disabilityTiming
+      councilSupplement)
 
 /-- Unindexed 2016 statutory base amounts for `Art. 470(7)` trailers/semitrailers/caravans by MTMA (kg):
     `≤ 1t -> 9`, `(1t, 3t] -> 34`, `(3t, 5t] -> 52`, `> 5t -> 64` lei.
@@ -1266,18 +1369,19 @@ def trailerBase2016_470_7 (mtmaKg : Nat) : Verdict Rat :=
   else if mtmaKg ≤ 5000 then .value 52
   else .value 64
 
-/-- `Art. 470(7)` + `Art. 491(1)` 2026 trailer/semitrailer/caravan tax (`B3` fix!):
+/-- `Art. 470(7)` + `Art. 491` trailer/semitrailer/caravan tax (`B3` fix!). `indexed2026Amount` is the amount
+    the council indexed for `taxYear`:
     - If `partOfArt470_6Combination = true` -> `.blocked (.outOfScope 4706)` (governed by `Art. 470(6)`, not `(7)`).
-    - If `taxYear != 2026` -> `.blocked (.outOfScope taxYear)`.
+    - If `taxYear` is before `firstCoveredTaxYear` -> blocked as before coverage.
     - If `indexed2026Amount = none` -> `.blocked (.missing [.historicalText 491 1])` (never silently returns
-      unindexed 2016 base `9 lei` as 2026 tax!).
+      unindexed 2016 base `9 lei` as the tax of the year!).
     - If `indexed2026Amount = some amt`: validates `amt ≥ base2016` (else `.blocked (.conflict 4707 4911)`)
       and returns whole-leu `roundHalfUpLei amt`. -/
 def evalTrailerTax470_7 (mtmaKg : Nat) (taxYear : Nat := 2026)
     (indexed2026Amount : Option Rat := none)
     (partOfArt470_6Combination : Bool := false) : Verdict Rat :=
   if partOfArt470_6Combination then .blocked (.outOfScope 4706)
-  else if taxYear != 2026 then .blocked (.outOfScope taxYear)
+  else if taxYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else
     Core.Verdict.bind (trailerBase2016_470_7 mtmaKg) fun base2016 =>
       match indexed2026Amount with
@@ -1293,11 +1397,12 @@ inductive RegistrationTariff470_2_2 where
   | localNoRecordedCapacity
 deriving DecidableEq, Repr
 
-/-- Exact 2026 `Art. 470(2^2)` statutory `(min, max)` band (before `Art. 491` indexation).
-    Enforces `taxYear == 2026` (`B2` fix!) and the exact verbatim drafting gap at `cc == 4800` (`D11` fix!). -/
+/-- Exact `Art. 470(2^2)` statutory `(min, max)` band (before `Art. 491` indexation), in force from
+    1 January 2026 (`Legea nr. 239/2025 art. XII pct. 44`). Blocks an earlier year as before coverage and
+    keeps the exact verbatim drafting gap at `cc == 4800` (`D11` fix!). -/
 def evalRegistrationBand470_2_2 (tariff : RegistrationTariff470_2_2)
     (taxYear : Nat := 2026) : Verdict (Nat × Nat) :=
-  if taxYear != 2026 then .blocked (.outOfScope taxYear)
+  if taxYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else match tariff with
   | .registeredTractor => .value (18, 18)
   | .localNoRecordedCapacity => .value (50, 150)
@@ -1309,12 +1414,17 @@ def evalRegistrationBand470_2_2 (tariff : RegistrationTariff470_2_2)
         -- D11: Verbatim II.1.1 says `< 4.800 cmc` and II.1.2 says `> 4.800 cmc`!
         .blocked (.disputed 47022)
 
-/-- `Art. 471(1^1)` (`OUG 7/2026`, effective `2026-02-25`): same-year vehicle acquisition, registration,
-    and sale generates a single whole-leu tax due on `sold` (`D15`, `B1` fixes!). -/
+/-- The first day of `Art. 471(1^1)` (`OUG 7/2026 art. V`, in force from 25 February 2026). -/
+def sameYearSaleFirstDay : Day := ymd 2026 2 25
+
+/-- `Art. 471(1^1)`: same-year vehicle acquisition, registration, and sale generates a single whole-leu tax
+    due on `sold` (`D15`, `B1` fixes!). A sale before `sameYearSaleFirstDay` is before coverage, and a sale in
+    another calendar year than the acquisition is `.outOfScope 471101`. -/
 def evalSameYearVehicleSale2026 (acquired registered sold : Day) (annualTax : Rat) : Verdict Due :=
   if annualTax < 0 || registered < acquired || sold < registered then
     .blocked (.conflict 4711 471101)
-  else if acquired < ymd 2026 1 1 || sold < ymd 2026 2 25 || ymd 2027 1 1 ≤ sold then
+  else if sold < sameYearSaleFirstDay then .blocked (.beforeCoverage sameYearSaleFirstDay)
+  else if (Core.dayToYmd acquired).1 != (Core.dayToYmd sold).1 then
     .blocked (.outOfScope 471101)
   else
     .value (Due.mk sold (roundHalfUpLei annualTax : Rat))
@@ -1463,9 +1573,17 @@ structure ConstructionBillX where
   rectifies : Bool
 deriving DecidableEq, Repr
 
+/-- The first fiscal year of the stored Title X text: `OUG nr. 156/2024 art. LXIV pct. 16-18` amended
+    `Arts. 498, 499` from 1 January 2025, and the corpus holds no law text before that day. -/
+def constructionTaxFirstCoveredYear : Nat := 2025
+
+/-- The last fiscal year of the construction tax: `OUG nr. 89/2025 art. I pct. 52` repeals Title X "începând
+    cu anul 2027/anul fiscal modificat care începe în anul 2027". -/
+def constructionTaxLastYear : Nat := 2026
+
 /-- Exact Title X assessment & payment schedule (`Arts. 496–499`, `OUG 21/2025`, `D18` & `VX-F5` fixes!):
-    - `startYear < 2025`: `.blocked (.outOfScope 4984)`
-    - `startYear ≥ 2027`: `.blocked (.missing [.historicalText 496 1])` (no post-2026 repeal text in corpus, `VX-F5` fix!)
+    - `startYear` before `constructionTaxFirstCoveredYear`: blocked as before coverage
+    - `startYear` after `constructionTaxLastYear`: `.value none`, no construction tax is owed
     - `!inScope496 person`: `.value none`
     - `newEntity d`: 30th day = `d + 29`; if `d + 29 ≥ stop`, `.value none` (0 tax); else prorated `(stop - d) / 365`, due 25th of month 13
     - `ceasing d`: prorated `(d - start + 1) / 365`, due on `d`, `rectifies := filing < d`
@@ -1474,8 +1592,9 @@ deriving DecidableEq, Repr
 def evalConstructionBill (p : TaxPeriodX) (person : TaxpayerKindX) (life : EntityLifeX)
     (invOpt : Option InventoryX) (advance : Option EarlySettlementX) :
     Verdict (Option ConstructionBillX) :=
-  if p.startYear < 2025 then .blocked (.outOfScope 4984)
-  else if p.startYear ≥ 2027 then .blocked (.missing [.historicalText 496 1])
+  if p.startYear < constructionTaxFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd constructionTaxFirstCoveredYear 1 1))
+  else if constructionTaxLastYear < p.startYear then .value none
   else if !inScope496 person then .value none
   else
     let start  := monthDayX p 0 (some 1)
@@ -1560,7 +1679,7 @@ theorem residentialBase457_nonneg (b : Building457Input)
   refine ⟨_, ?_, Rat.mul_nonneg (Rat.mul_nonneg (Rat.mul_nonneg (Rat.mul_nonneg harea hu) hzc) hrf) ham⟩
   unfold evalResidentialBase457
   have hng26 : ¬(b.effectiveYear > 2026) := by omega
-  simp [hy2026, hna, hne0, hng26]
+  simp [hy2026, first_covered_year_keeps_code_amounts, Core.Verdict.bind, hna, hne0, hng26]
 
 /-- **U03 (`Art. 460(8)` vs `Art. 460(2)`)**: For any positive non-residential PJ building value `v > 0`
     and any valid normal non-res rate `r ∈ [0.2%, 1.3%]`, the notified 5% penalty strictly exceeds normal
@@ -1581,9 +1700,10 @@ theorem art460_5pct_penalty_strictly_exceeds_normal (v r : Rat)
     grind
   refine ⟨(0 + v + 0 * 1) * ratePenaltyPJ5Pct, 0 + v * r + 0 * 1 * rateAgriPJ, ?_, ?_, ?_⟩
   · unfold evalBuildingTaxPJExact evalTimely
-    simp [Core.Verdict.bind, hnv, hvne0]
-  · unfold evalBuildingTaxPJExact validateBuildingRate requireInBand sumOrdinaryComponentsArt460
-    simp [Core.Verdict.bind, hnv, hvne0, hnlo, hnhi]
+    simp [Core.Verdict.bind, hnv, hvne0, firstCoveredTaxYear, residentialCompanyRateLastYear]
+  · have hfloor : ¬ (companyRateFloorFirstDay ≤ ymd 2026 1 1) := by decide +kernel
+    unfold evalBuildingTaxPJExact validateBuildingRate requireInBand sumOrdinaryComponentsArt460
+    simp [Core.Verdict.bind, hnv, hvne0, hnlo, hnhi, firstCoveredTaxYear, residentialCompanyRateLastYear, hfloor]
   · have hmul : v * r < v * ratePenaltyPJ5Pct := by
       rw [Rat.mul_comm v r, Rat.mul_comm v ratePenaltyPJ5Pct]
       exact Rat.mul_lt_mul_of_pos_right hlt hv
@@ -1804,7 +1924,8 @@ theorem reg_D07_to_D09_land_tax_fixes :
     - `D12`: `cc = 0` combustion vehicle blocks `.conflict 4702 4709`.
     - `D13`: Low-CO2 hybrid bus (`≤ 50 g/km`) gets 30% local discount (exact `362.6`, whole-leu `363`).
     - `D14`: Standalone sidecar (`25 lei` rounded / `24.75` exact) and combined moto+sidecar (`75 lei` / `74.25` exact).
-    - `D15`: `OUG 7/2026` same-year vehicle sale blocks pre-`2026-02-25` and misordered dates, succeeds on `2026-02-25`.
+    - `D15`: `OUG 7/2026` same-year vehicle sale is before coverage ahead of `2026-02-25`, blocks misordered dates and a
+      sale in another year than the acquisition, and succeeds on `2026-02-25` and in 2027.
     - `D16`: Disability building/vehicle (`< 2000 cmc`), 2026 greenhouse, indexed trailers, `Art. 461(4)`, `Art. 489` surcharges! -/
 theorem reg_D10_to_D16_vehicle_and_relief_fixes :
     -- D10, D11, D12
@@ -1830,7 +1951,10 @@ theorem reg_D10_to_D16_vehicle_and_relief_fixes :
     evalMotorcycleWithSidecarTaxExact (evalMotorVehicleTaxExact .motorcycleTricycleQuad (some 600) (.combustion (some .euro6)) (some false)) =
       .value (297 / 4) ∧
     -- D15
-    evalSameYearVehicleSale2026 (ymd 2026 1 15) (ymd 2026 1 20) (ymd 2026 2 10) 132 = .blocked (.outOfScope 471101) ∧
+    evalSameYearVehicleSale2026 (ymd 2026 1 15) (ymd 2026 1 20) (ymd 2026 2 10) 132 =
+      .blocked (.beforeCoverage (ymd 2026 2 25)) ∧
+    evalSameYearVehicleSale2026 (ymd 2026 12 15) (ymd 2026 12 20) (ymd 2027 1 10) 132 = .blocked (.outOfScope 471101) ∧
+    evalSameYearVehicleSale2026 (ymd 2027 1 15) (ymd 2027 1 20) (ymd 2027 2 25) 132 = .value (Due.mk (ymd 2027 2 25) 132) ∧
     evalSameYearVehicleSale2026 (ymd 2026 3 10) (ymd 2026 3 5) (ymd 2026 4 1) 132 = .blocked (.conflict 4711 471101) ∧
     evalSameYearVehicleSale2026 (ymd 2026 1 15) (ymd 2026 1 20) (ymd 2026 2 25) 132 = .value (Due.mk (ymd 2026 2 25) 132) ∧
     -- D16
@@ -1847,7 +1971,7 @@ theorem reg_D10_to_D16_vehicle_and_relief_fixes :
 
 /-- **R17–R18 (`D17`–`D18`)**: Title X construction tax fixes:
     - `D17`: `dep > gross` blocks `.conflict 4981 49812`; unknown Title IX status blocks `.disputed 49814`.
-    - `D18` & `VX-F5`: `2027` blocks `.missing [.historicalText 496 1]` (no unsourced repeal!);
+    - `D18` & `VX-F5`: `2027` owes no construction tax (`OUG nr. 89/2025 art. I pct. 52`), `2024` is before coverage;
       dual May 25 gate rejects May 26 declaration; new entity on `2026-12-03` returns `.value none`;
       modified FY July 1 uses `Nov 25 / Dec 31 / Apr 30`! -/
 theorem reg_D17_to_D18_titleX_fixes :
@@ -1861,9 +1985,10 @@ theorem reg_D17_to_D18_titleX_fixes :
     evalConstructionAssetTax { aOwn with basis := .own (some 100000) (some 150000) } =
       .blocked (.conflict 4981 49812) ∧
     evalConstructionAssetTax { aOwn with localStatus := none } = .blocked (.disputed 49814) ∧
-    -- VX-F5: 2027 blocks missing historical/post-2026 text instead of unsourced repeal
-    evalConstructionBill ⟨2027, 0⟩ .romanianCompany .ongoing none none =
-      .blocked (.missing [.historicalText 496 1]) ∧
+    -- VX-F5: Title X is repealed from fiscal year 2027, and the stored text starts with fiscal year 2025
+    evalConstructionBill ⟨2027, 0⟩ .romanianCompany .ongoing none none = .value none ∧
+    evalConstructionBill ⟨2024, 0⟩ .romanianCompany .ongoing none none =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- D18: Dual May 25 gate (both timely -> 10% bonificatie; declaration May 26 -> no bonificatie!)
     evalConstructionBill ⟨2026, 0⟩ .romanianCompany .ongoing inv26 (some ⟨ymd 2026 5 25, ymd 2026 5 25⟩) =
       .value (some ⟨6000, 600, ymd 2026 5 25, [Due.mk (ymd 2026 5 25) 5400], false⟩) ∧
@@ -1902,7 +2027,9 @@ theorem audit_B1_whole_leu_and_bonificatie_rounding :
     bonificatieLei 71 (5 / 100) = 4 ∧
     bonificatieLei 75 (5 / 100) = 4 ∧
     bonificatieLei 100 (1 / 10) = 10 ∧
-    evalTitleIXInstalments 2027 71 none none = .blocked (.outOfScope 2027) ∧
+    evalTitleIXInstalments 2027 71 none none =
+      .value [Due.mk (ymd 2027 3 31) 36, Due.mk (ymd 2027 9 30) 35] ∧
+    evalTitleIXInstalments 2024 71 none none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalTitleIXInstalments 2026 71 (some (ymd 2026 3 31)) (some (5 / 100)) =
       .value [Due.mk (ymd 2026 3 31) 67] ∧
     evalTitleIXInstalments 2026 67 (some (ymd 2026 3 31)) (some (1 / 10)) =
@@ -1918,39 +2045,81 @@ theorem audit_B1_whole_leu_and_bonificatie_rounding :
       (fixedCouncilRate (1 / 1000)) = .value 535 := by
   decide +kernel
 
-/-- **B2 Closure (Tax-year guard `year == 2026`)**:
-    Every 2026-table evaluator (buildings PF/PJ, mixed-use, land, vehicles, owner annual tax) rejects
-    non-2026 years (`2025`, `2027`, `2030`) with `.blocked (.outOfScope year)`. -/
-theorem audit_B2_tax_year_2026_guards :
-    evalBuildingTaxResPF { sampleApt with refYear := 2025 } (fixedCouncilRate (1 / 1000)) =
-      .blocked (.outOfScope 2025) ∧
-    evalBuildingTaxResPF { sampleApt with refYear := 2030 } (fixedCouncilRate (1 / 1000)) =
-      .blocked (.outOfScope 2030) ∧
+/-- **B2 Closure (fiscal years by the dates of the law)**:
+    - A year before 2026 is before coverage in every table evaluator (buildings PF/PJ, mixed-use, land,
+      vehicles, registration band, owner annual tax).
+    - 2026 keeps the amounts of the Code and has no supplementary rate, whatever rate is given.
+    - 2027 under `Arts. 457, 465, 470(2), (3^1)` is a pending act until the supplementary rate of the council
+      is given: zero keeps the 2026 amount, the inflation rate `7.3%` adds it, any other rate conflicts.
+    - From 2028 the amounts are indexed by an inflation rate that is not published.
+    - The rate floor names 2025 for 2026 and 2026 from 2027, and binds a company from 2027.
+    - Greenhouses and silos are exempt in 2026 and 2027 and pay half from 2028.
+    - A company's residential building has no stored rate from 2028. -/
+theorem tax_years_follow_the_stored_law :
+    let inflation : Rate := ⟨73, 1000, by decide⟩
+    let none0 : Rate := ⟨0, 1, by decide⟩
+    let car := fun (year : Nat) (given : Option Rate) =>
+      evalMotorVehicleTax .car (some 1800) (.combustion (some .euro6)) (some false) .none year none given
+    let home := fun (year : Nat) (given : Option Rate) =>
+      evalBuildingTaxResPF { sampleApt with refYear := year } (fixedCouncilRate (1 / 1000)) given
+    -- before coverage
+    car 2025 none = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    home 2025 none = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalMotorVehicleTax .car none .electric (some false) .none 2025 = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalBuildingTaxNonResPF 2025 (.newBuild 2024 100000) 100000 .unknown (fixedCouncilRate (50 / 10000)) =
-      .blocked (.outOfScope 2025) ∧
+      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalBuildingTaxMixedPF 100000 (.declaredNonResBase 0) (fixedCouncilRate (10 / 10000)) noCouncilRate .none 2025 =
-      .blocked (.outOfScope 2025) ∧
+      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalBuildingTaxPJ 2025 ⟨0, 100000, 0⟩ .current .unknown noCouncilRate (fixedCouncilRate (100 / 10000)) =
-      .blocked (.outOfScope 2025) ∧
-    evalBuildingTaxPJ 2027 ⟨0, 0, 100000⟩ .current .unknown noCouncilRate noCouncilRate =
-      .blocked (.outOfScope 2027) ∧
+      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalLandTax 1 .zoneB .rankI .orchard .extravilan (some 150) (some false) .none 2025 =
-      .blocked (.outOfScope 2025) ∧
-    evalMotorVehicleTax .car (some 1500) (.combustion (some .euro6)) (some false) .none 2025 =
-      .blocked (.outOfScope 2025) ∧
-    evalMotorVehicleTax .car none .electric (some false) .none 2025 =
-      .blocked (.outOfScope 2025) ∧
-    evalRegistrationBand470_2_2 .registeredTractor 2025 =
-      .blocked (.outOfScope 2025) ∧
-    evalOwnerAnnualTax 2025 (some ⟨ymd 2020 1 1, none⟩) (some 1)
-      (evalMotorVehicleTax .car (some 1500) (.combustion (some .euro6)) (some false)) =
-      .blocked (.outOfScope 2025) := by
+      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalRegistrationBand470_2_2 .registeredTractor 2025 = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalOwnerAnnualTax 2025 (some ⟨ymd 2020 1 1, none⟩) (some 1) (car 2026 none) =
+      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    -- 2026: the amounts of the Code, and a given rate never replaces the stored one
+    car 2026 none = .value 226 ∧
+    car 2026 (some inflation) = .value 226 ∧
+    home 2026 none = .value 696 ∧
+    -- 2027: pending until the supplementary rate of the council is given
+    car 2027 none = .blocked (.pendingAct "councilSupplementaryRate" (ymd 2027 1 1)) ∧
+    car 2027 (some none0) = .value 226 ∧
+    car 2027 (some inflation) = .value 242 ∧
+    car 2027 (some ⟨5, 100, by decide⟩) = .blocked (.conflict 522026 2) ∧
+    evalMotorVehicleTax .car none .electric (some false) .none 2027 none (some inflation) = .value 43 ∧
+    evalMotorVehicleTax .car none .electric (some true) .none 2027 = .value 0 ∧
+    home 2027 none = .blocked (.pendingAct "councilSupplementaryRate" (ymd 2027 1 1)) ∧
+    home 2027 (some none0) = .value 696 ∧
+    home 2027 (some inflation) = .value 747 ∧
+    evalLandTax 1 .zoneB .rankI .orchard .extravilan (some 150) (some false) .none 2027 none (some inflation) =
+      .value 386 ∧
+    -- from 2028: indexed amounts, inflation rate not published
+    car 2028 (some inflation) = .blocked (.pendingAct "localTaxInflationRate" (ymd 2028 1 1)) ∧
+    home 2030 (some none0) = .blocked (.pendingAct "localTaxInflationRate" (ymd 2028 1 1)) ∧
+    -- the rate floor: 2025 for 2026, 2026 from 2027, and a company from 2027
+    evalBuildingTaxNonResPF 2027 (.newBuild 2026 100000) 100000 .unknown ⟨some (40 / 10000), some (50 / 10000)⟩ =
+      .blocked (.conflict 4581 2026) ∧
+    evalBuildingTaxNonResPF 2027 (.newBuild 2026 100000) 100000 .unknown (fixedCouncilRate (50 / 10000)) = .value 500 ∧
+    evalBuildingTaxPJ 2026 ⟨0, 100000, 0⟩ .current .unknown noCouncilRate ⟨some (100 / 10000), none⟩ = .value 1000 ∧
+    evalBuildingTaxPJ 2027 ⟨0, 100000, 0⟩ .current .unknown noCouncilRate ⟨some (100 / 10000), none⟩ =
+      .blocked (.disputed 46010) ∧
+    evalBuildingTaxPJ 2027 ⟨0, 100000, 0⟩ .current .unknown noCouncilRate ⟨some (100 / 10000), some (120 / 10000)⟩ =
+      .blocked (.conflict 46010 2026) ∧
+    evalBuildingTaxPJ 2027 ⟨0, 100000, 0⟩ .current .unknown noCouncilRate (fixedCouncilRate (100 / 10000)) = .value 1000 ∧
+    -- greenhouses and silos: exempt in 2026 and 2027, half from 2028
+    evalBuildingTaxPJ 2027 ⟨0, 0, 100000⟩ .current .unknown noCouncilRate noCouncilRate (.greenhouseSilo 2027) = .value 0 ∧
+    evalBuildingTaxPJ 2028 ⟨0, 0, 100000⟩ .current .unknown noCouncilRate noCouncilRate (.greenhouseSilo 2028) = .value 200 ∧
+    evalBuildingTaxPJ 2027 ⟨0, 0, 100000⟩ .current .unknown noCouncilRate noCouncilRate = .value 400 ∧
+    evalBuildingReliefMult456 (.greenhouseSilo 2025) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    -- a company's residential building from 2028
+    evalBuildingTaxPJ 2028 ⟨100000, 0, 0⟩ .current .unknown (fixedCouncilRate (10 / 10000)) noCouncilRate =
+      .blocked (.unresolvedRef 4601) := by
   decide +kernel
 
 /-- **B3 Closure (`Art. 470(7)` trailer tax 2026 indexation per `Art. 491(1)` + non-combination guard)**:
     - Missing indexed 2026 amount blocks `.missing [.historicalText 491 1]` (NEVER returns unindexed 2016 base `9`!).
     - Trailer part of an `Art. 470(6)` combination blocks `.outOfScope 4706`.
-    - Non-2026 year blocks `.outOfScope taxYear`.
+    - A year before 2026 is before coverage.
     - Indexed amount below 2016 base blocks `.conflict 4707 4911`.
     - Valid indexed 2026 amount returns whole-leu `roundHalfUpLei amt`. -/
 theorem audit_B3_trailer_indexation_and_combination_guard :
@@ -1961,7 +2130,8 @@ theorem audit_B3_trailer_indexation_and_combination_guard :
     evalTrailerTax470_7 3500 2026 (some (796 / 10)) = .value 80 ∧
     evalTrailerTax470_7 3500 2026 (some 40) = .blocked (.conflict 4707 4911) ∧
     evalTrailerTax470_7 3500 2026 (some 80) true = .blocked (.outOfScope 4706) ∧
-    evalTrailerTax470_7 750 2025 (some 14) = .blocked (.outOfScope 2025) := by
+    evalTrailerTax470_7 750 2025 (some 14) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalTrailerTax470_7 750 2027 (some 15) = .value 15 := by
   decide +kernel
 
 /-- **Opus BUGs Closure (`BL-03`, `BL-04`, `BL-05`, `BL-07`, `BL-10`, `VX-F2`, `VX-F5`, `VX-F7`)**:
@@ -1972,7 +2142,7 @@ theorem audit_B3_trailer_indexation_and_combination_guard :
     - `BL-05` & `BL-07`: `Art. 464(2^4)–(2^6)` land reliefs (`50%`/`50%`/`25%`) apply on `evalLandTax`, and
       indexed `Art. 465(2)` rates below the statutory 2016 floor block `.conflict 4652 4911`.
     - `VX-F2`: Vehicles not registered in Romania on Dec 31 or deregistered before tax year owe `0` (`Art. 471(1),(4)`).
-    - `VX-F5`: Title X `startYear ≥ 2027` blocks `.missing [.historicalText 496 1]` (no unsourced repeal).
+    - `VX-F5`: Title X `startYear ≥ 2027` owes no construction tax (`OUG nr. 89/2025 art. I pct. 52`).
     - `VX-F7`: Electric vehicles with disability relief block `.disputed 46921` instead of silent `< 2000 cmc` cut. -/
 theorem audit_opus_bugs_closure :
     let cell500 : IndexedCell465_2 := ⟨.zoneD, .rankV, (142, 356), 200, 500, true, some 500⟩
@@ -2009,9 +2179,8 @@ theorem audit_opus_bugs_closure :
       (evalMotorVehicleTax .car (some 1800) (.combustion (some .euro6)) (some false)) true true = .value 0 ∧
     evalOwnerAnnualTax 2026 (some ⟨ymd 2020 1 1, none⟩) (some 1)
       (evalMotorVehicleTax .car (some 1800) (.combustion (some .euro6)) (some false)) true false = .value 226 ∧
-    -- VX-F5: Title X startYear >= 2027 blocks missing text
-    evalConstructionBill ⟨2027, 0⟩ .romanianCompany .ongoing none none =
-      .blocked (.missing [.historicalText 496 1]) ∧
+    -- VX-F5: Title X startYear >= 2027 owes no construction tax
+    evalConstructionBill ⟨2027, 0⟩ .romanianCompany .ongoing none none = .value none ∧
     -- VX-F7: Electric vehicles with disability relief block .disputed 46921 (no silent < 2000 cmc cut!)
     evalMotorVehicleTax .car none .electric (some false) .severe = .blocked (.disputed 46921) ∧
     evalMotorVehicleTax .car none .electric (some false) .accentuated = .blocked (.disputed 46921) ∧

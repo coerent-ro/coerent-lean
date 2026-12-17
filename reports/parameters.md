@@ -153,6 +153,46 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2027-01-01 | 10 % | Legea nr. 202/2026 | art. 19 pct. 13, art. 20, art. 96^2 | `fiscal_code_versions`, `amendment_events` |
 
+## LocalTaxes
+
+### Supplementary rate that the local council added to the building, land and vehicle tax of the fiscal year (OUG nr. 52/2026 art. II alin. (2)): 0 or 7.3 / Cota suplimentară adăugată de consiliul local la impozitul pe clădiri, pe teren și pe mijloacele de transport din anul fiscal (OUG nr. 52/2026 art. II alin. (2)): 0 sau 7,3
+
+`councilSupplementaryRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2026-01-01 | 0 % | OUG nr. 52/2026 | art. II alin. (2) | `oug_52_2026`, `fiscal_code_official`, `amendment_events` |
+
+No value is published from 2027-01-01. / Nicio valoare publicată începând cu 2027-01-01.
+
+### Inflation rate that the local taxes of the fiscal year follow: the supplementary rate of 2027 (OUG nr. 52/2026 art. II alin. (2)) and the yearly indexation (art. 491 alin. (1^1)) / Rata inflației urmată de impozitele și taxele locale din anul fiscal: cota suplimentară din 2027 (OUG nr. 52/2026 art. II alin. (2)) și indexarea anuală (art. 491 alin. (1^1))
+
+`localTaxInflationRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2027-01-01 | 7.3 % | OUG nr. 52/2026 | art. II alin. (2) | `oug_52_2026`, `fiscal_code_versions` |
+
+No value is published from 2028-01-01. / Nicio valoare publicată începând cu 2028-01-01.
+
+### Fiscal year whose building tax rate is the lowest rate a council may set for an individual's building (art. 457 alin. (1^1), art. 458 alin. (2)) / Anul fiscal a cărui cotă a impozitului pe clădiri este cota minimă pe care consiliul o poate stabili pentru clădirea unei persoane fizice (art. 457 alin. (1^1), art. 458 alin. (2))
+
+`buildingRateFloorYear`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2026-01-01 | 2025 | Legea nr. 239/2025 | art. XII pct. 27 și pct. 30 | `fiscal_code_official`, `amendment_events` |
+| 2026-12-11 | 2026 | OUG nr. 52/2026 | art. I, art. XV alin. (1) | `fiscal_code_versions`, `oug_52_2026` |
+
+### Reduction of the building tax for greenhouses, mushroom houses and fodder or grain silos (art. 456 alin. (3) and (3^1)) / Reducerea impozitului pe clădiri pentru sere, solare, răsadnițe, ciupercării și silozuri (art. 456 alin. (3) și (3^1))
+
+`greenhouseBuildingTaxReduction`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2026-01-01 | 100 % | OUG nr. 89/2025; OUG nr. 52/2026 | art. VI pct. 3 (art. 456 alin. (3)); art. I (art. 456 alin. (3^1)) | `fiscal_code_official`, `fiscal_code_versions`, `amendment_events` |
+| 2028-01-01 | 50 % | OUG nr. 52/2026 | art. I (art. 456 alin. (3^1)) | `fiscal_code_versions` |
+
 ## Payroll
 
 ### Gross national minimum wage, per month / Salariul de bază minim brut pe țară garantat în plată, lunar

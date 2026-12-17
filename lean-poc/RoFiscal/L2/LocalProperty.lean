@@ -1,11 +1,11 @@
--- ABOUTME: Apply 2026 municipal home schedules and published intravilan plot tariffs for individuals.
+-- ABOUTME: Apply the stored municipal home schedules and published intravilan plot tariffs for individuals.
 -- ABOUTME: Keep substitute rates separate from Article 489 increases and round the final tax once.
 
 import RoFiscal.L2.MunicipalRates
 
 namespace RoFiscal.L2.LocalProperty
 
-open RoFiscal.Core RoFiscal.L2.TitleIX_X_Gold
+open RoFiscal.Core RoFiscal.L2.TitleIX_X_Gold RoFiscal.Parameters.LocalTaxes
 
 /-- Each case is exclusive. Ordinary means a lawful domicile with no special treatment.
     Unknown or overlapping grounds must be resolved before supplying a case. -/
@@ -56,12 +56,12 @@ structure Assessment where
   totalLei : Rat := 0
 deriving DecidableEq, Repr
 
-private def assessHome (s : Schedule) (zone : LocalityZone) (h : Home) : Verdict Assessment :=
+private def assessHome (year : Nat) (s : Schedule) (zone : LocalityZone) (h : Home) : Verdict Assessment :=
   if h.fabric != .typeA && h.fabric != .typeB then .blocked (.outOfScope 457)
-  else if surfaceSqm457 h.area ≤ 0 || h.effectiveYear ≥ 2026 then .blocked (.conflict 457 461)
+  else if surfaceSqm457 h.area ≤ 0 || h.effectiveYear ≥ year then .blocked (.conflict 457 461)
   else
     let b : Building457Input := {
-      fabric := h.fabric, allUtilities := h.allUtilities, floorArea := h.area,
+      fabric := h.fabric, allUtilities := h.allUtilities, floorArea := h.area, refYear := year,
       effectiveYear := h.effectiveYear, rank := s.rank, zone := zone }
     Core.Verdict.bind (homeTerms s.home s.rule h.treatment) fun (rate, increase) =>
     Core.Verdict.bind (requireDisputedFact 4571 rate.currentRate) fun ratio =>
@@ -73,18 +73,21 @@ private def assessHome (s : Schedule) (zone : LocalityZone) (h : Home) : Verdict
 /-- Annual taxes for one individual owner, before early payment, with no relief or
     individual assessment. The land must be intravilan, registered with buildings.
     Art. 465(2) uses the final adopted tariff. It does not re-index that tariff
-    or certify the council's Art. 491 indexation history. -/
+    or certify the council's Art. 491 indexation history.
+    The stored council decisions are those of fiscal year 2026, the year `councilSupplementaryRate`
+    holds a value for. An earlier year is before coverage. A later year is a pending act: its council
+    decision sets the rate, the land tariffs and the supplementary rate, and none of them is stored. -/
 def assessProperty (year siruta : Nat) (zone : LocalityZone) (eligible : Bool)
     (home : Option Home) (plotSqm : Option Rat) : Verdict Assessment :=
-  if year != 2026 then .blocked (.outOfScope year)
-  else if !eligible then .blocked (.outOfScope 455)
+  Core.Verdict.bind (councilSupplementaryRate.eval (ymd year 1 1)) fun _ =>
+  if !eligible then .blocked (.outOfScope 455)
   else if home.isNone && plotSqm.isNone then .blocked (.disputed 455)
   else match schedule2026 siruta with
     | none => .blocked (.outOfScope siruta)
     | some s =>
       let building := match home with
         | none => Verdict.value ({} : Assessment)
-        | some h => assessHome s zone h
+        | some h => assessHome year s zone h
       Core.Verdict.bind building fun bill =>
         match plotSqm with
         | none => .value bill
@@ -99,10 +102,22 @@ def assessProperty (year siruta : Nat) (zone : LocalityZone) (eligible : Bool)
             let tax : Rat := roundHalfUpLei (sqm * tariff / 10000)
             .value { bill with landTariff := tariff, landLei := tax, totalLei := bill.homeLei + tax }
 
+/-- The stored council decisions cover fiscal year 2026. -/
+theorem stored_decisions_cover_2026 :
+    councilSupplementaryRate.eval (ymd 2026 1 1) = .value ⟨0, 1, by decide⟩ := by
+  decide +kernel
+
 theorem unknown_municipality_blocks (id : Nat) (unknown : schedule2026 id = none)
     (z : LocalityZone) (area : Rat) :
     assessProperty 2026 id z true none (some area) = .blocked (.outOfScope id) := by
-  simp [assessProperty, unknown]
+  simp [assessProperty, stored_decisions_cover_2026, Core.Verdict.bind, unknown]
+
+/-- A year before the stored decisions is before coverage, and a year after them is a pending act. -/
+theorem other_years_have_no_stored_decision :
+    assessProperty 2025 155243 .zoneA true none (some 500) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    assessProperty 2027 155243 .zoneA true none (some 500) =
+      .blocked (.pendingAct "councilSupplementaryRate" (ymd 2027 1 1)) := by
+  decide +kernel
 
 theorem separate_rounding_example :
     assessProperty 2026 155243 .zoneA true

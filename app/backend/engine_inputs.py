@@ -2045,14 +2045,14 @@ class Title910LocalConstructionInput(FactInput):
     company_agricultural_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI, decimal_places=2)
     company_building_status: Literal["current", "stale", "final_bankruptcy", "exempt_art456_1"] | None = Field(
         default=None, description="Only an explicit assessment status. Omit current or stale when providing years.")
-    prior_valuation_year: int | None = Field(default=None, ge=1, le=2025,
-        description="Last effective update of the taxable value before 2026.")
-    valuation_reference_year: int | None = Field(default=None, ge=1, le=2025,
-        description="Reference year of a new appraisal submitted for the 2026 assessment.")
+    prior_valuation_year: int | None = Field(default=None, ge=1, le=9999,
+        description="Last effective update of the taxable value before the assessment year.")
+    valuation_reference_year: int | None = Field(default=None, ge=1, le=9999,
+        description="Reference year of a new appraisal submitted for the assessment: the year before start_year.")
     valuation_filed_date: date | None = None
     valuation_notice_received: bool | None = Field(default=None, description=(
-        "Whether an Art. 460(8) notice applies to this 2026 assessment. "
-        "For a notice before 2025, require explicit confirmation that it covers 2026."
+        "Whether an Art. 460(8) notice applies to the assessment of start_year. "
+        "For a notice dated earlier than the year before start_year, require explicit confirmation that it covers start_year."
     ))
     valuation_notice_date: date | None = None
 
@@ -2070,8 +2070,18 @@ class Title910LocalConstructionInput(FactInput):
     ))
     residential_rate_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=4)
     business_rate_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=4)
-    prior_residential_rate_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=4)
-    prior_business_rate_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=4)
+    prior_residential_rate_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=4, description=(
+        "Council rate of the floor year: the 2025 rate for a 2026 assessment, the 2026 rate from 2027 "
+        "(Art. 457(1^1), Art. 458(2), Art. 460(10))."
+    ))
+    prior_business_rate_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=4, description=(
+        "Council rate of the floor year: the 2025 rate for a 2026 assessment, the 2026 rate from 2027 "
+        "(Art. 458(2), Art. 460(10))."
+    ))
+    council_supplement_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=2, description=(
+        "Supplementary rate the local council adopted for the 2027 tax under OUG 52/2026 Art. II(2): 7.3, or 0 "
+        "when it adopted none. Only for a stated council decision. Leave null when unknown or for 2026."
+    ))
     # Vehicle tax (Art. 470 & Art. 472)
     propulsion: Literal["electric", "hybrid_le50", "ice"] | None = None
     vehicle_class: Literal["car", "motorcycle", "bus_minibus", "other_le12t"] | None = None
@@ -2084,7 +2094,7 @@ class Title910LocalConstructionInput(FactInput):
     annual_tax_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     pay_date: date | None = None
     bonificatie_pct: Decimal | None = Field(default=None, ge=0, le=Decimal("100"))
-    start_year: int = Field(..., ge=2026, le=2026, description="Assessment year for all Title IX and X modes. Only FY 2026 is covered.")
+    start_year: int = Field(..., ge=1000, le=9999, description="Assessment year for all Title IX and X modes.")
     # Title X Construction tax (Arts. 496-499)
     taxpayer_kind: Literal[
         "romanian_company",
@@ -2108,12 +2118,12 @@ class Title910LocalConstructionInput(FactInput):
     property_kind: Literal["home", "plot", "home_and_plot"] | None = None
     property_city: Literal[*CITIES] | None = Field(default=None, description="City proper only. Use Bucuresti for any Bucharest sector. No surrounding villages.")
     fiscal_zone: Literal["A", "B", "C", "D"] | None = Field(default=None, description="Explicit municipal tax zone. Never infer from an address, neighbourhood or sector.")
-    property_eligible: bool | None = Field(default=None, description="Sole individual owner on 31 December 2025, no relief or individual penalty. Only ordinary residential floors for a home. Must be explicitly confirmed.")
+    property_eligible: bool | None = Field(default=None, description="Sole individual owner on 31 December of the year before start_year, no relief or individual penalty. Only ordinary residential floors for a home. Must be explicitly confirmed.")
     home_sqm: Decimal | None = Field(default=None, gt=0, le=MAX_MONEY_LEI, decimal_places=2)
     home_area_basis: Literal["built", "usable"] | None = Field(default=None, description="Built gross floor area or usable area only if exterior measurement is impossible.")
     home_fabric: Literal["typeA", "typeB"] | None = Field(default=None, description="A for reinforced concrete frame, fired brick or treated walls, B for wood, natural stone, unfired brick or untreated walls.")
     home_utilities: bool | None = Field(default=None, description="All of water, sewerage, electricity and heating installed.")
-    home_effective_year: int | None = Field(default=None, ge=1, le=2025, description="Completion year after any qualifying major renovation under Art. 457.")
+    home_effective_year: int | None = Field(default=None, ge=1, le=9999, description="Completion year after any qualifying major renovation under Art. 457.")
     home_case: Literal["ordinary", "permitBreach", "unpermitted", "sewerIncrease", "statutoryInheritance", "firstOther", "laterOther", "other"] | None = Field(default=None, description="One confirmed local treatment. Use other for a stated unsupported, overlapping or unclear treatment.")
     plot_sqm: Decimal | None = Field(default=None, gt=0, le=MAX_MONEY_LEI, decimal_places=2)
     plot_with_buildings: bool | None = Field(default=None, description="Taxable area registered as intravilan land with buildings (Art. 465(2)).")
@@ -2212,8 +2222,10 @@ class Title910LocalConstructionInput(FactInput):
         """Keep the original inputs for other local taxes and only the applicable facts for a property."""
         inputs = handler(self)
         if self.query_kind in ("company_building_2026", "company_revaluation_2026"):
-            # The company confirms the applicable council rates. No city lookup or prior-year floor enters Art. 460.
-            keys = {"query_kind", "start_year", *self.COMPANY_FIELDS, "residential_rate_pct", "business_rate_pct"}
+            # The company confirms the applicable council rates. No city lookup enters Art. 460. The rates of the
+            # floor year count from 2027 (Art. 460(10) as worded by OUG 52/2026).
+            keys = {"query_kind", "start_year", *self.COMPANY_FIELDS, "residential_rate_pct", "business_rate_pct",
+                    "prior_residential_rate_pct", "prior_business_rate_pct"}
             if self.valuation_notice_date and self.valuation_notice_date.year >= self.start_year - 1:
                 keys.discard("valuation_notice_received")
             return {key: value for key, value in inputs.items() if key in keys and value is not None}
@@ -2275,7 +2287,8 @@ class Title910LocalConstructionInput(FactInput):
         self.reject_fields(*self.COMPANY_FIELDS)
         if self.query_kind == "mixed_building_2026":
             # A city can identify the council whose rates the owner confirms. No city lookup supplies them.
-            allowed = {"query_kind", "start_year", "property_city", *self.conditional_facts(vars(self).get)}
+            allowed = {"query_kind", "start_year", "property_city", "council_supplement_pct",
+                       *self.conditional_facts(vars(self).get)}
             if self.mixed_use_status != "declared_area":
                 # Stated areas are immaterial when Art. 459 uses a single rate.
                 allowed.update(("total_building_sqm", "business_sqm"))
@@ -2292,7 +2305,9 @@ class Title910LocalConstructionInput(FactInput):
             return self
         self.reject_fields(*self.PROPERTY_FIELDS, *self.HOME_FIELDS, *self.PLOT_FIELDS)
         if self.query_kind != "construction_tax_title_x" and self.pay_date and self.pay_date.year != self.start_year:
-            raise ValueError("The advance payment must refer to the 2026 local tax year.")
+            raise ValueError("The advance payment must refer to the local tax year of start_year.")
+        if self.query_kind != "vehicle_tax_2026":
+            self.reject_fields("council_supplement_pct")
         if self.query_kind == "vehicle_tax_2026":
             if self.propulsion is None:
                 raise ValueError(
@@ -2312,7 +2327,7 @@ class Title910LocalConstructionInput(FactInput):
             if self.entity_life == "ongoing":
                 self.reject_fields("entity_life_event_date")
             if self.entity_life_event_date and self.entity_life_event_date.year != self.start_year:
-                raise ValueError("The entity event must refer to FY 2026. Title X was repealed from FY 2027 by OUG 89/2025 Art. I pt. 52.")
+                raise ValueError("The entity event must fall in the fiscal year of start_year.")
             if self.taxpayer_kind in ("romanian_company", "foreign_entity_with_ro_pe", "eu_law_company_in_ro") and self.paid_by_may25 is None:
                 raise ValueError("Confirm paid_by_may25 for full advance payment in the ordinary calendar year.")
             if self.paid_by_may25 and self.filed_by_may25 is None:
