@@ -53,11 +53,9 @@ theorem art76_gold_cites_fresh :
 
 private def scopeIdArt76VehicleCostConflict : Nat := 76030001
 private def scopeIdArt76VehicleKmInvalid : Nat := 76030002
-private def scopeIdArt76TravelPre2024 : Nat := 76022024
 private def scopeIdArt76TravelInvalidCalendar : Nat := 76020001
 private def scopeIdArt76DelegationPreTravelApproval : Nat := 76060001
 private def scopeIdArt76DirectorDaysConflict : Nat := 76041201
-private def scopeIdArt76AttributionPre2024 : Nat := 76082024
 private def scopeIdArt76AttributionInvalidMonths : Nat := 76080001
 private def scopeIdArt76OccupationalPreMar2026 : Nat := 76092026
 private def scopeIdArt76FringeExcessDaysInMonth : Nat := 76040101
@@ -80,6 +78,15 @@ private def ymLe (y1 m1 y2 m2 : Nat) : Bool :=
 
 private def ymValid (y m : Nat) : Bool :=
   y ≥ 1900 && m ≥ 1 && m ≤ 12
+
+/-- The first day the stored law text of `Art. 76` covers. The corpus holds no dated text of the Fiscal
+    Code before it, so a travel month, an attributed month or a benefit month that starts earlier is
+    answered with `beforeCoverage` and this day. -/
+def art76FirstCoveredDay : Day := day2025Jan1
+
+/-- Whether a calendar month starts before the first day the stored text of `Art. 76` covers. -/
+private def isBeforeArt76Coverage (y m : Nat) : Bool :=
+  decide (ymd (y : Int) m 1 < art76FirstCoveredDay)
 
 private def listUniqueAux {α : Type} [BEq α] : List α → Bool
   | [] => true
@@ -559,10 +566,10 @@ deriving DecidableEq, Repr
     delegation expense-report approval attribution (`(6)`) vs at-each-payment withholding (`(7)`),
     and `Art. 80`/`82` + `CPF Art. 75`/`155(2)` working-day-adjusted deadlines (Dec 21/19 for Nov). -/
 def evalArt76TravelAllowances (f : Art76TravelInput) : Verdict Art76TravelResult :=
-  if f.travelYear < 2024 then
-    .blocked (.outOfScope scopeIdArt76TravelPre2024)
-  else if !ymValid f.travelYear f.travelMonth then
+  if !ymValid f.travelYear f.travelMonth then
     .blocked (.outOfScope scopeIdArt76TravelInvalidCalendar)
+  else if isBeforeArt76Coverage f.travelYear f.travelMonth then
+    .blocked (.beforeCoverage art76FirstCoveredDay)
   else
     let mDays := daysInMonth (Int.ofNat f.travelYear) f.travelMonth
     if f.workingDaysInMonth == 0 || f.workingDaysInMonth > mDays || f.travelDaysInMonth > mDays then
@@ -576,6 +583,8 @@ def evalArt76TravelAllowances (f : Art76TravelInput) : Verdict Art76TravelResult
           (attrY attrM : Nat) : Verdict Art76TravelResult :=
         if !ymValid attrY attrM then
           .blocked (.outOfScope scopeIdArt76TravelInvalidCalendar)
+        else if isBeforeArt76Coverage attrY attrM then
+          .blocked (.beforeCoverage art76FirstCoveredDay)
         else if isDelegation && !ymLe f.travelYear f.travelMonth attrY attrM then
           .blocked (.conflict scopeIdArt76DelegationPreTravelApproval 7606)
         else
@@ -778,8 +787,8 @@ def evalArt76BenefitMonthAttribution (f : Art76AttributionInput) : Verdict Art76
           .blocked (.conflict scopeIdArt76AttributionInvalidMonths 7608)
         else if !listUniqueAux months then
           .blocked (.conflict scopeIdArt76AttributionInvalidMonths 7608)
-        else if months.any (fun ym => ym.year < 2024) then
-          .blocked (.outOfScope scopeIdArt76AttributionPre2024)
+        else if months.any (fun ym => isBeforeArt76Coverage ym.year ym.month) then
+          .blocked (.beforeCoverage art76FirstCoveredDay)
         else
           let firstM := earliestYm rest m0
           let lastM := latestYm rest m0
@@ -983,7 +992,7 @@ def evalArt76FringeOrderAndCap
     (bnrEurRon4 : Option Nat)
     (orderedItems : List FringeBenefitItem) : Verdict Fringe33Result :=
   match lowestActiveMinWageBani incomeMonthDay with
-  | none => .blocked (.outOfScope 76042025)
+  | none => .blocked beforeWageCoverage
   | some lowestMW =>
       let (y, m, _) := Core.dayToYmd incomeMonthDay
       let mDays := daysInMonth y m
@@ -1082,7 +1091,7 @@ theorem art76_fringe_order_universal_conservation
     r.totalExemptExactBani ≤ r.globalCap33ExactBani := by
   unfold evalArt76FringeOrderAndCap at h
   cases hm : lowestActiveMinWageBani d with
-  | none => rw [hm] at h; contradiction
+  | none => rw [hm] at h; cases h
   | some mw =>
       rw [hm] at h
       dsimp only at h
@@ -1185,6 +1194,44 @@ theorem art76_gold_kernel_regressions :
       } with
       | .value r => some (r.firstAttributedMonth, r.perMonthAllocatedBani)
       | _ => none) = some (5, some 250000)) := by
+  decide +kernel
+
+private def secondmentMonth (travelYear travelMonth paymentYear paymentMonth : Nat) : Art76TravelInput := {
+  category := .employeeSecondmentOrMobileArt76_2k_7 500000 (some 2300) paymentYear paymentMonth
+  travelYear := travelYear, travelMonth := travelMonth, workingDaysInMonth := 22, travelDaysInMonth := 10
+  allowancePaidBani := 70000, transportAndLodgingBani := 0
+  filingRegime := .domesticEmployerMonthlyArt80_1
+}
+
+private def depositInterestMonth (year month : Nat) : Art76AttributionInput := {
+  benefit := .preferentialInterestArt76_13 (.depositCreditedMonth year month)
+  totalAmountBani := 10000, filingRegime := .domesticEmployerMonthlyArt80_1
+}
+
+/-- The month before and the first month the stored text of `Art. 76` covers.
+    - A secondment of December 2024 is before coverage, also when it is paid in January 2025. The same of
+      January 2025, paid in January 2025, is taxed on `125 lei` above the ceiling of `575 lei`, due on
+      `2025-02-25`.
+    - A January 2025 secondment paid in December 2024 is before coverage: the allowance is taxed in the
+      month of payment (`Art. 76(7)`).
+    - Deposit interest credited in December 2024 is before coverage, and in January 2025 it is attributed
+      to that month. Months that reach back to December 2024 are before coverage.
+    - The `33%` ceiling reads the minimum wage, so December 2024 is before the first stored wage. -/
+theorem art76_first_covered_month :
+    evalArt76TravelAllowances (secondmentMonth 2024 12 2025 1) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    Core.Verdict.map (fun r => (r.nonTaxableAllowanceCeilingBani, r.taxableAllowanceExcessBani, r.paymentDeadlineDay))
+      (evalArt76TravelAllowances (secondmentMonth 2025 1 2025 1)) =
+      .value (57500, 12500, some (ymd 2025 2 25)) ∧
+    evalArt76TravelAllowances (secondmentMonth 2025 1 2024 12) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt76BenefitMonthAttribution (depositInterestMonth 2024 12) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    Core.Verdict.map (fun r => (r.firstAttributedYear, r.firstAttributedMonth))
+      (evalArt76BenefitMonthAttribution (depositInterestMonth 2025 1)) = .value (2025, 1) ∧
+    evalArt76BenefitMonthAttribution {
+      benefit := .preferentialInterestArt76_13 (.loanDueMonths [⟨2025, 1⟩, ⟨2024, 12⟩])
+      totalAmountBani := 10000, filingRegime := .domesticEmployerMonthlyArt80_1
+    } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt76FringeOrderAndCap (ymd 2024 12 31) 1000000 false false none [] =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 end RoFiscal.L2.Art76_Gold
