@@ -17460,18 +17460,18 @@
       "7"
     ],
     "en": {
-      "evidence": "Investment income category, security issuer residence or derivative intermediary and account status, claimed Art. 93(1) or Art. 93(2) event, and first-trade or initial entitled holder/heir evidence where required",
+      "evidence": "Date of the income or operation, investment income category, security issuer residence or derivative intermediary and account status, claimed Art. 93(1) or Art. 93(2) event, and first-trade or initial entitled holder/heir evidence where required, and the status of the CEI account administrator for a CEI account",
       "excludes": "Numerical tax calculation on taxable dividends, interest, broker withholding, or annual capital gains, and treaty relief",
       "name": "Arts. 91-93 investment income scope, Romanian source & non-taxable events",
-      "purpose": "Classify all five Art. 91 investment income categories, determine Romanian-source status under Art. 92 for securities (issuer tax residence) and financial derivatives (qualifying Romanian resident or PE intermediary where the account is opened), and evaluate every Art. 93(1)(a)-(d) and Art. 93(2)(a)-(m) exemption with statutory entitlement checks",
+      "purpose": "Classify the Art. 91 investment income categories, including from 1 January 2027 the sums withdrawn from CEI savings and investment accounts (Law 202/2026), determine Romanian-source status under Art. 92 for securities (issuer tax residence), financial derivatives (qualifying Romanian resident or PE intermediary where the account is opened) and CEI accounts (the account administrator), and evaluate every Art. 93(1)(a)-(e) and Art. 93(2)(a)-(n) exemption with statutory entitlement checks",
       "result": "Classification status, Art. 91 investment-income flag, Art. 92 Romanian-source determination, Art. 93 non-taxable status, and applicable statutory exemption code"
     },
     "related": "evalArt96_98AnnualDirectPortfolio",
     "ro": {
-      "evidence": "Categoria venitului din investiții, rezidenta emitentului sau statutul intermediarului și contului pentru derivate, scutirea invocată art. 93 alin. (1) sau (2) și dovezile privind prima tranzacționare sau calitatea de titular inițial/moștenitor",
+      "evidence": "Data venitului sau a operațiunii, categoria venitului din investiții, rezidenta emitentului sau statutul intermediarului și contului pentru derivate, scutirea invocată art. 93 alin. (1) sau (2) și dovezile privind prima tranzacționare sau calitatea de titular inițial/moștenitor, iar pentru un cont CEI statutul administratorului de conturi",
       "excludes": "Calculul numeric al impozitului pentru dividende, dobânzi, reținerea prin broker sau câștigul net anual și creditul fiscal extern",
       "name": "Art. 91-93 încadrare venituri din investiții, sursă România și operațiuni neimpozabile",
-      "purpose": "Clasifica toate cele cinci categorii de venituri din investiții prevăzute la art. 91, stabilește sursă din România potrivit art. 92 pentru titluri de valoare (rezidenta emitentului) și derivate (intermediar rezident sau cu sediu permanent unde este deschis contul) și evaluează fiecare scutire din art. 93 alin. (1) lit. a)-d) și alin. (2) lit. a)-m) cu verificarea condițiilor de indreptatire",
+      "purpose": "Clasifica categoriile de venituri din investiții prevăzute la art. 91, inclusiv, de la 1 ianuarie 2027, sumele retrase din conturile de economii și de investiții CEI (Legea 202/2026), stabilește sursă din România potrivit art. 92 pentru titluri de valoare (rezidenta emitentului), derivate (intermediar rezident sau cu sediu permanent unde este deschis contul) și conturi CEI (administratorul contului) și evaluează fiecare scutire din art. 93 alin. (1) lit. a)-e) și alin. (2) lit. a)-n) cu verificarea condițiilor de indreptatire",
       "result": "Starea încadrării, indicatorul de venit din investiții art. 91, sursă din România art. 92, caracterul neimpozabil art. 93 și codul scutirii aplicabile"
     }
   },
