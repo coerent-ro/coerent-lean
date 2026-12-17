@@ -1,0 +1,23 @@
+{
+  "module": "Income",
+  "parameters": [
+    {
+      "name": "dividendTaxRate",
+      "title": {"en": "Tax rate on dividends, by the date of distribution", "ro": "Cota impozitului pe dividende, după data distribuirii"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "OUG nr. 156/2024", "provision": "art. LXIV pct. 9, art. LXV alin. (4)"},
+        {"from": "2026-01-01", "value": "16", "act": "Legea nr. 141/2025", "provision": "art. II pct. 5, art. VII alin. (1) lit. c)"}
+      ]
+    },
+    {
+      "name": "healthContributionCeilingInMinimumWages",
+      "title": {"en": "Ceiling of the yearly health contribution base for independent activities, in minimum wages, by income year", "ro": "Plafonul bazei anuale de calcul al CASS pentru activități independente, în salarii minime, după anul venitului"},
+      "unit": "count",
+      "steps": [
+        {"from": "2025-01-01", "value": "60", "act": "Legea nr. 227/2015", "provision": "art. 170 alin. (1)"},
+        {"from": "2026-01-01", "value": "72", "act": "Legea nr. 239/2025", "provision": "art. XII pct. 19, art. XIII alin. (2) lit. b)"}
+      ]
+    }
+  ]
+}

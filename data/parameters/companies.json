@@ -1,0 +1,14 @@
+{
+  "module": "Companies",
+  "parameters": [
+    {
+      "name": "microenterpriseRevenueCeiling",
+      "title": {"en": "Revenue up to which a company can pay the microenterprise tax, by fiscal year", "ro": "Plafonul de venituri pentru impozitul pe veniturile microîntreprinderilor, după anul fiscal"},
+      "unit": "eur",
+      "steps": [
+        {"from": "2025-01-01", "value": "250000", "act": "OUG nr. 156/2024", "provision": "art. LXIV pct. 2, art. 47 alin. (1) lit. c)"},
+        {"from": "2026-01-01", "value": "100000", "act": "OUG nr. 156/2024", "provision": "art. LXIV pct. 2, art. 47 alin. (1) lit. c)"}
+      ]
+    }
+  ]
+}
