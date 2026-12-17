@@ -17,8 +17,9 @@ LOCAL_ASSESSMENT_YEAR = {
 
 # Art. 135^1(3) and HG 1506/2024. Each of these schemas rejects any other January
 # wage for the 2025 and 2026 assessments, even after the July 2026 change.
+# The annual return is not listed: its Lean rule reads the January wage of the income year.
 JANUARY_WAGE = "4050"
-JANUARY_WAGE_ENGINES = {"d212", "dividend_2025_vs_2026", "pfa_vs_micro", "company_payout_comparison"}
+JANUARY_WAGE_ENGINES = {"dividend_2025_vs_2026", "pfa_vs_micro", "company_payout_comparison"}
 
 
 def model_input_schema(engine: str, rule: str | None = None) -> dict[str, Any]:

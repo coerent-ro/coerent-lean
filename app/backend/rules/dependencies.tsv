@@ -878,9 +878,10 @@ RoFiscal.L2.D212_Gold.DividendDistribution.netForCassRoundedHalfUpBani	RoFiscal.
 RoFiscal.L2.D212_Gold.DividendDistribution.withholdingExactBani	RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence	RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence
 RoFiscal.L2.D212_Gold.DividendDistribution.withholdingPaidExactBani	RoFiscal.L2.D212_Gold.evalGoldCore	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.DividendDistribution.withholdingUnpaidExactBani	RoFiscal.L2.D212_Gold.evalGoldCore	RoFiscal.L2.D212_Gold.evalD212GoldFiling
-RoFiscal.L2.D212_Gold.GoldTaxYear.parse	RoFiscal.L2.D212_Gold.evalD212Gold	RoFiscal.L2.D212_Gold.evalD212GoldFiling
-RoFiscal.L2.D212_Gold.GoldTaxYear.pfaCassCapMultiplier	RoFiscal.L2.D212_Gold.computeGoldCassABaseArt170_1	RoFiscal.Oracles.ANAF.evalNormDeVenitD212Verdict
+RoFiscal.L2.D212_Gold.GoldTaxYear.ofIncomeYear	RoFiscal.L2.D212_Gold.evalD212Gold	RoFiscal.L2.D212_Gold.evalD212GoldFiling
+RoFiscal.L2.D212_Gold.GoldTaxYear.pfaCassCapMultiplier	RoFiscal.L2.D212_Gold.GoldTaxYear.ofIncomeYear	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.GoldTaxYear.toNat	RoFiscal.Oracles.ANAF.evalNormDeVenitD212Core	RoFiscal.Oracles.ANAF.evalNormDeVenitD212Verdict
+RoFiscal.L2.D212_Gold.calendarDaysInYear	RoFiscal.L2.D212_Gold.evalD212GoldFiling	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.casApplicableMonthsArt151_3	RoFiscal.L2.D212_Gold.evalGoldCore	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.computeGoldBucketBCassBase	RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence	RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence
 RoFiscal.L2.D212_Gold.computeGoldCasBase	RoFiscal.Oracles.ANAF.evalNormDeVenitD212Core	RoFiscal.Oracles.ANAF.evalNormDeVenitD212Verdict
@@ -917,6 +918,7 @@ RoFiscal.L2.D212_Gold.ipForCassArt154_1_h1	RoFiscal.L2.D212_Gold.hasDividendRoun
 RoFiscal.L2.D212_Gold.isFloorExempt	RoFiscal.L2.D212_Gold.hasDividendRoundingStraddlingThreshold	RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence
 RoFiscal.L2.D212_Gold.isMissingPensionStartMonth	RoFiscal.L2.D212_Gold.evalD212Gold	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.isMissingPrePensionCasIncome	RoFiscal.L2.D212_Gold.evalD212Gold	RoFiscal.L2.D212_Gold.evalD212GoldFiling
+RoFiscal.L2.D212_Gold.januaryMinWageBani	RoFiscal.L2.D212_Gold.evalD212GoldFiling	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.ratMaxZero	RoFiscal.L2.D212_Gold.DividendDistribution.netForCassExactBani	RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence
 RoFiscal.L2.D212_Gold.ratMin	RoFiscal.L2.D212_Gold.computeGoldLossUsed	RoFiscal.L2.D212_Gold.computePfaNetAfterLoss
 RoFiscal.L2.D212_Gold.refIdArt68_5_n_Art27_7_b	RoFiscal.L2.D212_Gold.evalD212Gold	RoFiscal.L2.D212_Gold.evalD212GoldFiling

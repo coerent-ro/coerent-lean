@@ -109,8 +109,10 @@ class CasExemption:
 
 
 class D212Input(FactInput):
-    income_year: Literal[2025, 2026]
-    min_wage_jan1_lei: Decimal = Field(..., ge=1, le=Decimal("100000"))
+    # The Lean rule decides which income years it covers and reads the January wage from its dated schedule.
+    income_year: int = Field(..., ge=1, le=9999)
+    # Art. 135^1(3): counts only for an income year whose minimum wage act is not published.
+    min_wage_jan1_lei: Decimal | None = Field(default=None, ge=1, le=Decimal("100000"))
     pfa_gross_lei: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_MONEY_LEI)
     pfa_deductible_lei: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_MONEY_LEI)
     prior_loss_carryforward_lei: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_MONEY_LEI)
@@ -120,7 +122,7 @@ class D212Input(FactInput):
     disputed_expense_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     fx_loan_interest_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     cas_elected_lei: Decimal | None = Field(default=None, gt=0, le=MAX_MONEY_LEI)
-    pfa_disability_exempt_days: int | None = Field(default=None, ge=0, le=365)
+    pfa_disability_exempt_days: int | None = Field(default=None, ge=0, le=366)
     cas_exempt_pensioner_or_own_system: bool = Field(
         default=False,
         description=(
@@ -309,12 +311,6 @@ class D212Input(FactInput):
             fy = dividend.distributing_entity_fy_start_year
             if fy is not None and fy not in (dividend.distributed_year - 1, dividend.distributed_year):
                 raise ValueError("An interim distribution must belong to the specified fiscal year.")
-        if self.income_year in (2025, 2026) and self.min_wage_jan1_lei != Decimal("4050"):
-            raise ValueError(
-                f"Under Fiscal Code Art. 135^1(3) and HG 1506/2024, the statutory January 1 minimum wage "
-                f"governing FY {self.income_year} CAS/CASS ceilings is strictly 4050 lei (not {self.min_wage_jan1_lei} lei); "
-                f"the July 1, 2026 4,325 lei minimum wage does not change FY 2026 D212 ceilings."
-            )
         if not self.exercised_art180_option_same_year and self.same_year_optional_cass_paid_lei:
             raise ValueError("An optional CASS payment requires the corresponding election.")
         if self.independent_activities_net_lei:
