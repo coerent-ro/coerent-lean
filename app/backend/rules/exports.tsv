@@ -968,6 +968,7 @@ RoFiscal.L2.VATSpecial_Gold.ossRecordsKeptThroughYear	catalog
 RoFiscal.L2.VATSpecial_Gold.remainingAdjustmentYears	catalog
 RoFiscal.L2.VATSpecial_Gold.tomsCostRatioShare	catalog
 RoFiscal.L2.VATSpecial_Gold.unionOssRegistrationBindsThroughYear	catalog
+RoFiscal.L2.VATSpecial_Gold.vatRateMinValidDay	internal
 RoFiscal.L2.VATSpecial_Gold.vatSpecial_gold_cites	internal
 RoFiscal.L2.VatResidual_Gold.annualFiscalPeriod322	catalog
 RoFiscal.L2.VatResidual_Gold.basketVat291	catalog
