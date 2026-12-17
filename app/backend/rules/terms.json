@@ -129519,6 +129519,11 @@
     "Cota locală pentru clădiri rezidențiale (0,08% - 0,2%)",
     "percent"
   ],
+  "RoFiscal.L2.Art455_465_Gold.Art458_459IndividualBuildingFacts.councilSupplementaryRatePct": [
+    "Supplementary rate the council adopted for the year (OUG 52/2026 Art. II(2)): 7.3% or 0",
+    "Cota suplimentară adoptată de consiliul local pentru an (OUG 52/2026 art. II alin. (2)): 7,3% sau 0",
+    "percent"
+  ],
   "RoFiscal.L2.Art455_465_Gold.Art458_459IndividualBuildingFacts.deedStatesValue": [
     "Acquisition deed explicitly states building value",
     "Actul de dobândire menționează expres valoarea clădirii",

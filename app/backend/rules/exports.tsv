@@ -874,7 +874,9 @@ RoFiscal.L2.TitleIX_Rem_Gold.evalUnstartedPermitRefund	adapter reference
 RoFiscal.L2.TitleIX_Rem_Gold.evalUrbanismCertificateFee	adapter reference
 RoFiscal.L2.TitleIX_Rem_Gold.evalUrbanismCertificateFeeExact	adapter reference
 RoFiscal.L2.TitleIX_Rem_Gold.feeDueBeforeIssue	catalog
+RoFiscal.L2.TitleIX_Rem_Gold.buildingPermitFeeFirstCoveredYear	adapter reference
 RoFiscal.L2.TitleIX_Rem_Gold.inLocalFeeYear	adapter reference
+RoFiscal.L2.TitleIX_Rem_Gold.localFeeFirstCoveredYear	adapter reference
 RoFiscal.L2.TitleIX_Rem_Gold.titleIX_rem_gold_cites	internal
 RoFiscal.L2.TitleIX_Rem_Gold.urbanismBudgetAllocation	catalog
 RoFiscal.L2.TitleIX_X_Gold.applyArt489Surcharge	catalog

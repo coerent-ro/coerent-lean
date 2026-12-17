@@ -912,7 +912,7 @@ def evalArt457ResidentialTax
                 Core.Verdict.bind (evalCumulativeUtilities457 utilities) fun allUtil =>
                   Core.Verdict.bind (evalArt457GrossFloorArea areaInput) fun areaRes =>
                     Core.Verdict.bind (evalArt457EffectiveAge refYear originalCompletionYear renovations) fun ageRes =>
-                      Core.Verdict.bind (evalBuildingReliefMult456 relief disabilityTiming) fun relMult =>
+                      Core.Verdict.bind (evalBuildingReliefMult456 refYear relief disabilityTiming) fun relMult =>
                         let uVal := unitValue457 fab allUtil
                         let zc := zoneCoeff457 zone rank
                         let ordVal := areaRes.ordinaryGrossSqm * uVal * zc * ageRes.ageTaxableMultiplier
