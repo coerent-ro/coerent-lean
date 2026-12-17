@@ -308,7 +308,8 @@ def hasUnsupportedPre2025Dividend (divs : List DividendDistribution) : Bool :=
     d.explicitWithheldBani.isNone)
 
 /-- True iff any pre-2025 dividend (`distributedYear < 2025`, covering BOTH unpaid 2018–2024 and
-    pre-2018 `≤ 2017` paid/unpaid distributions) with `grossBani > 0` lacks `explicitWithheldBani`. -/
+    pre-2018 `≤ 2017` paid/unpaid distributions) with `grossBani > 0` lacks `explicitWithheldBani`.
+    No rate is stored for such a distribution, so the annual return answers it with `beforeCoverage`. -/
 def hasHistoricalPre2025DividendMissingEvidence (divs : List DividendDistribution) : Bool :=
   divs.any (fun d =>
     decide (d.distributedYear < 2025) &&
@@ -831,7 +832,8 @@ def evalLeaf (year : GoldTaxYear) (mw : Nat) (inp : D212GoldInput)
     11. Dividend `explicitWithheldBani > grossBani` -> `.blocked (.conflict 9707 9708)`.
     12. Unknown dividend payment status (`paidInIncomeYear = none ∧ grossBani > 0`) -> `.blocked (.missing [.dividendPaidStatus])`.
     13. Paid 2018–2024 dividend missing withholding evidence -> `.blocked (.missing [.dividendWithholdingEvidence])`.
-    14. Pre-2025 unpaid 2018–2024 or pre-2018 dividend missing withholding evidence -> `.blocked (.missing [.historicalText 97 7])`.
+    14. Pre-2025 unpaid 2018–2024 or pre-2018 dividend missing withholding evidence -> `.blocked (.beforeCoverage d)`,
+        with `d` the first day of the schedule `dividendTaxRate` (1 January 2025).
     15. Disputed `Art. 68(4)(j)` expense -> `.ask (.businessPurpose id)` + `.collapse`.
     16. Exact 50.00-ban tie on `taxExact` -> `.ask .roundingScopeArt66` + `.collapse`. -/
 def evalD212Gold (incomeYear : Nat) (mwSched : GoldMinWageSchedule)
@@ -875,7 +877,7 @@ def evalD212Gold (incomeYear : Nat) (mwSched : GoldMinWageSchedule)
       else if hasUnsupportedPre2025Dividend inp.dividends then
         .blocked (.missing [.dividendWithholdingEvidence])
       else if hasHistoricalPre2025DividendMissingEvidence inp.dividends then
-        .blocked (.missing [.historicalText 97 7])
+        .blocked (.beforeCoverage RoFiscal.Parameters.Income.dividendTaxRate.earliest.first)
       else if hasDividendRoundingStraddlingThreshold mw inp then
         .blocked (.missing [.dividendWithholdingEvidence])
       else
@@ -2285,7 +2287,7 @@ theorem gold_reg_art151_4_nonrefundable_cas_no_cross_netting :
     1. `2027` dividend marked in `2025` -> `.blocked (.conflict 9707 9707)`.
     2. `200` withheld on `100` gross -> `.blocked (.conflict 9707 9708)`.
     3. Unpaid `2024` dividend & paid `2017` dividend without `explicitWithheldBani` ->
-       `.blocked (.missing [.historicalText 97 7])`.
+       `.blocked (.beforeCoverage (ymd 2025 1 1))`.
     4. `2026` interim dividend (`28,000 lei`) of a `2025`-start modified FY -> taxed at **`10%`**
        (`2,800 lei`, NOT `16%` = `4,480 lei`), net `25,200 lei ≥ 24,300` -> **`2,430 lei` Bucket B CASS**!
     5. `2025` interim dividend (`26,500 lei`) of a `2024`-start modified FY -> taxed at **`8%`**
@@ -2316,8 +2318,8 @@ theorem gold_reg_dividend_chronology_and_modfy_interim :
              isInterimDistribution := true }] }
     evalD212Gold 2025 goldMw4050 futureDiv = .blocked (.conflict 9707 9707) ∧
     evalD212Gold 2025 goldMw4050 excessiveWh = .blocked (.conflict 9707 9708) ∧
-    evalD212Gold 2025 goldMw4050 unpaid2024 = .blocked (.missing [.historicalText 97 7]) ∧
-    evalD212Gold 2025 goldMw4050 paid2017 = .blocked (.missing [.historicalText 97 7]) ∧
+    evalD212Gold 2025 goldMw4050 unpaid2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalD212Gold 2025 goldMw4050 paid2017 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (match evalD212Gold 2026 goldMw4050 modFy2025Interim2026,
            evalD212Gold 2025 goldMw4050 modFy2024Interim2025 with
      | .value r26, .value r25 =>
