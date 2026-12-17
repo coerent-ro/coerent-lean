@@ -777,7 +777,7 @@
     "RoFiscal.L2.Compliance2026_Gold.saftCadenceForVat": {"args": [["a", "RoFiscal.L2.Compliance2026_Gold.SaftVatPeriodicity"]], "out": "RoFiscal.L2.Compliance2026_Gold.SaftCadence"},
     "RoFiscal.L2.Compliance2026_Gold.separateArt319DeliveryRequired": {"args": [["rel", "RoFiscal.L2.Compliance2026_Gold.EFacturaRelationship"], ["issued", "RoFiscal.Core.Day"], ["buyerRegistry", "RoFiscal.L2.Compliance2026_Gold.EFacturaRegistry"]], "out": "Bool"},
     "RoFiscal.L2.D212_Gold.computePfaNetAfterLoss": {"args": [["netBani", "RoFiscal.Core.Bani"], ["priorLossBani", "Nat"]], "out": "Rat"},
-    "RoFiscal.L2.D212_Gold.dividendRateForDistributedYear": {"args": [["distributedYear", "Nat"]], "out": "RoFiscal.Core.Rate"},
+    "RoFiscal.L2.D212_Gold.dividendRateForDistributedYear": {"args": [["distributedYear", "Nat"]], "out": "RoFiscal.Core.Verdict[RoFiscal.Core.Rate]"},
     "RoFiscal.L2.D212_Gold.goldIncomeTaxRate": {"args": [], "out": "RoFiscal.Core.Rate"},
     "RoFiscal.L2.D212_Gold.isCasExemptArt150_1": {"args": [["inp", "RoFiscal.L2.D212_Gold.D212GoldInput"]], "out": "Bool"},
     "RoFiscal.L2.Dividend.evalDividendCassBase": {"args": [["mw", "RoFiscal.Core.Bani"], ["grossBani", "RoFiscal.Core.Bani"], ["withheldBani", "Option[RoFiscal.Core.Bani]"], ["isPaid", "Option[Bool]"]], "out": "RoFiscal.Core.Verdict[RoFiscal.Core.Bani]"},

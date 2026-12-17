@@ -124,15 +124,14 @@ def goldIncomeTaxRate : Rate := { num := 10, den := 100, den_pos := by omega }
 /-- Art. 118(4): 70% annual cap on carried-forward prior fiscal losses. -/
 def goldLossCapRate : Rate := { num := 70, den := 100, den_pos := by omega }
 
-/-- Simple baseline dividend withholding rate helper (`10%` for `distributedYear ≤ 2025`, `16%` for
-    `distributedYear ≥ 2026`). `evalD212Gold` uses `dividendRateForDistribution` instead, which also
+/-- Dividend tax rate of `Art. 97(7)` for dividends distributed in a year, read from the dated
+    schedule: `10%` from 1 January 2025 (`OUG 156/2024 Art. LXIV pct. 9`) and `16%` from 1 January 2026
+    (`Legea 141/2025 Art. II pct. 5`). A year before the schedule starts is before coverage.
+    `evalD212Gold` uses `dividendRateForDistribution` instead, which also
     handles modified-FY interim exceptions (`OUG 156/2024 Art. LXV(5)`, `Legea 141/2025 Art. VII(2)`)
     and blocks unsupported pre-2025 distributions lacking withholding evidence. -/
-def dividendRateForDistributedYear (distributedYear : Nat) : Rate :=
-  if distributedYear ≤ 2025 then
-    { num := 10, den := 100, den_pos := by omega }
-  else
-    { num := 16, den := 100, den_pos := by omega }
+def dividendRateForDistributedYear (distributedYear : Nat) : Verdict Rate :=
+  RoFiscal.Parameters.Income.dividendTaxRate.eval (ymd distributedYear 1 1)
 
 /-- Exact nonnegative clamp `max(0, q)` on core Lean `Rat`. -/
 def ratMaxZero (q : Rat) : Rat :=
@@ -196,6 +195,20 @@ def statutoryDividendRatePctFor (d : DividendDistribution) : Verdict Nat :=
     .value 10
   else
     .value 16
+
+/-- For dividends distributed in 2025, 2026 and 2027 outside the interim exceptions, the percent the
+    annual return applies is the rate of the dated schedule. A changed schedule value for one of
+    these years makes this false, so the build stops until the annual return follows it. -/
+theorem statutoryDividendRatePctFor_scheduled :
+    ∀ year ∈ [2025, 2026, 2027],
+      (dividendRateForDistributedYear year).map (fun rate => rate.num * 100 / rate.den) =
+        statutoryDividendRatePctFor { grossBani := 0, distributedYear := year } := by
+  decide +kernel
+
+/-- Dividends distributed in 2024 are before the schedule's coverage. -/
+theorem dividendRateForDistributedYear_before_coverage :
+    dividendRateForDistributedYear 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
 
 /-- Exact dividend withholding tax `Rate` for a resolved `DividendDistribution`. -/
 def dividendRateForDistribution (d : DividendDistribution) : Rate :=

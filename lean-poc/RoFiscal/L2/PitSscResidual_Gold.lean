@@ -417,7 +417,6 @@ def casRate : Rate := { num := 25, den := 100, den_pos := by omega }
 def cassRate : Rate := { num := 10, den := 100, den_pos := by omega }
 def dependantCassTranche1Rate : Rate := { num := 25, den := 100, den_pos := by omega }
 def dependantCassTranche2Rate : Rate := { num := 75, den := 100, den_pos := by omega }
-def ceiDWithdrawalRate : Rate := { num := 10, den := 100, den_pos := by omega }
 def ceiDEmployerCeilingRate : Rate := { num := 33, den := 100, den_pos := by omega }
 
 -- Blocker IDs keyed to statutory designations.
@@ -2670,7 +2669,8 @@ deriving DecidableEq, Repr
     - Before `2027-01-01`: `.blocked (.outOfScope 2022026)`.
     - Early withdrawal by living holder (`< 65`, no pension rights): `.blocked (.conflict 2020503 2020503)`.
     - Permitted for holder with pension/age 65 OR heir lump-sum withdrawal (`Art. 11(2)(b)`):
-      CEI-S = 0 PIT & 0 CASS; CEI-D via RO/PE admin = 10% final PIT (remitted by 25th next month) & 0 CASS;
+      CEI-S = 0 PIT & 0 CASS; CEI-D via RO/PE admin = final PIT at the rate of the dated schedule
+      (`Art. 96^2`: 10% from 1 January 2027), remitted by 25th next month, & 0 CASS;
       CEI-D via non-RO admin without RO PE = 0 PIT (`Art. 130(3^2)`) & 0 CASS. -/
 def evalCeiWithdrawal (f : CeiWithdrawalFacts) : Verdict CeiWithdrawalResult :=
   if f.evalDay < legea202_2026_effDay then
@@ -2686,8 +2686,9 @@ def evalCeiWithdrawal (f : CeiWithdrawalFacts) : Verdict CeiWithdrawalResult :=
           if !f.adminIsRoResidentOrHasRoPe then
             .value { finalPitWithheldExactBani := 0, cassDueExactBani := 0, remittanceDayOfNextMonth := 0 }
           else
+            (RoFiscal.Parameters.Income.ceiDWithdrawalTaxRate.eval f.evalDay).bind fun rate =>
             .value {
-              finalPitWithheldExactBani := applyRateRat ceiDWithdrawalRate (f.withdrawalAmountBani : Rat)
+              finalPitWithheldExactBani := applyRateRat rate (f.withdrawalAmountBani : Rat)
               cassDueExactBani := 0
               remittanceDayOfNextMonth := 25
             }
