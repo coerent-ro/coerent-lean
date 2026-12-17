@@ -628,6 +628,7 @@ RoFiscal.L2.D212_Gold.evalFiling	internal
 RoFiscal.L2.D212_Gold.computePfaNetAfterLoss	catalog
 RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence	adapter reference
 RoFiscal.L2.D212_Gold.dividendRateForDistributedYear	catalog
+RoFiscal.L2.D212_Gold.evalD212Gold	adapter reference
 RoFiscal.L2.D212_Gold.evalD212GoldFiling	adapter reference
 RoFiscal.L2.D212_Gold.extractArt66Branch	internal
 RoFiscal.L2.D212_Gold.goldIncomeTaxRate	catalog

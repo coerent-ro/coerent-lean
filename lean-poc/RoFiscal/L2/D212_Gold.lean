@@ -866,11 +866,12 @@ def evalLeaf (year : GoldTaxYear) (mw : Nat) (inp : D212GoldInput)
     14. Pre-2025 unpaid 2018–2024 or pre-2018 dividend missing withholding evidence -> `.blocked (.beforeCoverage d)`,
         with `d` the first day of the schedule `dividendTaxRate` (1 January 2025).
     15. Disputed `Art. 68(4)(j)` expense -> `.ask (.businessPurpose id)` + `.collapse`.
-    16. Exact 50.00-ban tie on `taxExact` -> `.ask .roundingScopeArt66` + `.collapse`. -/
-def evalD212Gold (incomeYear : Nat) (mwSched : GoldMinWageSchedule)
+    16. Exact 50.00-ban tie on `taxExact` -> `.ask .roundingScopeArt66` + `.collapse`.
+    It computes with the wage `mw` it is given. The public rules `evalD212Gold` and `evalD212GoldFiling`
+    give it the wage of the dated schedule (`d212_rules_read_the_stored_wage`). -/
+def evalD212GoldAtJanuaryWage (incomeYear : Nat) (mw : Nat)
     (inp : D212GoldInput) : Verdict D212GoldResult :=
   (ruleSetForIncomeYear incomeYear).bind fun y =>
-      let mw := d212MinWageBani mwSched
       let fxBlocked :=
         match inp.fxLoanInterestBani with
         | some amt => decide (amt > 0)
@@ -918,6 +919,40 @@ def evalD212Gold (incomeYear : Nat) (mwSched : GoldMinWageSchedule)
             Verdict.collapse (.ask (.businessPurpose disp.expenseId)
               (evalLeaf y mw inp disp.amountBani)
               (evalLeaf y mw inp 0))
+
+/-- `Art. 135^1(3)`: the gross national minimum wage in force on 1 January of the income year, in
+    bani, read from its dated schedule. A wage the user gives stands in only for a year whose wage
+    act is not published. A year before the schedule starts is blocked with `beforeCoverage`. -/
+def januaryMinWageBani (incomeYear : Nat) (givenBani : Option Nat) : Verdict Nat :=
+  RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr givenBani (ymd incomeYear 1 1)
+
+/-- On 1 January of 2025 and of 2026 the wage is the `4,050 lei` of `HG 1506/2024`, on 1 January 2027
+    the `4,325 lei` of `HG 146/2026`, and a given wage does not replace a published one. -/
+theorem januaryMinWageBani_eq :
+    januaryMinWageBani 2024 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    januaryMinWageBani 2025 none = .value 405000 ∧
+    januaryMinWageBani 2026 none = .value 405000 ∧
+    januaryMinWageBani 2026 (some 432500) = .value 405000 ∧
+    januaryMinWageBani 2027 none = .value 432500 := by
+  decide +kernel
+
+/-- A year whose wage the schedule holds keeps that wage, whatever wage is given. -/
+theorem januaryMinWageBani_stored (year : Nat) (given : Option Nat) (mw : Nat)
+    (hstored : januaryMinWageBani year none = .value mw) :
+    januaryMinWageBani year given = .value mw := by
+  unfold januaryMinWageBani at *
+  rw [evalOr_none] at hstored
+  rw [evalOr_not_pending]
+  · exact hstored
+  · intro stop hon
+    simp [Schedule.eval, hon] at hstored
+
+/-- The annual return of an income year, computed with the minimum wage in force on 1 January of
+    that year (`Art. 135^1(3)`). The wage of `mwSched` stands in only where no wage act is published. -/
+def evalD212Gold (incomeYear : Nat) (mwSched : GoldMinWageSchedule)
+    (inp : D212GoldInput) : Verdict D212GoldResult :=
+  (januaryMinWageBani incomeYear (some (d212MinWageBani mwSched))).bind fun mw =>
+    evalD212GoldAtJanuaryWage incomeYear mw inp
 
 /-- Helper to read the Art. 66 branch from an unblocked, non-disputed `Verdict D212GoldResult`. -/
 def extractArt66Branch : Verdict D212GoldResult → Option D212GoldResult
@@ -1262,15 +1297,19 @@ theorem gold_ignores_midyear_mw (year jan1 : Nat) (mid1 mid2 : Option Nat) (inp 
 /-- An income year before the stored law text (e.g., 2024) blocks with `.beforeCoverage`. -/
 theorem incomeYear_beforeCoverage_blocks (mwSched : GoldMinWageSchedule) (inp : D212GoldInput) :
     evalD212Gold 2024 mwSched inp = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
-  simp [evalD212Gold, ruleSetForIncomeYear_beforeCoverage, Verdict.bind]
+  have hon : RoFiscal.Parameters.Payroll.minimumGrossWage.on (ymd 2024 1 1) =
+      .beforeCoverage (ymd 2025 1 1) := by decide +kernel
+  simp [evalD212Gold, januaryMinWageBani, Schedule.evalOr, Schedule.eval, hon, Verdict.bind]
 
 /-- Positive non-bank FX loan interest (`Art. 68(5)(n) -> repealed Art. 27(7)(b)`) blocks with `.unresolvedRef 680514`. -/
 theorem gold_fx_loan_blocks_l1_gap (y : GoldTaxYear) (mwSched : GoldMinWageSchedule)
     (inp : D212GoldInput) (amt : Nat) (hamt : amt > 0) :
     evalD212Gold y.toNat mwSched { inp with fxLoanInterestBani := some amt } =
     .blocked (.unresolvedRef refIdArt68_5_n_Art27_7_b) := by
-  cases y <;> simp [evalD212Gold, GoldTaxYear.toNat, ruleSetForIncomeYear_sixtyWages,
-    ruleSetForIncomeYear_seventyTwoWages, Verdict.bind, hamt]
+  have h2025 := januaryMinWageBani_stored 2025 (some (d212MinWageBani mwSched)) 405000 (by decide +kernel)
+  have h2026 := januaryMinWageBani_stored 2026 (some (d212MinWageBani mwSched)) 405000 (by decide +kernel)
+  cases y <;> simp [evalD212Gold, evalD212GoldAtJanuaryWage, GoldTaxYear.toNat, h2025, h2026,
+    ruleSetForIncomeYear_sixtyWages, ruleSetForIncomeYear_seventyTwoWages, Verdict.bind, hamt]
 
 /-- Unknown dividend payment status (`paidInIncomeYear = none ∧ grossBani > 0`) blocks with `.missing [.dividendPaidStatus]`. -/
 theorem gold_unknown_dividend_payment_blocks :
@@ -1570,10 +1609,10 @@ private theorem ratMaxZero_capped_deductions_eq (recalc dedCas dedCass : Rat)
 private theorem bridge_eval_gold_extract (y : GoldTaxYear) (mw : RoFiscal.BlindD212Opus.MinWage)
     (s : SharedCleanInput)
     (hNoStraddle : hasDividendRoundingStraddlingThreshold (mw.lei * 100) (s.toD212Input y) = false) :
-    extractArt66Branch (evalD212Gold y.toNat { jan1Bani := mw.lei * 100 } (s.toD212Input y)) =
+    extractArt66Branch (evalD212GoldAtJanuaryWage y.toNat (mw.lei * 100) (s.toD212Input y)) =
       some (evalGoldCore y (mw.lei * 100) (s.toD212Input y) 0 true) := by
-  unfold evalD212Gold
-  simp only [d212MinWageBani, hNoStraddle, Bool.false_eq_true, ↓reduceIte]
+  unfold evalD212GoldAtJanuaryWage
+  simp only [hNoStraddle, Bool.false_eq_true, ↓reduceIte]
   cases y <;> simp [GoldTaxYear.toNat, ruleSetForIncomeYear_sixtyWages,
                     ruleSetForIncomeYear_seventyTwoWages, Verdict.bind,
                     SharedCleanInput.toD212Input, hasInvalidPensionStartMonth,
@@ -1588,7 +1627,7 @@ private theorem bridge_eval_gold_extract (y : GoldTaxYear) (mw : RoFiscal.BlindD
     On the shared clean domain (`SharedCleanInput`, for ALL `y ∈ {2025, 2026}`, ALL positive
     minimum wages `mw`, and ALL taxpayer revenue/expense/loss/election/salary/Bucket-B facts whose
     unverified dividend withholding does not straddle a `6/12/24 MW` CASS threshold under Art. 66 rounding):
-    `evalD212Gold`'s Art. 66 result matches **BOTH** `D212_SpecA` (`evalBucketB` + `evalBucketAWithRounding`)
+    `evalD212GoldAtJanuaryWage`'s Art. 66 result matches **BOTH** `D212_SpecA` (`evalBucketB` + `evalBucketAWithRounding`)
     **AND** `D212_SpecB_Opus` (`engine`) on EVERY single fiscal output (Bucket B cumulation,
     Bucket B CASS base & annual charge, CAS base & due, Bucket A CASS base, Art. 174(1) CASS,
     Art. 174(6) floor top-up, PFA taxable base, exact tax, and Art. 66 rounded tax)! -/
@@ -1597,13 +1636,13 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
     (s : SharedCleanInput)
     (hNoStraddle : hasDividendRoundingStraddlingThreshold (mw.lei * 100) (s.toD212Input y) = false) :
     let mwB : Nat := mw.lei * 100
-    let vGold := evalD212Gold y.toNat { jan1Bani := mwB } (s.toD212Input y)
+    let vGold := evalD212GoldAtJanuaryWage y.toNat mwB (s.toD212Input y)
     let g := evalGoldCore y mwB (s.toD212Input y) 0 true
     let bA := RoFiscal.L2.D212_SpecA.evalBucketB y.toSpecA mwB s.toSpecAGroupCH
     let gWaive := decide (0 < bA.cassBaseBani ∧ 6 * mwB ≤ bA.cassBaseBani)
     let aA := RoFiscal.L2.D212_SpecA.evalBucketAWithRounding y.toSpecA mwB (s.toSpecAPfa mw) 0 gWaive true
     let rB := RoFiscal.BlindD212Opus.engine y.toSpecB mw (s.toSpecBInput y)
-    -- `evalD212Gold` evaluates cleanly to `g` on its Art. 66 branch:
+    -- `evalD212GoldAtJanuaryWage` evaluates cleanly to `g` on its Art. 66 branch:
     extractArt66Branch vGold = some g ∧
     -- Gold = SpecA = Opus on Bucket B:
     g.bucketBCumulExactBani = bA.cumulatedIncomeExactBani ∧
@@ -2907,28 +2946,37 @@ def filingVerdict (inp : D212GoldInput) (rentWithheld : Bool) (daysInYear daysEx
         (.value (evalFiling inp rentWithheld daysInYear daysExempt r true))
         (.value (evalFiling inp rentWithheld daysInYear daysExempt r false)))
 
-/-- `Art. 135^1(3)`: the gross national minimum wage in force on 1 January of the income year, in
-    bani, read from its dated schedule. A wage the user gives stands in only for a year whose wage
-    act is not published. A year before the schedule starts is blocked with `beforeCoverage`. -/
-def januaryMinWageBani (incomeYear : Nat) (givenBani : Option Nat) : Verdict Nat :=
-  RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr givenBani (ymd incomeYear 1 1)
-
-/-- On 1 January of 2025 and of 2026 the wage is the `4,050 lei` of `HG 1506/2024`, on 1 January 2027
-    the `4,325 lei` of `HG 146/2026`, and a given wage does not replace a published one. -/
-theorem januaryMinWageBani_eq :
-    januaryMinWageBani 2024 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    januaryMinWageBani 2025 none = .value 405000 ∧
-    januaryMinWageBani 2026 none = .value 405000 ∧
-    januaryMinWageBani 2026 (some 432500) = .value 405000 ∧
-    januaryMinWageBani 2027 none = .value 432500 := by
-  decide +kernel
-
 /-- The annual return of an income year, with the minimum wage in force on 1 January of that year. -/
 def evalD212GoldFiling (year : Nat) (givenJanuaryWageBani : Option Nat) (inp : D212GoldInput)
     (rentWithheld : Bool) (daysExempt : Nat) : Verdict D212Filing :=
   (januaryMinWageBani year givenJanuaryWageBani).bind fun mw =>
     if calendarDaysInYear year < daysExempt then .blocked (.conflict 1225 6001)
     else filingVerdict inp rentWithheld (calendarDaysInYear year) daysExempt
-      (evalD212Gold year { jan1Bani := mw } inp)
+      (evalD212GoldAtJanuaryWage year mw inp)
+
+/-- `Art. 135^1(3)`: both public rules of the annual return compute with the wage the schedule holds
+    on 1 January of the income year, whatever wage the caller gives. A public rule that hands the
+    core another wage for such a year makes this false. -/
+theorem d212_rules_read_the_stored_wage (year mw : Nat)
+    (hstored : januaryMinWageBani year none = .value mw)
+    (given : GoldMinWageSchedule) (givenBani : Option Nat) (inp : D212GoldInput)
+    (rentWithheld : Bool) (daysExempt : Nat) :
+    evalD212Gold year given inp = evalD212GoldAtJanuaryWage year mw inp ∧
+    evalD212GoldFiling year givenBani inp rentWithheld daysExempt =
+      (if calendarDaysInYear year < daysExempt then .blocked (.conflict 1225 6001)
+       else filingVerdict inp rentWithheld (calendarDaysInYear year) daysExempt
+         (evalD212GoldAtJanuaryWage year mw inp)) := by
+  constructor
+  · simp [evalD212Gold, januaryMinWageBani_stored year _ mw hstored, Verdict.bind]
+  · simp [evalD212GoldFiling, januaryMinWageBani_stored year _ mw hstored, Verdict.bind]
+
+/-- Net rent of 25,000 lei earned in 2027, with 4,050 lei given as the wage: the six wages of
+    `Art. 170(2)` are 6 × 4,325 = 25,950 lei of `HG 146/2026`, so no CASS is due. -/
+theorem rent_of_2027_reads_the_wage_of_2027 :
+    (match extractArt66Branch (evalD212Gold 2027 goldMw4050 { rentsNetBani := 2500000 }) with
+     | some r => r.minWageBani == 432500 && r.bucketBCassBaseBani == 0 &&
+         r.bucketBCassAnnualExactBani == 0
+     | none => false) = true := by
+  decide +kernel
 
 end RoFiscal.L2.D212_Gold
