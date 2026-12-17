@@ -188,7 +188,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | 2025-01-01 | 300 lei | OUG nr. 156/2024 | art. LXVI alin. (1) | `oug_156_2024` |
 | 2026-01-01 | 300 lei | OUG nr. 89/2025 | art. III alin. (1) | `oug_89_2025` |
 | 2026-07-01 | 200 lei | OUG nr. 89/2025 | art. III alin. (1) | `oug_89_2025` |
-| 2027-01-01 | 0 lei | OUG nr. 89/2025 | art. III alin. (6) | `oug_89_2025` |
+| 2027-01-01 | no value / nicio valoare | OUG nr. 89/2025 | art. III alin. (6) | `oug_89_2025` |
 
 ### Highest gross monthly salary that still qualifies for the exempt amount / Nivelul maxim al salariului brut lunar pentru care se aplică suma scutită
 
@@ -199,7 +199,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | 2025-01-01 | 4300 lei | OUG nr. 156/2024 | art. LXVI alin. (1) lit. b) | `oug_156_2024` |
 | 2026-01-01 | 4300 lei | OUG nr. 89/2025 | art. III alin. (1) lit. b) | `oug_89_2025` |
 | 2026-07-01 | 4600 lei | OUG nr. 89/2025 | art. III alin. (1) lit. b) | `oug_89_2025` |
-| 2027-01-01 | 0 lei | OUG nr. 89/2025 | art. III alin. (6) | `oug_89_2025` |
+| 2027-01-01 | no value / nicio valoare | OUG nr. 89/2025 | art. III alin. (6) | `oug_89_2025` |
 
 ### Highest face value of one meal voucher / Valoarea nominală maximă a unui tichet de masă
 

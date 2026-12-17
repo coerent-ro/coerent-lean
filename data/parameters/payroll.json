@@ -59,7 +59,7 @@
          "evidence": [{"file": "law_texts/oug_89_2025.json", "quote": "pentru suma de 300 lei/lună din veniturile din salarii şi asimilate salariilor aferente perioadei 1 ianuarie - 30 iunie 2026"}]},
         {"from": "2026-07-01", "value": "200", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1)",
          "evidence": [{"file": "law_texts/oug_89_2025.json", "quote": "respectiv pentru suma de 200 lei/lună, din veniturile din salarii şi asimilate salariilor aferente perioadei 1 iulie - 31 decembrie 2026, nu se datorează impozit pe venit şi contribuţii sociale obligatorii"}]},
-        {"from": "2027-01-01", "value": "0", "act": "OUG nr. 89/2025", "provision": "art. III alin. (6)",
+        {"from": "2027-01-01", "value": null, "act": "OUG nr. 89/2025", "provision": "art. III alin. (6)",
          "evidence": [{"file": "law_texts/oug_89_2025.json", "quote": "Prevederile prezentului articol se aplică veniturilor aferente lunilor ianuarie - decembrie 2026 inclusiv."}]}
       ]
     },
@@ -80,7 +80,7 @@
          "evidence": [{"file": "law_texts/oug_89_2025.json", "quote": "nu depăşeşte nivelul de 4.300 lei inclusiv în perioada cuprinsă între 1 ianuarie 2026 - 30 iunie 2026"}]},
         {"from": "2026-07-01", "value": "4600", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1) lit. b)",
          "evidence": [{"file": "law_texts/oug_89_2025.json", "quote": "respectiv nivelul de 4.600 lei inclusiv în perioada cuprinsă între 1 iulie 2026 - 31 decembrie 2026"}]},
-        {"from": "2027-01-01", "value": "0", "act": "OUG nr. 89/2025", "provision": "art. III alin. (6)",
+        {"from": "2027-01-01", "value": null, "act": "OUG nr. 89/2025", "provision": "art. III alin. (6)",
          "evidence": [{"file": "law_texts/oug_89_2025.json", "quote": "Prevederile prezentului articol se aplică veniturilor aferente lunilor ianuarie - decembrie 2026 inclusiv."}]}
       ]
     },

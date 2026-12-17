@@ -550,14 +550,16 @@ structure SliceWindowParams where
   allowsNormativeActSectorMW : Bool
 deriving DecidableEq, Repr
 
-/-- The exempt amount and its gross limit on a day, read from their dated schedules. The floor of
+/-- The exempt amount and its gross limit on a day, read from their dated schedules, or `none` on a day
+    the law holds no exempt amount: before the first stored act, and from `2027-01-01`, because
+    `OUG 89/2025 Art. III(6)` applies the article to income up to December 2026 only. The floor of
     `Art. 146(5^6)` drops by the same amount (`OUG 156/2024 Art. LXVI(5)`, `OUG 89/2025 Art. III(5)`).
     `OUG 156/2024 Art. LXVI(1) lit. a)` requires a wage set by Government decision; from `2026-01-01`
     `OUG 89/2025 Art. III(1) lit. a)` accepts a wage set by any normative act. -/
 def sliceWindowParams (d : Day) : Option SliceWindowParams :=
-  match scheduledBani RoFiscal.Parameters.Payroll.minimumWageExemptAmount d,
-        scheduledBani RoFiscal.Parameters.Payroll.minimumWageExemptAmountGrossLimit d with
-  | some exemptAmount, some grossLimit =>
+  match RoFiscal.Parameters.Payroll.minimumWageExemptAmount.on d,
+        RoFiscal.Parameters.Payroll.minimumWageExemptAmountGrossLimit.on d with
+  | .inForce (some exemptAmount) _, .inForce (some grossLimit) _ =>
       some { maxSliceBani := exemptAmount
              grossCapBani := grossLimit
              floorReductionBani := exemptAmount
@@ -565,7 +567,7 @@ def sliceWindowParams (d : Day) : Option SliceWindowParams :=
   | _, _ => none
 
 /-- The schedules give the amounts pinned from `OUG 156/2024 Art. LXVI` and `OUG 89/2025 Art. III`,
-    and no exempt amount from `2027-01-01`. -/
+    and hold no exempt amount from `2027-01-01`. -/
 theorem sliceWindowParams_eq (d : Day) :
     sliceWindowParams d =
       if d < day2025Jan1 then none
@@ -584,12 +586,8 @@ theorem sliceWindowParams_eq (d : Day) :
                grossCapBani := oug89GrossCapH2_2026Bani
                floorReductionBani := oug89NonTaxableSliceH2_2026Bani
                allowsNormativeActSectorMW := true }
-      else
-        some { maxSliceBani := 0
-               grossCapBani := 0
-               floorReductionBani := 0
-               allowsNormativeActSectorMW := true } := by
-  unfold sliceWindowParams scheduledBani Schedule.on Schedule.stepOn
+      else none := by
+  unfold sliceWindowParams Schedule.on Schedule.stepOn
   simp only [RoFiscal.Parameters.Payroll.minimumWageExemptAmount,
     RoFiscal.Parameters.Payroll.minimumWageExemptAmountGrossLimit, List.foldl, day2025Jan1, day2026Jan1,
     day2026Jul1, day2027Jan1, Option.any_none, Bool.false_eq_true, ite_false,
@@ -607,7 +605,7 @@ theorem sliceWindowParams_eq (d : Day) :
       · by_cases h3 : d < ymd 2027 1 1
         · simp [h0, h1, h2, h3, day_from h1 (Int.le_refl _), day_from h2 (Int.le_refl _),
             day_before h3 (Int.le_refl _)]
-        · simp [h0, h1, h2, h3, day_from h1 (Int.le_refl _), day_from h3 (Int.le_refl _)]
+        · simp [h0, h1, h2, h3, day_from h3 (Int.le_refl _)]
 
 def sliceRequiredBaseBani (s : PayrollSector) (d : Day) : Option Nat :=
   match sliceWindowParams d with
@@ -652,20 +650,24 @@ deriving DecidableEq, Repr
 /-- Public `Ask RoFiscal` entrypoint: evaluate exact `300 -> 200 lei` non-taxable minimum-wage slice (in bani). -/
 def evalNonTaxableSlice (inp : SliceInput) : Verdict Rat :=
   Core.Verdict.bind inp.workingTime.resolvedFraction fun frac =>
-    match sliceWindowParams inp.incomeMonthDay, sliceRequiredBaseBani inp.sector inp.incomeMonthDay with
-    | none, _ | _, none => .blocked (.outOfScope scopeIdPre2025Payroll)
-    | some params, some reqBase =>
-        if params.maxSliceBani == 0 then .value 0
-        else if !inp.employment.isFullTime || !inp.isBaseFunction then .value 0
-        else if inp.contractBaseSalaryBani != reqBase then .value 0
-        else if inp.sliceTestGrossRat > (params.grossCapBani : Rat) then .value 0
-        else
-          match inp.baseSalaryNotReduced with
-          | some false => .value 0
-          | none => .blocked (.missing [factKeyBaseSalaryNotReduced])
-          | some true =>
-              let rawSlice : Rat := (params.maxSliceBani : Rat) * frac
-              .value (RatUtil.clampNonneg (RatUtil.minRat inp.sliceTestGrossRat rawSlice))
+    match generalMinWageBani inp.incomeMonthDay with
+    | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+    | some _ =>
+        match sliceWindowParams inp.incomeMonthDay, sliceRequiredBaseBani inp.sector inp.incomeMonthDay with
+        -- The law holds no exempt amount in the month (`OUG 89/2025 Art. III(6)`: none after December 2026).
+        | none, _ => .value 0
+        | some _, none => .blocked (.outOfScope scopeIdPre2025Payroll)
+        | some params, some reqBase =>
+            if !inp.employment.isFullTime || !inp.isBaseFunction then .value 0
+            else if inp.contractBaseSalaryBani != reqBase then .value 0
+            else if inp.sliceTestGrossRat > (params.grossCapBani : Rat) then .value 0
+            else
+              match inp.baseSalaryNotReduced with
+              | some false => .value 0
+              | none => .blocked (.missing [factKeyBaseSalaryNotReduced])
+              | some true =>
+                  let rawSlice : Rat := (params.maxSliceBani : Rat) * frac
+                  .value (RatUtil.clampNonneg (RatUtil.minRat inp.sliceTestGrossRat rawSlice))
 
 /-!
 ## 5. Meal Vouchers (`Legea 165/2018 Art. 14`), Occasional Gifts (`Art. 76(4) lit. a)`), and `33%` Fringe Benefits (`Art. 76(4^1)-(4^2)`)
@@ -1154,11 +1156,13 @@ structure PartTimeFloorFacts where
   evidencedMultipleCims : Option Bool := none
 deriving DecidableEq, Repr
 
-/-- Monthly full-month floor reference base (`3,750` in 2025–H1 2026, `4,125` in H2 2026, the full minimum wage from 2027). -/
+/-- Monthly full-month floor reference base: the minimum wage less the exempt amount while the law holds one
+    (`3,750` in 2025–H1 2026, `4,125` in H2 2026), and the full minimum wage from 2027. -/
 def partTimeFloorRefBaseBani (d : Day) : Option Nat :=
   match lowestActiveMinWageBani d, sliceWindowParams d with
   | some mw, some p => some (mw - p.floorReductionBani)
-  | _, _ => none
+  | some mw, none => some mw
+  | none, _ => none
 
 /-- Prorated monthly floor reference base (exact `Rat` in bani). -/
 def partTimeProratedFloorBase (d : Day) (w : WorkingTime) : Verdict Rat :=
@@ -2112,12 +2116,15 @@ theorem gold_slice_disqualifier_short_circuits
     · rw [sectorMinWageBani_eq, hg]
       cases s <;> exact ⟨_, rfl⟩
     · exact ⟨g, hg⟩
-  rcases hparams with ⟨p, hp, hpos⟩
+  have hgen : ∃ g, generalMinWageBani d = some g := by
+    rw [generalMinWageBani_eq]
+    simp only [hnot1, ↓reduceIte]
+    split <;> exact ⟨_, rfl⟩
+  rcases hparams with ⟨p, hp, _⟩
   rcases hreq with ⟨r, hr⟩
-  have hne0 : (p.maxSliceBani == 0) = false := by
-    cases hpm : p.maxSliceBani with | zero => omega | succ _ => rfl
+  rcases hgen with ⟨g, hg⟩
   unfold evalNonTaxableSlice Core.Verdict.bind
-  simp [hwf, hp, hr, hne0, EmploymentKind.isFullTime]
+  simp [hwf, hg, hp, hr, EmploymentKind.isFullTime]
 
 /-- Universal part-time floor reference trajectory (`OUG 156/2024 Art. LXVI(5)` + `OUG 89/2025 Art. III(5)`):
     `3,750 lei` (2025–H1 2026) -> `4,125 lei` (H2 2026) -> `4,325 lei` from 2027, when no exempt amount is left. -/
