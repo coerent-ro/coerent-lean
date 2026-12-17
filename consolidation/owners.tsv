@@ -53,7 +53,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 5	(1)	RoFiscal.BatchD.Provenance.eTvaHistThresholdLei	RoFiscal.BatchD.Provenance	foundation		1	no		doc	lead
 5	(1)	RoFiscal.BatchD.Provenance.eTvaHistThresholdPct	RoFiscal.BatchD.Provenance	foundation		1	no		doc	lead
 5		RoFiscal.L2.Art335s1_344_Gold.evalArts335s1And337TerritoriesAndUcc	RoFiscal.L2.Art335s1_344_Gold	article	catalog	0	no		doc	lead
-5		RoFiscal.L2.DttCrossBorder_Gold.eu987Art5TextSha256	RoFiscal.L2.DttCrossBorder_Gold	topic	internal	1	no		name	checked
 5	(1)	RoFiscal.L2.DttCrossBorder_Gold.evalRoSocialSecurityLinkage	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		doc	lead
 5		RoFiscal.L2.ProcSanctions_Gold.evalETvaNoticeArt5	RoFiscal.L2.ProcSanctions_Gold	topic	adapter reference	0	no		name	checked
 6		RoFiscal.L2.Art1_8s1_221_222_Gold.evalArt5And6ImplementingNormsAndCompetence	RoFiscal.L2.Art1_8s1_221_222_Gold	article	catalog	0	yes		card	checked
@@ -302,7 +301,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 11	(6)	RoFiscal.L2.DttCrossBorder_Gold.effectiveArmsLength	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	2	no		doc	lead
 11	(2)	RoFiscal.L2.DttCrossBorder_Gold.effectiveDttEntryOn	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		doc	lead
 11	(3)	RoFiscal.L2.DttCrossBorder_Gold.effectiveDttEntryOn	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		doc	lead
-11		RoFiscal.L2.DttCrossBorder_Gold.eu883Art11TextSha256	RoFiscal.L2.DttCrossBorder_Gold	topic	internal	1	no		name	checked
 11	(3)(a)	RoFiscal.L2.DttCrossBorder_Gold.evalEu883Coordination	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		section	lead
 11	(6)	RoFiscal.L2.DttCrossBorder_Gold.evalNormalEffectiveWht	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		doc	lead
 11	(2)(b)	RoFiscal.L2.DttCrossBorder_Gold.findDtt	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	2	no		section	lead
@@ -345,7 +343,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 12	(1)	RoFiscal.L2.DttCrossBorder_Gold.distinctStates	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	4	no		section	lead
 12	(1)	RoFiscal.L2.DttCrossBorder_Gold.dropMarginal	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	2	no		section	lead
 12	(2)(b)	RoFiscal.L2.DttCrossBorder_Gold.dttRegistry	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	0	no		section	lead
-12		RoFiscal.L2.DttCrossBorder_Gold.eu883Art12TextSha256	RoFiscal.L2.DttCrossBorder_Gold	topic	internal	1	no		name	checked
 12	(1)	RoFiscal.L2.DttCrossBorder_Gold.evalEu883Coordination	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		section	lead
 12		RoFiscal.L2.DttCrossBorder_Gold.evalPostedEmployedWithRegime	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		doc	lead
 12	(1), (3)	RoFiscal.L2.DttCrossBorder_Gold.evalPostedEmployedWithRegime	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		doc	lead
@@ -363,7 +360,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 13		RoFiscal.L2.CitIntlPillar2_Gold.settleChargeWaterfall	RoFiscal.L2.CitIntlPillar2_Gold	topic	dependency	1	no		doc	lead
 13		RoFiscal.L2.CitResidual_Gold.evalCitTaxpayer	RoFiscal.L2.CitResidual_Gold	topic	catalog	0	no		card	checked
 13		RoFiscal.L2.Compliance2026_Gold.ETransportExemption.exemptsOperation	RoFiscal.L2.Compliance2026_Gold	topic	dependency	0	no		doc	lead
-13		RoFiscal.L2.DttCrossBorder_Gold.eu883Art13TextSha256	RoFiscal.L2.DttCrossBorder_Gold	topic	internal	1	no		name	checked
 13		RoFiscal.L2.DttCrossBorder_Gold.euArt13MaxValidityMonths	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	3	no		name	checked
 13		RoFiscal.L2.DttCrossBorder_Gold.euArt13ProjectionMonths	RoFiscal.L2.DttCrossBorder_Gold	topic	catalog	0	no		card	checked
 14		RoFiscal.L2.Art13_19_Gold.evalArt13_14CitTaxpayerAndTerritorialScope	RoFiscal.L2.Art13_19_Gold	article	catalog	0	yes		card	checked
@@ -379,7 +375,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 14	(8)	RoFiscal.L2.DttCrossBorder_Gold.applyArt87bPreservationVerdict	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	3	no		doc	lead
 14	(3)	RoFiscal.L2.DttCrossBorder_Gold.distinctStates	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	4	no		section	lead
 14	(3)	RoFiscal.L2.DttCrossBorder_Gold.dropMarginal	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	2	no		section	lead
-14		RoFiscal.L2.DttCrossBorder_Gold.eu987Art14TextSha256	RoFiscal.L2.DttCrossBorder_Gold	topic	internal	1	no		name	checked
 14	(3)	RoFiscal.L2.DttCrossBorder_Gold.evalEu883Coordination	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		section	lead
 14	(10)	RoFiscal.L2.DttCrossBorder_Gold.evalMultiStateEmployedNonMarginal	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		doc	lead
 14	(12)	RoFiscal.L2.DttCrossBorder_Gold.evalMultiStateEmployedNonMarginal	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		doc	lead
@@ -442,8 +437,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 16	(1)	RoFiscal.L2.DttCrossBorder_Gold.aggregateCriteriaInState	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		section	lead
 16	(1)	RoFiscal.L2.DttCrossBorder_Gold.distinctStates	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	4	no		section	lead
 16	(1)	RoFiscal.L2.DttCrossBorder_Gold.dropMarginal	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	2	no		section	lead
-16		RoFiscal.L2.DttCrossBorder_Gold.eu883Art16TextSha256	RoFiscal.L2.DttCrossBorder_Gold	topic	internal	1	no		name	checked
-16		RoFiscal.L2.DttCrossBorder_Gold.eu987Art16TextSha256	RoFiscal.L2.DttCrossBorder_Gold	topic	internal	1	no		name	checked
 16		RoFiscal.L2.DttCrossBorder_Gold.evalArt16Override	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		name	checked
 16	(1)	RoFiscal.L2.DttCrossBorder_Gold.evalEu883Coordination	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		section	lead
 16	(3)	RoFiscal.L2.DttCrossBorder_Gold.evalRoSocialSecurityLinkage	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		doc	lead
@@ -524,7 +517,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 18^3		RoFiscal.L3.NormeBridge.ArtKey	RoFiscal.L3.NormeBridge	foundation		1	no		section	lead
 18^3		RoFiscal.L3.NormeBridge.Corpus	RoFiscal.L3.NormeBridge	foundation		3	no		section	lead
 18^3		RoFiscal.L3.NormeBridge.Corpus.findArticle	RoFiscal.L3.NormeBridge	foundation		0	no		section	lead
-18^3		RoFiscal.L3.NormeBridge.hgRawHtmlSha256	RoFiscal.L3.NormeBridge	foundation		0	no		section	lead
 18^3		RoFiscal.L3.NormeBridge.staleRepealedArticleNormRefs	RoFiscal.L3.NormeBridge	foundation		1	no		doc	lead
 18^3		RoFiscal.L3.NormeBridge.staleRepealedParaNormRefs	RoFiscal.L3.NormeBridge	foundation		1	no		section	lead
 18^3		RoFiscal.L3.NormeBridge.staleRepealedParaOperativeRefs	RoFiscal.L3.NormeBridge	foundation		1	no		section	lead
@@ -535,7 +527,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 19	(3)	RoFiscal.L2.CitResidual_Gold.accountingErrorCorrectionYear	RoFiscal.L2.CitResidual_Gold	topic	catalog	0	no		card	checked
 19		RoFiscal.L2.CitResidual_Gold.art19FiscalResult	RoFiscal.L2.CitResidual_Gold	topic	catalog	0	no		card	checked
 19		RoFiscal.L2.CitResidual_Gold.ifrsFvociReserveRecycled	RoFiscal.L2.CitResidual_Gold	topic	catalog	0	no		card	checked
-19		RoFiscal.L2.DttCrossBorder_Gold.eu987Art19TextSha256	RoFiscal.L2.DttCrossBorder_Gold	topic	internal	1	no		name	checked
 19		RoFiscal.L2.TitleII_III_Gold.consumeSortedAux	RoFiscal.L2.TitleII_III_Gold	topic		1	no		section	lead
 19	(1)	RoFiscal.L2.TitleII_III_Gold.fiscalResultBeforeRd	RoFiscal.L2.TitleII_III_Gold	topic	dependency	3	no		doc	lead
 19		RoFiscal.L2.TitleII_III_Gold.fiscalResultWithRd	RoFiscal.L2.TitleII_III_Gold	topic	catalog	0	no		card	checked
@@ -570,7 +561,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 20^1		RoFiscal.L2.TitleII_III_Gold.sortLossVintages	RoFiscal.L2.TitleII_III_Gold	topic	dependency	2	no		section	lead
 21		RoFiscal.L2.Art20_31_Gold.evalArt21IfrsAndArt30Fiducie	RoFiscal.L2.Art20_31_Gold	article	catalog	0	yes		name	checked
 21		RoFiscal.L2.CitResidual_Gold.evalArt21Ifrs	RoFiscal.L2.CitResidual_Gold	topic	catalog	0	no		card	checked
-21		RoFiscal.L2.DttCrossBorder_Gold.eu987Art21TextSha256	RoFiscal.L2.DttCrossBorder_Gold	topic	internal	1	no		name	checked
 21		RoFiscal.L2.DttCrossBorder_Gold.evalRoSocialSecurityLinkage	RoFiscal.L2.DttCrossBorder_Gold	topic	dependency	1	no		doc	lead
 22	(1)-(10)	RoFiscal.L2.Art20_31_Gold.calendarQuarterOf	RoFiscal.L2.Art20_31_Gold	article		1	yes		section	lead
 22		RoFiscal.L2.Art20_31_Gold.evalArt22ReinvestedProfitAndArt22s1Innovation	RoFiscal.L2.Art20_31_Gold	article	catalog	2	yes		name	checked
@@ -1215,6 +1205,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 43	(4)	RoFiscal.L2.CitResidual_Gold.nominalDividendWht	RoFiscal.L2.CitResidual_Gold	topic		1	no		doc	lead
 43	(4)	RoFiscal.L2.TitleVI_Gold.evalParentSubEEA	RoFiscal.L2.TitleVI_Gold	topic	dependency	3	no		doc	lead
 43		RoFiscal.L2.TitleVI_Gold.fkEeaArt43Qualification	RoFiscal.L2.TitleVI_Gold	topic	dependency	1	no		name	checked
+43		RoFiscal.Parameters.Companies.companyDividendTaxRate	RoFiscal.Parameters.Companies	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
 44		RoFiscal.L2.Art41_46_Gold.evalArt44ExemptLossAndArt46BankIfrs	RoFiscal.L2.Art41_46_Gold	article	catalog	0	yes		card	checked
 44		RoFiscal.L2.Art41_46_Gold.mkArt44_46Err	RoFiscal.L2.Art41_46_Gold	article		1	yes		name	checked
 44		RoFiscal.L2.CitResidual_Gold.evalExemptPeriodNetLoss	RoFiscal.L2.CitResidual_Gold	topic	catalog	0	no		card	checked
@@ -1488,6 +1479,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 47	(1)(c)	RoFiscal.Oracles.ANAF.eur250kInBani	RoFiscal.Oracles.ANAF	foundation	dependency	1	no		doc	lead
 47	(1)(c)	RoFiscal.Oracles.ANAF.microEligible2025	RoFiscal.Oracles.ANAF	foundation	catalog	0	no		doc	lead
 47		RoFiscal.Oracles.ANAF.microTax2025QuarterlyScheduleRat	RoFiscal.Oracles.ANAF	foundation	catalog	0	no		section	lead
+47		RoFiscal.Parameters.Companies.microenterpriseRevenueCeiling	RoFiscal.Parameters.Companies	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
 48		RoFiscal.L2.Art48_Gold.citeMatchesT04	RoFiscal.L2.Art48_Gold	article		0	yes		module	checked
 48		RoFiscal.L2.Art48_Gold.credibleDay48	RoFiscal.L2.Art48_Gold	article		3	yes		module	checked
 48		RoFiscal.L2.Art48_Gold.credibleYear48	RoFiscal.L2.Art48_Gold	article		4	yes		module	checked
@@ -1567,6 +1559,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 52		RoFiscal.L2.TitleII_III_Gold.removeFirstContract	RoFiscal.L2.TitleII_III_Gold	topic	internal	1	no		section	lead
 52		RoFiscal.L2.TitleII_III_Gold.totalPartTimeFte	RoFiscal.L2.TitleII_III_Gold	topic	dependency	1	no		section	lead
 52		RoFiscal.L2.TitleII_III_Gold.validateActiveContracts	RoFiscal.L2.TitleII_III_Gold	topic	dependency	3	no		section	lead
+52		RoFiscal.Parameters.Companies.microenterpriseExitRevenueCeiling	RoFiscal.Parameters.Companies	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
 53	(1)(a)	RoFiscal.L2.CitIntlPillar2_Gold.evalInitialPhaseExclusion	RoFiscal.L2.CitIntlPillar2_Gold	topic	catalog	0	yes	no article module implements Art. 53; the owner's rows are leads only	doc	lead
 53	(1)-(4)	RoFiscal.L2.CitIntlPillar2_Gold.evalInitialPhaseExclusion	RoFiscal.L2.CitIntlPillar2_Gold	topic	catalog	0	yes	no article module implements Art. 53; the owner's rows are leads only	doc	lead
 53	(2)	RoFiscal.L2.CitIntlPillar2_Gold.evalInitialPhaseExclusion	RoFiscal.L2.CitIntlPillar2_Gold	topic	catalog	0	yes	no article module implements Art. 53; the owner's rows are leads only	doc	lead
@@ -2260,7 +2253,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 96		RoFiscal.L3.VATDirectiveBridge.isEUCompliantRateSchedule	RoFiscal.L3.VATDirectiveBridge	foundation	internal	0	no		section	lead
 96		RoFiscal.L3.VATDirectiveBridge.noDupBool	RoFiscal.L3.VATDirectiveBridge	foundation	internal	1	no		section	lead
 96		RoFiscal.L3.VATDirectiveBridge.roScheduleTransitionalHousing	RoFiscal.L3.VATDirectiveBridge	foundation	internal	0	no		section	lead
-96		RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.pinDirectiveArt96	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		0	no		doc	lead
 96^1	(1)(c)	RoFiscal.L2.Art94_97_Gold.art132s2AnnualDueDateVerdict	RoFiscal.L2.Art94_97_Gold	article		1	yes		doc	lead
 96^1		RoFiscal.L2.Art94_97_Gold.isQualifyingArt96s1	RoFiscal.L2.Art94_97_Gold	article		0	yes		name	checked
 96^1	(1)	RoFiscal.L2.Art94_97_Gold.mkBrokerNeedsEvidence	RoFiscal.L2.Art94_97_Gold	article		1	yes		section	lead
@@ -4334,9 +4326,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 291	(2)(m)	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.h1IndividualChecks	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		1	no		doc	lead
 291	(2)(l)	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.housingRate	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		0	no		doc	lead
 291	(2)(m)	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.housingRate	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		0	no		doc	lead
-291		RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.pinCodArt291From20250101	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		0	no		name	checked
-291		RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.pinCodArt291From20250801	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		0	no		name	checked
-291		RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.pinCodArt291Live	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		0	no		name	checked
 291		RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.rateDays	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		1	no		section	lead
 291		RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.roSchedule2025H1	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		1	no		doc	lead
 291		RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.roScheduleCodeFromAug2025	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		1	no		doc	lead
@@ -4930,7 +4919,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 307		RoFiscal.L2.TitleVII_Gold.ReverseChargeCategory.requires22500Threshold	RoFiscal.L2.TitleVII_Gold	topic	dependency	0	no		section	lead
 307		RoFiscal.L2.TitleVII_Gold.ReverseChargeCategory.requiresAnafTraderList	RoFiscal.L2.TitleVII_Gold	topic	dependency	0	no		section	lead
 307		RoFiscal.L2.TitleVII_Gold.art331ElectronicsThresholdBani	RoFiscal.L2.TitleVII_Gold	topic	dependency	1	no		section	lead
-307		RoFiscal.L2.TitleVII_Gold.art331Oug52PortalSha256	RoFiscal.L2.TitleVII_Gold	topic	internal	0	no		section	lead
 307		RoFiscal.L2.TitleVII_Gold.evalDomesticReverseCharge	RoFiscal.L2.TitleVII_Gold	topic	dependency	3	no		section	lead
 307	(1)-(6)	RoFiscal.L2.TitleVII_Gold.evalPersonLiable	RoFiscal.L2.TitleVII_Gold	topic	catalog	0	no		doc	lead
 307	(3)	RoFiscal.L2.TitleVII_Gold.evalPersonLiable	RoFiscal.L2.TitleVII_Gold	topic	catalog	0	no		doc	lead
@@ -5000,8 +4988,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 310	(1)	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.crossBorderSme	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		0	no		doc	lead
 310	(1)	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.ecbRon20180118Recorded	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		0	no		section	lead
 310		RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.og22InForce	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		1	no		doc	lead
-310		RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.pinCodArt310	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		0	no		name	checked
-310		RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.pinCodArt310p2	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		0	no		name	checked
 310	(1)	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.roDomesticCapBani	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		2	no		doc	lead
 310		RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling	RoFiscal.Parameters.Vat	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
 310^1	(8)	RoFiscal.L2.Art310_310s2_Sme_Gold.crossBorderSmeVoluntaryCessationDay	RoFiscal.L2.Art310_310s2_Sme_Gold	article	internal	2	yes		doc	lead
@@ -5023,6 +5009,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 310^1		RoFiscal.L3.VATDirectiveBridge.roSmeThresholdBani	RoFiscal.L3.VATDirectiveBridge	foundation	dependency	3	no		section	lead
 310^1		RoFiscal.L3.VATDirectiveBridge.roSmeThresholdRon	RoFiscal.L3.VATDirectiveBridge	foundation	adapter reference	1	no		section	lead
 310^1		RoFiscal.L3.VATDirectiveBridge_SpecB_Opus.og22InForce	RoFiscal.L3.VATDirectiveBridge_SpecB_Opus	spec		1	no		doc	lead
+310^1		RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling	RoFiscal.Parameters.Vat	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
 310^2	(1)–(6)	RoFiscal.L2.Art310_310s2_Sme_Gold.art310_2CessationDateCheck	RoFiscal.L2.Art310_310s2_Sme_Gold	article		1	yes		section	lead
 310^2	(1)–(6)	RoFiscal.L2.Art310_310s2_Sme_Gold.art310_2ChronoContradiction	RoFiscal.L2.Art310_310s2_Sme_Gold	article		1	yes		section	lead
 310^2	(1)–(6)	RoFiscal.L2.Art310_310s2_Sme_Gold.art310_2NeedsBothBreachDates	RoFiscal.L2.Art310_310s2_Sme_Gold	article		1	yes		section	lead
@@ -5040,7 +5027,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 310^2		RoFiscal.L2.TitleVII_Gold.ReverseChargeCategory.requires22500Threshold	RoFiscal.L2.TitleVII_Gold	topic	dependency	0	no		section	lead
 310^2		RoFiscal.L2.TitleVII_Gold.ReverseChargeCategory.requiresAnafTraderList	RoFiscal.L2.TitleVII_Gold	topic	dependency	0	no		section	lead
 310^2		RoFiscal.L2.TitleVII_Gold.art331ElectronicsThresholdBani	RoFiscal.L2.TitleVII_Gold	topic	dependency	1	no		section	lead
-310^2		RoFiscal.L2.TitleVII_Gold.art331Oug52PortalSha256	RoFiscal.L2.TitleVII_Gold	topic	internal	0	no		section	lead
 310^2		RoFiscal.L2.TitleVII_Gold.evalCrossBorderSme310_2	RoFiscal.L2.TitleVII_Gold	topic	catalog	0	no		card	checked
 310^2		RoFiscal.L2.TitleVII_Gold.evalDomesticReverseCharge	RoFiscal.L2.TitleVII_Gold	topic	dependency	3	no		section	lead
 310^2		RoFiscal.L2.TitleVII_Gold.evalPersonLiable	RoFiscal.L2.TitleVII_Gold	topic	catalog	0	no		doc	lead
@@ -5361,7 +5347,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 316		RoFiscal.L2.TitleVII_Gold.ReverseChargeCategory.requires22500Threshold	RoFiscal.L2.TitleVII_Gold	topic	dependency	0	no		section	lead
 316		RoFiscal.L2.TitleVII_Gold.ReverseChargeCategory.requiresAnafTraderList	RoFiscal.L2.TitleVII_Gold	topic	dependency	0	no		section	lead
 316		RoFiscal.L2.TitleVII_Gold.art331ElectronicsThresholdBani	RoFiscal.L2.TitleVII_Gold	topic	dependency	1	no		section	lead
-316		RoFiscal.L2.TitleVII_Gold.art331Oug52PortalSha256	RoFiscal.L2.TitleVII_Gold	topic	internal	0	no		section	lead
 316		RoFiscal.L2.TitleVII_Gold.evalDomesticReverseCharge	RoFiscal.L2.TitleVII_Gold	topic	dependency	3	no		section	lead
 316	(4)	RoFiscal.L2.TitleVII_Gold.evalPersonLiable	RoFiscal.L2.TitleVII_Gold	topic	catalog	0	no		doc	lead
 316		RoFiscal.L2.TitleVII_Gold.evalVatRegistration	RoFiscal.L2.TitleVII_Gold	topic	catalog	0	no		card	checked
@@ -5551,12 +5536,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 331	(6)	RoFiscal.L2.TitleVII_Gold.art331ElectronicsThresholdBani	RoFiscal.L2.TitleVII_Gold	topic	dependency	1	no		section	lead
 331	(7)	RoFiscal.L2.TitleVII_Gold.art331ElectronicsThresholdBani	RoFiscal.L2.TitleVII_Gold	topic	dependency	1	no		section	lead
 331		RoFiscal.L2.TitleVII_Gold.art331Oug52EffectiveDay	RoFiscal.L2.TitleVII_Gold	topic	catalog	0	no		card	checked
-331		RoFiscal.L2.TitleVII_Gold.art331Oug52PortalSha256	RoFiscal.L2.TitleVII_Gold	topic	internal	0	no		section	lead
-331	(1)	RoFiscal.L2.TitleVII_Gold.art331Oug52PortalSha256	RoFiscal.L2.TitleVII_Gold	topic	internal	0	no		section	lead
-331	(2)(e)	RoFiscal.L2.TitleVII_Gold.art331Oug52PortalSha256	RoFiscal.L2.TitleVII_Gold	topic	internal	0	no		section	lead
-331	(5)	RoFiscal.L2.TitleVII_Gold.art331Oug52PortalSha256	RoFiscal.L2.TitleVII_Gold	topic	internal	0	no		section	lead
-331	(6)	RoFiscal.L2.TitleVII_Gold.art331Oug52PortalSha256	RoFiscal.L2.TitleVII_Gold	topic	internal	0	no		section	lead
-331	(7)	RoFiscal.L2.TitleVII_Gold.art331Oug52PortalSha256	RoFiscal.L2.TitleVII_Gold	topic	internal	0	no		section	lead
 331	(2)(c)	RoFiscal.L2.TitleVII_Gold.art331SunsetDay	RoFiscal.L2.TitleVII_Gold	topic	dependency	3	no		doc	lead
 331		RoFiscal.L2.TitleVII_Gold.evalDomesticReverseCharge	RoFiscal.L2.TitleVII_Gold	topic	dependency	3	no		section	lead
 331	(1)	RoFiscal.L2.TitleVII_Gold.evalDomesticReverseCharge	RoFiscal.L2.TitleVII_Gold	topic	dependency	3	no		section	lead

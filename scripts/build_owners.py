@@ -8,13 +8,14 @@
 The script reads the Lean sources as text and the committed catalog tables, so it needs no Lean build.
 
 Declarations counted: every `def` and `abbrev` outside `RoFiscal.Generated`, minus the ones that only pin
-law text (type `List Cite`, or catalog disposition "source metadata") and the worked examples (catalog
+law text (type `List Cite`, a `Nat` SHA-256 digest literal, or catalog disposition "source metadata") and the worked examples (catalog
 disposition "worked example"). Theorems, examples, structures and inductives are not counted.
 
 Each declaration is placed by the strongest signal that names at least one article, in this order:
 
 1. parameter: a dated parameter of `data/parameters/*.json` whose step cites the Fiscal Code
-   (act "Legea nr. 227/2015" or "Codul fiscal"). The article comes from the step's `provision` field.
+   (act "Legea nr. 227/2015" or "Codul fiscal"), or an amending act whose `provision` ends with the
+   amended article ("art. LXIV pct. 2, art. 47 alin. (1) lit. c)"). The article comes from `provision`.
 2. card: the reviewed English name of the declaration's card in `app/backend/rules/cards.json`, when the
    name starts with an article citation ("Art. 282 ...", "Arts. 225-227 ...").
 3. name: the declaration's own name holds `Art<N>`, `Art<N>s<M>` or `Art<N>_sup<M>` (`evalArt111DareInPlata`).
@@ -275,9 +276,14 @@ def parameter_placements() -> dict[str, list[Placement]]:
         for parameter in data["parameters"]:
             placements: list[Placement] = []
             for step in parameter["steps"]:
+                found = citations(step["provision"])
                 if step["act"] not in FISCAL_CODE_ACTS:
-                    continue
-                for article, provision in citations(step["provision"]):
+                    # An amending act's provision names its own article first and the amended article last:
+                    # "art. LXIV pct. 2, art. 47 alin. (1) lit. c)".
+                    cited = all_citations(step["provision"])
+                    amends = len(HEAD.findall(step["provision"])) > 1 and found and cited[-1][0] == found[-1][0]
+                    found = found[-1:] if amends else []
+                for article, provision in found:
                     placement = Placement(article, provision, "parameter")
                     if placement not in placements:
                         placements.append(placement)
@@ -349,6 +355,7 @@ def declarations() -> list[Declaration]:
                 or keyword not in ("def", "abbrev")
                 or catalog in ("source metadata", "worked example")
                 or re.match(r"[^:=]*:\s*List\s+Cite\b", head)
+                or re.match(r"[^:=]*:\s*Nat\s*:=\s*0x[0-9a-fA-F]{64}\b", head)
             ):
                 continue
             short = name.rsplit(".", 1)[1]
