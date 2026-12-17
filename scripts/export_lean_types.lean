@@ -46,22 +46,42 @@ def fingerprint (params : List Name) (e : Expr) (out : String) : String :=
   | .mdata _ b => fingerprint params b out
   | .fvar _ | .mvar _ => unreachable! -- Kernel declarations are closed.
 
--- Numbers each constant of a body by first occurrence. Two bodies then have the same hash exactly when they
--- differ only in names, and the constants in that order say which names.
-def bodyShape (e : Expr) : CoreM (UInt64 × Array Name) := do
-  let number (n : Name) : StateT (Std.HashMap Name Nat × Array Name) CoreM Name := do
-    let (seen, order) ← get
+structure BodyShape where
+  hash : UInt64
+  layout : UInt64
+  consts : Array Name
+  strings : Array String
+  numbers : Array Nat
+
+-- Numbers each constant and each string of a body by first occurrence, and each universe parameter by position.
+-- Two bodies then have the same `hash` exactly when they differ only in names and in the strings they print,
+-- and the constants and strings in that order say which. `layout` is the hash with every number literal blanked
+-- and `numbers` lists the literals: a derived Repr instance holds the width of each field name it prints.
+def bodyShape (params : List Name) (e : Expr) : CoreM BodyShape := do
+  let e := e.instantiateLevelParams params (params.mapIdx fun i _ => Level.param (.num `u i))
+  let number (n : Name) : StateT (Std.HashMap Name Nat × Array Name × Array String) CoreM Name := do
+    let (seen, order, strings) ← get
     match seen[n]? with
     | some i => return .num `c i
     | none =>
-      set (seen.insert n order.size, order.push n)
+      set (seen.insert n order.size, order.push n, strings)
       return .num `c order.size
-  let (shaped, (_, order)) ← (Core.transform e (post := fun e => do
+  let (shaped, (_, order, strings)) ← (Core.transform e (post := fun e => do
     match e with
     | .const n us => return .done (.const (← number n) us)
     | .proj n i b => return .done (.proj (← number n) i b)
-    | _ => return .done e)).run ({}, #[])
-  return (shaped.hash, order)
+    | .lit (.strVal s) =>
+      let (seen, order, strings) ← get
+      set (seen, order, strings.push s)
+      return .done (.const (.num `s strings.size) [])
+    | _ => return .done e)).run ({}, #[], #[])
+  let (blank, numbers) ← (Core.transform shaped (post := fun e => do
+    match e with
+    | .lit (.natVal n) =>
+      modify (·.push n)
+      return .done (.const `n [])
+    | _ => return .done e) : StateT (Array Nat) CoreM Expr).run #[]
+  return { hash := shaped.hash, layout := blank.hash, consts := order, strings, numbers }
 
 def kind (env : Environment) (ci : ConstantInfo) : String :=
   match ci with
@@ -114,8 +134,10 @@ def exportTypes : MetaM Unit := do
     -- A proof may be found another way after a rename and still prove the same statement, so only bodies
     -- that compute are compared.
     if let .defnInfo d := ci then
-      let (shape, order) ← bodyShape d.value
-      fields := ("value", toJson (toString shape)) :: ("value_consts", toJson (order.map stableName)) :: fields
+      let shape ← bodyShape ci.levelParams d.value
+      fields := ("value", toJson (toString shape.hash)) :: ("value_layout", toJson (toString shape.layout))
+        :: ("value_consts", toJson (shape.consts.map stableName)) :: ("value_strings", toJson shape.strings)
+        :: ("value_numbers", toJson shape.numbers) :: fields
     stdout.putStrLn (Json.mkObj fields).compress
   stdout.flush
 

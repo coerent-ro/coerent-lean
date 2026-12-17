@@ -31,11 +31,14 @@ where it is written as one: a whole JSON value or table cell, between quotes or 
 before `:=`. Each such place is listed with file, line and column and blocks `apply` until a placements
 file settles it: the listed lines with one more column, `rename` or `keep`. JSON under a typed field key
 is the exception: there the catalog says which enum the value belongs to, so it is renamed without review.
+Python is read in its string literals and comments. A keyword argument that spells a field key or the end
+of one is listed for review too, because a program can turn keyword names into keys.
 
 Limits. The reference tables hold constants only: a function parameter or a constructor argument is a
 local name and cannot be renamed with this tool. A name inside a Lean string literal is reported, never
 rewritten. A name that a macro builds is not seen. `verify` is the judge of all three: a missed or wrong
-rewrite fails the build or the comparison.
+rewrite fails the build or the comparison. A Python class, variable or attribute that has the spelling of
+a Lean name is a Python name and is neither rewritten nor listed.
 """
 
 from __future__ import annotations
@@ -286,9 +289,10 @@ def catalog_references():
     refs = {path.name: [row["declaration"] for row in table(path)] for path in DISPOSITIONS}
     for filename in ("terms.json", "defaults.json"):
         refs[filename] = list(read_json(RULES / filename))
-    for path in GENERATED:
-        refs[path.name] = QUALIFIED.findall(path.read_text(encoding="utf-8"))
-    return {key: sorted(items) for key, items in refs.items()}
+    refs["types.json"] = QUALIFIED.findall((RULES / "types.json").read_text(encoding="utf-8"))
+    refs = {key: sorted(items) for key, items in refs.items()}
+    refs["dependencies.tsv"] = [[row["declaration"], row["caller"], row["calculation"]] for row in table(RULES / "dependencies.tsv")]
+    return refs
 
 
 def public_positions():
@@ -343,7 +347,7 @@ def snapshot():
     declarations = compiled_declarations()
     graph = proof_graph()
     return {
-        "version": 3,
+        "version": 5,
         "declarations": declarations,
         "graph": graph,
         "mutants": mutant_status(graph["nodes"]),
@@ -628,10 +632,11 @@ def plan_commands(path, text, code, names, world, plan):
                     )
 
 
-def text_respell(token, world, plain):
+def text_respell(token, world, plain, keys_only=False):
     """Reads one token outside Lean code: (new spelling, why it cannot be placed, the spelling a reviewer may choose).
 
     `plain` says whether a plain word that stands first in the token is read as a name at all.
+    With `keys_only` the token is read as a field key or a part of one, never as a declaration.
     """
     names = world.names
     public = world.public
@@ -672,6 +677,8 @@ def text_respell(token, world, plain):
         if tails:
             changed = tails - {token}
             return None, "the end of field keys that change and of field keys that stay", changed.pop() if len(changed) == 1 else None
+    if keys_only:
+        return None, None, None
     if "." in token:
         last = token.rsplit(".", 1)[-1]
         matches = {name for name in world.by_last.get(last, ()) if name == token or name.endswith("." + token)}
@@ -718,7 +725,7 @@ NAME_BEFORE = re.compile(r"[\"'`\t\n]$|^$")
 NAME_AFTER = re.compile(r"[\"'`\t\n]|\s*:=|$")
 
 
-def respellings(text, low, high, world, *, prose=False, qualified_only=False):
+def respellings(text, low, high, world, *, prose=False, qualified_only=False, keys_only=False):
     """Yields (start, end, new spelling, reason, reviewer's spelling) for the tokens of text[low:high] that name something renamed.
 
     In `prose` a plain word is read as a name only where it is written as one: between quotes, backticks or tabs,
@@ -732,7 +739,7 @@ def respellings(text, low, high, world, *, prose=False, qualified_only=False):
             NAME_BEFORE.search(text[max(low, match.start() - 1) : match.start()]) is not None
             and NAME_AFTER.match(text, match.end(), high) is not None
         )
-        new, reason, choice = text_respell(token, world, plain)
+        new, reason, choice = text_respell(token, world, plain and not keys_only, keys_only)
         if new is None and reason is None and token.startswith("RoFiscal") and OPEN_PREFIX.match(text, match.end(), high):
             # "RoFiscal.L2." + module: the rest of the name is added when the program runs.
             leaving = [row.old for row in world.names.rows if moved_out(row.old, token + ".", world)]
@@ -747,8 +754,11 @@ def is_short(token, world):
     return not token.startswith("RoFiscal") and "/" not in token and not (world.public and token in world.public.keys)
 
 
-def plan_text(path, shown, text, spans, world, plan, kind, *, report_only=None, **mode):
-    """Rewrites the tokens of `text` inside `spans` that name something renamed."""
+def plan_text(path, shown, text, spans, world, plan, kind, *, report_only=None, ask=None, **mode):
+    """Rewrites the tokens of `text` inside `spans` that name something renamed.
+
+    `report_only` lists them instead, with that reason. `ask` lists them for a reviewer to rename or keep.
+    """
     starts = None
     for low, high in spans:
         for start, end, new, reason, choice in respellings(text, low, high, world, **mode):
@@ -758,6 +768,8 @@ def plan_text(path, shown, text, spans, world, plan, kind, *, report_only=None, 
                 plan.hits.append(Hit(*place, report_only))
             elif reason:
                 plan.hits.append(Hit(*place, reason, path, (start, end), choice, new))
+            elif ask:
+                plan.hits.append(Hit(*place, ask, path, (start, end), new))
             else:
                 plan.put(path, start, end, new, (kind, "name"), place)
                 if is_short(text[start:end], world):
@@ -765,7 +777,7 @@ def plan_text(path, shown, text, spans, world, plan, kind, *, report_only=None, 
 
 
 def python_spans(text):
-    """The string literals and comments of a Python source: the only places where it can name a Lean declaration."""
+    """The places of a Python source that can name a Lean declaration: (string literals and comments, keyword names)."""
     starts = line_starts(text)
     wanted = {
         tokenize.STRING,
@@ -773,14 +785,20 @@ def python_spans(text):
         getattr(tokenize, "FSTRING_MIDDLE", -1),
         getattr(tokenize, "TSTRING_MIDDLE", -1),
     }
-    spans = []
+    literals, keywords, depth, name = [], [], 0, None
     try:
         for token in tokenize.generate_tokens(io.StringIO(text).readline):
+            span = (starts[token.start[0] - 1] + token.start[1], starts[token.end[0] - 1] + token.end[1])
             if token.type in wanted:
-                spans.append((starts[token.start[0] - 1] + token.start[1], starts[token.end[0] - 1] + token.end[1]))
+                literals.append(span)
+            elif token.type == tokenize.OP:
+                depth += (token.string in "([{") - (token.string in ")]}")
+                if token.string == "=" and depth and name:
+                    keywords.append(name)
+            name = span if token.type == tokenize.NAME else None
     except (tokenize.TokenError, SyntaxError, IndentationError):
-        return [(0, len(text))]
-    return spans
+        return [(0, len(text))], []
+    return literals, keywords
 
 
 def plan_json(path, shown, text, world, plan, kind):
@@ -963,7 +981,11 @@ def plan_tree(tree, world, plan):
         elif suffix in (".json", ".jsonl") and not only:
             plan_json(path, shown, text, world, plan, kind)
         elif suffix == ".py":
-            plan_text(path, shown, text, python_spans(text), world, plan, kind, prose=True, qualified_only=only)
+            literals, keywords = python_spans(text)
+            plan_text(path, shown, text, literals, world, plan, kind, prose=True, qualified_only=only)
+            if not only:
+                keyword = "a keyword argument, which the program can turn into a field key"
+                plan_text(path, shown, text, keywords, world, plan, kind, ask=keyword, keys_only=True)
         elif relative in tree.columns:
             plan_text(path, shown, text, column_spans(text, tree.columns[relative]), world, plan, kind)
         else:
@@ -1109,6 +1131,8 @@ def compare(before, after, names):
         if spec["count"] != actual["count"]:
             yield f"mutant {mutant}: its pattern matches {actual['count']} times in {actual['file']}, was {spec['count']}"
 
+    short = {(old.rsplit(".", 1)[-1], new) for old, new in names.last.items()}
+    printing, widened = [], []
     remaining = set(after["declarations"])
     for old, declaration in before["declarations"].items():
         name = names.name(old)
@@ -1129,28 +1153,71 @@ def compare(before, after, names):
         dependencies = sorted(names.name(used) for used in declaration["used_consts"])
         if dependencies != actual["used_consts"]:
             yield from differences(f"{name} dependency", dependencies, actual["used_consts"])
-        if declaration.get("value") != actual.get("value"):
-            yield f"{declaration['kind']} {name}: the compiled body changed in more than names"
         if [names.name(used) for used in declaration.get("value_consts", [])] != actual.get("value_consts", []):
             yield f"{declaration['kind']} {name}: the compiled body names other constants, or in another order"
+        strings, found = declaration.get("value_strings", []), actual.get("value_strings", [])
+        printed = [(a, b) for a, b in zip(strings, found, strict=False) if a != b]
+        if len(strings) != len(found) or any(rename_qualified(a, names) != b and (a, b) not in short for a, b in printed):
+            yield f"{declaration['kind']} {name}: a string in the compiled body changed, and not from an old name to its new name"
+        elif printed:
+            printing.append(name)
+        if declaration.get("value") != actual.get("value"):
+            # A derived Repr instance indents each field by the length of its name, so that number follows the name.
+            widths = {len(b) - len(a) for a, b in printed}
+            was, now = set(declaration.get("value_numbers", [])), set(actual.get("value_numbers", []))
+            if (
+                name in printing[-1:]
+                and declaration.get("value_layout") == actual.get("value_layout")
+                and all(any(y - x in widths for x in was) for y in now - was)
+                and all(any(y - x in widths for y in now) for x in was - now)
+            ):
+                widened.append(name)
+            else:
+                yield f"{declaration['kind']} {name}: the compiled body changed in more than names"
     for name in sorted(remaining):
         yield f"unexpected declaration: {name}"
+    if printing:
+        yield (
+            f"note: {len(printing)} compiled bodies print a renamed name, as a derived Repr instance does, and in "
+            f"{len(widened)} of them a layout width follows the length of that name. The first is {printing[0]}"
+        )
 
     def nodes(graph, renamed):
         for name, (kind, module) in graph["nodes"].items():
             yield (names.name(name), kind, names.modules.get(module, module)) if renamed else (name, kind, module)
 
+    def uses(user, used):
+        """Whether the compiled `user` depends on `used`. The source graph is read from text and can miss that."""
+        module = after["graph"]["nodes"].get(user, ("", ""))[1]
+        compiled = after["declarations"].get(user) or after["declarations"].get(f"_private.{module}.0.{user}")
+        return compiled is not None and used in {user_name(name) for name in compiled["used_consts"]}
+
     yield from differences("graph node", nodes(before["graph"], True), nodes(after["graph"], False))
-    yield from differences(
-        "graph edge",
-        ((names.name(a), names.name(b)) for a, b in before["graph"]["edges"]),
-        map(tuple, after["graph"]["edges"]),
-    )
-    for key in sorted(before["catalog"].keys() | after["catalog"].keys()):
+    renamed_edges = Counter((names.name(a), names.name(b)) for a, b in before["graph"]["edges"])
+    edges = Counter(map(tuple, after["graph"]["edges"]))
+    for edge in sorted((renamed_edges - edges).elements()):
+        yield f"graph edge removed: {edge}"
+    for user, used in sorted((edges - renamed_edges).elements()):
+        if uses(user, used):
+            yield f"note: the source graph gains the edge {user} -> {used}, which the compiled {user} has: the new name is no longer ambiguous in the text"
+        else:
+            yield f"graph edge added: {(user, used)}"
+
+    catalog_before, catalog_after = dict(before["catalog"]), dict(after["catalog"])
+    paths_before = {names.name(d): (names.name(c), names.name(r)) for d, c, r in catalog_before.pop("dependencies.tsv")}
+    paths_after = {d: (c, r) for d, c, r in catalog_after.pop("dependencies.tsv")}
+    yield from differences("catalog dependencies.tsv declaration", list(paths_before), list(paths_after))
+    for helper in sorted(paths_before.keys() & paths_after.keys()):
+        was, now = paths_before[helper], paths_after[helper]
+        if was != now and uses(was[0], helper) and uses(now[0], helper):
+            yield f"note: dependencies.tsv reaches {helper} through {now[0]} of {now[1]}, before through {was[0]} of {was[1]}: both call it, the table takes the first in name order"
+        elif was != now:
+            yield f"catalog dependencies.tsv: {helper} is reached through {now}, expected {was}"
+    for key in sorted(catalog_before.keys() | catalog_after.keys()):
         yield from differences(
             f"catalog {key}",
-            (names.name(name) for name in before["catalog"].get(key, [])),
-            after["catalog"].get(key, []),
+            (names.name(name) for name in catalog_before.get(key, [])),
+            catalog_after.get(key, []),
         )
 
     def keys(rows, renamed):
@@ -1184,17 +1251,22 @@ def verify(names, state):
     passed = run("regenerate types.json and dependencies.tsv", [*python, "-m", "scripts.build_rule_catalog"], ROOT, log)
     before = read_json(state / "before.json.gz")
     after = snapshot()
+    if before["version"] != after["version"]:
+        raise ValueError(f"{state / 'before.json.gz'} was recorded by another version of this tool: restore the sources and apply again")
     write_snapshot(state / "after.json.gz", after)
     derived = derive_generated(before["declarations"], after["declarations"], names)
     for old, new in sorted(derived.items()):
         print(f"generated  {old} -> {new}")
-    failures = 0
-    for failures, difference in enumerate(compare(before, after, names), start=1):
-        if failures <= 60:
-            print(f"DIFFERENT  {difference}")
+    found = list(compare(before, after, names))
+    notes = [line for line in found if line.startswith("note: ")]
+    failures = len(found) - len(notes)
+    for line in notes[:60]:
+        print(f"{line[:4]}       {line[6:]}")
+    for line in [line for line in found if not line.startswith("note: ")][:60]:
+        print(f"DIFFERENT  {line}")
     print(
-        f"{'ok    ' if not failures else 'FAILED'}  compiled signatures, proof graph, catalog names and public keys "
-        f"equal under the map: {failures} differences, {len(derived)} generated names paired ({summary(after)})"
+        f"{'ok    ' if not failures else 'FAILED'}  compiled signatures and bodies, proof graph, catalog names and public keys "
+        f"equal under the map: {failures} differences, {len(notes)} notes, {len(derived)} generated names paired ({summary(after)})"
     )
     for label, command in (
         ("catalog check", [*python, "-m", "scripts.build_rule_catalog", "--check"]),
