@@ -244,12 +244,17 @@ def evalCodeAmountsYear (taxYear : Nat) : Verdict Unit :=
     | .pendingAct day => .blocked (.pendingAct localTaxInflationRate.name day)
     | _ => .value ()
 
+/-- The first fiscal year with a supplementary rate: `OUG nr. 52/2026 art. II alin. (2)` creates it
+    "pentru anul fiscal 2027". -/
+private def councilSupplementFirstYear : Nat := 2027
+
 /-- The supplementary rate of a fiscal year over a tax of `Arts. 457, 465, 470(2), (3^1)`
-    (`OUG nr. 52/2026 art. II alin. (2)`). 2026 has none. For 2027 no council decision is stored, so the
-    rate the taxpayer gives stands in: zero, or the inflation rate of that year. Any other rate is blocked
-    as `.conflict 522026 2`. -/
+    (`OUG nr. 52/2026 art. II alin. (2)`). A year before `councilSupplementFirstYear` has none and reads no
+    parameter. For 2027 no council decision is stored, so the rate the taxpayer gives stands in: zero, or the
+    inflation rate of that year. Any other rate is blocked as `.conflict 522026 2`. -/
 def evalCouncilSupplement (taxYear : Nat) (givenRate : Option Rate := none) : Verdict Rat :=
   Core.Verdict.bind (evalCodeAmountsYear taxYear) fun _ =>
+    if taxYear < councilSupplementFirstYear then .value 0 else
     let day := ymd taxYear 1 1
     Core.Verdict.bind (councilSupplementaryRate.evalOr givenRate day) fun rate =>
       match localTaxInflationRate.on day with
