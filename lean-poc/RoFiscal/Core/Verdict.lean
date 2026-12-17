@@ -1,6 +1,8 @@
 -- ABOUTME: Unified Verdict type for open-textured legal judgments, missing facts, and statutory gaps.
 -- ABOUTME: Derives DecidableEq and proves collapse and independent-disqualifier short-circuiting.
 
+import RoFiscal.Core.Time
+
 namespace RoFiscal.Core
 
 /-- Closed catalog of open-textured legal judgment questions (never silently computed as Booleans). -/
@@ -28,6 +30,10 @@ inductive Blocker where
   | conflict (clauseA clauseB : Nat)          -- two applicable clauses collide without priority rule
   | disputed (interpId : Nat)
   | outOfScope (scopeId : Nat)
+  /-- The date is earlier than the first day the corpus holds law text for. -/
+  | beforeCoverage (coveredFrom : Day)
+  /-- The act that sets this value for the period is not published. `parameter` is the schedule's name. -/
+  | pendingAct (parameter : String) (firstDayWithoutValue : Day)
 deriving DecidableEq, Repr
 
 /-- Unified verdict type agreed in Round 2 (combines Astra's typed blockers and Opus's decision tree). -/
