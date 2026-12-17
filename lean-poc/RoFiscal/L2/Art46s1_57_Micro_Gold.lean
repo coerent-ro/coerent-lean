@@ -59,6 +59,7 @@ inductive Art46_1Track where
       (quarter : Nat)
       (modifiedFiscalYearQuarterEndDate : Option Day)
       (signedElevenComponentNetTurnoverBani : Option Int)
+      (turnoverTaxRatePct : Option Nat)
   | h2_2025AdjustmentAffectingH1_2025Art46_1_4_2
       (applies4PctRateInH2_2025 : Option Bool)
       (operationDate : Option Day)
@@ -90,9 +91,12 @@ structure Art46_1Result where
   deriving Repr, DecidableEq
 
 /-- `Art. 46^1(1)-(3), (4^2)`, `Law 82/1991 Art. 27(3)-(4)`, `CPF Arts. 75 & 155(2)`:
-    - Blocks a fiscal year before the stored text with `beforeCoverage` and a fiscal year after 2026 with
-      `outOfScope 46101`, because `Art. 46^1(1)(a)-(c)` sets rates for periods up to 31 December 2026 and none
-      after; enforces `quarter ∈ {1..4}`;
+    - Blocks a fiscal year before the stored text with `beforeCoverage`; enforces `quarter ∈ {1..4}`;
+    - Reads the rate of `Art. 46^1(1)` from its schedule on the first day of the quarter. The paragraph sets
+      rates "pentru perioada" up to "31 decembrie 2026 inclusiv" and none after, and no sentence of the article
+      ends the tax, whose return and payment rules in `(3)` and `(4)` carry no end date. So a quarter from
+      1 January 2027 is a pending act of the rate, and a positive rate the user gives stands in for it. A rate
+      given for a quarter whose rate is published is not looked at;
     - Rejects modified fiscal year schedules (`outOfScope 46102`) because Law 82/1991 Art. 27(3)-(4)
       excludes credit institutions from the ordinary Art. 16(5) modified-year option;
     - Preserves signed 11-component net turnover without zero flooring (`Art. 46^1(2)`);
@@ -105,16 +109,22 @@ def evalArt46_1BankTurnoverDeclarationAndH1Rectification (f : Art46_1Facts) :
   match f.track with
   | .unknown =>
       .value ⟨.needsEvidence, none, none, none⟩
-  | .quarterlyTurnoverAndFilingArt46_1_2_3 yr q modEndOpt netOpt =>
+  | .quarterlyTurnoverAndFilingArt46_1_2_3 yr q modEndOpt netOpt givenRatePctOpt =>
+      let rate := RoFiscal.Parameters.Companies.creditInstitutionTurnoverTaxRate
+      let quarterStart : Day := ymd (yr : Int) (3 * (q - 1) + 1) 1
+      let publishedRate : Verdict Unit := Core.Verdict.bind (rate.eval quarterStart) fun _ => .value ()
+      let rateIsSet : Verdict Unit :=
+        match rate.on quarterStart, givenRatePctOpt with
+        | .pendingAct _, some givenRatePct => if 0 < givenRatePct then .value () else publishedRate
+        | _, _ => publishedRate
       if q < 1 || q > 4 then
         .blocked (.conflict 46101 46101)
       else if yr < firstCoveredFiscalYear then
         .blocked (.beforeCoverage firstCoveredDay)
-      else if yr > 2026 then
-        .blocked (.outOfScope 46101)
       else if modEndOpt.isSome then
         .blocked (.outOfScope 46102)
       else
+        Core.Verdict.bind rateIsSet fun _ =>
         let dueVerdict : Verdict Day :=
           if q == 1 then centralDueDay46 (ymd (yr : Int) 4 25)
           else if q == 2 then centralDueDay46 (ymd (yr : Int) 7 25)
@@ -981,10 +991,10 @@ theorem art46_1_4_2_exact_rat_delta_nonneg_bases
 theorem art46s1_57_regressions :
     -- 1. Art. 46^1(3): Q4 2025 due 2026-03-25; modified FY rejected per Law 82/1991 Art. 27(3)-(4) (ModBefore/ModFar)
     (evalArt46_1BankTurnoverDeclarationAndH1Rectification
-      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2025 4 none (some 10000000)⟩ =
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2025 4 none (some 10000000) none⟩ =
       .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some 10000000, none, some (ymd 2026 3 25)⟩) ∧
     (evalArt46_1BankTurnoverDeclarationAndH1Rectification
-      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 1 (some (ymd 2025 1 17)) (some 10000000)⟩ =
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 1 (some (ymd 2025 1 17)) (some 10000000) none⟩ =
       .blocked (.outOfScope 46102)) ∧
     -- 2. Art. 46^1(4^2): OldH1Cross (orig 11,000, delta -30,000 -> -19,000) defers honestly; non-negative base computes exact Rat
     (evalArt46_1BankTurnoverDeclarationAndH1Rectification
@@ -1102,7 +1112,8 @@ theorem previous_year_end_rate_follows_the_bank :
       `Art. 50` year, the `Art. 54(4)` CAEN extension, the `Art. 56` quarterly return, the D107 return and the
       `Art. 56(2^5)` cutoff answer for 2025 and are blocked for 2024, 2023 and 2016;
     - Q4 of 2025 with the `OUG 153/2020` option is due on 25 June 2026, and Q4 of 2026 on 25 January 2027;
-    - `Art. 46^1` stays out of scope after 2026, the last period `Art. 46^1(1)` sets a rate for. -/
+    - the `Art. 46^1` rate is published up to 31 December 2026: a quarter of 2027 is a pending act of the rate,
+      computes with a given rate, and a rate given for 2026 changes nothing. -/
 theorem year_tests_follow_the_stored_law :
     firstCoveredDay = ymd 2025 1 1 ∧
     (evalArt47And50MicroFiscalYearAndEligibilityRules ⟨.fiscalYearDeterminationArt50 2024 none none⟩ =
@@ -1189,11 +1200,24 @@ theorem year_tests_follow_the_stored_law :
       ⟨2024, .exitingToTitleIICitInQ1Art52, none, none, none, none, none, some 100000, some 20000, none⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
     (evalArt46_1BankTurnoverDeclarationAndH1Rectification
-      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2024 1 none none⟩ =
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2024 1 none none none⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
     (evalArt46_1BankTurnoverDeclarationAndH1Rectification
-      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2027 1 none none⟩ =
-      .blocked (.outOfScope 46101)) := by
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2027 1 none none none⟩ =
+      .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2027 1 1))) ∧
+    (evalArt46_1BankTurnoverDeclarationAndH1Rectification
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2027 1 none none (some 0)⟩ =
+      .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2027 1 1))) ∧
+    (evalArt46_1BankTurnoverDeclarationAndH1Rectification
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2027 1 none (some 10000000) (some 4)⟩ =
+      .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some 10000000, none, some (ymd 2027 4 26)⟩) ∧
+    (evalArt46_1BankTurnoverDeclarationAndH1Rectification
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 4 none (some 10000000) none⟩ =
+      evalArt46_1BankTurnoverDeclarationAndH1Rectification
+        ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 4 none (some 10000000) (some 9)⟩) ∧
+    (evalArt46_1BankTurnoverDeclarationAndH1Rectification
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 4 none (some 10000000) none⟩ =
+      .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some 10000000, none, some (ymd 2027 3 25)⟩) := by
   decide +kernel
 
 end RoFiscal.L2.Art46s1_57_Micro_Gold

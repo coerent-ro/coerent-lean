@@ -106034,6 +106034,11 @@
     "Cifra de afaceri netă cu semn din cele 11 componente",
     "signed_bani"
   ],
+  "RoFiscal.L2.Art46s1_57_Micro_Gold.Art46_1Track.quarterlyTurnoverAndFilingArt46_1_2_3.turnoverTaxRatePct": [
+    "Turnover tax rate, used only for a quarter whose rate no published act sets",
+    "Cota impozitului pe cifra de afaceri, folosită numai pentru un trimestru a cărui cotă nu este stabilită de un act publicat",
+    "percent"
+  ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art46_1Track.unknown": [
     "Scenario not specified",
     "Scenariu nespecificat",

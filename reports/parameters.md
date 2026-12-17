@@ -70,6 +70,18 @@ Generat de `scripts/build_parameters.py` din `data/parameters`. Fiecare valoare 
 | in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 50000000 EUR | Legea nr. 227/2015 | art. 18^1 alin. (1) | `fiscal_code_official`, `amendment_events` |
 | 2027-01-01 | no value / nicio valoare | OUG nr. 89/2025 | art. I pct. 1, art. 18^1 alin. (17) | `fiscal_code_official` |
 
+### Rate of the turnover tax on credit institutions of art. 46^1 alin. (1) lit. a) and b), by the first day of the quarter / Cota impozitului pe cifra de afaceri al instituțiilor de credit de la art. 46^1 alin. (1) lit. a) și b), după prima zi a trimestrului
+
+`creditInstitutionTurnoverTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 2 % | Legea nr. 227/2015 | art. 46^1 alin. (1) lit. a) | `fiscal_code_official` |
+| 2025-07-01 | 4 % | Legea nr. 227/2015 | art. 46^1 alin. (1) lit. a) | `fiscal_code_official` |
+| 2026-01-01 | 4 % | Legea nr. 227/2015 | art. 46^1 alin. (1) lit. b) | `fiscal_code_official` |
+
+No value is published from 2027-01-01. / Nicio valoare publicată începând cu 2027-01-01.
+
 ## ExchangeRates
 
 ### BNR reference rate of the euro on the last banking day of a year, read on that year-end date / Cursul de referință BNR al euro din ultima zi bancară a anului, citit la data de sfârșit de an
