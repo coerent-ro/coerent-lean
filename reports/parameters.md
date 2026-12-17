@@ -210,6 +210,33 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-03-13 | 10 % | OUG nr. 11/2025 | art. I pct. 1; Legea nr. 227/2015 art. 101 alin. (2) | `fiscal_code_dated_articles`, `amendment_events` |
 
+### Tax rate on a gambling payout up to 10,000 lei, art. 110 alin. (2), by the payment date / Cota de impozit pe un câștig din jocuri de noroc de până la 10.000 lei, art. 110 alin. (2), după data plății
+
+`gamblingFirstBracketTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 3 % | Legea nr. 227/2015 | art. 110 alin. (2) | `fiscal_code_dated_articles` |
+| 2025-08-01 | 4 % | Legea nr. 141/2025 | art. II pct. 8; art. VII alin. (1) lit. b) | `fiscal_code_dated_articles`, `fiscal_code_official`, `amendment_events` |
+
+### Fixed tax on the first 10,000 lei of a gambling payout above 10,000 lei up to 66,750 lei, art. 110 alin. (2), by the payment date / Impozitul fix pe primii 10.000 lei ai unui câștig din jocuri de noroc de peste 10.000 lei până la 66.750 lei, art. 110 alin. (2), după data plății
+
+`gamblingSecondBracketBaseAmount`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 300 lei | Legea nr. 227/2015 | art. 110 alin. (2) | `fiscal_code_dated_articles` |
+| 2025-08-01 | 400 lei | Legea nr. 141/2025 | art. II pct. 8; art. VII alin. (1) lit. b) | `fiscal_code_dated_articles`, `fiscal_code_official`, `amendment_events` |
+
+### Fixed tax on the first 66,750 lei of a gambling payout above 66,750 lei, art. 110 alin. (2) and (2^2), by the payment date / Impozitul fix pe primii 66.750 lei ai unui câștig din jocuri de noroc de peste 66.750 lei, art. 110 alin. (2) și (2^2), după data plății
+
+`gamblingThirdBracketBaseAmount`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 11650 lei | Legea nr. 227/2015 | art. 110 alin. (2) | `fiscal_code_dated_articles` |
+| 2025-08-01 | 11750 lei | Legea nr. 141/2025 | art. II pct. 8; art. VII alin. (1) lit. b) | `fiscal_code_dated_articles`, `fiscal_code_official`, `amendment_events` |
+
 ## LocalTaxes
 
 ### Supplementary rate that the local council added to the building, land and vehicle tax of the fiscal year (OUG nr. 52/2026 art. II alin. (2)): 0 or 7.3 / Cota suplimentară adăugată de consiliul local la impozitul pe clădiri, pe teren și pe mijloacele de transport din anul fiscal (OUG nr. 52/2026 art. II alin. (2)): 0 sau 7,3

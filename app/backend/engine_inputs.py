@@ -2694,7 +2694,7 @@ class CapGainsCryptoPensionsInput(FactInput):
     # The Lean rules of these modes read the dated rate schedules and decide which years they cover.
     LEAN_DATED_MODES: ClassVar = {
         "broker_sale", "direct_capgains", "crypto", "real_estate",
-        "pension", "survivor_pension", "multiple_pensions", "pension_arrears",
+        "pension", "survivor_pension", "multiple_pensions", "pension_arrears", "gambling",
     }
     PERSONAL_INCOME_ONLY: ClassVar = {
         "liquidation_kind", "distribution_lei", "contribution_basis_lei", "pension_months",

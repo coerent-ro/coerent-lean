@@ -348,7 +348,6 @@ def clauseDividendDualProtection : Nat := 9707
 def rate0Pct  : Rate := { num :=  0, den := 100, den_pos := by omega }
 def rate1Pct  : Rate := { num :=  1, den := 100, den_pos := by omega }
 def rate3Pct  : Rate := { num :=  3, den := 100, den_pos := by omega }
-def rate4Pct  : Rate := { num :=  4, den := 100, den_pos := by omega }
 def rate6Pct  : Rate := { num :=  6, den := 100, den_pos := by omega }
 def rate8Pct  : Rate := { num :=  8, den := 100, den_pos := by omega }
 def rate10Pct : Rate := { num := 10, den := 100, den_pos := by omega }
@@ -504,7 +503,6 @@ private theorem clampNonneg_mono {a b : Rat} (hab : a ≤ b) : RatUtil.clampNonn
 
 private theorem rate1Pct_toRat  : rate1Pct.toRat  = 1 / 100  := by decide +kernel
 private theorem rate3Pct_toRat  : rate3Pct.toRat  = 3 / 100  := by decide +kernel
-private theorem rate4Pct_toRat  : rate4Pct.toRat  = 4 / 100  := by decide +kernel
 private theorem rate6Pct_toRat  : rate6Pct.toRat  = 6 / 100  := by decide +kernel
 private theorem rate8Pct_toRat  : rate8Pct.toRat  = 8 / 100  := by decide +kernel
 private theorem rate10Pct_toRat : rate10Pct.toRat = 10 / 100 := by decide +kernel
@@ -1714,30 +1712,33 @@ deriving DecidableEq, Repr
 
 def gamblingBracket1Bani : Int := 1000000
 def gamblingBracket2Bani : Int := 6675000
-def gamblingPreAug2025Base1Bani : Int := 30000
-def gamblingPreAug2025Base2Bani : Int := 1165000
-def gamblingFromAug2025Base1Bani : Int := 40000
-def gamblingFromAug2025Base2Bani : Int := 1175000
+/-- The barem of `Art. 110(2)` in force on a payment day: the rate of the first bracket and the fixed
+    amounts in bani of the second and the third bracket. -/
+structure GamblingBarem where
+  firstBracketRate : Rate
+  secondBracketBaseBani : Int
+  thirdBracketBaseBani : Int
+deriving DecidableEq
 
-/-- General gambling schedule BEFORE `2025-08-01` (`3%` / `300 + 20%` / `11,650 + 40%`). -/
-def gamblingGeneralPreAug2025 (grossBani : Int) : Rat :=
+/-- The barem of `Art. 110(2)` in force on `d`, read from `gamblingFirstBracketTaxRate`,
+    `gamblingSecondBracketBaseAmount` and `gamblingThirdBracketBaseAmount`. `Legea nr. 141/2025` art. VII
+    alin. (1) lit. b) applies its barem to payouts "plătite începând cu data de 1 august 2025". A day before
+    the first stored step blocks with `.beforeCoverage`. -/
+def evalGamblingBarem (d : Day) : Verdict GamblingBarem :=
+  (RoFiscal.Parameters.Investment.gamblingFirstBracketTaxRate.eval d).bind fun rate =>
+  (RoFiscal.Parameters.Investment.gamblingSecondBracketBaseAmount.eval d).bind fun (second : Nat) =>
+  (RoFiscal.Parameters.Investment.gamblingThirdBracketBaseAmount.eval d).map fun (third : Nat) =>
+    { firstBracketRate := rate, secondBracketBaseBani := second, thirdBracketBaseBani := third }
+
+/-- General gambling tax of `Art. 110(2)` on one gross payout under the barem `b`. -/
+def gamblingGeneralTax (b : GamblingBarem) (grossBani : Int) : Rat :=
   if grossBani ≤ 0 then 0
   else if grossBani ≤ gamblingBracket1Bani then
-    rate3Pct.exactBani grossBani
+    b.firstBracketRate.exactBani grossBani
   else if grossBani ≤ gamblingBracket2Bani then
-    (gamblingPreAug2025Base1Bani : Rat) + rate20Pct.exactBani (grossBani - gamblingBracket1Bani)
+    (b.secondBracketBaseBani : Rat) + rate20Pct.exactBani (grossBani - gamblingBracket1Bani)
   else
-    (gamblingPreAug2025Base2Bani : Rat) + rate40Pct.exactBani (grossBani - gamblingBracket2Bani)
-
-/-- General gambling schedule FROM `2025-08-01` (`4%` / `400 + 20%` / `11,750 + 40%`). -/
-def gamblingGeneralFromAug2025 (grossBani : Int) : Rat :=
-  if grossBani ≤ 0 then 0
-  else if grossBani ≤ gamblingBracket1Bani then
-    rate4Pct.exactBani grossBani
-  else if grossBani ≤ gamblingBracket2Bani then
-    (gamblingFromAug2025Base1Bani : Rat) + rate20Pct.exactBani (grossBani - gamblingBracket1Bani)
-  else
-    (gamblingFromAug2025Base2Bani : Rat) + rate40Pct.exactBani (grossBani - gamblingBracket2Bani)
+    (b.thirdBracketBaseBani : Rat) + rate40Pct.exactBani (grossBani - gamblingBracket2Bani)
 
 /-- Input facts for a gambling payout (`Art. 110`). Zero defaults! -/
 structure GamblingFacts where
@@ -1753,27 +1754,23 @@ structure GamblingTaxResult where
   channel : CollectionChannel
 deriving DecidableEq, Repr
 
-/-- Exact `Rat` gambling withholding tax (`Art. 110(2),(2^1),(2^2),(4)(b)`). -/
-def gamblingTaxExact (payDay : Day) (kind : GamblingKind) (grossBani : Int) : Rat :=
-  let postReform := decide (dayLegea141Start ≤ payDay)
+/-- Exact `Rat` gambling withholding tax (`Art. 110(2),(2^1),(2^2),(4)(b)`) under the barem `b`. -/
+def gamblingTaxExact (b : GamblingBarem) (kind : GamblingKind) (grossBani : Int) : Rat :=
   match kind with
-  | .general | .onlineWithdrawal =>
-      if postReform then gamblingGeneralFromAug2025 grossBani
-      else gamblingGeneralPreAug2025 grossBani
+  | .general | .onlineWithdrawal => gamblingGeneralTax b grossBani
   | .casinoPokerSlotScratch =>
       if grossBani ≤ gamblingBracket2Bani then 0
-      else if postReform then
-        gamblingGeneralFromAug2025 grossBani - (gamblingFromAug2025Base2Bani : Rat)
-      else
-        gamblingGeneralPreAug2025 grossBani - (gamblingPreAug2025Base2Bani : Rat)
+      else gamblingGeneralTax b grossBani - (b.thirdBracketBaseBani : Rat)
 
-/-- Gold entrypoint: gambling withholding tax & net payout (`Art. 110`). -/
-def evalGambling (f : GamblingFacts) : GamblingTaxResult :=
-  let tax := gamblingTaxExact f.payDay f.kind f.grossPayoutBani
-  { taxExactBani := tax
-    taxArt66RoundedBani := roundArt66HalfDownRat tax
-    netExactBani := (f.grossPayoutBani : Rat) - tax
-    channel := if tax == 0 then .exemptZero else .withholdingMonthly25 }
+/-- Gold entrypoint: gambling withholding tax & net payout (`Art. 110`) under the barem in force on the
+    payment day. A payment day before coverage blocks with `.beforeCoverage`. -/
+def evalGambling (f : GamblingFacts) : Verdict GamblingTaxResult :=
+  (evalGamblingBarem f.payDay).map fun b =>
+    let tax := gamblingTaxExact b f.kind f.grossPayoutBani
+    { taxExactBani := tax
+      taxArt66RoundedBani := roundArt66HalfDownRat tax
+      netExactBani := (f.grossPayoutBani : Rat) - tax
+      channel := if tax == 0 then .exemptZero else .withholdingMonthly25 }
 
 /-! ## 7. Real-Estate Transfer from Personal Patrimony (`Arts. 111–113`) — Div 11 & 12 Resolved -/
 
@@ -2892,41 +2889,71 @@ theorem gold_private_pension_cass_clamp_universal (f : PrivatePensionFacts) (r :
     · simp only [↓reduceIte, Rat.zero_mul]
       exact ⟨hle, Rat.le_refl, Rat.le_refl, fun _ => ⟨trivial, trivial⟩⟩
 
-/-- T8 (`Art. 110(2),(2^2),(4)(b)`): Universal gambling schedule continuity at `10,000 lei` and `66,750 lei`,
-    AND exact universal `40%` excess invariance for casinos/poker/slots/scratchcards across `2025-08-01`! -/
-theorem gold_gambling_continuity_and_casino_invariance (payDay : Day) (grossBani : Int) :
-    gamblingGeneralPreAug2025 gamblingBracket1Bani = (gamblingPreAug2025Base1Bani : Rat) ∧
-    gamblingGeneralPreAug2025 gamblingBracket2Bani = (gamblingPreAug2025Base2Bani : Rat) ∧
-    gamblingGeneralFromAug2025 gamblingBracket1Bani = (gamblingFromAug2025Base1Bani : Rat) ∧
-    gamblingGeneralFromAug2025 gamblingBracket2Bani = (gamblingFromAug2025Base2Bani : Rat) ∧
-    gamblingTaxExact payDay .casinoPokerSlotScratch grossBani =
+/-- T8 (`Art. 110(2),(2^2),(4)(b)`): under every barem the casino, poker, slot and scratch-card tax above
+    `66,750 lei` is `40%` of the excess, and nothing up to it. -/
+theorem gold_gambling_casino_invariance (b : GamblingBarem) (grossBani : Int) :
+    gamblingTaxExact b .casinoPokerSlotScratch grossBani =
       (if grossBani ≤ gamblingBracket2Bani then 0
        else rate40Pct.exactBani (grossBani - gamblingBracket2Bani)) := by
-  refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, ?_⟩
   unfold gamblingTaxExact
   by_cases hle : grossBani ≤ gamblingBracket2Bani
   · simp [hle]
   · have hnot0 : ¬(grossBani ≤ 0) := by unfold gamblingBracket2Bani at hle; omega
     have hnot1 : ¬(grossBani ≤ gamblingBracket1Bani) := by
       unfold gamblingBracket1Bani gamblingBracket2Bani at *; omega
-    simp only [hle, ↓reduceIte]
-    cases decide (dayLegea141Start ≤ payDay)
-    · simp only [Bool.false_eq_true, ↓reduceIte, gamblingGeneralPreAug2025, hnot0, hnot1, hle]
-      rw [Rat.add_comm, Rat.sub_eq_add_neg, Rat.add_assoc, Rat.add_neg_cancel, Rat.add_zero]
-    · simp only [↓reduceIte, gamblingGeneralFromAug2025, hnot0, hnot1, hle]
-      rw [Rat.add_comm, Rat.sub_eq_add_neg, Rat.add_assoc, Rat.add_neg_cancel, Rat.add_zero]
+    simp only [hle, ↓reduceIte, gamblingGeneralTax, hnot0, hnot1]
+    rw [Rat.add_comm, Rat.sub_eq_add_neg, Rat.add_assoc, Rat.add_neg_cancel, Rat.add_zero]
 
-/-- T9 (`Art. 110(2)`): Universal monotonicity of post-`2025-08-01` general gambling tax (`g1 ≤ g2 → tax(g1) ≤ tax(g2)`). -/
-theorem gold_gambling_post2025_monotone (g1 g2 : Int) (h : g1 ≤ g2) :
-    gamblingGeneralFromAug2025 g1 ≤ gamblingGeneralFromAug2025 g2 := by
+/-- T8a (`Art. 110(2)`, `Legea nr. 141/2025` art. VII alin. (1) lit. b)): the stored baremes are continuous at
+    `10,000 lei` and `66,750 lei`. A payout of 31 July 2025 takes `3%`, `300 lei` and `11,650 lei`, one of
+    1 August 2025 `4%`, `400 lei` and `11,750 lei`, and one of 31 December 2024 is before coverage. -/
+theorem gold_gambling_barem_continuity :
+    (match evalGamblingBarem (ymd 2025 7 31), evalGamblingBarem (ymd 2025 8 1) with
+     | .value b1, .value b2 =>
+         b1.firstBracketRate.toRat == 3 / 100 && b1.secondBracketBaseBani == 30000 &&
+         b1.thirdBracketBaseBani == 1165000 &&
+         gamblingGeneralTax b1 gamblingBracket1Bani == (b1.secondBracketBaseBani : Rat) &&
+         gamblingGeneralTax b1 gamblingBracket2Bani == (b1.thirdBracketBaseBani : Rat) &&
+         b2.firstBracketRate.toRat == 4 / 100 && b2.secondBracketBaseBani == 40000 &&
+         b2.thirdBracketBaseBani == 1175000 &&
+         gamblingGeneralTax b2 gamblingBracket1Bani == (b2.secondBracketBaseBani : Rat) &&
+         gamblingGeneralTax b2 gamblingBracket2Bani == (b2.thirdBracketBaseBani : Rat)
+     | _, _ => false) = true ∧
+    evalGamblingBarem (ymd 2024 12 31) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
+
+/-- From `2025-08-01` on, every payment day reads the barem of `Legea nr. 141/2025`: `4%`, `400 lei` and
+    `11,750 lei`. -/
+theorem evalGamblingBarem_from_august (d : Day) (hd : ymd 2025 8 1 ≤ d) :
+    ∃ b, evalGamblingBarem d = .value b ∧ b.firstBracketRate.toRat = 4 / 100 ∧
+      b.secondBracketBaseBani = 40000 ∧ b.thirdBracketBaseBani = 1175000 := by
+  have hcov : ymd 2025 1 1 ≤ d := Int.le_trans (by decide +kernel) hd
+  have hr := eval_covered RoFiscal.Parameters.Investment.gamblingFirstBracketTaxRate d hcov
+    (by intro stop hstop; cases hstop)
+  have h2 := eval_covered RoFiscal.Parameters.Investment.gamblingSecondBracketBaseAmount d hcov
+    (by intro stop hstop; cases hstop)
+  have h3 := eval_covered RoFiscal.Parameters.Investment.gamblingThirdBracketBaseAmount d hcov
+    (by intro stop hstop; cases hstop)
+  unfold evalGamblingBarem
+  rw [hr, h2, h3]
+  simp only [Schedule.stepOn, RoFiscal.Parameters.Investment.gamblingFirstBracketTaxRate,
+    RoFiscal.Parameters.Investment.gamblingSecondBracketBaseAmount,
+    RoFiscal.Parameters.Investment.gamblingThirdBracketBaseAmount, List.foldl, hd, ↓reduceIte]
+  exact ⟨_, rfl, by decide +kernel, rfl, rfl⟩
+
+/-- T9 (`Art. 110(2)`): the general gambling tax under the barem of `Legea nr. 141/2025`, which
+    `evalGamblingBarem_from_august` gives every day from `2025-08-01`, grows with the payout
+    (`g1 ≤ g2 → tax(g1) ≤ tax(g2)`). -/
+theorem gold_gambling_monotone (b : GamblingBarem) (hrate : b.firstBracketRate.toRat = 4 / 100)
+    (hb1 : b.secondBracketBaseBani = 40000) (hb2 : b.thirdBracketBaseBani = 1175000)
+    (g1 g2 : Int) (h : g1 ≤ g2) :
+    gamblingGeneralTax b g1 ≤ gamblingGeneralTax b g2 := by
   have h10k : gamblingBracket1Bani = 1000000 := rfl
   have h66k : gamblingBracket2Bani = 6675000 := rfl
-  have hb1 : gamblingFromAug2025Base1Bani = 40000 := rfl
-  have hb2 : gamblingFromAug2025Base2Bani = 1175000 := rfl
-  have hnn : ∀ x : Int, 0 ≤ gamblingGeneralFromAug2025 x := by
+  have hnn : ∀ x : Int, 0 ≤ gamblingGeneralTax b x := by
     intro x
-    unfold gamblingGeneralFromAug2025
-    simp only [h10k, h66k, hb1, hb2, Rate.exactBani, rate4Pct_toRat, rate20Pct_toRat, rate40Pct_toRat]
+    unfold gamblingGeneralTax
+    simp only [h10k, h66k, hb1, hb2, Rate.exactBani, hrate, rate20Pct_toRat, rate40Pct_toRat]
     by_cases h0 : x ≤ 0
     · simp only [h0, ↓reduceIte]; exact Rat.le_refl
     · simp only [h0, ↓reduceIte]
@@ -2949,13 +2976,13 @@ theorem gold_gambling_post2025_monotone (g1 g2 : Int) (h : g1 ≤ g2) :
           have := rat_add_le_add h11 hm
           rw [Rat.zero_add] at this; exact this
   by_cases ha0 : g1 ≤ 0
-  · have h0 : gamblingGeneralFromAug2025 g1 = 0 := by
-      unfold gamblingGeneralFromAug2025; simp [ha0]
+  · have h0 : gamblingGeneralTax b g1 = 0 := by
+      unfold gamblingGeneralTax; simp [ha0]
     rw [h0]; exact hnn g2
   · have hb0 : ¬(g2 ≤ 0) := by omega
-    unfold gamblingGeneralFromAug2025
+    unfold gamblingGeneralTax
     simp only [h10k, h66k, hb1, hb2, ha0, hb0, ↓reduceIte,
-      Rate.exactBani, rate4Pct_toRat, rate20Pct_toRat, rate40Pct_toRat]
+      Rate.exactBani, hrate, rate20Pct_toRat, rate40Pct_toRat]
     have hr : (g1 : Rat) ≤ (g2 : Rat) := Rat.intCast_le_intCast.mpr h
     by_cases ha1 : g1 ≤ 1000000
     · simp only [ha1, ↓reduceIte]

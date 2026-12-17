@@ -902,6 +902,10 @@ structure Art110WithholdingResult where
   remittanceDueDayArt110_6 : Option Day
 deriving DecidableEq, Repr
 
+/-- The first day of the stored text of `Art. 110`, the consolidation of `2025-01-01`, which is also the first
+    step of the gambling barem. -/
+def art110CoveredFrom : Day := RoFiscal.Parameters.Investment.gamblingFirstBracketTaxRate.earliest.first
+
 /-- Public `Ask RoFiscal` entrypoint: complete `Art. 110(1)-(6)` prize & gambling withholding
     evaluator enforcing the `Art. 110(2^1)` platform-to-bank transfer trigger for online gaming,
     `Art. 110(3)` organizer/payer statutory obligation to calculate, withhold, and remit,
@@ -909,7 +913,8 @@ deriving DecidableEq, Repr
     remittance by the 25th of the following month (`CPF Arts. 75 & 155(2)`). -/
 def evalArt110PrizeAndGamblingWithholding (inp : Art110WithholdingInput) :
     Verdict Art110WithholdingResult :=
-  if !inPaymentCalendar inp.paymentOrTransferDay then .blocked (.missing [.historicalText 139 1])
+  if inp.paymentOrTransferDay < art110CoveredFrom then .blocked (.beforeCoverage art110CoveredFrom)
+  else if !inPaymentCalendar inp.paymentOrTransferDay then .blocked (.missing [.historicalText 139 1])
   else
     match inp.payout with
     | .gamblingOnlineOug77 gross false =>
@@ -928,21 +933,22 @@ def evalArt110PrizeAndGamblingWithholding (inp : Art110WithholdingInput) :
           remittanceDueDayArt110_6 := none
         }
     | other =>
-        let (gross, taxExact, tax66, sep4b) : Nat × Rat × Bani × Bool :=
+        let taxed : Verdict (Nat × Rat × Bani × Bool) :=
           match other with
           | .prize excl g =>
               let pr := evalPrize { isArt108_2ExcludedMaterialOrDiscount := excl, grossPrizeBani := (g : Int) }
-              (g, pr.taxExactBani, pr.taxArt66RoundedBani, false)
+              .value (g, pr.taxExactBani, pr.taxArt66RoundedBani, false)
           | .gamblingGeneralLandBased g =>
-              let gr := evalGambling { payDay := inp.paymentOrTransferDay, kind := .general, grossPayoutBani := (g : Int) }
-              (g, gr.taxExactBani, gr.taxArt66RoundedBani, false)
+              (evalGambling { payDay := inp.paymentOrTransferDay, kind := .general, grossPayoutBani := (g : Int) }).map
+                fun gr => (g, gr.taxExactBani, gr.taxArt66RoundedBani, false)
           | .gamblingOnlineOug77 g true =>
-              let gr := evalGambling { payDay := inp.paymentOrTransferDay, kind := .onlineWithdrawal, grossPayoutBani := (g : Int) }
-              (g, gr.taxExactBani, gr.taxArt66RoundedBani, false)
+              (evalGambling { payDay := inp.paymentOrTransferDay, kind := .onlineWithdrawal, grossPayoutBani := (g : Int) }).map
+                fun gr => (g, gr.taxExactBani, gr.taxArt66RoundedBani, false)
           | .gamblingCasinoPokerSlotScratch g =>
-              let gr := evalGambling { payDay := inp.paymentOrTransferDay, kind := .casinoPokerSlotScratch, grossPayoutBani := (g : Int) }
-              (g, gr.taxExactBani, gr.taxArt66RoundedBani, decide ((g : Int) > gamblingBracket2Bani))
-          | .gamblingOnlineOug77 g false => (g, 0, 0, false)
+              (evalGambling { payDay := inp.paymentOrTransferDay, kind := .casinoPokerSlotScratch, grossPayoutBani := (g : Int) }).map
+                fun gr => (g, gr.taxExactBani, gr.taxArt66RoundedBani, decide ((g : Int) > gamblingBracket2Bani))
+          | .gamblingOnlineOug77 g false => .value (g, 0, 0, false)
+        Core.Verdict.bind taxed fun (gross, taxExact, tax66, sep4b) =>
         let hasTax : Bool := tax66 > 0
         let timing := withholdingTiming hasTax inp.taxWithheldAtPaymentOrTransfer
         let dueV : Verdict (Option Day) :=
@@ -1013,6 +1019,8 @@ theorem art110_3_trigger_iff_organizer_duty
   unfold evalArt110PrizeAndGamblingWithholding at h
   split at h
   · contradiction
+  split at h
+  · contradiction
   cases hp : inp.payout with
   | gamblingOnlineOug77 gross trans =>
       cases trans with
@@ -1021,25 +1029,29 @@ theorem art110_3_trigger_iff_organizer_duty
           injection h with hEq; rw [← hEq]
       | true =>
           simp only [hp] at h
+          obtain ⟨⟨_, _, _, _⟩, _, h⟩ := bindVerdict_eq_value h
           obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
           injection h with hEq; rw [← hEq]
   | prize excl g =>
       simp only [hp] at h
+      obtain ⟨⟨_, _, _, _⟩, _, h⟩ := bindVerdict_eq_value h
       obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
       injection h with hEq; rw [← hEq]
   | gamblingGeneralLandBased g =>
       simp only [hp] at h
+      obtain ⟨⟨_, _, _, _⟩, _, h⟩ := bindVerdict_eq_value h
       obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
       injection h with hEq; rw [← hEq]
   | gamblingCasinoPokerSlotScratch g =>
       simp only [hp] at h
+      obtain ⟨⟨_, _, _, _⟩, _, h⟩ := bindVerdict_eq_value h
       obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
       injection h with hEq; rw [← hEq]
 
 /-- Universal `Art. 110(2^1)` online wallet invariant: funds not yet transferred from the gaming
     platform account to a bank or similar account never trigger withholding. -/
 theorem art110_2s1_online_wallet_untransferred_no_withholding
-    (d : Day) (g : Nat) (tw : Option Bool) (hd : inPaymentCalendar d = true) :
+    (d : Day) (g : Nat) (tw : Option Bool) (hcov : art110CoveredFrom ≤ d) (hd : inPaymentCalendar d = true) :
     (evalArt110PrizeAndGamblingWithholding {
       paymentOrTransferDay := d
       payout := .gamblingOnlineOug77 g false
@@ -1056,7 +1068,7 @@ theorem art110_2s1_online_wallet_untransferred_no_withholding
       withholdingTimingStatus := .notApplicableNoWithholding
       paymentDestinationArt110_6 := .noneNotYetTriggered
       remittanceDueDayArt110_6 := none
-    } := by simp [evalArt110PrizeAndGamblingWithholding, hd]
+    } := by simp [evalArt110PrizeAndGamblingWithholding, Int.not_lt.mpr hcov, hd]
 
 /-!
 ## 9. Kernel-Verified Concrete Statutory Boundary Regressions (`decide +kernel`)

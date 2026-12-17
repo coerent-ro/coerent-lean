@@ -48,4 +48,34 @@ def pensionIncomeTaxRate : Schedule Rate :=
 
 theorem pensionIncomeTaxRate_wellFormed : pensionIncomeTaxRate.wellFormed = true := by decide +kernel
 
+/-- Tax rate on a gambling payout up to 10,000 lei, art. 110 alin. (2), by the payment date -/
+def gamblingFirstBracketTaxRate : Schedule Rate :=
+  { name := "gamblingFirstBracketTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 3, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 110 alin. (2)"⟩ }
+    later := [
+      { first := ymd 2025 8 1, value := { num := 1, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 141/2025", "art. II pct. 8; art. VII alin. (1) lit. b)"⟩ }
+    ] }
+
+theorem gamblingFirstBracketTaxRate_wellFormed : gamblingFirstBracketTaxRate.wellFormed = true := by decide +kernel
+
+/-- Fixed tax on the first 10,000 lei of a gambling payout above 10,000 lei up to 66,750 lei, art. 110 alin. (2), by the payment date -/
+def gamblingSecondBracketBaseAmount : Schedule Nat :=
+  { name := "gamblingSecondBracketBaseAmount"
+    earliest := { first := ymd 2025 1 1, value := 30000, source := ⟨"Legea nr. 227/2015", "art. 110 alin. (2)"⟩ }
+    later := [
+      { first := ymd 2025 8 1, value := 40000, source := ⟨"Legea nr. 141/2025", "art. II pct. 8; art. VII alin. (1) lit. b)"⟩ }
+    ] }
+
+theorem gamblingSecondBracketBaseAmount_wellFormed : gamblingSecondBracketBaseAmount.wellFormed = true := by decide +kernel
+
+/-- Fixed tax on the first 66,750 lei of a gambling payout above 66,750 lei, art. 110 alin. (2) and (2^2), by the payment date -/
+def gamblingThirdBracketBaseAmount : Schedule Nat :=
+  { name := "gamblingThirdBracketBaseAmount"
+    earliest := { first := ymd 2025 1 1, value := 1165000, source := ⟨"Legea nr. 227/2015", "art. 110 alin. (2)"⟩ }
+    later := [
+      { first := ymd 2025 8 1, value := 1175000, source := ⟨"Legea nr. 141/2025", "art. II pct. 8; art. VII alin. (1) lit. b)"⟩ }
+    ] }
+
+theorem gamblingThirdBracketBaseAmount_wellFormed : gamblingThirdBracketBaseAmount.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Investment
