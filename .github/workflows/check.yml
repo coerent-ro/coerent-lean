@@ -1,0 +1,37 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: lean-poc/.lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean-poc/lean-toolchain', 'lean-poc/lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: |
+            lake-${{ runner.os }}-${{ hashFiles('lean-poc/lean-toolchain', 'lean-poc/lake-manifest.json') }}-
+      - name: Build the Lean rules
+        working-directory: lean-poc
+        run: lake build RoFiscal
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Check the catalog against Lean
+        run: python -m scripts.build_rule_catalog --check
+      - name: Check the model inputs
+        run: python -m unittest scripts.test_model_inputs
+      - name: Report names that break NAMING.md
+        run: python -m scripts.naming_lint
