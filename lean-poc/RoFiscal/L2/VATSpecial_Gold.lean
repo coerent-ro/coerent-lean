@@ -9,6 +9,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.BatchA.Provenance
 import RoFiscal.Generated.CF.T08
 import RoFiscal.L1.Resolve
+import RoFiscal.Parameters.Vat
 
 namespace RoFiscal.L2.VATSpecial_Gold
 
@@ -258,8 +259,8 @@ def CivilDate.plusYears (c : CivilDate) (n : Nat) : Option CivilDate :=
 /-- First day of `Legea nr. 227/2015` entry into force (`Art. 501`). -/
 def codeInForceDay : Day := ymd 2016 1 1
 
-/-- Verified start of the Title VII VAT rate corpus window (`TitleVII_Gold.vatRateMinValidDay`, Div 1). -/
-def vatRateMinValidDay : Day := ymd 2025 1 1
+/-- First day the standard VAT rate schedule holds a value for. -/
+def vatRateMinValidDay : Day := RoFiscal.Parameters.Vat.standardVatRate.earliest.first
 
 /-- Entry into force of `21%` standard & `11%` reduced VAT rates (`Legea nr. 141/2025`, 2025-08-01). -/
 def vatLaw141StartDay : Day := ymd 2025 8 1
@@ -365,17 +366,28 @@ def allOfFacts (cs : List (Option Bool × FactKey)) : Verdict Bool :=
     if unknown.isEmpty then .value true
     else .blocked (.missing (dedupKeys (unknown.map Prod.snd)))
 
-/-- Exact temporal standard VAT rate (`Art. 291(1)`, Div 1 aligned with `TitleVII_Gold`):
-    - `< 2025-01-01`             -> blocked (pre-2025 historical `Art. 291(1)` not in corpus)
-    - `[2025-01-01, 2025-08-01)` -> `19%`
-    - `[2025-08-01, ∞)`          -> `21%` (`Legea nr. 141/2025`). -/
+/-- Standard VAT rate in percent on a day (`Art. 291(1)`), read from its dated schedule. A day
+    before the first day the corpus holds law text for is blocked as before coverage. -/
 def evalStandardVatRatePct (d : Day) : Verdict Nat :=
-  if d < vatRateMinValidDay then
-    .blocked (.missing [.historicalText 291 1])
-  else if d < vatLaw141StartDay then
-    .value 19
-  else
-    .value 21
+  (RoFiscal.Parameters.Vat.standardVatRate.resolve d).map (fun rate => rate.num * 100 / rate.den)
+
+/-- The schedule gives `19%` from `2025-01-01` and `21%` from `2025-08-01` (`Legea nr. 141/2025`),
+    and nothing before 2025. -/
+theorem evalStandardVatRatePct_eq (d : Day) :
+    evalStandardVatRatePct d =
+      if d < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
+      else if d < vatLaw141StartDay then .value 19
+      else .value 21 := by
+  unfold evalStandardVatRatePct Schedule.resolve Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Vat.standardVatRate, List.foldl, vatRateMinValidDay, vatLaw141StartDay,
+    Option.any_none, Bool.false_eq_true, ite_false]
+  by_cases h1 : d < ymd 2025 1 1
+  · simp [h1, Verdict.map]
+  · by_cases h2 : d < ymd 2025 8 1
+    · have h3 : ¬ ymd 2025 8 1 ≤ d := Int.not_le.mpr h2
+      simp [h1, h2, h3, Verdict.map]
+    · have h3 : ymd 2025 8 1 ≤ d := Int.not_lt.mp h2
+      simp [h1, h2, h3, Verdict.map]
 
 /-- Applicable VAT rate track for `Art. 312` goods (Div 5: supports `11%` reduced rate e.g. second-hand books, `Art. 291(2)(g)`). -/
 inductive VatRateTrack where
@@ -2375,7 +2387,7 @@ theorem on `VATSpecial_Gold`, plus end-to-end Ask RoFiscal Engine #19 (`vat_spec
 -/
 
 theorem gold_div01_rate_window_2025_transition :
-    evalStandardVatRatePct (ymd 2024 12 31) = .blocked (.missing [.historicalText 291 1]) ∧
+    evalStandardVatRatePct (ymd 2024 12 31) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalStandardVatRatePct (ymd 2025 1 1) = .value 19 ∧
     evalStandardVatRatePct (ymd 2025 7 31) = .value 19 ∧
     evalStandardVatRatePct (ymd 2025 8 1) = .value 21 ∧
