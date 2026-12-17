@@ -103,74 +103,74 @@ theorem on_covered (s : Schedule α) (day : Day)
   simp [Schedule.on, hnot, hopen]
 
 /-- The value in force on a day, or the blocker that says why the table holds none. -/
-def Schedule.resolve (s : Schedule α) (day : Day) : Verdict α :=
+def Schedule.eval (s : Schedule α) (day : Day) : Verdict α :=
   match s.on day with
   | .inForce value _ => .value value
   | .beforeCoverage coveredFrom => .blocked (.beforeCoverage coveredFrom)
   | .pendingAct firstDayWithoutValue => .blocked (.pendingAct s.name firstDayWithoutValue)
 
-/-- As `resolve`, except that a value the user gives stands in where the act is not published yet.
+/-- As `eval`, except that a value the user gives stands in where the act is not published yet.
     A given value never replaces a published one and never fills a day before coverage. -/
-def Schedule.resolveOr (s : Schedule α) (givenValue : Option α) (day : Day) : Verdict α :=
+def Schedule.evalOr (s : Schedule α) (givenValue : Option α) (day : Day) : Verdict α :=
   match s.on day, givenValue with
   | .pendingAct _, some value => .value value
-  | _, _ => s.resolve day
+  | _, _ => s.eval day
 
 /-- A day before the earliest step is blocked, and the blocker names the first covered day. -/
-theorem resolve_before_coverage (s : Schedule α) (day : Day) (hbefore : day < s.earliest.first) :
-    s.resolve day = .blocked (.beforeCoverage s.earliest.first) := by
-  simp [Schedule.resolve, Schedule.on, hbefore]
+theorem eval_before_coverage (s : Schedule α) (day : Day) (hbefore : day < s.earliest.first) :
+    s.eval day = .blocked (.beforeCoverage s.earliest.first) := by
+  simp [Schedule.eval, Schedule.on, hbefore]
 
 /-- A covered day on or after the first unpublished day is blocked, and the blocker names the
     parameter and that day. -/
-theorem resolve_pending (s : Schedule α) (day stop : Day)
+theorem eval_pending (s : Schedule α) (day stop : Day)
     (hfirst : s.earliest.first ≤ day) (hstop : s.publishedBefore = some stop) (hday : stop ≤ day) :
-    s.resolve day = .blocked (.pendingAct s.name stop) := by
+    s.eval day = .blocked (.pendingAct s.name stop) := by
   have hnot : ¬ day < s.earliest.first := Int.not_lt.mpr hfirst
-  simp [Schedule.resolve, Schedule.on, hnot, hstop, hday]
+  simp [Schedule.eval, Schedule.on, hnot, hstop, hday]
 
 /-- A day on or after the earliest step and before any unpublished day gives the value in force. -/
-theorem resolve_covered (s : Schedule α) (day : Day)
+theorem eval_covered (s : Schedule α) (day : Day)
     (hfirst : s.earliest.first ≤ day) (hpublished : ∀ stop, s.publishedBefore = some stop → day < stop) :
-    s.resolve day = .value (s.stepOn day).value := by
+    s.eval day = .value (s.stepOn day).value := by
   have hnot : ¬ day < s.earliest.first := Int.not_lt.mpr hfirst
   cases hstop : s.publishedBefore with
-  | none => simp [Schedule.resolve, Schedule.on, hnot, hstop]
+  | none => simp [Schedule.eval, Schedule.on, hnot, hstop]
   | some stop =>
       have hlate : ¬ stop ≤ day := Int.not_le.mpr (hpublished stop hstop)
-      simp [Schedule.resolve, Schedule.on, hnot, hstop, hlate]
+      simp [Schedule.eval, Schedule.on, hnot, hstop, hlate]
 
-/-- Without a given value, `resolveOr` is `resolve`. -/
-theorem resolveOr_none (s : Schedule α) (day : Day) : s.resolveOr none day = s.resolve day := by
-  unfold Schedule.resolveOr
+/-- Without a given value, `evalOr` is `eval`. -/
+theorem evalOr_none (s : Schedule α) (day : Day) : s.evalOr none day = s.eval day := by
+  unfold Schedule.evalOr
   split <;> simp_all
 
 /-- A given value is used on a day whose act is not published. -/
-theorem resolveOr_pending (s : Schedule α) (givenValue : α) (day stop : Day)
+theorem evalOr_pending (s : Schedule α) (givenValue : α) (day stop : Day)
     (hfirst : s.earliest.first ≤ day) (hstop : s.publishedBefore = some stop) (hday : stop ≤ day) :
-    s.resolveOr (some givenValue) day = .value givenValue := by
+    s.evalOr (some givenValue) day = .value givenValue := by
   have hnot : ¬ day < s.earliest.first := Int.not_lt.mpr hfirst
-  simp [Schedule.resolveOr, Schedule.on, hnot, hstop, hday]
+  simp [Schedule.evalOr, Schedule.on, hnot, hstop, hday]
 
 /-- A given value is ignored on every day that is not pending: the published value or the
     before-coverage blocker stands. -/
-theorem resolveOr_not_pending (s : Schedule α) (givenValue : Option α) (day : Day)
+theorem evalOr_not_pending (s : Schedule α) (givenValue : Option α) (day : Day)
     (hnot : ∀ stop, s.on day ≠ .pendingAct stop) :
-    s.resolveOr givenValue day = s.resolve day := by
-  unfold Schedule.resolveOr
+    s.evalOr givenValue day = s.eval day := by
+  unfold Schedule.evalOr
   split
   · next stop _ heq => exact absurd heq (hnot stop)
   · rfl
 
-/-- The sample schedule through `resolve` and `resolveOr`: value, both blockers, and a given value
+/-- The sample schedule through `eval` and `evalOr`: value, both blockers, and a given value
     that counts only where the act is pending. -/
-theorem resolve_sample :
-    samplePublished.resolve (ymd 2026 12 31) = .value 20 ∧
-    samplePublished.resolve (ymd 2024 12 31) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    samplePublished.resolve (ymd 2027 1 1) = .blocked (.pendingAct "sample" (ymd 2027 1 1)) ∧
-    samplePublished.resolveOr (some 30) (ymd 2027 1 1) = .value 30 ∧
-    samplePublished.resolveOr (some 30) (ymd 2026 12 31) = .value 20 ∧
-    samplePublished.resolveOr (some 30) (ymd 2024 12 31) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+theorem eval_sample :
+    samplePublished.eval (ymd 2026 12 31) = .value 20 ∧
+    samplePublished.eval (ymd 2024 12 31) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    samplePublished.eval (ymd 2027 1 1) = .blocked (.pendingAct "sample" (ymd 2027 1 1)) ∧
+    samplePublished.evalOr (some 30) (ymd 2027 1 1) = .value 30 ∧
+    samplePublished.evalOr (some 30) (ymd 2026 12 31) = .value 20 ∧
+    samplePublished.evalOr (some 30) (ymd 2024 12 31) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 end RoFiscal.Core

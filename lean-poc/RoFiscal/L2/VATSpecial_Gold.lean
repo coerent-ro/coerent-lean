@@ -369,7 +369,7 @@ def allOfFacts (cs : List (Option Bool × FactKey)) : Verdict Bool :=
 /-- Standard VAT rate in percent on a day (`Art. 291(1)`), read from its dated schedule. A day
     before the first day the corpus holds law text for is blocked as before coverage. -/
 def evalStandardVatRatePct (d : Day) : Verdict Nat :=
-  (RoFiscal.Parameters.Vat.standardVatRate.resolve d).map (fun rate => rate.num * 100 / rate.den)
+  (RoFiscal.Parameters.Vat.standardVatRate.eval d).map (fun rate => rate.num * 100 / rate.den)
 
 /-- The schedule gives `19%` from `2025-01-01` and `21%` from `2025-08-01` (`Legea nr. 141/2025`),
     and nothing before 2025. -/
@@ -378,7 +378,7 @@ theorem evalStandardVatRatePct_eq (d : Day) :
       if d < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
       else if d < vatLaw141StartDay then .value 19
       else .value 21 := by
-  unfold evalStandardVatRatePct Schedule.resolve Schedule.on Schedule.stepOn
+  unfold evalStandardVatRatePct Schedule.eval Schedule.on Schedule.stepOn
   simp only [RoFiscal.Parameters.Vat.standardVatRate, List.foldl, vatRateMinValidDay, vatLaw141StartDay,
     Option.any_none, Bool.false_eq_true, ite_false]
   by_cases h1 : d < ymd 2025 1 1
