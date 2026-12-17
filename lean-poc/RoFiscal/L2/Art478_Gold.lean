@@ -389,7 +389,7 @@ private def evalBoardDeclaration (lr : Art478LiabilityResult) (placementDay : Op
     and isolated certified 30-free-day declaration status. -/
 def evalArt478DisplayBoard (ctx : LocalTaxContext) (board : Art478BoardInput) :
     Verdict Art478BoardAssessment :=
-  if ctx.fiscalYear < 2016 || 2026 < ctx.fiscalYear then
+  if ctx.fiscalYear < 2016 then
     .blocked (.outOfScope 49101)
   else
     Core.Verdict.bind (evalArt478Liability board.liability) fun lr =>
@@ -491,7 +491,7 @@ def evalArt478LocalBudgetSchedule
     (allBoardsInTargetBudgetIncluded : Option Bool)
     (boards : List Art478BoardInput) :
     Verdict Art478LocalBudgetScheduleResult :=
-  if ctx.fiscalYear < 2016 || 2026 < ctx.fiscalYear then
+  if ctx.fiscalYear < 2016 then
     .blocked (.outOfScope 49101)
   else
     match allBoardsInTargetBudgetIncluded with

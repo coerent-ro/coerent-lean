@@ -272,15 +272,19 @@ private def transferMatchesOwnership (w : Window) (tDay : Day) : Bool :=
     | none => decide (w.first < tDay)
     | some stopDay => decide (tDay ≤ stopDay && stopDay ≤ tDay + 1)
 
-/-- `Art. 461(1^1)` liability once the finding facts are settled. The paragraph was introduced by OUG 7/2026
-    (in force 25 February 2026), so it does not govern fiscal year 2025. Facts outside the paragraph, or a
+/-- The first fiscal year of `Art. 461(1^1)`: the paragraph was introduced by OUG 7/2026, in force from
+    25 February 2026. -/
+def officialFindingFirstCoveredYear : Nat := 2026
+
+/-- `Art. 461(1^1)` liability once the finding facts are settled. A fiscal year before
+    `officialFindingFirstCoveredYear` is before coverage. Facts outside the paragraph, or a
     finding after 31 December of the prior year, do not prove that no tax is owed: ordinary ownership under
     `Art. 461(1)–(3)` and, for buildings without a permit, `HG 1/2016 Titlul IX pct. 55(2)` (tax from
     1 January after erection) remain to be checked. -/
 private def officialFindingLiability (fiscalYear : Nat) (budget : BuildingBudgetDestination)
     (conditions : List (Option Bool)) (findingDay : Day) : Verdict Art461OwnershipLiabilityResult :=
-  if fiscalYear < 2026 then
-    .blocked (.missing [.historicalText 46100 101])
+  if fiscalYear < officialFindingFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd officialFindingFirstCoveredYear 1 1))
   else if conditions.contains (some false) then
     .blocked (.disputed 461102)
   else if conditions.contains none then
@@ -298,7 +302,9 @@ def evalArt461OwnershipAndEventLiability
     (fiscalYear : Nat)
     (territory : BuildingTerritory)
     (scenario : Art461LiabilityScenario) : Verdict Art461OwnershipLiabilityResult :=
-  if fiscalYear < 2025 || 2032 < fiscalYear then
+  if (fiscalYear : Int) < instalmentsFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
+  else if 2032 < fiscalYear then
     .blocked (.outOfScope fiscalYear)
   else
     let fy : Int := (fiscalYear : Int)
@@ -819,7 +825,9 @@ def evalArt462BuildingTaxSchedule
     (allOwnedBuildingsInTargetBudgetIncluded : Option Bool)
     (buildings : List BuildingTaxItemInput)
     (bonificatie : BuildingBonificatieContext) : Verdict Art462BuildingTaxScheduleResult :=
-  if fiscalYear < 2025 || 2032 < fiscalYear then
+  if (fiscalYear : Int) < instalmentsFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
+  else if 2032 < fiscalYear then
     .blocked (.outOfScope fiscalYear)
   else
     let auth := routeBuildingBonificatieAuthority targetTerritory
@@ -1069,7 +1077,9 @@ def evalArt462BuildingFeeContractSchedule
     (repeatedShortIntervalsUnderOneMonth : Option Bool := none)
     (monthlyHourAllocations : Option (List BuildingFeeMonthlyHours) := none) :
     Verdict Art462BuildingFeeContractResult :=
-  if fiscalYear < 2025 || 2032 < fiscalYear then
+  if (fiscalYear : Int) < instalmentsFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
+  else if 2032 < fiscalYear then
     .blocked (.outOfScope fiscalYear)
   else if annualEquivalentBuildingFeeLei < 0 then
     .blocked (.conflict 46201 46205)
@@ -1510,7 +1520,10 @@ theorem art461_unestablished_results_verified :
       .blocked (.disputed 461102) ∧
     evalArt461OwnershipAndEventLiability 2025 (.commune 4)
       (.officialFindingWithoutPermitArt461_1_1_b (some true) (some true) (ymd 2024 6 15)) =
-      .blocked (.missing [.historicalText 46100 101]) ∧
+      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalArt461OwnershipAndEventLiability 2024 (.commune 4)
+      (.officialFindingWithoutPermitArt461_1_1_b (some true) (some true) (ymd 2023 6 15)) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- Bought and sold inside 2026: neither liable nor the 31 December seller, no tax from 2027
     (match evalArt461OwnershipAndEventLiability 2026 (.municipality 1)
         (.ordinaryOwnership (some ⟨ymd 2026 2 1, none⟩) (some (ymd 2026 6 15))) with

@@ -647,8 +647,8 @@ private def withAdditionalQuota (amountLei : Rat) (quotaPct : Option Rat) (year 
     combinations) and `Art. 470(9)` documentary establishment of the authorized gross mass.
     Without a tax year it returns the amount printed in the Code. With a tax year it returns the tax
     of that year from the row amount that the council approved after the euro indexation
-    (`Art. 491(2)-(3)`). The tables in force since 2018 are reviewed for 2018-2026. A row of 0 lei
-    stays 0 lei. -/
+    (`Art. 491(2)-(3)`). The tables are in force from 1 January 2018 (`OUG nr. 79/2017 art. I pct. 94-95`),
+    so an earlier year is outside them. A row of 0 lei stays 0 lei. -/
 def evalArt470HeavyFreightAndCombinationsTax (f : Art470HeavyFreightFacts) : Art470HeavyFreightResult :=
   let answer (st : Art470TableOutcome) (base indexed : Art453AmountOutcome) (doc : Art453BoolOutcome) : Art470HeavyFreightResult :=
     { status := st, statutoryBaseAnnualTaxLei := base, indexedAnnualTaxLei := indexed, documentBasisVerifiedArt470_9 := doc }
@@ -671,7 +671,7 @@ def evalArt470HeavyFreightAndCombinationsTax (f : Art470HeavyFreightFacts) : Art
           match f.taxYear with
           | none => answer .statutoryBaseTaxDetermined (.determined lei) .notApplicable .yes
           | some year =>
-              if year < 2018 || 2026 < year then answer .outsideReviewedTaxYears .notApplicable .notApplicable .yes
+              if year < 2018 then answer .outsideReviewedTaxYears .notApplicable .notApplicable .yes
               else if lei == 0 then answer .indexedAnnualTaxDetermined (.determined 0) (.determined 0) .yes
               else match f.councilIndexedTableAmountLeiArt491_3 with
               | none => answer .needsEvidence (.determined lei) .pendingEvidence .yes
@@ -821,7 +821,6 @@ inductive Art469Outcome where
   | fullExemption
   | reductionApplied
   | reliefNotApplicableOrDenied
-  | taxYearBefore2026NotCovered
   | noCylinderCapacityReliefUnsettled
   | needsEvidence
   | invalidInput
@@ -876,8 +875,12 @@ private def vehicleReliefFor (reduction : Rat) (months effectiveYear : Nat) : Ar
   , eligibleMonthsInTaxYear := some months
   , effectiveFromYear := .determined effectiveYear }
 
-/-- Evaluates, for tax years from 2026, `Art. 469(1)(b)` public passenger transport, the disability
-    reduction of `Art. 469(2^1)-(2^3)` (OUG 9/2026) and the council relief of `Art. 469(2)-(3)`.
+/-- The first tax year of the stored reliefs. `Legea nr. 239/2025 art. XII pct. 40-42` rewrote
+    `Art. 469(1)-(3)` from 1 January 2026, and `OUG nr. 9/2026 art. VII pct. 5` added `Art. 469(2^1)-(2^3)`. -/
+def vehicleReliefFirstCoveredYear : Nat := 2026
+
+/-- For a tax year from `vehicleReliefFirstCoveredYear`: `Art. 469(1)(b)` public passenger transport, the
+    disability reduction of `Art. 469(2^1)-(2^3)` (OUG 9/2026) and the council relief of `Art. 469(2)-(3)`.
     - Public transport needs documents valid on the previous 31 December and filed in time: during
       the previous year for 2026 (`HG 1/2016 Titlul IX pct. 102, 104`), by the first payment date from
       2027 (`Art. 469(1^1)`, OUG 52/2026).
@@ -886,7 +889,7 @@ private def vehicleReliefFor (reduction : Rat) (months effectiveYear : Nat) : Ar
     - Council relief starts on 1 January after the year of the decision, lasts at most 2 years, needs
       the cost-benefit analysis, criteria and 5% limit of `Art. 489^1`, and continues in the second
       year only when the interim review maintains it. -/
-def evalArt469VehicleExemptionsAndDisabilityAnnual (f : Art469VehicleExemptionFacts) : Art469VehicleExemptionResult :=
+private def vehicleReliefOfCoveredYear (f : Art469VehicleExemptionFacts) : Art469VehicleExemptionResult :=
   let badRate : Bool :=
     match f.councilReductionRatePct with
     | some r => decide (r ≤ 0) || decide (100 < r) ||
@@ -899,8 +902,7 @@ def evalArt469VehicleExemptionsAndDisabilityAnnual (f : Art469VehicleExemptionFa
   let badResolution : Bool :=
     (match f.councilResolutionYear with | some y => decide (y < 2016) | none => false) ||
     (match f.councilReliefDurationYearsArt489_1_1 with | some d => d == 0 || d > 2 | none => false)
-  if f.taxYear < 2016 || badRate || badMonth || badResolution then withoutVehicleRelief .invalidInput
-  else if f.taxYear < 2026 then withoutVehicleRelief .taxYearBefore2026NotCovered
+  if badRate || badMonth || badResolution then withoutVehicleRelief .invalidInput
   else match f.route with
   | .publicPassengerTransportArt469_1_b =>
       let publicTransport : Option Bool :=
@@ -951,6 +953,14 @@ def evalArt469VehicleExemptionsAndDisabilityAnnual (f : Art469VehicleExemptionFa
       else match f.optionalGround, f.councilReductionRatePct, firstYear with
       | some _, some rate, some y => vehicleReliefFor (rate / 100) 12 y
       | _, _, _ => vehicleReliefPending
+
+/-- The vehicle tax relief of a tax year (`Art. 469`). A year before `vehicleReliefFirstCoveredYear` is before
+    coverage. -/
+def evalArt469VehicleExemptionsAndDisabilityAnnual (f : Art469VehicleExemptionFacts) :
+    Verdict Art469VehicleExemptionResult :=
+  if f.taxYear < vehicleReliefFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd vehicleReliefFirstCoveredYear 1 1))
+  else .value (vehicleReliefOfCoveredYear f)
 
 /-!
 ## 8. Certificates, Permits, Drilling/Excavation, HORECA Governance & Exemptions (`Arts. 473–476`)
@@ -1323,20 +1333,20 @@ theorem art469_disability_ge_2000cmc_never_qualifies
     (cmc : Nat)
     (hCmc : f.engineCapacityCmc = some cmc)
     (hGe : 2000 ≤ cmc) :
-    (evalArt469VehicleExemptionsAndDisabilityAnnual f).status = .reliefNotApplicableOrDenied := by
-  have hOld : ¬ (f.taxYear < 2016) := by omega
-  have hNew : ¬ (f.taxYear < 2026) := by omega
+    evalArt469VehicleExemptionsAndDisabilityAnnual f = .value (vehicleReliefOfCoveredYear f) ∧
+    (vehicleReliefOfCoveredYear f).status = .reliefNotApplicableOrDenied := by
+  have hNew : ¬ (f.taxYear < vehicleReliefFirstCoveredYear) := by unfold vehicleReliefFirstCoveredYear; omega
   have hCap : ¬ (cmc < 2000) := by omega
-  simp [evalArt469VehicleExemptionsAndDisabilityAnnual, vehicleReliefDenied, anyRefuted,
-    hRoute, hOld, hNew, hRed, hMonth, hRes, hDur, hCmc, hCap]
+  refine ⟨by simp [evalArt469VehicleExemptionsAndDisabilityAnnual, hNew], ?_⟩
+  simp [vehicleReliefOfCoveredYear, vehicleReliefDenied, anyRefuted,
+    hRoute, hRed, hMonth, hRes, hDur, hCmc, hCap]
 
-/-- Art. 469(2^1)-(2^3) entered into force for 2026: no earlier year ever receives a multiplier. -/
-theorem art469_before_2026_never_certified
-    (f : Art469VehicleExemptionFacts) (hYr : f.taxYear < 2026) :
-    (evalArt469VehicleExemptionsAndDisabilityAnnual f).annualTaxableMultiplier = .notApplicable := by
-  unfold evalArt469VehicleExemptionsAndDisabilityAnnual
-  simp only [hYr, ↓reduceIte, withoutVehicleRelief]
-  repeat' first | rfl | split
+/-- A tax year before `vehicleReliefFirstCoveredYear` is before coverage: no earlier year receives a multiplier. -/
+theorem art469_before_first_covered_year_is_before_coverage
+    (f : Art469VehicleExemptionFacts) (hYr : f.taxYear < vehicleReliefFirstCoveredYear) :
+    evalArt469VehicleExemptionsAndDisabilityAnnual f =
+      .blocked (.beforeCoverage (ymd vehicleReliefFirstCoveredYear 1 1)) := by
+  simp [evalArt469VehicleExemptionsAndDisabilityAnnual, hYr]
 
 private def vehiclePayment (totalLei : Rat) (paid : Option Bool) (ratePct : Option Rat) :=
   evalArt468_472VehicleTaxLiabilityBudgetAndPayment {
@@ -1398,6 +1408,8 @@ theorem art470_table_and_indexation_regressions :
     (heavy .combo2Plus1AxlesArt470_6 14 none (some 2026) none).indexedAnnualTaxLei = .determined 0 ∧
     (heavy .rigid4AxlesArt470_5 30 (some .otherSuspensionSystem) (some 2026) none).status = .needsEvidence ∧
     (heavy .rigid4AxlesArt470_5 30 (some .otherSuspensionSystem) (some 2026) (some (5601 / 2))).indexedAnnualTaxLei = .determined 2801 ∧
+    (heavy .rigid4AxlesArt470_5 30 (some .otherSuspensionSystem) (some 2027) (some (5601 / 2))).indexedAnnualTaxLei = .determined 2801 ∧
+    (heavy .rigid4AxlesArt470_5 30 (some .otherSuspensionSystem) (some 2017) (some (5601 / 2))).status = .outsideReviewedTaxYears ∧
     (vessel .shipPer1000Tdw_7 none (some 2500) (some .purchaseInvoice) none none).statutoryBaseAnnualTaxLei = .determined 546 ∧
     (vessel .motorBoat_3 none none none (some 2026) (some (3 / 2))).indexedAnnualTaxLei = .determined 315 ∧
     (vessel .sportAndLeisureVessel_4 (some 1500) none none (some 2026) (some (3 / 2))).indexedAnnualTaxLei = .determined 1500 ∧

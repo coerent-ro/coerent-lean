@@ -1,4 +1,4 @@
--- ABOUTME: Implements Fiscal Code Title IX Arts. 455, 456, 458, 459, 463, 464, and 465 (building & land general rules, fee proration, exemptions incl. 2027 greenhouse 50% reduction, individual non-res/mixed building rules, and land governance/corporate exception).
+-- ABOUTME: Implements Fiscal Code Title IX Arts. 455, 456, 458, 459, 463, 464, and 465 (building & land general rules, fee proration, exemptions incl. the greenhouse 50% reduction, individual non-res/mixed building rules, and land governance/corporate exception).
 -- ABOUTME: Pins all 51 active statutory leaves against RoFiscal.Generated.CF.T10.tree with explicit pendingEvidence/notApplicable outcomes, universal Lean proofs, and zero regressions to protected Title IX rows.
 
 import RoFiscal.Core.Time
@@ -8,13 +8,15 @@ import RoFiscal.Generated.CF.T10
 import RoFiscal.L1.Resolve
 import RoFiscal.L2.TitleIX_X_Gold
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.LocalTaxes
 
 namespace RoFiscal.L2.Art455_465_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict)
-open RoFiscal.L2.TitleIX_X_Gold (roundHalfUpLei)
+open RoFiscal.L2.TitleIX_X_Gold (roundHalfUpLei firstCoveredTaxYear)
+open RoFiscal.Parameters.LocalTaxes (greenhouseBuildingTaxReduction)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T10.tree`)
@@ -486,10 +488,25 @@ private def badRenovationDates (f : Art456BuildingExemptionFacts) : Bool :=
   f.eventOrReceptionYear.any (fun y =>
     f.renovationPermitDay.any (· ≥ ymd ((y : Int) + 1) 1 1))
 
-/-- Evaluates `Art. 456(2), (3), (4), (5)`:
-    - **`Art. 456(3)`**: qualifying greenhouses/solariums/silos/mushroom farms (excluding rooms for
-      other economic activities) are **100% exempt in 2026** (`taxableMultiplier = 1 - qualFrac`) and
-      receive a **50% reduction starting in 2027** (`taxableMultiplier = 1 - qualFrac / 2`).
+/-- The first tax year of the 50% reduction for greenhouses and silos. `Art. 456(3)` exempts them in 2026
+    and `Art. 456(3^1)` (`OUG nr. 52/2026 art. I`) in 2027, "iar începând cu anul 2028 pentru acestea
+    impozitul pe clădiri se reduce cu 50%". -/
+def greenhouseHalfReductionFirstYear : Nat := 2028
+
+/-- `greenhouseHalfReductionFirstYear` is the year in which the stored reduction falls from 100% to 50%. -/
+theorem greenhouse_half_reduction_starts_with_the_stored_step :
+    (greenhouseBuildingTaxReduction.eval (ymd ((greenhouseHalfReductionFirstYear : Nat) : Int) 1 1)).map (·.toRat)
+      = .value (1 / 2) ∧
+    (greenhouseBuildingTaxReduction.eval (ymd ((greenhouseHalfReductionFirstYear - 1 : Nat) : Int) 1 1)).map (·.toRat)
+      = .value 1 ∧
+    (greenhouseBuildingTaxReduction.eval (ymd ((firstCoveredTaxYear : Nat) : Int) 1 1)).map (·.toRat)
+      = .value 1 := by
+  decide +kernel
+
+/-- Evaluates `Art. 456(2), (3), (3^1), (4), (5)`:
+    - **`Art. 456(3), (3^1)`**: qualifying greenhouses/solariums/silos/mushroom farms (excluding rooms for
+      other economic activities) are **100% exempt in 2026 and 2027** (`taxableMultiplier = 1 - qualFrac`) and
+      receive a **50% reduction from `greenhouseHalfReductionFirstYear`** (`taxableMultiplier = 1 - qualFrac / 2`).
     - **`Art. 456(2) + (4)`**: groups the optional local council grounds, enforcing council
       resolution, `taxYear ≥ councilResolutionYear + 1`, timely documents, timely prior-year payment,
       state-aid compliance where required, and 2-year statutory windows (`eventYear + 1 .. eventYear + 2`).
@@ -517,17 +534,18 @@ def evalArt456BuildingExemptionsAndGreenhouse2027 (f : Art456BuildingExemptionFa
         { status := .reliefNotApplicableOrDenied, taxableMultiplier := .determined 1, effectiveFromYear := .notApplicable }
       else match f.qualifyingAreaOrOwnershipFraction with
       | none =>
-          { status := .needsEvidence, taxableMultiplier := .pendingEvidence, effectiveFromYear := .determined (min f.taxYear 2027) }
+          { status := .needsEvidence, taxableMultiplier := .pendingEvidence
+          , effectiveFromYear := .determined
+              (if f.taxYear < greenhouseHalfReductionFirstYear then firstCoveredTaxYear else greenhouseHalfReductionFirstYear) }
       | some qualFrac =>
-          if f.taxYear == 2026 then
+          if f.taxYear < greenhouseHalfReductionFirstYear then
             { status := if qualFrac == 1 then .fullExemptionOnQualifyingShare else .reductionAppliedOnQualifyingShare
             , taxableMultiplier := .determined (1 - qualFrac)
-            , effectiveFromYear := .determined 2026 }
+            , effectiveFromYear := .determined firstCoveredTaxYear }
           else
-            -- Art. 456(3): starting in 2027 (2027, 2028, ...), 50% reduction on qualifying area!
             { status := .reductionAppliedOnQualifyingShare
             , taxableMultiplier := .determined (1 - qualFrac / 2)
-            , effectiveFromYear := .determined 2027 }
+            , effectiveFromYear := .determined greenhouseHalfReductionFirstYear }
   | .persecutedOrVeteranDomicileArt456_1_op_5 =>
       match f.beneficiaryOwnsPositiveShare, f.beneficiaryPlusSpouseShareFraction with
       | some false, _ =>
@@ -639,11 +657,13 @@ private def missing458 (mode : Art458ValuationMode) : Art458_459IndividualBuildi
    .pendingEvidence, if mode == .anevarAppraisalReport5Yr_a then .pendingEvidence else .notApplicable,
    if mode == .noTimelyValuationFallbackArt458_4 then .pendingEvidence else .notApplicable⟩
 
-/-- The 2026 floor applies only when using the ordinary council rates (Arts. 457(1^1), 458(2)).
-    A late filing date or the statutory 2% fallback can be decided without a comparator. -/
+/-- The rate floor of `Arts. 457(1^1), 458(2)` applies from `firstCoveredTaxYear`, only when using the ordinary
+    council rates. The comparator is the 2025 rate for 2026 and, in the wording of `OUG nr. 52/2026 art. I`, the
+    2026 rate for each later year. A late filing date or the statutory 2% fallback can be decided without a
+    comparator. -/
 private def checkRateFloors458 (f : Art458_459IndividualBuildingFacts)
     (answer : Art458_459IndividualBuildingResult) : Art458_459IndividualBuildingResult :=
-  if f.taxYear != 2026 then answer
+  if f.taxYear < firstCoveredTaxYear then answer
   else if f.prior2025NonResRatePct.any (fun r => r < 0 || f.councilNonResRatePct < r) ||
       (f.valuationMode == .mixedUseDeclaredSplitArt459_1 &&
        f.prior2025ResRatePct.any (fun r => r < 0 || f.councilResRatePct.any (· < r))) then invalid458
@@ -1080,11 +1100,12 @@ theorem art455_463_outside_romania_never_liable
     (evalArt455_463PropertyTaxVsFeeAndBudget f).obligationKind = .outsideRomanianSitus := by
   simp [evalArt455_463PropertyTaxVsFeeAndBudget, hYr, hOut, hTax, hShare, hFee, hCo]
 
-/-- Art. 456(3): starting in 2027 (unlike 2026 full exemption), a 100% qualifying greenhouse/silo
-    building ALWAYS receives a 50% reduction (`taxableMultiplier = 1/2`), NEVER 0. -/
-theorem art456_3_greenhouse_2027_onward_50pct_reduction
+/-- Art. 456(3^1): from `greenhouseHalfReductionFirstYear` (unlike the full exemption of 2026 and 2027), a
+    100% qualifying greenhouse/silo building ALWAYS receives a 50% reduction (`taxableMultiplier = 1/2`),
+    NEVER 0. -/
+theorem art456_greenhouse_half_reduction_from_its_first_year
     (yr : Nat)
-    (hYr : 2027 ≤ yr) :
+    (hYr : greenhouseHalfReductionFirstYear ≤ yr) :
     (evalArt456BuildingExemptionsAndGreenhouse2027 {
       route := .greenhouseSiloArt456_3
       taxYear := yr
@@ -1104,9 +1125,10 @@ theorem art456_3_greenhouse_2027_onward_50pct_reduction
       beneficiaryPlusSpouseShareFraction := none
       beneficiaryOwnsPositiveShare := none
     }).taxableMultiplier = .determined ((1 : Rat) / 2) := by
+  have hFirst : greenhouseHalfReductionFirstYear = 2028 := rfl
   have h1 : ¬ (yr < 2016) := by omega
   have h2 : ¬ (yr < 2026) := by omega
-  have h3 : ¬ (yr = 2026) := by omega
+  have h3 : ¬ (yr < greenhouseHalfReductionFirstYear) := by omega
   have h4 : ¬ ((1 : Rat) ≤ 0) := by decide
   have h5 : (1 : Rat) - ((1 : Rat) / 2) = (1 : Rat) / 2 := by decide +kernel
   simp [evalArt456BuildingExemptionsAndGreenhouse2027, h1, h2, h3, h4, h5]
@@ -1151,8 +1173,8 @@ theorem art455_465_concrete_regressions :
       contractDaysUnderOneMonth := none
       contractHoursUnderOneMonth := none
     }
-    -- 3. Art. 456(3) greenhouse: 2026 -> 0 (exempt); 2027 -> 1/2 (50% reduction)
-    let gh2026 := evalArt456BuildingExemptionsAndGreenhouse2027 {
+    -- 3. Art. 456(3), (3^1) greenhouse: 2026 and 2027 -> 0 (exempt); 2028 -> 1/2 (50% reduction)
+    let greenhouse : Art456BuildingExemptionFacts := {
       route := .greenhouseSiloArt456_3
       taxYear := 2026
       qualifyingAreaOrOwnershipFraction := some 1
@@ -1171,6 +1193,7 @@ theorem art455_465_concrete_regressions :
       beneficiaryPlusSpouseShareFraction := none
       beneficiaryOwnsPositiveShare := none
     }
+    let gh2026 := evalArt456BuildingExemptionsAndGreenhouse2027 greenhouse
     -- 4. Art. 458(1)(a) late appraisal (filed 2026-04-01 after 31 March) -> effective 2027
     let lateApp := evalArt458_459IndividualNonResAndMixedBuilding {
       valuationMode := .anevarAppraisalReport5Yr_a
@@ -1216,6 +1239,9 @@ theorem art455_465_concrete_regressions :
     bFee.compensationOrRefundYear = .determined 2027 ∧
     lPro.proratedFeeLei = .determined 3500 ∧
     gh2026.taxableMultiplier = .determined 0 ∧
+    (evalArt456BuildingExemptionsAndGreenhouse2027 { greenhouse with taxYear := 2027 }).taxableMultiplier = .determined 0 ∧
+    (evalArt456BuildingExemptionsAndGreenhouse2027 { greenhouse with taxYear := 2028 }).taxableMultiplier =
+      .determined (1 / 2) ∧
     lateApp.status = .appraisalLateEffectiveNextYearArt458_1_a ∧
     lateApp.appraisalEffectiveYear = .determined 2027 ∧
     badAuth.competentAuthorityVerifiedArt465_9 = .no := by

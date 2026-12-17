@@ -436,8 +436,8 @@ def titleIXInstalmentSchedule (fy : Int) (annual : Rat)
     | none =>
         .value splitDues
 
-/-- The first fiscal year of the payment terms. `Arts. 462, 467, 472` were last amended on 24 December 2020,
-    and the corpus holds no law text before 1 January 2025. -/
+/-- The first fiscal year of the declaration and payment terms. `Arts. 462, 467, 472` were last amended on
+    24 December 2020, and the corpus and its working-day calendar hold nothing before 1 January 2025. -/
 def instalmentsFirstCoveredYear : Int := 2025
 
 /-- The payment terms of `Arts. 462, 467, 472` for a tax of fiscal year `fy`. -/

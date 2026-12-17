@@ -3805,7 +3805,7 @@ class Title9PermitsAdsShowsInput(FactInput):
         "permit_refund_deadline",
     ]
     # Shared LocalTaxContext (Arts. 489, 491)
-    fiscal_year: int = Field(..., ge=2026, le=2026, description="2026 local fees. The 2027 council decisions and indexation under OUG 52/2026 Art. II are outside this calculation.")
+    fiscal_year: int = Field(..., ge=1000, le=9999, description="Fiscal year of the local fee. The council rates, the indexation factor and its adoption are those of this year.")
     cumulative_index_factor: Decimal | None = Field(default=None, ge=0, le=Decimal("100"))
     hcl_adopted_indexation: bool | None = None
     hcl_additional_quota_pct: Decimal | None = Field(default=None, ge=0, le=Decimal("200"))
@@ -3995,9 +3995,9 @@ class Title9PermitsAdsShowsInput(FactInput):
         if self.is_humanitarian_show is False and self.humanitarian_sponsorship_registered_prior:
             raise ValueError("Humanitarian sponsorship requires a humanitarian show.")
         if self.mode == "display_board" and self.placement_date and self.placement_date.year > self.fiscal_year:
-            raise ValueError("The display cannot be placed after the 2026 tax year.")
+            raise ValueError("The display cannot be placed after the tax year.")
         if self.mode == "permit_refund_deadline" and self.permit_expiry_date and self.permit_expiry_date.year != self.fiscal_year:
-            raise ValueError("The refund calculation covers permits expiring in 2026. The request can follow in 2027.")
+            raise ValueError("The refund calculation covers permits expiring in the fiscal year. The request can follow in the next year.")
         required_by_mode: dict[str, tuple[str, ...]] = {
             "urbanism_cert": ("urbanism_zone", "area_sqm", "mandatory_exemption"),
             "building_permit": ("permit_kind", "owner_type", "permit_stage", "works_value_excl_vat_lei", "mandatory_exemption"),
