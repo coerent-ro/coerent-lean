@@ -11,6 +11,7 @@ import RoFiscal.Generated.CF.T06
 import RoFiscal.BatchA.Provenance
 import RoFiscal.BatchB.Provenance
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Payroll
 
 namespace RoFiscal.L2.Payroll_Gold
 
@@ -422,12 +423,29 @@ def employerCasRate : WorkingConditions → Rate
   | .deosebite => casEmployerDeosebiteRate
   | .speciale => casEmployerSpecialeRate
 
-/-- General national gross minimum wage in bani (`HG 1506/2024`: `4,050 lei`; `HG 146/2026`: `4,325 lei`). -/
+/-- General national gross minimum wage in bani on a day, read from its dated schedule. The last
+    published wage stays in force until a later act changes it. -/
 def generalMinWageBani (d : Day) : Option Nat :=
-  if d < day2025Jan1 then none
-  else if d < day2026Jul1 then some (mw2025GrossLei * 100)
-  else if d < day2027Jan1 then some (mw2026Jul1GrossLei * 100)
-  else none
+  match RoFiscal.Parameters.Payroll.minimumGrossWage.on d with
+  | .inForce wage _ => some wage
+  | _ => none
+
+/-- The schedule gives the wages pinned from `HG 1506/2024` and `HG 146/2026`, and nothing before 2025. -/
+theorem generalMinWageBani_eq (d : Day) :
+    generalMinWageBani d =
+      if d < day2025Jan1 then none
+      else if d < day2026Jul1 then some (mw2025GrossLei * 100)
+      else some (mw2026Jul1GrossLei * 100) := by
+  unfold generalMinWageBani Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Payroll.minimumGrossWage, List.foldl, day2025Jan1, day2026Jul1,
+    Option.any_none, Bool.false_eq_true, ite_false, mw2025GrossLei, mw2026Jul1GrossLei]
+  by_cases h1 : d < ymd 2025 1 1
+  · simp [h1]
+  · by_cases h2 : d < ymd 2026 7 1
+    · have h3 : ¬ ymd 2026 7 1 ≤ d := Int.not_le.mpr h2
+      simp [h1, h2, h3]
+    · have h3 : ymd 2026 7 1 ≤ d := Int.not_lt.mp h2
+      simp [h1, h2, h3]
 
 /-- Sector statutory gross minimum wage in bani (`OUG 156/2024 Art. LXIX-LXX` & `HG 1506/2024` / `HG 146/2026`). -/
 def sectorMinWageBani (s : PayrollSector) (d : Day) : Option Nat :=
@@ -1744,14 +1762,15 @@ theorem gold_sector_exemptions_repealed_from_2025 (s : PayrollSector) (d : Day) 
 
 /-- Universal minimum-wage monotonicity: on every day of 2025 and 2026, every sector minimum wage is
     at least the general national minimum wage. -/
-theorem gold_sector_min_wage_ge_general (s : PayrollSector) (d : Day) (hd : day2025Jan1 ≤ d) (hu : d < day2027Jan1) :
+theorem gold_sector_min_wage_ge_general (s : PayrollSector) (d : Day) (hd : day2025Jan1 ≤ d) :
     ∃ genMW secMW,
       generalMinWageBani d = some genMW ∧
       sectorMinWageBani s d = some secMW ∧
       genMW ≤ secMW := by
-  unfold sectorMinWageBani generalMinWageBani
+  unfold sectorMinWageBani
+  rw [generalMinWageBani_eq]
   have hnot : ¬(d < day2025Jan1) := Int.not_lt.mpr hd
-  simp only [hnot, hu, ↓reduceIte]
+  simp only [hnot, ↓reduceIte]
   split
   · cases s <;> exact ⟨405000, _, rfl, rfl, by decide⟩
   · cases s <;> exact ⟨432500, _, rfl, rfl, by decide⟩
@@ -1879,8 +1898,8 @@ theorem gold_slice_disqualifier_short_circuits
     rw [hp]
     dsimp only
     have hgen : ∃ g, generalMinWageBani d = some g := by
-      unfold generalMinWageBani
-      simp only [hnot1, hd2, ↓reduceIte]
+      rw [generalMinWageBani_eq]
+      simp only [hnot1, ↓reduceIte]
       split <;> exact ⟨_, rfl⟩
     rcases hgen with ⟨g, hg⟩
     split
@@ -1896,15 +1915,16 @@ theorem gold_slice_disqualifier_short_circuits
   simp [hwf, hp, hr, hne0, EmploymentKind.isFullTime]
 
 /-- Universal part-time floor reference trajectory (`OUG 156/2024 Art. LXVI(5)` + `OUG 89/2025 Art. III(5)`):
-    `3,750 lei` (2025–H1 2026) -> `4,125 lei` (H2 2026) -> `outside scope` (2027 sunset). -/
+    `3,750 lei` (2025–H1 2026) -> `4,125 lei` (H2 2026) -> `4,325 lei` from 2027, when no exempt amount is left. -/
 theorem gold_part_time_floor_ref_trajectory (d : Day) :
     (day2025Jan1 ≤ d ∧ d < day2026Jul1 → partTimeFloorRefBaseBani d = some 375000) ∧
     (day2026Jul1 ≤ d ∧ d < day2027Jan1 → partTimeFloorRefBaseBani d = some 412500) ∧
-    (day2027Jan1 ≤ d → partTimeFloorRefBaseBani d = none) := by
+    (day2027Jan1 ≤ d → partTimeFloorRefBaseBani d = some 432500) := by
   refine ⟨?_, ?_, ?_⟩
   · intro ⟨h1, h2⟩
     have hn1 : ¬(d < day2025Jan1) := Int.not_lt.mpr h1
-    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani generalMinWageBani sliceWindowParams
+    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani sliceWindowParams
+    rw [generalMinWageBani_eq]
     simp only [hn1, h2, ↓reduceIte]
     by_cases h26 : d < day2026Jan1
     · simp only [h26, ↓reduceIte]; decide
@@ -1913,7 +1933,8 @@ theorem gold_part_time_floor_ref_trajectory (d : Day) :
     have hn1 : ¬(d < day2025Jan1) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : day2025Jan1 < day2026Jul1)) h1)
     have hn26 : ¬(d < day2026Jan1) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : day2026Jan1 < day2026Jul1)) h1)
     have hn26j : ¬(d < day2026Jul1) := Int.not_lt.mpr h1
-    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani generalMinWageBani sliceWindowParams
+    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani sliceWindowParams
+    rw [generalMinWageBani_eq]
     simp only [hn1, hn26, hn26j, h2, ↓reduceIte]
     decide
   · intro h1
@@ -1921,8 +1942,10 @@ theorem gold_part_time_floor_ref_trajectory (d : Day) :
     have hn26 : ¬(d < day2026Jan1) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : day2026Jan1 < day2027Jan1)) h1)
     have hn26j : ¬(d < day2026Jul1) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : day2026Jul1 < day2027Jan1)) h1)
     have hn27 : ¬(d < day2027Jan1) := Int.not_lt.mpr h1
-    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani generalMinWageBani sliceWindowParams
+    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani sliceWindowParams
+    rw [generalMinWageBani_eq]
     simp only [hn1, hn26, hn26j, hn27, ↓reduceIte]
+    decide
 
 /-- Universal personal-deduction zeroing outside `funcția de bază`, for permanent mission abroad
     (`Art. 77(14)`), and for non-residents outside `Art. 59(1)(a)/(2)/(2^1)` (`Art. 77(1)`). -/
@@ -1963,7 +1986,7 @@ theorem gold_pre2025_out_of_scope (s : PayrollSector) (inp : PayrollInput)
     evalMinWage s inp.incomeMonthDay = .blocked (.outOfScope scopeIdPre2025Payroll) ∧
     evalMonthlyPayroll inp = .blocked (.outOfScope scopeIdPre2025Payroll) := by
   have hgen : generalMinWageBani inp.incomeMonthDay = none := by
-    unfold generalMinWageBani; simp [hd]
+    rw [generalMinWageBani_eq]; simp [hd]
   have hsec : sectorMinWageBani s inp.incomeMonthDay = none := by
     unfold sectorMinWageBani; simp [hgen]
   have hlow : lowestActiveMinWageBani inp.incomeMonthDay = none := by
@@ -2075,7 +2098,8 @@ theorem gold_official_mw_payslips_2025_and_h2_2026 :
 /-- **Regression DIV-01, DIV-02, DIV-03, DIV-04 (`Art. 146(5^6)-(5^9)` & `Art. 168(6^1)` Part-Time Floor)**:
     - `DIV-01`: Student age `25` exempt (`< 26`), age `26` NOT exempt; apprentice age `17` exempt (`< 18`), age `18` NOT exempt.
     - `DIV-02`: 2 CIMs cumulating `3,750 lei` in Jun 2026 (and `4,125 lei` in Jul 2026) ARE exempt (`reducedFloor`!);
-      `3,749.99 lei` is NOT exempt; Jan 2027 remains outside the verified payroll period.
+      `3,749.99 lei` is NOT exempt; in Jan 2027 the reference is the full minimum wage of `4,325 lei`, so `4,125 lei`
+      is NOT exempt and `4,325 lei` is.
     - `DIV-03`: Low-pay `partTimePublicService` (`1,500 lei`) incurs `0` employer floor top-up (CIM-only rule!),
       while `partTimeCIM` (`1,500 lei`) incurs employer top-up (`563` CAS + `225` CASS).
     - `DIV-04`: Missing `partTimeFloorStatus = none` blocks with `factKeyPartTimeFloorStatus`; unevidenced student
@@ -2108,7 +2132,12 @@ theorem gold_reg_div01_to_div04_part_time_floor :
       { (noPartTimeExemptions 35) with
         cimContractCount := some 2
         cumulativeCimBaseBani := some 412500
-        evidencedMultipleCims := some true } = .blocked (.outOfScope scopeIdPre2025Payroll) ∧
+        evidencedMultipleCims := some true } = .value false ∧
+    evalPartTimeFloorExempt (ymd 2027 1 15)
+      { (noPartTimeExemptions 35) with
+        cimContractCount := some 2
+        cumulativeCimBaseBani := some 432500
+        evidencedMultipleCims := some true } = .value true ∧
     -- DIV-03: public service vs CIM floor
     holdsOnValue (evalMonthlyPayroll { mwInput2025 with
       incomeMonthDay := ymd 2026 6 15

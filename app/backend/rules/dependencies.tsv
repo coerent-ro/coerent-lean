@@ -1041,10 +1041,10 @@ RoFiscal.L2.Payroll_Gold.compatiblePostedSocialLei	RoFiscal.L2.Payroll_Gold.eval
 RoFiscal.L2.Payroll_Gold.countEligibleDependants	RoFiscal.L2.Payroll_Gold.evalPersonalDeduction	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.day2025Jan1	RoFiscal.L2.Art60_Gold.evalArt60RdInnovationExemption	RoFiscal.L2.Art60_Gold.evalArt60RdInnovationExemption
 RoFiscal.L2.Payroll_Gold.day2026Jan1	RoFiscal.L2.Payroll_Gold.sliceWindowParams	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
-RoFiscal.L2.Payroll_Gold.day2026Jul1	RoFiscal.L2.Payroll_Gold.generalMinWageBani	RoFiscal.L2.Art76_Gold.evalArt76FringeOrderAndCap
+RoFiscal.L2.Payroll_Gold.day2026Jul1	RoFiscal.L2.Payroll_Gold.sliceWindowParams	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.day2026Mar1	RoFiscal.L2.Payroll_Gold.evalOug8PensionAllowance	RoFiscal.L2.Payroll_Gold.evalFringeItem
 RoFiscal.L2.Payroll_Gold.day2027Apr1	RoFiscal.L2.Payroll_Gold.mealVoucherMaxNominalBani	RoFiscal.L2.Payroll_Gold.evalFringeItem
-RoFiscal.L2.Payroll_Gold.day2027Jan1	RoFiscal.L2.Payroll_Gold.generalMinWageBani	RoFiscal.L2.Art76_Gold.evalArt76FringeOrderAndCap
+RoFiscal.L2.Payroll_Gold.day2027Jan1	RoFiscal.L2.Payroll_Gold.sliceWindowParams	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.employerCasRate	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.endOfCalendarMonth	RoFiscal.L2.Payroll_Gold.evalOug8PensionAllowance	RoFiscal.L2.Payroll_Gold.evalFringeItem
 RoFiscal.L2.Payroll_Gold.eurCentsToRonBaniRat	RoFiscal.L2.Payroll_Gold.evalAnnualEurAllowance	RoFiscal.L2.Payroll_Gold.evalFringeItem
