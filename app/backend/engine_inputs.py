@@ -412,6 +412,14 @@ OptionalAmount = Annotated[Decimal | None, Field(ge=0, le=MAX_MONEY_LEI, decimal
 MICRO_REENTRY_BAR_LAST_YEAR = 2025
 
 
+def micro_dated_before_coverage(day: date | None) -> bool:
+    """The microenterprise entry is dated before the first stored microenterprise ceiling. Lean blocks it before
+    it reads any fact, so no fact is asked for it."""
+    return day is not None and day < date.fromisoformat(
+        _dated_parameters()["microenterpriseRevenueCeiling"]["steps"][0]["from"]
+    )
+
+
 @cache
 def _dated_parameters() -> dict[str, dict[str, Any]]:
     """Each dated parameter of data/parameters by the name of its schedule. Lean reads the same tables."""
@@ -530,7 +538,8 @@ class MicroEligibilityInput(FactInput):
         if route == "annual":
             needed.extend(("tax_year", "in_dissolution_with_liquidation", "has_filing_obligation"))
             year = get("tax_year")
-            if isinstance(year, int) and year <= MICRO_REENTRY_BAR_LAST_YEAR and not get("is_existing_micro"):
+            if (isinstance(year, int) and year <= MICRO_REENTRY_BAR_LAST_YEAR and not get("is_existing_micro")
+                    and not micro_dated_before_coverage(date(year, 1, 1))):
                 needed.append("earlier_micro_tax_payer")
         if route == "resume_activity" or (route == "annual" and get("has_filing_obligation") is True):
             if not get("statements_filed_on") and get("statements_unfiled") is not True:
@@ -679,9 +688,7 @@ class MicroEligibilityInput(FactInput):
         """The entry is dated before the first stored microenterprise ceiling. Lean blocks it before it reads
         any amount, so no rate and no wage is asked for."""
         day = date(self.tax_year, 1, 1) if self.entry_route == "annual" else self.registration_day
-        return day is not None and day < date.fromisoformat(
-            _dated_parameters()["microenterpriseRevenueCeiling"]["steps"][0]["from"]
-        )
+        return micro_dated_before_coverage(day)
 
     @property
     def entry_year(self) -> int | None:
