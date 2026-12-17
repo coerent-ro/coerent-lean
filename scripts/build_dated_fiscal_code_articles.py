@@ -38,7 +38,7 @@ CONSOLIDATIONS = [
     (294553, "2025-03-15", "2025-04-04"),
     (305349, "2025-12-31", "2026-01-01"),
 ]
-ARTICLES = ("67", "68^3", "83", "85", "115", "116", "123", "174")
+ARTICLES = ("67", "68^3", "83", "84", "84^1", "85", "111", "115", "116", "123", "174")
 # The first day of an article that entered the Code after 1 January 2025. An earlier consolidation lacks it.
 ENTERED_ON = {"68^3": "2026-01-01"}
 

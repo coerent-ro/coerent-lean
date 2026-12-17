@@ -11,6 +11,8 @@ import RoFiscal.L2.Payroll_Gold
 import RoFiscal.L2.CapGains_Gold
 import RoFiscal.L2.PitSscResidual_Gold
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Income
+import RoFiscal.Parameters.Investment
 
 namespace RoFiscal.L2.Art99_134_Gold
 
@@ -97,7 +99,6 @@ private def scopeIdArt128InvalidRate : Nat := 1280002
 private def scopeIdArt129ExcludedScope : Nat := 1290001
 private def scopeIdArt132InvalidMonth : Nat := 1320001
 
-private def dayArt117Rate70Start : Day := ymd 2024 7 1
 
 private def dayToYmd (z : Day) : Int × Nat × Nat :=
   let z' : Int := z + 719468
@@ -538,11 +539,13 @@ private def art115WithheldByPayerCategory : Art114Category → Bool
   | .landRegisterFactualPossessionTransfer_m1 => false
   | _ => true
 
-private def art115RateForCategory (payDay : Day) (cat : Art114Category) : Rate × Nat :=
+/-- `Art. 115(1)`: the rate withheld on the payment day, read from the dated schedules
+    `participantPersonalBenefitTaxRate` (letters `h)` and `i)`) and `otherSourceIncomeTaxRate`. -/
+private def art115RateForCategory (payDay : Day) (cat : Art114Category) : Verdict Rate :=
   match cat with
   | .shareholderPersonalUseGoodsServices_h | .shareholderOverMarketPayment_i =>
-      if payDay < day2026ReformStart then (rate10Pct, 10) else (rate16Pct, 16)
-  | _ => (rate10Pct, 10)
+      RoFiscal.Parameters.Income.participantPersonalBenefitTaxRate.eval payDay
+  | _ => RoFiscal.Parameters.Investment.otherSourceIncomeTaxRate.eval payDay
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 114(1)-(3)` & `Art. 115(1^1),(1^2),(2^1),(3)`
     (preserving protected `Art. 115(1)` and `Art. 115(2)` in `CapGains_Gold`, + `HG 1/2016 Titlul IV pct. 34`).
@@ -556,7 +559,8 @@ private def art115RateForCategory (payDay : Day) (cat : Art114Category) : Rate �
       character, computes net paid after Art. 66 rounded withholding, and computes exact `Art. 115(3)`
       state-budget remittance deadlines (`CPF Art. 75` & `155(2)`). -/
 def evalArt114_115OtherSourceScopeAndWithholding (inp : Art114_115Input) : Verdict Art114_115Result :=
-  if inp.fallsInArt61aToH || inp.nonTaxableUnderTitleIV then
+  if inp.paymentDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else if inp.fallsInArt61aToH || inp.nonTaxableUnderTitleIV then
     .value {
       collectionChannel := .excludedFromArt114Scope
       isOtherSourceIncomeArt114 := false
@@ -579,8 +583,8 @@ def evalArt114_115OtherSourceScopeAndWithholding (inp : Art114_115Input) : Verdi
       cecBankWithholdsOnAnrpDataArt115_1s2 := false }
     let withhold (base : Nat) : Verdict Art114_115Result :=
       let (y, m, _) := dayToYmd inp.paymentDay
+      Core.Verdict.bind (art115RateForCategory inp.paymentDay inp.category) fun rate =>
       Core.Verdict.bind (monthly25TaxDueVerdict y m) fun dueDay =>
-        let (rate, pct) := art115RateForCategory inp.paymentDay inp.category
         let tax := (base : Rat) * rate.toRat
         let rounded := roundArt66HalfDownRat tax
         let cec := inp.category == .anrpAssignedClaimNotOriginalOwner_k1
@@ -592,7 +596,7 @@ def evalArt114_115OtherSourceScopeAndWithholding (inp : Art114_115Input) : Verdi
               | some true => .cecBankAnrpWithholdingFinal
               | some false => .cecBankAnrpWithholdingAdvanceD212
           taxableGrossBaseExactBani := some (base : Rat)
-          appliedTaxRatePct := some pct
+          appliedTaxRatePct := some (rate.num * 100 / rate.den)
           withheldTaxExactBani := some tax
           withheldTaxArt66Bani := some rounded
           netPaidAfterWithholdingExactBani := some ((inp.grossIncomeBani : Rat) - (rounded : Rat))
@@ -679,8 +683,8 @@ def evalArt117UnidentifiedSourceAssessment (inp : Art117Input) : Verdict Art117R
         totalDecisionPayableBani := none
         assessedByTaxAuthorityDecision := none }
   | some true, some true =>
-      if inp.taxDecisionDay < dayArt117Rate70Start then
-        .blocked (.missing [.historicalText 117 0])
+      if inp.taxDecisionDay < firstCoveredDay then
+        .blocked (.beforeCoverage firstCoveredDay)
       else
         let tax : Rat := (inp.adjustedTaxableBaseBani : Rat) * rate70Pct.toRat
         let taxR : Bani := roundArt66HalfDownRat tax
@@ -935,7 +939,8 @@ def evalArt123s1RedirectionFull (inp : Art123s1Input) : Verdict Art123s1Result :
   let stop := ymKey (inp.optionStartYear + inp.electionDurationYears - 1) endMonth
   let period := ymKey inp.incomeYear inp.incomeMonth
   let amendments := inp.priorElections.filter (·.agreementBeingAmended == some true)
-  if inp.incomeYear < 2024 || inp.optionStartYear < 2024 then
+  if inp.incomeYear < firstCoveredIncomeYear then .blocked (.beforeCoverage firstCoveredDay)
+  else if inp.optionStartYear < 2024 then
     .blocked (.missing [.historicalText 12301 100])
   else if !inp.isSalaryTaxArt78_6Or82_6 then .blocked (.outOfScope scopeIdArt123s1NotSalaryTax)
   else if emp && inp.salaryTaxWithheldAtSource == some false then
@@ -1079,37 +1084,35 @@ def art126NonPeExcluded : List Art126PeFlowItem → Nat
   | [] => 0
   | x :: xs => (if !x.attributableToRomanianPe then x.amountBani else 0) + art126NonPeExcluded xs
 
-private def art129SourceTaxExact (incomeYear : Nat) (s : Art129SourceItem) : Rat :=
+private def art129SourceTaxExact (capitalGainRate : Rate) (s : Art129SourceItem) : Rat :=
   let g : Rat := (s.grossAmountBani.getD 0 : Nat)
   match s.category with
   | .ordinaryRental20PctFlat => (g - g * rate20Pct.toRat) * rate10Pct.toRat
   | .shortTermRooms30PctFlat => (g - g * rate30Pct.toRat) * rate10Pct.toRat
   | .intellectualProperty40PctFlat => (g - g * rate40Pct.toRat) * rate10Pct.toRat
-  | .directCapitalGainsAnnual => (s.taxableAnnualGainArt119Bani.getD 0 : Nat) * (directCapGainsTaxRate incomeYear).toRat
+  | .directCapitalGainsAnnual => (s.taxableAnnualGainArt119Bani.getD 0 : Nat) * capitalGainRate.toRat
   | .realEstateTransferLongTerm1Pct => g * rate1Pct.toRat
   | .realEstateTransferShortTerm3Pct => g * rate3Pct.toRat
   | .otherSource10Pct => g * rate10Pct.toRat
   | .excludedArt126Or127OrTitleVI => 0
 
-private def sumArt129TaxExact (incomeYear : Nat) : List Art129SourceItem → Rat
+private def sumArt129TaxExact (capitalGainRate : Rate) : List Art129SourceItem → Rat
   | [] => 0
-  | s :: ss => art129SourceTaxExact incomeYear s + sumArt129TaxExact incomeYear ss
+  | s :: ss => art129SourceTaxExact capitalGainRate s + sumArt129TaxExact capitalGainRate ss
 
-private def sumArt129TaxArt66 (incomeYear : Nat) : List Art129SourceItem → Bani
+private def sumArt129TaxArt66 (capitalGainRate : Rate) : List Art129SourceItem → Bani
   | [] => 0
-  | s :: ss => roundArt66HalfDownRat (art129SourceTaxExact incomeYear s) + sumArt129TaxArt66 incomeYear ss
+  | s :: ss => roundArt66HalfDownRat (art129SourceTaxExact capitalGainRate s) + sumArt129TaxArt66 capitalGainRate ss
 
 private def realEstate129 (s : Art129SourceItem) : Bool :=
   s.category == .realEstateTransferLongTerm1Pct || s.category == .realEstateTransferShortTerm3Pct
 
 private def evalArt129 (year : Nat) (sources : List Art129SourceItem) : Verdict Art126_129Result :=
+  Core.Verdict.bind (directCapGainsTaxRateInForce year) fun capitalGainRate =>
   if sources.isEmpty || sources.any (fun s => s.category == .excludedArt126Or127OrTitleVI) then
     .blocked (.outOfScope scopeIdArt129ExcludedScope)
   else if year < 2026 && sources.any (fun s => s.category == .shortTermRooms30PctFlat) then
     .blocked (.missing [.historicalText 85 100])
-  else if year < 2023 && sources.any realEstate129 then .blocked (.missing [.historicalText 111 100])
-  else if year < 2024 && sources.any (fun s => s.category == .ordinaryRental20PctFlat) then
-    .blocked (.missing [.historicalText 84 100])
   else if sources.any (fun s =>
       (s.category == .directCapitalGainsAnnual && s.taxWithheldAtSource) ||
       (realEstate129 s && s.taxWithheldAtSource && s.byCourtJudgmentArt111_6 == some true)) then
@@ -1128,8 +1131,8 @@ private def evalArt129 (year : Nat) (sources : List Art129SourceItem) : Verdict 
     let count := (unpaid.filter (fun s => !realEstate129 s || s.byCourtJudgmentArt111_6 == some false)).length
     let result : Art126_129Result := {
       status := .computed
-      totalFinalPitExactBani := some (sumArt129TaxExact year sources)
-      totalFinalPitArt66Bani := some (sumArt129TaxArt66 year sources)
+      totalFinalPitExactBani := some (sumArt129TaxExact capitalGainRate sources)
+      totalFinalPitArt66Bani := some (sumArt129TaxArt66 capitalGainRate sources)
       selfDeclaredSourcesCountArt129_3 := count
       hasNonNotaryRealEstate10DayDeclarationArt111_6 := tenDays
       hasCourtCommunication30DaysArt111_6 := court
@@ -1172,6 +1175,7 @@ private def evalArt128 (inp : Art126_129Input) : Verdict Art126_129Result :=
     self-payment uses the income month or the established treaty-expiry month.
     Annual gains are supplied after Art. 119, never inferred from proceeds. -/
 def evalArt126_129NonResidentIndividuals (inp : Art126_129Input) : Verdict Art126_129Result :=
+  if inp.incomeYear < firstCoveredIncomeYear then .blocked (.beforeCoverage firstCoveredDay) else
   match inp.mode with
   | .art126IndependentViaRomanianPe =>
     match inp.peFlows with
@@ -1190,8 +1194,7 @@ def evalArt126_129NonResidentIndividuals (inp : Art126_129Input) : Verdict Art12
           requiresSelfDeclarationAndPayment := some true
           d212DueDayIfSelfDeclared := some dueDay }
   | .art127DependentActivityInRomania =>
-    if inp.incomeYear < 2024 then .blocked (.missing [.historicalText 127 0])
-    else match inp.dependentTaxableBaseBani, inp.dependentTaxWithheldByRomanianEmployerArt127 with
+    match inp.dependentTaxableBaseBani, inp.dependentTaxWithheldByRomanianEmployerArt127 with
       | none, _ | _, none => .blocked (.missing [.transitionalAct 1270101])
       | some gross, some domestic =>
         let pit := (gross : Rat) * rate10Pct.toRat

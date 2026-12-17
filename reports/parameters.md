@@ -157,13 +157,21 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 ## Investment
 
+### Tax rate withheld on income from other sources, art. 114 alin. (2) lit. a)-g), j)-k^1) and m^2), by the payment date / Cota de impozit reținută pentru veniturile din alte surse, art. 114 alin. (2) lit. a)-g), j)-k^1) și m^2), după data plății
+
+`otherSourceIncomeTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 10 % | Legea nr. 227/2015 | art. 115 alin. (1) | `fiscal_code_dated_articles`, `fiscal_code_official` |
+
 ### Tax rate on the transfer between living persons of real property held up to 3 years, by the transfer date / Cota de impozit la transferul prin acte între vii al proprietăților imobiliare deținute până la 3 ani inclusiv, după data transferului
 
 `propertyTransferShortHoldingTaxRate`
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 3 % | Legea nr. 227/2015 | art. 111 alin. (1) lit. a) | `fiscal_code_official` |
+| 2025-01-01 | 3 % | Legea nr. 227/2015 | art. 111 alin. (1) lit. a) | `fiscal_code_dated_articles`, `fiscal_code_official` |
 
 ### Tax rate on the transfer between living persons of real property held more than 3 years, by the transfer date / Cota de impozit la transferul prin acte între vii al proprietăților imobiliare deținute mai mult de 3 ani, după data transferului
 
@@ -171,7 +179,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 1 % | Legea nr. 227/2015 | art. 111 alin. (1) lit. b) | `fiscal_code_official` |
+| 2025-01-01 | 1 % | Legea nr. 227/2015 | art. 111 alin. (1) lit. b) | `fiscal_code_dated_articles`, `fiscal_code_official` |
 
 ## Payroll
 

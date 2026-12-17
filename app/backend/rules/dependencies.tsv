@@ -557,6 +557,7 @@ RoFiscal.L2.CapGains_Gold.dayToYearMonth	RoFiscal.L2.CapGains_Gold.aggregatePens
 RoFiscal.L2.CapGains_Gold.directCapGainsTaxRate	RoFiscal.L2.Art116_131_Gold.evalArt119AnnualNetCapGain	RoFiscal.L2.Art116_131_Gold.evalArt119AnnualNetCapGain
 RoFiscal.L2.CapGains_Gold.directCapGainsTaxRateInForce	RoFiscal.L2.Art83_98_Gold.evalArt96_98AnnualDirectPortfolio	RoFiscal.L2.Art83_98_Gold.evalArt96_98AnnualDirectPortfolio
 RoFiscal.L2.CapGains_Gold.directGainBucketKey	RoFiscal.L2.CapGains_Gold.sameDirectGainBucket	RoFiscal.L2.CapGains_Gold.evalDirectCapGainsBucket
+RoFiscal.L2.CapGains_Gold.dividendCoveredFrom	RoFiscal.L2.CapGains_Gold.evalDividend	RoFiscal.L2.CapGains_Gold.evalDividend
 RoFiscal.L2.CapGains_Gold.dividendWithholdingRate	RoFiscal.L2.CapGains_Gold.evalDividend	RoFiscal.L2.CapGains_Gold.evalDividend
 RoFiscal.L2.CapGains_Gold.evalAnimalRowsAggregated	RoFiscal.L2.CapGains_Gold.evalAgriNorm	RoFiscal.L2.CapGains_Gold.evalAgriNorm
 RoFiscal.L2.CapGains_Gold.evalCryptoAnnual	RoFiscal.L2.Art116_131_Gold.evalArt116OtherSourceD212	RoFiscal.L2.Art116_131_Gold.evalArt116OtherSourceD212
@@ -588,6 +589,7 @@ RoFiscal.L2.CapGains_Gold.gamblingTaxExact	RoFiscal.L2.CapGains_Gold.evalGamblin
 RoFiscal.L2.CapGains_Gold.insertBrokerLotByDay	RoFiscal.L2.CapGains_Gold.BrokerLedger.buy	RoFiscal.L2.CapGains_Gold.BrokerLedger.buy
 RoFiscal.L2.CapGains_Gold.intMaxZero	RoFiscal.L2.CapGains_Gold.evalAnrpRegularization	RoFiscal.L2.CapGains_Gold.evalAnrpRegularization
 RoFiscal.L2.CapGains_Gold.isLegea170_2026ArtIIIExempt	RoFiscal.L2.Art111_Gold.evalArt111SuccessionTax	RoFiscal.L2.Art111_Gold.evalArt111SuccessionTax
+RoFiscal.L2.CapGains_Gold.otherSourceCoveredFrom	RoFiscal.L2.CapGains_Gold.evalOtherSource	RoFiscal.L2.CapGains_Gold.evalOtherSource
 RoFiscal.L2.CapGains_Gold.ownForestTimberExemptLimitMc	RoFiscal.L2.CapGains_Gold.isOwnForestTimberExempt	RoFiscal.L2.CapGains_Gold.isOwnForestTimberExempt
 RoFiscal.L2.CapGains_Gold.pensionCassAppliesOn	RoFiscal.L2.Art100_110_Gold.evalArt100PrivatePensionFund	RoFiscal.L2.Art100_110_Gold.evalArt100PrivatePensionFund
 RoFiscal.L2.CapGains_Gold.pensionCassWindow	RoFiscal.L2.CapGains_Gold.pensionCassAppliesOn	RoFiscal.L2.Art100_110_Gold.evalArt100PrivatePensionFund
@@ -617,7 +619,6 @@ RoFiscal.L2.CapGains_Gold.scopeAnrpInvalidClaim	RoFiscal.L2.CapGains_Gold.evalAn
 RoFiscal.L2.CapGains_Gold.scopeArt119MalformedVintage	RoFiscal.L2.CapGains_Gold.evalDirectCapGainsBucket	RoFiscal.L2.CapGains_Gold.evalDirectCapGainsBucket
 RoFiscal.L2.CapGains_Gold.scopeArt60SuspensiveInheritancePriority	RoFiscal.L2.CapGains_Gold.evalRealEstate	RoFiscal.L2.CapGains_Gold.evalRealEstate
 RoFiscal.L2.CapGains_Gold.scopeBrokerSaleInvalid	RoFiscal.L2.CapGains_Gold.evalBrokerSale	RoFiscal.L2.CapGains_Gold.evalBrokerSale
-RoFiscal.L2.CapGains_Gold.scopeDividendPre2024	RoFiscal.L2.CapGains_Gold.evalDividend	RoFiscal.L2.CapGains_Gold.evalDividend
 RoFiscal.L2.CapGains_Gold.scopeOtherSourceUseCryptoEntrypoint	RoFiscal.L2.CapGains_Gold.evalOtherSource	RoFiscal.L2.CapGains_Gold.evalOtherSource
 RoFiscal.L2.CapGains_Gold.scopePensionPre2018	RoFiscal.L2.CapGains_Gold.evalMultiRightPensions	RoFiscal.L2.CapGains_Gold.evalMultiRightPensions
 RoFiscal.L2.CapGains_Gold.scopeRealEstateInvalidDate	RoFiscal.L2.CapGains_Gold.evalRealEstate	RoFiscal.L2.CapGains_Gold.evalRealEstate

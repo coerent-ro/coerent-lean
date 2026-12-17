@@ -76,8 +76,6 @@ private def scopeIdArt84s1InvalidRateDay : Nat := 8410201
 private def scopeIdArt84s1InvalidMixedAmounts : Nat := 8410801
 private def scopeIdArt84s1AnnualAmountOnWithholding : Nat := 8410802
 
-private def day2024Jan1 : Day := ymd 2024 1 1
-private def day2024Dec5 : Day := ymd 2024 12 5
 
 /-!
 ## 3. Exact Arithmetic & Calendar Helpers
@@ -268,7 +266,9 @@ private def mkOrdinaryNeedsEvidence (st : Art84OrdinaryRentalStatus) : Art84Ordi
     payers, agricultural leases, short-term room rentals, and independent activities). Uses accrual basis
     independent of collection dates and converts FX rent at the BNR annual average exchange rate (`Art. 84(3^1)`). -/
 def evalArt84OrdinaryRentalAnnual (f : Art84OrdinaryRentalInput) : Verdict Art84OrdinaryRentalResult :=
-  if f.isAgriculturalLease then
+  if f.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if f.isAgriculturalLease then
     .blocked (.outOfScope scopeIdArt84AgriculturalLeaseUseArenda)
   else if f.isShortTermRoomRental then
     if f.incomeYear < 2026 then .blocked (.missing [.historicalText 85 1])
@@ -277,8 +277,6 @@ def evalArt84OrdinaryRentalAnnual (f : Art84OrdinaryRentalInput) : Verdict Art84
     .blocked (.outOfScope scopeIdArt84NotPersonalPatrimony)
   else if f.isPaidByAccountingEntity then
     .blocked (.outOfScope scopeIdArt84PaidByAccountingEntity)
-  else if f.incomeYear < 2024 then
-    .blocked (.missing [.historicalText 84 3])
   else if f.coOwnershipShareNum == 0 || f.coOwnershipShareDen == 0 ||
       f.coOwnershipShareDen < f.coOwnershipShareNum then
     .blocked (.conflict scopeIdArt84InvalidCoOwnershipShare 84)
@@ -527,10 +525,10 @@ private def evalArendaItems (paymentDay : Day) (paymentYear : Int) :
     remittance deadline (25th of next month, Dec 21/preceding working day for November), and confirms REF/accounting
     exemption. -/
 def evalArt84AgriculturalLease (f : Art84ArendaPaymentInput) : Verdict Art84ArendaPaymentResult :=
-  if f.fromPersonalPatrimony == some false then
+  if f.paymentDay < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if f.fromPersonalPatrimony == some false then
     .blocked (.outOfScope scopeIdArt84NotPersonalPatrimony)
-  else if f.paymentDay < day2024Jan1 then
-    .blocked (.missing [.historicalText 84 7])
   else
     let (paymentYear, _, _) := Core.dayToYmd f.paymentDay
     match evalArendaItems f.paymentDay paymentYear f.inKindItems with
@@ -665,12 +663,14 @@ private def isArt84s1ExceptionMode : Art84s1PaymentMode → Bool
     Evaluates personal-patrimony rental income paid by legal persons or other accounting entities
     (excluding agricultural leases and short-term room rentals). Validates `Art. 84^1(2)` preceding-day
     BNR FX dates within the supported holiday calendar, separates standard withholding (`(3)-(6)`, including
-    mixed cash+in-kind payments) from the `2024-12-05` `Art. 84^1(8)` exception (exclusively in-kind rent
+    mixed cash+in-kind payments) from the `Art. 84^1(8)` exception (exclusively in-kind rent
     or guarantee applied to rent), computes 20% lump-sum deduction, net income, 10% tax, monthly CPF Art. 155(2)
     remittance or annual D212 May 25 deadlines, annual `Art. 132(2)` Form 205 deadlines, certificate-on-request
     duties (`(4)`), and recipient REF/accounting exemptions (`(7)`). -/
 def evalArt84s1LegalEntityRental (f : Art84s1RentalInput) : Verdict Art84s1RentalResult :=
-  if f.isAgriculturalLease then
+  if f.paymentOrEventDay < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if f.isAgriculturalLease then
     .blocked (.outOfScope scopeIdArt84s1ArendaExcluded)
   else if f.isShortTermRoomRental then
     if f.paymentOrEventDay < ymd 2026 1 1 then .blocked (.missing [.historicalText 85 1])
@@ -679,10 +679,6 @@ def evalArt84s1LegalEntityRental (f : Art84s1RentalInput) : Verdict Art84s1Renta
     .blocked (.outOfScope scopeIdArt84s1NotAccountingEntity)
   else if f.fromPersonalPatrimony == some false then
     .blocked (.outOfScope scopeIdArt84s1NotPersonalPatrimony)
-  else if f.paymentOrEventDay < day2024Jan1 then
-    .blocked (.missing [.historicalText 8401 1])
-  else if isArt84s1ExceptionMode f.paymentMode && f.paymentOrEventDay < day2024Dec5 then
-    .blocked (.missing [.historicalText 8401 8])
   else if !isArt84s1ExceptionMode f.paymentMode && f.otherAnnualExceptionGrossBani.getD 0 > 0 then
     .blocked (.conflict scopeIdArt84s1AnnualAmountOnWithholding 8401)
   else
@@ -775,7 +771,7 @@ def evalArt84s1LegalEntityRental (f : Art84s1RentalInput) : Verdict Art84s1Renta
                     payerRemittanceDueDay := some remitDue
                     landlordD212DueDay := none
                     payerAnnualArt132s2DueDay := some form205Due
-                    payerMustIssueCertificateOnRequest := some (decide (day2024Dec5 ≤ f.paymentOrEventDay))
+                    payerMustIssueCertificateOnRequest := some true
                     exemptFromFiscalRegister := some true
                     exemptFromAccountingRecords := some true }
 
@@ -815,14 +811,13 @@ deriving DecidableEq, Repr
 /-- Status for `evalArt84RentalRecordsAndFiling`. -/
 inductive Art84RecordsFilingStatus where
   | determined
-  | needsEventDateFor2024Oug138
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt84RentalRecordsAndFiling`. -/
 structure Art84RecordsFilingInput where
   incomeYear : Nat
   arrangement : Art84ArrangementKind
-  /-- Optional event date in `incomeYear`; required in 2024 to test `OUG 138/2024` (`2024-12-05`) obligations. -/
+  /-- Optional event date in `incomeYear`. -/
   eventDay : Option Day
 deriving DecidableEq, Repr
 
@@ -846,8 +841,8 @@ deriving DecidableEq, Repr
     whether the landlord files D212 for income tax, and whether the payer files D112 or annual Form 205 (`Art. 132(2)`)
     and must issue a withholding certificate on request (`Art. 84^1(4)`). -/
 def evalArt84RentalRecordsAndFiling (f : Art84RecordsFilingInput) : Verdict Art84RecordsFilingResult :=
-  if f.incomeYear < 2024 then
-    .blocked (.missing [.historicalText 84 10])
+  if f.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
   else
     let badEventDay :=
       match f.eventDay with
@@ -916,11 +911,8 @@ def evalArt84RentalRecordsAndFiling (f : Art84RecordsFilingInput) : Verdict Art8
             payerMustIssueCertificateOnRequest := some false }
       | .legalEntityCashOrMixed =>
           Core.Verdict.bind (art132s2AnnualDueDateVerdict f.incomeYear) fun form205Due =>
-            let certDuty : Option Bool :=
-              if f.incomeYear ≥ 2025 then some true
-              else f.eventDay.map (fun d => decide (day2024Dec5 ≤ d))
             .value {
-              status := if certDuty.isNone then .needsEventDateFor2024Oug138 else .determined
+              status := .determined
               fiscalRegisterObligation := .exemptArt84s1_7
               exemptFromFiscalRegister := some true
               exemptFromAccountingRecords := some true
@@ -929,53 +921,21 @@ def evalArt84RentalRecordsAndFiling (f : Art84RecordsFilingInput) : Verdict Art8
               landlordD212DueDay := none
               payerAnnualFilingType := .form205WithholdingArt132_2
               payerAnnualArt132s2DueDay := some form205Due
-              payerMustIssueCertificateOnRequest := certDuty }
+              payerMustIssueCertificateOnRequest := some true }
       | .legalEntityExclusivelyInKind | .legalEntityGuaranteeApplied =>
-          if f.incomeYear == 2024 then
-            match f.eventDay with
-            | none =>
-                .value {
-                  status := .needsEventDateFor2024Oug138
-                  fiscalRegisterObligation := .exemptArt84s1_7
-                  exemptFromFiscalRegister := some true
-                  exemptFromAccountingRecords := some true
-                  accommodationOccupancySheetRequired := some false
-                  landlordMustFileD212ForPit := none
-                  landlordD212DueDay := none
-                  payerAnnualFilingType := .undetermined
-                  payerAnnualArt132s2DueDay := none
-                  payerMustIssueCertificateOnRequest := none }
-            | some d =>
-                if d < day2024Dec5 then
-                  .blocked (.missing [.historicalText 8401 8])
-                else
-                  Core.Verdict.bind (d212AnnualDueDateVerdict (f.incomeYear : Int)) fun d212Due =>
-                    Core.Verdict.bind (art132s2AnnualDueDateVerdict f.incomeYear) fun form205Due =>
-                      .value {
-                        status := .determined
-                        fiscalRegisterObligation := .exemptArt84s1_7
-                        exemptFromFiscalRegister := some true
-                        exemptFromAccountingRecords := some true
-                        accommodationOccupancySheetRequired := some false
-                        landlordMustFileD212ForPit := some true
-                        landlordD212DueDay := some d212Due
-                        payerAnnualFilingType := .form205InKindOrGuaranteeArt84s1_9
-                        payerAnnualArt132s2DueDay := some form205Due
-                        payerMustIssueCertificateOnRequest := some false }
-          else
-            Core.Verdict.bind (d212AnnualDueDateVerdict (f.incomeYear : Int)) fun d212Due =>
-              Core.Verdict.bind (art132s2AnnualDueDateVerdict f.incomeYear) fun form205Due =>
-                .value {
-                  status := .determined
-                  fiscalRegisterObligation := .exemptArt84s1_7
-                  exemptFromFiscalRegister := some true
-                  exemptFromAccountingRecords := some true
-                  accommodationOccupancySheetRequired := some false
-                  landlordMustFileD212ForPit := some true
-                  landlordD212DueDay := some d212Due
-                  payerAnnualFilingType := .form205InKindOrGuaranteeArt84s1_9
-                  payerAnnualArt132s2DueDay := some form205Due
-                  payerMustIssueCertificateOnRequest := some false }
+          Core.Verdict.bind (d212AnnualDueDateVerdict (f.incomeYear : Int)) fun d212Due =>
+            Core.Verdict.bind (art132s2AnnualDueDateVerdict f.incomeYear) fun form205Due =>
+              .value {
+                status := .determined
+                fiscalRegisterObligation := .exemptArt84s1_7
+                exemptFromFiscalRegister := some true
+                exemptFromAccountingRecords := some true
+                accommodationOccupancySheetRequired := some false
+                landlordMustFileD212ForPit := some true
+                landlordD212DueDay := some d212Due
+                payerAnnualFilingType := .form205InKindOrGuaranteeArt84s1_9
+                payerAnnualArt132s2DueDay := some form205Due
+                payerMustIssueCertificateOnRequest := some false }
 
 /-!
 ## 9. Kernel-Checked Boundary & Regression Theorems
@@ -1009,7 +969,7 @@ theorem art84_ordinary_rental_regressions :
       | _ => false) = true ∧
     -- (2) Co-ownership 1/3 share of 30,000 lei gross -> 10,000 lei gross share -> 8,000 lei net -> 800 lei PIT.
     (match evalArt84OrdinaryRentalAnnual {
-        incomeYear := 2024, fromPersonalPatrimony := some true,
+        incomeYear := 2029, fromPersonalPatrimony := some true,
         isPaidByAccountingEntity := false, isAgriculturalLease := false,
         isShortTermRoomRental := false, isIndependentActivity := false,
         rentDenomination := .leiContractual 3000000,
@@ -1021,7 +981,7 @@ theorem art84_ordinary_rental_regressions :
           r.taxpayerGrossShareBani == some 1000000 &&
           r.taxpayerNetIncomeBani == some 800000 &&
           r.pitDueArt66Bani == some 80000 &&
-          r.d212DeadlineDay == some (ymd 2025 5 26)
+          r.d212DeadlineDay == some (ymd 2030 5 27)
       | _ => false) = true ∧
     -- (3) Missing BNR annual average rate returns needsBnrAnnualAverageRate with all rates/totals none.
     (match evalArt84OrdinaryRentalAnnual {
@@ -1125,7 +1085,7 @@ theorem art84_arenda_regressions :
 
 /-- Verifies `Art. 84^1(1)-(9)` legal-entity rental: 2027 FX payment (beyond 2025-2026!), invalid FX rate day
     rejected, mixed cash+in-kind stays in withholding, exclusively in-kind & guarantee route to `(8)` D212 + `(9)`
-    Form 205 (including leap-year 2028-02-29 & Saturday-rollover 2026-03-02), pre-2024-12-05 `(8)` blocked,
+    Form 205 (including leap-year 2028-02-29 & Saturday-rollover 2026-03-02), a payment of 2024 blocked before coverage,
     and November CPF Art. 155(2) Dec 19/21. -/
 theorem art84s1_legal_entity_regressions :
     -- (1) 2027 EUR-linked payment: 1,000 EUR at 5.0500 RON/EUR on 2027-11-10 (rateDay 2027-11-09)
@@ -1178,12 +1138,12 @@ theorem art84s1_legal_entity_regressions :
           r.payerAnnualArt132s2DueDay == some (ymd 2026 3 2) &&
           r.payerMustIssueCertificateOnRequest == some false
       | _ => false) = true ∧
-    -- (4) Pre-OUG 138/2024 (2024-11-15 < 2024-12-05) exclusively in-kind is blocked as historical.
+    -- (4) A payment of 2024 is before coverage.
     evalArt84s1LegalEntityRental {
         paymentOrEventDay := ymd 2024 11 15, payerKeepsAccountingRecords := some true,
         fromPersonalPatrimony := some true, isAgriculturalLease := false, isShortTermRoomRental := false,
         paymentMode := .exclusivelyInKind (some 300000),
-        landlordExpensesPaidByTenantBani := 0 } = .blocked (.missing [.historicalText 8401 8]) ∧
+        landlordExpensesPaidByTenantBani := 0 } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- (5) Wrong FX rate date (same day as payment instead of day - 1) is rejected with conflict.
     evalArt84s1LegalEntityRental {
         paymentOrEventDay := ymd 2026 4 10, payerKeepsAccountingRecords := some true,
@@ -1214,7 +1174,7 @@ theorem art84s1_cash_and_annual_rounding :
   decide +kernel
 
 /-- Verifies `Art. 84(10)` & `Art. 84^1(7)` REF/accounting exemptions vs `Art. 85(7)` / `Art. 68^3(7)`
-    revenue-register requirements, 2024 OUG 138/2024 date check, and post-2032 holiday guard. -/
+    revenue-register requirements, the coverage start, and post-2032 holiday guard. -/
 theorem art84_records_and_holiday_guard_regressions :
     (match evalArt84RentalRecordsAndFiling {
         incomeYear := 2026, arrangement := .ordinaryIndividualTenant, eventDay := none } with
@@ -1233,13 +1193,9 @@ theorem art84_records_and_holiday_guard_regressions :
           r.exemptFromAccountingRecords == some true &&
           r.accommodationOccupancySheetRequired == some true
       | _ => false) = true ∧
-    (match evalArt84RentalRecordsAndFiling {
-        incomeYear := 2024, arrangement := .legalEntityGuaranteeApplied, eventDay := none } with
-      | .value r =>
-          r.status == .needsEventDateFor2024Oug138 &&
-          r.landlordMustFileD212ForPit == none &&
-          r.payerAnnualFilingType == .undetermined
-      | _ => false) = true ∧
+    evalArt84RentalRecordsAndFiling {
+        incomeYear := 2024, arrangement := .legalEntityGuaranteeApplied, eventDay := none } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt84RentalRecordsAndFiling {
         incomeYear := 2032, arrangement := .legalEntityCashOrMixed, eventDay := none } =
       .blocked (.missing [.historicalText 139 1]) := by

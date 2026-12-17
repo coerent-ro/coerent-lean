@@ -91,6 +91,136 @@
           }
         }
       },
+      "84": {
+        "heading": "Stabilirea venitului net anual din cedarea folosinței bunurilor",
+        "repealed": false,
+        "amendment_dates": [
+          "2018-01-01",
+          "2021-01-01",
+          "2024-01-01"
+        ],
+        "text": "Stabilirea venitului net anual din cedarea folosinței bunurilor (1) Venitul brut din cedarea folosinței bunurilor din patrimoniul personal, altele decât veniturile plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, din arendarea bunurilor agricole, precum și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, reprezintă totalitatea sumelor în bani și/sau echivalentul în lei al veniturilor în natură stabilite potrivit contractului încheiat între părți, pentru fiecare an fiscal, indiferent de momentul încasării acestora. Venitul brut se majorează cu valoarea cheltuielilor ce cad, conform dispozițiilor legale, în sarcina proprietarului, uzufructuarului sau a altui deținător legal, dacă sunt efectuate de cealaltă parte contractantă. (2) În cazul veniturilor obținute din închirierea bunurilor mobile și imobile din patrimoniul personal, venitul brut se stabilește pe baza chiriei prevăzute în contractul încheiat între părți pentru fiecare an fiscal, indiferent de momentul încasării chiriei. (3) Venitul net anual din cedarea folosinței bunurilor, altul decât cel plătit de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, din arendarea bunurilor agricole, precum și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, se stabilește prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut. (3^1) În situația în care chiria reprezintă echivalentul în lei al unei valute, venitul brut anual se determină pe baza chiriei lunare evaluate la cursul de schimb mediu anual al pieței valutare, comunicat de Banca Națională a României, din anul de realizare a venitului. (4) În cazul veniturilor obținute din arendarea bunurilor agricole din patrimoniul personal, venitul brut se stabilește pe baza raportului juridic/contractului încheiat între părți și reprezintă totalitatea sumelor în bani încasate și/sau echivalentul în lei al veniturilor în natură primite. (5) În cazul în care arenda se exprimă în natură, evaluarea în lei se face pe baza prețurilor medii ale produselor agricole, stabilite prin hotărâri ale consiliilor județene și, respectiv, ale Consiliului General al Municipiului București, ca urmare a propunerilor direcțiilor teritoriale de specialitate ale Ministerului Agriculturii și Dezvoltării Rurale, hotărâri ce trebuie emise înainte de începerea anului fiscal. Aceste hotărâri se transmit, în cadrul aceluiași termen, direcțiilor generale regionale ale finanțelor publice, pentru a fi comunicate unităților fiscale din subordine. (6) În cazul în care prețurile medii ale produselor agricole, stabilite potrivit prevederilor alin. (5) , au fost modificate în cursul anului fiscal de realizare a venitului, potrivit procedurii de la alin. (5) noile prețuri pentru evaluarea în lei a veniturilor din arendă exprimate în natură, pentru determinarea bazei impozabile, se aplică începând cu data de 1 a lunii următoare comunicării acestora către direcțiile generale regionale ale finanțelor publice. (7) Venitul net din arendă se stabilește la fiecare plată prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut. (8) Impozitul pe veniturile din arendă se calculează prin reținere la sursă de către plătitorii de venit la momentul plății venitului, prin aplicarea cotei de 10% asupra venitului net, impozitul fiind final. (9) Impozitul astfel calculat și reținut pentru veniturile din arendă se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut. (10) Contribuabilii care obțin venituri din cedarea folosinței bunurilor nu au obligația completării Registrului de evidență fiscală și de conducere a evidenței contabile. (11) Abrogat.",
+        "text_sha256": "9109d59e4731cddc602a92c8458b8019b2bc64defe357a4a41b2aec92048d916",
+        "paragraphs": {
+          "1": {
+            "text": "Venitul brut din cedarea folosinței bunurilor din patrimoniul personal, altele decât veniturile plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, din arendarea bunurilor agricole, precum și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, reprezintă totalitatea sumelor în bani și/sau echivalentul în lei al veniturilor în natură stabilite potrivit contractului încheiat între părți, pentru fiecare an fiscal, indiferent de momentul încasării acestora. Venitul brut se majorează cu valoarea cheltuielilor ce cad, conform dispozițiilor legale, în sarcina proprietarului, uzufructuarului sau a altui deținător legal, dacă sunt efectuate de cealaltă parte contractantă.",
+            "text_sha256": "396287ef5b556bdc87c46db2d23fa1d6bbf4d7622e55815fb5b94399d316f481",
+            "repealed": false
+          },
+          "2": {
+            "text": "În cazul veniturilor obținute din închirierea bunurilor mobile și imobile din patrimoniul personal, venitul brut se stabilește pe baza chiriei prevăzute în contractul încheiat între părți pentru fiecare an fiscal, indiferent de momentul încasării chiriei.",
+            "text_sha256": "49fad4433dca93eb47750eeb084a020970c0b894e8fc49140edb594eaee70342",
+            "repealed": false
+          },
+          "3": {
+            "text": "Venitul net anual din cedarea folosinței bunurilor, altul decât cel plătit de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, din arendarea bunurilor agricole, precum și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, se stabilește prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut.",
+            "text_sha256": "3650b7bf53b5595d50a37e47db19ed58348fe9363d23efbcead555b9e7af507a",
+            "repealed": false
+          },
+          "3^1": {
+            "text": "În situația în care chiria reprezintă echivalentul în lei al unei valute, venitul brut anual se determină pe baza chiriei lunare evaluate la cursul de schimb mediu anual al pieței valutare, comunicat de Banca Națională a României, din anul de realizare a venitului.",
+            "text_sha256": "e815167571d21709919b666989fd5292ae7fa12849e552c57dedf351a6b5251a",
+            "repealed": false
+          },
+          "4": {
+            "text": "În cazul veniturilor obținute din arendarea bunurilor agricole din patrimoniul personal, venitul brut se stabilește pe baza raportului juridic/contractului încheiat între părți și reprezintă totalitatea sumelor în bani încasate și/sau echivalentul în lei al veniturilor în natură primite.",
+            "text_sha256": "c5bfcf4267b042a17451d0feeb2dc51b9f0a9ac3d18df09d846c0f01c7397777",
+            "repealed": false
+          },
+          "5": {
+            "text": "În cazul în care arenda se exprimă în natură, evaluarea în lei se face pe baza prețurilor medii ale produselor agricole, stabilite prin hotărâri ale consiliilor județene și, respectiv, ale Consiliului General al Municipiului București, ca urmare a propunerilor direcțiilor teritoriale de specialitate ale Ministerului Agriculturii și Dezvoltării Rurale, hotărâri ce trebuie emise înainte de începerea anului fiscal. Aceste hotărâri se transmit, în cadrul aceluiași termen, direcțiilor generale regionale ale finanțelor publice, pentru a fi comunicate unităților fiscale din subordine.",
+            "text_sha256": "d4a1d09c5454464e203f6431293f34fa88dac2589f6dd84f801405852cb9cdfe",
+            "repealed": false
+          },
+          "6": {
+            "text": "În cazul în care prețurile medii ale produselor agricole, stabilite potrivit prevederilor alin. (5) , au fost modificate în cursul anului fiscal de realizare a venitului, potrivit procedurii de la alin. (5) noile prețuri pentru evaluarea în lei a veniturilor din arendă exprimate în natură, pentru determinarea bazei impozabile, se aplică începând cu data de 1 a lunii următoare comunicării acestora către direcțiile generale regionale ale finanțelor publice.",
+            "text_sha256": "9e0d05895a152ba1d4aacd6f7ce1ed93b7a4d9ddc2d3cc6bdb0401d6fa327e15",
+            "repealed": false
+          },
+          "7": {
+            "text": "Venitul net din arendă se stabilește la fiecare plată prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut.",
+            "text_sha256": "8efeed185aa3895bca546a94e70fec42fea26b58d5a8d5b11a83c9a10ffd0cc1",
+            "repealed": false
+          },
+          "8": {
+            "text": "Impozitul pe veniturile din arendă se calculează prin reținere la sursă de către plătitorii de venit la momentul plății venitului, prin aplicarea cotei de 10% asupra venitului net, impozitul fiind final.",
+            "text_sha256": "783fc2e56f89fe9e3d2b51d2992c2e10f38c11fb1b3e94742dc53669be895fc8",
+            "repealed": false
+          },
+          "9": {
+            "text": "Impozitul astfel calculat și reținut pentru veniturile din arendă se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut.",
+            "text_sha256": "72686a9baed59ee9b8bac916955b9b281c217783f816cb62171e8ba247f2ed25",
+            "repealed": false
+          },
+          "10": {
+            "text": "Contribuabilii care obțin venituri din cedarea folosinței bunurilor nu au obligația completării Registrului de evidență fiscală și de conducere a evidenței contabile.",
+            "text_sha256": "ade6965bba6811d82107a9f4ed92b82f305afd05dfae3a31eeba744b504289ef",
+            "repealed": false
+          },
+          "11": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          }
+        }
+      },
+      "84^1": {
+        "heading": "Reguli privind stabilirea impozitului pentru veniturile din cedarea folosinței bunurilor, altele decât cele din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă",
+        "repealed": false,
+        "amendment_dates": [
+          "2024-01-01",
+          "2024-12-05"
+        ],
+        "text": "Reguli privind stabilirea impozitului pentru veniturile din cedarea folosinței bunurilor, altele decât cele din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă (1) În cazul veniturilor din cedarea folosinței bunurilor, altele decât cele din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, venitul brut reprezintă totalitatea sumelor în bani și/sau echivalentul în lei al veniturilor în natură stabilite potrivit contractului încheiat între părți. Venitul brut se majorează cu valoarea cheltuielilor ce cad, conform dispozițiilor legale, în sarcina proprietarului, uzufructuarului sau a altui deținător legal, dacă sunt efectuate de cealaltă parte contractantă. (2) În situația în care chiria reprezintă echivalentul în lei al unei valute, venitul brut se determină pe baza cursului de schimb comunicat de Banca Națională a României, din ziua precedentă celei în care se efectuează plata. (3) Venitul net din cedarea folosinței bunurilor, altul decât venitul din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, se stabilește la fiecare plată, de către plătitorii de venit, persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra acestuia. (4) Plătitorii veniturilor, persoane juridice sau alte entități care au obligația de a conduce evidență contabilă au și obligația de a calcula, reține, declara și plăti impozitul corespunzător sumelor plătite, precum și de a elibera, la solicitarea proprietarului, uzufructuarului sau a altui deținător legal, beneficiar de venit, un document care să ateste cuantumul impozitului pe venit reținut și plătit. (5) Impozitul se calculează prin aplicarea cotei de 10% asupra venitului net și se reține la sursă, de către plătitorii de venituri prevăzuți la alin. (4) , la momentul plății veniturilor. (6) Impozitul calculat și reținut reprezintă impozit final și se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut. (7) Contribuabilii nu au obligația de completare a Registrului de evidență fiscală și de conducere a evidenței contabile. (8) Prin excepție de la prevederile alin. (3)-(6) , în situația în care venitul brut este plătit exclusiv în natură, precum și în cazul sumelor reprezentând garanție utilizată pentru plata chiriei stabilită prin contract, proprietarul, uzufructuarul sau alt deținător legal are obligația să stabilească venitul net anual prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut, precum și să calculeze și să plătească impozitul pe venit. Impozitul anual datorat se stabilește prin depunerea Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice, până la termenul legal de depunere prevăzut la art. 122 alin. (3) . (9) Persoanele juridice sau alte entități care au obligația de a conduce evidență contabilă declară veniturile prevăzute la alin. (8) în declarația prevăzută la art. 132 alin. (2) aferentă anului în care au fost realizate veniturile.",
+        "text_sha256": "cfbd3fb8c8c9a9d3ca4b661a362a421900735acf659912f48368fd54bd98170f",
+        "paragraphs": {
+          "1": {
+            "text": "În cazul veniturilor din cedarea folosinței bunurilor, altele decât cele din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, venitul brut reprezintă totalitatea sumelor în bani și/sau echivalentul în lei al veniturilor în natură stabilite potrivit contractului încheiat între părți. Venitul brut se majorează cu valoarea cheltuielilor ce cad, conform dispozițiilor legale, în sarcina proprietarului, uzufructuarului sau a altui deținător legal, dacă sunt efectuate de cealaltă parte contractantă.",
+            "text_sha256": "65bc2249cd4fb0dfea6da2dbdcd42575a59bbdf1768dd79d3b21d60ab37d4b06",
+            "repealed": false
+          },
+          "2": {
+            "text": "În situația în care chiria reprezintă echivalentul în lei al unei valute, venitul brut se determină pe baza cursului de schimb comunicat de Banca Națională a României, din ziua precedentă celei în care se efectuează plata.",
+            "text_sha256": "6394c9f7e49f3f3f17d00cbcceab6da35b77b80f33c757146ab8edca9dfbd781",
+            "repealed": false
+          },
+          "3": {
+            "text": "Venitul net din cedarea folosinței bunurilor, altul decât venitul din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, se stabilește la fiecare plată, de către plătitorii de venit, persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra acestuia.",
+            "text_sha256": "15b52bf440c8e6d75589148c384d5a80793e14dc23fdb753ad23de1dd58c6563",
+            "repealed": false
+          },
+          "4": {
+            "text": "Plătitorii veniturilor, persoane juridice sau alte entități care au obligația de a conduce evidență contabilă au și obligația de a calcula, reține, declara și plăti impozitul corespunzător sumelor plătite, precum și de a elibera, la solicitarea proprietarului, uzufructuarului sau a altui deținător legal, beneficiar de venit, un document care să ateste cuantumul impozitului pe venit reținut și plătit.",
+            "text_sha256": "b37bf06c96ad24ea6fd8225e16a3369a4b217b0bf298edeb70cf70cdd970c259",
+            "repealed": false
+          },
+          "5": {
+            "text": "Impozitul se calculează prin aplicarea cotei de 10% asupra venitului net și se reține la sursă, de către plătitorii de venituri prevăzuți la alin. (4) , la momentul plății veniturilor.",
+            "text_sha256": "1f835980faa04782a7a3cd494d3acdee77523e534a91411392b5cbe7f6b48ae0",
+            "repealed": false
+          },
+          "6": {
+            "text": "Impozitul calculat și reținut reprezintă impozit final și se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut.",
+            "text_sha256": "2938f262de5b561ec6f393e903830c642a5ab4cb0052ece945009d1e35756f4c",
+            "repealed": false
+          },
+          "7": {
+            "text": "Contribuabilii nu au obligația de completare a Registrului de evidență fiscală și de conducere a evidenței contabile.",
+            "text_sha256": "fa321eca9be90c209f253f01081199b4b7e236c87fd13c8c1b6b5938ed7140df",
+            "repealed": false
+          },
+          "8": {
+            "text": "Prin excepție de la prevederile alin. (3)-(6) , în situația în care venitul brut este plătit exclusiv în natură, precum și în cazul sumelor reprezentând garanție utilizată pentru plata chiriei stabilită prin contract, proprietarul, uzufructuarul sau alt deținător legal are obligația să stabilească venitul net anual prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut, precum și să calculeze și să plătească impozitul pe venit. Impozitul anual datorat se stabilește prin depunerea Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice, până la termenul legal de depunere prevăzut la art. 122 alin. (3) .",
+            "text_sha256": "204a7f418f5c0d0b53667e56c532e6cc940fdc4c8f19a700507944f08bb243ea",
+            "repealed": false
+          },
+          "9": {
+            "text": "Persoanele juridice sau alte entități care au obligația de a conduce evidență contabilă declară veniturile prevăzute la alin. (8) în declarația prevăzută la art. 132 alin. (2) aferentă anului în care au fost realizate veniturile.",
+            "text_sha256": "cf27ea3d3d0d00281301adeaff84cc949e2342533cf6dec40745fc4a332c8556",
+            "repealed": false
+          }
+        }
+      },
       "85": {
         "heading": "Reguli privind stabilirea impozitului pe venitul determinat pe baza normei anuale de venit",
         "repealed": false,
@@ -195,6 +325,155 @@
           "9": {
             "text": "Contribuabilii care obțin venituri determinate pe baza normei anuale de venit nu au obligații de completare a Registrului de evidență fiscală și de conducere a evidenței contabile.",
             "text_sha256": "5ac5c5ab8e4ea00eaf01b3a73c8994164248180b4d9f7b2bed73f2929ef7a8af",
+            "repealed": false
+          }
+        }
+      },
+      "111": {
+        "heading": "Definirea venitului din transferul proprietăților imobiliare din patrimoniul personal",
+        "repealed": false,
+        "amendment_dates": [
+          "2016-06-30",
+          "2021-12-20",
+          "2023-01-01",
+          "2024-12-05"
+        ],
+        "text": "Definirea venitului din transferul proprietăților imobiliare din patrimoniul personal (1) La transferul dreptului de proprietate și al dezmembrămintelor acestuia, prin acte juridice între vii asupra construcțiilor de orice fel și a terenurilor aferente acestora, precum și asupra terenurilor de orice fel fără construcții, contribuabilii datorează un impozit care se calculează la valoarea tranzacției prin aplicarea următoarelor cote: a) 3% pentru construcțiile de orice fel și terenurile aferente acestora, precum și asupra terenurilor de orice fel fără construcții, deținute o perioadă de până la 3 ani inclusiv; b) 1% pentru imobilele descrise la lit. a) , deținute o perioadă mai mare de 3 ani. (2) Impozitul prevăzut la alin. (1) nu se datorează în următoarele cazuri: a) la dobândirea dreptului de proprietate asupra terenurilor și construcțiilor de orice fel, prin reconstituirea dreptului de proprietate în temeiul legilor speciale; b) la dobândirea dreptului de proprietate cu titlul de donație între rude și afini până la gradul al III-lea inclusiv, precum și între soți; c) în cazul actelor de desființare cu efect retroactiv pentru actele de transfer al dreptului de proprietate asupra proprietăților imobiliare; d) la notarea posesiei de fapt în cartea funciară în cadrul procesului de înregistrare sistematică sau sporadică și al intabulării ulterioare a dreptului de proprietate ca efect al notării posesiei de fapt, în condițiile art. 13 și 41 din Legea cadastrului și a publicității imobiliare nr. 7/1996, republicată, cu modificările și completările ulterioare; e) în cazul transferului dreptului de proprietate imobiliară din patrimoniul personal, în condițiile prevederilor Legii nr. 77/2016 privind darea în plată a unor bunuri imobile în vederea stingerii obligațiilor asumate prin credite, pentru o singură operațiune de dare în plată. (2^1) Dispozițiile alin. (2) lit. e) se aplică atât debitorului, cât și codebitorilor, coplătitorilor, garanților personali sau ipotecari ai debitorului, în cazul în care prin operațiunea de dare în plată se transferă dreptul de proprietate imobiliară din patrimoniul personal al acestora. (2^2) Persoanele fizice prevăzute la alin. (2^1) beneficiază de prevederile alin. (2) lit. e) o singură dată, pentru prima operațiune de dare în plată, astfel cum rezultă din registrul prevăzut la alin. (2^3) , indiferent de calitatea pe care acestea o au într-o altă operațiune de dare în plată efectuată în condițiile prevederilor Legii nr. 77/2016. (2^3) Pentru identificarea primei operațiuni de dare în plată, în vederea aplicării prevederilor alin. (2) lit. e) , se înființează la nivelul Uniunii Naționale a Notarilor Publici din România Registrul național notarial de evidență a actelor de dare în plată prevăzute de Legea nr. 77/2016 privind darea în plată a unor bunuri imobile în vederea stingerii obligațiilor asumate prin credite, denumit în continuare RNNEADP, în care se înscriu actele autentificate de notarul public și hotărârile judecătorești de dare în plată emise în conformitate cu prevederile Legii nr. 77/2016. RNNEADP este administrat de Centrul Național de Administrare a Registrelor Naționale Notariale (CNARNN - Infonot). (2^4) În cazul în care darea în plată pentru care se solicită aplicarea prevederilor alin. (2) lit. e) se face prin notarul public, persoanele fizice prevăzute la alin. (2^1) solicită acestuia un certificat eliberat de CNARNN care să ateste faptul că nu s-a mai înregistrat niciun alt act de dare în plată potrivit Legii nr. 77/2016, până la data autentificării actului de dare în plată de către acesta. (2^5) Aplicarea prevederilor alin. (2) lit. e) de către notarul public se efectuează în baza certificatului eliberat potrivit alin. (2^4) . (2^6) Notarii publici care autentifică acte de dare în plată potrivit Legii nr. 77/2016 au obligația să le transmită la RNNEADP în aceeași zi, în vederea înregistrării lor, cu evidențierea distinctă a persoanelor fizice care au calitatea de parte în actul de dare în plată. (2^7) În cazul în care darea în plată pentru care persoanele fizice, prevăzute la alin. (2^1) , solicită aplicarea prevederilor alin. (2) lit. e) se face pe cale judecătorească, acestea au obligația transmiterii unui exemplar al hotărârii judecătorești definitive la CNARNN, în termen de 30 de zile de la data comunicării hotărârii, în vederea înregistrării acesteia în RNNEADP. (2^8) În situația prevăzută la alin. (2^7) , pentru a beneficia de prevederile alin. (2) lit. e) , persoanele fizice prevăzute la alin. (2^1) au obligația depunerii unei cereri la organul fiscal competent, în termen de 90 de zile de la data comunicării hotărârii judecătorești, sub sancțiunea decăderii, la care să anexeze certificatul eliberat de CNARNN, din care să rezulte faptul că hotărârea judecătorească definitivă s-a înregistrat în RNNEADP și nu s-a mai înregistrat niciun alt act de dare în plată potrivit Legii nr. 77/2016, până la data înregistrării hotărârii judecătorești. Certificatul se obține de la CNARNN - Infonot de persoana fizică, direct sau prin intermediul unui notar public. (2^9) Cererea prevăzută la alin. (2^8) va cuprinde cel puțin informații privind: datele de identificare ale contribuabilului, calitatea de parte în cadrul unei hotărâri judecătorești obținute în conformitate cu prevederile Legii nr. 77/2016, numărul și data hotărârii judecătorești definitive, adresa la care este situat bunul imobil înstrăinat care face obiectul transferului dreptului de proprietate ca urmare a actului de dare în plată. (3) Pentru transmisiunea dreptului de proprietate și a dezmembrămintelor acestuia cu titlul de moștenire nu se datorează impozitul prevăzut la alin. (1) , dacă succesiunea este dezbătută și finalizată în termen de 2 ani de la data decesului autorului succesiunii. În cazul nefinalizării procedurii succesorale în termenul prevăzut mai sus, moștenitorii datorează un impozit de 1% calculat la valoarea masei succesorale. (4) Impozitul prevăzut la alin. (1) și (3) se calculează la valoarea declarată de părți în actul prin care se transferă dreptul de proprietate, dezmembrămintele sale sau nuda proprietate. (4^1) Prin excepție de la alin. (4) , în cazul în care valorile declarate de părți în actul prin care se transferă dreptul de proprietate, dezmembrămintele sale sau nuda proprietate sunt inferioare valorilor minime stabilite prin studiul de piață realizat de către camerele notarilor publici cu experți evaluatori autorizați în condițiile legii, baza de calcul al impozitului o reprezintă: a) valoarea minimă stabilită prin studiul de piață în cazul transferului dreptului de proprietate; b) 20% din valoarea minimă stabilită prin studiul de piață, în cazul în care valoarea declarată de părți la constituirea sau transmiterea dezmembrămintelor dreptului de proprietate este inferioară acesteia. Aceeași valoare se va stabili și la stingerea pe cale convențională sau prin consimțământul titularului acestor dezmembrăminte; c) 80% din valoarea minimă stabilită prin studiul de piață, în cazul în care valoarea declarată de părți la transmiterea nudei proprietăți este inferioară acesteia. (5) Camerele notarilor publici actualizează cel puțin o dată pe an studiile de piață întocmite de experți evaluatori autorizați în condițiile legii, care trebuie să conțină informații privind valorile minime consemnate pe piața imobiliară specifică în anul precedent, și le comunică direcțiilor generale regionale ale finanțelor publice din cadrul A.N.A.F. (6) Impozitul prevăzut la alin. (1) și (3) se calculează și se încasează de notarul public înainte de autentificarea actului sau, după caz, întocmirea încheierii de finalizare a succesiunii. Impozitul calculat și încasat se plătește până la data de 25 inclusiv a lunii următoare celei în care a fost încasat. În cazul în care transferul dreptului de proprietate sau al dezmembrămintelor acestuia, pentru situațiile prevăzute la alin. (1) și (3) , se realizează prin hotărâre judecătorească ori prin altă procedură, impozitul prevăzut la alin. (1) și (3) se calculează și se încasează de către organul fiscal competent, pe baza deciziei de impunere în termen de 60 de zile de la data comunicării deciziei. Instanțele judecătorești care pronunță hotărâri judecătorești rămase definitive și irevocabile/hotărâri judecătorești definitive și executorii comunică organului fiscal competent hotărârea și documentația aferentă în termen de 30 de zile de la data hotărârii judecătorești rămase definitive și irevocabile/hotărârii judecătorești definitive și executorii. Pentru alte proceduri decât cea notarială sau judecătorească contribuabilul are obligația de a declara venitul obținut în maximum 10 zile de la data transferului, la organul fiscal competent, în vederea calculării impozitului. În cazul transferului prin executare silită impozitul datorat de contribuabilul din patrimoniul căruia a fost transferată proprietatea imobiliară se calculează și se încasează de către organul fiscal competent, pe baza deciziei de impunere în termen de 60 de zile de la data comunicării deciziei. (6^1) În cazul veniturilor din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, persoanele fizice beneficiare datorează impozit pentru veniturile determinate și încasate ulterior autentificării actului notarial prin care se transferă dezmembrămintele dreptului de proprietate. Impozitul se calculează de către contribuabili, la momentul încasării venitului, prin aplicarea cotei prevăzute la alin. (1) , utilizată la data autentificării actului notarial, asupra bazei de calcul egală cu venitul încasat. Impozitul astfel calculat se declară de contribuabili până la data de 25 inclusiv a lunii următoare trimestrului în care a fost încasat venitul, prin depunerea la organul fiscal competent a Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, iar plata impozitului datorat se efectuează în cadrul aceluiași termen. (6^2) În cazul persoanelor fizice care încasează venituri din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, realizat prin hotărâre judecătorească definitivă ori prin altă procedură prevăzută de lege, impozitul datorat pentru veniturile determinate și încasate ulterior transferului dezmembrămintelor dreptului de proprietate prin hotărâre judecătorească definitivă sau alt act juridic prevăzut de lege se calculează de contribuabili prin aplicarea cotei prevăzute la alin. (1) lit. a) , asupra bazei de calcul egală cu venitul încasat, iar obligațiile de calcul, declarare și de plată sunt cele prevăzute la alin. (6^1) . (6^3) În cazul contribuabililor care încasează venituri din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, ca urmare a dobândirii, prin acte între vii sau pentru cauză de moarte, a dreptului de proprietate asupra unei proprietăți imobiliare care a făcut obiectul unui transfer al dezmembrămintelor dreptului de proprietate sub condiție suspensivă, impozitul se calculează prin aplicarea cotei prevăzute la alin. (1) lit. a) , asupra bazei de calcul egală cu venitul încasat, iar obligațiile de calcul, declarare și de plată sunt cele prevăzute la alin. (6^1) . (6^4) Prin excepție de la prevederile alin. (6^1)-(6^3) , în cazul veniturilor din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, plătitorii acestor venituri au obligația de a calcula, reține, declara și plăti impozitul corespunzător sumelor plătite. (6^5) Plătitorii de venituri prevăzuți la alin. (6^4) calculează impozitul prin aplicarea cotei prevăzute la alin. (6^1)-(6^3) , după caz, asupra bazei de calcul egală cu venitul plătit și îl rețin la sursă, la momentul plății veniturilor. (6^6) Impozitul calculat și reținut potrivit prevederilor alin. (6^4) și (6^5) reprezintă impozit final, se declară și se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut. (6^7) În situația prevăzută la alin. (6^4) , persoanele fizice beneficiare de venit nu au obligația depunerii Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă. (6^8) Modelul, conținutul, modalitatea de depunere și de gestionare a Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă se aprobă prin ordin al președintelui Agenției Naționale de Administrare Fiscală. (7) Impozitul stabilit în condițiile alin. (1) și (3) se distribuie astfel: a) o cotă de 50% se face venit la bugetul de stat; b) o cotă de 50% se face venit la bugetul unităților administrativ-teritoriale pe teritoriul cărora se află bunurile imobile ce au făcut obiectul înstrăinării. (7^1) Prin excepție de la prevederile alin. (7) , impozitul stabilit în condițiile alin. (6^1)-(6^5) se face integral venit la bugetul de stat. (8) Procedura de calculare, încasare și plată a impozitului perceput în condițiile alin. (1) și (3) , precum și obligațiile declarative se stabilesc prin norme metodologice emise prin ordin comun al ministrului finanțelor publice și al ministrului justiției, cu consultarea Uniunii Naționale a Notarilor Publici din România.",
+        "text_sha256": "5ee46ee6cc9599e821ac387280cddee7cc99525cad89b17a183828c592fe98c2",
+        "paragraphs": {
+          "1": {
+            "text": "La transferul dreptului de proprietate și al dezmembrămintelor acestuia, prin acte juridice între vii asupra construcțiilor de orice fel și a terenurilor aferente acestora, precum și asupra terenurilor de orice fel fără construcții, contribuabilii datorează un impozit care se calculează la valoarea tranzacției prin aplicarea următoarelor cote: a) 3% pentru construcțiile de orice fel și terenurile aferente acestora, precum și asupra terenurilor de orice fel fără construcții, deținute o perioadă de până la 3 ani inclusiv; b) 1% pentru imobilele descrise la lit. a) , deținute o perioadă mai mare de 3 ani.",
+            "text_sha256": "72e3ffec169bd7c16e420d14336cfe8599950047f51c6ecb427c5a5d6c0eca60",
+            "repealed": false
+          },
+          "2": {
+            "text": "Impozitul prevăzut la alin. (1) nu se datorează în următoarele cazuri: a) la dobândirea dreptului de proprietate asupra terenurilor și construcțiilor de orice fel, prin reconstituirea dreptului de proprietate în temeiul legilor speciale; b) la dobândirea dreptului de proprietate cu titlul de donație între rude și afini până la gradul al III-lea inclusiv, precum și între soți; c) în cazul actelor de desființare cu efect retroactiv pentru actele de transfer al dreptului de proprietate asupra proprietăților imobiliare; d) la notarea posesiei de fapt în cartea funciară în cadrul procesului de înregistrare sistematică sau sporadică și al intabulării ulterioare a dreptului de proprietate ca efect al notării posesiei de fapt, în condițiile art. 13 și 41 din Legea cadastrului și a publicității imobiliare nr. 7/1996, republicată, cu modificările și completările ulterioare; e) în cazul transferului dreptului de proprietate imobiliară din patrimoniul personal, în condițiile prevederilor Legii nr. 77/2016 privind darea în plată a unor bunuri imobile în vederea stingerii obligațiilor asumate prin credite, pentru o singură operațiune de dare în plată.",
+            "text_sha256": "0209c20f5bfeef2445bcf57330ca360d5c0acf145eb641623641a14f45354e6e",
+            "repealed": false
+          },
+          "2^1": {
+            "text": "Dispozițiile alin. (2) lit. e) se aplică atât debitorului, cât și codebitorilor, coplătitorilor, garanților personali sau ipotecari ai debitorului, în cazul în care prin operațiunea de dare în plată se transferă dreptul de proprietate imobiliară din patrimoniul personal al acestora.",
+            "text_sha256": "f76d8e9c4600d883a16218ade5125af5a2fd481ff295de1fe3f663c3f6a1c4a7",
+            "repealed": false
+          },
+          "2^2": {
+            "text": "Persoanele fizice prevăzute la alin. (2^1) beneficiază de prevederile alin. (2) lit. e) o singură dată, pentru prima operațiune de dare în plată, astfel cum rezultă din registrul prevăzut la alin. (2^3) , indiferent de calitatea pe care acestea o au într-o altă operațiune de dare în plată efectuată în condițiile prevederilor Legii nr. 77/2016.",
+            "text_sha256": "cd72a4baaf24ef32c8f993254d8f67d9a9bbce74bc58978e97721270598e7ce1",
+            "repealed": false
+          },
+          "2^3": {
+            "text": "Pentru identificarea primei operațiuni de dare în plată, în vederea aplicării prevederilor alin. (2) lit. e) , se înființează la nivelul Uniunii Naționale a Notarilor Publici din România Registrul național notarial de evidență a actelor de dare în plată prevăzute de Legea nr. 77/2016 privind darea în plată a unor bunuri imobile în vederea stingerii obligațiilor asumate prin credite, denumit în continuare RNNEADP, în care se înscriu actele autentificate de notarul public și hotărârile judecătorești de dare în plată emise în conformitate cu prevederile Legii nr. 77/2016. RNNEADP este administrat de Centrul Național de Administrare a Registrelor Naționale Notariale (CNARNN - Infonot).",
+            "text_sha256": "109378b62816073caa67323750b1162441e316a64b03c00b34d20c2aa9b23c65",
+            "repealed": false
+          },
+          "2^4": {
+            "text": "În cazul în care darea în plată pentru care se solicită aplicarea prevederilor alin. (2) lit. e) se face prin notarul public, persoanele fizice prevăzute la alin. (2^1) solicită acestuia un certificat eliberat de CNARNN care să ateste faptul că nu s-a mai înregistrat niciun alt act de dare în plată potrivit Legii nr. 77/2016, până la data autentificării actului de dare în plată de către acesta.",
+            "text_sha256": "5c1d1abfcf9b4a5b2f42b078e5c80fe29f911acb0e660e36b647b2456be4cdcf",
+            "repealed": false
+          },
+          "2^5": {
+            "text": "Aplicarea prevederilor alin. (2) lit. e) de către notarul public se efectuează în baza certificatului eliberat potrivit alin. (2^4) .",
+            "text_sha256": "d968f865bcc99f44131d922d6cb074dd62ff4b84a8041528580bffac0900e283",
+            "repealed": false
+          },
+          "2^6": {
+            "text": "Notarii publici care autentifică acte de dare în plată potrivit Legii nr. 77/2016 au obligația să le transmită la RNNEADP în aceeași zi, în vederea înregistrării lor, cu evidențierea distinctă a persoanelor fizice care au calitatea de parte în actul de dare în plată.",
+            "text_sha256": "98929a2a126d5b82ead9ff83e75d6feaa216af6cbf06c64eb9fb0d5414ec9e61",
+            "repealed": false
+          },
+          "2^7": {
+            "text": "În cazul în care darea în plată pentru care persoanele fizice, prevăzute la alin. (2^1) , solicită aplicarea prevederilor alin. (2) lit. e) se face pe cale judecătorească, acestea au obligația transmiterii unui exemplar al hotărârii judecătorești definitive la CNARNN, în termen de 30 de zile de la data comunicării hotărârii, în vederea înregistrării acesteia în RNNEADP.",
+            "text_sha256": "9f057258eb4998aef5dc78a8e4cd2dfd4e266f72df37fec9515b46082b70ecf7",
+            "repealed": false
+          },
+          "2^8": {
+            "text": "În situația prevăzută la alin. (2^7) , pentru a beneficia de prevederile alin. (2) lit. e) , persoanele fizice prevăzute la alin. (2^1) au obligația depunerii unei cereri la organul fiscal competent, în termen de 90 de zile de la data comunicării hotărârii judecătorești, sub sancțiunea decăderii, la care să anexeze certificatul eliberat de CNARNN, din care să rezulte faptul că hotărârea judecătorească definitivă s-a înregistrat în RNNEADP și nu s-a mai înregistrat niciun alt act de dare în plată potrivit Legii nr. 77/2016, până la data înregistrării hotărârii judecătorești. Certificatul se obține de la CNARNN - Infonot de persoana fizică, direct sau prin intermediul unui notar public.",
+            "text_sha256": "d322d76883fc061473ec515f05f13440ee5fd7929467782b750a67ece77db733",
+            "repealed": false
+          },
+          "2^9": {
+            "text": "Cererea prevăzută la alin. (2^8) va cuprinde cel puțin informații privind: datele de identificare ale contribuabilului, calitatea de parte în cadrul unei hotărâri judecătorești obținute în conformitate cu prevederile Legii nr. 77/2016, numărul și data hotărârii judecătorești definitive, adresa la care este situat bunul imobil înstrăinat care face obiectul transferului dreptului de proprietate ca urmare a actului de dare în plată.",
+            "text_sha256": "c9fe50dc3824ee407742ccae47a83597d4e0a739128841bff76be63d5e9fc713",
+            "repealed": false
+          },
+          "3": {
+            "text": "Pentru transmisiunea dreptului de proprietate și a dezmembrămintelor acestuia cu titlul de moștenire nu se datorează impozitul prevăzut la alin. (1) , dacă succesiunea este dezbătută și finalizată în termen de 2 ani de la data decesului autorului succesiunii. În cazul nefinalizării procedurii succesorale în termenul prevăzut mai sus, moștenitorii datorează un impozit de 1% calculat la valoarea masei succesorale.",
+            "text_sha256": "6cd58d647d0f65c7568cd3545d37f310f65e5f5ca0ff5f400a402f9dc048a63e",
+            "repealed": false
+          },
+          "4": {
+            "text": "Impozitul prevăzut la alin. (1) și (3) se calculează la valoarea declarată de părți în actul prin care se transferă dreptul de proprietate, dezmembrămintele sale sau nuda proprietate.",
+            "text_sha256": "971813dc29b4b73d5b3f0b02112807de350cc1622c565e144cdd102ead24d686",
+            "repealed": false
+          },
+          "4^1": {
+            "text": "Prin excepție de la alin. (4) , în cazul în care valorile declarate de părți în actul prin care se transferă dreptul de proprietate, dezmembrămintele sale sau nuda proprietate sunt inferioare valorilor minime stabilite prin studiul de piață realizat de către camerele notarilor publici cu experți evaluatori autorizați în condițiile legii, baza de calcul al impozitului o reprezintă: a) valoarea minimă stabilită prin studiul de piață în cazul transferului dreptului de proprietate; b) 20% din valoarea minimă stabilită prin studiul de piață, în cazul în care valoarea declarată de părți la constituirea sau transmiterea dezmembrămintelor dreptului de proprietate este inferioară acesteia. Aceeași valoare se va stabili și la stingerea pe cale convențională sau prin consimțământul titularului acestor dezmembrăminte; c) 80% din valoarea minimă stabilită prin studiul de piață, în cazul în care valoarea declarată de părți la transmiterea nudei proprietăți este inferioară acesteia.",
+            "text_sha256": "2177d8d46e5723b200323fc0660a3d50445fc4906973706355d3823730b51135",
+            "repealed": false
+          },
+          "5": {
+            "text": "Camerele notarilor publici actualizează cel puțin o dată pe an studiile de piață întocmite de experți evaluatori autorizați în condițiile legii, care trebuie să conțină informații privind valorile minime consemnate pe piața imobiliară specifică în anul precedent, și le comunică direcțiilor generale regionale ale finanțelor publice din cadrul A.N.A.F.",
+            "text_sha256": "87d91b22586d37818cb80fd4db9c11756b51961f0119052da489e501ff79efd6",
+            "repealed": false
+          },
+          "6": {
+            "text": "Impozitul prevăzut la alin. (1) și (3) se calculează și se încasează de notarul public înainte de autentificarea actului sau, după caz, întocmirea încheierii de finalizare a succesiunii. Impozitul calculat și încasat se plătește până la data de 25 inclusiv a lunii următoare celei în care a fost încasat. În cazul în care transferul dreptului de proprietate sau al dezmembrămintelor acestuia, pentru situațiile prevăzute la alin. (1) și (3) , se realizează prin hotărâre judecătorească ori prin altă procedură, impozitul prevăzut la alin. (1) și (3) se calculează și se încasează de către organul fiscal competent, pe baza deciziei de impunere în termen de 60 de zile de la data comunicării deciziei. Instanțele judecătorești care pronunță hotărâri judecătorești rămase definitive și irevocabile/hotărâri judecătorești definitive și executorii comunică organului fiscal competent hotărârea și documentația aferentă în termen de 30 de zile de la data hotărârii judecătorești rămase definitive și irevocabile/hotărârii judecătorești definitive și executorii. Pentru alte proceduri decât cea notarială sau judecătorească contribuabilul are obligația de a declara venitul obținut în maximum 10 zile de la data transferului, la organul fiscal competent, în vederea calculării impozitului. În cazul transferului prin executare silită impozitul datorat de contribuabilul din patrimoniul căruia a fost transferată proprietatea imobiliară se calculează și se încasează de către organul fiscal competent, pe baza deciziei de impunere în termen de 60 de zile de la data comunicării deciziei.",
+            "text_sha256": "5ed3fc629661986c5f195ba57bb61b3b2102b7bde3a941b89a534935e0b7a0cb",
+            "repealed": false
+          },
+          "6^1": {
+            "text": "În cazul veniturilor din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, persoanele fizice beneficiare datorează impozit pentru veniturile determinate și încasate ulterior autentificării actului notarial prin care se transferă dezmembrămintele dreptului de proprietate. Impozitul se calculează de către contribuabili, la momentul încasării venitului, prin aplicarea cotei prevăzute la alin. (1) , utilizată la data autentificării actului notarial, asupra bazei de calcul egală cu venitul încasat. Impozitul astfel calculat se declară de contribuabili până la data de 25 inclusiv a lunii următoare trimestrului în care a fost încasat venitul, prin depunerea la organul fiscal competent a Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, iar plata impozitului datorat se efectuează în cadrul aceluiași termen.",
+            "text_sha256": "cb39e4404e491b9c09c61b3ed4eaec46b6c1c5145fa8b0ab4258fa993137c5bf",
+            "repealed": false
+          },
+          "6^2": {
+            "text": "În cazul persoanelor fizice care încasează venituri din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, realizat prin hotărâre judecătorească definitivă ori prin altă procedură prevăzută de lege, impozitul datorat pentru veniturile determinate și încasate ulterior transferului dezmembrămintelor dreptului de proprietate prin hotărâre judecătorească definitivă sau alt act juridic prevăzut de lege se calculează de contribuabili prin aplicarea cotei prevăzute la alin. (1) lit. a) , asupra bazei de calcul egală cu venitul încasat, iar obligațiile de calcul, declarare și de plată sunt cele prevăzute la alin. (6^1) .",
+            "text_sha256": "bf2a5094e489c2be73bde8862321df5f78a95156e4ca6df3661dc8e8cd1895cf",
+            "repealed": false
+          },
+          "6^3": {
+            "text": "În cazul contribuabililor care încasează venituri din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, ca urmare a dobândirii, prin acte între vii sau pentru cauză de moarte, a dreptului de proprietate asupra unei proprietăți imobiliare care a făcut obiectul unui transfer al dezmembrămintelor dreptului de proprietate sub condiție suspensivă, impozitul se calculează prin aplicarea cotei prevăzute la alin. (1) lit. a) , asupra bazei de calcul egală cu venitul încasat, iar obligațiile de calcul, declarare și de plată sunt cele prevăzute la alin. (6^1) .",
+            "text_sha256": "ff4951968bd086ee5b564d2deb31a6040e0d88ef12f0357ade13e8ff8521cba4",
+            "repealed": false
+          },
+          "6^4": {
+            "text": "Prin excepție de la prevederile alin. (6^1)-(6^3) , în cazul veniturilor din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, plătitorii acestor venituri au obligația de a calcula, reține, declara și plăti impozitul corespunzător sumelor plătite.",
+            "text_sha256": "a75e6e476d47d0c7f5ae84e5a6f1c380150207a98f987a937dea94d5060c4293",
+            "repealed": false
+          },
+          "6^5": {
+            "text": "Plătitorii de venituri prevăzuți la alin. (6^4) calculează impozitul prin aplicarea cotei prevăzute la alin. (6^1)-(6^3) , după caz, asupra bazei de calcul egală cu venitul plătit și îl rețin la sursă, la momentul plății veniturilor.",
+            "text_sha256": "14faf66b1f9c22c3521587296b1bdb9cf0554f94baa0aad3ca6befc972caee1d",
+            "repealed": false
+          },
+          "6^6": {
+            "text": "Impozitul calculat și reținut potrivit prevederilor alin. (6^4) și (6^5) reprezintă impozit final, se declară și se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut.",
+            "text_sha256": "cd0bbae3c4d20ff33d09b464e80197e2450d91bfe8df92ba83209216a551412a",
+            "repealed": false
+          },
+          "6^7": {
+            "text": "În situația prevăzută la alin. (6^4) , persoanele fizice beneficiare de venit nu au obligația depunerii Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă.",
+            "text_sha256": "83e2a37da68e286ebcce09ac65afd9ee1c96e2e4bb8fc40fcf0f2bd7b9670818",
+            "repealed": false
+          },
+          "6^8": {
+            "text": "Modelul, conținutul, modalitatea de depunere și de gestionare a Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă se aprobă prin ordin al președintelui Agenției Naționale de Administrare Fiscală.",
+            "text_sha256": "eab546d45a5651e8e315d3fda866ff396a3fbf8fef2c883611137a542417d7af",
+            "repealed": false
+          },
+          "7": {
+            "text": "Impozitul stabilit în condițiile alin. (1) și (3) se distribuie astfel: a) o cotă de 50% se face venit la bugetul de stat; b) o cotă de 50% se face venit la bugetul unităților administrativ-teritoriale pe teritoriul cărora se află bunurile imobile ce au făcut obiectul înstrăinării.",
+            "text_sha256": "86edd3d12cfb88fe6dc425f8e697474d059cefdcf038b8ecd5300f809ada04cc",
+            "repealed": false
+          },
+          "7^1": {
+            "text": "Prin excepție de la prevederile alin. (7) , impozitul stabilit în condițiile alin. (6^1)-(6^5) se face integral venit la bugetul de stat.",
+            "text_sha256": "802a3e9b24858487f6e14754a63963da5071537a49393624f998d5be8c206458",
+            "repealed": false
+          },
+          "8": {
+            "text": "Procedura de calculare, încasare și plată a impozitului perceput în condițiile alin. (1) și (3) , precum și obligațiile declarative se stabilesc prin norme metodologice emise prin ordin comun al ministrului finanțelor publice și al ministrului justiției, cu consultarea Uniunii Naționale a Notarilor Publici din România.",
+            "text_sha256": "847cfd7495ccfbeb24a2577d040dafb1a5dd84d5a4e996351f5c88abda6bfb2e",
             "repealed": false
           }
         }
@@ -578,6 +857,136 @@
           }
         }
       },
+      "84": {
+        "heading": "Stabilirea venitului net anual din cedarea folosinței bunurilor",
+        "repealed": false,
+        "amendment_dates": [
+          "2018-01-01",
+          "2021-01-01",
+          "2024-01-01"
+        ],
+        "text": "Stabilirea venitului net anual din cedarea folosinței bunurilor (1) Venitul brut din cedarea folosinței bunurilor din patrimoniul personal, altele decât veniturile plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, din arendarea bunurilor agricole, precum și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, reprezintă totalitatea sumelor în bani și/sau echivalentul în lei al veniturilor în natură stabilite potrivit contractului încheiat între părți, pentru fiecare an fiscal, indiferent de momentul încasării acestora. Venitul brut se majorează cu valoarea cheltuielilor ce cad, conform dispozițiilor legale, în sarcina proprietarului, uzufructuarului sau a altui deținător legal, dacă sunt efectuate de cealaltă parte contractantă. (2) În cazul veniturilor obținute din închirierea bunurilor mobile și imobile din patrimoniul personal, venitul brut se stabilește pe baza chiriei prevăzute în contractul încheiat între părți pentru fiecare an fiscal, indiferent de momentul încasării chiriei. (3) Venitul net anual din cedarea folosinței bunurilor, altul decât cel plătit de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, din arendarea bunurilor agricole, precum și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, se stabilește prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut. (3^1) În situația în care chiria reprezintă echivalentul în lei al unei valute, venitul brut anual se determină pe baza chiriei lunare evaluate la cursul de schimb mediu anual al pieței valutare, comunicat de Banca Națională a României, din anul de realizare a venitului. (4) În cazul veniturilor obținute din arendarea bunurilor agricole din patrimoniul personal, venitul brut se stabilește pe baza raportului juridic/contractului încheiat între părți și reprezintă totalitatea sumelor în bani încasate și/sau echivalentul în lei al veniturilor în natură primite. (5) În cazul în care arenda se exprimă în natură, evaluarea în lei se face pe baza prețurilor medii ale produselor agricole, stabilite prin hotărâri ale consiliilor județene și, respectiv, ale Consiliului General al Municipiului București, ca urmare a propunerilor direcțiilor teritoriale de specialitate ale Ministerului Agriculturii și Dezvoltării Rurale, hotărâri ce trebuie emise înainte de începerea anului fiscal. Aceste hotărâri se transmit, în cadrul aceluiași termen, direcțiilor generale regionale ale finanțelor publice, pentru a fi comunicate unităților fiscale din subordine. (6) În cazul în care prețurile medii ale produselor agricole, stabilite potrivit prevederilor alin. (5) , au fost modificate în cursul anului fiscal de realizare a venitului, potrivit procedurii de la alin. (5) noile prețuri pentru evaluarea în lei a veniturilor din arendă exprimate în natură, pentru determinarea bazei impozabile, se aplică începând cu data de 1 a lunii următoare comunicării acestora către direcțiile generale regionale ale finanțelor publice. (7) Venitul net din arendă se stabilește la fiecare plată prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut. (8) Impozitul pe veniturile din arendă se calculează prin reținere la sursă de către plătitorii de venit la momentul plății venitului, prin aplicarea cotei de 10% asupra venitului net, impozitul fiind final. (9) Impozitul astfel calculat și reținut pentru veniturile din arendă se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut. (10) Contribuabilii care obțin venituri din cedarea folosinței bunurilor nu au obligația completării Registrului de evidență fiscală și de conducere a evidenței contabile. (11) Abrogat.",
+        "text_sha256": "9109d59e4731cddc602a92c8458b8019b2bc64defe357a4a41b2aec92048d916",
+        "paragraphs": {
+          "1": {
+            "text": "Venitul brut din cedarea folosinței bunurilor din patrimoniul personal, altele decât veniturile plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, din arendarea bunurilor agricole, precum și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, reprezintă totalitatea sumelor în bani și/sau echivalentul în lei al veniturilor în natură stabilite potrivit contractului încheiat între părți, pentru fiecare an fiscal, indiferent de momentul încasării acestora. Venitul brut se majorează cu valoarea cheltuielilor ce cad, conform dispozițiilor legale, în sarcina proprietarului, uzufructuarului sau a altui deținător legal, dacă sunt efectuate de cealaltă parte contractantă.",
+            "text_sha256": "396287ef5b556bdc87c46db2d23fa1d6bbf4d7622e55815fb5b94399d316f481",
+            "repealed": false
+          },
+          "2": {
+            "text": "În cazul veniturilor obținute din închirierea bunurilor mobile și imobile din patrimoniul personal, venitul brut se stabilește pe baza chiriei prevăzute în contractul încheiat între părți pentru fiecare an fiscal, indiferent de momentul încasării chiriei.",
+            "text_sha256": "49fad4433dca93eb47750eeb084a020970c0b894e8fc49140edb594eaee70342",
+            "repealed": false
+          },
+          "3": {
+            "text": "Venitul net anual din cedarea folosinței bunurilor, altul decât cel plătit de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, din arendarea bunurilor agricole, precum și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, se stabilește prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut.",
+            "text_sha256": "3650b7bf53b5595d50a37e47db19ed58348fe9363d23efbcead555b9e7af507a",
+            "repealed": false
+          },
+          "3^1": {
+            "text": "În situația în care chiria reprezintă echivalentul în lei al unei valute, venitul brut anual se determină pe baza chiriei lunare evaluate la cursul de schimb mediu anual al pieței valutare, comunicat de Banca Națională a României, din anul de realizare a venitului.",
+            "text_sha256": "e815167571d21709919b666989fd5292ae7fa12849e552c57dedf351a6b5251a",
+            "repealed": false
+          },
+          "4": {
+            "text": "În cazul veniturilor obținute din arendarea bunurilor agricole din patrimoniul personal, venitul brut se stabilește pe baza raportului juridic/contractului încheiat între părți și reprezintă totalitatea sumelor în bani încasate și/sau echivalentul în lei al veniturilor în natură primite.",
+            "text_sha256": "c5bfcf4267b042a17451d0feeb2dc51b9f0a9ac3d18df09d846c0f01c7397777",
+            "repealed": false
+          },
+          "5": {
+            "text": "În cazul în care arenda se exprimă în natură, evaluarea în lei se face pe baza prețurilor medii ale produselor agricole, stabilite prin hotărâri ale consiliilor județene și, respectiv, ale Consiliului General al Municipiului București, ca urmare a propunerilor direcțiilor teritoriale de specialitate ale Ministerului Agriculturii și Dezvoltării Rurale, hotărâri ce trebuie emise înainte de începerea anului fiscal. Aceste hotărâri se transmit, în cadrul aceluiași termen, direcțiilor generale regionale ale finanțelor publice, pentru a fi comunicate unităților fiscale din subordine.",
+            "text_sha256": "d4a1d09c5454464e203f6431293f34fa88dac2589f6dd84f801405852cb9cdfe",
+            "repealed": false
+          },
+          "6": {
+            "text": "În cazul în care prețurile medii ale produselor agricole, stabilite potrivit prevederilor alin. (5) , au fost modificate în cursul anului fiscal de realizare a venitului, potrivit procedurii de la alin. (5) noile prețuri pentru evaluarea în lei a veniturilor din arendă exprimate în natură, pentru determinarea bazei impozabile, se aplică începând cu data de 1 a lunii următoare comunicării acestora către direcțiile generale regionale ale finanțelor publice.",
+            "text_sha256": "9e0d05895a152ba1d4aacd6f7ce1ed93b7a4d9ddc2d3cc6bdb0401d6fa327e15",
+            "repealed": false
+          },
+          "7": {
+            "text": "Venitul net din arendă se stabilește la fiecare plată prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut.",
+            "text_sha256": "8efeed185aa3895bca546a94e70fec42fea26b58d5a8d5b11a83c9a10ffd0cc1",
+            "repealed": false
+          },
+          "8": {
+            "text": "Impozitul pe veniturile din arendă se calculează prin reținere la sursă de către plătitorii de venit la momentul plății venitului, prin aplicarea cotei de 10% asupra venitului net, impozitul fiind final.",
+            "text_sha256": "783fc2e56f89fe9e3d2b51d2992c2e10f38c11fb1b3e94742dc53669be895fc8",
+            "repealed": false
+          },
+          "9": {
+            "text": "Impozitul astfel calculat și reținut pentru veniturile din arendă se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut.",
+            "text_sha256": "72686a9baed59ee9b8bac916955b9b281c217783f816cb62171e8ba247f2ed25",
+            "repealed": false
+          },
+          "10": {
+            "text": "Contribuabilii care obțin venituri din cedarea folosinței bunurilor nu au obligația completării Registrului de evidență fiscală și de conducere a evidenței contabile.",
+            "text_sha256": "ade6965bba6811d82107a9f4ed92b82f305afd05dfae3a31eeba744b504289ef",
+            "repealed": false
+          },
+          "11": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          }
+        }
+      },
+      "84^1": {
+        "heading": "Reguli privind stabilirea impozitului pentru veniturile din cedarea folosinței bunurilor, altele decât cele din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă",
+        "repealed": false,
+        "amendment_dates": [
+          "2024-01-01",
+          "2024-12-05"
+        ],
+        "text": "Reguli privind stabilirea impozitului pentru veniturile din cedarea folosinței bunurilor, altele decât cele din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă (1) În cazul veniturilor din cedarea folosinței bunurilor, altele decât cele din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, venitul brut reprezintă totalitatea sumelor în bani și/sau echivalentul în lei al veniturilor în natură stabilite potrivit contractului încheiat între părți. Venitul brut se majorează cu valoarea cheltuielilor ce cad, conform dispozițiilor legale, în sarcina proprietarului, uzufructuarului sau a altui deținător legal, dacă sunt efectuate de cealaltă parte contractantă. (2) În situația în care chiria reprezintă echivalentul în lei al unei valute, venitul brut se determină pe baza cursului de schimb comunicat de Banca Națională a României, din ziua precedentă celei în care se efectuează plata. (3) Venitul net din cedarea folosinței bunurilor, altul decât venitul din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, se stabilește la fiecare plată, de către plătitorii de venit, persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra acestuia. (4) Plătitorii veniturilor, persoane juridice sau alte entități care au obligația de a conduce evidență contabilă au și obligația de a calcula, reține, declara și plăti impozitul corespunzător sumelor plătite, precum și de a elibera, la solicitarea proprietarului, uzufructuarului sau a altui deținător legal, beneficiar de venit, un document care să ateste cuantumul impozitului pe venit reținut și plătit. (5) Impozitul se calculează prin aplicarea cotei de 10% asupra venitului net și se reține la sursă, de către plătitorii de venituri prevăzuți la alin. (4) , la momentul plății veniturilor. (6) Impozitul calculat și reținut reprezintă impozit final și se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut. (7) Contribuabilii nu au obligația de completare a Registrului de evidență fiscală și de conducere a evidenței contabile. (8) Prin excepție de la prevederile alin. (3)-(6) , în situația în care venitul brut este plătit exclusiv în natură, precum și în cazul sumelor reprezentând garanție utilizată pentru plata chiriei stabilită prin contract, proprietarul, uzufructuarul sau alt deținător legal are obligația să stabilească venitul net anual prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut, precum și să calculeze și să plătească impozitul pe venit. Impozitul anual datorat se stabilește prin depunerea Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice, până la termenul legal de depunere prevăzut la art. 122 alin. (3) . (9) Persoanele juridice sau alte entități care au obligația de a conduce evidență contabilă declară veniturile prevăzute la alin. (8) în declarația prevăzută la art. 132 alin. (2) aferentă anului în care au fost realizate veniturile.",
+        "text_sha256": "cfbd3fb8c8c9a9d3ca4b661a362a421900735acf659912f48368fd54bd98170f",
+        "paragraphs": {
+          "1": {
+            "text": "În cazul veniturilor din cedarea folosinței bunurilor, altele decât cele din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, venitul brut reprezintă totalitatea sumelor în bani și/sau echivalentul în lei al veniturilor în natură stabilite potrivit contractului încheiat între părți. Venitul brut se majorează cu valoarea cheltuielilor ce cad, conform dispozițiilor legale, în sarcina proprietarului, uzufructuarului sau a altui deținător legal, dacă sunt efectuate de cealaltă parte contractantă.",
+            "text_sha256": "65bc2249cd4fb0dfea6da2dbdcd42575a59bbdf1768dd79d3b21d60ab37d4b06",
+            "repealed": false
+          },
+          "2": {
+            "text": "În situația în care chiria reprezintă echivalentul în lei al unei valute, venitul brut se determină pe baza cursului de schimb comunicat de Banca Națională a României, din ziua precedentă celei în care se efectuează plata.",
+            "text_sha256": "6394c9f7e49f3f3f17d00cbcceab6da35b77b80f33c757146ab8edca9dfbd781",
+            "repealed": false
+          },
+          "3": {
+            "text": "Venitul net din cedarea folosinței bunurilor, altul decât venitul din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, se stabilește la fiecare plată, de către plătitorii de venit, persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra acestuia.",
+            "text_sha256": "15b52bf440c8e6d75589148c384d5a80793e14dc23fdb753ad23de1dd58c6563",
+            "repealed": false
+          },
+          "4": {
+            "text": "Plătitorii veniturilor, persoane juridice sau alte entități care au obligația de a conduce evidență contabilă au și obligația de a calcula, reține, declara și plăti impozitul corespunzător sumelor plătite, precum și de a elibera, la solicitarea proprietarului, uzufructuarului sau a altui deținător legal, beneficiar de venit, un document care să ateste cuantumul impozitului pe venit reținut și plătit.",
+            "text_sha256": "b37bf06c96ad24ea6fd8225e16a3369a4b217b0bf298edeb70cf70cdd970c259",
+            "repealed": false
+          },
+          "5": {
+            "text": "Impozitul se calculează prin aplicarea cotei de 10% asupra venitului net și se reține la sursă, de către plătitorii de venituri prevăzuți la alin. (4) , la momentul plății veniturilor.",
+            "text_sha256": "1f835980faa04782a7a3cd494d3acdee77523e534a91411392b5cbe7f6b48ae0",
+            "repealed": false
+          },
+          "6": {
+            "text": "Impozitul calculat și reținut reprezintă impozit final și se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut.",
+            "text_sha256": "2938f262de5b561ec6f393e903830c642a5ab4cb0052ece945009d1e35756f4c",
+            "repealed": false
+          },
+          "7": {
+            "text": "Contribuabilii nu au obligația de completare a Registrului de evidență fiscală și de conducere a evidenței contabile.",
+            "text_sha256": "fa321eca9be90c209f253f01081199b4b7e236c87fd13c8c1b6b5938ed7140df",
+            "repealed": false
+          },
+          "8": {
+            "text": "Prin excepție de la prevederile alin. (3)-(6) , în situația în care venitul brut este plătit exclusiv în natură, precum și în cazul sumelor reprezentând garanție utilizată pentru plata chiriei stabilită prin contract, proprietarul, uzufructuarul sau alt deținător legal are obligația să stabilească venitul net anual prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut, precum și să calculeze și să plătească impozitul pe venit. Impozitul anual datorat se stabilește prin depunerea Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice, până la termenul legal de depunere prevăzut la art. 122 alin. (3) .",
+            "text_sha256": "204a7f418f5c0d0b53667e56c532e6cc940fdc4c8f19a700507944f08bb243ea",
+            "repealed": false
+          },
+          "9": {
+            "text": "Persoanele juridice sau alte entități care au obligația de a conduce evidență contabilă declară veniturile prevăzute la alin. (8) în declarația prevăzută la art. 132 alin. (2) aferentă anului în care au fost realizate veniturile.",
+            "text_sha256": "cf27ea3d3d0d00281301adeaff84cc949e2342533cf6dec40745fc4a332c8556",
+            "repealed": false
+          }
+        }
+      },
       "85": {
         "heading": "Reguli privind stabilirea impozitului pe venitul determinat pe baza normei anuale de venit",
         "repealed": false,
@@ -682,6 +1091,155 @@
           "9": {
             "text": "Contribuabilii care obțin venituri determinate pe baza normei anuale de venit nu au obligații de completare a Registrului de evidență fiscală și de conducere a evidenței contabile.",
             "text_sha256": "5ac5c5ab8e4ea00eaf01b3a73c8994164248180b4d9f7b2bed73f2929ef7a8af",
+            "repealed": false
+          }
+        }
+      },
+      "111": {
+        "heading": "Definirea venitului din transferul proprietăților imobiliare din patrimoniul personal",
+        "repealed": false,
+        "amendment_dates": [
+          "2016-06-30",
+          "2021-12-20",
+          "2023-01-01",
+          "2024-12-05"
+        ],
+        "text": "Definirea venitului din transferul proprietăților imobiliare din patrimoniul personal (1) La transferul dreptului de proprietate și al dezmembrămintelor acestuia, prin acte juridice între vii asupra construcțiilor de orice fel și a terenurilor aferente acestora, precum și asupra terenurilor de orice fel fără construcții, contribuabilii datorează un impozit care se calculează la valoarea tranzacției prin aplicarea următoarelor cote: a) 3% pentru construcțiile de orice fel și terenurile aferente acestora, precum și asupra terenurilor de orice fel fără construcții, deținute o perioadă de până la 3 ani inclusiv; b) 1% pentru imobilele descrise la lit. a) , deținute o perioadă mai mare de 3 ani. (2) Impozitul prevăzut la alin. (1) nu se datorează în următoarele cazuri: a) la dobândirea dreptului de proprietate asupra terenurilor și construcțiilor de orice fel, prin reconstituirea dreptului de proprietate în temeiul legilor speciale; b) la dobândirea dreptului de proprietate cu titlul de donație între rude și afini până la gradul al III-lea inclusiv, precum și între soți; c) în cazul actelor de desființare cu efect retroactiv pentru actele de transfer al dreptului de proprietate asupra proprietăților imobiliare; d) la notarea posesiei de fapt în cartea funciară în cadrul procesului de înregistrare sistematică sau sporadică și al intabulării ulterioare a dreptului de proprietate ca efect al notării posesiei de fapt, în condițiile art. 13 și 41 din Legea cadastrului și a publicității imobiliare nr. 7/1996, republicată, cu modificările și completările ulterioare; e) în cazul transferului dreptului de proprietate imobiliară din patrimoniul personal, în condițiile prevederilor Legii nr. 77/2016 privind darea în plată a unor bunuri imobile în vederea stingerii obligațiilor asumate prin credite, pentru o singură operațiune de dare în plată. (2^1) Dispozițiile alin. (2) lit. e) se aplică atât debitorului, cât și codebitorilor, coplătitorilor, garanților personali sau ipotecari ai debitorului, în cazul în care prin operațiunea de dare în plată se transferă dreptul de proprietate imobiliară din patrimoniul personal al acestora. (2^2) Persoanele fizice prevăzute la alin. (2^1) beneficiază de prevederile alin. (2) lit. e) o singură dată, pentru prima operațiune de dare în plată, astfel cum rezultă din registrul prevăzut la alin. (2^3) , indiferent de calitatea pe care acestea o au într-o altă operațiune de dare în plată efectuată în condițiile prevederilor Legii nr. 77/2016. (2^3) Pentru identificarea primei operațiuni de dare în plată, în vederea aplicării prevederilor alin. (2) lit. e) , se înființează la nivelul Uniunii Naționale a Notarilor Publici din România Registrul național notarial de evidență a actelor de dare în plată prevăzute de Legea nr. 77/2016 privind darea în plată a unor bunuri imobile în vederea stingerii obligațiilor asumate prin credite, denumit în continuare RNNEADP, în care se înscriu actele autentificate de notarul public și hotărârile judecătorești de dare în plată emise în conformitate cu prevederile Legii nr. 77/2016. RNNEADP este administrat de Centrul Național de Administrare a Registrelor Naționale Notariale (CNARNN - Infonot). (2^4) În cazul în care darea în plată pentru care se solicită aplicarea prevederilor alin. (2) lit. e) se face prin notarul public, persoanele fizice prevăzute la alin. (2^1) solicită acestuia un certificat eliberat de CNARNN care să ateste faptul că nu s-a mai înregistrat niciun alt act de dare în plată potrivit Legii nr. 77/2016, până la data autentificării actului de dare în plată de către acesta. (2^5) Aplicarea prevederilor alin. (2) lit. e) de către notarul public se efectuează în baza certificatului eliberat potrivit alin. (2^4) . (2^6) Notarii publici care autentifică acte de dare în plată potrivit Legii nr. 77/2016 au obligația să le transmită la RNNEADP în aceeași zi, în vederea înregistrării lor, cu evidențierea distinctă a persoanelor fizice care au calitatea de parte în actul de dare în plată. (2^7) În cazul în care darea în plată pentru care persoanele fizice, prevăzute la alin. (2^1) , solicită aplicarea prevederilor alin. (2) lit. e) se face pe cale judecătorească, acestea au obligația transmiterii unui exemplar al hotărârii judecătorești definitive la CNARNN, în termen de 30 de zile de la data comunicării hotărârii, în vederea înregistrării acesteia în RNNEADP. (2^8) În situația prevăzută la alin. (2^7) , pentru a beneficia de prevederile alin. (2) lit. e) , persoanele fizice prevăzute la alin. (2^1) au obligația depunerii unei cereri la organul fiscal competent, în termen de 90 de zile de la data comunicării hotărârii judecătorești, sub sancțiunea decăderii, la care să anexeze certificatul eliberat de CNARNN, din care să rezulte faptul că hotărârea judecătorească definitivă s-a înregistrat în RNNEADP și nu s-a mai înregistrat niciun alt act de dare în plată potrivit Legii nr. 77/2016, până la data înregistrării hotărârii judecătorești. Certificatul se obține de la CNARNN - Infonot de persoana fizică, direct sau prin intermediul unui notar public. (2^9) Cererea prevăzută la alin. (2^8) va cuprinde cel puțin informații privind: datele de identificare ale contribuabilului, calitatea de parte în cadrul unei hotărâri judecătorești obținute în conformitate cu prevederile Legii nr. 77/2016, numărul și data hotărârii judecătorești definitive, adresa la care este situat bunul imobil înstrăinat care face obiectul transferului dreptului de proprietate ca urmare a actului de dare în plată. (3) Pentru transmisiunea dreptului de proprietate și a dezmembrămintelor acestuia cu titlul de moștenire nu se datorează impozitul prevăzut la alin. (1) , dacă succesiunea este dezbătută și finalizată în termen de 2 ani de la data decesului autorului succesiunii. În cazul nefinalizării procedurii succesorale în termenul prevăzut mai sus, moștenitorii datorează un impozit de 1% calculat la valoarea masei succesorale. (4) Impozitul prevăzut la alin. (1) și (3) se calculează la valoarea declarată de părți în actul prin care se transferă dreptul de proprietate, dezmembrămintele sale sau nuda proprietate. (4^1) Prin excepție de la alin. (4) , în cazul în care valorile declarate de părți în actul prin care se transferă dreptul de proprietate, dezmembrămintele sale sau nuda proprietate sunt inferioare valorilor minime stabilite prin studiul de piață realizat de către camerele notarilor publici cu experți evaluatori autorizați în condițiile legii, baza de calcul al impozitului o reprezintă: a) valoarea minimă stabilită prin studiul de piață în cazul transferului dreptului de proprietate; b) 20% din valoarea minimă stabilită prin studiul de piață, în cazul în care valoarea declarată de părți la constituirea sau transmiterea dezmembrămintelor dreptului de proprietate este inferioară acesteia. Aceeași valoare se va stabili și la stingerea pe cale convențională sau prin consimțământul titularului acestor dezmembrăminte; c) 80% din valoarea minimă stabilită prin studiul de piață, în cazul în care valoarea declarată de părți la transmiterea nudei proprietăți este inferioară acesteia. (5) Camerele notarilor publici actualizează cel puțin o dată pe an studiile de piață întocmite de experți evaluatori autorizați în condițiile legii, care trebuie să conțină informații privind valorile minime consemnate pe piața imobiliară specifică în anul precedent, și le comunică direcțiilor generale regionale ale finanțelor publice din cadrul A.N.A.F. (6) Impozitul prevăzut la alin. (1) și (3) se calculează și se încasează de notarul public înainte de autentificarea actului sau, după caz, întocmirea încheierii de finalizare a succesiunii. Impozitul calculat și încasat se plătește până la data de 25 inclusiv a lunii următoare celei în care a fost încasat. În cazul în care transferul dreptului de proprietate sau al dezmembrămintelor acestuia, pentru situațiile prevăzute la alin. (1) și (3) , se realizează prin hotărâre judecătorească ori prin altă procedură, impozitul prevăzut la alin. (1) și (3) se calculează și se încasează de către organul fiscal competent, pe baza deciziei de impunere în termen de 60 de zile de la data comunicării deciziei. Instanțele judecătorești care pronunță hotărâri judecătorești rămase definitive și irevocabile/hotărâri judecătorești definitive și executorii comunică organului fiscal competent hotărârea și documentația aferentă în termen de 30 de zile de la data hotărârii judecătorești rămase definitive și irevocabile/hotărârii judecătorești definitive și executorii. Pentru alte proceduri decât cea notarială sau judecătorească contribuabilul are obligația de a declara venitul obținut în maximum 10 zile de la data transferului, la organul fiscal competent, în vederea calculării impozitului. În cazul transferului prin executare silită impozitul datorat de contribuabilul din patrimoniul căruia a fost transferată proprietatea imobiliară se calculează și se încasează de către organul fiscal competent, pe baza deciziei de impunere în termen de 60 de zile de la data comunicării deciziei. (6^1) În cazul veniturilor din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, persoanele fizice beneficiare datorează impozit pentru veniturile determinate și încasate ulterior autentificării actului notarial prin care se transferă dezmembrămintele dreptului de proprietate. Impozitul se calculează de către contribuabili, la momentul încasării venitului, prin aplicarea cotei prevăzute la alin. (1) , utilizată la data autentificării actului notarial, asupra bazei de calcul egală cu venitul încasat. Impozitul astfel calculat se declară de contribuabili până la data de 25 inclusiv a lunii următoare trimestrului în care a fost încasat venitul, prin depunerea la organul fiscal competent a Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, iar plata impozitului datorat se efectuează în cadrul aceluiași termen. (6^2) În cazul persoanelor fizice care încasează venituri din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, realizat prin hotărâre judecătorească definitivă ori prin altă procedură prevăzută de lege, impozitul datorat pentru veniturile determinate și încasate ulterior transferului dezmembrămintelor dreptului de proprietate prin hotărâre judecătorească definitivă sau alt act juridic prevăzut de lege se calculează de contribuabili prin aplicarea cotei prevăzute la alin. (1) lit. a) , asupra bazei de calcul egală cu venitul încasat, iar obligațiile de calcul, declarare și de plată sunt cele prevăzute la alin. (6^1) . (6^3) În cazul contribuabililor care încasează venituri din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, ca urmare a dobândirii, prin acte între vii sau pentru cauză de moarte, a dreptului de proprietate asupra unei proprietăți imobiliare care a făcut obiectul unui transfer al dezmembrămintelor dreptului de proprietate sub condiție suspensivă, impozitul se calculează prin aplicarea cotei prevăzute la alin. (1) lit. a) , asupra bazei de calcul egală cu venitul încasat, iar obligațiile de calcul, declarare și de plată sunt cele prevăzute la alin. (6^1) . (6^4) Prin excepție de la prevederile alin. (6^1)-(6^3) , în cazul veniturilor din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, plătitorii acestor venituri au obligația de a calcula, reține, declara și plăti impozitul corespunzător sumelor plătite. (6^5) Plătitorii de venituri prevăzuți la alin. (6^4) calculează impozitul prin aplicarea cotei prevăzute la alin. (6^1)-(6^3) , după caz, asupra bazei de calcul egală cu venitul plătit și îl rețin la sursă, la momentul plății veniturilor. (6^6) Impozitul calculat și reținut potrivit prevederilor alin. (6^4) și (6^5) reprezintă impozit final, se declară și se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut. (6^7) În situația prevăzută la alin. (6^4) , persoanele fizice beneficiare de venit nu au obligația depunerii Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă. (6^8) Modelul, conținutul, modalitatea de depunere și de gestionare a Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă se aprobă prin ordin al președintelui Agenției Naționale de Administrare Fiscală. (7) Impozitul stabilit în condițiile alin. (1) și (3) se distribuie astfel: a) o cotă de 50% se face venit la bugetul de stat; b) o cotă de 50% se face venit la bugetul unităților administrativ-teritoriale pe teritoriul cărora se află bunurile imobile ce au făcut obiectul înstrăinării. (7^1) Prin excepție de la prevederile alin. (7) , impozitul stabilit în condițiile alin. (6^1)-(6^5) se face integral venit la bugetul de stat. (8) Procedura de calculare, încasare și plată a impozitului perceput în condițiile alin. (1) și (3) , precum și obligațiile declarative se stabilesc prin norme metodologice emise prin ordin comun al ministrului finanțelor publice și al ministrului justiției, cu consultarea Uniunii Naționale a Notarilor Publici din România.",
+        "text_sha256": "5ee46ee6cc9599e821ac387280cddee7cc99525cad89b17a183828c592fe98c2",
+        "paragraphs": {
+          "1": {
+            "text": "La transferul dreptului de proprietate și al dezmembrămintelor acestuia, prin acte juridice între vii asupra construcțiilor de orice fel și a terenurilor aferente acestora, precum și asupra terenurilor de orice fel fără construcții, contribuabilii datorează un impozit care se calculează la valoarea tranzacției prin aplicarea următoarelor cote: a) 3% pentru construcțiile de orice fel și terenurile aferente acestora, precum și asupra terenurilor de orice fel fără construcții, deținute o perioadă de până la 3 ani inclusiv; b) 1% pentru imobilele descrise la lit. a) , deținute o perioadă mai mare de 3 ani.",
+            "text_sha256": "72e3ffec169bd7c16e420d14336cfe8599950047f51c6ecb427c5a5d6c0eca60",
+            "repealed": false
+          },
+          "2": {
+            "text": "Impozitul prevăzut la alin. (1) nu se datorează în următoarele cazuri: a) la dobândirea dreptului de proprietate asupra terenurilor și construcțiilor de orice fel, prin reconstituirea dreptului de proprietate în temeiul legilor speciale; b) la dobândirea dreptului de proprietate cu titlul de donație între rude și afini până la gradul al III-lea inclusiv, precum și între soți; c) în cazul actelor de desființare cu efect retroactiv pentru actele de transfer al dreptului de proprietate asupra proprietăților imobiliare; d) la notarea posesiei de fapt în cartea funciară în cadrul procesului de înregistrare sistematică sau sporadică și al intabulării ulterioare a dreptului de proprietate ca efect al notării posesiei de fapt, în condițiile art. 13 și 41 din Legea cadastrului și a publicității imobiliare nr. 7/1996, republicată, cu modificările și completările ulterioare; e) în cazul transferului dreptului de proprietate imobiliară din patrimoniul personal, în condițiile prevederilor Legii nr. 77/2016 privind darea în plată a unor bunuri imobile în vederea stingerii obligațiilor asumate prin credite, pentru o singură operațiune de dare în plată.",
+            "text_sha256": "0209c20f5bfeef2445bcf57330ca360d5c0acf145eb641623641a14f45354e6e",
+            "repealed": false
+          },
+          "2^1": {
+            "text": "Dispozițiile alin. (2) lit. e) se aplică atât debitorului, cât și codebitorilor, coplătitorilor, garanților personali sau ipotecari ai debitorului, în cazul în care prin operațiunea de dare în plată se transferă dreptul de proprietate imobiliară din patrimoniul personal al acestora.",
+            "text_sha256": "f76d8e9c4600d883a16218ade5125af5a2fd481ff295de1fe3f663c3f6a1c4a7",
+            "repealed": false
+          },
+          "2^2": {
+            "text": "Persoanele fizice prevăzute la alin. (2^1) beneficiază de prevederile alin. (2) lit. e) o singură dată, pentru prima operațiune de dare în plată, astfel cum rezultă din registrul prevăzut la alin. (2^3) , indiferent de calitatea pe care acestea o au într-o altă operațiune de dare în plată efectuată în condițiile prevederilor Legii nr. 77/2016.",
+            "text_sha256": "cd72a4baaf24ef32c8f993254d8f67d9a9bbce74bc58978e97721270598e7ce1",
+            "repealed": false
+          },
+          "2^3": {
+            "text": "Pentru identificarea primei operațiuni de dare în plată, în vederea aplicării prevederilor alin. (2) lit. e) , se înființează la nivelul Uniunii Naționale a Notarilor Publici din România Registrul național notarial de evidență a actelor de dare în plată prevăzute de Legea nr. 77/2016 privind darea în plată a unor bunuri imobile în vederea stingerii obligațiilor asumate prin credite, denumit în continuare RNNEADP, în care se înscriu actele autentificate de notarul public și hotărârile judecătorești de dare în plată emise în conformitate cu prevederile Legii nr. 77/2016. RNNEADP este administrat de Centrul Național de Administrare a Registrelor Naționale Notariale (CNARNN - Infonot).",
+            "text_sha256": "109378b62816073caa67323750b1162441e316a64b03c00b34d20c2aa9b23c65",
+            "repealed": false
+          },
+          "2^4": {
+            "text": "În cazul în care darea în plată pentru care se solicită aplicarea prevederilor alin. (2) lit. e) se face prin notarul public, persoanele fizice prevăzute la alin. (2^1) solicită acestuia un certificat eliberat de CNARNN care să ateste faptul că nu s-a mai înregistrat niciun alt act de dare în plată potrivit Legii nr. 77/2016, până la data autentificării actului de dare în plată de către acesta.",
+            "text_sha256": "5c1d1abfcf9b4a5b2f42b078e5c80fe29f911acb0e660e36b647b2456be4cdcf",
+            "repealed": false
+          },
+          "2^5": {
+            "text": "Aplicarea prevederilor alin. (2) lit. e) de către notarul public se efectuează în baza certificatului eliberat potrivit alin. (2^4) .",
+            "text_sha256": "d968f865bcc99f44131d922d6cb074dd62ff4b84a8041528580bffac0900e283",
+            "repealed": false
+          },
+          "2^6": {
+            "text": "Notarii publici care autentifică acte de dare în plată potrivit Legii nr. 77/2016 au obligația să le transmită la RNNEADP în aceeași zi, în vederea înregistrării lor, cu evidențierea distinctă a persoanelor fizice care au calitatea de parte în actul de dare în plată.",
+            "text_sha256": "98929a2a126d5b82ead9ff83e75d6feaa216af6cbf06c64eb9fb0d5414ec9e61",
+            "repealed": false
+          },
+          "2^7": {
+            "text": "În cazul în care darea în plată pentru care persoanele fizice, prevăzute la alin. (2^1) , solicită aplicarea prevederilor alin. (2) lit. e) se face pe cale judecătorească, acestea au obligația transmiterii unui exemplar al hotărârii judecătorești definitive la CNARNN, în termen de 30 de zile de la data comunicării hotărârii, în vederea înregistrării acesteia în RNNEADP.",
+            "text_sha256": "9f057258eb4998aef5dc78a8e4cd2dfd4e266f72df37fec9515b46082b70ecf7",
+            "repealed": false
+          },
+          "2^8": {
+            "text": "În situația prevăzută la alin. (2^7) , pentru a beneficia de prevederile alin. (2) lit. e) , persoanele fizice prevăzute la alin. (2^1) au obligația depunerii unei cereri la organul fiscal competent, în termen de 90 de zile de la data comunicării hotărârii judecătorești, sub sancțiunea decăderii, la care să anexeze certificatul eliberat de CNARNN, din care să rezulte faptul că hotărârea judecătorească definitivă s-a înregistrat în RNNEADP și nu s-a mai înregistrat niciun alt act de dare în plată potrivit Legii nr. 77/2016, până la data înregistrării hotărârii judecătorești. Certificatul se obține de la CNARNN - Infonot de persoana fizică, direct sau prin intermediul unui notar public.",
+            "text_sha256": "d322d76883fc061473ec515f05f13440ee5fd7929467782b750a67ece77db733",
+            "repealed": false
+          },
+          "2^9": {
+            "text": "Cererea prevăzută la alin. (2^8) va cuprinde cel puțin informații privind: datele de identificare ale contribuabilului, calitatea de parte în cadrul unei hotărâri judecătorești obținute în conformitate cu prevederile Legii nr. 77/2016, numărul și data hotărârii judecătorești definitive, adresa la care este situat bunul imobil înstrăinat care face obiectul transferului dreptului de proprietate ca urmare a actului de dare în plată.",
+            "text_sha256": "c9fe50dc3824ee407742ccae47a83597d4e0a739128841bff76be63d5e9fc713",
+            "repealed": false
+          },
+          "3": {
+            "text": "Pentru transmisiunea dreptului de proprietate și a dezmembrămintelor acestuia cu titlul de moștenire nu se datorează impozitul prevăzut la alin. (1) , dacă succesiunea este dezbătută și finalizată în termen de 2 ani de la data decesului autorului succesiunii. În cazul nefinalizării procedurii succesorale în termenul prevăzut mai sus, moștenitorii datorează un impozit de 1% calculat la valoarea masei succesorale.",
+            "text_sha256": "6cd58d647d0f65c7568cd3545d37f310f65e5f5ca0ff5f400a402f9dc048a63e",
+            "repealed": false
+          },
+          "4": {
+            "text": "Impozitul prevăzut la alin. (1) și (3) se calculează la valoarea declarată de părți în actul prin care se transferă dreptul de proprietate, dezmembrămintele sale sau nuda proprietate.",
+            "text_sha256": "971813dc29b4b73d5b3f0b02112807de350cc1622c565e144cdd102ead24d686",
+            "repealed": false
+          },
+          "4^1": {
+            "text": "Prin excepție de la alin. (4) , în cazul în care valorile declarate de părți în actul prin care se transferă dreptul de proprietate, dezmembrămintele sale sau nuda proprietate sunt inferioare valorilor minime stabilite prin studiul de piață realizat de către camerele notarilor publici cu experți evaluatori autorizați în condițiile legii, baza de calcul al impozitului o reprezintă: a) valoarea minimă stabilită prin studiul de piață în cazul transferului dreptului de proprietate; b) 20% din valoarea minimă stabilită prin studiul de piață, în cazul în care valoarea declarată de părți la constituirea sau transmiterea dezmembrămintelor dreptului de proprietate este inferioară acesteia. Aceeași valoare se va stabili și la stingerea pe cale convențională sau prin consimțământul titularului acestor dezmembrăminte; c) 80% din valoarea minimă stabilită prin studiul de piață, în cazul în care valoarea declarată de părți la transmiterea nudei proprietăți este inferioară acesteia.",
+            "text_sha256": "2177d8d46e5723b200323fc0660a3d50445fc4906973706355d3823730b51135",
+            "repealed": false
+          },
+          "5": {
+            "text": "Camerele notarilor publici actualizează cel puțin o dată pe an studiile de piață întocmite de experți evaluatori autorizați în condițiile legii, care trebuie să conțină informații privind valorile minime consemnate pe piața imobiliară specifică în anul precedent, și le comunică direcțiilor generale regionale ale finanțelor publice din cadrul A.N.A.F.",
+            "text_sha256": "87d91b22586d37818cb80fd4db9c11756b51961f0119052da489e501ff79efd6",
+            "repealed": false
+          },
+          "6": {
+            "text": "Impozitul prevăzut la alin. (1) și (3) se calculează și se încasează de notarul public înainte de autentificarea actului sau, după caz, întocmirea încheierii de finalizare a succesiunii. Impozitul calculat și încasat se plătește până la data de 25 inclusiv a lunii următoare celei în care a fost încasat. În cazul în care transferul dreptului de proprietate sau al dezmembrămintelor acestuia, pentru situațiile prevăzute la alin. (1) și (3) , se realizează prin hotărâre judecătorească ori prin altă procedură, impozitul prevăzut la alin. (1) și (3) se calculează și se încasează de către organul fiscal competent, pe baza deciziei de impunere în termen de 60 de zile de la data comunicării deciziei. Instanțele judecătorești care pronunță hotărâri judecătorești rămase definitive și irevocabile/hotărâri judecătorești definitive și executorii comunică organului fiscal competent hotărârea și documentația aferentă în termen de 30 de zile de la data hotărârii judecătorești rămase definitive și irevocabile/hotărârii judecătorești definitive și executorii. Pentru alte proceduri decât cea notarială sau judecătorească contribuabilul are obligația de a declara venitul obținut în maximum 10 zile de la data transferului, la organul fiscal competent, în vederea calculării impozitului. În cazul transferului prin executare silită impozitul datorat de contribuabilul din patrimoniul căruia a fost transferată proprietatea imobiliară se calculează și se încasează de către organul fiscal competent, pe baza deciziei de impunere în termen de 60 de zile de la data comunicării deciziei.",
+            "text_sha256": "5ed3fc629661986c5f195ba57bb61b3b2102b7bde3a941b89a534935e0b7a0cb",
+            "repealed": false
+          },
+          "6^1": {
+            "text": "În cazul veniturilor din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, persoanele fizice beneficiare datorează impozit pentru veniturile determinate și încasate ulterior autentificării actului notarial prin care se transferă dezmembrămintele dreptului de proprietate. Impozitul se calculează de către contribuabili, la momentul încasării venitului, prin aplicarea cotei prevăzute la alin. (1) , utilizată la data autentificării actului notarial, asupra bazei de calcul egală cu venitul încasat. Impozitul astfel calculat se declară de contribuabili până la data de 25 inclusiv a lunii următoare trimestrului în care a fost încasat venitul, prin depunerea la organul fiscal competent a Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, iar plata impozitului datorat se efectuează în cadrul aceluiași termen.",
+            "text_sha256": "cb39e4404e491b9c09c61b3ed4eaec46b6c1c5145fa8b0ab4258fa993137c5bf",
+            "repealed": false
+          },
+          "6^2": {
+            "text": "În cazul persoanelor fizice care încasează venituri din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, realizat prin hotărâre judecătorească definitivă ori prin altă procedură prevăzută de lege, impozitul datorat pentru veniturile determinate și încasate ulterior transferului dezmembrămintelor dreptului de proprietate prin hotărâre judecătorească definitivă sau alt act juridic prevăzut de lege se calculează de contribuabili prin aplicarea cotei prevăzute la alin. (1) lit. a) , asupra bazei de calcul egală cu venitul încasat, iar obligațiile de calcul, declarare și de plată sunt cele prevăzute la alin. (6^1) .",
+            "text_sha256": "bf2a5094e489c2be73bde8862321df5f78a95156e4ca6df3661dc8e8cd1895cf",
+            "repealed": false
+          },
+          "6^3": {
+            "text": "În cazul contribuabililor care încasează venituri din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, ca urmare a dobândirii, prin acte între vii sau pentru cauză de moarte, a dreptului de proprietate asupra unei proprietăți imobiliare care a făcut obiectul unui transfer al dezmembrămintelor dreptului de proprietate sub condiție suspensivă, impozitul se calculează prin aplicarea cotei prevăzute la alin. (1) lit. a) , asupra bazei de calcul egală cu venitul încasat, iar obligațiile de calcul, declarare și de plată sunt cele prevăzute la alin. (6^1) .",
+            "text_sha256": "ff4951968bd086ee5b564d2deb31a6040e0d88ef12f0357ade13e8ff8521cba4",
+            "repealed": false
+          },
+          "6^4": {
+            "text": "Prin excepție de la prevederile alin. (6^1)-(6^3) , în cazul veniturilor din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, plătitorii acestor venituri au obligația de a calcula, reține, declara și plăti impozitul corespunzător sumelor plătite.",
+            "text_sha256": "a75e6e476d47d0c7f5ae84e5a6f1c380150207a98f987a937dea94d5060c4293",
+            "repealed": false
+          },
+          "6^5": {
+            "text": "Plătitorii de venituri prevăzuți la alin. (6^4) calculează impozitul prin aplicarea cotei prevăzute la alin. (6^1)-(6^3) , după caz, asupra bazei de calcul egală cu venitul plătit și îl rețin la sursă, la momentul plății veniturilor.",
+            "text_sha256": "14faf66b1f9c22c3521587296b1bdb9cf0554f94baa0aad3ca6befc972caee1d",
+            "repealed": false
+          },
+          "6^6": {
+            "text": "Impozitul calculat și reținut potrivit prevederilor alin. (6^4) și (6^5) reprezintă impozit final, se declară și se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut.",
+            "text_sha256": "cd0bbae3c4d20ff33d09b464e80197e2450d91bfe8df92ba83209216a551412a",
+            "repealed": false
+          },
+          "6^7": {
+            "text": "În situația prevăzută la alin. (6^4) , persoanele fizice beneficiare de venit nu au obligația depunerii Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă.",
+            "text_sha256": "83e2a37da68e286ebcce09ac65afd9ee1c96e2e4bb8fc40fcf0f2bd7b9670818",
+            "repealed": false
+          },
+          "6^8": {
+            "text": "Modelul, conținutul, modalitatea de depunere și de gestionare a Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă se aprobă prin ordin al președintelui Agenției Naționale de Administrare Fiscală.",
+            "text_sha256": "eab546d45a5651e8e315d3fda866ff396a3fbf8fef2c883611137a542417d7af",
+            "repealed": false
+          },
+          "7": {
+            "text": "Impozitul stabilit în condițiile alin. (1) și (3) se distribuie astfel: a) o cotă de 50% se face venit la bugetul de stat; b) o cotă de 50% se face venit la bugetul unităților administrativ-teritoriale pe teritoriul cărora se află bunurile imobile ce au făcut obiectul înstrăinării.",
+            "text_sha256": "86edd3d12cfb88fe6dc425f8e697474d059cefdcf038b8ecd5300f809ada04cc",
+            "repealed": false
+          },
+          "7^1": {
+            "text": "Prin excepție de la prevederile alin. (7) , impozitul stabilit în condițiile alin. (6^1)-(6^5) se face integral venit la bugetul de stat.",
+            "text_sha256": "802a3e9b24858487f6e14754a63963da5071537a49393624f998d5be8c206458",
+            "repealed": false
+          },
+          "8": {
+            "text": "Procedura de calculare, încasare și plată a impozitului perceput în condițiile alin. (1) și (3) , precum și obligațiile declarative se stabilesc prin norme metodologice emise prin ordin comun al ministrului finanțelor publice și al ministrului justiției, cu consultarea Uniunii Naționale a Notarilor Publici din România.",
+            "text_sha256": "847cfd7495ccfbeb24a2577d040dafb1a5dd84d5a4e996351f5c88abda6bfb2e",
             "repealed": false
           }
         }
@@ -1066,6 +1624,136 @@
           }
         }
       },
+      "84": {
+        "heading": "Stabilirea venitului net anual din cedarea folosinței bunurilor",
+        "repealed": false,
+        "amendment_dates": [
+          "2018-01-01",
+          "2021-01-01",
+          "2024-01-01"
+        ],
+        "text": "Stabilirea venitului net anual din cedarea folosinței bunurilor (1) Venitul brut din cedarea folosinței bunurilor din patrimoniul personal, altele decât veniturile plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, din arendarea bunurilor agricole, precum și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, reprezintă totalitatea sumelor în bani și/sau echivalentul în lei al veniturilor în natură stabilite potrivit contractului încheiat între părți, pentru fiecare an fiscal, indiferent de momentul încasării acestora. Venitul brut se majorează cu valoarea cheltuielilor ce cad, conform dispozițiilor legale, în sarcina proprietarului, uzufructuarului sau a altui deținător legal, dacă sunt efectuate de cealaltă parte contractantă. (2) În cazul veniturilor obținute din închirierea bunurilor mobile și imobile din patrimoniul personal, venitul brut se stabilește pe baza chiriei prevăzute în contractul încheiat între părți pentru fiecare an fiscal, indiferent de momentul încasării chiriei. (3) Venitul net anual din cedarea folosinței bunurilor, altul decât cel plătit de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, din arendarea bunurilor agricole, precum și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, se stabilește prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut. (3^1) În situația în care chiria reprezintă echivalentul în lei al unei valute, venitul brut anual se determină pe baza chiriei lunare evaluate la cursul de schimb mediu anual al pieței valutare, comunicat de Banca Națională a României, din anul de realizare a venitului. (4) În cazul veniturilor obținute din arendarea bunurilor agricole din patrimoniul personal, venitul brut se stabilește pe baza raportului juridic/contractului încheiat între părți și reprezintă totalitatea sumelor în bani încasate și/sau echivalentul în lei al veniturilor în natură primite. (5) În cazul în care arenda se exprimă în natură, evaluarea în lei se face pe baza prețurilor medii ale produselor agricole, stabilite prin hotărâri ale consiliilor județene și, respectiv, ale Consiliului General al Municipiului București, ca urmare a propunerilor direcțiilor teritoriale de specialitate ale Ministerului Agriculturii și Dezvoltării Rurale, hotărâri ce trebuie emise înainte de începerea anului fiscal. Aceste hotărâri se transmit, în cadrul aceluiași termen, direcțiilor generale regionale ale finanțelor publice, pentru a fi comunicate unităților fiscale din subordine. (6) În cazul în care prețurile medii ale produselor agricole, stabilite potrivit prevederilor alin. (5) , au fost modificate în cursul anului fiscal de realizare a venitului, potrivit procedurii de la alin. (5) noile prețuri pentru evaluarea în lei a veniturilor din arendă exprimate în natură, pentru determinarea bazei impozabile, se aplică începând cu data de 1 a lunii următoare comunicării acestora către direcțiile generale regionale ale finanțelor publice. (7) Venitul net din arendă se stabilește la fiecare plată prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut. (8) Impozitul pe veniturile din arendă se calculează prin reținere la sursă de către plătitorii de venit la momentul plății venitului, prin aplicarea cotei de 10% asupra venitului net, impozitul fiind final. (9) Impozitul astfel calculat și reținut pentru veniturile din arendă se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut. (10) Contribuabilii care obțin venituri din cedarea folosinței bunurilor nu au obligația completării Registrului de evidență fiscală și de conducere a evidenței contabile. (11) Abrogat.",
+        "text_sha256": "9109d59e4731cddc602a92c8458b8019b2bc64defe357a4a41b2aec92048d916",
+        "paragraphs": {
+          "1": {
+            "text": "Venitul brut din cedarea folosinței bunurilor din patrimoniul personal, altele decât veniturile plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, din arendarea bunurilor agricole, precum și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, reprezintă totalitatea sumelor în bani și/sau echivalentul în lei al veniturilor în natură stabilite potrivit contractului încheiat între părți, pentru fiecare an fiscal, indiferent de momentul încasării acestora. Venitul brut se majorează cu valoarea cheltuielilor ce cad, conform dispozițiilor legale, în sarcina proprietarului, uzufructuarului sau a altui deținător legal, dacă sunt efectuate de cealaltă parte contractantă.",
+            "text_sha256": "396287ef5b556bdc87c46db2d23fa1d6bbf4d7622e55815fb5b94399d316f481",
+            "repealed": false
+          },
+          "2": {
+            "text": "În cazul veniturilor obținute din închirierea bunurilor mobile și imobile din patrimoniul personal, venitul brut se stabilește pe baza chiriei prevăzute în contractul încheiat între părți pentru fiecare an fiscal, indiferent de momentul încasării chiriei.",
+            "text_sha256": "49fad4433dca93eb47750eeb084a020970c0b894e8fc49140edb594eaee70342",
+            "repealed": false
+          },
+          "3": {
+            "text": "Venitul net anual din cedarea folosinței bunurilor, altul decât cel plătit de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, din arendarea bunurilor agricole, precum și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, se stabilește prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut.",
+            "text_sha256": "3650b7bf53b5595d50a37e47db19ed58348fe9363d23efbcead555b9e7af507a",
+            "repealed": false
+          },
+          "3^1": {
+            "text": "În situația în care chiria reprezintă echivalentul în lei al unei valute, venitul brut anual se determină pe baza chiriei lunare evaluate la cursul de schimb mediu anual al pieței valutare, comunicat de Banca Națională a României, din anul de realizare a venitului.",
+            "text_sha256": "e815167571d21709919b666989fd5292ae7fa12849e552c57dedf351a6b5251a",
+            "repealed": false
+          },
+          "4": {
+            "text": "În cazul veniturilor obținute din arendarea bunurilor agricole din patrimoniul personal, venitul brut se stabilește pe baza raportului juridic/contractului încheiat între părți și reprezintă totalitatea sumelor în bani încasate și/sau echivalentul în lei al veniturilor în natură primite.",
+            "text_sha256": "c5bfcf4267b042a17451d0feeb2dc51b9f0a9ac3d18df09d846c0f01c7397777",
+            "repealed": false
+          },
+          "5": {
+            "text": "În cazul în care arenda se exprimă în natură, evaluarea în lei se face pe baza prețurilor medii ale produselor agricole, stabilite prin hotărâri ale consiliilor județene și, respectiv, ale Consiliului General al Municipiului București, ca urmare a propunerilor direcțiilor teritoriale de specialitate ale Ministerului Agriculturii și Dezvoltării Rurale, hotărâri ce trebuie emise înainte de începerea anului fiscal. Aceste hotărâri se transmit, în cadrul aceluiași termen, direcțiilor generale regionale ale finanțelor publice, pentru a fi comunicate unităților fiscale din subordine.",
+            "text_sha256": "d4a1d09c5454464e203f6431293f34fa88dac2589f6dd84f801405852cb9cdfe",
+            "repealed": false
+          },
+          "6": {
+            "text": "În cazul în care prețurile medii ale produselor agricole, stabilite potrivit prevederilor alin. (5) , au fost modificate în cursul anului fiscal de realizare a venitului, potrivit procedurii de la alin. (5) noile prețuri pentru evaluarea în lei a veniturilor din arendă exprimate în natură, pentru determinarea bazei impozabile, se aplică începând cu data de 1 a lunii următoare comunicării acestora către direcțiile generale regionale ale finanțelor publice.",
+            "text_sha256": "9e0d05895a152ba1d4aacd6f7ce1ed93b7a4d9ddc2d3cc6bdb0401d6fa327e15",
+            "repealed": false
+          },
+          "7": {
+            "text": "Venitul net din arendă se stabilește la fiecare plată prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut.",
+            "text_sha256": "8efeed185aa3895bca546a94e70fec42fea26b58d5a8d5b11a83c9a10ffd0cc1",
+            "repealed": false
+          },
+          "8": {
+            "text": "Impozitul pe veniturile din arendă se calculează prin reținere la sursă de către plătitorii de venit la momentul plății venitului, prin aplicarea cotei de 10% asupra venitului net, impozitul fiind final.",
+            "text_sha256": "783fc2e56f89fe9e3d2b51d2992c2e10f38c11fb1b3e94742dc53669be895fc8",
+            "repealed": false
+          },
+          "9": {
+            "text": "Impozitul astfel calculat și reținut pentru veniturile din arendă se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut.",
+            "text_sha256": "72686a9baed59ee9b8bac916955b9b281c217783f816cb62171e8ba247f2ed25",
+            "repealed": false
+          },
+          "10": {
+            "text": "Contribuabilii care obțin venituri din cedarea folosinței bunurilor nu au obligația completării Registrului de evidență fiscală și de conducere a evidenței contabile.",
+            "text_sha256": "ade6965bba6811d82107a9f4ed92b82f305afd05dfae3a31eeba744b504289ef",
+            "repealed": false
+          },
+          "11": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          }
+        }
+      },
+      "84^1": {
+        "heading": "Reguli privind stabilirea impozitului pentru veniturile din cedarea folosinței bunurilor, altele decât cele din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă",
+        "repealed": false,
+        "amendment_dates": [
+          "2024-01-01",
+          "2024-12-05"
+        ],
+        "text": "Reguli privind stabilirea impozitului pentru veniturile din cedarea folosinței bunurilor, altele decât cele din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă (1) În cazul veniturilor din cedarea folosinței bunurilor, altele decât cele din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, venitul brut reprezintă totalitatea sumelor în bani și/sau echivalentul în lei al veniturilor în natură stabilite potrivit contractului încheiat între părți. Venitul brut se majorează cu valoarea cheltuielilor ce cad, conform dispozițiilor legale, în sarcina proprietarului, uzufructuarului sau a altui deținător legal, dacă sunt efectuate de cealaltă parte contractantă. (2) În situația în care chiria reprezintă echivalentul în lei al unei valute, venitul brut se determină pe baza cursului de schimb comunicat de Banca Națională a României, din ziua precedentă celei în care se efectuează plata. (3) Venitul net din cedarea folosinței bunurilor, altul decât venitul din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, se stabilește la fiecare plată, de către plătitorii de venit, persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra acestuia. (4) Plătitorii veniturilor, persoane juridice sau alte entități care au obligația de a conduce evidență contabilă au și obligația de a calcula, reține, declara și plăti impozitul corespunzător sumelor plătite, precum și de a elibera, la solicitarea proprietarului, uzufructuarului sau a altui deținător legal, beneficiar de venit, un document care să ateste cuantumul impozitului pe venit reținut și plătit. (5) Impozitul se calculează prin aplicarea cotei de 10% asupra venitului net și se reține la sursă, de către plătitorii de venituri prevăzuți la alin. (4) , la momentul plății veniturilor. (6) Impozitul calculat și reținut reprezintă impozit final și se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut. (7) Contribuabilii nu au obligația de completare a Registrului de evidență fiscală și de conducere a evidenței contabile. (8) Prin excepție de la prevederile alin. (3)-(6) , în situația în care venitul brut este plătit exclusiv în natură, precum și în cazul sumelor reprezentând garanție utilizată pentru plata chiriei stabilită prin contract, proprietarul, uzufructuarul sau alt deținător legal are obligația să stabilească venitul net anual prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut, precum și să calculeze și să plătească impozitul pe venit. Impozitul anual datorat se stabilește prin depunerea Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice, până la termenul legal de depunere prevăzut la art. 122 alin. (3) . (9) Persoanele juridice sau alte entități care au obligația de a conduce evidență contabilă declară veniturile prevăzute la alin. (8) în declarația prevăzută la art. 132 alin. (2) aferentă anului în care au fost realizate veniturile.",
+        "text_sha256": "cfbd3fb8c8c9a9d3ca4b661a362a421900735acf659912f48368fd54bd98170f",
+        "paragraphs": {
+          "1": {
+            "text": "În cazul veniturilor din cedarea folosinței bunurilor, altele decât cele din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, venitul brut reprezintă totalitatea sumelor în bani și/sau echivalentul în lei al veniturilor în natură stabilite potrivit contractului încheiat între părți. Venitul brut se majorează cu valoarea cheltuielilor ce cad, conform dispozițiilor legale, în sarcina proprietarului, uzufructuarului sau a altui deținător legal, dacă sunt efectuate de cealaltă parte contractantă.",
+            "text_sha256": "65bc2249cd4fb0dfea6da2dbdcd42575a59bbdf1768dd79d3b21d60ab37d4b06",
+            "repealed": false
+          },
+          "2": {
+            "text": "În situația în care chiria reprezintă echivalentul în lei al unei valute, venitul brut se determină pe baza cursului de schimb comunicat de Banca Națională a României, din ziua precedentă celei în care se efectuează plata.",
+            "text_sha256": "6394c9f7e49f3f3f17d00cbcceab6da35b77b80f33c757146ab8edca9dfbd781",
+            "repealed": false
+          },
+          "3": {
+            "text": "Venitul net din cedarea folosinței bunurilor, altul decât venitul din arendarea bunurilor agricole și din închirierea în scop turistic a camerelor situate în locuințe proprietate personală, se stabilește la fiecare plată, de către plătitorii de venit, persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra acestuia.",
+            "text_sha256": "15b52bf440c8e6d75589148c384d5a80793e14dc23fdb753ad23de1dd58c6563",
+            "repealed": false
+          },
+          "4": {
+            "text": "Plătitorii veniturilor, persoane juridice sau alte entități care au obligația de a conduce evidență contabilă au și obligația de a calcula, reține, declara și plăti impozitul corespunzător sumelor plătite, precum și de a elibera, la solicitarea proprietarului, uzufructuarului sau a altui deținător legal, beneficiar de venit, un document care să ateste cuantumul impozitului pe venit reținut și plătit.",
+            "text_sha256": "b37bf06c96ad24ea6fd8225e16a3369a4b217b0bf298edeb70cf70cdd970c259",
+            "repealed": false
+          },
+          "5": {
+            "text": "Impozitul se calculează prin aplicarea cotei de 10% asupra venitului net și se reține la sursă, de către plătitorii de venituri prevăzuți la alin. (4) , la momentul plății veniturilor.",
+            "text_sha256": "1f835980faa04782a7a3cd494d3acdee77523e534a91411392b5cbe7f6b48ae0",
+            "repealed": false
+          },
+          "6": {
+            "text": "Impozitul calculat și reținut reprezintă impozit final și se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut.",
+            "text_sha256": "2938f262de5b561ec6f393e903830c642a5ab4cb0052ece945009d1e35756f4c",
+            "repealed": false
+          },
+          "7": {
+            "text": "Contribuabilii nu au obligația de completare a Registrului de evidență fiscală și de conducere a evidenței contabile.",
+            "text_sha256": "fa321eca9be90c209f253f01081199b4b7e236c87fd13c8c1b6b5938ed7140df",
+            "repealed": false
+          },
+          "8": {
+            "text": "Prin excepție de la prevederile alin. (3)-(6) , în situația în care venitul brut este plătit exclusiv în natură, precum și în cazul sumelor reprezentând garanție utilizată pentru plata chiriei stabilită prin contract, proprietarul, uzufructuarul sau alt deținător legal are obligația să stabilească venitul net anual prin deducerea din venitul brut a cheltuielilor determinate prin aplicarea cotei de 20% asupra venitului brut, precum și să calculeze și să plătească impozitul pe venit. Impozitul anual datorat se stabilește prin depunerea Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice, până la termenul legal de depunere prevăzut la art. 122 alin. (3) .",
+            "text_sha256": "204a7f418f5c0d0b53667e56c532e6cc940fdc4c8f19a700507944f08bb243ea",
+            "repealed": false
+          },
+          "9": {
+            "text": "Persoanele juridice sau alte entități care au obligația de a conduce evidență contabilă declară veniturile prevăzute la alin. (8) în declarația prevăzută la art. 132 alin. (2) aferentă anului în care au fost realizate veniturile.",
+            "text_sha256": "cf27ea3d3d0d00281301adeaff84cc949e2342533cf6dec40745fc4a332c8556",
+            "repealed": false
+          }
+        }
+      },
       "85": {
         "heading": "Reguli privind stabilirea impozitului pe venitul determinat pe baza normei anuale de venit",
         "repealed": false,
@@ -1170,6 +1858,155 @@
           "9": {
             "text": "Contribuabilii care obțin venituri determinate pe baza normei anuale de venit nu au obligații de completare a Registrului de evidență fiscală și de conducere a evidenței contabile.",
             "text_sha256": "5ac5c5ab8e4ea00eaf01b3a73c8994164248180b4d9f7b2bed73f2929ef7a8af",
+            "repealed": false
+          }
+        }
+      },
+      "111": {
+        "heading": "Definirea venitului din transferul proprietăților imobiliare din patrimoniul personal",
+        "repealed": false,
+        "amendment_dates": [
+          "2016-06-30",
+          "2021-12-20",
+          "2023-01-01",
+          "2024-12-05"
+        ],
+        "text": "Definirea venitului din transferul proprietăților imobiliare din patrimoniul personal (1) La transferul dreptului de proprietate și al dezmembrămintelor acestuia, prin acte juridice între vii asupra construcțiilor de orice fel și a terenurilor aferente acestora, precum și asupra terenurilor de orice fel fără construcții, contribuabilii datorează un impozit care se calculează la valoarea tranzacției prin aplicarea următoarelor cote: a) 3% pentru construcțiile de orice fel și terenurile aferente acestora, precum și asupra terenurilor de orice fel fără construcții, deținute o perioadă de până la 3 ani inclusiv; b) 1% pentru imobilele descrise la lit. a) , deținute o perioadă mai mare de 3 ani. (2) Impozitul prevăzut la alin. (1) nu se datorează în următoarele cazuri: a) la dobândirea dreptului de proprietate asupra terenurilor și construcțiilor de orice fel, prin reconstituirea dreptului de proprietate în temeiul legilor speciale; b) la dobândirea dreptului de proprietate cu titlul de donație între rude și afini până la gradul al III-lea inclusiv, precum și între soți; c) în cazul actelor de desființare cu efect retroactiv pentru actele de transfer al dreptului de proprietate asupra proprietăților imobiliare; d) la notarea posesiei de fapt în cartea funciară în cadrul procesului de înregistrare sistematică sau sporadică și al intabulării ulterioare a dreptului de proprietate ca efect al notării posesiei de fapt, în condițiile art. 13 și 41 din Legea cadastrului și a publicității imobiliare nr. 7/1996, republicată, cu modificările și completările ulterioare; e) în cazul transferului dreptului de proprietate imobiliară din patrimoniul personal, în condițiile prevederilor Legii nr. 77/2016 privind darea în plată a unor bunuri imobile în vederea stingerii obligațiilor asumate prin credite, pentru o singură operațiune de dare în plată. (2^1) Dispozițiile alin. (2) lit. e) se aplică atât debitorului, cât și codebitorilor, coplătitorilor, garanților personali sau ipotecari ai debitorului, în cazul în care prin operațiunea de dare în plată se transferă dreptul de proprietate imobiliară din patrimoniul personal al acestora. (2^2) Persoanele fizice prevăzute la alin. (2^1) beneficiază de prevederile alin. (2) lit. e) o singură dată, pentru prima operațiune de dare în plată, astfel cum rezultă din registrul prevăzut la alin. (2^3) , indiferent de calitatea pe care acestea o au într-o altă operațiune de dare în plată efectuată în condițiile prevederilor Legii nr. 77/2016. (2^3) Pentru identificarea primei operațiuni de dare în plată, în vederea aplicării prevederilor alin. (2) lit. e) , se înființează la nivelul Uniunii Naționale a Notarilor Publici din România Registrul național notarial de evidență a actelor de dare în plată prevăzute de Legea nr. 77/2016 privind darea în plată a unor bunuri imobile în vederea stingerii obligațiilor asumate prin credite, denumit în continuare RNNEADP, în care se înscriu actele autentificate de notarul public și hotărârile judecătorești de dare în plată emise în conformitate cu prevederile Legii nr. 77/2016. RNNEADP este administrat de Centrul Național de Administrare a Registrelor Naționale Notariale (CNARNN - Infonot). (2^4) În cazul în care darea în plată pentru care se solicită aplicarea prevederilor alin. (2) lit. e) se face prin notarul public, persoanele fizice prevăzute la alin. (2^1) solicită acestuia un certificat eliberat de CNARNN care să ateste faptul că nu s-a mai înregistrat niciun alt act de dare în plată potrivit Legii nr. 77/2016, până la data autentificării actului de dare în plată de către acesta. (2^5) Aplicarea prevederilor alin. (2) lit. e) de către notarul public se efectuează în baza certificatului eliberat potrivit alin. (2^4) . (2^6) Notarii publici care autentifică acte de dare în plată potrivit Legii nr. 77/2016 au obligația să le transmită la RNNEADP în aceeași zi, în vederea înregistrării lor, cu evidențierea distinctă a persoanelor fizice care au calitatea de parte în actul de dare în plată. (2^7) În cazul în care darea în plată pentru care persoanele fizice, prevăzute la alin. (2^1) , solicită aplicarea prevederilor alin. (2) lit. e) se face pe cale judecătorească, acestea au obligația transmiterii unui exemplar al hotărârii judecătorești definitive la CNARNN, în termen de 30 de zile de la data comunicării hotărârii, în vederea înregistrării acesteia în RNNEADP. (2^8) În situația prevăzută la alin. (2^7) , pentru a beneficia de prevederile alin. (2) lit. e) , persoanele fizice prevăzute la alin. (2^1) au obligația depunerii unei cereri la organul fiscal competent, în termen de 90 de zile de la data comunicării hotărârii judecătorești, sub sancțiunea decăderii, la care să anexeze certificatul eliberat de CNARNN, din care să rezulte faptul că hotărârea judecătorească definitivă s-a înregistrat în RNNEADP și nu s-a mai înregistrat niciun alt act de dare în plată potrivit Legii nr. 77/2016, până la data înregistrării hotărârii judecătorești. Certificatul se obține de la CNARNN - Infonot de persoana fizică, direct sau prin intermediul unui notar public. (2^9) Cererea prevăzută la alin. (2^8) va cuprinde cel puțin informații privind: datele de identificare ale contribuabilului, calitatea de parte în cadrul unei hotărâri judecătorești obținute în conformitate cu prevederile Legii nr. 77/2016, numărul și data hotărârii judecătorești definitive, adresa la care este situat bunul imobil înstrăinat care face obiectul transferului dreptului de proprietate ca urmare a actului de dare în plată. (3) Pentru transmisiunea dreptului de proprietate și a dezmembrămintelor acestuia cu titlul de moștenire nu se datorează impozitul prevăzut la alin. (1) , dacă succesiunea este dezbătută și finalizată în termen de 2 ani de la data decesului autorului succesiunii. În cazul nefinalizării procedurii succesorale în termenul prevăzut mai sus, moștenitorii datorează un impozit de 1% calculat la valoarea masei succesorale. (4) Impozitul prevăzut la alin. (1) și (3) se calculează la valoarea declarată de părți în actul prin care se transferă dreptul de proprietate, dezmembrămintele sale sau nuda proprietate. (4^1) Prin excepție de la alin. (4) , în cazul în care valorile declarate de părți în actul prin care se transferă dreptul de proprietate, dezmembrămintele sale sau nuda proprietate sunt inferioare valorilor minime stabilite prin studiul de piață realizat de către camerele notarilor publici cu experți evaluatori autorizați în condițiile legii, baza de calcul al impozitului o reprezintă: a) valoarea minimă stabilită prin studiul de piață în cazul transferului dreptului de proprietate; b) 20% din valoarea minimă stabilită prin studiul de piață, în cazul în care valoarea declarată de părți la constituirea sau transmiterea dezmembrămintelor dreptului de proprietate este inferioară acesteia. Aceeași valoare se va stabili și la stingerea pe cale convențională sau prin consimțământul titularului acestor dezmembrăminte; c) 80% din valoarea minimă stabilită prin studiul de piață, în cazul în care valoarea declarată de părți la transmiterea nudei proprietăți este inferioară acesteia. (5) Camerele notarilor publici actualizează cel puțin o dată pe an studiile de piață întocmite de experți evaluatori autorizați în condițiile legii, care trebuie să conțină informații privind valorile minime consemnate pe piața imobiliară specifică în anul precedent, și le comunică direcțiilor generale regionale ale finanțelor publice din cadrul A.N.A.F. (6) Impozitul prevăzut la alin. (1) și (3) se calculează și se încasează de notarul public înainte de autentificarea actului sau, după caz, întocmirea încheierii de finalizare a succesiunii. Impozitul calculat și încasat se plătește până la data de 25 inclusiv a lunii următoare celei în care a fost încasat. În cazul în care transferul dreptului de proprietate sau al dezmembrămintelor acestuia, pentru situațiile prevăzute la alin. (1) și (3) , se realizează prin hotărâre judecătorească ori prin altă procedură, impozitul prevăzut la alin. (1) și (3) se calculează și se încasează de către organul fiscal competent, pe baza deciziei de impunere în termen de 60 de zile de la data comunicării deciziei. Instanțele judecătorești care pronunță hotărâri judecătorești rămase definitive și irevocabile/hotărâri judecătorești definitive și executorii comunică organului fiscal competent hotărârea și documentația aferentă în termen de 30 de zile de la data hotărârii judecătorești rămase definitive și irevocabile/hotărârii judecătorești definitive și executorii. Pentru alte proceduri decât cea notarială sau judecătorească contribuabilul are obligația de a declara venitul obținut în maximum 10 zile de la data transferului, la organul fiscal competent, în vederea calculării impozitului. În cazul transferului prin executare silită impozitul datorat de contribuabilul din patrimoniul căruia a fost transferată proprietatea imobiliară se calculează și se încasează de către organul fiscal competent, pe baza deciziei de impunere în termen de 60 de zile de la data comunicării deciziei. (6^1) În cazul veniturilor din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, persoanele fizice beneficiare datorează impozit pentru veniturile determinate și încasate ulterior autentificării actului notarial prin care se transferă dezmembrămintele dreptului de proprietate. Impozitul se calculează de către contribuabili, la momentul încasării venitului, prin aplicarea cotei prevăzute la alin. (1) , utilizată la data autentificării actului notarial, asupra bazei de calcul egală cu venitul încasat. Impozitul astfel calculat se declară de contribuabili până la data de 25 inclusiv a lunii următoare trimestrului în care a fost încasat venitul, prin depunerea la organul fiscal competent a Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, iar plata impozitului datorat se efectuează în cadrul aceluiași termen. (6^2) În cazul persoanelor fizice care încasează venituri din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, realizat prin hotărâre judecătorească definitivă ori prin altă procedură prevăzută de lege, impozitul datorat pentru veniturile determinate și încasate ulterior transferului dezmembrămintelor dreptului de proprietate prin hotărâre judecătorească definitivă sau alt act juridic prevăzut de lege se calculează de contribuabili prin aplicarea cotei prevăzute la alin. (1) lit. a) , asupra bazei de calcul egală cu venitul încasat, iar obligațiile de calcul, declarare și de plată sunt cele prevăzute la alin. (6^1) . (6^3) În cazul contribuabililor care încasează venituri din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, ca urmare a dobândirii, prin acte între vii sau pentru cauză de moarte, a dreptului de proprietate asupra unei proprietăți imobiliare care a făcut obiectul unui transfer al dezmembrămintelor dreptului de proprietate sub condiție suspensivă, impozitul se calculează prin aplicarea cotei prevăzute la alin. (1) lit. a) , asupra bazei de calcul egală cu venitul încasat, iar obligațiile de calcul, declarare și de plată sunt cele prevăzute la alin. (6^1) . (6^4) Prin excepție de la prevederile alin. (6^1)-(6^3) , în cazul veniturilor din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, plătitorii acestor venituri au obligația de a calcula, reține, declara și plăti impozitul corespunzător sumelor plătite. (6^5) Plătitorii de venituri prevăzuți la alin. (6^4) calculează impozitul prin aplicarea cotei prevăzute la alin. (6^1)-(6^3) , după caz, asupra bazei de calcul egală cu venitul plătit și îl rețin la sursă, la momentul plății veniturilor. (6^6) Impozitul calculat și reținut potrivit prevederilor alin. (6^4) și (6^5) reprezintă impozit final, se declară și se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut. (6^7) În situația prevăzută la alin. (6^4) , persoanele fizice beneficiare de venit nu au obligația depunerii Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă. (6^8) Modelul, conținutul, modalitatea de depunere și de gestionare a Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă se aprobă prin ordin al președintelui Agenției Naționale de Administrare Fiscală. (7) Impozitul stabilit în condițiile alin. (1) și (3) se distribuie astfel: a) o cotă de 50% se face venit la bugetul de stat; b) o cotă de 50% se face venit la bugetul unităților administrativ-teritoriale pe teritoriul cărora se află bunurile imobile ce au făcut obiectul înstrăinării. (7^1) Prin excepție de la prevederile alin. (7) , impozitul stabilit în condițiile alin. (6^1)-(6^5) se face integral venit la bugetul de stat. (8) Procedura de calculare, încasare și plată a impozitului perceput în condițiile alin. (1) și (3) , precum și obligațiile declarative se stabilesc prin norme metodologice emise prin ordin comun al ministrului finanțelor publice și al ministrului justiției, cu consultarea Uniunii Naționale a Notarilor Publici din România.",
+        "text_sha256": "5ee46ee6cc9599e821ac387280cddee7cc99525cad89b17a183828c592fe98c2",
+        "paragraphs": {
+          "1": {
+            "text": "La transferul dreptului de proprietate și al dezmembrămintelor acestuia, prin acte juridice între vii asupra construcțiilor de orice fel și a terenurilor aferente acestora, precum și asupra terenurilor de orice fel fără construcții, contribuabilii datorează un impozit care se calculează la valoarea tranzacției prin aplicarea următoarelor cote: a) 3% pentru construcțiile de orice fel și terenurile aferente acestora, precum și asupra terenurilor de orice fel fără construcții, deținute o perioadă de până la 3 ani inclusiv; b) 1% pentru imobilele descrise la lit. a) , deținute o perioadă mai mare de 3 ani.",
+            "text_sha256": "72e3ffec169bd7c16e420d14336cfe8599950047f51c6ecb427c5a5d6c0eca60",
+            "repealed": false
+          },
+          "2": {
+            "text": "Impozitul prevăzut la alin. (1) nu se datorează în următoarele cazuri: a) la dobândirea dreptului de proprietate asupra terenurilor și construcțiilor de orice fel, prin reconstituirea dreptului de proprietate în temeiul legilor speciale; b) la dobândirea dreptului de proprietate cu titlul de donație între rude și afini până la gradul al III-lea inclusiv, precum și între soți; c) în cazul actelor de desființare cu efect retroactiv pentru actele de transfer al dreptului de proprietate asupra proprietăților imobiliare; d) la notarea posesiei de fapt în cartea funciară în cadrul procesului de înregistrare sistematică sau sporadică și al intabulării ulterioare a dreptului de proprietate ca efect al notării posesiei de fapt, în condițiile art. 13 și 41 din Legea cadastrului și a publicității imobiliare nr. 7/1996, republicată, cu modificările și completările ulterioare; e) în cazul transferului dreptului de proprietate imobiliară din patrimoniul personal, în condițiile prevederilor Legii nr. 77/2016 privind darea în plată a unor bunuri imobile în vederea stingerii obligațiilor asumate prin credite, pentru o singură operațiune de dare în plată.",
+            "text_sha256": "0209c20f5bfeef2445bcf57330ca360d5c0acf145eb641623641a14f45354e6e",
+            "repealed": false
+          },
+          "2^1": {
+            "text": "Dispozițiile alin. (2) lit. e) se aplică atât debitorului, cât și codebitorilor, coplătitorilor, garanților personali sau ipotecari ai debitorului, în cazul în care prin operațiunea de dare în plată se transferă dreptul de proprietate imobiliară din patrimoniul personal al acestora.",
+            "text_sha256": "f76d8e9c4600d883a16218ade5125af5a2fd481ff295de1fe3f663c3f6a1c4a7",
+            "repealed": false
+          },
+          "2^2": {
+            "text": "Persoanele fizice prevăzute la alin. (2^1) beneficiază de prevederile alin. (2) lit. e) o singură dată, pentru prima operațiune de dare în plată, astfel cum rezultă din registrul prevăzut la alin. (2^3) , indiferent de calitatea pe care acestea o au într-o altă operațiune de dare în plată efectuată în condițiile prevederilor Legii nr. 77/2016.",
+            "text_sha256": "cd72a4baaf24ef32c8f993254d8f67d9a9bbce74bc58978e97721270598e7ce1",
+            "repealed": false
+          },
+          "2^3": {
+            "text": "Pentru identificarea primei operațiuni de dare în plată, în vederea aplicării prevederilor alin. (2) lit. e) , se înființează la nivelul Uniunii Naționale a Notarilor Publici din România Registrul național notarial de evidență a actelor de dare în plată prevăzute de Legea nr. 77/2016 privind darea în plată a unor bunuri imobile în vederea stingerii obligațiilor asumate prin credite, denumit în continuare RNNEADP, în care se înscriu actele autentificate de notarul public și hotărârile judecătorești de dare în plată emise în conformitate cu prevederile Legii nr. 77/2016. RNNEADP este administrat de Centrul Național de Administrare a Registrelor Naționale Notariale (CNARNN - Infonot).",
+            "text_sha256": "109378b62816073caa67323750b1162441e316a64b03c00b34d20c2aa9b23c65",
+            "repealed": false
+          },
+          "2^4": {
+            "text": "În cazul în care darea în plată pentru care se solicită aplicarea prevederilor alin. (2) lit. e) se face prin notarul public, persoanele fizice prevăzute la alin. (2^1) solicită acestuia un certificat eliberat de CNARNN care să ateste faptul că nu s-a mai înregistrat niciun alt act de dare în plată potrivit Legii nr. 77/2016, până la data autentificării actului de dare în plată de către acesta.",
+            "text_sha256": "5c1d1abfcf9b4a5b2f42b078e5c80fe29f911acb0e660e36b647b2456be4cdcf",
+            "repealed": false
+          },
+          "2^5": {
+            "text": "Aplicarea prevederilor alin. (2) lit. e) de către notarul public se efectuează în baza certificatului eliberat potrivit alin. (2^4) .",
+            "text_sha256": "d968f865bcc99f44131d922d6cb074dd62ff4b84a8041528580bffac0900e283",
+            "repealed": false
+          },
+          "2^6": {
+            "text": "Notarii publici care autentifică acte de dare în plată potrivit Legii nr. 77/2016 au obligația să le transmită la RNNEADP în aceeași zi, în vederea înregistrării lor, cu evidențierea distinctă a persoanelor fizice care au calitatea de parte în actul de dare în plată.",
+            "text_sha256": "98929a2a126d5b82ead9ff83e75d6feaa216af6cbf06c64eb9fb0d5414ec9e61",
+            "repealed": false
+          },
+          "2^7": {
+            "text": "În cazul în care darea în plată pentru care persoanele fizice, prevăzute la alin. (2^1) , solicită aplicarea prevederilor alin. (2) lit. e) se face pe cale judecătorească, acestea au obligația transmiterii unui exemplar al hotărârii judecătorești definitive la CNARNN, în termen de 30 de zile de la data comunicării hotărârii, în vederea înregistrării acesteia în RNNEADP.",
+            "text_sha256": "9f057258eb4998aef5dc78a8e4cd2dfd4e266f72df37fec9515b46082b70ecf7",
+            "repealed": false
+          },
+          "2^8": {
+            "text": "În situația prevăzută la alin. (2^7) , pentru a beneficia de prevederile alin. (2) lit. e) , persoanele fizice prevăzute la alin. (2^1) au obligația depunerii unei cereri la organul fiscal competent, în termen de 90 de zile de la data comunicării hotărârii judecătorești, sub sancțiunea decăderii, la care să anexeze certificatul eliberat de CNARNN, din care să rezulte faptul că hotărârea judecătorească definitivă s-a înregistrat în RNNEADP și nu s-a mai înregistrat niciun alt act de dare în plată potrivit Legii nr. 77/2016, până la data înregistrării hotărârii judecătorești. Certificatul se obține de la CNARNN - Infonot de persoana fizică, direct sau prin intermediul unui notar public.",
+            "text_sha256": "d322d76883fc061473ec515f05f13440ee5fd7929467782b750a67ece77db733",
+            "repealed": false
+          },
+          "2^9": {
+            "text": "Cererea prevăzută la alin. (2^8) va cuprinde cel puțin informații privind: datele de identificare ale contribuabilului, calitatea de parte în cadrul unei hotărâri judecătorești obținute în conformitate cu prevederile Legii nr. 77/2016, numărul și data hotărârii judecătorești definitive, adresa la care este situat bunul imobil înstrăinat care face obiectul transferului dreptului de proprietate ca urmare a actului de dare în plată.",
+            "text_sha256": "c9fe50dc3824ee407742ccae47a83597d4e0a739128841bff76be63d5e9fc713",
+            "repealed": false
+          },
+          "3": {
+            "text": "Pentru transmisiunea dreptului de proprietate și a dezmembrămintelor acestuia cu titlul de moștenire nu se datorează impozitul prevăzut la alin. (1) , dacă succesiunea este dezbătută și finalizată în termen de 2 ani de la data decesului autorului succesiunii. În cazul nefinalizării procedurii succesorale în termenul prevăzut mai sus, moștenitorii datorează un impozit de 1% calculat la valoarea masei succesorale.",
+            "text_sha256": "6cd58d647d0f65c7568cd3545d37f310f65e5f5ca0ff5f400a402f9dc048a63e",
+            "repealed": false
+          },
+          "4": {
+            "text": "Impozitul prevăzut la alin. (1) și (3) se calculează la valoarea declarată de părți în actul prin care se transferă dreptul de proprietate, dezmembrămintele sale sau nuda proprietate.",
+            "text_sha256": "971813dc29b4b73d5b3f0b02112807de350cc1622c565e144cdd102ead24d686",
+            "repealed": false
+          },
+          "4^1": {
+            "text": "Prin excepție de la alin. (4) , în cazul în care valorile declarate de părți în actul prin care se transferă dreptul de proprietate, dezmembrămintele sale sau nuda proprietate sunt inferioare valorilor minime stabilite prin studiul de piață realizat de către camerele notarilor publici cu experți evaluatori autorizați în condițiile legii, baza de calcul al impozitului o reprezintă: a) valoarea minimă stabilită prin studiul de piață în cazul transferului dreptului de proprietate; b) 20% din valoarea minimă stabilită prin studiul de piață, în cazul în care valoarea declarată de părți la constituirea sau transmiterea dezmembrămintelor dreptului de proprietate este inferioară acesteia. Aceeași valoare se va stabili și la stingerea pe cale convențională sau prin consimțământul titularului acestor dezmembrăminte; c) 80% din valoarea minimă stabilită prin studiul de piață, în cazul în care valoarea declarată de părți la transmiterea nudei proprietăți este inferioară acesteia.",
+            "text_sha256": "2177d8d46e5723b200323fc0660a3d50445fc4906973706355d3823730b51135",
+            "repealed": false
+          },
+          "5": {
+            "text": "Camerele notarilor publici actualizează cel puțin o dată pe an studiile de piață întocmite de experți evaluatori autorizați în condițiile legii, care trebuie să conțină informații privind valorile minime consemnate pe piața imobiliară specifică în anul precedent, și le comunică direcțiilor generale regionale ale finanțelor publice din cadrul A.N.A.F.",
+            "text_sha256": "87d91b22586d37818cb80fd4db9c11756b51961f0119052da489e501ff79efd6",
+            "repealed": false
+          },
+          "6": {
+            "text": "Impozitul prevăzut la alin. (1) și (3) se calculează și se încasează de notarul public înainte de autentificarea actului sau, după caz, întocmirea încheierii de finalizare a succesiunii. Impozitul calculat și încasat se plătește până la data de 25 inclusiv a lunii următoare celei în care a fost încasat. În cazul în care transferul dreptului de proprietate sau al dezmembrămintelor acestuia, pentru situațiile prevăzute la alin. (1) și (3) , se realizează prin hotărâre judecătorească ori prin altă procedură, impozitul prevăzut la alin. (1) și (3) se calculează și se încasează de către organul fiscal competent, pe baza deciziei de impunere în termen de 60 de zile de la data comunicării deciziei. Instanțele judecătorești care pronunță hotărâri judecătorești rămase definitive și irevocabile/hotărâri judecătorești definitive și executorii comunică organului fiscal competent hotărârea și documentația aferentă în termen de 30 de zile de la data hotărârii judecătorești rămase definitive și irevocabile/hotărârii judecătorești definitive și executorii. Pentru alte proceduri decât cea notarială sau judecătorească contribuabilul are obligația de a declara venitul obținut în maximum 10 zile de la data transferului, la organul fiscal competent, în vederea calculării impozitului. În cazul transferului prin executare silită impozitul datorat de contribuabilul din patrimoniul căruia a fost transferată proprietatea imobiliară se calculează și se încasează de către organul fiscal competent, pe baza deciziei de impunere în termen de 60 de zile de la data comunicării deciziei.",
+            "text_sha256": "5ed3fc629661986c5f195ba57bb61b3b2102b7bde3a941b89a534935e0b7a0cb",
+            "repealed": false
+          },
+          "6^1": {
+            "text": "În cazul veniturilor din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, persoanele fizice beneficiare datorează impozit pentru veniturile determinate și încasate ulterior autentificării actului notarial prin care se transferă dezmembrămintele dreptului de proprietate. Impozitul se calculează de către contribuabili, la momentul încasării venitului, prin aplicarea cotei prevăzute la alin. (1) , utilizată la data autentificării actului notarial, asupra bazei de calcul egală cu venitul încasat. Impozitul astfel calculat se declară de contribuabili până la data de 25 inclusiv a lunii următoare trimestrului în care a fost încasat venitul, prin depunerea la organul fiscal competent a Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, iar plata impozitului datorat se efectuează în cadrul aceluiași termen.",
+            "text_sha256": "cb39e4404e491b9c09c61b3ed4eaec46b6c1c5145fa8b0ab4258fa993137c5bf",
+            "repealed": false
+          },
+          "6^2": {
+            "text": "În cazul persoanelor fizice care încasează venituri din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, realizat prin hotărâre judecătorească definitivă ori prin altă procedură prevăzută de lege, impozitul datorat pentru veniturile determinate și încasate ulterior transferului dezmembrămintelor dreptului de proprietate prin hotărâre judecătorească definitivă sau alt act juridic prevăzut de lege se calculează de contribuabili prin aplicarea cotei prevăzute la alin. (1) lit. a) , asupra bazei de calcul egală cu venitul încasat, iar obligațiile de calcul, declarare și de plată sunt cele prevăzute la alin. (6^1) .",
+            "text_sha256": "bf2a5094e489c2be73bde8862321df5f78a95156e4ca6df3661dc8e8cd1895cf",
+            "repealed": false
+          },
+          "6^3": {
+            "text": "În cazul contribuabililor care încasează venituri din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, ca urmare a dobândirii, prin acte între vii sau pentru cauză de moarte, a dreptului de proprietate asupra unei proprietăți imobiliare care a făcut obiectul unui transfer al dezmembrămintelor dreptului de proprietate sub condiție suspensivă, impozitul se calculează prin aplicarea cotei prevăzute la alin. (1) lit. a) , asupra bazei de calcul egală cu venitul încasat, iar obligațiile de calcul, declarare și de plată sunt cele prevăzute la alin. (6^1) .",
+            "text_sha256": "ff4951968bd086ee5b564d2deb31a6040e0d88ef12f0357ade13e8ff8521cba4",
+            "repealed": false
+          },
+          "6^4": {
+            "text": "Prin excepție de la prevederile alin. (6^1)-(6^3) , în cazul veniturilor din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă, plătite de persoane juridice sau alte entități care au obligația de a conduce evidență contabilă, plătitorii acestor venituri au obligația de a calcula, reține, declara și plăti impozitul corespunzător sumelor plătite.",
+            "text_sha256": "a75e6e476d47d0c7f5ae84e5a6f1c380150207a98f987a937dea94d5060c4293",
+            "repealed": false
+          },
+          "6^5": {
+            "text": "Plătitorii de venituri prevăzuți la alin. (6^4) calculează impozitul prin aplicarea cotei prevăzute la alin. (6^1)-(6^3) , după caz, asupra bazei de calcul egală cu venitul plătit și îl rețin la sursă, la momentul plății veniturilor.",
+            "text_sha256": "14faf66b1f9c22c3521587296b1bdb9cf0554f94baa0aad3ca6befc972caee1d",
+            "repealed": false
+          },
+          "6^6": {
+            "text": "Impozitul calculat și reținut potrivit prevederilor alin. (6^4) și (6^5) reprezintă impozit final, se declară și se plătește la bugetul de stat până la data de 25 inclusiv a lunii următoare celei în care a fost reținut.",
+            "text_sha256": "cd0bbae3c4d20ff33d09b464e80197e2450d91bfe8df92ba83209216a551412a",
+            "repealed": false
+          },
+          "6^7": {
+            "text": "În situația prevăzută la alin. (6^4) , persoanele fizice beneficiare de venit nu au obligația depunerii Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă.",
+            "text_sha256": "83e2a37da68e286ebcce09ac65afd9ee1c96e2e4bb8fc40fcf0f2bd7b9670818",
+            "repealed": false
+          },
+          "6^8": {
+            "text": "Modelul, conținutul, modalitatea de depunere și de gestionare a Declarației privind impozitul pe veniturile din transferul dezmembrămintelor dreptului de proprietate sub condiție suspensivă se aprobă prin ordin al președintelui Agenției Naționale de Administrare Fiscală.",
+            "text_sha256": "eab546d45a5651e8e315d3fda866ff396a3fbf8fef2c883611137a542417d7af",
+            "repealed": false
+          },
+          "7": {
+            "text": "Impozitul stabilit în condițiile alin. (1) și (3) se distribuie astfel: a) o cotă de 50% se face venit la bugetul de stat; b) o cotă de 50% se face venit la bugetul unităților administrativ-teritoriale pe teritoriul cărora se află bunurile imobile ce au făcut obiectul înstrăinării.",
+            "text_sha256": "86edd3d12cfb88fe6dc425f8e697474d059cefdcf038b8ecd5300f809ada04cc",
+            "repealed": false
+          },
+          "7^1": {
+            "text": "Prin excepție de la prevederile alin. (7) , impozitul stabilit în condițiile alin. (6^1)-(6^5) se face integral venit la bugetul de stat.",
+            "text_sha256": "802a3e9b24858487f6e14754a63963da5071537a49393624f998d5be8c206458",
+            "repealed": false
+          },
+          "8": {
+            "text": "Procedura de calculare, încasare și plată a impozitului perceput în condițiile alin. (1) și (3) , precum și obligațiile declarative se stabilesc prin norme metodologice emise prin ordin comun al ministrului finanțelor publice și al ministrului justiției, cu consultarea Uniunii Naționale a Notarilor Publici din România.",
+            "text_sha256": "847cfd7495ccfbeb24a2577d040dafb1a5dd84d5a4e996351f5c88abda6bfb2e",
             "repealed": false
           }
         }

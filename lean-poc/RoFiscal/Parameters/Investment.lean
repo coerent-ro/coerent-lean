@@ -8,6 +8,14 @@ namespace RoFiscal.Parameters.Investment
 
 open RoFiscal.Core
 
+/-- Tax rate withheld on income from other sources, art. 114 alin. (2) lit. a)-g), j)-k^1) and m^2), by the payment date -/
+def otherSourceIncomeTaxRate : Schedule Rate :=
+  { name := "otherSourceIncomeTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 115 alin. (1)"⟩ }
+    later := [] }
+
+theorem otherSourceIncomeTaxRate_wellFormed : otherSourceIncomeTaxRate.wellFormed = true := by decide +kernel
+
 /-- Tax rate on the transfer between living persons of real property held up to 3 years, by the transfer date -/
 def propertyTransferShortHoldingTaxRate : Schedule Rate :=
   { name := "propertyTransferShortHoldingTaxRate"

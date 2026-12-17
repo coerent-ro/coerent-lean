@@ -2,12 +2,25 @@
   "module": "Investment",
   "parameters": [
     {
+      "name": "otherSourceIncomeTaxRate",
+      "title": {"en": "Tax rate withheld on income from other sources, art. 114 alin. (2) lit. a)-g), j)-k^1) and m^2), by the payment date", "ro": "Cota de impozit reținută pentru veniturile din alte surse, art. 114 alin. (2) lit. a)-g), j)-k^1) și m^2), după data plății"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 115 alin. (1)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "prin aplicarea cotei de 10% asupra venitului brut pentru veniturile prevăzute la art. 114"},
+           {"file": "fiscal_code_official.json", "quote": "a) 10% pentru veniturile prevăzute la art. 114 alin. (2) lit. a)-g) , j)-k^1) și m^2)"}
+         ]}
+      ]
+    },
+    {
       "name": "propertyTransferShortHoldingTaxRate",
       "title": {"en": "Tax rate on the transfer between living persons of real property held up to 3 years, by the transfer date", "ro": "Cota de impozit la transferul prin acte între vii al proprietăților imobiliare deținute până la 3 ani inclusiv, după data transferului"},
       "unit": "percent",
       "steps": [
         {"from": "2025-01-01", "value": "3", "act": "Legea nr. 227/2015", "provision": "art. 111 alin. (1) lit. a)",
          "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "a) 3% pentru construcțiile de orice fel și terenurile aferente acestora, precum și asupra terenurilor de orice fel fără construcții, deținute o perioadă de până la 3 ani inclusiv"},
            {"file": "fiscal_code_official.json", "quote": "a) 3% pentru construcțiile de orice fel și terenurile aferente acestora, precum și asupra terenurilor de orice fel fără construcții, deținute o perioadă de până la 3 ani inclusiv"}
          ]}
       ]
@@ -19,6 +32,7 @@
       "steps": [
         {"from": "2025-01-01", "value": "1", "act": "Legea nr. 227/2015", "provision": "art. 111 alin. (1) lit. b)",
          "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "b) 1% pentru imobilele descrise la lit. a) , deținute o perioadă mai mare de 3 ani"},
            {"file": "fiscal_code_official.json", "quote": "b) 1% pentru imobilele descrise la lit. a) , deținute o perioadă mai mare de 3 ani"}
          ]}
       ]

@@ -336,7 +336,6 @@ def fkDocumentedExpenses : FactKey := .historicalText 116 200
 def fkTotalClaimEntitlement : FactKey := .historicalText 116 302
 
 /-- Typed `outOfScope` scope IDs for malformed / out-of-scope inputs. -/
-def scopeDividendPre2024 : Nat := 9707
 def scopeBrokerSaleInvalid : Nat := 97081
 def scopeArt119MalformedVintage : Nat := 11902
 def scopeAgriInvalidDisabilityPeriod : Nat := 12205
@@ -655,20 +654,26 @@ structure DividendTaxResult where
   channel : CollectionChannel
 deriving DecidableEq, Repr
 
-/-- Statutory dividend withholding rate (`8%` 2024 / `10%` 2025 & protected 2025 interim / `16%` 2026+). -/
-def dividendWithholdingRate (f : DividendFacts) : Rate :=
-  if f.is2024InterimProtected then rate8Pct
-  else if f.is2025InterimProtected then rate10Pct
-  else if f.distDay < dayOug156Start then rate8Pct
-  else if f.distDay < day2026ReformStart then rate10Pct
-  else rate16Pct
+/-- The first day with a stored dividend rate: the first step of the schedule `dividendTaxRate`. -/
+def dividendCoveredFrom : Day := RoFiscal.Parameters.Income.dividendTaxRate.earliest.first
 
-/-- Gold entrypoint (`Div 2` resolved): `Art. 97(7)` dividend withholding across 2024 (`8%`),
-    2025 & protected 2025 interim (`10%`), and 2026+ (`16%`).
-    Rejects contradictory simultaneous 2024 & 2025 interim protection (`G05`), blocks on unsupported
-    pre-2024 dates (unless `gross ≤ 0` or interim-protected) and on missing `paidByYearEnd` when `gross > 0`. -/
+/-- `Art. 97(7)` dividend withholding rate on the distribution day, read from the dated schedule
+    `dividendTaxRate`. Dividends distributed on interim financial statements keep the rate of the year
+    the statements were drawn up, with no recalculation after the annual statements: `8%` for 2024
+    (`OUG 156/2024 Art. LXV(5)`) and `10%` for 2025 (`Legea 141/2025 Art. VII(2)`). -/
+def dividendWithholdingRate (f : DividendFacts) : Verdict Rate :=
+  if f.is2024InterimProtected then .value rate8Pct
+  else if f.is2025InterimProtected then .value rate10Pct
+  else RoFiscal.Parameters.Income.dividendTaxRate.eval f.distDay
+
+/-- Gold entrypoint (`Div 2` resolved): `Art. 97(7)` dividend withholding at the rate in force on the
+    distribution day, or at the protected rate of an interim distribution of 2024 or 2025.
+    Blocks a distribution day before `dividendCoveredFrom` with `.beforeCoverage`, rejects contradictory
+    simultaneous 2024 & 2025 interim protection (`G05`), and blocks on missing `paidByYearEnd` when `gross > 0`. -/
 def evalDividend (f : DividendFacts) : Verdict DividendTaxResult :=
-  if f.is2024InterimProtected && f.is2025InterimProtected then
+  if f.distDay < dividendCoveredFrom then
+    .blocked (.beforeCoverage dividendCoveredFrom)
+  else if f.is2024InterimProtected && f.is2025InterimProtected then
     .blocked (.conflict clauseDividendDualProtection clauseDividendDualProtection)
   else if f.grossDividendBani ≤ 0 then
     .value {
@@ -677,13 +682,11 @@ def evalDividend (f : DividendFacts) : Verdict DividendTaxResult :=
       taxArt66RoundedBani := 0
       netExactBani := 0
       channel := .exemptZero }
-  else if f.distDay < day2024Start && !f.is2024InterimProtected && !f.is2025InterimProtected then
-    .blocked (.outOfScope scopeDividendPre2024)
   else
     match f.paidByYearEnd with
     | none => .blocked (.missing [.dividendPaidStatus])
     | some paid =>
-        let r := dividendWithholdingRate f
+        (dividendWithholdingRate f).bind fun r =>
         let tax := r.exactBani f.grossDividendBani
         .value {
           rateRat := r.toRat
@@ -2118,6 +2121,9 @@ structure OtherSourceResult where
   channel : CollectionChannel
 deriving DecidableEq, Repr
 
+/-- The first day with stored text of `Art. 115(1)`: the first step of the schedule `otherSourceIncomeTaxRate`. -/
+def otherSourceCoveredFrom : Day := RoFiscal.Parameters.Investment.otherSourceIncomeTaxRate.earliest.first
+
 /-- Gold entrypoint (`Div 13`, `D10`, `D11`, `D12` resolved): evaluates `Art. 114–116` tax across all 20
     enumerated `Art. 114(2)` letters plus `unlistedArt114_1` (`Art. 114(1)` & `Art. 116(1)`):
     - `lit. g)` with affidavit relieves payer withholding (`0` withheld) and routes taxpayer to
@@ -2132,7 +2138,9 @@ def evalOtherSource (f : OtherSourceFacts) : Verdict OtherSourceResult :=
   match f.letter with
   | .m => .blocked (.outOfScope scopeOtherSourceUseCryptoEntrypoint)
   | letter =>
-      if letter == .m2 && f.grantDay < dayLegea141Start then
+      if f.grantDay < otherSourceCoveredFrom then
+        .blocked (.beforeCoverage otherSourceCoveredFrom)
+      else if letter == .m2 && f.grantDay < dayLegea141Start then
         .blocked (.missing [.historicalText 114 222])
       else if f.grossBani ≤ 0 then
         .value {
@@ -2183,7 +2191,8 @@ def evalOtherSource (f : OtherSourceFacts) : Verdict OtherSourceResult :=
                         isFinalTax := true
                         channel := if base == 0 then .exemptZero else .withholdingMonthly25 }
         | .h | .i =>
-            let r := if f.grantDay < day2026ReformStart then rate10Pct else rate16Pct
+            -- `Art. 115(1)`: the rate of letters `h)` and `i)` on the grant day, from its dated schedule.
+            (RoFiscal.Parameters.Income.participantPersonalBenefitTaxRate.eval f.grantDay).bind fun r =>
             let tax := r.exactBani f.grossBani
             .value {
               taxableBaseExactBani := (f.grossBani : Rat), rateRat := r.toRat, taxExactBani := tax
@@ -3267,14 +3276,26 @@ theorem gold_reg_div01_rat_art66_exact :
     roundArt66HalfDownRat tax = 600 := by
   decide +kernel
 
-/-- Regression Div 2: `8%` (2024) / `10%` (2025 & protected interim) / `16%` (2026+) dividends,
-    pre-2024 & missing-paid-status blockers, and `Art. 93(1)(a)` state-bond exemption. -/
+/-- Regression Div 2: `8%` (protected 2024 interim) / `10%` (2025 & protected 2025 interim) / `16%` (2026+)
+    dividends, before-coverage & missing-paid-status blockers, and `Art. 93(1)(a)` state-bond exemption. -/
 theorem gold_reg_div02_dividends_and_art93 :
     (match evalDividend {
-        distDay := ymd 2024 6 1, grossDividendBani := 1000000
-        is2024InterimProtected := false, is2025InterimProtected := false
+        distDay := ymd 2025 3 1, grossDividendBani := 1000000
+        is2024InterimProtected := true, is2025InterimProtected := false
         paidByYearEnd := some true } with
      | .value r => r.taxExactBani == 80000
+     | _ => false) = true ∧
+    (match evalDividend {
+        distDay := ymd 2025 6 1, grossDividendBani := 1000000
+        is2024InterimProtected := false, is2025InterimProtected := false
+        paidByYearEnd := some true } with
+     | .value r => r.taxExactBani == 100000
+     | _ => false) = true ∧
+    (match evalDividend {
+        distDay := ymd 2027 6 1, grossDividendBani := 1000000
+        is2024InterimProtected := false, is2025InterimProtected := false
+        paidByYearEnd := some true } with
+     | .value r => r.taxExactBani == 160000
      | _ => false) = true ∧
     (match evalDividend {
         distDay := ymd 2026 2 1, grossDividendBani := 1000000
@@ -3289,9 +3310,9 @@ theorem gold_reg_div02_dividends_and_art93 :
      | .value r => r.taxExactBani == 160000
      | _ => false) = true ∧
     evalDividend {
-      distDay := ymd 2023 6 1, grossDividendBani := 1000000
-      is2024InterimProtected := false, is2025InterimProtected := false
-      paidByYearEnd := some true } = .blocked (.outOfScope scopeDividendPre2024) ∧
+      distDay := ymd 2024 12 31, grossDividendBani := 1000000
+      is2024InterimProtected := true, is2025InterimProtected := false
+      paidByYearEnd := some true } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalDividend {
       distDay := ymd 2026 2 1, grossDividendBani := 1000000
       is2024InterimProtected := false, is2025InterimProtected := false
