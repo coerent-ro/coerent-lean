@@ -6,8 +6,107 @@
       "title": {"en": "Revenue up to which a company can pay the microenterprise tax, by fiscal year", "ro": "Plafonul de venituri pentru impozitul pe veniturile microîntreprinderilor, după anul fiscal"},
       "unit": "eur",
       "steps": [
-        {"from": "2025-01-01", "value": "250000", "act": "OUG nr. 156/2024", "provision": "art. LXIV pct. 2, art. 47 alin. (1) lit. c)"},
-        {"from": "2026-01-01", "value": "100000", "act": "OUG nr. 156/2024", "provision": "art. LXIV pct. 2, art. 47 alin. (1) lit. c)"}
+        {"from": "2025-01-01", "value": "250000", "act": "OUG nr. 156/2024", "provision": "art. LXIV pct. 2, art. 47 alin. (1) lit. c)",
+         "evidence": [
+           {"file": "historical_2025_regimes.json", "quote": "c) a realizat venituri care nu au depășit echivalentul în lei a 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026."},
+           {"file": "law_texts/oug_156_2024.json", "quote": "Prevederile art. LXIV intră în vigoare la data de 1 ianuarie 2025."}
+         ]},
+        {"from": "2026-01-01", "value": "100000", "act": "OUG nr. 156/2024", "provision": "art. LXIV pct. 2, art. 47 alin. (1) lit. c)",
+         "evidence": [
+           {"file": "historical_2025_regimes.json", "quote": "c) a realizat venituri care nu au depășit echivalentul în lei a 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026."},
+           {"file": "fiscal_code_official.json", "quote": "c) a realizat venituri care nu au depășit echivalentul în lei a 100.000 euro."}
+         ]}
+      ]
+    },
+    {
+      "name": "microenterpriseExitRevenueCeiling",
+      "title": {"en": "Revenue in a fiscal year above which a microenterprise owes profit tax from that quarter, by fiscal year", "ro": "Plafonul de venituri dintr-un an fiscal peste care microîntreprinderea datorează impozit pe profit din acel trimestru, după anul fiscal"},
+      "unit": "eur",
+      "steps": [
+        {"from": "2025-01-01", "value": "250000", "act": "OUG nr. 156/2024", "provision": "art. LXIV pct. 5, art. 52 alin. (1)",
+         "evidence": [
+           {"file": "law_texts/oug_156_2024.json", "quote": "realizează venituri mai mari de 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026"},
+           {"file": "law_texts/oug_156_2024.json", "quote": "Prevederile art. LXIV intră în vigoare la data de 1 ianuarie 2025."}
+         ]},
+        {"from": "2026-01-01", "value": "100000", "act": "OUG nr. 156/2024", "provision": "art. LXIV pct. 5, art. 52 alin. (1)",
+         "evidence": [
+           {"file": "law_texts/oug_156_2024.json", "quote": "realizează venituri mai mari de 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026"},
+           {"file": "fiscal_code_official.json", "quote": "realizează venituri mai mari de 100.000 euro, aceasta datorează impozit pe profit"}
+         ]}
+      ]
+    },
+    {
+      "name": "microenterpriseHigherTaxRate",
+      "title": {"en": "Higher microenterprise tax rate of art. 51 alin. (1) lit. b), by fiscal year", "ro": "Cota majorată a impozitului pe veniturile microîntreprinderilor de la art. 51 alin. (1) lit. b), după anul fiscal"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "3", "act": "Legea nr. 227/2015", "provision": "art. 51 alin. (1) lit. b)",
+         "evidence": [{"file": "historical_2025_regimes.json", "quote": "b) 3%, pentru microîntreprinderile care: 1. realizează venituri peste 60.000 euro; sau 2. desfășoară activități"}]},
+        {"from": "2026-01-01", "value": null, "act": "OUG nr. 89/2025", "provision": "art. I pct. 4, art. II alin. (1)",
+         "evidence": [
+           {"file": "law_texts/oug_89_2025.json", "quote": "4. La articolul 51, alineatul (1) se modifică"},
+           {"file": "law_texts/oug_89_2025.json", "quote": "\"(1) Cota de impozit pe veniturile microîntreprinderilor este de 1%.\""},
+           {"file": "law_texts/oug_89_2025.json", "quote": "prevederile art. I intră în vigoare la data de 1 ianuarie 2026"}
+         ]}
+      ]
+    },
+    {
+      "name": "microenterpriseLowerRateRevenueLimit",
+      "title": {"en": "Revenue up to which a microenterprise paid the 1% rate instead of the higher rate, by fiscal year", "ro": "Plafonul de venituri până la care microîntreprinderea plătea cota de 1% în locul cotei majorate, după anul fiscal"},
+      "unit": "eur",
+      "steps": [
+        {"from": "2025-01-01", "value": "60000", "act": "Legea nr. 227/2015", "provision": "art. 51 alin. (1) lit. a)",
+         "evidence": [{"file": "historical_2025_regimes.json", "quote": "a) 1%, pentru microîntreprinderile care realizează venituri care nu depășesc 60.000 euro inclusiv"}]},
+        {"from": "2026-01-01", "value": null, "act": "OUG nr. 89/2025", "provision": "art. I pct. 4, art. II alin. (1)",
+         "evidence": [
+           {"file": "law_texts/oug_89_2025.json", "quote": "\"(1) Cota de impozit pe veniturile microîntreprinderilor este de 1%.\""},
+           {"file": "law_texts/oug_89_2025.json", "quote": "prevederile art. I intră în vigoare la data de 1 ianuarie 2026"}
+         ]}
+      ]
+    },
+    {
+      "name": "companyDividendTaxRate",
+      "title": {"en": "Tax rate on dividends paid to a Romanian company, by the date of distribution", "ro": "Cota impozitului pe dividendele plătite unei persoane juridice române, după data distribuirii"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "OUG nr. 156/2024", "provision": "art. LXIV pct. 1, art. LXV alin. (4), art. 43 alin. (2)",
+         "evidence": [
+           {"file": "law_texts/oug_156_2024.json", "quote": "aplicarea unei cote de impozit de 10% asupra dividendului brut plătit unei persoane juridice române"},
+           {"file": "law_texts/oug_156_2024.json", "quote": "se aplică veniturilor din dividende distribuite după data de 1 ianuarie 2025"}
+         ]},
+        {"from": "2026-01-01", "value": "16", "act": "Legea nr. 141/2025", "provision": "art. II pct. 1, art. VII alin. (1) lit. a), art. 43 alin. (2)",
+         "evidence": [
+           {"file": "fiscal_code_official.json", "quote": "aplicarea unei cote de impozit de 16% asupra dividendului brut plătit unei persoane juridice române"},
+           {"file": "law_texts/legea_141_2025.json", "quote": "a) prevederile art. II pct. 1, referitoare la modificarea art. 43 alin. (2) din Legea nr. 227/2015"},
+           {"file": "law_texts/legea_141_2025.json", "quote": "se aplică veniturilor din dividende distribuite începând cu data de 1 ianuarie 2026, respectiv începând cu prima zi a anului fiscal modificat care începe în anul 2026"}
+         ]}
+      ]
+    },
+    {
+      "name": "minimumTurnoverTaxRate",
+      "title": {"en": "Rate of the minimum turnover tax of art. 18^1, by the first day of the fiscal year", "ro": "Cota impozitului minim pe cifra de afaceri de la art. 18^1, după prima zi a anului fiscal"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "1", "act": "Legea nr. 227/2015", "provision": "art. 18^1 alin. (3)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "IMCA = 1% x (VT – Vs – I – A)"}]},
+        {"from": "2026-01-01", "value": "0.5", "act": "OUG nr. 89/2025", "provision": "art. I pct. 1, art. 18^1 alin. (16)",
+         "evidence": [
+           {"file": "fiscal_code_official.json", "quote": "(16) Pentru anul fiscal 2026/anul fiscal modificat care începe în anul 2026, cota de impozit din cadrul formulei prevăzute la alin. (3) este 0,5%."},
+           {"file": "law_texts/oug_89_2025.json", "quote": "prevederile art. I intră în vigoare la data de 1 ianuarie 2026"}
+         ]},
+        {"from": "2027-01-01", "value": null, "act": "OUG nr. 89/2025", "provision": "art. I pct. 1, art. 18^1 alin. (17)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "(17) Prevederile prezentului articol se aplică până la data de 31 decembrie 2026 inclusiv/ultima zi a anului fiscal modificat care se încheie în anul 2027 inclusiv."}]}
+      ]
+    },
+    {
+      "name": "minimumTurnoverTaxScopeTurnover",
+      "title": {"en": "Previous-year turnover above which the minimum turnover tax of art. 18^1 applies, by the first day of the fiscal year", "ro": "Cifra de afaceri a anului precedent peste care se aplică impozitul minim pe cifra de afaceri de la art. 18^1, după prima zi a anului fiscal"},
+      "unit": "eur",
+      "steps": [
+        {"from": "2025-01-01", "value": "50000000", "act": "Legea nr. 227/2015", "provision": "art. 18^1 alin. (1)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "care înregistrează în anul precedent o cifră de afaceri de peste 50.000.000 euro"}]},
+        {"from": "2027-01-01", "value": null, "act": "OUG nr. 89/2025", "provision": "art. I pct. 1, art. 18^1 alin. (17)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "(17) Prevederile prezentului articol se aplică până la data de 31 decembrie 2026 inclusiv/ultima zi a anului fiscal modificat care se încheie în anul 2027 inclusiv."}]}
       ]
     }
   ]

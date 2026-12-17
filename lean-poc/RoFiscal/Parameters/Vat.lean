@@ -28,6 +28,16 @@ def reducedVatRate : Schedule Rate :=
 
 theorem reducedVatRate_wellFormed : reducedVatRate.wellFormed = true := by decide +kernel
 
+/-- Second reduced VAT rate of art. 291 alin. (3) -/
+def secondReducedVatRate : Schedule (Option Rate) :=
+  { name := "secondReducedVatRate"
+    earliest := { first := ymd 2025 1 1, value := some { num := 1, den := 20, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 291 alin. (3)"⟩ }
+    later := [
+      { first := ymd 2025 8 1, value := none, source := ⟨"Legea nr. 141/2025", "art. II pct. 43"⟩ }
+    ] }
+
+theorem secondReducedVatRate_wellFormed : secondReducedVatRate.wellFormed = true := by decide +kernel
+
 /-- Yearly turnover up to which a small enterprise is exempt from VAT -/
 def smallEnterpriseVatExemptionCeiling : Schedule Nat :=
   { name := "smallEnterpriseVatExemptionCeiling"
