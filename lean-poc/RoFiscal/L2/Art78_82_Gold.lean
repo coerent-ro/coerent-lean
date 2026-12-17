@@ -171,7 +171,13 @@ private def zeroEurClaims (e : EmployeeArt78Input) : EmployeeArt78Input :=
     pepp := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none, paymentDay := none }
     privateHealth := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
     sports := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
-    securities := none }
+    securities := none
+    ceiDeductibleAccount := e.ceiDeductibleAccount }
+
+/-- `Art. 78(2) lit. a) pct. (vii)`, last sentence: an employee who moves to another base-function employer
+    during the month gets the CEI-D deduction there on the former employer's documents for that month. -/
+private def zeroCeiClaim (e : EmployeeArt78Input) : EmployeeArt78Input :=
+  { e with ceiDeductibleAccount := { paidBani := 0, qualifyingDocumentation := none } }
 
 private def zeroUnionDues (e : EmployeeArt78Input) : EmployeeArt78Input :=
   { e with unionDuesPaidBani := 0 }
@@ -306,7 +312,17 @@ def evalArt78MonthlyTax (inp : Art78MonthlyTaxInput) : Verdict Art78MonthlyTaxRe
           | some true => .value (empAfterUnion, false)
         else
           .value (empAfterUnion, false)
-      Core.Verdict.bind priorCertGateVerdict fun (empReady, disallowedNoPriorCert) =>
+      Core.Verdict.bind priorCertGateVerdict fun (empAfterCert, disallowedNoPriorCert) =>
+      let ceiTransferGateVerdict : Verdict EmployeeArt78Input :=
+        if inp.placeOfRealization == .mainFunctionSameMonthTransferSecondEmployer &&
+            empAfterCert.ceiDeductibleAccount.paidBani > 0 then
+          match inp.priorEmployerDeductionCertProvided with
+          | none => .blocked (.missing [factKeyArt78PriorEmployerCert])
+          | some false => .value (zeroCeiClaim empAfterCert)
+          | some true => .value empAfterCert
+        else
+          .value empAfterCert
+      Core.Verdict.bind ceiTransferGateVerdict fun empReady =>
       let grossRat : Rat := (inp.grossMonthlyBani : Rat)
       let unionCap : Rat := grossRat * unionDuesCapRate.toRat
       let appliedUnion : Rat := RatUtil.minRat (empReady.unionDuesPaidBani : Rat) unionCap
@@ -1317,6 +1333,44 @@ theorem art82_period_credit_regression :
           [⟨2026, 1, 10000, 0, 0, 0, true, 0, 1500, none⟩,
            ⟨2026, 2, 10000, 0, 0, 0, true, 0, 500, none⟩]⟩) =
       .value (some 0, some 0, .taxpayerTreatyReconciliation) := by
+  decide +kernel
+
+private def ceiClaimMonth (incomeYear incomeMonth : Nat) (place : Art78PlaceOfRealization)
+    (priorCert : Option Bool) : Art78MonthlyTaxInput := {
+  incomeYear := incomeYear, incomeMonth := incomeMonth
+  payerRegime := .roResidentPayer
+  placeOfRealization := place
+  grossMonthlyBani := 800000
+  mandatoryRoSocialContribBani := 280000
+  mandatoryIntlSocialContribBani := 0
+  individualStateBudgetContribBani := 0
+  personalDeductionGrantedBani := 0
+  unionDuesPaidDirectlyByEmployee := false
+  unionDuesDocProvided := none
+  bnrEurRon4 := none
+  empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some true⟩ }
+  changedEmployerMidYear := false
+  priorEmployerDeductionCertProvided := priorCert
+  intermediateTaxAlreadyWithheldBani := 0
+}
+
+/-- `Art. 78(2) lit. a) pct. (vii)` (`Legea 202/2026`): a documented `500 lei` CEI-D contribution lowers the
+    January 2027 tax of an `8,000 lei` salary from `520` to `470 lei`, and changes nothing in December 2026.
+    After a move to another employer in the same month, the new employer deducts it only on the former
+    employer's documents: without them the tax stays `520 lei`, and an unknown status is not computed. -/
+theorem art78_cei_deduction_regression :
+    Core.Verdict.map (fun r => r.monthlyTaxDueBani)
+      (evalArt78MonthlyTax (ceiClaimMonth 2027 1 .mainFunctionSingleEmployer none)) = .value 47000 ∧
+    Core.Verdict.map (fun r => r.monthlyTaxDueBani)
+      (evalArt78MonthlyTax (ceiClaimMonth 2026 12 .mainFunctionSingleEmployer none)) = .value 52000 ∧
+    Core.Verdict.map (fun r => r.monthlyTaxDueBani)
+      (evalArt78MonthlyTax (ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer (some true))) =
+      .value 47000 ∧
+    Core.Verdict.map (fun r => r.monthlyTaxDueBani)
+      (evalArt78MonthlyTax (ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer (some false))) =
+      .value 52000 ∧
+    evalArt78MonthlyTax (ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer none) =
+      .blocked (.missing [factKeyArt78PriorEmployerCert]) := by
   decide +kernel
 
 theorem art78_82_gold_regressions :

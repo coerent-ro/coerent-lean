@@ -60,6 +60,7 @@ private def scopeIdArt76DirectorDaysConflict : Nat := 76041201
 private def scopeIdArt76AttributionPre2024 : Nat := 76082024
 private def scopeIdArt76AttributionInvalidMonths : Nat := 76080001
 private def scopeIdArt76OccupationalPreMar2026 : Nat := 76092026
+private def scopeIdArt76CeiBeforeAccountsExist : Nat := 76132027
 private def scopeIdArt76FringeExcessDaysInMonth : Nat := 76040101
 private def scopeIdArt76DuplicateChildAcrossItems : Nat := 76040102
 
@@ -715,6 +716,8 @@ inductive Art76TimedBenefit where
       (coveredMonths : List Art76YearMonth)
   | preferentialInterestArt76_13
       (event : Art76InterestEvent)
+  | ceiContributionArt76_13s1
+      (paymentDay : Day)
 deriving DecidableEq, Repr
 
 structure Art76AttributionInput where
@@ -730,6 +733,7 @@ inductive Art76AttributionStatus where
   | undocumentedTaxableInPaymentMonth
   | attributedToLoanDueMonthsArt76_13
   | attributedToDepositCreditMonthArt76_13
+  | attributedToPaymentMonthArt76_13s1
 deriving DecidableEq, Repr
 
 structure Art76AttributionResult where
@@ -762,8 +766,9 @@ private def latestYm : List Art76YearMonth → Art76YearMonth → Art76YearMonth
 
 /-- Evaluates `Art. 76(8)-(14)` statutory month attribution across tourism (`(8)`), voluntary and
     occupational pensions (`(9)` with `OUG 8/2026` March 1, 2026 gate), voluntary health/medical (`(10)`),
-    sports/fitness subscriptions (`(11)`), early education (`(12)`), and preferential loan/deposit
-    interest (`(13)`), computing cumulative-withholding payment deadlines under `Art. 76(14)`,
+    sports/fitness subscriptions (`(11)`), early education (`(12)`), preferential loan/deposit
+    interest (`(13)`), and employer CEI-D contributions paid from `2027-01-01` (`(13^1)`),
+    computing cumulative-withholding payment deadlines under `Art. 76(14)`,
     `Arts. 80/82`, and `CPF Arts. 75 & 155(2)` (Dec 21/19 for November). -/
 def evalArt76BenefitMonthAttribution (f : Art76AttributionInput) : Verdict Art76AttributionResult :=
   let finalize (st : Art76AttributionStatus) (months : List Art76YearMonth) : Verdict Art76AttributionResult :=
@@ -848,6 +853,13 @@ def evalArt76BenefitMonthAttribution (f : Art76AttributionInput) : Verdict Art76
       match ev with
       | .loanDueMonths ms => finalize .attributedToLoanDueMonthsArt76_13 ms
       | .depositCreditedMonth cY cM => finalize .attributedToDepositCreditMonthArt76_13 [⟨cY, cM⟩]
+  | .ceiContributionArt76_13s1 payDay =>
+      -- `Legea 202/2026 Art. 20`: applies to contributions paid from 2027-01-01.
+      if payDay < day2027Jan1 then
+        .blocked (.outOfScope scopeIdArt76CeiBeforeAccountsExist)
+      else
+        let (pYInt, pM, _) := Core.dayToYmd payDay
+        finalize .attributedToPaymentMonthArt76_13s1 [⟨Int.toNat pYInt, pM⟩]
 
 /-!
 ## 6. Art. 76(4^1) & (4^2) Employer-Ordered 33% Cap Allowing Repeated Categories Without Sub-Cap Double-Dipping
@@ -930,6 +942,7 @@ private def applyCumulativeSubCap
         .value (rawAdm, { st with earlyEdChildIds := newIds ++ st.earlyEdChildIds })
   | .telework _ => .value (0, st)
   | .preferentialInterest _ => .value (rawAdm, st)
+  | .ceiDeductibleAccount _ _ => .value (rawAdm, st)
 
 private def allocateOrderedLoop
     (d : Day) (monthDays lowestMW : Nat)
