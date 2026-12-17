@@ -234,13 +234,13 @@ def pfaCassCapMul (year : Nat) : Nat :=
   | .inForce minimumWages _ => minimumWages
   | _ => 0
 
-/-- Monthly minimum wage in bani for half-year `(year, isH2)`: the January wage in the first half, and in the
-    second half the higher of it and the general wage in force on 1 July (`HG 1506/2024`, `HG 146/2026`). -/
+/-- Monthly minimum wage in bani for half-year `(year, isH2)`: the January wage, and in a second half that
+    starts with another general wage than the year did, the higher of the January wage and the wage in force
+    on 1 July (`HG 1506/2024`, `HG 146/2026`). -/
 def statutoryMonthMinWageBani (year : Nat) (isH2 : Bool) (mwJan1Bani : Nat) : Nat :=
-  if isH2 then
-    match RoFiscal.L2.Payroll_Gold.generalMinWageBani (halfYearStartDay year true) with
-    | some julyWageBani => max mwJan1Bani julyWageBani
-    | none => mwJan1Bani
+  let julyWage := RoFiscal.L2.Payroll_Gold.generalMinWageBani (halfYearStartDay year true)
+  if isH2 && julyWage != RoFiscal.L2.Payroll_Gold.generalMinWageBani (halfYearStartDay year false) then
+    max mwJan1Bani (julyWage.getD mwJan1Bani)
   else mwJan1Bani
 
 /-- Non-taxable minimum-wage amount in bani on the first day of the half-year (`OUG 156/2024 Art. LXVI`,

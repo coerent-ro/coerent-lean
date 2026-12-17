@@ -2589,7 +2589,7 @@ class CompanyPayoutInput(FactInput):
     micro_tax_base_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI, decimal_places=2,
         description="Art. 53 taxable revenue after exclusions and additions.")
     cap_additions_lei: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_MONEY_LEI, decimal_places=2,
-        description="2026 required asset and land disposal additions to the accounting turnover cap test.")
+        description="Asset and land disposal additions to the accounting turnover cap test, from FY 2026.")
     eligible_personal_bonus: bool = Field(default=False, description="FY 2025 individual qualifies under OUG 8/2026 Art. 8, including timely filing and settlement.")
     investment_cass_exempt: bool = Field(default=False, description="Art. 154 exemption for investment income in the dividend payment year.")
     primary_job: bool = Field(default=True, description="The simulated salary or CIM is the employee's primary job for Art. 77.")
@@ -2600,10 +2600,21 @@ class CompanyPayoutInput(FactInput):
             "user gives company annual revenue and deductible expenses."
         )
     )
-    tax_year: Literal[2025, 2026] = Field(description="Fiscal year for the comparison (2025 or 2026).")
-    dividend_distribution_year: Literal[2025, 2026] = Field(
+    # A four-digit calendar year. Lean decides which years the stored law covers.
+    tax_year: int = Field(ge=1000, le=9999, description="Fiscal year for the comparison.")
+    dividend_distribution_year: int = Field(
+        ge=1000,
+        le=9999,
         description=(
-            "Year in which dividends are distributed (2025 = 10% WHT, 2026 = 16% WHT under Legea 141/2025)."
+            "Year in which dividends are distributed (10% WHT in 2025, 16% WHT from 2026 under Legea 141/2025)."
+        ),
+    )
+    bnr_close_prev_fy: Decimal | None = Field(
+        default=None,
+        description=(
+            "BNR EUR reference rate of 31 December of the year before tax_year, in lei with at most 4 decimals. "
+            "It converts the Art. 47(1)(c) microenterprise ceiling. Give it only for a fiscal year whose rate the "
+            "bank has not published yet: a published rate is never replaced."
         ),
     )
     annual_revenue_lei: Decimal | None = Field(
@@ -2693,6 +2704,11 @@ class CompanyPayoutInput(FactInput):
             return int(v.strip())
         return v
 
+    @field_validator("bnr_close_prev_fy", mode="before")
+    @classmethod
+    def _v_fx(cls, v: Any) -> Decimal | None:
+        return None if v is None else _check_fx_4dp(v)
+
     @field_validator(
         "annual_revenue_lei",
         "annual_deductible_expenses_lei",
@@ -2743,10 +2759,9 @@ class CompanyPayoutInput(FactInput):
         _validate_required_mode_fields("company_payout_comparison", self)
         if self.dividend_distribution_year is not None and self.dividend_distribution_year < self.tax_year:
             raise ValueError("Distribution cannot predate the modeled profits. Use the actual interim year for interim dividends.")
-        if self.min_wage_jan1_lei != 4050:
-            raise ValueError("FY 2025 and FY 2026 use the January minimum wage of 4050 lei.")
         quarters = [f"micro_2025_q{q}_{suffix}" for q in range(1, 5) for suffix in ("revenue_lei", "listed_caen")]
-        if self.tax_year != 2025:
+        # The two microenterprise rates and the OUG 8/2026 bonuses belong to FY 2025. Lean blocks an earlier year.
+        if self.tax_year > 2025:
             self.reject_fields(*quarters, "micro_2025_has_listed_caen")
             if self.eligible_bonus_3pct or self.eligible_personal_bonus:
                 raise ValueError("Only FY 2025 is eligible for the compliance bonuses.")
@@ -2760,8 +2775,9 @@ class CompanyPayoutInput(FactInput):
             for key, default in BUDGET_DEFAULTS.items():
                 if getattr(self, key) is None:
                     setattr(self, key, default)
-        if self.cap_additions_lei and (self.mode == "target_net_payout" or self.tax_year != 2026):
-            raise ValueError("Cap additions apply only to an FY 2026 budget.")
+        # OUG 8/2026 Art. 6 pct. 15-16 and Art. 10 alin. (3), (5): the turnover test starts with FY 2026.
+        if self.cap_additions_lei and (self.mode == "target_net_payout" or self.tax_year < 2026):
+            raise ValueError("Cap additions apply only to a budget from FY 2026.")
         if self.micro_2025_has_listed_caen is not None and self.micro_2025_q1_listed_caen is not None:
             raise ValueError("Use quarterly CAEN evidence or one full-year status, never both.")
         if self.primary_job is False and self.salary_slice_eligible:

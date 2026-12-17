@@ -16,7 +16,8 @@ LOCAL_ASSESSMENT_YEAR = {
 }
 
 # Art. 135^1(3) and HG 1506/2024. Each of these schemas rejects any other January
-# wage for the 2025 and 2026 assessments, even after the July 2026 change.
+# wage for the 2025 and 2026 assessments, even after the July 2026 change. The payout
+# comparison covers later years, so it takes the January wage of its fiscal year.
 JANUARY_WAGE = "4050"
 JANUARY_WAGE_ENGINES = {"d212", "dividend_2025_vs_2026", "pfa_vs_micro", "company_payout_comparison"}
 
@@ -27,7 +28,12 @@ def model_input_schema(engine: str, rule: str | None = None) -> dict[str, Any]:
     schema = model.model_json_schema()
     if engine in JANUARY_WAGE_ENGINES:
         schema["required"].remove("min_wage_jan1_lei")
-        schema["properties"]["min_wage_jan1_lei"]["default"] = JANUARY_WAGE
+        if engine == "company_payout_comparison":
+            schema["properties"]["min_wage_jan1_lei"]["description"] = (
+                "Leave out. It defaults to the general minimum wage in force on 1 January of tax_year."
+            )
+        else:
+            schema["properties"]["min_wage_jan1_lei"]["default"] = JANUARY_WAGE
     if year := LOCAL_ASSESSMENT_YEAR.get(engine):
         required = schema.setdefault("required", [])
         if year not in required:
