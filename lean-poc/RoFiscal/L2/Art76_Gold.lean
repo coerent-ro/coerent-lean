@@ -60,7 +60,6 @@ private def scopeIdArt76DirectorDaysConflict : Nat := 76041201
 private def scopeIdArt76AttributionPre2024 : Nat := 76082024
 private def scopeIdArt76AttributionInvalidMonths : Nat := 76080001
 private def scopeIdArt76OccupationalPreMar2026 : Nat := 76092026
-private def scopeIdArt76CeiBeforeAccountsExist : Nat := 76132027
 private def scopeIdArt76FringeExcessDaysInMonth : Nat := 76040101
 private def scopeIdArt76DuplicateChildAcrossItems : Nat := 76040102
 
@@ -854,9 +853,9 @@ def evalArt76BenefitMonthAttribution (f : Art76AttributionInput) : Verdict Art76
       | .loanDueMonths ms => finalize .attributedToLoanDueMonthsArt76_13 ms
       | .depositCreditedMonth cY cM => finalize .attributedToDepositCreditMonthArt76_13 [⟨cY, cM⟩]
   | .ceiContributionArt76_13s1 payDay =>
-      -- `Legea 202/2026 Art. 20`: applies to contributions paid from 2027-01-01.
+      -- `Legea 202/2026 Art. 18, 20`: CEI accounts and `(13^1)` start on 2027-01-01.
       if payDay < day2027Jan1 then
-        .blocked (.outOfScope scopeIdArt76CeiBeforeAccountsExist)
+        .blocked (.outOfScope scopeIdCeiBeforeStart)
       else
         let (pYInt, pM, _) := Core.dayToYmd payDay
         finalize .attributedToPaymentMonthArt76_13s1 [⟨Int.toNat pYInt, pM⟩]
@@ -942,7 +941,7 @@ private def applyCumulativeSubCap
         .value (rawAdm, { st with earlyEdChildIds := newIds ++ st.earlyEdChildIds })
   | .telework _ => .value (0, st)
   | .preferentialInterest _ => .value (rawAdm, st)
-  | .ceiDeductibleAccount _ _ => .value (rawAdm, st)
+  | .ceiDeductibleAccount _ _ _ => .value (rawAdm, st)
 
 private def allocateOrderedLoop
     (d : Day) (monthDays lowestMW : Nat)

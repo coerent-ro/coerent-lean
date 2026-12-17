@@ -355,6 +355,7 @@ def scopeIdInvalidExchangeRate : Nat := 78020002
 def scopeIdInvalidSecuritiesClaim : Nat := 78020600
 def scopeIdInvalidPostedSocial : Nat := 14600500
 def scopeIdInvalidMonth : Nat := 80010000
+def scopeIdCeiBeforeStart : Nat := 2022026
 def clauseMealVoucherExceedsDaysWorked : Nat := 165012
 def clauseSecuritiesPaymentAfterIncomeMonth : Nat := 780206
 
@@ -375,6 +376,7 @@ def factKeyAnnualAvgGrossSalary : FactKey := .transitionalAct 76040104
 def factKeyOug8PaymentDay : FactKey := .transitionalAct 820261010
 def factKeyCeiEmployerTerms : FactKey := .transitionalAct 76040111
 def factKeyCeiContributionDocumentation : FactKey := .transitionalAct 78020701
+def factKeyCeiHolderMayContribute : FactKey := .transitionalAct 2020502
 
 /-!
 ## 3. National & Sector Minimum Wages, Employment Kinds, and Repeal of Sector Exemptions
@@ -922,8 +924,9 @@ inductive FringeBenefitItem where
   | earlyEducation (children : List EarlyEducationClaim)
   | preferentialInterest (differenceBani : Nat)
   /-- `Art. 76(4^1) lit. k)`: employer contributions to CEI-D accounts, paid at the base function under the
-      employment contract or the internal regulation. In force for payments from `2027-01-01`. -/
-  | ceiDeductibleAccount (paidBani : Nat) (conditionsMet : Option Bool)
+      employment contract or the internal regulation, while the employee may still contribute
+      (`Legea 202/2026 Art. 5(2)`: no pension rights opened and under 65). Starts on `2027-01-01`. -/
+  | ceiDeductibleAccount (paidBani : Nat) (conditionsMet : Option Bool) (holderMayContribute : Option Bool)
 deriving DecidableEq, Repr
 
 def FringeBenefitItem.kind : FringeBenefitItem → FringeBenefitKind
@@ -1013,16 +1016,18 @@ def evalFringeItem
         go children 0 0
   | .preferentialInterest diff =>
       .value (diff, (diff : Rat))
-  | .ceiDeductibleAccount paid condOpt =>
-      -- `Legea 202/2026 Art. 20`: lit. k) applies to contributions paid from 2027-01-01, and
-      -- `Art. 76(13^1)` makes them income of the month of payment. Lit. k) sets no limit of its own.
+  | .ceiDeductibleAccount paid condOpt mayOpt =>
+      -- `Legea 202/2026 Art. 18, 20`: CEI accounts and lit. k) start on 2027-01-01, and
+      -- `Art. 76(13^1)` makes a contribution income of the month of payment. Lit. k) sets no limit of its own.
       if paid == 0 then .value (0, 0)
-      else if d < day2027Jan1 then .value (paid, 0)
+      else if d < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
       else
-        match condOpt with
-        | none => .blocked (.missing [factKeyCeiEmployerTerms])
-        | some false => .value (paid, 0)
-        | some true => .value (paid, (paid : Rat))
+        match mayOpt, condOpt with
+        | none, _ => .blocked (.missing [factKeyCeiHolderMayContribute])
+        | some false, _ => .value (paid, 0)
+        | some true, none => .blocked (.missing [factKeyCeiEmployerTerms])
+        | some true, some false => .value (paid, 0)
+        | some true, some true => .value (paid, (paid : Rat))
 
 structure AllocatedFringeItem where
   kind : FringeBenefitKind
@@ -1445,17 +1450,23 @@ def evalSecuritiesDeduction
 structure CeiContributionClaim where
   paidBani : Nat
   qualifyingDocumentation : Option Bool
+  /-- `Legea 202/2026 Art. 5(2)`: contributions stop when pension rights open or at age 65. -/
+  holderMayContribute : Option Bool
 deriving DecidableEq, Repr
 
 /-- Evaluate the `Art. 78(2) lit. a) pct. (vii)` deduction of CEI-D contributions paid in the income month.
-    In force for payments from `2027-01-01` (`Legea 202/2026 Art. 20`). The provision sets no yearly limit. -/
+    CEI accounts and the deduction start on `2027-01-01` (`Legea 202/2026 Art. 18, 20`).
+    The provision sets no yearly limit. -/
 def evalArt78CeiDeduction (incomeMonthDay : Day) (c : CeiContributionClaim) : Verdict Rat :=
-  if c.paidBani == 0 || incomeMonthDay < day2027Jan1 then .value 0
+  if c.paidBani == 0 then .value 0
+  else if incomeMonthDay < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
   else
-    match c.qualifyingDocumentation with
-    | none => .blocked (.missing [factKeyCeiContributionDocumentation])
-    | some false => .value 0
-    | some true => .value (c.paidBani : Rat)
+    match c.holderMayContribute, c.qualifyingDocumentation with
+    | none, _ => .blocked (.missing [factKeyCeiHolderMayContribute])
+    | some false, _ => .value 0
+    | some true, none => .blocked (.missing [factKeyCeiContributionDocumentation])
+    | some true, some false => .value 0
+    | some true, some true => .value (c.paidBani : Rat)
 
 /-- All employee-paid `Art. 78(2) lit. a) pct. (ii)-(vii)` deductions at `funcția de bază`. -/
 structure EmployeeArt78Input where
@@ -1468,13 +1479,14 @@ structure EmployeeArt78Input where
   privateHealth : AnnualEurClaim := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
   sports : AnnualEurClaim := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
   securities : Option SecuritiesAcquisition := none
-  ceiDeductibleAccount : CeiContributionClaim := { paidBani := 0, qualifyingDocumentation := none }
+  ceiDeductibleAccount : CeiContributionClaim :=
+    { paidBani := 0, qualifyingDocumentation := none, holderMayContribute := none }
 deriving DecidableEq, Repr
 
 /-- Public `Ask RoFiscal` entrypoint: evaluate total deductible employee-paid `Art. 78(2)(a)(ii)-(vii)`
     deductions (exact `Rat` in bani). Caps union dues at `1% * gross` (`Legea 367/2022 Art. 25`),
     enforces `OUG 8/2026 Art. 10(8),(10)` payment-date gate (`≥ 2026-03-01`) on occupational pension & PEPP,
-    deducts CEI-D contributions paid from `2027-01-01` (`Legea 202/2026 Art. 20`),
+    deducts CEI-D contributions paid from `2027-01-01` (`Legea 202/2026 Art. 18, 20`),
     and returns `0` outside `funcția de bază` (`Art. 78(2)(b)`). -/
 def evalEmployeeArt78
     (incomeMonthDay : Day)
@@ -2635,19 +2647,20 @@ theorem gold_audit_astra63_B4_G13_G14_M3_closed :
 ## 11. Payslips from January 2027 (`Legea 202/2026`, end of the `OUG 89/2025 Art. III` exempt amount)
 -/
 
-/-- `Legea 202/2026 Art. 19 pct. 4, 7` and `Art. 20`: employer contributions to CEI-D accounts
-    (`Art. 76(4^1) lit. k)`) and employee contributions (`Art. 78(2) lit. a) pct. (vii)`) change a payslip
-    only for payments from `2027-01-01`. An employer contribution of an earlier month is fully taxable and
-    an employee contribution of an earlier month is not deducted. -/
+/-- `Legea 202/2026 Art. 18, 19 pct. 4, 7` and `Art. 20`: CEI-D accounts start on `2027-01-01`. An employer
+    contribution (`Art. 76(4^1) lit. k)`) or an employee contribution (`Art. 78(2) lit. a) pct. (vii)`) stated
+    for an earlier month is not computed. From that day the whole employer contribution is admissible within
+    the `33%` ceiling and the whole employee contribution is deducted. -/
 theorem cei_contributions_apply_from_start (d : Day) (lowestMW paid : Nat) (mv hv : Bool)
     (bnr : Option Nat) (hpaid : paid ≠ 0) :
     (d < day2027Jan1 →
-      evalFringeItem d lowestMW mv hv bnr (.ceiDeductibleAccount paid (some true)) = .value (paid, 0) ∧
-      evalArt78CeiDeduction d ⟨paid, some true⟩ = .value 0) ∧
+      evalFringeItem d lowestMW mv hv bnr (.ceiDeductibleAccount paid (some true) (some true)) =
+        .blocked (.outOfScope scopeIdCeiBeforeStart) ∧
+      evalArt78CeiDeduction d ⟨paid, some true, some true⟩ = .blocked (.outOfScope scopeIdCeiBeforeStart)) ∧
     (day2027Jan1 ≤ d →
-      evalFringeItem d lowestMW mv hv bnr (.ceiDeductibleAccount paid (some true)) =
+      evalFringeItem d lowestMW mv hv bnr (.ceiDeductibleAccount paid (some true) (some true)) =
         .value (paid, (paid : Rat)) ∧
-      evalArt78CeiDeduction d ⟨paid, some true⟩ = .value (paid : Rat)) := by
+      evalArt78CeiDeduction d ⟨paid, some true, some true⟩ = .value (paid : Rat)) := by
   have hne : (paid == 0) = false := by simpa using hpaid
   refine ⟨fun hbefore => ?_, fun hfrom => ?_⟩
   · simp [evalFringeItem, evalArt78CeiDeduction, hne, hbefore]
@@ -2677,9 +2690,11 @@ private def fullTimePayslip (incomeMonthDay : Day) (contractBaseSalaryBani : Nat
     - `8,000 lei`: CAS `2,000`, CASS `800`, no deduction above `6,325 lei`, PIT `520`, **Net `4,680 lei`**.
     - `8,000 lei` with a `1,000 lei` employer CEI-D contribution and `500 lei` paid by the employee: the employer
       contribution stays outside every base within the `33%` ceiling of `2,640 lei`, and the employee
-      contribution lowers the tax base to `4,700 lei`, PIT `470`. In December 2026 the same amounts give
-      a contribution base of `9,000 lei` and PIT `585`.
+      contribution lowers the tax base to `4,700 lei`, PIT `470`. The same amounts stated for December 2026
+      are not computed, because CEI accounts start on `2027-01-01`.
     - A `3,000 lei` employer CEI-D contribution is exempt up to `2,640 lei` and taxable for `360 lei`.
+    - For an employee who may no longer contribute (`Legea 202/2026 Art. 5(2)`) the employer amount is
+      fully taxable and the employee amount is not deducted.
     - An employer contribution with no confirmation of the employment terms is not computed. -/
 theorem payslips_after_exempt_amount_ends :
     holdsOnValue (evalMonthlyPayroll (fullTimePayslip (ymd 2027 1 1) 432500)) (fun r =>
@@ -2702,8 +2717,8 @@ theorem payslips_after_exempt_amount_ends :
       r.pitDueBani == 52000 &&
       r.employeeNetCashBani == 468000) = true ∧
     holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
-      fringeBenefits33 := [.ceiDeductibleAccount 100000 (some true)]
-      empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some true⟩ } }) (fun r =>
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 (some true) (some true)]
+      empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some true, some true⟩ } }) (fun r =>
       r.fringe33ExemptExactBani == 100000 &&
       r.fringe33TaxableExactBani == 0 &&
       r.casBaseExactBani == 800000 &&
@@ -2712,21 +2727,27 @@ theorem payslips_after_exempt_amount_ends :
       r.employeeArt78DeductionsExactBani == 50000 &&
       r.pitTaxableBaseExactBani == 470000 &&
       r.pitDueBani == 47000) = true ∧
-    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2026 12 1) 800000 with
-      fringeBenefits33 := [.ceiDeductibleAccount 100000 (some true)]
-      empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some true⟩ } }) (fun r =>
+    evalMonthlyPayroll { fullTimePayslip (ymd 2026 12 1) 800000 with
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 (some true) (some true)] } =
+      .blocked (.outOfScope scopeIdCeiBeforeStart) ∧
+    evalMonthlyPayroll { fullTimePayslip (ymd 2026 12 1) 800000 with
+      empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some true, some true⟩ } } =
+      .blocked (.outOfScope scopeIdCeiBeforeStart) ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      fringeBenefits33 := [.ceiDeductibleAccount 300000 (some true) (some true)] }) (fun r =>
+      r.fringe33ExemptExactBani == 264000 &&
+      r.fringe33TaxableExactBani == 36000 &&
+      r.casBaseExactBani == 836000) = true ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 (some true) (some false)]
+      empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some true, some false⟩ } }) (fun r =>
       r.fringe33ExemptExactBani == 0 &&
       r.fringe33TaxableExactBani == 100000 &&
       r.casBaseExactBani == 900000 &&
       r.employeeArt78DeductionsExactBani == 0 &&
       r.pitDueBani == 58500) = true ∧
-    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
-      fringeBenefits33 := [.ceiDeductibleAccount 300000 (some true)] }) (fun r =>
-      r.fringe33ExemptExactBani == 264000 &&
-      r.fringe33TaxableExactBani == 36000 &&
-      r.casBaseExactBani == 836000) = true ∧
     evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
-      fringeBenefits33 := [.ceiDeductibleAccount 100000 none] } =
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 none (some true)] } =
       .blocked (.missing [factKeyCeiEmployerTerms]) := by
   decide +kernel
 
