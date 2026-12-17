@@ -11,11 +11,13 @@ import RoFiscal.Generated.CF.T06
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Investment
+import RoFiscal.L2.PitSscResidual_Gold
 
 namespace RoFiscal.L2.CapGains_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
+open RoFiscal.L2.PitSscResidual_Gold (legea202_2026_effDay)
 
 /-!
 # Canonical Gold Engine — Lane B (`CapGains_Gold`)
@@ -539,15 +541,25 @@ inductive InterestKind where
   | foreignMarketRoCorpBond       -- Art. 97^1 (eff. 2025-08-01): RO PJ bonds on foreign capital markets
 deriving DecidableEq, Repr
 
+/-- `Art. 93(1)(e)`, in force from `legea202_2026_effDay` (`Legea nr. 202/2026 Art. 20`): the fact is asked only
+    for income realized from that day. `some true` is income realized in a CEI account while it is held. -/
+def realizedInCeiAccount (incomeDay : Day) (ceiIncomeDuringHolding : Option Bool) : Option Bool :=
+  if incomeDay < legea202_2026_effDay then some false else ceiIncomeDuringHolding
+
+/-- The fact whether income is realized in a CEI account while it is held (`Art. 93(1)(e)`). -/
+def fkCeiIncomeDuringHolding : FactKey := .transitionalAct 93010501
+
 /-- Input facts for interest income (`Art. 97(1)-(3)`, `Art. 97^1` & `Legea 141/2025 Art. VII(1)(d)`).
     Zero defaults. Both `issuerPaymentDay` and `accountCreditDay` are required so `Art. 97^1` checks
-    that BOTH events occur on or after `2025-08-01`. -/
+    that BOTH events occur on or after `2025-08-01`. `ceiIncomeDuringHolding` is read only for bond
+    interest, the one kind here that `Legea nr. 202/2026 Art. 6` lets a CEI account hold. -/
 structure InterestFacts where
   issuerPaymentDay : Day
   accountCreditDay : Day
   kind : InterestKind
   grossInterestBani : Int
   exemption : Art93Exemption
+  ceiIncomeDuringHolding : Option Bool := none
 deriving DecidableEq, Repr
 
 structure InterestTaxResult where
@@ -571,14 +583,23 @@ def interestTaxEventDay (f : InterestFacts) : Day :=
     & `Art. 97^1` (`Legea 141/2025 Art. VII(1)(d)` 2-date D212 switch), at the rate of `interestIncomeTaxRate`
     in force on `interestTaxEventDay`. That day is tested first: a day before the first stored step blocks
     with `.beforeCoverage`, also for exempt interest. The `Art. 97^1` switch reads both days of a bond, so
-    both are tested for it. -/
+    both are tested for it. From 1 January 2027 bond interest realized in a CEI account while it is held
+    is exempt (`Art. 93(1)(e)`). -/
 def evalInterest (f : InterestFacts) : Verdict InterestTaxResult :=
   let coveredFrom := RoFiscal.Parameters.Investment.interestIncomeTaxRate.earliest.first
   if f.kind == .foreignMarketRoCorpBond && f.issuerPaymentDay < coveredFrom then
     .blocked (.beforeCoverage coveredFrom)
   else
-  (RoFiscal.Parameters.Investment.interestIncomeTaxRate.eval (interestTaxEventDay f)).map fun rate =>
-  if f.exemption.isExempt || f.grossInterestBani ≤ 0 then
+  (RoFiscal.Parameters.Investment.interestIncomeTaxRate.eval (interestTaxEventDay f)).bind fun rate =>
+  let inCei :=
+    if f.kind == .foreignMarketRoCorpBond && !f.exemption.isExempt then
+      realizedInCeiAccount (interestTaxEventDay f) f.ceiIncomeDuringHolding
+    else some false
+  match inCei with
+  | none => .blocked (.missing [fkCeiIncomeDuringHolding])
+  | some cei =>
+  .value <|
+  if cei || f.exemption.isExempt || f.grossInterestBani ≤ 0 then
     { rateRat := 0
       taxExactBani := 0
       taxArt66RoundedBani := 0
@@ -613,8 +634,8 @@ theorem evalInterest_public_debt_exempt (f : InterestFacts)
   have hev := eval_covered RoFiscal.Parameters.Investment.interestIncomeTaxRate _ hevent
     (by intro stop hstop; cases hstop)
   unfold evalInterest
-  simp only [hnot, Bool.and_false, decide_false, Bool.false_eq_true, ↓reduceIte, hev, Verdict.map,
-    Art93Exemption.isExempt, Bool.true_or]
+  simp only [hnot, Bool.and_false, decide_false, Bool.false_eq_true, ↓reduceIte, hev, Verdict.bind,
+    Art93Exemption.isExempt, Bool.not_true, Bool.true_or, Bool.or_true]
 
 /-- Input facts for corporate liquidation / capital reduction (`Art. 94(11)` & `Art. 97(5)`). Zero defaults.
     `contributionOrFiscalValueBani = none` blocks unless `isPureContributionReturn = true`. -/
@@ -623,6 +644,7 @@ structure LiquidationFacts where
   contributionOrFiscalValueBani : Option Int
   isCapitalReduction : Bool
   isPureContributionReturn : Bool
+  ceiIncomeDuringHolding : Option Bool := none
 deriving DecidableEq, Repr
 
 structure LiquidationTaxResult where
@@ -635,10 +657,16 @@ deriving DecidableEq, Repr
 
 /-- Gold entrypoint (`Div 3` resolved): `Art. 94(11)` & `Art. 97(5)` liquidation / capital-reduction
     withholding tax at the rate of `liquidationIncomeTaxRate` for the income year, with missing-contribution
-    blocker and `Art. 93(2)(g)` short-circuit. A year before the schedule starts blocks with `.beforeCoverage`. -/
+    blocker and `Art. 93(2)(g)` short-circuit. A year before the schedule starts blocks with `.beforeCoverage`.
+    From income of 2027 a distribution realized in a CEI account while it is held is exempt (`Art. 93(1)(e)`). -/
 def evalLiquidation (incomeYear : Nat) (f : LiquidationFacts) : Verdict LiquidationTaxResult :=
   (RoFiscal.Parameters.Investment.liquidationIncomeTaxRate.eval (ymd incomeYear 1 1)).bind fun rate =>
-  if f.isPureContributionReturn then
+  let inCei := if f.isPureContributionReturn then some false
+    else realizedInCeiAccount (ymd incomeYear 1 1) f.ceiIncomeDuringHolding
+  match inCei with
+  | none => .blocked (.missing [fkCeiIncomeDuringHolding])
+  | some cei =>
+  if f.isPureContributionReturn || cei then
     .value {
       taxableBaseBani := 0
       rateRat := 0
@@ -854,6 +882,7 @@ structure BrokerSaleFacts where
   grossProceedsBani : Int
   sellFeeBani : Int
   isPublicDebtTitle : Bool
+  ceiIncomeDuringHolding : Option Bool := none
 deriving DecidableEq, Repr
 
 /-- Output of a validated resident-broker sale (`Div 4, 5, 6` & `B1, D2` resolved). -/
@@ -877,7 +906,8 @@ deriving DecidableEq, Repr
     - Blocks with `.conflict` if ANY lot in `l.lots` has `acquiredDay > s.saleDay` so future purchases
       NEVER contaminate the symbol's WAC pool for an earlier sale (`Art. 97(8^1)-(8^2)`).
     - Sorts eligible lots chronologically by `acquiredDay` before FIFO consumption (`Art. 97(8^1)`).
-    - Exempts qualifying public debt instruments (`Art. 93(1)(a)`, `isPublicDebtTitle = true`) at `0` tax.
+    - Exempts qualifying public debt instruments (`Art. 93(1)(a)`, `isPublicDebtTitle = true`) at `0` tax,
+      and from `2027-01-01` a sale realized in a CEI account while it is held (`Art. 93(1)(e)`).
     - Uses exact `Rat` pooled symbol WAC cost (`soldCost = pooledCost * qtySold / l.qty`) so
       `soldCost + remainingLedger.pooledCostExactBani = l.pooledCostExactBani` ALWAYS holds! -/
 def evalBrokerSale (l : BrokerLedger) (s : BrokerSaleFacts) : Verdict BrokerSaleResult :=
@@ -888,6 +918,10 @@ def evalBrokerSale (l : BrokerLedger) (s : BrokerSaleFacts) : Verdict BrokerSale
   else if !allLotsOnOrBefore s.saleDay l.lots then
     .blocked (.conflict clauseBrokerFifoChronology clauseBrokerWacPool)
   else
+    match (if s.isPublicDebtTitle then some false else realizedInCeiAccount s.saleDay s.ceiIncomeDuringHolding) with
+    | none => .blocked (.missing [fkCeiIncomeDuringHolding])
+    | some inCei =>
+    let exempt := s.isPublicDebtTitle || inCei
     let sortedLots := sortBrokerLotsByDay l.lots
     let (taken, remLots) := fifoTakeLots sortedLots s.qtySold
     let soldCost : Rat := l.pooledCostExactBani * (s.qtySold : Rat) / (l.qty : Rat)
@@ -896,12 +930,12 @@ def evalBrokerSale (l : BrokerLedger) (s : BrokerSaleFacts) : Verdict BrokerSale
     let qLong : Nat := countLongTermQty s.saleDay taken
     let qShort : Nat := s.qtySold - qLong
     let tax : Rat :=
-      if s.isPublicDebtTitle || gain ≤ 0 then 0
+      if exempt || gain ≤ 0 then 0
       else
         let longGain := gain * (qLong : Rat) / (s.qtySold : Rat)
         let shortGain := gain * (qShort : Rat) / (s.qtySold : Rat)
         longGain * rLong.toRat + shortGain * rShort.toRat
-    let defLoss : Rat := if !s.isPublicDebtTitle && gain < 0 then -gain else 0
+    let defLoss : Rat := if !exempt && gain < 0 then -gain else 0
     let remLedger : BrokerLedger :=
       { lots := remLots
         qty := l.qty - s.qtySold
@@ -915,7 +949,7 @@ def evalBrokerSale (l : BrokerLedger) (s : BrokerSaleFacts) : Verdict BrokerSale
       taxArt66RoundedBani := roundArt66HalfDownRat tax
       definitiveLossExactBani := defLoss
       remainingLedger := remLedger
-      channel := if s.isPublicDebtTitle || tax == 0 then .exemptZero else .withholdingMonthly25 }
+      channel := if exempt || tax == 0 then .exemptZero else .withholdingMonthly25 }
 
 /-! ### 3.2 Direct / Foreign-Broker Capital Gains & Investment Gold (`Arts. 94, 96, 119, 123(1^2)`) — Div 7 Fixed -/
 
@@ -2526,64 +2560,66 @@ theorem gold_broker_sale_conserves_cost_and_qty (l : BrokerLedger) (s : BrokerSa
   · rename_i hvalid
     split at heq
     · cases heq
-    · injection heq with hr
-      subst hr
-      dsimp only
-      have hqty : s.qtySold ≤ l.qty := by
-        simp only [Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq, not_or] at hvalid
-        omega
-      have hpos : s.qtySold ≠ 0 := by
-        simp only [Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq, not_or] at hvalid
-        exact hvalid.1.1
-      have hcost :
-          l.pooledCostExactBani * (s.qtySold : Rat) / (l.qty : Rat) +
-            (l.pooledCostExactBani - l.pooledCostExactBani * (s.qtySold : Rat) / (l.qty : Rat)) =
-          l.pooledCostExactBani := by
-        rw [Rat.add_comm, rat_sub_add_cancel]
-      refine ⟨hcost, by omega, ?_, ?_⟩
-      · split
-        · exact Rat.le_refl
-        · rename_i hg
-          have hg' : ¬((((s.grossProceedsBani - s.sellFeeBani : Int) : Rat) -
-              l.pooledCostExactBani * (s.qtySold : Rat) / (l.qty : Rat)) ≤ 0) := by
-            simp only [Bool.or_eq_true, decide_eq_true_eq, not_or] at hg
-            exact hg.2
-          have hg0 : 0 ≤ (((s.grossProceedsBani - s.sellFeeBani : Int) : Rat) -
-              l.pooledCostExactBani * (s.qtySold : Rat) / (l.qty : Rat)) :=
-            Rat.le_of_lt (Rat.not_le.mp hg')
-          have hinv : (0 : Rat) ≤ (s.qtySold : Rat)⁻¹ := by
-            have hlt : (0 : Rat) < (s.qtySold : Rat) :=
-              Rat.natCast_lt_natCast.mpr (show (0 : Nat) < s.qtySold by omega)
-            exact Rat.le_of_lt (Rat.inv_pos.mpr hlt)
-          have hlong_nn : (0 : Rat) ≤
-              (((s.grossProceedsBani - s.sellFeeBani : Int) : Rat) -
-                l.pooledCostExactBani * (s.qtySold : Rat) / (l.qty : Rat)) *
-                (countLongTermQty s.saleDay (fifoTakeLots (sortBrokerLotsByDay l.lots) s.qtySold).1 : Rat) /
-                (s.qtySold : Rat) := by
-            rw [Rat.div_def]
-            exact Rat.mul_nonneg (Rat.mul_nonneg hg0 Rat.natCast_nonneg) hinv
-          have hshort_nn : (0 : Rat) ≤
-              (((s.grossProceedsBani - s.sellFeeBani : Int) : Rat) -
-                l.pooledCostExactBani * (s.qtySold : Rat) / (l.qty : Rat)) *
-                ((s.qtySold - countLongTermQty s.saleDay (fifoTakeLots (sortBrokerLotsByDay l.lots) s.qtySold).1 : Nat) : Rat) /
-                (s.qtySold : Rat) := by
-            rw [Rat.div_def]
-            exact Rat.mul_nonneg (Rat.mul_nonneg hg0 Rat.natCast_nonneg) hinv
-          have hr1 : 0 ≤ rLong.toRat := rate_toRat_nonneg rLong
-          have hr2 : 0 ≤ rShort.toRat := rate_toRat_nonneg rShort
-          have h1 := Rat.mul_nonneg hlong_nn hr1
-          have h2 := Rat.mul_nonneg hshort_nn hr2
-          have hsum := rat_add_le_add h1 h2
-          rw [Rat.zero_add] at hsum
-          exact hsum
-      · split
-        · rename_i hlt
-          simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at hlt
-          have := Rat.neg_lt_neg_iff.mpr hlt.2
-          have h0 : -(0 : Rat) = 0 := by decide +kernel
-          rw [h0] at this
-          exact Rat.le_of_lt this
-        · exact Rat.le_refl
+    · split at heq
+      · cases heq
+      · injection heq with hr
+        subst hr
+        dsimp only
+        have hqty : s.qtySold ≤ l.qty := by
+          simp only [Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq, not_or] at hvalid
+          omega
+        have hpos : s.qtySold ≠ 0 := by
+          simp only [Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq, not_or] at hvalid
+          exact hvalid.1.1
+        have hcost :
+            l.pooledCostExactBani * (s.qtySold : Rat) / (l.qty : Rat) +
+              (l.pooledCostExactBani - l.pooledCostExactBani * (s.qtySold : Rat) / (l.qty : Rat)) =
+            l.pooledCostExactBani := by
+          rw [Rat.add_comm, rat_sub_add_cancel]
+        refine ⟨hcost, by omega, ?_, ?_⟩
+        · split
+          · exact Rat.le_refl
+          · rename_i hg
+            have hg' : ¬((((s.grossProceedsBani - s.sellFeeBani : Int) : Rat) -
+                l.pooledCostExactBani * (s.qtySold : Rat) / (l.qty : Rat)) ≤ 0) := by
+              simp only [Bool.or_eq_true, decide_eq_true_eq, not_or] at hg
+              exact hg.2
+            have hg0 : 0 ≤ (((s.grossProceedsBani - s.sellFeeBani : Int) : Rat) -
+                l.pooledCostExactBani * (s.qtySold : Rat) / (l.qty : Rat)) :=
+              Rat.le_of_lt (Rat.not_le.mp hg')
+            have hinv : (0 : Rat) ≤ (s.qtySold : Rat)⁻¹ := by
+              have hlt : (0 : Rat) < (s.qtySold : Rat) :=
+                Rat.natCast_lt_natCast.mpr (show (0 : Nat) < s.qtySold by omega)
+              exact Rat.le_of_lt (Rat.inv_pos.mpr hlt)
+            have hlong_nn : (0 : Rat) ≤
+                (((s.grossProceedsBani - s.sellFeeBani : Int) : Rat) -
+                  l.pooledCostExactBani * (s.qtySold : Rat) / (l.qty : Rat)) *
+                  (countLongTermQty s.saleDay (fifoTakeLots (sortBrokerLotsByDay l.lots) s.qtySold).1 : Rat) /
+                  (s.qtySold : Rat) := by
+              rw [Rat.div_def]
+              exact Rat.mul_nonneg (Rat.mul_nonneg hg0 Rat.natCast_nonneg) hinv
+            have hshort_nn : (0 : Rat) ≤
+                (((s.grossProceedsBani - s.sellFeeBani : Int) : Rat) -
+                  l.pooledCostExactBani * (s.qtySold : Rat) / (l.qty : Rat)) *
+                  ((s.qtySold - countLongTermQty s.saleDay (fifoTakeLots (sortBrokerLotsByDay l.lots) s.qtySold).1 : Nat) : Rat) /
+                  (s.qtySold : Rat) := by
+              rw [Rat.div_def]
+              exact Rat.mul_nonneg (Rat.mul_nonneg hg0 Rat.natCast_nonneg) hinv
+            have hr1 : 0 ≤ rLong.toRat := rate_toRat_nonneg rLong
+            have hr2 : 0 ≤ rShort.toRat := rate_toRat_nonneg rShort
+            have h1 := Rat.mul_nonneg hlong_nn hr1
+            have h2 := Rat.mul_nonneg hshort_nn hr2
+            have hsum := rat_add_le_add h1 h2
+            rw [Rat.zero_add] at hsum
+            exact hsum
+        · split
+          · rename_i hlt
+            simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at hlt
+            have := Rat.neg_lt_neg_iff.mpr hlt.2
+            have h0 : -(0 : Rat) = 0 := by decide +kernel
+            rw [h0] at this
+            exact Rat.le_of_lt this
+          · exact Rat.le_refl
 
 /-- T2 (`Div 4` universal guard): Overselling (`s.qtySold > l.qty`) on a covered sale day ALWAYS blocks
     and never silently clamps! -/
@@ -3393,6 +3429,42 @@ theorem gold_reg_div01_rat_art66_exact :
     roundArt66HalfDownRat ((1101 : Rat) / 2) = 600 ∧
     evalBrokerGainWithholding (ymd 2024 12 31) 365 18350 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalBrokerGainWithholding (ymd 2024 12 31) 10 (-500) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
+
+/-- `Art. 93(1)(e)` from `legea202_2026_effDay`: bond interest, a liquidation distribution and a broker sale
+    realized in a CEI account while it is held are not taxed, the rules ask the fact when it is not given,
+    and they do not ask it before 2027. -/
+theorem gold_cei_income_during_holding :
+    (evalInterest {
+      issuerPaymentDay := ymd 2027 3 1, accountCreditDay := ymd 2027 3 1, kind := .foreignMarketRoCorpBond
+      grossInterestBani := 100000, exemption := .none }).map (·.taxExactBani) =
+        .blocked (.missing [fkCeiIncomeDuringHolding]) ∧
+    (evalInterest {
+      issuerPaymentDay := ymd 2027 3 1, accountCreditDay := ymd 2027 3 1, kind := .foreignMarketRoCorpBond
+      grossInterestBani := 100000, exemption := .none, ceiIncomeDuringHolding := some true }).map
+        (·.taxExactBani) = .value 0 ∧
+    (evalInterest {
+      issuerPaymentDay := ymd 2026 3 2, accountCreditDay := ymd 2026 3 2, kind := .foreignMarketRoCorpBond
+      grossInterestBani := 100000, exemption := .none }).map (·.taxExactBani) = .value 10000 ∧
+    (evalInterest {
+      issuerPaymentDay := ymd 2027 3 1, accountCreditDay := ymd 2027 3 1, kind := .sightOrTermDeposit
+      grossInterestBani := 100000, exemption := .none }).map (·.taxExactBani) = .value 10000 ∧
+    (evalLiquidation 2027 {
+      distributionBani := 10000000, contributionOrFiscalValueBani := some 6000000
+      isCapitalReduction := false, isPureContributionReturn := false }).map (·.taxExactBani) =
+        .blocked (.missing [fkCeiIncomeDuringHolding]) ∧
+    (evalLiquidation 2027 {
+      distributionBani := 10000000, contributionOrFiscalValueBani := some 6000000
+      isCapitalReduction := false, isPureContributionReturn := false
+      ceiIncomeDuringHolding := some true }).map (·.taxExactBani) = .value 0 ∧
+    (evalBrokerSale (BrokerLedger.empty.buy (ymd 2026 1 5) 100 1000000) {
+      saleDay := ymd 2027 6 1, qtySold := 100, grossProceedsBani := 2000000, sellFeeBani := 0
+      isPublicDebtTitle := false }).map (·.taxWithheldExactBani) =
+        .blocked (.missing [fkCeiIncomeDuringHolding]) ∧
+    (evalBrokerSale (BrokerLedger.empty.buy (ymd 2026 1 5) 100 1000000) {
+      saleDay := ymd 2027 6 1, qtySold := 100, grossProceedsBani := 2000000, sellFeeBani := 0
+      isPublicDebtTitle := false, ceiIncomeDuringHolding := some true }).map
+        (·.taxWithheldExactBani) = .value 0 := by
   decide +kernel
 
 /-- Regression Div 2: `8%` (protected 2024 interim) / `10%` (2025 & protected 2025 interim) / `16%` (2026+)

@@ -605,6 +605,7 @@ RoFiscal.L2.CapGains_Gold.evalPensionAllowanceAndRate	RoFiscal.L2.CapGains_Gold.
 RoFiscal.L2.CapGains_Gold.evalPlantRowsAggregated	RoFiscal.L2.CapGains_Gold.evalAgriNorm	RoFiscal.L2.CapGains_Gold.evalAgriNorm
 RoFiscal.L2.CapGains_Gold.fifoTakeLots	RoFiscal.L2.Art94_97_Gold.evalArt97BrokerWithholding	RoFiscal.L2.Art94_97_Gold.evalArt97BrokerWithholding
 RoFiscal.L2.CapGains_Gold.fkAnrpNetAssessmentStatus	RoFiscal.L2.CapGains_Gold.evalOtherSource	RoFiscal.L2.CapGains_Gold.evalOtherSource
+RoFiscal.L2.CapGains_Gold.fkCeiIncomeDuringHolding	RoFiscal.L2.CapGains_Gold.evalBrokerSale	RoFiscal.L2.CapGains_Gold.evalBrokerSale
 RoFiscal.L2.CapGains_Gold.fkDareInPlata90DayApp	RoFiscal.L2.CapGains_Gold.evalRealEstate	RoFiscal.L2.CapGains_Gold.evalRealEstate
 RoFiscal.L2.CapGains_Gold.fkDareInPlataRegistryCert	RoFiscal.L2.CapGains_Gold.evalRealEstate	RoFiscal.L2.CapGains_Gold.evalRealEstate
 RoFiscal.L2.CapGains_Gold.fkDisabilityInheritanceEvidence	RoFiscal.L2.CapGains_Gold.evalRealEstate	RoFiscal.L2.CapGains_Gold.evalRealEstate
@@ -650,6 +651,7 @@ RoFiscal.L2.CapGains_Gold.rate6Pct	RoFiscal.L2.CapGains_Gold.brokerWithholdingRa
 RoFiscal.L2.CapGains_Gold.rate70Pct	RoFiscal.L2.CapGains_Gold.art119OffsetCapRate	RoFiscal.L2.Art116_131_Gold.evalArt119AnnualNetCapGain
 RoFiscal.L2.CapGains_Gold.rate80Pct	RoFiscal.L2.Art111_Gold.evalArt111MarketFloorAndBudget	RoFiscal.L2.Art111_Gold.evalArt111MarketFloorAndBudget
 RoFiscal.L2.CapGains_Gold.rate8Pct	RoFiscal.L2.Art94_97_Gold.evalArt97DividendAndLiquidation	RoFiscal.L2.Art94_97_Gold.evalArt97DividendAndLiquidation
+RoFiscal.L2.CapGains_Gold.realizedInCeiAccount	RoFiscal.L2.Art94_97_Gold.evalArt97BrokerWithholding	RoFiscal.L2.Art94_97_Gold.evalArt97BrokerWithholding
 RoFiscal.L2.CapGains_Gold.sameDirectGainBucket	RoFiscal.L2.CapGains_Gold.evalDirectCapGainsBucket	RoFiscal.L2.CapGains_Gold.evalDirectCapGainsBucket
 RoFiscal.L2.CapGains_Gold.scopeAgriInvalidDisabilityPeriod	RoFiscal.L2.CapGains_Gold.evalAgriNorm	RoFiscal.L2.CapGains_Gold.evalAgriNorm
 RoFiscal.L2.CapGains_Gold.scopeAnrpInvalidClaim	RoFiscal.L2.CapGains_Gold.evalAnrpRegularization	RoFiscal.L2.CapGains_Gold.evalAnrpRegularization

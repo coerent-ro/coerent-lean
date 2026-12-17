@@ -2727,6 +2727,10 @@ class CapGainsCryptoPensionsInput(FactInput):
     account_credit_date: date | None = Field(
         default=None, description="When the account received the interest. pay_date is the issuer's payment date.",
     )
+    cei_income_during_holding: bool | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "Income realized in a CEI account while it is held (Art. 93(1)(e)). Lean asks it only for bond interest, "
+        "a liquidation or a broker sale from 1 January 2027."
+    ))
     gross_prize_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     excluded_under_art108: bool | None = Field(
         default=None, description="True for excluded advertising materials, samples or discounts. False for cash prizes.",
@@ -2751,21 +2755,24 @@ class CapGainsCryptoPensionsInput(FactInput):
         default=None, min_length=2,
         description="Gross amounts of distinct monthly public pension rights held by the same person in the same month.",
     )
-    pension_non_contributory: bool | None = Field(default=None, description=(
+    pension_non_contributory: bool | None = Field(default=None, exclude_if=lambda v: v is None, description=(
         "Whether the public pension has a non-contributory part. Lean asks it only for a pension taxed under "
         "Art. 101(2) as worded until 12 March 2025."
     ))
     PENSION_CASS_FIELDS: ClassVar = {"pension_cass_exempt", "pension_recipient_age"}
     # Facts Lean asks for after it has tested the date. The form never requires them.
     PENSION_LEAN_FIELDS: ClassVar = {"pension_non_contributory"}
+    CEI_MODES: ClassVar = {"interest_income", "liquidation", "broker_sale"}
     PERSONAL_INCOME_FIELDS: ClassVar = {
-        "liquidation": ("income_year", "liquidation_kind", "distribution_lei", "contribution_basis_lei"),
+        "liquidation": ("income_year", "liquidation_kind", "distribution_lei", "contribution_basis_lei",
+                        "cei_income_during_holding"),
         "survivor_pension": ("pension_month", "survivor_total_lei", "survivor_count", "has_severe_disability",
                              "pension_cass_exempt", "pension_recipient_age", "pension_non_contributory"),
         "multiple_pensions": ("pension_month", "pension_rights_lei", "has_severe_disability",
                               "pension_cass_exempt", "pension_recipient_age", "pension_non_contributory"),
         "pension_arrears": ("pension_months", "pension_kind", "has_severe_disability", "pension_non_contributory"),
-        "interest_income": ("pay_date", "account_credit_date", "gross_interest_lei", "interest_kind", "interest_exemption"),
+        "interest_income": ("pay_date", "account_credit_date", "gross_interest_lei", "interest_kind", "interest_exemption",
+                            "cei_income_during_holding"),
         "prize": ("income_year", "gross_prize_lei", "excluded_under_art108"),
     }
     PERSONAL_INCOME_ONLY: ClassVar = {
@@ -2892,7 +2899,7 @@ class CapGainsCryptoPensionsInput(FactInput):
                                       *CapGainsCryptoPensionsInput.PENSION_LEAN_FIELDS))
         if mode in CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS:
             return tuple(k for k in CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS[mode]
-                         if k not in CapGainsCryptoPensionsInput.PENSION_LEAN_FIELDS)
+                         if k not in (*CapGainsCryptoPensionsInput.PENSION_LEAN_FIELDS, "cei_income_during_holding"))
         if mode == "broker_sale":
             lot_fields = BrokerAcquisitionLot.model_fields if get("acquisition_lots") is None else ()
             return ("sale_date", *lot_fields, "qty_sold", "gross_proceeds_lei", "sell_fee_lei", "is_public_debt_title")
@@ -3009,6 +3016,8 @@ class CapGainsCryptoPensionsInput(FactInput):
             self.reject_fields("acquisition_lots", *BrokerAcquisitionLot.model_fields)
         elif self.acquisition_lots is not None:
             self.reject_fields(*BrokerAcquisitionLot.model_fields)
+        if self.mode not in self.CEI_MODES:
+            self.reject_fields("cei_income_during_holding")
         if self.mode != "crypto":
             self.reject_fields("crypto_tx_count", "crypto_txs")
         elif not self.crypto_txs or (self.crypto_tx_count and len(self.crypto_txs) != self.crypto_tx_count):
