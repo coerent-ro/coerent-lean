@@ -2,7 +2,7 @@
 
 ## English
 
-These rules cover Lean modules and declarations, and the public identifiers derived from them. Run `python -m scripts.naming_lint` from the repository root to list the names that break the rules it checks. The top of the script names those rules. Add `--strict` to fail on any finding. A justified exception is one line `rule<TAB>name` in `scripts/naming_exceptions.tsv`.
+These rules cover Lean modules and declarations, and the public identifiers derived from them. Run `python -m scripts.naming_lint` from the repository root to list the names that break the rules it checks. The top of the script names those rules. Add `--strict` to fail on any finding. A justified exception is one line `rule<TAB>finding` in `scripts/naming_exceptions.tsv`, with the finding written exactly as the report prints it.
 
 A name says what the thing is in the law. It does not say how it was built, who wrote it, or when.
 
@@ -26,7 +26,7 @@ A name says what the thing is in the law. It does not say how it was built, who 
 | A public function takes one `Facts` record. Its fields use full words. | `(facts : PayslipFacts)`, not `(s : …) (d : …)` |
 | The input record is `<Calculation>Facts`. The output record is `<Calculation>Result`. | `PayslipFacts`, `PayslipResult` |
 | A category enum ends in `Kind`. A state enum ends in `Status`. | `IncomeKind`, `FilingStatus` |
-| `…Bani` is a whole number of bani. `…ExactBani` is a fraction of a ban, typed `Rat`. | `taxBani`, `taxExactBani` |
+| `…Bani` is a whole number of bani. `…ExactBani` is an amount in bani that can include a fraction of a ban, typed `Rat`. | `taxBani`, `taxExactBani` |
 | Dates use `Core` types only. No private date structure, leap-year test or day conversion. | |
 | No year in a name, unless it is part of an act number. Dated values come from the parameter tables. | `minimumWageBani`, not `mw2025GrossLei` |
 | No model, review or process word, and no `Gold` as a quality marker. | not `reg_audit_astra_lane_e_blocker1_…` |
@@ -45,7 +45,7 @@ The catalog derives these from the Lean names. Do not write them by hand.
 
 ## Română
 
-Regulile acoperă modulele și declarațiile Lean, precum și identificatorii publici derivați din ele. Rulează `python -m scripts.naming_lint` din rădăcina proiectului pentru lista numelor care încalcă regulile verificate de el. Începutul scriptului numește aceste reguli. Cu `--strict`, comanda eșuează la orice abatere. O excepție justificată este o linie `regulă<TAB>nume` în `scripts/naming_exceptions.tsv`.
+Regulile acoperă modulele și declarațiile Lean, precum și identificatorii publici derivați din ele. Rulează `python -m scripts.naming_lint` din rădăcina proiectului pentru a lista numele care încalcă regulile pe care le verifică scriptul. Începutul scriptului numește aceste reguli. Cu `--strict`, comanda eșuează la orice abatere. O excepție justificată este o linie `regulă<TAB>abatere` în `scripts/naming_exceptions.tsv`, cu abaterea scrisă exact cum o afișează raportul.
 
 Un nume spune ce reprezintă elementul în lege. Nu spune cum a fost construit, cine l-a scris sau când.
 
@@ -69,7 +69,7 @@ Un nume spune ce reprezintă elementul în lege. Nu spune cum a fost construit, 
 | O funcție publică primește o singură înregistrare `Facts`. Câmpurile ei folosesc cuvinte întregi. | `(facts : PayslipFacts)`, nu `(s : …) (d : …)` |
 | Înregistrarea de intrare este `<Calcul>Facts`. Cea de ieșire este `<Calcul>Result`. | `PayslipFacts`, `PayslipResult` |
 | O enumerare de categorii se termină în `Kind`. O enumerare de stări se termină în `Status`. | `IncomeKind`, `FilingStatus` |
-| `…Bani` este un număr întreg de bani. `…ExactBani` este o fracțiune de ban, de tip `Rat`. | `taxBani`, `taxExactBani` |
+| `…Bani` este un număr întreg de bani. `…ExactBani` este o sumă în bani care poate include o fracțiune de ban, de tip `Rat`. | `taxBani`, `taxExactBani` |
 | Datele calendaristice folosesc doar tipurile din `Core`. Fără structuri proprii de dată, teste de an bisect sau conversii de zile. | |
 | Fără an în nume, cu excepția anului din numărul unui act. Valorile datate vin din tabelele de parametri. | `minimumWageBani`, nu `mw2025GrossLei` |
 | Fără nume de model, de revizie sau de proces și fără `Gold` ca marcaj de calitate. | nu `reg_audit_astra_lane_e_blocker1_…` |

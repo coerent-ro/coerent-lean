@@ -6,31 +6,36 @@
     python -m scripts.naming_lint --strict   # fail when any rule has findings
     python -m scripts.naming_lint --json     # machine-readable counts
 
-An exception is one line `rule<TAB>name` in scripts/naming_exceptions.tsv.
-Each name is reported once per rule. The lint checks only these rules of NAMING.md:
+An exception is one line `rule<TAB>finding` in scripts/naming_exceptions.tsv, with the finding
+written exactly as the report prints it. Each finding is reported once per rule. The public-id rules
+read the Lean name behind each catalog entry, not its snake_case ID. The lint checks only these
+rules of NAMING.md:
 
     module-in-numbered-layer           a module path has no L1, L2 or L3 layer
     module-name-gold                   a module name has no _Gold
-    module-name-process-word           a module name has no model or process word (Opus, Astra, Neon, Carbon, BatchX)
+    module-name-process-word           a module name has no model word (Opus, Astra, Neon, Carbon),
+                                       and its path has no Batch<letter> directory
     module-name-year                   a module name has no year outside an act number
     function-verb                      a def whose declared result type is a Verdict does not start with
                                        resolve, check, compute, apply, classify, assess, determine or ask
     type-suffix                        a structure or inductive does not end in Input, Inputs, Outcome, Decision,
                                        Assessment, Output, Report, Type or State
-    bani-name-typed-rat                a name declared with type Rat ends in ExactBani, not in Bani: a structure
-                                       field, a constructor, def or theorem parameter, a fun, ∀, ∃ or let
-                                       binder, or a declaration whose result type is Rat; casts are not declarations
+    bani-name-typed-rat                a name declared with type Rat ends in ExactBani, not in Bani. It reads
+                                       declaration parameters, structure fields, constructor binders,
+                                       fun, ∀, ∃ and let binders, and declarations whose result type is Rat.
+                                       A cast declares no name.
     private-date-helper                no leap-year or day conversion helper outside Core
     private-date-type                  no year, month and day structure outside Core
-    declaration-gold                   no Gold, in any case, in a declaration name, theorems included
+    declaration-gold                   no Gold, in any case, in a declaration name, theorems included,
+                                       except in modules whose legal subject includes gold
     declaration-year                   no year outside an act number in a def, structure, inductive or abbrev name
-    theorem-process-word               no model, review or process word in a theorem name
+    theorem-process-word               no model, review or process word in a theorem or lemma name
     superscript-notation               no _sup<N> in a declaration name
-    public-id-article-notation         a catalog ID writes Art<N>s<K>, not _sup<N> or Art<N>_<M>
-    public-id-trailing-article-number  a catalog ID puts the article after the verb, not at the end;
-                                       a trailing form number (D112) or act number (Oug153) is allowed
-    public-id-year                     a catalog ID has no year outside an act number
-    public-id-verb                     a catalog ID starts with eval, is, has or can
+    public-id-article-notation         a catalog name writes Art<N>s<K>, not _sup<N> or Art<N>_<M>
+    public-id-trailing-article-number  a catalog name puts the article after the verb, not at the end.
+                                       A trailing form number (D112) or act number (Oug153) is allowed.
+    public-id-year                     a catalog name has no year outside an act number
+    public-id-verb                     a catalog name starts with eval, is, has or can
 
 Limits: declarations are read with patterns, not a Lean parser. function-verb sees only defs that
 state their result type. bani-name-typed-rat sees only the type written as exactly `Rat`.
