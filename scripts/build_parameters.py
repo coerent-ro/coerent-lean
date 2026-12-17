@@ -23,8 +23,9 @@ published value. Units: lei (written to Lean in bani), eur, percent, count, rate
 four decimals) and date.
 
 "evidence" lists the stored law text behind a step: a file under data/processed and words quoted from
-one text field of it, which carry the value or the start date. Every run reads each file and fails when a
-quote does not occur in it after runs of whitespace are reduced to one space on both sides.
+one text field of it, which carry the value or the start date. Every step needs at least one entry. Every
+run reads each file and fails when a quote does not occur in it after runs of whitespace are reduced to
+one space on both sides.
 """
 
 from __future__ import annotations
@@ -105,7 +106,9 @@ def law_text(name: str) -> str:
 
 
 def check_evidence(where: str, step: dict) -> None:
-    for entry in step.get("evidence", []):
+    if not step.get("evidence"):
+        raise ValueError(f"{where}: the step from {step['from']} needs evidence from the stored law text")
+    for entry in step["evidence"]:
         quote = normalised(entry["quote"])
         if not quote:
             raise ValueError(f"{where}: the step from {step['from']} has an empty quote from {entry['file']}")
@@ -217,8 +220,8 @@ def shown(unit: str, text: str | None) -> str:
 
 
 def evidence_files(step: dict) -> str:
-    stems = dict.fromkeys(Path(entry["file"]).stem for entry in step.get("evidence", []))
-    return ", ".join(f"`{stem}`" for stem in stems) or "none / niciuna"
+    stems = dict.fromkeys(Path(entry["file"]).stem for entry in step["evidence"])
+    return ", ".join(f"`{stem}`" for stem in stems)
 
 
 def sheet(loaded: list[dict]) -> str:

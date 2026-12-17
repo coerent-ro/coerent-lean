@@ -160,8 +160,8 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 4050 lei | HG nr. 1506/2024 | art. 1 | none / niciuna |
-| 2026-07-01 | 4325 lei | HG nr. 146/2026 | art. 1 | none / niciuna |
+| 2025-01-01 | 4050 lei | HG nr. 1506/2024 | art. 1 | `hg_1506_2024` |
+| 2026-07-01 | 4325 lei | HG nr. 146/2026 | art. 1 | `hg_146_2026` |
 
 ### Gross minimum wage in construction, per month / Salariul de bază minim brut în domeniul construcțiilor, lunar
 
@@ -169,7 +169,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 4582 lei | OUG nr. 156/2024 | art. LXIX alin. (1) | none / niciuna |
+| 2025-01-01 | 4582 lei | OUG nr. 156/2024 | art. LXIX alin. (1) | `oug_156_2024` |
 
 ### Gross minimum wage in agriculture and the food industry, per month / Salariul de bază minim brut în sectorul agricol și în industria alimentară, lunar
 
@@ -177,7 +177,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 4050 lei | OUG nr. 156/2024 | art. LXX alin. (1) | none / niciuna |
+| 2025-01-01 | 4050 lei | OUG nr. 156/2024 | art. LXX alin. (1) | `oug_156_2024` |
 
 ### Part of a minimum-wage salary that carries no income tax and no social contributions, per month / Suma din salariul minim pentru care nu se datorează impozit pe venit și contribuții sociale, lunar
 
@@ -185,10 +185,10 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 300 lei | OUG nr. 156/2024 | art. LXVI alin. (1) | none / niciuna |
-| 2026-01-01 | 300 lei | OUG nr. 89/2025 | art. III alin. (1) | none / niciuna |
-| 2026-07-01 | 200 lei | OUG nr. 89/2025 | art. III alin. (1) | none / niciuna |
-| 2027-01-01 | 0 lei | OUG nr. 89/2025 | art. III alin. (6) | none / niciuna |
+| 2025-01-01 | 300 lei | OUG nr. 156/2024 | art. LXVI alin. (1) | `oug_156_2024` |
+| 2026-01-01 | 300 lei | OUG nr. 89/2025 | art. III alin. (1) | `oug_89_2025` |
+| 2026-07-01 | 200 lei | OUG nr. 89/2025 | art. III alin. (1) | `oug_89_2025` |
+| 2027-01-01 | 0 lei | OUG nr. 89/2025 | art. III alin. (6) | `oug_89_2025` |
 
 ### Highest gross monthly salary that still qualifies for the exempt amount / Nivelul maxim al salariului brut lunar pentru care se aplică suma scutită
 
@@ -196,10 +196,10 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 4300 lei | OUG nr. 156/2024 | art. LXVI alin. (1) lit. b) | none / niciuna |
-| 2026-01-01 | 4300 lei | OUG nr. 89/2025 | art. III alin. (1) lit. b) | none / niciuna |
-| 2026-07-01 | 4600 lei | OUG nr. 89/2025 | art. III alin. (1) lit. b) | none / niciuna |
-| 2027-01-01 | 0 lei | OUG nr. 89/2025 | art. III alin. (6) | none / niciuna |
+| 2025-01-01 | 4300 lei | OUG nr. 156/2024 | art. LXVI alin. (1) lit. b) | `oug_156_2024` |
+| 2026-01-01 | 4300 lei | OUG nr. 89/2025 | art. III alin. (1) lit. b) | `oug_89_2025` |
+| 2026-07-01 | 4600 lei | OUG nr. 89/2025 | art. III alin. (1) lit. b) | `oug_89_2025` |
+| 2027-01-01 | 0 lei | OUG nr. 89/2025 | art. III alin. (6) | `oug_89_2025` |
 
 ### Highest face value of one meal voucher / Valoarea nominală maximă a unui tichet de masă
 
@@ -207,10 +207,10 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2024-10-01 | 40.04 lei | Ordinul nr. 4679/2024 | art. 1 | none / niciuna |
-| 2025-04-01 | 40.18 lei | Ordinul nr. 484/280/2025 | art. 1 | none / niciuna |
-| 2025-11-01 | 45 lei | Legea nr. 201/2025 | art. I pct. 1, art. II alin. (1) | none / niciuna |
-| 2026-10-01 | 45 lei | Ordinul nr. 1254/1188/2026 | art. 1 | none / niciuna |
+| 2024-10-01 | 40.04 lei | Ordinul nr. 4679/2024 | art. 1 | `omf_4679_2024` |
+| 2025-04-01 | 40.18 lei | Ordinul nr. 484/280/2025 | art. 1 | `omf_484_280_2025` |
+| 2025-11-01 | 45 lei | Legea nr. 201/2025 | art. I pct. 1, art. II alin. (1) | `legea_201_2025` |
+| 2026-10-01 | 45 lei | Ordinul nr. 1254/1188/2026 | art. 1 | `omf_1254_1188_2026`, `legea_165_2018` |
 
 ### Pension contribution (CAS) owed by the employee / Contribuția de asigurări sociale (CAS) datorată de angajat
 
@@ -218,7 +218,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 25 % | Codul fiscal | art. 138 lit. a) | none / niciuna |
+| 2025-01-01 | 25 % | Codul fiscal | art. 138 lit. a) | `fiscal_code_official` |
 
 ### Pension contribution (CAS) owed by the employer for arduous working conditions / Contribuția de asigurări sociale (CAS) datorată de angajator pentru condiții deosebite de muncă
 
@@ -226,7 +226,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 4 % | Codul fiscal | art. 138 lit. b) | none / niciuna |
+| 2025-01-01 | 4 % | Codul fiscal | art. 138 lit. b) | `fiscal_code_official` |
 
 ### Pension contribution (CAS) owed by the employer for special working conditions / Contribuția de asigurări sociale (CAS) datorată de angajator pentru condiții speciale de muncă
 
@@ -234,7 +234,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 8 % | Codul fiscal | art. 138 lit. c) | none / niciuna |
+| 2025-01-01 | 8 % | Codul fiscal | art. 138 lit. c) | `fiscal_code_official` |
 
 ### Health contribution (CASS) owed by the employee / Contribuția de asigurări sociale de sănătate (CASS) datorată de angajat
 
@@ -242,7 +242,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 10 % | Codul fiscal | art. 156 | none / niciuna |
+| 2025-01-01 | 10 % | Codul fiscal | art. 156 | `fiscal_code_official` |
 
 ### Work insurance contribution (CAM) owed by the employer / Contribuția asiguratorie pentru muncă (CAM) datorată de angajator
 
@@ -250,7 +250,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 2.25 % | Codul fiscal | art. 220^3 alin. (1) | none / niciuna |
+| 2025-01-01 | 2.25 % | Codul fiscal | art. 220^3 alin. (1) | `fiscal_code_official` |
 
 ### Income tax on salaries / Impozitul pe veniturile din salarii
 
@@ -258,7 +258,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 10 % | Codul fiscal | art. 78 alin. (2) | none / niciuna |
+| 2025-01-01 | 10 % | Codul fiscal | art. 78 alin. (2) | `fiscal_code_official` |
 
 ## Vat
 
