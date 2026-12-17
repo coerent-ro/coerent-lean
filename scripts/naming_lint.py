@@ -315,9 +315,12 @@ def rejected_forms(name, chosen, rejected):
     rejected, so Tva in eTva (ETva) and Agri in AgriFood stay; a capitals variant is rejected anywhere."""
     parts = segments(name)
     lowered = [part.lower() for part in parts]
+    # A lower-case segment (camelCase head, snake_case) is read as a capitalised word, so Microenterprise
+    # and CarryForward are found in microenterpriseTaxpayer and carry_forward, while cass never reads as CASS.
+    cased = [part[:1].upper() + part[1:] if part.islower() else part for part in parts]
 
     def at(entry, i):
-        window = parts[i : i + len(entry.key)] if entry.exact else lowered[i : i + len(entry.key)]
+        window = cased[i : i + len(entry.key)] if entry.exact else lowered[i : i + len(entry.key)]
         return tuple(window) == entry.key
 
     covered = set()
