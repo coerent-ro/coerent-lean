@@ -41674,6 +41674,11 @@
     "Fără drepturi de pensie deschise și sub 65 de ani (Legea nr. 202/2026 art. 5 alin. (2))",
     "plain"
   ],
+  "RoFiscal.L2.Payroll_Gold.CeiContributionClaim.deductedByFormerEmployerBani": [
+    "Amount a former employer already deducted for the same month, 0 if none (Art. 78(2)(a)(vii))",
+    "Suma deja dedusă de angajatorul anterior pentru aceeași lună, 0 dacă nu există (art. 78 alin. (2) lit. a) pct. (vii))",
+    "bani"
+  ],
   "RoFiscal.L2.Payroll_Gold.EarlyEducationClaim.childId": [
     "Child number",
     "Numărul copilului",
