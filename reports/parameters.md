@@ -108,7 +108,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 1 % | Legea nr. 227/2015 | art. 97 alin. (8^1) lit. a) pct. (i), lit. b) pct. (i) | `historical_2025_regimes` |
+| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 1 % | Legea nr. 227/2015 | art. 97 alin. (8^1) lit. a) pct. (i), lit. b) pct. (i) | `historical_2025_regimes`, `fiscal_code_official` |
 | 2026-01-01 | 3 % | Legea nr. 239/2025 | art. XII pct. 12, art. XIII alin. (2) lit. c) | `fiscal_code_official`, `legea_239_2025` |
 
 ### Tax withheld by an intermediary on a gain from securities or derivatives held less than 365 days, by the transfer date / Impozitul reținut de intermediar pe câștigul din titluri de valoare sau instrumente financiare derivate deținute mai puțin de 365 de zile, după data transferului
@@ -117,7 +117,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 3 % | Legea nr. 227/2015 | art. 97 alin. (8^1) lit. a) pct. (ii), lit. b) pct. (ii) | `historical_2025_regimes` |
+| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 3 % | Legea nr. 227/2015 | art. 97 alin. (8^1) lit. a) pct. (ii), lit. b) pct. (ii) | `historical_2025_regimes`, `fiscal_code_official` |
 | 2026-01-01 | 6 % | Legea nr. 239/2025 | art. XII pct. 12, art. XIII alin. (2) lit. c) | `fiscal_code_official`, `legea_239_2025` |
 
 ### Tax rate on the yearly net gain of art. 119 from securities and derivatives, by income year / Cota de impozit pe câștigul net anual determinat potrivit art. 119, după anul venitului

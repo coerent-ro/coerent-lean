@@ -75,7 +75,6 @@ def factKeyArt131ProofPeriodMatch : FactKey := .transitionalAct 13101001
 
 def scopeArt116Pre2018 : Nat := 1160201
 def scopeArt116ExcessAdvance : Nat := 1160302
-def scopeArt125Pre2025Micro : Nat := 1250901
 def scopeArt130Pre2024 : Nat := 1300201
 def scopeArt131ZeroTaxExemptionTreatyOverride : Nat := 1310201
 def scopeArt131CrossYearReconciliation : Nat := 1310401
@@ -716,7 +715,7 @@ def evalArt125AssociationRegime (inp : Art125AssociationInput) : Verdict Art125A
             match activeScope with
             | .withTitleIIIMicroLegalPersonArt125_9 =>
                 if inp.incomeYear < 2025 then
-                  .blocked (.outOfScope scopeArt125Pre2025Micro)
+                  .blocked (.beforeCoverage (ymd 2025 1 1))
                 else if 2026 ≤ inp.incomeYear then
                   .value ((1 : Rat) / 100)
                 else

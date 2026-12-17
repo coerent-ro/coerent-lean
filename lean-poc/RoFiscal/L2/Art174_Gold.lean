@@ -109,15 +109,22 @@ theorem art174_gold_cites_mutation_detected :
 /-- Standard 10% CASS rate (`Art. 156`) and 10% PIT recapture/withholding rate (`Art. 68^1`, `Art. 174(11)`). -/
 def art174CassRate : Rate := { num := 10, den := 100, den_pos := by omega }
 
-/-- 1 January gross minimum wage in bani for `Art. 174^1` (`6 / 12 / 24 MW` unchanged in `2025` & `2026`). -/
-def jan1MinWageBucketBForYear (year : Nat) : Option Nat :=
-  if year == 2025 || year == 2026 then some 405000
-  else none
+/-- `Art. 135^1(3)`: the gross minimum wage in force on 1 January of the income year, in bani, read
+    from its dated schedule, for `Art. 174` and `Art. 174^1`. Returns `none` for a year before the
+    schedule starts. -/
+def jan1MinWageBaniForYear (year : Nat) : Option Nat :=
+  match RoFiscal.Parameters.Payroll.minimumGrossWage.on (ymd year 1 1) with
+  | .inForce wage _ => some wage
+  | _ => none
 
-/-- 1 January gross minimum wage in bani for `Art. 174` Bucket A (`72 MW` cap pinned in 2026-12-10 text, effective from 2026). -/
-def jan1MinWageBucketAForYear (year : Nat) : Option Nat :=
-  if year == 2026 then some 405000
-  else none
+/-- On 1 January of 2025 and of 2026 the wage is the 4,050 lei of `HG 1506/2024`, on 1 January 2027
+    the 4,325 lei of `HG 146/2026`, and 2024 has no stored wage. -/
+theorem jan1MinWageBaniForYear_eq :
+    jan1MinWageBaniForYear 2024 = none ∧
+    jan1MinWageBaniForYear 2025 = some 405000 ∧
+    jan1MinWageBaniForYear 2026 = some 405000 ∧
+    jan1MinWageBaniForYear 2027 = some 432500 := by
+  decide +kernel
 
 /-- Bucket B (`Art. 170(3)`) band multiplier: `0`, `6`, `12`, or `24` minimum wages. -/
 def bucketBBandMultiplier (mw totalRealizedBani : Nat) : Nat :=
@@ -302,7 +309,7 @@ def evalArt174IndependentCassAndReconciliation (f : Art174IndependentFacts) : Ar
   if f.incomeYear < 2026 then
     noRes .outsideSupported72MwCapYear
   else
-    match jan1MinWageBucketAForYear f.incomeYear with
+    match jan1MinWageBaniForYear f.incomeYear with
     | none => noRes .outsideSupportedMinWageYear
     | some mw =>
         if f.sportsCassWithheldByPayersBani > f.sportsContractGrossBani then
@@ -479,7 +486,7 @@ def evalArt174SportsWithholdingD112AndFebStatement
   else if f.incomeYear < 2026 then
     noRes .outsideSupported72MwCapYear
   else
-    match jan1MinWageBucketAForYear f.incomeYear with
+    match jan1MinWageBaniForYear f.incomeYear with
     | none => noRes .outsideSupportedMinWageYear
     | some mw =>
         match nominalDue25 f.incomeYear f.withholdingMonth false with
@@ -654,7 +661,7 @@ def evalArt174_1SourceWithholdingAndD112 (f : Art174_1WithholdingFacts) : Art174
   else if inScope.isEmpty then
     noRes .outsideArt174_1WithholdingScope (some false)
   else
-    match jan1MinWageBucketBForYear f.incomeYear with
+    match jan1MinWageBaniForYear f.incomeYear with
     | none => noRes .outsideSupportedMinWageYear
     | some mw =>
         match nominalDue25 f.incomeYear f.withholdingMonth false with
@@ -826,7 +833,7 @@ def evalArt174_1AnnualReconciliationAndFiling
     d212NominalDueDay := none
     d212AdjustedDueDay := none
   }
-  match jan1MinWageBucketBForYear f.incomeYear with
+  match jan1MinWageBaniForYear f.incomeYear with
   | none => noRes .outsideSupportedMinWageYear
   | some mw =>
       let ipTotal : Nat := f.ipSources.foldl (fun acc p => acc + p.annualNetBani) 0

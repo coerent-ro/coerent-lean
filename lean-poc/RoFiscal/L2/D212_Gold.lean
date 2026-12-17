@@ -4,6 +4,9 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
+import RoFiscal.Core.Dated
+import RoFiscal.Parameters.Income
+import RoFiscal.Parameters.Payroll
 import RoFiscal.L2.D212_SpecA
 import RoFiscal.L2.D212_SpecB_Opus
 
@@ -36,25 +39,78 @@ resolving all five statutory bugs uncovered by equivalence arbitration (`D212_Eq
 /-- L1 statutory gap identifier: `Art. 68(5) lit. n)` cross-references repealed `Art. 27(7) lit. b)`. -/
 def refIdArt68_5_n_Art27_7_b : Nat := 680514
 
-/-- Supported D212 statutory income years (2025: 60 MW PFA CASS cap; 2026: 72 MW PFA CASS cap). -/
+/-- The two `Art. 170(1)` rule sets of the annual return, each named by its first income year:
+    income of 2025 (PFA CASS cap of 60 MW) and income from 2026 on (cap of 72 MW). -/
 inductive GoldTaxYear where
   | y2025
   | y2026
 deriving DecidableEq, Repr
 
-def GoldTaxYear.parse : Nat → Option GoldTaxYear
-  | 2025 => some .y2025
-  | 2026 => some .y2026
-  | _ => none
-
+/-- The first income year of a rule set. -/
 def GoldTaxYear.toNat : GoldTaxYear → Nat
   | .y2025 => 2025
   | .y2026 => 2026
 
-/-- Art. 170(1) Bucket A PFA annual CASS cap multiplier: 60 MW in 2025 vs 72 MW in 2026. -/
+/-- Art. 170(1) Bucket A PFA annual CASS cap multiplier of a rule set: 60 MW or 72 MW. -/
 def GoldTaxYear.pfaCassCapMultiplier : GoldTaxYear → Nat
   | .y2025 => 60
   | .y2026 => 72
+
+/-- The rule set of an income year: the one whose `Art. 170(1)` cap the dated schedule
+    `healthContributionCeilingInMinimumWages` holds on 1 January of that year. A year before the
+    schedule starts is blocked with `beforeCoverage`. `Legea 239/2025 Art. XIII alin. (2) lit. b)`
+    applies the 72 MW cap from income of 2026 and sets no end, so a later year keeps it. -/
+def ruleSetForIncomeYear (incomeYear : Nat) : Verdict GoldTaxYear :=
+  (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval (ymd incomeYear 1 1)).bind
+    fun capMultiplier =>
+      if capMultiplier = GoldTaxYear.y2025.pfaCassCapMultiplier then .value .y2025 else .value .y2026
+
+/-- The schedule gives the cap of `Art. 170(1)` in force for income of 2025 and the cap of
+    `Legea 239/2025 Art. XII pct. 19` from income of 2026, and nothing before 2025. -/
+theorem healthContributionCeiling_eval (d : Day) :
+    RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval d =
+      if d < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
+      else if d < ymd 2026 1 1 then .value 60
+      else .value 72 := by
+  unfold Schedule.eval Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages, List.foldl,
+    Option.any_none, Bool.false_eq_true, ite_false]
+  by_cases h1 : d < ymd 2025 1 1
+  · simp [h1]
+  · by_cases h2 : d < ymd 2026 1 1
+    · have h3 : ¬ ymd 2026 1 1 ≤ d := Int.not_le.mpr h2
+      simp [h1, h2, h3]
+    · have h3 : ymd 2026 1 1 ≤ d := Int.not_lt.mp h2
+      simp [h1, h2, h3]
+
+/-- Every income year gets the rule set that carries the cap of the schedule. A schedule step with
+    a third cap makes this false, so the build stops until that cap has a rule set. -/
+theorem ruleSetForIncomeYear_ceiling (incomeYear : Nat) (y : GoldTaxYear)
+    (h : ruleSetForIncomeYear incomeYear = .value y) :
+    RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval (ymd incomeYear 1 1) =
+      .value y.pfaCassCapMultiplier := by
+  unfold ruleSetForIncomeYear at h
+  rw [healthContributionCeiling_eval] at h ⊢
+  by_cases h1 : ymd incomeYear 1 1 < ymd 2025 1 1
+  · simp [h1, Verdict.bind] at h
+  · by_cases h2 : ymd incomeYear 1 1 < ymd 2026 1 1
+    · simp [h1, h2, Verdict.bind, GoldTaxYear.pfaCassCapMultiplier] at h
+      simp [h1, h2, ← h, GoldTaxYear.pfaCassCapMultiplier]
+    · simp [h1, h2, Verdict.bind, GoldTaxYear.pfaCassCapMultiplier] at h
+      simp [h1, h2, ← h, GoldTaxYear.pfaCassCapMultiplier]
+
+/-- Income of 2024 is before coverage, 2025 has the 60 MW rule set, 2026 and 2027 the 72 MW one. -/
+theorem ruleSetForIncomeYear_beforeCoverage :
+    ruleSetForIncomeYear 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) := by decide +kernel
+
+theorem ruleSetForIncomeYear_sixtyWages : ruleSetForIncomeYear 2025 = .value .y2025 := by
+  decide +kernel
+
+theorem ruleSetForIncomeYear_seventyTwoWages : ruleSetForIncomeYear 2026 = .value .y2026 := by
+  decide +kernel
+
+theorem ruleSetForIncomeYear_afterLastStep : ruleSetForIncomeYear 2027 = .value .y2026 := by
+  decide +kernel
 
 /-- Art. 138 lit. a): 25% CAS rate. -/
 def goldCasRate : Rate := { num := 25, den := 100, den_pos := by omega }
@@ -68,15 +124,14 @@ def goldIncomeTaxRate : Rate := { num := 10, den := 100, den_pos := by omega }
 /-- Art. 118(4): 70% annual cap on carried-forward prior fiscal losses. -/
 def goldLossCapRate : Rate := { num := 70, den := 100, den_pos := by omega }
 
-/-- Simple baseline dividend withholding rate helper (`10%` for `distributedYear ≤ 2025`, `16%` for
-    `distributedYear ≥ 2026`). `evalD212Gold` uses `dividendRateForDistribution` instead, which also
+/-- Dividend tax rate of `Art. 97(7)` for dividends distributed in a year, read from the dated
+    schedule: `10%` from 1 January 2025 (`OUG 156/2024 Art. LXIV pct. 9`) and `16%` from 1 January 2026
+    (`Legea 141/2025 Art. II pct. 5`). A year before the schedule starts is before coverage.
+    `evalD212Gold` uses `dividendRateForDistribution` instead, which also
     handles modified-FY interim exceptions (`OUG 156/2024 Art. LXV(5)`, `Legea 141/2025 Art. VII(2)`)
     and blocks unsupported pre-2025 distributions lacking withholding evidence. -/
-def dividendRateForDistributedYear (distributedYear : Nat) : Rate :=
-  if distributedYear ≤ 2025 then
-    { num := 10, den := 100, den_pos := by omega }
-  else
-    { num := 16, den := 100, den_pos := by omega }
+def dividendRateForDistributedYear (distributedYear : Nat) : Verdict Rate :=
+  RoFiscal.Parameters.Income.dividendTaxRate.eval (ymd distributedYear 1 1)
 
 /-- Exact nonnegative clamp `max(0, q)` on core Lean `Rat`. -/
 def ratMaxZero (q : Rat) : Rat :=
@@ -140,6 +195,20 @@ def statutoryDividendRatePctFor (d : DividendDistribution) : Verdict Nat :=
     .value 10
   else
     .value 16
+
+/-- For dividends distributed in 2025, 2026 and 2027 outside the interim exceptions, the percent the
+    annual return applies is the rate of the dated schedule. A changed schedule value for one of
+    these years makes this false, so the build stops until the annual return follows it. -/
+theorem statutoryDividendRatePctFor_scheduled :
+    ∀ year ∈ [2025, 2026, 2027],
+      (dividendRateForDistributedYear year).map (fun rate => rate.num * 100 / rate.den) =
+        statutoryDividendRatePctFor { grossBani := 0, distributedYear := year } := by
+  decide +kernel
+
+/-- Dividends distributed in 2024 are before the schedule's coverage. -/
+theorem dividendRateForDistributedYear_before_coverage :
+    dividendRateForDistributedYear 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
 
 /-- Exact dividend withholding tax `Rate` for a resolved `DividendDistribution`. -/
 def dividendRateForDistribution (d : DividendDistribution) : Rate :=
@@ -745,7 +814,7 @@ def evalLeaf (year : GoldTaxYear) (mw : Nat) (inp : D212GoldInput)
   Verdict.collapse (.ask .roundingScopeArt66 (.value rArt66) (.value rHalfUp))
 
 /-- Master Gold D212 Annual Engine returning `Verdict D212GoldResult`:
-    1. Unsupported income year -> `.blocked (.missing [.historicalText 170 1])`.
+    1. Income year before the first stored law text -> `.blocked (.beforeCoverage coveredFrom)`.
     2. Positive non-bank FX loan interest -> `.blocked (.unresolvedRef 680514)` (`Art. 68(5)(n)`).
     3. Conflicting full-year own-system exemption with `pensionStartMonth` -> `.blocked (.conflict 1501 1513)`.
     4. Invalid `pensionStartMonth` (`< 1`, `> 12`, or `pensionBani == 0`) or orphan
@@ -767,9 +836,7 @@ def evalLeaf (year : GoldTaxYear) (mw : Nat) (inp : D212GoldInput)
     16. Exact 50.00-ban tie on `taxExact` -> `.ask .roundingScopeArt66` + `.collapse`. -/
 def evalD212Gold (incomeYear : Nat) (mwSched : GoldMinWageSchedule)
     (inp : D212GoldInput) : Verdict D212GoldResult :=
-  match GoldTaxYear.parse incomeYear with
-  | none => .blocked (.missing [.historicalText 170 1])
-  | some y =>
+  (ruleSetForIncomeYear incomeYear).bind fun y =>
       let mw := d212MinWageBani mwSched
       let fxBlocked :=
         match inp.fxLoanInterestBani with
@@ -1159,17 +1226,18 @@ theorem gold_ignores_midyear_mw (year jan1 : Nat) (mid1 mid2 : Option Nat) (inp 
     evalD212Gold year { jan1Bani := jan1, midYearBani := mid2 } inp := by
   rfl
 
-/-- Unsupported income years (e.g., 2024) block with `.missing [.historicalText 170 1]`. -/
-theorem gold_unknown_year_blocks (mwSched : GoldMinWageSchedule) (inp : D212GoldInput) :
-    evalD212Gold 2024 mwSched inp = .blocked (.missing [.historicalText 170 1]) := by
-  rfl
+/-- An income year before the stored law text (e.g., 2024) blocks with `.beforeCoverage`. -/
+theorem incomeYear_beforeCoverage_blocks (mwSched : GoldMinWageSchedule) (inp : D212GoldInput) :
+    evalD212Gold 2024 mwSched inp = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  simp [evalD212Gold, ruleSetForIncomeYear_beforeCoverage, Verdict.bind]
 
 /-- Positive non-bank FX loan interest (`Art. 68(5)(n) -> repealed Art. 27(7)(b)`) blocks with `.unresolvedRef 680514`. -/
 theorem gold_fx_loan_blocks_l1_gap (y : GoldTaxYear) (mwSched : GoldMinWageSchedule)
     (inp : D212GoldInput) (amt : Nat) (hamt : amt > 0) :
     evalD212Gold y.toNat mwSched { inp with fxLoanInterestBani := some amt } =
     .blocked (.unresolvedRef refIdArt68_5_n_Art27_7_b) := by
-  cases y <;> simp [evalD212Gold, GoldTaxYear.toNat, GoldTaxYear.parse, hamt]
+  cases y <;> simp [evalD212Gold, GoldTaxYear.toNat, ruleSetForIncomeYear_sixtyWages,
+    ruleSetForIncomeYear_seventyTwoWages, Verdict.bind, hamt]
 
 /-- Unknown dividend payment status (`paidInIncomeYear = none ∧ grossBani > 0`) blocks with `.missing [.dividendPaidStatus]`. -/
 theorem gold_unknown_dividend_payment_blocks :
@@ -1473,7 +1541,8 @@ private theorem bridge_eval_gold_extract (y : GoldTaxYear) (mw : RoFiscal.BlindD
       some (evalGoldCore y (mw.lei * 100) (s.toD212Input y) 0 true) := by
   unfold evalD212Gold
   simp only [d212MinWageBani, hNoStraddle, Bool.false_eq_true, ↓reduceIte]
-  cases y <;> simp [GoldTaxYear.toNat, GoldTaxYear.parse,
+  cases y <;> simp [GoldTaxYear.toNat, ruleSetForIncomeYear_sixtyWages,
+                    ruleSetForIncomeYear_seventyTwoWages, Verdict.bind,
                     SharedCleanInput.toD212Input, hasInvalidPensionStartMonth,
                     isMissingPensionStartMonth, isMissingPrePensionCasIncome,
                     hasInvalidMultiActivityPriorLoss, hasExcessiveOptionalCassPaid,
@@ -2765,12 +2834,16 @@ def dividendBandNeedsEvidence (mw : Nat) (inp : D212GoldInput) (r : D212GoldResu
     hasDividendRoundingStraddlingThreshold mw inp ||
     computeGoldBucketBCassBase mw (r.bucketBCumulExactBani + floorDifference) != r.bucketBCassBaseBani
 
-/-- Apply the disability reduction to the annual PFA base (Arts. 60.1, 122(5)).
-    Both supported income years have 365 calendar days. Ordinary net rent bears 10% under
+/-- The calendar days of an income year. -/
+def calendarDaysInYear (year : Nat) : Nat :=
+  if isLeapYear year then 366 else 365
+
+/-- Apply the disability reduction to the annual PFA base (Arts. 60.1, 122(5)), in proportion to
+    the calendar days of the income year. Ordinary net rent bears 10% under
     Arts. 84, 84^1 and 123(2). Only self-assessed rent adds to the annual return. -/
-def evalFiling (inp : D212GoldInput) (rentWithheld : Bool) (daysExempt : Nat)
+def evalFiling (inp : D212GoldInput) (rentWithheld : Bool) (daysInYear daysExempt : Nat)
     (r : D212GoldResult) (art66 : Bool) : D212Filing :=
-  let base := r.taxableBaseExactBani * ((365 - daysExempt : Nat) : Rat) / 365
+  let base := r.taxableBaseExactBani * ((daysInYear - daysExempt : Nat) : Rat) / (daysInYear : Rat)
   let exactTax := base / 10
   let rounded := if art66 then roundArt66HalfDownRat exactTax else roundHalfUpRat exactTax
   let rentTax := (inp.rentsNetBani : Rat) / 10
@@ -2787,23 +2860,42 @@ def evalFiling (inp : D212GoldInput) (rentWithheld : Bool) (daysExempt : Nat)
 
 /-- Preserve upstream blockers and disputed expenses. Re-evaluate the rounding question
     on the reduced base and reject an elected CAS base below the applicable minimum. -/
-def filingVerdict (inp : D212GoldInput) (rentWithheld : Bool) (daysExempt : Nat) :
+def filingVerdict (inp : D212GoldInput) (rentWithheld : Bool) (daysInYear daysExempt : Nat) :
     Verdict D212GoldResult → Verdict D212Filing
   | .blocked b => .blocked b
-  | .ask .roundingScopeArt66 y _ => filingVerdict inp rentWithheld daysExempt y
-  | .ask q y n => Verdict.collapse (.ask q (filingVerdict inp rentWithheld daysExempt y)
-        (filingVerdict inp rentWithheld daysExempt n))
+  | .ask .roundingScopeArt66 y _ => filingVerdict inp rentWithheld daysInYear daysExempt y
+  | .ask q y n => Verdict.collapse (.ask q (filingVerdict inp rentWithheld daysInYear daysExempt y)
+        (filingVerdict inp rentWithheld daysInYear daysExempt n))
   | .value r =>
     if dividendBandNeedsEvidence r.minWageBani inp r then .blocked (.missing [.dividendWithholdingEvidence])
     else if inp.casElectedBani.isSome && inp.casElectedBani != some r.casBaseBani then
       .blocked (.conflict 1482 1484)
     else Verdict.collapse (.ask .roundingScopeArt66
-        (.value (evalFiling inp rentWithheld daysExempt r true))
-        (.value (evalFiling inp rentWithheld daysExempt r false)))
+        (.value (evalFiling inp rentWithheld daysInYear daysExempt r true))
+        (.value (evalFiling inp rentWithheld daysInYear daysExempt r false)))
 
-def evalD212GoldFiling (year : Nat) (mw : GoldMinWageSchedule) (inp : D212GoldInput)
+/-- `Art. 135^1(3)`: the gross national minimum wage in force on 1 January of the income year, in
+    bani, read from its dated schedule. A wage the user gives stands in only for a year whose wage
+    act is not published. A year before the schedule starts is blocked with `beforeCoverage`. -/
+def januaryMinWageBani (incomeYear : Nat) (givenBani : Option Nat) : Verdict Nat :=
+  RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr givenBani (ymd incomeYear 1 1)
+
+/-- On 1 January of 2025 and of 2026 the wage is the `4,050 lei` of `HG 1506/2024`, on 1 January 2027
+    the `4,325 lei` of `HG 146/2026`, and a given wage does not replace a published one. -/
+theorem januaryMinWageBani_eq :
+    januaryMinWageBani 2024 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    januaryMinWageBani 2025 none = .value 405000 ∧
+    januaryMinWageBani 2026 none = .value 405000 ∧
+    januaryMinWageBani 2026 (some 432500) = .value 405000 ∧
+    januaryMinWageBani 2027 none = .value 432500 := by
+  decide +kernel
+
+/-- The annual return of an income year, with the minimum wage in force on 1 January of that year. -/
+def evalD212GoldFiling (year : Nat) (givenJanuaryWageBani : Option Nat) (inp : D212GoldInput)
     (rentWithheld : Bool) (daysExempt : Nat) : Verdict D212Filing :=
-  if 365 < daysExempt then .blocked (.conflict 1225 6001)
-  else filingVerdict inp rentWithheld daysExempt (evalD212Gold year mw inp)
+  (januaryMinWageBani year givenJanuaryWageBani).bind fun mw =>
+    if calendarDaysInYear year < daysExempt then .blocked (.conflict 1225 6001)
+    else filingVerdict inp rentWithheld (calendarDaysInYear year) daysExempt
+      (evalD212Gold year { jan1Bani := mw } inp)
 
 end RoFiscal.L2.D212_Gold
