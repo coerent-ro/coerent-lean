@@ -837,9 +837,13 @@ inductive UpdateStatusPJ where
 deriving DecidableEq, Repr
 
 /-- `Art. 460(6)` revaluation currency check: a late appraisal filed after March 31 takes effect
-    starting next year. -/
+    starting next year. `Art. 460(6)` was last amended on 24 December 2020, and a fiscal year before
+    `instalmentsFirstCoveredYear`, the first year of the corpus, is before coverage. -/
 def evalRevaluationStatusPJ (refYear : Nat) (priorEffectiveYear : Option Nat)
     (valuationRefYear : Nat) (filed : Delivery) : Verdict UpdateStatusPJ :=
+  if (refYear : Int) < instalmentsFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
+  else
   let prevOk : Verdict Bool :=
     match priorEffectiveYear with
     | none => .value false
@@ -1893,7 +1897,10 @@ theorem reg_D05_to_D06_pj_building_fixes :
     evalBuildingTaxPJ 2026 ⟨10000, 5000, 10000⟩ .current .unknown (fixedCouncilRate (10 / 10000)) (fixedCouncilRate (100 / 10000)) =
       .value 100 ∧
     evalRevaluationStatusPJ 2026 (some 2019) 2025 apr01 = .value .stale ∧
-    evalRevaluationStatusPJ 2026 (some 2019) 2025 mar31Delivery = .value .current := by
+    evalRevaluationStatusPJ 2026 (some 2019) 2025 mar31Delivery = .value .current ∧
+    evalRevaluationStatusPJ 2027 (some 2020) 2026 (.onDay (ymd 2027 3 31)) = .value .current ∧
+    evalRevaluationStatusPJ 2024 (some 2017) 2023 (.onDay (ymd 2024 3 31)) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- **R07–R09 (`D07`–`D09`)**: Land tax fixes:
