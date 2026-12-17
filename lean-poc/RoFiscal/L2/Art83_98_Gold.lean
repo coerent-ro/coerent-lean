@@ -285,11 +285,15 @@ private def stayIsInvalidOrOutsideYear (year : Nat) (s : Art83GuestStayRecord) :
       derives per-dwelling `(guestId, roomId)` calendar-year continuous stays merging contiguous/back-to-back
       bookings and counting fractional days and year-end nights accurately (`Art. 83(3)`), and prioritizes
       mandatory `> 7` rooms reclassification to `Art. 68^3` (`Art. 83(4)`) before reverting `≤ 7` rooms with
-      `> 30`-day stays to ordinary Chapter XI rental (`Art. 89`). -/
+      `> 30`-day stays to ordinary Chapter XI rental (`Art. 89`).
+    - Blocks an income year before `firstCoveredIncomeYear` with `.beforeCoverage`, for every kind of letting. -/
 def evalArt83RentalScopeAndShortTerm (inp : Art83RentalScopeInput) : Verdict Art83RentalScopeResult :=
   let totalRooms := if inp.rentalNature == .shortTermPersonalRooms then
       inp.dwellings.foldl (fun acc d => acc + d.roomsLetShortTermCount) 0
     else 0
+  if inp.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else
   match inp.holderCapacity with
   | .unknownHolderCapacity =>
       .value {
@@ -354,9 +358,7 @@ def evalArt83RentalScopeAndShortTerm (inp : Art83RentalScopeInput) : Verdict Art
             appliesChapterXIArt89 := some false
             leaseRegistrationRequiredArt83s5 := some false }
       | .shortTermPersonalRooms =>
-          if inp.incomeYear < firstCoveredIncomeYear then
-            .blocked (.beforeCoverage firstCoveredDay)
-          else if inp.incomeYear < 2026 then
+          if inp.incomeYear < 2026 then
             .blocked (.missing [.historicalText 83 2])
           else if hasDuplicateNat (inp.dwellings.map (fun d => d.dwellingId)) then
             .blocked (.conflict scopeIdArt83DuplicateDwelling 8302)
@@ -1978,6 +1980,12 @@ private def ceiScopeCase (day : Day) (category : Art91InvestmentCategory) (admin
     isFirstTradeOfShares := none
     isInitialEntitledHolderOrHeir := none
     ceiAdministrator := administrator }
+
+/-- An income year before the first covered year is blocked, whatever the holder and the kind of letting. -/
+theorem art83_before_coverage (inp : Art83RentalScopeInput) (h : inp.incomeYear < firstCoveredIncomeYear) :
+    evalArt83RentalScopeAndShortTerm inp = .blocked (.beforeCoverage firstCoveredDay) := by
+  unfold evalArt83RentalScopeAndShortTerm
+  simp [h]
 
 /-- A day before the first covered day is blocked, whatever the category. -/
 theorem art91_93_before_coverage (inp : Art91_93ScopeInput) (h : inp.incomeDay < firstCoveredDay) :

@@ -184,7 +184,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 3 % | Legea nr. 227/2015 | art. 111 alin. (1) lit. a) | `fiscal_code_dated_articles`, `fiscal_code_official` |
+| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 3 % | Legea nr. 227/2015 | art. 111 alin. (1) lit. a) | `fiscal_code_dated_articles`, `fiscal_code_official`, `og_16_2022` |
 
 ### Tax rate on the transfer between living persons of real property held more than 3 years, by the transfer date / Cota de impozit la transferul prin acte între vii al proprietăților imobiliare deținute mai mult de 3 ani, după data transferului
 
@@ -192,7 +192,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 1 % | Legea nr. 227/2015 | art. 111 alin. (1) lit. b) | `fiscal_code_dated_articles`, `fiscal_code_official` |
+| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 1 % | Legea nr. 227/2015 | art. 111 alin. (1) lit. b) | `fiscal_code_dated_articles`, `fiscal_code_official`, `og_16_2022` |
 
 ## LocalTaxes
 

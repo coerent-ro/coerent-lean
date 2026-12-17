@@ -18,10 +18,12 @@
       "title": {"en": "Tax rate on the transfer between living persons of real property held up to 3 years, by the transfer date", "ro": "Cota de impozit la transferul prin acte între vii al proprietăților imobiliare deținute până la 3 ani inclusiv, după data transferului"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "3", "act": "Legea nr. 227/2015", "provision": "art. 111 alin. (1) lit. a)",
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "3", "act": "Legea nr. 227/2015", "provision": "art. 111 alin. (1) lit. a)",
          "evidence": [
            {"file": "fiscal_code_dated_articles.json", "quote": "a) 3% pentru construcțiile de orice fel și terenurile aferente acestora, precum și asupra terenurilor de orice fel fără construcții, deținute o perioadă de până la 3 ani inclusiv"},
-           {"file": "fiscal_code_official.json", "quote": "a) 3% pentru construcțiile de orice fel și terenurile aferente acestora, precum și asupra terenurilor de orice fel fără construcții, deținute o perioadă de până la 3 ani inclusiv"}
+           {"file": "fiscal_code_official.json", "quote": "a) 3% pentru construcțiile de orice fel și terenurile aferente acestora, precum și asupra terenurilor de orice fel fără construcții, deținute o perioadă de până la 3 ani inclusiv"},
+           {"file": "law_texts/og_16_2022.json", "quote": "a) 3% pentru construcţiile de orice fel şi terenurile aferente acestora, precum şi asupra terenurilor de orice fel fără construcţii, deţinute o perioadă de până la 3 ani inclusiv"},
+           {"file": "law_texts/og_16_2022.json", "quote": "prevederile art. I intră în vigoare la data de 1 ianuarie 2023, cu următoarele excepţii"}
          ]}
       ]
     },
@@ -30,10 +32,12 @@
       "title": {"en": "Tax rate on the transfer between living persons of real property held more than 3 years, by the transfer date", "ro": "Cota de impozit la transferul prin acte între vii al proprietăților imobiliare deținute mai mult de 3 ani, după data transferului"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "1", "act": "Legea nr. 227/2015", "provision": "art. 111 alin. (1) lit. b)",
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "1", "act": "Legea nr. 227/2015", "provision": "art. 111 alin. (1) lit. b)",
          "evidence": [
            {"file": "fiscal_code_dated_articles.json", "quote": "b) 1% pentru imobilele descrise la lit. a) , deținute o perioadă mai mare de 3 ani"},
-           {"file": "fiscal_code_official.json", "quote": "b) 1% pentru imobilele descrise la lit. a) , deținute o perioadă mai mare de 3 ani"}
+           {"file": "fiscal_code_official.json", "quote": "b) 1% pentru imobilele descrise la lit. a) , deținute o perioadă mai mare de 3 ani"},
+           {"file": "law_texts/og_16_2022.json", "quote": "b) 1% pentru imobilele descrise la lit. a), deţinute o perioadă mai mare de 3 ani"},
+           {"file": "law_texts/og_16_2022.json", "quote": "prevederile art. I intră în vigoare la data de 1 ianuarie 2023, cu următoarele excepţii"}
          ]}
       ]
     }

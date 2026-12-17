@@ -1836,14 +1836,17 @@ def art111CoveredFrom : Day :=
 /-- Statutory `Art. 111(1),(3)` & `Legea nr. 170/2026 Art. III` rate:
     - Inter vivos (`Art. 111(1)`): exact elapsed civil-calendar holding (`≤ 3y` = 3%, `> 3y` = 1%, no weekend rollover),
       read on the transfer day from the dated schedules `propertyTransferShortHoldingTaxRate` and
-      `propertyTransferLongHoldingTaxRate`. A transfer day before the schedules start blocks with `.beforeCoverage`.
+      `propertyTransferLongHoldingTaxRate`.
     - Inheritance (`Art. 111(3)`): 2-year closing deadline rolled forward from weekends/holidays under `CPF Art. 75` /
-      `CPC Art. 181(1)(3), (2)`, plus `Legea nr. 170/2026 Art. III` transitional relief. -/
+      `CPC Art. 181(1)(3), (2)`, plus `Legea nr. 170/2026 Art. III` transitional relief.
+    - A transfer day or a closing day before `art111CoveredFrom` blocks with `.beforeCoverage`, in both modes. -/
 def transferTaxRateArt111 (a : RealEstateTransferMode) : Verdict Rate :=
   if !a.hasValidDates then
     .blocked (.outOfScope scopeRealEstateInvalidDate)
   else if !a.hasChronologicalDates then
     .blocked (.conflict scopeRealEstateInvalidDate scopeRealEstateInvalidDate)
+  else if a.transferDay < art111CoveredFrom then
+    .blocked (.beforeCoverage art111CoveredFrom)
   else
     match a with
     | .interVivos acq tr =>
@@ -3169,8 +3172,8 @@ theorem gold_real_estate_exempt_short_circuits (f : RealEstateFacts)
       | interVivos _ _ => rw [hm] at hinh; exact False.elim hinh
       | inheritance d fin =>
           rw [hm] at hinh
-          rw [hm] at hvalid hchron
-          simp [transferTaxRateArt111, hvalid, hchron, successionWithinTwoYearsVerdict, hinh, rate0Pct]
+          rw [hm] at hvalid hchron hnot
+          simp [transferTaxRateArt111, hvalid, hchron, hnot, successionWithinTwoYearsVerdict, hinh, rate0Pct]
 
 /-- T12 (`Art. 116(2^1)`): Universal crypto bounds (`0 ≤ taxableBase ≤ totalPositiveGains`) AND
     universal `2026` vs `2025` `16/10` tax scaling! -/
@@ -3448,6 +3451,14 @@ theorem gold_reg_div11_art111_leap_year_anniversary :
     transferTaxRateArt111 (.inheritance dLeap ⟨2026, 3, 3⟩) = .value rate1Pct ∧
     transferTaxRateArt111 (.inheritance ⟨2024, 2, 7⟩ ⟨2026, 2, 9⟩) = .value rate0Pct ∧
     transferTaxRateArt111 (.inheritance ⟨2024, 2, 7⟩ ⟨2026, 2, 10⟩) = .value rate1Pct := by
+  decide +kernel
+
+/-- A succession closed before the first covered day has no rate, like a sale before that day. -/
+theorem transferTaxRateArt111_before_coverage :
+    transferTaxRateArt111 (.inheritance ⟨2023, 1, 2⟩ ⟨2024, 1, 2⟩) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    transferTaxRateArt111 (.inheritance ⟨2023, 1, 2⟩ ⟨2024, 12, 31⟩) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    transferTaxRateArt111 (.interVivos ⟨2023, 1, 2⟩ ⟨2024, 12, 31⟩) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    transferTaxRateArt111 (.inheritance ⟨2023, 1, 2⟩ ⟨2025, 1, 1⟩) = .value rate0Pct := by
   decide +kernel
 
 /-- Regression Div 12: Missing notary grid blocks, `Art. 111(4^1)(b),(c)` `20%/80%` floors, inheritance
