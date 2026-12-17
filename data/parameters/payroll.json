@@ -1,0 +1,133 @@
+{
+  "module": "Payroll",
+  "parameters": [
+    {
+      "name": "minimumGrossWage",
+      "title": {
+        "en": "Gross national minimum wage, per month",
+        "ro": "Salariul de bază minim brut pe țară garantat în plată, lunar"
+      },
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "4050", "act": "HG nr. 1506/2024", "provision": "art. 1"},
+        {"from": "2026-07-01", "value": "4325", "act": "HG nr. 146/2026", "provision": "art. 1"}
+      ]
+    },
+    {
+      "name": "constructionMinimumGrossWage",
+      "title": {
+        "en": "Gross minimum wage in construction, per month",
+        "ro": "Salariul de bază minim brut în domeniul construcțiilor, lunar"
+      },
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "4582", "act": "OUG nr. 156/2024", "provision": "art. LXIX alin. (1)"}
+      ]
+    },
+    {
+      "name": "agriFoodMinimumGrossWage",
+      "title": {
+        "en": "Gross minimum wage in agriculture and the food industry, per month",
+        "ro": "Salariul de bază minim brut în sectorul agricol și în industria alimentară, lunar"
+      },
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "4050", "act": "OUG nr. 156/2024", "provision": "art. LXX alin. (1)"}
+      ]
+    },
+    {
+      "name": "minimumWageExemptAmount",
+      "title": {
+        "en": "Part of a minimum-wage salary that carries no income tax and no social contributions, per month",
+        "ro": "Suma din salariul minim pentru care nu se datorează impozit pe venit și contribuții sociale, lunar"
+      },
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "300", "act": "OUG nr. 156/2024", "provision": "art. LXVI alin. (1)"},
+        {"from": "2026-01-01", "value": "300", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1)"},
+        {"from": "2026-07-01", "value": "200", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1)"},
+        {"from": "2027-01-01", "value": "0", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1)"}
+      ]
+    },
+    {
+      "name": "minimumWageExemptAmountGrossLimit",
+      "title": {
+        "en": "Highest gross monthly salary that still qualifies for the exempt amount",
+        "ro": "Nivelul maxim al salariului brut lunar pentru care se aplică suma scutită"
+      },
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "4300", "act": "OUG nr. 156/2024", "provision": "art. LXVI alin. (1) lit. b)"},
+        {"from": "2026-01-01", "value": "4300", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1) lit. b)"},
+        {"from": "2026-07-01", "value": "4600", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1) lit. b)"},
+        {"from": "2027-01-01", "value": "0", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1)"}
+      ]
+    },
+    {
+      "name": "casEmployeeRate",
+      "title": {
+        "en": "Pension contribution (CAS) owed by the employee",
+        "ro": "Contribuția de asigurări sociale (CAS) datorată de angajat"
+      },
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "25", "act": "Codul fiscal", "provision": "art. 138 lit. a)"}
+      ]
+    },
+    {
+      "name": "casEmployerArduousConditionsRate",
+      "title": {
+        "en": "Pension contribution (CAS) owed by the employer for arduous working conditions",
+        "ro": "Contribuția de asigurări sociale (CAS) datorată de angajator pentru condiții deosebite de muncă"
+      },
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "4", "act": "Codul fiscal", "provision": "art. 138 lit. b)"}
+      ]
+    },
+    {
+      "name": "casEmployerSpecialConditionsRate",
+      "title": {
+        "en": "Pension contribution (CAS) owed by the employer for special working conditions",
+        "ro": "Contribuția de asigurări sociale (CAS) datorată de angajator pentru condiții speciale de muncă"
+      },
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "8", "act": "Codul fiscal", "provision": "art. 138 lit. c)"}
+      ]
+    },
+    {
+      "name": "cassEmployeeRate",
+      "title": {
+        "en": "Health contribution (CASS) owed by the employee",
+        "ro": "Contribuția de asigurări sociale de sănătate (CASS) datorată de angajat"
+      },
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "Codul fiscal", "provision": "art. 156"}
+      ]
+    },
+    {
+      "name": "camRate",
+      "title": {
+        "en": "Work insurance contribution (CAM) owed by the employer",
+        "ro": "Contribuția asiguratorie pentru muncă (CAM) datorată de angajator"
+      },
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "2.25", "act": "Codul fiscal", "provision": "art. 220^3 alin. (1)"}
+      ]
+    },
+    {
+      "name": "salaryIncomeTaxRate",
+      "title": {
+        "en": "Income tax on salaries",
+        "ro": "Impozitul pe veniturile din salarii"
+      },
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "Codul fiscal", "provision": "art. 78 alin. (2)"}
+      ]
+    }
+  ]
+}
