@@ -1249,7 +1249,7 @@
     "RoFiscal.Oracles.HG111Examples.weightedPlatoForReleases": {"args": [["batches", "List[RoFiscal.Oracles.HG111Examples.MeasuredBeerBatch]"]], "out": "Rat"}
   },
   "constructors": {
-    "RoFiscal.Core.Blocker": {"RoFiscal.Core.Blocker.missing": [["keys", "List[RoFiscal.Core.FactKey]"]], "RoFiscal.Core.Blocker.unresolvedRef": [["refId", "Nat"]], "RoFiscal.Core.Blocker.conflict": [["clauseA", "Nat"], ["clauseB", "Nat"]], "RoFiscal.Core.Blocker.disputed": [["interpId", "Nat"]], "RoFiscal.Core.Blocker.outOfScope": [["scopeId", "Nat"]]},
+    "RoFiscal.Core.Blocker": {"RoFiscal.Core.Blocker.missing": [["keys", "List[RoFiscal.Core.FactKey]"]], "RoFiscal.Core.Blocker.unresolvedRef": [["refId", "Nat"]], "RoFiscal.Core.Blocker.conflict": [["clauseA", "Nat"], ["clauseB", "Nat"]], "RoFiscal.Core.Blocker.disputed": [["interpId", "Nat"]], "RoFiscal.Core.Blocker.outOfScope": [["scopeId", "Nat"]], "RoFiscal.Core.Blocker.beforeCoverage": [["coveredFrom", "RoFiscal.Core.Day"]], "RoFiscal.Core.Blocker.pendingAct": [["parameter", "String"], ["firstDayWithoutValue", "RoFiscal.Core.Day"]]},
     "RoFiscal.Core.BnrRate": {"RoFiscal.Core.BnrRate.mk": [["ron4", "Nat"], ["pos", "Proof"]]},
     "RoFiscal.Core.FactKey": {"RoFiscal.Core.FactKey.bnrFixingCloseFY": [], "RoFiscal.Core.FactKey.dividendPaidStatus": [], "RoFiscal.Core.FactKey.dividendWithholdingEvidence": [], "RoFiscal.Core.FactKey.historicalText": [["art", "Nat"], ["para", "Nat"]], "RoFiscal.Core.FactKey.transitionalAct": [["actId", "Nat"]]},
     "RoFiscal.Core.FiscalYear": {"RoFiscal.Core.FiscalYear.mk": [["startDay", "RoFiscal.Core.Day"], ["endDayExcl", "RoFiscal.Core.Day"], ["startYear", "Nat"], ["endYear", "Nat"], ["isModified", "Bool"]]},
