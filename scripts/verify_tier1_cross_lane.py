@@ -1360,21 +1360,23 @@ theorem inv54_pit_ssc_rates_and_ssc_floors_match_d212_and_payroll :
     RoFiscal.L2.PitSscResidual_Gold.pitStandardRate.toRat = RoFiscal.L2.D212_Gold.goldIncomeTaxRate.toRat ∧
     RoFiscal.L2.PitSscResidual_Gold.casRate.toRat = RoFiscal.L2.Payroll_Gold.casEmployeeRate.toRat ∧
     RoFiscal.L2.PitSscResidual_Gold.cassRate.toRat = RoFiscal.L2.Payroll_Gold.cassEmployeeRate.toRat ∧
-    RoFiscal.L2.PitSscResidual_Gold.evalArt180OptionalCass
-      (RoFiscal.L2.D212_Gold.d212MinWageBani RoFiscal.L2.D212_Gold.goldMw4050) = 243000 ∧
+    RoFiscal.L2.PitSscResidual_Gold.evalArt180OptionalCass 2026 none = .value 243000 ∧
     RoFiscal.Core.Verdict.map (·.annualCasDueExactBani)
       (RoFiscal.L2.PitSscResidual_Gold.evalArt151Cas {
+        incomeYear := 2026
         casObligated := true
-        jan1MinWageBani := RoFiscal.L2.D212_Gold.d212MinWageBani RoFiscal.L2.D212_Gold.goldMw4050
+        jan1MinWageBani := none
         cumulatedRealizedIncomeBani := 10000000, chosenBaseBani := 9720000
         optsVoluntaryBelow12Mw := false, midYearExemptionMonths := none
         casWithheldByPayersBani := 0, casPaidAlreadyBani := 0 }) = .value 2430000 ∧
-    (RoFiscal.L2.PitSscResidual_Gold.evalArt174_sup1_BucketBCass {
-      jan1MinWageBani := RoFiscal.L2.D212_Gold.d212MinWageBani RoFiscal.L2.D212_Gold.goldMw4050
-      ipNetIncomeBani := 0, otherBucketBNetBani := 5000000
-      hasSalaryOrPensionArt154_1_h1 := false, cassWithheldByPayersBani := 0
-      cassDirectPrepaymentsBani := 0, optedArt180SameYear := false
-      art180AlreadyCreditedInBucketA := false }).bucketBCassDueExactBani = 486000 := by
+    RoFiscal.Core.Verdict.map (·.bucketBCassDueExactBani)
+      (RoFiscal.L2.PitSscResidual_Gold.evalArt174_sup1_BucketBCass {
+        incomeYear := 2026
+        jan1MinWageBani := none
+        ipNetIncomeBani := 0, otherBucketBNetBani := 5000000
+        hasSalaryOrPensionArt154_1_h1 := false, cassWithheldByPayersBani := 0
+        cassDirectPrepaymentsBani := 0, optedArt180SameYear := false
+        art180AlreadyCreditedInBucketA := false }) = .value 486000 := by
   decide +kernel
 """,
     },

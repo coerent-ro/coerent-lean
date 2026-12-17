@@ -772,8 +772,9 @@ private def sumUnitsTax (rateNum rateDen : Nat) (unitsLei : List Rat) : Rat × B
       `Art. 118` 70% loss-offset bases like `1,005.003` without intermediate truncation).
     - Computes 10% on the single aggregated `Art. 118(2)(b)` independent-activity total (D212 Sec. 4),
       the single aggregated `Art. 118(2^1)(b)` IP total (D212 Sec. 5), and each `Art. 118(1)`
-      agriculture unit (`Art. 123(1)`), 16% on each `Art. 119` capital-gain unit from 2026
-      (`Art. 123(1^2)`), 10% per contract/subsection on non-withheld rentals, short-term rooms
+      agriculture unit (`Art. 123(1)`), the rate of `annualCapitalGainTaxRate` for the income year on
+      each `Art. 119` capital-gain unit (`Art. 123(1^2)`: 10% in the Code of 2025, 16% from income of
+      2026), 10% per contract/subsection on non-withheld rentals, short-term rooms
       (`Art. 85` from 2026), and `Art. 72^1` flat-rate IP (`Art. 123(2)`), plus 10% on
       `Art. 114(2)(k^1)` ANRP income (`Art. 116(2)(b)`), applying `Art. 66` 1-leu rounding
       independently to every D212 subsection before summing Row 1.
@@ -797,11 +798,16 @@ def evalArt123AnnualTaxAndPayment (inp : Art123AnnualTaxInput) : Verdict Art123A
     .blocked (.conflict clauseIdArt123NegativeBase clauseIdArt123NegativeBase)
   else if inp.isFinalWithholdingRentalArt84Or84s1 && inp.nonWithheldRentalNetUnitsLei.any (fun x => decide (0 < x)) then
     .blocked (.outOfScope scopeIdArt123FinalWithholdingRental)
-  else if inp.art119CapGainTaxableUnitsLei.any (fun x => decide (0 < x)) && inp.incomeYear < 2026 then
-    .blocked (.missing [.historicalText 123 102])
   else if inp.shortTermRoomRentalNetUnitsLei.any (fun x => decide (0 < x)) && inp.incomeYear < 2026 then
-    .blocked (.missing [.historicalText 85 100])
+    .blocked (.beforeCoverage law239WordingFirstDay)
   else
+    -- `Art. 123(1^2)`: the rate of the income year, asked only when a capital gain is taxed.
+    let capitalGainPit : Verdict (Rat × Bani) :=
+      if inp.art119CapGainTaxableUnitsLei.any (fun x => decide (0 < x)) then
+        (RoFiscal.Parameters.Income.annualCapitalGainTaxRate.eval (ymd inp.incomeYear 1 1)).map fun rate =>
+          sumUnitsTax rate.num rate.den inp.art119CapGainTaxableUnitsLei
+      else .value (0, 0)
+    Core.Verdict.bind capitalGainPit fun (pit1s2, pit1s2Art66) =>
     -- Per-subsection Art. 66 1-leu rounding across D212 sections 4, 5 & contract subsections before Row 1 summation
     let pitIndepEx : Rat := (inp.art118IndepTaxableIncomeLei * 100) / 10
     let pitIndep66 : Bani := roundArt66HalfDownRat pitIndepEx
@@ -810,7 +816,6 @@ def evalArt123AnnualTaxAndPayment (inp : Art123AnnualTaxInput) : Verdict Art123A
     let (pitAgriEx, pitAgri66) := sumUnitsTax 10 100 inp.art118AgriTaxableUnitsLei
     let pit1 : Rat := pitIndepEx + pitIpEx + pitAgriEx
     let pit1Art66 : Bani := pitIndep66 + pitIp66 + pitAgri66
-    let (pit1s2, pit1s2Art66) := sumUnitsTax 16 100 inp.art119CapGainTaxableUnitsLei
     let (pit2RentEx, pit2Rent66) := sumUnitsTax 10 100 inp.nonWithheldRentalNetUnitsLei
     let (pit2RoomsEx, pit2Rooms66) := sumUnitsTax 10 100 inp.shortTermRoomRentalNetUnitsLei
     let (pit2IpFlatEx, pit2IpFlat66) := sumUnitsTax 10 100 inp.ipFlatRateArt72_1NetUnitsLei

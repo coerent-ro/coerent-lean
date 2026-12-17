@@ -520,19 +520,16 @@ def evalArt61_66TitleIVGeneralRules (inp : Art61_66Input) : Verdict Art61_66Resu
   Core.Verdict.bind fidGate fun _ =>
   let prizeOrGambling := inp.category == .prizesAndGamblingArt108 && !nonTax && !to111
   let unidentified := inp.rateRule == .unidentifiedSource70PctArt117 && !to111 && !nonTax
-  if !to111 && !isArt64CategoryRateYearValid inp.category inp.rateRule inp.taxYear then
+  if inp.taxYear < 2025 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if !to111 && !isArt64CategoryRateYearValid inp.category inp.rateRule inp.taxYear then
     .blocked (.conflict clauseIdArt64InvalidCategoryRateYear clauseIdArt64InvalidCategoryRateYear)
   else if prizeOrGambling && inp.isGamblingArt108.isNone then
     .blocked (.missing [.transitionalAct 10802001])
   else if prizeOrGambling && inp.isGamblingArt108 == some true then
     .blocked (.outOfScope 110201)
-  else if !to111 && inp.rateRule == .general10PctArt64_1 && inp.taxYear < 2018 then
-    .blocked (.missing [.historicalText 64 1])
   -- Art. 117 is dated by the assessment decision, which can follow the income year.
-  else if unidentified && inp.taxYear ≤ 2024 && inp.taxDecisionDayArt117.isNone then
-    .blocked (.missing [.transitionalAct 11700001])
-  else if unidentified && inp.taxDecisionDayArt117.any
-      (fun d => decide (d < ymd 2024 7 1 ∨ d < ymd inp.taxYear 1 1)) then
+  else if unidentified && inp.taxDecisionDayArt117.any (fun d => decide (d < ymd inp.taxYear 1 1)) then
     .blocked (.conflict 117001 117001)
   else
     let yStart : Day := ymd (inp.taxYear : Int) 1 1
@@ -628,6 +625,9 @@ deriving DecidableEq, Repr
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 67(1), (1^1), (2), 67^1 & 69^3`. -/
 def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art67_67s1Result :=
+  if inp.incomeYear < 2025 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else
   match inp.activityKind with
   | .liberalProfession none => .blocked (.missing [factKeyArt67LiberalSpecialLaw])
   | .liberalProfession (some hasLaw) =>
@@ -663,10 +663,9 @@ def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art6
         regimeRoute := route
       }
   | .accommodationServicesArt67_1s1 =>
-      if inp.incomeYear < 2025 then
-        .blocked (.beforeCoverage (ymd 2025 1 1))
-      else if inp.incomeYear < 2026 then
-        .blocked (.missing [.historicalText 67 101])
+      -- `Legea 239/2025 Art. XII pct. 3` introduced `Art. 67(1^1)` for income from 2026.
+      if inp.incomeYear < 2026 then
+        .blocked (.beforeCoverage law239WordingFirstDay)
       else
         let roSrc : Bool := inp.activityCarriedOnInRomaniaUnderLaw
         .value {
@@ -693,10 +692,9 @@ def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art6
           routedToChapterXIArt69_3 := false
           regimeRoute := .outsideChapterII
         }
-      else if inp.incomeYear < 2025 then
-        .blocked (.beforeCoverage (ymd 2025 1 1))
+      -- `Legea 239/2025 Art. XII pct. 3` introduced `Art. 67(1^1)` for income from 2026.
       else if inp.incomeYear < 2026 then
-        .blocked (.missing [.historicalText 67 101])
+        .blocked (.beforeCoverage law239WordingFirstDay)
       else
         let over7 : Bool := decide (7 < rooms)
         let roSrc : Bool := over7 && inp.activityCarriedOnInRomaniaUnderLaw
@@ -892,7 +890,7 @@ def evalArt69s1_69s2NormOptionAndTax (inp : Art69s1_69s2Input) : Verdict Art69s1
   if inp.evalYear < 2025 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else if inp.optionStartYear.any (· < 2025) then
-    .blocked (.missing [.historicalText 6901 3])
+    .blocked (.beforeCoverage (ymd 2025 1 1))
   else if (!inp.optedRealSystemArt69s1 && optionFacts) ||
       (!inp.eligibleForIncomeNormsArt69 && inp.optedRealSystemArt69s1) ||
       (inp.requestedReversionYear.isNone && inp.reversionD212FiledDay.isSome) then
@@ -1070,8 +1068,8 @@ deriving DecidableEq, Repr
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 70, 71 & 72^1(1)-(4)`. -/
 def evalArt70_72s1IntellectualProperty (inp : Art70_72s1Input) : Verdict Art70_72s1Result :=
   let isIp := inp.ipRightKind != .notIntellectualProperty
-  if isIp && inp.incomeYear < 2018 then
-    .blocked (.missing [.historicalText 64 1])
+  if inp.incomeYear < 2025 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
   else if isIp && inp.recipientResidentInRomania.isNone then
     .blocked (.missing [.transitionalAct 71000001])
   else if isIp && inp.recipientResidentInRomania == some false then
@@ -1156,7 +1154,7 @@ theorem art66_round_exact_multiple_of_100 (n : Nat) :
 /-- T2 (`Art. 67^1`): Independent production, commerce, or services carried on in Romania are
     Romanian-source regardless of whether paid from Romania or from abroad. -/
 theorem art67s1_ro_independent_source_invariant_to_foreign_payment
-    (yr : Nat) (assoc adj real : Bool) (fromAbroad : Bool) :
+    (yr : Nat) (assoc adj real : Bool) (fromAbroad : Bool) (hyr : 2025 ≤ yr) :
     evalArt67_67s1IndependentDefAndSource {
       incomeYear := yr
       activityKind := .services
@@ -1176,6 +1174,9 @@ theorem art67s1_ro_independent_source_invariant_to_foreign_payment
       routedToChapterXIArt69_3 := real
       regimeRoute := if real then .chapterIIRealSystemThenChapterXIArt69_3 else .incomeNormEligibilityUnresolvedArt69
     } := by
+  have hcov : ¬ (yr < 2025) := by omega
+  unfold evalArt67_67s1IndependentDefAndSource
+  simp only [hcov, ↓reduceIte]
   rfl
 
 /-- T3 (`Art. 71`): Any qualifying IP right is Romanian-source iff received from a Romanian resident

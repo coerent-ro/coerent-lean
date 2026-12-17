@@ -9,6 +9,7 @@ import RoFiscal.Generated.CF.T06
 import RoFiscal.L3.CPFBridge
 import RoFiscal.L2.Art146_Gold
 import RoFiscal.L2.Art168_Gold
+import RoFiscal.Parameters.Income
 
 namespace RoFiscal.L2.Art153_183_Cass_Gold
 
@@ -115,7 +116,7 @@ inductive Art153AnofmBenefitKind where
   | medicalLeaveOug158
 deriving DecidableEq, Repr
 
-/-- Outcome status for `evalArt153CassTaxpayerAndPayerStatus`. -/
+/-- Outcome status for `evalArt153CassTaxpayerAndPayerStatusForCoveredYear`. -/
 inductive Art153TaxpayerStatus where
   | qualifiesAsIndividualCassTaxpayer
   | qualifiesAsCassIncomePayer
@@ -138,7 +139,7 @@ inductive Art153TaxpayerStatus where
   | invalidReferenceMonth
 deriving DecidableEq, Repr
 
-/-- Inputs for `evalArt153CassTaxpayerAndPayerStatus` (`Art. 153(1)-(2)`).
+/-- Inputs for `evalArt153CassTaxpayerAndPayerStatusForCoveredYear` (`Art. 153(1)-(2)`).
     Separates all four statutory requirements of Art. 153(2), distinguishes EU/EEA/CH member-state coverage
     under Art. 153(1)(c) / HG V pct. 9(2) from bilateral treaty coverage, and separates ANOFM medical leave
     (Jan 2024+) from unemployment allowances (Aug 2025+). -/
@@ -159,7 +160,7 @@ structure Art153TaxpayerFacts where
   anofmBenefitKind : Option Art153AnofmBenefitKind := none
 deriving DecidableEq, Repr
 
-/-- Result for `evalArt153CassTaxpayerAndPayerStatus`. -/
+/-- Result for `evalArt153CassTaxpayerAndPayerStatusForCoveredYear`. -/
 structure Art153TaxpayerResult where
   status : Art153TaxpayerStatus
   cassRole : Art153CassRole
@@ -169,7 +170,7 @@ structure Art153TaxpayerResult where
 deriving DecidableEq, Repr
 
 /-- Shared statutory commencement window check for Art. 153(1) institutional/employer payer categories,
-    used consistently across both `evalArt153CassTaxpayerAndPayerStatus` and `evalArt169CassD112FilingAndDeadline`. -/
+    used consistently across both `evalArt153CassTaxpayerAndPayerStatusForCoveredYear` and `evalArt169CassD112FilingAndDeadlineForCoveredYear`. -/
 private def payerCategoryInEffectiveWindow (cat : Art153EntityCategory) (y m : Nat) : Bool :=
   let ym : Nat := y * 12 + m
   match cat with
@@ -186,7 +187,7 @@ private def payerCategoryInEffectiveWindow (cat : Art153EntityCategory) (y m : N
     `≤ 183` days from April 2023 (`OUG 194/2002 Art. 2(n^4)`), EU/EEA/CH `> 3` months stay and member-state
     coverage under `Art. 153(1)(c)` & `HG 1/2016 Title V pct. 9(2)`, statutory commencement windows for payer
     categories (including ANOFM medical leave Jan 2024+ vs unemployment Aug 2025+), and Art. 153(2). -/
-def evalArt153CassTaxpayerAndPayerStatus (f : Art153TaxpayerFacts) : Art153TaxpayerResult :=
+def evalArt153CassTaxpayerAndPayerStatusForCoveredYear (f : Art153TaxpayerFacts) : Art153TaxpayerResult :=
   let mkRes (st : Art153TaxpayerStatus) (role : Art153CassRole)
       (qual digNom fIns : Art153CassTriOutcome) : Art153TaxpayerResult := {
     status := st
@@ -376,7 +377,7 @@ inductive Art154RegistryProtocolNote where
   | cnasPiasToAnafJointOrderWithin90Days
 deriving DecidableEq, Repr
 
-/-- Outcome status for `evalArt154And155CassExemptionAndScope`. -/
+/-- Outcome status for `evalArt154And155CassExemptionAndScopeForCoveredYear`. -/
 inductive Art154And155ScopeStatus where
   | cassDueOnThisIncome
   | inArt155ScopeSubjectToAnnualArt170And174Assessment
@@ -393,7 +394,7 @@ inductive Art154And155ScopeStatus where
   | invalidReferenceMonth
 deriving DecidableEq, Repr
 
-/-- Inputs for `evalArt154And155CassExemptionAndScope` (`Art. 154(1)-(3)` & `Art. 155(1)-(2)`). -/
+/-- Inputs for `evalArt154And155CassExemptionAndScopeForCoveredYear` (`Art. 154(1)-(3)` & `Art. 155(1)-(2)`). -/
 structure Art154And155ScopeFacts where
   incomeYear : Nat
   incomeMonth : Nat
@@ -407,7 +408,7 @@ structure Art154And155ScopeFacts where
   withinStatutoryDurationWindowForLitPOrS : Option Bool
 deriving DecidableEq, Repr
 
-/-- Result for `evalArt154And155CassExemptionAndScope`. -/
+/-- Result for `evalArt154And155CassExemptionAndScopeForCoveredYear`. -/
 structure Art154And155ScopeResult where
   status : Art154And155ScopeStatus
   incomeInArt155_1Catalog : Art153CassTriOutcome
@@ -444,7 +445,7 @@ private def Art155IncomeCategory.isAnnualThresholdAssessed : Art155IncomeCategor
     annual threshold-assessed scope (`b-h`, Arts. 170/174/174^1), separating Law 346 work accidents from
     OUG 158/2005 non-01/07/10 medical leave (taxable Jan-Mar 2024, OUG 34/2024 transition Apr 2024, exempt May 2024+),
     guarding Art. 154(2) override when status is false/unknown, and enforcing Art. 155(2) Art. 60 interaction. -/
-def evalArt154And155CassExemptionAndScope (f : Art154And155ScopeFacts) : Art154And155ScopeResult :=
+def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFacts) : Art154And155ScopeResult :=
   let mk (st : Art154And155ScopeStatus) (inCat ex154 ov154_2 art60Keep owed : Art153CassTriOutcome) :
       Art154And155ScopeResult := {
     status := st
@@ -678,7 +679,7 @@ private def dedupArt169Periods : List Art169AffectedPeriod → List Art169Affect
       if rest.any (fun p => p.refYear == h.refYear && p.refMonth == h.refMonth) then rest
       else h :: rest
 
-/-- Outcome status for `evalArt169CassD112FilingAndDeadline`. -/
+/-- Outcome status for `evalArt169CassD112FilingAndDeadlineForCoveredYear`. -/
 inductive Art169FilingStatus where
   | determined
   | determinedNominalOnlyOutsideCalendarRange
@@ -703,7 +704,7 @@ inductive Art169FilingStatus where
   | invalidReferenceMonth
 deriving DecidableEq, Repr
 
-/-- Inputs for `evalArt169CassD112FilingAndDeadline` (`Art. 169(1), (1^1), (3), (3^2), (4)`). -/
+/-- Inputs for `evalArt169CassD112FilingAndDeadlineForCoveredYear` (`Art. 169(1), (1^1), (3), (3^2), (4)`). -/
 structure Art169FilingFacts where
   scenario : Art169FilingScenario
   referenceOrPaymentYear : Nat
@@ -721,7 +722,7 @@ structure Art169FilingFacts where
   anofmBenefitKind : Option Art153AnofmBenefitKind := none
 deriving DecidableEq, Repr
 
-/-- Result for `evalArt169CassD112FilingAndDeadline`. -/
+/-- Result for `evalArt169CassD112FilingAndDeadlineForCoveredYear`. -/
 structure Art169FilingResult where
   status : Art169FilingStatus
   liableD112Filer : Art168LiableParty
@@ -736,7 +737,7 @@ deriving DecidableEq, Repr
     quarterly under Art. 169(4) -> Art. 147(4)-(22), per-month rectifying D112 under Art. 169(3), or payment-month
     Art. 169(1) D112 under Art. 169(3^2)), third-party transitions (Jan 2021 `(2^1)`, Mar 2021 OUG 13/2021 `(2^1)(b)`,
     Oct 2021 OG 8/2021 `(2^2)`, Jan 2024 OUG 115/2023 `(2^3)`), and CPF Art. 75 / Art. 155(2) 25th due dates. -/
-def evalArt169CassD112FilingAndDeadline (f : Art169FilingFacts) : Art169FilingResult :=
+def evalArt169CassD112FilingAndDeadlineForCoveredYear (f : Art169FilingFacts) : Art169FilingResult :=
   let noRes (st : Art169FilingStatus) (notApp : Bool := false) : Art169FilingResult := {
     status := st
     liableD112Filer := if notApp then .notApplicable else .unresolved
@@ -1052,7 +1053,6 @@ deriving DecidableEq, Repr
 /-- Outcome status for `evalArt170AnnualCassBaseComposition`. -/
 inductive Art170BaseStatus where
   | calculated
-  | outsideSupportedCapYearPre2026
   | needsIpSalaryOrPensionExemptionCheck
   | invalidZeroMinWage
 deriving DecidableEq, Repr
@@ -1060,7 +1060,7 @@ deriving DecidableEq, Repr
 /-- Inputs for `evalArt170AnnualCassBaseComposition` (`Art. 170(1), (4), (5)` — keeping protected `(2),(3)` intact). -/
 structure Art170BaseCompositionFacts where
   incomeYear : Nat
-  jan1MinWageBani : Nat
+  jan1MinWageBani : Option Nat
   independentSources : List Art170IndependentSourceItem
   litA_ipNetAfterForfaitOrRealBani : Nat
   hasSalaryOrPensionArt154_1_h1 : Option Bool
@@ -1080,8 +1080,8 @@ structure Art170BaseCompositionResult where
   status : Art170BaseStatus
   bucketAPositiveSourcesSumBani : Option Nat
   bucketAExcludedLossesArt118Bani : Option Nat
-  bucketACappedBase72MwBani : Option Nat
-  bucketAReached72MwCap : Art153CassTriOutcome
+  bucketACappedBaseBani : Option Nat
+  bucketAReachedCap : Art153CassTriOutcome
   bucketBQualifyingCumulatedBani : Option Nat
   bucketBExcludedArt93And105Bani : Option Nat
   bucketBExcludedPre2018DividendsBani : Option Nat
@@ -1091,19 +1091,20 @@ structure Art170BaseCompositionResult where
   bucketBAnnualCassExactBani : Option Rat
 deriving DecidableEq, Repr
 
-/-- Art. 170(1), (4), (5): Compute both:
-    - Bucket A (`Art. 170(1)`, 2026+ 72-MW ceiling): sums strictly positive independent activity sources while
-      excluding annual fiscal losses (`Art. 118`), referring pre-2026 years where a lower ceiling applied;
+/-- Art. 170(1), (4), (5) at a given January minimum wage and a given ceiling in minimum wages. Computes both:
+    - Bucket A (`Art. 170(1)`): sums strictly positive independent activity sources while excluding annual
+      fiscal losses (`Art. 118`), capped at the ceiling;
     - Bucket B (`Art. 170(4)-(5)`): aggregates all six statutory letters `a)-f)` (excluding Art. 154(1)(h^1)
       salaried/pensioner IP, pre-2018 dividends, AND Art. 93 / Art. 105 non-taxable income under Art. 170(5))
       into the `0 / 6 / 12 / 24 MW` annual CASS base and 10% exact CASS. -/
-def evalArt170AnnualCassBaseComposition (f : Art170BaseCompositionFacts) : Art170BaseCompositionResult :=
+def evalArt170AnnualCassBaseCompositionAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : Nat)
+    (f : Art170BaseCompositionFacts) : Art170BaseCompositionResult :=
   let noRes (st : Art170BaseStatus) : Art170BaseCompositionResult := {
     status := st
     bucketAPositiveSourcesSumBani := none
     bucketAExcludedLossesArt118Bani := none
-    bucketACappedBase72MwBani := none
-    bucketAReached72MwCap := .unresolved
+    bucketACappedBaseBani := none
+    bucketAReachedCap := .unresolved
     bucketBQualifyingCumulatedBani := none
     bucketBExcludedArt93And105Bani := none
     bucketBExcludedPre2018DividendsBani := none
@@ -1112,26 +1113,21 @@ def evalArt170AnnualCassBaseComposition (f : Art170BaseCompositionFacts) : Art17
     bucketBAnnualCassBaseBani := none
     bucketBAnnualCassExactBani := none
   }
-  if f.jan1MinWageBani == 0 then
+  if jan1MinWageBani == 0 then
     noRes .invalidZeroMinWage
-  else if f.incomeYear < 2024 || (f.incomeYear < 2026 && !f.independentSources.isEmpty) then
-    -- N3: Bucket A 72-MW ceiling applies from 2026 (Law 239/2025; pre-2026 had a 60-MW ceiling),
-    -- while Bucket B 6/12/24-MW thresholds were unchanged in 2024-2025 when independentSources is empty!
-    noRes .outsideSupportedCapYearPre2026
   else if f.litA_ipNetAfterForfaitOrRealBani > 0 && f.hasSalaryOrPensionArt154_1_h1.isNone then
     noRes .needsIpSalaryOrPensionExemptionCheck
   else
-    -- Bucket A (Art. 170(1)): exclude Art. 118 losses (<= 0), cap at 72 MW (2026+); N3: reached cap uses `≥`!
-    let isBucketAModeled : Bool := f.incomeYear ≥ 2026
+    -- Bucket A (Art. 170(1)): exclude Art. 118 losses (<= 0), cap at the ceiling; N3: reached cap uses `≥`!
     let posSumA : Nat :=
       f.independentSources.foldl
         (fun acc s => if s.netOrGrossOrNormBani > 0 then acc + s.netOrGrossOrNormBani.toNat else acc) 0
     let lossSumA : Nat :=
       f.independentSources.foldl
         (fun acc s => if s.netOrGrossOrNormBani < 0 then acc + (-s.netOrGrossOrNormBani).toNat else acc) 0
-    let cap72 : Nat := 72 * f.jan1MinWageBani
-    let cappedA : Nat := min posSumA cap72
-    let hitCap : Bool := posSumA ≥ cap72
+    let cap : Nat := ceilingInMinimumWages * jan1MinWageBani
+    let cappedA : Nat := min posSumA cap
+    let hitCap : Bool := posSumA ≥ cap
     -- Bucket B (Art. 170(4)-(5)): exclude Art. 93/105 non-taxable, pre-2018 dividends, and Art. 154(1)(h^1) IP
     let ipExempt : Bool := f.hasSalaryOrPensionArt154_1_h1 == some true
     let includedIp : Nat := if ipExempt then 0 else f.litA_ipNetAfterForfaitOrRealBani
@@ -1145,22 +1141,22 @@ def evalArt170AnnualCassBaseComposition (f : Art170BaseCompositionFacts) : Art17
       f.litD_paidNetDividendsPost2018Bani +
       f.litE_agricultureNetOrNormArt104_106Bani +
       f.litF_otherSourcesTaxableArt114_116Bani
-    let mw6 : Nat := 6 * f.jan1MinWageBani
-    let mw12 : Nat := 12 * f.jan1MinWageBani
-    let mw24 : Nat := 24 * f.jan1MinWageBani
+    let mw6 : Nat := 6 * jan1MinWageBani
+    let mw12 : Nat := 12 * jan1MinWageBani
+    let mw24 : Nat := 24 * jan1MinWageBani
     let bandMw : Nat :=
       if mw24 ≤ qualB then 24
       else if mw12 ≤ qualB then 12
       else if mw6 ≤ qualB then 6
       else 0
-    let baseB : Nat := bandMw * f.jan1MinWageBani
+    let baseB : Nat := bandMw * jan1MinWageBani
     let cassB : Rat := art168StandardCassRate.exactBani (baseB : Bani)
     {
       status := .calculated
       bucketAPositiveSourcesSumBani := some posSumA
       bucketAExcludedLossesArt118Bani := some lossSumA
-      bucketACappedBase72MwBani := if isBucketAModeled then some cappedA else none
-      bucketAReached72MwCap := if isBucketAModeled then (if hitCap then .yes else .no) else .notApplicable
+      bucketACappedBaseBani := some cappedA
+      bucketAReachedCap := if hitCap then .yes else .no
       bucketBQualifyingCumulatedBani := some qualB
       bucketBExcludedArt93And105Bani := some excluded93_105
       bucketBExcludedPre2018DividendsBani := some f.litD_pre2018DistributedDividendsBani
@@ -1169,6 +1165,17 @@ def evalArt170AnnualCassBaseComposition (f : Art170BaseCompositionFacts) : Art17
       bucketBAnnualCassBaseBani := some baseB
       bucketBAnnualCassExactBani := some cassB
     }
+
+/-- Art. 170(1), (4), (5) for an income year, with the ceiling of that year from the schedule
+    `healthContributionCeilingInMinimumWages` (60 minimum wages for income of 2025, 72 from income of 2026,
+    `Legea 239/2025 Art. XII pct. 19`, `Art. XIII alin. (2) lit. b)`) and the minimum wage in force on
+    1 January of that year (`Art. 135^1(3)`). A wage the user gives counts only for a year whose wage is
+    not published. An income year before the schedules start is blocked with `beforeCoverage`. -/
+def evalArt170AnnualCassBaseComposition (f : Art170BaseCompositionFacts) : Verdict Art170BaseCompositionResult :=
+  let jan1 : Day := ymd (f.incomeYear : Int) 1 1
+  (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval jan1).bind fun ceiling =>
+    (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr f.jan1MinWageBani jan1).map fun wage =>
+      evalArt170AnnualCassBaseCompositionAtJanuaryWage wage ceiling f
 
 /-!
 ## 7. Arts. 180(1), (3), (4), (5), 182 & 183(1)-(2) — Optional CASS, Two-Tranche Payment & Death Cessation
@@ -1213,7 +1220,7 @@ structure Art180To183Facts where
   category : Art180OptionCategory
   optionYear : Nat
   optionFilingDay : Day
-  jan1MinWageBani : Nat
+  jan1MinWageBani : Option Nat
   isSportsContractLaw69 : Option Bool
   exemptUnderArt154AtElection : Option Bool
   realizesArt155BtoHInYear : Option Bool
@@ -1256,7 +1263,8 @@ private def art182Law141EffDay : Day := ymd 2025 8 1
     months preceding death with ex officio ANAF recalculation for `Art. 180(1)(b)-(d)` and `Art. 182^1` dependants
     (`Art. 183`), reporting remaining payable and excess paid before CPF Art. 167/168 offsets ONLY when actual
     payments are supplied! -/
-def evalArt180To183OptionalCassAndDeathCessation (f : Art180To183Facts) : Art180To183Result :=
+def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani : Nat)
+    (f : Art180To183Facts) : Art180To183Result :=
   let noRes (st : Art180To183Status) (elig : Art153CassTriOutcome := .unresolved)
       (notApp : Bool := false) : Art180To183Result := {
     status := st
@@ -1277,7 +1285,7 @@ def evalArt180To183OptionalCassAndDeathCessation (f : Art180To183Facts) : Art180
     tranche2AdjustedDueDay := none
     art183_2ProcedureNote := .exOfficioByAnafProcedureApprovedByOpanaf
   }
-  if f.jan1MinWageBani == 0 then
+  if jan1MinWageBani == 0 then
     noRes .invalidZeroMinWage
   else
     let jan1 : Day := ymd (f.optionYear : Int) 1 1
@@ -1313,7 +1321,7 @@ def evalArt180To183OptionalCassAndDeathCessation (f : Art180To183Facts) : Art180
             let isDependant : Bool := f.category == .dependantInsuredArt182_1
             let elig180 : Art153CassTriOutcome := if isDependant then .notApplicable else .yes
             let decl180_3 : Art153CassTriOutcome := if isDependant then .notApplicable else .yes
-            let base6Mw : Nat := 6 * f.jan1MinWageBani
+            let base6Mw : Nat := 6 * jan1MinWageBani
             let fullCass : Rat := art168StandardCassRate.exactBani (base6Mw : Bani)
             let t1Full : Rat := fullCass * ((25 : Rat) / (100 : Rat))
             let t2Full : Rat := fullCass * ((75 : Rat) / (100 : Rat))
@@ -1415,6 +1423,13 @@ def evalArt180To183OptionalCassAndDeathCessation (f : Art180To183Facts) : Art180
                     art183_2ProcedureNote := .exOfficioByAnafProcedureApprovedByOpanaf
                   }
 
+/-- Arts. 180(1)-(5), 182 & 183(1)-(2) for an option year, with the minimum wage in force on 1 January of
+    that year (`Art. 135^1(3)`), read from the wage schedule. A wage the user gives counts only for a year
+    whose wage is not published. An option year before the schedule starts is blocked with `beforeCoverage`. -/
+def evalArt180To183OptionalCassAndDeathCessation (f : Art180To183Facts) : Verdict Art180To183Result :=
+  (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr f.jan1MinWageBani (ymd (f.optionYear : Int) 1 1)).map
+    (evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage · f)
+
 /-!
 ## 8. Universal Invariants & Kernel-Verified Concrete Examples
 -/
@@ -1425,7 +1440,7 @@ def evalArt180To183OptionalCassAndDeathCessation (f : Art180To183Facts) : Art180
 theorem art153_2_complete_foreign_insurance_excludes_ro_citizen (cat : Art153EntityCategory) (y m : Nat)
     (hcat : cat = .roCitizenDomiciledOrResidentLitA ∨ cat = .euEeaChFrontierWorkerLitD)
     (hy : y ≥ 2016) (hm : 1 ≤ m ∧ m ≤ 12) :
-    let r := evalArt153CassTaxpayerAndPayerStatus
+    let r := evalArt153CassTaxpayerAndPayerStatusForCoveredYear
       ⟨cat, y, m, some true, none, none, none,
        some true, some true, some true, some true, some true, none, none⟩
     r.status = .excludedUnderArt153_2ForeignInsurance ∧
@@ -1435,7 +1450,7 @@ theorem art153_2_complete_foreign_insurance_excludes_ro_citizen (cat : Art153Ent
   have hm1 : ¬ (m < 1) := by omega
   have hm2 : ¬ (m > 12) := by omega
   rcases hcat with rfl | rfl <;>
-    simp [evalArt153CassTaxpayerAndPayerStatus, payerCategoryInEffectiveWindow,
+    simp [evalArt153CassTaxpayerAndPayerStatusForCoveredYear, payerCategoryInEffectiveWindow,
           Art153EntityCategory.isIndividual, hy1, hm1, hm2]
 
 /-- Art. 154(1)(a) universal invariant: for ANY `y ≥ 2016`, `1 ≤ m ≤ 12`, a confirmed CASS taxpayer under `lit. a)`
@@ -1445,7 +1460,7 @@ theorem art154_1_a_student_owes_cass_on_salary_indep_agri (y m : Nat)
     (hy : y ≥ 2016) (hm : 1 ≤ m ∧ m ≤ 12)
     (inc : Art155IncomeCategory)
     (hinc : inc = .salaryOrAssimilatedLitA ∨ inc = .independentActivitiesLitB ∨ inc = .agricultureForestryFisheriesLitF) :
-    let r := evalArt154And155CassExemptionAndScope
+    let r := evalArt154And155CassExemptionAndScopeForCoveredYear
       ⟨y, m, some true, some true, .childOrStudentUnder26OrPhdOrMilitaryLitA, inc, .none, none, none, none⟩
     r.exemptUnderArt154ForThisIncome = .no ∧
     r.incomeInArt155_1Catalog = .yes ∧
@@ -1455,47 +1470,66 @@ theorem art154_1_a_student_owes_cass_on_salary_indep_agri (y m : Nat)
   have hm1 : ¬ (m < 1) := by omega
   have hm2 : ¬ (m > 12) := by omega
   rcases hinc with rfl | rfl | rfl <;>
-    simp [evalArt154And155CassExemptionAndScope, Art155IncomeCategory.isArt155_1Taxable,
+    simp [evalArt154And155CassExemptionAndScopeForCoveredYear, Art155IncomeCategory.isArt155_1Taxable,
           Art155IncomeCategory.isAnnualThresholdAssessed, hy1, hm1, hm2]
 
 /-- Art. 170(5) universal invariant: for ANY `f : Art170BaseCompositionFacts` and ANY non-taxable amounts `a93, a105`,
     Art. 93 and Art. 105 non-taxable income leave BOTH `bucketBQualifyingCumulatedBani` AND `bucketBThresholdBandMw`
     identically unchanged. -/
-theorem art170_5_art93_105_excluded_from_threshold (f : Art170BaseCompositionFacts) (a93 a105 : Nat) :
-    (evalArt170AnnualCassBaseComposition
+theorem art170_5_art93_105_excluded_from_threshold (mw ceiling : Nat) (f : Art170BaseCompositionFacts)
+    (a93 a105 : Nat) :
+    (evalArt170AnnualCassBaseCompositionAtJanuaryWage mw ceiling
       { f with art93NonTaxableInvestmentBani := a93, art105NonTaxableAgricultureBani := a105 }).bucketBQualifyingCumulatedBani =
-    (evalArt170AnnualCassBaseComposition
+    (evalArt170AnnualCassBaseCompositionAtJanuaryWage mw ceiling
       { f with art93NonTaxableInvestmentBani := 0, art105NonTaxableAgricultureBani := 0 }).bucketBQualifyingCumulatedBani ∧
-    (evalArt170AnnualCassBaseComposition
+    (evalArt170AnnualCassBaseCompositionAtJanuaryWage mw ceiling
       { f with art93NonTaxableInvestmentBani := a93, art105NonTaxableAgricultureBani := a105 }).bucketBThresholdBandMw =
-    (evalArt170AnnualCassBaseComposition
+    (evalArt170AnnualCassBaseCompositionAtJanuaryWage mw ceiling
       { f with art93NonTaxableInvestmentBani := 0, art105NonTaxableAgricultureBani := 0 }).bucketBThresholdBandMw := by
   constructor
-  · simp only [evalArt170AnnualCassBaseComposition]
+  · simp only [evalArt170AnnualCassBaseCompositionAtJanuaryWage]
     split
     · rfl
     · split
       · rfl
-      · split
-        · rfl
-        · rfl
-  · simp only [evalArt170AnnualCassBaseComposition]
+      · rfl
+  · simp only [evalArt170AnnualCassBaseCompositionAtJanuaryWage]
     split
     · rfl
     · split
       · rfl
-      · split
-        · rfl
-        · rfl
+      · rfl
+
+/-- The annual CASS rules read the ceiling and the January minimum wage of their year from the schedules:
+    60 minimum wages of `4,050 lei` for income of 2025 (`Art. 170(1)` as in force for 2025), 72 of `4,050 lei`
+    for 2026 (`Legea 239/2025 Art. XII pct. 19`), 72 of `4,325 lei` for 2027 (`HG 146/2026`) whatever wage the
+    user gives, and a year before 2025 is blocked with `beforeCoverage`. -/
+theorem annual_cass_rules_read_the_schedules :
+    Verdict.map (·.bucketACappedBaseBani) (evalArt170AnnualCassBaseComposition
+      ⟨2025, none, [⟨30000000⟩], 0, none, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩) = .value (some 24300000) ∧
+    Verdict.map (·.bucketACappedBaseBani) (evalArt170AnnualCassBaseComposition
+      ⟨2026, none, [⟨30000000⟩], 0, none, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩) = .value (some 29160000) ∧
+    Verdict.map (·.bucketACappedBaseBani) (evalArt170AnnualCassBaseComposition
+      ⟨2027, some 405000, [⟨40000000⟩], 0, none, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩) = .value (some 31140000) ∧
+    evalArt170AnnualCassBaseComposition
+      ⟨2024, some 405000, [], 0, none, 0, 3000000, 0, 0, 0, 0, 0, 0, 0⟩ = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    Verdict.map (·.effectiveCassDueExactBani) (evalArt180To183OptionalCassAndDeathCessation
+      ⟨.earnsArt155CtoHLitB, 2027, ymd 2027 3 15, some 405000, none, none, some true, some true, some false, none, none⟩) =
+      .value (some (259500 : Rat)) ∧
+    evalArt180To183OptionalCassAndDeathCessation
+      ⟨.earnsArt155CtoHLitB, 2024, ymd 2024 3 15, none, none, none, some true, some true, some false, none, none⟩ =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  repeat' apply And.intro
+  all_goals decide +kernel
 
 /-- Art. 180(5) & Art. 182 universal conservation invariant on the `2026-03-15` `earnsArt155CtoHLitB` alive fixture:
     for ANY `mw : Nat`, subsequent same-year Art. 154(1) exemption leaves `effectiveCassDueExactBani` unchanged,
     and for ANY `mw > 0`, `recalculatedForLaterArt154ExemptionArt180_5 = .no` and `tranche1 + tranche2 = effectiveCass`. -/
 theorem art180_5_and_art182_no_recalc_and_tranches_conserved (mw : Nat) :
-    let rNoEx := evalArt180To183OptionalCassAndDeathCessation
-      ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, mw, none, none, some true, some false, some false, none, none⟩
-    let rLatEx := evalArt180To183OptionalCassAndDeathCessation
-      ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, mw, none, none, some true, some true, some false, none, none⟩
+    let rNoEx := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage mw
+      ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, none, none, none, some true, some false, some false, none, none⟩
+    let rLatEx := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage mw
+      ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, none, none, none, some true, some true, some false, none, none⟩
     rLatEx.effectiveCassDueExactBani = rNoEx.effectiveCassDueExactBani ∧
     (mw > 0 →
       rLatEx.recalculatedForLaterArt154ExemptionArt180_5 = .no ∧
@@ -1509,15 +1543,15 @@ theorem art180_5_and_art182_no_recalc_and_tranches_conserved (mw : Nat) :
   have hd2 : ¬ (ymd 2026 3 15 < art182Law141EffDay) := by decide +kernel
   by_cases h0 : mw = 0
   · subst h0
-    simp [evalArt180To183OptionalCassAndDeathCessation]
+    simp [evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage]
   · have hmw0 : (mw == 0) = false := beq_false_of_ne h0
     have hneqDep : (Art180OptionCategory.earnsArt155CtoHLitB == .dependantInsuredArt182_1) = false := by decide +kernel
     constructor
-    · simp only [evalArt180To183OptionalCassAndDeathCessation, hmw0, hd1, hd2, hneqDep,
+    · simp only [evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage, hmw0, hd1, hd2, hneqDep,
                  beq_self_eq_true, Bool.false_eq_true, ↓reduceIte]
       rfl
     · intro _
-      simp only [evalArt180To183OptionalCassAndDeathCessation, hmw0, hd1, hd2, hneqDep,
+      simp only [evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage, hmw0, hd1, hd2, hneqDep,
                  beq_self_eq_true, Bool.false_eq_true, ↓reduceIte]
       refine ⟨rfl, _, _, _, rfl, rfl, rfl, ?_⟩
       grind
@@ -1525,34 +1559,34 @@ theorem art180_5_and_art182_no_recalc_and_tranches_conserved (mw : Nat) :
 /-- Kernel-verified concrete regression suite covering all 5 evaluators across Arts. 153, 154, 155, 169, 170, 180, 182 & 183. -/
 theorem art153_183_core_examples :
     -- 1. Art. 153(1)-(2): Digital nomad 183 days excluded vs 184 days taxpayer; Art. 153(2) 4-element exclusion; ANPIS f^8 Aug 2025 vs Jul 2025
-    let eNom183 := evalArt153CassTaxpayerAndPayerStatus ⟨.foreignerOrStatelessResidentLitB, 2026, 6, some true, some true, some 183, none, some false, none, none, none, none, none, none⟩
-    let eNom184 := evalArt153CassTaxpayerAndPayerStatus ⟨.foreignerOrStatelessResidentLitB, 2026, 6, some true, some true, some 184, none, some false, none, none, none, none, none, none⟩
-    let eForIns := evalArt153CassTaxpayerAndPayerStatus ⟨.euEeaChCitizenOver3MonthsLitC, 2026, 6, some true, none, none, some true, some true, some true, some true, some true, some true, none, none⟩
-    let eAnpisAug := evalArt153CassTaxpayerAndPayerStatus ⟨.anpisAdoptionChildcareVmiLitF8, 2025, 8, some true, none, none, none, none, none, none, none, none, none, none⟩
-    let eAnpisJul := evalArt153CassTaxpayerAndPayerStatus ⟨.anpisAdoptionChildcareVmiLitF8, 2025, 7, some true, none, none, none, none, none, none, none, none, none, none⟩
+    let eNom183 := evalArt153CassTaxpayerAndPayerStatusForCoveredYear ⟨.foreignerOrStatelessResidentLitB, 2026, 6, some true, some true, some 183, none, some false, none, none, none, none, none, none⟩
+    let eNom184 := evalArt153CassTaxpayerAndPayerStatusForCoveredYear ⟨.foreignerOrStatelessResidentLitB, 2026, 6, some true, some true, some 184, none, some false, none, none, none, none, none, none⟩
+    let eForIns := evalArt153CassTaxpayerAndPayerStatusForCoveredYear ⟨.euEeaChCitizenOver3MonthsLitC, 2026, 6, some true, none, none, some true, some true, some true, some true, some true, some true, none, none⟩
+    let eAnpisAug := evalArt153CassTaxpayerAndPayerStatusForCoveredYear ⟨.anpisAdoptionChildcareVmiLitF8, 2025, 8, some true, none, none, none, none, none, none, none, none, none, none⟩
+    let eAnpisJul := evalArt153CassTaxpayerAndPayerStatusForCoveredYear ⟨.anpisAdoptionChildcareVmiLitF8, 2025, 7, some true, none, none, none, none, none, none, none, none, none, none⟩
     -- 2. Art. 154(1)-(2) & Art. 155(1)-(2): Student salary taxable vs student dividends exempt; Art. 60 other keeps CASS vs pct. 6 exempt; Law 448 disabled exempt on Law 448 vs in Art. 155(1) annual scope on rent
-    let eStuSal := evalArt154And155CassExemptionAndScope ⟨2026, 6, some true, some true, .childOrStudentUnder26OrPhdOrMilitaryLitA, .salaryOrAssimilatedLitA, .none, none, none, none⟩
-    let eStuDiv := evalArt154And155CassExemptionAndScope ⟨2026, 6, some true, some true, .childOrStudentUnder26OrPhdOrMilitaryLitA, .investmentIncomeLitG, .none, none, none, none⟩
-    let eArt60Other := evalArt154And155CassExemptionAndScope ⟨2026, 6, some true, some true, .noneClaimed, .salaryOrAssimilatedLitA, .art60OtherPointNotPct6, none, none, none⟩
-    let eArt60Pct6 := evalArt154And155CassExemptionAndScope ⟨2026, 6, some true, some true, .noneClaimed, .otherSourcesLitH, .art60Pct6CarveOut, none, none, none⟩
-    let eDis448 := evalArt154And155CassExemptionAndScope ⟨2026, 6, some true, some true, .disabledPersonLaw448IncomeLitE, .law448DisabilityAllowanceOnly, .none, none, none, none⟩
-    let eDisRent := evalArt154And155CassExemptionAndScope ⟨2026, 6, some true, some true, .disabledPersonLaw448IncomeLitE, .rentalIncomeLitE, .none, none, none, none⟩
+    let eStuSal := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2026, 6, some true, some true, .childOrStudentUnder26OrPhdOrMilitaryLitA, .salaryOrAssimilatedLitA, .none, none, none, none⟩
+    let eStuDiv := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2026, 6, some true, some true, .childOrStudentUnder26OrPhdOrMilitaryLitA, .investmentIncomeLitG, .none, none, none, none⟩
+    let eArt60Other := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2026, 6, some true, some true, .noneClaimed, .salaryOrAssimilatedLitA, .art60OtherPointNotPct6, none, none, none⟩
+    let eArt60Pct6 := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2026, 6, some true, some true, .noneClaimed, .otherSourcesLitH, .art60Pct6CarveOut, none, none, none⟩
+    let eDis448 := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2026, 6, some true, some true, .disabledPersonLaw448IncomeLitE, .law448DisabilityAllowanceOnly, .none, none, none, none⟩
+    let eDisRent := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2026, 6, some true, some true, .disabledPersonLaw448IncomeLitE, .rentalIncomeLitE, .none, none, none, none⟩
     -- 3. Art. 169(1),(1^1),(3),(3^2),(4): Rectifying (3) deduplicates 2 months; (3^2) uses payment-month regular D112; Sep 2021 election rejected
-    let e169_3 := evalArt169CassD112FilingAndDeadline ⟨.retroactiveSalaryRectifyingArt169_3, 2025, 11, some true, .notThirdParty, .notApplicableDirectPay, .romanianResidentEmployer, none, none, none, none, none, [⟨2025, 4⟩, ⟨2025, 4⟩, ⟨2025, 5⟩], none⟩
-    let e169_3_2 := evalArt169CassD112FilingAndDeadline ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 11, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .cnppOrSectoralPensionHouseLitF7, [⟨2026, 3⟩], none⟩
-    let e169_Sep21 := evalArt169CassD112FilingAndDeadline ⟨.thirdPartyDirectByNonResidentPayerArt169_1_1_c, 2021, 9, some true, .thirdPartyBenefit, .employmentContract, .romanianResidentEmployer, none, none, some true, none, none, [], none⟩
+    let e169_3 := evalArt169CassD112FilingAndDeadlineForCoveredYear ⟨.retroactiveSalaryRectifyingArt169_3, 2025, 11, some true, .notThirdParty, .notApplicableDirectPay, .romanianResidentEmployer, none, none, none, none, none, [⟨2025, 4⟩, ⟨2025, 4⟩, ⟨2025, 5⟩], none⟩
+    let e169_3_2 := evalArt169CassD112FilingAndDeadlineForCoveredYear ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 11, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .cnppOrSectoralPensionHouseLitF7, [⟨2026, 3⟩], none⟩
+    let e169_Sep21 := evalArt169CassD112FilingAndDeadlineForCoveredYear ⟨.thirdPartyDirectByNonResidentPayerArt169_1_1_c, 2021, 9, some true, .thirdPartyBenefit, .employmentContract, .romanianResidentEmployer, none, none, some true, none, none, [], none⟩
     -- 4. Art. 170(1),(4),(5): Bucket A excludes -50k loss and caps at 72*4,050 = 291,600; Bucket B excludes Art. 93 & 105 keeping below 6 MW
-    let e170 := evalArt170AnnualCassBaseComposition
-      ⟨2026, 405000, [⟨30000000⟩, ⟨-5000000⟩], 0, none, 0, 2000000, 0, 0, 5000000, 0, 0, 10000000, 10000000⟩
+    let e170 := evalArt170AnnualCassBaseCompositionAtJanuaryWage 405000 72
+      ⟨2026, none, [⟨30000000⟩, ⟨-5000000⟩], 0, none, 0, 2000000, 0, 0, 5000000, 0, 0, 10000000, 10000000⟩
     -- 5. Arts. 180(1)-(5), 182 & 183(1)-(2): 2026 optional CASS (6*4,050 = 24,300 -> 2,430 = 607.50 + 1,822.50 due 2027-05-25);
     --    subsequent Art. 154(1) exemption keeps 2,430 unchanged; death after 4 full months prorates to 810.00 ex officio,
     --    preserving original 607.50 + 1,822.50 schedule and recording 1,620.00 assessment reduction!
-    let e180 := evalArt180To183OptionalCassAndDeathCessation
-      ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, 405000, none, none, some true, some true, some false, none, none⟩
-    let e183Death := evalArt180To183OptionalCassAndDeathCessation
-      ⟨.dependantInsuredArt182_1, 2026, ymd 2026 2 10, 405000, none, none, some false, some false, some true, some 4, some 60750⟩
-    let e183LitA := evalArt180To183OptionalCassAndDeathCessation
-      ⟨.startsIndependentOrPriorLossOrZeroLitA, 2026, ymd 2026 2 10, 405000, some false, none, some true, some false, some true, some 4, none⟩
+    let e180 := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000
+      ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, none, none, none, some true, some true, some false, none, none⟩
+    let e183Death := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000
+      ⟨.dependantInsuredArt182_1, 2026, ymd 2026 2 10, none, none, none, some false, some false, some true, some 4, some 60750⟩
+    let e183LitA := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000
+      ⟨.startsIndependentOrPriorLossOrZeroLitA, 2026, ymd 2026 2 10, none, some false, none, some true, some false, some true, some 4, none⟩
     eNom183.status = .excludedDigitalNomadUpTo183DaysLitB ∧
     eNom184.status = .qualifiesAsIndividualCassTaxpayer ∧
     eForIns.status = .excludedUnderArt153_2ForeignInsurance ∧
@@ -1573,7 +1607,7 @@ theorem art153_183_core_examples :
     e169_3_2.adjustedDueDay = some (ymd 2026 12 21) ∧
     e169_Sep21.status = .beforeProvisionEffectiveDate ∧
     e170.bucketAExcludedLossesArt118Bani = some 5000000 ∧
-    e170.bucketACappedBase72MwBani = some 29160000 ∧
+    e170.bucketACappedBaseBani = some 29160000 ∧
     e170.bucketBExcludedArt93And105Bani = some 20000000 ∧
     e170.bucketBThresholdBandMw = some 0 ∧
     e180.effectiveCassDueExactBani = some (243000 : Rat) ∧
@@ -1599,8 +1633,8 @@ theorem art153_183_core_examples :
     (1) `effectiveProratedCass + assessmentReduction = originalTranche1 + originalTranche2`, and
     (2) `(paid : Rat) + remainingPayable - excessPaidBeforeCpfOffsets = effectiveProratedCass`. -/
 theorem art182_183_death_proration_conservation (mw m paid : Nat) (hmw : mw > 0) (hm : m ≤ 11) :
-    let r := evalArt180To183OptionalCassAndDeathCessation
-      ⟨.dependantInsuredArt182_1, 2026, ymd 2026 2 10, mw, none, none, none, none, some true, some m, some paid⟩
+    let r := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage mw
+      ⟨.dependantInsuredArt182_1, 2026, ymd 2026 2 10, none, none, none, none, none, some true, some m, some paid⟩
     ∃ eff t1 t2 red rem exc,
       r.effectiveCassDueExactBani = some eff ∧
       r.tranche1DueAtFiling25PctExactBani = some t1 ∧
@@ -1615,7 +1649,7 @@ theorem art182_183_death_proration_conservation (mw m paid : Nat) (hmw : mw > 0)
   have hd1 : (ymd 2026 2 10 < ymd ((2026 : Nat) : Int) 1 1 || ymd 2026 2 10 > ymd ((2026 : Nat) : Int) 12 31) = false := by
     decide +kernel
   have hd2 : ¬ (ymd 2026 2 10 < art182Law141EffDay) := by decide +kernel
-  simp only [evalArt180To183OptionalCassAndDeathCessation, hmw0, hd1, hd2, hm11,
+  simp only [evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage, hmw0, hd1, hd2, hm11,
              beq_self_eq_true, Bool.false_eq_true, ↓reduceIte]
   refine ⟨_, _, _, _, _, _, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · grind
@@ -1636,50 +1670,50 @@ theorem art182_183_death_proration_conservation (mw m paid : Nat) (hmw : mw > 0)
 theorem art153_183_crossval_audit_regressions :
     -- B1: m=2 -> prorated 405, original t1=607.50, t2=1822.50, reduction=2025; with paid=607.50 -> rem=0, excess=202.50;
     --     with paid=none -> rem=none, excess=none; m=12 rejected; death=none -> needsDeathStatusCheck
-    let b1M2Paid := evalArt180To183OptionalCassAndDeathCessation
-      ⟨.dependantInsuredArt182_1, 2026, ymd 2026 2 10, 405000, none, none, none, none, some true, some 2, some 60750⟩
-    let b1M2Unk := evalArt180To183OptionalCassAndDeathCessation
-      ⟨.dependantInsuredArt182_1, 2026, ymd 2026 2 10, 405000, none, none, none, none, some true, some 2, none⟩
-    let b1M12 := evalArt180To183OptionalCassAndDeathCessation
-      ⟨.dependantInsuredArt182_1, 2026, ymd 2026 2 10, 405000, none, none, none, none, some true, some 12, none⟩
-    let b1None := evalArt180To183OptionalCassAndDeathCessation
-      ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, 405000, none, none, some true, some false, none, none, none⟩
+    let b1M2Paid := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000
+      ⟨.dependantInsuredArt182_1, 2026, ymd 2026 2 10, none, none, none, none, none, some true, some 2, some 60750⟩
+    let b1M2Unk := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000
+      ⟨.dependantInsuredArt182_1, 2026, ymd 2026 2 10, none, none, none, none, none, some true, some 2, none⟩
+    let b1M12 := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000
+      ⟨.dependantInsuredArt182_1, 2026, ymd 2026 2 10, none, none, none, none, none, some true, some 12, none⟩
+    let b1None := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000
+      ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, none, none, none, some true, some false, none, none, none⟩
     -- B2: lit. p/s on noArt155TaxableIncome checks duration (expired -> not exempt, none -> needsCheck);
     --     on rent returns annual scope referral and sets art154_2OverrideApplies = unresolved / no when none / expired!
-    let b2NoIncExp := evalArt154And155CassExemptionAndScope
+    let b2NoIncExp := evalArt154And155CassExemptionAndScopeForCoveredYear
       ⟨2026, 6, some true, some true, .roCitizenTraffickingVictim12MonthsLitP, .noArt155TaxableIncome, .none, none, none, some false⟩
-    let b2NoIncNone := evalArt154And155CassExemptionAndScope
+    let b2NoIncNone := evalArt154And155CassExemptionAndScopeForCoveredYear
       ⟨2026, 6, some true, some true, .stemCellDonor10YearsLitSComma, .noArt155TaxableIncome, .none, none, none, none⟩
-    let b2TaxNone := evalArt154And155CassExemptionAndScope
+    let b2TaxNone := evalArt154And155CassExemptionAndScopeForCoveredYear
       ⟨2026, 6, some true, some true, .roCitizenTraffickingVictim12MonthsLitP, .rentalIncomeLitE, .none, none, none, none⟩
-    let b2TaxExp := evalArt154And155CassExemptionAndScope
+    let b2TaxExp := evalArt154And155CassExemptionAndScopeForCoveredYear
       ⟨2026, 6, some true, some true, .roCitizenTraffickingVictim12MonthsLitP, .rentalIncomeLitE, .none, none, none, some false⟩
     -- B3: Art. 60 pct. 6 on salary rejected as incompatibleArt60Pct6IncomeCategory (only valid on otherSourcesLitH!)
-    let b3Sal := evalArt154And155CassExemptionAndScope
+    let b3Sal := evalArt154And155CassExemptionAndScopeForCoveredYear
       ⟨2026, 6, some true, some true, .noneClaimed, .salaryOrAssimilatedLitA, .art60Pct6CarveOut, none, none, none⟩
     -- B4 & N5: Art. 169(3^2) identifies ANPIS on valid >= 2025-08 periods and CNPP on 2016-2017/2025-08+ periods,
     --          ANOFM pre-Aug 2025 allowed for OUG 158 medical leave, Art. 169(1)(a) supports ANPIS f^8 from Aug 2025!
-    let b4Anpis32 := evalArt169CassD112FilingAndDeadline
+    let b4Anpis32 := evalArt169CassD112FilingAndDeadlineForCoveredYear
       ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .anpisAdoptionChildcareVmiLitF8, [⟨2025, 8⟩, ⟨2025, 9⟩], none⟩
-    let b4Cnpp2016 := evalArt169CassD112FilingAndDeadline
+    let b4Cnpp2016 := evalArt169CassD112FilingAndDeadlineForCoveredYear
       ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .cnppOrSectoralPensionHouseLitF7, [⟨2016, 5⟩, ⟨2017, 1⟩], none⟩
-    let b4Anofm2024 := evalArt169CassD112FilingAndDeadline
+    let b4Anofm2024 := evalArt169CassD112FilingAndDeadlineForCoveredYear
       ⟨.monthlyInstitutionArt169_1_a1_Anofm, 2024, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, none, [], some .medicalLeaveOug158⟩
-    let b4Anofm2025 := evalArt169CassD112FilingAndDeadline
+    let b4Anofm2025 := evalArt169CassD112FilingAndDeadlineForCoveredYear
       ⟨.monthlyInstitutionArt169_1_a1_Anofm, 2025, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, none, [], some .medicalLeaveOug158⟩
-    let n5Anpis1a := evalArt169CassD112FilingAndDeadline
+    let n5Anpis1a := evalArt169CassD112FilingAndDeadlineForCoveredYear
       ⟨.monthlyEmployerOrPayerArt169_1_a, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .anpisAdoptionChildcareVmiLitF8, [], none⟩
     -- N1: Digital nomad days=500 rejected
-    let n1Days500 := evalArt153CassTaxpayerAndPayerStatus
+    let n1Days500 := evalArt153CassTaxpayerAndPayerStatusForCoveredYear
       ⟨.foreignerOrStatelessResidentLitB, 2026, 6, some true, some true, some 500, none, some false, none, none, none, none, none, none⟩
-    -- N3: 2025 Bucket B with empty independentSources succeeds; exact 72*4050=291,600 sets bucketAReached72MwCap = .yes!
-    let n3B2025 := evalArt170AnnualCassBaseComposition
-      ⟨2025, 405000, [], 0, none, 0, 3000000, 0, 0, 0, 0, 0, 0, 0⟩
-    let n3Exact72 := evalArt170AnnualCassBaseComposition
-      ⟨2026, 405000, [⟨29160000⟩], 0, none, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩
+    -- N3: 2025 Bucket B with empty independentSources succeeds; exact 72*4050=291,600 sets bucketAReachedCap = .yes!
+    let n3B2025 := evalArt170AnnualCassBaseCompositionAtJanuaryWage 405000 60
+      ⟨2025, none, [], 0, none, 0, 3000000, 0, 0, 0, 0, 0, 0, 0⟩
+    let n3Exact72 := evalArt170AnnualCassBaseCompositionAtJanuaryWage 405000 72
+      ⟨2026, none, [⟨29160000⟩], 0, none, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩
     -- N4: laterExemptUnderArt154InSameYear = none -> .unresolved (never .notApplicable); lit. b implies Art. 174/174^1 = .yes!
-    let n4Unres := evalArt180To183OptionalCassAndDeathCessation
-      ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, 405000, none, none, none, none, some false, none, none⟩
+    let n4Unres := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000
+      ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, none, none, none, none, none, some false, none, none⟩
     b1M2Paid.status = .proratedOnDeathExOfficioArt183 ∧
     b1M2Paid.effectiveCassDueExactBani = some (40500 : Rat) ∧
     b1M2Paid.tranche1DueAtFiling25PctExactBani = some (60750 : Rat) ∧
@@ -1706,7 +1740,7 @@ theorem art153_183_crossval_audit_regressions :
     n5Anpis1a.status = .determined ∧ n5Anpis1a.liableD112Filer = .anpisArt153f8 ∧
     n1Days500.status = .invalidDaysPresentExceedsYear ∧
     n3B2025.status = .calculated ∧ n3B2025.bucketBThresholdBandMw = some 6 ∧
-    n3Exact72.bucketAReached72MwCap = .yes ∧
+    n3Exact72.bucketAReachedCap = .yes ∧
     n4Unres.recalculatedForLaterArt154ExemptionArt180_5 = .unresolved ∧
     n4Unres.art174Or174_1AnnualRulesApplyArt180_4 = .yes := by
   decide +kernel
@@ -1714,46 +1748,46 @@ theorem art153_183_crossval_audit_regressions :
 /-- Kernel regressions for ALL 8 correction groups in Astra-2 review `art_153_183_1dea95e4.md`. -/
 theorem art153_183_astra2_8groups_regressions :
     -- Group 1: `eu-proof` (member state vs bilateral vs omitted) & `nomad-2022-183`
-    let euProofMember := evalArt153CassTaxpayerAndPayerStatus ⟨.euEeaChCitizenOver3MonthsLitC, 2026, 6, some true, none, none, some true, some true, some true, some true, some true, some false, some true, none⟩
-    let euProofBilat := evalArt153CassTaxpayerAndPayerStatus ⟨.euEeaChCitizenOver3MonthsLitC, 2026, 6, some true, none, none, some true, some true, some true, some true, some true, some false, some false, none⟩
-    let euProofAsk := evalArt153CassTaxpayerAndPayerStatus ⟨.euEeaChCitizenOver3MonthsLitC, 2026, 6, some true, none, none, some true, some true, some true, some true, some true, some false, none, none⟩
-    let nomad2022 := evalArt153CassTaxpayerAndPayerStatus ⟨.foreignerOrStatelessResidentLitB, 2022, 6, some true, some true, some 183, none, some false, none, none, none, none, none, none⟩
+    let euProofMember := evalArt153CassTaxpayerAndPayerStatusForCoveredYear ⟨.euEeaChCitizenOver3MonthsLitC, 2026, 6, some true, none, none, some true, some true, some true, some true, some true, some false, some true, none⟩
+    let euProofBilat := evalArt153CassTaxpayerAndPayerStatusForCoveredYear ⟨.euEeaChCitizenOver3MonthsLitC, 2026, 6, some true, none, none, some true, some true, some true, some true, some true, some false, some false, none⟩
+    let euProofAsk := evalArt153CassTaxpayerAndPayerStatusForCoveredYear ⟨.euEeaChCitizenOver3MonthsLitC, 2026, 6, some true, none, none, some true, some true, some true, some true, some true, some false, none, none⟩
+    let nomad2022 := evalArt153CassTaxpayerAndPayerStatusForCoveredYear ⟨.foreignerOrStatelessResidentLitB, 2022, 6, some true, some true, some 183, none, some false, none, none, none, none, none, none⟩
     -- Group 2: `pension-0-3000`, omitted pension gross, `ip-salary-5`, `over-6-5-False`, `over-7-5-None`
-    let pension0_3000 := evalArt154And155CassExemptionAndScope ⟨2026, 6, some true, some true, .noneClaimed, .pensionIncomeLitA2, .none, none, some 300000, none⟩
-    let pension0_none := evalArt154And155CassExemptionAndScope ⟨2026, 6, some true, some true, .noneClaimed, .pensionIncomeLitA2, .none, none, none, none⟩
-    let ipSalary5 := evalArt154And155CassExemptionAndScope ⟨2026, 6, some true, some true, .pregnantOrPostpartumLitG, .intellectualPropertyLitC, .none, some true, none, none⟩
-    let over65False := evalArt154And155CassExemptionAndScope ⟨2026, 6, some true, some true, .salariedOrPensionerForIpLitH1, .rentalIncomeLitE, .none, some false, none, none⟩
-    let over75None := evalArt154And155CassExemptionAndScope ⟨2026, 6, some true, some true, .pensionerUpTo3000LeiMonthlyLitH2, .rentalIncomeLitE, .none, none, none, none⟩
+    let pension0_3000 := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2026, 6, some true, some true, .noneClaimed, .pensionIncomeLitA2, .none, none, some 300000, none⟩
+    let pension0_none := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2026, 6, some true, some true, .noneClaimed, .pensionIncomeLitA2, .none, none, none, none⟩
+    let ipSalary5 := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2026, 6, some true, some true, .pregnantOrPostpartumLitG, .intellectualPropertyLitC, .none, some true, none, none⟩
+    let over65False := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2026, 6, some true, some true, .salariedOrPensionerForIpLitH1, .rentalIncomeLitE, .none, some false, none, none⟩
+    let over75None := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2026, 6, some true, some true, .pensionerUpTo3000LeiMonthlyLitH2, .rentalIncomeLitE, .none, none, none, none⟩
     -- Group 3: `scope-0-5` (rent -> annual scope referral, NOT cassOwedOnThisIncome = yes!)
-    let scope05 := evalArt154And155CassExemptionAndScope ⟨2026, 6, some true, some true, .noneClaimed, .rentalIncomeLitE, .none, none, none, none⟩
+    let scope05 := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2026, 6, some true, some true, .noneClaimed, .rentalIncomeLitE, .none, none, none, none⟩
     -- Group 4: `code08-2024-1`, `code08-2024-4`, `code08-2024-5`, Law 346 Jan 2024
-    let code08Jan24 := evalArt154And155CassExemptionAndScope ⟨2024, 1, some true, some true, .workAccidentOrExcludedMedLeaveLitI, .workAccidentOrNon01_07_10MedicalLeave, .none, none, none, none⟩
-    let code08Apr24 := evalArt154And155CassExemptionAndScope ⟨2024, 4, some true, some true, .workAccidentOrExcludedMedLeaveLitI, .workAccidentOrNon01_07_10MedicalLeave, .none, none, none, none⟩
-    let code08May24 := evalArt154And155CassExemptionAndScope ⟨2024, 5, some true, some true, .workAccidentOrExcludedMedLeaveLitI, .workAccidentOrNon01_07_10MedicalLeave, .none, none, none, none⟩
-    let law346Jan24 := evalArt154And155CassExemptionAndScope ⟨2024, 1, some true, some true, .noneClaimed, .workAccidentOrOccupationalDiseaseLaw346, .none, none, none, none⟩
+    let code08Jan24 := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2024, 1, some true, some true, .workAccidentOrExcludedMedLeaveLitI, .workAccidentOrNon01_07_10MedicalLeave, .none, none, none, none⟩
+    let code08Apr24 := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2024, 4, some true, some true, .workAccidentOrExcludedMedLeaveLitI, .workAccidentOrNon01_07_10MedicalLeave, .none, none, none, none⟩
+    let code08May24 := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2024, 5, some true, some true, .workAccidentOrExcludedMedLeaveLitI, .workAccidentOrNon01_07_10MedicalLeave, .none, none, none, none⟩
+    let law346Jan24 := evalArt154And155CassExemptionAndScopeForCoveredYear ⟨2024, 1, some true, some true, .noneClaimed, .workAccidentOrOccupationalDiseaseLaw346, .none, none, none, none⟩
     -- Group 5: `who-missing-institution`, `fil-11-2025-7`, `pay-7-2023-12`, `anofm-2023-12`, ANOFM Jan 2024 unemp vs medLeave
-    let whoMissingInst := evalArt169CassD112FilingAndDeadline ⟨.monthlyEmployerOrPayerArt169_1_a, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, none, [], none⟩
-    let fil11_2025_7 := evalArt169CassD112FilingAndDeadline ⟨.monthlyEmployerOrPayerArt169_1_a, 2025, 7, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .anpisAdoptionChildcareVmiLitF8, [], none⟩
-    let pay7_2023_12 := evalArt153CassTaxpayerAndPayerStatus ⟨.anofmUnemploymentOrSicknessLitF4, 2023, 12, some true, none, none, none, none, none, none, none, none, none, none⟩
-    let anofm2023_12 := evalArt169CassD112FilingAndDeadline ⟨.monthlyInstitutionArt169_1_a1_Anofm, 2023, 12, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, none, [], none⟩
-    let anofm2024Unemp := evalArt169CassD112FilingAndDeadline ⟨.monthlyInstitutionArt169_1_a1_Anofm, 2024, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, none, [], some .unemploymentAllowanceLaw76⟩
+    let whoMissingInst := evalArt169CassD112FilingAndDeadlineForCoveredYear ⟨.monthlyEmployerOrPayerArt169_1_a, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, none, [], none⟩
+    let fil11_2025_7 := evalArt169CassD112FilingAndDeadlineForCoveredYear ⟨.monthlyEmployerOrPayerArt169_1_a, 2025, 7, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .anpisAdoptionChildcareVmiLitF8, [], none⟩
+    let pay7_2023_12 := evalArt153CassTaxpayerAndPayerStatusForCoveredYear ⟨.anofmUnemploymentOrSicknessLitF4, 2023, 12, some true, none, none, none, none, none, none, none, none, none, none⟩
+    let anofm2023_12 := evalArt169CassD112FilingAndDeadlineForCoveredYear ⟨.monthlyInstitutionArt169_1_a1_Anofm, 2023, 12, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, none, [], none⟩
+    let anofm2024Unemp := evalArt169CassD112FilingAndDeadlineForCoveredYear ⟨.monthlyInstitutionArt169_1_a1_Anofm, 2024, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, none, [], some .unemploymentAllowanceLaw76⟩
     -- Group 6: `who-9-8`, `who-9-9`, `who-9-12`, `retro-anpis-july`, `who-1-11`, `tp-nodirect-7`, `tp-2-5-0`
-    let who9_8 := evalArt169CassD112FilingAndDeadline ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .cnasMedicalLeaveLitF5, [⟨2026, 3⟩], none⟩
-    let who9_9 := evalArt169CassD112FilingAndDeadline ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .sendingUnitPermanentMissionLitF6, [⟨2026, 3⟩], none⟩
-    let who9_12 := evalArt169CassD112FilingAndDeadline ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .specialRightsSixActsPayerLitF9, [⟨2026, 3⟩], none⟩
-    let retroAnpisJul := evalArt169CassD112FilingAndDeadline ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .anpisAdoptionChildcareVmiLitF8, [⟨2025, 7⟩], none⟩
-    let who1_11 := evalArt169CassD112FilingAndDeadline ⟨.monthlyInstitutionArt169_1_a1_Anofm, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .anpisAdoptionChildcareVmiLitF8, [], none⟩
-    let tpNoDirect7 := evalArt169CassD112FilingAndDeadline ⟨.thirdPartyDirectByNonResidentPayerArt169_1_1_c, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .romanianResidentEmployer, none, none, some false, none, none, [], none⟩
-    let tp250 := evalArt169CassD112FilingAndDeadline ⟨.thirdPartyViaRoEmployerArt169_1_1_a, 2026, 6, some true, .thirdPartyBenefit, .employmentContract, .foreignNonEuNonTreatyEmployer, none, none, none, none, none, [], none⟩
+    let who9_8 := evalArt169CassD112FilingAndDeadlineForCoveredYear ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .cnasMedicalLeaveLitF5, [⟨2026, 3⟩], none⟩
+    let who9_9 := evalArt169CassD112FilingAndDeadlineForCoveredYear ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .sendingUnitPermanentMissionLitF6, [⟨2026, 3⟩], none⟩
+    let who9_12 := evalArt169CassD112FilingAndDeadlineForCoveredYear ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .specialRightsSixActsPayerLitF9, [⟨2026, 3⟩], none⟩
+    let retroAnpisJul := evalArt169CassD112FilingAndDeadlineForCoveredYear ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .anpisAdoptionChildcareVmiLitF8, [⟨2025, 7⟩], none⟩
+    let who1_11 := evalArt169CassD112FilingAndDeadlineForCoveredYear ⟨.monthlyInstitutionArt169_1_a1_Anofm, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer, none, none, none, none, some .anpisAdoptionChildcareVmiLitF8, [], none⟩
+    let tpNoDirect7 := evalArt169CassD112FilingAndDeadlineForCoveredYear ⟨.thirdPartyDirectByNonResidentPayerArt169_1_1_c, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .romanianResidentEmployer, none, none, some false, none, none, [], none⟩
+    let tp250 := evalArt169CassD112FilingAndDeadlineForCoveredYear ⟨.thirdPartyViaRoEmployerArt169_1_1_a, 2026, 6, some true, .thirdPartyBenefit, .employmentContract, .foreignNonEuNonTreatyEmployer, none, none, none, none, none, [], none⟩
     -- Group 7: `death-2-2` (paid=none, 0, 607.50, 2430) & `late-death` (m=9, paid=2430 -> 607.50 excess)
-    let death22None := evalArt180To183OptionalCassAndDeathCessation ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, 405000, none, none, some true, some false, some true, some 2, none⟩
-    let death22Zero := evalArt180To183OptionalCassAndDeathCessation ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, 405000, none, none, some true, some false, some true, some 2, some 0⟩
-    let death22Full := evalArt180To183OptionalCassAndDeathCessation ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, 405000, none, none, some true, some false, some true, some 2, some 243000⟩
-    let lateDeath := evalArt180To183OptionalCassAndDeathCessation ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, 405000, none, none, some true, some false, some true, some 9, some 243000⟩
+    let death22None := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000 ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, none, none, none, some true, some false, some true, some 2, none⟩
+    let death22Zero := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000 ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, none, none, none, some true, some false, some true, some 2, some 0⟩
+    let death22Full := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000 ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, none, none, none, some true, some false, some true, some 2, some 243000⟩
+    let lateDeath := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000 ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, none, none, none, some true, some false, some true, some 9, some 243000⟩
     -- Group 8: `b-false`, `b-omitted`, `life-2-False`
-    let bFalse := evalArt180To183OptionalCassAndDeathCessation ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, 405000, none, none, some false, some false, some false, none, none⟩
-    let bOmitted := evalArt180To183OptionalCassAndDeathCessation ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, 405000, none, none, none, some false, some false, none, none⟩
-    let life2False := evalArt180To183OptionalCassAndDeathCessation ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, 405000, none, none, some true, some false, some false, some 2, none⟩
+    let bFalse := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000 ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, none, none, none, some false, some false, some false, none, none⟩
+    let bOmitted := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000 ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, none, none, none, none, some false, some false, none, none⟩
+    let life2False := evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage 405000 ⟨.earnsArt155CtoHLitB, 2026, ymd 2026 3 15, none, none, none, some true, some false, some false, some 2, none⟩
     euProofMember.status = .excludedEuMemberStateInsuranceLitC ∧ euProofMember.isCassTaxpayerOrPayer = .no ∧
     euProofBilat.status = .qualifiesAsIndividualCassTaxpayer ∧
     euProofAsk.status = .needsMemberStateVsBilateralInsuranceCheck ∧
@@ -1800,45 +1834,45 @@ theorem art153_183_astra2_8groups_regressions :
 /-- Kernel regressions for ALL 4 P1 + 1 P2 findings in Astra-2 final review `art_153_183_cc199477.md`. -/
 theorem art153_183_astra2_final_5items_regressions :
     -- 1. P1 (`f8back-2`, `back2-2`): Mixed Jul+Aug 2025 arrears paid Nov 2026 preserve Aug 2025 (1 qualifying month, due 2026-12-21)!
-    let f8Back2 := evalArt169CassD112FilingAndDeadline
+    let f8Back2 := evalArt169CassD112FilingAndDeadlineForCoveredYear
       ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 11, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
        none, none, none, none, some .anpisAdoptionChildcareVmiLitF8, [⟨2025, 7⟩, ⟨2025, 8⟩], none⟩
-    let back2_2 := evalArt169CassD112FilingAndDeadline
+    let back2_2 := evalArt169CassD112FilingAndDeadlineForCoveredYear
       ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 11, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
        none, none, none, none, some .anofmUnemploymentOrSicknessLitF4, [⟨2025, 7⟩, ⟨2025, 8⟩], some .unemploymentAllowanceLaw76⟩
     -- 2. P1 (`EU10-all` variants): omit qualifyingState -> excluded via member state; omit producesEffects -> asks; contradiction rejected!
-    let euOmitState := evalArt153CassTaxpayerAndPayerStatus
+    let euOmitState := evalArt153CassTaxpayerAndPayerStatusForCoveredYear
       ⟨.euEeaChCitizenOver3MonthsLitC, 2026, 6, some true, none, none, some true, some true, none, some true, some true, some false, some true, none⟩
-    let euOmitEff := evalArt153CassTaxpayerAndPayerStatus
+    let euOmitEff := evalArt153CassTaxpayerAndPayerStatusForCoveredYear
       ⟨.euEeaChCitizenOver3MonthsLitC, 2026, 6, some true, none, none, some true, some true, some true, some true, none, some false, some true, none⟩
-    let euContra := evalArt153CassTaxpayerAndPayerStatus
+    let euContra := evalArt153CassTaxpayerAndPayerStatusForCoveredYear
       ⟨.euEeaChCitizenOver3MonthsLitC, 2026, 6, some true, none, none, some true, some true, some false, some true, some true, some false, some true, none⟩
     -- 3. P1 (`res1-0-True`, `tp-1-5-0`, `res1-1-True`): exact employer residency categories required BEFORE liability check!
-    let res1_0 := evalArt169CassD112FilingAndDeadline
+    let res1_0 := evalArt169CassD112FilingAndDeadlineForCoveredYear
       ⟨.monthlyNonEuEmployeeArt169_1_b, 2026, 6, some true, .notThirdParty, .notApplicableDirectPay, .foreignEuOrTreatyEmployer,
        none, none, none, none, none, [], none⟩
-    let tp1_5_0 := evalArt169CassD112FilingAndDeadline
+    let tp1_5_0 := evalArt169CassD112FilingAndDeadlineForCoveredYear
       ⟨.thirdPartyViaRoEmployerArt169_1_1_a, 2026, 6, some true, .thirdPartyBenefit, .employmentContract, .foreignEuOrTreatyEmployer,
        none, none, none, none, none, [], none⟩
     -- 4. P1 (`back1-3`, `jobfile0-2025-8`, `jobfile1-2025-8`, `jobfile2-2025-8`): ANOFM medical leave rejected on (3^2); Aug 2025+ asks benefit kind!
-    let back1_3 := evalArt169CassD112FilingAndDeadline
+    let back1_3 := evalArt169CassD112FilingAndDeadlineForCoveredYear
       ⟨.retroactivePensionOrBenefitArt169_3_2, 2026, 11, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
        none, none, none, none, some .anofmUnemploymentOrSicknessLitF4, [⟨2026, 3⟩], some .medicalLeaveOug158⟩
-    let job0 := evalArt169CassD112FilingAndDeadline
+    let job0 := evalArt169CassD112FilingAndDeadlineForCoveredYear
       ⟨.monthlyInstitutionArt169_1_a1_Anofm, 2025, 8, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
        none, none, none, none, none, [], none⟩
-    let job1 := evalArt169CassD112FilingAndDeadline
+    let job1 := evalArt169CassD112FilingAndDeadlineForCoveredYear
       ⟨.monthlyInstitutionArt169_1_a1_Anofm, 2025, 8, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
        none, none, none, none, none, [], some .unemploymentAllowanceLaw76⟩
-    let job2 := evalArt169CassD112FilingAndDeadline
+    let job2 := evalArt169CassD112FilingAndDeadlineForCoveredYear
       ⟨.monthlyInstitutionArt169_1_a1_Anofm, 2025, 8, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
        none, none, none, none, none, [], some .medicalLeaveOug158⟩
     -- 5. P2 (`ip7-2`, `ip7-0`, `ip7-1`): positive pension 3,000 + IP exempts when flag omitted and rejects explicit false!
-    let ip7_2 := evalArt154And155CassExemptionAndScope
+    let ip7_2 := evalArt154And155CassExemptionAndScopeForCoveredYear
       ⟨2026, 6, some true, some true, .pensionerUpTo3000LeiMonthlyLitH2, .intellectualPropertyLitC, .none, none, some 300000, none⟩
-    let ip7_0 := evalArt154And155CassExemptionAndScope
+    let ip7_0 := evalArt154And155CassExemptionAndScopeForCoveredYear
       ⟨2026, 6, some true, some true, .pensionerUpTo3000LeiMonthlyLitH2, .intellectualPropertyLitC, .none, some false, some 300000, none⟩
-    let ip7_1 := evalArt154And155CassExemptionAndScope
+    let ip7_1 := evalArt154And155CassExemptionAndScopeForCoveredYear
       ⟨2026, 6, some true, some true, .pensionerUpTo3000LeiMonthlyLitH2, .intellectualPropertyLitC, .none, some true, some 300000, none⟩
     f8Back2.status = .determined ∧ f8Back2.liableD112Filer = .anpisArt153f8 ∧
     f8Back2.distinctAffectedMonthsCount = some 1 ∧ f8Back2.adjustedDueDay = some (ymd 2026 12 21) ∧
@@ -1858,22 +1892,22 @@ theorem art153_183_astra2_final_5items_regressions :
     ip7_1.status = .exemptUnderArt154_1ForThisIncome ∧ ip7_1.cassOwedOnThisIncome = .no ∧
     -- 6. P1 (`F7Ending`, `F7Both`, `F3Both`, `F7BothDup`, `F7Jan2028Only`, `F7_2022Unmodeled` from art_153_183_ab6ae851.md):
     -- Dec 2027 pension arrears paid Feb 2028 alongside exempt Jan 2028 preserve 1 qualifying month due Mon 2028-03-27!
-    (let f7End := evalArt169CassD112FilingAndDeadline
+    (let f7End := evalArt169CassD112FilingAndDeadlineForCoveredYear
         ⟨.retroactivePensionOrBenefitArt169_3_2, 2028, 2, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
          none, none, none, none, some .cnppOrSectoralPensionHouseLitF7, [⟨2027, 12⟩], none⟩
-     let f7Both := evalArt169CassD112FilingAndDeadline
+     let f7Both := evalArt169CassD112FilingAndDeadlineForCoveredYear
         ⟨.retroactivePensionOrBenefitArt169_3_2, 2028, 2, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
          none, none, none, none, some .cnppOrSectoralPensionHouseLitF7, [⟨2027, 12⟩, ⟨2028, 1⟩], none⟩
-     let f3Both := evalArt169CassD112FilingAndDeadline
+     let f3Both := evalArt169CassD112FilingAndDeadlineForCoveredYear
         ⟨.retroactivePensionOrBenefitArt169_3_2, 2028, 2, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
          none, none, none, none, some .otherPensionPayerLitF3, [⟨2027, 12⟩, ⟨2028, 1⟩], none⟩
-     let f7Dup := evalArt169CassD112FilingAndDeadline
+     let f7Dup := evalArt169CassD112FilingAndDeadlineForCoveredYear
         ⟨.retroactivePensionOrBenefitArt169_3_2, 2028, 2, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
          none, none, none, none, some .cnppOrSectoralPensionHouseLitF7, [⟨2028, 1⟩, ⟨2027, 12⟩, ⟨2027, 12⟩], none⟩
-     let f7JanOnly := evalArt169CassD112FilingAndDeadline
+     let f7JanOnly := evalArt169CassD112FilingAndDeadlineForCoveredYear
         ⟨.retroactivePensionOrBenefitArt169_3_2, 2028, 2, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
          none, none, none, none, some .cnppOrSectoralPensionHouseLitF7, [⟨2028, 1⟩], none⟩
-     let f7_2022 := evalArt169CassD112FilingAndDeadline
+     let f7_2022 := evalArt169CassD112FilingAndDeadlineForCoveredYear
         ⟨.retroactivePensionOrBenefitArt169_3_2, 2028, 2, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
          none, none, none, none, some .cnppOrSectoralPensionHouseLitF7, [⟨2022, 6⟩, ⟨2027, 12⟩], none⟩
      f7End.status = .determined ∧ f7End.distinctAffectedMonthsCount = some 1 ∧ f7End.adjustedDueDay = some (ymd 2028 3 27) ∧
@@ -1886,5 +1920,52 @@ theorem art153_183_astra2_final_5items_regressions :
        f7JanOnly.declarationMode = .notApplicable ∧ f7JanOnly.distinctAffectedMonthsCount = none ∧
      f7_2022.status = .outsideSupportedHistoricalPeriod) := by
   decide +kernel
+
+/-!
+## Public rules of the monthly CASS scope
+
+Each rule answers a month that the stored law text covers and blocks an earlier year with
+`beforeCoverage`. The record of a covered month comes from the rule's `ForCoveredYear` definition.
+-/
+
+/-- Public rule of `evalArt153CassTaxpayerAndPayerStatusForCoveredYear`.
+    An income year before 2025, the first year of the stored law text, is blocked with
+    `beforeCoverage`. -/
+def evalArt153CassTaxpayerAndPayerStatus (f : Art153TaxpayerFacts) : Verdict Art153TaxpayerResult :=
+  if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  else .value (evalArt153CassTaxpayerAndPayerStatusForCoveredYear f)
+
+/-- Public rule of `evalArt154And155CassExemptionAndScopeForCoveredYear`.
+    An income year before 2025, the first year of the stored law text, is blocked with
+    `beforeCoverage`. -/
+def evalArt154And155CassExemptionAndScope (f : Art154And155ScopeFacts) : Verdict Art154And155ScopeResult :=
+  if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  else .value (evalArt154And155CassExemptionAndScopeForCoveredYear f)
+
+/-- Public rule of `evalArt169CassD112FilingAndDeadlineForCoveredYear`.
+    A reference or payment year before 2025, the first year of the stored law text, is blocked with
+    `beforeCoverage`. -/
+def evalArt169CassD112FilingAndDeadline (f : Art169FilingFacts) : Verdict Art169FilingResult :=
+  if f.referenceOrPaymentYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  else .value (evalArt169CassD112FilingAndDeadlineForCoveredYear f)
+
+/-- A year before 2025 is before coverage for the three rules of the monthly CASS scope. -/
+theorem monthly_cass_scope_blocks_a_year_before_coverage :
+    (∀ f : Art153TaxpayerFacts, f.incomeYear < 2025 →
+      evalArt153CassTaxpayerAndPayerStatus f = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
+    (∀ f : Art154And155ScopeFacts, f.incomeYear < 2025 →
+      evalArt154And155CassExemptionAndScope f = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
+    (∀ f : Art169FilingFacts, f.referenceOrPaymentYear < 2025 →
+      evalArt169CassD112FilingAndDeadline f = .blocked (.beforeCoverage (ymd 2025 1 1))) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro f h
+    unfold evalArt153CassTaxpayerAndPayerStatus
+    simp [h]
+  · intro f h
+    unfold evalArt154And155CassExemptionAndScope
+    simp [h]
+  · intro f h
+    unfold evalArt169CassD112FilingAndDeadline
+    simp [h]
 
 end RoFiscal.L2.Art153_183_Cass_Gold

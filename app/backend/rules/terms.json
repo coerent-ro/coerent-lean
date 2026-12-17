@@ -42234,9 +42234,14 @@
     "Venituri realizate cumulate",
     "bani"
   ],
+  "RoFiscal.L2.PitSscResidual_Gold.Art151CasFacts.incomeYear": [
+    "Income year",
+    "Anul veniturilor",
+    "plain"
+  ],
   "RoFiscal.L2.PitSscResidual_Gold.Art151CasFacts.jan1MinWageBani": [
-    "Minimum gross wage on 1 January",
-    "Salariul minim brut la 1 ianuarie",
+    "Minimum gross wage on 1 January, only for a year whose wage is not published",
+    "Salariul minim brut la 1 ianuarie, doar pentru un an al cărui salariu nu este publicat",
     "bani"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art151CasFacts.midYearExemptionMonths": [
@@ -42365,8 +42370,8 @@
     "plain"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art174BucketAFacts.jan1MinWageBani": [
-    "Minimum gross wage on 1 January",
-    "Salariul minim brut la 1 ianuarie",
+    "Minimum gross wage on 1 January, only for a year whose wage is not published",
+    "Salariul minim brut la 1 ianuarie, doar pentru un an al cărui salariu nu este publicat",
     "bani"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art174BucketAFacts.optedArt180SameYear": [
@@ -42469,9 +42474,14 @@
     "Venit net din drepturi de proprietate intelectuală",
     "bani"
   ],
+  "RoFiscal.L2.PitSscResidual_Gold.Art174_sup1_BucketBFacts.incomeYear": [
+    "Income year",
+    "Anul veniturilor",
+    "plain"
+  ],
   "RoFiscal.L2.PitSscResidual_Gold.Art174_sup1_BucketBFacts.jan1MinWageBani": [
-    "Minimum gross wage on 1 January",
-    "Salariul minim brut la 1 ianuarie",
+    "Minimum gross wage on 1 January, only for a year whose wage is not published",
+    "Salariul minim brut la 1 ianuarie, doar pentru un an al cărui salariu nu este publicat",
     "bani"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art174_sup1_BucketBFacts.optedArt180SameYear": [
@@ -43075,8 +43085,8 @@
     "plain"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art68_sup1_SportsFacts.jan1MinWageBani": [
-    "Minimum gross wage on 1 January",
-    "Salariul minim brut la 1 ianuarie",
+    "Minimum gross wage on 1 January, only for a year whose wage is not published",
+    "Salariul minim brut la 1 ianuarie, doar pentru un an al cărui salariu nu este publicat",
     "bani"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art68_sup1_SportsFacts.payeeIsAssociationOrBookkeepingEntity": [
@@ -43209,9 +43219,14 @@
     "Activități impozitate pe norma de venit",
     "plain"
   ],
+  "RoFiscal.L2.PitSscResidual_Gold.Art69NormTaxFacts.incomeYear": [
+    "Income year",
+    "Anul veniturilor",
+    "plain"
+  ],
   "RoFiscal.L2.PitSscResidual_Gold.Art69NormTaxFacts.jan1MinWageBani": [
-    "Minimum gross wage on 1 January",
-    "Salariul minim brut la 1 ianuarie",
+    "Minimum gross wage on 1 January, only for a year whose wage is not published",
+    "Salariul minim brut la 1 ianuarie, doar pentru un an al cărui salariu nu este publicat",
     "bani"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art69NormTaxFacts.totalDaysInYear": [
@@ -44129,9 +44144,14 @@
     "Venit estimat de la plătitorul unic",
     "bani"
   ],
+  "RoFiscal.L2.PitSscResidual_Gold.art151SinglePayerWithholdsCas.incomeYear": [
+    "Income year",
+    "Anul veniturilor",
+    "plain"
+  ],
   "RoFiscal.L2.PitSscResidual_Gold.art151SinglePayerWithholdsCas.jan1MinWageBani": [
-    "Minimum gross wage on 1 January",
-    "Salariul minim brut la 1 ianuarie",
+    "Minimum gross wage on 1 January, only for a year whose wage is not published",
+    "Salariul minim brut la 1 ianuarie, doar pentru un an al cărui salariu nu este publicat",
     "bani"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.art151SinglePayerWithholdsCas.title": [
@@ -44154,9 +44174,14 @@
     "Venit din drepturi de proprietate intelectuală alături de salariu sau pensie",
     "plain"
   ],
+  "RoFiscal.L2.PitSscResidual_Gold.art174_sup1_SinglePayerWithholdsCass.incomeYear": [
+    "Income year",
+    "Anul veniturilor",
+    "plain"
+  ],
   "RoFiscal.L2.PitSscResidual_Gold.art174_sup1_SinglePayerWithholdsCass.jan1MinWageBani": [
-    "Minimum gross wage on 1 January",
-    "Salariul minim brut la 1 ianuarie",
+    "Minimum gross wage on 1 January, only for a year whose wage is not published",
+    "Salariul minim brut la 1 ianuarie, doar pentru un an al cărui salariu nu este publicat",
     "bani"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.art174_sup1_SinglePayerWithholdsCass.title": [
@@ -44514,9 +44539,14 @@
     "CASS opțională datorată",
     "bani"
   ],
+  "RoFiscal.L2.PitSscResidual_Gold.evalArt180OptionalCass.optionYear": [
+    "Election year",
+    "Anul exercitării opțiunii",
+    "plain"
+  ],
   "RoFiscal.L2.PitSscResidual_Gold.evalArt180OptionalCass.jan1MinWageBani": [
-    "Minimum gross wage on 1 January",
-    "Salariul minim brut la 1 ianuarie",
+    "Minimum gross wage on 1 January, only for a year whose wage is not published",
+    "Salariul minim brut la 1 ianuarie, doar pentru un an al cărui salariu nu este publicat",
     "bani"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.evalArt180OptionalCass.title": [
@@ -44540,8 +44570,8 @@
     "plain"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.evalArt182_sup1_DependantCass.jan1MinWageBani": [
-    "Minimum gross wage on 1 January",
-    "Salariul minim brut la 1 ianuarie",
+    "Minimum gross wage on 1 January, only for a year whose wage is not published",
+    "Salariul minim brut la 1 ianuarie, doar pentru un an al cărui salariu nu este publicat",
     "bani"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.evalArt182_sup1_DependantCass.payerEarnsQualifyingArt155IncomeWithCass": [
@@ -83985,8 +84015,8 @@
     "plain"
   ],
   "RoFiscal.L2.Art153_183_Cass_Gold.Art170BaseCompositionFacts.jan1MinWageBani": [
-    "Statutory minimum gross wage on 1 January of tax year",
-    "Salariul minim brut pe țară la 1 ianuarie al anului fiscal",
+    "Minimum gross wage on 1 January, only for a year whose wage is not published",
+    "Salariul minim brut la 1 ianuarie, doar pentru un an al cărui salariu nu este publicat",
     "bani"
   ],
   "RoFiscal.L2.Art153_183_Cass_Gold.Art170BaseCompositionFacts.litA_ipNetAfterForfaitOrRealBani": [
@@ -84029,9 +84059,9 @@
     "Venit brut, câștig sau venit impozabil din alte surse conform art. 114-116 (art. 170 alin. (4) lit. f))",
     "bani"
   ],
-  "RoFiscal.L2.Art153_183_Cass_Gold.Art170BaseCompositionResult.bucketACappedBase72MwBani": [
-    "Bucket A annual CASS base capped at 72 minimum wages (Art. 170(1))",
-    "Baza anuală CASS activități independente plafonata la 72 salarii minime (art. 170 alin. (1))",
+  "RoFiscal.L2.Art153_183_Cass_Gold.Art170BaseCompositionResult.bucketACappedBaseBani": [
+    "Bucket A annual CASS base capped at the ceiling of the income year (Art. 170(1))",
+    "Baza anuală CASS din activități independente, plafonată la plafonul anului de venit (art. 170 alin. (1))",
     "bani"
   ],
   "RoFiscal.L2.Art153_183_Cass_Gold.Art170BaseCompositionResult.bucketAExcludedLossesArt118Bani": [
@@ -84044,9 +84074,9 @@
     "Suma surselor pozitive din activități independente (art. 170 alin. (1))",
     "bani"
   ],
-  "RoFiscal.L2.Art153_183_Cass_Gold.Art170BaseCompositionResult.bucketAReached72MwCap": [
-    "Bucket A reached the 72 minimum-wage ceiling",
-    "Baza din activități independente a atins plafonul de 72 salarii minime",
+  "RoFiscal.L2.Art153_183_Cass_Gold.Art170BaseCompositionResult.bucketAReachedCap": [
+    "Bucket A reached the ceiling of the income year",
+    "Baza din activități independente a atins plafonul anului de venit",
     "plain"
   ],
   "RoFiscal.L2.Art153_183_Cass_Gold.Art170BaseCompositionResult.bucketBAnnualCassBaseBani": [
@@ -84102,11 +84132,6 @@
   "RoFiscal.L2.Art153_183_Cass_Gold.Art170BaseStatus.needsIpSalaryOrPensionExemptionCheck": [
     "Needs confirmation of salary or pension income for Art. 154(1)(h^1) IP exclusion",
     "Necesită confirmarea salariilor sau pensiilor pentru excluderea DPI art. 154 alin. (1) lit. h^1)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art153_183_Cass_Gold.Art170BaseStatus.outsideSupportedCapYearPre2026": [
-    "Pre-2026 tax year requires historical 60-MW ceiling assessment",
-    "Anul fiscal anterior 2026 necesită evaluarea plafonului istoric de 60 salarii minime",
     "plain"
   ],
   "RoFiscal.L2.Art153_183_Cass_Gold.Art170IndependentSourceItem.netOrGrossOrNormBani": [
@@ -84165,8 +84190,8 @@
     "plain"
   ],
   "RoFiscal.L2.Art153_183_Cass_Gold.Art180To183Facts.jan1MinWageBani": [
-    "Statutory minimum gross wage on 1 January of election year",
-    "Salariul minim brut pe țară la 1 ianuarie al anului opțiunii",
+    "Minimum gross wage on 1 January, only for a year whose wage is not published",
+    "Salariul minim brut la 1 ianuarie, doar pentru un an al cărui salariu nu este publicat",
     "bani"
   ],
   "RoFiscal.L2.Art153_183_Cass_Gold.Art180To183Facts.laterExemptUnderArt154InSameYear": [
@@ -157390,8 +157415,8 @@
     "plain"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentResult.cappedAnnualBaseBani": [
-    "Capped annual CASS base (up to 72 minimum wages)",
-    "Baza anuală plafonata de calcul CASS (cel mult 72 salarii minime)",
+    "Capped annual CASS base (up to the cap of the year)",
+    "Baza anuală plafonată de calcul CASS (cel mult plafonul anului)",
     "bani"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentResult.cassRatePct": [
@@ -157465,8 +157490,8 @@
     "bani"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentResult.sportsExcessCassOver72MwBani": [
-    "Excess sports CASS withheld above 72-wage cap (Art. 174(11))",
-    "Diferenta CASS sportiv reținut în plus peste plafonul de 72 salarii (Art. 174 alin. 11)",
+    "Excess sports CASS withheld above the annual cap (Art. 174(11))",
+    "Diferența CASS sportiv reținut în plus peste plafonul anual (Art. 174 alin. 11)",
     "bani"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentResult.sportsExcessPit10RecaptureBani": [
@@ -157495,8 +157520,8 @@
     "plain"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentStatus.exclusiveSportsExemptFromD212Art174_4": [
-    "Exclusive sports earner within 72-wage cap; exempt from D212 (Art. 174(4))",
-    "Venituri exclusiv din contracte sportive în plafon de 72 salarii; scutit de D212 (Art. 174 alin. 4)",
+    "Exclusive sports earner within the annual cap; exempt from D212 (Art. 174(4))",
+    "Venituri exclusiv din contracte sportive în plafonul anual; scutit de D212 (Art. 174 alin. 4)",
     "plain"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentStatus.exclusiveSportsExemptPayerWithholdingDiffersArt174_4": [
@@ -157524,19 +157549,14 @@
     "Confirma dacă toți plătitorii de contracte sportive au avut obligația reținerii CASS",
     "plain"
   ],
-  "RoFiscal.L2.Art174_Gold.Art174IndependentStatus.outsideSupported72MwCapYear": [
-    "Income year precedes the 2026 72-minimum-wage cap pinned in the corpus",
-    "Anul fiscal este anterior plafonului de 72 salarii minime din 2026 reținut în corpus",
-    "plain"
-  ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentStatus.outsideSupportedMinWageYear": [
     "Income year outside supported January 1 minimum-wage schedule",
     "An fiscal în afara grilei suportate de salariu minim la 1 ianuarie",
     "plain"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentStatus.sportsExcessOver72MwRecalcAndPitDueArt174_11": [
-    "Sports CASS exceeded 72-wage cap; D212 recalculation and 10% income tax due (Art. 174(11))",
-    "CASS sportiv depășește plafonul de 72 salarii; recalculare D212 și impozit 10% (Art. 174 alin. 11)",
+    "Sports CASS exceeded the annual cap; D212 recalculation and 10% income tax due (Art. 174(11))",
+    "CASS sportiv depășește plafonul anual; recalculare D212 și impozit 10% (Art. 174 alin. 11)",
     "plain"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentStatus.sportsWithholdingExceedsSportsGross": [
@@ -157680,8 +157700,8 @@
     "bani"
   ],
   "RoFiscal.L2.Art174_Gold.Art174SportsWithholdingResult.remainingAnnual72MwCapAfterPaymentBani": [
-    "Remaining annual 72-minimum-wage CASS cap after this payment",
-    "Plafon anual rămas din 72 salarii minime după această plată",
+    "Remaining annual CASS cap after this payment",
+    "Plafon anual CASS rămas după această plată",
     "bani"
   ],
   "RoFiscal.L2.Art174_Gold.Art174SportsWithholdingResult.status": [
@@ -157714,19 +157734,14 @@
     "În afara sferei de reținere la sursă a plătitorului conform Art. 68^1 alin. (2)",
     "plain"
   ],
-  "RoFiscal.L2.Art174_Gold.Art174SportsWithholdingStatus.outsideSupported72MwCapYear": [
-    "Income year precedes the 2026 72-minimum-wage cap pinned in the corpus",
-    "Anul fiscal este anterior plafonului de 72 salarii minime din 2026 reținut în corpus",
-    "plain"
-  ],
   "RoFiscal.L2.Art174_Gold.Art174SportsWithholdingStatus.outsideSupportedMinWageYear": [
     "Income year outside supported January 1 minimum-wage schedule",
     "An fiscal în afara grilei suportate de salariu minim la 1 ianuarie",
     "plain"
   ],
   "RoFiscal.L2.Art174_Gold.Art174SportsWithholdingStatus.payerWithholdsAndFilesD112": [
-    "Payer withholds 10% CASS up to 72-wage cap, files D112, and issues February statement",
-    "Plătitorul reține CASS 10% în limita a 72 salarii, depune D112 și eliberează documentul în februarie",
+    "Payer withholds 10% CASS up to the annual cap, files D112, and issues February statement",
+    "Plătitorul reține CASS 10% în limita plafonului anual, depune D112 și eliberează documentul în februarie",
     "plain"
   ],
   "RoFiscal.L2.Art174_Gold.Art174SportsWithholdingStatus.payerWithholdsNominalOnlyOutsideCalendarRange": [
@@ -161090,8 +161105,8 @@
     ""
   ],
   "RoFiscal.L2.Art68s1_73_Gold.Art68s1SportsContractInput.jan1MinWageBani": [
-    "National gross minimum wage on 1 January",
-    "Salariul minim brut pe țară la 1 ianuarie",
+    "Minimum gross wage on 1 January, only for a year whose wage is not published",
+    "Salariul minim brut la 1 ianuarie, doar pentru un an al cărui salariu nu este publicat",
     "bani"
   ],
   "RoFiscal.L2.Art68s1_73_Gold.Art68s1SportsContractInput.payeeKind": [
@@ -161120,8 +161135,8 @@
     "bani"
   ],
   "RoFiscal.L2.Art68s1_73_Gold.Art68s1SportsContractResult.cassBaseThisPaymentBani": [
-    "CASS base for this payment (capped at 72 minimum wages)",
-    "Baza CASS aferentă acestei plăți (plafonata la 72 salarii minime)",
+    "CASS base for this payment (within the annual cap)",
+    "Baza CASS aferentă acestei plăți (în limita plafonului anual)",
     "bani"
   ],
   "RoFiscal.L2.Art68s1_73_Gold.Art68s1SportsContractResult.cassWithheldBani": [
@@ -161460,8 +161475,8 @@
     ""
   ],
   "RoFiscal.L2.Art68s1_73_Gold.Art69IncomeNormsInput.jan1MinWageBani": [
-    "National gross minimum wage on 1 January",
-    "Salariul minim brut pe țară la 1 ianuarie",
+    "Minimum gross wage on 1 January, only for a year whose wage is not published",
+    "Salariul minim brut la 1 ianuarie, doar pentru un an al cărui salariu nu este publicat",
     "bani"
   ],
   "RoFiscal.L2.Art68s1_73_Gold.Art69IncomeNormsInput.normsPublishedInPriorQ4Confirmed": [

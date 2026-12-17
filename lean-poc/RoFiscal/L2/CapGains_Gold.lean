@@ -895,10 +895,6 @@ def art94FiscalValueBani : AcquisitionBasisKind → Int
   | .inheritanceUndocumented => 0
   | .donation => 0
 
-/-- Direct / foreign-broker annual capital-gains tax rate (`Art. 123(1^2)`: `10%` in 2025 -> `16%` in 2026+). -/
-def directCapGainsTaxRate (incomeYear : Nat) : Rate :=
-  if incomeYear < 2026 then rate10Pct else rate16Pct
-
 /-- The rate of `Art. 123(1^2)` in force for the net gain of an income year, read from the dated
     schedule `annualCapitalGainTaxRate` on 1 January of that year: `10%` for income of 2025 (the Code
     as in force during 2025) and `16%` from income of 2026 (`Legea 239/2025 Art. XII pct. 16`,
@@ -906,13 +902,13 @@ def directCapGainsTaxRate (incomeYear : Nat) : Rate :=
 def evalDirectCapGainsTaxRate (incomeYear : Nat) : Verdict Rate :=
   RoFiscal.Parameters.Income.annualCapitalGainTaxRate.eval (ymd incomeYear 1 1)
 
-/-- Income of 2024 is before coverage. For 2025, 2026 and 2027 the schedule holds the rate of
-    `directCapGainsTaxRate`. A changed schedule value for one of these years makes this false, so
-    the build stops until `directCapGainsTaxRate` follows it. -/
-theorem directCapGainsTaxRate_scheduled :
+/-- Income of 2024 is before coverage. The schedule holds `10%` for income of 2025 and `16%` for
+    income of 2026 and 2027. -/
+theorem evalDirectCapGainsTaxRate_scheduled :
     evalDirectCapGainsTaxRate 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    ∀ year ∈ [2025, 2026, 2027],
-      (evalDirectCapGainsTaxRate year).map Rate.toRat = .value (directCapGainsTaxRate year).toRat := by
+    (evalDirectCapGainsTaxRate 2025).map Rate.toRat = .value rate10Pct.toRat ∧
+    (evalDirectCapGainsTaxRate 2026).map Rate.toRat = .value rate16Pct.toRat ∧
+    (evalDirectCapGainsTaxRate 2027).map Rate.toRat = .value rate16Pct.toRat := by
   decide +kernel
 
 /-- Statutory carryforward horizon (`Art. 119(2),(3)(a),(4)`): `5` consecutive fiscal years (from 2024+). -/
