@@ -1303,6 +1303,8 @@ def main(trees=(LAW,), after_verify=None):
         if args.command == "apply":
             write_snapshot(args.state / "before.json.gz", before)
             write_plan(plan)
+            if plan.moves:
+                print(f"{len(plan.moves)} module files were moved with git mv, so the moves are staged: the next commit takes them")
             print(f"applied, the record is in {args.state}. Now run verify with the same map.")
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         parser.error(str(error))
