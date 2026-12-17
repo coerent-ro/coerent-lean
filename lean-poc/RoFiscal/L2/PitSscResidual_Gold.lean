@@ -339,6 +339,14 @@ def firstCoveredDay : Day := ymd firstCoveredIncomeYear 1 1
     needs one of them blocks an earlier year with `beforeCoverage` and this day. -/
 def law239WordingFirstDay : Day := ymd 2026 1 1
 
+/-- The first day the stored text governs the registration of a lease. `OPANAF 161/2025 Art. I pct. 1-2`
+    (Monitorul Oficial nr. 109 of 6 February 2025, in force on publication by its `Art. III`) states the
+    duty of the then `Art. 83(6)`: registration "în termen de cel mult 30 de zile de la
+    încheierea/producerea modificării acestuia", for income "altele decât veniturile din arendare şi cele
+    din închirierea în scop turistic a camerelor", by the holder "desemnat prin contractul de închiriere"
+    when the property is held in common. `Art. 83(5)` of `Legea 239/2025` keeps the same duty from 2026. -/
+def leaseRegistrationFirstStoredDay : Day := ymd 2025 2 6
+
 private def uniqueKeys {α : Type} [BEq α] : List α → Bool
   | [] => true
   | x :: xs => !(xs.contains x) && uniqueKeys xs
@@ -945,8 +953,8 @@ structure Art68_sup1_SportsResult where
 deriving DecidableEq, Repr
 
 /-- **Div 5 & Div 11 Resolution (`Art. 68^1(1)-(6)` + `Art. 153(2)` + `Art. 174(5)` + `Art. 220^8(7)`)**:
-    Blocks income of 2025 as before the stored `Art. 174(5)` cap text (`law239WordingFirstDay`) and
-    earlier years as before coverage; for `≥ 2026`, respects
+    Blocks income of 2025 that owes CASS as before the stored `Art. 174(5)` cap text
+    (`law239WordingFirstDay`) and earlier years as before coverage; otherwise respects
     `cassApplicable` (foreign coverage yields 0 CASS so PIT is 10% of full gross), caps cumulative
     sports CASS base at `72 MW`, deducts withheld CASS from PIT base, and applies 10% final PIT. -/
 def evalArt68_sup1_SportsAtJanuaryWage (jan1MinWageBani : Nat) (f : Art68_sup1_SportsFacts) :
@@ -958,7 +966,9 @@ def evalArt68_sup1_SportsAtJanuaryWage (jan1MinWageBani : Nat) (f : Art68_sup1_S
     }
   else if f.incomeYear < firstCoveredIncomeYear then
     .blocked (.beforeCoverage firstCoveredDay)
-  else if f.incomeYear < 2026 then
+  -- `Art. 153(2)`: with proven foreign cover no CASS is due, so the cap of `Art. 174(5)` cannot
+  -- touch the answer. With CASS, income of 2025 needs the wording of the cap that is not stored.
+  else if f.cassApplicable && f.incomeYear < 2026 then
     .blocked (.beforeCoverage law239WordingFirstDay)
   else
     let cassBase : Rat :=
@@ -1358,15 +1368,20 @@ open RoFiscal.L3.CPFBridge in
 /-- CF Art. 83(5) for a lease or amendment. CPF Art. 75 and CPC Art. 181 exclude both
     boundary days from the thirty clear days and roll a non-working deadline forward.
     `Legea 239/2025 Art. XII pct. 7` replaced `Art. 83` from 1 January 2026 (`Art. XIII alin. (2) lit. b)`:
-    from income of 2026). An event in 2025 needs the earlier text, which is not stored, so it is
-    before the coverage of this paragraph (`law239WordingFirstDay`). -/
+    from income of 2026). For an event of 2025 the stored text is `OPANAF 161/2025`, from
+    `leaseRegistrationFirstStoredDay`, with the same duty and term. The short-term rooms let by their
+    owner are a category of `Legea 239/2025`, so that kind is before coverage until 2026. -/
 def evalLeaseRegistration (kind : LeaseKind) (landlord : RegistrationRole) (eventDay : Day) :
     Verdict RegistrationOutcome :=
   if eventDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
-  else if eventDay < law239WordingFirstDay then .blocked (.beforeCoverage law239WordingFirstDay)
+  else if eventDay < leaseRegistrationFirstStoredDay then
+    .blocked (.beforeCoverage leaseRegistrationFirstStoredDay)
   else
     match kind, landlord with
-    | .agriculturalLease, _ | .ownerShortTermRooms, _ => .value .exempt
+    | .ownerShortTermRooms, _ =>
+        if eventDay < law239WordingFirstDay then .blocked (.beforeCoverage law239WordingFirstDay)
+        else .value .exempt
+    | .agriculturalLease, _ => .value .exempt
     | .ordinary, .otherCoHolder => .value .otherHolderFiles
     | .ordinary, .notDesignatedYet =>
         Core.Verdict.map .designateHolder (nextWorkingDayVerdict (eventDay + 31))
@@ -2394,31 +2409,34 @@ structure Art174BucketAResult where
 deriving DecidableEq, Repr
 
 /-- **Div 10 & Div 11 Resolution (`Art. 170(1)`, `Art. 174(1)-(12)`, `Art. 220^8(1),(7)`)**:
-    - Blocks income of 2025 with `.beforeCoverage law239WordingFirstDay`: the stored 2025 text holds
-      the `Art. 170(1)` cap, and not `Art. 174(4), (5), (11)` as they stood before `Legea 239/2025`.
-      Blocks an earlier year with `.beforeCoverage`.
-    - For `incomeYear ≥ 2026`, applies verbatim `72 MW` cap.
+    - Income of 2025 with sports receipts or sports withholding is blocked with
+      `.beforeCoverage law239WordingFirstDay`: `Art. 174(4), (5), (11)` as they stood before
+      `Legea 239/2025` are not stored. Without sports amounts those paragraphs cannot touch the answer,
+      and the stored text covers 2025: `Art. 170(1)` with its cap, and `Art. 174(7)` and `(8) lit. a)` in
+      the wording of `Legea 141/2025 Art. II pct. 34-35`, which `Art. VII alin. (1) lit. f)` applies to
+      "veniturilor anului 2025". An earlier year is blocked with `.beforeCoverage`.
+    - The cap is `ceilingInMinimumWages` wages of 1 January: 60 for income of 2025, 72 from 2026.
     - Fixes SpecA's `Art. 174(9)(b)` bug: when `totalPosBase ≤ 0` AND `optedArt180SameYear = true`,
       `totalAnnualCassExactBani = 10% * 6 MW` (fully credited by `Art. 180` so `netCassPayableD212ExactBani = 0`).
     - Computes `Art. 174(11)-(12)` sports excess CASS refund (`> 72 MW`) and `10%` PIT recapture! -/
-def evalArt174BucketACassAtJanuaryWage (jan1MinWageBani : Nat) (f : Art174BucketAFacts) :
-    Verdict Art174BucketAResult :=
+def evalArt174BucketACassAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : Nat)
+    (f : Art174BucketAFacts) : Verdict Art174BucketAResult :=
   if f.incomeYear < firstCoveredIncomeYear then
     .blocked (.beforeCoverage firstCoveredDay)
-  else if f.incomeYear < 2026 then
+  else if f.incomeYear < 2026 ∧ (0 < f.sportsGrossBani ∨ 0 < f.sportsCassWithheldBani) then
     .blocked (.beforeCoverage law239WordingFirstDay)
   else
     let mw6 : Rat := ((6 * jan1MinWageBani : Nat) : Rat)
-    let mw72 : Rat := ((72 * jan1MinWageBani : Nat) : Rat)
+    let mwCeiling : Rat := ((ceilingInMinimumWages * jan1MinWageBani : Nat) : Rat)
     let floorCass := applyRateRat cassRate mw6
-    let maxCapCass := applyRateRat cassRate mw72
+    let maxCapCass := applyRateRat cassRate mwCeiling
     let excessSports := RatUtil.clampNonneg ((f.sportsCassWithheldBani : Rat) - maxCapCass)
     let recapturePit := applyRateRat pitStandardRate excessSports
     let totalPosBase : Rat := RatUtil.clampNonneg (f.pfaNetIncomeBani : Rat) + (f.sportsGrossBani : Rat)
     if totalPosBase ≤ 0 then
       let tot := if f.optedArt180SameYear then floorCass else 0
       .value {
-        capMultiplierMW := 72
+        capMultiplierMW := ceilingInMinimumWages
         baseBeforeFloorExactBani := 0
         cassRegularArt174_1ExactBani := 0
         cassFloorTopUpArt174_6ExactBani := 0
@@ -2428,7 +2446,7 @@ def evalArt174BucketACassAtJanuaryWage (jan1MinWageBani : Nat) (f : Art174Bucket
         netCassPayableD212ExactBani := 0
       }
     else
-      let cappedBase := RatUtil.minRat totalPosBase mw72
+      let cappedBase := RatUtil.minRat totalPosBase mwCeiling
       let regCass := applyRateRat cassRate cappedBase
       let topUp :=
         if cappedBase < mw6 && !art174TopUpWaived jan1MinWageBani f && !f.optedArt180SameYear then
@@ -2440,7 +2458,7 @@ def evalArt174BucketACassAtJanuaryWage (jan1MinWageBani : Nat) (f : Art174Bucket
       let creditArt180 := if f.optedArt180SameYear then floorCass else 0
       let netPay := RatUtil.clampNonneg (totalDue - (f.sportsCassWithheldBani : Rat) - creditArt180 - (f.cassDirectPrepaymentsBani : Rat))
       .value {
-        capMultiplierMW := 72
+        capMultiplierMW := ceilingInMinimumWages
         baseBeforeFloorExactBani := cappedBase
         cassRegularArt174_1ExactBani := regCass
         cassFloorTopUpArt174_6ExactBani := topUp
@@ -2452,12 +2470,14 @@ def evalArt174BucketACassAtJanuaryWage (jan1MinWageBani : Nat) (f : Art174Bucket
 
 /-- `Art. 174` annual CASS on independent income
     with the minimum wage in force on 1 January of the income year (`Art. 135^1(3)`), read from the wage
-    schedule.
+    schedule, and the cap of `Art. 170(1)` for that year, read from
+    `healthContributionCeilingInMinimumWages`.
     A wage the user gives counts only for a year whose wage is not published. A year before the
-    schedule starts is blocked with `beforeCoverage`. -/
+    schedules start is blocked with `beforeCoverage`. -/
 def evalArt174BucketACass (f : Art174BucketAFacts) : Verdict Art174BucketAResult :=
-  (D212_Gold.januaryMinWageBani f.incomeYear f.jan1MinWageBani).bind
-    (evalArt174BucketACassAtJanuaryWage · f)
+  (D212_Gold.januaryMinWageBani f.incomeYear f.jan1MinWageBani).bind fun wage =>
+    (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval (ymd f.incomeYear 1 1)).bind
+      (evalArt174BucketACassAtJanuaryWage wage · f)
 
 /-- `Art. 174^1(3)` & `Art. 154(1)(h^1)`: Single-payer Bucket B CASS withholding trigger (`≥ 6 * Jan 1 MW`),
     excluding salaried/pensioner IP income (`isIpAndHasSalaryOrPension = true`). -/
@@ -3083,26 +3103,29 @@ theorem gold_art131_ftc_bounded_and_nonneg (f : Art131ForeignReliefFacts) (res :
                     (applyRateRat f.roTaxRateOnCategory (f.foreignIncomeTaxableRoBani : Rat))
                   exact ⟨hle, by grind⟩
 
-/-- Universal Theorem 8 (`Art. 170(1)`, `Art. 174(1)`, `Art. 220^8(7)`): Every `≥ 2026` Bucket A CASS
-    base before floor is strictly `≤ 72 * Jan 1 MW`, income of 2025 blocks as before the stored
-    wording of `Art. 174`, and every earlier year blocks as before coverage. -/
-theorem gold_art174_cap_and_historical_gate (mw : Nat) (f : Art174BucketAFacts) :
-    (f.incomeYear < 2025 → evalArt174BucketACassAtJanuaryWage mw f = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
-    (f.incomeYear = 2025 → evalArt174BucketACassAtJanuaryWage mw f = .blocked (.beforeCoverage (ymd 2026 1 1))) ∧
-    (∀ res, evalArt174BucketACassAtJanuaryWage mw f = .value res →
-      res.baseBeforeFloorExactBani ≤ ((72 * mw : Nat) : Rat)) := by
+/-- Universal Theorem 8 (`Art. 170(1)`, `Art. 174(1)`, `Art. 220^8(7)`): every Bucket A CASS base
+    before floor is `≤` the cap of the year in minimum wages of 1 January, income of 2025 with sports
+    amounts blocks as before the stored wording of `Art. 174`, and every earlier year blocks as
+    before coverage. -/
+theorem gold_art174_cap_and_historical_gate (mw ceiling : Nat) (f : Art174BucketAFacts) :
+    (f.incomeYear < 2025 →
+      evalArt174BucketACassAtJanuaryWage mw ceiling f = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
+    (f.incomeYear = 2025 → (0 < f.sportsGrossBani ∨ 0 < f.sportsCassWithheldBani) →
+      evalArt174BucketACassAtJanuaryWage mw ceiling f = .blocked (.beforeCoverage (ymd 2026 1 1))) ∧
+    (∀ res, evalArt174BucketACassAtJanuaryWage mw ceiling f = .value res →
+      res.baseBeforeFloorExactBani ≤ ((ceiling * mw : Nat) : Rat)) := by
   refine ⟨?_, ?_, ?_⟩
   · intro hlt
     unfold evalArt174BucketACassAtJanuaryWage
     simp [firstCoveredIncomeYear, firstCoveredDay, hlt]
-  · intro heq
+  · intro heq hsports
     unfold evalArt174BucketACassAtJanuaryWage
-    simp [firstCoveredIncomeYear, law239WordingFirstDay, heq]
+    simp [firstCoveredIncomeYear, law239WordingFirstDay, heq, hsports]
   · intro res hv
     unfold evalArt174BucketACassAtJanuaryWage at hv
     by_cases hc : f.incomeYear < firstCoveredIncomeYear
     · simp [hc] at hv
-    · by_cases hy : f.incomeYear < 2026
+    · by_cases hy : f.incomeYear < 2026 ∧ (0 < f.sportsGrossBani ∨ 0 < f.sportsCassWithheldBani)
       · simp [hc, hy] at hv
       · simp only [hc, hy, ↓reduceIte] at hv
         by_cases hp : RatUtil.clampNonneg (f.pfaNetIncomeBani : Rat) + (f.sportsGrossBani : Rat) ≤ 0
@@ -3314,16 +3337,23 @@ theorem gold_all_13_divergences_resolved :
       chosenBaseBani := 100000, optsVoluntaryBelow12Mw := false, midYearExemptionMonths := some 0
       casWithheldByPayersBani := 0, casPaidAlreadyBani := 0 } =
       .value { applicableMinFloorBani := 0, effectiveBaseExactBani := 0, annualCasDueExactBani := 0, additionalD212PayableExactBani := 0, priorPaymentsNonRefundable := false } ∧
-    -- Div 10 & Div 11: Art. 174(9)(b) loss + Art. 180 option = 243,000 bani; 2025 blocks historicalText
-    evalArt174BucketACassAtJanuaryWage 405000 {
+    -- Div 10 & Div 11: Art. 174(9)(b) loss + Art. 180 option = 243,000 bani; income of 2025 without
+    -- sports amounts is capped at 60 minimum wages (300,000 lei net -> base 243,000 lei)
+    evalArt174BucketACassAtJanuaryWage 405000 72 {
       incomeYear := 2026, jan1MinWageBani := none, pfaNetIncomeBani := -500000
       sportsGrossBani := 0, sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 0
       salaryIncomeBani := 0, bucketBCassBaseBani := 0, hasPensionIncome := false
       prevYearArt154Exemption := .none, prevYearOptedArt180 := false, optedArt180SameYear := true } =
       .value { capMultiplierMW := 72, baseBeforeFloorExactBani := 0, cassRegularArt174_1ExactBani := 0, cassFloorTopUpArt174_6ExactBani := 0, totalAnnualCassExactBani := 243000, sportsExcessCassRefundExactBani := 0, sportsRecapturePit10ExactBani := 0, netCassPayableD212ExactBani := 0 } ∧
-    evalArt174BucketACassAtJanuaryWage 405000 {
-      incomeYear := 2025, jan1MinWageBani := none, pfaNetIncomeBani := 10000000
+    evalArt174BucketACassAtJanuaryWage 405000 60 {
+      incomeYear := 2025, jan1MinWageBani := none, pfaNetIncomeBani := 30000000
       sportsGrossBani := 0, sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 0
+      salaryIncomeBani := 0, bucketBCassBaseBani := 0, hasPensionIncome := false
+      prevYearArt154Exemption := .none, prevYearOptedArt180 := false, optedArt180SameYear := false } =
+      .value { capMultiplierMW := 60, baseBeforeFloorExactBani := 24300000, cassRegularArt174_1ExactBani := 2430000, cassFloorTopUpArt174_6ExactBani := 0, totalAnnualCassExactBani := 2430000, sportsExcessCassRefundExactBani := 0, sportsRecapturePit10ExactBani := 0, netCassPayableD212ExactBani := 2430000 } ∧
+    evalArt174BucketACassAtJanuaryWage 405000 60 {
+      incomeYear := 2025, jan1MinWageBani := none, pfaNetIncomeBani := 30000000
+      sportsGrossBani := 100000, sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 0
       salaryIncomeBani := 0, bucketBCassBaseBani := 0, hasPensionIncome := false
       prevYearArt154Exemption := .none, prevYearOptedArt180 := false, optedArt180SameYear := false } =
       .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
@@ -3801,12 +3831,12 @@ theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
     art151SinglePayerWithholdsCasAtJanuaryWage 12000 1000 false = false ∧
     art151SinglePayerWithholdsCasAtJanuaryWage 12000 1000 true = true ∧
     -- V2 D6: Art. 154(1)(b) is young people <= 26 from child-protection system (waives floor -> 200); persecuted/veteran does NOT waive (-> 600)
-    Core.Verdict.map (·.totalAnnualCassExactBani) (evalArt174BucketACassAtJanuaryWage 1000 {
+    Core.Verdict.map (·.totalAnnualCassExactBani) (evalArt174BucketACassAtJanuaryWage 1000 72 {
       incomeYear := 2026, jan1MinWageBani := none, pfaNetIncomeBani := 2000, sportsGrossBani := 0
       sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 0, salaryIncomeBani := 0, bucketBCassBaseBani := 0
       hasPensionIncome := false, prevYearArt154Exemption := .art154_1_b_YoungFromChildProtectionSystem
       prevYearOptedArt180 := false, optedArt180SameYear := false }) = .value 200 ∧
-    Core.Verdict.map (·.totalAnnualCassExactBani) (evalArt174BucketACassAtJanuaryWage 1000 {
+    Core.Verdict.map (·.totalAnnualCassExactBani) (evalArt174BucketACassAtJanuaryWage 1000 72 {
       incomeYear := 2026, jan1MinWageBani := none, pfaNetIncomeBani := 2000, sportsGrossBani := 0
       sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 0, salaryIncomeBani := 0, bucketBCassBaseBani := 0
       hasPensionIncome := false, prevYearArt154Exemption := .persecutedOrVeteranNotInArt174_8
@@ -3823,7 +3853,7 @@ theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
     evalArt126NonResidentPePfa 10000 0 5000 0 1000 =
       { annualNetBeforeLossExactBani := 10000, recalculatedNetAfterLossExactBani := 5000, taxableBaseAfterSscExactBani := 4000, pit10ExactBani := 400 } ∧
     -- V2 D9: Arts. 174(16), 174^1(12) direct CASS prepayments reduce netCassPayableD212ExactBani to 0 while keeping declared due intact
-    Core.Verdict.map (fun r => (r.totalAnnualCassExactBani, r.netCassPayableD212ExactBani)) (evalArt174BucketACassAtJanuaryWage 1000 {
+    Core.Verdict.map (fun r => (r.totalAnnualCassExactBani, r.netCassPayableD212ExactBani)) (evalArt174BucketACassAtJanuaryWage 1000 72 {
       incomeYear := 2026, jan1MinWageBani := none, pfaNetIncomeBani := 10000, sportsGrossBani := 0
       sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 1000, salaryIncomeBani := 0, bucketBCassBaseBani := 0
       hasPensionIncome := false, prevYearArt154Exemption := .none, prevYearOptedArt180 := false, optedArt180SameYear := false }) =

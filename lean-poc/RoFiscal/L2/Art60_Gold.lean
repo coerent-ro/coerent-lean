@@ -67,14 +67,12 @@ private def scopeIdArt60MidSuccessionDisabilityTiming : Nat := 60010512
 private def scopeIdArt60PreLaw104Inheritance : Nat := 60012020
 private def scopeIdArt60PreOug138SuspensiveReceipt : Nat := 60012024
 private def scopeIdArt60InvalidInheritanceChronology : Nat := 60010111
-private def scopeIdArt60Pre2023Proration : Nat := 60012023
 private def scopeIdArt60InvalidDisabilityPeriod : Nat := 60011225
 private def scopeIdArt60ZeroActiveDaysWithIncome : Nat := 60011226
 private def scopeIdArt60AlreadyAdjustedNorm : Nat := 60011227
 private def scopeIdArt60HistoricalRepealedSector : Nat := 60020250
 private def scopeIdArt60PreRdOrder2017 : Nat := 60032017
 private def scopeIdArt60RdTaxableExceedsGross : Nat := 60030001
-private def scopeIdArt60Pre2021Prosumer : Nat := 60062021
 private def scopeIdArt60DuplicateProsumerSite : Nat := 60060100
 private def scopeIdArt60ZeroPowerWithSales : Nat := 60060001
 
@@ -551,8 +549,8 @@ def evalArt60DisabilityExemption (inp : Art60DisabilityInput) : Verdict Art60Dis
     under `Art. 122(5)`, intersected strictly with active income-generating periods.
     Leaves tax figures `none` on ineligible categories rather than fabricating a 10% rate. -/
 def evalArt60DisabilityAnnualProration (inp : Art60AnnualProrationInput) : Verdict Art60AnnualProrationOutcome :=
-  if inp.fiscalYear < 2023 then
-    .blocked (.outOfScope scopeIdArt60Pre2023Proration)
+  if inp.fiscalYear < 2025 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
   else if !inp.disabilityIntervals.all validateDisabilityPeriod then
     .blocked (.conflict scopeIdArt60InvalidDisabilityPeriod 1225)
   else
@@ -769,8 +767,8 @@ private def prosumerFold (formElig : Bool) (sites : List ProsumerSiteSpec)
     Rejects `0 kW` plants with positive electricity sales as inconsistent. Sales outside `Art. 60 pct. 6`
     must be evaluated separately against `Energy Law 123/2012 Art. 73^1`. -/
 def evalArt60ProsumerExemption (inp : Art60ProsumerInput) : Verdict Art60ProsumerOutcome :=
-  if inp.fiscalYear < 2021 then
-    .blocked (.outOfScope scopeIdArt60Pre2021Prosumer)
+  if inp.fiscalYear < 2025 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
   else if !listUnique (inp.consumptionSites.map (·.siteId)) then
     .blocked (.outOfScope scopeIdArt60DuplicateProsumerSite)
   else if inp.consumptionSites.any (fun s => s.electricitySalesIncomeBani > 0 && s.installedPowerHundredthsKw == 0) then

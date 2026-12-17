@@ -101,7 +101,6 @@ def scopeIdArt68s3InvalidBnrRate         : Nat := 6803002
 def scopeIdArt69InvalidBnrRate           : Nat := 6900004
 def scopeIdArt69ZeroMinWage              : Nat := 6900006
 def scopeIdArt69NormsNotPublishedQ4      : Nat := 6900007
-def scopeIdArt72Pre2018Rate              : Nat := 7200001
 def scopeIdArt72PartialSourceIncome      : Nat := 7200003
 
 -- Conflict IDs
@@ -718,8 +717,8 @@ deriving DecidableEq, Repr
     income-only fiscal register and D212 May 25 state-budget payment). -/
 def evalArt72IpWithholding (inp : Art72IpWithholdingInput) : Verdict Art72IpWithholdingResult :=
   let (payYear, _, _) := Core.dayToYmd inp.paymentDay
-  if payYear < 2018 then
-    .blocked (.outOfScope scopeIdArt72Pre2018Rate)
+  if payYear < 2025 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
   else if inp.payeeKind == .individualCreatorOrHeir && inp.optedRealSystemArt73Active then
     .value {
       taxRoute := .redirectedToRealSystemArt73

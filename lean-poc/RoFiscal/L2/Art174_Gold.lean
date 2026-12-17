@@ -10,6 +10,7 @@ import RoFiscal.Generated.CF.T05
 import RoFiscal.Generated.CF.T06
 import RoFiscal.L3.CPFBridge
 import RoFiscal.L2.Art146_Gold
+import RoFiscal.Parameters.Income
 
 namespace RoFiscal.L2.Art174_Gold
 
@@ -115,6 +116,14 @@ def art174CassRate : Rate := { num := 10, den := 100, den_pos := by omega }
 def jan1MinWageBaniForYear (year : Nat) : Option Nat :=
   match RoFiscal.Parameters.Payroll.minimumGrossWage.on (ymd year 1 1) with
   | .inForce wage _ => some wage
+  | _ => none
+
+/-- `Art. 170(1)`: the cap of the annual CASS base of independent income for the income year, in
+    minimum wages, read from its dated schedule: 60 for income of 2025 and 72 from 2026
+    (`Legea 239/2025 Art. XII pct. 19`). Returns `none` for a year before the schedule starts. -/
+def healthContributionCeilingForYear (year : Nat) : Option Nat :=
+  match RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.on (ymd year 1 1) with
+  | .inForce ceiling _ => some ceiling
   | _ => none
 
 /-- On 1 January of 2025 and of 2026 the wage is the 4,050 lei of `HG 1506/2024`, on 1 January 2027
@@ -275,17 +284,22 @@ def art174_7_8_waiver (f : Art174IndependentFacts) (mw6 : Nat) : Option Bool :=
   else some false
 
 /-- `Art. 174(1)-(4), (6)-(12)` & `Art. 170(1), 156, 180`: Compute annual Bucket A (`Art. 155(1)(b)`) CASS
-    with the 2026 pinned 72-MW cap, Art. 174(2) loss/zero-income rule, Art. 174(4) exclusive-sports D212
+    with the cap of `Art. 170(1)` for the income year (60 minimum wages for 2025, 72 from 2026, read from
+    `healthContributionCeilingForYear`), Art. 174(2) loss/zero-income rule, Art. 174(4) exclusive-sports D212
     exemption (which turns on the payers' duty, not on the amount they withheld), Art. 174(6)-(8) 6-MW minimum
     top-up and statutory waivers, Art. 174(9) same-year Art. 180 contribution, Art. 174(10) sports withholding,
     Art. 174(11) over-72-MW recalculation and 10% PIT recapture, and Art. 174(12) CPF Art. 167/168 split.
-    The Art. 180(2) contribution is owed separately under Art. 182, so the D212 amount excludes it. -/
+    The Art. 180(2) contribution is owed separately under Art. 182, so the D212 amount excludes it.
+    Income of 2025 with sports receipts or sports withholding gets the status
+    `outsideSupported72MwCapYear`: the wording of `Art. 174(4), (5), (11)` for 2025 is not stored.
+    `Art. 174(7)` and `(8) lit. a)` apply to income of 2025 in their stored wording
+    (`Legea 141/2025 Art. II pct. 34-35, Art. VII alin. (1) lit. f)`). -/
 def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174IndependentFacts) : Art174IndependentResult :=
   let noRes (st : Art174IndependentStatus) (mwOpt rateOpt : Option Nat := none) : Art174IndependentResult := {
     status := st
     cassRatePct := rateOpt
     jan1MinWageBani := mwOpt
-    capMultiplierMw := if mwOpt.isSome then some 72 else none
+    capMultiplierMw := if mwOpt.isSome then healthContributionCeilingForYear f.incomeYear else none
     cappedAnnualBaseBani := none
     regularCass10ExactBani := none
     floorTopUpArt174_6ExactBani := none
@@ -306,12 +320,15 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
     nominalD212DueDay := none
     adjustedD212DueDay := none
   }
-  if f.incomeYear < 2026 then
+  -- `Art. 174(4), (5), (11)` for income of 2025 are not stored. They concern sports contracts only, so
+  -- income of 2025 without sports amounts is computed with the cap of `Art. 170(1)` for that year.
+  if f.incomeYear < 2026 && (decide (0 < f.sportsContractGrossBani) ||
+      decide (0 < f.sportsCassWithheldByPayersBani)) then
     noRes .outsideSupported72MwCapYear
   else
-    match jan1MinWageBaniForYear f.incomeYear with
-    | none => noRes .outsideSupportedMinWageYear
-    | some mw =>
+    match jan1MinWageBaniForYear f.incomeYear, healthContributionCeilingForYear f.incomeYear with
+    | none, _ | _, none => noRes .outsideSupportedMinWageYear
+    | some mw, some ceiling =>
         if f.sportsCassWithheldByPayersBani > f.sportsContractGrossBani then
           noRes .sportsWithholdingExceedsSportsGross (some mw)
         else
@@ -319,9 +336,9 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
         | none => noRes .needsSameYearArt180OptionStatus (some mw)
         | some opted180 =>
             let mw6 : Nat := 6 * mw
-            let mw72 : Nat := 72 * mw
+            let mwCeiling : Nat := ceiling * mw
             let floorCass : Rat := art174CassRate.exactBani (mw6 : Bani)
-            let maxCapCass : Rat := art174CassRate.exactBani (mw72 : Bani)
+            let maxCapCass : Rat := art174CassRate.exactBani (mwCeiling : Bani)
             let withheld : Rat := (f.sportsCassWithheldByPayersBani : Rat)
             let art180Cass : Rat := if opted180 then floorCass else 0
             let totalPosBase : Nat := f.nonSportsIndependentNetOrLossBani.toNat + f.sportsContractGrossBani
@@ -332,7 +349,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
                 status := if opted180 then .calculatedD212Required else .lossOrZeroIncomeNoMandatoryCassArt174_2
                 cassRatePct := if opted180 then some 10 else none
                 jan1MinWageBani := some mw
-                capMultiplierMw := some 72
+                capMultiplierMw := some ceiling
                 cappedAnnualBaseBani := some 0
                 regularCass10ExactBani := some 0
                 floorTopUpArt174_6ExactBani := some 0
@@ -354,7 +371,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
                 adjustedD212DueDay := if opted180 then adjDay else none
               }
             else
-              let cappedBase : Nat := if totalPosBase ≤ mw72 then totalPosBase else mw72
+              let cappedBase : Nat := if totalPosBase ≤ mwCeiling then totalPosBase else mwCeiling
               let regCass : Rat := art174CassRate.exactBani (cappedBase : Bani)
               let waiverStep : Option (Option Bool) :=
                 if cappedBase ≥ mw6 || opted180 then some none
@@ -371,7 +388,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
                   let excess11 : Rat := if withheld ≤ maxCapCass then 0 else aboveDue
                   let offset167 : Rat := RatUtil.minRat excess11 (f.outstandingFiscalDebtsForOffsetArt167Bani : Rat)
                   let exemptIfPayersHadDuty : Bool :=
-                    f.nonSportsIndependentNetOrLossBani == 0 && f.sportsContractGrossBani ≤ mw72 &&
+                    f.nonSportsIndependentNetOrLossBani == 0 && f.sportsContractGrossBani ≤ mwCeiling &&
                     topUp == 0 && !opted180 && excess11 == 0
                   if exemptIfPayersHadDuty && f.allSportsPayersHadWithholdingDuty.isNone then
                     noRes .needsSportsPayerDutyConfirmation (some mw) (some 10)
@@ -390,7 +407,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
                         else .exclusiveSportsExemptPayerWithholdingDiffersArt174_4
                       cassRatePct := some 10
                       jan1MinWageBani := some mw
-                      capMultiplierMw := some 72
+                      capMultiplierMw := some ceiling
                       cappedAnnualBaseBani := some cappedBase
                       regularCass10ExactBani := some regCass
                       floorTopUpArt174_6ExactBani := some topUp
@@ -1279,8 +1296,8 @@ def art174StoredWordingFirstDay : Day := ymd 2026 1 1
 
 /-- Public rule of `evalArt174IndependentCassAndReconciliationForCoveredYear`.
     An income year before the first stored minimum wage (`HG 1506/2024`, 1 January 2025) is
-    blocked with `beforeCoverage`, and so is income of 2025 that needs the cap of `Art. 174`, with
-    `art174StoredWordingFirstDay`. -/
+    blocked with `beforeCoverage`, and so is income of 2025 with sports receipts or sports
+    withholding, with `art174StoredWordingFirstDay`. -/
 def evalArt174IndependentCassAndReconciliation (f : Art174IndependentFacts) : Verdict Art174IndependentResult :=
   (RoFiscal.Parameters.Payroll.minimumGrossWage.eval (ymd f.incomeYear 1 1)).bind fun _ =>
     let record := evalArt174IndependentCassAndReconciliationForCoveredYear f

@@ -625,6 +625,9 @@ deriving DecidableEq, Repr
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 67(1), (1^1), (2), 67^1 & 69^3`. -/
 def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art67_67s1Result :=
+  if inp.incomeYear < 2025 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else
   match inp.activityKind with
   | .liberalProfession none => .blocked (.missing [factKeyArt67LiberalSpecialLaw])
   | .liberalProfession (some hasLaw) =>
@@ -660,10 +663,8 @@ def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art6
         regimeRoute := route
       }
   | .accommodationServicesArt67_1s1 =>
-      if inp.incomeYear < 2025 then
-        .blocked (.beforeCoverage (ymd 2025 1 1))
       -- `Legea 239/2025 Art. XII pct. 3` introduced `Art. 67(1^1)` for income from 2026.
-      else if inp.incomeYear < 2026 then
+      if inp.incomeYear < 2026 then
         .blocked (.beforeCoverage law239WordingFirstDay)
       else
         let roSrc : Bool := inp.activityCarriedOnInRomaniaUnderLaw
@@ -691,8 +692,6 @@ def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art6
           routedToChapterXIArt69_3 := false
           regimeRoute := .outsideChapterII
         }
-      else if inp.incomeYear < 2025 then
-        .blocked (.beforeCoverage (ymd 2025 1 1))
       -- `Legea 239/2025 Art. XII pct. 3` introduced `Art. 67(1^1)` for income from 2026.
       else if inp.incomeYear < 2026 then
         .blocked (.beforeCoverage law239WordingFirstDay)
@@ -1155,7 +1154,7 @@ theorem art66_round_exact_multiple_of_100 (n : Nat) :
 /-- T2 (`Art. 67^1`): Independent production, commerce, or services carried on in Romania are
     Romanian-source regardless of whether paid from Romania or from abroad. -/
 theorem art67s1_ro_independent_source_invariant_to_foreign_payment
-    (yr : Nat) (assoc adj real : Bool) (fromAbroad : Bool) :
+    (yr : Nat) (assoc adj real : Bool) (fromAbroad : Bool) (hyr : 2025 ≤ yr) :
     evalArt67_67s1IndependentDefAndSource {
       incomeYear := yr
       activityKind := .services
@@ -1175,6 +1174,9 @@ theorem art67s1_ro_independent_source_invariant_to_foreign_payment
       routedToChapterXIArt69_3 := real
       regimeRoute := if real then .chapterIIRealSystemThenChapterXIArt69_3 else .incomeNormEligibilityUnresolvedArt69
     } := by
+  have hcov : ¬ (yr < 2025) := by omega
+  unfold evalArt67_67s1IndependentDefAndSource
+  simp only [hcov, ↓reduceIte]
   rfl
 
 /-- T3 (`Art. 71`): Any qualifying IP right is Romanian-source iff received from a Romanian resident

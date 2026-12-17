@@ -83,7 +83,6 @@ private def scopeIdArt133InvalidAnrpDeductedExceedsCost : Nat := 1330005
 private def scopeIdArt133InterestBeforeConstitution : Nat := 1330006
 private def scopeIdArt133SecuritiesOutsideTransition : Nat := 1330007
 private def scopeIdArt133SaleBeforeAcquisition : Nat := 1330008
-private def scopeIdArt133LossOffsetBefore2024 : Nat := 1330009
 private def scopeIdArt133LeaseObligationBefore2023 : Nat := 1330010
 private def scopeIdArt133TouristYearNot2025 : Nat := 1330011
 private def scopeIdArt133DismembermentBeforeQ4_2024 : Nat := 1330012
@@ -594,8 +593,8 @@ def evalArt133SecuritiesAndLosses2022_2024 (inp : Art133SecLossScenario) :
           cashRegisterCreditUsed2023ExactBani := some used
           cashRegisterExpenseConverted2024ExactBani := some (available - used) }
   | .multiVintage70PctSharedCap_27 year net vintages =>
-      if year < 2024 then
-        .blocked (.outOfScope scopeIdArt133LossOffsetBefore2024)
+      if year < 2025 then
+        .blocked (.beforeCoverage (ymd 2025 1 1))
       else if vintages.any (fun v => decide (year ≤ v.originYear)) then
         .blocked (.conflict scopeIdArt133BadLossVintageYear 13327)
       else
@@ -917,7 +916,7 @@ theorem art133_securities_and_loss_regressions :
     secLoss? (.multiVintage70PctSharedCap_27 2026 100000 [⟨2019, 500000⟩]) (fun r =>
       r.definitiveLossExactBani == some 430000 && r.lossCanCarryForward == some false) = true ∧
     evalArt133SecuritiesAndLosses2022_2024 (.multiVintage70PctSharedCap_27 2023 1000000 [⟨2020, 500000⟩]) =
-      .blocked (.outOfScope scopeIdArt133LossOffsetBefore2024) := by
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 private def leaseOption? (s : Art133LeaseOptionScenario) (p : Art133LeaseOptionResult → Bool) : Bool :=

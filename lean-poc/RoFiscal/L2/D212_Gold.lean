@@ -196,14 +196,45 @@ def statutoryDividendRatePctFor (d : DividendDistribution) : Verdict Nat :=
   else
     .value 16
 
-/-- For dividends distributed in 2025, 2026 and 2027 outside the interim exceptions, the percent the
-    annual return applies is the rate of the dated schedule. A changed schedule value for one of
-    these years makes this false, so the build stops until the annual return follows it. -/
-theorem statutoryDividendRatePctFor_scheduled :
-    ∀ year ∈ [2025, 2026, 2027],
-      (dividendRateForDistributedYear year).map (fun rate => rate.num * 100 / rate.den) =
-        statutoryDividendRatePctFor { grossBani := 0, distributedYear := year } := by
-  decide +kernel
+/-- The schedule gives the `10%` of `OUG 156/2024 Art. LXIV pct. 9` for dividends distributed in 2025
+    and the `16%` of `Legea 141/2025 Art. II pct. 5` from 1 January 2026, and nothing before 2025. -/
+theorem dividendTaxRate_eval (d : Day) :
+    RoFiscal.Parameters.Income.dividendTaxRate.eval d =
+      if d < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
+      else if d < ymd 2026 1 1 then .value { num := 1, den := 10, den_pos := by decide }
+      else .value { num := 4, den := 25, den_pos := by decide } := by
+  unfold Schedule.eval Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Income.dividendTaxRate, List.foldl,
+    Option.any_none, Bool.false_eq_true, ite_false]
+  by_cases h1 : d < ymd 2025 1 1
+  · simp [h1]
+  · by_cases h2 : d < ymd 2026 1 1
+    · have h3 : ¬ ymd 2026 1 1 ≤ d := Int.not_le.mpr h2
+      simp [h1, h2, h3]
+    · have h3 : ymd 2026 1 1 ≤ d := Int.not_lt.mp h2
+      simp [h1, h2, h3]
+
+/-- For dividends distributed in any year from 2025 outside the interim exceptions, the percent the
+    annual return applies is the rate of the dated schedule. `dividendRateForDistribution` takes its
+    percent from `statutoryDividendRatePctFor`, so it follows the schedule too. A changed schedule
+    value or a new step makes this false, so the build stops until the annual return follows it. -/
+theorem statutoryDividendRatePctFor_scheduled (year : Nat) (hyear : 2025 ≤ year) :
+    (dividendRateForDistributedYear year).map (fun rate => rate.num * 100 / rate.den) =
+      statutoryDividendRatePctFor { grossBani := 0, distributedYear := year } := by
+  unfold dividendRateForDistributedYear statutoryDividendRatePctFor
+  rw [dividendTaxRate_eval]
+  have hfrom : ¬ (ymd (year : Int) 1 1 < ymd 2025 1 1) := by
+    rcases Nat.eq_or_lt_of_le hyear with h | h
+    · subst h; decide
+    · exact Int.not_lt.mpr (Int.le_of_lt (ymd_jan1_lt (by omega)))
+  by_cases hlast : year ≤ 2025
+  · have hbefore : ymd (year : Int) 1 1 < ymd 2026 1 1 := ymd_jan1_lt (by omega)
+    simp [hfrom, hbefore, hlast, Verdict.map]
+  · have hafter : ¬ (ymd (year : Int) 1 1 < ymd 2026 1 1) := by
+      rcases Nat.eq_or_lt_of_le (Nat.succ_le_of_lt (Nat.lt_of_not_le hlast)) with h | h
+      · subst h; decide
+      · exact Int.not_lt.mpr (Int.le_of_lt (ymd_jan1_lt (by omega)))
+    simp [hfrom, hafter, hlast, Verdict.map]
 
 /-- Dividends distributed in 2024 are before the schedule's coverage. -/
 theorem dividendRateForDistributedYear_before_coverage :
