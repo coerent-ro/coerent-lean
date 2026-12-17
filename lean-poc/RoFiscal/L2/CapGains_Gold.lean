@@ -726,10 +726,21 @@ theorem brokerWithholdingRate_scheduled (d : Day) :
       simp only [h1, h2, h3, ↓reduceIte, Verdict.map]
       decide +kernel
 
-/-- Single-transaction resident-broker withholding tax (`Art. 97(8^1),(8^5)`). -/
-def evalBrokerGainWithholding (txDay : Day) (heldDays : Nat) (gainBani : Int) : Rat :=
-  if gainBani ≤ 0 then 0
-  else (brokerWithholdingRate txDay heldDays).exactBani gainBani
+/-- The `Art. 97(8^1)` rate on the day of the transfer, read from the two intermediary schedules: the
+    rate for a holding of at least `365` days, or the rate for a shorter one. A transfer day before the
+    schedules start blocks with `.beforeCoverage`. -/
+def evalBrokerWithholdingRate (txDay : Day) (heldDays : Nat) : Verdict Rate :=
+  if brokerLongTermDays ≤ heldDays then
+    RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate.eval txDay
+  else
+    RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate.eval txDay
+
+/-- Single-transaction resident-broker withholding tax (`Art. 97(8^1),(8^5)`) at the rate in force on
+    the day of the transfer. The day is tested first: a transfer before the schedules start blocks
+    with `.beforeCoverage`, also for a loss. A loss on a covered day bears no tax. -/
+def evalBrokerGainWithholding (txDay : Day) (heldDays : Nat) (gainBani : Int) : Verdict Rat :=
+  (evalBrokerWithholdingRate txDay heldDays).map fun rate =>
+    if gainBani ≤ 0 then 0 else rate.exactBani gainBani
 
 /-- One FIFO acquisition lot for a symbol (`Art. 97(8^1)` final sentence). Cost is pooled at symbol level! -/
 structure BrokerLot where
@@ -2126,7 +2137,7 @@ def otherSourceCoveredFrom : Day := RoFiscal.Parameters.Investment.otherSourceIn
     - `lit. k^1)` conditions advance withholding + D212 (`Art. 115(2^1), 116(1^1)`) vs final withholding
       (`Art. 115(2)`) on explicit `hasDocumentedNetAssessment : Option Bool`.
     - `lit. l)` applies `Art. 116(3^2)` proportional cost allocation across instalments.
-    - `lit. m)` crypto routes to `evalCryptoAnnual`. -/
+    - `lit. m)` crypto routes to `evalCryptoAnnualInForce`. -/
 def evalOtherSource (f : OtherSourceFacts) : Verdict OtherSourceResult :=
   match f.letter with
   | .m => .blocked (.outOfScope scopeOtherSourceUseCryptoEntrypoint)
@@ -2309,10 +2320,6 @@ theorem cryptoSaleFromNetGain_equiv (tx : CryptoSale) :
     gainOnCryptoSaleBani tx := by
   simp [gainOnCryptoSaleBani, cryptoSaleFromNetGain]
 
-/-- Statutory crypto tax rate (`10%` in 2025 -> `16%` in 2026+ per `Legea 239/2025 Art. XII pct. 13-14`). -/
-def cryptoGainsTaxRate (incomeYear : Nat) : Rate :=
-  if incomeYear < 2026 then rate10Pct else rate16Pct
-
 /-- The rate in force on gains from transfers of virtual currency in an income year, read from the
     dated schedule `virtualCurrencyGainTaxRate` on 1 January of that year: `10%` for gains of 2025
     (`Art. 116(2) lit. c)` as in force during 2025) and `16%` for gains from 1 January 2026
@@ -2360,40 +2367,20 @@ def cryptoAnnualAtRate (r : Rate) (txs : List CryptoSale) : CryptoAnnualResult :
     taxArt66RoundedBani := roundArt66HalfDownRat tax
     channel := if base ≤ 0 then .exemptZero else .selfAssessmentD212 }
 
-/-- Annual virtual-currency (`Art. 116(2^1)`) D212 tax at the rate of `cryptoGainsTaxRate`, with no
-    coverage check. `evalCryptoAnnualInForce` is the entry point that blocks a year before coverage. -/
-def evalCryptoAnnual (incomeYear : Nat) (txs : List CryptoSale) : CryptoAnnualResult :=
-  cryptoAnnualAtRate (cryptoGainsTaxRate incomeYear) txs
-
 /-- Gold entrypoint: annual virtual-currency (`Art. 116(2^1)`) D212 tax with `< 200 / ≤ 600` cliff at
     the rate in force for the income year. A year before the rate schedule starts blocks with
     `.beforeCoverage`. -/
 def evalCryptoAnnualInForce (incomeYear : Nat) (txs : List CryptoSale) : Verdict CryptoAnnualResult :=
   (evalCryptoGainsTaxRate incomeYear).map fun r => cryptoAnnualAtRate r txs
 
-/-- Gains of 2024 are before coverage. For gains of 2025, 2026 and 2027 the rate in force gives the
-    result of `evalCryptoAnnual`. A changed schedule value for one of these years makes this false,
-    so the build stops until `cryptoGainsTaxRate` follows it. -/
-theorem evalCryptoAnnualInForce_scheduled (txs : List CryptoSale) :
-    evalCryptoAnnualInForce 2024 txs = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    ∀ year ∈ [2025, 2026, 2027],
-      evalCryptoAnnualInForce year txs = .value (evalCryptoAnnual year txs) := by
-  have hrate : evalCryptoGainsTaxRate 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-      ∀ year ∈ [2025, 2026, 2027],
-        (evalCryptoGainsTaxRate year).map Rate.toRat = .value (cryptoGainsTaxRate year).toRat := by
-    decide +kernel
-  refine ⟨by simp [evalCryptoAnnualInForce, hrate.1, Verdict.map], ?_⟩
-  intro year hyear
-  have hyr := hrate.2 year hyear
-  unfold evalCryptoAnnualInForce evalCryptoAnnual
-  cases hr : evalCryptoGainsTaxRate year with
-  | blocked b => rw [hr] at hyr; simp [Verdict.map] at hyr
-  | ask q y n => rw [hr] at hyr; simp [Verdict.map] at hyr
-  | value r =>
-      rw [hr] at hyr
-      simp only [Verdict.map, Verdict.value.injEq] at hyr ⊢
-      unfold cryptoAnnualAtRate Rate.exactBani
-      rw [hyr]
+/-- Gains of 2024 are before coverage, gains of 2025 are taxed at `10%`, and gains of 2026 and 2027 at
+    `16%`. -/
+theorem evalCryptoGainsTaxRate_scheduled :
+    evalCryptoGainsTaxRate 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalCryptoGainsTaxRate 2025).map Rate.toRat = .value rate10Pct.toRat ∧
+    (evalCryptoGainsTaxRate 2026).map Rate.toRat = .value rate16Pct.toRat ∧
+    (evalCryptoGainsTaxRate 2027).map Rate.toRat = .value rate16Pct.toRat := by
+  decide +kernel
 
 /-! ### 8.2 Unidentified-Source Income (`Art. 117`) -/
 
@@ -2550,31 +2537,30 @@ theorem gold_broker_future_lot_always_blocks (l : BrokerLedger) (s : BrokerSaleF
       exact False.elim (Int.not_lt.mpr hle hfut)
   simp [Verdict.bind, hvalid, hall]
 
-/-- T3 (`Art. 97(8^1),(8^5)`): Universal 2026 broker reform scaling (`3x` long-term `1% -> 3%`,
-    `2x` short-term `3% -> 6%`) and zero tax on all broker losses. -/
-theorem gold_broker_2026_scaling_and_loss_zero (d25 d26 : Day) (hd25 : d25 < day2026ReformStart)
-    (hd26 : day2026ReformStart ≤ d26) (heldDays : Nat) (g : Int) :
-    (brokerLongTermDays ≤ heldDays →
-      evalBrokerGainWithholding d26 heldDays g = 3 * evalBrokerGainWithholding d25 heldDays g) ∧
-    (heldDays < brokerLongTermDays →
-      evalBrokerGainWithholding d26 heldDays g = 2 * evalBrokerGainWithholding d25 heldDays g) ∧
-    (g ≤ 0 → evalBrokerGainWithholding d26 heldDays g = 0) := by
-  have hnd26 : ¬(d26 < day2026ReformStart) := Int.not_lt.mpr hd26
-  refine ⟨?_, ?_, ?_⟩
-  · intro hlt
-    unfold evalBrokerGainWithholding brokerWithholdingRate
-    by_cases hg : g ≤ 0
-    · simp [hg]
-    · simp only [hg, hd25, hnd26, hlt, ↓reduceIte, Rate.exactBani, rate1Pct_toRat, rate3Pct_toRat]
-      grind
-  · intro hst
-    have hnot : ¬(brokerLongTermDays ≤ heldDays) := by omega
-    unfold evalBrokerGainWithholding brokerWithholdingRate
-    by_cases hg : g ≤ 0
-    · simp [hg]
-    · simp only [hg, hd25, hnd26, hnot, ↓reduceIte, Rate.exactBani, rate3Pct_toRat, rate6Pct_toRat]
-      grind
-  · intro hg; simp [evalBrokerGainWithholding, hg]
+/-- T3 (`Art. 97(8^1),(8^5)`): on every covered day the rate in force is `1%` or `3%` before
+    `2026-01-01` and `3%` or `6%` from that day, by the 365-day holding period, and a loss bears no tax. -/
+theorem gold_broker_2026_scaling_and_loss_zero (d : Day) (hcov : ymd 2025 1 1 ≤ d) (heldDays : Nat) (g : Int) :
+    (evalBrokerWithholdingRate d heldDays).map Rate.toRat =
+      .value (if d < day2026ReformStart then
+                (if brokerLongTermDays ≤ heldDays then rate1Pct.toRat else rate3Pct.toRat)
+              else (if brokerLongTermDays ≤ heldDays then rate3Pct.toRat else rate6Pct.toRat)) ∧
+    (g ≤ 0 → evalBrokerGainWithholding d heldDays g = .value 0) := by
+  have hnot : ¬ d < ymd 2025 1 1 := Int.not_lt.mpr hcov
+  obtain ⟨hlong, hshort⟩ := brokerWithholdingRate_scheduled d
+  obtain ⟨rLong, rShort, hL, hS⟩ := brokerRates_covered d hcov
+  constructor
+  · unfold evalBrokerWithholdingRate
+    by_cases hlt : brokerLongTermDays ≤ heldDays
+    · simp only [hlt, ↓reduceIte, hlong, hnot, brokerWithholdingRate, Nat.le_refl]
+      split <;> rfl
+    · have h0 : ¬ brokerLongTermDays ≤ 0 := by decide
+      simp only [hlt, ↓reduceIte, hshort, hnot, brokerWithholdingRate, h0]
+      split <;> rfl
+  · intro hg
+    unfold evalBrokerGainWithholding evalBrokerWithholdingRate
+    by_cases hlt : brokerLongTermDays ≤ heldDays
+    · simp [hlt, hL, Verdict.map, hg]
+    · simp [hlt, hS, Verdict.map, hg]
 
 private theorem sumActiveVintageBalances_insert (currentYear : Nat) (v : CapitalLossVintage)
     (vs : List CapitalLossVintage) :
@@ -3176,12 +3162,12 @@ theorem gold_real_estate_exempt_short_circuits (f : RealEstateFacts)
           simp [transferTaxRateArt111, hvalid, hchron, hnot, successionWithinTwoYearsVerdict, hinh, rate0Pct]
 
 /-- T12 (`Art. 116(2^1)`): Universal crypto bounds (`0 ≤ taxableBase ≤ totalPositiveGains`) AND
-    universal `2026` vs `2025` `16/10` tax scaling! -/
+    the tax at `16%` against the tax at `10%` on the same gains (`16/10` scaling). -/
 theorem gold_crypto_bounds_and_2026_scaling (txs : List CryptoSale) :
     0 ≤ cryptoAnnualTaxableGainsBani txs ∧
     cryptoAnnualTaxableGainsBani txs ≤ cryptoTotalGainsBani txs ∧
-    (evalCryptoAnnual 2026 txs).taxExactBani * 10 =
-      (evalCryptoAnnual 2025 txs).taxExactBani * 16 := by
+    (cryptoAnnualAtRate rate16Pct txs).taxExactBani * 10 =
+      (cryptoAnnualAtRate rate10Pct txs).taxExactBani * 16 := by
   have htot_nn : ∀ xs : List CryptoSale, 0 ≤ cryptoTotalGainsBani xs := by
     intro xs; induction xs with
     | nil => exact Int.le_refl 0
@@ -3209,12 +3195,11 @@ theorem gold_crypto_bounds_and_2026_scaling (txs : List CryptoSale) :
     · exact (hund_bounds txs).2
     · exact Int.le_refl _
   refine ⟨hbase_nn, hbase_le, ?_⟩
-  unfold evalCryptoAnnual cryptoAnnualAtRate cryptoGainsTaxRate
+  unfold cryptoAnnualAtRate
   dsimp only
   by_cases hb : cryptoAnnualTaxableGainsBani txs ≤ 0
   · simp [hb]
-  · simp only [hb, show ¬(2026 < 2026) by decide, show (2025 : Nat) < 2026 by decide, ↓reduceIte,
-      Rate.exactBani, rate10Pct_toRat, rate16Pct_toRat]
+  · simp only [hb, ↓reduceIte, Rate.exactBani, rate10Pct_toRat, rate16Pct_toRat]
     grind
 
 /-- T13 (`Art. 115(1^2),(2^1)` & `Art. 116(2)(b),(3^2)` / `Div 13` & `D12`): Universal ANRP `lit. k^1)`
@@ -3264,9 +3249,10 @@ theorem gold_art105_limits_and_timber_boundary :
 
 /-- Regression Div 1: Exact `Rat` + `Art. 66` half-down rounding on `183.50 lei` (`3%` = `550.5` bani -> `600` bani). -/
 theorem gold_reg_div01_rat_art66_exact :
-    let tax := evalBrokerGainWithholding (ymd 2026 3 1) 365 18350
-    tax = (1101 : Rat) / 2 ∧
-    roundArt66HalfDownRat tax = 600 := by
+    evalBrokerGainWithholding (ymd 2026 3 1) 365 18350 = .value ((1101 : Rat) / 2) ∧
+    roundArt66HalfDownRat ((1101 : Rat) / 2) = 600 ∧
+    evalBrokerGainWithholding (ymd 2024 12 31) 365 18350 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalBrokerGainWithholding (ymd 2024 12 31) 10 (-500) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- Regression Div 2: `8%` (protected 2024 interim) / `10%` (2025 & protected 2025 interim) / `16%` (2026+)
@@ -3563,10 +3549,11 @@ theorem gold_crypto_cliff_2026_verified :
       { salePriceBani := 19999, acquisitionPriceBani := 0, directFeesBani := 0 },
       { salePriceBani := 19999, acquisitionPriceBani := 0, directFeesBani := 0 },
       { salePriceBani :=     4, acquisitionPriceBani := 0, directFeesBani := 0 }]
-    (evalCryptoAnnual 2026 txsExempt).taxableBaseBani = 0 ∧
-    (evalCryptoAnnual 2026 txsExempt).taxExactBani = 0 ∧
-    (evalCryptoAnnual 2026 txsCliff).taxableBaseBani = 60001 ∧
-    (evalCryptoAnnual 2026 txsCliff).taxExactBani = (60001 : Rat) * (16 / 100) := by
+    (evalCryptoAnnualInForce 2026 txsExempt).map (·.taxableBaseBani) = .value 0 ∧
+    (evalCryptoAnnualInForce 2026 txsExempt).map (·.taxExactBani) = .value 0 ∧
+    (evalCryptoAnnualInForce 2026 txsCliff).map (·.taxableBaseBani) = .value 60001 ∧
+    (evalCryptoAnnualInForce 2026 txsCliff).map (·.taxExactBani) = .value ((60001 : Rat) * (16 / 100)) ∧
+    evalCryptoAnnualInForce 2024 txsCliff = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-! ## 11. Wave 3 Adversarial Audit Regression Proofs (`B1–B5` & `D1–D12`, `decide +kernel`) -/

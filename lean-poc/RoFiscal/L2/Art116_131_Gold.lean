@@ -211,7 +211,8 @@ private def maxDefensibleAnrpAdvanceBani : List Art116ClaimOperation → Nat
       clarifying omitted total claim entitlement rather than rejecting without a prompt.
     - Regularizes `lit. k^1)` against compatible actual advance tax withheld (`Art. 115(1^2),(2^1)` / `Art. 123(8)`),
       bounding claimed advances by the sum of defensible `Art. 115(1^2)` per-payment Art. 66-rounded amounts (zero receipts contribute 0).
-    - Delegates `lit. m)` crypto to `CapGains_Gold.evalCryptoAnnual` (`10%` pre-2026 / `16%` 2026+, `< 200 / ≤ 600` lei cliff).
+    - Computes `lit. m)` crypto with `CapGains_Gold.cryptoAnnualAtRate` at the rate of the schedule `virtualCurrencyGainTaxRate`
+      for the income year (`10%` for 2025, `16%` from 2026, `< 200 / ≤ 600` lei cliff).
     - Reports Art. 66 rounded net settlement (`netTaxPayableOrRefundArt66Bani`) separately from the exact intermediate,
       establishes state-budget payment by CPF Art. 75 adjusted May 25 (`Art. 116(5)`), and scopes `Art. 116(7)` register &
       accounting exemptions strictly to `Art. 116(1)` taxpayers (leaving `Art. 116(1^1)` bookkeeping basis outside `116(7)`). -/
@@ -360,7 +361,7 @@ def evalArt116OtherSourceD212 (inp : Art116OtherSourceInput) : Verdict Art116Oth
               }
     | .litMVirtualCurrencyArt116_2s1 txs =>
         Core.Verdict.bind (RoFiscal.Parameters.Income.virtualCurrencyGainTaxRate.eval (ymd (inp.incomeYear : Int) 1 1)) fun rate =>
-        let cr := evalCryptoAnnual inp.incomeYear txs
+        let cr := cryptoAnnualAtRate rate txs
         let ratePct : Nat := wholePercent rate
         let hasTaxable : Bool := 0 < cr.taxableBaseBani
         let dueV : Verdict (Option Day) :=

@@ -607,10 +607,10 @@ theorem inv10_capgains_art66_rounding_matches_core_and_l2_rounding :
         "description": "Art. 97(8^1) broker WHT transitions cleanly 1%/3% -> 3%/6% at 2026-01-01 and Title IV 10% rate matches Payroll & D212.",
         "code": """
 theorem inv11_capgains_broker_2026_transition_and_titleIV_10pct_consistency :
-    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2025 12 31) 365 100000 = 1000 ∧
-    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2025 12 31) 364 100000 = 3000 ∧
-    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2026 1 1) 365 100000 = 3000 ∧
-    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2026 1 1) 364 100000 = 6000 ∧
+    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2025 12 31) 365 100000 = .value 1000 ∧
+    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2025 12 31) 364 100000 = .value 3000 ∧
+    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2026 1 1) 365 100000 = .value 3000 ∧
+    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2026 1 1) 364 100000 = .value 6000 ∧
     RoFiscal.L2.CapGains_Gold.rate10Pct.toRat = RoFiscal.L2.D212_Gold.goldIncomeTaxRate.toRat ∧
     RoFiscal.L2.CapGains_Gold.rate10Pct.toRat = RoFiscal.L2.Payroll_Gold.pitSalaryRate.toRat := by
   decide +kernel
