@@ -238,6 +238,62 @@ def decimal_to_ron4(val: Decimal) -> int:
     return int(scaled)
 
 
+def parse_bnr_annual_eur_xml(meta: dict[str, Any], year: int, last_business_day: str) -> dict[str, Any]:
+    """Read the euro reference rate of the last business day from one of the bank's annual XML files.
+
+    Adds the text digest to `meta` and returns the fields of the feed record that come from the file."""
+    xml_bytes = Path(meta["raw_path"]).read_bytes()
+    meta["text_sha256"] = sha256_text(normalize_v1(xml_bytes.decode("utf-8")))
+    root = ET.fromstring(xml_bytes)
+    ns_bnr = {"b": "http://www.bnr.ro/xsd"}
+    publisher_el = root.find(".//b:Header/b:Publisher", ns_bnr)
+    pub_date_el = root.find(".//b:Header/b:PublishingDate", ns_bnr)
+    publisher = publisher_el.text.strip() if (publisher_el is not None and publisher_el.text) else ""
+    publishing_date = pub_date_el.text.strip() if (pub_date_el is not None and pub_date_el.text) else ""
+    require(
+        publisher == "National Bank of Romania",
+        f"Unexpected BNR XML Publisher: {publisher!r}",
+    )
+
+    def eur_of(cube: ET.Element) -> str:
+        return next(
+            (r.text.strip() for r in cube.findall("b:Rate", ns_bnr) if r.attrib.get("currency") == "EUR" and r.text),
+            "",
+        )
+
+    cubes = root.findall(".//b:Body/b:Cube", ns_bnr)
+    require(len(cubes) >= 240, f"Unexpectedly few business days in BNR {year} XML: {len(cubes)}")
+    last_date = cubes[-1].attrib.get("date", "")
+    require(last_date == last_business_day, f"Expected last BNR {year} date {last_business_day}, got {last_date!r}")
+    eur_rate_text = eur_of(cubes[-1])
+    return {
+        "publisher": publisher,
+        "publishing_date": publishing_date,
+        "xml_namespace": "http://www.bnr.ro/xsd",
+        f"total_{year}_business_days": len(cubes),
+        "first_business_day": cubes[0].attrib.get("date", ""),
+        "last_business_day": last_date,
+        "currency": "EUR",
+        "rate_str": eur_rate_text,
+        "ron4": decimal_to_ron4(Decimal(eur_rate_text)),
+        "last_5_business_days_eur": [{"date": c.attrib.get("date", ""), "eur": eur_of(c)} for c in cubes[-5:]],
+    }
+
+
+def add_bnr_year_end_feed(year: int, reuse_raw: bool) -> dict[str, Any]:
+    """Fetch the bank's annual XML of one year and add its year-end euro rate to the stored feeds.
+
+    The other feeds keep the record of their own fetch."""
+    url = f"https://curs.bnr.ro/files/xml/years/nbrfxrates{year}.xml"
+    meta = fetch_url(url, RAW_DIR / f"bnr_nbrfxrates{year}.xml", reuse_raw=reuse_raw)
+    feed = {**parse_bnr_annual_eur_xml(meta, year, f"{year}-12-31"), "source": meta}
+    meta["raw_path"] = str(Path(meta["raw_path"]).relative_to(ROOT))
+    fx_data = json.loads(OUT_FX.read_text(encoding="utf-8"))
+    fx_data["feeds"][f"bnr_{year}_annual_eur_xml"] = feed
+    OUT_FX.write_text(json.dumps(fx_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return feed
+
+
 def collect_fx_feeds(reuse_raw: bool) -> dict[str, Any]:
     """Part 1: Fetch, archive, hash, and verify official ECB and BNR primary FX feeds."""
     ecb_csv_url = (
@@ -305,35 +361,11 @@ def collect_fx_feeds(reuse_raw: bool) -> dict[str, Any]:
         f"Art. 310 arithmetic mismatch: 85000*rate={eur_85k_ron}, headroom={art310_headroom_ron}",
     )
 
-    # Parse BNR 2025 official annual XML
-    bnr_xml_bytes = Path(bnr_meta["raw_path"]).read_bytes()
-    bnr_meta["text_sha256"] = sha256_text(normalize_v1(bnr_xml_bytes.decode("utf-8")))
-    bnr_root = ET.fromstring(bnr_xml_bytes)
-    ns_bnr = {"b": "http://www.bnr.ro/xsd"}
-    publisher_el = bnr_root.find(".//b:Header/b:Publisher", ns_bnr)
-    pub_date_el = bnr_root.find(".//b:Header/b:PublishingDate", ns_bnr)
-    publisher = publisher_el.text.strip() if (publisher_el is not None and publisher_el.text) else ""
-    publishing_date = pub_date_el.text.strip() if (pub_date_el is not None and pub_date_el.text) else ""
+    bnr_2025 = parse_bnr_annual_eur_xml(bnr_meta, 2025, "2025-12-31")
+    bnr_eur_rate = Decimal(bnr_2025["rate_str"])
     require(
-        publisher == "National Bank of Romania",
-        f"Unexpected BNR XML Publisher: {publisher!r}",
-    )
-
-    cubes = bnr_root.findall(".//b:Body/b:Cube", ns_bnr)
-    require(len(cubes) >= 240, f"Unexpectedly few business days in BNR 2025 XML: {len(cubes)}")
-    last_cube = cubes[-1]
-    last_date = last_cube.attrib.get("date", "")
-    eur_rate_text = ""
-    for rate_el in last_cube.findall("b:Rate", ns_bnr):
-        if rate_el.attrib.get("currency") == "EUR":
-            eur_rate_text = (rate_el.text or "").strip()
-            break
-    require(last_date == "2025-12-31", f"Expected last BNR 2025 date 2025-12-31, got {last_date!r}")
-    bnr_eur_rate = Decimal(eur_rate_text)
-    bnr_eur_ron4 = decimal_to_ron4(bnr_eur_rate)
-    require(
-        bnr_eur_rate == Decimal("5.0985") and bnr_eur_ron4 == 50985,
-        f"BNR 2025-12-31 EUR mismatch: got {bnr_eur_rate} (ron4={bnr_eur_ron4}), expected 5.0985 (50985)",
+        bnr_eur_rate == Decimal("5.0985") and bnr_2025["ron4"] == 50985,
+        f"BNR 2025-12-31 EUR mismatch: got {bnr_eur_rate} (ron4={bnr_2025['ron4']}), expected 5.0985 (50985)",
     )
     eur_100k_ron = Decimal("100000") * bnr_eur_rate
     require(
@@ -371,25 +403,7 @@ def collect_fx_feeds(reuse_raw: bool) -> dict[str, Any]:
                 },
             },
             "bnr_2025_annual_eur_xml": {
-                "publisher": publisher,
-                "publishing_date": publishing_date,
-                "xml_namespace": "http://www.bnr.ro/xsd",
-                "total_2025_business_days": len(cubes),
-                "first_business_day": cubes[0].attrib.get("date", ""),
-                "last_business_day": last_date,
-                "currency": "EUR",
-                "rate_str": eur_rate_text,
-                "ron4": bnr_eur_ron4,
-                "last_5_business_days_eur": [
-                    {
-                        "date": c.attrib.get("date", ""),
-                        "eur": next(
-                            (r.text.strip() for r in c.findall("b:Rate", ns_bnr) if r.attrib.get("currency") == "EUR" and r.text),
-                            "",
-                        ),
-                    }
-                    for c in cubes[-5:]
-                ],
+                **bnr_2025,
                 "verified_calculations": {
                     "eur_100000_to_ron": f"{eur_100k_ron:.2f}",
                     "legal_basis": "Fiscal Code Art. 47(1)(c) microenterprise EUR 100,000 FY2026 threshold at 2025-12-31 BNR closing rate (5.0985 -> 509,850.00 RON)",
@@ -1064,10 +1078,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Fetch, archive, hash, and parse Batch A standalone acts and official FX feeds.")
     parser.add_argument("--reuse-raw", action="store_true", help="Reuse already downloaded raw files in data/raw/batch_a if present.")
     parser.add_argument("--acts-only", action="store_true", help="Only fetch/regenerate Batch A standalone acts (leave fx_official_feeds.json untouched).")
+    parser.add_argument("--bnr-year-end", type=int, metavar="YEAR", help="Only add the BNR year-end euro rate of YEAR to fx_official_feeds.json.")
     args = parser.parse_args()
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     OUT_ACTS.parent.mkdir(parents=True, exist_ok=True)
+
+    if args.bnr_year_end is not None:
+        feed = add_bnr_year_end_feed(args.bnr_year_end, reuse_raw=args.reuse_raw)
+        print(
+            f"BNR {args.bnr_year_end}: HTTP {feed['source']['http_status']} | {feed['source']['bytes']} B | "
+            f"raw={feed['source']['raw_sha256']} | {feed['last_business_day']} EUR={feed['rate_str']} (ron4={feed['ron4']})"
+        )
+        return
 
     if not args.acts_only:
         fx_data = collect_fx_feeds(reuse_raw=args.reuse_raw)

@@ -1,6 +1,7 @@
 -- ABOUTME: Formalizes Romanian Fiscal Code Arts. 94(1)-(10) and 97(1)-(8^5) for securities, investment gold, interest, dividends, liquidation, and broker withholding.
 -- ABOUTME: Covers gain/loss formulas, Art. 94(10)(a)-(f) timing/responsibility, Art. 97(4) regularization, per-symbol WAC/FIFO isolation, derivative definitive losses, and CPF deadlines.
 
+import RoFiscal.Core.Dated
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
@@ -8,6 +9,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
 import RoFiscal.L2.CapGains_Gold
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Income
 
 namespace RoFiscal.L2.Art94_97_Gold
 
@@ -73,7 +75,6 @@ private def scopeIdArt97RegPriorTaxMismatch : Nat := 9700402
 private def scopeIdArt97DivDualInterim : Nat := 9700701
 private def scopeIdArt97DivPaymentBeforeApproval : Nat := 9700702
 private def scopeIdArt97DivPaidYearMismatch : Nat := 9700703
-private def scopeIdArt97DivInterimBeforeYear : Nat := 9700704
 private def scopeIdArt97BrokerNonQualifyingIntermediary : Nat := 9708101
 private def scopeIdArt97BrokerGoldExcluded : Nat := 9708102
 private def scopeIdArt97BrokerInvalidQty : Nat := 9708103
@@ -507,19 +508,18 @@ private def emptyInterestResult (st : Art97InterestStatus) : Art97InterestResult
     taxIsFinal := none
     remittanceDueDay := none }
 
-/-- The distribution determines the rate (OUG 156/2024 Art. LXV and Law 141/2025
-    Art. VII(1)(c),(2)). Payment determines the Art. 97(8) withholding date. -/
+/-- The distribution determines the rate: the one in force on the distribution day, read from its dated
+    schedule (OUG 156/2024 Art. LXIV pct. 9 and Art. LXV(4), Law 141/2025 Art. II pct. 5 and
+    Art. VII(1)(c)). A distribution before the first stored rate is blocked with `beforeCoverage`. Interim
+    dividends keep the rate of the year whose interim statements carry them: 8% for statements compiled
+    during 2024 (OUG 156/2024 Art. LXV(5)) and 10% for statements compiled during 2025 (Law 141/2025
+    Art. VII(2)). Payment determines the Art. 97(8) withholding date. -/
 private def dividendRateVerdict (distDay : Day) (prot24 prot25 : Bool) : Verdict Rate :=
   if prot24 && prot25 then
     .blocked (.conflict scopeIdArt97DivDualInterim 97)
-  else if distDay < day2024Start then
-    .blocked (.missing [.historicalText 97 7])
-  else if prot25 && distDay < dayOug156Start then
-    .blocked (.conflict scopeIdArt97DivInterimBeforeYear 97)
   else
-    .value (if prot24 || distDay < dayOug156Start then rate8Pct
-      else if prot25 || distDay < day2026ReformStart then rate10Pct
-      else rate16Pct)
+    Core.Verdict.bind (RoFiscal.Parameters.Income.dividendTaxRate.eval distDay) fun rateOnDay =>
+      .value (if prot24 then rate8Pct else if prot25 then rate10Pct else rateOnDay)
 
 /-- The date alone cannot establish priority when payment and return occur on the
     same day. An outstanding loan can also be evidenced without a return date. -/

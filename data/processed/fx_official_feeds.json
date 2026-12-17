@@ -100,6 +100,51 @@
         "text_sha256": "cc517d08522b7c7515fac4f0b187929349f17253ad4bdc1576c8c072031352a3"
       },
       "endpoint_note": "www.bnr.ro/files/xml/years/nbrfxrates2025.xml returns the BNR HTML SPA shell; curs.bnr.ro/files/xml/years/nbrfxrates2025.xml is BNR's official XML feed endpoint (HTTP 200 text/xml)."
+    },
+    "bnr_2024_annual_eur_xml": {
+      "publisher": "National Bank of Romania",
+      "publishing_date": "2024-12-31",
+      "xml_namespace": "http://www.bnr.ro/xsd",
+      "total_2024_business_days": 252,
+      "first_business_day": "2024-01-03",
+      "last_business_day": "2024-12-31",
+      "currency": "EUR",
+      "rate_str": "4.9741",
+      "ron4": 49741,
+      "last_5_business_days_eur": [
+        {
+          "date": "2024-12-23",
+          "eur": "4.9759"
+        },
+        {
+          "date": "2024-12-24",
+          "eur": "4.9748"
+        },
+        {
+          "date": "2024-12-27",
+          "eur": "4.9765"
+        },
+        {
+          "date": "2024-12-30",
+          "eur": "4.9764"
+        },
+        {
+          "date": "2024-12-31",
+          "eur": "4.9741"
+        }
+      ],
+      "source": {
+        "url": "https://curs.bnr.ro/files/xml/years/nbrfxrates2024.xml",
+        "final_url": "https://curs.bnr.ro/files/xml/years/nbrfxrates2024.xml",
+        "http_status": 200,
+        "content_type": "text/xml",
+        "bytes": 349792,
+        "raw_path": "data/raw/batch_a/bnr_nbrfxrates2024.xml",
+        "raw_sha256": "c4397e7f9c31390e449061844ad9f6a03c88bc35e6e88d4f7873760de5ecf2b4",
+        "fetched_at_utc": "2026-12-17T13:04:38.666913+00:00",
+        "reused_local": false,
+        "text_sha256": "148935f34f6d35b2501e320774bbf7277e45d0af2109662592f67bf72ed643ad"
+      }
     }
   }
 }
