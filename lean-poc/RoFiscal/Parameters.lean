@@ -5,5 +5,6 @@ import RoFiscal.Parameters.Companies
 import RoFiscal.Parameters.ExchangeRates
 import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Investment
+import RoFiscal.Parameters.LocalTaxes
 import RoFiscal.Parameters.Payroll
 import RoFiscal.Parameters.Vat

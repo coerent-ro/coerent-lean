@@ -111,7 +111,9 @@ def evalArt460TaxableValue
     (source : Art460ValuationSource)
     (timelyAttachedAppraisalOpt : Option Art460TimelyAppraisalOverride := none) :
     Verdict Art460TaxableValueResult :=
-  if refYear != 2026 then
+  if refYear < firstCoveredTaxYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if refYear != 2026 then
     .blocked (.outOfScope refYear)
   else
     let refDay : Day := ymd 2025 12 31
@@ -286,7 +288,9 @@ def evalArt460RevaluationObligation
     (exemption : Art460BuildingExemptionKind)
     (priorValuation : Art460PriorValuationHistory)
     (submittedReport : Art460SubmittedReport) : Verdict Art460RevaluationResult :=
-  if refYear != 2026 then
+  if refYear < firstCoveredTaxYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if refYear != 2026 then
     .blocked (.outOfScope refYear)
   else
     Core.Verdict.bind (nextWorkingDayVerdict (ymd 2026 3 31)) fun due1 =>
@@ -580,7 +584,10 @@ def evalArt460CorporateTax
     (notice : Art460NoticeFacts)
     (homeRate businessRate : CouncilRate)
     (relief : BuildingRelief456 := .none) : Verdict Art460CorporateTaxResult :=
-  if refYear != 2026 then .blocked (.outOfScope refYear)
+  if refYear < firstCoveredTaxYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if refYear != 2026 then
+    .blocked (.outOfScope refYear)
   else
     Core.Verdict.bind (allocateCorporateBase baseSpec) fun rawBase =>
       -- Step 1: Check Art. 456(1) exemption & Art. 456(3) greenhouse/silo relief BEFORE CAEN 011-016 check!
@@ -731,7 +738,10 @@ def evalArt460OwnerTaxDifference
     (notice : Art460NoticeFacts)
     (homeRate businessRate : CouncilRate)
     (relief : BuildingRelief456 := .none) : Verdict Art460OwnerDifferenceResult :=
-  if refYear != 2026 then .blocked (.outOfScope refYear)
+  if refYear < firstCoveredTaxYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if refYear != 2026 then
+    .blocked (.outOfScope refYear)
   else if b.home < 0 || b.nonres < 0 || b.agricultural < 0 then .blocked (.conflict 460 460)
   else
     let agriMultV : Verdict (Option Rat) := match relief with
@@ -866,7 +876,7 @@ theorem art460_5_and_11_valuation_sources :
       (some ⟨250000, ymd 2025 12 31, some true, some true, some true⟩) =
       .blocked (.conflict 46005 46005) ∧
     evalArt460TaxableValue 2019 (.permittedWorksArt460_11 (some 420000) none) =
-      .blocked (.outOfScope 2019) := by
+      .blocked (.beforeCoverage (ymd 2026 1 1)) := by
   decide +kernel
 
 /-- **T2 (`Art. 460(6), (7), (7^1)` & `HG pct. 39`)**:
@@ -875,7 +885,7 @@ theorem art460_5_and_11_valuation_sources :
     - Future prior year 2027 blocks `.conflict 4606 4606` even with a timely 2025 report!
     - Valid prior-year late report carry-in (`2024-12-31` filed `2025-04-01`) makes 2026 `.current`!
     - Waiver with a submitted report returns `.waivedNotAssessed` (NEVER `.noReport`!)
-    - 2024 historical year blocks `.outOfScope 2024`! -/
+    - 2024 is before the stored text and blocks `.beforeCoverage`! -/
 theorem art460_6_7_7_1_revaluation_and_waivers :
     -- 2021 appraisal filed 2026-03-31 -> invalidValuationAsOfDate, stays stale!
     evalArt460RevaluationObligation 2026 .none .none (.effectiveInYear 2020)
@@ -903,7 +913,7 @@ theorem art460_6_7_7_1_revaluation_and_waivers :
       .value ⟨false, .finalBankruptcy, .finalBankruptcyArt460_7, ymd 2026 3 31, .waivedNotAssessed, none⟩ ∧
     -- Pre-2026 year -> outOfScope!
     evalArt460RevaluationObligation 2024 .none .none .noValuationInLastFiveYears .noReportSubmitted =
-      .blocked (.outOfScope 2024) := by
+      .blocked (.beforeCoverage (ymd 2026 1 1)) := by
   decide +kernel
 
 /-- **T3 (`Art. 460(8)` notice applicability, `HG pct. 11(n)` rounding, `Art. 456(1)/(3)` precedence,
@@ -1000,6 +1010,6 @@ theorem art460_7_and_7_1_waive_update_obligation
     evalArt460RevaluationObligation 2026 .none .exemptArt456_1 prior rep =
       .value ⟨false, .exemptArt456_1, .exemptBuildingArt456_1Art460_7_1, ymd 2026 3 31, reportWaivedValidity rep, none⟩ := by
   have hdue : nextWorkingDayVerdict (ymd 2026 3 31) = .value (ymd 2026 3 31) := by decide +kernel
-  simp [evalArt460RevaluationObligation, hdue, Core.Verdict.bind]
+  simp [evalArt460RevaluationObligation, hdue, Core.Verdict.bind, firstCoveredTaxYear]
 
 end RoFiscal.L2.Art460_Gold

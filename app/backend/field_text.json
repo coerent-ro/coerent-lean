@@ -7325,20 +7325,24 @@
       "ro": "Proprietar unic persoană fizică în regim obișnuit"
     },
     "residential_rate_pct": {
-      "en": "2026 residential council rate (%)",
-      "ro": "Cota locală rezidențială pentru 2026 (%)"
+      "en": "Residential council rate of the tax year (%)",
+      "ro": "Cota locală rezidențială din anul fiscal (%)"
     },
     "business_rate_pct": {
-      "en": "2026 non-residential council rate (%)",
-      "ro": "Cota locală nerezidențială pentru 2026 (%)"
+      "en": "Non-residential council rate of the tax year (%)",
+      "ro": "Cota locală nerezidențială din anul fiscal (%)"
     },
     "prior_residential_rate_pct": {
-      "en": "2025 residential council rate (%)",
-      "ro": "Cota locală rezidențială pentru 2025 (%)"
+      "en": "Residential council rate of the floor year: 2025 for 2026, 2026 from 2027 (%)",
+      "ro": "Cota locală rezidențială din anul de comparație: 2025 pentru 2026, 2026 începând cu 2027 (%)"
     },
     "prior_business_rate_pct": {
-      "en": "2025 non-residential council rate (%)",
-      "ro": "Cota locală nerezidențială pentru 2025 (%)"
+      "en": "Non-residential council rate of the floor year: 2025 for 2026, 2026 from 2027 (%)",
+      "ro": "Cota locală nerezidențială din anul de comparație: 2025 pentru 2026, 2026 începând cu 2027 (%)"
+    },
+    "council_supplement_pct": {
+      "en": "Supplementary rate of the local council for 2027 (%)",
+      "ro": "Cota suplimentară a consiliului local pentru 2027 (%)"
     },
     "liquidation_kind": {
       "en": "Type of distribution",
@@ -7421,8 +7425,8 @@
       "ro": "Situația evaluării sau a scutirii"
     },
     "prior_valuation_year": {
-      "en": "Last effective update before 2026",
-      "ro": "Ultima actualizare aplicabilă înainte de 2026"
+      "en": "Last effective update before the tax year",
+      "ro": "Ultima actualizare aplicabilă înainte de anul fiscal"
     },
     "valuation_reference_year": {
       "en": "Reference year of the new valuation",
@@ -14957,8 +14961,8 @@
       "ro": "În ce zonă fiscală se află proprietatea? Verifică harta zonelor fiscale a primăriei sau decizia de impunere."
     },
     "property_eligible": {
-      "en": "On 31 December 2025, were you the sole owner as an individual, with no relief or individual penalty? For a home, confirm that only ordinary residential floors are included.",
-      "ro": "La 31 decembrie 2025 erai proprietar unic, persoană fizică, fără scutiri, reduceri sau penalizări individuale? Pentru locuință, confirmă că incluzi doar niveluri rezidențiale obișnuite."
+      "en": "On 31 December of the year before the tax year, were you the sole owner as an individual, with no relief or individual penalty? For a home, confirm that only ordinary residential floors are included.",
+      "ro": "La 31 decembrie a anului dinaintea anului fiscal erai proprietar unic, persoană fizică, fără scutiri, reduceri sau penalizări individuale? Pentru locuință, confirmă că incluzi doar niveluri rezidențiale obișnuite."
     },
     "home_sqm": {
       "en": "How many square metres does the home cover across all floors?",
@@ -15189,8 +15193,8 @@
       "ro": "Evaluarea este la zi pentru 2026 sau se aplică o excepție?"
     },
     "prior_valuation_year": {
-      "en": "When was the taxable value last updated before 2026?",
-      "ro": "În ce an a fost actualizată ultima dată valoarea impozabilă înainte de 2026?"
+      "en": "When was the taxable value last updated before the tax year?",
+      "ro": "În ce an a fost actualizată ultima dată valoarea impozabilă înainte de anul fiscal?"
     },
     "valuation_reference_year": {
       "en": "Which year does the new valuation refer to?",
@@ -15209,12 +15213,24 @@
       "ro": "Când a primit firma notificarea de reevaluare?"
     },
     "residential_rate_pct": {
-      "en": "What residential rate did the council set for 2026?",
-      "ro": "Ce cotă rezidențială a stabilit consiliul local pentru 2026?"
+      "en": "What residential rate did the council set for the tax year?",
+      "ro": "Ce cotă rezidențială a stabilit consiliul local pentru anul fiscal?"
     },
     "business_rate_pct": {
-      "en": "What non-residential rate did the council set for 2026?",
-      "ro": "Ce cotă nerezidențială a stabilit consiliul local pentru 2026?"
+      "en": "What non-residential rate did the council set for the tax year?",
+      "ro": "Ce cotă nerezidențială a stabilit consiliul local pentru anul fiscal?"
+    },
+    "prior_residential_rate_pct": {
+      "en": "What residential rate did the council set for the floor year (2025 for a 2026 tax, 2026 from 2027)?",
+      "ro": "Ce cotă rezidențială a stabilit consiliul local pentru anul de comparație (2025 pentru impozitul din 2026, 2026 începând cu 2027)?"
+    },
+    "prior_business_rate_pct": {
+      "en": "What non-residential rate did the council set for the floor year (2025 for a 2026 tax, 2026 from 2027)?",
+      "ro": "Ce cotă nerezidențială a stabilit consiliul local pentru anul de comparație (2025 pentru impozitul din 2026, 2026 începând cu 2027)?"
+    },
+    "council_supplement_pct": {
+      "en": "Which supplementary rate did your local council adopt for 2027 under OUG 52/2026: 7.3%, or none (0)?",
+      "ro": "Ce cotă suplimentară a adoptat consiliul local pentru 2027 potrivit OUG 52/2026: 7,3% sau niciuna (0)?"
     },
     "monthly_depreciation_lei": {
       "en": "How much depreciation do you have for one month before the cap?",
