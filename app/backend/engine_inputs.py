@@ -302,11 +302,9 @@ class D212Input(FactInput):
 
     @model_validator(mode="after")
     def _check_d212_fact_consistency(self) -> "D212Input":
-        owes_cas_all_year = not self.cas_exemption().whole_year and self.pension_lei == 0
+        self.cas_exemption()  # Refuses pension facts that are missing or contradict each other.
         if self.rents_net_lei and self.rents_pit_method is None:
             raise ValueError("Positive ordinary rent requires rents_pit_method. Use self_assessed for Art. 84^1(8).")
-        if self.cas_elected_lei is not None and owes_cas_all_year and self.cas_elected_lei < 48600:
-            raise ValueError("A full-year elected CAS base must reach 12 January wages. Omit for statutory assessment.")
         for dividend in self.dividends:
             fy = dividend.distributing_entity_fy_start_year
             if fy is not None and fy not in (dividend.distributed_year - 1, dividend.distributed_year):

@@ -223,7 +223,7 @@ inductive Art151MidYearExemptionGround where
   | art150_2BecomesSalariedEmployee
 deriving DecidableEq, Repr
 
-/-- Outcome status for `evalArt151AnnualSelfAssessment`. -/
+/-- Outcome status for `evalArt151AnnualSelfAssessmentForCoveredYear`. -/
 inductive Art151AnnualStatus where
   | calculated
   | calculatedNominalOnlyOutsideCalendarRange
@@ -249,7 +249,7 @@ inductive Art151AnnualStatus where
   | outsideSupportedMinWageYear
 deriving DecidableEq, Repr
 
-/-- Inputs for `evalArt151AnnualSelfAssessment` (`Art. 151(1)-(4), (12)-(13)` & `Arts. 148, 150, 122(3)`).
+/-- Inputs for `evalArt151AnnualSelfAssessmentForCoveredYear` (`Art. 151(1)-(4), (12)-(13)` & `Arts. 148, 150, 122(3)`).
     All supplied amounts must fall within Romanian CAS scope under Art. 137 and applicable EU/treaty coordination. -/
 structure Art151AnnualFacts where
   incomeYear : Nat
@@ -270,7 +270,7 @@ structure Art151AnnualFacts where
   advanceCasPaidBeforeDueDateBani : Nat
 deriving DecidableEq, Repr
 
-/-- Result for `evalArt151AnnualSelfAssessment`.
+/-- Result for `evalArt151AnnualSelfAssessmentForCoveredYear`.
     - `d212ConstitutesTaxClaimTitleArt151_12` is `some true` (statutory legal nature of the Art. 122 return
       under Law 207/2015, independent of whether this taxpayer has a filing duty);
     - `priorPaymentsNonRefundableArt151_4` is restricted strictly to advances below 12 MW, voluntary opt-ins,
@@ -299,7 +299,7 @@ deriving DecidableEq, Repr
     sports contracts and/or net IP income within Romanian CAS scope, enforcing source-specific Art. 150(1)/(2)
     exemptions, typed mid-year Art. 151(3) transitions with attribution bounds, D212 payer-settlement alignment
     (Instruction 45 / `mustFileD212`), narrow Art. 151(4) non-refundability, and May 25 D212 deadlines. -/
-def evalArt151AnnualSelfAssessment (f : Art151AnnualFacts) : Art151AnnualResult :=
+def evalArt151AnnualSelfAssessmentForCoveredYear (f : Art151AnnualFacts) : Art151AnnualResult :=
   let (nomDay, adjDay) := d212DueDatesForYear f.incomeYear
   let noRes (st : Art151AnnualStatus) (mwOpt incOpt floorOpt rateOpt : Option Nat := none)
       (showDue : Bool := false) : Art151AnnualResult := {
@@ -357,7 +357,7 @@ def evalArt151AnnualSelfAssessment (f : Art151AnnualFacts) : Art151AnnualResult 
       -- Preserve independently known chosen base and annual CAS due; certify D212 duty ONLY when
       -- lawful payer withholding could not possibly settle the floor (voluntary opt-in, no withholding
       -- source, or available gross sports + IP/0.6 below 25% of floor), keeping open otherwise to agree
-      -- with `evalArt151MultiSourceReconciliation`!
+      -- with `evalArt151MultiSourceReconciliationForCoveredYear`!
       { (noRes .excessWithholdingCreditRequiresCorrection (some mw) (some inc) (some floor) (some 25)
           withholdingCannotSettle) with
         chosenBaseValidatedBani := some chosen
@@ -614,7 +614,7 @@ inductive Art151WithholdingSourceKind where
   | otherNotWithholdingSubject
 deriving DecidableEq, Repr
 
-/-- Outcome status for `evalArt151SourceWithholdingAndD112`. -/
+/-- Outcome status for `evalArt151SourceWithholdingAndD112ForCoveredYear`. -/
 inductive Art151WithholdingStatus where
   | payerWithholdsAndFilesD112
   | payerWithholdsNominalOnlyOutsideCalendarRange
@@ -645,7 +645,7 @@ inductive Art151WithholdingStatus where
   | invalidPayerList
 deriving DecidableEq, Repr
 
-/-- Inputs for `evalArt151SourceWithholdingAndD112` (`Art. 151(5)-(8), (10)`). -/
+/-- Inputs for `evalArt151SourceWithholdingAndD112ForCoveredYear` (`Art. 151(5)-(8), (10)`). -/
 structure Art151WithholdingFacts where
   incomeYear : Nat
   withholdingMonth : Nat
@@ -661,14 +661,14 @@ structure Art151WithholdingFacts where
   agreedInstalmentWithholdingBani : Nat
 deriving DecidableEq, Repr
 
-/-- Statutory filing basis when `evalArt151SourceWithholdingAndD112` establishes a D212 duty,
+/-- Statutory filing basis when `evalArt151SourceWithholdingAndD112ForCoveredYear` establishes a D212 duty,
     strictly reserving Art. 151(10) for the all-low-estimates case. -/
 inductive Art151D212FilingBasis where
   | art151_10AllEstimatesBelow12Mw
   | art151_1GeneralOrPayerLevelReview
 deriving DecidableEq, Repr
 
-/-- Result for `evalArt151SourceWithholdingAndD112`. -/
+/-- Result for `evalArt151SourceWithholdingAndD112ForCoveredYear`. -/
 structure Art151WithholdingResult where
   status : Art151WithholdingStatus
   payerWithholdsAtSource : Option Bool
@@ -693,7 +693,7 @@ deriving DecidableEq, Repr
     enforce known cumulative `< 12 MW` bounds before selecting a designee, preserve statutory payer duties
     on contractual noncompliance, qualify multi-payer Art. 151(7) prospectively unless designated-payer
     12 MW realization is confirmed, refer excess prior YTD withholding, and omit D112 dates when 0 is withheld. -/
-def evalArt151SourceWithholdingAndD112 (f : Art151WithholdingFacts) : Art151WithholdingResult :=
+def evalArt151SourceWithholdingAndD112ForCoveredYear (f : Art151WithholdingFacts) : Art151WithholdingResult :=
   let mergedRaw := aggregatePayersDetailed f.payers
   -- Finding 1 (P2-1): Drop ONLY genuinely empty rows where BOTH estimate and ALL merged realized rows are 0;
   -- keep active zero-estimate payers whose realized income is omitted (`!allRealizedKnown`) or positive!
@@ -941,7 +941,7 @@ structure Art151ReconciliationSource where
   realizedAnnualBani : Nat
 deriving DecidableEq, Repr
 
-/-- Outcome status for `evalArt151MultiSourceReconciliation`. -/
+/-- Outcome status for `evalArt151MultiSourceReconciliationForCoveredYear`. -/
 inductive Art151ReconciliationStatus where
   | d212ReconciliationRequiredArt151_9
   | d212FilingRequiredArt151_10
@@ -965,7 +965,7 @@ inductive Art151ReconciliationStatus where
   | outsideSupportedMinWageYear
 deriving DecidableEq, Repr
 
-/-- Inputs for `evalArt151MultiSourceReconciliation` (`Art. 151(9), (10), (11)`). -/
+/-- Inputs for `evalArt151MultiSourceReconciliationForCoveredYear` (`Art. 151(9), (10), (11)`). -/
 structure Art151ReconciliationFacts where
   incomeYear : Nat
   exemptFullYearArt150_1 : Option Bool
@@ -980,7 +980,7 @@ structure Art151ReconciliationFacts where
   hasIndependentArt122D212Obligation : Option Bool := none
 deriving DecidableEq, Repr
 
-/-- Result for `evalArt151MultiSourceReconciliation`. -/
+/-- Result for `evalArt151MultiSourceReconciliationForCoveredYear`. -/
 structure Art151ReconciliationResult where
   status : Art151ReconciliationStatus
   mustFileD212 : Option Bool
@@ -1015,7 +1015,7 @@ private def addPayerGrossRow (acc : List (Nat × Nat × Nat)) (s : Art151Reconci
     withholding base and credit consistency (referring under-collection or excess for correction while
     preserving lawful partial credit in Art. 151(9)), preserve known deadlines when only chosen base is
     missing, and trigger Art. 151(11) withholding statements on qualifying payer + request + ANY Art. 122 D212 duty. -/
-def evalArt151MultiSourceReconciliation (f : Art151ReconciliationFacts) : Art151ReconciliationResult :=
+def evalArt151MultiSourceReconciliationForCoveredYear (f : Art151ReconciliationFacts) : Art151ReconciliationResult :=
   let (nomDay, adjDay) := d212DueDatesForYear f.incomeYear
   -- P2-3: Art. 151(11) binds Art. 72(2) IP payers and Art. 68^1(2) sports payers with positive realized income
   -- whenever the taxpayer must file D212 under Art. 122 and requests the statement — with NO employee carve-out!
@@ -1318,7 +1318,7 @@ def evalArt151MultiSourceReconciliation (f : Art151ReconciliationFacts) : Art151
 ## 6. Art. 151(11)-(16) — Tax Claim Title, Early Payment, Optional Budget-Law Bonus & CNPP Protocol
 -/
 
-/-- Outcome status for `evalArt151PaymentBonusAndCnppFramework`. -/
+/-- Outcome status for `evalArt151PaymentBonusAndCnppFrameworkForCoveredYear`. -/
 inductive Art151FrameworkStatus where
   | determinedWithBonus
   | determinedNoBonusGranted
@@ -1333,7 +1333,7 @@ inductive Art151FrameworkStatus where
   | invalidBonusRateExceeds10PctCap
 deriving DecidableEq, Repr
 
-/-- Inputs for `evalArt151PaymentBonusAndCnppFramework` (`Art. 151(11)-(16)`).
+/-- Inputs for `evalArt151PaymentBonusAndCnppFrameworkForCoveredYear` (`Art. 151(11)-(16)`).
     `budgetLawBonusRate` supports fractional percentages (e.g., `7.5%`) up to the statutory 10% ceiling. -/
 structure Art151FrameworkFacts where
   taxpayerMustFileD212 : Bool
@@ -1348,7 +1348,7 @@ structure Art151FrameworkFacts where
   hasQualifyingIpOrSportsPayer : Option Bool := none
 deriving DecidableEq
 
-/-- Result for `evalArt151PaymentBonusAndCnppFramework`.
+/-- Result for `evalArt151PaymentBonusAndCnppFrameworkForCoveredYear`.
     - `d212IsTaxClaimTitleArt151_12` is ALWAYS `true` (statutory property of the Art. 122 return itself under Law 207/2015);
     - `omfProcedureWindowDaysArt151_15` is `some 60` ONLY when an annual budget law grants a bonus (statutory duration
       from Part I Official Gazette publication, NOT an actual calendar deadline);
@@ -1376,7 +1376,7 @@ def art151MaxBonusRat : Rat := (10 : Rat) / (100 : Rat)
     2025-2032 holiday coverage), optional budget-law bonus up to 10% supporting fractional rates with
     short-circuit denial on failed conditions and no cap-exceeding rounding (`(14)`), 60-day OMF statutory
     duration gated on a granting budget law (`(15)`), and general ANAF-to-CNPP transmission mandate (`(16)`). -/
-def evalArt151PaymentBonusAndCnppFramework (f : Art151FrameworkFacts) : Art151FrameworkResult :=
+def evalArt151PaymentBonusAndCnppFrameworkForCoveredYear (f : Art151FrameworkFacts) : Art151FrameworkResult :=
   let (nomDay, adjDay) := d212DueDatesForYear f.incomeYear
   let stmtOpt : Option Bool :=
     if !f.taxpayerMustFileD212 || !f.taxpayerRequestedWithholdingStatement then some false
@@ -1470,10 +1470,10 @@ theorem art151_full_year_art150_1_exempt_zero_cas (f : Art151AnnualFacts)
     (hnomid : f.midYearArt150ExemptionMonth = none)
     (hnoground : f.midYearExemptionGround = none)
     (hnoset : f.settledUnderArt151_6_7Withholding ≠ some true) :
-    (evalArt151AnnualSelfAssessment f).status = .exemptFullYearArt150_1 ∧
-    (evalArt151AnnualSelfAssessment f).annualCasDueExactBani = some 0 ∧
-    (evalArt151AnnualSelfAssessment f).casRatePct = none ∧
-    (evalArt151AnnualSelfAssessment f).d212ConstitutesTaxClaimTitleArt151_12 = some true := by
+    (evalArt151AnnualSelfAssessmentForCoveredYear f).status = .exemptFullYearArt150_1 ∧
+    (evalArt151AnnualSelfAssessmentForCoveredYear f).annualCasDueExactBani = some 0 ∧
+    (evalArt151AnnualSelfAssessmentForCoveredYear f).casRatePct = none ∧
+    (evalArt151AnnualSelfAssessmentForCoveredYear f).d212ConstitutesTaxClaimTitleArt151_12 = some true := by
   have hent : (f.enteredMidYearArt150Exemption == some true) = false := by
     cases he : f.enteredMidYearArt150Exemption with
     | none => rfl
@@ -1489,16 +1489,16 @@ theorem art151_full_year_art150_1_exempt_zero_cas (f : Art151AnnualFacts)
   have h2025 := jan1MinWageBaniForYear_eq 2025 (Or.inl rfl)
   have h2026 := jan1MinWageBaniForYear_eq 2026 (Or.inr rfl)
   rcases hy with h | h <;>
-    simp [evalArt151AnnualSelfAssessment, h2025, h2026, h, hex, hent, hnomid, hnoground, hbeq]
+    simp [evalArt151AnnualSelfAssessmentForCoveredYear, h2025, h2026, h, hex, hent, hnomid, hnoground, hbeq]
 
 /-- Universal Art. 151(6)/(7) payer-merge invariant: splitting one payer `(pid, a + b)` into two rows
     `[(pid, a), (pid, b)]` produces the EXACT same source-withholding result. -/
 theorem art151_split_same_payer_equals_merged (y m : Nat) (sk : Art151WithholdingSourceKind)
     (ex : Option Bool) (pid a b : Nat) (des : Option Nat) (desReal : Option Bool)
     (realCum : Option Nat) (cl : Option Bool) (cb : Option Nat) (ytd agr : Nat) :
-    evalArt151SourceWithholdingAndD112 ⟨y, m, sk, ex, [⟨pid, a, none⟩, ⟨pid, b, none⟩], des, desReal, realCum, cl, cb, ytd, agr⟩ =
-    evalArt151SourceWithholdingAndD112 ⟨y, m, sk, ex, [⟨pid, a + b, none⟩], des, desReal, realCum, cl, cb, ytd, agr⟩ := by
-  simp [evalArt151SourceWithholdingAndD112, aggregatePayersDetailed, mergeDetailedPayerRow]
+    evalArt151SourceWithholdingAndD112ForCoveredYear ⟨y, m, sk, ex, [⟨pid, a, none⟩, ⟨pid, b, none⟩], des, desReal, realCum, cl, cb, ytd, agr⟩ =
+    evalArt151SourceWithholdingAndD112ForCoveredYear ⟨y, m, sk, ex, [⟨pid, a + b, none⟩], des, desReal, realCum, cl, cb, ytd, agr⟩ := by
+  simp [evalArt151SourceWithholdingAndD112ForCoveredYear, aggregatePayersDetailed, mergeDetailedPayerRow]
 
 /-- Universal Art. 151(9) reconciliation conservation: `max(0, due - withheld) + min(due, withheld) = due`. -/
 theorem art151_reconciliation_conservation (due withheld : Rat) :
@@ -1511,8 +1511,8 @@ theorem art151_reconciliation_conservation (due withheld : Rat) :
 /-- Universal Art. 151(12) tax-claim title invariant: `d212IsTaxClaimTitleArt151_12` is ALWAYS `true`,
     regardless of `taxpayerMustFileD212`. -/
 theorem art151_12_tax_claim_independent_of_filing_duty (f : Art151FrameworkFacts) :
-    (evalArt151PaymentBonusAndCnppFramework f).d212IsTaxClaimTitleArt151_12 = true := by
-  simp only [evalArt151PaymentBonusAndCnppFramework]
+    (evalArt151PaymentBonusAndCnppFrameworkForCoveredYear f).d212IsTaxClaimTitleArt151_12 = true := by
+  simp only [evalArt151PaymentBonusAndCnppFrameworkForCoveredYear]
   repeat (first | rfl | split)
 
 /-- Universal Art. 151(14) statutory bonus cap invariant: for post-OUG 128/2024 years (`≥ 2025`) with
@@ -1524,18 +1524,18 @@ theorem art151_14_bonus_exceeding_10pct_rejected (f : Art151FrameworkFacts)
     (hnoStmtWait : !(f.taxpayerMustFileD212 && f.taxpayerRequestedWithholdingStatement && f.hasQualifyingIpOrSportsPayer.isNone))
     (hgrant : f.annualBudgetLawGrantsBonus = some true)
     (hrate : ∃ r, f.budgetLawBonusRate = some r ∧ r.toRat > art151MaxBonusRat) :
-    (evalArt151PaymentBonusAndCnppFramework f).status = .invalidBonusRateExceeds10PctCap ∧
-    (evalArt151PaymentBonusAndCnppFramework f).bonusExactBani = none := by
+    (evalArt151PaymentBonusAndCnppFrameworkForCoveredYear f).status = .invalidBonusRateExceeds10PctCap ∧
+    (evalArt151PaymentBonusAndCnppFrameworkForCoveredYear f).bonusExactBani = none := by
   have hy1 : ¬ (f.incomeYear < 2025) := by omega
   have hw : (f.taxpayerMustFileD212 && f.taxpayerRequestedWithholdingStatement && f.hasQualifyingIpOrSportsPayer.isNone) = false := by
     cases h : (f.taxpayerMustFileD212 && f.taxpayerRequestedWithholdingStatement && f.hasQualifyingIpOrSportsPayer.isNone) <;> simp_all
   rcases hrate with ⟨r, hr, hgt⟩
   cases hsc : f.inArt148_1Or4Scope with
   | none =>
-      simp [evalArt151PaymentBonusAndCnppFramework, hy1, hw, hsc, hnopay, hgrant, hr, hgt]
+      simp [evalArt151PaymentBonusAndCnppFrameworkForCoveredYear, hy1, hw, hsc, hnopay, hgrant, hr, hgt]
   | some b =>
       cases b <;>
-        simp [evalArt151PaymentBonusAndCnppFramework, hy1, hw, hsc, hnopay, hgrant, hr, hgt]
+        simp [evalArt151PaymentBonusAndCnppFrameworkForCoveredYear, hy1, hw, hsc, hnopay, hgrant, hr, hgt]
 
 /-- Kernel-verified concrete regression suite covering all F1–F8 fixes across all four Art. 151 evaluators. -/
 theorem art151_core_examples :
@@ -1544,68 +1544,68 @@ theorem art151_core_examples :
     let r10 : Rate := { num := 10, den := 100, den_pos := by omega }
     -- F1: Both halves of Art. 151(10) required! Two 30k IP estimates without realized -> needsRealized;
     --     realized 40k -> below 12 MW (no D212); one 40k estimate with realized 48,600 -> Art. 151(10) D212!
-    let eF1NeedReal := evalArt151SourceWithholdingAndD112
+    let eF1NeedReal := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2026, 6, .intellectualPropertyArt72_2, some false, [⟨1, 3000000, none⟩, ⟨2, 3000000, none⟩], none, none, none, none, none, 0, 0⟩
-    let eF1Real40k := evalArt151SourceWithholdingAndD112
+    let eF1Real40k := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2026, 6, .intellectualPropertyArt72_2, some false, [⟨1, 3000000, none⟩, ⟨2, 3000000, none⟩], none, none, some 4000000, none, none, 0, 0⟩
-    let eF1Est40Real486 := evalArt151SourceWithholdingAndD112
+    let eF1Est40Real486 := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2026, 6, .intellectualPropertyArt72_2, some false, [⟨1, 4000000, none⟩], none, none, some 4860000, none, none, 0, 0⟩
-    let eF1PureIndepRec := evalArt151MultiSourceReconciliation
+    let eF1PureIndepRec := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2026, some false, none, 6000000, [], false, none, 0, some 4860000, true, some false⟩
     -- F2: Employee with 60k IP -> 0 on BOTH annual and reconciliation; employee with 60k sport -> 12,150;
     --     mid-year July salary with 10k IP + 60k independent -> mixed review (never 0!); 30k pre-exemption vs 0 annual -> rejected!
-    let eF2EmpIpRec := evalArt151MultiSourceReconciliation
+    let eF2EmpIpRec := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2026, some false, some true, 0, [⟨1, .intellectualPropertyArt72_2, some 3000000, 6000000⟩], false, none, 0, none, false, some false⟩
-    let eF2EmpSportRec := evalArt151MultiSourceReconciliation
+    let eF2EmpSportRec := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2026, some false, some true, 0, [⟨1, .sportsContractArt68_1_2, some 3000000, 6000000⟩], false, none, 0, some 4860000, false, some false⟩
-    let eF2MixedSal := evalArt151AnnualSelfAssessment
+    let eF2MixedSal := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2026, .fullYearActive, 6000000, 0, 1000000, some false, some false, some true, some 7, some .art150_2BecomesSalariedEmployee, some 1000000, false, none, 0, none, 0⟩
-    let eF2PreGtAnn := evalArt151AnnualSelfAssessment
+    let eF2PreGtAnn := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2026, .fullYearActive, 0, 0, 0, some false, none, some true, some 7, some .art150_1PensionOrOwnSystem, some 3000000, false, some 2430000, 0, none, 0⟩
     -- F3: Full payer-settled 60k IP (12,150 withheld) -> settledByPayerWithholdingNoD212 (mustFileD212=false);
     --     30k PFA + 10k IP + request + independent Art. 122 D212 -> statement = true!
-    let eF3Settled := evalArt151AnnualSelfAssessment
+    let eF3Settled := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2026, .fullYearActive, 0, 0, 6000000, some false, some false, some false, none, none, none, false, some 4860000, 1215000, some true, 0⟩
-    let eF3Stmt := evalArt151MultiSourceReconciliation
+    let eF3Stmt := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2026, some false, some false, 3000000, [⟨1, .intellectualPropertyArt72_2, some 1000000, 1000000⟩], false, none, 0, none, true, some true⟩
     -- F4: 60k income, 48.6k chosen, 1,000 advance -> non-refundable = false (matches evalArt151Cas!); below-12-MW advance -> true!
-    let eF4MandAdv := evalArt151AnnualSelfAssessment
+    let eF4MandAdv := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2026, .fullYearActive, 6000000, 0, 0, some false, none, some false, none, none, none, false, some 4860000, 0, none, 100000⟩
-    let eF4BelowAdv := evalArt151AnnualSelfAssessment
+    let eF4BelowAdv := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2026, .fullYearActive, 3000000, 0, 0, some false, none, some false, none, none, none, false, none, 0, none, 100000⟩
     -- F5: Missing clause preserves payerWithholdsAtSource = some true; conflicting sole-payer designation rejected!
-    let eF5NoClause := evalArt151SourceWithholdingAndD112
+    let eF5NoClause := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2026, 6, .intellectualPropertyArt72_2, some false, [⟨1, 6000000, none⟩], none, none, none, some false, none, 0, 0⟩
-    let eF5ConflictSole := evalArt151SourceWithholdingAndD112
+    let eF5ConflictSole := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2026, 6, .intellectualPropertyArt72_2, some false, [⟨1, 6000000, none⟩], some 2, none, none, some true, some 4860000, 0, 100000⟩
     -- F6: Unapplied 24.3k credit rejected; 100 withheld on 97.2k base rejected;
     --     prior 12,151 on 12,150 target rejected; lawful partial 6,000 credit in (9) preserved (leaves 18,300)!
-    let eF6Unapplied := evalArt151MultiSourceReconciliation
+    let eF6Unapplied := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2026, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, some 4000000, 10000000⟩], false, none, 2430000, some 9720000, false, some false⟩
-    let eF6Under := evalArt151MultiSourceReconciliation
+    let eF6Under := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2026, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, some 9720000, 9720000⟩], true, some 9720000, 10000, none, false, some false⟩
-    let eF6Partial9 := evalArt151MultiSourceReconciliation
+    let eF6Partial9 := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 5000000, [⟨1, .intellectualPropertyArt72_2, some 6000000, 6000000⟩], true, some 4860000, 600000, some 9720000, true, some true⟩
-    let eF6PriorOver := evalArt151SourceWithholdingAndD112
+    let eF6PriorOver := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false, [⟨1, 6000000, none⟩], none, none, none, some true, some 4860000, 1215100, 10000⟩
     -- F7 & F8: 2018 rejected; 2000 payment for 2025 rejected; 2036-05-26 on 2035 unresolved; 7.5% works;
     --          10% of 12,156 = 1,215.60 omits rounded (no 1,216!); failed conditions short-circuit without rate;
     --          no bonus omits 60-day OMF window; d212IsTaxClaimTitleArt151_12 = true even when mustFile = false!
-    let eF7Yr2018 := evalArt151PaymentBonusAndCnppFramework
+    let eF7Yr2018 := evalArt151PaymentBonusAndCnppFrameworkForCoveredYear
       ⟨false, 2018, some true, none, some false, none, none, none, false, some false⟩
-    let eF7Pay2000 := evalArt151PaymentBonusAndCnppFramework
+    let eF7Pay2000 := evalArt151PaymentBonusAndCnppFrameworkForCoveredYear
       ⟨true, 2025, some true, some (ymd 2000 1 1), some false, none, none, none, false, some false⟩
-    let eF7Yr2035 := evalArt151PaymentBonusAndCnppFramework
+    let eF7Yr2035 := evalArt151PaymentBonusAndCnppFrameworkForCoveredYear
       ⟨true, 2035, some true, some (ymd 2036 5 26), some false, none, none, none, false, some false⟩
-    let eF8Frac75 := evalArt151PaymentBonusAndCnppFramework
+    let eF8Frac75 := evalArt151PaymentBonusAndCnppFrameworkForCoveredYear
       ⟨true, 2025, some true, some (ymd 2026 4 15), some true, some r75, some 1000000, some true, false, some false⟩
-    let eF8Cap10 := evalArt151PaymentBonusAndCnppFramework
+    let eF8Cap10 := evalArt151PaymentBonusAndCnppFrameworkForCoveredYear
       ⟨true, 2025, some true, some (ymd 2026 4 15), some true, some r10, some 1215600, some true, false, some false⟩
-    let eF8FailCond := evalArt151PaymentBonusAndCnppFramework
+    let eF8FailCond := evalArt151PaymentBonusAndCnppFrameworkForCoveredYear
       ⟨true, 2025, some true, none, some true, none, none, some false, false, some false⟩
-    let eF8NoBonus := evalArt151PaymentBonusAndCnppFramework
+    let eF8NoBonus := evalArt151PaymentBonusAndCnppFrameworkForCoveredYear
       ⟨false, 2025, some true, none, some false, none, none, none, false, some false⟩
-    let eF8Bonus5 := evalArt151PaymentBonusAndCnppFramework
+    let eF8Bonus5 := evalArt151PaymentBonusAndCnppFrameworkForCoveredYear
       ⟨true, 2025, some true, some (ymd 2026 4 15), some true, some r5, some 1215000, some true, true, some true⟩
     eF1NeedReal.status = .noPayerWithholdingNeedsRealizedTotalForArt151_10 ∧
     eF1NeedReal.taxpayerMustFileD212 = none ∧
@@ -1647,42 +1647,42 @@ theorem art151_core_examples :
 /-- Kernel regressions for all 5 remaining review findings + narrow notes in `art_151_2e56fee1.md`. -/
 theorem art151_final_review_regressions :
     -- 1. Sports 60k fully settled -> settledByPayerWithholdingNoD212 (no D212); 100 withheld + settled=true -> rejected!
-    let eSportSettled := evalArt151AnnualSelfAssessment
+    let eSportSettled := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 0, 6000000, 0, some false, none, some false, none, none, none, false, some 4860000, 1215000, some true, 0⟩
-    let eContraSettle := evalArt151AnnualSelfAssessment
+    let eContraSettle := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 0, 6000000, 0, some false, none, some false, none, none, none, false, some 4860000, 10000, some true, 0⟩
-    let ePre80v60 := evalArt151AnnualSelfAssessment
+    let ePre80v60 := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2026, .fullYearActive, 6000000, 0, 0, some false, some false, some true, some 7, some .art150_2BecomesSalariedEmployee, some 8000000, false, some 4860000, 0, none, 0⟩
     -- 2. Claimed withholding must NOT override Art. 151(10) (40k->60k, 48599.99->48600, 45k->97.2k)
-    let eArt10Over1 := evalArt151MultiSourceReconciliation
+    let eArt10Over1 := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, some 4000000, 6000000⟩], true, some 4860000, 1215000, none, false, some false⟩
-    let eArt10Over2 := evalArt151MultiSourceReconciliation
+    let eArt10Over2 := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, some 4859999, 4860000⟩], true, some 4860000, 1215000, none, false, some false⟩
-    let eArt10Over3 := evalArt151MultiSourceReconciliation
+    let eArt10Over3 := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, some 4500000, 9720000⟩], true, some 4860000, 1215000, some 9720000, false, some false⟩
     -- 3. Early returns never certify unsupported credits (pensioner + 24.3k wh=false; 60k->40k + 30k credit; wb=100; wb=none)
-    let ePenCredBad := evalArt151MultiSourceReconciliation
+    let ePenCredBad := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some true, none, 0, [], false, none, 2430000, none, false, some false⟩
-    let eBelowOver30k := evalArt151MultiSourceReconciliation
+    let eBelowOver30k := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, some 6000000, 4000000⟩], true, some 4860000, 3000000, none, false, some false⟩
-    let eBelowBadBase := evalArt151MultiSourceReconciliation
+    let eBelowBadBase := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, some 6000000, 4000000⟩], true, some 10000, 2500, none, false, some false⟩
-    let eBelowNoBase := evalArt151MultiSourceReconciliation
+    let eBelowNoBase := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, some 6000000, 4000000⟩], true, none, 1215000, none, false, some false⟩
     -- 4. Art. 151(7): A=60k, B=30k, B designated & realized >= 12 MW -> accepted!; A >= 12 MW vs total 40k -> impossible!;
     --    prospective missing clause -> missingContractualClauseProspectiveArt151_7 & payerWithholdsAtSource = none!
-    let e151_7B := evalArt151SourceWithholdingAndD112
+    let e151_7B := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false, [⟨1, 6000000, none⟩, ⟨2, 3000000, none⟩], some 2, some true, some 7000000, some true, some 4860000, 0, 1215000⟩
-    let e151_7Imp := evalArt151SourceWithholdingAndD112
+    let e151_7Imp := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false, [⟨1, 6000000, none⟩, ⟨2, 3000000, none⟩], some 1, some true, some 4000000, some true, some 4860000, 0, 1215000⟩
-    let e151_7ProspMiss := evalArt151SourceWithholdingAndD112
+    let e151_7ProspMiss := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false, [⟨1, 6000000, none⟩, ⟨2, 3000000, none⟩], some 1, none, none, some false, none, 0, 0⟩
     -- 5. Missing evidence asks cleanly (never "Not applicable"): independent Art. 122 duty, payer eligibility, Art. 148 scope
-    let eMissIndep122 := evalArt151MultiSourceReconciliation
+    let eMissIndep122 := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 3000000, [⟨1, .intellectualPropertyArt72_2, some 1000000, 1000000⟩], false, none, 0, none, true, none⟩
-    let eMissQualPayer := evalArt151PaymentBonusAndCnppFramework
+    let eMissQualPayer := evalArt151PaymentBonusAndCnppFrameworkForCoveredYear
       ⟨true, 2025, some true, none, some false, none, none, none, true, none⟩
-    let eMissArt148 := evalArt151PaymentBonusAndCnppFramework
+    let eMissArt148 := evalArt151PaymentBonusAndCnppFrameworkForCoveredYear
       ⟨true, 2025, none, some (ymd 2026 4 15), some false, none, none, none, false, some false⟩
     eSportSettled.status = .settledByPayerWithholdingNoD212 ∧
     eSportSettled.mustFileD212ForCas = some false ∧
@@ -1716,40 +1716,40 @@ theorem art151_final_review_regressions :
 /-- Kernel regressions for all 5 remaining approval-pass items in `art_151_b170bef1.md`. -/
 theorem art151_approval_pass_regressions :
     -- 1. Independent activity alone 60k + 12,150 claimed payer withholding + settled=false/none -> rejected (never 0 payable!)
-    let ePfaNo := evalArt151AnnualSelfAssessment
+    let ePfaNo := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 6000000, 0, 0, some false, none, some false, none, none, none, false, some 4860000, 1215000, some false, 0⟩
-    let ePfaMiss := evalArt151AnnualSelfAssessment
+    let ePfaMiss := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 6000000, 0, 0, some false, none, some false, none, none, none, false, some 4860000, 1215000, none, 0⟩
     -- 1b. Only 60k sport + 100 withheld + settled=none/false -> referred (never 12,050 balance!)
-    let eSportPartial := evalArt151AnnualSelfAssessment
+    let eSportPartial := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 0, 6000000, 0, some false, none, some false, none, none, none, false, some 4860000, 10000, none, 0⟩
     -- 2. IP est 40k, real 60k, wh=false, 0 or 12,150 + leftover base 48,600 -> preserves D212 duty + 2026-05-25 deadline!
-    let eNoCash := evalArt151MultiSourceReconciliation
+    let eNoCash := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, some 4000000, 6000000⟩], false, some 4860000, 0, none, false, some false⟩
-    let eSmallFalse := evalArt151MultiSourceReconciliation
+    let eSmallFalse := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, some 4000000, 6000000⟩], false, some 4860000, 1215000, none, false, some false⟩
     -- 3. Sole IP est 40k & real 40k (or 0/0, or missing est) with applied=true, base 48,600 & 12,150 -> NO credit!
-    let eLowInelig := evalArt151MultiSourceReconciliation
+    let eLowInelig := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, some 4000000, 4000000⟩], true, some 4860000, 1215000, none, false, some false⟩
-    let eLowZero := evalArt151MultiSourceReconciliation
+    let eLowZero := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, some 0, 0⟩], true, some 4860000, 1215000, none, false, some false⟩
-    let eLowNoEst := evalArt151MultiSourceReconciliation
+    let eLowNoEst := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, none, 4000000⟩], true, some 4860000, 1215000, none, false, some false⟩
     -- 4. Multi-payer A(60k est, 30k real) + B(30k est, 30k real): neither reached 48,600 -> NO settlement, NO (9) top-up!
-    let eMultiSplit := evalArt151MultiSourceReconciliation
+    let eMultiSplit := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0,
        [⟨1, .intellectualPropertyArt72_2, some 6000000, 3000000⟩, ⟨2, .intellectualPropertyArt72_2, some 3000000, 3000000⟩],
        true, some 4860000, 1215000, none, false, some false⟩
-    let eMultiSplit24 := evalArt151MultiSourceReconciliation
+    let eMultiSplit24 := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 3720000,
        [⟨1, .intellectualPropertyArt72_2, some 6000000, 3000000⟩, ⟨2, .intellectualPropertyArt72_2, some 3000000, 3000000⟩],
        true, some 4860000, 1215000, some 9720000, false, some false⟩
-    let eMultiGood := evalArt151MultiSourceReconciliation
+    let eMultiGood := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0,
        [⟨1, .intellectualPropertyArt72_2, some 6000000, 1000000⟩, ⟨2, .intellectualPropertyArt72_2, some 3000000, 5000000⟩],
        true, some 4860000, 1215000, none, false, some false⟩
     -- 4b. Prospective with known annual total 40,000 or 48,599.99 and omitted realization -> NO prospective withholding or D112!
-    let eProspLow := evalArt151SourceWithholdingAndD112
+    let eProspLow := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false, [⟨1, 6000000, none⟩, ⟨2, 3000000, none⟩], some 2, none, some 4859999, some true, some 4860000, 0, 50000⟩
     ePfaNo.status = .inconsistentOrUndercollectedSettlementRequiresCorrection ∧
     ePfaNo.netD212PayableExactBani = none ∧
@@ -1789,29 +1789,29 @@ theorem art151_approval_pass_regressions :
     1) Token/zero sports payments cannot unlock 12,150 credit; ambiguous mixed/aggregate annual IP defers to reconciliation;
     2) Failed Art. 151(7) designation never reports Art. 151(10); decisive facts first on `knownHighBare` & `lownone`. -/
 theorem art151_final_2item_approval_regressions :
-    let eTinyOmit := evalArt151AnnualSelfAssessment
+    let eTinyOmit := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 5999900, 100, 0, some false, none, some false, none, none, none, false, some 4860000, 1215000, none, 0⟩
-    let eSmallest := evalArt151AnnualSelfAssessment
+    let eSmallest := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 6000000, 1, 0, some false, none, some false, none, none, none, false, some 4860000, 1215000, none, 0⟩
-    let eMultiAnnualNo := evalArt151AnnualSelfAssessment
+    let eMultiAnnualNo := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 3720000, 0, 6000000, some false, some false, some false, none, none, none, false, some 9720000, 1215000, some false, 0⟩
-    let eValidSport := evalArt151AnnualSelfAssessment
+    let eValidSport := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 0, 6000000, 0, some false, none, some false, none, none, none, false, some 4860000, 1215000, some true, 0⟩
-    let eBelowZeroSport := evalArt151MultiSourceReconciliation
+    let eBelowZeroSport := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, none, 0, [⟨1, .sportsContractArt68_1_2, some 6000000, 0⟩], true, some 4860000, 1215000, none, false, some false⟩
-    let eZeroSport := evalArt151MultiSourceReconciliation
+    let eZeroSport := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, none, 6000000, [⟨1, .sportsContractArt68_1_2, some 6000000, 0⟩], true, some 4860000, 1215000, none, false, some false⟩
-    let eTinyR24 := evalArt151MultiSourceReconciliation
+    let eTinyR24 := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, none, 9719900, [⟨1, .sportsContractArt68_1_2, some 6000000, 100⟩], true, some 4860000, 1215000, some 9720000, false, some false⟩
-    let eValidSportBelow12 := evalArt151MultiSourceReconciliation
+    let eValidSportBelow12 := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, none, 0, [⟨1, .sportsContractArt68_1_2, some 6000000, 4000000⟩], true, some 4860000, 1215000, none, false, some false⟩
-    let eHighLowBare := evalArt151SourceWithholdingAndD112
+    let eHighLowBare := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false, [⟨1, 6000000, none⟩, ⟨2, 3000000, none⟩], some 1, some false, some 6000000, none, none, 0, 0⟩
-    let eKnownHighBare := evalArt151MultiSourceReconciliation
+    let eKnownHighBare := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0,
        [⟨1, .intellectualPropertyArt72_2, some 6000000, 3000000⟩, ⟨2, .intellectualPropertyArt72_2, none, 3000000⟩],
        false, none, 0, some 4860000, false, some false⟩
-    let eLowNone := evalArt151SourceWithholdingAndD112
+    let eLowNone := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false, [⟨1, 6000000, none⟩, ⟨2, 3000000, none⟩], none, none, some 4859999, none, none, 0, 50000⟩
     eTinyOmit.status = .inconsistentOrUndercollectedSettlementRequiresCorrection ∧
     eTinyOmit.netD212PayableExactBani = none ∧
@@ -1859,21 +1859,21 @@ theorem art151_empty_ip_and_excess_credit_regressions :
     let ip0 := Art151ReconciliationSource.mk 1 .intellectualPropertyArt72_2 (some 0) 0
     let ipEst0Row := Art151ReconciliationSource.mk 1 .intellectualPropertyArt72_2 (some 6000000) 0
     let ipPosRow := Art151ReconciliationSource.mk 1 .intellectualPropertyArt72_2 (some 6000000) 1000000
-    let rPair0 := evalArt151MultiSourceReconciliation
+    let rPair0 := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, none, 0, [sp0, ip0], true, some 4860000, 1215000, none, false, some false⟩
-    let rPair60 := evalArt151MultiSourceReconciliation
+    let rPair60 := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, none, 6000000, [sp0, ip0], true, some 4860000, 1215000, none, false, some false⟩
-    let rPair60Rev := evalArt151MultiSourceReconciliation
+    let rPair60Rev := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 6000000, [ip0, sp0], true, some 4860000, 1215000, none, false, some false⟩
-    let rPair24 := evalArt151MultiSourceReconciliation
+    let rPair24 := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, none, 9719900, [sp1, ip0], true, some 4860000, 1215000, some 9720000, false, some false⟩
-    let rIpEst0Zero := evalArt151MultiSourceReconciliation
+    let rIpEst0Zero := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [ipEst0Row], true, some 4860000, 1215000, none, false, some false⟩
-    let rIpEst0Pfa := evalArt151MultiSourceReconciliation
+    let rIpEst0Pfa := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 6000000, [ipEst0Row], true, some 4860000, 1215000, none, false, some false⟩
-    let rIpPosControl := evalArt151MultiSourceReconciliation
+    let rIpPosControl := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [ipPosRow], true, some 4860000, 1215000, none, false, some false⟩
-    let rTinyOver := evalArt151AnnualSelfAssessment
+    let rTinyOver := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 5999900, 100, 0, some false, none, some false, none, none, none, false, some 4860000, 1215001, none, 0⟩
     rPair0.status = .invalidOrUndercollectedPayerWithholdingRequiresCorrection ∧
     rPair0.totalAnnualCasDueExactBani = some 0 ∧
@@ -1915,16 +1915,16 @@ theorem art151_gross_ceiling_exact_iff (wh sp ip : Nat) :
 /-- Universal P1-2 agreement theorem: for any 2025-2026 non-exempt taxpayer with total income in
     `[12 MW, 24 MW)` (`48,600 <= indep + ip < 97,200`) where a single qualifying IP payer validly
     withheld `12,150` on `48,600` (with `ip >= 7,290` net so `gross >= 12,150`), BOTH
-    `evalArt151AnnualSelfAssessment` (with confirmed settlement) AND `evalArt151MultiSourceReconciliation`
+    `evalArt151AnnualSelfAssessmentForCoveredYear` (with confirmed settlement) AND `evalArt151MultiSourceReconciliationForCoveredYear`
     agree on `mustFileD212 = some false`! -/
 theorem art151_annual_reconciliation_agree_below_24mw (y indep ip est : Nat)
     (hy : y = 2025 ∨ y = 2026)
     (hLow : 4860000 ≤ indep + ip) (hHigh : indep + ip < 9720000)
     (hEst : 4860000 ≤ est) (hIpGross : 3645000 ≤ 5 * ip) :
-    (evalArt151AnnualSelfAssessment
+    (evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨y, .fullYearActive, indep, 0, ip, some false, some false, some false, none, none, none,
        false, some 4860000, 1215000, some true, 0⟩).mustFileD212ForCas = some false ∧
-    (evalArt151MultiSourceReconciliation
+    (evalArt151MultiSourceReconciliationForCoveredYear
       ⟨y, some false, some false, indep, [⟨1, .intellectualPropertyArt72_2, some est, ip⟩],
        true, some 4860000, 1215000, none, false, some false⟩).mustFileD212 = some false := by
   have hIpPos : ip ≠ 0 := by omega
@@ -1939,9 +1939,9 @@ theorem art151_annual_reconciliation_agree_below_24mw (y indep ip est : Nat)
   have hCasEq : art151CasRate.exactBani (4860000 : Bani) = (1215000 : Rat) := by decide +kernel
   have hmw := jan1MinWageBaniForYear_eq y hy
   rcases hy with rfl | rfl <;>
-    exact ⟨by simp [evalArt151AnnualSelfAssessment, hmw, maxWithholdableGrossTimes3,
+    exact ⟨by simp [evalArt151AnnualSelfAssessmentForCoveredYear, hmw, maxWithholdableGrossTimes3,
                     hIpPos, hNotLt12, hNotGe24, hNotOverGross5, hFiveIpGt, hCasEq],
-           by simp [evalArt151MultiSourceReconciliation, hmw, aggregatePayersById,
+           by simp [evalArt151MultiSourceReconciliationForCoveredYear, hmw, aggregatePayersById,
                     mergePayerRow, addPayerGrossRow, addPayerGrossRow.go, maxWithholdableGrossTimes3,
                     hIpGt, hEstGt, hEst, hNotLt12, hNotGe24, hFiveIpNz, hFiveIpGt, hLeGross5, hCasEq]⟩
 
@@ -1950,72 +1950,72 @@ theorem art151_opus_final_regressions :
     -- P1-1: 0.01 lei (1 ban) realized IP MUST NOT unlock 12,150 credit (solo or with sports);
     --       48,600 net IP (81k gross) MUST NOT accept 100,000 withheld on 400,000 base in either evaluator;
     --       10,000 net IP (16,666.67 gross) with 12,150 withheld STILL passes!
-    let rBanSolo := evalArt151MultiSourceReconciliation
+    let rBanSolo := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 6000000, [⟨1, .intellectualPropertyArt72_2, some 6000000, 1⟩],
        true, some 4860000, 1215000, none, false, some false⟩
-    let rBanPair := evalArt151MultiSourceReconciliation
+    let rBanPair := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 6000000,
        [⟨1, .sportsContractArt68_1_2, some 6000000, 0⟩, ⟨1, .intellectualPropertyArt72_2, some 0, 1⟩],
        true, some 4860000, 1215000, none, false, some false⟩
-    let rBan24 := evalArt151MultiSourceReconciliation
+    let rBan24 := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 9719900,
        [⟨1, .sportsContractArt68_1_2, some 6000000, 100⟩, ⟨1, .intellectualPropertyArt72_2, some 0, 1⟩],
        true, some 4860000, 1215000, some 9720000, false, some false⟩
-    let rHugeRec := evalArt151MultiSourceReconciliation
+    let rHugeRec := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, some 4860000, 4860000⟩],
        true, some 40000000, 10000000, none, false, some false⟩
-    let rHugeAnn := evalArt151AnnualSelfAssessment
+    let rHugeAnn := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 0, 0, 4860000, some false, some false, some false, none, none, none,
        false, some 40000000, 10000000, some true, 0⟩
-    let rCtrl10k := evalArt151MultiSourceReconciliation
+    let rCtrl10k := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, some 6000000, 1000000⟩],
        true, some 4860000, 1215000, none, false, some false⟩
     -- P1-2: 10k indep + 60k IP + 12,150 withheld on 48.6k -> annual & reconciliation AGREE (no D212 when settled,
     --       open when unconfirmed or on 12,150.01 excess)!
-    let rAgreeRec := evalArt151MultiSourceReconciliation
+    let rAgreeRec := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 1000000, [⟨1, .intellectualPropertyArt72_2, some 6000000, 6000000⟩],
        true, some 4860000, 1215000, none, false, some false⟩
-    let rAgreeAnnTrue := evalArt151AnnualSelfAssessment
+    let rAgreeAnnTrue := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 1000000, 0, 6000000, some false, some false, some false, none, none, none,
        false, some 4860000, 1215000, some true, 0⟩
-    let rAgreeAnnNone := evalArt151AnnualSelfAssessment
+    let rAgreeAnnNone := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 1000000, 0, 6000000, some false, some false, some false, none, none, none,
        false, some 4860000, 1215000, none, 0⟩
-    let rAgreeAnnExc := evalArt151AnnualSelfAssessment
+    let rAgreeAnnExc := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 1000000, 0, 6000000, some false, some false, some false, none, none, none,
        false, some 4860000, 1215001, none, 0⟩
     -- P1-3: Omitted mid-year exemption asks (`needsMidYearArt150ExemptionCheck`), entered=true without month asks!
-    let rMidAsk := evalArt151AnnualSelfAssessment
+    let rMidAsk := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 6000000, 0, 0, some false, none, none, none, none, none,
        false, some 4860000, 0, none, 0⟩
-    let rMidMonthAsk := evalArt151AnnualSelfAssessment
+    let rMidMonthAsk := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 6000000, 0, 0, some false, none, some true, none, none, none,
        false, some 4860000, 0, none, 0⟩
     -- P2-1: Empty payer 2 (est 0, real 0) dropped before counting payers in BOTH reconciliation & withholding!
-    let rDropRec := evalArt151MultiSourceReconciliation
+    let rDropRec := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 2000000,
        [⟨1, .intellectualPropertyArt72_2, some 6000000, 4000000⟩,
         ⟨2, .intellectualPropertyArt72_2, some 0, 0⟩],
        true, some 4860000, 1215000, none, false, some false⟩
-    let rDropWh := evalArt151SourceWithholdingAndD112
+    let rDropWh := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false, [⟨1, 6000000, none⟩, ⟨2, 0, some 0⟩],
        none, none, none, some true, some 4860000, 1000000, 500000⟩
     -- P2-2: Sports 100k, base 97.2k, wh 100,001 AND 50k indep + 30k sports, wh 30,001 -> D212 stays open (`none`)!
-    let rTypo100k := evalArt151MultiSourceReconciliation
+    let rTypo100k := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, none, 0, [⟨1, .sportsContractArt68_1_2, some 10000000, 10000000⟩],
        true, some 9720000, 10000100, none, false, some false⟩
-    let rTypo30k := evalArt151MultiSourceReconciliation
+    let rTypo30k := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, none, 5000000, [⟨1, .sportsContractArt68_1_2, some 6000000, 3000000⟩],
        true, some 4860000, 3000100, none, false, some false⟩
     -- P2-3: IP 60k, pension from July, 30k pre-July, chosen 24.3k, payer withheld 6,075 -> accepted when settled, open when none!
-    let rMidWhSettled := evalArt151AnnualSelfAssessment
+    let rMidWhSettled := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 0, 0, 6000000, some false, some false, some true, some 7,
        some .art150_1PensionOrOwnSystem, some 3000000, false, some 2430000, 607500, some true, 0⟩
-    let rMidWhOpen := evalArt151AnnualSelfAssessment
+    let rMidWhOpen := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 0, 0, 6000000, some false, some false, some true, some 7,
        some .art150_1PensionOrOwnSystem, some 3000000, false, some 2430000, 607500, none, 0⟩
     -- P3-2: Reconciliation with withholding applied=true and 0 withheld -> invalid/undercollected (never normal (9)!)
-    let rZeroWh9 := evalArt151MultiSourceReconciliation
+    let rZeroWh9 := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 5000000, [⟨1, .intellectualPropertyArt72_2, some 6000000, 6000000⟩],
        true, some 4860000, 0, some 9720000, false, some false⟩
     rBanSolo.status = .invalidOrUndercollectedPayerWithholdingRequiresCorrection ∧
@@ -2049,51 +2049,51 @@ theorem art151_opus_final_regressions :
 /-- Kernel regressions for ALL 3 blocking findings + P3-1 pooling residual in Astra-3 review `art_151_e9332739.md`. -/
 theorem art151_astra3_final_regressions :
     -- Finding 1a (`Designate2x0` & `Designate1x0`): zero-estimate payer 2 without proven zero realization MUST NOT be dropped!
-    let rDes2x0 := evalArt151SourceWithholdingAndD112
+    let rDes2x0 := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false, [⟨1, 6000000, none⟩, ⟨2, 0, none⟩],
        some 2, some true, some 7000000, some true, some 4860000, 0, 50000⟩
-    let rDes1x0 := evalArt151SourceWithholdingAndD112
+    let rDes1x0 := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false, [⟨1, 6000000, none⟩, ⟨2, 0, none⟩],
        some 1, some false, some 7000000, some true, some 4860000, 0, 50000⟩
     -- Finding 1b (`AllZTrue` & `AllNTrue`): 0/0 or none/0 IP placeholder MUST NOT flip Art. 151(11) statement duty to true!
-    let rAllZ := evalArt151MultiSourceReconciliation
+    let rAllZ := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 6000000, [⟨1, .intellectualPropertyArt72_2, some 0, 0⟩],
        false, none, 0, some 4860000, true, some true⟩
-    let rAllN := evalArt151MultiSourceReconciliation
+    let rAllN := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 6000000, [⟨1, .intellectualPropertyArt72_2, none, 0⟩],
        false, none, 0, some 4860000, true, some true⟩
     -- Finding 2 (`PensionBanOver`, `SalaryBanOver`, equality 50,000, mixed mid-year deferral):
     --   60k annual IP, 30k pre-July -> max pre-event gross = 50,000.00! 50,000.01 rejected; 50,000.00 allowed!
-    let rPenOver := evalArt151AnnualSelfAssessment
+    let rPenOver := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 0, 0, 6000000, some false, some false, some true, some 7,
        some .art150_1PensionOrOwnSystem, some 3000000, false, some 20000004, 5000001, some true, 0⟩
-    let rSalOver := evalArt151AnnualSelfAssessment
+    let rSalOver := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 0, 0, 6000000, some false, some false, some true, some 7,
        some .art150_2BecomesSalariedEmployee, some 3000000, false, some 20000004, 5000001, some true, 0⟩
-    let rPenEq50k := evalArt151AnnualSelfAssessment
+    let rPenEq50k := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 0, 0, 6000000, some false, some false, some true, some 7,
        some .art150_1PensionOrOwnSystem, some 3000000, false, some 20000000, 5000000, some true, 0⟩
-    let rMixedMid := evalArt151AnnualSelfAssessment
+    let rMixedMid := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 4000000, 0, 6000000, some false, some false, some true, some 7,
        some .art150_1PensionOrOwnSystem, some 3000000, false, some 2430000, 607500, some true, 0⟩
     -- Finding 3 (`UnderBanAnnualNone`, `UnderBanAnnualFalse`, `UnderBanRec`, positive 24-MW control):
     --   10k indep + 60k IP (< 24 MW), chosen 60k (15k due), 14,999.99 withheld -> D212 & deadline stay open (`none`)!
-    let rUnderNone := evalArt151AnnualSelfAssessment
+    let rUnderNone := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 1000000, 0, 6000000, some false, some false, some false, none, none, none,
        false, some 6000000, 1499999, none, 0⟩
-    let rUnderFalse := evalArt151AnnualSelfAssessment
+    let rUnderFalse := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 1000000, 0, 6000000, some false, some false, some false, none, none, none,
        false, some 6000000, 1499999, some false, 0⟩
-    let rPos24 := evalArt151AnnualSelfAssessment
+    let rPos24 := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 3720000, 0, 6000000, some false, some false, some false, none, none, none,
        false, some 9720000, 1215000, none, 0⟩
     -- Residual Opus P3-1 (`Pool2x60000.01`, merged under A, solo A):
     --   Sports A 60k/60k + Sports B 10k/20k (< 48.6k): B cannot qualify and A cannot fund 60,000.01 -> rejected!
-    let rPoolSplit := evalArt151MultiSourceReconciliation
+    let rPoolSplit := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, none, 0,
        [⟨1, .sportsContractArt68_1_2, some 6000000, 6000000⟩, ⟨2, .sportsContractArt68_1_2, some 1000000, 2000000⟩],
        true, some 24000004, 6000001, none, false, some false⟩
-    let rPoolMerged := evalArt151MultiSourceReconciliation
+    let rPoolMerged := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, none, 0,
        [⟨1, .sportsContractArt68_1_2, some 6000000, 6000000⟩, ⟨1, .sportsContractArt68_1_2, some 1000000, 2000000⟩],
        true, some 24000004, 6000001, none, false, some false⟩
@@ -2123,70 +2123,70 @@ theorem art151_astra3_final_regressions :
 theorem art151_opus_final_p2_and_mutation_regressions :
     -- P2-1: Per-payer mismatch (A est 60k, realized 10k; B est 0, realized 60k; total 70k; A designated, flag=true)
     -- MUST use dedicated status and leave D212 OPEN (`none`), NEVER `some false`!
-    let rP2_1 := evalArt151SourceWithholdingAndD112
+    let rP2_1 := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false,
        [⟨1, 6000000, some 1000000⟩, ⟨2, 0, some 6000000⟩],
        some 1, some true, some 7000000, some true, some 4860000, 0, 50000⟩
     -- P2-2: Partly known payer B (two rows: 20k/30k and 20k/none) keeps realization open (NOT exact 30k!):
     --   flag=none -> prospective withholding 500, D212 open; flag=true -> definite withholding 500, D212 open;
     --   known partial >= 48.6k (50k + none) still proves 12 MW even with second row omitted!
-    let rP2_2None := evalArt151SourceWithholdingAndD112
+    let rP2_2None := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false,
        [⟨1, 6000000, some 1000000⟩, ⟨2, 2000000, some 3000000⟩, ⟨2, 2000000, none⟩],
        some 2, none, some 7000000, some true, some 4860000, 0, 50000⟩
-    let rP2_2True := evalArt151SourceWithholdingAndD112
+    let rP2_2True := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false,
        [⟨1, 6000000, some 1000000⟩, ⟨2, 2000000, some 3000000⟩, ⟨2, 2000000, none⟩],
        some 2, some true, some 7000000, some true, some 4860000, 0, 50000⟩
-    let rP2_2Proved := evalArt151SourceWithholdingAndD112
+    let rP2_2Proved := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false,
        [⟨1, 6000000, some 1000000⟩, ⟨2, 2000000, some 5000000⟩, ⟨2, 2000000, none⟩],
        some 2, none, some 7000000, some true, some 4860000, 0, 50000⟩
     -- P2-3: Employees with positive realized IP keep Art. 151(11) withholding statement duty when D212 is due!
-    let rP2_3EmpIndep := evalArt151MultiSourceReconciliation
+    let rP2_3EmpIndep := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some true, 6000000, [⟨1, .intellectualPropertyArt72_2, some 6000000, 6000000⟩],
        false, none, 0, some 4860000, true, some false⟩
-    let rP2_3EmpOnly := evalArt151MultiSourceReconciliation
+    let rP2_3EmpOnly := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some true, 0, [⟨1, .intellectualPropertyArt72_2, some 6000000, 6000000⟩],
        false, none, 0, none, true, some true⟩
-    let rP2_3EmpWrongWh := evalArt151MultiSourceReconciliation
+    let rP2_3EmpWrongWh := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some true, 0, [⟨1, .intellectualPropertyArt72_2, some 6000000, 6000000⟩],
        true, some 4860000, 1215000, none, true, some true⟩
     -- P3-1: Reconciliation omits D212 due date when mustFileD212 is unresolved (`none`)!
-    let rP3_1Noncomp := evalArt151MultiSourceReconciliation
+    let rP3_1Noncomp := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, some 6000000, 6000000⟩],
        false, none, 0, some 4860000, false, some false⟩
-    let rP3_1NeedEst := evalArt151MultiSourceReconciliation
+    let rP3_1NeedEst := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0, [⟨1, .intellectualPropertyArt72_2, none, 6000000⟩],
        true, some 4860000, 1215000, none, false, some false⟩
     -- P3-3: Per-payer realized sum > supplied cumulative total rejected with D212 open!
-    let rP3_3RowsGt := evalArt151SourceWithholdingAndD112
+    let rP3_3RowsGt := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false,
        [⟨1, 6000000, some 1000000⟩, ⟨2, 0, some 6000000⟩],
        some 2, some true, some 5000000, some true, some 4860000, 0, 50000⟩
-    let rP3_3NoDes := evalArt151SourceWithholdingAndD112
+    let rP3_3NoDes := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false,
        [⟨1, 6000000, none⟩, ⟨2, 0, some 6000000⟩],
        none, none, some 4000000, some true, some 4860000, 0, 50000⟩
     -- Mutation guard 4: Strong mixed-source witness where ONLY ineligible IP B (48,599.99 < 48.6k) can fund 60,000
     -- while eligible Sports A (50k >= 48.6k) cannot; bumping B to 48,600 (single row OR 48,599.99 + 0.01) qualifies!
-    let rMut12MwEq := evalArt151MultiSourceReconciliation
+    let rMut12MwEq := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, none, 0,
        [⟨1, .sportsContractArt68_1_2, some 6000000, 6000000⟩, ⟨2, .sportsContractArt68_1_2, some 1000000, 2000000⟩],
        true, some 24000000, 6000000, none, false, some false⟩
-    let rMut12MwFail := evalArt151MultiSourceReconciliation
+    let rMut12MwFail := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, none, 0,
        [⟨1, .sportsContractArt68_1_2, some 6000000, 3000000⟩, ⟨2, .sportsContractArt68_1_2, some 1000000, 3000000⟩],
        true, some 4860000, 1215000, none, false, some false⟩
-    let rMut12MwMixedDeny := evalArt151MultiSourceReconciliation
+    let rMut12MwMixedDeny := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0,
        [⟨1, .sportsContractArt68_1_2, some 6000000, 5000000⟩, ⟨2, .intellectualPropertyArt72_2, some 3000000, 4859999⟩],
        true, some 24000000, 6000000, none, false, some false⟩
-    let rMut12MwMixedOk := evalArt151MultiSourceReconciliation
+    let rMut12MwMixedOk := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0,
        [⟨1, .sportsContractArt68_1_2, some 6000000, 5000000⟩, ⟨2, .intellectualPropertyArt72_2, some 3000000, 4860000⟩],
        true, some 24000000, 6000000, none, false, some false⟩
-    let rMut12MwMixedSplitOk := evalArt151MultiSourceReconciliation
+    let rMut12MwMixedSplitOk := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 0,
        [⟨1, .sportsContractArt68_1_2, some 6000000, 5000000⟩,
         ⟨2, .intellectualPropertyArt72_2, some 3000000, 4859999⟩,
@@ -2225,33 +2225,33 @@ theorem art151_opus_final_p2_and_mutation_regressions :
     2) Opus P3-2 annual rule preserves 24,300 CAS with D212 & date open on 24,299.99 withheld without payer base,
        while reconciliation confirms D212=true on verified 48,600 base / 12,150 credit. -/
 theorem art151_astra2_final_3items_regressions :
-    let rCap48599None := evalArt151SourceWithholdingAndD112
+    let rCap48599None := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false,
        [⟨1, 6000000, some 1000000⟩, ⟨2, 2000000, some 3000000⟩, ⟨2, 2000000, none⟩],
        some 2, none, some 5859999, some true, some 4860000, 0, 50000⟩
-    let rCap58600None := evalArt151SourceWithholdingAndD112
+    let rCap58600None := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false,
        [⟨1, 6000000, some 1000000⟩, ⟨2, 2000000, some 3000000⟩, ⟨2, 2000000, none⟩],
        some 2, none, some 5860000, some true, some 4860000, 0, 50000⟩
-    let rNoRoom := evalArt151SourceWithholdingAndD112
+    let rNoRoom := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false,
        [⟨1, 6000000, some 4000000⟩, ⟨2, 2000000, some 3000000⟩, ⟨2, 2000000, none⟩],
        some 2, none, some 7000000, some true, some 4860000, 0, 50000⟩
-    let rMissingReal := evalArt151SourceWithholdingAndD112
+    let rMissingReal := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false,
        [⟨1, 3000000, none⟩, ⟨2, 3000000, none⟩],
        none, none, none, none, none, 0, 0⟩
-    let rLowEstNoTotal := evalArt151SourceWithholdingAndD112
+    let rLowEstNoTotal := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false,
        [⟨1, 3000000, some 3000000⟩, ⟨2, 3000000, some 3000000⟩],
        none, none, none, none, none, 0, 0⟩
-    let rHighEstNoTotal := evalArt151SourceWithholdingAndD112
+    let rHighEstNoTotal := evalArt151SourceWithholdingAndD112ForCoveredYear
       ⟨2025, 11, .intellectualPropertyArt72_2, some false,
        [⟨1, 6000000, some 3000000⟩, ⟨2, 3000000, some 3000000⟩],
        some 1, none, none, none, none, 0, 0⟩
-    let rAnn24299 := evalArt151AnnualSelfAssessment
+    let rAnn24299 := evalArt151AnnualSelfAssessmentForCoveredYear
       ⟨2025, .fullYearActive, 3720000, 0, 6000000, some false, some false, some false, none, none, none, false, some 9720000, 2429999, none, 0⟩
-    let rRecon486Ctrl := evalArt151MultiSourceReconciliation
+    let rRecon486Ctrl := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 3720000, [⟨1, .intellectualPropertyArt72_2, some 6000000, 6000000⟩],
        true, some 4860000, 1215000, some 9720000, false, some false⟩
     rCap48599None.status = .designatedPayerRealizedBelow12MwArt151_7 ∧
@@ -2282,7 +2282,7 @@ theorem art151_astra2_final_3items_regressions :
 /-- Status, D212 duty and minimum annual base for November 2025 IP payer rows with a 48,600 lei contract base. -/
 private def novemberIpMinimumBase (rows : List Art151PayerEstimate) (designated total : Option Nat)
     (flag : Option Bool := none) : Art151WithholdingStatus × Option Bool × Option Nat :=
-  let r := evalArt151SourceWithholdingAndD112
+  let r := evalArt151SourceWithholdingAndD112ForCoveredYear
     ⟨2025, 11, .intellectualPropertyArt72_2, some false, rows, designated, flag, total,
      some true, some 4860000, 0, 50000⟩
   (r.status, r.taxpayerMustFileD212, r.applicableMinFloorBani)
@@ -2326,5 +2326,58 @@ theorem art151_low_estimates_minimum_base :
      (.noWithholdingFileD212Art151_10, some true, some 9720000),
      (.noPayerWithholdingNeedsRealizedTotalForArt151_10, none, none)] := by
   decide +kernel
+
+/-!
+## Public rules
+
+Each rule answers an income year that the stored law text covers and blocks an earlier one with
+`beforeCoverage`. The record of a covered year comes from the rule's `ForCoveredYear` definition.
+-/
+
+/-- Public rule of `evalArt151AnnualSelfAssessmentForCoveredYear`.
+    An income year before the first stored minimum wage (`HG 1506/2024`, 1 January 2025) is
+    blocked with `beforeCoverage`, and a year whose wage is not published with `pendingAct`. -/
+def evalArt151AnnualSelfAssessment (f : Art151AnnualFacts) : Verdict Art151AnnualResult :=
+  (RoFiscal.Parameters.Payroll.minimumGrossWage.eval (ymd f.incomeYear 1 1)).map fun _ =>
+    evalArt151AnnualSelfAssessmentForCoveredYear f
+
+/-- Public rule of `evalArt151SourceWithholdingAndD112ForCoveredYear`.
+    An income year before the first stored minimum wage (`HG 1506/2024`, 1 January 2025) is
+    blocked with `beforeCoverage`, and a year whose wage is not published with `pendingAct`. -/
+def evalArt151SourceWithholdingAndD112 (f : Art151WithholdingFacts) : Verdict Art151WithholdingResult :=
+  (RoFiscal.Parameters.Payroll.minimumGrossWage.eval (ymd f.incomeYear 1 1)).map fun _ =>
+    evalArt151SourceWithholdingAndD112ForCoveredYear f
+
+/-- Public rule of `evalArt151MultiSourceReconciliationForCoveredYear`.
+    An income year before the first stored minimum wage (`HG 1506/2024`, 1 January 2025) is
+    blocked with `beforeCoverage`, and a year whose wage is not published with `pendingAct`. -/
+def evalArt151MultiSourceReconciliation (f : Art151ReconciliationFacts) : Verdict Art151ReconciliationResult :=
+  (RoFiscal.Parameters.Payroll.minimumGrossWage.eval (ymd f.incomeYear 1 1)).map fun _ =>
+    evalArt151MultiSourceReconciliationForCoveredYear f
+
+/-- Public rule of `evalArt151PaymentBonusAndCnppFrameworkForCoveredYear`.
+    An income year before 2025, the first year of the stored law text, is blocked with
+    `beforeCoverage`. -/
+def evalArt151PaymentBonusAndCnppFramework (f : Art151FrameworkFacts) : Verdict Art151FrameworkResult :=
+  if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  else .value (evalArt151PaymentBonusAndCnppFrameworkForCoveredYear f)
+
+/-- Income of 2024 is before the first stored minimum wage for the annual self-assessment, and an
+    income year before 2025 is before coverage for the payment framework. -/
+theorem art151_rules_block_income_before_coverage :
+    (∀ f : Art151AnnualFacts, f.incomeYear = 2024 →
+      evalArt151AnnualSelfAssessment f = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
+    (∀ f : Art151FrameworkFacts, f.incomeYear < 2025 →
+      evalArt151PaymentBonusAndCnppFramework f = .blocked (.beforeCoverage (ymd 2025 1 1))) := by
+  have hwage : RoFiscal.Parameters.Payroll.minimumGrossWage.eval (ymd ((2024 : Nat) : Int) 1 1) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by decide +kernel
+  refine ⟨?_, ?_⟩
+  · intro f h
+    unfold evalArt151AnnualSelfAssessment
+    rw [h, hwage]
+    rfl
+  · intro f h
+    unfold evalArt151PaymentBonusAndCnppFramework
+    simp [h]
 
 end RoFiscal.L2.Art151_Gold

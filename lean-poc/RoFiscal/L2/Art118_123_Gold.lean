@@ -798,9 +798,9 @@ def evalArt123AnnualTaxAndPayment (inp : Art123AnnualTaxInput) : Verdict Art123A
   else if inp.isFinalWithholdingRentalArt84Or84s1 && inp.nonWithheldRentalNetUnitsLei.any (fun x => decide (0 < x)) then
     .blocked (.outOfScope scopeIdArt123FinalWithholdingRental)
   else if inp.art119CapGainTaxableUnitsLei.any (fun x => decide (0 < x)) && inp.incomeYear < 2026 then
-    .blocked (.missing [.historicalText 123 102])
+    .blocked (.beforeCoverage law239WordingFirstDay)
   else if inp.shortTermRoomRentalNetUnitsLei.any (fun x => decide (0 < x)) && inp.incomeYear < 2026 then
-    .blocked (.missing [.historicalText 85 100])
+    .blocked (.beforeCoverage law239WordingFirstDay)
   else
     -- Per-subsection Art. 66 1-leu rounding across D212 sections 4, 5 & contract subsections before Row 1 summation
     let pitIndepEx : Rat := (inp.art118IndepTaxableIncomeLei * 100) / 10

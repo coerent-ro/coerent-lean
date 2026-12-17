@@ -96,7 +96,6 @@ def factKeyArt73RevertYear           : FactKey := .transitionalAct 73020002
 
 -- Out-of-scope IDs
 def scopeIdArt68s1NotSportsContract      : Nat := 6801001
-def scopeIdArt68s1Pre2018Rate            : Nat := 6801002
 def scopeIdArt68s1ZeroMinWage            : Nat := 6801003
 def scopeIdArt68s3InvalidBnrRate         : Nat := 6803002
 def scopeIdArt69InvalidBnrRate           : Nat := 6900004
@@ -104,7 +103,6 @@ def scopeIdArt69ZeroMinWage              : Nat := 6900006
 def scopeIdArt69NormsNotPublishedQ4      : Nat := 6900007
 def scopeIdArt72Pre2018Rate              : Nat := 7200001
 def scopeIdArt72PartialSourceIncome      : Nat := 7200003
-def scopeIdArt73Pre2016Year              : Nat := 7300001
 
 -- Conflict IDs
 def clauseIdArt68s3CommissionExceedsGross : Nat := 6803001
@@ -211,8 +209,8 @@ def evalArt68s1SportsContractAtJanuaryWage (jan1MinWageBani : Nat)
     .blocked (.outOfScope scopeIdArt68s1NotSportsContract)
   else
     let (payYear, _, _) := Core.dayToYmd inp.paymentDay
-    if payYear < 2018 then
-      .blocked (.outOfScope scopeIdArt68s1Pre2018Rate)
+    if payYear < 2025 then
+      .blocked (.beforeCoverage (ymd 2025 1 1))
     else
       let isIndividual : Bool := inp.payeeKind == .individualSportsContractor
       let isAssocOwnAcc : Bool := inp.payeeKind == .associationWithoutLegalPersonalityOwnAccounting
@@ -258,8 +256,9 @@ def evalArt68s1SportsContractAtJanuaryWage (jan1MinWageBani : Nat)
         match inp.cassApplicableArt153_2 with
         | none => .blocked (.missing [factKeyArt68s1CassApplicability])
         | some cassApp =>
+            -- The stored `Art. 174(5)` cap is the wording of `Legea 239/2025 Art. XII pct. 20`.
             if cassApp && payYear < 2026 then
-              .blocked (.missing [.historicalText 174 5])
+              .blocked (.beforeCoverage law239WordingFirstDay)
             else if cassApp && jan1MinWageBani == 0 then
               .blocked (.outOfScope scopeIdArt68s1ZeroMinWage)
             else
@@ -427,8 +426,9 @@ def evalArt68s3Accommodation (inp : Art68s3AccommodationInput) : Verdict Art68s3
     | .otherIncomeNormArt69 => .separateIncomeNormArt69
   if inp.fiscalYear < 2025 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
+  -- `Legea 239/2025 Art. XII pct. 5` introduced `Art. 68^3` for income from 2026.
   else if inp.fiscalYear < 2026 then
-    .blocked (.missing [.historicalText 6803 1])
+    .blocked (.beforeCoverage law239WordingFirstDay)
   else
     let directQual : Bool := inp.isTourismEconomicOperator && inp.providesOvernightSpaceForFixedDays
     let applies : Bool := directQual || inp.exceededSevenRoomsArt83_4
@@ -891,8 +891,8 @@ private def checkArt73OptionTimeliness (inp : Art73IpRealSystemInput) : Verdict 
     `Art. 123(1)` independent-activity filing and annual taxation obligations (indicative 10% PIT
     is pre-`Art. 118(2^1)` carried losses and pre-`Art. 118(2^2)` proportional CAS). -/
 def evalArt73IpRealSystemOption (inp : Art73IpRealSystemInput) : Verdict Art73IpRealSystemResult :=
-  if inp.optionStartYear < 2016 || inp.evalYear < 2016 then
-    .blocked (.outOfScope scopeIdArt73Pre2016Year)
+  if inp.evalYear < 2025 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
   else if inp.evalYear < inp.optionStartYear then
     .value {
       optionStatus := .optionNotEffectiveLateOrPreStart
@@ -933,7 +933,7 @@ def evalArt73IpRealSystemOption (inp : Art73IpRealSystemInput) : Verdict Art73Ip
             if !art69_sup1_RevertYearValid (inp.optionStartYear : Int) (revYear : Int) then
               .blocked (.conflict clauseIdArt73InvalidRevertYear clauseIdArt73InvalidRevertYear)
             else if revYear < 2025 then
-              .blocked (.missing [.historicalText 73 2])
+              .blocked (.beforeCoverage (ymd 2025 1 1))
             else if inp.revertD212FiledDay.any (fun d => decide (d < ymd ((revYear : Int) + 1) 1 1)) then
               .blocked (.conflict clauseIdArt73PrematureFiling clauseIdArt73PrematureFiling)
             else if inp.evalYear < revYear && inp.revertD212FiledDay.isNone &&

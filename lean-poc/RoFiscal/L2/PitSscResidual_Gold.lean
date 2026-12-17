@@ -332,6 +332,13 @@ def firstCoveredIncomeYear : Nat := 2025
     `beforeCoverage`. -/
 def firstCoveredDay : Day := ymd firstCoveredIncomeYear 1 1
 
+/-- The first day governed by the stored wording of `Art. 67(1^1)`, `Art. 68^3`, `Art. 83`, `Art. 85`,
+    `Art. 123(1^2)` and `Art. 174(4), (5), (11)`. `Legea 239/2025 Art. XII pct. 3, 5, 7, 10, 16 and 20`
+    brought that wording, and `Art. XIII alin. (2) lit. b)` applies it "începând cu veniturile aferente
+    anului 2026". The wording these paragraphs had for income of 2025 is not stored, so a rule that
+    needs one of them blocks an earlier year with `beforeCoverage` and this day. -/
+def law239WordingFirstDay : Day := ymd 2026 1 1
+
 private def uniqueKeys {α : Type} [BEq α] : List α → Bool
   | [] => true
   | x :: xs => !(xs.contains x) && uniqueKeys xs
@@ -938,8 +945,8 @@ structure Art68_sup1_SportsResult where
 deriving DecidableEq, Repr
 
 /-- **Div 5 & Div 11 Resolution (`Art. 68^1(1)-(6)` + `Art. 153(2)` + `Art. 174(5)` + `Art. 220^8(7)`)**:
-    Blocks income of 2025 for missing historical `Art. 174(5)` cap text and earlier years as before
-    coverage; for `≥ 2026`, respects
+    Blocks income of 2025 as before the stored `Art. 174(5)` cap text (`law239WordingFirstDay`) and
+    earlier years as before coverage; for `≥ 2026`, respects
     `cassApplicable` (foreign coverage yields 0 CASS so PIT is 10% of full gross), caps cumulative
     sports CASS base at `72 MW`, deducts withheld CASS from PIT base, and applies 10% final PIT. -/
 def evalArt68_sup1_SportsAtJanuaryWage (jan1MinWageBani : Nat) (f : Art68_sup1_SportsFacts) :
@@ -952,7 +959,7 @@ def evalArt68_sup1_SportsAtJanuaryWage (jan1MinWageBani : Nat) (f : Art68_sup1_S
   else if f.incomeYear < firstCoveredIncomeYear then
     .blocked (.beforeCoverage firstCoveredDay)
   else if f.incomeYear < 2026 then
-    .blocked (.missing [.historicalText 174 5])
+    .blocked (.beforeCoverage law239WordingFirstDay)
   else
     let cassBase : Rat :=
       if !f.cassApplicable then 0
@@ -1123,7 +1130,7 @@ def evalArt68_sup3_Accommodation (f : Art68_sup3_AccommFacts) : Verdict ShortTer
   if f.incomeYear < firstCoveredIncomeYear then
     .blocked (.beforeCoverage firstCoveredDay)
   else if f.incomeYear < 2026 then
-    .blocked (.missing [.historicalText 6803 1])
+    .blocked (.beforeCoverage law239WordingFirstDay)
   else
     let gross := RatUtil.clampNonneg ((f.grossReceiptsBani : Rat) - (f.platformCommissionRetainedBani : Rat))
     let ded := applyRateRat shortTermAccommDedRate gross
@@ -1351,12 +1358,12 @@ open RoFiscal.L3.CPFBridge in
 /-- CF Art. 83(5) for a lease or amendment. CPF Art. 75 and CPC Art. 181 exclude both
     boundary days from the thirty clear days and roll a non-working deadline forward.
     `Legea 239/2025 Art. XII pct. 7` replaced `Art. 83` from 1 January 2026 (`Art. XIII alin. (2) lit. b)`:
-    from income of 2026). An event in 2025 needs the earlier text, which is not stored, and an earlier
-    event is before coverage. -/
+    from income of 2026). An event in 2025 needs the earlier text, which is not stored, so it is
+    before the coverage of this paragraph (`law239WordingFirstDay`). -/
 def evalLeaseRegistration (kind : LeaseKind) (landlord : RegistrationRole) (eventDay : Day) :
     Verdict RegistrationOutcome :=
   if eventDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
-  else if eventDay < ymd 2026 1 1 then .blocked (.missing [.historicalText 83 5])
+  else if eventDay < law239WordingFirstDay then .blocked (.beforeCoverage law239WordingFirstDay)
   else
     match kind, landlord with
     | .agriculturalLease, _ | .ownerShortTermRooms, _ => .value .exempt
@@ -1490,7 +1497,7 @@ structure Art85ShortTermFacts where
 deriving DecidableEq, Repr
 
 /-- **Div 5 Resolution (`Arts. 83(3), 85(1)-(11), 133(35)`)**: Excludes `Art. 68^3` tourism operators
-    (`.outOfScope 6803`), gates `incomeYear ≥ 2026` (`.missing [.historicalText 85 1]`), requires
+    (`.outOfScope 6803`), gates `incomeYear ≥ 2026` (`.beforeCoverage law239WordingFirstDay`), requires
     `1 ≤ roomsCount ≤ 7` (`.outOfScope 8501`) and `1 ≤ maxContinuousDaysSingleGuest ≤ 30` (`.outOfScope 8303`),
     applying 30% flat deduction and 10% final PIT. -/
 def evalArt85ShortTermRooms (f : Art85ShortTermFacts) : Verdict ShortTermAccommResult :=
@@ -1499,7 +1506,7 @@ def evalArt85ShortTermRooms (f : Art85ShortTermFacts) : Verdict ShortTermAccommR
   else if f.incomeYear < firstCoveredIncomeYear then
     .blocked (.beforeCoverage firstCoveredDay)
   else if f.incomeYear < 2026 then
-    .blocked (.missing [.historicalText 85 1])
+    .blocked (.beforeCoverage law239WordingFirstDay)
   else if f.roomsCount < 1 || 7 < f.roomsCount then
     .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange)
   else if f.maxContinuousDaysSingleGuest == 0 || 30 < f.maxContinuousDaysSingleGuest then
@@ -1685,12 +1692,13 @@ deriving DecidableEq, Repr
 
 /-- **Div 7 Resolution (`Art. 123(1), (1^2), (2), (8)` & `Legea 239/2025 Art. XIII(2)(b)`)**:
     Gates `Art. 123(1^2)` 16% capital-gain rate strictly to `incomeYear ≥ 2026` (blocking `< 2026`
-    on missing historical text when `art119NetCapGainBani > 0`), and credits `Art. 68^2` advances. -/
+    with `.beforeCoverage law239WordingFirstDay` when `art119NetCapGainBani > 0`), and credits
+    `Art. 68^2` advances. -/
 def evalArt123Settlement (f : Art123SettlementFacts) : Verdict Art123SettlementResult :=
   if f.incomeYear < firstCoveredIncomeYear then
     .blocked (.beforeCoverage firstCoveredDay)
   else if 0 < f.art119NetCapGainBani && f.incomeYear < 2026 then
-    .blocked (.missing [.historicalText 123 102])
+    .blocked (.beforeCoverage law239WordingFirstDay)
   else
     let grossPit :=
       applyRateRat pitStandardRate (f.art118TaxableBaseBani : Rat) +
@@ -2386,8 +2394,8 @@ structure Art174BucketAResult where
 deriving DecidableEq, Repr
 
 /-- **Div 10 & Div 11 Resolution (`Art. 170(1)`, `Art. 174(1)-(12)`, `Art. 220^8(1),(7)`)**:
-    - Blocks income of 2025 with `.missing [.historicalText 170 1]`: the stored 2025 text holds the
-      `Art. 170(1)` cap, and not `Art. 174(4), (5), (11)` as they stood before `Legea 239/2025`.
+    - Blocks income of 2025 with `.beforeCoverage law239WordingFirstDay`: the stored 2025 text holds
+      the `Art. 170(1)` cap, and not `Art. 174(4), (5), (11)` as they stood before `Legea 239/2025`.
       Blocks an earlier year with `.beforeCoverage`.
     - For `incomeYear ≥ 2026`, applies verbatim `72 MW` cap.
     - Fixes SpecA's `Art. 174(9)(b)` bug: when `totalPosBase ≤ 0` AND `optedArt180SameYear = true`,
@@ -2398,7 +2406,7 @@ def evalArt174BucketACassAtJanuaryWage (jan1MinWageBani : Nat) (f : Art174Bucket
   if f.incomeYear < firstCoveredIncomeYear then
     .blocked (.beforeCoverage firstCoveredDay)
   else if f.incomeYear < 2026 then
-    .blocked (.missing [.historicalText 170 1])
+    .blocked (.beforeCoverage law239WordingFirstDay)
   else
     let mw6 : Rat := ((6 * jan1MinWageBani : Nat) : Rat)
     let mw72 : Rat := ((72 * jan1MinWageBani : Nat) : Rat)
@@ -3076,11 +3084,11 @@ theorem gold_art131_ftc_bounded_and_nonneg (f : Art131ForeignReliefFacts) (res :
                   exact ⟨hle, by grind⟩
 
 /-- Universal Theorem 8 (`Art. 170(1)`, `Art. 174(1)`, `Art. 220^8(7)`): Every `≥ 2026` Bucket A CASS
-    base before floor is strictly `≤ 72 * Jan 1 MW`, income of 2025 blocks on missing historical text,
-    and every earlier year blocks as before coverage. -/
+    base before floor is strictly `≤ 72 * Jan 1 MW`, income of 2025 blocks as before the stored
+    wording of `Art. 174`, and every earlier year blocks as before coverage. -/
 theorem gold_art174_cap_and_historical_gate (mw : Nat) (f : Art174BucketAFacts) :
     (f.incomeYear < 2025 → evalArt174BucketACassAtJanuaryWage mw f = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
-    (f.incomeYear = 2025 → evalArt174BucketACassAtJanuaryWage mw f = .blocked (.missing [.historicalText 170 1])) ∧
+    (f.incomeYear = 2025 → evalArt174BucketACassAtJanuaryWage mw f = .blocked (.beforeCoverage (ymd 2026 1 1))) ∧
     (∀ res, evalArt174BucketACassAtJanuaryWage mw f = .value res →
       res.baseBeforeFloorExactBani ≤ ((72 * mw : Nat) : Rat)) := by
   refine ⟨?_, ?_, ?_⟩
@@ -3089,7 +3097,7 @@ theorem gold_art174_cap_and_historical_gate (mw : Nat) (f : Art174BucketAFacts) 
     simp [firstCoveredIncomeYear, firstCoveredDay, hlt]
   · intro heq
     unfold evalArt174BucketACassAtJanuaryWage
-    simp [firstCoveredIncomeYear, heq]
+    simp [firstCoveredIncomeYear, law239WordingFirstDay, heq]
   · intro res hv
     unfold evalArt174BucketACassAtJanuaryWage at hv
     by_cases hc : f.incomeYear < firstCoveredIncomeYear
@@ -3318,7 +3326,7 @@ theorem gold_all_13_divergences_resolved :
       sportsGrossBani := 0, sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 0
       salaryIncomeBani := 0, bucketBCassBaseBani := 0, hasPensionIncome := false
       prevYearArt154Exemption := .none, prevYearOptedArt180 := false, optedArt180SameYear := false } =
-      .blocked (.missing [.historicalText 170 1]) ∧
+      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalArt220_sup8_Art180OptionDue (ymd 2024 6 1) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt220_sup8_Art180OptionDue (ymd 2025 7 31) = .value (some (ymd 2026 5 25)) ∧
     -- Div 12: Art. 182^1 blocks when ineligible; succeeds on >= 2025-08-01 with 25%/75% tranches
@@ -3536,9 +3544,9 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
     evalArt123Settlement {
       incomeYear := 2025, art118TaxableBaseBani := 0, art119NetCapGainBani := 100000
       nonWithheldRentAndIpNetBani := 0, advanceWithheldArt68_sup2_Bani := 0 } =
-      .blocked (.missing [.historicalText 123 102]) ∧
+      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalArt68_sup3_Accommodation { incomeYear := 2025, grossReceiptsBani := 10000, platformCommissionRetainedBani := 0 } =
-      .blocked (.missing [.historicalText 6803 1]) ∧
+      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     (evalArt118LossCarryforward 2026 10000 [{ originYear := 2025, remainingExactBani := 5000, isDefinitiveTransitionalLoss := true }]).lossOffsetUsedExactBani = 0 ∧
     -- D11: Arts. 126(1), 118(2),(4) non-resident PE PFA deducts usable prior loss (10,000 - 5,000 -> 500 PIT before SSC)
     evalArt126NonResidentPePfa 10000 0 5000 0 0 =
