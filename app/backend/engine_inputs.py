@@ -413,6 +413,12 @@ def micro_dated_before_coverage(day: date | None) -> bool:
     )
 
 
+def vat_dated_before_coverage(day: date | None) -> bool:
+    """The VAT query is dated before the first stored VAT rate, the first day of Title VII. Lean blocks it before
+    it reads any fact, so no fact is asked for it."""
+    return day is not None and day < date.fromisoformat(_dated_parameters()["standardVatRate"]["steps"][0]["from"])
+
+
 @cache
 def _dated_parameters() -> dict[str, dict[str, Any]]:
     """Each dated parameter of data/parameters by the name of its schedule. Lean reads the same tables."""
@@ -1566,6 +1572,8 @@ class Title7VatOperationsInput(FactInput):
     @staticmethod
     def conditional_facts(get):
         if get("query_kind") == "service_place":
+            if vat_dated_before_coverage(_excise_date(get("eval_date"))):
+                return ["eval_date"]
             fields = ["eval_date", "service_kind", "supplier_territory", "customer_territory"]
             service = get("service_kind")
             if service in ("general", "consulting", "electronic"):
@@ -1659,6 +1667,9 @@ class Title7VatOperationsInput(FactInput):
     @model_validator(mode="after")
     def _check_t7_required(self) -> "Title7VatOperationsInput":
         if self.query_kind == "service_place":
+            # Before coverage Lean answers from the date alone, so the service facts are neither asked nor checked.
+            if vat_dated_before_coverage(self.eval_date):
+                return self
             allowed = {"query_kind", *self.conditional_facts(vars(self).get)}
             self.reject_fields(*(self.model_fields_set - allowed))
             if self.service_kind == "electronic" and self.supplier_territory == self.customer_territory == "other_eu":

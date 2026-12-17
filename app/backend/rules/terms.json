@@ -57869,16 +57869,6 @@
     "Plafonul exprimat în euro al achizițiilor intracomunitare conform art. 268",
     "plain"
   ],
-  "RoFiscal.L2.TitleVII_Gold.art331Oug52EffectiveDay.answer": [
-    "Effective date of the reverse charge amendment to Art. 331 under OUG 52",
-    "Data aplicării modificării taxării inverse din art. 331 prin OUG 52",
-    "plain"
-  ],
-  "RoFiscal.L2.TitleVII_Gold.art331Oug52EffectiveDay.title": [
-    "Effective date of the reverse charge amendment to Art. 331 under OUG 52",
-    "Data aplicării modificării taxării inverse din art. 331 prin OUG 52",
-    "plain"
-  ],
   "RoFiscal.L2.TitleVII_Gold.buyerDeductionDeferredUntilPayment.acqKind": [
     "Type of acquisition",
     "Tipul achiziției",
@@ -61482,11 +61472,6 @@
   "RoFiscal.L2.VatResidual_Gold.CashApplicant.established.previousBani": [
     "Previous year turnover",
     "Cifra de afaceri din anul precedent",
-    "bani"
-  ],
-  "RoFiscal.L2.VatResidual_Gold.CashApplicant.established.priorCapBani": [
-    "Previous year cash accounting ceiling",
-    "Plafonul TVA la încasare din anul precedent",
     "bani"
   ],
   "RoFiscal.L2.VatResidual_Gold.CashApplicant.laterInRegistrationYear": [
@@ -85374,11 +85359,6 @@
     "Documentul este determinat",
     "plain"
   ],
-  "RoFiscal.L2.Art321s2_331_Gold.AdjustmentDocumentStatus.historicalTextNeeded": [
-    "The event predates the wording covered here, so the earlier text is needed",
-    "Evenimentul este anterior textului acoperit aici, deci este necesar textul anterior",
-    "plain"
-  ],
   "RoFiscal.L2.Art321s2_331_Gold.AdjustmentDocumentStatus.invalidInput": [
     "The supplied date or amount is outside the accepted range",
     "Data sau suma furnizată este în afara limitelor acceptate",
@@ -85762,11 +85742,6 @@
   "RoFiscal.L2.Art321s2_331_Gold.EnergyTraderStatus.buyerNotLicensedAtDelivery": [
     "The licence was not yet valid at delivery",
     "Licenta nu era încă valabilă la data livrării",
-    "plain"
-  ],
-  "RoFiscal.L2.Art321s2_331_Gold.EnergyTraderStatus.historicalTextBefore2023": [
-    "Deliveries before 1 January 2023 need the earlier text",
-    "Livrările dinainte de 1 ianuarie 2023 necesită textul anterior",
     "plain"
   ],
   "RoFiscal.L2.Art321s2_331_Gold.EnergyTraderStatus.invalidInput": [
@@ -86684,11 +86659,6 @@
     "Obligația de pastrare și raportare",
     "plain"
   ],
-  "RoFiscal.L2.Art321s2_331_Gold.PaymentRecordDutyStatus.firstQuarter2024NeedsTransitionReview": [
-    "Art. 321^2 entered into force during this quarter, on 8 March 2024, so the transition needs review",
-    "Art. 321^2 a intrat în vigoare în cursul acestui trimestru, la 8 martie 2024, deci tranzitia trebuie analizată",
-    "plain"
-  ],
   "RoFiscal.L2.Art321s2_331_Gold.PaymentRecordDutyStatus.invalidInput": [
     "The supplied dates contradict each other or are outside the accepted range",
     "Datele calendaristice se contrazic sau sunt în afara limitelor acceptate",
@@ -86702,11 +86672,6 @@
   "RoFiscal.L2.Art321s2_331_Gold.PaymentRecordDutyStatus.noRecordDuty": [
     "No record duty applies to this payment",
     "Nu există obligație de evidenta pentru această plată",
-    "plain"
-  ],
-  "RoFiscal.L2.Art321s2_331_Gold.PaymentRecordDutyStatus.paymentBeforeArt321s2": [
-    "The payment was made before Art. 321^2 entered into force",
-    "Plată a fost făcută înainte de intrarea în vigoare a art. 321^2",
     "plain"
   ],
   "RoFiscal.L2.Art321s2_331_Gold.PaymentRecordDutyStatus.reportToRomanianAuthority": [
@@ -86824,11 +86789,6 @@
     "Răspunsul depinde de cumularea sau nu a statelor membre în numaratoarea pe beneficiar",
     "plain"
   ],
-  "RoFiscal.L2.Art321s2_331_Gold.QuarterlyThresholdStatus.firstQuarter2024NeedsTransitionReview": [
-    "Art. 321^2 entered into force during this quarter, on 8 March 2024, so the transition needs review",
-    "Art. 321^2 a intrat în vigoare în cursul acestui trimestru, la 8 martie 2024, deci tranzitia trebuie analizată",
-    "plain"
-  ],
   "RoFiscal.L2.Art321s2_331_Gold.QuarterlyThresholdStatus.invalidInput": [
     "The supplied facts contradict each other or are outside the accepted range",
     "Datele furnizate se contrazic sau sunt în afara limitelor acceptate",
@@ -86837,11 +86797,6 @@
   "RoFiscal.L2.Art321s2_331_Gold.QuarterlyThresholdStatus.needsEvidence": [
     "More facts are needed",
     "Sunt necesare date suplimentare",
-    "plain"
-  ],
-  "RoFiscal.L2.Art321s2_331_Gold.QuarterlyThresholdStatus.quarterBeforeArt321s2": [
-    "The quarter ended before Art. 321^2 entered into force",
-    "Trimestrul s-a încheiat înainte de intrarea în vigoare a art. 321^2",
     "plain"
   ],
   "RoFiscal.L2.Art321s2_331_Gold.QuarterlyThresholdStatus.recordDutyApplies": [
@@ -97428,11 +97383,6 @@
     "Initial and final VAT rates, regularization requirement, net base, VAT amounts and regularization delta",
     "Cota inițială și finală TVA, obligația de regularizare, baza netă, TVA aferentă și diferenta de regularizare",
     "plain"
-  ],
-  "RoFiscal.L2.Art280_291_Gold.evalArt291VatRateAndRegularization.historicalPreAug2025InitialRatePct": [
-    "Historical statutory VAT rate (5%, 9% or 19%) when an early advance or invoice occurred before 1 August 2025",
-    "Cota istorică de TVA (5%, 9% sau 19%) când avansul sau factura anticipată a intervenit înainte de 1 august 2025",
-    "percent"
   ],
   "RoFiscal.L2.Art280_291_Gold.evalArt291VatRateAndRegularization.itemCategory": [
     "Goods or services category under Art. 291(1) (21%) and Art. 291(2)(a)-(o) (11%)",
@@ -145664,10 +145614,10 @@
     "Marja regimului special, scutirea non-UE, interdictia deducerii și facturarea (Art. 311(4)–(6), (8))",
     "plain"
   ],
-  "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art311Track.tomsMarginExemptionInputVatAndInvoicingArt311_4_5_6_8.applicableVatRatePct": [
-    "Standard VAT rate for the supply date (19% through July 2025, then 21%)",
-    "Cota standard de TVA la data prestării (19% până la sfârșitul lunii iulie 2025, apoi 21%)",
-    "percent"
+  "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art311Track.tomsMarginExemptionInputVatAndInvoicingArt311_4_5_6_8.supplyDay": [
+    "Supply day of the travel service; the margin bears the standard VAT rate of that day (HG pct. 85(3)(d))",
+    "Data prestării serviciului de călătorie; marja se taxează cu cota standard de TVA din acea zi (HG pct. 85 alin. (3) lit. d))",
+    "plain"
   ],
   "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art311Track.tomsMarginExemptionInputVatAndInvoicingArt311_4_5_6_8.customerPaymentExVatBani": [
     "Total amount payable by traveller excluding VAT",
@@ -146044,10 +145994,10 @@
     "Prețul de vânzare aplicat de revânzător (Art. 312(1)(g))",
     "bani"
   ],
-  "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art312EligibilityTrack.eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11.vatRatePct": [
-    "Applicable VAT rate",
-    "Cota de TVA aplicabilă",
-    "percent"
+  "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art312EligibilityTrack.eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11.rateClass": [
+    "Art. 291 rate class of the good (HG pct. 86(c))",
+    "Categoria de cotă din art. 291 a bunului (HG pct. 86 lit. c))",
+    "plain"
   ],
   "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art312EligibilityTrack.goodsQualificationAndPriceComponentsArt312_1": [
     "Goods qualification, dealer/auctioneer status, and price components (Art. 312(1))",
@@ -146247,11 +146197,6 @@
   "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art315_5OutcomeStatus.outsideSgrScopeSubjectToGeneralVatRulesArt315_5_1": [
     "Outside SGR scope under Art. 315^5(1): non-SGR packaging or non-SGR entity subject to general VAT rules",
     "În afara sferei SGR conform Art. 315^5(1): ambalaj sau entitate non-SGR supusă regulilor generale de TVA",
-    "plain"
-  ],
-  "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art315_5OutcomeStatus.preCommencementBefore2025_01_01Art315_6": [
-    "Art. 315^5 not yet in force: effective from 1 January 2025 under Art. 315^6",
-    "Art. 315^5 nu era în vigoare: intră în vigoare la 1 ianuarie 2025 conform Art. 315^6",
     "plain"
   ],
   "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art315_5OutcomeStatus.sgrCentralizingDocumentCompleteNegativeVatReductionArt315_5_7": [
@@ -167863,5 +167808,55 @@
     "Art. 133(15^2)-(21) 2020-2022 tourist rooms, derivatives, cash registers & ANRP",
     "Art. 133 alin. (15^2)-(21) tranzitii 2020-2022 cazare, derivate, case marcat și ANRP",
     ""
+  ],
+  "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art312EligibilityTrack.eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11.supplyDay": [
+    "Supply day of the good",
+    "Data livrării bunului",
+    "plain"
+  ],
+  "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art291RateClass.standard": [
+    "Standard rate of Art. 291(1)",
+    "Cota standard de la art. 291 alin. (1)",
+    "plain"
+  ],
+  "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art291RateClass.reducedArt291_2": [
+    "Reduced rate of Art. 291(2)",
+    "Cota redusă de la art. 291 alin. (2)",
+    "plain"
+  ],
+  "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art291RateClass.secondReducedArt291_3": [
+    "Reduced rate of Art. 291(3), repealed from 1 August 2025",
+    "Cota redusă de la art. 291 alin. (3), abrogată de la 1 august 2025",
+    "plain"
+  ],
+  "RoFiscal.L2.Art321s2_331_Gold.PaymentRecordDutyStatus.beforeCoverage": [
+    "The law text that coerent holds starts on 1 January 2025",
+    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
+    "plain"
+  ],
+  "RoFiscal.L2.Art321s2_331_Gold.VatResponsibilityStatus.beforeCoverage": [
+    "The law text that coerent holds starts on 1 January 2025",
+    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
+    "plain"
+  ],
+  "RoFiscal.L2.Art321s2_331_Gold.AdjustmentDocumentStatus.beforeCoverage": [
+    "The law text that coerent holds starts on 1 January 2025",
+    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
+    "plain"
+  ],
+  "RoFiscal.L2.Art321s2_331_Gold.LaterCorrectionStatus.beforeCoverage": [
+    "The law text that coerent holds starts on 1 January 2025",
+    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
+    "plain"
+  ],
+  "RoFiscal.L2.Art321s2_331_Gold.EnergyTraderStatus.beforeCoverage": [
+    "The law text that coerent holds starts on 1 January 2025",
+    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
+    "plain"
+  ],
+  "RoFiscal.L2.Art321s2_331_Gold.QuarterlyThresholdStatus.beforeCoverage": [
+    "The law text that coerent holds starts on 1 January 2025",
+    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
+    "plain"
   ]
 }

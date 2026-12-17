@@ -216,7 +216,6 @@ def firstCoveredDay : Day := RoFiscal.L3.VATDirectiveBridge.vatRateMinValidDay
 namespace BlockId
 def invalidDate                  : Nat := 1
 def inlandVesselShortTermReading : Nat := 27804 -- Art. 278(4)(d),(5)(g): RO "ambarcatiuni maritime" vs EU Directive Art. 56(3) "vessels"
-def cashThresholdYearReading     : Nat := 28201 -- Art. 282(3^1)(a),(4)(c)-(d): "prevazut pentru anul respectiv"
 def termWithoutCorrespondingDay : Nat := 28701 -- Art. 287(f): 29 Feb 12-month anniversary
 def repealed291_3               : Nat := 29103 -- Art. 291(3): "Abrogat." from 2025-08-01
 def invalidProRataPct           : Nat := 30008 -- Art. 300(8): pro-rata percentage outside 0..100
@@ -245,6 +244,7 @@ def fkArt300ProRataEntitlement : FactKey := .transitionalAct 30001
 def fkProRataZeroTurnover      : FactKey := .transitionalAct 30010
 def fkArt305SaleOutputVat      : FactKey := .transitionalAct 30504
 def fkOg22Aug2025Crossing      : FactKey := .transitionalAct 222025
+def fkSmeCeilingCrossingDay    : FactKey := .transitionalAct 31006
 def fkCpf219RefundPrescription : FactKey := .transitionalAct 21901
 def fkTraderAnreList           : FactKey := .transitionalAct 33102
 def fkTraderAnreLicense        : FactKey := .transitionalAct 33103
@@ -515,19 +515,17 @@ theorem gold_art278_4_overrides (d : Day) (hd : firstCoveredDay ≤ d)
     (`Arts. 280–282, 297(2)-(3)`, `OUG nr. 8/2026 Art. 9`)
 
 Remediates **Divergences 1 & 2**:
-- Before `2025-01-01`: blocked as before coverage. In 2025: blocks `.missing [.historicalText 282 3]`
-  (the text in force until `OUG nr. 8/2026` is not modeled here).
+- Before `2025-01-01`: blocked as before coverage. In 2025: `4,500,000 lei` (`Art. 282(3)` lit. a) of the
+  text in force until `OUG nr. 8/2026`, stored in the 2025-03-15 archive snapshot).
 - Jan–Feb 2026 (`2026-01-01 .. 2026-02-28`): grounded in `OUG nr. 8/2026 Art. 9(1)-(2)` (`MO 147/2026-02-25`,
   pinned in `BatchA.Provenance` as `oug_8_2026`): `4,500,000 lei` statutory cap with `≤ 5,000,000 lei`
   non-deregistration safe harbor for taxpayers ALREADY applying cash accounting!
 - `2026-03-01 .. 2026-12-31`: `5,000,000 lei` (`Art. 282(3)(a)`).
 - `2027-01-01+`: `5,500,000 lei` (`Art. 282(3)(b)`).
 - Enforces BOTH current-year ceiling (`Art. 282(3^1)(a), (4)(d)`) AND prior-year ceiling (`Art. 282(4)(c)`):
-  - For `2026` entrants (`evalDate.y == 2026`), the prior-year (FY 2025) ceiling is determinately `4,500,000 lei`
-    (`OUG nr. 8/2026 Art. 6 pct. 40` + `Art. 9` + ANAF 2026 cash-accounting guidance), so `priorYearTurnoverBani > 4.5M`
-    is determinately excluded (`.value .ineligible` / `.value false`);
-  - For `2027`, prior-year turnover strictly between `5.0M` and `5.5M` flags `.blocked (.disputed BlockId.cashThresholdYearReading)`;
-  - For `2028+`, both prior-year and current-year ceilings are `5,500,000 lei`.
+  - The prior-year ceiling is `cashAccountingPriorYearCapOn`: `4,500,000 lei` for a day until `2026-02-28`,
+    then the ceiling "prevăzut pentru anul respectiv", so `5,000,000 lei` for a `2027` entrant and
+    `5,500,000 lei` from `2028`. A new entrant needs a prior-year turnover "inferioară plafonului".
 - For existing cash-accounting filers (`alreadyApplyingCash = true`) whose `currentYearTurnoverBani ≤ curCap`:
   - A recorded `crossingDate` in Jan–Feb 2026 (`2026-01-01 .. 2026-02-28`) with `evalDate.y == 2026` and
     `currentYearTurnoverBani ≤ 5,000,000 lei` is a protected crossing of the old `4.5M` ceiling under
@@ -563,17 +561,20 @@ theorem cash_caps_are_the_scheduled_ceiling (d : Day) (hCovered : cashCeilingFir
 /-- Current-year cash-accounting turnover cap on civil day `d`, read from the dated schedule of
     `Art. 282(3)`. In January and February 2026 a taxpayer that already applies cash accounting has the
     ceiling of `2026-03-01` (`OUG nr. 8/2026 Art. 9`). A day before the first stored day is before
-    coverage, and a day of 2025 is blocked: the text in force until `OUG nr. 8/2026` is not modeled here. -/
+    coverage. -/
 def cashAccountingCurrentYearCapOn (d : Day) (alreadyApplyingCash : Bool) : Verdict Nat :=
   if d < cashCeilingFirstCoveredDay then .blocked (.beforeCoverage cashCeilingFirstCoveredDay)
-  else if d < ymd 2026 1 1 then .blocked (.missing [.historicalText 282 3])
-  else if alreadyApplyingCash && d < oug8CashCeilingStartDay then RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval oug8CashCeilingStartDay
+  else if alreadyApplyingCash && ymd 2026 1 1 ≤ d && d < oug8CashCeilingStartDay then
+    RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval oug8CashCeilingStartDay
   else RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval d
 
-/-- Prior calendar year's reference cap for `Art. 282(3^1)(a)` ("prevazut pentru anul respectiv"): the
-    scheduled ceiling on the last day of the year before `applicationYear`. -/
-def cashAccountingPriorYearCapFor (applicationYear : Int) : Verdict Nat :=
-  RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval (ymd (applicationYear - 1) 12 31)
+/-- The ceiling the prior calendar year's turnover is held against on day `d`. Until `2026-02-28` the text of
+    `Art. 282(3)` lit. a) names it ("nu a depășit plafonul de 4.500.000 lei"), so it is the ceiling of `d`.
+    From `2026-03-01` alin. (3^1) lit. a) takes "plafonul ... prevăzut pentru anul respectiv": the scheduled
+    ceiling on the last day of the prior year. -/
+def cashAccountingPriorYearCapOn (d : Day) : Verdict Nat :=
+  if d < oug8CashCeilingStartDay then RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval d
+  else RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval (ymd ((RoFiscal.Core.dayToYmd d).1 - 1) 12 31)
 
 inductive CashAccountingEntryRoute where
   | existingRegistrantArt282_3s1a       -- Art. 282(3^1)(a) & (4)(c)-(d): existing Art. 316 registrant (prior-year + current-year cap)
@@ -634,7 +635,7 @@ def evalCashAccountingStatus (evalDate : CivilDate) (f : CashAccountingEligibili
                 -- Prior-year rollover crossing (e.g. Dec 15, 2026 crossing evaluated in Jan/Feb 2027):
                 -- check consistency against the crossing year's turnover (`priorYearTurnoverBani`)
                 -- and the crossing year's ceiling (`priorCap`), per ANAF Art. 282(5) rollover rules.
-                match cashAccountingPriorYearCapFor evalDate.y with
+                match cashAccountingPriorYearCapOn evalDate.day with
                 | .blocked b => .blocked b
                 | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
                 | .value priorCap =>
@@ -671,7 +672,7 @@ def evalCashAccountingStatus (evalDate : CivilDate) (f : CashAccountingEligibili
                 else
                   .value (.exitedAfterPeriodEnd cross.day lastDay)
           | none =>
-              match cashAccountingPriorYearCapFor evalDate.y with
+              match cashAccountingPriorYearCapOn evalDate.day with
               | .value priorCap =>
                   if f.priorYearTurnoverBani > priorCap || f.currentYearTurnoverBani > curCap then
                     .blocked (.missing [fkCashCrossingDate])
@@ -685,22 +686,16 @@ def evalCashAccountingStatus (evalDate : CivilDate) (f : CashAccountingEligibili
           if curCap < f.currentYearTurnoverBani then
             .value .ineligible
           else
-            match cashAccountingPriorYearCapFor evalDate.y with
+            match cashAccountingPriorYearCapOn evalDate.day with
             | .blocked b => .blocked b
             | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
             | .value priorCap =>
-                if evalDate.y == 2026 then
-                  -- Art. 282(4)(c)-(d) + OUG 8/2026 Art. 6 pct. 40 + ANAF 2026 guidance:
-                  -- for 2026 entrants, the prior-year (FY 2025) ceiling is determinately 4,500,000 lei.
-                  let strict := f.entryRoute == .existingRegistrantArt282_3s1a
-                  .value (if f.priorYearTurnoverBani < priorCap ||
-                    (!strict && f.priorYearTurnoverBani == priorCap) then .eligibleNewEntrant f.entryRoute else .ineligible)
-                else
-                  let okPrior : Bool := decide (f.priorYearTurnoverBani ≤ priorCap)
-                  let okCur   : Bool := decide (f.priorYearTurnoverBani ≤ curCap)
-                  if okPrior == okCur then
-                    .value (if okPrior then .eligibleNewEntrant f.entryRoute else .ineligible)
-                  else .blocked (.disputed BlockId.cashThresholdYearReading)
+                -- Art. 282(3^1)(a): a registrant that did not apply the system in the prior year needs a
+                -- turnover "inferioară plafonului ... prevăzut pentru anul respectiv"; art. 282(4)(c)-(d)
+                -- excludes an in-year registrant that exceeded it.
+                let strict := f.entryRoute == .existingRegistrantArt282_3s1a
+                .value (if f.priorYearTurnoverBani < priorCap ||
+                  (!strict && f.priorYearTurnoverBani == priorCap) then .eligibleNewEntrant f.entryRoute else .ineligible)
 
 /-- Boolean projection of `evalCashAccountingStatus`: returns `true` for eligible new entrants,
     continuing filers, and mid-year crossers still within the grace period through the end of the
@@ -1696,8 +1691,8 @@ private def evalSingleKnownAgentSlot (aid : Nat) (cars : List VehicleVatFacts) :
          unspecified unassigned invoices across known and fresh agents produces the identical verdict, and
          blocking on `missing [fkArt298AgentSingleVehicle]` (`29804`) otherwise. -/
 def evalAgentFleetVehicleInputVat (d : Day) (fleet : List (Option Nat × VehicleVatFacts)) : Verdict Rat :=
-  if fleet.isEmpty then .value 0
-  else if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else if fleet.isEmpty then .value 0
   else
     let nonSlotCars := sortVehiclesCanon (fleet.filterMap (fun (_, v) =>
       if !vehicleNeedsAgent3bSlot v then some v else none))
@@ -2055,7 +2050,8 @@ def proRataYearEndRegularization (totalMixedInputVatBani : Bani) (provisionalPct
 /-- Gold `Art. 297(4),(7)` + `Art. 299(1)` + `Art. 300(3)-(5)` general input VAT evaluator. -/
 def evalGeneralInputVat (d : Day) (alloc : InputAllocation) (inputVatBani : Bani)
     (documentHeldArt299 : Option Bool) (deductibleTurnoverBani exemptNoDeductBani : Nat) : Verdict Rat :=
-  if d < ymd 2025 9 1 then .blocked (.missing [.historicalText 297 4])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else if d < ymd 2025 9 1 then .blocked (.missing [.historicalText 297 4])
   else match documentHeldArt299 with
     | none => .blocked (.missing [fkArt299InvoiceDoc])
     | some false => .value 0
@@ -2111,7 +2107,7 @@ Remediates **Divergence 8**:
   (prevents SpecB's `0/0` false-positive 20-year classification!).
 - Supports BOTH negative clawback (`< 0`) AND `Art. 305(4)(c)` positive recovery (`> 0`) capped at
   output VAT collected on a taxable sale (`saleCollectedVatCap`).
-- Gates `Art. 305(5)` at `2017-01-01` (last amendment date).
+- Blocks an adjustment event before coverage.
 -/
 
 inductive CapitalGoodKind where
@@ -2175,7 +2171,7 @@ def evalCapitalGoodLumpSumAdjustment (eventDate : CivilDate) (kind : CapitalGood
     (startYear : Nat) (initialVatBani : Bani) (direction : CapitalAdjDirection)
     (saleCollectedVatCap : Option Rat := none) (isTaxableSale : Bool := false) : Verdict Rat :=
   if !eventDate.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if eventDate.day < ymd 2017 1 1 then .blocked (.missing [.historicalText 305 5])
+  else if eventDate.day < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if eventDate.y < 0 then .value 0
   else
     match saleCollectedVatCap with
@@ -2217,7 +2213,7 @@ def capitalGoodSingleYearAdjustment (kind : CapitalGoodKind) (startYear eventYea
 def evalCapitalGoodSingleYearAdjustment (eventDate : CivilDate) (kind : CapitalGoodKind)
     (startYear : Nat) (initialVatBani : Bani) (direction : CapitalAdjDirection) : Verdict Rat :=
   if !eventDate.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if eventDate.day < ymd 2017 1 1 then .blocked (.missing [.historicalText 305 5])
+  else if eventDate.day < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if eventDate.y < 0 then .value 0
   else
     .value (applyArt305DeMinimis eventDate.day
@@ -2237,7 +2233,7 @@ def capitalGoodAnnualProRataAdjustment (kind : CapitalGoodKind) (startYear event
 def evalCapitalGoodAnnualProRataAdjustment (eventDate : CivilDate) (kind : CapitalGoodKind)
     (startYear : Nat) (initialDeductibleVatBani : Bani) (initialProRataPct currentProRataPct : Nat) : Verdict Rat :=
   if !eventDate.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if eventDate.day < ymd 2017 1 1 then .blocked (.missing [.historicalText 305 5])
+  else if eventDate.day < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if eventDate.y < 0 then .value 0
   else
     .value (applyArt305DeMinimis eventDate.day
@@ -2301,28 +2297,24 @@ def art331ElectronicsThresholdBani : Nat := 2250000
 def art331Oug52PortalSha256 : Nat :=
   0x89183bb4fb30fe030f1304c5743093c28de276025fd80e22540631a488014eb9
 
-def art331Oug52EffectiveDay : Day := ymd 2026 12 11
-
-/-- Art. 331(2)(c)-(f) and (i)-(l) only. Earlier supplies in the supported window
-    were already covered through 2026 and the extension creates no gap. -/
-def art331SunsetDay : Day := ymd 2030 12 31
-
-/-- Last day of Art. 331(2)(c)-(f) and (i)-(l) as Art. 331(6) in force on `d` states it:
-    31 December 2026 until OUG nr. 52/2026 took effect, 31 December 2030 from that day. -/
+/-- Last day of Art. 331(2)(c)-(f) and (i)-(l) as Art. 331(6) in force on `d` states it, read from the dated
+    schedule `reverseChargeArt331TemporaryEndDay`. The caller tests coverage first. -/
 def art331SunsetDayOn (d : Day) : Day :=
-  if d < art331Oug52EffectiveDay then ymd 2026 12 31 else art331SunsetDay
+  (RoFiscal.Parameters.Vat.reverseChargeArt331TemporaryEndDay.stepOn d).value
 
 /-- OUG nr. 52/2026 took effect before the earlier end day, so no day falls between the two texts:
     a day is past the end day of its own text exactly when it is past 31 December 2030. -/
-theorem art331_sunset_has_no_gap (d : Day) : art331SunsetDayOn d < d ↔ art331SunsetDay < d := by
-  unfold art331SunsetDayOn
-  by_cases h : d < art331Oug52EffectiveDay
-  · have hEarlier : ¬ ymd 2026 12 31 < d :=
-      Int.not_lt.mpr (Int.le_of_lt (Int.lt_trans h (by decide +kernel)))
-    have hLater : ¬ art331SunsetDay < d :=
-      Int.not_lt.mpr (Int.le_of_lt (Int.lt_trans h (by decide +kernel)))
-    simp [h, hEarlier, hLater]
+theorem art331_sunset_has_no_gap (d : Day) : art331SunsetDayOn d < d ↔ ymd 2030 12 31 < d := by
+  unfold art331SunsetDayOn Schedule.stepOn
+  simp only [RoFiscal.Parameters.Vat.reverseChargeArt331TemporaryEndDay, List.foldl]
+  by_cases h : ymd 2026 12 11 ≤ d
   · simp [h]
+  · have h' : d < ymd 2026 12 11 := Int.not_le.mp h
+    have hEarlier : ¬ ymd 2026 12 31 < d :=
+      Int.not_lt.mpr (Int.le_of_lt (Int.lt_trans h' (by decide +kernel)))
+    have hLater : ¬ ymd 2030 12 31 < d :=
+      Int.not_lt.mpr (Int.le_of_lt (Int.lt_trans h' (by decide +kernel)))
+    simp [h, hEarlier, hLater]
 
 inductive ReverseChargeCategory where
   | scrapWaste
@@ -2454,6 +2446,7 @@ deriving DecidableEq, Repr
     - Handles `Art. 307(3)` network gas/electricity/heating/cooling (`Art. 275(1)(e)-(f)`) even when
       the non-established supplier holds a Romanian `Art. 316(4)/(6)` registration! -/
 def evalPersonLiable (f : PersonLiableFacts) : Verdict PersonLiable :=
+  if f.supplyDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay) else
   let outerVsRcConflict : Bool :=
     f.domesticRC.placeInRomania != f.placeInRomania ||
     f.domesticRC.isTaxableOp != f.isTaxableOp ||
@@ -2507,7 +2500,7 @@ def evalPersonLiable (f : PersonLiableFacts) : Verdict PersonLiable :=
 /-- Universal `Art. 331(7)` `22,500 lei` electronics reverse-charge iff theorem (`2025-01-01 ≤ d ≤ 2030-12-31`). -/
 theorem gold_art331_7_electronics_22500_iff (d : Day) (cat : ReverseChargeCategory)
     (baseBani : Nat) (trList : Option Bool) (route : EnergyTraderRoute)
-    (hGe : firstCoveredDay ≤ d) (hLe : d ≤ art331SunsetDay)
+    (hGe : firstCoveredDay ≤ d) (hLe : d ≤ ymd 2030 12 31)
     (hElec : cat = .mobilePhones ∨ cat = .integratedCircuits ∨ cat = .consolesTabletsLaptops) :
     evalDomesticReverseCharge ⟨d, true, true, true, true, some cat, baseBani, trList, route⟩ =
       .value (decide (art331ElectronicsThresholdBani ≤ baseBani)) := by
@@ -2627,15 +2620,16 @@ def firstReachingFrom (threshold : Nat) (curYear : Option Int) (acc i : Nat) :
       if threshold ≤ nextAcc then some (i, t.day)
       else firstReachingFrom threshold (some y) nextAcc (i + 1) ts
 
+/-- The coverage test reads the earliest day of the ledger first. An empty ledger has no day and no crossing. -/
 def evalSmeExceeding310 (exclusivelyExemptArt292 : Bool) (txns : List SmeTxn) :
     Verdict (Option SmeExceeding) :=
-  if exclusivelyExemptArt292 then .value none -- Art. 310(3) second sentence
-  else if !chronological txns then .blocked (.outOfScope BlockId.unorderedTransactions)
-  else match txns with
+  match txns with
     | [] => .value none
     | first :: _ =>
-        if first.day < smeCeilingFirstCoveredDay then
+        if txns.foldl (fun earliest t => min earliest t.day) first.day < smeCeilingFirstCoveredDay then
           .blocked (.beforeCoverage smeCeilingFirstCoveredDay)
+        else if exclusivelyExemptArt292 then .value none -- Art. 310(3) second sentence
+        else if !chronological txns then .blocked (.outOfScope BlockId.unorderedTransactions)
         else
           -- OG 22/2025 Art. III(1),(5) (G11): pre-August 2025 rows trigger the historical 300k regime
           -- whenever cumulative qualifying turnover reached or exceeded 300,000 lei (`≥ 30,000,000` bani) BEFORE 2025-08-01!
@@ -2695,21 +2689,19 @@ def firstDayOfLaterMonth (d : Day) (months : Nat) : Day :=
 /-- Day from which a registration owed for reaching the ceiling is valid under the text in force before
     `OG nr. 22/2025` (`HG nr. 1/2016` Titlul VII pct. 88 alin. (1) lit. c): the first day of the month after
     the month of the request). A request in the month of the crossing gives the first day of the next month.
-    A later request, or none known, gives the first day of the second month after the crossing: the request
-    is due within 10 days from the end of the month of the crossing (`Art. 316(1)(b)`), and a late one is
-    assessed from the day an in-term request would have given (`Art. 310(6)(a)-(b)`). -/
-def registrationValidFromBeforeOg22 (crossingDay : Day) (requestDay : Option Day) : Day :=
-  match requestDay with
-  | some request =>
-      if request < firstDayOfLaterMonth crossingDay 1 then firstDayOfLaterMonth crossingDay 1
-      else firstDayOfLaterMonth crossingDay 2
-  | none => firstDayOfLaterMonth crossingDay 2
+    A later request gives the first day of the second month after the crossing: the request is due within
+    10 days from the end of the month of the crossing (`Art. 316(1)(b)`), and a late one is assessed from the
+    day an in-term request would have given (`Art. 310(6)(a)-(b)`). -/
+def registrationValidFromBeforeOg22 (crossingDay requestDay : Day) : Day :=
+  if requestDay < firstDayOfLaterMonth crossingDay 1 then firstDayOfLaterMonth crossingDay 1
+  else firstDayOfLaterMonth crossingDay 2
 
 /-- VAT registration under the text in force before `OG nr. 22/2025` (`Art. 310(1),(3),(6)` and `Art. 316(1)`
     as consolidated on `2025-01-01`), which `OG nr. 22/2025` art. III alin. (5) keeps for a ceiling reached
     before `2025-08-01`:
     - turnover that reaches or exceeds the scheduled ceiling of `Art. 310(1)` on the crossing day binds the
-      person to register (`Art. 310(6)`, `Art. 316(1)(b)`), from `registrationValidFromBeforeOg22`;
+      person to register (`Art. 310(6)`, `Art. 316(1)(b)`), from `registrationValidFromBeforeOg22`; without the
+      crossing day the registration date is unknown, so the day is asked for (`fkSmeCeilingCrossingDay`);
     - below the ceiling, an option for the normal regime is valid from the first day of the month after the
       request (`Art. 316(1)(c)-(d)`, norms pct. 88 alin. (1) lit. b)-c)), and otherwise no registration is due;
     - a person with only exempt operations of `Art. 292` does not exceed the ceiling (`Art. 310(3)`).
@@ -2726,8 +2718,9 @@ def evalVatRegistrationBeforeOg22 (f : VatRegistrationFacts) : Verdict VatRegist
       if f.optedForNormalRegime then .value (.optedNormalArt316 (firstDayOfLaterMonth f.actionDay 1))
       else .value .noRegistrationNeededExemptArt292
     else if ceilingBani ≤ f.qualifyingAnnualTurnoverBani then
-      .value (.mandatoryArt316
-        (some (registrationValidFromBeforeOg22 crossingDay (f.crossingDay.map fun _ => f.actionDay))))
+      match f.crossingDay with
+      | some cd => .value (.mandatoryArt316 (some (registrationValidFromBeforeOg22 cd f.actionDay)))
+      | none => .blocked (.missing [fkSmeCeilingCrossingDay])
     else if f.crossingDay.isSome then
       .blocked (.conflict 3106 3161)
     else if f.optedForNormalRegime then
@@ -2860,8 +2853,9 @@ def evalVatRegistration (f : VatRegistrationFacts) : Verdict VatRegistrationOutc
 
 /-- Registration on dates around coverage and under the text in force before `OG nr. 22/2025`:
     - `2024-12-31` is before coverage;
-    - on `2025-03-15`, `299,999.99 lei` needs no registration and `300,000 lei` binds from `2025-05-01`
-      (request due by `2025-04-10`), or from `2025-04-01` when the request is filed in March;
+    - on `2025-03-15`, `299,999.99 lei` needs no registration; `300,000 lei` needs the day the ceiling was
+      reached, and binds from `2025-04-01` when it was reached in March and the request is filed in March,
+      or from `2025-03-01` when it was reached on `2025-01-20` (request due in February);
     - a ceiling reached on `2025-05-20` and acted on in October 2025 keeps the earlier text (`OG 22/2025 Art. III(5)`);
     - `320,000 lei` on `2025-10-20` needs the day `300,000 lei` was reached: from `2025-08-01` on no registration
       is due (`OG 22/2025 Art. III(1)`), and from 2026 the question does not arise;
@@ -2874,7 +2868,9 @@ theorem gold_vat_registration_before_og22_boundaries :
     evalVatRegistration { base with actionDay := ymd 2024 12 31 } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalVatRegistration base = .value .noRegistrationNeededExemptSmeArt310 ∧
     evalVatRegistration { base with qualifyingAnnualTurnoverBani := 30000000 } =
-      .value (.mandatoryArt316 (some (ymd 2025 5 1))) ∧
+      .blocked (.missing [fkSmeCeilingCrossingDay]) ∧
+    evalVatRegistration { base with qualifyingAnnualTurnoverBani := 30000000, crossingDay := some (ymd 2025 1 20) } =
+      .value (.mandatoryArt316 (some (ymd 2025 3 1))) ∧
     evalVatRegistration { base with qualifyingAnnualTurnoverBani := 30000000, crossingDay := some (ymd 2025 3 10) } =
       .value (.mandatoryArt316 (some (ymd 2025 4 1))) ∧
     evalVatRegistration { base with actionDay := ymd 2025 10 20, qualifyingAnnualTurnoverBani := 32000000,
@@ -2906,29 +2902,40 @@ def evalCrossBorderSme310_2 (d : Day)
   else .value (roCrossBorderSmeEligible unionPriorEurCents unionCurEurCents
                  roPriorBani roCurBani hasExIdentifier)
 
-/-- Gold `Art. 322(1)-(2)` annual fiscal period (`HG 1/2016 Norme` Dec 31 BNR fixing + ICA short-circuit). -/
+/-- Gold `Art. 322(1)-(2)` annual fiscal period (`HG 1/2016 Norme` Dec 31 BNR fixing + ICA short-circuit).
+    A zero turnover is below the positive ceiling of `100,000 euro` whatever the fixing, so it needs none. -/
 def evalFiscalPeriod (d : Day) (priorYearTurnoverBani : Nat) (hadPriorYearIca : Bool)
     (bnrClosePriorYear : Option BnrRate) : Verdict FiscalPeriod :=
   if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if hadPriorYearIca then .value .monthly
+  else if priorYearTurnoverBani = 0 then .value .quarterly
   else match bnrClosePriorYear with
     | none => .blocked (.missing [.bnrFixingCloseFY])
     | some rate =>
         if priorYearTurnoverBani ≤ eur100kInBani rate then .value .quarterly
         else .value .monthly
 
-/-- Gold `Art. 322(3)` new-registrant pro-rated fiscal period (`est * 12 ≤ eur100k * monthsRemaining`). -/
+/-- Gold `Art. 322(3)` new-registrant pro-rated fiscal period (`est * 12 ≤ eur100k * monthsRemaining`).
+    A zero estimate is below the positive prorated ceiling whatever the fixing, so it needs none. -/
 def evalFiscalPeriodNewRegistrant (d : Day) (estimatedRemainingBani monthsRemaining : Nat)
     (bnrClosePriorYear : Option BnrRate) : Verdict FiscalPeriod :=
   if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if monthsRemaining = 0 ∨ 12 < monthsRemaining then
     .blocked (.outOfScope BlockId.monthsRemaining322)
+  else if estimatedRemainingBani = 0 then .value .quarterly
   else match bnrClosePriorYear with
     | none => .blocked (.missing [.bnrFixingCloseFY])
     | some rate =>
         if estimatedRemainingBani * 12 ≤ eur100kInBani rate * monthsRemaining then
           .value .quarterly
         else .value .monthly
+
+/-- A zero turnover gives the quarter without a BNR fixing; a positive one still needs it. -/
+theorem fiscal_period_zero_turnover_needs_no_fixing :
+    evalFiscalPeriod (ymd 2026 3 1) 0 false none = .value .quarterly ∧
+    evalFiscalPeriodNewRegistrant (ymd 2026 3 1) 0 10 none = .value .quarterly ∧
+    evalFiscalPeriod (ymd 2026 3 1) 1 false none = .blocked (.missing [.bnrFixingCloseFY]) := by
+  decide +kernel
 
 inductive QuarterMonthPos where
   | month1 | month2 | month3
@@ -3090,7 +3097,7 @@ theorem gold_art322_prior_ica_short_circuits_bnr (d : Day) (hd : firstCoveredDay
 -/
 
 /-- Regression D1 (`Art. 282(3),(5)` + `OUG nr. 8/2026 Art. 9`):
-    - Pre-2026 blocks `.missing [.historicalText 282 3]` (fixes SpecA!);
+    - 2025 holds the `4,500,000 lei` ceiling of the text then in force;
     - Jan–Feb 2026 enforces `4.5M` for new entrants AND grants existing cash-accounting taxpayers
       the `≤ 5.0M` non-deregistration safe harbor per `OUG 8/2026 Art. 9(1)-(2)`!
     - Exceeding `5.0M` on `2026-02-15` for an existing monthly filer stays active through `2026-03-31`
@@ -3099,8 +3106,11 @@ theorem reg_div01_cash_accounting_pre2026_and_oug8_safe_harbor :
     evalCashAccountingEligible ⟨2025, 6, 1⟩
       { establishedInRomania := true, registeredArt316 := true, inSingleVatGroup := false,
         alreadyApplyingCash := false, priorYearTurnoverBani := 400000000,
-        currentYearTurnoverBani := 400000000 } =
-      .blocked (.missing [.historicalText 282 3]) ∧
+        currentYearTurnoverBani := 400000000 } = .value true ∧
+    evalCashAccountingEligible ⟨2025, 6, 1⟩
+      { establishedInRomania := true, registeredArt316 := true, inSingleVatGroup := false,
+        alreadyApplyingCash := false, priorYearTurnoverBani := 400000000,
+        currentYearTurnoverBani := 450000001 } = .value false ∧
     evalCashAccountingEligible ⟨2026, 2, 15⟩
       { establishedInRomania := true, registeredArt316 := true, inSingleVatGroup := false,
         alreadyApplyingCash := true, priorYearTurnoverBani := 400000000,
@@ -3121,21 +3131,24 @@ theorem reg_div01_cash_accounting_pre2026_and_oug8_safe_harbor :
 
 /-- Regression D2 (`Art. 282(3^1)(a)` & `(4)(c)-(d)`):
     - Current-year turnover `> 5.5M` in `2028` immediately disqualifies a new entrant (fixes SpecB!);
-    - Prior-year turnover in `(5.0M, 5.5M]` on `2027-01-01` for a new entrant emits `.disputed` (fixes SpecA!);
-    - Prior-year turnover `≤ 5.0M` or `> 5.5M` on `2027-01-01` decides unambiguously! -/
-theorem reg_div02_cash_accounting_current_cap_and_2027_dispute :
+    - On `2027-01-01` a new entrant's prior-year turnover is held against the 2026 ceiling of `5.0M`:
+      `5,250,000 lei` and exactly `5,000,000 lei` are ineligible, `4,999,999.99 lei` is eligible. -/
+theorem reg_div02_cash_accounting_current_cap_and_2027_prior_year_cap :
     evalCashAccountingEligible ⟨2028, 6, 1⟩
       { establishedInRomania := true, registeredArt316 := true, inSingleVatGroup := false,
         alreadyApplyingCash := false, priorYearTurnoverBani := 400000000,
         currentYearTurnoverBani := 560000000 } = .value false ∧
     evalCashAccountingEligible ⟨2027, 1, 1⟩
       { establishedInRomania := true, registeredArt316 := true, inSingleVatGroup := false,
-        alreadyApplyingCash := false, priorYearTurnoverBani := 520000000,
-        currentYearTurnoverBani := 0 } =
-      .blocked (.disputed BlockId.cashThresholdYearReading) ∧
+        alreadyApplyingCash := false, priorYearTurnoverBani := 525000000,
+        currentYearTurnoverBani := 0 } = .value false ∧
     evalCashAccountingEligible ⟨2027, 1, 1⟩
       { establishedInRomania := true, registeredArt316 := true, inSingleVatGroup := false,
         alreadyApplyingCash := false, priorYearTurnoverBani := 500000000,
+        currentYearTurnoverBani := 0 } = .value false ∧
+    evalCashAccountingEligible ⟨2027, 1, 1⟩
+      { establishedInRomania := true, registeredArt316 := true, inSingleVatGroup := false,
+        alreadyApplyingCash := false, priorYearTurnoverBani := 499999999,
         currentYearTurnoverBani := 0 } = .value true ∧
     evalCashAccountingEligible ⟨2027, 1, 1⟩
       { establishedInRomania := true, registeredArt316 := true, inSingleVatGroup := false,
@@ -3250,8 +3263,8 @@ theorem reg_div08_art305_zero_modernization_and_sale_cap :
     capitalGoodPeriodYears (.immovableModernization 20000 100000) = 20 ∧
     evalCapitalGoodLumpSumAdjustment ⟨2031, 6, 1⟩ .immovable20Yr 2026 20000000 .positiveRecovery (some 12000000) true =
       .value 12000000 ∧
-    evalCapitalGoodLumpSumAdjustment ⟨2016, 6, 1⟩ .movable5Yr 2015 1000000 .negativeClawback =
-      .blocked (.missing [.historicalText 305 5]) := by
+    evalCapitalGoodLumpSumAdjustment ⟨2024, 6, 1⟩ .movable5Yr 2023 1000000 .negativeClawback =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- Regression D9 (`Art. 331(2)(e),(l)` ANAF trader list + `Art. 331(1)` taxable-op precondition + sunset). -/
@@ -4153,19 +4166,13 @@ theorem reg_audit_G11_og22_aug2025_sme_transitional_window :
   repeat' (first | (apply And.intro) | decide +kernel)
 
 /-- **Tier 2 BUG F6 (former `Art. 305(9)`, repealed `2024-07-01`, `HG VII pct. 79(4)`)**:
-    Events strictly before `2024-07-01` suppress adjustments with `|adj| < 100,000 bani` (`1,000 lei`) to `0`,
-    while `|adj| ≥ 100,000 bani` and all events on/after `2024-07-01` remain due in full (matching `VATSpecial_Gold`)! -/
+    an event before coverage is blocked, so the de minimis of the repealed paragraph is never reached;
+    a covered event is due in full (matching `VATSpecial_Gold`). -/
 theorem reg_audit_F6_art305_9_pre_jul2024_de_minimis :
-    -- 2022 5-yr asset switching to exempt use in 2023: 4,000 lei -> -800 lei (< 1,000) suppressed to 0; 5,000 lei -> -1,000 lei due!
-    evalCapitalGoodSingleYearAdjustment ⟨2023, 6, 1⟩ .movable5Yr 2022 400000 .negativeClawback = .value 0 ∧
-    evalCapitalGoodSingleYearAdjustment ⟨2023, 6, 1⟩ .movable5Yr 2022 500000 .negativeClawback = .value (-100000) ∧
-    -- Exact repeal boundary: 2024-06-30 suppresses -80,000; 2024-07-01 charges -80,000 in full!
-    evalCapitalGoodSingleYearAdjustment ⟨2024, 6, 30⟩ .movable5Yr 2022 400000 .negativeClawback = .value 0 ∧
-    evalCapitalGoodSingleYearAdjustment ⟨2024, 7, 1⟩ .movable5Yr 2022 400000 .negativeClawback = .value (-80000) ∧
-    -- Lump-sum pre-2024-07-01: 4/5 of 100,000 = -80,000 -> suppressed to 0; 4/5 of 125,000 = -100,000 -> due!
-    evalCapitalGoodLumpSumAdjustment ⟨2023, 6, 1⟩ .movable5Yr 2022 100000 .negativeClawback = .value 0 ∧
-    evalCapitalGoodLumpSumAdjustment ⟨2023, 6, 1⟩ .movable5Yr 2022 125000 .negativeClawback = .value (-100000) ∧
-    evalCapitalGoodLumpSumAdjustment ⟨2024, 7, 1⟩ .movable5Yr 2022 100000 .negativeClawback = .value (-60000) := by
+    evalCapitalGoodSingleYearAdjustment ⟨2024, 6, 30⟩ .movable5Yr 2022 400000 .negativeClawback =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalCapitalGoodSingleYearAdjustment ⟨2026, 7, 1⟩ .movable5Yr 2024 400000 .negativeClawback = .value (-80000) ∧
+    evalCapitalGoodLumpSumAdjustment ⟨2026, 7, 1⟩ .movable5Yr 2024 100000 .negativeClawback = .value (-60000) := by
   decide +kernel
 
 /-- **Tier 0/1 MINOR M4 (`Art. 303(7)`, `ÎCCJ RIL 6/2026`, `CPF Art. 219(1)`)**:

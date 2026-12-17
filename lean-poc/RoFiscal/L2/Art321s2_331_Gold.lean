@@ -136,12 +136,11 @@ inductive MissingFact where
   | conditionMetFromDay
 deriving DecidableEq, Repr
 
-private def firstDay : Day := ymd 2016 1 1
-private def lastDay : Day := ymd 2100 12 31
-
-private def inCodeRange (d : Day) : Bool := decide (firstDay ≤ d ∧ d ≤ lastDay)
-
 private def yearOf (d : Day) : Int := (dayToYmd d).1
+
+/-- Coverage starts on 1 January, so a quarter is covered exactly when its year is. -/
+theorem coverage_starts_on_the_first_of_january : ymd (yearOf firstCoveredDay) 1 1 = firstCoveredDay := by
+  decide +kernel
 private def monthOf (d : Day) : Nat := (dayToYmd d).2.1
 
 /-- Last calendar day of month `m` in year `y`. -/
@@ -334,8 +333,7 @@ inductive QuarterlyThresholdStatus where
   | thresholdNotExceeded
   | dependsOnAggregationAcrossMemberStates
   | noRecordsWhileThresholdDependsOnAggregation
-  | quarterBeforeArt321s2
-  | firstQuarter2024NeedsTransitionReview
+  | beforeCoverage
   | invalidInput
   | needsEvidence
 deriving DecidableEq, Repr
@@ -384,11 +382,9 @@ private def recordableAbove (groups : List (List PaymentCountLine)) : Nat :=
 def evalArt321s2QuarterlyThreshold (f : QuarterlyPaymentFacts) : QuarterlyThresholdResult :=
   let badLine (l : PaymentCountLine) : Bool :=
     !isMemberState l.serviceMemberState || decide (l.crossBorderPayments < l.exemptForPayerProvider)
-  if f.quarter < 1 || 4 < f.quarter || f.year < 2016 || 2100 < f.year || f.lines.isEmpty || f.lines.any badLine then
-    ⟨.invalidInput, none, none, none, none, none, []⟩
-  else if f.year < 2024 then ⟨.quarterBeforeArt321s2, none, none, none, none, none, []⟩
-  else if f.year == 2024 && f.quarter == 1 then
-    ⟨.firstQuarter2024NeedsTransitionReview, none, none, none, none, none, []⟩
+  if f.quarter < 1 || 4 < f.quarter then ⟨.invalidInput, none, none, none, none, none, []⟩
+  else if (f.year : Int) < yearOf firstCoveredDay then ⟨.beforeCoverage, none, none, none, none, none, []⟩
+  else if f.lines.isEmpty || f.lines.any badLine then ⟨.invalidInput, none, none, none, none, none, []⟩
   else
     let separate := countGroups true f.lines
     let perState := countGroups false f.lines
@@ -456,8 +452,7 @@ inductive PaymentRecordDutyStatus where
   | reportToRomanianAuthority
   | retainWithoutRomanianReporting
   | noRecordDuty
-  | paymentBeforeArt321s2
-  | firstQuarter2024NeedsTransitionReview
+  | beforeCoverage
   | invalidInput
   | needsEvidence
 deriving DecidableEq, Repr
@@ -485,10 +480,9 @@ private def reportingDeadline (y : Int) (quarter : Nat) : Day :=
 def evalArt321s2RetentionAndReporting (f : PaymentRecordDutyFacts) : PaymentRecordDutyResult :=
   let y := yearOf f.paymentDay
   let quarter := quarterOf f.paymentDay
-  if !inCodeRange f.paymentDay || f.madeAvailableDay.any (fun d => decide (d < f.paymentDay)) then
+  if f.paymentDay < firstCoveredDay then ⟨.beforeCoverage, none, none, [], []⟩
+  else if f.madeAvailableDay.any (fun d => decide (d < f.paymentDay)) then
     ⟨.invalidInput, none, none, [], []⟩
-  else if y < 2024 then ⟨.paymentBeforeArt321s2, none, none, [], []⟩
-  else if y == 2024 && quarter == 1 then ⟨.firstQuarter2024NeedsTransitionReview, none, none, [], []⟩
   else if !f.recordDutyApplies then ⟨.noRecordDuty, none, none, [], []⟩
   else
     let retain := ymd (y + 3) 12 31
@@ -625,6 +619,7 @@ inductive VatResponsibilityStatus where
   | deadlineStillOpen
   | outsideNotObligedToPayVat
   | deadlineOutsideHolidayCalendar
+  | beforeCoverage
   | invalidInput
   | needsEvidence
 deriving DecidableEq, Repr
@@ -659,13 +654,14 @@ def evalArt327TaxpayerResponsibility (f : VatResponsibilityFacts) : VatResponsib
   let hasTax := f.filingKind != .recapitulativeStatement325
   let nominal : Option Day :=
     if hasTax then some (twentyFifthAfter f.periodYear f.periodMonth) else f.recapitulativeDueDay
-  let badDates := f.periodYear < 2016 || 2099 < f.periodYear || f.periodMonth < 1 || 12 < f.periodMonth ||
-    !inCodeRange f.checkDay || f.filingDay.any (fun d => decide (f.checkDay < d)) ||
+  let badDates := f.filingDay.any (fun d => decide (f.checkDay < d)) ||
     (!f.returnFiled && f.filingDay.isSome) ||
     f.filingDay.any (fun d => decide (d < ymd f.periodYear f.periodMonth 1)) ||
     (!hasTax && f.recapitulativeDueDay.any fun d => decide (d ≤ monthEnd f.periodYear f.periodMonth)) ||
     f.paidByDeadlineLei.any (fun p => decide (p < 0))
-  if badDates then ⟨.invalidInput, [], none, none, none, none, []⟩
+  if f.periodMonth < 1 || 12 < f.periodMonth then ⟨.invalidInput, [], none, none, none, none, []⟩
+  else if ymd f.periodYear f.periodMonth 1 < firstCoveredDay then ⟨.beforeCoverage, [], none, none, none, none, []⟩
+  else if badDates then ⟨.invalidInput, [], none, none, none, none, []⟩
   else if !f.obligedToPayVat then ⟨.outsideNotObligedToPayVat, [], none, none, none, none, []⟩
   else
     let effective := nominal.bind fun d => if hasTax then rollCentralBudget d else rollForward d
@@ -901,7 +897,7 @@ deriving DecidableEq, Repr
 inductive AdjustmentDocumentStatus where
   | documentDetermined
   | increaseNotProvidedByArt287
-  | historicalTextNeeded
+  | beforeCoverage
   | invalidInput
   | needsEvidence
 deriving DecidableEq, Repr
@@ -914,11 +910,6 @@ structure AdjustmentDocumentResult where
   sendToRecipient : Option Bool
   missingFacts : List MissingFact
 deriving DecidableEq, Repr
-
-/-- Law 33/2024 inserted Art. 330(2^1) and rewrote Art. 287(c). -/
-private def law33EffectiveDay : Day := ymd 2024 3 8
-/-- Law 296/2020 inserted Art. 287(f). -/
-private def art287LitFEffectiveDay : Day := ymd 2021 1 1
 
 /-- Only letters d) and f) of Art. 287 provide for undoing an earlier adjustment, for example when the
     claim is collected later. The other letters only reduce the taxable amount. -/
@@ -933,12 +924,10 @@ def evalArt330AdjustmentDocument (f : TaxableAmountAdjustmentFacts) : Adjustment
       some (f.ground != .litDBankruptcyOrReorganisation), []⟩
   let stop (s : AdjustmentDocumentStatus) (missing : List MissingFact) : AdjustmentDocumentResult :=
     ⟨s, none, none, none, none, missing⟩
-  if !inCodeRange f.eventDay || f.adjustmentLei ≤ 0 then stop .invalidInput []
+  if f.eventDay < firstCoveredDay then stop .beforeCoverage []
+  else if f.adjustmentLei ≤ 0 then stop .invalidInput []
   else if !reduces && !f.ground.allowsIncrease then stop .increaseNotProvidedByArt287 []
-  else if f.ground == .litFUnpaidByIndividual && decide (f.eventDay < art287LitFEffectiveDay) then
-    stop .historicalTextNeeded []
   else if f.ground != .litCLaterPriceReduction then invoice
-  else if f.eventDay < law33EffectiveDay then stop .historicalTextNeeded []
   else match f.discountGrantedDirectlyToCustomer with
     | none => stop .needsEvidence [.discountGrantedDirectlyToCustomer]
     | some true => invoice
@@ -976,6 +965,7 @@ inductive LaterCorrectionStatus where
   | operationOutsideEligiblePeriod
   | historicalRegistrationRulesNeeded
   | beforeArt330Par3s1
+  | beforeCoverage
   | invalidInput
   | needsEvidence
 deriving DecidableEq, Repr
@@ -1017,8 +1007,8 @@ def evalArt330LaterCorrection (f : LaterCorrectionFacts) : LaterCorrectionResult
   let limit := nominal.bind rollForward
   let stop (s : LaterCorrectionStatus) (missing : List MissingFact) : LaterCorrectionResult :=
     ⟨s, none, none, none, none, none, none, missing⟩
-  if !inCodeRange f.correctionInvoiceDay ||
-      f.recipientReceiptDay.any (fun d => decide (d < f.correctionInvoiceDay)) then stop .invalidInput []
+  if f.correctionInvoiceDay < firstCoveredDay then stop .beforeCoverage []
+  else if f.recipientReceiptDay.any (fun d => decide (d < f.correctionInvoiceDay)) then stop .invalidInput []
   else match f.basis with
     | .ownCorrectionOfLateRegistration =>
         let order (a b : Option Day) : Bool := a.any fun x => b.any fun y => decide (y < x)
@@ -1324,19 +1314,19 @@ private def reviewedFacts (f : ReverseChargeScopeFacts) : DomesticReverseChargeF
 /-- Art. 331(1), (2), (5)-(7). One failed condition settles the answer and no further fact is requested.
     When the code and the selected item contradict each other, only the conditions common to all items can settle it.
     The regime applies only when the reviewed evaluator also returns yes. The end date of letters c)-f)
-    and i)-l) reported with the answer is 31 December 2030 under OUG 52/2026. The expiry test reads the
-    end day of Art. 331(6) in force on the chargeability day: 31 December 2026 until 11 December 2026. -/
+    and i)-l), reported with the answer and tested for expiry, is the end day of Art. 331(6) in force on the
+    chargeability day: 31 December 2026 until 10 December 2026, 31 December 2030 under OUG 52/2026. -/
 def evalArt331ReverseChargeScope (f : ReverseChargeScopeFacts) : ReverseChargeScopeResult :=
   let temporary := f.item.category.any ReverseChargeCategory.hasArt331Sunset
-  let endDay := if temporary then some art331SunsetDay else none
+  let endDay := if temporary then some (art331SunsetDayOn f.exigibilityDay) else none
   let fails (r : ReverseChargeFailure) : ReverseChargeScopeResult :=
     ⟨.reverseChargeDoesNotApply, some false, some r, endDay, []⟩
-  if !inCodeRange f.exigibilityDay || f.combinedNomenclatureCode.any (!validCnCode ·) ||
+  if f.exigibilityDay < firstCoveredDay then ⟨.beforeCoverage, none, none, none, []⟩
+  else if f.combinedNomenclatureCode.any (!validCnCode ·) ||
       f.invoiceElectronicsBaseLei.any (fun b => decide (b < 0)) ||
       f.goldFinenessPerMille.any (fun g => decide (g < 0 ∨ 1000 < g)) ||
       f.energyBuyerRoute.any (!EnergyBuyerRoute.fits f.item ·) then
     ⟨.invalidInput, none, none, none, []⟩
-  else if f.exigibilityDay < firstCoveredDay then ⟨.beforeCoverage, none, none, none, []⟩
   else if f.combinedNomenclatureCode.any (!f.item.agreesWithCode ·) then
     match (commonConditions f).find? (·.met == some false) with
     | some c => ⟨.reverseChargeDoesNotApply, some false, some c.failure, none, []⟩
@@ -1509,7 +1499,7 @@ inductive EnergyTraderStatus where
   | buyerIsNotTrader
   | buyerNotLicensedAtDelivery
   | temporaryMeasureExpired
-  | historicalTextBefore2023
+  | beforeCoverage
   | invalidInput
   | needsEvidence
 deriving DecidableEq, Repr
@@ -1544,12 +1534,11 @@ def evalArt331EnergyTraderDeclaration (f : EnergyTraderFacts) : EnergyTraderResu
   let stop (s : EnergyTraderStatus) : EnergyTraderResult := ⟨s, none, none, none, none, none, none, none, []⟩
   let y := yearOf f.deliveryDay
   let ly := yearOf f.licenceValidFromDay
-  if !inCodeRange f.deliveryDay || !decide (ymd 1990 1 1 ≤ f.licenceValidFromDay ∧ f.licenceValidFromDay ≤ lastDay) ||
+  if f.deliveryDay < firstCoveredDay then stop .beforeCoverage
+  else if !decide (ymd 1990 1 1 ≤ f.licenceValidFromDay) ||
       f.purchasedQuantity ≤ 0 || f.ownConsumptionQuantity < 0 ||
       f.purchasedQuantity < f.ownConsumptionQuantity ||
-      (f.declarationFiled == some false && f.declarationDay.isSome) ||
-      f.declarationDay.any (!inCodeRange ·) then stop .invalidInput
-  else if f.deliveryDay < ymd 2023 1 1 then stop .historicalTextBefore2023
+      (f.declarationFiled == some false && f.declarationDay.isSome) then stop .invalidInput
   else if art331SunsetDayOn f.deliveryDay < f.deliveryDay then stop .temporaryMeasureExpired
   else if f.deliveryDay < f.licenceValidFromDay then stop .buyerNotLicensedAtDelivery
   else
@@ -1612,22 +1601,20 @@ def evalArt331EnergyTraderDeclaration (f : EnergyTraderFacts) : EnergyTraderResu
 
 /-- The duty starts above 25 payments, never at 25 (Art. 321^2(4)), whatever the state, identifier or quarter. -/
 theorem threshold_is_strictly_above_25 (ms : String) (id n year q : Nat) (known : Option Bool)
-    (hms : isMemberState ms = true) (hq1 : 1 ≤ q) (hq4 : q ≤ 4) (hy1 : 2025 ≤ year) (hy2 : year ≤ 2100) :
+    (hms : isMemberState ms = true) (hq1 : 1 ≤ q) (hq4 : q ≤ 4) (hy1 : 2025 ≤ year) :
     (evalArt321s2QuarterlyThreshold ⟨year, q, [⟨ms, id, n, 0⟩], known⟩).thresholdExceeded =
       some (decide (25 < n)) := by
   have h1 : ¬ q < 1 := by omega
   have h2 : ¬ 4 < q := by omega
-  have h3 : ¬ year < 2016 := by omega
-  have h4 : ¬ 2100 < year := by omega
-  have h5 : ¬ year < 2024 := by omega
-  have h6 : (year == 2024) = false := beq_false_of_ne (by omega)
+  have hc : yearOf firstCoveredDay = 2025 := by decide +kernel
+  have h3 : ¬ (year : Int) < yearOf firstCoveredDay := by omega
   by_cases hn : n ≤ 25
   · have hn' : ¬ 25 < n := by omega
-    simp [evalArt321s2QuarterlyThreshold, hms, h1, h2, h3, h4, h5, h6, hn', countGroups, largestCount,
+    simp [evalArt321s2QuarterlyThreshold, hms, h1, h2, h3, hn', countGroups, largestCount,
       countedPayments, sumLines, art321s2PaymentThreshold, hn, List.eraseDups_cons]
   · have hn' : 25 < n := by omega
     have hn0 : ¬ n = 0 := by omega
-    simp [evalArt321s2QuarterlyThreshold, hms, h1, h2, h3, h4, h5, h6, hn', countGroups, largestCount,
+    simp [evalArt321s2QuarterlyThreshold, hms, h1, h2, h3, hn', countGroups, largestCount,
       countedPayments, recordableInLines, recordableAbove, sumLines, art321s2PaymentThreshold, hn, hn0,
       List.eraseDups_cons]
 
@@ -1932,7 +1919,7 @@ theorem increase_only_under_letters_d_and_f (f : TaxableAmountAdjustmentFacts) (
     f.ground = .litDBankruptcyOrReorganisation ∨ f.ground = .litFUnpaidByIndividual := by
   rcases f with ⟨day, ground, direction, amount, direct⟩
   cases ground <;> simp_all [evalArt330AdjustmentDocument, AdjustmentGround287.allowsIncrease] <;>
-    split at hd <;> simp_all
+    repeat' (split at hd <;> simp_all)
 
 private def scope (day : Day) (item : ReverseChargeItem) : ReverseChargeScopeFacts :=
   { exigibilityDay := day, item := item, placeInRomania := some true, taxableOperation := some true,
@@ -1969,6 +1956,16 @@ theorem temporary_letters_end_with_2030 :
       (evalArt331ReverseChargeScope (scope (ymd 2031 1 1) i)).status == .reverseChargeApplies) = true ∧
     temporaryItems.all (fun i =>
       (evalArt331ReverseChargeScope (scope (ymd 2031 1 1) i)).failedCondition == some .temporaryMeasureExpired) = true := by
+  decide +kernel
+
+/-- The end day reported with the answer is the one of Art. 331(6) in force on the chargeability day. -/
+theorem temporary_letters_report_the_end_day_of_their_day :
+    (evalArt331ReverseChargeScope (scope (ymd 2025 6 2) .litKConsolesTabletsLaptops)).temporaryMeasureEndDay =
+      some (ymd 2026 12 31) ∧
+    (evalArt331ReverseChargeScope (scope (ymd 2026 12 10) .litKConsolesTabletsLaptops)).temporaryMeasureEndDay =
+      some (ymd 2026 12 31) ∧
+    (evalArt331ReverseChargeScope (scope (ymd 2026 12 11) .litKConsolesTabletsLaptops)).temporaryMeasureEndDay =
+      some (ymd 2030 12 31) := by
   decide +kernel
 
 theorem reverse_charge_scope_examples :

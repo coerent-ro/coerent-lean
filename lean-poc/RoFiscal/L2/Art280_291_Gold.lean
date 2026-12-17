@@ -810,15 +810,18 @@ private def scheduledCashCeilingBani (d : Day) : Option Nat :=
   | .value bani => some bani
   | _ => none
 
-/-- `Art. 282(3)` ceiling in bani on a day from `2026-03-01`, the first day of the text of `OUG nr. 8/2026`
-    art. 6 pct. 38, read from its dated schedule. `none` on an earlier day. -/
+/-- `Art. 282(3)` ceiling in bani on a day, read from its dated schedule: `4,500,000 lei` in the text in force
+    until `2026-02-28`, then the ceilings of `OUG nr. 8/2026` art. 6 pct. 38. `none` before coverage. -/
 def cashCeilingArt282_3Bani (d : Day) : Option Nat :=
-  if d < ymd 2026 3 1 then none else scheduledCashCeilingBani d
+  scheduledCashCeilingBani d
 
-/-- Ceiling set for the year before `evalYear` (`Art. 282(3^1)(a)`: "prevăzut pentru anul respectiv"): the
-    scheduled ceiling on its last day. `none` when that day is before coverage. -/
-private def priorYearCashCeilingBani (evalYear : Int) : Option Nat :=
-  scheduledCashCeilingBani (ymd (evalYear - 1) 12 31)
+/-- The ceiling the prior year's turnover is held against on day `d`. Until `2026-02-28` the text of
+    `Art. 282(3)` lit. a) names it ("nu a depășit plafonul de 4.500.000 lei"), so it is the ceiling of `d`.
+    From `2026-03-01` alin. (3^1) lit. a) takes "plafonul ... prevăzut pentru anul respectiv": the scheduled
+    ceiling on the last day of the prior year. -/
+private def priorYearCashCeilingBani (d : Day) : Option Nat :=
+  if d < ymd 2026 3 1 then scheduledCashCeilingBani d
+  else scheduledCashCeilingBani (ymd ((RoFiscal.Core.dayToYmd d).1 - 1) 12 31)
 
 private def endOfFollowingPeriodDay (cy : Int) (cm : Nat) (period : Art280FiscalPeriod) : Day :=
   match period with
@@ -852,7 +855,7 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
       else if period == .specialReturnD301Art324_1 then .blocked (.conflict 282103 282103)
       else
         let evalDay := ymd ey em ed
-        match cashCeilingArt282_3Bani evalDay, priorYearCashCeilingBani ey with
+        match cashCeilingArt282_3Bani evalDay, priorYearCashCeilingBani evalDay with
         | none, _ | _, none => .blocked (.missing [.historicalText 282 3])
         | some curCap, some priorCap =>
             if !estRo || !reg316 || grouped then
@@ -2065,36 +2068,60 @@ def isReduced11Art291 (year : Int) (month day : Nat) : Art291ItemCategory → Ve
 /-- A scheduled rate in whole percent. -/
 private def ratePct (rate : Rate) : Nat := rate.num * 100 / rate.den
 
-/-- The rates of `Art. 291(1)-(3)` in force on a day, in percent, read from their dated schedules. -/
-private def ratesInForcePct (day : Day) : List Nat :=
-  let one := fun (rate : Verdict Rate) => match rate with
-    | .value r => [ratePct r]
-    | _ => []
-  one (RoFiscal.Parameters.Vat.standardVatRate.eval day) ++
-    one (RoFiscal.Parameters.Vat.reducedVatRate.eval day) ++
-    (match RoFiscal.Parameters.Vat.secondReducedVatRate.eval day with
-     | .value (some r) => [ratePct r]
-     | _ => [])
+/-- The rate class of an item under the list of `Art. 291(2)-(3)` in force until `2025-07-31`
+    (`Legea nr. 227/2015` as amended by `Legea nr. 254/2024`): `some false` for the `9%` rate of alin. (2),
+    `some true` for the `5%` rate of alin. (3), `none` for the standard rate.
+    - Food supplements fall under alin. (2) lit. e) "produse utilizate pentru a completa sau înlocui
+      alimentele", and bee feed under "hrana pentru albine".
+    - A high-sugar food with added sugar is blocked on `disputed 291108`: lit. e) pct. 3 keeps the `9%`
+      rate for "cozonacul, biscuiții", and the category does not say whether it is one of them.
+    - Where the answer turns on `HG nr. 1/2016` Titlul VII pct. 37(5)-(9), 37(20) or 38, whose wording
+      before `HG nr. 602/2025` (in force `2025-08-01`) is not stored, the day is blocked on the missing text. -/
+private def earlierRateClassArt291 (year : Int) (month : Nat) : Art291ItemCategory → Verdict (Option Bool)
+  | .standardGoodsOrServices => .value none
+  | .humanMedicinesArt291_2a => .value (some false)
+  | .foodOrLiveAnimalsArt291_2b listed alc nc2202 addedSug sugarMg infant _ isDualUseOpt _ =>
+      if !listed || alc || nc2202 then .value none
+      else if addedSug && !decide (sugarMg < 10000) && !infant then .blocked (.disputed 291108)
+      else if isDualUseOpt == some false then .value (some false)
+      else .blocked (.missing [.historicalText 291 100])
+  | .waterAndSewerageArt291_2c => .value (some false)
+  | .irrigationWaterArt291_2d => .value (some false)
+  | .nonChemicalAgriInputsOrServicesArt291_2e => .value (some false)
+  | .chemicalFertilizersPesticidesArt291_2f => .value (if year ≤ 2031 then some false else none)
+  | .booksNewspapersMagazinesArt291_2g vidMus adsHalf _ =>
+      if vidMus || adsHalf then .value none else .blocked (.missing [.historicalText 291 100])
+  | .culturalSitesZoosBotanicalArt291_2h => .value (some true)
+  | .firewoodOrWoodPelletsArt291_2ij loose finalDecl =>
+      .value (if year ≤ 2029 && (!loose || finalDecl) then some true else none)
+  | .districtHeatingArt291_2k qual =>
+      .value (if qual && (month ≥ 11 || month ≤ 3) then some true else none)
+  | .socialHousingElderlyOrChildrenArt291_2l _ => .blocked (.missing [.historicalText 291 100])
+  | .hotelAccommodationOrCampingArt291_2m => .value (some false)
+  | .restaurantOrCateringArt291_2n alc nc2202 => .value (if !alc && !nc2202 then some false else none)
+  | .beeFeedProteinOrSugarMixArt291_2o _ => .value (some false)
 
 /-- The rate of an item category on a day, read from the dated schedules of `Art. 291`:
     - a day before the first day the stored text governs is blocked as before coverage;
-    - on a covered day before `2025-08-01` the item list of the text in force then is not modeled, so the
-      caller names the rate, which must be one of the rates in force on that day;
+    - on a covered day before `2025-08-01` the item list in force then (`earlierRateClassArt291`);
     - from `2025-08-01` (`Legea nr. 141/2025` art. II pct. 42) the reduced rate of alin. (2) for a listed
       item and the standard rate otherwise. -/
-private def resolveRateOnYMD (y : Int) (m d : Nat) (cat : Art291ItemCategory)
-    (historicalRateOpt : Option Nat) : Verdict (Day × Nat) :=
+private def resolveRateOnYMD (y : Int) (m d : Nat) (cat : Art291ItemCategory) : Verdict (Day × Nat) :=
   if !validYMD y m d then .blocked (.conflict 291101 291101)
   else
     let day := ymd y m d
     if day < RoFiscal.Parameters.Vat.standardVatRate.earliest.first then
       .blocked (.beforeCoverage RoFiscal.Parameters.Vat.standardVatRate.earliest.first)
     else if day < ymd 2025 8 1 then
-      match historicalRateOpt with
-      | none => .blocked (.missing [.historicalText 291 100])
-      | some hr =>
-          if (ratesInForcePct day).contains hr then .value (day, hr)
-          else .blocked (.conflict 291102 291102)
+      Core.Verdict.bind (earlierRateClassArt291 y m cat) fun cls =>
+        match cls with
+        | none => (RoFiscal.Parameters.Vat.standardVatRate.eval day).map fun rate => (day, ratePct rate)
+        | some false => (RoFiscal.Parameters.Vat.reducedVatRate.eval day).map fun rate => (day, ratePct rate)
+        | some true =>
+            Core.Verdict.bind (RoFiscal.Parameters.Vat.secondReducedVatRate.eval day) fun r =>
+              match r with
+              | some rate => .value (day, ratePct rate)
+              | none => .blocked (.missing [.historicalText 291 3])
     else
       Core.Verdict.bind (isReduced11Art291 y m d cat) fun isRed =>
         ((if isRed then RoFiscal.Parameters.Vat.reducedVatRate
@@ -2123,18 +2150,17 @@ def evalArt291VatRateAndRegularization
     (route : Art291TransactionRoute)
     (itemCategory : Art291ItemCategory)
     (amountRon : Rat)
-    (amountIncludesVatHg36 : Bool)
-    (historicalPreAug2025InitialRatePct : Option Nat) : Verdict Art291Outcome :=
+    (amountIncludesVatHg36 : Bool) : Verdict Art291Outcome :=
   if amountRon < 0 then .blocked (.conflict 291103 291103)
   else match route with
   | .domesticAccrualArt291_4 trig ey em ed cyOpt cmOpt cdOpt =>
-      Core.Verdict.bind (resolveRateOnYMD ey em ed itemCategory historicalPreAug2025InitialRatePct) fun (evDay, finalPct) =>
+      Core.Verdict.bind (resolveRateOnYMD ey em ed itemCategory) fun (evDay, finalPct) =>
         let initRes : Verdict (Day × Nat × Bool) :=
           match trig with
           | .earlyInvoiceArt282_2a | .advancePaymentArt282_2b | .vendingCashExtractionArt282_2c =>
               match cyOpt, cmOpt, cdOpt with
               | some cy, some cm, some cd =>
-                  Core.Verdict.bind (resolveRateOnYMD cy cm cd itemCategory historicalPreAug2025InitialRatePct) fun (chDay, initPct) =>
+                  Core.Verdict.bind (resolveRateOnYMD cy cm cd itemCategory) fun (chDay, initPct) =>
                     if trig == .vendingCashExtractionArt282_2c then
                       if chDay < evDay then .blocked (.conflict 291104 291104)
                       else .value (chDay, initPct, true)
@@ -2169,12 +2195,12 @@ def evalArt291VatRateAndRegularization
           }
   | .domesticCashAccountingArt291_5 ey em ed earlyYOpt earlyMOpt earlyDOpt _collDayOpt =>
       -- Art. 291(5): rate at chargeable event, OR at earlier pre-supply invoice/advance — NEVER collection date!
-      Core.Verdict.bind (resolveRateOnYMD ey em ed itemCategory historicalPreAug2025InitialRatePct) fun (evDay, finalPct) =>
+      Core.Verdict.bind (resolveRateOnYMD ey em ed itemCategory) fun (evDay, finalPct) =>
         let initRes : Verdict (Day × Nat × Bool) :=
           match earlyYOpt, earlyMOpt, earlyDOpt with
           | none, none, none => .value (evDay, finalPct, false)
           | some cy, some cm, some cd =>
-              Core.Verdict.bind (resolveRateOnYMD cy cm cd itemCategory historicalPreAug2025InitialRatePct) fun (earlyDay, initPct) =>
+              Core.Verdict.bind (resolveRateOnYMD cy cm cd itemCategory) fun (earlyDay, initPct) =>
                 if earlyDay < evDay then .value (earlyDay, initPct, true)
                 else .value (evDay, finalPct, false)
           | _, _, _ => .blocked (.conflict 291101 291101)
@@ -2200,7 +2226,7 @@ def evalArt291VatRateAndRegularization
         .blocked (.conflict 291106 291106)
       else
         -- Art. 291(7): import bears the Romanian domestic supply rate for the identical good!
-        Core.Verdict.bind (resolveRateOnYMD iy im id itemCategory historicalPreAug2025InitialRatePct) fun (impDay, pct) =>
+        Core.Verdict.bind (resolveRateOnYMD iy im id itemCategory) fun (impDay, pct) =>
           let netBase := if amountIncludesVatHg36 then exactNetFromGross amountRon pct else amountRon
           let vatAmt := if amountIncludesVatHg36 then exactVatFromGross amountRon pct else exactVatFromNet amountRon pct
           .value {
@@ -2222,7 +2248,7 @@ def evalArt291VatRateAndRegularization
         .blocked (.conflict 291106 291106)
       else
         -- Art. 291(8) + HG pct. 39(1): Romanian domestic rate at ICA chargeability date; NO rate regularization!
-        Core.Verdict.bind (resolveRateOnYMD cy cm cd itemCategory historicalPreAug2025InitialRatePct) fun (chDay, pct) =>
+        Core.Verdict.bind (resolveRateOnYMD cy cm cd itemCategory) fun (chDay, pct) =>
           let netBase := if amountIncludesVatHg36 then exactNetFromGross amountRon pct else amountRon
           let vatAmt := if amountIncludesVatHg36 then exactVatFromGross amountRon pct else exactVatFromNet amountRon pct
           .value {
@@ -2417,21 +2443,21 @@ theorem art291_gross_regularization_conserves_both_stages
     or regularization outcome under `Art. 291(5)`! -/
 theorem art291_5_collection_date_invariant
     (ey : Int) (em ed : Nat) (eY : Option Int) (eM eD : Option Nat) (c1 c2 : Option Day)
-    (cat : Art291ItemCategory) (amt : Rat) (incVat : Bool) (hist : Option Nat) :
+    (cat : Art291ItemCategory) (amt : Rat) (incVat : Bool) :
     evalArt291VatRateAndRegularization
-      (.domesticCashAccountingArt291_5 ey em ed eY eM eD c1) cat amt incVat hist =
+      (.domesticCashAccountingArt291_5 ey em ed eY eM eD c1) cat amt incVat =
     evalArt291VatRateAndRegularization
-      (.domesticCashAccountingArt291_5 ey em ed eY eM eD c2) cat amt incVat hist := by
+      (.domesticCashAccountingArt291_5 ey em ed eY eM eD c2) cat amt incVat := by
   rfl
 
 /-- **T5 (`Art. 291(7)` Import = Domestic Supply Rate Equivalence for Goods)**:
     For every date and every importable goods `Art291ItemCategory`, importing a good on `(y, m, d)`
     always produces the exact same VAT rate and VAT amount as a domestic accrual supply of that good. -/
 theorem art291_7_import_matches_domestic_rate
-    (y : Int) (m d : Nat) (cat : Art291ItemCategory) (amt : Rat) (incVat : Bool) (hist : Option Nat)
+    (y : Int) (m d : Nat) (cat : Art291ItemCategory) (amt : Rat) (incVat : Bool)
     (outImp outDom : Art291Outcome)
-    (hImp : evalArt291VatRateAndRegularization (.importOfGoodsArt291_7 y m d) cat amt incVat hist = .value outImp)
-    (hDom : evalArt291VatRateAndRegularization (.domesticAccrualArt291_4 .generalChargeableEventArt282_1 y m d none none none) cat amt incVat hist = .value outDom) :
+    (hImp : evalArt291VatRateAndRegularization (.importOfGoodsArt291_7 y m d) cat amt incVat = .value outImp)
+    (hDom : evalArt291VatRateAndRegularization (.domesticAccrualArt291_4 .generalChargeableEventArt282_1 y m d none none none) cat amt incVat = .value outDom) :
     outImp.finalRatePct = outDom.finalRatePct ∧ outImp.finalVatRon = outDom.finalVatRon := by
   dsimp only [evalArt291VatRateAndRegularization] at hImp hDom
   split at hImp
@@ -2439,7 +2465,7 @@ theorem art291_7_import_matches_domestic_rate
   · simp only [*, ↓reduceIte] at hDom
     split at hImp
     · cases hImp
-    · cases hR : resolveRateOnYMD y m d cat hist with
+    · cases hR : resolveRateOnYMD y m d cat with
       | blocked b => simp [hR, Core.Verdict.bind] at hImp
       | ask q y1 n1 => simp [hR, Core.Verdict.bind] at hImp
       | value v =>
@@ -2453,15 +2479,15 @@ theorem art291_7_import_matches_domestic_rate
     `regularizationDeltaVatRon = some 0`. -/
 theorem art291_8_ica_never_regularizes_rate
     (y : Int) (m d : Nat) (hadEarly : Bool) (cat : Art291ItemCategory) (amt : Rat)
-    (incVat : Bool) (hist : Option Nat) (out : Art291Outcome)
-    (h : evalArt291VatRateAndRegularization (.intraCommunityAcquisitionArt291_8 y m d hadEarly) cat amt incVat hist = .value out) :
+    (incVat : Bool) (out : Art291Outcome)
+    (h : evalArt291VatRateAndRegularization (.intraCommunityAcquisitionArt291_8 y m d hadEarly) cat amt incVat = .value out) :
     out.requiresRateRegularizationArt291_6 = false ∧ out.regularizationDeltaVatRon = some 0 := by
   dsimp only [evalArt291VatRateAndRegularization] at h
   split at h
   · cases h
   · split at h
     · cases h
-    · cases hR : resolveRateOnYMD y m d cat hist with
+    · cases hR : resolveRateOnYMD y m d cat with
       | blocked b => simp [hR, Core.Verdict.bind] at h
       | ask q y1 n1 => simp [hR, Core.Verdict.bind] at h
       | value v =>
@@ -2595,21 +2621,21 @@ theorem art280_291_kernel_regressions :
     --    vending extraction before sale rejected; bee feed Oct 17 -> 21%, Oct 18 -> 11%; import hotel rejected; notary returns register gate only!
     (match evalArt291VatRateAndRegularization
         (.domesticAccrualArt291_4 .earlyInvoiceArt282_2a 2025 8 2 (some 2025) (some 7) (some 31))
-        .standardGoodsOrServices 14399 true (some 19),
+        .standardGoodsOrServices 14399 true,
       evalArt291VatRateAndRegularization
         (.domesticAccrualArt291_4 .vendingCashExtractionArt282_2c 2026 6 10 (some 2026) (some 6) (some 5))
-        .standardGoodsOrServices 1000 false none,
+        .standardGoodsOrServices 1000 false,
       evalArt291VatRateAndRegularization
         (.domesticAccrualArt291_4 .generalChargeableEventArt282_1 2026 10 17 none none none)
-        (.beeFeedProteinOrSugarMixArt291_2o 10001) 1000 false none,
+        (.beeFeedProteinOrSugarMixArt291_2o 10001) 1000 false,
       evalArt291VatRateAndRegularization
         (.domesticAccrualArt291_4 .generalChargeableEventArt282_1 2026 10 18 none none none)
-        (.beeFeedProteinOrSugarMixArt291_2o 10001) 1000 false none,
+        (.beeFeedProteinOrSugarMixArt291_2o 10001) 1000 false,
       evalArt291VatRateAndRegularization
-        (.importOfGoodsArt291_7 2026 6 1) .hotelAccommodationOrCampingArt291_2m 1000 false none,
+        (.importOfGoodsArt291_7 2026 6 1) .hotelAccommodationOrCampingArt291_2m 1000 false,
       evalArt291VatRateAndRegularization
         (.notaryHousingRegisterGateArt291_3s5_3s8 false 500000 (some false) 5)
-        .standardGoodsOrServices 500000 false none with
+        .standardGoodsOrServices 500000 false with
       | .value oGr, .blocked (.conflict 291104 291104), .value oBee17, .value oBee18,
         .blocked (.conflict 291106 291106), .value oNot =>
           oGr.initialVatRon == some 2299 && oGr.finalVatRon == some 2499 &&
@@ -2617,6 +2643,31 @@ theorem art280_291_kernel_regressions :
           oBee17.finalRatePct == some 21 && oBee18.finalRatePct == some 11 &&
           oNot.notaryMustApplyStandardRateFallback == true && oNot.finalRatePct == none
       | _, _, _, _, _, _ => false) = true := by
+  decide +kernel
+
+/-- On a day before `2025-08-01` the rate comes from the item list in force then, never from the caller:
+    a standard supply of 1,000 lei net on 15 March 2025 bears 190 lei, a book 5%, a listed food 9%. -/
+theorem art291_earlier_item_list :
+    (match evalArt291VatRateAndRegularization
+        (.domesticAccrualArt291_4 .generalChargeableEventArt282_1 2025 3 15 none none none)
+        .standardGoodsOrServices 1000 false,
+      evalArt291VatRateAndRegularization
+        (.domesticAccrualArt291_4 .generalChargeableEventArt282_1 2025 3 15 none none none)
+        (.booksNewspapersMagazinesArt291_2g false false (some true)) 1000 false,
+      evalArt291VatRateAndRegularization
+        (.domesticAccrualArt291_4 .generalChargeableEventArt282_1 2025 7 31 none none none)
+        (.foodOrLiveAnimalsArt291_2b true false false false 0 false false (some false) none) 1000 false,
+      evalArt291VatRateAndRegularization
+        (.domesticAccrualArt291_4 .generalChargeableEventArt282_1 2025 7 31 none none none)
+        (.culturalSitesZoosBotanicalArt291_2h) 1000 false,
+      evalArt291VatRateAndRegularization
+        (.domesticAccrualArt291_4 .generalChargeableEventArt282_1 2025 7 31 none none none)
+        (.foodOrLiveAnimalsArt291_2b true false false true 12000 false false (some false) none) 1000 false with
+     | .value oStd, .blocked (.missing [.historicalText 291 100]), .value oFood, .value oSite,
+       .blocked (.disputed 291108) =>
+         oStd.finalRatePct == some 19 && oStd.finalVatRon == some 190 &&
+         oFood.finalRatePct == some 9 && oSite.finalRatePct == some 5
+     | _, _, _, _, _ => false) = true := by
   decide +kernel
 
 /-- A supplier invoice predating the self-invoice fixes both the charge and the monthly switch.
@@ -2660,7 +2711,7 @@ theorem art287_291_scope_boundaries :
         (.importBaseArt289 1000000 50000 10000 0 false 10001 0 false 0 false 0 false 0 false),
       evalArt291VatRateAndRegularization
         (.domesticAccrualArt291_4 .icsInvoiceOrSelfInvoiceArt283_1 2026 8 2 none none none)
-        .standardGoodsOrServices 1000 false none with
+        .standardGoodsOrServices 1000 false with
      | .value out, .blocked (.conflict 289101 289101), .blocked (.conflict 291107 291107) =>
        out.adjustmentEligibleArt287 == some false && !out.reopensSubsequentVerification &&
        out.reversalRequiredBaseBani == some 100000

@@ -80,6 +80,8 @@ Generat de `scripts/build_parameters.py` din `data/parameters`. Fiecare valoare 
 | 2025-07-01 | 4 % | Legea nr. 227/2015 | art. 46^1 alin. (1) lit. a) | `fiscal_code_official` |
 | 2026-01-01 | 4 % | Legea nr. 227/2015 | art. 46^1 alin. (1) lit. b) | `fiscal_code_official` |
 
+From 2026-01-01: The stored text sets no rate after 31 December 2026, names no act that sets one, and does not say whether the tax goes on after that day. / De la 2026-01-01: Textul stocat nu stabilește nicio cotă după 31 decembrie 2026, nu numește un act care să o stabilească și nu spune dacă impozitul continuă după această dată.
+
 No value is published from 2027-01-01. / Nicio valoare publicată începând cu 2027-01-01.
 
 ## ExchangeRates
@@ -507,3 +509,14 @@ No value is published from 2028-01-01. / Nicio valoare publicată începând cu 
 | 2025-01-01 | 4500000 lei | Legea nr. 227/2015 | art. 282 alin. (3) | `fiscal_code_archives` |
 | 2026-03-01 | 5000000 lei | OUG nr. 8/2026 | art. 6 pct. 38, art. 282 alin. (3) lit. a) | `fiscal_code_official` |
 | 2027-01-01 | 5500000 lei | OUG nr. 8/2026 | art. 6 pct. 38, art. 282 alin. (3) lit. b) | `fiscal_code_official` |
+
+From 2025-01-01: Two stored texts name 4,500,000 lei: the archive snapshot valid from 15 March to 3 April 2025 and the one valid from 25 to 28 February 2026, with OUG nr. 8/2026 art. 9 for January 2026. That the amount held without change from April 2025 to February 2026, and from 1 January 2025, is inferred from these texts with the same amount. No stored text shows it before 2025. / De la 2025-01-01: Două texte stocate menționează 4.500.000 lei: instantaneul de arhivă valabil între 15 martie și 3 aprilie 2025 și cel valabil între 25 și 28 februarie 2026, împreună cu art. 9 din OUG nr. 8/2026 pentru ianuarie 2026. Faptul că suma a rămas neschimbată între aprilie 2025 și februarie 2026, precum și de la 1 ianuarie 2025, este dedus din aceste texte cu aceeași sumă. Niciun text stocat nu o arată înainte de 2025.
+
+### Last day of the domestic reverse charge of art. 331 alin. (2) lit. c)-f) and i)-l) / Ultima zi a taxării inverse de la art. 331 alin. (2) lit. c)-f) și i)-l)
+
+`reverseChargeArt331TemporaryEndDay`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 2026-12-31 | Legea nr. 227/2015 | art. 331 alin. (6) | `fiscal_code_official` |
+| 2026-12-11 | 2030-12-31 | OUG nr. 52/2026 | art. I pct. 1, art. XV alin. (1) | `oug_52_2026` |

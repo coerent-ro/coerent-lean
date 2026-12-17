@@ -542,12 +542,11 @@ private def mkCorrRes
 def evalArt315s2ReturnCorrection (f : IossCorrection315_2Facts) : Verdict IossCorrection315_2Result :=
   if !f.subsequentReturnSubmittedOn.valid || !optDateValid315s2 f.originalReturnFiledOn then
     .blocked (.outOfScope BlockId.invalidDate)
+  -- Art. 315^2(21): the correction is tested on its own date, the day the later return is submitted.
+  else if f.subsequentReturnSubmittedOn.day < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else if f.originalReportingMonth < 1 || 12 < f.originalReportingMonth ||
           f.subsequentReportingMonth < 1 || 12 < f.subsequentReportingMonth then
     .blocked (.outOfScope BlockId.invalidMonth)
-  else if f.originalReportingYear < 2021 ||
-          (f.originalReportingYear == 2021 && f.originalReportingMonth < 7) then
-    .blocked (.missing [.historicalText 31502 1])
   else
     match iossMonthlyDeadline f.originalReportingYear f.originalReportingMonth with
     | none => .blocked (.outOfScope BlockId.invalidMonth)
@@ -942,8 +941,8 @@ def evalArt315s2ReturnComputationFxAndImport (f : IossReturn315_2Facts) : Verdic
     .blocked (.outOfScope BlockId.invalidDate)
   else if f.reportingMonth < 1 || 12 < f.reportingMonth then
     .blocked (.outOfScope BlockId.invalidMonth)
-  else if f.reportingYear < 2021 || (f.reportingYear == 2021 && f.reportingMonth < 7) then
-    .blocked (.missing [.historicalText 31502 1])
+  else if ymd f.reportingYear f.reportingMonth 1 < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match iossMonthlyDeadline f.reportingYear f.reportingMonth with
     | none => .blocked (.outOfScope BlockId.invalidMonth)
@@ -1250,8 +1249,8 @@ def evalArt315s2VatRecoveryAndRecords (f : IossRecoveryRecords315_2Facts) : Verd
       match f.operationYear with
       | none => .value (emptyRecRec315_2 .missingRecoveryOrRecordsEvidence)
       | some opYr =>
-          if opYr < 2021 then
-            .blocked (.missing [.historicalText 31502 1])
+          if opYr < firstCoveredYear then
+            .blocked (.beforeCoverage vatRateMinValidDay)
           else
             let retainUntil := ossRecordsKeptThroughYear opYr
             let yearConflict := match f.currentCheckYear with
@@ -1400,13 +1399,14 @@ theorem art315s2_21_leap_day_29feb_surfaces_both_readings (delta : Int) :
       ({ y := 2024 + (ossCorrectionWindowYears : Int), m := 3, d := 1 } : CivilDate).day) = true := by decide
   have h6 : ¬ ({ y := 2027, m := 3, d := 1 } : CivilDate).day < ({ y := 2024, m := 2, d := 20 } : CivilDate).day := by decide
   have h7 : (({ y := 2027, m := 3, d := 1 } : CivilDate).day == ({ y := 2024, m := 2, d := 20 } : CivilDate).day) = false := by decide
+  have hCov : ¬ ({ y := 2027, m := 3, d := 1 } : CivilDate).day < vatRateMinValidDay := by decide +kernel
   unfold evalArt315s2ReturnCorrection optDateValid315s2
-  simp [hSubV, hOrigV, hDl, hPlus, h1, h2, h3, h4, h5, h6, h7, mkCorrRes]
+  simp [hSubV, hOrigV, hDl, hPlus, h1, h2, h3, h4, h5, h6, h7, hCov, mkCorrRes]
 
 /-- **Universal `Art. 315^2(26)` 10-Year Retention Consistency Theorem**:
-    For every IOSS operation year `≥ 2021`, `evalArt315s2VatRecoveryAndRecords` computes `retainThroughYearArt315_2_26`
+    For every covered IOSS operation year, `evalArt315s2VatRecoveryAndRecords` computes `retainThroughYearArt315_2_26`
     equal to `VATSpecial_Gold.ossRecordsKeptThroughYear opYr = opYr + 10`. -/
-theorem art315s2_26_retention_matches_vatspecial (opYr : Nat) (hYr : 2021 ≤ opYr) :
+theorem art315s2_26_retention_matches_vatspecial (opYr : Nat) (hYr : firstCoveredYear ≤ opYr) :
     ∃ r, evalArt315s2VatRecoveryAndRecords
       { mode := .recordKeepingAndProductionArt315_2_25To27
         operationYear := some opYr
@@ -1421,7 +1421,7 @@ theorem art315s2_26_retention_matches_vatspecial (opYr : Nat) (hYr : 2021 ≤ op
         recordsStillRetained := some true } = .value r ∧
       r.retainThroughYearArt315_2_26 = some (ossRecordsKeptThroughYear opYr) ∧
       r.recordsCompliant = some true := by
-  have hNotLt : ¬ (opYr < 2021) := by omega
+  have hNotLt : ¬ (opYr < firstCoveredYear) := Nat.not_lt.mpr hYr
   unfold evalArt315s2VatRecoveryAndRecords evalCondParticular
   simp [hNotLt]
 

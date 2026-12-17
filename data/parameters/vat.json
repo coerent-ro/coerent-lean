@@ -87,11 +87,27 @@
       "unit": "lei",
       "steps": [
         {"from": "2025-01-01", "value": "4500000", "act": "Legea nr. 227/2015", "provision": "art. 282 alin. (3)",
+         "note": {"en": "Two stored texts name 4,500,000 lei: the archive snapshot valid from 15 March to 3 April 2025 and the one valid from 25 to 28 February 2026, with OUG nr. 8/2026 art. 9 for January 2026. That the amount held without change from April 2025 to February 2026, and from 1 January 2025, is inferred from these texts with the same amount. No stored text shows it before 2025.",
+                  "ro": "Două texte stocate menționează 4.500.000 lei: instantaneul de arhivă valabil între 15 martie și 3 aprilie 2025 și cel valabil între 25 și 28 februarie 2026, împreună cu art. 9 din OUG nr. 8/2026 pentru ianuarie 2026. Faptul că suma a rămas neschimbată între aprilie 2025 și februarie 2026, precum și de la 1 ianuarie 2025, este dedus din aceste texte cu aceeași sumă. Niciun text stocat nu o arată înainte de 2025."},
          "evidence": [{"file": "fiscal_code_archives.json", "quote": "nu a depășit plafonul de 4.500.000 lei"}]},
         {"from": "2026-03-01", "value": "5000000", "act": "OUG nr. 8/2026", "provision": "art. 6 pct. 38, art. 282 alin. (3) lit. a)",
          "evidence": [{"file": "fiscal_code_official.json", "quote": "a) 5.000.000 lei, în perioada 1 martie-31 decembrie 2026;"}]},
         {"from": "2027-01-01", "value": "5500000", "act": "OUG nr. 8/2026", "provision": "art. 6 pct. 38, art. 282 alin. (3) lit. b)",
          "evidence": [{"file": "fiscal_code_official.json", "quote": "b) 5.500.000 lei, începând cu data de 1 ianuarie 2027."}]}
+      ]
+    },
+    {
+      "name": "reverseChargeArt331TemporaryEndDay",
+      "title": {"en": "Last day of the domestic reverse charge of art. 331 alin. (2) lit. c)-f) and i)-l)", "ro": "Ultima zi a taxării inverse de la art. 331 alin. (2) lit. c)-f) și i)-l)"},
+      "unit": "date",
+      "steps": [
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "2026-12-31", "act": "Legea nr. 227/2015", "provision": "art. 331 alin. (6)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "Prevederile alin. (2) lit. c)-f) și i)-l) se aplică până la data de 31 decembrie 2026 inclusiv."}]},
+        {"from": "2026-12-11", "value": "2030-12-31", "act": "OUG nr. 52/2026", "provision": "art. I pct. 1, art. XV alin. (1)",
+         "evidence": [
+           {"file": "law_texts/oug_52_2026.json", "quote": "(6) Prevederile alin. (2) lit. c)-f) și i)-l) se aplică până la data de 31 decembrie 2030 inclusiv."},
+           {"file": "law_texts/oug_52_2026.json", "quote": "intră în vigoare la data publicării în Monitorul Oficial al României, Partea I."}
+         ]}
       ]
     }
   ]

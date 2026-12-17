@@ -256,11 +256,13 @@ def CivilDate.plusYears (c : CivilDate) (n : Nat) : Option CivilDate :=
     if c.d ≤ daysInMonth ny c.m then some { y := ny, m := c.m, d := c.d }
     else none
 
-/-- First day of `Legea nr. 227/2015` entry into force (`Art. 501`). -/
-def codeInForceDay : Day := ymd 2016 1 1
-
 /-- First day the standard VAT rate schedule holds a value for. -/
 def vatRateMinValidDay : Day := RoFiscal.Parameters.Vat.standardVatRate.earliest.first
+
+/-- The calendar year of `vatRateMinValidDay`, the first covered day. An operation year before it is before coverage. -/
+def firstCoveredYear : Nat := 2025
+
+theorem firstCoveredYear_starts_coverage : ymd firstCoveredYear 1 1 = vatRateMinValidDay := by decide +kernel
 
 /-- Entry into force of `Art. 315(2^1)` & `Art. 312(3)(c)` (`OG nr. 22/2025`, 2025-09-01). -/
 def art315_2_1SmeStartDay : Day := ymd 2025 9 1
@@ -268,9 +270,6 @@ def art312_3cStartDay : Day := ymd 2025 9 1
 
 /-- Entry into force of the EU e-commerce OSS/IOSS/Art. 315^3 package (`OUG nr. 59/2021`, 2021-07-01). -/
 def euEcommercePackageStartDay : Day := ymd 2021 7 1
-
-/-- Entry into force of amended `Art. 305(5)`/`(5^1)` capital-goods rules (`2017-01-01`). -/
-def art305AmendedStartDay : Day := ymd 2017 1 1
 
 /-- Repeal date of former `Art. 305(9)` `1,000 lei` (`100,000 bani`) capital-goods adjustment de minimis (`2024-07-01`). -/
 def art305DeMinimisRepealDay : Day := ymd 2024 7 1
@@ -1184,6 +1183,8 @@ def evalOssCorrectionInTime (originalDue : CivilDate) (originalFiledOn : Option 
     .blocked (.outOfScope BlockId.invalidDate)
   else if match originalFiledOn with | some f => !f.valid | none => false then
     .blocked (.outOfScope BlockId.invalidDate)
+  -- The correction is tested on its own date, the day of the later return.
+  else if correctionDay.day < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else if correctionDay.day ≤ originalDue.day then
     -- D5: a prior or same-day return cannot retroactively correct a future/current period return
     .value false
@@ -1354,8 +1355,8 @@ def evalNonUnionOssNilReturn (reportingYear : Int) (reportingQuarter : Nat) : Ve
   match ossQuarterlyDeadline reportingYear reportingQuarter with
   | none => .blocked (.outOfScope BlockId.invalidQuarter)
   | some dl =>
-      if reportingYear < 2021 || (reportingYear == 2021 && reportingQuarter < 3) then
-        .blocked (.missing [.historicalText 314 7])
+      if ymd reportingYear (3 * reportingQuarter - 2) 1 < vatRateMinValidDay then
+        .blocked (.beforeCoverage vatRateMinValidDay)
       else
         .value dl
 
@@ -1364,8 +1365,8 @@ def evalUnionOssNilReturn (reportingYear : Int) (reportingQuarter : Nat) : Verdi
   match ossQuarterlyDeadline reportingYear reportingQuarter with
   | none => .blocked (.outOfScope BlockId.invalidQuarter)
   | some dl =>
-      if reportingYear < 2021 || (reportingYear == 2021 && reportingQuarter < 3) then
-        .blocked (.missing [.historicalText 315 6])
+      if ymd reportingYear (3 * reportingQuarter - 2) 1 < vatRateMinValidDay then
+        .blocked (.beforeCoverage vatRateMinValidDay)
       else
         .value dl
 
@@ -1374,10 +1375,19 @@ def evalIossNilReturn (reportingYear : Int) (reportingMonth : Nat) : Verdict Civ
   match iossMonthlyDeadline reportingYear reportingMonth with
   | none => .blocked (.outOfScope BlockId.invalidMonth)
   | some dl =>
-      if reportingYear < 2021 || (reportingYear == 2021 && reportingMonth < 7) then
-        .blocked (.missing [.historicalText 31502 18])
+      if ymd reportingYear reportingMonth 1 < vatRateMinValidDay then
+        .blocked (.beforeCoverage vatRateMinValidDay)
       else
         .value dl
+
+/-- A return period before coverage is before coverage; the first covered quarter and month answer. -/
+theorem nil_return_periods_before_coverage :
+    evalNonUnionOssNilReturn 2024 2 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalUnionOssNilReturn 2024 4 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalIossNilReturn 2024 1 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalUnionOssNilReturn 2025 1 = .value { y := 2025, m := 4, d := 30 } ∧
+    evalIossNilReturn 2025 1 = .value { y := 2025, m := 2, d := 28 } := by
+  decide +kernel
 
 structure NonUnionOssInput where
   supplyDate : CivilDate
@@ -1535,6 +1545,7 @@ def farmerIcaTaxable (optedGeneral : Bool) (priorYearIcaBani currentYearIcaBani 
 def evalFarmerMayRejoin (registrationDay requestDay : CivilDate) : Verdict Bool :=
   if !registrationDay.valid || !requestDay.valid then
     .blocked (.outOfScope BlockId.invalidDate)
+  else if requestDay.day < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match registrationDay.plusYears farmerOptNormalLockInYears with
     | none =>
@@ -1647,6 +1658,7 @@ def evalFarmerBuyerRecovery (buyerKind : FarmerBuyerKind)
 def evalFarmerFlatRateScheme (inp : FarmerSchemeInput) : Verdict FarmerSchemeOutcome :=
   if !inp.supplyDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
+  else if inp.supplyDate.day < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match farmerFlatRatePct inp.supplyDate.y with
     | none => .blocked (.missing [.historicalText 31501 2])
@@ -1977,8 +1989,8 @@ deriving DecidableEq, Repr
 def evalVatGroupEligibility (inp : VatGroupInput) (terms : Option VatGroupFormation := none) : Verdict Bool :=
   if !inp.formationDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if inp.formationDate.day < codeInForceDay then
-    .blocked (.missing [.historicalText 269 9])
+  else if inp.formationDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if inp.membersEstablishedInRO.length < vatGroupMinMembers then
     .value false
   else if inp.membersEstablishedInRO.contains (some false) then
@@ -2027,11 +2039,11 @@ def evalVatGroupNormEffect : VatGroupNormEffect → Verdict Bool
 /-- Universal `Art. 269(9)` invariant: any non-RO member ALWAYS short-circuits to `.value false`,
     regardless of unknown other members or close-links judgment! -/
 theorem gold_vatGroup_foreign_member_short_circuits (dt : CivilDate)
-    (hValid : dt.valid = true) (hInForce : codeInForceDay ≤ dt.day)
+    (hValid : dt.valid = true) (hInForce : vatRateMinValidDay ≤ dt.day)
     (taxable indep links : Option Bool) :
     evalVatGroupEligibility ⟨dt, [some true, some false, none], taxable, indep, links⟩ = .value false := by
   unfold evalVatGroupEligibility vatGroupMinMembers
-  have h1 : ¬ (dt.day < codeInForceDay) := Int.not_lt.mpr hInForce
+  have h1 : ¬ (dt.day < vatRateMinValidDay) := Int.not_lt.mpr hInForce
   simp [hValid, h1]
 
 /-!
@@ -2143,8 +2155,8 @@ private theorem applyArt305DeMinimis_le_of_nonneg (d : Day) (x : Rat) (hx : 0 �
 private def evalArt305Raw (inp : Art305Input) : Verdict Rat :=
   if !inp.eventDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if inp.eventDate.day < art305AmendedStartDay then
-    .blocked (.missing [.historicalText 305 5])
+  else if inp.eventDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if inp.initialDeductibleVatBani < 0 || inp.initialDeductedVatBani < 0 ||
           inp.initialDeductibleVatBani < inp.initialDeductedVatBani then
     -- D6: Art. 305(4)(c),(5)(c) requires 0 ≤ initialDeductedVat ≤ totalInitialVat (never double deduction!)
@@ -2374,7 +2386,7 @@ theorem gold_art305_no_double_deduction_sme_exit (inp : Art305Input)
     any `(a)-(d)` event (incl. `oneShotTaxableSaleRecovery none`) with valid VAT amounts and non-negative cap returns `.value 0`
     rather than blocking on missing sale VAT! -/
 theorem gold_art305_expired_sale_short_circuits (inp : Art305Input)
-    (hValid : inp.eventDate.valid = true) (hDate : art305AmendedStartDay ≤ inp.eventDate.day)
+    (hValid : inp.eventDate.valid = true) (hDate : vatRateMinValidDay ≤ inp.eventDate.day)
     (hNonNeg : 0 ≤ inp.eventDate.y)
     (hAmt1 : 0 ≤ inp.initialDeductibleVatBani) (hAmt2 : 0 ≤ inp.initialDeductedVatBani)
     (hAmt3 : inp.initialDeductedVatBani ≤ inp.initialDeductibleVatBani)
@@ -2382,7 +2394,7 @@ theorem gold_art305_expired_sale_short_circuits (inp : Art305Input)
     (hNot287 : inp.eventKind ≠ .postSalePriceChangeArt287)
     (hExpired : inp.startYear + capitalAssetPeriodYears inp.asset ≤ inp.eventDate.y.toNat) :
     evalArt305Adjustment inp = .value 0 := by
-  have hnotLt : ¬ (inp.eventDate.day < art305AmendedStartDay) := Int.not_lt.mpr hDate
+  have hnotLt : ¬ (inp.eventDate.day < vatRateMinValidDay) := Int.not_lt.mpr hDate
   have hnotNeg : ¬ (inp.eventDate.y < 0) := Int.not_lt.mpr hNonNeg
   have hnotBad1 : ¬ (inp.initialDeductibleVatBani < 0) := Int.not_lt.mpr hAmt1
   have hnotBad2 : ¬ (inp.initialDeductedVatBani < 0) := Int.not_lt.mpr hAmt2
@@ -2774,7 +2786,8 @@ theorem gold_audit_astra_B1_to_B6_and_D1_to_D11_closed :
     evalUnionOssNilReturn 2026 1 = .value { y := 2026, m := 4, d := 30 } ∧
     evalIossNilReturn 2026 3 = .value { y := 2026, m := 4, d := 30 } ∧
     -- Assertions for D5
-    evalOssCorrectionInTime { y := 2026, m := 4, d := 30 } (some { y := 2026, m := 4, d := 30 }) { y := 2020, m := 1, d := 1 } none = .value false ∧
+    evalOssCorrectionInTime { y := 2026, m := 4, d := 30 } (some { y := 2026, m := 4, d := 30 }) { y := 2020, m := 1, d := 1 } none =
+      .blocked (.beforeCoverage vatRateMinValidDay) ∧
     evalOssCorrectionInTime { y := 2026, m := 4, d := 30 } (some { y := 2026, m := 4, d := 30 }) { y := 2026, m := 4, d := 30 } none = .value false ∧
     evalOssCorrectionInTime { y := 2026, m := 4, d := 30 } (some { y := 2026, m := 4, d := 30 }) { y := 2026, m := 7, d := 31 } none = .value true ∧
     evalOssCorrectionInTime { y := 2026, m := 4, d := 30 } (some { y := 2026, m := 4, d := 30 }) { y := 2029, m := 4, d := 30 } none = .value true ∧
@@ -2889,7 +2902,7 @@ theorem gold_audit_astra_v2_recheck_closed :
     evalOssCorrectionInTime { y := 2024, m := 2, d := 29 } none { y := 2027, m := 3, d := 2 } none =
       .value false ∧
     evalOssCorrectionInTime { y := 2024, m := 2, d := 29 } (some { y := 2024, m := 2, d := 20 }) { y := 2024, m := 4, d := 15 } none =
-      .value true ∧
+      .blocked (.beforeCoverage vatRateMinValidDay) ∧
     evalOssCorrectionInTime { y := 2024, m := 2, d := 29 } (some { y := 2024, m := 2, d := 20 }) { y := 2027, m := 2, d := 28 } none =
       .value true ∧
     evalOssCorrectionInTime { y := 2024, m := 2, d := 29 } (some { y := 2024, m := 2, d := 20 }) { y := 2027, m := 3, d := 1 } none =
@@ -3039,10 +3052,10 @@ theorem gold_audit_tier2_fgik_F1_to_F7_closed :
     farmerIcaTaxable false 3400000 3400000 = .value false ∧
     farmerIcaTaxable false 3400001 0 = .blocked (.disputed 3150109) ∧
     farmerIcaTaxable false 4000000 4000000 = .value true ∧
-    -- F6 assertions (pre-2024-07-01 < 1,000 lei suppressed; exact 1,000 lei due; post-2024-07-01 no suppression)
-    evalArt305Adjustment (adj2023 400000) = .value 0 ∧
-    evalArt305Adjustment (adj2023 500000) = .value (-100000) ∧
-    evalArt305Adjustment { adj2023 400000 with eventDate := { y := 2024, m := 7, d := 1 } } = .value (-80000) ∧
+    -- F6 assertions (an event before coverage is blocked; a covered event is due in full, with no de minimis)
+    evalArt305Adjustment (adj2023 400000) = .blocked (.beforeCoverage vatRateMinValidDay) ∧
+    evalArt305Adjustment { adj2023 400000 with eventDate := { y := 2026, m := 7, d := 1 }, startYear := 2024 } =
+      .value (-80000) ∧
     -- F7 assertion (`HG VII pct. 5(1)(b),(2)` establishes 2-year minimum period)
     evalVatGroupNormEffect .minimumTwoYearPeriod = .value true := by
   dsimp only
