@@ -1064,6 +1064,7 @@ RoFiscal.L2.Payroll_Gold.factKeyAnnualEurPriorLedger	RoFiscal.L2.Payroll_Gold.ev
 RoFiscal.L2.Payroll_Gold.factKeyBaseSalaryNotReduced	RoFiscal.L2.Payroll_Gold.evalNonTaxableSlice	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.factKeyCeiContributionDocumentation	RoFiscal.L2.Payroll_Gold.evalArt78CeiDeduction	RoFiscal.L2.Art78_82_Gold.evalArt78MonthlyTax
 RoFiscal.L2.Payroll_Gold.factKeyCeiEmployerTerms	RoFiscal.L2.Payroll_Gold.evalFringeItem	RoFiscal.L2.Payroll_Gold.evalFringeItem
+RoFiscal.L2.Payroll_Gold.factKeyCeiHolderMayContribute	RoFiscal.L2.Payroll_Gold.evalFringeItem	RoFiscal.L2.Payroll_Gold.evalFringeItem
 RoFiscal.L2.Payroll_Gold.factKeyFemaleEmployee	RoFiscal.L2.Payroll_Gold.OccasionalGift.qualifiesForPerson	RoFiscal.L2.Payroll_Gold.evalSingleGift
 RoFiscal.L2.Payroll_Gold.factKeyGiftEmployerTerms	RoFiscal.L2.Payroll_Gold.evalSingleGift	RoFiscal.L2.Payroll_Gold.evalSingleGift
 RoFiscal.L2.Payroll_Gold.factKeyHousingConditions	RoFiscal.L2.Payroll_Gold.evalFringeItem	RoFiscal.L2.Payroll_Gold.evalFringeItem
@@ -1087,6 +1088,7 @@ RoFiscal.L2.Payroll_Gold.pitSalaryRate	RoFiscal.L2.Payroll_Gold.evalMonthlyPayro
 RoFiscal.L2.Payroll_Gold.roundHalfUpToBan	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.scheduledBani	RoFiscal.L2.Payroll_Gold.mealVoucherMaxNominalBani	RoFiscal.L2.Payroll_Gold.evalFringeItem
 RoFiscal.L2.Payroll_Gold.scopeIdArt77FractionalGrossGap	RoFiscal.L2.Payroll_Gold.art77DeductionBracket	RoFiscal.L2.Art77_Gold.evalArt77PersonalDeduction
+RoFiscal.L2.Payroll_Gold.scopeIdCeiBeforeStart	RoFiscal.L2.Art76_Gold.evalArt76BenefitMonthAttribution	RoFiscal.L2.Art76_Gold.evalArt76BenefitMonthAttribution
 RoFiscal.L2.Payroll_Gold.scopeIdContractBelowMinWage	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.scopeIdDuplicateBenefitKind	RoFiscal.L2.Payroll_Gold.evalFringeBenefits33Cap	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.scopeIdDuplicateChildId	RoFiscal.L2.Art77_Gold.evalArt77PersonalDeduction	RoFiscal.L2.Art77_Gold.evalArt77PersonalDeduction

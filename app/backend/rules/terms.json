@@ -41669,6 +41669,11 @@
     "Documentele justificative sunt verificate",
     "plain"
   ],
+  "RoFiscal.L2.Payroll_Gold.CeiContributionClaim.holderMayContribute": [
+    "No pension rights opened and under 65 (Legea 202/2026 Art. 5(2))",
+    "Fără drepturi de pensie deschise și sub 65 de ani (Legea nr. 202/2026 art. 5 alin. (2))",
+    "plain"
+  ],
   "RoFiscal.L2.Payroll_Gold.EarlyEducationClaim.childId": [
     "Child number",
     "Numărul copilului",
@@ -41792,6 +41797,11 @@
   "RoFiscal.L2.Payroll_Gold.FringeBenefitItem.ceiDeductibleAccount.conditionsMet": [
     "Paid at the base function under the employment contract or the internal regulation",
     "Plătită la funcția de bază, conform contractului de muncă sau regulamentului intern",
+    "plain"
+  ],
+  "RoFiscal.L2.Payroll_Gold.FringeBenefitItem.ceiDeductibleAccount.holderMayContribute": [
+    "No pension rights opened and under 65 (Legea 202/2026 Art. 5(2))",
+    "Fără drepturi de pensie deschise și sub 65 de ani (Legea nr. 202/2026 art. 5 alin. (2))",
     "plain"
   ],
   "RoFiscal.L2.Payroll_Gold.FringeBenefitItem.sport": [
