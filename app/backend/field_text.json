@@ -15509,6 +15509,14 @@
     "scenario.option": {
       "en": "Option {number}",
       "ro": "Varianta {number}"
+    },
+    "blocker.before_coverage": {
+      "en": "Blocked: the law text that coerent holds starts on {day}. coerent holds no law text for earlier dates.",
+      "ro": "Blocat: textul de lege pe care îl deține coerent începe la {day}. coerent nu deține text de lege pentru date anterioare."
+    },
+    "blocker.pending_act": {
+      "en": "Blocked: the act that sets \"{value}\" from {day} is not published yet. Give this value to get a result.",
+      "ro": "Blocat: actul care stabilește „{value}” începând cu {day} nu este publicat încă. Indică această valoare ca să obții un rezultat."
     }
   }
 }
