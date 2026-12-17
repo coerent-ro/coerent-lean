@@ -262,6 +262,11 @@ def codeInForceDay : Day := ymd 2016 1 1
 /-- First day the standard VAT rate schedule holds a value for. -/
 def vatRateMinValidDay : Day := RoFiscal.Parameters.Vat.standardVatRate.earliest.first
 
+/-- The calendar year of `vatRateMinValidDay`, the first covered day. An operation year before it is before coverage. -/
+def firstCoveredYear : Nat := 2025
+
+theorem firstCoveredYear_starts_coverage : ymd firstCoveredYear 1 1 = vatRateMinValidDay := by decide +kernel
+
 /-- Entry into force of `Art. 315(2^1)` & `Art. 312(3)(c)` (`OG nr. 22/2025`, 2025-09-01). -/
 def art315_2_1SmeStartDay : Day := ymd 2025 9 1
 def art312_3cStartDay : Day := ymd 2025 9 1
@@ -1354,8 +1359,8 @@ def evalNonUnionOssNilReturn (reportingYear : Int) (reportingQuarter : Nat) : Ve
   match ossQuarterlyDeadline reportingYear reportingQuarter with
   | none => .blocked (.outOfScope BlockId.invalidQuarter)
   | some dl =>
-      if reportingYear < 2021 || (reportingYear == 2021 && reportingQuarter < 3) then
-        .blocked (.missing [.historicalText 314 7])
+      if ymd reportingYear (3 * reportingQuarter - 2) 1 < vatRateMinValidDay then
+        .blocked (.beforeCoverage vatRateMinValidDay)
       else
         .value dl
 
@@ -1364,8 +1369,8 @@ def evalUnionOssNilReturn (reportingYear : Int) (reportingQuarter : Nat) : Verdi
   match ossQuarterlyDeadline reportingYear reportingQuarter with
   | none => .blocked (.outOfScope BlockId.invalidQuarter)
   | some dl =>
-      if reportingYear < 2021 || (reportingYear == 2021 && reportingQuarter < 3) then
-        .blocked (.missing [.historicalText 315 6])
+      if ymd reportingYear (3 * reportingQuarter - 2) 1 < vatRateMinValidDay then
+        .blocked (.beforeCoverage vatRateMinValidDay)
       else
         .value dl
 
@@ -1374,10 +1379,19 @@ def evalIossNilReturn (reportingYear : Int) (reportingMonth : Nat) : Verdict Civ
   match iossMonthlyDeadline reportingYear reportingMonth with
   | none => .blocked (.outOfScope BlockId.invalidMonth)
   | some dl =>
-      if reportingYear < 2021 || (reportingYear == 2021 && reportingMonth < 7) then
-        .blocked (.missing [.historicalText 31502 18])
+      if ymd reportingYear reportingMonth 1 < vatRateMinValidDay then
+        .blocked (.beforeCoverage vatRateMinValidDay)
       else
         .value dl
+
+/-- A return period before coverage is before coverage; the first covered quarter and month answer. -/
+theorem nil_return_periods_before_coverage :
+    evalNonUnionOssNilReturn 2024 2 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalUnionOssNilReturn 2024 4 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalIossNilReturn 2024 1 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalUnionOssNilReturn 2025 1 = .value { y := 2025, m := 4, d := 30 } ∧
+    evalIossNilReturn 2025 1 = .value { y := 2025, m := 2, d := 28 } := by
+  decide +kernel
 
 structure NonUnionOssInput where
   supplyDate : CivilDate

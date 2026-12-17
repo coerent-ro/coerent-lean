@@ -1691,8 +1691,8 @@ private def evalSingleKnownAgentSlot (aid : Nat) (cars : List VehicleVatFacts) :
          unspecified unassigned invoices across known and fresh agents produces the identical verdict, and
          blocking on `missing [fkArt298AgentSingleVehicle]` (`29804`) otherwise. -/
 def evalAgentFleetVehicleInputVat (d : Day) (fleet : List (Option Nat × VehicleVatFacts)) : Verdict Rat :=
-  if fleet.isEmpty then .value 0
-  else if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else if fleet.isEmpty then .value 0
   else
     let nonSlotCars := sortVehiclesCanon (fleet.filterMap (fun (_, v) =>
       if !vehicleNeedsAgent3bSlot v then some v else none))
@@ -2445,6 +2445,7 @@ deriving DecidableEq, Repr
     - Handles `Art. 307(3)` network gas/electricity/heating/cooling (`Art. 275(1)(e)-(f)`) even when
       the non-established supplier holds a Romanian `Art. 316(4)/(6)` registration! -/
 def evalPersonLiable (f : PersonLiableFacts) : Verdict PersonLiable :=
+  if f.supplyDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay) else
   let outerVsRcConflict : Bool :=
     f.domesticRC.placeInRomania != f.placeInRomania ||
     f.domesticRC.isTaxableOp != f.isTaxableOp ||
@@ -2618,15 +2619,16 @@ def firstReachingFrom (threshold : Nat) (curYear : Option Int) (acc i : Nat) :
       if threshold ≤ nextAcc then some (i, t.day)
       else firstReachingFrom threshold (some y) nextAcc (i + 1) ts
 
+/-- The coverage test reads the earliest day of the ledger first. An empty ledger has no day and no crossing. -/
 def evalSmeExceeding310 (exclusivelyExemptArt292 : Bool) (txns : List SmeTxn) :
     Verdict (Option SmeExceeding) :=
-  if exclusivelyExemptArt292 then .value none -- Art. 310(3) second sentence
-  else if !chronological txns then .blocked (.outOfScope BlockId.unorderedTransactions)
-  else match txns with
+  match txns with
     | [] => .value none
     | first :: _ =>
-        if first.day < smeCeilingFirstCoveredDay then
+        if txns.foldl (fun earliest t => min earliest t.day) first.day < smeCeilingFirstCoveredDay then
           .blocked (.beforeCoverage smeCeilingFirstCoveredDay)
+        else if exclusivelyExemptArt292 then .value none -- Art. 310(3) second sentence
+        else if !chronological txns then .blocked (.outOfScope BlockId.unorderedTransactions)
         else
           -- OG 22/2025 Art. III(1),(5) (G11): pre-August 2025 rows trigger the historical 300k regime
           -- whenever cumulative qualifying turnover reached or exceeded 300,000 lei (`≥ 30,000,000` bani) BEFORE 2025-08-01!

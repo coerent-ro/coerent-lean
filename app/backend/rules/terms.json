@@ -85379,11 +85379,6 @@
     "Documentul este determinat",
     "plain"
   ],
-  "RoFiscal.L2.Art321s2_331_Gold.AdjustmentDocumentStatus.historicalTextNeeded": [
-    "The event predates the wording covered here, so the earlier text is needed",
-    "Evenimentul este anterior textului acoperit aici, deci este necesar textul anterior",
-    "plain"
-  ],
   "RoFiscal.L2.Art321s2_331_Gold.AdjustmentDocumentStatus.invalidInput": [
     "The supplied date or amount is outside the accepted range",
     "Data sau suma furnizată este în afara limitelor acceptate",
@@ -85767,11 +85762,6 @@
   "RoFiscal.L2.Art321s2_331_Gold.EnergyTraderStatus.buyerNotLicensedAtDelivery": [
     "The licence was not yet valid at delivery",
     "Licenta nu era încă valabilă la data livrării",
-    "plain"
-  ],
-  "RoFiscal.L2.Art321s2_331_Gold.EnergyTraderStatus.historicalTextBefore2023": [
-    "Deliveries before 1 January 2023 need the earlier text",
-    "Livrările dinainte de 1 ianuarie 2023 necesită textul anterior",
     "plain"
   ],
   "RoFiscal.L2.Art321s2_331_Gold.EnergyTraderStatus.invalidInput": [
@@ -86689,11 +86679,6 @@
     "Obligația de pastrare și raportare",
     "plain"
   ],
-  "RoFiscal.L2.Art321s2_331_Gold.PaymentRecordDutyStatus.firstQuarter2024NeedsTransitionReview": [
-    "Art. 321^2 entered into force during this quarter, on 8 March 2024, so the transition needs review",
-    "Art. 321^2 a intrat în vigoare în cursul acestui trimestru, la 8 martie 2024, deci tranzitia trebuie analizată",
-    "plain"
-  ],
   "RoFiscal.L2.Art321s2_331_Gold.PaymentRecordDutyStatus.invalidInput": [
     "The supplied dates contradict each other or are outside the accepted range",
     "Datele calendaristice se contrazic sau sunt în afara limitelor acceptate",
@@ -86707,11 +86692,6 @@
   "RoFiscal.L2.Art321s2_331_Gold.PaymentRecordDutyStatus.noRecordDuty": [
     "No record duty applies to this payment",
     "Nu există obligație de evidenta pentru această plată",
-    "plain"
-  ],
-  "RoFiscal.L2.Art321s2_331_Gold.PaymentRecordDutyStatus.paymentBeforeArt321s2": [
-    "The payment was made before Art. 321^2 entered into force",
-    "Plată a fost făcută înainte de intrarea în vigoare a art. 321^2",
     "plain"
   ],
   "RoFiscal.L2.Art321s2_331_Gold.PaymentRecordDutyStatus.reportToRomanianAuthority": [
@@ -86829,11 +86809,6 @@
     "Răspunsul depinde de cumularea sau nu a statelor membre în numaratoarea pe beneficiar",
     "plain"
   ],
-  "RoFiscal.L2.Art321s2_331_Gold.QuarterlyThresholdStatus.firstQuarter2024NeedsTransitionReview": [
-    "Art. 321^2 entered into force during this quarter, on 8 March 2024, so the transition needs review",
-    "Art. 321^2 a intrat în vigoare în cursul acestui trimestru, la 8 martie 2024, deci tranzitia trebuie analizată",
-    "plain"
-  ],
   "RoFiscal.L2.Art321s2_331_Gold.QuarterlyThresholdStatus.invalidInput": [
     "The supplied facts contradict each other or are outside the accepted range",
     "Datele furnizate se contrazic sau sunt în afara limitelor acceptate",
@@ -86842,11 +86817,6 @@
   "RoFiscal.L2.Art321s2_331_Gold.QuarterlyThresholdStatus.needsEvidence": [
     "More facts are needed",
     "Sunt necesare date suplimentare",
-    "plain"
-  ],
-  "RoFiscal.L2.Art321s2_331_Gold.QuarterlyThresholdStatus.quarterBeforeArt321s2": [
-    "The quarter ended before Art. 321^2 entered into force",
-    "Trimestrul s-a încheiat înainte de intrarea în vigoare a art. 321^2",
     "plain"
   ],
   "RoFiscal.L2.Art321s2_331_Gold.QuarterlyThresholdStatus.recordDutyApplies": [
@@ -167827,6 +167797,36 @@
   "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art291RateClass.secondReducedArt291_3": [
     "Reduced rate of Art. 291(3), repealed from 1 August 2025",
     "Cota redusă de la art. 291 alin. (3), abrogată de la 1 august 2025",
+    "plain"
+  ],
+  "RoFiscal.L2.Art321s2_331_Gold.PaymentRecordDutyStatus.beforeCoverage": [
+    "The law text that coerent holds starts on 1 January 2025",
+    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
+    "plain"
+  ],
+  "RoFiscal.L2.Art321s2_331_Gold.VatResponsibilityStatus.beforeCoverage": [
+    "The law text that coerent holds starts on 1 January 2025",
+    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
+    "plain"
+  ],
+  "RoFiscal.L2.Art321s2_331_Gold.AdjustmentDocumentStatus.beforeCoverage": [
+    "The law text that coerent holds starts on 1 January 2025",
+    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
+    "plain"
+  ],
+  "RoFiscal.L2.Art321s2_331_Gold.LaterCorrectionStatus.beforeCoverage": [
+    "The law text that coerent holds starts on 1 January 2025",
+    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
+    "plain"
+  ],
+  "RoFiscal.L2.Art321s2_331_Gold.EnergyTraderStatus.beforeCoverage": [
+    "The law text that coerent holds starts on 1 January 2025",
+    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
+    "plain"
+  ],
+  "RoFiscal.L2.Art321s2_331_Gold.QuarterlyThresholdStatus.beforeCoverage": [
+    "The law text that coerent holds starts on 1 January 2025",
+    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
     "plain"
   ]
 }

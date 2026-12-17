@@ -76,6 +76,9 @@ private def optDateValid314 : Option CivilDate → Bool
   | none => true
   | some d => d.valid
 
+/-- A return period before coverage: its first month starts before `vatRateMinValidDay`. -/
+private def periodBeforeCoverage (y : Int) (q : Nat) : Bool := decide (ymd y (3 * q - 2) 1 < vatRateMinValidDay)
+
 /-- Exact quarterly OSS due date (`Art. 314(7),(7^1)` & `Art. 315(6),(6^1)`): last calendar day of the month
     following the quarter (`Q1 -> Apr 30`, `Q2 -> Jul 31`, `Q3 -> Oct 31`, `Q4 -> Jan 31` next year). -/
 private def quarterDueDate314 (y : Int) (q : Nat) : Option CivilDate :=
@@ -419,12 +422,10 @@ def evalArt314NonUnionOssReturnCorrectionRecoveryRecords (f : NonUnionOssOps314F
         match f.reportingYear, f.reportingQuarter with
         | none, _ | _, none => .value (emptyNonUnionOps314 .missingNonUnionOssOpsEvidence)
         | some ry, some rq =>
-            if ry < 2021 || (ry == 2021 && rq < 3) then
-              .blocked (.missing [.historicalText 314 7])
-            else if ry > 9999 || (ry == 9999 && rq == 4) then .blocked (.outOfScope BlockId.invalidDate)
-            else match quarterDueDate314 ry rq with
+            match quarterDueDate314 ry rq with
               | none => .blocked (.outOfScope BlockId.invalidQuarter)
               | some dl =>
+                  if periodBeforeCoverage ry rq then .blocked (.beforeCoverage vatRateMinValidDay) else
                   match f.romaniaIsMsid with
                   | none => .value ⟨.missingNonUnionOssOpsEvidence, some dl, none, none, none, none, none, none, none, none, none, none, none⟩
                   | some false => .value ⟨.outsideRoMsidFilingScope, none, none, none, none, none, none, none, none, none, none, none, none⟩
@@ -461,10 +462,8 @@ def evalArt314NonUnionOssReturnCorrectionRecoveryRecords (f : NonUnionOssOps314F
         match f.originalReportingYear, f.originalReportingQuarter,
               f.subsequentReportingYear, f.subsequentReportingQuarter, f.subsequentReturnSubmittedOn with
         | some oy, some oq, some sy, some sq, some subDt =>
-            if oy < 2021 || (oy == 2021 && oq < 3) then
-              .blocked (.missing [.historicalText 314 9])
-            else if oy > 9996 || (oy == 9996 && oq == 4) || sy > 9999 then
-              .blocked (.outOfScope BlockId.invalidDate)
+            -- Art. 314(9): the correction is tested on its own date, the day the later return is submitted.
+            if subDt.day < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
             else match quarterDueDate314 oy oq, quarterDueDate314 sy sq with
               | none, _ | _, none => .blocked (.outOfScope BlockId.invalidQuarter)
               | some origDue, some _ =>
@@ -507,7 +506,7 @@ def evalArt314NonUnionOssReturnCorrectionRecoveryRecords (f : NonUnionOssOps314F
     | .inputVatRecoveryAndRecordsArt314_12To14 =>
         match f.operationYear with
         | some opYr =>
-          if opYr < 2021 then .blocked (.missing [.historicalText 314 13])
+          if opYr < firstCoveredYear then .blocked (.beforeCoverage vatRateMinValidDay)
           else if f.hasOtherRoActivitiesRequiringArt316 != some true && f.registeredUnderArt316 != some true &&
                   (f.registeredUnderArt316.isNone || f.hasOtherRoActivitiesRequiringArt316.isNone) then
             .value (emptyNonUnionOps314 .missingNonUnionOssOpsEvidence)
@@ -786,13 +785,10 @@ private def evalUnionLine315 (l : UnionOssReturnLine315) : OssLineCheck :=
       l.taxableBaseMinorUnits l.vatRateHundredths l.ecbFxRateMicroPerEur l.ecbRateTiming
 
 def evalArt315UnionOssReturnAndPayment (f : UnionOssReturn315Facts) : Verdict UnionOssReturn315Result :=
-  if f.reportingYear < 2021 || (f.reportingYear == 2021 && f.reportingQuarter < 3) then
-    .blocked (.missing [.historicalText 315 6])
-  else if f.reportingYear > 9999 || (f.reportingYear == 9999 && f.reportingQuarter == 4) then
-    .blocked (.outOfScope BlockId.invalidDate)
-  else match quarterDueDate314 f.reportingYear f.reportingQuarter with
+  match quarterDueDate314 f.reportingYear f.reportingQuarter with
     | none => .blocked (.outOfScope BlockId.invalidQuarter)
     | some dl =>
+        if periodBeforeCoverage f.reportingYear f.reportingQuarter then .blocked (.beforeCoverage vatRateMinValidDay) else
         match f.romaniaIsMsid with
         | none => .value ⟨.missingUnionOssReturnEvidence, some dl, none, none, none, none⟩
         | some false => .value ⟨.outsideRoMsidFilingScope, none, none, none, none, none⟩
@@ -912,10 +908,8 @@ def evalArt315UnionOssCorrectionRecoveryRecords (f : UnionOssPost315Facts) : Ver
         match f.originalReportingYear, f.originalReportingQuarter,
               f.subsequentReportingYear, f.subsequentReportingQuarter, f.subsequentReturnSubmittedOn with
         | some oy, some oq, some sy, some sq, some subDt =>
-            if oy < 2021 || (oy == 2021 && oq < 3) then
-              .blocked (.missing [.historicalText 315 11])
-            else if oy > 9996 || (oy == 9996 && oq == 4) || sy > 9999 then
-              .blocked (.outOfScope BlockId.invalidDate)
+            -- Art. 315(11): the correction is tested on its own date, the day the later return is submitted.
+            if subDt.day < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
             else match quarterDueDate314 oy oq, quarterDueDate314 sy sq with
               | none, _ | _, none => .blocked (.outOfScope BlockId.invalidQuarter)
               | some origDue, some _ =>
@@ -975,7 +969,7 @@ def evalArt315UnionOssCorrectionRecoveryRecords (f : UnionOssPost315Facts) : Ver
         match f.operationYear with
         | none => .value (emptyUnionPost315 .missingUnionOssPostEvidence)
         | some opYr =>
-          if opYr < 2021 then .blocked (.missing [.historicalText 315 15])
+          if opYr < firstCoveredYear then .blocked (.beforeCoverage vatRateMinValidDay)
           else
             let retainUntil := opYr + 10
             let checks := [f.maintainsSufficientRecordsArt315_15,
@@ -1187,7 +1181,7 @@ theorem art314_4_non_union_oss_no_fiscal_representative (decl : Bool) :
     For covered operations an unregistered Non-Union OSS supplier without an `Art. 316` obligation
     uses the refund route via `Art. 302(1)(b)` with reciprocity waived (`reciprocityWaivedArt314_12 = some true`),
     and is barred from deducting VAT in the special OSS return (`deductionViaSpecialReturnAllowed = some false`). -/
-theorem art314_12_reciprocity_always_waived_without_art316 (opYr : Nat) (hYear : 2021 ≤ opYr) :
+theorem art314_12_reciprocity_always_waived_without_art316 (opYr : Nat) (hYear : firstCoveredYear ≤ opYr) :
     evalArt314NonUnionOssReturnCorrectionRecoveryRecords {
       mode := .inputVatRecoveryAndRecordsArt314_12To14,
       hasOtherRoActivitiesRequiringArt316 := some false, registeredUnderArt316 := some false,
