@@ -77,7 +77,11 @@ TYPE_TOKEN = re.compile(" @?" + STRING)
 KEY_COLON = re.compile(r"\s*:")
 COMPOUND = re.compile(r"^.+[A-Z0-9_]")
 IMPORT = re.compile(rf"^(?:(?:public|private|meta)[ \t]+)*import[ \t]+(?:all[ \t]+)?({NAME.pattern})", re.M)
-COMMAND = re.compile(r"^[ \t]*(namespace|section|end)\b[ \t]*([^\s]*)|\b(open|export)\b[ \t]+([^\n]*)", re.M)
+COMMAND = re.compile(
+    r"^[ \t]*(?:(?:noncomputable|public|private)[ \t]+)*(namespace|section|mutual|end)\b[ \t]*([^\s]*)"
+    r"|\b(open|export)\b[ \t]+([^\n]*)",
+    re.M,
+)
 BACKTICKS = re.compile(r"`[^`\n]*`")
 
 MAP_KINDS = ("module", "namespace", "type", "constructor", "field", "function", "theorem")
@@ -447,8 +451,10 @@ def problems(names, world):
     owners = defaultdict(list)
     for kernel in world.kinds:
         owners[names.name(kernel)].append(kernel)
-    for new, olds in sorted(owners.items()):
-        if len(olds) > 1:
+    collisions = {new: olds for new, olds in owners.items() if len(olds) > 1}
+    for new, olds in sorted(collisions.items()):
+        # The names Lean generates under two colliding declarations collide too and add nothing.
+        if not any(new.startswith(other + ".") for other in collisions):
             yield f"collision: {' and '.join(sorted(olds))} would both be named {new}"
     targets = Counter(names.modules.get(module, module) for module in world.module_files)
     for module, count in sorted(targets.items()):
@@ -594,15 +600,15 @@ def plan_commands(path, text, code, names, world, plan):
             new = namespace_token(current, match[2], names)
             put(match.start(2), match[2], new, "namespace")
             stack.append(("namespace", match[2], new))
-        elif match[1] == "section":
-            stack.append(("section", match[2], None))
+        elif match[1] in ("section", "mutual"):
+            stack.append((match[1], match[2] if match[1] == "section" else "", None))
         elif match[1] == "end":
-            if stack and match[2]:
-                kind, name, new = stack.pop()
-                if kind == "namespace" and name == match[2]:
-                    put(match.start(2), match[2], new, "namespace")
-            elif stack:
-                stack.pop()
+            kind, name, new = stack.pop() if stack else ("", "", None)
+            if name != match[2]:
+                why = f"end {match[2]} does not close {kind} {name}, so the namespaces of this file are not known"
+                plan.hits.append(Hit(shown, *locate(starts, match.start(1)), "end", why))
+            elif kind == "namespace":
+                put(match.start(2), match[2], new, "namespace")
         else:
             outer_parts = current.split(".") if current else []
             offset = match.start(4)
@@ -701,6 +707,13 @@ def text_respell(token, world, plain):
     return (new if new != token else None), "; ".join(reasons), (None if None in proposal else ".".join(proposal))
 
 
+OPEN_PREFIX = re.compile(r"\.(?![A-Za-z_])")
+
+
+def moved_out(old, prefix, world):
+    return old.startswith(prefix) and not world.new(old).startswith(prefix)
+
+
 NAME_BEFORE = re.compile(r"[\"'`\t\n]$|^$")
 NAME_AFTER = re.compile(r"[\"'`\t\n]|\s*:=|$")
 
@@ -720,6 +733,11 @@ def respellings(text, low, high, world, *, prose=False, qualified_only=False):
             and NAME_AFTER.match(text, match.end(), high) is not None
         )
         new, reason, choice = text_respell(token, world, plain)
+        if new is None and reason is None and token.startswith("RoFiscal") and OPEN_PREFIX.match(text, match.end(), high):
+            # "RoFiscal.L2." + module: the rest of the name is added when the program runs.
+            leaving = [row.old for row in world.names.rows if moved_out(row.old, token + ".", world)]
+            if leaving:
+                reason = f"the start of a name completed at run time, and {leaving[0]} leaves it"
         if new is not None or reason is not None:
             yield match.start(), match.end(), new, reason, choice
 
