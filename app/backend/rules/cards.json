@@ -3532,14 +3532,14 @@
   "evalArt174BucketACass": {
     "en": {
       "name": "Art. 174 Business and Sports CASS",
-      "purpose": "Calculate business and sports CASS for income years 2026 onward",
+      "purpose": "Calculate business and sports CASS for income years 2025 onward",
       "evidence": "Year, income lei, January wage lei, withholding, prepayments, floor exceptions, options",
       "result": "Annual CASS, D212 balance, sports adjustments lei",
       "excludes": "CASS on rent, investments and intellectual property"
     },
     "ro": {
       "name": "Art. 174 CASS activități independente și sportive",
-      "purpose": "Calculează CASS pentru activități independente și sportive din anul 2026 înainte",
+      "purpose": "Calculează CASS pentru activități independente și sportive din anul 2025 înainte",
       "evidence": "An, venituri lei, salariu ianuarie lei, retineri, avansuri, excepții minim, opțiuni",
       "result": "CASS anuală, sold D212, ajustări sportive lei",
       "excludes": "CASS pentru chirii, investiții și proprietate intelectuală"
@@ -8523,15 +8523,15 @@
   "evalLeaseRegistration": {
     "en": {
       "name": "Art. 83 C168 lease registration",
-      "purpose": "Determine registration duty and deadline for personal leases or amendments in 2026",
-      "evidence": "Lease type, registration role, contract or amendment date in 2026",
+      "purpose": "Determine registration duty and deadline for personal leases or amendments from 2025",
+      "evidence": "Lease type, registration role, contract or amendment date",
       "result": "Registration status and applicable C168 deadline",
       "excludes": "Rental income tax and annual CASS"
     },
     "ro": {
       "name": "Art. 83 înregistrarea locatiunii prin C168",
-      "purpose": "Determină obligația și termenul înregistrării locatiunilor personale sau modificărilor din 2026",
-      "evidence": "Tipul locatiunii, rolul la înregistrare, data contractului sau modificării din 2026",
+      "purpose": "Determină obligația și termenul înregistrării locatiunilor personale sau modificărilor începând cu 2025",
+      "evidence": "Tipul locatiunii, rolul la înregistrare, data contractului sau modificării",
       "result": "Statutul înregistrării și termenul C168 aplicabil",
       "excludes": "Impozitul pe chirii și CASS anuală"
     },
@@ -15465,17 +15465,17 @@
   "evalArt170AnnualCassBaseComposition": {
     "en": {
       "name": "Art. 170(1), (4), (5) annual CASS base composition, Art. 118 loss exclusion, and Art. 93/105 exclusions",
-      "purpose": "Compose both Bucket A (Art. 170(1), 2026+ 72-minimum-wage ceiling) by summing strictly positive independent activity sources while excluding Art. 118 annual fiscal losses, and Bucket B (Art. 170(4)-(5)) by aggregating itemized letters a)-f) (excluding Art. 154(1)(h^1) salaried/pensioner IP, pre-2018 distributed dividends, and Art. 93/105 non-taxable investment and agriculture income) into the 0/6/12/24 minimum-wage CASS band and exact 10% annual CASS",
-      "evidence": "Tax year (>= 2026 for Bucket A 72-MW ceiling; >= 2024 for Bucket B alone when independent sources are empty), 1 January statutory minimum gross wage, itemized independent activity source results (positive or Art. 118 losses), itemized Art. 170(4)(a)-(f) non-salary net/paid amounts, salary/pension status for IP exemption, pre-2018 dividends, and Art. 93/105 non-taxable income totals",
-      "result": "Bucket A positive sum, excluded Art. 118 losses, 72-MW capped base and cap indicator; Bucket B qualifying cumulated total, excluded Art. 93/105, pre-2018 dividends, and IP amounts, resulting 0/6/12/24 MW band, annual base, and exact 10% CASS",
-      "excludes": "Pre-2026 Bucket A 60-MW historical ceiling calculations, D212 withholding credits and Art. 174 6-MW minimum floor top-ups (handled by Art174_Gold), and classification of underlying receipts under Arts. 68-125"
+      "purpose": "Compose both Bucket A (Art. 170(1), ceiling of the year: 60 minimum wages for 2025, 72 from 2026) by summing strictly positive independent activity sources while excluding Art. 118 annual fiscal losses, and Bucket B (Art. 170(4)-(5)) by aggregating itemized letters a)-f) (excluding Art. 154(1)(h^1) salaried/pensioner IP, pre-2018 distributed dividends, and Art. 93/105 non-taxable investment and agriculture income) into the 0/6/12/24 minimum-wage CASS band and exact 10% annual CASS",
+      "evidence": "Tax year (2025 or later), 1 January statutory minimum gross wage, itemized independent activity source results (positive or Art. 118 losses), itemized Art. 170(4)(a)-(f) non-salary net/paid amounts, salary/pension status for IP exemption, pre-2018 dividends, and Art. 93/105 non-taxable income totals",
+      "result": "Bucket A positive sum, excluded Art. 118 losses, capped base and cap indicator; Bucket B qualifying cumulated total, excluded Art. 93/105, pre-2018 dividends, and IP amounts, resulting 0/6/12/24 MW band, annual base, and exact 10% CASS",
+      "excludes": "Tax years before 2025, D212 withholding credits and Art. 174 6-MW minimum floor top-ups (handled by Art174_Gold), and classification of underlying receipts under Arts. 68-125"
     },
     "ro": {
       "name": "Art. 170 alin. (1), (4), (5) compunerea bazei anuale CASS, excluderea pierderilor art. 118 și a veniturilor art. 93/105",
-      "purpose": "Compune atât baza pentru activități independente (art. 170 alin. (1), plafon de 72 salarii minime din 2026) prin însumarea surselor strict pozitive cu excluderea pierderilor fiscale anuale art. 118, cât și baza cumulată din categoriile c)-h) (art. 170 alin. (4)-(5)) din elementele defalcate lit. a)-f) (excluzând DPI pentru salariați/pensionari art. 154 alin. (1) lit. h^1), dividendele distribuite înainte de 2018 și veniturile neimpozabile art. 93 și art. 105) în plafoanele de 0/6/12/24 salarii minime și CASS anuală exactă de 10%",
-      "evidence": "Anul fiscal (>= 2026 pentru plafonul de 72 salarii minime activități independente; >= 2024 pentru categoriile c)-h) când lista surselor independente este goala), salariul minim brut la 1 ianuarie, rezultatele pe surse de activități independente (pozitive sau pierderi art. 118), sumele defalcate pe lit. a)-f) din art. 170 alin. (4), statutul salariu/pensie pentru DPI, dividendele pre-2018 și veniturile neimpozabile art. 93/105",
-      "result": "Suma surselor pozitive independente, pierderile art. 118 excluse, baza plafonata la 72 salarii minime și indicatorul de plafon; totalul eligibil c)-h), sumele excluse art. 93/105, dividende pre-2018 și DPI, plafonul 0/6/12/24 salarii minime, baza anuală și CASS exactă de 10%",
-      "excludes": "Plafonul istoric de 60 salarii minime anterior anului 2026, creditele de reținere la sursă și diferenta până la 6 salarii minime art. 174 (acoperite de Art174_Gold) și încadrarea contabilă pe art. 68-125"
+      "purpose": "Compune atât baza pentru activități independente (art. 170 alin. (1), plafonul anului: 60 de salarii minime pentru 2025, 72 din 2026) prin însumarea surselor strict pozitive cu excluderea pierderilor fiscale anuale art. 118, cât și baza cumulată din categoriile c)-h) (art. 170 alin. (4)-(5)) din elementele defalcate lit. a)-f) (excluzând DPI pentru salariați/pensionari art. 154 alin. (1) lit. h^1), dividendele distribuite înainte de 2018 și veniturile neimpozabile art. 93 și art. 105) în plafoanele de 0/6/12/24 salarii minime și CASS anuală exactă de 10%",
+      "evidence": "Anul fiscal (2025 sau ulterior), salariul minim brut la 1 ianuarie, rezultatele pe surse de activități independente (pozitive sau pierderi art. 118), sumele defalcate pe lit. a)-f) din art. 170 alin. (4), statutul salariu/pensie pentru DPI, dividendele pre-2018 și veniturile neimpozabile art. 93/105",
+      "result": "Suma surselor pozitive independente, pierderile art. 118 excluse, baza plafonată și indicatorul de plafon; totalul eligibil c)-h), sumele excluse art. 93/105, dividende pre-2018 și DPI, plafonul 0/6/12/24 salarii minime, baza anuală și CASS exactă de 10%",
+      "excludes": "Anii fiscali anteriori anului 2025, creditele de reținere la sursă și diferenta până la 6 salarii minime art. 174 (acoperite de Art174_Gold) și încadrarea contabilă pe art. 68-125"
     },
     "articles": [
       "170",
@@ -22562,17 +22562,17 @@
   "evalArt174IndependentCassAndReconciliation": {
     "en": {
       "name": "Art. 174 independent activities and sports annual CASS, waivers, and excess recapture",
-      "purpose": "Calculate 10% annual CASS for 2026 independent activities and sports contracts under Art. 170(1) and Art. 174(1)-(4), (6)-(12), including the 72-minimum-wage cap, loss or zero-income exemption, exclusive-sports D212 exemption, 6-wage floor top-up and Art. 174(7)-(8) waivers, the amount owed beyond a same-year Art. 180 contribution, sports over-72-wage recalculation with 10% income tax recapture, and CPF Art. 167/168 offset or refund",
-      "evidence": "Income year (2026), non-sports net income or fiscal loss, sports contract gross income and withholding status, same-year Art. 180 option, salary/Bucket B/pension and prior-year Art. 154(1)/Art. 180 waivers, prepayments, and fiscal debts for offset",
-      "result": "Status, capped base, regular CASS, 6-wage floor top-up, total annual CASS, D212 filing duty or Art. 174(4) exemption, CASS withheld above the amount due, excess over the 72-wage cap, 10% PIT recapture, Art. 167 offset, Art. 168 refund, and May 25 due date",
-      "excludes": "Pre-2026 60-minimum-wage cap text (not in 2026-12-10 corpus), sports monthly D112 withholding, Art. 182 instalments of the Art. 180 contribution, refunds of withholding at or below the 72-wage cap, and Bucket B Art. 174^1 CASS"
+      "purpose": "Calculate 10% annual CASS on independent activities and sports contracts from income year 2025 under Art. 170(1) and Art. 174(1)-(4), (6)-(12), including the cap of the year (60 minimum wages for 2025, 72 from 2026), loss or zero-income exemption, exclusive-sports D212 exemption, 6-wage floor top-up and Art. 174(7)-(8) waivers, the amount owed beyond a same-year Art. 180 contribution, sports over-cap recalculation with 10% income tax recapture, and CPF Art. 167/168 offset or refund",
+      "evidence": "Income year (2025 or later), non-sports net income or fiscal loss, sports contract gross income and withholding status, same-year Art. 180 option, salary/Bucket B/pension and prior-year Art. 154(1)/Art. 180 waivers, prepayments, and fiscal debts for offset",
+      "result": "Status, capped base, regular CASS, 6-wage floor top-up, total annual CASS, D212 filing duty or Art. 174(4) exemption, CASS withheld above the amount due, excess over the cap, 10% PIT recapture, Art. 167 offset, Art. 168 refund, and May 25 due date",
+      "excludes": "Income years before 2025, sports monthly D112 withholding, Art. 182 instalments of the Art. 180 contribution, refunds of withholding at or below the cap, and Bucket B Art. 174^1 CASS"
     },
     "ro": {
       "name": "Art. 174 CASS anual activități independente și sportive, excepții și regularizare plafon",
-      "purpose": "Calculează CASS anual de 10% pentru 2026 la activități independente și contracte sportive conform Art. 170 alin. (1) și Art. 174 alin. (1)-(4), (6)-(12), incluzând plafonul de 72 salarii minime, pierderea fiscală, scutirea D212 pentru venituri exclusiv sportive, diferenta până la 6 salarii și excepțiile Art. 174 alin. (7)-(8), diferenta peste contribuția Art. 180 din același an, recalcularea peste 72 salarii cu impozit 10% și compensarea sau restituirea conform CPF Art. 167/168",
-      "evidence": "An fiscal (2026), venit net sau pierdere non-sportivă, venit brut sportiv și retineri, opțiune Art. 180 în același an, salarii/venituri c)-h)/pensii și excepții Art. 154 alin. (1)/Art. 180 din anul precedent, plăți anticipate și obligații restante",
-      "result": "Status, baza plafonata, CASS regulat, diferenta 6 salarii, total CASS anual, obligație D212 sau scutire Art. 174 alin. (4), CASS reținut peste suma datorată, excedent peste 72 salarii, impozit 10%, compensare Art. 167, restituire Art. 168 și scadență 25 mai",
-      "excludes": "Plafonul anterior de 60 salarii minime pre-2026, reținerea lunară D112 pentru contracte sportive, transele Art. 182 pentru contribuția Art. 180, restituirea retinerilor până la plafonul de 72 salarii și CASS Art. 174^1"
+      "purpose": "Calculează CASS anual de 10% la activități independente și contracte sportive, începând cu veniturile anului 2025, conform Art. 170 alin. (1) și Art. 174 alin. (1)-(4), (6)-(12), incluzând plafonul anului (60 de salarii minime pentru 2025, 72 din 2026), pierderea fiscală, scutirea D212 pentru venituri exclusiv sportive, diferenta până la 6 salarii și excepțiile Art. 174 alin. (7)-(8), diferenta peste contribuția Art. 180 din același an, recalcularea peste plafon cu impozit 10% și compensarea sau restituirea conform CPF Art. 167/168",
+      "evidence": "An fiscal (2025 sau ulterior), venit net sau pierdere non-sportivă, venit brut sportiv și retineri, opțiune Art. 180 în același an, salarii/venituri c)-h)/pensii și excepții Art. 154 alin. (1)/Art. 180 din anul precedent, plăți anticipate și obligații restante",
+      "result": "Status, baza plafonata, CASS regulat, diferenta 6 salarii, total CASS anual, obligație D212 sau scutire Art. 174 alin. (4), CASS reținut peste suma datorată, excedent peste plafon, impozit 10%, compensare Art. 167, restituire Art. 168 și scadență 25 mai",
+      "excludes": "Anii de venit anteriori anului 2025, reținerea lunară D112 pentru contracte sportive, transele Art. 182 pentru contribuția Art. 180, restituirea retinerilor până la plafon și CASS Art. 174^1"
     },
     "related": "evalArt174SportsWithholdingD112AndFebStatement",
     "articles": [
@@ -22588,17 +22588,17 @@
   "evalArt174SportsWithholdingD112AndFebStatement": {
     "en": {
       "name": "Art. 174(5), (13) sports contract CASS withholding, D112 deadline, and February statement",
-      "purpose": "Compute sports payer 10% CASS withholding at payment up to the 2026 72-minimum-wage annual cap and 10% final income tax on gross minus CASS, bind the D112 and payment deadline to the 25th of the following month (including Dec 21 rule), and compute the Art. 174(13) end-of-February withholding statement deadline",
-      "evidence": "Income year (2026), withholding month, Art. 68^1(2) payer bookkeeping status, payee entity check, Art. 153(2) CASS applicability, sports CASS base this payer already withheld on this year, and current gross payment",
-      "result": "Status, CASS base and 10% withheld, remaining 72-wage cap, 10% PIT withheld, nominal and adjusted D112 deadlines, and end-of-February statement deadline",
-      "excludes": "Annual multi-source sports reconciliation above 72 wages or pre-2026 60-wage caps"
+      "purpose": "Compute sports payer 10% CASS withholding at payment up to the annual cap of the year (60 minimum wages for 2025, 72 from 2026) and 10% final income tax on gross minus CASS, bind the D112 and payment deadline to the 25th of the following month (including Dec 21 rule), and compute the Art. 174(13) end-of-February withholding statement deadline",
+      "evidence": "Income year (2025 or later), withholding month, Art. 68^1(2) payer bookkeeping status, payee entity check, Art. 153(2) CASS applicability, sports CASS base this payer already withheld on this year, and current gross payment",
+      "result": "Status, CASS base and 10% withheld, remaining annual cap, 10% PIT withheld, nominal and adjusted D112 deadlines, and end-of-February statement deadline",
+      "excludes": "Annual multi-source sports reconciliation above the cap and income years before 2025"
     },
     "ro": {
       "name": "Art. 174 alin. (5), (13) reținere CASS contracte sportive, termen D112 și document februarie",
-      "purpose": "Calculează reținerea la sursă de 10% CASS la plată contractelor sportive în limita plafonului de 72 salarii minime din 2026 și impozitul final de 10% pe brut minus CASS, stabilește scadență D112 și a plății la 25 ale lunii următoare (inclusiv regula 21 decembrie) și termenul de final de februarie pentru documentul Art. 174 alin. (13)",
-      "evidence": "An fiscal (2026), luna reținerii, obligația contabilă a plătitorului Art. 68^1 alin. (2), statutul beneficiarului, aplicabilitatea CASS Art. 153 alin. (2), baza pentru care acest plătitor a reținut deja în acest an și plată brută curentă",
-      "result": "Status, baza și CASS 10% reținut, plafon rămas din 72 salarii, impozit 10% reținut, scadență nominală și ajustată D112 și termenul documentului de la final de februarie",
-      "excludes": "Regularizarea anuală multisursa peste 72 salarii și plafoanele pre-2026 de 60 salarii"
+      "purpose": "Calculează reținerea la sursă de 10% CASS la plată contractelor sportive în limita plafonului anual (60 de salarii minime pentru 2025, 72 din 2026) și impozitul final de 10% pe brut minus CASS, stabilește scadență D112 și a plății la 25 ale lunii următoare (inclusiv regula 21 decembrie) și termenul de final de februarie pentru documentul Art. 174 alin. (13)",
+      "evidence": "An fiscal (2025 sau ulterior), luna reținerii, obligația contabilă a plătitorului Art. 68^1 alin. (2), statutul beneficiarului, aplicabilitatea CASS Art. 153 alin. (2), baza pentru care acest plătitor a reținut deja în acest an și plată brută curentă",
+      "result": "Status, baza și CASS 10% reținut, plafon anual rămas, impozit 10% reținut, scadență nominală și ajustată D112 și termenul documentului de la final de februarie",
+      "excludes": "Regularizarea anuală din mai multe surse peste plafon și anii de venit anteriori anului 2025"
     },
     "related": "evalArt174IndependentCassAndReconciliation",
     "articles": [
@@ -22902,17 +22902,17 @@
   "evalArt68s1SportsContract": {
     "en": {
       "evidence": "Payment date and gross amount, valid Law 69/2000 contract, sports CASS base at this payer earlier in the year, 1 January minimum wage, payer bookkeeping duty, payee form, CASS applicability and withholding timing",
-      "excludes": "Legal validity of a sports contract under Law 69/2000, pre-2026 Art. 174(5) historical CASS caps when CASS applies, D212 self-assessment calculation for non-bookkeeping payers, and Title V CAS determination",
+      "excludes": "Legal validity of a sports contract under Law 69/2000, payments before 2025, D212 self-assessment calculation for non-bookkeeping payers, and Title V CAS determination",
       "name": "Art. 68^1(1)-(6) sports-activity contract withholding and obligations",
-      "purpose": "Determine who must withhold tax on sports payments. For individuals, deduct CASS rounded under Art. 66 after the 72-minimum-wage cap and compute 10% final income tax. Check withholding at payment and calculate the deadline for confirmed withholding, including the December adjustment under CPF Art. 155(2). Apply the association and entity exception and the individual record exemptions.",
+      "purpose": "Determine who must withhold tax on sports payments. For individuals, deduct CASS rounded under Art. 66 after the cap of the year (60 minimum wages for 2025, 72 from 2026) and compute 10% final income tax. Check withholding at payment and calculate the deadline for confirmed withholding, including the December adjustment under CPF Art. 155(2). Apply the association and entity exception and the individual record exemptions.",
       "result": "Withholding and D212 income reporting duties, per-associate taxation, CASS base and amount, taxable base, exact and rounded income tax, withholding status and deadline, register and accounting exemptions"
     },
     "related": "evalArt72IpWithholding",
     "ro": {
       "evidence": "Data și suma brută a plății, contract valabil conform Legii nr. 69/2000, baza CASS cumulată anterior la acest plătitor în anul plății, salariul minim la 1 ianuarie, obligația contabilă a plătitorului, forma beneficiarului, aplicabilitatea CASS și momentul reținerii",
-      "excludes": "Verificarea juridică a contractului conform Legii nr. 69/2000, plafoanele istorice CASS pre-2026 când CASS se aplică, calculul D212 pentru plătitori fără evidenta contabilă și determinarea CAS din Titlul V",
+      "excludes": "Verificarea juridică a contractului conform Legii nr. 69/2000, plățile anterioare anului 2025, calculul D212 pentru plătitori fără evidenta contabilă și determinarea CAS din Titlul V",
       "name": "Impozit și obligații contract de activitate sportivă (art. 68^1 alin. (1)-(6))",
-      "purpose": "Stabilește obligația de reținere pentru contractele sportive. Pentru persoanele fizice, scade CASS plafonata la 72 de salarii minime și rotunjita conform art. 66, apoi calculează impozitul final de 10%. Verifică reținerea la plată și stabilește termenul pentru reținerea confirmată, inclusiv ajustarea din decembrie conform art. 155 alin. (2) CPF. Aplică excepția pentru asocieri și entități și scutirile de evidenta pentru persoanele fizice.",
+      "purpose": "Stabilește obligația de reținere pentru contractele sportive. Pentru persoanele fizice, scade CASS plafonată la plafonul anului (60 de salarii minime pentru 2025, 72 din 2026) și rotunjită conform art. 66, apoi calculează impozitul final de 10%. Verifică reținerea la plată și stabilește termenul pentru reținerea confirmată, inclusiv ajustarea din decembrie conform art. 155 alin. (2) CPF. Aplică excepția pentru asocieri și entități și scutirile de evidenta pentru persoanele fizice.",
       "result": "Obligații de reținere și declarare a venitului prin D212, impozitare pe asociat, baza și suma CASS, baza impozabilă, impozit exact și rotunjit, starea și termenul reținerii, exceptări de la registru și contabilitate"
     }
   },

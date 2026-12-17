@@ -198,11 +198,12 @@ deriving DecidableEq, Repr
     withholding calculator covering Law 69/2000 scope, `Art. 68^1(2)` payer obligations
     (routing individual contractors paid by non-bookkeeping payers to D212 self-assessment
     rather than claiming final withholding), `Art. 68^1(3)` 10% PIT after `Art. 174(5)` /
-    `Art. 66`-rounded 72 MW-capped CASS withheld at payment date, `Art. 68^1(4)` final tax
+    `Art. 66`-rounded CASS withheld at payment date and capped at `ceilingInMinimumWages` wages of
+    1 January (60 for a payment of 2025, 72 from 2026), `Art. 68^1(4)` final tax
     remitted to state budget by 25th of next month (`CPF Art. 75` & `Art. 155(2)`),
     `Art. 68^1(5)` association/legal-entity payee exclusion with per-associate taxation,
     and `Art. 68^1(6)` fiscal register & accounting exemption. -/
-def evalArt68s1SportsContractAtJanuaryWage (jan1MinWageBani : Nat)
+def evalArt68s1SportsContractAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : Nat)
     (inp : Art68s1SportsContractInput) : Verdict Art68s1SportsContractResult :=
   if !inp.hasValidSportsContractLaw69_2000 then
     .blocked (.outOfScope scopeIdArt68s1NotSportsContract)
@@ -255,17 +256,14 @@ def evalArt68s1SportsContractAtJanuaryWage (jan1MinWageBani : Nat)
         match inp.cassApplicableArt153_2 with
         | none => .blocked (.missing [factKeyArt68s1CassApplicability])
         | some cassApp =>
-            -- The stored `Art. 174(5)` cap is the wording of `Legea 239/2025 Art. XII pct. 20`.
-            if cassApp && payYear < 2026 then
-              .blocked (.beforeCoverage law239WordingFirstDay)
-            else if cassApp && jan1MinWageBani == 0 then
+            if cassApp && jan1MinWageBani == 0 then
               .blocked (.outOfScope scopeIdArt68s1ZeroMinWage)
             else
               let cassBase : Rat :=
                 if !cassApp then 0
                 else
-                  let cap72 : Rat := ((72 * jan1MinWageBani : Nat) : Rat)
-                  let remCap : Rat := RatUtil.clampNonneg (cap72 - (inp.ytdSportsCassBaseBeforeBani : Rat))
+                  let annualCap : Rat := ((ceilingInMinimumWages * jan1MinWageBani : Nat) : Rat)
+                  let remCap : Rat := RatUtil.clampNonneg (annualCap - (inp.ytdSportsCassBaseBeforeBani : Rat))
                   RatUtil.minRat (inp.grossPaymentBani : Rat) remCap
               -- Art. 68^1(3): deduct CASS owed and actually withheld at source (Art. 66 whole-leu rounded)
               let cassWithheldArt66 : Bani := roundArt66HalfDownRat (cassBase / 10)
@@ -294,14 +292,15 @@ def evalArt68s1SportsContractAtJanuaryWage (jan1MinWageBani : Nat)
               }
 
 /-- `Art. 68^1` sports contract withholding for a payment day, with the minimum wage in force on
-    1 January of the payment year (`Art. 135^1(3)`), read from the wage schedule. A wage the user gives
-    counts only for a year whose wage is not published. A payment in a year before the schedule starts is
-    blocked with `beforeCoverage`. -/
+    1 January of the payment year (`Art. 135^1(3)`), read from the wage schedule, and the cap of
+    `Art. 174(5)` for that year, read from `healthContributionCeilingInMinimumWages`. A wage the user
+    gives counts only for a year whose wage is not published. A payment in a year before the schedules
+    start is blocked with `beforeCoverage`. -/
 def evalArt68s1SportsContract (inp : Art68s1SportsContractInput) : Verdict Art68s1SportsContractResult :=
-  Core.Verdict.bind
-    (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr inp.jan1MinWageBani
-      (ymd (Core.dayToYmd inp.paymentDay).1 1 1))
-    (evalArt68s1SportsContractAtJanuaryWage · inp)
+  let january := ymd (Core.dayToYmd inp.paymentDay).1 1 1
+  Core.Verdict.bind (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr inp.jan1MinWageBani january) fun wage =>
+    Core.Verdict.bind (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval january)
+      (evalArt68s1SportsContractAtJanuaryWage wage · inp)
 
 /-!
 ## 4. Entrypoint 2 — `evalArt68s3Accommodation` (`Arts. 68^3(1)-(12)`, `Art. 83(4)`, `Art. 85(8)`, `Art. 122(3)`)
@@ -1021,9 +1020,9 @@ theorem art72_flat40_and_pit6pct (gross : Rat) :
 /-- Art. 68^1(6) exempts individual sports contractors from both record duties
     regardless of the payer's bookkeeping obligation. -/
 theorem art68s1_6_individual_exempt_from_register_and_accounting
-    (mw : Nat) (inp : Art68s1SportsContractInput) (out : Art68s1SportsContractResult)
+    (mw ceiling : Nat) (inp : Art68s1SportsContractInput) (out : Art68s1SportsContractResult)
     (hInd : inp.payeeKind = .individualSportsContractor)
-    (h : evalArt68s1SportsContractAtJanuaryWage mw inp = .value out) :
+    (h : evalArt68s1SportsContractAtJanuaryWage mw ceiling inp = .value out) :
     out.exemptFromFiscalRegisterArt68_1_6 = true ∧
     out.exemptFromAccountingRecordsArt68_1_6 = true := by
   unfold evalArt68s1SportsContractAtJanuaryWage at h
@@ -1040,18 +1039,16 @@ theorem art68s1_6_individual_exempt_from_register_and_accounting
             simp only [hCass] at h
             split at h
             · contradiction
-            · split at h
-              · contradiction
-              · obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
-                injection h with hEq
-                rw [← hEq]
-                exact ⟨rfl, rfl⟩
+            · obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
+              injection h with hEq
+              rw [← hEq]
+              exact ⟨rfl, rfl⟩
 
 /-- Universal `Art. 68^1(4)` soundness invariant: `taxIsFinalArt68_1_1_4 = true` implies
     payer withholding applies and a concrete `finalPitArt66Bani` was computed (never `none`). -/
 theorem art68s1_tax_final_implies_payer_withholding
-    (mw : Nat) (inp : Art68s1SportsContractInput) (out : Art68s1SportsContractResult)
-    (h : evalArt68s1SportsContractAtJanuaryWage mw inp = .value out)
+    (mw ceiling : Nat) (inp : Art68s1SportsContractInput) (out : Art68s1SportsContractResult)
+    (h : evalArt68s1SportsContractAtJanuaryWage mw ceiling inp = .value out)
     (hFin : out.taxIsFinalArt68_1_1_4 = true) :
     out.payerObligedToComputeWithholdAndPay = true ∧ out.finalPitArt66Bani.isSome = true := by
   unfold evalArt68s1SportsContractAtJanuaryWage at h
@@ -1070,12 +1067,10 @@ theorem art68s1_tax_final_implies_payer_withholding
               simp only [hCass] at h
               split at h
               · contradiction
-              · split at h
-                · contradiction
-                · obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
-                  injection h with hEq
-                  rw [← hEq]
-                  exact ⟨rfl, rfl⟩
+              · obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
+                injection h with hEq
+                rw [← hEq]
+                exact ⟨rfl, rfl⟩
 
 /-- Universal `Art. 72(7)` exemption invariant: whenever `evalArt72IpWithholding` succeeds for an
     individual IP taxpayer paid by a bookkeeping payer who has not opted into `Art. 73` real

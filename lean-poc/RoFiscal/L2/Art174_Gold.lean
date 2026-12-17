@@ -227,7 +227,6 @@ inductive Art174IndependentStatus where
   | needsArt174FloorWaiverCheck
   | needsSportsPayerDutyConfirmation
   | sportsWithholdingExceedsSportsGross
-  | outsideSupported72MwCapYear
   | outsideSupportedMinWageYear
 deriving DecidableEq, Repr
 
@@ -290,8 +289,8 @@ def art174_7_8_waiver (f : Art174IndependentFacts) (mw6 : Nat) : Option Bool :=
     top-up and statutory waivers, Art. 174(9) same-year Art. 180 contribution, Art. 174(10) sports withholding,
     Art. 174(11) over-72-MW recalculation and 10% PIT recapture, and Art. 174(12) CPF Art. 167/168 split.
     The Art. 180(2) contribution is owed separately under Art. 182, so the D212 amount excludes it.
-    Income of 2025 with sports receipts or sports withholding gets the status
-    `outsideSupported72MwCapYear`: the wording of `Art. 174(4), (5), (11)` for 2025 is not stored.
+    `Art. 174` as it stood on 31 December 2025 (`data/processed/fiscal_code_dated_articles.json`) differs
+    from the text of 2026 only in the cap of `(4), (5), (11)`, "60 de salarii minime brute pe țară".
     `Art. 174(7)` and `(8) lit. a)` apply to income of 2025 in their stored wording
     (`Legea 141/2025 Art. II pct. 34-35, Art. VII alin. (1) lit. f)`). -/
 def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174IndependentFacts) : Art174IndependentResult :=
@@ -320,13 +319,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
     nominalD212DueDay := none
     adjustedD212DueDay := none
   }
-  -- `Art. 174(4), (5), (11)` for income of 2025 are not stored. They concern sports contracts only, so
-  -- income of 2025 without sports amounts is computed with the cap of `Art. 170(1)` for that year.
-  if f.incomeYear < 2026 && (decide (0 < f.sportsContractGrossBani) ||
-      decide (0 < f.sportsCassWithheldByPayersBani)) then
-    noRes .outsideSupported72MwCapYear
-  else
-    match jan1MinWageBaniForYear f.incomeYear, healthContributionCeilingForYear f.incomeYear with
+  match jan1MinWageBaniForYear f.incomeYear, healthContributionCeilingForYear f.incomeYear with
     | none, _ | _, none => noRes .outsideSupportedMinWageYear
     | some mw, some ceiling =>
         if f.sportsCassWithheldByPayersBani > f.sportsContractGrossBani then
@@ -441,7 +434,6 @@ inductive Art174SportsWithholdingStatus where
   | noPaymentInMonth
   | outsideArt68_1WithholdingScope
   | needsCassApplicabilityArt153_2
-  | outsideSupported72MwCapYear
   | outsideSupportedMinWageYear
   | invalidWithholdingMonth
 deriving DecidableEq, Repr
@@ -476,7 +468,8 @@ structure Art174SportsWithholdingResult where
 deriving DecidableEq, Repr
 
 /-- `Art. 174(5), (13)` & `Art. 68^1(2), 147(1), 153(2)`: Compute sports-contract 10% CASS withholding
-    capped at 72 MW (2026), 10% final PIT on `gross - cass`, D112 & payment deadline on the 25th of the
+    capped at the minimum wages of `healthContributionCeilingForYear` (60 for 2025, 72 from 2026),
+    10% final PIT on `gross - cass`, D112 & payment deadline on the 25th of the
     following month (with CPF Art. 75 and Art. 155(2) Dec 21 rollback), and the Art. 174(13) prior-year
     withholding statement deadline on the last day of February of the following year (leap-year & CPF Art. 75 aware).
     The statement covers CASS withheld during the year, so it is owed whenever this payer withheld any. -/
@@ -500,12 +493,10 @@ def evalArt174SportsWithholdingD112AndFebStatementForCoveredYear
   }
   if !f.payerHasBookkeepingDutyArt68_1_2 || f.payeeIsAssociationOrBookkeepingEntity then
     noRes .outsideArt68_1WithholdingScope (some false)
-  else if f.incomeYear < 2026 then
-    noRes .outsideSupported72MwCapYear
   else
-    match jan1MinWageBaniForYear f.incomeYear with
-    | none => noRes .outsideSupportedMinWageYear
-    | some mw =>
+    match jan1MinWageBaniForYear f.incomeYear, healthContributionCeilingForYear f.incomeYear with
+    | none, _ | _, none => noRes .outsideSupportedMinWageYear
+    | some mw, some ceiling =>
         match nominalDue25 f.incomeYear f.withholdingMonth false with
         | none => noRes .invalidWithholdingMonth
         | some (d112Y, d112M, d112Nom) =>
@@ -540,8 +531,8 @@ def evalArt174SportsWithholdingD112AndFebStatementForCoveredYear
                     febStatementAdjustedDay := if withheldEarlier then febAdj else none
                   }
                 else
-                  let cap72 : Nat := 72 * mw
-                  let remBefore : Nat := cap72 - f.priorYtdSportsCassBaseBani
+                  let annualCap : Nat := ceiling * mw
+                  let remBefore : Nat := annualCap - f.priorYtdSportsCassBaseBani
                   let cassBase : Nat := if f.currentPaymentGrossBani ≤ remBefore then f.currentPaymentGrossBani else remBefore
                   let remAfter : Nat := remBefore - cassBase
                   let cassEx : Rat := art174CassRate.exactBani (cassBase : Bani)
@@ -1056,9 +1047,10 @@ def evalArt174And174_1PaymentTitleBonusFrameworkForCoveredYear
 ## 8. Universal Invariants & Kernel-Verified Concrete Examples
 -/
 
-/-- Universal `Art. 170(1)` & `Art. 174(11)` 72-MW cap bound: any capped base never exceeds `72 * mw`. -/
-theorem art174_bucket_a_cap_le_72mw (totalPosBase mw : Nat) :
-    (if totalPosBase ≤ 72 * mw then totalPosBase else 72 * mw) ≤ 72 * mw := by
+/-- Universal `Art. 170(1)` & `Art. 174(11)` cap bound: any capped base never exceeds the cap of the
+    year, `ceiling * mw` (60 minimum wages for income of 2025, 72 from 2026). -/
+theorem art174_capped_base_le_cap (totalPosBase ceiling mw : Nat) :
+    (if totalPosBase ≤ ceiling * mw then totalPosBase else ceiling * mw) ≤ ceiling * mw := by
   split
   · assumption
   · exact Nat.le_refl _
@@ -1289,32 +1281,19 @@ Each rule answers an income year that the stored law text covers and blocks an e
 `beforeCoverage`. The record of a covered year comes from the rule's `ForCoveredYear` definition.
 -/
 
-/-- The first day governed by the stored wording of `Art. 174(4), (5), (11)`. `Legea 239/2025 Art. XII pct. 20`
-    brought that wording, and `Art. XIII alin. (2) lit. b)` applies it "începând cu veniturile aferente
-    anului 2026". The wording for income of 2025 is not stored. -/
-def art174StoredWordingFirstDay : Day := ymd 2026 1 1
-
 /-- Public rule of `evalArt174IndependentCassAndReconciliationForCoveredYear`.
     An income year before the first stored minimum wage (`HG 1506/2024`, 1 January 2025) is
-    blocked with `beforeCoverage`, and so is income of 2025 with sports receipts or sports
-    withholding, with `art174StoredWordingFirstDay`. -/
+    blocked with `beforeCoverage`, and a year whose wage is not published with `pendingAct`. -/
 def evalArt174IndependentCassAndReconciliation (f : Art174IndependentFacts) : Verdict Art174IndependentResult :=
-  (RoFiscal.Parameters.Payroll.minimumGrossWage.eval (ymd f.incomeYear 1 1)).bind fun _ =>
-    let record := evalArt174IndependentCassAndReconciliationForCoveredYear f
-    if record.status = .outsideSupported72MwCapYear then
-      .blocked (.beforeCoverage art174StoredWordingFirstDay)
-    else .value record
+  (RoFiscal.Parameters.Payroll.minimumGrossWage.eval (ymd f.incomeYear 1 1)).map fun _ =>
+    evalArt174IndependentCassAndReconciliationForCoveredYear f
 
 /-- Public rule of `evalArt174SportsWithholdingD112AndFebStatementForCoveredYear`.
     An income year before the first stored minimum wage (`HG 1506/2024`, 1 January 2025) is
-    blocked with `beforeCoverage`, and so is income of 2025 that needs the cap of `Art. 174`, with
-    `art174StoredWordingFirstDay`. -/
+    blocked with `beforeCoverage`, and a year whose wage is not published with `pendingAct`. -/
 def evalArt174SportsWithholdingD112AndFebStatement (f : Art174SportsWithholdingFacts) : Verdict Art174SportsWithholdingResult :=
-  (RoFiscal.Parameters.Payroll.minimumGrossWage.eval (ymd f.incomeYear 1 1)).bind fun _ =>
-    let record := evalArt174SportsWithholdingD112AndFebStatementForCoveredYear f
-    if record.status = .outsideSupported72MwCapYear then
-      .blocked (.beforeCoverage art174StoredWordingFirstDay)
-    else .value record
+  (RoFiscal.Parameters.Payroll.minimumGrossWage.eval (ymd f.incomeYear 1 1)).map fun _ =>
+    evalArt174SportsWithholdingD112AndFebStatementForCoveredYear f
 
 /-- Public rule of `evalArt174_1SourceWithholdingAndD112ForCoveredYear`.
     An income year before the first stored minimum wage (`HG 1506/2024`, 1 January 2025) is

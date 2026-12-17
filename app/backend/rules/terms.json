@@ -157585,8 +157585,8 @@
     "plain"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentResult.cappedAnnualBaseBani": [
-    "Capped annual CASS base (up to 72 minimum wages)",
-    "Baza anuală plafonata de calcul CASS (cel mult 72 salarii minime)",
+    "Capped annual CASS base (up to the cap of the year)",
+    "Baza anuală plafonată de calcul CASS (cel mult plafonul anului)",
     "bani"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentResult.cassRatePct": [
@@ -157660,8 +157660,8 @@
     "bani"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentResult.sportsExcessCassOver72MwBani": [
-    "Excess sports CASS withheld above 72-wage cap (Art. 174(11))",
-    "Diferenta CASS sportiv reținut în plus peste plafonul de 72 salarii (Art. 174 alin. 11)",
+    "Excess sports CASS withheld above the annual cap (Art. 174(11))",
+    "Diferența CASS sportiv reținut în plus peste plafonul anual (Art. 174 alin. 11)",
     "bani"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentResult.sportsExcessPit10RecaptureBani": [
@@ -157690,8 +157690,8 @@
     "plain"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentStatus.exclusiveSportsExemptFromD212Art174_4": [
-    "Exclusive sports earner within 72-wage cap; exempt from D212 (Art. 174(4))",
-    "Venituri exclusiv din contracte sportive în plafon de 72 salarii; scutit de D212 (Art. 174 alin. 4)",
+    "Exclusive sports earner within the annual cap; exempt from D212 (Art. 174(4))",
+    "Venituri exclusiv din contracte sportive în plafonul anual; scutit de D212 (Art. 174 alin. 4)",
     "plain"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentStatus.exclusiveSportsExemptPayerWithholdingDiffersArt174_4": [
@@ -157719,19 +157719,14 @@
     "Confirma dacă toți plătitorii de contracte sportive au avut obligația reținerii CASS",
     "plain"
   ],
-  "RoFiscal.L2.Art174_Gold.Art174IndependentStatus.outsideSupported72MwCapYear": [
-    "Income year precedes the 2026 72-minimum-wage cap pinned in the corpus",
-    "Anul fiscal este anterior plafonului de 72 salarii minime din 2026 reținut în corpus",
-    "plain"
-  ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentStatus.outsideSupportedMinWageYear": [
     "Income year outside supported January 1 minimum-wage schedule",
     "An fiscal în afara grilei suportate de salariu minim la 1 ianuarie",
     "plain"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentStatus.sportsExcessOver72MwRecalcAndPitDueArt174_11": [
-    "Sports CASS exceeded 72-wage cap; D212 recalculation and 10% income tax due (Art. 174(11))",
-    "CASS sportiv depășește plafonul de 72 salarii; recalculare D212 și impozit 10% (Art. 174 alin. 11)",
+    "Sports CASS exceeded the annual cap; D212 recalculation and 10% income tax due (Art. 174(11))",
+    "CASS sportiv depășește plafonul anual; recalculare D212 și impozit 10% (Art. 174 alin. 11)",
     "plain"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentStatus.sportsWithholdingExceedsSportsGross": [
@@ -157875,8 +157870,8 @@
     "bani"
   ],
   "RoFiscal.L2.Art174_Gold.Art174SportsWithholdingResult.remainingAnnual72MwCapAfterPaymentBani": [
-    "Remaining annual 72-minimum-wage CASS cap after this payment",
-    "Plafon anual rămas din 72 salarii minime după această plată",
+    "Remaining annual CASS cap after this payment",
+    "Plafon anual CASS rămas după această plată",
     "bani"
   ],
   "RoFiscal.L2.Art174_Gold.Art174SportsWithholdingResult.status": [
@@ -157909,19 +157904,14 @@
     "În afara sferei de reținere la sursă a plătitorului conform Art. 68^1 alin. (2)",
     "plain"
   ],
-  "RoFiscal.L2.Art174_Gold.Art174SportsWithholdingStatus.outsideSupported72MwCapYear": [
-    "Income year precedes the 2026 72-minimum-wage cap pinned in the corpus",
-    "Anul fiscal este anterior plafonului de 72 salarii minime din 2026 reținut în corpus",
-    "plain"
-  ],
   "RoFiscal.L2.Art174_Gold.Art174SportsWithholdingStatus.outsideSupportedMinWageYear": [
     "Income year outside supported January 1 minimum-wage schedule",
     "An fiscal în afara grilei suportate de salariu minim la 1 ianuarie",
     "plain"
   ],
   "RoFiscal.L2.Art174_Gold.Art174SportsWithholdingStatus.payerWithholdsAndFilesD112": [
-    "Payer withholds 10% CASS up to 72-wage cap, files D112, and issues February statement",
-    "Plătitorul reține CASS 10% în limita a 72 salarii, depune D112 și eliberează documentul în februarie",
+    "Payer withholds 10% CASS up to the annual cap, files D112, and issues February statement",
+    "Plătitorul reține CASS 10% în limita plafonului anual, depune D112 și eliberează documentul în februarie",
     "plain"
   ],
   "RoFiscal.L2.Art174_Gold.Art174SportsWithholdingStatus.payerWithholdsNominalOnlyOutsideCalendarRange": [
@@ -161315,8 +161305,8 @@
     "bani"
   ],
   "RoFiscal.L2.Art68s1_73_Gold.Art68s1SportsContractResult.cassBaseThisPaymentBani": [
-    "CASS base for this payment (capped at 72 minimum wages)",
-    "Baza CASS aferentă acestei plăți (plafonata la 72 salarii minime)",
+    "CASS base for this payment (within the annual cap)",
+    "Baza CASS aferentă acestei plăți (în limita plafonului anual)",
     "bani"
   ],
   "RoFiscal.L2.Art68s1_73_Gold.Art68s1SportsContractResult.cassWithheldBani": [
