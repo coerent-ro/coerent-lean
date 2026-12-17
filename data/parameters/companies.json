@@ -120,7 +120,8 @@
         {"from": "2025-07-01", "value": "4", "act": "Legea nr. 227/2015", "provision": "art. 46^1 alin. (1) lit. a)",
          "evidence": [{"file": "fiscal_code_official.json", "quote": "respectiv 4%, pentru perioada 1 iulie 2025-31 decembrie 2025 inclusiv"}]},
         {"from": "2026-01-01", "value": "4", "act": "Legea nr. 227/2015", "provision": "art. 46^1 alin. (1) lit. b)",
-         "evidence": [{"file": "fiscal_code_official.json", "quote": "b) 4%, pentru perioada 1 ianuarie 2026-31 decembrie 2026 inclusiv"}]}
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "b) 4%, pentru perioada 1 ianuarie 2026-31 decembrie 2026 inclusiv"}],
+         "note": {"en": "The stored text sets no rate after 31 December 2026, names no act that sets one, and does not say whether the tax goes on after that day.", "ro": "Textul stocat nu stabilește nicio cotă după 31 decembrie 2026, nu numește un act care să o stabilească și nu spune dacă impozitul continuă după această dată."}}
       ]
     }
   ]
