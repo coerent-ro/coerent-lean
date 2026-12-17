@@ -90,7 +90,6 @@ def factKeyArt82TreatyExceedDay     : FactKey := .transitionalAct 82030101
 def factKeyArt82OptInCommunicated   : FactKey := .transitionalAct 82040101
 
 def scopeIdArt78InvalidMonth            : Nat := 780001
-def scopeIdArt78Pre2018Rate             : Nat := 780002
 def scopeIdArt78ExcessContributions     : Nat := 780003
 def scopeIdArt78ForeignBenefitScope     : Nat := 780004
 def scopeIdArt78InvalidLedger           : Nat := 780502
@@ -109,8 +108,6 @@ def clauseIdArt82EmployerResidence      : Nat := 820201
 def clauseIdArt82HostChronology         : Nat := 820501
 def clauseIdArt82RetroMonthDuplicate    : Nat := 820302
 def clauseIdArt82RetroAfterOverrun      : Nat := 820303
-
-private def day2018Jan1 : Day := ymd 2018 1 1
 
 /-- Following-month 25th due date (`Art. 78(3)-(4)`, `Art. 80(1)`, `Art. 82(2)-(3)`),
     with `CPF Art. 155(2)` Dec 21/preceding working day roll and `CPF Art. 75` next working day roll
@@ -146,9 +143,24 @@ private def yearMonthOfDay (d : Day) : Nat × Nat :=
   let (y, m, _) := Core.dayToYmd d
   (y.toNat, m)
 
-/-- Exact 10% salary income tax rounded under `Art. 66` (neglect ≤ 50 bani, round up > 50 bani). -/
-def salaryTax10Art66 (taxableBaseRat : Rat) : Bani :=
-  roundArt66HalfDownRat (RatUtil.clampNonneg taxableBaseRat * pitSalaryRate.toRat)
+/-- The salary income tax rate of `Art. 78(2)` in force on a day, read from its dated schedule. A day
+    before the first stored step has no rate: the rule that asks is answered with `beforeCoverage` and
+    that step's first day. -/
+def evalSalaryTaxRate (day : Day) : Verdict Rate :=
+  RoFiscal.Parameters.Payroll.salaryIncomeTaxRate.eval day
+
+/-- The schedule gives `10%` from `2025-01-01`, and no rate before. -/
+theorem evalSalaryTaxRate_eq (day : Day) :
+    evalSalaryTaxRate day =
+      if day < day2025Jan1 then .blocked (.beforeCoverage day2025Jan1)
+      else .value { num := 1, den := 10, den_pos := by decide } := by
+  unfold evalSalaryTaxRate Schedule.eval Schedule.on Schedule.stepOn
+  by_cases h : day < ymd 2025 1 1 <;>
+    simp [RoFiscal.Parameters.Payroll.salaryIncomeTaxRate, day2025Jan1, h]
+
+/-- Salary income tax at a rate, rounded under `Art. 66` (neglect ≤ 50 bani, round up > 50 bani). -/
+def salaryTaxArt66 (rate : Rate) (taxableBaseRat : Rat) : Bani :=
+  roundArt66HalfDownRat (RatUtil.clampNonneg taxableBaseRat * rate.toRat)
 
 private def checkedSalaryBase (gross contributions : Nat) : Verdict Nat :=
   if contributions > gross then .blocked (.outOfScope scopeIdArt78ExcessContributions)
@@ -254,14 +266,14 @@ deriving DecidableEq, Repr
     `HG 1/2016 Titlul IV pct. 14 & 16(3)-(4)`, including domestic, international social-security,
     and individual state-budget contributions, main vs secondary function deductions, same-month
     job-change personal-deduction exclusion, mid-year prior-employer certificate check, and
-    intermediate-payment withholding reconciliation. -/
+    intermediate-payment withholding reconciliation. The tax rate is the one in force on the first day
+    of the income month. -/
 def evalArt78MonthlyTax (inp : Art78MonthlyTaxInput) : Verdict Art78MonthlyTaxResult :=
   if inp.incomeMonth < 1 || inp.incomeMonth > 12 then
     .blocked (.outOfScope scopeIdArt78InvalidMonth)
-  else if inp.incomeYear < 2018 then
-    .blocked (.outOfScope scopeIdArt78Pre2018Rate)
   else
     let incomeMonthDay : Day := ymd (inp.incomeYear : Int) inp.incomeMonth 1
+    Core.Verdict.bind (evalSalaryTaxRate incomeMonthDay) fun taxRate =>
     let (collectionRegime, art82Ex) : Art78TaxCollectionRegime × Bool :=
       match inp.payerRegime with
       | .roResidentPayer | .missionOrForeignRepWithOptIn =>
@@ -281,7 +293,7 @@ def evalArt78MonthlyTax (inp : Art78MonthlyTaxInput) : Verdict Art78MonthlyTaxRe
       | .mainFunctionSameMonthTransferSecondEmployer | .secondaryOrOtherPlace => 0
     let assess (union eur : Rat) (noCert : Bool) : Verdict Art78MonthlyTaxResult :=
       let base := RatUtil.clampNonneg ((netSalary : Rat) - (appliedPersonal : Rat) - union - eur)
-      let tax := salaryTax10Art66 base
+      let tax := salaryTaxArt66 taxRate base
       let withheld := (inp.intermediateTaxAlreadyWithheldBani : Int)
       .value {
         collectionRegime := collectionRegime
@@ -437,7 +449,7 @@ def classifyThirdPartyBenefitDuty
 
 -- Art. 147(3)-(3^1) concerns CAS on salary principal allocated to earlier months.
 -- A combined contribution total alone cannot identify CAS.
-private def salaryPayment (basis : Art78SpecialLegalBasis) (payDay : Day)
+private def salaryPayment (basis : Art78SpecialLegalBasis) (payDay : Day) (taxRate : Rate)
     (principal gross contributions : Nat) (priorCas : Option Bool) : Verdict Art78SpecialPaymentResult :=
   Core.Verdict.bind (checkedSalaryBase gross contributions) fun base =>
   if priorCas == some true && (principal == 0 || contributions == 0) then
@@ -456,20 +468,20 @@ private def salaryPayment (basis : Art78SpecialLegalBasis) (payDay : Day)
       requiresRectificativeD112ForPriorCas := priorCas == some true
       taxableGrossBani := gross
       taxableBaseBani := base
-      taxDueBani := salaryTax10Art66 (base : Rat)
+      taxDueBani := salaryTaxArt66 taxRate (base : Rat)
       paymentDueDay := dueDay
     }
 
 /-- Public `Ask RoFiscal` entrypoint: third-party benefits (`Art. 78(2^1)` & `Art. 82(2^1)-(2^2)`),
     prior-period salary arrears (`Art. 78(3)`), and court-awarded salaries/interest/inflation (`Art. 78(4)`),
-    including 10% outside-main-function taxation at payment date and `CPF Art. 75 / 155(2)` deadlines. -/
+    including outside-main-function taxation at the rate in force on the receipt or payment day and
+    `CPF Art. 75 / 155(2)` deadlines. -/
 def evalArt78SpecialPayments (inp : Art78SpecialCase) : Verdict Art78SpecialPaymentResult :=
   match inp with
   | .thirdPartyBenefit empRo tpRo paidThrough empOptIn empQuarterly tpQuarterly
       workRo taxable valBani contribBani receiptDay =>
-      if receiptDay < day2018Jan1 then
-        .blocked (.outOfScope scopeIdArt78Pre2018Rate)
-      else if !workRo || taxable == some false then
+      Core.Verdict.bind (evalSalaryTaxRate receiptDay) fun taxRate =>
+      if !workRo || taxable == some false then
         .blocked (.outOfScope scopeIdArt78ForeignBenefitScope)
       else if taxable.isNone then
         .blocked (.missing [factKeyArt82RoTaxability])
@@ -491,7 +503,7 @@ def evalArt78SpecialPayments (inp : Art78SpecialCase) : Verdict Art78SpecialPaym
         Core.Verdict.bind cadence fun useQuarterly =>
         let dueV := if useQuarterly then due25FollowingQuarterVerdict ry rm else due25FollowingMonthVerdict ry rm
         Core.Verdict.bind dueV fun dueDay =>
-        let taxDue := salaryTax10Art66 (baseBani : Rat)
+        let taxDue := salaryTaxArt66 taxRate (baseBani : Rat)
         .value {
           legalBasis := basis
           dutyHolder := holder
@@ -505,21 +517,19 @@ def evalArt78SpecialPayments (inp : Art78SpecialCase) : Verdict Art78SpecialPaym
           paymentDueDay := dueDay
         }
   | .priorPeriodSalaryArrears priorEndDay payDay grossBani contribBani priorCas =>
-      if payDay < day2018Jan1 then
-        .blocked (.outOfScope scopeIdArt78Pre2018Rate)
-      else if priorEndDay ≥ payDay || yearMonthOfDay priorEndDay == yearMonthOfDay payDay then
+      Core.Verdict.bind (evalSalaryTaxRate payDay) fun taxRate =>
+      if priorEndDay ≥ payDay || yearMonthOfDay priorEndDay == yearMonthOfDay payDay then
         .blocked (.conflict clauseIdArt78ArrearsChronology clauseIdArt78ArrearsChronology)
       else
-        salaryPayment .art78_3_priorPeriodArrears payDay grossBani grossBani contribBani priorCas
+        salaryPayment .art78_3_priorPeriodArrears payDay taxRate grossBani grossBani contribBani priorCas
   | .courtAwardedSalaryPayment jStatus jDay payDay principalBani interestBani inflationBani contribBani priorCas =>
-      if payDay < day2018Jan1 then
-        .blocked (.outOfScope scopeIdArt78Pre2018Rate)
-      else if jStatus == .nonEnforceablePending then
+      Core.Verdict.bind (evalSalaryTaxRate payDay) fun taxRate =>
+      if jStatus == .nonEnforceablePending then
         .blocked (.outOfScope scopeIdArt78NonEnforceableJudgment)
       else if payDay < jDay then
         .blocked (.conflict clauseIdArt78JudgmentChronology clauseIdArt78JudgmentChronology)
       else
-        salaryPayment .art78_4_courtAwardedSalaries payDay principalBani
+        salaryPayment .art78_4_courtAwardedSalaries payDay taxRate principalBani
           (principalBani + interestBani + inflationBani) contribBani priorCas
 
 /-!
@@ -587,20 +597,29 @@ private def monthsValidAndUnique (entries : List Art78MonthlyLedgerEntry) : Bool
 
 -- This is a per-source ledger of final monthly figures, not a reconstruction of payroll.
 -- HG IV pct. 17(7) adjustments can relate to earlier months, so may exceed current tax.
-private def validSalaryLedgerEntry (e : Art78MonthlyLedgerEntry) : Bool :=
+private def validSalaryLedgerEntry (taxRate : Rate) (e : Art78MonthlyLedgerEntry) : Bool :=
   e.personalDeductionGrantedBani ≤ e.grossIncomeBani &&
-  (e.monthlyTaxWithheldBani : Int) ≤ salaryTax10Art66
+  (e.monthlyTaxWithheldBani : Int) ≤ salaryTaxArt66 taxRate
     ((e.grossIncomeBani : Rat) - (e.personalDeductionGrantedBani : Rat)) &&
   (e.grossIncomeBani > 0 || (e.recalculationIncreaseBani == 0 && e.recalculationDecreaseBani == 0))
 
+/-- The annual ledger check of `evalArt78AnnualTaxAndCertificate` reads one rate for the fiscal year, the
+    one in force on 1 January. Every stored step of the rate starts on a 1 January, so that rate holds
+    for each month of the year. A step that starts inside a year makes this fail, and the check then
+    needs the rate of each month. -/
+theorem salary_tax_rate_steps_start_on_1_january :
+    RoFiscal.Parameters.Payroll.salaryIncomeTaxRate.steps.all
+      (fun step => (Core.dayToYmd step.first).2 == (1, 1)) = true := by
+  decide +kernel
+
 /-- Public `Ask RoFiscal` entrypoint: annual salary tax summation (`Art. 78(5)` & `HG pct. 17(4),(6)-(7)`),
     `Art. 78(6)` 3.5% redirection ceiling cross-reference, and `Art. 81(2)` on-request nonstandardized
-    income certificate obligation and mandatory minimum elements check. -/
+    income certificate obligation and mandatory minimum elements check. Each ledger month is bounded by
+    the tax at the rate of the fiscal year. -/
 def evalArt78AnnualTaxAndCertificate (inp : Art78AnnualTaxInput) : Verdict Art78AnnualTaxResult :=
   let (allValid, unique) := monthsValidAndUnique inp.monthlyEntries
-  if inp.fiscalYear < 2018 then
-    .blocked (.outOfScope scopeIdArt78Pre2018Rate)
-  else if inp.fiscalYear > 9999 || !inp.monthlyEntries.all validSalaryLedgerEntry then
+  Core.Verdict.bind (evalSalaryTaxRate (ymd (inp.fiscalYear : Int) 1 1)) fun taxRate =>
+  if !inp.monthlyEntries.all (validSalaryLedgerEntry taxRate) then
     .blocked (.outOfScope scopeIdArt78InvalidLedger)
   else if !allValid then
     .blocked (.outOfScope scopeIdArt78InvalidMonth)
@@ -973,7 +992,7 @@ structure Art82ForeignSalaryResult where
 deriving DecidableEq, Repr
 
 private def retroMonthsValidAndUnique (ms : List Art82RetroMonthEntry) : Bool × Bool :=
-  let allValid := ms.all (fun e => 1 ≤ e.month && e.month ≤ 12 && e.year ≥ 2018)
+  let allValid := ms.all (fun e => 1 ≤ e.month && e.month ≤ 12)
   let rec noDup : List (Nat × Nat) → List (Nat × Nat) → Bool
     | [], _ => true
     | k :: rest, seen => if seen.contains k then false else noDup rest (k :: seen)
@@ -1074,9 +1093,10 @@ def evalArt82ForeignAndMissionSalary (inp : Art82ForeignSalaryInput) : Verdict A
               .blocked (.conflict clauseIdArt82EmployerResidence clauseIdArt82EmployerResidence)
             else if paidThrough then
               outsideArt82 .outsideArt82EmployerMediatedArt78
-            else if y < 2018 then
-              .blocked (.outOfScope scopeIdArt78Pre2018Rate)
+            else if m < 1 || m > 12 then
+              .blocked (.outOfScope scopeIdArt78InvalidMonth)
             else
+              Core.Verdict.bind (evalSalaryTaxRate (ymd (y : Int) m 1)) fun taxRate =>
               Core.Verdict.bind (checkedSalaryBase valBani contribBani) fun base =>
               Core.Verdict.bind (classifyThirdPartyBenefitDuty empIsRo false false empOptIn) fun (_, holder) =>
               let employerPays := holder == .roResidentEmployer
@@ -1091,7 +1111,7 @@ def evalArt82ForeignAndMissionSalary (inp : Art82ForeignSalaryInput) : Verdict A
                                  else if elected then .taxpayerDirectForeignBenefit
                                  else .taxpayerSelfAssessment
                   taxableBaseBani := some (base : Rat)
-                  taxDueBani := some (salaryTax10Art66 (base : Rat))
+                  taxDueBani := some (salaryTaxArt66 taxRate (base : Rat))
                   dueDay := some dueDay }
         | .monthlySalaryOrMission y m gross ro intl state isMain personal deductions =>
             Core.Verdict.bind (art82MonthlyTax ⟨y, m, gross, ro, intl, state, isMain, personal, 0, deductions⟩) fun r =>
@@ -1234,11 +1254,12 @@ theorem art78_intermediate_withholding_conservation (taxDue inter : Bani) :
   omega
 
 /-- Universal secondary-function rule (`Art. 78(2)(b)`): outside `functia de baza`, personal deduction,
-    union dues, and EUR-capped deductions are always zero, and the rule never blocks on main-function evidence. -/
+    union dues, and EUR-capped deductions are always zero, and the rule never blocks on main-function evidence.
+    The income month must be one the stored tax rate covers. -/
 theorem art78_secondary_ignores_main_deductions
     (inp : Art78MonthlyTaxInput)
     (hMonth : 1 ≤ inp.incomeMonth ∧ inp.incomeMonth ≤ 12)
-    (hYear : 2018 ≤ inp.incomeYear)
+    (hCovered : day2025Jan1 ≤ ymd (inp.incomeYear : Int) inp.incomeMonth 1)
     (hContrib : inp.mandatoryRoSocialContribBani + inp.mandatoryIntlSocialContribBani +
         inp.individualStateBudgetContribBani ≤ inp.grossMonthlyBani)
     (hSec : inp.placeOfRealization = .secondaryOrOtherPlace) :
@@ -1250,8 +1271,41 @@ theorem art78_secondary_ignores_main_deductions
   unfold evalArt78MonthlyTax
   have hm1 : ¬(inp.incomeMonth < 1) := by omega
   have hm2 : ¬(inp.incomeMonth > 12) := by omega
-  have hy  : ¬(inp.incomeYear < 2018) := by omega
-  simp [hm1, hm2, hy, hSec, checkedSalaryBase, Nat.not_lt_of_ge hContrib, Core.Verdict.bind]
+  have hy : ¬(ymd (inp.incomeYear : Int) inp.incomeMonth 1 < day2025Jan1) := Int.not_lt.mpr hCovered
+  simp [hm1, hm2, evalSalaryTaxRate_eq, hy, hSec, checkedSalaryBase, Nat.not_lt_of_ge hContrib,
+    Core.Verdict.bind]
+
+/-- Before the first stored step of the salary tax rate (`2025-01-01`) the Art. 78 rules compute no tax.
+    Each answers `beforeCoverage` with that day: for a valid income month, for a fiscal year, and for a
+    receipt or payment day, whatever the other facts are. -/
+theorem art78_before_coverage :
+    (∀ inp : Art78MonthlyTaxInput, 1 ≤ inp.incomeMonth → inp.incomeMonth ≤ 12 →
+      ymd (inp.incomeYear : Int) inp.incomeMonth 1 < day2025Jan1 →
+      evalArt78MonthlyTax inp = .blocked (.beforeCoverage day2025Jan1)) ∧
+    (∀ inp : Art78AnnualTaxInput, ymd (inp.fiscalYear : Int) 1 1 < day2025Jan1 →
+      evalArt78AnnualTaxAndCertificate inp = .blocked (.beforeCoverage day2025Jan1)) ∧
+    (∀ (empRo tpRo paidThrough : Bool) (empOptIn empQuarterly tpQuarterly : Option Bool) (workRo : Bool)
+        (taxable : Option Bool) (value contributions : Nat) (receiptDay : Day), receiptDay < day2025Jan1 →
+      evalArt78SpecialPayments (.thirdPartyBenefit empRo tpRo paidThrough empOptIn empQuarterly tpQuarterly
+        workRo taxable value contributions receiptDay) = .blocked (.beforeCoverage day2025Jan1)) ∧
+    (∀ (priorEndDay payDay : Day) (gross contributions : Nat) (priorCas : Option Bool), payDay < day2025Jan1 →
+      evalArt78SpecialPayments (.priorPeriodSalaryArrears priorEndDay payDay gross contributions priorCas) =
+        .blocked (.beforeCoverage day2025Jan1)) ∧
+    (∀ (status : Art78JudgmentStatus) (judgmentDay payDay : Day) (principal interest inflation contributions : Nat)
+        (priorCas : Option Bool), payDay < day2025Jan1 →
+      evalArt78SpecialPayments (.courtAwardedSalaryPayment status judgmentDay payDay principal interest
+        inflation contributions priorCas) = .blocked (.beforeCoverage day2025Jan1)) := by
+  refine ⟨fun inp hm1 hm2 hbefore => ?_, fun inp hbefore => ?_, ?_, ?_, ?_⟩
+  · have h1 : ¬(inp.incomeMonth < 1) := by omega
+    have h2 : ¬(inp.incomeMonth > 12) := by omega
+    simp [evalArt78MonthlyTax, h1, h2, evalSalaryTaxRate_eq, hbefore, Core.Verdict.bind]
+  · simp [evalArt78AnnualTaxAndCertificate, evalSalaryTaxRate_eq, hbefore, Core.Verdict.bind]
+  · intro _ _ _ _ _ _ _ _ _ _ receiptDay hbefore
+    simp [evalArt78SpecialPayments, evalSalaryTaxRate_eq, hbefore, Core.Verdict.bind]
+  · intro _ payDay _ _ _ hbefore
+    simp [evalArt78SpecialPayments, evalSalaryTaxRate_eq, hbefore, Core.Verdict.bind]
+  · intro _ _ payDay _ _ _ _ _ hbefore
+    simp [evalArt78SpecialPayments, evalSalaryTaxRate_eq, hbefore, Core.Verdict.bind]
 
 /-- Universal `Art. 78(2^1)(b)` foreign-employer exception: whenever the employer is not a Romanian
     tax resident, third-party benefits ALWAYS route to `Art. 82` taxpayer self-assessment regardless
@@ -1350,6 +1404,24 @@ theorem art82_period_credit_regression :
       .value (some 0, some 0, .taxpayerTreatyReconciliation) := by
   decide +kernel
 
+private def plainSalaryMonth (incomeYear incomeMonth : Nat) : Art78MonthlyTaxInput := {
+  incomeYear := incomeYear, incomeMonth := incomeMonth
+  payerRegime := .roResidentPayer
+  placeOfRealization := .mainFunctionSingleEmployer
+  grossMonthlyBani := 1000000
+  mandatoryRoSocialContribBani := 150000
+  mandatoryIntlSocialContribBani := 0
+  individualStateBudgetContribBani := 0
+  personalDeductionGrantedBani := 81000
+  unionDuesPaidDirectlyByEmployee := false
+  unionDuesDocProvided := none
+  bnrEurRon4 := none
+  empArt78Deductions := {}
+  changedEmployerMidYear := false
+  priorEmployerDeductionCertProvided := none
+  intermediateTaxAlreadyWithheldBani := 0
+}
+
 private def ceiClaimMonth (incomeYear incomeMonth : Nat) (place : Art78PlaceOfRealization)
     (priorCert : Option Bool) (deductedByFormerEmployerBani : Option Nat := none) : Art78MonthlyTaxInput := {
   incomeYear := incomeYear, incomeMonth := incomeMonth
@@ -1420,6 +1492,33 @@ theorem art78_cei_deduction_regression :
       (evalArt78MonthlyTax (refusedCeiClaimAfterMove (some false) none)) = .value 52000 ∧
     Core.Verdict.map (fun r => r.monthlyTaxDueBani)
       (evalArt78MonthlyTax (refusedCeiClaimAfterMove none (some false))) = .value 52000 := by
+  decide +kernel
+
+/-- The month before and the first month of the stored salary tax rate. A `10,000 lei` salary with
+    `1,500 lei` of contributions and an `810 lei` personal deduction has no tax for December 2024 and
+    `769 lei` for January 2025. `Art. 82` follows: a salary paid from abroad for December 2024, a foreign
+    third-party benefit of December 2024, and a treaty reconciliation that reaches back to December 2024
+    are before coverage too. -/
+theorem art78_82_first_covered_month :
+    evalArt78MonthlyTax (plainSalaryMonth 2024 12) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    Core.Verdict.map (fun r => r.monthlyTaxDueBani) (evalArt78MonthlyTax (plainSalaryMonth 2025 1)) =
+      .value 76900 ∧
+    evalArt78AnnualTaxAndCertificate ⟨2024, false, [⟨1, 500000, 0, 50000, 0, 0⟩], false, none⟩ =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    Core.Verdict.map (fun r => r.annualSalaryTaxTotalBani)
+      (evalArt78AnnualTaxAndCertificate ⟨2025, false, [⟨1, 500000, 0, 50000, 0, 0⟩], false, none⟩) =
+      .value 50000 ∧
+    evalArt82ForeignAndMissionSalary ⟨true, true, false, some true, .foreignEmployerWithoutAuthorizedRoRep,
+      false, none, .monthlySalaryOrMission 2024 12 1000000 150000 0 0 true 81000 none⟩ =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt82ForeignAndMissionSalary ⟨true, true, false, some true,
+      .roResidentEmployerWithForeignThirdPartyBenefit, false, none,
+      .foreignThirdPartyBenefit 2024 12 100000 0 false (some false) none⟩ =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt82ForeignAndMissionSalary ⟨true, true, false, some true, .foreignEmployerWithoutAuthorizedRoRep,
+      false, none, .treatyStayOverrun 183 184 (some (ymd 2025 2 3))
+        [⟨2024, 12, 1000000, 150000, 0, 0, true, 81000, 0, none⟩]⟩ =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 theorem art78_82_gold_regressions :
