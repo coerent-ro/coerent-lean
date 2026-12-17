@@ -124,8 +124,8 @@
       },
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "25", "act": "Codul fiscal", "provision": "art. 138 lit. a)",
-         "evidence": [{"file": "fiscal_code_official.json", "quote": "a) 25% datorată de către persoanele fizice care au calitatea de angajați sau pentru care există obligația plății contribuției de asigurări sociale, potrivit prezentei legi"}]}
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "25", "act": "Codul fiscal", "provision": "art. 138 lit. a)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "a) 25% datorată de către persoanele fizice care au calitatea de angajați sau pentru care există obligația plății contribuției de asigurări sociale, potrivit prezentei legi"}, {"file": "amendment_events.jsonl", "quote": "(la 01-01-2018, Articolul 138 din Sectiunea a 2-a , Capitolul II , Titlul V a fost modificat de Punctul 42, Articolul I din ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017"}]}
       ]
     },
     {
@@ -136,8 +136,8 @@
       },
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "4", "act": "Codul fiscal", "provision": "art. 138 lit. b)",
-         "evidence": [{"file": "fiscal_code_official.json", "quote": "b) 4% datorată în cazul condițiilor deosebite de muncă, astfel cum sunt prevăzute în Legea nr. 263/2010 privind sistemul unitar de pensii publice, cu modificările și completările ulterioare, de către persoanele fizice și juridice care au calitatea de angajatori sau sunt asimilate acestora"}]}
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "4", "act": "Codul fiscal", "provision": "art. 138 lit. b)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "b) 4% datorată în cazul condițiilor deosebite de muncă, astfel cum sunt prevăzute în Legea nr. 263/2010 privind sistemul unitar de pensii publice, cu modificările și completările ulterioare, de către persoanele fizice și juridice care au calitatea de angajatori sau sunt asimilate acestora"}, {"file": "amendment_events.jsonl", "quote": "(la 01-01-2018, Articolul 138 din Sectiunea a 2-a , Capitolul II , Titlul V a fost modificat de Punctul 42, Articolul I din ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017"}]}
       ]
     },
     {
@@ -148,8 +148,8 @@
       },
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "8", "act": "Codul fiscal", "provision": "art. 138 lit. c)",
-         "evidence": [{"file": "fiscal_code_official.json", "quote": "c) 8% datorată în cazul condițiilor speciale de muncă, astfel cum sunt prevăzute în Legea nr. 263/2010, de către persoanele fizice și juridice care au calitatea de angajatori sau sunt asimilate acestora"}]}
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "8", "act": "Codul fiscal", "provision": "art. 138 lit. c)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "c) 8% datorată în cazul condițiilor speciale de muncă, astfel cum sunt prevăzute în Legea nr. 263/2010, de către persoanele fizice și juridice care au calitatea de angajatori sau sunt asimilate acestora"}, {"file": "amendment_events.jsonl", "quote": "(la 01-01-2018, Articolul 138 din Sectiunea a 2-a , Capitolul II , Titlul V a fost modificat de Punctul 42, Articolul I din ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017"}]}
       ]
     },
     {
@@ -160,8 +160,8 @@
       },
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "10", "act": "Codul fiscal", "provision": "art. 156",
-         "evidence": [{"file": "fiscal_code_official.json", "quote": "Cota de contribuție de asigurări sociale de sănătate este de 10% și se datorează de către persoanele fizice care au calitatea de angajați"}]}
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "10", "act": "Codul fiscal", "provision": "art. 156",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "Cota de contribuție de asigurări sociale de sănătate este de 10% și se datorează de către persoanele fizice care au calitatea de angajați"}, {"file": "amendment_events.jsonl", "quote": "(la 01-01-2018, Articolul 156 din Sectiunea a 2-a , Capitolul III , Titlul V a fost modificat de Punctul 69, Articolul I din ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017"}]}
       ]
     },
     {
@@ -172,8 +172,8 @@
       },
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "2.25", "act": "Codul fiscal", "provision": "art. 220^3 alin. (1)",
-         "evidence": [{"file": "fiscal_code_official.json", "quote": "(1) Cota contribuției asiguratorii pentru muncă este de 2,25%."}]}
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "2.25", "act": "Codul fiscal", "provision": "art. 220^3 alin. (1)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "(1) Cota contribuției asiguratorii pentru muncă este de 2,25%."}, {"file": "amendment_events.jsonl", "quote": "(la 29-12-2018, Articolul 220^3 din Capitolul IX , Titlul V a fost modificat de Punctul 20, Articolul 66, Capitolul III din ORDONANȚA DE URGENȚĂ nr. 114 din 28 decembrie 2018"}]}
       ]
     },
     {
@@ -184,8 +184,8 @@
       },
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "10", "act": "Codul fiscal", "provision": "art. 78 alin. (2)",
-         "evidence": [{"file": "fiscal_code_official.json", "quote": "a) la locul unde se află funcția de bază, prin aplicarea cotei de 10% asupra bazei de calcul determinată ca diferență între venitul net din salarii"}]}
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "10", "act": "Codul fiscal", "provision": "art. 78 alin. (2)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "a) la locul unde se află funcția de bază, prin aplicarea cotei de 10% asupra bazei de calcul determinată ca diferență între venitul net din salarii"}, {"file": "amendment_events.jsonl", "quote": "(la 01-01-2018, Partea introductivă a literei a) din Alineatul (2) , Articolul 78 , Capitolul III , Titlul IV a fost modificată de Punctul 23, Articolul I din ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017"}]}
       ]
     }
   ]
