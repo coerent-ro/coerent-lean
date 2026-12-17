@@ -1,0 +1,50 @@
+{
+  "module": "Vat",
+  "parameters": [
+    {
+      "name": "standardVatRate",
+      "title": {"en": "Standard VAT rate", "ro": "Cota standard de TVA"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "19", "act": "Legea nr. 227/2015", "provision": "art. 291 alin. (1) lit. b)"},
+        {"from": "2025-08-01", "value": "21", "act": "Legea nr. 141/2025", "provision": "art. II pct. 42"}
+      ]
+    },
+    {
+      "name": "reducedVatRate",
+      "title": {"en": "Reduced VAT rate of art. 291 alin. (2)", "ro": "Cota redusă de TVA de la art. 291 alin. (2)"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "9", "act": "Legea nr. 227/2015", "provision": "art. 291 alin. (2)"},
+        {"from": "2025-08-01", "value": "11", "act": "Legea nr. 141/2025", "provision": "art. II pct. 42"}
+      ]
+    },
+    {
+      "name": "smallEnterpriseVatExemptionCeiling",
+      "title": {"en": "Yearly turnover up to which a small enterprise is exempt from VAT", "ro": "Plafonul de scutire de TVA pentru întreprinderile mici, cifră de afaceri anuală"},
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "300000", "act": "Legea nr. 227/2015", "provision": "art. 310 alin. (1)"},
+        {"from": "2025-09-01", "value": "395000", "act": "OG nr. 22/2025", "provision": "art. I pct. 11"}
+      ]
+    },
+    {
+      "name": "euSmallEnterpriseTurnoverCeiling",
+      "title": {"en": "Yearly turnover in the European Union up to which the cross-border small enterprise exemption applies", "ro": "Plafonul cifrei de afaceri anuale la nivelul Uniunii Europene pentru scutirea transfrontalieră a întreprinderilor mici"},
+      "unit": "eur",
+      "steps": [
+        {"from": "2025-09-01", "value": "100000", "act": "OG nr. 22/2025", "provision": "art. I, art. 310^1 alin. (1) lit. a)"}
+      ]
+    },
+    {
+      "name": "cashAccountingVatCeiling",
+      "title": {"en": "Yearly turnover up to which VAT cash accounting applies", "ro": "Plafonul cifrei de afaceri anuale pentru sistemul TVA la încasare"},
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "4500000", "act": "Legea nr. 227/2015", "provision": "art. 282 alin. (3)"},
+        {"from": "2026-03-01", "value": "5000000", "act": "OUG nr. 8/2026", "provision": "art. 6 pct. 38, art. 282 alin. (3) lit. a)"},
+        {"from": "2027-01-01", "value": "5500000", "act": "OUG nr. 8/2026", "provision": "art. 6 pct. 38, art. 282 alin. (3) lit. b)"}
+      ]
+    }
+  ]
+}

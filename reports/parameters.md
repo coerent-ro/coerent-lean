@@ -100,3 +100,50 @@ Generat de `scripts/build_parameters.py` din `data/parameters`. Fiecare valoare 
 | From / De la | Value / Valoare | Act | Provision / Prevedere |
 | --- | --- | --- | --- |
 | 2025-01-01 | 10 % | Codul fiscal | art. 78 alin. (2) |
+
+## Vat
+
+### Standard VAT rate / Cota standard de TVA
+
+`standardVatRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere |
+| --- | --- | --- | --- |
+| 2025-01-01 | 19 % | Legea nr. 227/2015 | art. 291 alin. (1) lit. b) |
+| 2025-08-01 | 21 % | Legea nr. 141/2025 | art. II pct. 42 |
+
+### Reduced VAT rate of art. 291 alin. (2) / Cota redusă de TVA de la art. 291 alin. (2)
+
+`reducedVatRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere |
+| --- | --- | --- | --- |
+| 2025-01-01 | 9 % | Legea nr. 227/2015 | art. 291 alin. (2) |
+| 2025-08-01 | 11 % | Legea nr. 141/2025 | art. II pct. 42 |
+
+### Yearly turnover up to which a small enterprise is exempt from VAT / Plafonul de scutire de TVA pentru întreprinderile mici, cifră de afaceri anuală
+
+`smallEnterpriseVatExemptionCeiling`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere |
+| --- | --- | --- | --- |
+| 2025-01-01 | 300000 lei | Legea nr. 227/2015 | art. 310 alin. (1) |
+| 2025-09-01 | 395000 lei | OG nr. 22/2025 | art. I pct. 11 |
+
+### Yearly turnover in the European Union up to which the cross-border small enterprise exemption applies / Plafonul cifrei de afaceri anuale la nivelul Uniunii Europene pentru scutirea transfrontalieră a întreprinderilor mici
+
+`euSmallEnterpriseTurnoverCeiling`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere |
+| --- | --- | --- | --- |
+| 2025-09-01 | 100000 EUR | OG nr. 22/2025 | art. I, art. 310^1 alin. (1) lit. a) |
+
+### Yearly turnover up to which VAT cash accounting applies / Plafonul cifrei de afaceri anuale pentru sistemul TVA la încasare
+
+`cashAccountingVatCeiling`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere |
+| --- | --- | --- | --- |
+| 2025-01-01 | 4500000 lei | Legea nr. 227/2015 | art. 282 alin. (3) |
+| 2026-03-01 | 5000000 lei | OUG nr. 8/2026 | art. 6 pct. 38, art. 282 alin. (3) lit. a) |
+| 2027-01-01 | 5500000 lei | OUG nr. 8/2026 | art. 6 pct. 38, art. 282 alin. (3) lit. b) |
