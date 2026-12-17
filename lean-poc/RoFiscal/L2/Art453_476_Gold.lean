@@ -681,15 +681,12 @@ private def assessHeavyFreight (f : Art470HeavyFreightFacts) : Art470HeavyFreigh
 
 /-- The heavy freight tax of `Art. 470(5), (6)` for a tax year. The tables are in force from 1 January 2018
     (`OUG nr. 79/2017 art. I pct. 94-95`) and the corpus from `TitleIX_Rem_Gold.storedTextFirstYear`, so an
-    earlier year is before coverage. The `Art. 489(2)` cap of an additional percentage is stored from
-    `TitleIX_Rem_Gold.localFeeFirstCoveredYear`, so a percentage in an earlier year is before coverage too. -/
+    earlier year is before coverage. An additional percentage is capped by `TitleIX_Rem_Gold.art489MaxQuotaForYear`. -/
 def evalArt470HeavyFreightAndCombinationsTax (f : Art470HeavyFreightFacts) : Verdict Art470HeavyFreightResult :=
   match f.taxYear with
   | some year =>
       if year < TitleIX_Rem_Gold.storedTextFirstYear then
         .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
-      else if year < TitleIX_Rem_Gold.localFeeFirstCoveredYear && f.additionalQuotaPctArt489.any (0 < ·) then
-        .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.localFeeFirstCoveredYear 1 1))
       else .value (assessHeavyFreight f)
   | none => .value (assessHeavyFreight f)
 
@@ -1186,10 +1183,10 @@ private def drillingCheck (f : Art473_476PermitAndGovernanceFacts) (ctx : Option
 /-- `Art. 475(3)-(5)`: the fee against the indexed `4,000` / `8,000 lei` ceiling, the deciding
     council, the issuing mayor and the local budget. When the council did not index the amounts of the
     year, the indexed ceiling applies by law: `Art. 491(1)` for 2026, `OUG nr. 52/2026 art. II alin. (3)` for
-    2027 and `Art. 491(1^1)` after it (`TitleIX_Rem_Gold.indexedMaximumFirstYear`). -/
+    2027 and `Art. 491(1^1)` after it, and `Art. 491(3)` in the 2025 wording (`TitleIX_Rem_Gold.localFeeFirstCoveredYear`). -/
 private def horecaCheck (f : Art473_476PermitAndGovernanceFacts) (ctx : Option LocalTaxContext) : Art473_476PermitAndGovernanceResult :=
   let legalFallback : Bool :=
-    f.taxYear.any (TitleIX_Rem_Gold.indexedMaximumFirstYear ≤ ·) && f.councilAdoptedIndexationArt491_1 == some false
+    f.taxYear.any (TitleIX_Rem_Gold.localFeeFirstCoveredYear ≤ ·) && f.councilAdoptedIndexationArt491_1 == some false
   let councilOk : Option Bool :=
     if legalFallback then some true else councilOrCgmbCompetent f.decidingAuthorityArt475_4_476_2 f.isBucharestMunicipality
   let mayorOk : Option Bool := f.issuingMayorArt475_5.map (· == .mayorOfRegisteredOfficeOrWorkPoint)
@@ -1431,7 +1428,8 @@ theorem art470_table_and_indexation_regressions :
     (vessel .motorBoat_3 none none none (some 2026) (some (3 / 2))).indexedAnnualTaxLei = .determined 315 ∧
     (vessel .sportAndLeisureVessel_4 (some 1500) none none (some 2026) (some (3 / 2))).indexedAnnualTaxLei = .determined 1500 ∧
     (vessel .sportAndLeisureVessel_4 (some 1500) none none (some 2026) none).status = .needsEvidence ∧
-    (vessel .sportAndLeisureVessel_4 (some 1500) none none (some 2025) none).status = .outsideReviewedTaxYears := by
+    (vessel .sportAndLeisureVessel_4 (some 1500) none none (some 2025) none).status = .needsEvidence ∧
+    (vessel .sportAndLeisureVessel_4 (some 1500) none none (some 2024) none).status = .outsideReviewedTaxYears := by
   decide +kernel
 
 /-- `Arts. 474-476`: free days, indexed ceilings, whole-leu fees and the fee left by a partial relief. -/
