@@ -320,13 +320,12 @@ def listUnique {α : Type} [DecidableEq α] : List α → Bool
   | [] => true
   | x :: xs => !(xs.contains x) && listUnique xs
 
-/-- Statutory date anchors for 2025–2027 Romanian payroll. -/
+/-- Statutory date anchors for Romanian payroll from 2025. -/
 def day2025Jan1 : Day := ymd 2025 1 1
 def day2026Jan1 : Day := ymd 2026 1 1
 def day2026Mar1 : Day := ymd 2026 3 1
 def day2026Jul1 : Day := ymd 2026 7 1
 def day2027Jan1 : Day := ymd 2027 1 1
-def day2027Apr1 : Day := ymd 2027 4 1
 
 /-- Statutory payroll contribution and tax rates (`Art. 64(1)`, `Art. 78(2)`, `Art. 138`, `Art. 156`, `Art. 220^3(1)`). -/
 def pitSalaryRate : Rate := { num := 10, den := 100, den_pos := by omega }
@@ -423,12 +422,20 @@ def employerCasRate : WorkingConditions → Rate
   | .deosebite => casEmployerDeosebiteRate
   | .speciale => casEmployerSpecialeRate
 
-/-- General national gross minimum wage in bani on a day, read from its dated schedule. The last
-    published wage stays in force until a later act changes it. -/
-def generalMinWageBani (d : Day) : Option Nat :=
-  match RoFiscal.Parameters.Payroll.minimumGrossWage.on d with
-  | .inForce wage _ => some wage
+/-- A dated payroll amount in bani on a day, or `none` before its table starts. The last value of a
+    table stays in force until a later act changes it. -/
+def scheduledBani (schedule : Schedule Nat) (d : Day) : Option Nat :=
+  match schedule.on d with
+  | .inForce amount _ => some amount
   | _ => none
+
+private theorem day_before {d a b : Int} (h : d < a) (hab : a ≤ b) : ¬ b ≤ d := by omega
+
+private theorem day_from {d a b : Int} (h : ¬ d < b) (hab : a ≤ b) : a ≤ d := by omega
+
+/-- General national gross minimum wage in bani on a day, read from its dated schedule. -/
+def generalMinWageBani (d : Day) : Option Nat :=
+  scheduledBani RoFiscal.Parameters.Payroll.minimumGrossWage d
 
 /-- The schedule gives the wages pinned from `HG 1506/2024` and `HG 146/2026`, and nothing before 2025. -/
 theorem generalMinWageBani_eq (d : Day) :
@@ -436,7 +443,7 @@ theorem generalMinWageBani_eq (d : Day) :
       if d < day2025Jan1 then none
       else if d < day2026Jul1 then some (mw2025GrossLei * 100)
       else some (mw2026Jul1GrossLei * 100) := by
-  unfold generalMinWageBani Schedule.on Schedule.stepOn
+  unfold generalMinWageBani scheduledBani Schedule.on Schedule.stepOn
   simp only [RoFiscal.Parameters.Payroll.minimumGrossWage, List.foldl, day2025Jan1, day2026Jul1,
     Option.any_none, Bool.false_eq_true, ite_false, mw2025GrossLei, mw2026Jul1GrossLei]
   by_cases h1 : d < ymd 2025 1 1
@@ -447,15 +454,46 @@ theorem generalMinWageBani_eq (d : Day) :
     · have h3 : ymd 2026 7 1 ≤ d := Int.not_lt.mp h2
       simp [h1, h2, h3]
 
-/-- Sector statutory gross minimum wage in bani (`OUG 156/2024 Art. LXIX-LXX` & `HG 1506/2024` / `HG 146/2026`). -/
+/-- Sector statutory gross minimum wage in bani (`OUG 156/2024 Art. LXIX-LXX` & `HG 1506/2024` / `HG 146/2026`):
+    the higher of the sector wage and the general wage, each read from its dated schedule. -/
 def sectorMinWageBani (s : PayrollSector) (d : Day) : Option Nat :=
   match generalMinWageBani d with
   | none => none
   | some genMW =>
       match s with
       | .general | .it => some genMW
-      | .construction => some (max constructionMinWage2025Bani genMW)
-      | .agriFood => some (max agriFoodMinWage2025Bani genMW)
+      | .construction =>
+          (scheduledBani RoFiscal.Parameters.Payroll.constructionMinimumGrossWage d).map (max · genMW)
+      | .agriFood =>
+          (scheduledBani RoFiscal.Parameters.Payroll.agriFoodMinimumGrossWage d).map (max · genMW)
+
+/-- A wage table with one value, in force from `2025-01-01`. -/
+private theorem scheduledBani_single (schedule : Schedule Nat) (d : Day)
+    (hfirst : schedule.earliest.first = day2025Jan1) (hlater : schedule.later = [])
+    (hopen : schedule.publishedBefore = none) (hd : ¬ d < day2025Jan1) :
+    scheduledBani schedule d = some schedule.earliest.value := by
+  unfold scheduledBani Schedule.on Schedule.stepOn
+  simp [hfirst, hlater, hopen, hd]
+
+/-- The sector schedules give the wages pinned from `OUG 156/2024 Art. LXIX-LXX`. -/
+theorem sectorMinWageBani_eq (s : PayrollSector) (d : Day) :
+    sectorMinWageBani s d =
+      match generalMinWageBani d with
+      | none => none
+      | some genMW =>
+          match s with
+          | .general | .it => some genMW
+          | .construction => some (max constructionMinWage2025Bani genMW)
+          | .agriFood => some (max agriFoodMinWage2025Bani genMW) := by
+  unfold sectorMinWageBani
+  by_cases hd : d < day2025Jan1
+  · have hgen : generalMinWageBani d = none := by rw [generalMinWageBani_eq]; simp [hd]
+    simp [hgen]
+  · have hcon := scheduledBani_single RoFiscal.Parameters.Payroll.constructionMinimumGrossWage d rfl rfl rfl hd
+    have hagr := scheduledBani_single RoFiscal.Parameters.Payroll.agriFoodMinimumGrossWage d rfl rfl rfl hd
+    cases generalMinWageBani d with
+    | none => rfl
+    | some genMW => cases s <;> simp [hcon, hagr] <;> rfl
 
 /-- Public `Ask RoFiscal` entrypoint: resolve sector minimum wage in bani on day `d`. -/
 def evalMinWage (s : PayrollSector) (d : Day) : Verdict Nat :=
@@ -467,10 +505,15 @@ def evalMinWage (s : PayrollSector) (d : Day) : Verdict Nat :=
 def lowestActiveMinWageBani (d : Day) : Option Nat :=
   generalMinWageBani d
 
-/-- Annual Jan-1 national minimum wage selector (`Art. 135^1(3)`): `4,050 lei` for both full 2025 and full 2026. -/
+/-- Annual Jan-1 national minimum wage selector (`Art. 135^1(3)`): the general wage in force on 1 January
+    of the income year. -/
 def jan1MinWageBani (year : Nat) : Option Nat :=
-  if year == 2025 || year == 2026 then some (mw2025GrossLei * 100)
-  else none
+  generalMinWageBani (ymd year 1 1)
+
+/-- On 1 January of both 2025 and 2026 the wage in force is the `4,050 lei` of `HG 1506/2024`. -/
+theorem jan1MinWageBani_eq (year : Nat) (hyear : year = 2025 ∨ year = 2026) :
+    jan1MinWageBani year = some (mw2025GrossLei * 100) := by
+  rcases hyear with rfl | rfl <;> decide +kernel
 
 /-- Under `OUG 156/2024 Art. LXIV pct. 7, 8, 10-13` & `Art. LXV(3)`, ALL sector PIT exemptions & CAS Pillar II
     reductions (IT, construction, agri-food) are repealed from `2025-01-01`. -/
@@ -498,28 +541,64 @@ structure SliceWindowParams where
   allowsNormativeActSectorMW : Bool
 deriving DecidableEq, Repr
 
+/-- The exempt amount and its gross limit on a day, read from their dated schedules. The floor of
+    `Art. 146(5^6)` drops by the same amount (`OUG 156/2024 Art. LXVI(5)`, `OUG 89/2025 Art. III(5)`).
+    `OUG 156/2024 Art. LXVI(1) lit. a)` requires a wage set by Government decision; from `2026-01-01`
+    `OUG 89/2025 Art. III(1) lit. a)` accepts a wage set by any normative act. -/
 def sliceWindowParams (d : Day) : Option SliceWindowParams :=
-  if d < day2025Jan1 then none
-  else if d < day2026Jan1 then
-    some { maxSliceBani := oug156NonTaxableSlice2025Bani
-           grossCapBani := oug156GrossCap2025Bani
-           floorReductionBani := oug156NonTaxableSlice2025Bani
-           allowsNormativeActSectorMW := false }
-  else if d < day2026Jul1 then
-    some { maxSliceBani := oug89NonTaxableSliceH1_2026Bani
-           grossCapBani := oug89GrossCapH1_2026Bani
-           floorReductionBani := oug89NonTaxableSliceH1_2026Bani
-           allowsNormativeActSectorMW := true }
-  else if d < day2027Jan1 then
-    some { maxSliceBani := oug89NonTaxableSliceH2_2026Bani
-           grossCapBani := oug89GrossCapH2_2026Bani
-           floorReductionBani := oug89NonTaxableSliceH2_2026Bani
-           allowsNormativeActSectorMW := true }
-  else
-    some { maxSliceBani := 0
-           grossCapBani := 0
-           floorReductionBani := 0
-           allowsNormativeActSectorMW := true }
+  match scheduledBani RoFiscal.Parameters.Payroll.minimumWageExemptAmount d,
+        scheduledBani RoFiscal.Parameters.Payroll.minimumWageExemptAmountGrossLimit d with
+  | some exemptAmount, some grossLimit =>
+      some { maxSliceBani := exemptAmount
+             grossCapBani := grossLimit
+             floorReductionBani := exemptAmount
+             allowsNormativeActSectorMW := decide (day2026Jan1 ≤ d) }
+  | _, _ => none
+
+/-- The schedules give the amounts pinned from `OUG 156/2024 Art. LXVI` and `OUG 89/2025 Art. III`,
+    and no exempt amount from `2027-01-01`. -/
+theorem sliceWindowParams_eq (d : Day) :
+    sliceWindowParams d =
+      if d < day2025Jan1 then none
+      else if d < day2026Jan1 then
+        some { maxSliceBani := oug156NonTaxableSlice2025Bani
+               grossCapBani := oug156GrossCap2025Bani
+               floorReductionBani := oug156NonTaxableSlice2025Bani
+               allowsNormativeActSectorMW := false }
+      else if d < day2026Jul1 then
+        some { maxSliceBani := oug89NonTaxableSliceH1_2026Bani
+               grossCapBani := oug89GrossCapH1_2026Bani
+               floorReductionBani := oug89NonTaxableSliceH1_2026Bani
+               allowsNormativeActSectorMW := true }
+      else if d < day2027Jan1 then
+        some { maxSliceBani := oug89NonTaxableSliceH2_2026Bani
+               grossCapBani := oug89GrossCapH2_2026Bani
+               floorReductionBani := oug89NonTaxableSliceH2_2026Bani
+               allowsNormativeActSectorMW := true }
+      else
+        some { maxSliceBani := 0
+               grossCapBani := 0
+               floorReductionBani := 0
+               allowsNormativeActSectorMW := true } := by
+  unfold sliceWindowParams scheduledBani Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Payroll.minimumWageExemptAmount,
+    RoFiscal.Parameters.Payroll.minimumWageExemptAmountGrossLimit, List.foldl, day2025Jan1, day2026Jan1,
+    day2026Jul1, day2027Jan1, Option.any_none, Bool.false_eq_true, ite_false,
+    oug156NonTaxableSlice2025Bani, oug156GrossCap2025Bani, oug89NonTaxableSliceH1_2026Bani,
+    oug89GrossCapH1_2026Bani, oug89NonTaxableSliceH2_2026Bani, oug89GrossCapH2_2026Bani]
+  by_cases h0 : d < ymd 2025 1 1
+  · simp [h0]
+  · by_cases h1 : d < ymd 2026 1 1
+    · simp [h0, h1, day_before h1 (Int.le_refl _),
+        day_before h1 (by decide : ymd 2026 1 1 ≤ ymd 2026 7 1),
+        day_before h1 (by decide : ymd 2026 1 1 ≤ ymd 2027 1 1)]
+    · by_cases h2 : d < ymd 2026 7 1
+      · simp [h0, h1, h2, day_from h1 (Int.le_refl _), day_before h2 (Int.le_refl _),
+          day_before h2 (by decide : ymd 2026 7 1 ≤ ymd 2027 1 1)]
+      · by_cases h3 : d < ymd 2027 1 1
+        · simp [h0, h1, h2, h3, day_from h1 (Int.le_refl _), day_from h2 (Int.le_refl _),
+            day_before h3 (Int.le_refl _)]
+        · simp [h0, h1, h2, h3, day_from h1 (Int.le_refl _), day_from h3 (Int.le_refl _)]
 
 def sliceRequiredBaseBani (s : PayrollSector) (d : Day) : Option Nat :=
   match sliceWindowParams d with
@@ -583,14 +662,36 @@ def evalNonTaxableSlice (inp : SliceInput) : Verdict Rat :=
 ## 5. Meal Vouchers (`Legea 165/2018 Art. 14`), Occasional Gifts (`Art. 76(4) lit. a)`), and `33%` Fringe Benefits (`Art. 76(4^1)-(4^2)`)
 -/
 
-/-- Statutory maximum nominal value of one meal voucher (in bani) on day `d`. -/
+/-- Statutory maximum nominal value of one meal voucher (in bani) on day `d`, read from its dated
+    schedule. The `45 lei` of `Legea 165/2018 Art. 14` stays in force until an indexation order changes it. -/
 def mealVoucherMaxNominalBani (d : Day) : Option Nat :=
-  if d < mealVoucherCapOmf4679StartDay then none
-  else if d < mealVoucherCapOmf484StartDay then some mealVoucherCapOmf4679Bani      -- 40.04 RON
-  else if d < mealVoucherCapLegea201StartDay then some mealVoucherCapOmf484Bani     -- 40.18 RON
-  else if d < mealVoucherCapOmf1254StartDay then some mealVoucherCapLegea201Bani    -- 45.00 RON
-  else if d < day2027Apr1 then some mealVoucherCapOmf1254Bani                       -- 45.00 RON
-  else none
+  scheduledBani RoFiscal.Parameters.Payroll.mealVoucherMaximumValue d
+
+/-- The schedule gives the values pinned from the indexation orders and `Legea 201/2025`. -/
+theorem mealVoucherMaxNominalBani_eq (d : Day) :
+    mealVoucherMaxNominalBani d =
+      if d < day2025Jan1 then none
+      else if d < mealVoucherCapOmf484StartDay then some mealVoucherCapOmf4679Bani
+      else if d < mealVoucherCapLegea201StartDay then some mealVoucherCapOmf484Bani
+      else if d < mealVoucherCapOmf1254StartDay then some mealVoucherCapLegea201Bani
+      else some mealVoucherCapOmf1254Bani := by
+  unfold mealVoucherMaxNominalBani scheduledBani Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Payroll.mealVoucherMaximumValue, List.foldl, day2025Jan1,
+    mealVoucherCapOmf484StartDay, mealVoucherCapLegea201StartDay, mealVoucherCapOmf1254StartDay,
+    mealVoucherCapOmf4679Bani, mealVoucherCapOmf484Bani, mealVoucherCapLegea201Bani,
+    mealVoucherCapOmf1254Bani, Option.any_none, Bool.false_eq_true, ite_false]
+  by_cases h0 : d < ymd 2025 1 1
+  · simp [h0]
+  · by_cases h1 : d < ymd 2025 4 1
+    · simp [h0, h1, day_before h1 (Int.le_refl _),
+        day_before h1 (by decide : ymd 2025 4 1 ≤ ymd 2025 11 1),
+        day_before h1 (by decide : ymd 2025 4 1 ≤ ymd 2026 10 1)]
+    · by_cases h2 : d < ymd 2025 11 1
+      · simp [h0, h1, h2, day_from h1 (Int.le_refl _), day_before h2 (Int.le_refl _),
+          day_before h2 (by decide : ymd 2025 11 1 ≤ ymd 2026 10 1)]
+      · by_cases h3 : d < ymd 2026 10 1
+        · simp [h0, h1, h2, h3, day_from h2 (Int.le_refl _), day_before h3 (Int.le_refl _)]
+        · simp [h0, h1, h2, h3, day_from h3 (Int.le_refl _)]
 
 /-- Canonical statutory validation of granted meal vouchers (`DIV-06`: `Legea 165/2018 Art. 14` prohibits
     nominal value `> cap`; lawful vouchers enter `CASS + PIT` and are exempt from `CAS + CAM`). -/
@@ -1767,8 +1868,7 @@ theorem gold_sector_min_wage_ge_general (s : PayrollSector) (d : Day) (hd : day2
       generalMinWageBani d = some genMW ∧
       sectorMinWageBani s d = some secMW ∧
       genMW ≤ secMW := by
-  unfold sectorMinWageBani
-  rw [generalMinWageBani_eq]
+  rw [sectorMinWageBani_eq, generalMinWageBani_eq]
   have hnot : ¬(d < day2025Jan1) := Int.not_lt.mpr hd
   simp only [hnot, ↓reduceIte]
   split
@@ -1885,7 +1985,7 @@ theorem gold_slice_disqualifier_short_circuits
     simp [h0, hgt, hfrac]
   have hnot1 : ¬(d < day2025Jan1) := Int.not_lt.mpr hd1
   have hparams : ∃ p, sliceWindowParams d = some p ∧ 0 < p.maxSliceBani := by
-    unfold sliceWindowParams
+    rw [sliceWindowParams_eq]
     simp only [hnot1, ↓reduceIte]
     by_cases h26 : d < day2026Jan1
     · simp only [h26, ↓reduceIte]; exact ⟨_, rfl, by decide⟩
@@ -1903,8 +2003,7 @@ theorem gold_slice_disqualifier_short_circuits
       split <;> exact ⟨_, rfl⟩
     rcases hgen with ⟨g, hg⟩
     split
-    · unfold sectorMinWageBani
-      rw [hg]
+    · rw [sectorMinWageBani_eq, hg]
       cases s <;> exact ⟨_, rfl⟩
     · exact ⟨g, hg⟩
   rcases hparams with ⟨p, hp, hpos⟩
@@ -1923,8 +2022,8 @@ theorem gold_part_time_floor_ref_trajectory (d : Day) :
   refine ⟨?_, ?_, ?_⟩
   · intro ⟨h1, h2⟩
     have hn1 : ¬(d < day2025Jan1) := Int.not_lt.mpr h1
-    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani sliceWindowParams
-    rw [generalMinWageBani_eq]
+    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani
+    rw [sliceWindowParams_eq, generalMinWageBani_eq]
     simp only [hn1, h2, ↓reduceIte]
     by_cases h26 : d < day2026Jan1
     · simp only [h26, ↓reduceIte]; decide
@@ -1933,8 +2032,8 @@ theorem gold_part_time_floor_ref_trajectory (d : Day) :
     have hn1 : ¬(d < day2025Jan1) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : day2025Jan1 < day2026Jul1)) h1)
     have hn26 : ¬(d < day2026Jan1) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : day2026Jan1 < day2026Jul1)) h1)
     have hn26j : ¬(d < day2026Jul1) := Int.not_lt.mpr h1
-    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani sliceWindowParams
-    rw [generalMinWageBani_eq]
+    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani
+    rw [sliceWindowParams_eq, generalMinWageBani_eq]
     simp only [hn1, hn26, hn26j, h2, ↓reduceIte]
     decide
   · intro h1
@@ -1942,8 +2041,8 @@ theorem gold_part_time_floor_ref_trajectory (d : Day) :
     have hn26 : ¬(d < day2026Jan1) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : day2026Jan1 < day2027Jan1)) h1)
     have hn26j : ¬(d < day2026Jul1) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : day2026Jul1 < day2027Jan1)) h1)
     have hn27 : ¬(d < day2027Jan1) := Int.not_lt.mpr h1
-    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani sliceWindowParams
-    rw [generalMinWageBani_eq]
+    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani
+    rw [sliceWindowParams_eq, generalMinWageBani_eq]
     simp only [hn1, hn26, hn26j, hn27, ↓reduceIte]
     decide
 

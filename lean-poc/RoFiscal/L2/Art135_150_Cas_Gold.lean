@@ -312,7 +312,7 @@ def evalArt135TitleVScopeAndMinWage (f : Art135ScopeFacts) : Art135ScopeResult :
     | .annualJan1Art170CassThresholds
     | .annualJan1Art174CassIndependent
     | .annualJan1Art174_1CassOtherIncome =>
-        -- Built-in verified Jan 1 HG minimum wage for 2025 & 2026 (`4,050 lei` = `405,000 bani` under HG 1506/2024).
+        -- Jan 1 HG minimum wage of the tax year, from the dated wage schedule (`4,050 lei` for 2025 & 2026).
         match RoFiscal.L2.Payroll_Gold.jan1MinWageBani f.taxYear with
         | some mw =>
             if f.approvedByGovernmentDecisionHg == some false ||
@@ -1526,8 +1526,9 @@ theorem art135_1_3_jan1_2025_2026_ignores_midyear (c : Art135ContributionKind)
     (evalArt135TitleVScopeAndMinWage
       ⟨c, .annualJan1Art148CasThresholds, y, none, none, wages, none, sup, .notApplicableDomestic, none⟩).selectedMinWageBani
       = (if sup.any (· != 405000) then none else some 405000) := by
+  have hjan := RoFiscal.L2.Payroll_Gold.jan1MinWageBani_eq y hy
   rcases hy with rfl | rfl <;> cases c <;>
-    simp_all [evalArt135TitleVScopeAndMinWage, RoFiscal.L2.Payroll_Gold.jan1MinWageBani, RoFiscal.BatchA.Provenance.mw2025GrossLei] <;>
+    simp_all [evalArt135TitleVScopeAndMinWage, RoFiscal.BatchA.Provenance.mw2025GrossLei] <;>
     split <;> rfl
 
 /-- Universal Art. 137(2) invariant: Art. 60 PIT exemption NEVER waives CAS on salary income once

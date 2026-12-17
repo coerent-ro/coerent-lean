@@ -71,7 +71,7 @@ Generat de `scripts/build_parameters.py` din `data/parameters`. Fiecare valoare 
 | 2025-01-01 | 300 lei | OUG nr. 156/2024 | art. LXVI alin. (1) |
 | 2026-01-01 | 300 lei | OUG nr. 89/2025 | art. III alin. (1) |
 | 2026-07-01 | 200 lei | OUG nr. 89/2025 | art. III alin. (1) |
-| 2027-01-01 | 0 lei | OUG nr. 89/2025 | art. III alin. (1) |
+| 2027-01-01 | 0 lei | OUG nr. 89/2025 | art. III alin. (6) |
 
 ### Highest gross monthly salary that still qualifies for the exempt amount / Nivelul maxim al salariului brut lunar pentru care se aplică suma scutită
 
@@ -82,7 +82,18 @@ Generat de `scripts/build_parameters.py` din `data/parameters`. Fiecare valoare 
 | 2025-01-01 | 4300 lei | OUG nr. 156/2024 | art. LXVI alin. (1) lit. b) |
 | 2026-01-01 | 4300 lei | OUG nr. 89/2025 | art. III alin. (1) lit. b) |
 | 2026-07-01 | 4600 lei | OUG nr. 89/2025 | art. III alin. (1) lit. b) |
-| 2027-01-01 | 0 lei | OUG nr. 89/2025 | art. III alin. (1) |
+| 2027-01-01 | 0 lei | OUG nr. 89/2025 | art. III alin. (6) |
+
+### Highest face value of one meal voucher / Valoarea nominală maximă a unui tichet de masă
+
+`mealVoucherMaximumValue`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere |
+| --- | --- | --- | --- |
+| 2025-01-01 | 40.04 lei | Ordinul nr. 4679/2024 | art. 1 |
+| 2025-04-01 | 40.18 lei | Ordinul nr. 484/280/2025 | art. 1 |
+| 2025-11-01 | 45 lei | Legea nr. 201/2025 | art. I pct. 1, art. II alin. (1) |
+| 2026-10-01 | 45 lei | Ordinul nr. 1254/1188/2026 | art. 1 |
 
 ### Pension contribution (CAS) owed by the employee / Contribuția de asigurări sociale (CAS) datorată de angajat
 

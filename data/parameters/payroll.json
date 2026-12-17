@@ -46,7 +46,7 @@
         {"from": "2025-01-01", "value": "300", "act": "OUG nr. 156/2024", "provision": "art. LXVI alin. (1)"},
         {"from": "2026-01-01", "value": "300", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1)"},
         {"from": "2026-07-01", "value": "200", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1)"},
-        {"from": "2027-01-01", "value": "0", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1)"}
+        {"from": "2027-01-01", "value": "0", "act": "OUG nr. 89/2025", "provision": "art. III alin. (6)"}
       ]
     },
     {
@@ -60,7 +60,21 @@
         {"from": "2025-01-01", "value": "4300", "act": "OUG nr. 156/2024", "provision": "art. LXVI alin. (1) lit. b)"},
         {"from": "2026-01-01", "value": "4300", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1) lit. b)"},
         {"from": "2026-07-01", "value": "4600", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1) lit. b)"},
-        {"from": "2027-01-01", "value": "0", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1)"}
+        {"from": "2027-01-01", "value": "0", "act": "OUG nr. 89/2025", "provision": "art. III alin. (6)"}
+      ]
+    },
+    {
+      "name": "mealVoucherMaximumValue",
+      "title": {
+        "en": "Highest face value of one meal voucher",
+        "ro": "Valoarea nominală maximă a unui tichet de masă"
+      },
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "40.04", "act": "Ordinul nr. 4679/2024", "provision": "art. 1"},
+        {"from": "2025-04-01", "value": "40.18", "act": "Ordinul nr. 484/280/2025", "provision": "art. 1"},
+        {"from": "2025-11-01", "value": "45", "act": "Legea nr. 201/2025", "provision": "art. I pct. 1, art. II alin. (1)"},
+        {"from": "2026-10-01", "value": "45", "act": "Ordinul nr. 1254/1188/2026", "provision": "art. 1"}
       ]
     },
     {
