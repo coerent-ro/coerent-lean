@@ -2514,8 +2514,6 @@ class Payroll20252026Input(FactInput):
                 setattr(self, name, 0 if name == "meal_voucher_count" else Decimal(0))
         elif self.has_payroll_benefits and not any(getattr(self, name) for name in self.BENEFITS):
             raise ValueError("Enter the amount of at least one reported benefit.")
-        if self.income_month_day.year not in (2025, 2026):
-            raise ValueError("Payroll covers income months in 2025 and 2026.")
         if self.gift_amount_lei:
             if self.gift_occasion == "none" or self.gift_recipient is None:
                 raise ValueError("A gift requires gift_occasion and gift_recipient.")
