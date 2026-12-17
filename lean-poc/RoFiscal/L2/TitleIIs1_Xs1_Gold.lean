@@ -12,6 +12,7 @@ import RoFiscal.Generated.CF.T12
 import RoFiscal.L1.Resolve
 import RoFiscal.L3.CPFBridge
 import RoFiscal.BatchA.Provenance
+import RoFiscal.Parameters.Profit
 
 namespace RoFiscal.L2.TitleIIs1_Xs1_Gold
 
@@ -404,12 +405,15 @@ def isSmallMarketShareBank (obs : List MarketShareObservation) : Verdict Bool :=
   | .ask _ _ _ => .blocked (.outOfScope 4601)
 
 /-- Statutory `Art. 46^1(1)` rate schedule by calendar day `d` (`Legea nr. 141/2025`):
-    - `< 2025-01-01` or `≥ 2027-01-01`: `.blocked (.outOfScope 4601)`
+    - `< 2025-01-01`: `.blocked (.beforeCoverage bankWindowStart)`. Title II^1 starts on 1 January 2025
+      (`Legea nr. 290/2024 Art. I pct. 5`) and the corpus holds no earlier law text.
     - `2025-01-01 .. 2025-06-30`: `2%` unconditionally (short-circuits even with empty `priorYearObs`!)
-    - `2025-07-01 .. 2026-12-31`: `2%` if prior-year share `< 0.2%`, `4%` if `≥ 0.2%`, blocked if missing. -/
+    - `2025-07-01 .. 2026-12-31`: `2%` if prior-year share `< 0.2%`, `4%` if `≥ 0.2%`, blocked if missing.
+    - `≥ 2027-01-01`: `.blocked (.outOfScope 4601)`, because every period of `Art. 46^1(1) lit. a)-c)` ends
+      on 31 December 2026. -/
 def bankTaxRateByDay (d : Day) (priorYearObs : List MarketShareObservation) : Verdict Rate :=
-  if d < ymd 2025 1 1 then
-    .blocked (.outOfScope 4601)
+  if d < bankWindowStart then
+    .blocked (.beforeCoverage bankWindowStart)
   else if d ≤ ymd 2025 6 30 then
     .value bankRate2Pct
   else if d ≤ ymd 2026 12 31 then
@@ -774,16 +778,23 @@ inductive IcasTemporalRegime where
   | art18_sup3_ThroughFyEndOG3
 deriving DecidableEq, Repr
 
+/-- First day of `Art. 46^2` (`OUG nr. 156/2024`), which is also the first day of law text the corpus holds.
+    A fiscal year or a period before it is answered with `beforeCoverage`. -/
+def icasFirstCoveredDay : Day := ymd 2025 1 1
+
 /-- Exact `Art. 46^2(10)` & `OG nr. 3/2025 Art. IV` temporal applicability verdict (Div 6 & D5 resolution):
     - Modified FY starting `2024` and ending `2025`: asks `.priorScopeOG3` grounded in pinned `og_3_2025`:
       - `yes` -> `.value .art18_sup3_ThroughFyEndOG3` (preserves `Art. 18^3` through FY end per `OG 3/2025 Art. IV`)
       - `no` -> `.value .art46_sup2` (applies `Art. 46^2` cleanly from `2025-01-01`).
     - Calendar FY `2025..2026` or modified FY starting `2025..2026` ending `≤ 2027` -> `.value .art46_sup2`.
-    - All earlier/post-sunset FYs -> `.blocked (.outOfScope 4602)`. -/
+    - Any other FY starting before `2025` -> `.blocked (.beforeCoverage icasFirstCoveredDay)`.
+    - Post-sunset FYs (`Art. 46^2(10)`) -> `.blocked (.outOfScope 4602)`. -/
 def icasTemporalApplicability (fy : FiscalYear) : Verdict IcasTemporalRegime :=
   if fy.isModified && fy.startYear == 2024 && fy.endYear == 2025 then
     .ask .priorScopeOG3 (.value .art18_sup3_ThroughFyEndOG3) (.value .art46_sup2)
-  else if !icasApplicability.matches fy fy.startYear || fy.startYear < 2025 then
+  else if fy.startYear < 2025 then
+    .blocked (.beforeCoverage icasFirstCoveredDay)
+  else if !icasApplicability.matches fy fy.startYear then
     .blocked (.outOfScope 4602)
   else
     .value .art46_sup2
@@ -1054,8 +1065,8 @@ def evalIcasFromItems (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy : 
     | some .priorArt18_sup3_OG3 => .blocked (.missing [.historicalText 1803 0])
     | some regime =>
         if fy.isModified && fy.startYear == 2024 && fy.endYear == 2025 &&
-           decide (periodEndDay < ymd 2025 1 1) then
-          .blocked (.outOfScope 4602)
+           decide (periodEndDay < icasFirstCoveredDay) then
+          .blocked (.beforeCoverage icasFirstCoveredDay)
         else match icasIaCutoffDay fy modFy2025StartDay with
           | .blocked b => .blocked b
           | .ask _ _ _ => .blocked (.outOfScope 4602)
@@ -1340,10 +1351,9 @@ def redirectArt18_sup3_InArt40_sup2 (fy : FiscalYear) (refPara : Desig) : Option
 ## 6. Title X^1 — Special Tax on High-Value Immovable & Movable Goods (`Arts. 500^1–500^3`, `T12.tree`)
 
 Adjudicated resolutions integrated:
-- **Div 11**: `taxYear < 2024` ALWAYS returns `.blocked (.outOfScope 50002)` (Title X^1 did not exist before 2024!).
-  In `taxYear = 2024`, definite non-taxpayers short-circuit to `.value 0`, while above-threshold assessments
-  honestly block with `.blocked (.missing [.historicalText 50002 0])` (since `Legea 296/2023` raw text is unpinned!).
-  `2025` uses pinned `0.3%` (`batch_b_payroll.json` / `Legea 239/2025`); `2026+` uses pinned `0.9%` (`T12.tree`).
+- **Div 11**: a tax year before `titleXs1FirstCoveredYear` ALWAYS returns `.blocked titleXs1BeforeCoverage`,
+  because the corpus holds no `Art. 500^2` wording before 1 January 2025. The rate of a covered year comes from
+  the schedule `highValueGoodsTaxRate`: `0.3%` for 2025 and `0.9%` from 2026 (`Legea 239/2025 Art. XII pct. 51`).
 - **Div 12**: Co-owned residential buildings (`0 < shareNum < shareDen`) block with `.blocked (.disputed 50002)`
   when `policy = none`, support explicit `CoOwnershipPolicy` (`proRataBuildingExcess` vs `perOwnerShareThreshold`),
   and guard `shareNum = 0` -> `.value 0`.
@@ -1356,22 +1366,23 @@ def carLuxuryThresholdLei : Nat := 375000
 def carLuxuryThresholdBani : Nat := 37500000
 def carLuxuryPeriodYears : Nat := 5
 
-/-- Pinned 2025 Title X^1 rate (`0.3% = 3 / 1000`, `batch_b_payroll.json` / `Legea nr. 239/2025`). -/
-def titleXs1Rate2025 : Rate := { num := 3, den := 1000, den_pos := by omega }
+/-- First tax year whose `Art. 500^2` wording the corpus holds. The rules compare the year number with it,
+    so a statement about every later year needs no calendar arithmetic. -/
+def titleXs1FirstCoveredYear : Nat := 2025
 
-/-- Pinned 2026+ Title X^1 rate (`0.9% = 9 / 1000`, `T12.tree` / `Legea nr. 239/2025 Art. XII pct. 51`). -/
-def titleXs1Rate2026Plus : Rate := { num := 9, den := 1000, den_pos := by omega }
+/-- The answer for a tax year before `titleXs1FirstCoveredYear`. -/
+def titleXs1BeforeCoverage : Blocker := .beforeCoverage (ymd titleXs1FirstCoveredYear 1 1)
 
-/-- Provenance-honest year-indexed Title X^1 rate selector (`Art. 500^2`, Div 11 resolution):
-    - `< 2024`: `.blocked (.outOfScope 50002)` (Title X^1 not yet enacted)
-    - `2024`: `.blocked (.missing [.historicalText 50002 0])` (`Legea 296/2023` raw text unpinned in corpus)
-    - `2025`: `.value 0.3%`
-    - `≥ 2026`: `.value 0.9%`. -/
+/-- Title X^1 rate of a tax year (`Art. 500^2`), read from the schedule `highValueGoodsTaxRate` on 1 January
+    of that year: `0.3%` for 2025 and `0.9%` from 2026 (`Legea nr. 239/2025 Art. XII pct. 51`). A tax year
+    before the schedule starts is blocked with `beforeCoverage`. -/
 def titleXs1RateForYear (taxYear : Nat) : Verdict Rate :=
-  if taxYear < 2024 then .blocked (.outOfScope 50002)
-  else if taxYear == 2024 then .blocked (.missing [.historicalText 50002 0])
-  else if taxYear == 2025 then .value titleXs1Rate2025
-  else .value titleXs1Rate2026Plus
+  Parameters.Profit.highValueGoodsTaxRate.eval (ymd taxYear 1 1)
+
+/-- The first covered tax year is the year the rate schedule starts. -/
+theorem titleXs1_coverage_starts_with_the_rate_schedule :
+    ymd titleXs1FirstCoveredYear 1 1 = Parameters.Profit.highValueGoodsTaxRate.earliest.first := by
+  decide +kernel
 
 /-- Taxpayer legal personality for Title X^1 (`Art. 500^1(1) lit. a)` vs `lit. b)`). -/
 inductive TitleXs1TaxpayerKind where
@@ -1482,17 +1493,17 @@ def buildingSpecialTaxWithPolicy (r : Rate) (taxableValueBani : Nat) (share : Ra
       r.toRat * RatUtil.clampNonneg ((taxableValueBani : Rat) * share - (buildingLuxuryThresholdBani : Rat))
 
 /-- Exact Gold evaluator for residential building special tax (`Arts. 500^1(1)(a), 500^2(a), 500^3(1)` — D8):
-    - `taxYear < 2024`: `.blocked (.outOfScope 50002)` (Div 11: law did not exist!).
+    - `taxYear < titleXs1FirstCoveredYear`: `.blocked titleXs1BeforeCoverage`, before any other fact.
     - Definite non-taxpayer (legal person, non-residential, foreign, not owned Dec 31, `shareNum = 0`,
-      or Art. 457 `V ≤ 2,500,000 lei`): `.value 0` (even in `2024` and even without notice!).
+      or Art. 457 `V ≤ 2,500,000 lei`): `.value 0` (even without notice!).
     - In-scope building with `communicatedTaxableValueBani = none`: cleanly BLOCKS with
       `.blocked (.missing [.transitionalAct 50002])` (per verbatim `Art. 500^2(a)` communicated value!).
     - In-scope building with `some commVal`: computes `rate * max(0, commVal - 2,500,000 lei)`! -/
 def evalBuildingSpecialTax (taxYear : Nat) (b : HighValueBuilding)
     (policy : Option CoOwnershipPolicy := none)
     (communicatedTaxableValueBani : Option Nat := b.communicatedTaxableValueBani) : Verdict Rat :=
-  if taxYear < 2024 then
-    .blocked (.outOfScope 50002)
+  if taxYear < titleXs1FirstCoveredYear then
+    .blocked titleXs1BeforeCoverage
   else match b.ownerKind with
     | .legalPerson => .value 0
     | .individual =>
@@ -1534,8 +1545,8 @@ def carExcessBani (acquisitionValueBani : Nat) : Rat :=
 
 /-- Exact Gold evaluator for luxury passenger car special tax (`Arts. 500^1(1)(b), 500^2(b), 500^3(1)`). -/
 def evalCarSpecialTax (taxYear : Nat) (c : HighValueCar) : Verdict Rat :=
-  if taxYear < 2024 then
-    .blocked (.outOfScope 50002)
+  if taxYear < titleXs1FirstCoveredYear then
+    .blocked titleXs1BeforeCoverage
   else if !c.registeredInRomania then .value 0
   else if !carWithinFiveYearWindow c.handoverYear taxYear then .value 0
   else if c.acquisitionValueBani ≤ carLuxuryThresholdBani then .value 0
@@ -1546,7 +1557,7 @@ def evalCarSpecialTax (taxYear : Nat) (c : HighValueCar) : Verdict Rat :=
 
 /-- Portfolio total across multiple cars (each car tested individually against `375,000 lei`). -/
 def evalCarPortfolioSpecialTax (taxYear : Nat) (cars : List HighValueCar) : Verdict Rat :=
-  if taxYear < 2024 then .blocked (.outOfScope 50002)
+  if taxYear < titleXs1FirstCoveredYear then .blocked titleXs1BeforeCoverage
   else
     let rec go : List HighValueCar → Verdict Rat
       | [] => .value 0
@@ -1670,8 +1681,8 @@ def askIcasTurnoverTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy :
         .blocked (.missing [.historicalText 1803 0])
     | some reg =>
         if fy.isModified && fy.startYear == 2024 && fy.endYear == 2025 &&
-           decide (periodEndDay < ymd 2025 1 1) then
-          .blocked (.outOfScope 4602)
+           decide (periodEndDay < icasFirstCoveredDay) then
+          .blocked (.beforeCoverage icasFirstCoveredDay)
         else
           let priorTaxVerdict : Verdict Rat :=
             match q with
@@ -1787,7 +1798,7 @@ theorem bankTurnoverTax_mono (r : Rate) (c1 c2 : BankTurnoverComponents)
 theorem bankRate_2025H1_always_2pct (d : Day) (obs : List MarketShareObservation)
     (hlo : ymd 2025 1 1 ≤ d) (hhi : d ≤ ymd 2025 6 30) :
     bankTaxRateByDay d obs = .value bankRate2Pct := by
-  unfold bankTaxRateByDay
+  unfold bankTaxRateByDay bankWindowStart
   have h1 : ¬(d < ymd 2025 1 1) := Int.not_lt.mpr hlo
   simp [h1, hhi]
 
@@ -1795,11 +1806,21 @@ theorem bankRate_2025H1_always_2pct (d : Day) (obs : List MarketShareObservation
 theorem bankRate_sunset_2027_blocked (d : Day) (obs : List MarketShareObservation)
     (h : ymd 2027 1 1 ≤ d) :
     bankTaxRateByDay d obs = .blocked (.outOfScope 4601) := by
-  unfold bankTaxRateByDay
+  unfold bankTaxRateByDay bankWindowStart
   have h1 : ¬(d < ymd 2025 1 1) := Int.not_lt.mpr (Int.le_trans (by decide +kernel) h)
   have h2 : ¬(d ≤ ymd 2025 6 30) := Int.not_le.mpr (Int.lt_of_lt_of_le (by decide +kernel) h)
   have h3 : ¬(d ≤ ymd 2026 12 31) := Int.not_le.mpr (Int.lt_of_lt_of_le (by decide +kernel) h)
   simp [h1, h2, h3]
+
+/-- A day or a fiscal year before 1 January 2025 is before coverage for the bank tax and for ICAS, whatever
+    the other facts say. -/
+theorem bank_and_icas_before_2025_are_before_coverage (st : IcasEntityStatus) (prof : IcasQuarterProfile)
+    (ind : IcasIndicators) :
+    bankTaxRateByDay (ymd 2024 12 31) [] = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalIcasCumulativeTax st prof (calendarFY 2024) ind = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  refine ⟨by decide +kernel, ?_⟩
+  unfold evalIcasCumulativeTax evalIcasLiability icasTemporalApplicability calendarFY
+  simp [Core.Verdict.bind, icasFirstCoveredDay]
 
 /-- Within any fiscal year `fy` (including modified FYs ending in `2027`), EVERY day `d ≥ 2027-01-01`
     inside `fy` is outside `Art. 46^1(1)` (`[2025-01-01, 2026-12-31]`) and blocks cleanly with `.outOfScope 4601`,
@@ -1865,7 +1886,8 @@ theorem icas_calendar_fy_2027_plus_blocked (st : IcasEntityStatus) (prof : IcasQ
   unfold evalIcasCumulativeTax evalIcasLiability icasTemporalApplicability
     icasApplicability Applicability.matches calendarFY
   have hnot : ¬(y ≤ 2026) := by omega
-  simp [hnot, Core.Verdict.bind]
+  have hcovered : ¬(y < 2025) := by omega
+  simp [hnot, hcovered, Core.Verdict.bind]
 
 /-- Universal `Art. 46^2(2)` mutual exclusion (D4): no single asset record can contribute to BOTH
     indicator `I` and indicator `A`! -/
@@ -1932,10 +1954,11 @@ theorem art45_23_redirect_exact (fy : FiscalYear) (h2025 : 2025 ≤ fy.startYear
   have hnot : ¬(fy.startYear < 2025) := by omega
   simp [hnot]
 
-/-- `Art. 500^2` exact rate tripling (`Legea nr. 239/2025`): `0.9% = 3 * 0.3%`. -/
+/-- `Art. 500^2` exact rate tripling (`Legea nr. 239/2025`): the rate of 2026 is three times the rate of 2025. -/
 theorem titleXs1_rate_tripled_2026 :
-    titleXs1Rate2026Plus.toRat = 3 * titleXs1Rate2025.toRat := by
-  decide +kernel
+    ∃ r25 r26 : Rate, titleXs1RateForYear 2025 = .value r25 ∧ titleXs1RateForYear 2026 = .value r26 ∧
+      r26.toRat = 3 * r25.toRat :=
+  ⟨⟨3, 1000, by decide⟩, ⟨9, 1000, by decide⟩, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 /-- Sole-owned residential building co-ownership policy agreement (`share = 1`). -/
 theorem buildingSpecialTax_sole_owner_policies_agree (r : Rate) (v : Nat) :
@@ -1983,9 +2006,11 @@ theorem buildingSpecialTax_sole_tripled_2026_vs_2025 (b : HighValueBuilding) (co
           evalBuildingSpecialTax 2026 b none (some commVal) with
     | .value t25, .value t26 => t26 = 3 * t25
     | _, _ => False := by
-  have hr25 : titleXs1RateForYear 2025 = .value titleXs1Rate2025 := by decide +kernel
-  have hr26 : titleXs1RateForYear 2026 = .value titleXs1Rate2026Plus := by decide +kernel
+  obtain ⟨r25, r26, hr25, hr26, htripled⟩ := titleXs1_rate_tripled_2026
+  have h25 : ¬(2025 < titleXs1FirstCoveredYear) := by decide
+  have h26 : ¬(2026 < titleXs1FirstCoveredYear) := by decide
   unfold evalBuildingSpecialTax
+  simp only [h25, h26, ↓reduceIte]
   cases b.ownerKind with
   | legalPerson => simp
   | individual =>
@@ -1998,11 +2023,8 @@ theorem buildingSpecialTax_sole_tripled_2026_vs_2025 (b : HighValueBuilding) (co
           by_cases h3 : commVal ≤ buildingLuxuryThresholdBani
           · simp [h3]
           · simp only [h3, ↓reduceIte, hsole, beq_self_eq_true, hr25, hr26]
-            have h25 : ¬(2025 < 2024) := by omega
-            have h26 : ¬(2026 < 2024) := by omega
-            simp only [h25, h26, ↓reduceIte]
-            rw [titleXs1_rate_tripled_2026]
-            exact Rat.mul_assoc 3 titleXs1Rate2025.toRat (buildingExcessBani commVal)
+            rw [htripled]
+            exact Rat.mul_assoc 3 r25.toRat (buildingExcessBani commVal)
 
 /-- Universal 2026-vs-2025 exact tripling theorem for luxury cars within their 5-year window (`Legea nr. 239/2025`). -/
 theorem carSpecialTax_tripled_2026_vs_2025 (c : HighValueCar)
@@ -2011,9 +2033,11 @@ theorem carSpecialTax_tripled_2026_vs_2025 (c : HighValueCar)
     match evalCarSpecialTax 2025 c, evalCarSpecialTax 2026 c with
     | .value t25, .value t26 => t26 = 3 * t25
     | _, _ => False := by
-  have hr25 : titleXs1RateForYear 2025 = .value titleXs1Rate2025 := by decide +kernel
-  have hr26 : titleXs1RateForYear 2026 = .value titleXs1Rate2026Plus := by decide +kernel
+  obtain ⟨r25, r26, hr25, hr26, htripled⟩ := titleXs1_rate_tripled_2026
+  have h25 : ¬(2025 < titleXs1FirstCoveredYear) := by decide
+  have h26 : ¬(2026 < titleXs1FirstCoveredYear) := by decide
   unfold evalCarSpecialTax
+  simp only [h25, h26, ↓reduceIte]
   by_cases hreg : c.registeredInRomania = false
   · simp [hreg]
   · simp only [Bool.not_eq_false] at hreg
@@ -2021,11 +2045,8 @@ theorem carSpecialTax_tripled_2026_vs_2025 (c : HighValueCar)
     by_cases hval : c.acquisitionValueBani ≤ carLuxuryThresholdBani
     · simp [hval]
     · simp only [hval, ↓reduceIte, hr25, hr26]
-      have h25 : ¬(2025 < 2024) := by omega
-      have h26 : ¬(2026 < 2024) := by omega
-      simp only [h25, h26, ↓reduceIte]
-      rw [titleXs1_rate_tripled_2026]
-      exact Rat.mul_assoc 3 titleXs1Rate2025.toRat (carExcessBani c.acquisitionValueBani)
+      rw [htripled]
+      exact Rat.mul_assoc 3 r25.toRat (carExcessBani c.acquisitionValueBani)
 
 /-- Monotonicity and non-negativity of Title X^1 building and car excess taxes (`Art. 500^2`). -/
 theorem titleXs1_excess_nonneg_and_mono (r : Rate) (v1 v2 : Nat) (h : v1 ≤ v2) :
@@ -2039,12 +2060,13 @@ theorem titleXs1_excess_nonneg_and_mono (r : Rate) (v1 v2 : Nat) (h : v1 ≤ v2)
   · apply rat_mul_le_mul_of_nonneg_left (rate_toRat_nonneg r)
     apply ratNonNeg_mono; grind
 
-/-- After the 5-year handover window (`taxYear ≥ handoverYear + 5` and `taxYear ≥ 2024`), car tax is `0`. -/
+/-- After the 5-year handover window (`taxYear ≥ handoverYear + 5`), car tax is `0` in every covered tax year.
+    The year is compared with `titleXs1FirstCoveredYear`, not with a day of the rate schedule. -/
 theorem carSpecialTax_after_five_years_zero (taxYear : Nat) (c : HighValueCar)
-    (h24 : 2024 ≤ taxYear) (h5 : c.handoverYear + 5 ≤ taxYear) :
+    (h24 : titleXs1FirstCoveredYear ≤ taxYear) (h5 : c.handoverYear + 5 ≤ taxYear) :
     evalCarSpecialTax taxYear c = .value 0 := by
   unfold evalCarSpecialTax carWithinFiveYearWindow carLuxuryPeriodYears
-  have hnot24 : ¬(taxYear < 2024) := by omega
+  have hnot24 : ¬(taxYear < titleXs1FirstCoveredYear) := by omega
   have hnotWin : ¬(c.handoverYear ≤ taxYear ∧ taxYear < c.handoverYear + 5) := by omega
   simp only [hnot24, ↓reduceIte]
   split
@@ -2212,19 +2234,19 @@ theorem regression_div_10_retention_granularity_and_asymmetry :
     icasAssetRetentionClawback 96 48 0 1000000000 .voluntaryDisposal = .value 0 := by
   decide +kernel
 
-/-- **Regression Div 11**: Title X^1 `taxYear < 2024` ALWAYS blocks `.outOfScope 50002`, while `taxYear = 2024`
-    short-circuits definite non-taxpayers to `0` and blocks above-threshold assessments with `.historicalText 50002 0`! -/
+/-- **Regression Div 11**: a Title X^1 tax year before 2025 is before coverage for every owner and asset,
+    2025 uses `0.3%` and 2026 uses `0.9%`. -/
 theorem regression_div_11_titleXs1_2024_and_pre2024 :
     let homeInd := soleOwnedBuilding .individual true true true 350000000 (some 350000000)
     let homeSrl := soleOwnedBuilding .legalPerson true true true 350000000
     let car := HighValueCar.mk .legalPerson true 57500000 2024
-    evalBuildingSpecialTax 2023 homeSrl = .blocked (.outOfScope 50002) ∧
-    evalBuildingSpecialTax 2024 homeSrl = .value 0 ∧
-    evalBuildingSpecialTax 2024 homeInd = .blocked (.missing [.historicalText 50002 0]) ∧
+    evalBuildingSpecialTax 2023 homeSrl = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalBuildingSpecialTax 2024 homeSrl = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalBuildingSpecialTax 2024 homeInd = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalBuildingSpecialTax 2025 homeInd = .value (300000 : Rat) ∧
     evalBuildingSpecialTax 2026 homeInd = .value (900000 : Rat) ∧
-    evalCarSpecialTax 2023 car = .blocked (.outOfScope 50002) ∧
-    evalCarSpecialTax 2024 car = .blocked (.missing [.historicalText 50002 0]) ∧
+    evalCarSpecialTax 2023 car = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalCarSpecialTax 2024 car = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalCarSpecialTax 2025 car = .value (60000 : Rat) ∧
     evalCarSpecialTax 2026 car = .value (180000 : Rat) := by
   decide +kernel

@@ -400,10 +400,16 @@ private def drawLossesFifo (cap : Rat) : List LossVintage → LossRecovery
         closing := if take < l.amount then { l with amount := l.amount - take } :: rest.closing
                    else rest.closing }
 
+/-- First recovery year whose `Art. 31` wording the corpus holds. An earlier recovery year is answered with
+    `beforeCoverage`. -/
+def lossRecoveryFirstCoveredYear : Nat := 2025
+
 /-- Recover prior tax losses in chronological FIFO order (`Art. 31(1),(7),(8)`),
-    capped at exact `70%` of positive taxable profit. -/
+    capped at exact `70%` of positive taxable profit. A recovery year before
+    `lossRecoveryFirstCoveredYear` is before coverage. -/
 def recoverLosses (currentYear : Nat) (profit : Rat) (opening : List LossVintage) : Verdict LossRecovery :=
-  if currentYear < 2024 then .blocked (.outOfScope 3101)
+  if currentYear < lossRecoveryFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd lossRecoveryFirstCoveredYear 1 1))
   else if opening.any (fun l => l.amount < 0 || l.originYear ≥ currentYear) then
     .blocked (.conflict 3101 3107)
   else

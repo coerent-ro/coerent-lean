@@ -12,6 +12,23 @@
            {"file": "fiscal_code_official.json", "quote": "Prezentul cod intră în vigoare la data de 1 ianuarie 2016, cu excepția cazului în care în prezentul cod se prevede altfel."}
          ]}
       ]
+    },
+    {
+      "name": "highValueGoodsTaxRate",
+      "title": {"en": "Rate of the special tax on high-value buildings and cars of art. 500^2, by the first day of the tax year", "ro": "Cota impozitului special pe bunurile imobile și mobile de valoare mare de la art. 500^2, după prima zi a anului de impunere"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "0.3", "act": "Legea nr. 227/2015", "provision": "art. 500^2",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "prin aplicarea unei cote de 0,3% asupra diferenței dintre valoarea de achiziție și plafonul de 375.000 lei"},
+           {"file": "amendment_events.jsonl", "quote": "(la 01-01-2024, Titlul X^1 a fost completat de Punctul 65., Articolul III, Capitolul II din LEGEA nr. 296 din 26 octombrie 2023"}
+         ]},
+        {"from": "2026-01-01", "value": "0.9", "act": "Legea nr. 239/2025", "provision": "art. XII pct. 51, art. 500^2",
+         "evidence": [
+           {"file": "fiscal_code_official.json", "quote": "prin aplicarea unei cote de 0,9% asupra diferenței dintre valoarea de achiziție și plafonul de 375.000 lei"},
+           {"file": "amendment_events.jsonl", "quote": "(la 01-01-2026, Litera b) , Articolul 500^2 , Titlul X^1 a fost modificată de Punctul 51. , Articolul XII din LEGEA nr. 239 din 15 decembrie 2025"}
+         ]}
+      ]
     }
   ]
 }

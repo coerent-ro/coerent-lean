@@ -1537,26 +1537,37 @@ inductive Art31Period where
   | liquidationCollapsed (openingFyStartYear closingYear : Nat)
 deriving DecidableEq, Repr
 
+/-- First recovery year whose `Art. 31` wording the corpus holds. An earlier recovery year is answered with
+    `beforeCoverage`. The rules compare the year number, so a statement about every later year needs no
+    calendar arithmetic. -/
+def art31FirstCoveredYear : Nat := 2025
+
+/-- The year in which a period recovers losses. A post-opening collapsed liquidation period
+    (`openingFyStartYear < closingYear`) counts as ONE fiscal year, the one after the opening year
+    (`Art. 31(6)`). -/
+def Art31Period.recoveryYear : Art31Period → Nat
+  | .regularYear y => y
+  | .liquidationCollapsed openY _ => openY + 1
+
 /-- `Art. 31(1),(6),(7),(8)` FIFO loss recovery under combined `70%` taxable-profit cap (**U18**):
+    - A recovery year before `art31FirstCoveredYear` is before coverage, whatever the other facts say;
     - Rejects unsorted vintages (`.conflict 3100 100`) and any negative loss amount (`.conflict 3101 3107`);
-    - Rejects pre-2024 recovery years (`.outOfScope 3101`), matching `CitIntlPillar2_Gold.recoverLosses`;
-    - For a post-opening collapsed liquidation period (`openingFyStartYear < closingYear`), the entire
-      period from `openingFyStartYear + 1` through closure counts as ONE fiscal year (`effY = openingFyStartYear + 1`). -/
+    - For a post-opening collapsed liquidation period, the entire period from `openingFyStartYear + 1`
+      through closure counts as ONE fiscal year (`Art31Period.recoveryYear`). -/
 def evalArt31LossRecoveryInPeriod (period : Art31Period) (taxableProfit : Rat)
     (vs : List LossVintageGold) : Verdict (Rat × List LossVintageGold) :=
-  if !vintagesAscending vs then .blocked (.conflict 3100 100)
+  if period.recoveryYear < art31FirstCoveredYear then
+    .blocked (.beforeCoverage (ymd art31FirstCoveredYear 1 1))
+  else if !vintagesAscending vs then .blocked (.conflict 3100 100)
   else if vs.any (fun v => decide (v.amount < 0)) then .blocked (.conflict 3101 3107)
   else match period with
     | .regularYear y =>
-        if y < 2024 then .blocked (.outOfScope 3101)
-        else .value (recoverFifoWith (fun v => art31LossUsable v y) (7 / 10 * RatUtil.clampNonneg taxableProfit) vs)
+        .value (recoverFifoWith (fun v => art31LossUsable v y) (7 / 10 * RatUtil.clampNonneg taxableProfit) vs)
     | .liquidationCollapsed openY closeY =>
         if closeY ≤ openY || vs.any (fun v => decide (openY < v.year)) then
           .blocked (.conflict 3100 600)
         else
-          let effY : Nat := openY + 1
-          if effY < 2024 then .blocked (.outOfScope 3101)
-          else .value (recoverFifoWith (fun v => art31LossUsable v effY) (7 / 10 * RatUtil.clampNonneg taxableProfit) vs)
+          .value (recoverFifoWith (fun v => art31LossUsable v (openY + 1)) (7 / 10 * RatUtil.clampNonneg taxableProfit) vs)
 
 /-- `Art. 31(1),(7),(8)` FIFO loss recovery for a regular fiscal year `y`. -/
 def evalArt31LossRecovery (y : Nat) (taxableProfit : Rat) (vs : List LossVintageGold) :
@@ -2723,20 +2734,17 @@ theorem gold_art31_within_70pct (period : Art31Period) (prof : Rat) (vs : List L
   · simp at h
   · split at h
     · simp at h
-    · cases period with
-      | regularYear y =>
-          simp only at h
-          split at h
-          · simp at h
-          · simp only [Verdict.value.injEq] at h
+    · split at h
+      · simp at h
+      · cases period with
+        | regularYear y =>
+            simp only [Verdict.value.injEq] at h
             subst h
             have hp : 0 ≤ RatUtil.clampNonneg prof := by unfold RatUtil.clampNonneg; split <;> grind
             exact gold_recoverFifoWith_bounded _ vs (7 / 10 * RatUtil.clampNonneg prof) (by grind)
-      | liquidationCollapsed openY closeY =>
-          simp only at h
-          split at h
-          · simp at h
-          · split at h
+        | liquidationCollapsed openY closeY =>
+            simp only at h
+            split at h
             · simp at h
             · simp only [Verdict.value.injEq] at h
               subst h
@@ -3284,16 +3292,18 @@ theorem gold_recheck_astra63_V01_to_V11_closed :
   repeat (first | apply And.intro | decide +kernel)
 
 /-- **Full Merged-Estate Audit Closure (`BUG 2` & `BUG 3` — `Art. 31(1),(6)-(8)`)**:
-    - `BUG 2`: `evalArt31LossRecovery` and `evalArt31LossRecoveryInPeriod` block `< 2024` recovery
-      years with `.blocked (.outOfScope 3101)` (matching `CitIntlPillar2_Gold.recoverLosses`), while
-      `evalArt40RingFencedRecovery` preserves pre-2024 Art. 40 foreign PE ring-fencing;
+    - `BUG 2`: `evalArt31LossRecovery` and `evalArt31LossRecoveryInPeriod` answer a recovery year before
+      2025 with `beforeCoverage`, also when the vintages are unsorted (matching
+      `CitIntlPillar2_Gold.recoverLosses`), while `evalArt40RingFencedRecovery` preserves pre-2024
+      Art. 40 foreign PE ring-fencing;
     - `BUG 3`: negative loss vintages block with `.blocked (.conflict 3101 3107)` in both period modes,
       while zero-amount vintages still succeed. -/
 theorem gold_audit_merged_bug2_bug3_art31_closed :
-    evalArt31LossRecovery 2023 1000 [⟨2022, 500⟩] = .blocked (.outOfScope 3101) ∧
+    evalArt31LossRecovery 2023 1000 [⟨2022, 500⟩] = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt31LossRecoveryInPeriod (.liquidationCollapsed 2022 2023) 1000 [⟨2021, 500⟩] =
-      .blocked (.outOfScope 3101) ∧
-    evalArt31LossRecovery 2024 1000 [⟨2022, 500⟩] = .value (500, [⟨2022, 0⟩]) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt31LossRecovery 2024 1000 [⟨2023, 500⟩, ⟨2022, 500⟩] = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt31LossRecovery 2025 1000 [⟨2022, 500⟩] = .value (500, [⟨2022, 0⟩]) ∧
     evalArt40RingFencedRecovery ⟨false, false, false⟩ 2023 100 [⟨2020, 100⟩] =
       .value (.ringFenced 100 0 [⟨2020, 0⟩]) ∧
     evalArt31LossRecovery 2026 1000 [⟨2025, -1⟩] = .blocked (.conflict 3101 3107) ∧

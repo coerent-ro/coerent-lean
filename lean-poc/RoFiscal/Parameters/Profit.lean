@@ -16,4 +16,14 @@ def standardProfitTaxRate : Schedule Rate :=
 
 theorem standardProfitTaxRate_wellFormed : standardProfitTaxRate.wellFormed = true := by decide +kernel
 
+/-- Rate of the special tax on high-value buildings and cars of art. 500^2, by the first day of the tax year -/
+def highValueGoodsTaxRate : Schedule Rate :=
+  { name := "highValueGoodsTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 3, den := 1000, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 500^2"⟩ }
+    later := [
+      { first := ymd 2026 1 1, value := { num := 9, den := 1000, den_pos := by decide }, source := ⟨"Legea nr. 239/2025", "art. XII pct. 51, art. 500^2"⟩ }
+    ] }
+
+theorem highValueGoodsTaxRate_wellFormed : highValueGoodsTaxRate.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Profit

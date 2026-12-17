@@ -1374,6 +1374,17 @@
             "repealed": false
           }
         }
+      },
+      "500^2": {
+        "heading": "Cota de impozitare",
+        "repealed": false,
+        "amendment_dates": [
+          "2024-01-01",
+          "2024-04-30"
+        ],
+        "text": "Cota de impozitare Impozitul special pe bunurile imobile și mobile de valoare mare se calculează în funcție de încadrarea într-una dintre situațiile prevăzute la art. 500^1 , după cum urmează: a) în cazul proprietăților reprezentând clădiri rezidențiale, prin aplicarea unei cote de 0,3% asupra diferenței dintre valoarea impozabilă a clădirii comunicată de către organul fiscal local și plafonul de 2.500.000 lei; b) în cazul proprietăților reprezentând autoturisme, prin aplicarea unei cote de 0,3% asupra diferenței dintre valoarea de achiziție și plafonul de 375.000 lei.",
+        "text_sha256": "b7c827710967867366e4de346ba4ef772fa5367ec6c4038234a0cba3b57c8bca",
+        "paragraphs": {}
       }
     }
   },
@@ -2751,6 +2762,17 @@
             "repealed": false
           }
         }
+      },
+      "500^2": {
+        "heading": "Cota de impozitare",
+        "repealed": false,
+        "amendment_dates": [
+          "2024-01-01",
+          "2024-04-30"
+        ],
+        "text": "Cota de impozitare Impozitul special pe bunurile imobile și mobile de valoare mare se calculează în funcție de încadrarea într-una dintre situațiile prevăzute la art. 500^1 , după cum urmează: a) în cazul proprietăților reprezentând clădiri rezidențiale, prin aplicarea unei cote de 0,3% asupra diferenței dintre valoarea impozabilă a clădirii comunicată de către organul fiscal local și plafonul de 2.500.000 lei; b) în cazul proprietăților reprezentând autoturisme, prin aplicarea unei cote de 0,3% asupra diferenței dintre valoarea de achiziție și plafonul de 375.000 lei.",
+        "text_sha256": "b7c827710967867366e4de346ba4ef772fa5367ec6c4038234a0cba3b57c8bca",
+        "paragraphs": {}
       }
     }
   },
@@ -4130,6 +4152,17 @@
             "repealed": false
           }
         }
+      },
+      "500^2": {
+        "heading": "Cota de impozitare",
+        "repealed": false,
+        "amendment_dates": [
+          "2024-01-01",
+          "2024-04-30"
+        ],
+        "text": "Cota de impozitare Impozitul special pe bunurile imobile și mobile de valoare mare se calculează în funcție de încadrarea într-una dintre situațiile prevăzute la art. 500^1 , după cum urmează: a) în cazul proprietăților reprezentând clădiri rezidențiale, prin aplicarea unei cote de 0,3% asupra diferenței dintre valoarea impozabilă a clădirii comunicată de către organul fiscal local și plafonul de 2.500.000 lei; b) în cazul proprietăților reprezentând autoturisme, prin aplicarea unei cote de 0,3% asupra diferenței dintre valoarea de achiziție și plafonul de 375.000 lei.",
+        "text_sha256": "b7c827710967867366e4de346ba4ef772fa5367ec6c4038234a0cba3b57c8bca",
+        "paragraphs": {}
       }
     }
   }

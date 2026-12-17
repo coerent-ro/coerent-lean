@@ -3675,7 +3675,7 @@ class BanksIcasLuxuryInput(FactInput):
         "luxury_car_art500_1",
     ]
     # Shared FY / quarter for Title II^1
-    fiscal_year: int | None = Field(default=None, ge=2024, le=2028)
+    fiscal_year: int | None = Field(default=None, ge=1000, le=9999)
     quarter: Literal["q1", "q2", "q3", "q4"] | None = None
     prior_quarters_tax_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     # Bank turnover tax (Art. 46^1)
@@ -3718,7 +3718,7 @@ class BanksIcasLuxuryInput(FactInput):
     indicator_i_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     indicator_a_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     # Title X^1 Luxury building & car (Arts. 500^1-500^3)
-    tax_year: int | None = Field(default=None, ge=2020, le=2030)
+    tax_year: int | None = Field(default=None, ge=1000, le=9999)
     owner_kind: Literal["individual", "legal_person"] | None = None
     located_in_romania: bool | None = None
     is_residential: bool | None = None
@@ -3733,7 +3733,7 @@ class BanksIcasLuxuryInput(FactInput):
     ] | None = None
     registered_in_romania: bool | None = None
     acquisition_value_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
-    handover_year: int | None = Field(default=None, ge=2015, le=2030)
+    handover_year: int | None = Field(default=None, ge=1000, le=9999)
 
     @staticmethod
     def conditional_facts(get):

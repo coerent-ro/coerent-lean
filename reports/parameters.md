@@ -340,6 +340,15 @@ No value is published from 2028-01-01. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 16 % | Legea nr. 227/2015 | art. 17 | `fiscal_code_dated_articles`, `fiscal_code_official` |
 
+### Rate of the special tax on high-value buildings and cars of art. 500^2, by the first day of the tax year / Cota impozitului special pe bunurile imobile și mobile de valoare mare de la art. 500^2, după prima zi a anului de impunere
+
+`highValueGoodsTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 0.3 % | Legea nr. 227/2015 | art. 500^2 | `fiscal_code_dated_articles`, `amendment_events` |
+| 2026-01-01 | 0.9 % | Legea nr. 239/2025 | art. XII pct. 51, art. 500^2 | `fiscal_code_official`, `amendment_events` |
+
 ## Vat
 
 ### Standard VAT rate / Cota standard de TVA
