@@ -176,14 +176,9 @@ class D212Input(FactInput):
 
     @staticmethod
     def conditional_facts(get):
+        # The Lean rule asks for pfa_disability_exempt_days after it has tested the income year.
         dispute = ("disputed_expense_id", "disputed_expense_lei")
-        needed = list(dispute) if any(get(key) is not None for key in dispute) else []
-        if get("independent_activities_net_lei") or any(
-            _safe_pos_decimal(get(key))
-            for key in ("pfa_gross_lei", "pfa_deductible_lei", "disputed_expense_lei", "fx_loan_interest_lei")
-        ):
-            needed.append("pfa_disability_exempt_days")
-        return needed
+        return list(dispute) if any(get(key) is not None for key in dispute) else []
 
     @field_validator("pension_start_month", mode="before")
     @classmethod

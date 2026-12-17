@@ -927,6 +927,7 @@ RoFiscal.L2.D212_Gold.effectivePfaNetBani	RoFiscal.L2.D212_Gold.evalGoldCore	RoF
 RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold	RoFiscal.L2.D212_Gold.evalD212Gold
 RoFiscal.L2.D212_Gold.evalGoldCore	RoFiscal.L2.D212_Gold.evalLeaf	RoFiscal.L2.D212_Gold.evalD212Gold
 RoFiscal.L2.D212_Gold.evalLeaf	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold
+RoFiscal.L2.D212_Gold.factKeyPfaDisabilityExemptDays	RoFiscal.L2.D212_Gold.evalD212GoldFiling	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.filingVerdict	RoFiscal.L2.D212_Gold.evalD212GoldFiling	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.goldCasRate	RoFiscal.Oracles.ANAF.evalNormDeVenitD212Core	RoFiscal.Oracles.ANAF.evalNormDeVenitD212Verdict
 RoFiscal.L2.D212_Gold.goldCassRate	RoFiscal.L2.PitSscResidual_Gold.evalArt84_sup1_CompanyEur	RoFiscal.L2.PitSscResidual_Gold.evalArt84_sup1_CompanyEur
@@ -936,6 +937,7 @@ RoFiscal.L2.D212_Gold.hasExcessiveDividendWithholding	RoFiscal.L2.D212_Gold.eval
 RoFiscal.L2.D212_Gold.hasExcessiveOptionalCassPaid	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold
 RoFiscal.L2.D212_Gold.hasFutureDividendDistribution	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold
 RoFiscal.L2.D212_Gold.hasHistoricalPre2025DividendMissingEvidence	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold
+RoFiscal.L2.D212_Gold.hasIndependentIncome	RoFiscal.L2.D212_Gold.evalD212GoldFiling	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.hasInvalidMultiActivityPriorLoss	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold
 RoFiscal.L2.D212_Gold.hasInvalidPensionStartMonth	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold
 RoFiscal.L2.D212_Gold.hasMissingInterimDividendFy	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold

@@ -2946,13 +2946,31 @@ def filingVerdict (inp : D212GoldInput) (rentWithheld : Bool) (daysInYear daysEx
         (.value (evalFiling inp rentWithheld daysInYear daysExempt r true))
         (.value (evalFiling inp rentWithheld daysInYear daysExempt r false)))
 
-/-- The annual return of an income year, with the minimum wage in force on 1 January of that year. -/
+/-- `Art. 60 pct. 1`: the days of the income year on which the owner of independent income was a
+    person "cu handicap grav sau accentuat". The annual return asks for them when it has independent
+    income to reduce. -/
+def factKeyPfaDisabilityExemptDays : FactKey := .transitionalAct 6001001
+
+/-- Independent income that the disability days of `Art. 60 pct. 1` can reduce. -/
+def hasIndependentIncome (inp : D212GoldInput) : Bool :=
+  decide (0 < inp.pfaGrossBani) || decide (0 < inp.pfaDeductibleBani) ||
+    !inp.independentActivitiesNetBani.isEmpty ||
+    inp.disputedExpense.any (fun d => decide (0 < d.amountBani)) ||
+    inp.fxLoanInterestBani.any (fun amt => decide (0 < amt))
+
+/-- The annual return of an income year, with the minimum wage in force on 1 January of that year.
+    The coverage of the year is tested first. Then, for independent income, the rule asks for the
+    disability days when they are not given; without independent income they count as none. -/
 def evalD212GoldFiling (year : Nat) (givenJanuaryWageBani : Option Nat) (inp : D212GoldInput)
-    (rentWithheld : Bool) (daysExempt : Nat) : Verdict D212Filing :=
+    (rentWithheld : Bool) (daysExempt : Option Nat) : Verdict D212Filing :=
   (januaryMinWageBani year givenJanuaryWageBani).bind fun mw =>
-    if calendarDaysInYear year < daysExempt then .blocked (.conflict 1225 6001)
-    else filingVerdict inp rentWithheld (calendarDaysInYear year) daysExempt
-      (evalD212GoldAtJanuaryWage year mw inp)
+    if daysExempt.isNone && hasIndependentIncome inp then
+      .blocked (.missing [factKeyPfaDisabilityExemptDays])
+    else
+      let days := daysExempt.getD 0
+      if calendarDaysInYear year < days then .blocked (.conflict 1225 6001)
+      else filingVerdict inp rentWithheld (calendarDaysInYear year) days
+        (evalD212GoldAtJanuaryWage year mw inp)
 
 /-- `Art. 135^1(3)`: both public rules of the annual return compute with the wage the schedule holds
     on 1 January of the income year, whatever wage the caller gives. A public rule that hands the
@@ -2962,13 +2980,26 @@ theorem d212_rules_read_the_stored_wage (year mw : Nat)
     (given : GoldMinWageSchedule) (givenBani : Option Nat) (inp : D212GoldInput)
     (rentWithheld : Bool) (daysExempt : Nat) :
     evalD212Gold year given inp = evalD212GoldAtJanuaryWage year mw inp ∧
-    evalD212GoldFiling year givenBani inp rentWithheld daysExempt =
+    evalD212GoldFiling year givenBani inp rentWithheld (some daysExempt) =
       (if calendarDaysInYear year < daysExempt then .blocked (.conflict 1225 6001)
        else filingVerdict inp rentWithheld (calendarDaysInYear year) daysExempt
          (evalD212GoldAtJanuaryWage year mw inp)) := by
   constructor
   · simp [evalD212Gold, januaryMinWageBani_stored year _ mw hstored, Verdict.bind]
   · simp [evalD212GoldFiling, januaryMinWageBani_stored year _ mw hstored, Verdict.bind]
+
+/-- PFA receipts of 2024 are before coverage whether or not the disability days are given. For 2025
+    the return asks for the days, and with none of them it computes. -/
+theorem filing_asks_for_disability_days_after_coverage :
+    evalD212GoldFiling 2024 none { pfaGrossBani := 4000000 } false none =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalD212GoldFiling 2025 none { pfaGrossBani := 4000000 } false none =
+      .blocked (.missing [factKeyPfaDisabilityExemptDays]) ∧
+    (match evalD212GoldFiling 2025 none { pfaGrossBani := 4000000 } false (some 0) with
+     | .value _ => true
+     | _ => false) = true := by
+  repeat' apply And.intro
+  all_goals decide +kernel
 
 /-- Net rent of 25,000 lei earned in 2027, with 4,050 lei given as the wage: the six wages of
     `Art. 170(2)` are 6 × 4,325 = 25,950 lei of `HG 146/2026`, so no CASS is due. -/
