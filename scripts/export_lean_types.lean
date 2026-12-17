@@ -46,6 +46,23 @@ def fingerprint (params : List Name) (e : Expr) (out : String) : String :=
   | .mdata _ b => fingerprint params b out
   | .fvar _ | .mvar _ => unreachable! -- Kernel declarations are closed.
 
+-- Numbers each constant of a body by first occurrence. Two bodies then have the same hash exactly when they
+-- differ only in names, and the constants in that order say which names.
+def bodyShape (e : Expr) : CoreM (UInt64 × Array Name) := do
+  let number (n : Name) : StateT (Std.HashMap Name Nat × Array Name) CoreM Name := do
+    let (seen, order) ← get
+    match seen[n]? with
+    | some i => return .num `c i
+    | none =>
+      set (seen.insert n order.size, order.push n)
+      return .num `c order.size
+  let (shaped, (_, order)) ← (Core.transform e (post := fun e => do
+    match e with
+    | .const n us => return .done (.const (← number n) us)
+    | .proj n i b => return .done (.proj (← number n) i b)
+    | _ => return .done e)).run ({}, #[])
+  return (shaped.hash, order)
+
 def kind (env : Environment) (ci : ConstantInfo) : String :=
   match ci with
   | .thmInfo _ => "theorem"
@@ -94,6 +111,11 @@ def exportTypes : MetaM Unit := do
     let deps := used.toArray.filter (inScope env includeModules)
     let ty := fingerprint ci.levelParams ci.type ("universes:" ++ toString ci.numLevelParams)
     fields := ("type_pp", toJson ty) :: ("used_consts", toJson ((deps.map stableName).qsort (· < ·))) :: fields
+    -- A proof may be found another way after a rename and still prove the same statement, so only bodies
+    -- that compute are compared.
+    if let .defnInfo d := ci then
+      let (shape, order) ← bodyShape d.value
+      fields := ("value", toJson (toString shape)) :: ("value_consts", toJson (order.map stableName)) :: fields
     stdout.putStrLn (Json.mkObj fields).compress
   stdout.flush
 

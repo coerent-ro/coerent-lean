@@ -8,13 +8,13 @@
 
 MAP is a tab-separated table with the header `kind old new`, one row per name.
 
-    module       RoFiscal.L2.Rounding                 RoFiscal.Money.Rounding     moves the file, rewrites imports and paths
-    namespace    RoFiscal.L2.Rounding                 RoFiscal.Money.Rounding     renames every declaration under it
-    type         RoFiscal.L2.Attire_Gold.AttireFacts  ClothingFacts               structure or inductive
-    constructor  RoFiscal.Core.Blocker.conflict       clash
-    field        RoFiscal.Core.Rate.den               denominator
-    function     RoFiscal.L2.Rounding.incomeTaxRate   incomeTaxRatio              def, abbrev or instance
-    theorem      RoFiscal.L2.Rounding.art66_spec      rounding_half_down
+    module       RoFiscal.Old.Subject                RoFiscal.Area.Subject   moves the file, rewrites imports and paths
+    namespace    RoFiscal.Old.Subject                RoFiscal.Area.Subject   renames every declaration under it
+    type         RoFiscal.Old.Subject.SaleInput      SaleFacts               structure or inductive
+    constructor  RoFiscal.Old.Subject.SaleKind.b2b   businessToBusiness
+    field        RoFiscal.Old.Subject.SaleInput.amt  amountBani
+    function     RoFiscal.Old.Subject.computeSale    evalSale                def, abbrev or instance
+    theorem      RoFiscal.Old.Subject.sale_gold_ok   sale_total_le_price
 
 A declaration row gives the new last component only, so a row cannot move a declaration to another
 namespace. A module that is also a namespace needs both rows, with the same new name.
@@ -24,10 +24,13 @@ module (.ilean): for every identifier the elaborator resolved, the constant and 
 A token is rewritten only when Lean itself resolved it to a renamed constant, so a field and a local
 variable of the same spelling are told apart. `import`, `namespace`, `end` and `open` name no constant
 and are read as commands. Outside Lean there is no resolver. There a fully qualified name, a module path,
-and a calculation ID or field key of the catalog are rewritten wherever they stand. A bare short name is
-rewritten only when every declaration that carries it gets the same new name and it is a compound
-identifier. Every other occurrence is listed with file, line and column and blocks `apply` until a
-placements file (the same lines with a last column `rename` or `keep`) settles it.
+a calculation ID and a field key of the catalog (whole, or its leading or trailing components) are
+rewritten wherever they stand. A bare short name is rewritten only when every declaration that carries it
+gets the same new name and it is a compound identifier. A plain word such as `duty` is read as a name only
+where it is written as one: a whole JSON value or table cell, between quotes or backticks, after a dot or
+before `:=`. Each such place is listed with file, line and column and blocks `apply` until a placements
+file settles it: the listed lines with one more column, `rename` or `keep`. JSON under a typed field key
+is the exception: there the catalog says which enum the value belongs to, so it is renamed without review.
 
 Limits. The reference tables hold constants only: a function parameter or a constructor argument is a
 local name and cannot be renamed with this tool. A name inside a Lean string literal is reported, never
@@ -134,7 +137,7 @@ class Tree:
 
 LAW = Tree(
     ROOT,
-    skip=("reports/", "provenance/", "references/", "data/raw/", "lean-poc/.lake/"),
+    skip=("reports/", "provenance/", "references/", "data/raw/", "lean-poc/.lake/", "scripts/rename_lean.py"),
     qualified_only=("data/",),
     columns={"app/backend/rules/entries.tsv": ("declaration",), "app/backend/rules/exports.tsv": ("declaration",)},
 )
@@ -325,7 +328,8 @@ def public_positions():
                 if "_".join(text for text, _ in parts) != position.path:
                     raise ValueError(f"{position.path}: the key does not follow from its components")
                 found.append(position.path)
-                rows.append({"parts": parts, "unit": position.key[len(position.path) :], "tags": tags})
+                unit = position.key[len(position.path) :]
+                rows.append({"parts": parts, "unit": unit, "tags": tags, "type": position.ty})
         if found != expected:
             raise ValueError(f"{rule}: the catalog walks other positions than this tool")
     return rows
@@ -656,6 +660,12 @@ def text_respell(token, world, plain):
             if public.selectors[selector] != selector:
                 return public.selectors[selector] + token[len(selector) :], None, None
             return None, None, None
+        tails = public.suffixes.get(token, ()) if "_" in token else ()
+        if len(tails) == 1:
+            return (None if token in tails else next(iter(tails))), None, None
+        if tails:
+            changed = tails - {token}
+            return None, "the end of field keys that change and of field keys that stay", changed.pop() if len(changed) == 1 else None
     if "." in token:
         last = token.rsplit(".", 1)[-1]
         matches = {name for name in world.by_last.get(last, ()) if name == token or name.endswith("." + token)}
@@ -815,9 +825,14 @@ class Public:
     selectors: dict = field(default_factory=dict)  # every calculation ID -> its new ID
     keys: dict = field(default_factory=dict)  # field keys and paths that change
     prefixes: dict = field(default_factory=dict)  # leading components of a key that change
+    suffixes: dict = field(default_factory=dict)  # trailing components of any key -> the spellings they get
     enums: dict = field(default_factory=dict)  # old key -> {old constructor tag: new tag}
     changed_selectors: tuple = ()
-    affected: dict = field(default_factory=dict)  # new calculation ID -> why its answers must be replayed
+    affected: dict = field(default_factory=dict)  # the new IDs of the calculations whose names, keys or types change
+
+
+def rename_qualified(text, names):
+    return QUALIFIED.sub(lambda match: names.name(match[0]), text)
 
 
 def new_parts(parts, names):
@@ -836,8 +851,12 @@ def public_names(positions, names):
         old_path, new_path = "_".join(old), "_".join(new)
         if tags:
             public.enums[old_path] = public.enums[old_path + row["unit"]] = tags
-        if old != new or tags or names.name(rule_ref) != rule_ref:
+        if old != new or tags or names.name(rule_ref) != rule_ref or rename_qualified(row["type"], names) != row["type"]:
             public.affected[new[0]] = True
+        for depth in range(1, len(old)):
+            for unit in {"", row["unit"]}:
+                tail = public.suffixes.setdefault("_".join(old[depth:]) + unit, set())
+                tail.add("_".join(new[depth:]) + unit)
         if old == new:
             continue
         public.keys[old_path] = new_path
@@ -1120,7 +1139,8 @@ def compare(before, after, names):
         for row in rows:
             parts = new_parts(row["parts"], names) if renamed else [text for text, _ in row["parts"]]
             tags = sorted(names.name(tag) if renamed else tag for tag in row["tags"])
-            yield "_".join(parts) + row["unit"] + " " + ",".join(tag.rsplit(".", 1)[-1] for tag in tags)
+            kind = rename_qualified(row["type"], names) if renamed else row["type"]
+            yield "_".join(parts) + row["unit"] + " " + kind + " " + ",".join(tag.rsplit(".", 1)[-1] for tag in tags)
 
     yield from differences("public key", keys(before["public"], True), keys(after["public"], False))
 
