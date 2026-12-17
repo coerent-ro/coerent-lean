@@ -20,14 +20,12 @@ open RoFiscal.L3.CPFBridge
 
 private def scopeIdArt111PrematureJudicialDate : Nat := 11102801
 private def scopeIdArt111AppBeforeCnarnn : Nat := 11102802
-private def scopeIdArt111PreLegea104_2020 : Nat := 111032020
 private def scopeIdArt111_3DisabilityMidSuccession : Nat := 11103060
 private def scopeIdArt111IncompatibleSuspensiveOp : Nat := 11106101
 private def scopeIdArt111InvalidShare : Nat := 11104101
 private def scopeIdArt111InvalidTaxRate : Nat := 11101001
 private def scopeIdArt111InvalidMarketStudy : Nat := 11105001
 private def scopeIdArt111AssessmentBeforeTransfer : Nat := 11106001
-private def scopeIdArt111SuspensivePreOug138 : Nat := 11106124
 private def scopeIdArt111InvalidWithholdingDate : Nat := 11106601
 private def scopeIdArt111LateWithholdingAfterPayment : Nat := 11106602
 private def scopeIdArt111InvalidSupplementDebt : Nat := 11103002
@@ -37,7 +35,6 @@ private def factKeyArt111SupplementDebtAllocation : FactKey := .transitionalAct 
 private def day2024Dec5 : Day := ymd 2024 12 5
 private def day2025Jan1 : Day := ymd 2025 1 1
 private def day2025Apr25 : Day := ymd 2025 4 25
-private def dateLegea104_2020Eff : CalDate := { year := 2020, month := 7, day := 9 }
 
 /-!
 ## Internal calendar & rational helpers
@@ -376,7 +373,7 @@ private def netRealEstateEstateRat (reGross otherGross liab : Nat) : Rat :=
     RatUtil.clampNonneg ((reGross : Rat) - propLiab)
 
 /-- `Art. 111(3)`, `Art. 60 pct. 1(e)`, `Legea nr. 170/2026 Art. III`, `CPF Art. 75`, `HG 1/2016 pct. 1 & pct. 33(3)`:
-    - Constrains scope to closings on or after `2020-07-09` (`Legea nr. 104/2020`).
+    - Blocks a closing before `art111CoveredFrom` with `.beforeCoverage`.
     - Uses shared `CapGains_Gold.successionWithinTwoYearsVerdict` for 2-year deadline rollover from weekends/holidays.
     - Applies `Legea 170/2026 Art. III` independently (`deathDate + 2y ∈ [2026-07-14, 2026-09-30]`, `finalization ≤ 2026-09-30`).
     - For `Art. 60 pct. 1(e)` disability after 2 years: exempts when `dClass ≤ deathDate` (covering both death and closing),
@@ -389,8 +386,8 @@ def evalArt111SuccessionTax (f : Art111SuccessionInput) : Verdict Art111Successi
      !calDateLe f.deathDate f.finalizationDate ||
      f.heirShare.num == 0 || f.heirShare.den < f.heirShare.num then
     .value (openSuccessionResult .invalidDatesOrShare none)
-  else if !calDateLe dateLegea104_2020Eff f.finalizationDate then
-    .blocked (.outOfScope scopeIdArt111PreLegea104_2020)
+  else if calDateToDay f.finalizationDate < art111CoveredFrom then
+    .blocked (.beforeCoverage art111CoveredFrom)
   else
     let overAbsorbedSupplement : Bool :=
       match f.kind with
@@ -793,7 +790,8 @@ private def openSuspensiveResult (st : Art111SuspensiveStatus) : Art111Suspensiv
     uatBudgetShareExactBani := none }
 
 /-- `Art. 111(6^1)-(6^7)`, `Art. 111(7^1)`, `Art. 133(31)-(33)`, `OUG 138/2024 Art. VII` & `CPF Art. 155(2)`:
-    - Blocks receipts before `2024-12-05` (`OUG 138/2024` entry into force).
+    - Blocks receipts before `2024-12-05` with `.beforeCoverage`: `Art. 111(6^1)-(6^7)` are in force from
+      that day (`OUG 138/2024`), and the stored text holds no earlier rule for these receipts.
     - Checks BOTH subsequent determination (`incomeDeterminedAfterAct`) and subsequent receipt (supporting
       confirmed same-day later-in-the-day receipts via `sameDayReceiptAfterAct`) for `(6^1)-(6^2)`.
     - Applies the Q4 2024 transition (`2024-12-05 .. 2024-12-31`, `Art. 133(33)` & `OUG 138/2024 Art. VII`):
@@ -803,7 +801,7 @@ private def openSuspensiveResult (st : Art111SuspensiveStatus) : Art111Suspensiv
       and applies `CPF Art. 155(2)` December 21 / preceding working day for November withholdings. -/
 def evalArt111SuspensiveTransfer (f : Art111SuspensiveInput) : Verdict Art111SuspensiveResult :=
   if f.receiptOrPaymentDay < day2024Dec5 then
-    .blocked (.outOfScope scopeIdArt111SuspensivePreOug138)
+    .blocked (.beforeCoverage day2024Dec5)
   else
     let checkSubsequent (actDay : Day) (requireDet : Bool) : Except Art111SuspensiveStatus Unit :=
       if f.receiptOrPaymentDay < actDay then
@@ -959,7 +957,7 @@ def evalArt111SuspensiveTransfer (f : Art111SuspensiveInput) : Verdict Art111Sus
 
 /-- Regression suite for `astra-1` review items (0)-(6):
     - Weekend/leap-day rollover on 2-year succession closing (`2024-02-07` -> `2026-02-09`; `2024-02-29` -> `2026-03-02`).
-    - Focused `Art. 111(3)` mid-succession disability open question blocks, pre-`Legea 104/2020` blocks, floor & supplement debt.
+    - Focused `Art. 111(3)` mid-succession disability open question blocks, before-coverage blocks, floor & supplement debt.
     - `CPF Art. 155(2)` November remittance -> `2026-12-21` and `2025-12-19` on BOTH notarial and suspensive withholding.
     - `OUG 138/2024` Q4 2024 transition (`2024-12-20`) -> individual due `2025-04-25`, pre-Dec 5 blocked.
     - Foreclosure 10-day declaration (`2026-02-02` -> `2026-02-13`) and impossible assessment chronology blocked.
@@ -998,7 +996,7 @@ theorem art111_astra_review_regressions :
       realEstateGrossBani := 20000000, realEstateMarketStudyFloorBani := some 20000000
       otherEstateAssetsGrossBani := 0, estateLiabilitiesBani := 0, heirShare := fullShare
     } = .blocked (.disputed scopeIdArt111_3DisabilityMidSuccession) ∧
-    -- 4. Pre-Legea 104/2020 closing (2019) -> blocked outOfScope!
+    -- 4. A closing of 2019 is before coverage.
     evalArt111SuccessionTax {
       deathDate := ⟨2016, 1, 10⟩, finalizationDate := ⟨2019, 5, 15⟩
       kind := .ordinarySuccession
@@ -1006,7 +1004,7 @@ theorem art111_astra_review_regressions :
       hasDisabilityProofDocuments := some true
       realEstateGrossBani := 20000000, realEstateMarketStudyFloorBani := some 20000000
       otherEstateAssetsGrossBani := 0, estateLiabilitiesBani := 0, heirShare := fullShare
-    } = .blocked (.outOfScope scopeIdArt111PreLegea104_2020) ∧
+    } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- 5. CPF Art. 155(2): Nov 5, 2026 notary -> Dec 21, 2026; Nov 5, 2025 notary -> Dec 19, 2025!
     (match evalArt111OrdinaryDeadlines (.notarial (ymd 2026 11 5) (some true)) with
     | .value r => r.notaryRemittanceDeadlineDay == some (ymd 2026 12 21)

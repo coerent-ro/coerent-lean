@@ -155,6 +155,24 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2027-01-01 | 10 % | Legea nr. 202/2026 | art. 19 pct. 13, art. 20, art. 96^2 | `fiscal_code_versions`, `amendment_events` |
 
+## Investment
+
+### Tax rate on the transfer between living persons of real property held up to 3 years, by the transfer date / Cota de impozit la transferul prin acte între vii al proprietăților imobiliare deținute până la 3 ani inclusiv, după data transferului
+
+`propertyTransferShortHoldingTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 3 % | Legea nr. 227/2015 | art. 111 alin. (1) lit. a) | `fiscal_code_official` |
+
+### Tax rate on the transfer between living persons of real property held more than 3 years, by the transfer date / Cota de impozit la transferul prin acte între vii al proprietăților imobiliare deținute mai mult de 3 ani, după data transferului
+
+`propertyTransferLongHoldingTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 1 % | Legea nr. 227/2015 | art. 111 alin. (1) lit. b) | `fiscal_code_official` |
+
 ## Payroll
 
 ### Gross national minimum wage, per month / Salariul de bază minim brut pe țară garantat în plată, lunar

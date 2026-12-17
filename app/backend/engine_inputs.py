@@ -2679,7 +2679,7 @@ class CapGainsCryptoPensionsInput(FactInput):
         "prize": ("income_year", "gross_prize_lei", "excluded_under_art108"),
     }
     # The Lean rules of these modes read the dated rate schedules and decide which years they cover.
-    LEAN_DATED_MODES: ClassVar = {"broker_sale", "direct_capgains", "crypto"}
+    LEAN_DATED_MODES: ClassVar = {"broker_sale", "direct_capgains", "crypto", "real_estate"}
     PERSONAL_INCOME_ONLY: ClassVar = {
         "liquidation_kind", "distribution_lei", "contribution_basis_lei", "pension_months",
         "pension_month", "survivor_total_lei", "survivor_count", "pension_rights_lei", *PENSION_CASS_FIELDS,

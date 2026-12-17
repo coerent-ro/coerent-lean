@@ -10,6 +10,7 @@ import RoFiscal.Generated.CF.T05
 import RoFiscal.Generated.CF.T06
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Income
+import RoFiscal.Parameters.Investment
 
 namespace RoFiscal.L2.CapGains_Gold
 
@@ -1829,8 +1830,20 @@ def RealEstateTransferMode.hasChronologicalDates : RealEstateTransferMode → Bo
   | .interVivos acq tr => calDateLe acq tr
   | .inheritance death fin => calDateLe death fin
 
+/-- The day of the transfer: the transfer date between living persons, or the day the succession
+    is finalized. -/
+def RealEstateTransferMode.transferDay : RealEstateTransferMode → Day
+  | .interVivos _ tr => calDateToDay tr
+  | .inheritance _ fin => calDateToDay fin
+
+/-- The first day with stored text of `Art. 111`: the first step of its rate schedules. -/
+def art111CoveredFrom : Day :=
+  RoFiscal.Parameters.Investment.propertyTransferLongHoldingTaxRate.earliest.first
+
 /-- Statutory `Art. 111(1),(3)` & `Legea nr. 170/2026 Art. III` rate:
-    - Inter vivos (`Art. 111(1)`): exact elapsed civil-calendar holding (`≤ 3y` = 3%, `> 3y` = 1%, no weekend rollover).
+    - Inter vivos (`Art. 111(1)`): exact elapsed civil-calendar holding (`≤ 3y` = 3%, `> 3y` = 1%, no weekend rollover),
+      read on the transfer day from the dated schedules `propertyTransferShortHoldingTaxRate` and
+      `propertyTransferLongHoldingTaxRate`. A transfer day before the schedules start blocks with `.beforeCoverage`.
     - Inheritance (`Art. 111(3)`): 2-year closing deadline rolled forward from weekends/holidays under `CPF Art. 75` /
       `CPC Art. 181(1)(3), (2)`, plus `Legea nr. 170/2026 Art. III` transitional relief. -/
 def transferTaxRateArt111 (a : RealEstateTransferMode) : Verdict Rate :=
@@ -1841,7 +1854,10 @@ def transferTaxRateArt111 (a : RealEstateTransferMode) : Verdict Rate :=
   else
     match a with
     | .interVivos acq tr =>
-        .value (if withinYearsInclusive acq tr 3 then rate3Pct else rate1Pct)
+        if withinYearsInclusive acq tr 3 then
+          RoFiscal.Parameters.Investment.propertyTransferShortHoldingTaxRate.eval (calDateToDay tr)
+        else
+          RoFiscal.Parameters.Investment.propertyTransferLongHoldingTaxRate.eval (calDateToDay tr)
     | .inheritance death fin =>
         if isLegea170_2026ArtIIIExempt death fin then
           .value rate0Pct
@@ -1983,6 +1999,7 @@ private def evalRealEstateTaxable (f : RealEstateFacts) : Verdict RealEstateTaxR
 
 /-- Gold entrypoint (`Div 11 & 12`, `B5`, `D5`, `D8`, `D9` closed): `Art. 111` & `Art. 60 pct. 1(e)`
     real-estate transfer tax returning `Verdict`:
+    - Blocks a transfer day before `art111CoveredFrom` with `.beforeCoverage`.
     - Short-circuits to `0` on unconditional `Art. 111(2)(a)-(d)` exemptions and non-suspensive
       `≤ 2 yr` / `Legea 170/2026 Art. III` inheritances.
     - Blocks late (`> 2 yr`) disability inheritance claims with `fkDisabilityInheritanceEvidence`
@@ -2000,6 +2017,8 @@ def evalRealEstate (f : RealEstateFacts) : Verdict RealEstateTaxResult :=
     .blocked (.outOfScope scopeRealEstateInvalidDate)
   else if !f.mode.hasChronologicalDates then
     .blocked (.conflict scopeRealEstateInvalidDate scopeRealEstateInvalidDate)
+  else if f.mode.transferDay < art111CoveredFrom then
+    .blocked (.beforeCoverage art111CoveredFrom)
   else if f.isSuspensiveDismemberment then
     evalRealEstateTaxable f
   else if f.exemption.isUnconditionalExempt then
@@ -2973,25 +2992,8 @@ theorem gold_gambling_post2025_monotone (g1 g2 : Int) (h : g1 ≤ g2) :
         rw [Rat.intCast_sub, Rat.intCast_sub]; grind
 
 private theorem goldArt111Rate_nonneg (m : RealEstateTransferMode) (r : Rate)
-    (h : transferTaxRateArt111 m = .value r) : 0 ≤ r.toRat := by
-  unfold transferTaxRateArt111 at h
-  split at h
-  · contradiction
-  · split at h
-    · contradiction
-    · cases m with
-      | interVivos acq tr =>
-          simp only at h
-          split at h <;> (injection h with hr; subst hr; decide +kernel)
-      | inheritance death fin =>
-          simp only at h
-          split at h
-          · injection h with hr; subst hr; decide +kernel
-          · cases hs : successionWithinTwoYearsVerdict death fin with
-            | blocked _ => simp [hs] at h
-            | ask _ _ _ => simp [hs] at h
-            | value b =>
-                cases b <;> (simp [hs] at h; subst h; decide +kernel)
+    (_ : transferTaxRateArt111 m = .value r) : 0 ≤ r.toRat :=
+  rate_toRat_nonneg r
 
 private theorem gold_real_estate_taxable_budget_split (f : RealEstateFacts) (r : RealEstateTaxResult)
     (heq : evalRealEstateTaxable f = .value r) :
@@ -3091,6 +3093,10 @@ theorem gold_real_estate_budget_split_conserved (f : RealEstateFacts) (r : RealE
       · simp [hc] at heq
       · rfl
     simp only [hchron, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at heq
+    have hcov : ¬ f.mode.transferDay < art111CoveredFrom := by
+      intro hbefore
+      simp [hbefore] at heq
+    simp only [hcov, ↓reduceIte] at heq
     by_cases hsusp : f.isSuspensiveDismemberment = true
     · simp only [hsusp, ↓reduceIte] at heq
       exact gold_real_estate_taxable_budget_split f r heq
@@ -3135,20 +3141,22 @@ theorem gold_real_estate_budget_split_conserved (f : RealEstateFacts) (r : RealE
   · simp only [hvalid, Bool.not_false, ↓reduceIte] at heq
     cases heq
 
-/-- T11 (`Art. 111(2),(3)` / `Div 12`): Exemption short-circuiting — every valid-dated non-suspensive
+/-- T11 (`Art. 111(2),(3)` / `Div 12`): Exemption short-circuiting. Every valid-dated non-suspensive
     unconditional `Art. 111(2)(a)-(d)` exempt transfer and every non-suspensive `≤ 2 yr` inheritance
-    evaluates to `.value zeroRealEstateResult` EVEN when `notaryGridMinBani = none`!
+    on a covered transfer day evaluates to `.value zeroRealEstateResult` EVEN when `notaryGridMinBani = none`!
     (Late disability inheritances are NOT short-circuited without dated classification & proof evidence.) -/
 theorem gold_real_estate_exempt_short_circuits (f : RealEstateFacts)
     (hvalid : f.mode.hasValidDates = true)
     (hchron : f.mode.hasChronologicalDates = true)
+    (hcov : art111CoveredFrom ≤ f.mode.transferDay)
     (hsusp : f.isSuspensiveDismemberment = false)
     (h : f.exemption.isUnconditionalExempt = true ∨
          (f.exemption ≠ .firstDareInPlata ∧
            (match f.mode with | .inheritance d fin => withinYearsInclusive d fin 2 = true | _ => False))) :
     evalRealEstate f = .value zeroRealEstateResult := by
   unfold evalRealEstate
-  simp only [hvalid, hchron, Bool.not_true, hsusp, Bool.false_eq_true, ↓reduceIte]
+  have hnot : ¬ f.mode.transferDay < art111CoveredFrom := Int.not_lt.mpr hcov
+  simp only [hvalid, hchron, Bool.not_true, hnot, hsusp, Bool.false_eq_true, ↓reduceIte]
   rcases h with hex | ⟨hndip, hinh⟩
   · simp [hex]
   · by_cases h1 : f.exemption.isUnconditionalExempt = true
