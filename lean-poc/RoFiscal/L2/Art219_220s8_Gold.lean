@@ -1043,11 +1043,18 @@ def evalArt220_6_7RetroactiveCamAndRectifyingD112 (f : Art220_6RetroFacts) : Ver
   else .value (evalArt220_6_7RetroactiveCamAndRectifyingD112ForCoveredYear f)
 
 /-- Public rule of `evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear`.
-    An income year before 2025, the first year of the stored law text, is blocked with
+    The stored `Art. 220^8(1)-(2)` name income and options of 2024 themselves: "Pentru veniturile
+    realizate în anul fiscal 2024, obligațiile fiscale sunt cele în vigoare la data realizării
+    venitului". Those paragraphs answer 2024, and the paragraphs on income of 2025 answer that an
+    earlier year is outside them. The pension paragraph `(4)` says nothing of a year before 2025, whose
+    contribution rules are not stored, so there an income year before 2025 is blocked with
     `beforeCoverage`. -/
 def evalArt220_8TransitionalRegimeAndDeadlines (f : Art220_8Facts) : Verdict Art220_8Result :=
-  if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
-  else .value (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f)
+  match f.scenario with
+  | .pensionIncomeCassExemptionFrom2028Art220_8_4 =>
+      if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+      else .value (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f)
+  | _ => .value (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f)
 
 /-- An income year before 2025 is before coverage for the cross-border duties and for the CAM duty. -/
 theorem art219_220s8_rules_block_income_before_coverage :
