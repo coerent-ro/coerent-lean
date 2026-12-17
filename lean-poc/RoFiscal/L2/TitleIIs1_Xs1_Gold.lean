@@ -426,11 +426,14 @@ def bankTaxRateByDay (d : Day) (priorYearObs : List MarketShareObservation) : Ve
     .blocked (.outOfScope 4601)
 
 /-- Fiscal-year-bound `Art. 46^1(1)` rate selector (D1 resolution):
+    - A reference day before `bankWindowStart` is before coverage, whatever the other facts say.
     - Rejects any reference day outside `[fy.startDay, fy.endDayExcl)` as `.blocked (.conflict 4601 16)`.
     - Applies the verbatim `Art. 46^1(1)` calendar window `[2025-01-01, 2026-12-31]` to `d`
       (so within modified FY `2026-07-01..2027-06-30`, `2026-09-30` is in-window while `2027-03-31` is `.outOfScope 4601`). -/
 def bankTaxRateForFY (fy : FiscalYear) (d : Day) (priorYearObs : List MarketShareObservation) : Verdict Rate :=
-  if !dayInFiscalYear fy d then
+  if d < bankWindowStart then
+    .blocked (.beforeCoverage bankWindowStart)
+  else if !dayInFiscalYear fy d then
     .blocked (.conflict 4601 16)
   else
     bankTaxRateByDay d priorYearObs
@@ -545,10 +548,12 @@ def bankTaxEffectiveDeadlineForFY (fy : FiscalYear) (q : Quarter)
     (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
   centralBudgetEffectiveDeadline (bankTaxNominalDeadlineForFY fy q) holidays
 
-/-- End-to-end single-period `Art. 46^1` evaluator. -/
+/-- End-to-end single-period `Art. 46^1` evaluator. A reference day before `bankWindowStart` is before
+    coverage, whatever the other facts say. -/
 def evalBankTurnoverTax (entity : BankEntityKind) (fy : FiscalYear) (refDay : Day)
     (priorYearObs : List MarketShareObservation) (c : BankTurnoverComponents) : Verdict Rat :=
-  if !entity.inScope then .value 0
+  if refDay < bankWindowStart then .blocked (.beforeCoverage bankWindowStart)
+  else if !entity.inScope then .value 0
   else match bankTaxRateForFY fy refDay priorYearObs with
     | .value r => .value (bankTurnoverTax r c)
     | .blocked b => .blocked b
@@ -563,6 +568,7 @@ structure BankQuarterlyResult where
 deriving DecidableEq
 
 /-- End-to-end quarterly `Art. 46^1(1), (4), (4^1)` evaluator (B1 & D1 resolution):
+    - A reference day before `bankWindowStart` is before coverage, whatever the other facts say.
     - Rejects mismatched `(fy, q, refDay)` as `.blocked (.conflict 4601 q.toNat)`.
     - Applies `Art. 46^1(1)` calendar window `[2025-01-01, 2026-12-31]` to `refDay`.
     - When a modified fiscal year spans calendar years `2025 -> 2026` (`fy.startDay < 2026-01-01 ∧ 2026-01-01 ≤ refDay`),
@@ -583,7 +589,9 @@ def evalBankQuarterlyTax (entity : BankEntityKind) (fy : FiscalYear) (q : Quarte
     (priorQuartersTaxBani : Option Rat := none)
     (turnover2026 : Option BankTurnoverComponents := none)
     (prior2024Obs : Option (List MarketShareObservation) := none) : Verdict BankQuarterlyResult :=
-  if !dayInQuarter fy q refDay then
+  if refDay < bankWindowStart then
+    .blocked (.beforeCoverage bankWindowStart)
+  else if !dayInQuarter fy q refDay then
     .blocked (.conflict 4601 q.toNat)
   else if !entity.inScope then
     .value { appliedRate := none, taxableBaseBani := 0, cumulativeTaxBani := 0, taxDueBani := 0 }
@@ -1047,6 +1055,7 @@ def evalIcasCumulativeTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (f
         | _ => icasFromRawBase (icasRawBaseBani ind) negPolicy
 
 /-- End-to-end itemised ICAS evaluator enforcing `Art. 46^2(1^1), (2), (7), (8)` in-engine (Div 5, B4, D3–D5):
+    - A quarter that ends before `icasFirstCoveredDay` is before coverage, whatever the other facts say.
     - Requires `foreignSupplies = some _` for `.foreignWithoutPE` (blocks `.missing [.transitionalAct 460201]` on `none`, B4!).
     - Excludes ANRE-regulated foreign supplies (`!s.isAnreRegulated`, D3) and line-level `energyRegulated` items.
     - Filters assets by `[cutoff, quarterEnd]`, `eligibleByOmfOrder`, and mutually exclusive `includedInIndicatorI` (D4).
@@ -1059,15 +1068,13 @@ def evalIcasFromItems (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy : 
     (mixedPolicy : Option Para1_sup3_MixedPolicy := none)
     (negPolicy : NegativeBasePolicy := .floorAtZero) : Verdict Rat :=
   let periodEndDay := (fyQuarterBounds fy q).2
+  if periodEndDay < icasFirstCoveredDay then .blocked (.beforeCoverage icasFirstCoveredDay) else
   Core.Verdict.bind (evalIcasLiability st prof fy mixedPolicy) fun regOpt =>
     match regOpt with
     | none => .value 0
     | some .priorArt18_sup3_OG3 => .blocked (.missing [.historicalText 1803 0])
     | some regime =>
-        if fy.isModified && fy.startYear == 2024 && fy.endYear == 2025 &&
-           decide (periodEndDay < icasFirstCoveredDay) then
-          .blocked (.beforeCoverage icasFirstCoveredDay)
-        else match icasIaCutoffDay fy modFy2025StartDay with
+        match icasIaCutoffDay fy modFy2025StartDay with
           | .blocked b => .blocked b
           | .ask _ _ _ => .blocked (.outOfScope 4602)
           | .value cutoff =>
@@ -1354,9 +1361,8 @@ Adjudicated resolutions integrated:
 - **Div 11**: a tax year before `titleXs1FirstCoveredYear` ALWAYS returns `.blocked titleXs1BeforeCoverage`,
   because the corpus holds no `Art. 500^2` wording before 1 January 2025. The rate of a covered year comes from
   the schedule `highValueGoodsTaxRate`: `0.3%` for 2025 and `0.9%` from 2026 (`Legea 239/2025 Art. XII pct. 51`).
-- **Div 12**: Co-owned residential buildings (`0 < shareNum < shareDen`) block with `.blocked (.disputed 50002)`
-  when `policy = none`, support explicit `CoOwnershipPolicy` (`proRataBuildingExcess` vs `perOwnerShareThreshold`),
-  and guard `shareNum = 0` -> `.value 0`.
+- **Div 12**: A co-owner of a residential building (`0 < shareNum < shareDen`) owes its share of the tax on the
+  building's excess over 2,500,000 lei (`Art. 500^2(a)`), and `shareNum = 0` -> `.value 0`.
 - **Div 7**: Expose BOTH nominal deadlines (`May 30`, `Sep 30`, `Dec 31`) AND `CPFBridge` rolled effective deadlines!
 -/
 
@@ -1388,14 +1394,6 @@ theorem titleXs1_coverage_starts_with_the_rate_schedule :
 inductive TitleXs1TaxpayerKind where
   | individual
   | legalPerson
-deriving DecidableEq, Repr
-
-/-- Explicit co-ownership allocation policy for `proprietate comuna` (`Art. 500^1(1) lit. a)` & `Art. 500^2 lit. a)`).
-    Note (M1): `Art. 500^2(a)` describes a building-level difference; `perOwnerShareThreshold` is an alternative
-    sensitivity scenario until supported by an explicit statutory or methodological source. -/
-inductive CoOwnershipPolicy where
-  | proRataBuildingExcess   -- rate * max(0, V_comm - 2.5M) * share (building-level difference allocated pro-rata)
-  | perOwnerShareThreshold  -- scenario: rate * max(0, share * V_comm - 2.5M) (reapplies threshold to owner share)
 deriving DecidableEq, Repr
 
 /-- Mandatory 5-element local tax authority notification (`Art. 500^1(1) lit. a) pct. 1-5` & `(2)`). -/
@@ -1484,23 +1482,16 @@ def HighValueBuilding.shareRat (b : HighValueBuilding) : Rat :=
 def buildingExcessBani (taxableValueBani : Nat) : Rat :=
   RatUtil.clampNonneg ((taxableValueBani : Rat) - (buildingLuxuryThresholdBani : Rat))
 
-def buildingSpecialTaxWithPolicy (r : Rate) (taxableValueBani : Nat) (share : Rat)
-    (policy : CoOwnershipPolicy) : Rat :=
-  match policy with
-  | .proRataBuildingExcess =>
-      r.toRat * (buildingExcessBani taxableValueBani * share)
-  | .perOwnerShareThreshold =>
-      r.toRat * RatUtil.clampNonneg ((taxableValueBani : Rat) * share - (buildingLuxuryThresholdBani : Rat))
-
 /-- Exact Gold evaluator for residential building special tax (`Arts. 500^1(1)(a), 500^2(a), 500^3(1)` — D8):
     - `taxYear < titleXs1FirstCoveredYear`: `.blocked titleXs1BeforeCoverage`, before any other fact.
     - Definite non-taxpayer (legal person, non-residential, foreign, not owned Dec 31, `shareNum = 0`,
       or Art. 457 `V ≤ 2,500,000 lei`): `.value 0` (even without notice!).
     - In-scope building with `communicatedTaxableValueBani = none`: cleanly BLOCKS with
       `.blocked (.missing [.transitionalAct 50002])` (per verbatim `Art. 500^2(a)` communicated value!).
-    - In-scope building with `some commVal`: computes `rate * max(0, commVal - 2,500,000 lei)`! -/
+    - In-scope building with `some commVal`: computes `rate * max(0, commVal - 2,500,000 lei)`, and for a
+      co-owner (`proprietate comună`, `Art. 500^1(1) lit. a)`) its share of that amount: `Art. 500^2(a)` taxes
+      "diferenței dintre valoarea impozabilă a clădirii comunicată ... și plafonul de 2.500.000 lei". -/
 def evalBuildingSpecialTax (taxYear : Nat) (b : HighValueBuilding)
-    (policy : Option CoOwnershipPolicy := none)
     (communicatedTaxableValueBani : Option Nat := b.communicatedTaxableValueBani) : Verdict Rat :=
   if taxYear < titleXs1FirstCoveredYear then
     .blocked titleXs1BeforeCoverage
@@ -1524,9 +1515,8 @@ def evalBuildingSpecialTax (taxYear : Nat) (b : HighValueBuilding)
                 | .value r =>
                     if b.shareNum == b.shareDen then
                       .value (r.toRat * buildingExcessBani commVal)
-                    else match policy with
-                      | some p => .value (buildingSpecialTaxWithPolicy r commVal b.shareRat p)
-                      | none => .blocked (.disputed 50002)
+                    else
+                      .value (r.toRat * (buildingExcessBani commVal * b.shareRat))
 
 /-- Passenger car record (`Art. 500^1(1) lit. b)`). -/
 structure HighValueCar where
@@ -1655,6 +1645,7 @@ structure IcasTaxQuote where
 deriving DecidableEq, Repr
 
 /-- Public `Ask RoFiscal` entrypoint for `Art. 46^2` oil & gas ICAS turnover tax (itemised engine, B2–B4 & D2–D5):
+    - A quarter that ends before `icasFirstCoveredDay` is before coverage, whatever the other facts say.
     - Uses `0` prior tax in `Q1`, and requires explicit `priorQuartersTaxBani = some _` in `Q2–Q4`
       (blocking `.missing [.transitionalAct 460204]` on `none`, per `Art. 46^2(4)`, B2!).
     - Computes deadlines from actual modified-FY quarter ends and verbatim `Art. 42(1)` `25 June 2027` Q4 (B3!).
@@ -1669,6 +1660,7 @@ def askIcasTurnoverTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy :
     (negPolicy : NegativeBasePolicy := .floorAtZero)
     (holidays : List Day := roHolidays2025_2032) : Verdict IcasTaxQuote :=
   let periodEndDay := (fyQuarterBounds fy q).2
+  if periodEndDay < icasFirstCoveredDay then .blocked (.beforeCoverage icasFirstCoveredDay) else
   Core.Verdict.bind (evalIcasLiability st prof fy mixedPolicy) fun regOpt =>
     match regOpt with
     | none =>
@@ -1680,10 +1672,6 @@ def askIcasTurnoverTax (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fy :
     | some .priorArt18_sup3_OG3 =>
         .blocked (.missing [.historicalText 1803 0])
     | some reg =>
-        if fy.isModified && fy.startYear == 2024 && fy.endYear == 2025 &&
-           decide (periodEndDay < icasFirstCoveredDay) then
-          .blocked (.beforeCoverage icasFirstCoveredDay)
-        else
           let priorTaxVerdict : Verdict Rat :=
             match q with
             | .q1 => .value 0
@@ -1745,10 +1733,9 @@ deriving DecidableEq, Repr
 /-- Public `Ask RoFiscal` entrypoint for `Arts. 500^1–500^3` high-value residential building special tax (D8):
     uses `communicatedTaxableValueBani` (per verbatim `Art. 500^2(a)`), blocking if `none` for in-scope buildings! -/
 def askBuildingSpecialTax (taxYear : Nat) (b : HighValueBuilding)
-    (policy : Option CoOwnershipPolicy := none)
     (communicatedTaxableValueBani : Option Nat := b.communicatedTaxableValueBani)
     (holidays : List Day := roHolidays2025_2032) : Verdict LuxuryTaxQuote :=
-  match evalBuildingSpecialTax taxYear b policy communicatedTaxableValueBani,
+  match evalBuildingSpecialTax taxYear b communicatedTaxableValueBani,
         buildingSpecialTaxEffectiveDeadline taxYear holidays with
   | .value tax, .value eff =>
       .value {
@@ -1817,8 +1804,10 @@ theorem bankRate_sunset_2027_blocked (d : Day) (obs : List MarketShareObservatio
 theorem bank_and_icas_before_2025_are_before_coverage (st : IcasEntityStatus) (prof : IcasQuarterProfile)
     (ind : IcasIndicators) :
     bankTaxRateByDay (ymd 2024 12 31) [] = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalBankTurnoverTax .nonCreditInstitution (calendarFY 2024) (ymd 2024 9 30) [] zeroBankTurnover =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalIcasCumulativeTax st prof (calendarFY 2024) ind = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
-  refine ⟨by decide +kernel, ?_⟩
+  refine ⟨by decide +kernel, by decide +kernel, ?_⟩
   unfold evalIcasCumulativeTax evalIcasLiability icasTemporalApplicability calendarFY
   simp [Core.Verdict.bind, icasFirstCoveredDay]
 
@@ -1828,8 +1817,10 @@ theorem bank_and_icas_before_2025_are_before_coverage (st : IcasEntityStatus) (p
 theorem bankRate_fy_2027_day_blocked (fy : FiscalYear) (d : Day)
     (obs : List MarketShareObservation) (hin : dayInFiscalYear fy d = true) (h27 : ymd 2027 1 1 ≤ d) :
     bankTaxRateForFY fy d obs = .blocked (.outOfScope 4601) := by
+  have hcov : ¬ d < bankWindowStart :=
+    Int.not_lt.mpr (Int.le_trans (show bankWindowStart ≤ ymd 2027 1 1 by decide +kernel) h27)
   unfold bankTaxRateForFY
-  simp only [hin, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+  simp only [hcov, hin, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
   exact bankRate_sunset_2027_blocked d obs h27
 
 /-- Quarterly telescoping identity (`Art. 46^1(4)` & `Art. 46^2(4)`). -/
@@ -1960,50 +1951,12 @@ theorem titleXs1_rate_tripled_2026 :
       r26.toRat = 3 * r25.toRat :=
   ⟨⟨3, 1000, by decide⟩, ⟨9, 1000, by decide⟩, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
-/-- Sole-owned residential building co-ownership policy agreement (`share = 1`). -/
-theorem buildingSpecialTax_sole_owner_policies_agree (r : Rate) (v : Nat) :
-    buildingSpecialTaxWithPolicy r v 1 .proRataBuildingExcess =
-      buildingSpecialTaxWithPolicy r v 1 .perOwnerShareThreshold := by
-  unfold buildingSpecialTaxWithPolicy buildingExcessBani
-  simp [Rat.mul_one]
-
-/-- Universal co-ownership ordering: for any `s ∈ [0, 1]`, `perOwnerShareThreshold ≤ proRataBuildingExcess`. -/
-theorem buildingSpecialTax_perOwner_le_proRata (r : Rate) (v : Nat) (s : Rat)
-    (hs0 : 0 ≤ s) (hs1 : s ≤ 1) :
-    buildingSpecialTaxWithPolicy r v s .perOwnerShareThreshold ≤
-      buildingSpecialTaxWithPolicy r v s .proRataBuildingExcess := by
-  unfold buildingSpecialTaxWithPolicy buildingExcessBani
-  apply rat_mul_le_mul_of_nonneg_left (rate_toRat_nonneg r)
-  have hT_nonneg : (0 : Rat) ≤ (buildingLuxuryThresholdBani : Rat) := by decide +kernel
-  have hsT_le_T : (buildingLuxuryThresholdBani : Rat) * s ≤ (buildingLuxuryThresholdBani : Rat) := by
-    have h1 := rat_mul_le_mul_of_nonneg_left hT_nonneg hs1
-    simpa [Rat.mul_one] using h1
-  have hlin : (v : Rat) * s - (buildingLuxuryThresholdBani : Rat) ≤
-      ((v : Rat) - (buildingLuxuryThresholdBani : Rat)) * s := by
-    grind
-  unfold RatUtil.clampNonneg
-  split
-  · next _ =>
-      split
-      · exact hlin
-      · next hneg =>
-          have hle0 : ((v : Rat) - (buildingLuxuryThresholdBani : Rat)) ≤ 0 :=
-            Rat.le_of_lt (Rat.not_le.mp hneg)
-          have hprod_le0 : ((v : Rat) - (buildingLuxuryThresholdBani : Rat)) * s ≤ 0 := by
-            have := rat_mul_le_mul_of_nonneg_left hs0 hle0
-            grind
-          rw [Rat.zero_mul]
-          exact Rat.le_trans hlin hprod_le0
-  · split
-    · next hbase => exact Rat.mul_nonneg hbase hs0
-    · rw [Rat.zero_mul]; exact Rat.le_refl
-
 /-- Universal 2026-vs-2025 exact tripling theorem for sole-owned residential buildings with a communicated
     local-authority value (`Legea nr. 239/2025`, `Art. 500^2(a)`). -/
 theorem buildingSpecialTax_sole_tripled_2026_vs_2025 (b : HighValueBuilding) (commVal : Nat)
     (hsole : b.shareNum = b.shareDen) (hValidNotice : b.localNotificationInvalid = false) :
-    match evalBuildingSpecialTax 2025 b none (some commVal),
-          evalBuildingSpecialTax 2026 b none (some commVal) with
+    match evalBuildingSpecialTax 2025 b (some commVal),
+          evalBuildingSpecialTax 2026 b (some commVal) with
     | .value t25, .value t26 => t26 = 3 * t25
     | _, _ => False := by
   obtain ⟨r25, r26, hr25, hr26, htripled⟩ := titleXs1_rate_tripled_2026
@@ -2173,7 +2126,9 @@ theorem regression_div_06_og3_2025_straddling_modified_fy :
     evalIcasLiability (.roLegalPerson false) prof mod24 =
       .ask .priorScopeOG3 (.value (some .priorArt18_sup3_OG3)) (.value (some .general)) ∧
     evalIcasFromItems (.roLegalPerson false) prof mod24 .q3 [⟨100000, false⟩] [] [] =
-      .ask .priorScopeOG3 (.blocked (.missing [.historicalText 1803 0])) (.value (500 : Rat)) := by
+      .ask .priorScopeOG3 (.blocked (.missing [.historicalText 1803 0])) (.value (500 : Rat)) ∧
+    evalIcasFromItems (.roLegalPerson false) prof mod24 .q2 [⟨100000, false⟩] [] [] =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- **Regression Div 7**: Parameterized Q4 ICAS deadline (blocking when omitted for modified FY!),
@@ -2251,7 +2206,7 @@ theorem regression_div_11_titleXs1_2024_and_pre2024 :
     evalCarSpecialTax 2026 car = .value (180000 : Rat) := by
   decide +kernel
 
-/-- **Regression Div 12**: Co-owned residential building blocks `.disputed 50002` without policy,
+/-- **Regression Div 12**: a half owner of a 4,000,000 lei building owes 0.9% of half the 1,500,000 lei excess,
     zero-share returns `0`, representative joint liability is derived, BNR `none` blocks, and
     exact `+30` day guarantee execution boundary holds! -/
 theorem regression_div_12_coownership_rep_and_bnr :
@@ -2264,10 +2219,8 @@ theorem regression_div_12_coownership_rep_and_bnr :
     let zeroShareHome : HighValueBuilding :=
       { coHome with shareNum := 0, share_le_one := by omega }
     let bnr2025 : BnrRate := { ron4 := bnr2025CloseEurRon4, pos := by decide +kernel }
-    evalBuildingSpecialTax 2026 coHome none = .blocked (.disputed 50002) ∧
-    evalBuildingSpecialTax 2026 coHome (some .proRataBuildingExcess) = .value (675000 : Rat) ∧
-    evalBuildingSpecialTax 2026 coHome (some .perOwnerShareThreshold) = .value 0 ∧
-    evalBuildingSpecialTax 2026 zeroShareHome none = .value 0 ∧
+    evalBuildingSpecialTax 2026 coHome = .value (675000 : Rat) ∧
+    evalBuildingSpecialTax 2026 zeroShareHome = .value 0 ∧
     IcasFiscalRepresentative.boundAndJointlyLiable ⟨true, true, true⟩ = true ∧
     IcasFiscalRepresentative.boundAndJointlyLiable ⟨true, true, false⟩ = false ∧
     icasGuaranteeBaniVerdict none = .blocked (.missing [.bnrFixingCloseFY]) ∧
@@ -2549,7 +2502,7 @@ theorem audit_regression_D8_building_communicated_notice_value :
     askBuildingSpecialTax 2026 notifiedBuilding =
       .value { taxDueBani := 450000, nominalDeadline := ymd 2026 9 30,
                effectiveDeadline := ymd 2026 9 30, administration := stateBudgetAnafAdmin } ∧
-    askBuildingSpecialTax 2026 rawBuilding none (some 300000000) =
+    askBuildingSpecialTax 2026 rawBuilding (some 300000000) =
       .value { taxDueBani := 450000, nominalDeadline := ymd 2026 9 30,
                effectiveDeadline := ymd 2026 9 30, administration := stateBudgetAnafAdmin } := by
   decide +kernel
@@ -2807,9 +2760,9 @@ theorem audit_G15_defective_local_tax_notification_rejected :
     evalBuildingSpecialTax 2026 (home.withNotification validNote) = .value 450000 ∧
     -- G15 V2 closure: supplying defective notice's 3m value as optional override STILL blocks!
     -- Only a replacement formally valid notification clears `localNotificationInvalid`.
-    evalBuildingSpecialTax 2026 (home.withNotification defectiveAll) none (some defectiveAll.communicatedTaxableValueBani) =
+    evalBuildingSpecialTax 2026 (home.withNotification defectiveAll) (some defectiveAll.communicatedTaxableValueBani) =
       .blocked blockerInvalidLocalTaxNotification ∧
-    askBuildingSpecialTax 2026 (home.withNotification defectiveAll) none (some defectiveAll.communicatedTaxableValueBani) =
+    askBuildingSpecialTax 2026 (home.withNotification defectiveAll) (some defectiveAll.communicatedTaxableValueBani) =
       .blocked blockerInvalidLocalTaxNotification ∧
     evalBuildingSpecialTax 2026 ((home.withNotification defectiveAll).withNotification validNote) = .value 450000 := by
   decide +kernel

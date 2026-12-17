@@ -8,6 +8,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
 import RoFiscal.L1.Resolve
 import RoFiscal.Parameters.Companies
+import RoFiscal.Parameters.ExchangeRates
 
 namespace RoFiscal.L2.Art13_19_Gold
 
@@ -606,7 +607,10 @@ def imcaFirstCoveredYear : Nat := 2025
     The closing exchange rate and prior turnover concern the entire preceding financial year.
     A fiscal year before `imcaFirstCoveredYear` is before coverage, whatever the other facts say. The rate
     (`minimumTurnoverTaxRate`, in percent here) and the euro scope amount (`minimumTurnoverTaxScopeTurnover`)
-    are those in force on 1 January of the start year: 1% for 2025 and 0.5% for 2026 (`Art. 18^1(16)`). -/
+    are those in force on 1 January of the start year: 1% for 2025 and 0.5% for 2026 (`Art. 18^1(16)`).
+    The exchange rate is the one "valabil la închiderea exercițiului financiar în care s-au înregistrat
+    veniturile" (`Art. 18^1(1)`): for a calendar fiscal year the stored BNR rate of the day before it starts,
+    which a given rate never replaces; for a modified fiscal year the rate the caller gives. -/
 def evalArt18s1Imca2026RateScopeCreditsAndGroup (f : Art18s1ImcaFacts) : Verdict Art18s1ImcaResult :=
   if f.fiscalYearStartYear < imcaFirstCoveredYear then
     .blocked (.beforeCoverage (ymd imcaFirstCoveredYear 1 1))
@@ -619,7 +623,12 @@ def evalArt18s1Imca2026RateScopeCreditsAndGroup (f : Art18s1ImcaFacts) : Verdict
     match Parameters.Companies.minimumTurnoverTaxRate.on firstDay,
       Parameters.Companies.minimumTurnoverTaxScopeTurnover.on firstDay with
     | .inForce (some rate) _, .inForce (some scopeEur) _ =>
-        match f.priorYearTurnoverVtMinusVsLei, f.priorFyClosingEurRate with
+        let closingFx : Verdict (Option Rat) :=
+          if f.isModifiedFiscalYear then .value f.priorFyClosingEurRate
+          else (Parameters.ExchangeRates.bnrYearEndEurRate.eval (firstDay - 1)).map
+            fun (ron4 : Nat) => some ((ron4 : Rat) / 10000)
+        closingFx.bind fun fx? =>
+        match f.priorYearTurnoverVtMinusVsLei, fx? with
         | some prior, some fx =>
             if prior < 0 || fx ≤ 0 then .value { status := .invalidInput }
             else if prior ≤ (scopeEur : Rat) * fx then .value (outsideImca .outsideImcaTurnoverBelow50MEurOrArt15)
@@ -1061,6 +1070,28 @@ theorem art13_19_concrete_regressions :
     ret.imcaRecalculationAndRectifyingReturnRequired = .yes ∧
     err19.applicableAdjustmentYearArt19_3 = some 2024 ∧
     err19.cpfRectifyingReturnRequiredArt19_3_a = .yes := by
+  decide +kernel
+
+/-- `Art. 18^1(1)`: for a calendar fiscal year the scope reads the stored BNR rate of 31 December of the year
+    before (4.9741 lei for 2025), and a given rate does not replace it. A FY2025 taxpayer with a previous
+    turnover of 250,000,000 lei is above the 248,705,000 lei scope, with or without a given rate of 5. -/
+theorem imca_scope_reads_the_stored_rate :
+    let f (fx : Option Rat) : Art18s1ImcaFacts := {
+      isModifiedFiscalYear := false, fiscalYearStartYear := 2025, fiscalYearEndYear := 2025
+      isArt15ExcludedEntity := false, isFiscalGroup := false, paymentMode := .quarterlySystemArt18s1_1_8_a
+      priorYearTurnoverVtMinusVsLei := some 250000000, priorFyClosingEurRate := fx
+      regulatedOrLicensedByAnreArt18s1_14 := some false
+      allGroupMembersCommunicatedIndividualImcaArt18s1_8 := none
+      ytdVtLei := some 100000000, ytdVsTotalLei := some 0, ytdILei := some 0, ytdALei := some 0
+      grossOrdinaryCitBeforeCreditsLei := some 0, comparisonSponsorshipAndPatronageLeiArt18s1_5 := some 0
+      comparisonSpecialLawDeductionsLeiArt18s1_5 := some 0, cumulativeAdvancesPaidQ1ToQ3LeiArt18s1_6 := none
+      oug153ReductionLeiArt18s1_9 := some 0, accountingTurnoverForImcaSponsorshipLei := some 0
+      imcaSponsorshipOrPatronageAmountLei := some 0, sponsorshipBeneficiaryIsNonProfitOrCult := none
+      beneficiaryInAnafRegistryAtContractDateArt18s1_11 := none, eligibleRdProjectExpensesArt20Lei := some 0 }
+    (evalArt18s1Imca2026RateScopeCreditsAndGroup (f (some 5))).map (·.grossImcaBeforeCreditsLei) =
+      .value (.determined 1000000) ∧
+    (evalArt18s1Imca2026RateScopeCreditsAndGroup (f none)).map (·.grossImcaBeforeCreditsLei) =
+      .value (.determined 1000000) := by
   decide +kernel
 
 end RoFiscal.L2.Art13_19_Gold

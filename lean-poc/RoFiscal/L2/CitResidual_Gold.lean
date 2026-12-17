@@ -2,6 +2,7 @@
 -- ABOUTME: Adjudicates all 16 SpecA vs SpecB divergences against primary statutes with 181 kernel-fresh cites, zero defaults, and conservation proofs.
 
 import RoFiscal.Core.Time
+import RoFiscal.Parameters.Companies
 import RoFiscal.L2.TitleIIs1_Xs1_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Core.Money
@@ -1542,21 +1543,22 @@ deriving DecidableEq, Repr
     calendar arithmetic. -/
 def art31FirstCoveredYear : Nat := 2025
 
-/-- The year in which a period recovers losses. A post-opening collapsed liquidation period
-    (`openingFyStartYear < closingYear`) counts as ONE fiscal year, the one after the opening year
-    (`Art. 31(6)`). -/
-def Art31Period.recoveryYear : Art31Period → Nat
+/-- The year whose law answers a period: its own year, or the closure year of a post-opening collapsed
+    liquidation period, as `Art20_31_Gold.evalArt31FiscalLossRecoveryAndSpecialRegimes` does. For the loss
+    horizon that period still counts as one year, the one after the opening year (`Art. 31(6)`). -/
+private def Art31Period.coverageYear : Art31Period → Nat
   | .regularYear y => y
-  | .liquidationCollapsed openY _ => openY + 1
+  | .liquidationCollapsed _ closeY => closeY
 
 /-- `Art. 31(1),(6),(7),(8)` FIFO loss recovery under combined `70%` taxable-profit cap (**U18**):
-    - A recovery year before `art31FirstCoveredYear` is before coverage, whatever the other facts say;
+    - A period whose `Art31Period.coverageYear` is before `art31FirstCoveredYear` is before coverage,
+      whatever the other facts say;
     - Rejects unsorted vintages (`.conflict 3100 100`) and any negative loss amount (`.conflict 3101 3107`);
     - For a post-opening collapsed liquidation period, the entire period from `openingFyStartYear + 1`
-      through closure counts as ONE fiscal year (`Art31Period.recoveryYear`). -/
+      through closure counts as ONE fiscal year. -/
 def evalArt31LossRecoveryInPeriod (period : Art31Period) (taxableProfit : Rat)
     (vs : List LossVintageGold) : Verdict (Rat × List LossVintageGold) :=
-  if period.recoveryYear < art31FirstCoveredYear then
+  if period.coverageYear < art31FirstCoveredYear then
     .blocked (.beforeCoverage (ymd art31FirstCoveredYear 1 1))
   else if !vintagesAscending vs then .blocked (.conflict 3100 100)
   else if vs.any (fun v => decide (v.amount < 0)) then .blocked (.conflict 3101 3107)
@@ -1601,7 +1603,7 @@ deriving DecidableEq, Repr
 def isForeignPeLossRingFenced (s : ForeignPeState) : Bool :=
   !(s.euMember || s.eftaMember) || !s.hasDtt
 
-/-- `Art. 40` strict 5-year carry-forward usability (`origin < y ∧ y ≤ origin + 5`, NO `2024 ≤ y` gate! **D9**). -/
+/-- `Art. 40` strict 5-year carry-forward usability (`origin < y ∧ y ≤ origin + 5`). -/
 def art40LossUsable (v : LossVintageGold) (y : Nat) : Bool :=
   decide (v.year < y ∧ y ≤ v.year + 5)
 
@@ -1615,23 +1617,26 @@ inductive Art40Outcome where
 deriving DecidableEq, Repr
 
 /-- Authoritative `Art. 40` ring-fenced foreign PE loss recovery (**D9**, **B5**):
+    - A recovery year before `art31FirstCoveredYear` is before coverage, whatever the other facts say;
     - Rejects unsorted vintages (`.conflict 4000 100`) and any negative loss amount (`.conflict 4000 101`);
     - When `isForeignPeLossRingFenced s = false` (EU/EFTA + DTT), leaves losses untouched and returns
       `.notRingFencedUseArt31 vs` instead of exhausting them;
-    - When ring-fenced, forbids same-year (`origin = y`), recovers pre-2024 PE losses in pre-2024 years
-      like `2023`, and offsets ONLY same-PE same-source income (domestic RO offset is always `0`). -/
+    - When ring-fenced, forbids same-year (`origin = y`) and offsets ONLY same-PE same-source income
+      (domestic RO offset is always `0`), up to 70% of it: HG nr. 1/2016, Titlul II pct. 40, recovers the loss
+      "conform normelor prevăzute pentru aplicarea art. 31", and `Art. 31(1)` recovers "în limita a 70%". -/
 def evalArt40RingFencedRecovery (s : ForeignPeState) (y : Nat) (sameSourcePeIncome : Rat)
     (vs : List LossVintageGold) : Verdict Art40Outcome :=
-  if !vintagesAscending vs then .blocked (.conflict 4000 100)
+  if y < art31FirstCoveredYear then .blocked (.beforeCoverage (ymd art31FirstCoveredYear 1 1))
+  else if !vintagesAscending vs then .blocked (.conflict 4000 100)
   else if vs.any (fun v => decide (v.amount < 0)) then .blocked (.conflict 4000 101)
   else if !isForeignPeLossRingFenced s then
     .value (.notRingFencedUseArt31 vs)
   else
-    let recov := recoverFifoWith (fun v => art40LossUsable v y) (RatUtil.clampNonneg sameSourcePeIncome) vs
+    let recov := recoverFifoWith (fun v => art40LossUsable v y) (7 / 10 * RatUtil.clampNonneg sameSourcePeIncome) vs
     .value (.ringFenced recov.1 0 recov.2)
 
 /-- Combined `Art. 40` / `Art. 31` foreign PE loss router (**B5**):
-    - Ring-fenced PE (outside EU/EFTA or no DTT) -> `Art. 40` (same-PE only, 5 years, no 70% cap);
+    - Ring-fenced PE (outside EU/EFTA or no DTT) -> `Art. 40` (same-PE only, 5 years, 70% cap);
     - EU/EFTA + DTT PE -> `Art. 31` (70% profit cap, preserving remaining 30%). -/
 def evalForeignPeLoss (s : ForeignPeState) (y : Nat) (taxableProfit : Rat)
     (vs : List LossVintageGold) : Verdict (Bool × Rat × List LossVintageGold) :=
@@ -2041,25 +2046,24 @@ inductive DividendOutcome where
       (paymentRelief : DividendPostCloseRelief)
 deriving DecidableEq, Repr
 
-/-- Historical & 2026+ domestic dividend WHT rate (**B2**):
-    - Depends on `distributionFyStartYear` (calendar OR modified FY start year per `OUG 156/2024 LXV(2)` &
-      `Legea 141/2025 VII(1)(a)`), NOT raw calendar year of approval;
-    - For interim dividends, uses the explicit `interimReportingFyStartYear` (`some 2024` -> `8%` per
-      `OUG 156/2024 LXV(5)`; `some 2025` -> `10%` per `Legea 141/2025 VII(2)`), never subtracting 1 blindly! -/
+/-- Domestic dividend WHT rate of `Art. 43(2)` in percent (**B2**):
+    - The rate `companyDividendTaxRate` in force on 1 January of `distributionFyStartYear`, the start year of the
+      calendar OR modified fiscal year of distribution (`OUG 156/2024 LXV(2)` & `Legea 141/2025 VII(1)(a)`);
+      a year before the stored rates is before coverage.
+    - An interim dividend keeps the rate of the year of its interim statements `interimReportingFyStartYear`:
+      "cota de impozit pe dividende este de 8%" for statements of 2024 (`OUG nr. 156/2024 art. LXV alin. (5)`),
+      and the stored rate of a later year, "10%" for 2025 (`Legea nr. 141/2025 art. VII alin. (2)`). -/
 def dividendWhtRatePct (distributionFyStartYear : Nat)
-    (interimReportingFyStartYear : Option Nat) : Option Nat :=
+    (interimReportingFyStartYear : Option Nat) : Verdict Nat :=
+  let scheduledPct (y : Nat) : Verdict Nat :=
+    (Parameters.Companies.companyDividendTaxRate.eval (ymd y 1 1)).map fun r => r.num * 100 / r.den
+  (scheduledPct distributionFyStartYear).bind fun pct =>
   match interimReportingFyStartYear with
+  | none => .value pct
   | some iy =>
-      if distributionFyStartYear < iy then none
-      else if iy < 2023 then none
-      else if iy ≤ 2024 then some 8
-      else if iy == 2025 then some 10
-      else some 16
-  | none =>
-      if distributionFyStartYear < 2023 then none
-      else if distributionFyStartYear ≤ 2024 then some 8
-      else if distributionFyStartYear == 2025 then some 10
-      else some 16
+      if distributionFyStartYear < iy then .blocked (.outOfScope 4302)
+      else if iy == 2024 then .value 8
+      else scheduledPct iy
 
 /-- `Art. 43(4)` exemption predicate for snapshot `snap` at reference date `ref`. -/
 def dividendWhtExemptAt (snap : DividendSnapshot) (ref : CDate) : Verdict Bool :=
@@ -2087,9 +2091,7 @@ private def nominalDividendWht (inp : DividendInput) : Verdict DividendOutcome :
       | none => false
     if badInterim then .blocked (.conflict 4300 200)
     else
-      match dividendWhtRatePct inp.approvalFyFirstDay.y inp.interimReportingFyStartYear with
-      | none => .blocked (.outOfScope 4302)
-      | some pct =>
+      Core.Verdict.bind (dividendWhtRatePct inp.approvalFyFirstDay.y inp.interimReportingFyStartYear) fun pct =>
           let tax : Rat := inp.gross * (pct : Rat) / 100
           let closeDl : CDate := CDate.dayOfMonthAfter inp.approvalFyLastDay.y inp.approvalFyLastDay.m 1 25
           match inp.paid with
@@ -2760,8 +2762,8 @@ theorem gold_D9_art40_ring_fenced_invariants (s : ForeignPeState) (y : Nat) (inc
     (vs : List LossVintageGold) :
     (∀ samePe domRo rem,
       evalArt40RingFencedRecovery s y inc vs = .value (.ringFenced samePe domRo rem) →
-      isForeignPeLossRingFenced s = true ∧ domRo = 0 ∧ 0 ≤ samePe ∧ samePe ≤ RatUtil.clampNonneg inc) ∧
-    (isForeignPeLossRingFenced s = false → vintagesAscending vs = true →
+      isForeignPeLossRingFenced s = true ∧ domRo = 0 ∧ 0 ≤ samePe ∧ samePe ≤ 7 / 10 * RatUtil.clampNonneg inc) ∧
+    (art31FirstCoveredYear ≤ y → isForeignPeLossRingFenced s = false → vintagesAscending vs = true →
       vs.any (fun v => decide (v.amount < 0)) = false →
       evalArt40RingFencedRecovery s y inc vs = .value (.notRingFencedUseArt31 vs)) ∧
     (∀ amt, art40LossUsable ⟨y, amt⟩ y = false) := by
@@ -2774,16 +2776,18 @@ theorem gold_D9_art40_ring_fenced_invariants (s : ForeignPeState) (y : Nat) (inc
       · simp at h
       · split at h
         · simp at h
-        · rename_i hrf
-          have hrfTrue : isForeignPeLossRingFenced s = true := by
-            cases hfv : isForeignPeLossRingFenced s <;> simp [hfv] at hrf ⊢
-          simp only [Verdict.value.injEq, Art40Outcome.ringFenced.injEq] at h
-          rcases h with ⟨hsame, hdom, _⟩
-          subst hsame; subst hdom
-          have hi : 0 ≤ RatUtil.clampNonneg inc := by unfold RatUtil.clampNonneg; split <;> grind
-          exact ⟨hrfTrue, rfl, gold_recoverFifoWith_bounded _ vs (RatUtil.clampNonneg inc) hi⟩
-  · intro hrf hasc hnonneg
-    simp [evalArt40RingFencedRecovery, hrf, hasc, hnonneg]
+        · split at h
+          · simp at h
+          · rename_i hrf
+            have hrfTrue : isForeignPeLossRingFenced s = true := by
+              cases hfv : isForeignPeLossRingFenced s <;> simp [hfv] at hrf ⊢
+            simp only [Verdict.value.injEq, Art40Outcome.ringFenced.injEq] at h
+            rcases h with ⟨hsame, hdom, _⟩
+            subst hsame; subst hdom
+            have hi : 0 ≤ RatUtil.clampNonneg inc := by unfold RatUtil.clampNonneg; split <;> grind
+            exact ⟨hrfTrue, rfl, gold_recoverFifoWith_bounded _ vs (7 / 10 * RatUtil.clampNonneg inc) (by grind)⟩
+  · intro hy hrf hasc hnonneg
+    simp [evalArt40RingFencedRecovery, Nat.not_lt.mpr hy, hrf, hasc, hnonneg]
   · intro amt
     simp [art40LossUsable]
 
@@ -2943,11 +2947,11 @@ theorem gold_adjudications_D7_to_D12 :
     -- D8: Art. 23 lit. c) disposed bonus shares & lit. f) realized IFRS FV gain are taxable
     evalArt23NonTaxable (.bonusShares true false) = .value false ∧
     evalArt23NonTaxable (.fairValueInvestmentPropertyOrBio true) = .value false ∧
-    -- D9 + B5: Art. 40 forbids same-year (2026->2026) AND recovers pre-2024 PE loss in 2023 (2020->2023)!
+    -- D9 + B5: Art. 40 forbids same-year (2026->2026); a 2023 recovery is before coverage
     evalArt40RingFencedRecovery ⟨false, false, false⟩ 2026 100 [⟨2026, 100⟩] =
       .value (.ringFenced 0 0 [⟨2026, 100⟩]) ∧
     evalArt40RingFencedRecovery ⟨false, false, false⟩ 2023 100 [⟨2020, 100⟩] =
-      .value (.ringFenced 100 0 [⟨2020, 0⟩]) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- D10: Art. 40^8 does not deny when deductibleInBoth = false
     evalArt40_sup8_DualResidence true false true (some true) (some false) 100 = .value 0 ∧
     -- D11: Art. 41(10^1) Q1 accounting profit gated to 2026+ (2025 uses 1/4 * prior * CPI = 105,000)
@@ -2967,7 +2971,7 @@ theorem gold_adjudications_D13_to_D16 :
     evalDividendWht ⟨1000, ⟨2026, 4, 20⟩, ⟨2026, 1, 1⟩, ⟨2026, 12, 31⟩, none, none,
         some ⟨⟨true, true⟩, ⟨true, true⟩, ⟨15, ⟨2020, 1, 1⟩⟩, false⟩, none⟩ =
       .value .noJan25TaxDeferredToPayment ∧
-    dividendWhtRatePct 2026 (some 2025) = some 10 ∧
+    dividendWhtRatePct 2026 (some 2025) = .value 10 ∧
     -- D14 + U15: Art. 45(21^3) 5,000 lei inclusive when held at cutoff + Art. 45(21^1) exact 15/2 = 7.5 months
     evalArt45_21_sup3_LowValueMonthly (some true) 5000 1200 24 = .value 50 ∧
     imcaAssetRetentionMonths 15 = 15 / 2 ∧
@@ -3008,9 +3012,10 @@ theorem gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed :
     -- 2025 interim paid/regularized in 2025 or 2026 -> 10% (NOT 8%!), 2024 interim -> 8%
     evalDividendWht ⟨1000, ⟨2026, 2, 2⟩, ⟨2025, 4, 1⟩, ⟨2026, 3, 31⟩, none, some ⟨2026, 2, 5⟩, none, some snap5⟩ =
       .value (.taxDue 10 100 ⟨2026, 3, 25⟩) ∧
-    dividendWhtRatePct 2025 (some 2025) = some 10 ∧
-    dividendWhtRatePct 2026 (some 2025) = some 10 ∧
-    dividendWhtRatePct 2025 (some 2024) = some 8 ∧
+    dividendWhtRatePct 2025 (some 2025) = .value 10 ∧
+    dividendWhtRatePct 2026 (some 2025) = .value 10 ∧
+    dividendWhtRatePct 2025 (some 2024) = .value 8 ∧
+    dividendWhtRatePct 2024 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- B3: 20,000 casino (0 profit -> 1,000 floor) + 80,000 ordinary (10,000 profit -> 1,600) = 2,600 (NOT 5,000!)
     evalNonprofitArt15 ⟨0, 100000, some 5, 20000, some 10000, some 0⟩ =
       .value ⟨75000, 0, 0, 0, 100000, 80000, 20000, 1600, 1000, 2600⟩ ∧
@@ -3294,18 +3299,22 @@ theorem gold_recheck_astra63_V01_to_V11_closed :
 /-- **Full Merged-Estate Audit Closure (`BUG 2` & `BUG 3` — `Art. 31(1),(6)-(8)`)**:
     - `BUG 2`: `evalArt31LossRecovery` and `evalArt31LossRecoveryInPeriod` answer a recovery year before
       2025 with `beforeCoverage`, also when the vintages are unsorted (matching
-      `CitIntlPillar2_Gold.recoverLosses`), while `evalArt40RingFencedRecovery` preserves pre-2024
-      Art. 40 foreign PE ring-fencing;
+      `CitIntlPillar2_Gold.recoverLosses`), and so does `evalArt40RingFencedRecovery`; a liquidation
+      period is answered by the law of its closure year;
     - `BUG 3`: negative loss vintages block with `.blocked (.conflict 3101 3107)` in both period modes,
       while zero-amount vintages still succeed. -/
 theorem gold_audit_merged_bug2_bug3_art31_closed :
     evalArt31LossRecovery 2023 1000 [⟨2022, 500⟩] = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt31LossRecoveryInPeriod (.liquidationCollapsed 2022 2023) 1000 [⟨2021, 500⟩] =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt31LossRecoveryInPeriod (.liquidationCollapsed 2023 2025) 1000 [⟨2022, 500⟩] =
+      .value (500, [⟨2022, 0⟩]) ∧
     evalArt31LossRecovery 2024 1000 [⟨2023, 500⟩, ⟨2022, 500⟩] = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt31LossRecovery 2025 1000 [⟨2022, 500⟩] = .value (500, [⟨2022, 0⟩]) ∧
     evalArt40RingFencedRecovery ⟨false, false, false⟩ 2023 100 [⟨2020, 100⟩] =
-      .value (.ringFenced 100 0 [⟨2020, 0⟩]) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt40RingFencedRecovery ⟨false, false, false⟩ 2025 100000 [⟨2024, 100000⟩] =
+      .value (.ringFenced 70000 0 [⟨2024, 30000⟩]) ∧
     evalArt31LossRecovery 2026 1000 [⟨2025, -1⟩] = .blocked (.conflict 3101 3107) ∧
     evalArt31LossRecovery 2026 1000 [⟨2025, -1⟩, ⟨2025, 200⟩] = .blocked (.conflict 3101 3107) ∧
     evalArt31LossRecoveryInPeriod (.liquidationCollapsed 2026 2031) 100 [⟨2024, -1⟩] =
@@ -3317,7 +3326,7 @@ theorem gold_audit_merged_bug2_bug3_art31_closed :
     - Ring-fenced `evalArt40RingFencedRecovery` / `evalForeignPeLoss` reject negative loss vintages
       before FIFO with `.blocked (.conflict 4000 101)`;
     - Non-negative (including zero-amount) vintages recover cleanly under Art. 40's 5-year rule;
-    - Pre-2024 (`y = 2023`) Art. 40 ring-fenced recovery stays intact. -/
+    - A 2023 recovery is before coverage. -/
 theorem gold_audit_merged_v2_art40_negative_loss_closed :
     evalForeignPeLoss ⟨false, false, false⟩ 2026 1000 [⟨2024, -1⟩, ⟨2025, 200⟩] =
       .blocked (.conflict 4000 101) ∧
@@ -3326,7 +3335,7 @@ theorem gold_audit_merged_v2_art40_negative_loss_closed :
     evalForeignPeLoss ⟨false, false, false⟩ 2026 1000 [⟨2024, 0⟩, ⟨2025, 200⟩] =
       .value (true, 200, [⟨2024, 0⟩, ⟨2025, 0⟩]) ∧
     evalForeignPeLoss ⟨false, false, false⟩ 2023 1000 [⟨2020, 300⟩, ⟨2022, 200⟩] =
-      .value (true, 500, [⟨2020, 0⟩, ⟨2022, 0⟩]) := by
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   repeat (first | constructor | decide +kernel)
 
 end RoFiscal.L2.CitResidual_Gold

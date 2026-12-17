@@ -715,7 +715,7 @@
     "RoFiscal.L2.CitResidual_Gold.bankIfrsDebitTranches": {"args": [["debit", "Rat"]], "out": "List[Rat]"},
     "RoFiscal.L2.CitResidual_Gold.citSystemChangeNoticeDue": {"args": [["fyFirst", "RoFiscal.L2.CitResidual_Gold.CDate"], ["modifiedFY", "Bool"]], "out": "RoFiscal.Core.Day"},
     "RoFiscal.L2.CitResidual_Gold.dividendWhtExemptAt": {"args": [["snap", "RoFiscal.L2.CitResidual_Gold.DividendSnapshot"], ["ref", "RoFiscal.L2.CitResidual_Gold.CDate"]], "out": "RoFiscal.Core.Verdict[Bool]"},
-    "RoFiscal.L2.CitResidual_Gold.dividendWhtRatePct": {"args": [["distributionFyStartYear", "Nat"], ["interimReportingFyStartYear", "Option[Nat]"]], "out": "Option[Nat]"},
+    "RoFiscal.L2.CitResidual_Gold.dividendWhtRatePct": {"args": [["distributionFyStartYear", "Nat"], ["interimReportingFyStartYear", "Option[Nat]"]], "out": "RoFiscal.Core.Verdict[Nat]"},
     "RoFiscal.L2.CitResidual_Gold.evalArt21Ifrs": {"args": [["a", "RoFiscal.L2.CitResidual_Gold.IfrsItem"]], "out": "RoFiscal.Core.Verdict[RoFiscal.L2.CitResidual_Gold.Art21IfrsTreatment]"},
     "RoFiscal.L2.CitResidual_Gold.evalArt22_sup1_Innovation": {"args": [["activityStart", "RoFiscal.L2.CitResidual_Gold.CDate"], ["fyFirst", "RoFiscal.L2.CitResidual_Gold.CDate"], ["fyLast", "RoFiscal.L2.CitResidual_Gold.CDate"], ["exclusive", "Option[Bool]"], ["stateAidOk", "Option[Bool]"]], "out": "RoFiscal.Core.Verdict[Bool]"},
     "RoFiscal.L2.CitResidual_Gold.evalArt23NonTaxable": {"args": [["a", "RoFiscal.L2.CitResidual_Gold.Art23IncomeCategory"]], "out": "RoFiscal.Core.Verdict[Bool]"},
