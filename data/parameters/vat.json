@@ -20,8 +20,11 @@
       "title": {"en": "Reduced VAT rate of art. 291 alin. (2)", "ro": "Cota redusă de TVA de la art. 291 alin. (2)"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "9", "act": "Legea nr. 227/2015", "provision": "art. 291 alin. (2)",
-         "evidence": [{"file": "historical_2025_regimes.json", "quote": "(2) Cota redusă de 9% se aplică asupra bazei de impozitare"}]},
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "9", "act": "Legea nr. 227/2015", "provision": "art. 291 alin. (2)",
+         "evidence": [
+           {"file": "historical_2025_regimes.json", "quote": "(2) Cota redusă de 9% se aplică asupra bazei de impozitare"},
+           {"file": "hg_1_2016_norme.json", "quote": "nr. 1.155/868/2016 privind aplicarea cotei reduse de TVA de 9%"}
+         ]},
         {"from": "2025-08-01", "value": "11", "act": "Legea nr. 141/2025", "provision": "art. II pct. 42",
          "evidence": [
            {"file": "law_texts/legea_141_2025.json", "quote": "(2) Cota redusă de 11% se aplică asupra bazei de impozitare"},
@@ -34,8 +37,13 @@
       "title": {"en": "Second reduced VAT rate of art. 291 alin. (3)", "ro": "A doua cotă redusă de TVA de la art. 291 alin. (3)"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "5", "act": "Legea nr. 227/2015", "provision": "art. 291 alin. (3)",
-         "evidence": [{"file": "historical_2025_regimes.json", "quote": "(3) Cota redusă de 5% se aplică asupra bazei de impozitare"}]},
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "5", "act": "Legea nr. 227/2015", "provision": "art. 291 alin. (3)",
+         "evidence": [
+           {"file": "historical_2025_regimes.json", "quote": "(3) Cota redusă de 5% se aplică asupra bazei de impozitare"},
+           {"file": "law_texts/og_16_2022.json", "quote": "95. La articolul 291 alineatul (3) litera c), punctul 3 se modifică"},
+           {"file": "law_texts/og_16_2022.json", "quote": "Orice persoană fizică poate achiziţiona, începând cu data de 1 ianuarie 2023"},
+           {"file": "law_texts/og_16_2022.json", "quote": "TVA, cu cota redusă de 5%"}
+         ]},
         {"from": "2025-08-01", "value": null, "act": "Legea nr. 141/2025", "provision": "art. II pct. 43",
          "evidence": [
            {"file": "law_texts/legea_141_2025.json", "quote": "43. La articolul 291, alineatul (3) se abrogă."},
@@ -48,8 +56,12 @@
       "title": {"en": "Yearly turnover up to which a small enterprise is exempt from VAT", "ro": "Plafonul de scutire de TVA pentru întreprinderile mici, cifră de afaceri anuală"},
       "unit": "lei",
       "steps": [
-        {"from": "2025-01-01", "value": "300000", "act": "Legea nr. 227/2015", "provision": "art. 310 alin. (1)",
-         "evidence": [{"file": "law_texts/og_22_2025.json", "quote": "plafonul de scutire pentru întreprinderile mici de 300.000 de lei"}]},
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "300000", "act": "Legea nr. 227/2015", "provision": "art. 310 alin. (1)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "respectiv 300.000 lei, poate aplica scutirea de taxă"},
+           {"file": "law_texts/og_22_2025.json", "quote": "plafonul de scutire pentru întreprinderile mici de 300.000 de lei"},
+           {"file": "law_texts/og_22_2025.json", "quote": "plafonul de scutire de 300.000 lei din anul precedent, respectiv anul 2024"}
+         ]},
         {"from": "2025-09-01", "value": "395000", "act": "OG nr. 22/2025", "provision": "art. I pct. 11",
          "evidence": [
            {"file": "fiscal_code_official.json", "quote": "nu depășește plafonul de 395.000 lei, poate aplica scutirea de taxă"},

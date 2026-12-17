@@ -60680,8 +60680,8 @@
     "plain"
   ],
   "RoFiscal.L2.VATSpecial_Gold.VatRateTrack.reduced11": [
-    "Reduced 11% VAT rate",
-    "Cota redusă de TVA de 11%",
+    "Reduced VAT rate of art. 291 alin. (2)",
+    "Cota redusă de TVA de la art. 291 alin. (2)",
     "plain"
   ],
   "RoFiscal.L2.VATSpecial_Gold.VatRateTrack.standard": [
@@ -87414,9 +87414,9 @@
     "Ultima zi a masurii temporare",
     "plain"
   ],
-  "RoFiscal.L2.Art321s2_331_Gold.ReverseChargeScopeStatus.historicalTextBefore2023": [
-    "Operations before 1 January 2023 need the earlier text",
-    "Operațiunile dinainte de 1 ianuarie 2023 necesită textul anterior",
+  "RoFiscal.L2.Art321s2_331_Gold.ReverseChargeScopeStatus.beforeCoverage": [
+    "The law text that coerent holds starts on 1 January 2025",
+    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
     "plain"
   ],
   "RoFiscal.L2.Art321s2_331_Gold.ReverseChargeScopeStatus.invalidInput": [

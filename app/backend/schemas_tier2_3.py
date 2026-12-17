@@ -1802,8 +1802,10 @@ class VatResidualEuSmeInput(FactInput):
                     "An EX number must have been issued before it can cover a destination.",
                     "Codul EX trebuie emis înainte de a fi valabil pentru o destinație.",
                 )
-            if self.supply_date.year != 2026:
-                raise ValueError("The SME thresholds and destination rules here cover 2026 only.")
+            # isEligibleOutboundEuSme310_1 and isEligibleInboundEuSme310_2 take no date and hold the ceilings of 2026,
+            # so Lean cannot refuse 2025, when the Romanian ceiling was 300,000 lei until 31 August.
+            if self.supply_date.year < 2026:
+                raise ValueError("This check of the SME thresholds and destination rules covers supplies from 1 January 2026.")
             if self.direction == "inbound_to_ro_art310_2":
                 check_union_turnover(self.prior_union_eur, self.prior_ro_lei)
                 check_union_turnover(self.current_union_eur, self.current_ro_lei)
@@ -1817,8 +1819,6 @@ class VatResidualEuSmeInput(FactInput):
                 ):
                     raise ValueError("Euro-denominated host turnover cannot exceed Union turnover.")
         if self.mode == "vat_rate_291_live":
-            if self.supply_date.year != 2026:
-                raise ValueError("This Art. 291 classification covers supplies in 2026.")
             if self.rate_item_kind == "food_high_sugar_10g" and (
                 not self.added_sugar or self.total_sugar_mg_per_100g < 10000
             ):

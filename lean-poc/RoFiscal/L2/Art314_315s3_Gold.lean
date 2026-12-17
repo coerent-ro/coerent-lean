@@ -92,12 +92,13 @@ private def monthly16thDeadline315_3 (y : Int) (m : Nat) : Option CivilDate :=
   else if m == 12 then some { y := y + 1, m := 1, d := 16 }
   else some { y := y, m := m + 1, d := 16 }
 
-/-- Statutory standard VAT rate (`Art. 291(1)`) applicable to `Art. 315^3(4)` imports from `2021-07-01` onward:
-    `19%` from `2021-07-01` through `2025-07-31`, and `21%` from `2025-08-01` (`Legea nr. 141/2025`). -/
+/-- Standard VAT rate (`Art. 291(1)`) applicable to `Art. 315^3(4)` imports, read from its dated schedule:
+    `none` for an import day before the first day the stored text governs. -/
 def standardVatRateArt315_3 (d : CivilDate) : Option Nat :=
-  if !d.valid || d.day < euEcommercePackageStartDay then none
-  else if d.day < vatLaw141StartDay then some 19
-  else some 21
+  if !d.valid then none
+  else match evalStandardVatRatePct d.day with
+    | .value ratePct => some ratePct
+    | _ => none
 
 /-! Shared ECB FX timing enum for `Art. 314(10)` & `Art. 315(12)` EUR return conversion. -/
 inductive OssEcbRateTiming where
@@ -174,8 +175,8 @@ def evalArt314NonUnionOssRegistrationAndExclusion (f : NonUnionOssReg314Facts) :
     Verdict NonUnionOssReg314Result :=
   if !f.operationDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if f.operationDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 314 1])
+  else if f.operationDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match f.stage with
     | .registrationAndEligibilityArt314_1To4 =>
@@ -625,8 +626,8 @@ def evalArt315UnionOssEligibilityMsidAndExclusion (f : UnionOssElig315Facts) :
     Verdict UnionOssElig315Result :=
   if !f.operationDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if f.operationDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 315 1])
+  else if f.operationDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     let isRoMsid : Bool := f.msidBasis != .otherEuMemberStateMsid
     let isNonEuNoFe : Bool :=
@@ -1043,7 +1044,7 @@ deriving DecidableEq, Repr
 structure SpecialImportVat315_3Result where
   status : SpecialImportVat315_3Status
   mechanismEligible : Option Bool
-  /-- `Art. 315^3(4)`: mandatory standard VAT rate applied (`19%` for `2021-07-01..2025-07-31`; `21%` from `2025-08-01`; `none` if mixed rates in one month or N/A). -/
+  /-- `Art. 315^3(4)`: mandatory standard VAT rate applied (the scheduled standard rate of the import day; `none` if mixed rates in one month or N/A). -/
   uniformStandardVatRatePctArt315_3_4 : Option Nat
   /-- `Art. 315^3(2)(a)`: summed consignee import VAT liability at the mandatory standard rate (RON bani). -/
   totalConsigneeVatLiabilityBani : Option Rat
@@ -1061,7 +1062,7 @@ private def emptyImport315_3 (st : SpecialImportVat315_3Status) : SpecialImportV
 private inductive ConsignmentAgg315_3 where
   | ok (totLiab totCollected : Rat) (rates : List Nat)
   | invalidDate
-  | preQuickFixes
+  | beforeCoverage
   | ineligible
   | conflict
   | missing
@@ -1070,15 +1071,15 @@ private def evalConsignment315_3 (ry : Int) (rm : Nat) (c : ImportDeferralConsig
     ConsignmentAgg315_3 :=
   if !c.importDate.valid || !optDateValid314 c.cashCollectedOn then
     .invalidDate
-  else if c.importDate.day < euEcommercePackageStartDay then
-    .preQuickFixes
+  else if c.importDate.day < vatRateMinValidDay then
+    .beforeCoverage
   else if ry < c.importDate.y || (ry == c.importDate.y && rm < c.importDate.m) then
     .conflict
   else if c.isExcisableGood || specialImportCeilingEurCents < c.intrinsicValueEurCents ||
           c.iossUsedArt315_2 || !c.transportEndsInRomania then
     .ineligible
   else match standardVatRateArt315_3 c.importDate with
-    | none => .preQuickFixes
+    | none => .beforeCoverage
     | some ratePct =>
         let liab : Rat := mkRat ((c.customsTaxableBaseBani * ratePct : Nat) : Int) 100
         match c.cashCollectedBani, c.cashCollectedOn with
@@ -1102,7 +1103,7 @@ private def aggConsignments315_3 (ry : Int) (rm : Nat) :
   | c :: rest =>
       match evalConsignment315_3 ry rm c, aggConsignments315_3 ry rm rest with
       | .invalidDate, _ | _, .invalidDate => .invalidDate
-      | .preQuickFixes, _ | _, .preQuickFixes => .preQuickFixes
+      | .beforeCoverage, _ | _, .beforeCoverage => .beforeCoverage
       | .conflict, _ | _, .conflict => .conflict
       | .ineligible, _ | _, .ineligible => .ineligible
       | .missing, _ | _, .missing => .missing
@@ -1117,8 +1118,8 @@ def evalArt315s3SpecialImportVatMechanism (f : SpecialImportVat315_3Facts) :
   match monthly16thDeadline315_3 f.reportingYear f.reportingMonth with
   | none => .blocked (.outOfScope BlockId.invalidMonth)
   | some dl =>
-      if f.reportingYear < 2021 || (f.reportingYear == 2021 && f.reportingMonth < 7) then
-        .blocked (.missing [.historicalText 31503 1])
+      if ymd f.reportingYear f.reportingMonth 1 < vatRateMinValidDay then
+        .blocked (.beforeCoverage vatRateMinValidDay)
       else if dl.y > 9999 then .blocked (.outOfScope BlockId.invalidDate)
       else
         let missing := emptyImport315_3 .missingImportMechanismEvidence
@@ -1137,7 +1138,7 @@ def evalArt315s3SpecialImportVatMechanism (f : SpecialImportVat315_3Facts) :
                 let retainYr := (cs.map (fun c => c.importDate.y + 10)).max?
                 match aggConsignments315_3 f.reportingYear f.reportingMonth cs with
                 | .invalidDate => .blocked (.outOfScope BlockId.invalidDate)
-                | .preQuickFixes => .blocked (.missing [.historicalText 31503 1])
+                | .beforeCoverage => .blocked (.beforeCoverage vatRateMinValidDay)
                 | .conflict => .value (emptyImport315_3 .conflictingImportMechanismFacts)
                 | .ineligible => ineligible .ineligibleConsignmentOverEur150OrExciseOrIossOrDest
                 | agg =>
@@ -1178,7 +1179,7 @@ theorem art314_4_non_union_oss_no_fiscal_representative (decl : Bool) :
     }) = .value ⟨if decl then .eligibleAndCompliantRoMsidArt314 else .eligibleRoMsidDeclarationIncompleteArt314_3,
                  some true, some false, none, none, none⟩ := by
   have hV : CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
-  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < euEcommercePackageStartDay := by decide
+  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
   unfold evalArt314NonUnionOssRegistrationAndExclusion
   cases decl <;> simp [hV, hD]
 
@@ -1216,19 +1217,20 @@ theorem art315_1b_msid_choice_binds_through_plus_2 (cy : Nat) (hCyLo : 2021 ≤ 
       usesExclusiveMsidVatIdArt315_4 := some true
     } = .value ⟨.eligibleAndCompliantRoMsidArt315, some true, some true, some (cy + 2), none, none⟩ := by
   have hV : CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
-  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < euEcommercePackageStartDay := by decide
+  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
   have hNotLt : ¬ (cy < 2021) := by omega
   have hNotGt : ¬ ((cy : Int) > 2026) := by omega
   unfold evalArt315UnionOssEligibilityMsidAndExclusion
   have hSme : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < art315_2_1SmeStartDay := by decide
   simp [hV, hD, hSme, hNotLt, hNotGt]
 
-/-- **Universal `Art. 315^3(4)` Mandatory Standard VAT Rate Theorem**:
-    `standardVatRateArt315_3` returns `19%` for `2021-07-01..2025-07-31` and `21%` from `2025-08-01` onward,
-    and returns `none` for pre-`2021-07-01` dates. -/
+/-- **`Art. 315^3(4)` Mandatory Standard VAT Rate Boundaries**:
+    `standardVatRateArt315_3` returns `none` before `2025-01-01`, `19%` for `2025-01-01..2025-07-31`
+    and `21%` from `2025-08-01` onward. -/
 theorem art315s3_4_standard_rate_boundaries :
-    standardVatRateArt315_3 { y := 2021, m := 6, d := 30 } = none ∧
-    standardVatRateArt315_3 { y := 2021, m := 7, d := 1 } = some 19 ∧
+    standardVatRateArt315_3 { y := 2021, m := 7, d := 1 } = none ∧
+    standardVatRateArt315_3 { y := 2024, m := 12, d := 31 } = none ∧
+    standardVatRateArt315_3 { y := 2025, m := 1, d := 1 } = some 19 ∧
     standardVatRateArt315_3 { y := 2025, m := 7, d := 31 } = some 19 ∧
     standardVatRateArt315_3 { y := 2025, m := 8, d := 1 } = some 21 := by
   decide +kernel

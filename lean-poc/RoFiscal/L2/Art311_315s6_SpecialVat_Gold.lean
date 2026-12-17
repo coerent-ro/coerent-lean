@@ -581,7 +581,7 @@ structure Art315_4FxResult where
   roundingDirection : Art315_4RoundingDirection
   deriving Repr, DecidableEq
 
-/-- Evaluates Art. 315^4(1)-(2): validates `applicableYear ∈ [2021, 2099]` (IOSS / special import
+/-- Evaluates Art. 315^4(1)-(2): validates `applicableYear ≥ 2021` (IOSS / special import
     mechanism commencement 1 July 2021), verifies that the EUR/RON exchange rate reference date is the
     first working day of October of `applicableYear - 1` and the rate is positive, converts EUR 150 for
     Art. 315^2(1) and Art. 315^3(1), applies exact whole-leu rounding (`≥ 50` bani up, `< 50` bani down),
@@ -591,7 +591,7 @@ def evalArt315_4SpecialSchemeFxAndWholeLeuRounding (f : Art315_4FxFacts) :
   match f.applicableYear with
   | none => .value ⟨.needsEvidence, none, none, .undetermined⟩
   | some yr =>
-      if yr < 2021 || yr > 2099 then
+      if yr < 2021 then
         .blocked (.outOfScope 31549)
       else
         let expectedDay := firstWorkingDayOfOctober (yr - 1)
@@ -710,7 +710,7 @@ def evalArt315_5And315_6SgrCommencementScopeAndCentralizer (f : Art315_5Facts) :
       | some yr =>
           if yr < 2025 then
             .value ⟨.preCommencementBefore2025_01_01Art315_6, none, none⟩
-          else if yr > 2099 || rateOpt.any (· != 21) then
+          else if rateOpt.any (· != 21) then
             .blocked (.outOfScope 31559)
           else
             let elements := [ordOpt, chgOpt, diffOpt, dOpt]

@@ -5,6 +5,7 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.BatchA.Provenance
+import RoFiscal.Parameters.Vat
 
 namespace RoFiscal.L3.VATDirectiveBridge
 
@@ -442,7 +443,20 @@ theorem ro_cross_border_sme_exact_boundary_and_one_unit_over :
     roCrossBorderSmeEligible 10000000 10000000 39500000 39500001 true = false := by
   simp [roCrossBorderSmeEligible, euSmeUnionCapEurCents, roSmeThresholdBani]
 
+/-- The ceilings of `roCrossBorderSmeEligible` are the scheduled ceilings on every day from `2025-09-01`:
+    `395,000 lei` of `Art. 310(1)` and `100,000 euro` of `Art. 310^1(1)(a)`. -/
+theorem cross_border_sme_ceilings_are_the_scheduled_ceilings (d : Day) (hInForce : roSme395kEffectiveDay ≤ d) :
+    RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval d = .value roSmeThresholdBani ∧
+    RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling.eval d = .value euSmeUnionCapEur := by
+  have h1 : ymd 2025 9 1 ≤ d := hInForce
+  have h2 : ¬ d < ymd 2025 9 1 := Int.not_lt.mpr h1
+  have h3 : ¬ d < ymd 2025 1 1 := Int.not_lt.mpr (Int.le_trans (by decide +kernel) h1)
+  unfold Schedule.eval Schedule.on Schedule.stepOn
+  simp [RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling,
+    RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling, roSmeThresholdBani, euSmeUnionCapEur, h1, h2, h3]
+
 /-- Date-guarded cross-border EU SME VAT exemption verdict (Art. 310^2 & OG 22/2025):
+    - A day before the first day the stored text of `Art. 310` governs is blocked as before coverage.
     - Before `2025-09-01` (`roSme395kEffectiveDay`), blocks on the pre-OG-22/2025 300,000 lei ceiling
       and August 2025 transition rules (`historicalText 310 1`, `transitionalAct 222025`).
     - From `2025-09-01` onward, evaluates `roCrossBorderSmeEligible` under the 395,000 lei ceiling. -/
@@ -451,7 +465,9 @@ def crossBorderSmeVerdict
     (priorYearUnionCents currentYearUnionCents : Nat)
     (priorYearRoBani currentYearRoBani : Nat)
     (hasConfirmedExIdentifier : Bool) : Verdict Bool :=
-  if evalDay < roSme395kEffectiveDay then
+  if evalDay < RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first then
+    .blocked (.beforeCoverage RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first)
+  else if evalDay < roSme395kEffectiveDay then
     .blocked (.missing [.historicalText 310 1, .transitionalAct 222025])
   else
     .value (roCrossBorderSmeEligible
@@ -460,6 +476,8 @@ def crossBorderSmeVerdict
 /-- Regression theorem for Opus M-5: pins `crossBorderSmeVerdict` across the `2025-09-01` OG 22/2025 boundary.
     `2025-08-31` is blocked; `2025-09-01` returns `.value true` at the exact caps and `.value false` over cap or without `-EX`. -/
 theorem cross_border_sme_verdict_sep1_2025_boundary :
+    crossBorderSmeVerdict (ymd 2024 12 31) 10000000 10000000 39500000 39500000 true =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     crossBorderSmeVerdict (ymd 2025 8 31) 10000000 10000000 39500000 39500000 true =
       .blocked (.missing [.historicalText 310 1, .transitionalAct 222025]) ∧
     crossBorderSmeVerdict (ymd 2025 9 1) 10000000 10000000 39500000 39500000 true = .value true ∧
@@ -542,57 +560,116 @@ instance : DecidableEq Rate := fun a b =>
   else
     isFalse (by intro heq; cases heq; exact h ⟨rfl, rfl⟩)
 
-/-- Lower temporal validity bound (`2025-01-01`) for the verified 2025-2026 VAT rate table (Opus V-6):
-    dates before `2025-01-01` (e.g., 2016 20% standard rate, 2023 5% housing rate) are outside the
-    pinned Art. 291 snapshot window and MUST return `none` / `.blocked (.missing [.historicalText 291 1])`. -/
+/-- First day the stored text of `Art. 291` governs (`2025-01-01`). An earlier day is before coverage. -/
 def vatRateMinValidDay : Day := ymd 2025 1 1
 
-/-- Statutory VAT rate in force on civil day `d` within the verified 2025-2026 Law 254/2024 vs Law 141/2025 regimes:
-    - `d < 2025-01-01`: `none` (historical pre-2025 Art. 291 regimes not in corpus scope; closes Opus V-6).
-    - `2025-01-01 ≤ d < 2025-08-01` (`preAug2025Window`, Legea nr. 254/2024):
-      `standard = 19%`, `reduced9to11 = 9%`, `former5to11 = 5%`, `reclassified9to21 = 9%`.
-    - `d ≥ 2025-08-01` (`postAug2025Window`, Legea nr. 141/2025):
-      `standard = 21%`, `reduced9to11 = 11%`, `former5to11 = 11%`, `reclassified9to21 = 21%`. -/
-def vatRateOn (cat : VatSupplyCategory) (d : Day) : Option Rate :=
-  if d < vatRateMinValidDay then none
-  else if d < vatTransitionDay then
-    match cat with
-    | .standard          => some (pctRate 19)
-    | .reduced9to11      => some (pctRate 9)
-    | .former5to11       => some (pctRate 5)
-    | .reclassified9to21 => some (pctRate 9)
-  else
-    match cat with
-    | .standard          => some (pctRate 21)
-    | .reduced9to11      => some (pctRate 11)
-    | .former5to11       => some (pctRate 11)
-    | .reclassified9to21 => some (pctRate 21)
+/-- A scheduled rate written as whole percent over 100. -/
+def wholePercent (rate : Rate) : Rate := pctRate (rate.num * 100 / rate.den)
 
-/-- Verdict-returning wrapper for `vatRateOn`: returns `.blocked (.missing [.historicalText 291 1])`
-    for pre-2025 dates outside the pinned corpus window, and `.value r` for valid 2025+ dates. -/
+/-- VAT rate of a supply category on a day (`Art. 291`), read from the dated schedules of the standard
+    rate of alin. (1), the reduced rate of alin. (2) and the second reduced rate of alin. (3):
+    - `standard` reads the standard rate, `reduced9to11` the reduced rate of alin. (2);
+    - `former5to11` reads the rate of alin. (3) while it has one, and the rate of alin. (2) from the day
+      `Legea nr. 141/2025` art. II pct. 43 repealed alin. (3);
+    - `reclassified9to21` reads the rate of alin. (2) before `Legea nr. 141/2025` art. II pct. 42 took the
+      supply out of that list, and the standard rate from then on.
+    A day before the first step of the schedule it reads is blocked as before coverage. -/
 def vatRateOnVerdict (cat : VatSupplyCategory) (d : Day) : Verdict Rate :=
-  match vatRateOn cat d with
-  | none => .blocked (.missing [.historicalText 291 1])
-  | some r => .value r
+  Verdict.map wholePercent
+    (match cat with
+     | .standard => RoFiscal.Parameters.Vat.standardVatRate.eval d
+     | .reduced9to11 => RoFiscal.Parameters.Vat.reducedVatRate.eval d
+     | .former5to11 =>
+         (RoFiscal.Parameters.Vat.secondReducedVatRate.eval d).bind (fun second =>
+           match second with
+           | some rate => .value rate
+           | none => RoFiscal.Parameters.Vat.reducedVatRate.eval d)
+     | .reclassified9to21 =>
+         if d < vatTransitionDay then RoFiscal.Parameters.Vat.reducedVatRate.eval d
+         else RoFiscal.Parameters.Vat.standardVatRate.eval d)
 
-/-- Universal Opus V-6 soundness theorem: EVERY pre-2025 civil day returns `none` for ANY supply category. -/
+/-- The rate of `vatRateOnVerdict`, or `none` on a day without one. -/
+def vatRateOn (cat : VatSupplyCategory) (d : Day) : Option Rate :=
+  match vatRateOnVerdict cat d with
+  | .value rate => some rate
+  | _ => none
+
+/-- The schedules give, for every day:
+    - `d < 2025-01-01`: before coverage, first covered day `2025-01-01`;
+    - `2025-01-01 ≤ d < 2025-08-01`: `standard = 19%`, `reduced9to11 = 9%`, `former5to11 = 5%`,
+      `reclassified9to21 = 9%`;
+    - `d ≥ 2025-08-01` (`Legea nr. 141/2025`): `standard = 21%`, `reduced9to11 = 11%`,
+      `former5to11 = 11%`, `reclassified9to21 = 21%`. -/
+theorem vatRateOnVerdict_eq (cat : VatSupplyCategory) (d : Day) :
+    vatRateOnVerdict cat d =
+      if d < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
+      else if d < vatTransitionDay then
+        match cat with
+        | .standard          => .value (pctRate 19)
+        | .reduced9to11      => .value (pctRate 9)
+        | .former5to11       => .value (pctRate 5)
+        | .reclassified9to21 => .value (pctRate 9)
+      else
+        match cat with
+        | .standard          => .value (pctRate 21)
+        | .reduced9to11      => .value (pctRate 11)
+        | .former5to11       => .value (pctRate 11)
+        | .reclassified9to21 => .value (pctRate 21) := by
+  unfold vatRateOnVerdict Schedule.eval Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Vat.standardVatRate, RoFiscal.Parameters.Vat.reducedVatRate,
+    RoFiscal.Parameters.Vat.secondReducedVatRate, List.foldl, vatRateMinValidDay, vatTransitionDay,
+    Option.any_none, Bool.false_eq_true, ite_false]
+  by_cases h1 : d < ymd 2025 1 1
+  · have h2 : d < ymd 2025 8 1 := Int.lt_trans h1 (by decide +kernel)
+    cases cat <;> simp [h1, h2, Verdict.map, Verdict.bind]
+  · by_cases h2 : d < ymd 2025 8 1
+    · have h3 : ¬ ymd 2025 8 1 ≤ d := Int.not_le.mpr h2
+      cases cat <;> simp [h1, h2, h3, Verdict.map, Verdict.bind, wholePercent, pctRate]
+    · have h3 : ymd 2025 8 1 ≤ d := Int.not_lt.mp h2
+      cases cat <;> simp [h1, h2, h3, Verdict.map, Verdict.bind, wholePercent, pctRate]
+
+/-- `vatRateOn` in the same three windows: `none` before `2025-01-01`, then the rate of the window. -/
+theorem vatRateOn_eq (cat : VatSupplyCategory) (d : Day) :
+    vatRateOn cat d =
+      if d < vatRateMinValidDay then none
+      else if d < vatTransitionDay then
+        match cat with
+        | .standard          => some (pctRate 19)
+        | .reduced9to11      => some (pctRate 9)
+        | .former5to11       => some (pctRate 5)
+        | .reclassified9to21 => some (pctRate 9)
+      else
+        match cat with
+        | .standard          => some (pctRate 21)
+        | .reduced9to11      => some (pctRate 11)
+        | .former5to11       => some (pctRate 11)
+        | .reclassified9to21 => some (pctRate 21) := by
+  unfold vatRateOn
+  rw [vatRateOnVerdict_eq]
+  by_cases h1 : d < vatRateMinValidDay
+  · simp [h1]
+  · by_cases h2 : d < vatTransitionDay <;> cases cat <;> simp [h1, h2]
+
+/-- VAT rate of a supply category on a day, in whole percent. -/
+def vatRatePctOn (cat : VatSupplyCategory) (d : Day) : Verdict Nat :=
+  (vatRateOnVerdict cat d).map (·.num)
+
+/-- Every day before `2025-01-01` returns `none` for any supply category. -/
 theorem vatRateOn_pre2025_none (cat : VatSupplyCategory) (d : Day) (h : d < vatRateMinValidDay) :
     vatRateOn cat d = none := by
-  unfold vatRateOn
+  rw [vatRateOn_eq]
   simp [h]
 
-/-- Regression theorem for Opus V-6: `2016-06-01` (when Romania's standard VAT rate was 20%, not 19%)
-    is rejected with `none` and `.blocked (.missing [.historicalText 291 1])`. -/
+/-- `2016-06-01` (when the standard VAT rate was 20%, not 19%) is before coverage. -/
 theorem vat_reg_v6_2016_06_01_rejected :
     vatRateOn .standard (ymd 2016 6 1) = none ∧
-    vatRateOnVerdict .standard (ymd 2016 6 1) = .blocked (.missing [.historicalText 291 1]) := by
+    vatRateOnVerdict .standard (ymd 2016 6 1) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
-/-- Regression theorem for Opus V-6: `2023-06-01` (when qualifying housing was 5%, not 9%)
-    is rejected on `.reclassified9to21` with `none` and `.blocked (.missing [.historicalText 291 1])`. -/
+/-- `2023-06-01` (when qualifying housing was 5%, not 9%) is before coverage on `.reclassified9to21`. -/
 theorem vat_reg_v6_2023_06_01_housing_rejected :
     vatRateOn .reclassified9to21 (ymd 2023 6 1) = none ∧
-    vatRateOnVerdict .reclassified9to21 (ymd 2023 6 1) = .blocked (.missing [.historicalText 291 1]) := by
+    vatRateOnVerdict .reclassified9to21 (ymd 2023 6 1) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- Regression theorem for Opus V-6: `2025-01-01` (first day of pinned Law 254/2024 window) returns 19%. -/
@@ -685,7 +762,9 @@ theorem regularization_delta_across_transition
   have hNotDelPre : ¬ (deliveryDay < vatRateMinValidDay) :=
     Int.not_lt.mpr (Int.le_trans (Int.le_of_lt hMinLtTrans) hDel)
   have hNotDel : ¬ (deliveryDay < vatTransitionDay) := Int.not_lt.mpr hDel
-  unfold regularizationDelta finalVat advanceVat vatRateOn pctRate Rate.exactBani Rate.toRat transitionDeltaPct
+  unfold regularizationDelta finalVat advanceVat
+  simp only [vatRateOn_eq]
+  unfold pctRate Rate.exactBani Rate.toRat transitionDeltaPct
   simp only [hChrono, hNotAdvPre, hNotDelPre, hAdv, hNotDel, ↓reduceIte]
   cases c <;> simp only [Option.map_some] <;> congr 1 <;> grind
 
@@ -726,7 +805,8 @@ theorem transition_zero_penny_drift
   have hNotAdvPre : ¬ (advDay < vatRateMinValidDay) := Int.not_lt.mpr hAdvMin
   cases hA : advanceVat advDay c baseBani with
   | none =>
-      unfold advanceVat vatRateOn at hA
+      unfold advanceVat at hA
+      simp only [vatRateOn_eq] at hA
       simp only [hNotAdvPre, hAdv, ↓reduceIte] at hA
       cases c <;> simp at hA
   | some a =>
@@ -781,7 +861,8 @@ theorem regularization_delta_zero_same_regime
     regularizationDelta advDay deliveryDay c baseBani = some 0 := by
   have hMinLtTrans : vatRateMinValidDay < vatTransitionDay := by decide +kernel
   have hNotRev : ¬ (deliveryDay < advDay) := Int.not_lt.mpr hChrono
-  unfold regularizationDelta finalVat advanceVat vatRateOn
+  unfold regularizationDelta finalVat advanceVat
+  simp only [vatRateOn_eq]
   rcases hSame with ⟨hAMin, hA, hDMin, hD⟩ | ⟨hA, hD⟩
   · have hNAPre : ¬ (advDay < vatRateMinValidDay) := Int.not_lt.mpr hAMin
     have hNDPre : ¬ (deliveryDay < vatRateMinValidDay) := Int.not_lt.mpr hDMin
@@ -833,20 +914,46 @@ def evalResidentialHousingRate
     (meetsPreAug2025Criteria : Bool)
     (hasPreAug2025AdvanceContract : Bool) : Verdict Nat :=
   if deliveryDay < vatRateMinValidDay then
-    .blocked (.missing [.historicalText 291 1])
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if deliveryDay < vatTransitionDay then
-    if meetsPreAug2025Criteria then .value 9 else .value 19
+    vatRatePctOn (if meetsPreAug2025Criteria then .reclassified9to21 else .standard) deliveryDay
   else if !meetsPreAug2025Criteria then
-    .value 21
+    vatRatePctOn .standard deliveryDay
   else if hasPreAug2025AdvanceContract && deliveryDay < RoFiscal.BatchA.Provenance.legea161RefundWindowStart then
     .blocked (.missing [.transitionalAct 1412025])
   else if hasPreAug2025AdvanceContract && deliveryDay ≤ RoFiscal.BatchA.Provenance.legea161HousingVatEndDay then
     .blocked (.missing [.transitionalAct 1612026])
   else
-    .value 21
+    vatRatePctOn .standard deliveryDay
+
+/-- The scheduled rates give, for every delivery day: before coverage before `2025-01-01`, `9%` or `19%`
+    before `2025-08-01`, and `21%` from then on outside the two transitional acts. -/
+theorem evalResidentialHousingRate_eq
+    (deliveryDay : Day) (meetsPreAug2025Criteria hasPreAug2025AdvanceContract : Bool) :
+    evalResidentialHousingRate deliveryDay meetsPreAug2025Criteria hasPreAug2025AdvanceContract =
+      if deliveryDay < vatRateMinValidDay then
+        .blocked (.beforeCoverage vatRateMinValidDay)
+      else if deliveryDay < vatTransitionDay then
+        if meetsPreAug2025Criteria then .value 9 else .value 19
+      else if !meetsPreAug2025Criteria then
+        .value 21
+      else if hasPreAug2025AdvanceContract &&
+          deliveryDay < RoFiscal.BatchA.Provenance.legea161RefundWindowStart then
+        .blocked (.missing [.transitionalAct 1412025])
+      else if hasPreAug2025AdvanceContract &&
+          deliveryDay ≤ RoFiscal.BatchA.Provenance.legea161HousingVatEndDay then
+        .blocked (.missing [.transitionalAct 1612026])
+      else
+        .value 21 := by
+  unfold evalResidentialHousingRate vatRatePctOn
+  simp only [vatRateOnVerdict_eq]
+  by_cases h1 : deliveryDay < vatRateMinValidDay
+  · simp [h1]
+  · by_cases h2 : deliveryDay < vatTransitionDay <;>
+      cases meetsPreAug2025Criteria <;> simp [h1, h2, Verdict.map, pctRate]
 
 theorem residential_housing_transitional_blocked :
-    evalResidentialHousingRate (ymd 2023 6 1) true false = .blocked (.missing [.historicalText 291 1]) ∧
+    evalResidentialHousingRate (ymd 2023 6 1) true false = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalResidentialHousingRate (ymd 2025 7 31) true false = .value 9 ∧
     evalResidentialHousingRate (ymd 2025 7 31) false false = .value 19 ∧
     evalResidentialHousingRate (ymd 2026 3 15) true true = .blocked (.missing [.transitionalAct 1412025]) ∧
@@ -965,7 +1072,7 @@ def municipality9PctWindowActive
      legea161Municipality9PctWindow deliveryDay isQualifyingMunicipality))
 
 /-- Complete residential housing & municipal social-housing VAT rate evaluator (closes Opus BUG-1 & BUG-2):
-    - `deliveryDay < 2025-01-01`: `.blocked (.missing [.historicalText 291 1])`.
+    - `deliveryDay < 2025-01-01`: `.blocked (.beforeCoverage 2025-01-01)`.
     - `2025-01-01 ≤ deliveryDay < 2025-08-01` (Art. 291(2) lit. m) pct. 3–4, Legea nr. 254/2024):
       - Qualifying municipality (`isQualifyingMunicipality = true`): `.value 9` (pct. 4, independent of private buyer area/price/history);
       - Individual buyer: `.value 9` iff `meetsPreAug2025Criteria && noPriorReduced` (pct. 3 single-dwelling rule since 2024-01-01), else `.value 19`.
@@ -979,17 +1086,50 @@ def evalResidentialHousingRateForBuyer
     (noPriorReduced : Bool)
     (isQualifyingMunicipality : Bool) : Verdict Nat :=
   if deliveryDay < vatRateMinValidDay then
-    .blocked (.missing [.historicalText 291 1])
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if deliveryDay < vatTransitionDay then
-    if isQualifyingMunicipality then .value 9
-    else if meetsPreAug2025Criteria && noPriorReduced then .value 9
-    else .value 19
+    vatRatePctOn
+      (if isQualifyingMunicipality || (meetsPreAug2025Criteria && noPriorReduced) then .reclassified9to21
+       else .standard) deliveryDay
   else if isQualifyingMunicipality then
-    .value (if hasPreAug2025AdvanceContract &&
+    if hasPreAug2025AdvanceContract &&
       (legea141Municipality9PctWindow deliveryDay true ||
-       legea161Municipality9PctWindow deliveryDay true) then 9 else 21)
+       legea161Municipality9PctWindow deliveryDay true) then .value 9
+    else vatRatePctOn .standard deliveryDay
   else
     evalResidentialHousingRate deliveryDay meetsPreAug2025Criteria hasPreAug2025AdvanceContract
+
+/-- The scheduled rates give, for every delivery day: before coverage before `2025-01-01`, `9%` or `19%`
+    before `2025-08-01`, and for a municipality from then on `9%` inside the windows of
+    `Legea nr. 141/2025` art. III alin. (4) and `Legea nr. 161/2026` art. I alin. (4), else `21%`. -/
+theorem evalResidentialHousingRateForBuyer_eq
+    (deliveryDay : Day)
+    (meetsPreAug2025Criteria hasPreAug2025AdvanceContract noPriorReduced isQualifyingMunicipality : Bool) :
+    evalResidentialHousingRateForBuyer deliveryDay meetsPreAug2025Criteria hasPreAug2025AdvanceContract
+        noPriorReduced isQualifyingMunicipality =
+      if deliveryDay < vatRateMinValidDay then
+        .blocked (.beforeCoverage vatRateMinValidDay)
+      else if deliveryDay < vatTransitionDay then
+        if isQualifyingMunicipality then .value 9
+        else if meetsPreAug2025Criteria && noPriorReduced then .value 9
+        else .value 19
+      else if isQualifyingMunicipality then
+        .value (if hasPreAug2025AdvanceContract &&
+          (legea141Municipality9PctWindow deliveryDay true ||
+           legea161Municipality9PctWindow deliveryDay true) then 9 else 21)
+      else
+        evalResidentialHousingRate deliveryDay meetsPreAug2025Criteria hasPreAug2025AdvanceContract := by
+  unfold evalResidentialHousingRateForBuyer vatRatePctOn
+  simp only [vatRateOnVerdict_eq]
+  by_cases h1 : deliveryDay < vatRateMinValidDay
+  · simp [h1]
+  · by_cases h2 : deliveryDay < vatTransitionDay
+    · cases isQualifyingMunicipality <;> cases meetsPreAug2025Criteria <;> cases noPriorReduced <;>
+        simp [h1, h2, Verdict.map, pctRate]
+    · cases isQualifyingMunicipality
+      · simp [h1, h2]
+      · simp only [h1, h2, ↓reduceIte]
+        split <;> simp [Verdict.map, pctRate]
 
 /-- Regression theorem for Opus BUG-1, BUG-2, and M-7:
     - BUG-1 (`2025-03-01`): individual with `meetsPreAug2025Criteria = true` and `noPriorReduced = false`
@@ -1000,9 +1140,9 @@ def evalResidentialHousingRateForBuyer
       `2026-07-31`, `2026-08-07`, `2026-09-30`) and is `false` in the `2026-08-01..2026-08-06` gap and from `2026-10-01`. -/
 theorem vat_reg_opus_bug1_bug2_m7_verified :
     evalResidentialHousingRateForBuyer (ymd 2024 12 31) true false true false =
-      .blocked (.missing [.historicalText 291 1]) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalResidentialHousingRateForBuyer (ymd 2024 12 31) false false false true =
-      .blocked (.missing [.historicalText 291 1]) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalResidentialHousingRateForBuyer (ymd 2025 3 1) true false false false = .value 19 ∧
     evalResidentialHousingRateForBuyer (ymd 2025 3 1) true false true false = .value 9 ∧
     evalResidentialHousingRateForBuyer (ymd 2025 3 1) false false true false = .value 19 ∧

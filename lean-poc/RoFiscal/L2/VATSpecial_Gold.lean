@@ -262,9 +262,6 @@ def codeInForceDay : Day := ymd 2016 1 1
 /-- First day the standard VAT rate schedule holds a value for. -/
 def vatRateMinValidDay : Day := RoFiscal.Parameters.Vat.standardVatRate.earliest.first
 
-/-- Entry into force of `21%` standard & `11%` reduced VAT rates (`Legea nr. 141/2025`, 2025-08-01). -/
-def vatLaw141StartDay : Day := ymd 2025 8 1
-
 /-- Entry into force of `Art. 315(2^1)` & `Art. 312(3)(c)` (`OG nr. 22/2025`, 2025-09-01). -/
 def art315_2_1SmeStartDay : Day := ymd 2025 9 1
 def art312_3cStartDay : Day := ymd 2025 9 1
@@ -376,10 +373,10 @@ def evalStandardVatRatePct (d : Day) : Verdict Nat :=
 theorem evalStandardVatRatePct_eq (d : Day) :
     evalStandardVatRatePct d =
       if d < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
-      else if d < vatLaw141StartDay then .value 19
+      else if d < ymd 2025 8 1 then .value 19
       else .value 21 := by
   unfold evalStandardVatRatePct Schedule.eval Schedule.on Schedule.stepOn
-  simp only [RoFiscal.Parameters.Vat.standardVatRate, List.foldl, vatRateMinValidDay, vatLaw141StartDay,
+  simp only [RoFiscal.Parameters.Vat.standardVatRate, List.foldl, vatRateMinValidDay,
     Option.any_none, Bool.false_eq_true, ite_false]
   by_cases h1 : d < ymd 2025 1 1
   · simp [h1, Verdict.map]
@@ -395,15 +392,36 @@ inductive VatRateTrack where
   | reduced11
 deriving DecidableEq, Repr
 
-/-- Exact temporal VAT rate evaluator supporting standard (`19%`/`21%`) and reduced (`11%` from `2025-08-01`). -/
+/-- Reduced VAT rate of `Art. 291(2)` in percent on a day, read from its dated schedule. A day before
+    the first day the corpus holds law text for is blocked as before coverage. -/
+def evalReducedVatRatePct (d : Day) : Verdict Nat :=
+  (RoFiscal.Parameters.Vat.reducedVatRate.eval d).map (fun rate => rate.num * 100 / rate.den)
+
+/-- The schedule gives `9%` from `2025-01-01` and `11%` from `2025-08-01` (`Legea nr. 141/2025`),
+    and nothing before 2025. -/
+theorem evalReducedVatRatePct_eq (d : Day) :
+    evalReducedVatRatePct d =
+      if d < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
+      else if d < ymd 2025 8 1 then .value 9
+      else .value 11 := by
+  unfold evalReducedVatRatePct Schedule.eval Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Vat.reducedVatRate, RoFiscal.Parameters.Vat.standardVatRate, List.foldl,
+    vatRateMinValidDay, Option.any_none, Bool.false_eq_true, ite_false]
+  by_cases h1 : d < ymd 2025 1 1
+  · simp [h1, Verdict.map]
+  · by_cases h2 : d < ymd 2025 8 1
+    · have h3 : ¬ ymd 2025 8 1 ≤ d := Int.not_le.mpr h2
+      simp [h1, h2, h3, Verdict.map]
+    · have h3 : ymd 2025 8 1 ≤ d := Int.not_lt.mp h2
+      simp [h1, h2, h3, Verdict.map]
+
+/-- VAT rate in percent on a day: the standard rate of `Art. 291(1)` (`19%`, then `21%`) or the reduced
+    rate of `Art. 291(2)` (`9%`, then `11%`), each read from its dated schedule. The reduced track is the
+    rate of alin. (2) only: a supply that the text before `2025-08-01` listed under alin. (3) had `5%`. -/
 def evalVatRatePct (track : VatRateTrack) (d : Day) : Verdict Nat :=
   match track with
   | .standard => evalStandardVatRatePct d
-  | .reduced11 =>
-      if d < vatLaw141StartDay then
-        .blocked (.missing [.historicalText 291 2])
-      else
-        .value 11
+  | .reduced11 => evalReducedVatRatePct d
 
 /-- Exact VAT extraction from a non-negative VAT-inclusive margin (`procedeul sutei marite`, `Arts. 311(4), 312(4)`):
     Splits `grossMargin` by exempt share `exemptShare ∈ [0, 1]` into `(exemptPart, taxableBaseExclVat, vatDue)`. -/
@@ -557,6 +575,8 @@ def evalTomsNormalOption (inp : TomsInput) : Verdict Bool :=
 def evalToms (inp : TomsInput) : Verdict TomsOutcome :=
   if !inp.supplyDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
+  else if inp.supplyDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match inp.intermediaryUnder286_4e with
     | none => .blocked (.missing [fkArt311Scope])
@@ -646,7 +666,7 @@ Combines ALL verbatim provisions:
 - `Art. 312(6),(10),(12)`: no reseller input deduction, no buyer VAT deduction, no separate VAT on invoice;
 - `Art. 312(7)-(8)`: normal-regime option & `(3)(a)-(b)` input VAT deduction restoration (NOT `(3)(c)`);
 - `Art. 312(11)(a)-(b)`: mandatory prior-exemption/refund & new-means-of-transport ICS exclusions;
-- `Art. 291(1)-(2)`: supports both `standard` (`19%/21%`) and `reduced11` (`11%`, e.g. books) rate tracks (Div 5)!
+- `Art. 291(1)-(2)`: supports both `standard` (`19%/21%`) and `reduced11` (`9%/11%`, the rate of alin. (2)) rate tracks (Div 5)!
 -/
 
 inductive Art312GoodsCategory where
@@ -766,6 +786,8 @@ private def evalArt312MarginTax (inp : Art312Input) : Verdict Art312Outcome :=
 def evalArt312 (inp : Art312Input) : Verdict Art312Outcome :=
   if !inp.supplyDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
+  else if inp.supplyDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if !inp.category.isQualifying then
     .value .excludedNotQualifyingAntique
   else
@@ -932,6 +954,8 @@ deriving DecidableEq, Repr
 def evalInvestmentGold (inp : InvestmentGoldInput) : Verdict InvestmentGoldOutcome :=
   if !inp.supplyDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
+  else if inp.supplyDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match inp.supplyPlaceInRO with
     | none => .blocked (.missing [fkArt313Domestic])
@@ -1041,22 +1065,26 @@ theorem gold_coin_zero_market_value_excluded (f : Rat) (yr : Nat) (lt : Bool) (p
     isInvestmentGold (.goldCoin f yr lt pr 0) = false := by
   unfold isInvestmentGold; simp
 
-/-- Universal `Art. 313(3)-(5)` invariant: domestic RO B2C investment gold is ALWAYS exempt. -/
+/-- Universal `Art. 313(3)-(5)` invariant: on every covered day, domestic RO B2C investment gold is exempt. -/
 theorem gold_b2c_always_exempt (inp : InvestmentGoldInput)
-    (hValid : inp.supplyDate.valid = true) (hRO : inp.supplyPlaceInRO = some true)
+    (hValid : inp.supplyDate.valid = true) (hCovered : vatRateMinValidDay ≤ inp.supplyDate.day)
+    (hRO : inp.supplyPlaceInRO = some true)
     (hGold : isInvestmentGold inp.item = true) (hB2C : inp.buyerIsTaxablePerson = some false) :
     evalInvestmentGold inp = .value (.exemptInvestmentGold false) := by
+  have hDay : ¬ (inp.supplyDate.day < vatRateMinValidDay) := Int.not_lt.mpr hCovered
   unfold evalInvestmentGold
-  simp only [hValid, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hRO, hGold]
+  simp only [hValid, hDay, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hRO, hGold]
   split <;> simp [hB2C]
 
-/-- Universal `Art. 268(1)(b)` / `Art. 331(5)` invariant (B2): any gold supply with place of supply outside Romania
-    NEVER charges Romanian supplier VAT or reverse charge — always returns `.blocked (.outOfScope 26801)`. -/
+/-- Universal `Art. 268(1)(b)` / `Art. 331(5)` invariant (B2): on every covered day, a gold supply with place of
+    supply outside Romania NEVER charges Romanian supplier VAT or reverse charge: `.blocked (.outOfScope 26801)`. -/
 theorem gold_outside_ro_always_out_of_scope (inp : InvestmentGoldInput)
-    (hValid : inp.supplyDate.valid = true) (hOut : inp.supplyPlaceInRO = some false) :
+    (hValid : inp.supplyDate.valid = true) (hCovered : vatRateMinValidDay ≤ inp.supplyDate.day)
+    (hOut : inp.supplyPlaceInRO = some false) :
     evalInvestmentGold inp = .blocked (.outOfScope BlockId.outsideRoVatScope268_1) := by
+  have hDay : ¬ (inp.supplyDate.day < vatRateMinValidDay) := Int.not_lt.mpr hCovered
   unfold evalInvestmentGold
-  simp [hValid, hOut]
+  simp [hValid, hDay, hOut]
 
 /-!
 ## 6. `Arts. 270(15)-(16), 275(5)-(6), 278^1, 292^1, 293(1)(d^1), 314, 315, 315^1, 315^2, 315^3, 315^4`
@@ -1253,8 +1281,8 @@ deriving DecidableEq, Repr
 def evalEuMicroThreshold (inp : EuMicroThresholdInput) : Verdict EuMicroThresholdOutcome :=
   if !inp.operationDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if inp.operationDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 27801 1])
+  else if inp.operationDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     let crossBorderLitB : Option Bool :=
       match inp.transaction with
@@ -1299,8 +1327,8 @@ deriving DecidableEq, Repr
 def evalDeemedSupplier (inp : DeemedSupplierInput) : Verdict DeemedSupplierOutcome :=
   if !inp.operationDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if inp.operationDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 270 15])
+  else if inp.operationDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if !inp.facilitatedByElectronicInterface then
     .value .notDeemedSupplier
   else
@@ -1369,8 +1397,8 @@ deriving DecidableEq, Repr
 def evalNonUnionOss (inp : NonUnionOssInput) : Verdict NonUnionOssOutcome :=
   if !inp.supplyDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if inp.supplyDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 314 2])
+  else if inp.supplyDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match ossQuarterlyDeadline inp.reportingYear inp.reportingQuarter with
     | none => .blocked (.outOfScope BlockId.invalidQuarter)
@@ -1423,8 +1451,8 @@ deriving DecidableEq, Repr
 def evalUnionOss (inp : UnionOssInput) : Verdict UnionOssOutcome :=
   if !inp.supplyDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if inp.supplyDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 315 2])
+  else if inp.supplyDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match ossQuarterlyDeadline inp.reportingYear inp.reportingQuarter with
     | none => .blocked (.outOfScope BlockId.invalidQuarter)
@@ -1734,8 +1762,8 @@ deriving DecidableEq, Repr
 def evalIoss (inp : IossInput) : Verdict IossOutcome :=
   if !inp.paymentAcceptedDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if inp.paymentAcceptedDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 31502 1])
+  else if inp.paymentAcceptedDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if inp.isExcisableGood then
     .value .excludedExcisableGoods
   else
@@ -1821,8 +1849,8 @@ deriving DecidableEq, Repr
 def evalImportVatDeferral (inp : ImportVatDeferralInput) : Verdict ImportVatDeferralOutcome :=
   if !inp.importDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if inp.importDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 31503 1])
+  else if inp.importDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if inp.isExcisableGood then
     .value .ineligibleExcisableOrOverEur150
   else
@@ -1894,13 +1922,13 @@ def evalImportVatDeferral (inp : ImportVatDeferralInput) : Verdict ImportVatDefe
 
 /-- Universal `Art. 315^3(1)` invariant: IOSS and `Art. 315^3` import-VAT deferral are mutually exclusive. -/
 theorem gold_importDeferral_excludes_ioss (inp : ImportVatDeferralInput)
-    (hValid : inp.importDate.valid = true) (hDate : euEcommercePackageStartDay ≤ inp.importDate.day)
+    (hValid : inp.importDate.valid = true) (hDate : vatRateMinValidDay ≤ inp.importDate.day)
     (hNotExc : inp.isExcisableGood = false)
     (hCap : evalConsignmentWithinCap inp.consignmentValue inp.importDate.y = .value true)
     (hIoss : inp.iossUsed = some true) :
     evalImportVatDeferral inp = .value .ineligibleIossAlreadyUsed := by
   unfold evalImportVatDeferral
-  have h1 : ¬ (inp.importDate.day < euEcommercePackageStartDay) := Int.not_lt.mpr hDate
+  have h1 : ¬ (inp.importDate.day < vatRateMinValidDay) := Int.not_lt.mpr hDate
   simp [hValid, h1, hNotExc, hCap, hIoss]
 
 /-!
@@ -2391,7 +2419,9 @@ theorem gold_div01_rate_window_2025_transition :
     evalStandardVatRatePct (ymd 2025 1 1) = .value 19 ∧
     evalStandardVatRatePct (ymd 2025 7 31) = .value 19 ∧
     evalStandardVatRatePct (ymd 2025 8 1) = .value 21 ∧
-    evalVatRatePct .reduced11 (ymd 2025 7 31) = .blocked (.missing [.historicalText 291 2]) ∧
+    evalVatRatePct .reduced11 (ymd 2024 12 31) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalVatRatePct .reduced11 (ymd 2025 1 1) = .value 9 ∧
+    evalVatRatePct .reduced11 (ymd 2025 7 31) = .value 9 ∧
     evalVatRatePct .reduced11 (ymd 2025 8 1) = .value 11 := by
   decide +kernel
 
@@ -2879,12 +2909,11 @@ theorem gold_audit_astra_v2_recheck_closed :
       .blocked (.conflict BlockId.art315_3CashConflict 31503) ∧
     evalImportVatDeferral { deferNoReceipts with cashCollectedOn := none } =
       .blocked (.missing [fkArt315_3CashCollection]) ∧
-    -- 6. V2 Bug 4 assertions: June 30, 2021 import + July 1, 2021 payment -> NOT IOSS import exempt; July 1, 2021 import + timely ID -> exempt
-    evalIoss iossPreJulyImport =
-      .value (.iossApplied false { y := 2021, m := 7, d := 1 } { y := 2021, m := 8, d := 31 } true 3 10) ∧
+    -- 6. V2 Bug 4 assertions: a payment accepted on 1 July 2021 is before coverage, with or without a timely ID
+    evalIoss iossPreJulyImport = .blocked (.beforeCoverage vatRateMinValidDay) ∧
     evalIoss { iossPreJulyImport with
       iossCustomsIdEvidence := some (.validIdProvidedOn { y := 2021, m := 7, d := 1 } { y := 2021, m := 7, d := 1 } (some true)) } =
-      .value (.iossApplied true { y := 2021, m := 7, d := 1 } { y := 2021, m := 8, d := 31 } true 3 10) := by
+      .blocked (.beforeCoverage vatRateMinValidDay) := by
   dsimp only
   repeat' (first | (apply And.intro) | decide +kernel)
 

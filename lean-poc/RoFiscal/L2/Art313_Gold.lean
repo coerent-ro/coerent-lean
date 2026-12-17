@@ -299,14 +299,14 @@ structure GoldExemption313Result where
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 313(3)(a)-(b)` across all eight statutory transaction forms:
-    - Blocks pre-2016 dates (`< 2016-01-01`, `.historicalText 313 3`);
+    - Blocks a day before `2025-01-01` as before coverage;
     - Rejects impossible asset facts (e.g. purity > 1000‰, future mint year > operation year, zero market value)
       and impossible `effectiveTaxationOptionApplies = some true` on ICAs or imports;
     - Gates `confersOwnershipOrClaimOverInvestmentGold` strictly to loans/swaps/futures/forwards and
       `actsInNameAndOnBehalfOfPrincipal` strictly to disclosed-agency intermediation (no spurious cross-operation conflicts). -/
 def evalArt313ExemptionScope (f : GoldExemption313Facts) : Verdict GoldExemption313Result :=
-  if f.operationDay < art313CodeInForceDay then
-    .blocked (.missing [.historicalText 313 3])
+  if f.operationDay < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     let q := evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))
     let optionOnIcaOrImport : Bool :=
@@ -599,8 +599,8 @@ private def resolveSupplierOptedMechanism313 (f : OptionNotice313Facts) : Option
     - Never marks an existing election revocable merely because a separate service is for a different principal;
     - Scopes `supplierCashVatOutputExcludedArt282_6` strictly to `Art. 282(6)(a)-(c)` supplier output exigibility. -/
 def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice313Result :=
-  if f.operationDay < art313CodeInForceDay then
-    .blocked (.missing [.historicalText 313 7])
+  if f.operationDay < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     let q := evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))
     let isIntermediary := f.partyRole == .intermediaryDisclosedAgentArt313_6
@@ -1187,7 +1187,7 @@ theorem art313_1b_coin_qualification_and_non_numismatic_consistent
     confer or transfer a right of ownership or claim (`some false`), `Art. 313(3)(a)` exemption does NOT apply,
     regardless of `actsInNameAndOnBehalfOfPrincipal`. -/
 theorem art313_3a_derivatives_require_ownership_or_claim (f : GoldExemption313Facts)
-    (hDate : ¬ f.operationDay < art313CodeInForceDay)
+    (hDate : ¬ f.operationDay < vatRateMinValidDay)
     (hPlace : f.placeInRomania = some true)
     (hKind : f.operationKind = .goldLoanOrSwap ∨ f.operationKind = .goldFuturesOrForward)
     (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).isInvestmentGold = some true)
@@ -1211,7 +1211,7 @@ theorem art313_3a_derivatives_require_ownership_or_claim (f : GoldExemption313Fa
     certifies `reverseChargeArt331_2h`, `supplierCashVatOutputExcludedArt282_6 = some .excludedArt282_6aReverseCharge`,
     and `optionIrrevocable = some true`. -/
 theorem art313_4_opted_domestic_art316_triggers_reverse_charge (f : OptionNotice313Facts) (nd : Day)
-    (hDate : ¬ f.operationDay < art313CodeInForceDay)
+    (hDate : ¬ f.operationDay < vatRateMinValidDay)
     (hPlace : f.placeInRomania = some true)
     (hRole : f.partyRole = .supplierProducerOrTransformerArt313_4)
     (hBasis : f.principalOptionBasis = .notApplicableSupplierRole)

@@ -921,6 +921,7 @@ RoFiscal.L2.TitleVII_Gold.art331Oug52PortalSha256	internal
 RoFiscal.L2.TitleVII_Gold.buyerDeductionDeferredUntilPayment	catalog
 RoFiscal.L2.TitleVII_Gold.cashAccountingAppliesToOp	catalog
 RoFiscal.L2.TitleVII_Gold.cashAccountingPartialVat	catalog
+RoFiscal.L2.TitleVII_Gold.cashCapPreMar2026Bani	internal
 RoFiscal.L2.TitleVII_Gold.civilYearOfDay	internal
 RoFiscal.L2.TitleVII_Gold.evalCashAccountingEligible	adapter reference
 RoFiscal.L2.TitleVII_Gold.evalServicePlaceOfSupply	adapter reference

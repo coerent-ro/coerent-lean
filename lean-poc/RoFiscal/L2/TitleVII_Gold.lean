@@ -10,6 +10,7 @@ import RoFiscal.BatchA.Provenance
 import RoFiscal.L3.VATDirectiveBridge
 import RoFiscal.Generated.CF.T08
 import RoFiscal.L1.Resolve
+import RoFiscal.Parameters.Vat
 
 namespace RoFiscal.L2.TitleVII_Gold
 
@@ -208,6 +209,9 @@ def endOfFollowingFiscalPeriod (cross : CivilDate) (fp : FiscalPeriod) : CivilDa
 /-- First day of Legea nr. 227/2015 entry into force (`Art. 501`). -/
 def codeInForceDay : Day := ymd 2016 1 1
 
+/-- First day of the dated text of Title VII that the corpus holds. An earlier day is before coverage. -/
+def firstCoveredDay : Day := RoFiscal.L3.VATDirectiveBridge.vatRateMinValidDay
+
 /-! Structured blocker IDs for `.disputed`, `.unresolvedRef`, and `.outOfScope` verdicts. -/
 namespace BlockId
 def invalidDate                  : Nat := 1
@@ -311,9 +315,9 @@ structure TaxableOpFacts where
   fromEconomicActivity : Option Bool
 deriving DecidableEq, Repr
 
-/-- Art. 268(1) evaluator: blocks pre-2016; short-circuits on any `some false`; blocks on `none`. -/
+/-- Art. 268(1) evaluator: blocks a day before coverage; short-circuits on any `some false`; blocks on `none`. -/
 def evalTaxableOpInRO (d : Day) (f : TaxableOpFacts) : Verdict Bool :=
-  if d < codeInForceDay then .blocked (.missing [.historicalText 268 1])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     let k := FactKey.historicalText 268 1
     allOfFacts [(f.forConsideration, k), (f.placeInRomania, k),
@@ -395,7 +399,7 @@ deriving DecidableEq, Repr
     `Directive 2006/112/EC Art. 59c(4)` / `Art. 278^1(3)` opt-in symmetry and `Art. 278(5)(g)`
     long-term pleasure-boat exception). -/
 def evalServicePlaceOfSupply (d : Day) (f : ServiceSupplyFacts) : Verdict Territory :=
-  if d < codeInForceDay then .blocked (.missing [.historicalText 278 2])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     match f.serviceKind with
     | .immovableProperty propLoc => .value propLoc
@@ -486,24 +490,24 @@ def evalServicePlaceOfSupply (d : Day) (f : ServiceSupplyFacts) : Verdict Territ
               | .blocked b => .blocked b
               | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
 
-/-- Universal `Art. 278(2)` B2B & `Art. 278(3)` B2C general rules (`∀ d ≥ 2016-01-01`). -/
-theorem gold_art278_general_b2b_b2c (d : Day) (hd : codeInForceDay ≤ d)
+/-- Universal `Art. 278(2)` B2B & `Art. 278(3)` B2C general rules, for every covered day. -/
+theorem gold_art278_general_b2b_b2c (d : Day) (hd : firstCoveredDay ≤ d)
     (sLoc bLoc : Territory) (cs : CustomerStatus) (hB2B : cs.isB2B = true) :
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, some cs, .general⟩ = .value bLoc ∧
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, some .nonTaxable, .general⟩ = .value sLoc := by
-  have h : ¬ (d < codeInForceDay) := Int.not_lt.mpr hd
+  have h : ¬ (d < firstCoveredDay) := Int.not_lt.mpr hd
   exact ⟨by simp [evalServicePlaceOfSupply, h, hB2B], by simp [evalServicePlaceOfSupply, h, CustomerStatus.isB2B]⟩
 
 /-- Universal `Art. 278(4)` overrides: immovable property, passenger transport, restaurant/catering,
     onboard EU catering, and physical events ignore customer status completely. -/
-theorem gold_art278_4_overrides (d : Day) (hd : codeInForceDay ≤ d)
+theorem gold_art278_4_overrides (d : Day) (hd : firstCoveredDay ≤ d)
     (sLoc bLoc loc : Territory) (ocs : Option CustomerStatus) :
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, ocs, .immovableProperty loc⟩ = .value loc ∧
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, ocs, .passengerTransport loc⟩ = .value loc ∧
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, ocs, .restaurantCatering loc⟩ = .value loc ∧
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, ocs, .onboardEUCatering loc⟩ = .value loc ∧
     evalServicePlaceOfSupply d ⟨sLoc, bLoc, ocs, .physicalEventAccess loc⟩ = .value loc := by
-  have h : ¬ (d < codeInForceDay) := Int.not_lt.mpr hd
+  have h : ¬ (d < firstCoveredDay) := Int.not_lt.mpr hd
   simp [evalServicePlaceOfSupply, h]
 
 /-!
@@ -511,7 +515,8 @@ theorem gold_art278_4_overrides (d : Day) (hd : codeInForceDay ≤ d)
     (`Arts. 280–282, 297(2)-(3)`, `OUG nr. 8/2026 Art. 9`)
 
 Remediates **Divergences 1 & 2**:
-- Pre-2026 (`start.y < 2026`): blocks `.missing [.historicalText 282 3]` (unarchived text in corpus).
+- Before `2025-01-01`: blocked as before coverage. In 2025: blocks `.missing [.historicalText 282 3]`
+  (the text in force until `OUG nr. 8/2026` is not modeled here).
 - Jan–Feb 2026 (`2026-01-01 .. 2026-02-28`): grounded in `OUG nr. 8/2026 Art. 9(1)-(2)` (`MO 147/2026-02-25`,
   pinned in `BatchA.Provenance` as `oug_8_2026`): `4,500,000 lei` statutory cap with `≤ 5,000,000 lei`
   non-deregistration safe harbor for taxpayers ALREADY applying cash accounting!
@@ -531,23 +536,44 @@ Remediates **Divergences 1 & 2**:
 
 def cashCapPreMar2026Bani : Nat := 450000000 -- 4,500,000.00 lei (OUG 8/2026 Art. 9 pre-2026-03-01 cap)
 def cashCapMar2026Bani    : Nat := 500000000 -- 5,000,000.00 lei (2026-03-01..2026-12-31, Art. 282(3)(a))
-def cashCap2027Bani       : Nat := 550000000 -- 5,500,000.00 lei (from 2027-01-01, Art. 282(3)(b))
 
-/-- Current-year cash-accounting turnover cap on civil day `d` (`Art. 282(3)` + `OUG nr. 8/2026 Art. 9`).
-    For Jan–Feb 2026, existing cash-accounting taxpayers benefit from the `5,000,000 lei` safe harbor. -/
+/-- First day the stored text of `Art. 282(3)` governs. An earlier day is before coverage. -/
+def cashCeilingFirstCoveredDay : Day := RoFiscal.Parameters.Vat.cashAccountingVatCeiling.earliest.first
+
+/-- First day of the ceilings that `OUG nr. 8/2026` art. 6 pct. 38 wrote into `Art. 282(3)`. -/
+def oug8CashCeilingStartDay : Day := ymd 2026 3 1
+
+/-- The two caps this module names are the scheduled ceiling of `Art. 282(3)` on every covered day
+    until 31 December 2026. -/
+theorem cash_caps_are_the_scheduled_ceiling (d : Day) (hCovered : cashCeilingFirstCoveredDay ≤ d)
+    (hBefore : d < ymd 2027 1 1) :
+    RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval d =
+      .value (if d < oug8CashCeilingStartDay then cashCapPreMar2026Bani else cashCapMar2026Bani) := by
+  have h1 : ¬ d < ymd 2025 1 1 := Int.not_lt.mpr hCovered
+  have h6 : ¬ ymd 2027 1 1 ≤ d := Int.not_le.mpr hBefore
+  unfold Schedule.eval Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Vat.cashAccountingVatCeiling, List.foldl, oug8CashCeilingStartDay,
+    cashCapPreMar2026Bani, cashCapMar2026Bani, Option.any_none, Bool.false_eq_true, ite_false]
+  by_cases h2 : d < ymd 2026 3 1
+  · have h3 : ¬ ymd 2026 3 1 ≤ d := Int.not_le.mpr h2
+    simp [h1, h2, h3, h6]
+  · have h3 : ymd 2026 3 1 ≤ d := Int.not_lt.mp h2
+    simp [h1, h2, h3, h6]
+
+/-- Current-year cash-accounting turnover cap on civil day `d`, read from the dated schedule of
+    `Art. 282(3)`. In January and February 2026 a taxpayer that already applies cash accounting has the
+    ceiling of `2026-03-01` (`OUG nr. 8/2026 Art. 9`). A day before the first stored day is before
+    coverage, and a day of 2025 is blocked: the text in force until `OUG nr. 8/2026` is not modeled here. -/
 def cashAccountingCurrentYearCapOn (d : Day) (alreadyApplyingCash : Bool) : Verdict Nat :=
-  if d < ymd 2026 1 1 then .blocked (.missing [.historicalText 282 3])
-  else if d < ymd 2026 3 1 then
-    .value (if alreadyApplyingCash then cashCapMar2026Bani else cashCapPreMar2026Bani)
-  else if d < ymd 2027 1 1 then .value cashCapMar2026Bani
-  else .value cashCap2027Bani
+  if d < cashCeilingFirstCoveredDay then .blocked (.beforeCoverage cashCeilingFirstCoveredDay)
+  else if d < ymd 2026 1 1 then .blocked (.missing [.historicalText 282 3])
+  else if alreadyApplyingCash && d < oug8CashCeilingStartDay then RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval oug8CashCeilingStartDay
+  else RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval d
 
-/-- Prior calendar year's reference cap for `Art. 282(3^1)(a)` ("prevazut pentru anul respectiv"). -/
+/-- Prior calendar year's reference cap for `Art. 282(3^1)(a)` ("prevazut pentru anul respectiv"): the
+    scheduled ceiling on the last day of the year before `applicationYear`. -/
 def cashAccountingPriorYearCapFor (applicationYear : Int) : Verdict Nat :=
-  if applicationYear < 2026 then .blocked (.missing [.historicalText 282 3])
-  else if applicationYear = 2026 then .value cashCapPreMar2026Bani -- OUG 8/2026 Art. 9 pre-Mar 2026 cap (4.5M)
-  else if applicationYear = 2027 then .value cashCapMar2026Bani    -- 2026 cap (5.0M)
-  else .value cashCap2027Bani                                      -- 2027+ cap (5.5M)
+  RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval (ymd (applicationYear - 1) 12 31)
 
 inductive CashAccountingEntryRoute where
   | existingRegistrantArt282_3s1a       -- Art. 282(3^1)(a) & (4)(c)-(d): existing Art. 316 registrant (prior-year + current-year cap)
@@ -590,14 +616,14 @@ deriving DecidableEq, Repr
 def evalCashAccountingStatus (evalDate : CivilDate) (f : CashAccountingEligibilityFacts) :
     Verdict CashAccountingStatus :=
   if !evalDate.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if !f.establishedInRomania || !f.registeredArt316 || f.inSingleVatGroup then
-    .value .ineligible
   else
     match cashAccountingCurrentYearCapOn evalDate.day f.alreadyApplyingCash with
     | .blocked b => .blocked b
     | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
     | .value curCap =>
-        if f.alreadyApplyingCash then
+        if !f.establishedInRomania || !f.registeredArt316 || f.inSingleVatGroup then
+          .value .ineligible
+        else if f.alreadyApplyingCash then
           match f.crossingDate with
           | some cross =>
               if cross.y + 1 < evalDate.y then .blocked (.outOfScope 2825)
@@ -809,7 +835,7 @@ deriving DecidableEq, Repr
     3. `consideration > marketValue` ∧ supplier lacks full deduction right (`Arts. 297, 300`). -/
 def evalTaxableBase (exigibilityDay : Day) (items : List BaseItem)
     (affiliated : Option AffiliatedValuationFacts := none) : Verdict Bani :=
-  if exigibilityDay < ymd 2021 3 29 then .blocked (.missing [.historicalText 286 1])
+  if exigibilityDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     let consideration : Bani := (items.map BaseItem.contribution).sum
     match affiliated with
@@ -880,7 +906,7 @@ def fiveYearWindowEnd (y : Int) : Day := ymd (y + 6) 1 1
 /-- Gold `Art. 287(a)-(f)` base reduction eligibility on `adjustmentDate`. -/
 def evalBaseReduction287 (adjustment : CivilDate) (ev : BaseReductionEvent) : Verdict Bool :=
   if !adjustment.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if adjustment.day < ymd 2024 3 8 then .blocked (.missing [.historicalText 287 0])
+  else if adjustment.day < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     let a := adjustment.day
     match ev with
@@ -919,7 +945,9 @@ def evalBaseReduction287 (adjustment : CivilDate) (ev : BaseReductionEvent) : Ve
                       (proof, k)]
 
 /-- Gold `Art. 291` supply rate query: supports all 4 reclassified `VATDirectiveBridge` tracks PLUS
-    an explicit `.repealedArt291_3Unreclassified` variant that blocks post-`2025-08-01`! -/
+    an explicit `.repealedArt291_3Unreclassified` variant that reads the dated rate of `Art. 291(3)`:
+    before coverage before `2025-01-01`, `5%` until `Legea nr. 141/2025` art. II pct. 43 repealed the
+    paragraph on `2025-08-01`, and blocked from then on! -/
 inductive SupplyRateTrack where
   | reclassified (cat : VatSupplyCategory)
   | repealedArt291_3Unreclassified
@@ -933,12 +961,11 @@ def evalSupplyVat (chargeableEventDay : Day) (track : SupplyRateTrack) (baseBani
       | .blocked b => .blocked b
       | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
   | .repealedArt291_3Unreclassified =>
-      if chargeableEventDay < vatRateMinValidDay then
-        .blocked (.missing [.historicalText 291 3])
-      else if chargeableEventDay < vatTransitionDay then
-        .value ((pctRate 5).exactBani baseBani)
-      else
-        .blocked (.unresolvedRef BlockId.repealed291_3)
+      match RoFiscal.Parameters.Vat.secondReducedVatRate.eval chargeableEventDay with
+      | .value (some rate) => .value (rate.exactBani baseBani)
+      | .value none => .blocked (.unresolvedRef BlockId.repealed291_3)
+      | .blocked b => .blocked b
+      | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
 
 /-- Art. 291 + `Legea 141/2025 Art. III` + `Legea 161/2026` residential housing output VAT. -/
 def evalHousingSupplyVat (deliveryDay : Day)
@@ -968,7 +995,7 @@ structure ExportFacts where
 deriving DecidableEq, Repr
 
 def evalExportZeroRate (d : Day) (f : ExportFacts) : Verdict Bool :=
-  if d < ymd 2022 7 1 then .blocked (.missing [.historicalText 294 1])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if f.destination != .nonEU then
     .value false
   else if f.isPrivatePleasureTransportEquipmentByBuyer then
@@ -1023,7 +1050,7 @@ structure LicFacts where
 deriving DecidableEq, Repr
 
 def evalLicZeroRate (d : Day) (f : LicFacts) : Verdict Bool :=
-  if d < ymd 2020 2 3 then .blocked (.missing [.historicalText 294 2, .historicalText 294 201])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     let destOtherEU := match f.destination with | .otherEU _ => true | _ => false
     if !destOtherEU || f.isMarginSchemeArt312 then
@@ -1089,7 +1116,7 @@ def evalLicZeroRate (d : Day) (f : LicFacts) : Verdict Bool :=
     - Non-EU export with unknown transport proof ALWAYS blocks `[fkExportTransportProof]`;
     - Standard LIC with unknown VIES ID ALWAYS blocks `[fkLicViesVatId]`;
     - Standard LIC with incorrect D390 and unknown justification ALWAYS blocks `[fkLicD390Proof]`. -/
-theorem gold_art294_zero_rating_evidence_blocking (d : Day) (hd : ymd 2022 7 1 ≤ d) (ms : Nat) :
+theorem gold_art294_zero_rating_evidence_blocking (d : Day) (hd : firstCoveredDay ≤ d) (ms : Nat) :
     evalExportZeroRate d { destination := .nonEU, isPrivatePleasureTransportEquipmentByBuyer := false,
                            hasExportTransportProof := none, hasJustifyingDocuments := some true,
                            transportRoute := .supplierOrOnBehalfArt294_1a } =
@@ -1106,9 +1133,8 @@ theorem gold_art294_zero_rating_evidence_blocking (d : Day) (hd : ymd 2022 7 1 �
                         hasValidBuyerViesId := some true, d390Correct := some false,
                         d390DeficiencyJustified := none, hasJustifyingDocuments := some true } =
       .blocked (.missing [fkLicD390Proof]) := by
-  have h1 : ¬ (d < ymd 2022 7 1) := Int.not_lt.mpr hd
-  have h2 : ¬ (d < ymd 2020 2 3) := Int.not_lt.mpr (Int.le_trans (by decide +kernel) hd)
-  simp [evalExportZeroRate, evalLicZeroRate, allOfFacts, orFact, dedupKeys, dedupKeysFrom, h1, h2]
+  have h1 : ¬ (d < firstCoveredDay) := Int.not_lt.mpr hd
+  simp [evalExportZeroRate, evalLicZeroRate, allOfFacts, orFact, dedupKeys, dedupKeysFrom, h1]
 
 /-!
 ## 6. Input VAT Deduction, Formal Invoice, 50% Vehicle Cap & Mixed Pro-Rata
@@ -1179,7 +1205,7 @@ def vehicleExemptFrom50PctCap (f : VehicleVatFacts) : Bool :=
     - Enforces exclusive business use on `.emergencySecurityCourier` (`Art. 298(3)(a)` — B5: mixed use -> 50%, `none` blocks);
     - Enforces the 1-vehicle-per-agent limit on `.salesPurchasingAgent` (`Art. 298(3)(b)`, `HG VII pct. 68(6)(b)-(c)` — G10). -/
 def evalVehicleInputVat (d : Day) (f : VehicleVatFacts) : Verdict Rat :=
-  if d < codeInForceDay then .blocked (.missing [.historicalText 298 1])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else match f.documentHeldArt299 with
     | none => .blocked (.missing [fkArt299InvoiceDoc])
     | some false => .value 0
@@ -1671,7 +1697,7 @@ private def evalSingleKnownAgentSlot (aid : Nat) (cars : List VehicleVatFacts) :
          blocking on `missing [fkArt298AgentSingleVehicle]` (`29804`) otherwise. -/
 def evalAgentFleetVehicleInputVat (d : Day) (fleet : List (Option Nat × VehicleVatFacts)) : Verdict Rat :=
   if fleet.isEmpty then .value 0
-  else if d < codeInForceDay then .blocked (.missing [.historicalText 298 1])
+  else if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     let nonSlotCars := sortVehiclesCanon (fleet.filterMap (fun (_, v) =>
       if !vehicleNeedsAgent3bSlot v then some v else none))
@@ -2015,7 +2041,7 @@ def proRataCeilPct (deductibleTurnoverBani exemptNoDeductBani : Nat) : Option Na
   else some ((100 * deductibleTurnoverBani + den - 1) / den)
 
 def evalProRataPct (d : Day) (deductibleTurnoverBani exemptNoDeductBani : Nat) : Verdict Nat :=
-  if d < codeInForceDay then .blocked (.missing [.historicalText 300 6])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else match proRataCeilPct deductibleTurnoverBani exemptNoDeductBani with
     | some p => .value p
     | none => .blocked (.missing [fkProRataZeroTurnover])
@@ -2281,6 +2307,23 @@ def art331Oug52EffectiveDay : Day := ymd 2026 12 11
     were already covered through 2026 and the extension creates no gap. -/
 def art331SunsetDay : Day := ymd 2030 12 31
 
+/-- Last day of Art. 331(2)(c)-(f) and (i)-(l) as Art. 331(6) in force on `d` states it:
+    31 December 2026 until OUG nr. 52/2026 took effect, 31 December 2030 from that day. -/
+def art331SunsetDayOn (d : Day) : Day :=
+  if d < art331Oug52EffectiveDay then ymd 2026 12 31 else art331SunsetDay
+
+/-- OUG nr. 52/2026 took effect before the earlier end day, so no day falls between the two texts:
+    a day is past the end day of its own text exactly when it is past 31 December 2030. -/
+theorem art331_sunset_has_no_gap (d : Day) : art331SunsetDayOn d < d ↔ art331SunsetDay < d := by
+  unfold art331SunsetDayOn
+  by_cases h : d < art331Oug52EffectiveDay
+  · have hEarlier : ¬ ymd 2026 12 31 < d :=
+      Int.not_lt.mpr (Int.le_of_lt (Int.lt_trans h (by decide +kernel)))
+    have hLater : ¬ art331SunsetDay < d :=
+      Int.not_lt.mpr (Int.le_of_lt (Int.lt_trans h (by decide +kernel)))
+    simp [h, hEarlier, hLater]
+  · simp [h]
+
 inductive ReverseChargeCategory where
   | scrapWaste
   | timber
@@ -2337,13 +2380,13 @@ structure DomesticReverseChargeFacts where
 deriving DecidableEq, Repr
 
 def evalDomesticReverseCharge (f : DomesticReverseChargeFacts) : Verdict Bool :=
-  if f.exigibilityDay < ymd 2023 1 1 then .blocked (.missing [.historicalText 331 2])
+  if f.exigibilityDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if !f.placeInRomania || !f.isTaxableOp || !f.supplierRegisteredArt316 || !f.buyerRegisteredArt316 then
     .value false
   else match f.category with
     | none => .value false
     | some cat =>
-        if cat.hasArt331Sunset && decide (art331SunsetDay < f.exigibilityDay) then
+        if cat.hasArt331Sunset && decide (art331SunsetDayOn f.exigibilityDay < f.exigibilityDay) then
           .value false
         else if cat.requires22500Threshold && decide (f.invoiceQualifyingBaseBani < art331ElectronicsThresholdBani) then
           .value false
@@ -2461,15 +2504,15 @@ def evalPersonLiable (f : PersonLiableFacts) : Verdict PersonLiable :=
     else
       fallbackArt331Or307_1
 
-/-- Universal `Art. 331(7)` `22,500 lei` electronics reverse-charge iff theorem (`2023-01-01 ≤ d ≤ 2030-12-31`). -/
+/-- Universal `Art. 331(7)` `22,500 lei` electronics reverse-charge iff theorem (`2025-01-01 ≤ d ≤ 2030-12-31`). -/
 theorem gold_art331_7_electronics_22500_iff (d : Day) (cat : ReverseChargeCategory)
     (baseBani : Nat) (trList : Option Bool) (route : EnergyTraderRoute)
-    (hGe : ymd 2023 1 1 ≤ d) (hLe : d ≤ art331SunsetDay)
+    (hGe : firstCoveredDay ≤ d) (hLe : d ≤ art331SunsetDay)
     (hElec : cat = .mobilePhones ∨ cat = .integratedCircuits ∨ cat = .consolesTabletsLaptops) :
     evalDomesticReverseCharge ⟨d, true, true, true, true, some cat, baseBani, trList, route⟩ =
       .value (decide (art331ElectronicsThresholdBani ≤ baseBani)) := by
-  have h1 : ¬ (d < ymd 2023 1 1) := Int.not_lt.mpr hGe
-  have h2 : ¬ (art331SunsetDay < d) := Int.not_lt.mpr hLe
+  have h1 : ¬ (d < firstCoveredDay) := Int.not_lt.mpr hGe
+  have h2 : ¬ (art331SunsetDayOn d < d) := fun h => Int.not_lt.mpr hLe ((art331_sunset_has_no_gap d).mp h)
   unfold evalDomesticReverseCharge
   rcases hElec with rfl | rfl | rfl <;> (
     simp only [ReverseChargeCategory.hasArt331Sunset, ReverseChargeCategory.requires22500Threshold,
@@ -2546,6 +2589,25 @@ def og22Aug2025StartDay : Day := ymd 2025 8 1
 def og22Aug2025RegDeadlineDay : Day := ymd 2025 9 10
 def roSmeFormer300kThresholdBani : Nat := 30000000
 
+/-- First day the stored text of `Art. 310` governs. An earlier day is before coverage. -/
+def smeCeilingFirstCoveredDay : Day :=
+  RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first
+
+/-- The two ceilings this module names are the scheduled ceiling of `Art. 310(1)` on every covered day:
+    `300,000 lei` before `OG nr. 22/2025` art. I took effect on `2025-09-01`, `395,000 lei` from that day. -/
+theorem sme_ceilings_are_the_scheduled_ceiling (d : Day) (hCovered : smeCeilingFirstCoveredDay ≤ d) :
+    RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval d =
+      .value (if d < roSme395kEffectiveDay then roSmeFormer300kThresholdBani else roSmeThresholdBani) := by
+  have h1 : ¬ d < ymd 2025 1 1 := Int.not_lt.mpr hCovered
+  unfold Schedule.eval Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling, List.foldl, roSme395kEffectiveDay,
+    roSmeFormer300kThresholdBani, roSmeThresholdBani, Option.any_none, Bool.false_eq_true, ite_false]
+  by_cases h2 : d < ymd 2025 9 1
+  · have h3 : ¬ ymd 2025 9 1 ≤ d := Int.not_le.mpr h2
+    simp [h1, h2, h3]
+  · have h3 : ymd 2025 9 1 ≤ d := Int.not_lt.mp h2
+    simp [h1, h2, h3]
+
 /-- First 0-based index in `txns` with `cutoff ≤ t.day` (or `txns.length` if all precede `cutoff`). -/
 def firstIndexOnOrAfterDay (cutoff : Day) (idx : Nat) : List SmeTxn → Nat
   | [] => idx
@@ -2572,9 +2634,8 @@ def evalSmeExceeding310 (exclusivelyExemptArt292 : Bool) (txns : List SmeTxn) :
   else match txns with
     | [] => .value none
     | first :: _ =>
-        if first.day < ymd 2025 1 1 then
-          -- Pre-2025 historical years lie outside the 2025 OG 22/2025 transitional regime
-          .blocked (.missing [.historicalText 310 1])
+        if first.day < smeCeilingFirstCoveredDay then
+          .blocked (.beforeCoverage smeCeilingFirstCoveredDay)
         else
           -- OG 22/2025 Art. III(1),(5) (G11): pre-August 2025 rows trigger the historical 300k regime
           -- whenever cumulative qualifying turnover reached or exceeded 300,000 lei (`≥ 30,000,000` bani) BEFORE 2025-08-01!
@@ -2625,7 +2686,59 @@ structure VatRegistrationFacts where
   crossingDay : Option Day := none
 deriving DecidableEq, Repr
 
+/-- First day of the month that starts `months` months after the month of `d`. -/
+def firstDayOfLaterMonth (d : Day) (months : Nat) : Day :=
+  let civil := RoFiscal.Core.dayToYmd d
+  let index := civil.2.1 - 1 + months
+  ymd (civil.1 + ((index / 12 : Nat) : Int)) (index % 12 + 1) 1
+
+/-- Day from which a registration owed for reaching the ceiling is valid under the text in force before
+    `OG nr. 22/2025` (`HG nr. 1/2016` Titlul VII pct. 88 alin. (1) lit. c): the first day of the month after
+    the month of the request). A request in the month of the crossing gives the first day of the next month.
+    A later request, or none known, gives the first day of the second month after the crossing: the request
+    is due within 10 days from the end of the month of the crossing (`Art. 316(1)(b)`), and a late one is
+    assessed from the day an in-term request would have given (`Art. 310(6)(a)-(b)`). -/
+def registrationValidFromBeforeOg22 (crossingDay : Day) (requestDay : Option Day) : Day :=
+  match requestDay with
+  | some request =>
+      if request < firstDayOfLaterMonth crossingDay 1 then firstDayOfLaterMonth crossingDay 1
+      else firstDayOfLaterMonth crossingDay 2
+  | none => firstDayOfLaterMonth crossingDay 2
+
+/-- VAT registration under the text in force before `OG nr. 22/2025` (`Art. 310(1),(3),(6)` and `Art. 316(1)`
+    as consolidated on `2025-01-01`), which `OG nr. 22/2025` art. III alin. (5) keeps for a ceiling reached
+    before `2025-08-01`:
+    - turnover that reaches or exceeds the scheduled ceiling of `Art. 310(1)` on the crossing day binds the
+      person to register (`Art. 310(6)`, `Art. 316(1)(b)`), from `registrationValidFromBeforeOg22`;
+    - below the ceiling, an option for the normal regime is valid from the first day of the month after the
+      request (`Art. 316(1)(c)-(d)`, norms pct. 88 alin. (1) lit. b)-c)), and otherwise no registration is due;
+    - a person with only exempt operations of `Art. 292` does not exceed the ceiling (`Art. 310(3)`).
+    A person not established in Romania, a turnover ledger and a turnover declared before the first operation
+    are not modeled for this text and stay blocked. -/
+def evalVatRegistrationBeforeOg22 (f : VatRegistrationFacts) : Verdict VatRegistrationOutcome :=
+  let crossingDay := f.crossingDay.getD f.actionDay
+  (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval crossingDay).bind fun ceilingBani =>
+    if !f.establishedInRomania || f.crossingHistory.isSome || f.preOperationDeclaredOverCap then
+      .blocked (.missing [.historicalText 310 1, .historicalText 316 1])
+    else if f.actionDay < crossingDay then
+      .blocked (.conflict 3106 3161)
+    else if f.exclusivelyExemptArt292 then
+      if f.optedForNormalRegime then .value (.optedNormalArt316 (firstDayOfLaterMonth f.actionDay 1))
+      else .value .noRegistrationNeededExemptArt292
+    else if ceilingBani ≤ f.qualifyingAnnualTurnoverBani then
+      .value (.mandatoryArt316
+        (some (registrationValidFromBeforeOg22 crossingDay (f.crossingDay.map fun _ => f.actionDay))))
+    else if f.crossingDay.isSome then
+      .blocked (.conflict 3106 3161)
+    else if f.optedForNormalRegime then
+      .value (.optedNormalArt316 (firstDayOfLaterMonth f.actionDay 1))
+    else
+      .value .noRegistrationNeededExemptSmeArt310
+
 /-- Gold `Art. 310(1),(3),(6)`, `OG 22/2025 Art. III(1)`, & `Art. 316(1),(1^1),(4),(5)` VAT registration evaluator:
+    - A day before the first day the stored text of `Art. 310` governs is blocked as before coverage;
+    - An action day, or a named crossing day, before `2025-08-01` follows the text in force before
+      `OG nr. 22/2025` (`evalVatRegistrationBeforeOg22`, `OG 22/2025 Art. III(5)`);
     - Honors `OG 22/2025 Art. III(1)` August 2025 transitional window (crossing `395,000 lei` in August 2025 fixes
       BOTH registration deadline and normal-regime start at `2025-09-10`, wiring `crossingHistory` directly into
       `evalSmeExceeding310` and blocking in `2025-09-01..2025-09-09` if August crossing history is omitted — G11!);
@@ -2634,8 +2747,10 @@ deriving DecidableEq, Repr
     - Enforces mandatory threshold crossing (`Art. 316(1)(b)`) AND pre-operation declared over-cap
       (`Art. 316(1)(a)(1)`) STRICTLY BEFORE optional normal regime (`optedForNormalRegime`)! -/
 def evalVatRegistration (f : VatRegistrationFacts) : Verdict VatRegistrationOutcome :=
-  if f.actionDay < og22Aug2025StartDay then
-    .blocked (.missing [.historicalText 310 1, .historicalText 316 1])
+  if f.actionDay < smeCeilingFirstCoveredDay then
+    .blocked (.beforeCoverage smeCeilingFirstCoveredDay)
+  else if f.actionDay < og22Aug2025StartDay || f.crossingDay.any (· < og22Aug2025StartDay) then
+    evalVatRegistrationBeforeOg22 f
   else if !f.establishedInRomania then
     if f.actionDay < roSme395kEffectiveDay then
       .blocked (.missing [.historicalText 310 1, .historicalText 316 1])
@@ -2701,9 +2816,7 @@ def evalVatRegistration (f : VatRegistrationFacts) : Verdict VatRegistrationOutc
           -- Art. 316(1)(b) & (1^1)(b) + OG 22/2025 Art. III(1): mandatory crossing takes precedence over optional election!
           match f.crossingDay with
           | some cd =>
-              if cd < og22Aug2025StartDay then
-                .blocked (.missing [.historicalText 310 1])
-              else if f.actionDay < cd then
+              if f.actionDay < cd then
                 .blocked (.conflict 3106 3161)
               else if cd < roSme395kEffectiveDay then
                 if f.exceeded395kInAug2025 == some false then
@@ -2730,23 +2843,73 @@ def evalVatRegistration (f : VatRegistrationFacts) : Verdict VatRegistrationOutc
                 -- On 2025-09-02 onward (including 2026+), `actionDay` may be a late filing date distinct from
                 -- the actual crossing day (`CF Art. 310(6),(6^2)(a), 316(1^1)(b)`); require `crossingDay` or `crossingHistory` (`G11`).
                 .blocked (.missing [fkOg22Aug2025Crossing])
-        else if f.exceeded395kInAug2025 == some true || f.crossingDay.isSome then
+        else if f.exceeded395kInAug2025 == some true then
+          .blocked (.conflict 3106 3161)
+        else if roSmeFormer300kThresholdBani ≤ f.qualifyingAnnualTurnoverBani &&
+                civilYearOfDay f.actionDay == civilYearOfDay og22Aug2025StartDay then
+          -- OG 22/2025 Art. III(1),(5): the former ceiling reached before 2025-08-01 keeps the earlier text
+          -- (handled above when that day is named); reached from 2025-08-01 on, no registration is due
+          -- below 395,000 lei. Without the day the two cannot be told apart.
+          match f.crossingDay with
+          | some cd => if f.actionDay < cd then .blocked (.conflict 3106 3161) else fallbackNoCrossing
+          | none => .blocked (.missing [fkOg22Aug2025Crossing])
+        else if f.crossingDay.isSome then
           .blocked (.conflict 3106 3161)
         else
           fallbackNoCrossing
+
+/-- Registration on dates around coverage and under the text in force before `OG nr. 22/2025`:
+    - `2024-12-31` is before coverage;
+    - on `2025-03-15`, `299,999.99 lei` needs no registration and `300,000 lei` binds from `2025-05-01`
+      (request due by `2025-04-10`), or from `2025-04-01` when the request is filed in March;
+    - a ceiling reached on `2025-05-20` and acted on in October 2025 keeps the earlier text (`OG 22/2025 Art. III(5)`);
+    - `320,000 lei` on `2025-10-20` needs the day `300,000 lei` was reached: from `2025-08-01` on no registration
+      is due (`OG 22/2025 Art. III(1)`), and from 2026 the question does not arise;
+    - an option for the normal regime on `2025-03-15` is valid from `2025-04-01`;
+    - `firstDayOfLaterMonth` carries a December month into the next year. -/
+theorem gold_vat_registration_before_og22_boundaries :
+    let base : VatRegistrationFacts :=
+      { actionDay := ymd 2025 3 15, establishedInRomania := true, exclusivelyExemptArt292 := false,
+        optedForNormalRegime := false, qualifyingAnnualTurnoverBani := 29999999 }
+    evalVatRegistration { base with actionDay := ymd 2024 12 31 } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalVatRegistration base = .value .noRegistrationNeededExemptSmeArt310 ∧
+    evalVatRegistration { base with qualifyingAnnualTurnoverBani := 30000000 } =
+      .value (.mandatoryArt316 (some (ymd 2025 5 1))) ∧
+    evalVatRegistration { base with qualifyingAnnualTurnoverBani := 30000000, crossingDay := some (ymd 2025 3 10) } =
+      .value (.mandatoryArt316 (some (ymd 2025 4 1))) ∧
+    evalVatRegistration { base with actionDay := ymd 2025 10 20, qualifyingAnnualTurnoverBani := 32000000,
+                                    crossingDay := some (ymd 2025 5 20) } =
+      .value (.mandatoryArt316 (some (ymd 2025 7 1))) ∧
+    evalVatRegistration { base with actionDay := ymd 2025 10 20, qualifyingAnnualTurnoverBani := 32000000,
+                                    crossingDay := some (ymd 2024 11 20) } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalVatRegistration { base with optedForNormalRegime := true } = .value (.optedNormalArt316 (ymd 2025 4 1)) ∧
+    evalVatRegistration { base with crossingHistory := some [] } =
+      .blocked (.missing [.historicalText 310 1, .historicalText 316 1]) ∧
+    evalVatRegistration { base with actionDay := ymd 2025 10 20, qualifyingAnnualTurnoverBani := 32000000 } =
+      .blocked (.missing [fkOg22Aug2025Crossing]) ∧
+    evalVatRegistration { base with actionDay := ymd 2025 10 20, qualifyingAnnualTurnoverBani := 32000000,
+                                    crossingDay := some (ymd 2025 8 12) } =
+      .value .noRegistrationNeededExemptSmeArt310 ∧
+    evalVatRegistration { base with actionDay := ymd 2026 3 20, qualifyingAnnualTurnoverBani := 32000000 } =
+      .value .noRegistrationNeededExemptSmeArt310 ∧
+    firstDayOfLaterMonth (ymd 2025 11 30) 2 = ymd 2026 1 1 ∧
+    firstDayOfLaterMonth (ymd 2025 12 31) 1 = ymd 2026 1 1 := by
+  decide +kernel
 
 /-- Art. 310^2 cross-border SME eligibility (`EUR 100k` Union & `395k RON` RO, `d ≥ 2025-09-01`). -/
 def evalCrossBorderSme310_2 (d : Day)
     (unionPriorEurCents unionCurEurCents roPriorBani roCurBani : Nat)
     (hasExIdentifier : Bool) : Verdict Bool :=
-  if d < roSme395kEffectiveDay then .blocked (.missing [.historicalText 31002 1])
+  if d < smeCeilingFirstCoveredDay then .blocked (.beforeCoverage smeCeilingFirstCoveredDay)
+  else if d < roSme395kEffectiveDay then .blocked (.missing [.historicalText 31002 1])
   else .value (roCrossBorderSmeEligible unionPriorEurCents unionCurEurCents
                  roPriorBani roCurBani hasExIdentifier)
 
 /-- Gold `Art. 322(1)-(2)` annual fiscal period (`HG 1/2016 Norme` Dec 31 BNR fixing + ICA short-circuit). -/
 def evalFiscalPeriod (d : Day) (priorYearTurnoverBani : Nat) (hadPriorYearIca : Bool)
     (bnrClosePriorYear : Option BnrRate) : Verdict FiscalPeriod :=
-  if d < codeInForceDay then .blocked (.missing [.historicalText 322 1])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if hadPriorYearIca then .value .monthly
   else match bnrClosePriorYear with
     | none => .blocked (.missing [.bnrFixingCloseFY])
@@ -2757,7 +2920,7 @@ def evalFiscalPeriod (d : Day) (priorYearTurnoverBani : Nat) (hadPriorYearIca : 
 /-- Gold `Art. 322(3)` new-registrant pro-rated fiscal period (`est * 12 ≤ eur100k * monthsRemaining`). -/
 def evalFiscalPeriodNewRegistrant (d : Day) (estimatedRemainingBani monthsRemaining : Nat)
     (bnrClosePriorYear : Option BnrRate) : Verdict FiscalPeriod :=
-  if d < codeInForceDay then .blocked (.missing [.historicalText 322 3])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if monthsRemaining = 0 ∨ 12 < monthsRemaining then
     .blocked (.outOfScope BlockId.monthsRemaining322)
   else match bnrClosePriorYear with
@@ -2916,10 +3079,10 @@ theorem gold_d300_accounting_partition (f : D300ReturnFacts) :
           simp [hNotNeg]
     · left; rfl
 
-/-- Universal `Art. 322(2)` prior-year ICA short-circuit theorem (`∀ d ≥ 2016-01-01`). -/
-theorem gold_art322_prior_ica_short_circuits_bnr (d : Day) (hd : codeInForceDay ≤ d) (turnover : Nat) :
+/-- Universal `Art. 322(2)` prior-year ICA short-circuit theorem, for every covered day. -/
+theorem gold_art322_prior_ica_short_circuits_bnr (d : Day) (hd : firstCoveredDay ≤ d) (turnover : Nat) :
     evalFiscalPeriod d turnover true none = .value .monthly := by
-  have h : ¬ (d < codeInForceDay) := Int.not_lt.mpr hd
+  have h : ¬ (d < firstCoveredDay) := Int.not_lt.mpr hd
   simp [evalFiscalPeriod, h]
 
 /-!
