@@ -2691,12 +2691,6 @@ class CapGainsCryptoPensionsInput(FactInput):
         "interest_income": ("pay_date", "account_credit_date", "gross_interest_lei", "interest_kind", "interest_exemption"),
         "prize": ("income_year", "gross_prize_lei", "excluded_under_art108"),
     }
-    # The Lean rules of these modes read the dated rate schedules and decide which years they cover.
-    LEAN_DATED_MODES: ClassVar = {
-        "broker_sale", "direct_capgains", "crypto", "real_estate",
-        "pension", "survivor_pension", "multiple_pensions", "pension_arrears", "gambling", "interest_income",
-        "prize", "liquidation", "unidentified_art117",
-    }
     PERSONAL_INCOME_ONLY: ClassVar = {
         "liquidation_kind", "distribution_lei", "contribution_basis_lei", "pension_months",
         "pension_month", "survivor_total_lei", "survivor_count", "pension_rights_lei", *PENSION_CASS_FIELDS,
@@ -3010,8 +3004,6 @@ class CapGainsCryptoPensionsInput(FactInput):
         event_year = event.year if event else self.income_year
         if self.mode == "interest_income" and self.interest_exemption == "public_debt" and event_year is None:
             return self
-        if self.mode not in self.LEAN_DATED_MODES and event_year not in (2025, 2026):
-            raise ValueError(f"{self.mode} supports taxable events in 2025 and 2026.")
         if self.mode == "broker_sale" and any(lot.lot_acquired_date > self.sale_date for lot in self.acquisition_lots or [self]):
             raise fact_conflict(
                 "Each lot must have been acquired on or before the sale date.",
@@ -3040,8 +3032,10 @@ class CapGainsCryptoPensionsInput(FactInput):
             self.reject_fields("has_severe_disability")
             if self.plant_for_own_livestock_fodder and not self.animal_count:
                 raise ValueError("Fodder for own livestock requires livestock.")
-            if self.tax_year_days != 365 or self.disability_exempt_days > self.tax_year_days:
-                raise ValueError("Both covered tax years have 365 calendar days.")
+            if self.tax_year_days != (date(self.income_year + 1, 1, 1) - date(self.income_year, 1, 1)).days:
+                raise ValueError("tax_year_days must be the number of calendar days of the income year.")
+            if self.disability_exempt_days > self.tax_year_days:
+                raise ValueError("The disability exempt days cannot exceed the days of the income year.")
             if bool(self.plant_ares) != (self.plant_category != "none") or bool(self.animal_count) != (self.animal_category != "none"):
                 raise ValueError("Supply both the agricultural category and its quantity.")
             if (self.plant_ares and not self.plant_norm_per_ha_lei) or (self.animal_count and not self.animal_norm_per_unit_lei):

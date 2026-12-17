@@ -277,6 +277,14 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-01-01 | 70 % | Legea nr. 227/2015 | art. 117 | `fiscal_code_dated_articles`, `fiscal_code_official` |
 
+### Tax rate on agricultural income set by the annual income norm, art. 107 alin. (1), by the income year / Cota de impozit pe venitul din activități agricole stabilit pe baza normei anuale de venit, art. 107 alin. (1), după anul venitului
+
+`agricultureNormIncomeTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 10 % | Legea nr. 227/2015 | art. 107 alin. (1) | `fiscal_code_dated_articles`, `fiscal_code_official` |
+
 ## LocalTaxes
 
 ### Supplementary rate that the local council added to the building, land and vehicle tax of the fiscal year (OUG nr. 52/2026 art. II alin. (2)): 0 or 7.3 / Cota suplimentară adăugată de consiliul local la impozitul pe clădiri, pe teren și pe mijloacele de transport din anul fiscal (OUG nr. 52/2026 art. II alin. (2)): 0 sau 7,3

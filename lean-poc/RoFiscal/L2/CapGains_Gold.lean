@@ -1660,9 +1660,12 @@ deriving DecidableEq, Repr
       `taxableNorm = totalNorm * (taxYearDays - disabilityExemptDays) / taxYearDays`.
     - Keeps `d212Required = true` whenever any category exceeded `Art. 105(2)` (`Art. 107(2),(4)`,
       `Art. 122(5)`, `Art. 106(9)`), including full-year disability (0 tax, D212 still required to declare
-      above-limit holdings and claim the disability reduction) and attested calamity damage. -/
-def evalAgriNorm (plants : List AgriPlantEntry) (animals : List AgriAnimalEntry)
+      above-limit holdings and claim the disability reduction) and attested calamity damage.
+    - Taxes at the rate of `agricultureNormIncomeTaxRate` for the income year (`Art. 107(1)`), tested before any
+      other fact: a year before the schedule starts blocks with `.beforeCoverage`. -/
+def evalAgriNorm (incomeYear : Nat) (plants : List AgriPlantEntry) (animals : List AgriAnimalEntry)
     (disabilityExemptDays : Nat) (taxYearDays : Nat) : Verdict AgriNormTaxResult :=
+  (RoFiscal.Parameters.Investment.agricultureNormIncomeTaxRate.eval (ymd incomeYear 1 1)).bind fun rate =>
   if taxYearDays == 0 || taxYearDays < disabilityExemptDays then
     .blocked (.outOfScope scopeAgriInvalidDisabilityPeriod)
   else
@@ -1676,7 +1679,7 @@ def evalAgriNorm (plants : List AgriPlantEntry) (animals : List AgriAnimalEntry)
     let taxableNorm : Rat :=
       if isFullYearDisability then 0
       else total * ((taxableDays : Rat) / (taxYearDays : Rat))
-    let tax : Rat := taxableNorm * rate10Pct.toRat
+    let tax : Rat := taxableNorm * rate.toRat
     let d212Req : Bool := exceeded
     .value {
       totalNormIncomeExactBani := total
@@ -3486,16 +3489,17 @@ theorem gold_reg_div08_pillar2_verbatim_cass_and_clamp :
 /-- Regression Div 9: `Art. 105(4)` own-livestock fodder exemption (`0` tax, no D212) AND exact `Rat`
     agriculture norm + calamity (`250` ares cereals, `105` bani/ha, `35%` damage -> `273/80` bani). -/
 theorem gold_reg_div09_agri_fodder_and_exact_rat :
-    (match evalAgriNorm [{
+    (match evalAgriNorm 2026 [{
         category := .fodderCrops, heldAres := 500, normPerHaBani := 100000
         attestedDamagePct := 0, forOwnNormOrExemptLivestockFodder := true }] [] 0 365 with
      | .value fodder => fodder.taxExactBani == 0 && !fodder.d212Required
      | _ => false) = true ∧
-    (match evalAgriNorm [{
+    (match evalAgriNorm 2026 [{
         category := .cereals, heldAres := 250, normPerHaBani := 105
         attestedDamagePct := 35, forOwnNormOrExemptLivestockFodder := false }] [] 0 365 with
      | .value cereal => cereal.taxExactBani == (273 : Rat) / 80
-     | _ => false) = true := by
+     | _ => false) = true ∧
+    evalAgriNorm 2024 [] [] 0 0 = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- Regression Div 10: `Art. 108(2)` commercial discounts / promotional materials exempt (`0` tax)
@@ -3720,7 +3724,7 @@ theorem gold_audit_B3_art119_4_country_nature_partition :
 theorem gold_audit_B4_agri_single_category_allowance_split_rows :
     let row30 : AgriAnimalEntry := {
       category := .sheep, heldCount := 30, normPerUnitBani := 10000, attestedDamagePct := 0 }
-    (match evalAgriNorm [] [row30, row30] 0 365 with
+    (match evalAgriNorm 2026 [] [row30, row30] 0 365 with
      | .value r =>
          r.totalNormIncomeExactBani == 100000 &&
          r.taxableNormIncomeExactBani == 100000 &&
@@ -3809,7 +3813,7 @@ theorem gold_audit_D1_to_D4 :
       and `hasRegistryCert` (`some true` -> `0`; `some false` -> taxable; `none` -> blocked)! -/
 theorem gold_audit_D5_to_D9 :
     let pDis := evalMonthlyPension (ymd 2026 3 15) 400000 true
-    let aDis := evalAgriNorm [] [{ category := .sheep, heldCount := 60, normPerUnitBani := 10000, attestedDamagePct := 0 }] 365 365
+    let aDis := evalAgriNorm 2026 [] [{ category := .sheep, heldCount := 60, normPerUnitBani := 10000, attestedDamagePct := 0 }] 365 365
     let eDis := evalRealEstate {
       mode := .inheritance ⟨2020, 1, 1⟩ ⟨2026, 5, 1⟩, procedure := .notarial, rightKind := .fullOwnership
       declaredValueBani := 10000000, notaryGridMinBani := some 10000000, exemption := .none
@@ -3819,7 +3823,7 @@ theorem gold_audit_D5_to_D9 :
     let arr := evalPensionArrears [
       { entitlementMonthDay := ymd 2026 1 15, grossForMonthBani := 400000 },
       { entitlementMonthDay := ymd 2026 2 15, grossForMonthBani := 400000 }] false
-    let cal100 := evalAgriNorm [] [{ category := .sheep, heldCount := 60, normPerUnitBani := 10000, attestedDamagePct := 100 }] 0 365
+    let cal100 := evalAgriNorm 2026 [] [{ category := .sheep, heldCount := 60, normPerUnitBani := 10000, attestedDamagePct := 100 }] 0 365
     let mkJud (ex : Art111Exemption) (app cert : Option Bool) : RealEstateFacts := {
       mode := .interVivos ⟨2020, 1, 1⟩ ⟨2026, 5, 1⟩, procedure := .judicialOrForeclosure
       rightKind := .fullOwnership, declaredValueBani := 10000000, notaryGridMinBani := some 10000000
@@ -4034,34 +4038,34 @@ theorem gold_audit_v2_B3_B5_D5D7_D6_D12_closed :
     evalRealEstate { mkHeirSusp ⟨2025, 1, 1⟩ ⟨2026, 5, 1⟩ (some true) with suspensiveRecipient := none } =
       .blocked (.missing [fkSuspensiveRecipient]) ∧
     -- D5/D7 assertions (partial-year disability 73/365, full-year 365/365 above vs at allowance, 100% calamity)
-    (match evalAgriNorm [] [flock60NoCal] 73 365 with
+    (match evalAgriNorm 2026 [] [flock60NoCal] 73 365 with
      | .value r => r.totalNormIncomeExactBani == 100000 &&
                    r.taxableNormIncomeExactBani == 80000 &&
                    r.taxExactBani == 8000 &&
                    r.d212Required &&
                    r.channel == .selfAssessmentD212
      | _ => false) = true ∧
-    (match evalAgriNorm [] [flock60NoCal] 365 365 with
+    (match evalAgriNorm 2026 [] [flock60NoCal] 365 365 with
      | .value r => r.taxableNormIncomeExactBani == 0 &&
                    r.taxExactBani == 0 &&
                    r.d212Required &&
                    r.channel == .selfAssessmentD212
      | _ => false) = true ∧
-    (match evalAgriNorm [] [{ category := .sheep, heldCount := 50, normPerUnitBani := 10000, attestedDamagePct := 0 }] 365 365 with
+    (match evalAgriNorm 2026 [] [{ category := .sheep, heldCount := 50, normPerUnitBani := 10000, attestedDamagePct := 0 }] 365 365 with
      | .value r => r.taxableNormIncomeExactBani == 0 &&
                    r.taxExactBani == 0 &&
                    !r.d212Required &&
                    r.channel == .exemptZero
      | _ => false) = true ∧
-    (match evalAgriNorm [] [flock60FullCal] 365 365 with
+    (match evalAgriNorm 2026 [] [flock60FullCal] 365 365 with
      | .value r => r.taxableNormIncomeExactBani == 0 &&
                    r.calamityReductionExactBani == 100000 &&
                    r.taxExactBani == 0 &&
                    r.d212Required &&
                    r.channel == .selfAssessmentD212
      | _ => false) = true ∧
-    evalAgriNorm [] [flock60NoCal] 366 365 = .blocked (.outOfScope scopeAgriInvalidDisabilityPeriod) ∧
-    evalAgriNorm [] [flock60NoCal] 0 0 = .blocked (.outOfScope scopeAgriInvalidDisabilityPeriod) ∧
+    evalAgriNorm 2026 [] [flock60NoCal] 366 365 = .blocked (.outOfScope scopeAgriInvalidDisabilityPeriod) ∧
+    evalAgriNorm 2026 [] [flock60NoCal] 0 0 = .blocked (.outOfScope scopeAgriInvalidDisabilityPeriod) ∧
     -- D6 assertions (duplicate Jan 2026 entitlement months & dayToYearMonth round-trips)
     (match dupJanSameDay with
      | .value r => r.totalGrossBani == 400000 && r.totalCassExactBani == 10000 &&

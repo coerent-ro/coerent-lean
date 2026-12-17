@@ -528,6 +528,65 @@
           }
         }
       },
+      "107": {
+        "heading": "Calculul și plata impozitului pe veniturile din activități agricole",
+        "repealed": false,
+        "amendment_dates": [
+          "2018-03-23",
+          "2020-12-24",
+          "2021-01-01",
+          "2025-01-01"
+        ],
+        "text": "Calculul și plata impozitului pe veniturile din activități agricole (1) Impozitul pe venitul din activități agricole se calculează de către contribuabil prin aplicarea unei cote de 10% asupra venitului anual din activități agricole stabilit pe baza normei anuale de venit. (2) Contribuabilul care desfășoară o activitate agricolă prevăzută la art. 103 alin. (1) pentru care venitul se determină pe baza normei anuale de venit are obligația de a depune anual, pentru veniturile anului anterior, Declarația unică privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice la organul fiscal competent, până la termenul legal de depunere prevăzut la art. 122 alin. (3) . Informațiile cuprinse în declarație vizează suprafețele cultivate în anul de realizare a venitului și/sau animalele/familiile de albine deținute la data de 25 mai inclusiv a anului de realizare a venitului, de către contribuabili/asocieri fără personalitate juridică. Modificarea pe parcursul anului de realizare a venitului a structurii suprafețelor destinate producției agricole vegetale cultivate, a numărului de capete de animale/familii de albine deținute de contribuabili/asocieri fără personalitate juridică nu conduce la recalcularea normei anuale de venit. (3) Contribuabilii care desfășoară activități agricole pentru care venitul se stabilește pe baza normei anuale de venit și dețin suprafețe destinate producției agricole vegetale/animale în localități/județe diferite vor opta pentru stabilirea județului/județelor unde vor beneficia de încadrarea în limitele veniturilor neimpozabile prevăzute pentru fiecare grupă de produse vegetale/animale de la art. 105 alin. (2) . Opțiunea se exercită prin completarea corespunzătoare a declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice. (4) Declarația prevăzută la alin. (2) nu se depune pentru veniturile prevăzute la art. 105 . (5) În cazul în care activitatea se desfășoară în cadrul unei asocieri fără personalitate juridică, obligația depunerii declarației anuale de venit pentru asocierile fără personalitate juridică și entitățile supuse regimului transparenței fiscale la organul fiscal competent revine asociatului care răspunde pentru îndeplinirea obligațiilor asociației față de autoritățile publice până în ultima zi a lunii februarie inclusiv a anului următor celui de realizare a venitului. Declarația cuprinde și cota de distribuire ce revine fiecărui membru asociat din venitul impozabil calculat la nivelul asocierii. Asociatul desemnat are obligația transmiterii către fiecare membru asociat a informațiilor referitoare la venitul impozabil ce îi revine corespunzător cotei de distribuire din venitul impozabil calculat la nivelul asocierii, în cadrul aceluiași termen. (6) Contribuabilii care realizează venituri din activități agricole, silvicultură și piscicultură au obligația să determine venitul anual/venitul net anual impozabil/pierderea netă anuală la nivelul fiecărei surse de venit din cadrul categoriei. (7) Plata impozitului anual datorat se efectuează la bugetul de stat, până la termenul legal de depunere a Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice prevăzut la art. 122 alin. (3) . (8) Reprezentantul desemnat să răspundă pentru îndeplinirea obligațiilor asociației față de autoritățile publice optează pentru stabilirea județului sau județelor unde asocierea va beneficia de încadrarea în limitele veniturilor neimpozabile prevăzute pentru fiecare grupă de produse vegetale/animale prevăzute la art. 105 alin. (2) prin declarația anuală de venit pentru asocierile fără personalitate juridică și entități supuse regimului transparenței fiscale, la termenul prevăzut la alin. (5). (9) Pentru aplicarea prevederilor referitoare la scutirea de la plata impozitului pe venit, prevăzută la art. 76 alin. (1) lit. c) din Legea cooperației agricole nr. 566/2004, cu modificările și completările ulterioare, de care beneficiază persoanele fizice care obțin venituri individuale, reducerea normei de venit se calculează de către contribuabil. Metodologia de calcul al reducerii normei de venit se stabilește prin hotărâre a Guvernului.",
+        "text_sha256": "c8646a0d7422ec2b66d5298d849d37d4dbc6decdc3683c7341ef9c5bedda6b15",
+        "paragraphs": {
+          "1": {
+            "text": "Impozitul pe venitul din activități agricole se calculează de către contribuabil prin aplicarea unei cote de 10% asupra venitului anual din activități agricole stabilit pe baza normei anuale de venit.",
+            "text_sha256": "463d8ca84b68dad75903b8572960a7ddc610a877a7340ed079f6aa6d64b73770",
+            "repealed": false
+          },
+          "2": {
+            "text": "Contribuabilul care desfășoară o activitate agricolă prevăzută la art. 103 alin. (1) pentru care venitul se determină pe baza normei anuale de venit are obligația de a depune anual, pentru veniturile anului anterior, Declarația unică privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice la organul fiscal competent, până la termenul legal de depunere prevăzut la art. 122 alin. (3) . Informațiile cuprinse în declarație vizează suprafețele cultivate în anul de realizare a venitului și/sau animalele/familiile de albine deținute la data de 25 mai inclusiv a anului de realizare a venitului, de către contribuabili/asocieri fără personalitate juridică. Modificarea pe parcursul anului de realizare a venitului a structurii suprafețelor destinate producției agricole vegetale cultivate, a numărului de capete de animale/familii de albine deținute de contribuabili/asocieri fără personalitate juridică nu conduce la recalcularea normei anuale de venit.",
+            "text_sha256": "10dcd34cac77ba8afffed657843af470655b32318c233f10a495bed3db236fde",
+            "repealed": false
+          },
+          "3": {
+            "text": "Contribuabilii care desfășoară activități agricole pentru care venitul se stabilește pe baza normei anuale de venit și dețin suprafețe destinate producției agricole vegetale/animale în localități/județe diferite vor opta pentru stabilirea județului/județelor unde vor beneficia de încadrarea în limitele veniturilor neimpozabile prevăzute pentru fiecare grupă de produse vegetale/animale de la art. 105 alin. (2) . Opțiunea se exercită prin completarea corespunzătoare a declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice.",
+            "text_sha256": "f5c7e64a28e2c9e7791c4f872999056013de12419645d3c814b8c4d451faa4da",
+            "repealed": false
+          },
+          "4": {
+            "text": "Declarația prevăzută la alin. (2) nu se depune pentru veniturile prevăzute la art. 105 .",
+            "text_sha256": "6f8139b7065d31495cc712ee17ebd8b621660a51fe4373b8ef0365b22d25a619",
+            "repealed": false
+          },
+          "5": {
+            "text": "În cazul în care activitatea se desfășoară în cadrul unei asocieri fără personalitate juridică, obligația depunerii declarației anuale de venit pentru asocierile fără personalitate juridică și entitățile supuse regimului transparenței fiscale la organul fiscal competent revine asociatului care răspunde pentru îndeplinirea obligațiilor asociației față de autoritățile publice până în ultima zi a lunii februarie inclusiv a anului următor celui de realizare a venitului. Declarația cuprinde și cota de distribuire ce revine fiecărui membru asociat din venitul impozabil calculat la nivelul asocierii. Asociatul desemnat are obligația transmiterii către fiecare membru asociat a informațiilor referitoare la venitul impozabil ce îi revine corespunzător cotei de distribuire din venitul impozabil calculat la nivelul asocierii, în cadrul aceluiași termen.",
+            "text_sha256": "01feccf0e80aef5132d3d4dbd5688634d1c9e986d8d7c617bce9392af26e8421",
+            "repealed": false
+          },
+          "6": {
+            "text": "Contribuabilii care realizează venituri din activități agricole, silvicultură și piscicultură au obligația să determine venitul anual/venitul net anual impozabil/pierderea netă anuală la nivelul fiecărei surse de venit din cadrul categoriei.",
+            "text_sha256": "be358959f5495a0feebd34fe16ddec8c450025ce7c0834f3af18599c7081329a",
+            "repealed": false
+          },
+          "7": {
+            "text": "Plata impozitului anual datorat se efectuează la bugetul de stat, până la termenul legal de depunere a Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice prevăzut la art. 122 alin. (3) .",
+            "text_sha256": "b01c3fa15cd0debd8dc61c07819cc42be728e5085fd73c7811b34434b2b162e3",
+            "repealed": false
+          },
+          "8": {
+            "text": "Reprezentantul desemnat să răspundă pentru îndeplinirea obligațiilor asociației față de autoritățile publice optează pentru stabilirea județului sau județelor unde asocierea va beneficia de încadrarea în limitele veniturilor neimpozabile prevăzute pentru fiecare grupă de produse vegetale/animale prevăzute la art. 105 alin. (2) prin declarația anuală de venit pentru asocierile fără personalitate juridică și entități supuse regimului transparenței fiscale, la termenul prevăzut la alin. (5).",
+            "text_sha256": "1aed3468b730cfeb3f93a38f8c09b14fe92958df35d3b4ac86c9a02907db4115",
+            "repealed": false
+          },
+          "9": {
+            "text": "Pentru aplicarea prevederilor referitoare la scutirea de la plata impozitului pe venit, prevăzută la art. 76 alin. (1) lit. c) din Legea cooperației agricole nr. 566/2004, cu modificările și completările ulterioare, de care beneficiază persoanele fizice care obțin venituri individuale, reducerea normei de venit se calculează de către contribuabil. Metodologia de calcul al reducerii normei de venit se stabilește prin hotărâre a Guvernului.",
+            "text_sha256": "a94d56d3112973d21839187f84a3f21e14cd2a43389892df88c2eb1420df7708",
+            "repealed": false
+          }
+        }
+      },
       "108": {
         "heading": "Definirea veniturilor din premii și din jocuri de noroc",
         "repealed": false,
@@ -1610,6 +1669,65 @@
           }
         }
       },
+      "107": {
+        "heading": "Calculul și plata impozitului pe veniturile din activități agricole",
+        "repealed": false,
+        "amendment_dates": [
+          "2018-03-23",
+          "2020-12-24",
+          "2021-01-01",
+          "2025-01-01"
+        ],
+        "text": "Calculul și plata impozitului pe veniturile din activități agricole (1) Impozitul pe venitul din activități agricole se calculează de către contribuabil prin aplicarea unei cote de 10% asupra venitului anual din activități agricole stabilit pe baza normei anuale de venit. (2) Contribuabilul care desfășoară o activitate agricolă prevăzută la art. 103 alin. (1) pentru care venitul se determină pe baza normei anuale de venit are obligația de a depune anual, pentru veniturile anului anterior, Declarația unică privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice la organul fiscal competent, până la termenul legal de depunere prevăzut la art. 122 alin. (3) . Informațiile cuprinse în declarație vizează suprafețele cultivate în anul de realizare a venitului și/sau animalele/familiile de albine deținute la data de 25 mai inclusiv a anului de realizare a venitului, de către contribuabili/asocieri fără personalitate juridică. Modificarea pe parcursul anului de realizare a venitului a structurii suprafețelor destinate producției agricole vegetale cultivate, a numărului de capete de animale/familii de albine deținute de contribuabili/asocieri fără personalitate juridică nu conduce la recalcularea normei anuale de venit. (3) Contribuabilii care desfășoară activități agricole pentru care venitul se stabilește pe baza normei anuale de venit și dețin suprafețe destinate producției agricole vegetale/animale în localități/județe diferite vor opta pentru stabilirea județului/județelor unde vor beneficia de încadrarea în limitele veniturilor neimpozabile prevăzute pentru fiecare grupă de produse vegetale/animale de la art. 105 alin. (2) . Opțiunea se exercită prin completarea corespunzătoare a declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice. (4) Declarația prevăzută la alin. (2) nu se depune pentru veniturile prevăzute la art. 105 . (5) În cazul în care activitatea se desfășoară în cadrul unei asocieri fără personalitate juridică, obligația depunerii declarației anuale de venit pentru asocierile fără personalitate juridică și entitățile supuse regimului transparenței fiscale la organul fiscal competent revine asociatului care răspunde pentru îndeplinirea obligațiilor asociației față de autoritățile publice până în ultima zi a lunii februarie inclusiv a anului următor celui de realizare a venitului. Declarația cuprinde și cota de distribuire ce revine fiecărui membru asociat din venitul impozabil calculat la nivelul asocierii. Asociatul desemnat are obligația transmiterii către fiecare membru asociat a informațiilor referitoare la venitul impozabil ce îi revine corespunzător cotei de distribuire din venitul impozabil calculat la nivelul asocierii, în cadrul aceluiași termen. (6) Contribuabilii care realizează venituri din activități agricole, silvicultură și piscicultură au obligația să determine venitul anual/venitul net anual impozabil/pierderea netă anuală la nivelul fiecărei surse de venit din cadrul categoriei. (7) Plata impozitului anual datorat se efectuează la bugetul de stat, până la termenul legal de depunere a Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice prevăzut la art. 122 alin. (3) . (8) Reprezentantul desemnat să răspundă pentru îndeplinirea obligațiilor asociației față de autoritățile publice optează pentru stabilirea județului sau județelor unde asocierea va beneficia de încadrarea în limitele veniturilor neimpozabile prevăzute pentru fiecare grupă de produse vegetale/animale prevăzute la art. 105 alin. (2) prin declarația anuală de venit pentru asocierile fără personalitate juridică și entități supuse regimului transparenței fiscale, la termenul prevăzut la alin. (5). (9) Pentru aplicarea prevederilor referitoare la scutirea de la plata impozitului pe venit, prevăzută la art. 76 alin. (1) lit. c) din Legea cooperației agricole nr. 566/2004, cu modificările și completările ulterioare, de care beneficiază persoanele fizice care obțin venituri individuale, reducerea normei de venit se calculează de către contribuabil. Metodologia de calcul al reducerii normei de venit se stabilește prin hotărâre a Guvernului.",
+        "text_sha256": "c8646a0d7422ec2b66d5298d849d37d4dbc6decdc3683c7341ef9c5bedda6b15",
+        "paragraphs": {
+          "1": {
+            "text": "Impozitul pe venitul din activități agricole se calculează de către contribuabil prin aplicarea unei cote de 10% asupra venitului anual din activități agricole stabilit pe baza normei anuale de venit.",
+            "text_sha256": "463d8ca84b68dad75903b8572960a7ddc610a877a7340ed079f6aa6d64b73770",
+            "repealed": false
+          },
+          "2": {
+            "text": "Contribuabilul care desfășoară o activitate agricolă prevăzută la art. 103 alin. (1) pentru care venitul se determină pe baza normei anuale de venit are obligația de a depune anual, pentru veniturile anului anterior, Declarația unică privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice la organul fiscal competent, până la termenul legal de depunere prevăzut la art. 122 alin. (3) . Informațiile cuprinse în declarație vizează suprafețele cultivate în anul de realizare a venitului și/sau animalele/familiile de albine deținute la data de 25 mai inclusiv a anului de realizare a venitului, de către contribuabili/asocieri fără personalitate juridică. Modificarea pe parcursul anului de realizare a venitului a structurii suprafețelor destinate producției agricole vegetale cultivate, a numărului de capete de animale/familii de albine deținute de contribuabili/asocieri fără personalitate juridică nu conduce la recalcularea normei anuale de venit.",
+            "text_sha256": "10dcd34cac77ba8afffed657843af470655b32318c233f10a495bed3db236fde",
+            "repealed": false
+          },
+          "3": {
+            "text": "Contribuabilii care desfășoară activități agricole pentru care venitul se stabilește pe baza normei anuale de venit și dețin suprafețe destinate producției agricole vegetale/animale în localități/județe diferite vor opta pentru stabilirea județului/județelor unde vor beneficia de încadrarea în limitele veniturilor neimpozabile prevăzute pentru fiecare grupă de produse vegetale/animale de la art. 105 alin. (2) . Opțiunea se exercită prin completarea corespunzătoare a declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice.",
+            "text_sha256": "f5c7e64a28e2c9e7791c4f872999056013de12419645d3c814b8c4d451faa4da",
+            "repealed": false
+          },
+          "4": {
+            "text": "Declarația prevăzută la alin. (2) nu se depune pentru veniturile prevăzute la art. 105 .",
+            "text_sha256": "6f8139b7065d31495cc712ee17ebd8b621660a51fe4373b8ef0365b22d25a619",
+            "repealed": false
+          },
+          "5": {
+            "text": "În cazul în care activitatea se desfășoară în cadrul unei asocieri fără personalitate juridică, obligația depunerii declarației anuale de venit pentru asocierile fără personalitate juridică și entitățile supuse regimului transparenței fiscale la organul fiscal competent revine asociatului care răspunde pentru îndeplinirea obligațiilor asociației față de autoritățile publice până în ultima zi a lunii februarie inclusiv a anului următor celui de realizare a venitului. Declarația cuprinde și cota de distribuire ce revine fiecărui membru asociat din venitul impozabil calculat la nivelul asocierii. Asociatul desemnat are obligația transmiterii către fiecare membru asociat a informațiilor referitoare la venitul impozabil ce îi revine corespunzător cotei de distribuire din venitul impozabil calculat la nivelul asocierii, în cadrul aceluiași termen.",
+            "text_sha256": "01feccf0e80aef5132d3d4dbd5688634d1c9e986d8d7c617bce9392af26e8421",
+            "repealed": false
+          },
+          "6": {
+            "text": "Contribuabilii care realizează venituri din activități agricole, silvicultură și piscicultură au obligația să determine venitul anual/venitul net anual impozabil/pierderea netă anuală la nivelul fiecărei surse de venit din cadrul categoriei.",
+            "text_sha256": "be358959f5495a0feebd34fe16ddec8c450025ce7c0834f3af18599c7081329a",
+            "repealed": false
+          },
+          "7": {
+            "text": "Plata impozitului anual datorat se efectuează la bugetul de stat, până la termenul legal de depunere a Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice prevăzut la art. 122 alin. (3) .",
+            "text_sha256": "b01c3fa15cd0debd8dc61c07819cc42be728e5085fd73c7811b34434b2b162e3",
+            "repealed": false
+          },
+          "8": {
+            "text": "Reprezentantul desemnat să răspundă pentru îndeplinirea obligațiilor asociației față de autoritățile publice optează pentru stabilirea județului sau județelor unde asocierea va beneficia de încadrarea în limitele veniturilor neimpozabile prevăzute pentru fiecare grupă de produse vegetale/animale prevăzute la art. 105 alin. (2) prin declarația anuală de venit pentru asocierile fără personalitate juridică și entități supuse regimului transparenței fiscale, la termenul prevăzut la alin. (5).",
+            "text_sha256": "1aed3468b730cfeb3f93a38f8c09b14fe92958df35d3b4ac86c9a02907db4115",
+            "repealed": false
+          },
+          "9": {
+            "text": "Pentru aplicarea prevederilor referitoare la scutirea de la plata impozitului pe venit, prevăzută la art. 76 alin. (1) lit. c) din Legea cooperației agricole nr. 566/2004, cu modificările și completările ulterioare, de care beneficiază persoanele fizice care obțin venituri individuale, reducerea normei de venit se calculează de către contribuabil. Metodologia de calcul al reducerii normei de venit se stabilește prin hotărâre a Guvernului.",
+            "text_sha256": "a94d56d3112973d21839187f84a3f21e14cd2a43389892df88c2eb1420df7708",
+            "repealed": false
+          }
+        }
+      },
       "108": {
         "heading": "Definirea veniturilor din premii și din jocuri de noroc",
         "repealed": false,
@@ -2688,6 +2806,65 @@
           "6": {
             "text": "În cazul veniturilor din pensii și/sau al diferențelor de venituri din pensii, dobânzilor acordate în legătură cu acestea, precum și al sumelor reprezentând actualizarea acestora cu indicele de inflație, stabilite în baza hotărârilor judecătorești rămase definitive și irevocabile/hotărârilor judecătorești definitive și executorii, impozitul se calculează separat față de impozitul aferent drepturilor lunii curente, prin aplicarea prevederilor alin. (2) , impozitul reținut fiind impozit final. Impozitul se reține la data efectuării plății, în conformitate cu reglementările legale în vigoare la data plății veniturilor respective. Impozitul astfel reținut se plătește până la data de 25 inclusiv a lunii următoare celei în care s-au plătit veniturile.",
             "text_sha256": "81fc4becde1211874a90abf3da3abb0b3fd69a1c0fd836f0c7971f1a82317e26",
+            "repealed": false
+          }
+        }
+      },
+      "107": {
+        "heading": "Calculul și plata impozitului pe veniturile din activități agricole",
+        "repealed": false,
+        "amendment_dates": [
+          "2018-03-23",
+          "2020-12-24",
+          "2021-01-01",
+          "2025-01-01"
+        ],
+        "text": "Calculul și plata impozitului pe veniturile din activități agricole (1) Impozitul pe venitul din activități agricole se calculează de către contribuabil prin aplicarea unei cote de 10% asupra venitului anual din activități agricole stabilit pe baza normei anuale de venit. (2) Contribuabilul care desfășoară o activitate agricolă prevăzută la art. 103 alin. (1) pentru care venitul se determină pe baza normei anuale de venit are obligația de a depune anual, pentru veniturile anului anterior, Declarația unică privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice la organul fiscal competent, până la termenul legal de depunere prevăzut la art. 122 alin. (3) . Informațiile cuprinse în declarație vizează suprafețele cultivate în anul de realizare a venitului și/sau animalele/familiile de albine deținute la data de 25 mai inclusiv a anului de realizare a venitului, de către contribuabili/asocieri fără personalitate juridică. Modificarea pe parcursul anului de realizare a venitului a structurii suprafețelor destinate producției agricole vegetale cultivate, a numărului de capete de animale/familii de albine deținute de contribuabili/asocieri fără personalitate juridică nu conduce la recalcularea normei anuale de venit. (3) Contribuabilii care desfășoară activități agricole pentru care venitul se stabilește pe baza normei anuale de venit și dețin suprafețe destinate producției agricole vegetale/animale în localități/județe diferite vor opta pentru stabilirea județului/județelor unde vor beneficia de încadrarea în limitele veniturilor neimpozabile prevăzute pentru fiecare grupă de produse vegetale/animale de la art. 105 alin. (2) . Opțiunea se exercită prin completarea corespunzătoare a declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice. (4) Declarația prevăzută la alin. (2) nu se depune pentru veniturile prevăzute la art. 105 . (5) În cazul în care activitatea se desfășoară în cadrul unei asocieri fără personalitate juridică, obligația depunerii declarației anuale de venit pentru asocierile fără personalitate juridică și entitățile supuse regimului transparenței fiscale la organul fiscal competent revine asociatului care răspunde pentru îndeplinirea obligațiilor asociației față de autoritățile publice până în ultima zi a lunii februarie inclusiv a anului următor celui de realizare a venitului. Declarația cuprinde și cota de distribuire ce revine fiecărui membru asociat din venitul impozabil calculat la nivelul asocierii. Asociatul desemnat are obligația transmiterii către fiecare membru asociat a informațiilor referitoare la venitul impozabil ce îi revine corespunzător cotei de distribuire din venitul impozabil calculat la nivelul asocierii, în cadrul aceluiași termen. (6) Contribuabilii care realizează venituri din activități agricole, silvicultură și piscicultură au obligația să determine venitul anual/venitul net anual impozabil/pierderea netă anuală la nivelul fiecărei surse de venit din cadrul categoriei. (7) Plata impozitului anual datorat se efectuează la bugetul de stat, până la termenul legal de depunere a Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice prevăzut la art. 122 alin. (3) . (8) Reprezentantul desemnat să răspundă pentru îndeplinirea obligațiilor asociației față de autoritățile publice optează pentru stabilirea județului sau județelor unde asocierea va beneficia de încadrarea în limitele veniturilor neimpozabile prevăzute pentru fiecare grupă de produse vegetale/animale prevăzute la art. 105 alin. (2) prin declarația anuală de venit pentru asocierile fără personalitate juridică și entități supuse regimului transparenței fiscale, la termenul prevăzut la alin. (5). (9) Pentru aplicarea prevederilor referitoare la scutirea de la plata impozitului pe venit, prevăzută la art. 76 alin. (1) lit. c) din Legea cooperației agricole nr. 566/2004, cu modificările și completările ulterioare, de care beneficiază persoanele fizice care obțin venituri individuale, reducerea normei de venit se calculează de către contribuabil. Metodologia de calcul al reducerii normei de venit se stabilește prin hotărâre a Guvernului.",
+        "text_sha256": "c8646a0d7422ec2b66d5298d849d37d4dbc6decdc3683c7341ef9c5bedda6b15",
+        "paragraphs": {
+          "1": {
+            "text": "Impozitul pe venitul din activități agricole se calculează de către contribuabil prin aplicarea unei cote de 10% asupra venitului anual din activități agricole stabilit pe baza normei anuale de venit.",
+            "text_sha256": "463d8ca84b68dad75903b8572960a7ddc610a877a7340ed079f6aa6d64b73770",
+            "repealed": false
+          },
+          "2": {
+            "text": "Contribuabilul care desfășoară o activitate agricolă prevăzută la art. 103 alin. (1) pentru care venitul se determină pe baza normei anuale de venit are obligația de a depune anual, pentru veniturile anului anterior, Declarația unică privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice la organul fiscal competent, până la termenul legal de depunere prevăzut la art. 122 alin. (3) . Informațiile cuprinse în declarație vizează suprafețele cultivate în anul de realizare a venitului și/sau animalele/familiile de albine deținute la data de 25 mai inclusiv a anului de realizare a venitului, de către contribuabili/asocieri fără personalitate juridică. Modificarea pe parcursul anului de realizare a venitului a structurii suprafețelor destinate producției agricole vegetale cultivate, a numărului de capete de animale/familii de albine deținute de contribuabili/asocieri fără personalitate juridică nu conduce la recalcularea normei anuale de venit.",
+            "text_sha256": "10dcd34cac77ba8afffed657843af470655b32318c233f10a495bed3db236fde",
+            "repealed": false
+          },
+          "3": {
+            "text": "Contribuabilii care desfășoară activități agricole pentru care venitul se stabilește pe baza normei anuale de venit și dețin suprafețe destinate producției agricole vegetale/animale în localități/județe diferite vor opta pentru stabilirea județului/județelor unde vor beneficia de încadrarea în limitele veniturilor neimpozabile prevăzute pentru fiecare grupă de produse vegetale/animale de la art. 105 alin. (2) . Opțiunea se exercită prin completarea corespunzătoare a declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice.",
+            "text_sha256": "f5c7e64a28e2c9e7791c4f872999056013de12419645d3c814b8c4d451faa4da",
+            "repealed": false
+          },
+          "4": {
+            "text": "Declarația prevăzută la alin. (2) nu se depune pentru veniturile prevăzute la art. 105 .",
+            "text_sha256": "6f8139b7065d31495cc712ee17ebd8b621660a51fe4373b8ef0365b22d25a619",
+            "repealed": false
+          },
+          "5": {
+            "text": "În cazul în care activitatea se desfășoară în cadrul unei asocieri fără personalitate juridică, obligația depunerii declarației anuale de venit pentru asocierile fără personalitate juridică și entitățile supuse regimului transparenței fiscale la organul fiscal competent revine asociatului care răspunde pentru îndeplinirea obligațiilor asociației față de autoritățile publice până în ultima zi a lunii februarie inclusiv a anului următor celui de realizare a venitului. Declarația cuprinde și cota de distribuire ce revine fiecărui membru asociat din venitul impozabil calculat la nivelul asocierii. Asociatul desemnat are obligația transmiterii către fiecare membru asociat a informațiilor referitoare la venitul impozabil ce îi revine corespunzător cotei de distribuire din venitul impozabil calculat la nivelul asocierii, în cadrul aceluiași termen.",
+            "text_sha256": "01feccf0e80aef5132d3d4dbd5688634d1c9e986d8d7c617bce9392af26e8421",
+            "repealed": false
+          },
+          "6": {
+            "text": "Contribuabilii care realizează venituri din activități agricole, silvicultură și piscicultură au obligația să determine venitul anual/venitul net anual impozabil/pierderea netă anuală la nivelul fiecărei surse de venit din cadrul categoriei.",
+            "text_sha256": "be358959f5495a0feebd34fe16ddec8c450025ce7c0834f3af18599c7081329a",
+            "repealed": false
+          },
+          "7": {
+            "text": "Plata impozitului anual datorat se efectuează la bugetul de stat, până la termenul legal de depunere a Declarației unice privind impozitul pe venit și contribuțiile sociale datorate de persoanele fizice prevăzut la art. 122 alin. (3) .",
+            "text_sha256": "b01c3fa15cd0debd8dc61c07819cc42be728e5085fd73c7811b34434b2b162e3",
+            "repealed": false
+          },
+          "8": {
+            "text": "Reprezentantul desemnat să răspundă pentru îndeplinirea obligațiilor asociației față de autoritățile publice optează pentru stabilirea județului sau județelor unde asocierea va beneficia de încadrarea în limitele veniturilor neimpozabile prevăzute pentru fiecare grupă de produse vegetale/animale prevăzute la art. 105 alin. (2) prin declarația anuală de venit pentru asocierile fără personalitate juridică și entități supuse regimului transparenței fiscale, la termenul prevăzut la alin. (5).",
+            "text_sha256": "1aed3468b730cfeb3f93a38f8c09b14fe92958df35d3b4ac86c9a02907db4115",
+            "repealed": false
+          },
+          "9": {
+            "text": "Pentru aplicarea prevederilor referitoare la scutirea de la plata impozitului pe venit, prevăzută la art. 76 alin. (1) lit. c) din Legea cooperației agricole nr. 566/2004, cu modificările și completările ulterioare, de care beneficiază persoanele fizice care obțin venituri individuale, reducerea normei de venit se calculează de către contribuabil. Metodologia de calcul al reducerii normei de venit se stabilește prin hotărâre a Guvernului.",
+            "text_sha256": "a94d56d3112973d21839187f84a3f21e14cd2a43389892df88c2eb1420df7708",
             "repealed": false
           }
         }

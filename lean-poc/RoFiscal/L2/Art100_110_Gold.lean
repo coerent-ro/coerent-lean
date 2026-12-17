@@ -809,9 +809,13 @@ private def validateAgri (inp : Art106_107AgriInput) (days : Nat) : Verdict Nat 
         else .value p
 
 /-- Art. 106 and Art. 107 for agricultural sources taxed by norms. HG 1/2016
-    points 29-31 apply one cap per association and calculate PIT per member. -/
+    points 29-31 apply one cap per association and calculate PIT per member. The rate is
+    `agricultureNormIncomeTaxRate` for the income year (`Art. 107(1)`), tested before any other fact: a year
+    before the schedule starts blocks with `.beforeCoverage`. -/
 def evalArt106_107AgriNormCalamityAndFiling (inp : Art106_107AgriInput) :
     Verdict Art106_107AgriResult :=
+  Core.Verdict.bind (RoFiscal.Parameters.Investment.agricultureNormIncomeTaxRate.eval (ymd inp.incomeYear 1 1))
+    fun rate =>
   let days := if isLeapYear inp.incomeYear then 366 else 365
   let countyCnt := distinctNatCount (inp.sources.map (·.countyId))
   let multiCounty := decide (1 < countyCnt)
@@ -825,7 +829,7 @@ def evalArt106_107AgriNormCalamityAndFiling (inp : Art106_107AgriInput) :
     else [afterCal - coopRed]
   let taxable := shares.zipWith (fun amount exempt =>
     amount * ((days - exempt : Nat) : Rat) / (days : Rat)) inp.disabilityExemptDays
-  let taxes := taxable.map fun amount => roundArt66HalfDownRat (amount / 10)
+  let taxes := taxable.map fun amount => roundArt66HalfDownRat (amount * rate.toRat)
   let pitArt66 := taxes.sum
   let d212DueV : Verdict (Option Day) :=
     if !ag.exceeded then .value none
@@ -861,7 +865,7 @@ def evalArt106_107AgriNormCalamityAndFiling (inp : Art106_107AgriInput) :
     cooperativeReductionExactBani := coopRed
     hgCooperativeMethodologyAppliesArt107_9 := inp.hasCooperativeExemptionLaw566_2004
     taxableNormIncomeExactBani := taxable.sum
-    annualPit10PctExactBani := taxable.sum / 10
+    annualPit10PctExactBani := taxable.sum * rate.toRat
     annualPitArt66Bani := pitArt66
     d212FilingRequired := ag.exceeded
     d212AndPaymentDueDay := d212DueOpt
@@ -1004,6 +1008,7 @@ theorem art106_8_norm_agri_exempt_from_register_and_accounting
     out.exemptFromAccountingRecordsArt106_8 = true ∧
     out.midYearStructureChangeRecalculatesNorm = false := by
   unfold evalArt106_107AgriNormCalamityAndFiling at h
+  obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
   obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
   obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
   obtain ⟨_, _, h⟩ := bindVerdict_eq_value h

@@ -178,6 +178,18 @@
            {"file": "fiscal_code_official.json", "quote": "se impun cu o cotă de 70% aplicată asupra bazei impozabile ajustate"}
          ]}
       ]
+    },
+    {
+      "name": "agricultureNormIncomeTaxRate",
+      "title": {"en": "Tax rate on agricultural income set by the annual income norm, art. 107 alin. (1), by the income year", "ro": "Cota de impozit pe venitul din activități agricole stabilit pe baza normei anuale de venit, art. 107 alin. (1), după anul venitului"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 107 alin. (1)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "Impozitul pe venitul din activități agricole se calculează de către contribuabil prin aplicarea unei cote de 10% asupra venitului anual din activități agricole stabilit pe baza normei anuale de venit"},
+           {"file": "fiscal_code_official.json", "quote": "Impozitul pe venitul din activități agricole se calculează de către contribuabil prin aplicarea unei cote de 10% asupra venitului anual din activități agricole stabilit pe baza normei anuale de venit"}
+         ]}
+      ]
     }
   ]
 }

@@ -118,4 +118,12 @@ def unidentifiedSourceIncomeTaxRate : Schedule Rate :=
 
 theorem unidentifiedSourceIncomeTaxRate_wellFormed : unidentifiedSourceIncomeTaxRate.wellFormed = true := by decide +kernel
 
+/-- Tax rate on agricultural income set by the annual income norm, art. 107 alin. (1), by the income year -/
+def agricultureNormIncomeTaxRate : Schedule Rate :=
+  { name := "agricultureNormIncomeTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 107 alin. (1)"⟩ }
+    later := [] }
+
+theorem agricultureNormIncomeTaxRate_wellFormed : agricultureNormIncomeTaxRate.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Investment
