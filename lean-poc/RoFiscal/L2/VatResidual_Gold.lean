@@ -1757,10 +1757,8 @@ def payerForIca308 (taxableICA : Bool) (seat : EstablishmentSeat) (taxablePerson
 def payerForImport309 (taxableImport : Bool) : VatPayerRole :=
   if taxableImport then .importer else .none
 
-/-- Domestic SME ceiling (`Art. 310(1)`): `395,000 lei = 39,500,000 bani`.
-    EU cross-border SME ceiling (`Art. 310^1(1)`, `Art. 310^2(1)`): `EUR 100,000 = 10,000,000 euro-cents`. -/
+/-- Domestic SME ceiling (`Art. 310(1)`): `395,000 lei = 39,500,000 bani`. -/
 def roSmeCeilingBani : Nat := 39500000
-def euSmeCeilingEurCents : Nat := 10000000
 
 inductive SmeTurnoverItem where
   | taxableIfNormal
@@ -1807,18 +1805,42 @@ structure EuTurnoverYears where
   currentEurCents : Nat
 deriving DecidableEq, Repr
 
-def EuTurnoverYears.withinCeiling (u : EuTurnoverYears) : Bool :=
-  decide (u.priorEurCents ≤ euSmeCeilingEurCents ∧ u.currentEurCents ≤ euSmeCeilingEurCents)
+def EuTurnoverYears.withinCeiling (u : EuTurnoverYears) (ceilingEurCents : Nat) : Bool :=
+  decide (u.priorEurCents ≤ ceilingEurCents ∧ u.currentEurCents ≤ ceilingEurCents)
 
-def isEligibleOutboundEuSme310_1 (roSeat : Bool) (u : EuTurnoverYears)
-    (hostAmountsAndLimits : List (Nat × Nat)) : Bool :=
-  roSeat && u.withinCeiling && !hostAmountsAndLimits.isEmpty &&
-  hostAmountsAndLimits.all (fun (n, limit) => decide (n ≤ limit))
+/-- First day of `OG nr. 22/2025` art. I, which wrote `Art. 310^1` and `Art. 310^2` (art. II: "dispozițiile
+    art. I intră în vigoare la data de 1 septembrie 2025"). -/
+def og22EuSmeStartDay : Day := ymd 2025 9 1
 
-def isEligibleInboundEuSme310_2 (otherMemberSeat : Bool) (u : EuTurnoverYears)
-    (priorRoBani currentRoBani : Nat) : Bool :=
-  otherMemberSeat && u.withinCeiling &&
-  decide (priorRoBani ≤ roSmeCeilingBani ∧ currentRoBani ≤ roSmeCeilingBani)
+/-- The Union turnover ceiling of `Art. 310^1(1)` lit. a) on a supply day, in euro cents. -/
+private def euSmeCeilingOn (supply : Day) : Verdict Nat :=
+  (RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling.eval supply).map (· * 100)
+
+/-- `Art. 310^1`: a small enterprise established in Romania may apply the exemption in another member state
+    within the Union ceiling in force on the supply day, in both years, and each host limit. A supply day
+    before coverage is before coverage. A supply day before `og22EuSmeStartDay` is blocked on the text in
+    force until then, which held no such scheme, and the transition of `OG nr. 22/2025` art. III. -/
+def isEligibleOutboundEuSme310_1 (supply : Day) (roSeat : Bool) (u : EuTurnoverYears)
+    (hostAmountsAndLimits : List (Nat × Nat)) : Verdict Bool :=
+  let first := RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first
+  if supply < first then .blocked (.beforeCoverage first)
+  else if supply < og22EuSmeStartDay then .blocked (.missing [.historicalText 310 1, .transitionalAct 222025])
+  else (euSmeCeilingOn supply).map fun euCap =>
+    roSeat && u.withinCeiling euCap && !hostAmountsAndLimits.isEmpty &&
+    hostAmountsAndLimits.all (fun (n, limit) => decide (n ≤ limit))
+
+/-- `Art. 310^2`: a small enterprise established in another member state may apply the exemption in Romania
+    within the Union ceiling and the Romanian ceiling in force on the supply day, in both years. Before
+    `og22EuSmeStartDay`, `OG nr. 22/2025` art. III alin. (6) lets a person whose EX code valid for Romania
+    was communicated by 1 September 2025 apply it "în condițiile aplicabile persoanelor impozabile cu sediul
+    activității economice în România": `Art. 310(1)` of that text, a turnover in Romania "inferioară
+    plafonului" of the day. The communication day itself is tested by `smeRegistrationEffective`. -/
+def isEligibleInboundEuSme310_2 (supply : Day) (otherMemberSeat : Bool) (u : EuTurnoverYears)
+    (priorRoBani currentRoBani : Nat) : Verdict Bool :=
+  (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval supply).bind fun roCap =>
+    if supply < og22EuSmeStartDay then .value (otherMemberSeat && decide (currentRoBani < roCap))
+    else (euSmeCeilingOn supply).map fun euCap =>
+      otherMemberSeat && u.withinCeiling euCap && decide (priorRoBani ≤ roCap ∧ currentRoBani ≤ roCap)
 
 /-- Arts. 310^1(10), 310^2. The effective EX communication or confirmation date
     matters for the specific host. National ceilings and local conditions are separate. -/
@@ -2298,14 +2320,21 @@ theorem art304_judicial_theft_safe_harbor (init rev : Nat) :
     computeAdjustment304 false false (.theft false) init 0 = .value (-(init : Int)) := by
   simp [computeAdjustment304]
 
-/-- **U10 (`Art. 310^2(1)` inbound EU SME requires both EU and RO ceilings in both years)**. -/
-theorem art310_2_inbound_requires_all_four_ceilings (seat : Bool) (u : EuTurnoverYears)
-    (priorRo currRo : Nat) (h : isEligibleInboundEuSme310_2 seat u priorRo currRo = true) :
-    u.priorEurCents ≤ euSmeCeilingEurCents ∧ u.currentEurCents ≤ euSmeCeilingEurCents ∧
-    priorRo ≤ roSmeCeilingBani ∧ currRo ≤ roSmeCeilingBani := by
-  unfold isEligibleInboundEuSme310_2 EuTurnoverYears.withinCeiling at h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  exact ⟨h.1.2.1, h.1.2.2, h.2.1, h.2.2⟩
+/-- **U10 (`Art. 310^2(1)` inbound EU SME requires both EU and RO ceilings in both years)**: from
+    1 September 2025 the four turnovers are held against `EUR 100,000` and `395,000 lei`; before, under
+    `OG nr. 22/2025` art. III alin. (6), the Romanian turnover against `300,000 lei` only. -/
+theorem art310_2_inbound_ceilings_by_supply_day :
+    isEligibleInboundEuSme310_2 (ymd 2025 9 1) true ⟨10000000, 10000000⟩ 39500000 39500000 = .value true ∧
+    isEligibleInboundEuSme310_2 (ymd 2025 9 1) true ⟨10000001, 0⟩ 0 0 = .value false ∧
+    isEligibleInboundEuSme310_2 (ymd 2027 3 1) true ⟨0, 0⟩ 39500001 0 = .value false ∧
+    isEligibleInboundEuSme310_2 (ymd 2025 8 31) true ⟨20000000, 20000000⟩ 0 29999999 = .value true ∧
+    isEligibleInboundEuSme310_2 (ymd 2025 8 31) true ⟨0, 0⟩ 0 30000000 = .value false ∧
+    isEligibleInboundEuSme310_2 (ymd 2024 12 31) true ⟨0, 0⟩ 0 0 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    isEligibleOutboundEuSme310_1 (ymd 2025 8 31) true ⟨0, 0⟩ [(0, 1)] =
+      .blocked (.missing [.historicalText 310 1, .transitionalAct 222025]) ∧
+    isEligibleOutboundEuSme310_1 (ymd 2026 3 1) true ⟨10000000, 10000000⟩ [(0, 1)] = .value true ∧
+    isEligibleOutboundEuSme310_1 (ymd 2026 3 1) true ⟨10000001, 0⟩ [(0, 1)] = .value false := by
+  decide +kernel
 
 /-- **U11 (`Art. 325(2)` OPANAF delegation block)**: when reportable lines exist and no OPANAF day
     is supplied, `d390FilingDeadline325` blocks with `.outOfScope 32502`. -/

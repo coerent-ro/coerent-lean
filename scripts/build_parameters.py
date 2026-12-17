@@ -22,6 +22,8 @@ written to Lean as a schedule of optional values, so a rule reads `some v` or `n
 step's date, which is only the first day the model covers. The review sheet then reads "in force before"
 on that row. The Lean schedule is the same with or without the mark. The step's evidence quotes the stored
 words that date the value before that day.
+"note": {"en": ..., "ro": ...} on a step says what the stored texts do not settle about it, for example a
+period between two texts. The review sheet prints it under the table.
 "published_before" marks a value that an act publishes period by period: it is the first day without a
 published value. Units: lei (written to Lean in bani), eur, percent, count, rate4 (an exchange rate with
 four decimals) and date.
@@ -152,6 +154,8 @@ def families() -> list[dict]:
                     raise ValueError(f"{where}: the step from {step['from']} needs its act and provision")
                 if step["value"] is not None:
                     lean_value(parameter["unit"], step["value"])
+                if "note" in step and not all(step["note"].get(language, "").strip() for language in ("en", "ro")):
+                    raise ValueError(f"{where}: the note of the step from {step['from']} needs an en and a ro text")
                 check_evidence(where, step)
             limit = parameter.get("published_before")
             if limit and date.fromisoformat(limit) <= starts[-1]:
@@ -268,6 +272,11 @@ def sheet(loaded: list[dict]) -> str:
                 f"| {starts(step)} | {shown(parameter['unit'], step['value'])} | {step['act']} | {step['provision']} "
                 f"| {evidence_files(step)} |"
                 for step in parameter["steps"]
+            ]
+            lines += [
+                line
+                for step in parameter["steps"] if "note" in step
+                for line in ("", f"From {step['from']}: {step['note']['en']} / De la {step['from']}: {step['note']['ro']}")
             ]
             if parameter.get("published_before"):
                 lines += [
