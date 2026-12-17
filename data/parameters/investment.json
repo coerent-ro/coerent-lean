@@ -118,6 +118,18 @@
            {"file": "amendment_events.jsonl", "quote": "b) prevederile art. II pct. 4, 8 și 9 se aplică pentru veniturile plătite începând cu data de 1 august 2025"}
          ]}
       ]
+    },
+    {
+      "name": "interestIncomeTaxRate",
+      "title": {"en": "Tax rate on interest income of art. 97 alin. (1) to (3), by the day the interest is credited", "ro": "Cota de impozit pe veniturile din dobânzi de la art. 97 alin. (1)-(3), după data înregistrării dobânzii în cont"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 97 alin. (1)-(3)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "se impun cu o cotă de 10% din suma acestora, impozitul fiind final, indiferent de data constituirii raportului juridic"},
+           {"file": "fiscal_code_official.json", "quote": "se impun cu o cotă de 10% din suma acestora, impozitul fiind final, indiferent de data constituirii raportului juridic"}
+         ]}
+      ]
     }
   ]
 }

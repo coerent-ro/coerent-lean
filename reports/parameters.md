@@ -237,6 +237,14 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | 2025-01-01 | 11650 lei | Legea nr. 227/2015 | art. 110 alin. (2) | `fiscal_code_dated_articles` |
 | 2025-08-01 | 11750 lei | Legea nr. 141/2025 | art. II pct. 8; art. VII alin. (1) lit. b) | `fiscal_code_dated_articles`, `fiscal_code_official`, `amendment_events` |
 
+### Tax rate on interest income of art. 97 alin. (1) to (3), by the day the interest is credited / Cota de impozit pe veniturile din dobânzi de la art. 97 alin. (1)-(3), după data înregistrării dobânzii în cont
+
+`interestIncomeTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 10 % | Legea nr. 227/2015 | art. 97 alin. (1)-(3) | `fiscal_code_dated_articles`, `fiscal_code_official` |
+
 ## LocalTaxes
 
 ### Supplementary rate that the local council added to the building, land and vehicle tax of the fiscal year (OUG nr. 52/2026 art. II alin. (2)): 0 or 7.3 / Cota suplimentară adăugată de consiliul local la impozitul pe clădiri, pe teren și pe mijloacele de transport din anul fiscal (OUG nr. 52/2026 art. II alin. (2)): 0 sau 7,3

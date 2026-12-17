@@ -555,8 +555,14 @@ structure InterestTaxResult where
 deriving DecidableEq, Repr
 
 /-- Gold entrypoint: `Art. 93(1)(a)`, `Art. 97(1)-(3)` (with distinct civil-loan payment-event channel)
-    & `Art. 97^1` (`Legea 141/2025 Art. VII(1)(d)` 2-date D212 switch). -/
-def evalInterest (f : InterestFacts) : InterestTaxResult :=
+    & `Art. 97^1` (`Legea 141/2025 Art. VII(1)(d)` 2-date D212 switch), at the rate of `interestIncomeTaxRate`
+    in force on the day the interest is credited. Both days are tested first: a day before the first stored
+    step blocks with `.beforeCoverage`, also for exempt interest. -/
+def evalInterest (f : InterestFacts) : Verdict InterestTaxResult :=
+  let coveredFrom := RoFiscal.Parameters.Investment.interestIncomeTaxRate.earliest.first
+  if f.issuerPaymentDay < coveredFrom then .blocked (.beforeCoverage coveredFrom)
+  else
+  (RoFiscal.Parameters.Investment.interestIncomeTaxRate.eval f.accountCreditDay).map fun rate =>
   if f.exemption.isExempt || f.grossInterestBani ≤ 0 then
     { rateRat := 0
       taxExactBani := 0
@@ -564,7 +570,7 @@ def evalInterest (f : InterestFacts) : InterestTaxResult :=
       netExactBani := (intMaxZero f.grossInterestBani : Rat)
       channel := .exemptZero }
   else
-    let tax := rate10Pct.exactBani f.grossInterestBani
+    let tax := rate.exactBani f.grossInterestBani
     let ch : CollectionChannel :=
       match f.kind with
       | .civilContractLoan => .withholdingAtInterestPayment
@@ -573,11 +579,24 @@ def evalInterest (f : InterestFacts) : InterestTaxResult :=
             .selfAssessmentD212
           else .withholdingMonthly25
       | .sightOrTermDeposit | .borrowedSecuritiesInterest => .withholdingMonthly25
-    { rateRat := rate10Pct.toRat
+    { rateRat := rate.toRat
       taxExactBani := tax
       taxArt66RoundedBani := roundArt66HalfDownRat tax
       netExactBani := (f.grossInterestBani : Rat) - tax
       channel := ch }
+
+/-- `Art. 93(1)(a)`: interest on public debt instruments is exempt on every covered day, whatever the amount. -/
+theorem evalInterest_public_debt_exempt (f : InterestFacts)
+    (hpay : ymd 2025 1 1 ≤ f.issuerPaymentDay) (hcredit : ymd 2025 1 1 ≤ f.accountCreditDay) :
+    evalInterest { f with exemption := .publicDebtInstrument } = .value
+      { rateRat := 0, taxExactBani := 0, taxArt66RoundedBani := 0
+        netExactBani := (intMaxZero f.grossInterestBani : Rat), channel := .exemptZero } := by
+  have hnot : ¬ f.issuerPaymentDay <
+      RoFiscal.Parameters.Investment.interestIncomeTaxRate.earliest.first := Int.not_lt.mpr hpay
+  have hev := eval_covered RoFiscal.Parameters.Investment.interestIncomeTaxRate f.accountCreditDay hcredit
+    (by intro stop hstop; cases hstop)
+  unfold evalInterest
+  simp only [hnot, ↓reduceIte, hev, Verdict.map, Art93Exemption.isExempt, Bool.true_or]
 
 /-- Input facts for corporate liquidation / capital reduction (`Art. 94(11)` & `Art. 97(5)`). Zero defaults.
     `contributionOrFiscalValueBani = none` blocks unless `isPureContributionReturn = true`. -/
@@ -3332,7 +3351,11 @@ theorem gold_reg_div02_dividends_and_art93 :
     (evalInterest {
       issuerPaymentDay := ymd 2026 6 1, accountCreditDay := ymd 2026 6 1
       kind := .sightOrTermDeposit, grossInterestBani := 1000000
-      exemption := .publicDebtInstrument }).taxExactBani = 0 := by
+      exemption := .publicDebtInstrument }).map (·.taxExactBani) = .value 0 ∧
+    (evalInterest {
+      issuerPaymentDay := ymd 2024 12 31, accountCreditDay := ymd 2025 1 2
+      kind := .sightOrTermDeposit, grossInterestBani := 1000000
+      exemption := .publicDebtInstrument }).map (·.taxExactBani) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- Regression Div 3: `Art. 94(11)` liquidation contribution deduction, missing-contribution blocker,
@@ -3733,16 +3756,16 @@ theorem gold_audit_D1_to_D4 :
     -- D4: civil-contract loan channel & 2-date foreign RO bond switch
     (evalInterest {
       issuerPaymentDay := ymd 2026 3 1, accountCreditDay := ymd 2026 3 1
-      kind := .civilContractLoan, grossInterestBani := 100000, exemption := .none }).channel =
-        .withholdingAtInterestPayment ∧
+      kind := .civilContractLoan, grossInterestBani := 100000, exemption := .none }).map (·.channel) =
+        .value .withholdingAtInterestPayment ∧
     (evalInterest {
       issuerPaymentDay := ymd 2025 7 31, accountCreditDay := ymd 2025 8 1
-      kind := .foreignMarketRoCorpBond, grossInterestBani := 100000, exemption := .none }).channel =
-        .withholdingMonthly25 ∧
+      kind := .foreignMarketRoCorpBond, grossInterestBani := 100000, exemption := .none }).map (·.channel) =
+        .value .withholdingMonthly25 ∧
     (evalInterest {
       issuerPaymentDay := ymd 2025 8 1, accountCreditDay := ymd 2025 8 1
-      kind := .foreignMarketRoCorpBond, grossInterestBani := 100000, exemption := .none }).channel =
-        .selfAssessmentD212 := by
+      kind := .foreignMarketRoCorpBond, grossInterestBani := 100000, exemption := .none }).map (·.channel) =
+        .value .selfAssessmentD212 := by
   decide +kernel
 
 /-- Regression D5–D9:

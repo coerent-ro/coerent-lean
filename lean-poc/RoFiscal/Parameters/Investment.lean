@@ -78,4 +78,12 @@ def gamblingThirdBracketBaseAmount : Schedule Nat :=
 
 theorem gamblingThirdBracketBaseAmount_wellFormed : gamblingThirdBracketBaseAmount.wellFormed = true := by decide +kernel
 
+/-- Tax rate on interest income of art. 97 alin. (1) to (3), by the day the interest is credited -/
+def interestIncomeTaxRate : Schedule Rate :=
+  { name := "interestIncomeTaxRate"
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 97 alin. (1)-(3)"⟩ }
+    later := [] }
+
+theorem interestIncomeTaxRate_wellFormed : interestIncomeTaxRate.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Investment
