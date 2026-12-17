@@ -71,7 +71,7 @@
       },
       "unit": "lei",
       "steps": [
-        {"from": "2025-01-01", "value": "40.04", "act": "Ordinul nr. 4679/2024", "provision": "art. 1"},
+        {"from": "2024-10-01", "value": "40.04", "act": "Ordinul nr. 4679/2024", "provision": "art. 1"},
         {"from": "2025-04-01", "value": "40.18", "act": "Ordinul nr. 484/280/2025", "provision": "art. 1"},
         {"from": "2025-11-01", "value": "45", "act": "Legea nr. 201/2025", "provision": "art. I pct. 1, art. II alin. (1)"},
         {"from": "2026-10-01", "value": "45", "act": "Ordinul nr. 1254/1188/2026", "provision": "art. 1"}

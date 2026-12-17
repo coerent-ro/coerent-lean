@@ -61,7 +61,7 @@ theorem minimumWageExemptAmountGrossLimit_wellFormed : minimumWageExemptAmountGr
 /-- Highest face value of one meal voucher -/
 def mealVoucherMaximumValue : Schedule Nat :=
   { name := "mealVoucherMaximumValue"
-    earliest := { first := ymd 2025 1 1, value := 4004, source := ⟨"Ordinul nr. 4679/2024", "art. 1"⟩ }
+    earliest := { first := ymd 2024 10 1, value := 4004, source := ⟨"Ordinul nr. 4679/2024", "art. 1"⟩ }
     later := [
       { first := ymd 2025 4 1, value := 4018, source := ⟨"Ordinul nr. 484/280/2025", "art. 1"⟩ },
       { first := ymd 2025 11 1, value := 4500, source := ⟨"Legea nr. 201/2025", "art. I pct. 1, art. II alin. (1)"⟩ },

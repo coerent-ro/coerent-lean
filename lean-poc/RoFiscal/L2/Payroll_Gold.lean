@@ -674,17 +674,17 @@ def mealVoucherMaxNominalBani (d : Day) : Option Nat :=
 /-- The schedule gives the values pinned from the indexation orders and `Legea 201/2025`. -/
 theorem mealVoucherMaxNominalBani_eq (d : Day) :
     mealVoucherMaxNominalBani d =
-      if d < day2025Jan1 then none
+      if d < mealVoucherCapOmf4679StartDay then none
       else if d < mealVoucherCapOmf484StartDay then some mealVoucherCapOmf4679Bani
       else if d < mealVoucherCapLegea201StartDay then some mealVoucherCapOmf484Bani
       else if d < mealVoucherCapOmf1254StartDay then some mealVoucherCapLegea201Bani
       else some mealVoucherCapOmf1254Bani := by
   unfold mealVoucherMaxNominalBani scheduledBani Schedule.on Schedule.stepOn
-  simp only [RoFiscal.Parameters.Payroll.mealVoucherMaximumValue, List.foldl, day2025Jan1,
+  simp only [RoFiscal.Parameters.Payroll.mealVoucherMaximumValue, List.foldl, mealVoucherCapOmf4679StartDay,
     mealVoucherCapOmf484StartDay, mealVoucherCapLegea201StartDay, mealVoucherCapOmf1254StartDay,
     mealVoucherCapOmf4679Bani, mealVoucherCapOmf484Bani, mealVoucherCapLegea201Bani,
     mealVoucherCapOmf1254Bani, Option.any_none, Bool.false_eq_true, ite_false]
-  by_cases h0 : d < ymd 2025 1 1
+  by_cases h0 : d < ymd 2024 10 1
   · simp [h0]
   · by_cases h1 : d < ymd 2025 4 1
     · simp [h0, h1, day_before h1 (Int.le_refl _),

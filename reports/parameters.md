@@ -90,7 +90,7 @@ Generat de `scripts/build_parameters.py` din `data/parameters`. Fiecare valoare 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere |
 | --- | --- | --- | --- |
-| 2025-01-01 | 40.04 lei | Ordinul nr. 4679/2024 | art. 1 |
+| 2024-10-01 | 40.04 lei | Ordinul nr. 4679/2024 | art. 1 |
 | 2025-04-01 | 40.18 lei | Ordinul nr. 484/280/2025 | art. 1 |
 | 2025-11-01 | 45 lei | Legea nr. 201/2025 | art. I pct. 1, art. II alin. (1) |
 | 2026-10-01 | 45 lei | Ordinul nr. 1254/1188/2026 | art. 1 |
