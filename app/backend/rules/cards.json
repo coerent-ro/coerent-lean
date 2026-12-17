@@ -560,23 +560,6 @@
     },
     "related": "evalImportVatDeferral"
   },
-  "art331Oug52EffectiveDay": {
-    "en": {
-      "name": "Art. 331 OUG 52 amendment effective date",
-      "purpose": "Retrieve the fixed effective date of the OUG 52 reverse charge amendment",
-      "evidence": "None",
-      "result": "Effective date of the reverse charge amendment",
-      "excludes": "Domestic reverse charge applicability assessment"
-    },
-    "ro": {
-      "name": "Art. 331 data aplicării modificării OUG 52",
-      "purpose": "Obține data fixa a aplicării modificării taxării inverse prin OUG 52",
-      "evidence": "Niciuna",
-      "result": "Data aplicării modificării taxării inverse",
-      "excludes": "Evaluarea aplicabilitatii taxării inverse interne"
-    },
-    "related": "title7_vat_operations.domestic_reverse_charge"
-  },
   "art40_sup2_CeilingRemaining": {
     "en": {
       "name": "Art. 40^2 remaining borrowing cost ceiling",

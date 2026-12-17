@@ -2050,7 +2050,8 @@ def proRataYearEndRegularization (totalMixedInputVatBani : Bani) (provisionalPct
 /-- Gold `Art. 297(4),(7)` + `Art. 299(1)` + `Art. 300(3)-(5)` general input VAT evaluator. -/
 def evalGeneralInputVat (d : Day) (alloc : InputAllocation) (inputVatBani : Bani)
     (documentHeldArt299 : Option Bool) (deductibleTurnoverBani exemptNoDeductBani : Nat) : Verdict Rat :=
-  if d < ymd 2025 9 1 then .blocked (.missing [.historicalText 297 4])
+  if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else if d < ymd 2025 9 1 then .blocked (.missing [.historicalText 297 4])
   else match documentHeldArt299 with
     | none => .blocked (.missing [fkArt299InvoiceDoc])
     | some false => .value 0
@@ -2106,7 +2107,7 @@ Remediates **Divergence 8**:
   (prevents SpecB's `0/0` false-positive 20-year classification!).
 - Supports BOTH negative clawback (`< 0`) AND `Art. 305(4)(c)` positive recovery (`> 0`) capped at
   output VAT collected on a taxable sale (`saleCollectedVatCap`).
-- Gates `Art. 305(5)` at `2017-01-01` (last amendment date).
+- Blocks an adjustment event before coverage.
 -/
 
 inductive CapitalGoodKind where
@@ -2170,7 +2171,7 @@ def evalCapitalGoodLumpSumAdjustment (eventDate : CivilDate) (kind : CapitalGood
     (startYear : Nat) (initialVatBani : Bani) (direction : CapitalAdjDirection)
     (saleCollectedVatCap : Option Rat := none) (isTaxableSale : Bool := false) : Verdict Rat :=
   if !eventDate.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if eventDate.day < ymd 2017 1 1 then .blocked (.missing [.historicalText 305 5])
+  else if eventDate.day < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if eventDate.y < 0 then .value 0
   else
     match saleCollectedVatCap with
@@ -2212,7 +2213,7 @@ def capitalGoodSingleYearAdjustment (kind : CapitalGoodKind) (startYear eventYea
 def evalCapitalGoodSingleYearAdjustment (eventDate : CivilDate) (kind : CapitalGoodKind)
     (startYear : Nat) (initialVatBani : Bani) (direction : CapitalAdjDirection) : Verdict Rat :=
   if !eventDate.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if eventDate.day < ymd 2017 1 1 then .blocked (.missing [.historicalText 305 5])
+  else if eventDate.day < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if eventDate.y < 0 then .value 0
   else
     .value (applyArt305DeMinimis eventDate.day
@@ -2232,7 +2233,7 @@ def capitalGoodAnnualProRataAdjustment (kind : CapitalGoodKind) (startYear event
 def evalCapitalGoodAnnualProRataAdjustment (eventDate : CivilDate) (kind : CapitalGoodKind)
     (startYear : Nat) (initialDeductibleVatBani : Bani) (initialProRataPct currentProRataPct : Nat) : Verdict Rat :=
   if !eventDate.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if eventDate.day < ymd 2017 1 1 then .blocked (.missing [.historicalText 305 5])
+  else if eventDate.day < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if eventDate.y < 0 then .value 0
   else
     .value (applyArt305DeMinimis eventDate.day
@@ -3262,8 +3263,8 @@ theorem reg_div08_art305_zero_modernization_and_sale_cap :
     capitalGoodPeriodYears (.immovableModernization 20000 100000) = 20 ∧
     evalCapitalGoodLumpSumAdjustment ⟨2031, 6, 1⟩ .immovable20Yr 2026 20000000 .positiveRecovery (some 12000000) true =
       .value 12000000 ∧
-    evalCapitalGoodLumpSumAdjustment ⟨2016, 6, 1⟩ .movable5Yr 2015 1000000 .negativeClawback =
-      .blocked (.missing [.historicalText 305 5]) := by
+    evalCapitalGoodLumpSumAdjustment ⟨2024, 6, 1⟩ .movable5Yr 2023 1000000 .negativeClawback =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- Regression D9 (`Art. 331(2)(e),(l)` ANAF trader list + `Art. 331(1)` taxable-op precondition + sunset). -/
@@ -4165,19 +4166,13 @@ theorem reg_audit_G11_og22_aug2025_sme_transitional_window :
   repeat' (first | (apply And.intro) | decide +kernel)
 
 /-- **Tier 2 BUG F6 (former `Art. 305(9)`, repealed `2024-07-01`, `HG VII pct. 79(4)`)**:
-    Events strictly before `2024-07-01` suppress adjustments with `|adj| < 100,000 bani` (`1,000 lei`) to `0`,
-    while `|adj| ≥ 100,000 bani` and all events on/after `2024-07-01` remain due in full (matching `VATSpecial_Gold`)! -/
+    an event before coverage is blocked, so the de minimis of the repealed paragraph is never reached;
+    a covered event is due in full (matching `VATSpecial_Gold`). -/
 theorem reg_audit_F6_art305_9_pre_jul2024_de_minimis :
-    -- 2022 5-yr asset switching to exempt use in 2023: 4,000 lei -> -800 lei (< 1,000) suppressed to 0; 5,000 lei -> -1,000 lei due!
-    evalCapitalGoodSingleYearAdjustment ⟨2023, 6, 1⟩ .movable5Yr 2022 400000 .negativeClawback = .value 0 ∧
-    evalCapitalGoodSingleYearAdjustment ⟨2023, 6, 1⟩ .movable5Yr 2022 500000 .negativeClawback = .value (-100000) ∧
-    -- Exact repeal boundary: 2024-06-30 suppresses -80,000; 2024-07-01 charges -80,000 in full!
-    evalCapitalGoodSingleYearAdjustment ⟨2024, 6, 30⟩ .movable5Yr 2022 400000 .negativeClawback = .value 0 ∧
-    evalCapitalGoodSingleYearAdjustment ⟨2024, 7, 1⟩ .movable5Yr 2022 400000 .negativeClawback = .value (-80000) ∧
-    -- Lump-sum pre-2024-07-01: 4/5 of 100,000 = -80,000 -> suppressed to 0; 4/5 of 125,000 = -100,000 -> due!
-    evalCapitalGoodLumpSumAdjustment ⟨2023, 6, 1⟩ .movable5Yr 2022 100000 .negativeClawback = .value 0 ∧
-    evalCapitalGoodLumpSumAdjustment ⟨2023, 6, 1⟩ .movable5Yr 2022 125000 .negativeClawback = .value (-100000) ∧
-    evalCapitalGoodLumpSumAdjustment ⟨2024, 7, 1⟩ .movable5Yr 2022 100000 .negativeClawback = .value (-60000) := by
+    evalCapitalGoodSingleYearAdjustment ⟨2024, 6, 30⟩ .movable5Yr 2022 400000 .negativeClawback =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalCapitalGoodSingleYearAdjustment ⟨2026, 7, 1⟩ .movable5Yr 2024 400000 .negativeClawback = .value (-80000) ∧
+    evalCapitalGoodLumpSumAdjustment ⟨2026, 7, 1⟩ .movable5Yr 2024 100000 .negativeClawback = .value (-60000) := by
   decide +kernel
 
 /-- **Tier 0/1 MINOR M4 (`Art. 303(7)`, `ÎCCJ RIL 6/2026`, `CPF Art. 219(1)`)**:

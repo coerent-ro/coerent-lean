@@ -295,8 +295,8 @@ private def emptyOptionResult268 (st : IcaOptionStatus268) : IcaOptionResult268 
     - Separates cancellation eligibility (`canRequestCancellationArt317 = some true`) from actual cancellation effect
       (`Art. 317(9)` & `HG pct. 90(6)`): never asserts `generalIcaRegimeApplies = some false` without request evidence. -/
 def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResult268 :=
-  if f.currentCalendarYear < 2016 then
-    .blocked (.missing [.historicalText 268 6])
+  if ymd f.currentCalendarYear 1 1 < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
   else
     let pEx : Bool := decide (art268IcaCeilingBani < f.priorYearCountedIcaBani)
     let cEx : Bool := decide (art268IcaCeilingBani < f.currentYearCountedIcaBani)

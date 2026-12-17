@@ -46,6 +46,9 @@ inductive Art291RateClass where
   | secondReducedArt291_3
   deriving Repr, DecidableEq
 
+/-- The first day of the stored VAT text, the first step of the standard rate schedule. -/
+private def firstCoveredDay : Day := RoFiscal.Parameters.Vat.standardVatRate.earliest.first
+
 /-- The rate of a class on a day, in whole percent, read from the dated schedules of `Art. 291`.
     A class with no rate on that day is blocked with `blocked`. -/
 private def ratePctOn (cls : Art291RateClass) (day : Day) (blocked : Blocker) : Verdict Nat :=
@@ -519,7 +522,9 @@ def evalArt312DeductionOptionInvoicingRecordsAndAuctions (f : Art312ComplianceFa
   | .dealerAndBuyerDeductionTimingAndInvoicingArt312_6_7_8_9_10_12 ch normalOpt ex5Opt chgDateOpt excludedOpt opt3Opt =>
       let pending : Verdict Art312ComplianceResult :=
         .value ⟨.needsEvidence, .needsEvidence, .needsEvidence, .needsEvidence, none⟩
-      if ch == .otherIneligibleChannel then
+      -- Art. 312(9): the deduction right arises on the chargeability day, so that day is tested first.
+      if chgDateOpt.any (· < firstCoveredDay) then .blocked (.beforeCoverage firstCoveredDay)
+      else if ch == .otherIneligibleChannel then
         .value ⟨.ineligibleAcquisitionChannelNormalVatRulesApplyArt312_2_3_7, .noSpecialArt312_8DeductionGround, .governedByNormalVatRules, .standardNormalRegimeInvoicingApplies, none⟩
       else if excludedOpt == some true then
         .value ⟨.excludedFromMarginSchemeUnderArt312_11, .noSpecialArt312_8DeductionGround, .governedByNormalVatRules, .standardNormalRegimeInvoicingApplies, none⟩
@@ -604,8 +609,8 @@ structure Art315_4FxResult where
   roundingDirection : Art315_4RoundingDirection
   deriving Repr, DecidableEq
 
-/-- Evaluates Art. 315^4(1)-(2): validates `applicableYear ≥ 2021` (IOSS / special import
-    mechanism commencement 1 July 2021), verifies that the EUR/RON exchange rate reference date is the
+/-- Evaluates Art. 315^4(1)-(2): blocks an `applicableYear` before coverage (the rate applies from
+    1 January of that year), verifies that the EUR/RON exchange rate reference date is the
     first working day of October of `applicableYear - 1` and the rate is positive, converts EUR 150 for
     Art. 315^2(1) and Art. 315^3(1), applies exact whole-leu rounding (`≥ 50` bani up, `< 50` bani down),
     and optionally tests a RON consignment against the rounded whole-leu ceiling. -/
@@ -614,8 +619,8 @@ def evalArt315_4SpecialSchemeFxAndWholeLeuRounding (f : Art315_4FxFacts) :
   match f.applicableYear with
   | none => .value ⟨.needsEvidence, none, none, .undetermined⟩
   | some yr =>
-      if yr < 2021 then
-        .blocked (.outOfScope 31549)
+      if ymd yr 1 1 < firstCoveredDay then
+        .blocked (.beforeCoverage firstCoveredDay)
       else
         let expectedDay := firstWorkingDayOfOctober (yr - 1)
         if f.rateReferenceDate.any (· != expectedDay) then
@@ -677,7 +682,6 @@ structure Art315_5Facts where
   deriving Repr, DecidableEq
 
 inductive Art315_5OutcomeStatus where
-  | preCommencementBefore2025_01_01Art315_6
   | sgrDepositExcludedFromVatScopeAcrossChainArt315_5_2
   | sgrAdministratorSubjectToYearEndCentralizerArt315_5_3_to_7
   | outsideSgrScopeSubjectToGeneralVatRulesArt315_5_1
@@ -710,8 +714,8 @@ def evalArt315_5And315_6SgrCommencementScopeAndCentralizer (f : Art315_5Facts) :
       match opDateOpt with
       | none => .value ⟨.needsEvidence, none, none⟩
       | some d =>
-          if d < ymd 2025 1 1 then
-            .value ⟨.preCommencementBefore2025_01_01Art315_6, none, none⟩
+          if d < firstCoveredDay then
+            .blocked (.beforeCoverage firstCoveredDay)
           else if isSgrOpt == some false || role == some .otherNonSgrEntity then
             .value ⟨.outsideSgrScopeSubjectToGeneralVatRulesArt315_5_1, none, none⟩
           else
@@ -731,8 +735,8 @@ def evalArt315_5And315_6SgrCommencementScopeAndCentralizer (f : Art315_5Facts) :
       match yrOpt with
       | none => .value ⟨.needsEvidence, none, none⟩
       | some yr =>
-          if yr < 2025 then
-            .value ⟨.preCommencementBefore2025_01_01Art315_6, none, none⟩
+          if ymd yr 12 31 < firstCoveredDay then
+            .blocked (.beforeCoverage firstCoveredDay)
           else if rateOpt.any (· != 21) then
             .blocked (.outOfScope 31559)
           else
@@ -793,7 +797,8 @@ theorem art312_import_loss_has_no_output_vat
   simp [evalArt312SecondHandArtEligibilityMarginAndExclusion, requiresMarginOption, loss]
 
 theorem art312_ineligible_channel_never_applies_margin_or_art312_7
-    (normalOpt ex5Opt excluded optedIn : Option Bool) (chgDateOpt : Option Day) :
+    (normalOpt ex5Opt excluded optedIn : Option Bool) (chgDateOpt : Option Day)
+    (hd : chgDateOpt.any (· < firstCoveredDay) = false) :
     evalArt312DeductionOptionInvoicingRecordsAndAuctions
       ⟨.dealerAndBuyerDeductionTimingAndInvoicingArt312_6_7_8_9_10_12
         .otherIneligibleChannel normalOpt ex5Opt chgDateOpt excluded optedIn⟩ =
@@ -802,10 +807,11 @@ theorem art312_ineligible_channel_never_applies_margin_or_art312_7
             .governedByNormalVatRules,
             .standardNormalRegimeInvoicingApplies,
             none⟩ := by
+  simp only [evalArt312DeductionOptionInvoicingRecordsAndAuctions, hd]
   rfl
 
 theorem art312_normal_option_direct_import_links_deduction_to_output_chargeability
-    (e5 : Option Bool) (d : Day) :
+    (e5 : Option Bool) (d : Day) (hd : ¬ d < firstCoveredDay) :
     evalArt312DeductionOptionInvoicingRecordsAndAuctions
       ⟨.dealerAndBuyerDeductionTimingAndInvoicingArt312_6_7_8_9_10_12
         .directImportArtCollectibleAntiqueArt312_3_a (some true) e5 (some d) none none⟩ =
@@ -814,7 +820,7 @@ theorem art312_normal_option_direct_import_links_deduction_to_output_chargeabili
             .governedByNormalVatRules,
             .standardNormalRegimeInvoicingApplies,
             some d⟩ := by
-  rfl
+  simp [evalArt312DeductionOptionInvoicingRecordsAndAuctions, hd, requiresMarginOption]
 
 theorem art315_4_whole_leu_rounding_half_up_exact (raw : Nat) :
     roundArt315_4ToWholeLeu raw =
@@ -822,16 +828,16 @@ theorem art315_4_whole_leu_rounding_half_up_exact (raw : Nat) :
   unfold roundArt315_4ToWholeLeu
   split <;> omega
 
-theorem art315_6_before_2025_always_pre_commencement
-    (d : Day) (hd : d < ymd 2025 1 1) (role : Option Art315_5SgrChainRole)
+theorem art315_6_before_coverage_is_blocked
+    (d : Day) (hd : d < firstCoveredDay) (role : Option Art315_5SgrChainRole)
     (isSgr : Option Bool) (g dep : Option Nat) :
     evalArt315_5And315_6SgrCommencementScopeAndCentralizer
       ⟨.sgrDefinitionsAndChainExclusionArt315_5_1_2 (some d) role isSgr g dep⟩ =
-    .value ⟨.preCommencementBefore2025_01_01Art315_6, none, none⟩ := by
+    .blocked (.beforeCoverage firstCoveredDay) := by
   simp [evalArt315_5And315_6SgrCommencementScopeAndCentralizer, hd]
 
 theorem art315_5_chain_exclusion_never_emits_zero_vat
-    (d : Day) (hd : ¬ d < ymd 2025 1 1) (g dep : Nat) (hdep : ¬ dep > g) :
+    (d : Day) (hd : ¬ d < firstCoveredDay) (g dep : Nat) (hdep : ¬ dep > g) :
     evalArt315_5And315_6SgrCommencementScopeAndCentralizer
       ⟨.sgrDefinitionsAndChainExclusionArt315_5_1_2 (some d) (some .retailer) (some true) (some g) (some dep)⟩ =
     .value ⟨.sgrDepositExcludedFromVatScopeAcrossChainArt315_5_2, some ((g - dep : Nat) : Int), none⟩ := by
@@ -860,8 +866,8 @@ example :
       ⟨.goodsQualificationAndPriceComponentsArt312_1 .workOfArtArt312_1_a none (some .artistPhotographMax30CopiesArt312_1_a_7) (some 0) (some true) none none none⟩ =
     .blocked (.conflict 31291 31291) := by decide +kernel
 example :
-    evalArt315_4SpecialSchemeFxAndWholeLeuRounding ⟨some 2020, some (ymd 2019 10 1), some 47500, none⟩ =
-    .blocked (.outOfScope 31549) := by decide +kernel
+    evalArt315_4SpecialSchemeFxAndWholeLeuRounding ⟨some 2024, some (ymd 2023 10 2), some 47500, none⟩ =
+    .blocked (.beforeCoverage (ymd 2025 1 1)) := by decide +kernel
 example :
     evalArt315_4SpecialSchemeFxAndWholeLeuRounding ⟨some 2026, some (ymd 2025 10 1), some 0, none⟩ =
     .value ⟨.invalidZeroExchangeRateArt315_4_1, some (ymd 2025 10 1), none, .undetermined⟩ := by decide +kernel

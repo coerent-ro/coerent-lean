@@ -57879,16 +57879,6 @@
     "Plafonul exprimat în euro al achizițiilor intracomunitare conform art. 268",
     "plain"
   ],
-  "RoFiscal.L2.TitleVII_Gold.art331Oug52EffectiveDay.answer": [
-    "Effective date of the reverse charge amendment to Art. 331 under OUG 52",
-    "Data aplicării modificării taxării inverse din art. 331 prin OUG 52",
-    "plain"
-  ],
-  "RoFiscal.L2.TitleVII_Gold.art331Oug52EffectiveDay.title": [
-    "Effective date of the reverse charge amendment to Art. 331 under OUG 52",
-    "Data aplicării modificării taxării inverse din art. 331 prin OUG 52",
-    "plain"
-  ],
   "RoFiscal.L2.TitleVII_Gold.buyerDeductionDeferredUntilPayment.acqKind": [
     "Type of acquisition",
     "Tipul achiziției",
@@ -146212,11 +146202,6 @@
   "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art315_5OutcomeStatus.outsideSgrScopeSubjectToGeneralVatRulesArt315_5_1": [
     "Outside SGR scope under Art. 315^5(1): non-SGR packaging or non-SGR entity subject to general VAT rules",
     "În afara sferei SGR conform Art. 315^5(1): ambalaj sau entitate non-SGR supusă regulilor generale de TVA",
-    "plain"
-  ],
-  "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art315_5OutcomeStatus.preCommencementBefore2025_01_01Art315_6": [
-    "Art. 315^5 not yet in force: effective from 1 January 2025 under Art. 315^6",
-    "Art. 315^5 nu era în vigoare: intră în vigoare la 1 ianuarie 2025 conform Art. 315^6",
     "plain"
   ],
   "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art315_5OutcomeStatus.sgrCentralizingDocumentCompleteNegativeVatReductionArt315_5_7": [
