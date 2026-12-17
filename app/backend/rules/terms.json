@@ -41659,6 +41659,16 @@
     "Documentele justificative sunt verificate",
     "plain"
   ],
+  "RoFiscal.L2.Payroll_Gold.CeiContributionClaim.paidBani": [
+    "Amount paid",
+    "Suma plătită",
+    "bani"
+  ],
+  "RoFiscal.L2.Payroll_Gold.CeiContributionClaim.qualifyingDocumentation": [
+    "Supporting documents verified",
+    "Documentele justificative sunt verificate",
+    "plain"
+  ],
   "RoFiscal.L2.Payroll_Gold.EarlyEducationClaim.childId": [
     "Child number",
     "Numărul copilului",
@@ -41768,6 +41778,21 @@
     "Interest difference",
     "Diferența de dobândă",
     "bani"
+  ],
+  "RoFiscal.L2.Payroll_Gold.FringeBenefitItem.ceiDeductibleAccount": [
+    "CEI-D account contribution option",
+    "Opțiunea contribuție în cont CEI-D",
+    "plain"
+  ],
+  "RoFiscal.L2.Payroll_Gold.FringeBenefitItem.ceiDeductibleAccount.paidBani": [
+    "Amount paid",
+    "Suma plătită",
+    "bani"
+  ],
+  "RoFiscal.L2.Payroll_Gold.FringeBenefitItem.ceiDeductibleAccount.conditionsMet": [
+    "Paid at the base function under the employment contract or the internal regulation",
+    "Plătită la funcția de bază, conform contractului de muncă sau regulamentului intern",
+    "plain"
   ],
   "RoFiscal.L2.Payroll_Gold.FringeBenefitItem.sport": [
     "Sport subscription option",
@@ -163594,6 +163619,11 @@
     "Dobândire acțiuni, obligațiuni sau ETF prin entitate art. 96^1 alin. (1) (art. 78 alin. (2) lit. a) pct. (vi), 400 EUR/an)",
     ""
   ],
+  "RoFiscal.L2.Payroll_Gold.EmployeeArt78Input.ceiDeductibleAccount": [
+    "Contributions to CEI-D savings and investment accounts (Art. 78(2)(a)(vii), payments from 2027)",
+    "Contribuții în conturile de economii și de investiții CEI-D (art. 78 alin. (2) lit. a) pct. (vii), plăți din 2027)",
+    ""
+  ],
   "RoFiscal.L2.Payroll_Gold.EmployeeArt78Input.sports": [
     "Sports and fitness subscriptions CAEN 9311-9313 (Art. 78(2)(a)(v), 100 EUR/yr)",
     "Abonamente sportive CAEN 9311-9313 (art. 78 alin. (2) lit. a) pct. (v), 100 EUR/an)",
@@ -165859,6 +165889,11 @@
     "Atribuit lunii înregistrării în cont a dobânzii la depozit (art. 76 alin. (13))",
     "plain"
   ],
+  "RoFiscal.L2.Art76_Gold.Art76AttributionStatus.attributedToPaymentMonthArt76_13s1": [
+    "Attributed to the month of payment (Art. 76(13^1))",
+    "Atribuit lunii în care s-a efectuat plata (art. 76 alin. (13^1))",
+    "plain"
+  ],
   "RoFiscal.L2.Art76_Gold.Art76AttributionStatus.attributedToExpenseReportApprovalMonthArt76_8": [
     "Attributed to expense-report approval month (Art. 76(8))",
     "Atribuit lunii aprobării decontului (art. 76 alin. (8))",
@@ -166399,6 +166434,16 @@
     "Lunile de scadență ale creditului sau luna înregistrării dobânzii",
     "plain"
   ],
+  "RoFiscal.L2.Art76_Gold.Art76TimedBenefit.ceiContributionArt76_13s1": [
+    "Employer contributions to CEI-D savings and investment accounts (Art. 76(13^1))",
+    "Contribuții ale angajatorului în conturile de economii și de investiții CEI-D (art. 76 alin. (13^1))",
+    "plain"
+  ],
+  "RoFiscal.L2.Art76_Gold.Art76TimedBenefit.ceiContributionArt76_13s1.paymentDay": [
+    "Date employer paid the contribution",
+    "Data plății contribuției de către angajator",
+    "plain"
+  ],
   "RoFiscal.L2.Art76_Gold.Art76TimedBenefit.sportSubscriptionArt76_11": [
     "Sports and fitness subscriptions (Art. 76(11))",
     "Abonamente sportive și de întreținere (art. 76 alin. (11))",
@@ -166912,6 +166957,11 @@
   "RoFiscal.L2.Payroll_Gold.FringeBenefitKind.preferentialInterest": [
     "Preferential interest difference (Art. 76(4^1)(j))",
     "Dobanda preferențială (art. 76 alin. (4^1) lit. j))",
+    "plain"
+  ],
+  "RoFiscal.L2.Payroll_Gold.FringeBenefitKind.ceiDeductibleAccount": [
+    "Employer contributions to CEI-D accounts (Art. 76(4^1)(k))",
+    "Contribuții ale angajatorului în conturile CEI-D (art. 76 alin. (4^1) lit. k))",
     "plain"
   ],
   "RoFiscal.L2.Payroll_Gold.FringeBenefitKind.sport": [

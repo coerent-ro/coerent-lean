@@ -676,6 +676,7 @@ RoFiscal.L2.DttCrossBorder_Gold.whtDueMinor	adapter reference
 RoFiscal.L2.Payroll_Gold.art77FormulaBps	catalog
 RoFiscal.L2.Payroll_Gold.artRepealedInTree	internal
 RoFiscal.L2.Payroll_Gold.citeMatchesPayrollTrees	internal
+RoFiscal.L2.Payroll_Gold.day2026Jul1	internal
 RoFiscal.L2.Payroll_Gold.evalFringeItem	catalog
 RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	adapter reference
 RoFiscal.L2.Payroll_Gold.evalSingleGift	catalog
