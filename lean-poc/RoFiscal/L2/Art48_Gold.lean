@@ -46,6 +46,10 @@ theorem art48_gold_cites_fresh :
 
 /-! ## Shared Calendar Quarter & Working-Day Helpers -/
 
+/-- The first day of the stored wording of `Art. 48`: the consolidation of the Fiscal Code of 1 January 2025
+    (`fiscal_code_dated_articles.json`, art. 48). The opt-out, HoReCa and startup rules answer from it. -/
+def firstCoveredDay : Day := ymd 2025 1 1
+
 private def credibleYear48 (y : Nat) : Bool :=
   decide (2000 ≤ y ∧ y ≤ 2100)
 
@@ -249,7 +253,6 @@ inductive Art48VoluntaryOptOutStatus where
   | prohibitedMidYearVoluntarySwitch
   | governedByMandatoryArt52Exit
   | outsideArt48Para2s1NotMicro
-  | historicalPre2023RulesRequired
   | invalidTaxYears
   | holidayTableOutOfRange
   | needsEvidence
@@ -272,56 +275,56 @@ structure Art48VoluntaryOptOutResult where
 deriving DecidableEq, Repr
 
 /-- `Art. 48(2^1)`, `Art. 55(5)`, `OG 16/2022` / `Legea 370/2022` (effective `2023`), `CPF Art. 75`, and `CPC Art. 181(2)`:
-    - Gates `currentMicroTaxYear < 2023` to `.historicalPre2023RulesRequired` (`Art. 48(2^1)` commenced 2023).
+    - A current micro tax year before the year of `firstCoveredDay` is before coverage. This is tested first.
     - Prohibits voluntary mid-year opt-out to corporate profit tax (except mandatory `Art. 52` exits).
     - Permits voluntary opt-out strictly starting with `currentMicroTaxYear + 1` (or later), computing
       the `31 March` notice date rolled over weekends and Romanian public holidays (`2025–2032`). -/
-def evalArt48VoluntaryOptOut (f : Art48VoluntaryOptOutFacts) : Art48VoluntaryOptOutResult :=
-  if !credibleYear48 f.currentMicroTaxYear || !credibleYear48 f.requestedCitStartYear then
-    ⟨.invalidTaxYears, none, none, none, none⟩
-  else if f.currentMicroTaxYear < 2023 then
-    ⟨.historicalPre2023RulesRequired, none, none, none, none⟩
+def evalArt48VoluntaryOptOut (f : Art48VoluntaryOptOutFacts) : Verdict Art48VoluntaryOptOutResult :=
+  if f.currentMicroTaxYear < 2025 then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if !credibleYear48 f.currentMicroTaxYear || !credibleYear48 f.requestedCitStartYear then
+    .value ⟨.invalidTaxYears, none, none, none, none⟩
   else if f.isCurrentMicroenterprise == some false then
-    ⟨.outsideArt48Para2s1NotMicro, none, none, none, none⟩
+    .value ⟨.outsideArt48Para2s1NotMicro, none, none, none, none⟩
   else if f.isCurrentMicroenterprise == none then
-    ⟨.needsEvidence, none, none, none, none⟩
+    .value ⟨.needsEvidence, none, none, none, none⟩
   else if f.hasMandatoryArt52MidYearExitTrigger == some true then
-    ⟨.governedByMandatoryArt52Exit, none, none, none, none⟩
+    .value ⟨.governedByMandatoryArt52Exit, none, none, none, none⟩
   else if f.hasMandatoryArt52MidYearExitTrigger == none then
-    ⟨.needsEvidence, none, none, none, none⟩
+    .value ⟨.needsEvidence, none, none, none, none⟩
   else if f.requestedCitStartYear < f.currentMicroTaxYear then
-    ⟨.invalidTaxYears, none, none, none, none⟩
+    .value ⟨.invalidTaxYears, none, none, none, none⟩
   else
     let nextY := f.currentMicroTaxYear + 1
     let earliestCit := ymd (nextY : Int) 1 1
     if f.wantsMidYearVoluntarySwitch || f.requestedCitStartYear == f.currentMicroTaxYear then
       let rawNotice := ymd (nextY : Int) 3 31
-      ⟨.prohibitedMidYearVoluntarySwitch, some false, some earliestCit,
+      .value ⟨.prohibitedMidYearVoluntarySwitch, some false, some earliestCit,
         some rawNotice, rollWorkingDayOpt rawNotice⟩
     else
       let targetCitStart := ymd (f.requestedCitStartYear : Int) 1 1
       let rawNotice := ymd (f.requestedCitStartYear : Int) 3 31
       match rollWorkingDayOpt rawNotice with
       | some effNotice =>
-          ⟨.permittedNextYearOptOut, some false, some targetCitStart,
+          .value ⟨.permittedNextYearOptOut, some false, some targetCitStart,
             some rawNotice, some effNotice⟩
       | none =>
-          ⟨.holidayTableOutOfRange, some false, some targetCitStart, some rawNotice, none⟩
+          .value ⟨.holidayTableOutOfRange, some false, some targetCitStart, some rawNotice, none⟩
 
 theorem art48_2s1_mid_year_voluntary_switch_always_prohibited (f : Art48VoluntaryOptOutFacts)
     (hCred1 : credibleYear48 f.currentMicroTaxYear = true)
     (hCred2 : credibleYear48 f.requestedCitStartYear = true)
-    (h2023 : 2023 ≤ f.currentMicroTaxYear)
+    (h2025 : 2025 ≤ f.currentMicroTaxYear)
     (hMicro : f.isCurrentMicroenterprise = some true)
     (hNo52 : f.hasMandatoryArt52MidYearExitTrigger = some false)
     (hGe : f.currentMicroTaxYear ≤ f.requestedCitStartYear)
     (hMid : f.wantsMidYearVoluntarySwitch = true) :
-    (evalArt48VoluntaryOptOut f).status = .prohibitedMidYearVoluntarySwitch ∧
-    (evalArt48VoluntaryOptOut f).voluntaryMidYearSwitchAllowed = some false := by
+    ∃ r, evalArt48VoluntaryOptOut f = .value r ∧
+      r.status = .prohibitedMidYearVoluntarySwitch ∧ r.voluntaryMidYearSwitchAllowed = some false := by
   unfold evalArt48VoluntaryOptOut
-  have hNotLt23 : ¬ f.currentMicroTaxYear < 2023 := Nat.not_lt.mpr h2023
+  have hNotLt25 : ¬ f.currentMicroTaxYear < 2025 := Nat.not_lt.mpr h2025
   have hNotLt : ¬ f.requestedCitStartYear < f.currentMicroTaxYear := Nat.not_lt.mpr hGe
-  simp [hCred1, hCred2, hNotLt23, hMicro, hNo52, hNotLt, hMid]
+  simp [hCred1, hCred2, hNotLt25, hMicro, hNo52, hNotLt, hMid]
 
 /-! ## 4. Historical Hospitality CAEN Prior-Micro Rule (`Art. 48(2^2)` & `Art. 54(4)` CAEN Rev. 3) -/
 
@@ -342,15 +345,12 @@ inductive HorecaCaen48s2s2 where
 deriving DecidableEq, Repr
 
 inductive Art48HorecaStatus where
-  | eligibleFor2024PriorMicroTestStarts2024
   | eligibleFor2025NotMicroSince2024
   | eligibleFor2025ContinuingMicroFrom2024
   | barredFor2025ReentryAlreadyMicroFrom2024
   | priorMicroRestrictionRepealedFrom2026ByOug8
-  | rev3CaenArt54s4AppliesOnlyFrom2025
   | outsideArt48Para2s2NotHorecaCaen
   | outsideArt48Para2s2NoPre2024HorecaActivity
-  | outsideArt48Para2s2Pre2024Year
   | invalidTaxYear
   | needsEvidence
 deriving DecidableEq, Repr
@@ -368,47 +368,40 @@ structure Art48HorecaPriorMicroResult where
   priorMicroConditionSatisfied : Option Bool
 deriving DecidableEq, Repr
 
-private def isArt54s4Rev3Caen : HorecaCaen48s2s2 → Bool
-  | .caen5611_restaurantsRev3 | .caen5612_mobileFoodServicesRev3 | .caen5622_otherFoodServiceRev3 => true
-  | _ => false
-
 /-- `Art. 48(2^2)`, `Art. 54(4)` (`OUG 156/2024 pct. 6`), and `OUG 8/2026 Art. 6 pct. 17`:
     - Covers all 8 original `Art. 48(2^2)` CAEN Rev. 2 codes (`5510, 5520, 5530, 5590, 5610, 5621, 5629, 5630`)
       PLUS the 3 `Art. 54(4)` CAEN Rev. 3 successor codes (`5611, 5612, 5622`) applicable from `2025-01-01`!
     - Preserves the `2023-12-31` historical HoReCa activity cutoff (`conductedHorecaActivityThrough2023Dec31`).
     - Distinguishes FY 2025 **re-entry** after having been micro in 2024 (barred!) from FY 2025
       **continuous** micro status from 2024 (not barred by the once-only re-entry test!).
-    - Keeps `OUG 8/2026 Art. 6 pct. 17` repeal of the prior-micro bar from FY `2026+`. -/
-def evalArt48HorecaPriorMicroRule (f : Art48HorecaPriorMicroFacts) : Art48HorecaPriorMicroResult :=
-  if !credibleYear48 f.targetApplicationYear then
-    ⟨.invalidTaxYear, none⟩
+    - Keeps `OUG 8/2026 Art. 6 pct. 17` repeal of the prior-micro bar from FY `2026+`.
+    - A target year before the year of `firstCoveredDay` is before coverage. This is tested first. -/
+def evalArt48HorecaPriorMicroRule (f : Art48HorecaPriorMicroFacts) : Verdict Art48HorecaPriorMicroResult :=
+  if f.targetApplicationYear < 2025 then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if !credibleYear48 f.targetApplicationYear then
+    .value ⟨.invalidTaxYear, none⟩
   else
     match f.caenCode with
-    | .unknown => ⟨.needsEvidence, none⟩
-    | .otherNonHorecaCaen => ⟨.outsideArt48Para2s2NotHorecaCaen, none⟩
-    | code =>
+    | .unknown => .value ⟨.needsEvidence, none⟩
+    | .otherNonHorecaCaen => .value ⟨.outsideArt48Para2s2NotHorecaCaen, none⟩
+    | _ =>
         match f.conductedHorecaActivityThrough2023Dec31 with
-        | none => ⟨.needsEvidence, none⟩
-        | some false => ⟨.outsideArt48Para2s2NoPre2024HorecaActivity, none⟩
+        | none => .value ⟨.needsEvidence, none⟩
+        | some false => .value ⟨.outsideArt48Para2s2NoPre2024HorecaActivity, none⟩
         | some true =>
-            if f.targetApplicationYear < 2024 then
-              ⟨.outsideArt48Para2s2Pre2024Year, none⟩
-            else if f.targetApplicationYear == 2024 && isArt54s4Rev3Caen code then
-              ⟨.rev3CaenArt54s4AppliesOnlyFrom2025, none⟩
-            else if 2026 ≤ f.targetApplicationYear then
-              ⟨.priorMicroRestrictionRepealedFrom2026ByOug8, some true⟩
-            else if f.targetApplicationYear == 2024 then
-              ⟨.eligibleFor2024PriorMicroTestStarts2024, some true⟩
+            if 2026 ≤ f.targetApplicationYear then
+              .value ⟨.priorMicroRestrictionRepealedFrom2026ByOug8, some true⟩
             else
               -- targetApplicationYear == 2025
               match f.wasMicroIn2024OrLaterBeforeTarget with
-              | none => ⟨.needsEvidence, none⟩
-              | some false => ⟨.eligibleFor2025NotMicroSince2024, some true⟩
+              | none => .value ⟨.needsEvidence, none⟩
+              | some false => .value ⟨.eligibleFor2025NotMicroSince2024, some true⟩
               | some true =>
                   match f.isReenteringIn2025AfterPriorExit with
-                  | none => ⟨.needsEvidence, none⟩
-                  | some true => ⟨.barredFor2025ReentryAlreadyMicroFrom2024, some false⟩
-                  | some false => ⟨.eligibleFor2025ContinuingMicroFrom2024, some true⟩
+                  | none => .value ⟨.needsEvidence, none⟩
+                  | some true => .value ⟨.barredFor2025ReentryAlreadyMicroFrom2024, some false⟩
+                  | some false => .value ⟨.eligibleFor2025ContinuingMicroFrom2024, some true⟩
 
 /-! ## 5. Temporary Inactivity & Resumption 30-Day Window (`Art. 48(2^3)` & `Art. 48(3^2)`) -/
 
@@ -645,7 +638,6 @@ inductive Art48StartupWindowStatus where
   | eligibleMicroWithinWindow
   | eligibleMicroTimelyHire
   | exitsToCitNextQuarterAfterWindow
-  | historicalPre2023Og16RulesRequired
   | historicalPreOug8WindowExitRequiresHistoricalLaw
   | subsequentLossRequiresArt52s3Evaluation
   | transitionalDispute30vs90DaysOug8
@@ -747,49 +739,49 @@ private def statusOfBranch : Art48WindowBranchOutcome → Art48StartupWindowStat
       window; pre-OUG-8 missed 30-day windows and the 30-day transitional alternative never invent an
       exit quarter.
     - Distinguishes unknown staffing (`.needsEvidence`), confirmed no hire (`confirmedNoQualifyingHireByAssessment`),
-      timely hire, and subsequent employee loss even inside the initial window (`.subsequentLossRequiresArt52s3Evaluation`). -/
-def evalArt48NewEntityStartupWindow (f : Art48NewEntityStartupFacts) : Art48NewEntityStartupResult :=
+      timely hire, and subsequent employee loss even inside the initial window (`.subsequentLossRequiresArt52s3Evaluation`).
+    - A registration before `firstCoveredDay` is before coverage. This is tested first. -/
+def evalArt48NewEntityStartupWindow (f : Art48NewEntityStartupFacts) : Verdict Art48NewEntityStartupResult :=
   let badHire := match f.firstQualifyingHireDay with
     | some h => !credibleDay48 h || h < f.registrationDay || f.assessmentDay < h
     | none => false
   let contradictoryNoHire : Bool :=
     f.confirmedNoQualifyingHireByAssessment == some true &&
     (f.firstQualifyingHireDay.isSome || f.hasQualifyingEmployeeAtAssessment == some true)
-  if !credibleDay48 f.registrationDay || !credibleDay48 f.assessmentDay ||
+  if f.registrationDay < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if !credibleDay48 f.registrationDay || !credibleDay48 f.assessmentDay ||
      f.assessmentDay < f.registrationDay || badHire || contradictoryNoHire then
-    ⟨.invalidDates, none, none, none, none, none, none, none, none, none, none, none, none, none⟩
-  else if f.registrationDay < ymd 2023 1 1 then
-    -- Mandatory 30-day startup employee requirement under Art. 48(3) took effect 2023-01-01 (OG 16/2022 pct. 11).
-    ⟨.historicalPre2023Og16RulesRequired, none, none, none, none, none, none, none, none, none, none, none, none, none⟩
+    .value ⟨.invalidDates, none, none, none, none, none, none, none, none, none, none, none, none, none⟩
   else if f.isRomanianLegalPerson == some false ||
           f.optedInAtRegistration == some false ||
           f.excludedSectorArt47s3 == some true ||
           f.heldByStateOrUatAtRegistration == some true ||
           f.soleMicroDesignatedAtRegistration == some false then
-    ⟨.ineligibleAtRegistration, none, none, some true, none, none, none, none, none, none, none, none, none, none⟩
+    .value ⟨.ineligibleAtRegistration, none, none, some true, none, none, none, none, none, none, none, none, none, none⟩
   else if f.isRomanianLegalPerson == none ||
           f.optedInAtRegistration == none ||
           f.excludedSectorArt47s3 == none ||
           f.heldByStateOrUatAtRegistration == none ||
           f.soleMicroDesignatedAtRegistration == none then
-    ⟨.needsEvidence, none, none, none, none, none, none, none, none, none, none, none, none, none⟩
+    .value ⟨.needsEvidence, none, none, none, none, none, none, none, none, none, none, none, none, none⟩
   else if ymd 2026 2 25 ≤ f.registrationDay then
     match evalStartupForWindow 90 true f.registrationDay f.assessmentDay
       f.firstQualifyingHireDay f.confirmedNoQualifyingHireByAssessment f.hasQualifyingEmployeeAtAssessment with
     | none =>
-        ⟨.needsEvidence, some 90, some (f.registrationDay + 90), none, none, none,
+        .value ⟨.needsEvidence, some 90, some (f.registrationDay + 90), none, none, none,
           none, none, none, none, none, none, none, none⟩
     | some (out, dl, sw, cy, cq) =>
-        ⟨statusOfBranch out, some 90, some dl, sw, cy, cq,
+        .value ⟨statusOfBranch out, some 90, some dl, sw, cy, cq,
           none, none, none, none, none, none, none, none⟩
   else if f.registrationDay < ymd 2026 1 26 then
     match evalStartupForWindow 30 false f.registrationDay f.assessmentDay
       f.firstQualifyingHireDay f.confirmedNoQualifyingHireByAssessment f.hasQualifyingEmployeeAtAssessment with
     | none =>
-        ⟨.needsEvidence, some 30, some (f.registrationDay + 30), none, none, none,
+        .value ⟨.needsEvidence, some 30, some (f.registrationDay + 30), none, none, none,
           none, none, none, none, none, none, none, none⟩
     | some (out, dl, sw, cy, cq) =>
-        ⟨statusOfBranch out, some 30, some dl, sw, cy, cq,
+        .value ⟨statusOfBranch out, some 30, some dl, sw, cy, cq,
           none, none, none, none, none, none, none, none⟩
   else
     -- Pending 30-day window still running on 2026-02-25 (`2026-01-26 .. 2026-02-24`): evaluate BOTH readings!
@@ -801,13 +793,13 @@ def evalArt48NewEntityStartupWindow (f : Art48NewEntityStartupFacts) : Art48NewE
     | some (o30, dl30, sw30, y30, q30), some (o90, dl90, sw90, y90, q90) =>
         if o30 == o90 && sw30 == sw90 && y30 == y90 && q30 == q90 then
           -- Both readings agree on eligibility and exit timing (e.g. hired within 30 days or assessed <= day 30)!
-          ⟨statusOfBranch o30, none, none, sw30, y30, q30,
+          .value ⟨statusOfBranch o30, none, none, sw30, y30, q30,
             some o30, some dl30, y30, q30, some o90, some dl90, y90, q90⟩
         else
-          ⟨.transitionalDispute30vs90DaysOug8, none, none, none, none, none,
+          .value ⟨.transitionalDispute30vs90DaysOug8, none, none, none, none, none,
             some o30, some dl30, y30, q30, some o90, some dl90, y90, q90⟩
     | _, _ =>
-        ⟨.needsEvidence, none, none, none, none, none,
+        .value ⟨.needsEvidence, none, none, none, none, none,
           none, some (f.registrationDay + 30), none, none,
           none, some (f.registrationDay + 90), none, none⟩
 
@@ -824,14 +816,14 @@ theorem art48_3_post_oug8_always_90_days (f : Art48NewEntityStartupFacts)
     (hCap : f.heldByStateOrUatAtRegistration = some false)
     (hDes : f.soleMicroDesignatedAtRegistration = some true)
     (hOug8 : ymd 2026 2 25 ≤ f.registrationDay) :
-    (evalArt48NewEntityStartupWindow f).applicableWindowDays = some 90 ∧
-    (evalArt48NewEntityStartupWindow f).staffingDeadlineDay = some (f.registrationDay + 90) := by
+    ∃ r, evalArt48NewEntityStartupWindow f = .value r ∧
+      r.applicableWindowDays = some 90 ∧ r.staffingDeadlineDay = some (f.registrationDay + 90) := by
   unfold evalArt48NewEntityStartupWindow
   have hNotLt : ¬ f.assessmentDay < f.registrationDay := Int.not_lt.mpr hOrder
-  have hNotPre2023 : ¬ f.registrationDay < ymd 2023 1 1 :=
-    Int.not_lt.mpr (Int.le_trans (by decide : ymd 2023 1 1 ≤ ymd 2026 2 25) hOug8)
+  have hCovered : ¬ f.registrationDay < firstCoveredDay :=
+    Int.not_lt.mpr (Int.le_trans (by decide : firstCoveredDay ≤ ymd 2026 2 25) hOug8)
   by_cases hIn : f.assessmentDay ≤ f.registrationDay + 90 <;>
-    simp [hReg, hAss, hNotLt, hNotPre2023, hHire, hNoHire, hEmp, hRo, hOpt, hSec, hCap, hDes, hOug8,
+    simp [hReg, hAss, hNotLt, hCovered, hHire, hNoHire, hEmp, hRo, hOpt, hSec, hCap, hDes, hOug8,
       evalStartupForWindow, hIn]
 
 /-! ## 7. Employment Suspension (<30d First) & Cumulative Medical Leave (≤30d) with `Art. 52(3)` Exit (`Art. 48(3^1)` & `Art. 48(3^3)`) -/
@@ -1079,17 +1071,16 @@ theorem art48_worked_examples :
       annualFsFiledDay := some (ymd 2026 3 31)
       paidMicroTaxSinceOg16_2022 := none
     }) = .value ⟨.eligibleNextFiscalYear, some 2026, some (ymd 2026 1 1), some (ymd 2026 3 31), some (ymd 2026 3 31)⟩ ∧
-    -- Finding 2: PreLaw 2019 gated to historicalPre2023RulesRequired; 2029-03-31 (Sat) rolls to 2029-04-02!
-    (evalArt48VoluntaryOptOut ⟨some true, some false, 2019, 2019, true⟩).status = .historicalPre2023RulesRequired ∧
+    -- Finding 2: 2029-03-31 (Sat) rolls to 2029-04-02!
     (evalArt48VoluntaryOptOut ⟨some true, some false, 2028, 2029, false⟩) =
-      ⟨.permittedNextYearOptOut, some false, some (ymd 2029 1 1), some (ymd 2029 3 31), some (ymd 2029 4 2)⟩ ∧
+      .value ⟨.permittedNextYearOptOut, some false, some (ymd 2029 1 1), some (ymd 2029 3 31), some (ymd 2029 4 2)⟩ ∧
     -- Finding 5: Art. 54(4) CAEN Rev. 3 (5611, 5612, 5622) accepted from 2025; 2025 continuation != re-entry!
     (evalArt48HorecaPriorMicroRule ⟨.caen5611_restaurantsRev3, some true, 2025, some true, some false⟩) =
-      ⟨.eligibleFor2025ContinuingMicroFrom2024, some true⟩ ∧
+      .value ⟨.eligibleFor2025ContinuingMicroFrom2024, some true⟩ ∧
     (evalArt48HorecaPriorMicroRule ⟨.caen5612_mobileFoodServicesRev3, some true, 2025, some true, some true⟩) =
-      ⟨.barredFor2025ReentryAlreadyMicroFrom2024, some false⟩ ∧
+      .value ⟨.barredFor2025ReentryAlreadyMicroFrom2024, some false⟩ ∧
     (evalArt48HorecaPriorMicroRule ⟨.caen5622_otherFoodServiceRev3, some true, 2026, some true, some true⟩) =
-      ⟨.priorMicroRestrictionRepealedFrom2026ByOug8, some true⟩ ∧
+      .value ⟨.priorMicroRestrictionRepealedFrom2026ByOug8, some true⟩ ∧
     -- Finding 1: IdleCap (state/UAT capital acquired during ONRC inactivity) stays preserved under Art. 48(2^3)!
     (evalArt48TemporaryInactivityAndResumption {
       phase := .inTemporaryInactivityArt48s2s3
@@ -1140,7 +1131,7 @@ theorem art48_worked_examples :
       firstQualifyingHireDay := some (ymd 2026 2 17)
       confirmedNoQualifyingHireByAssessment := some false
       hasQualifyingEmployeeAtAssessment := some true
-    }) = ⟨.historicalPreOug8WindowExitRequiresHistoricalLaw, some 30, some (ymd 2026 2 4), some true, none, none,
+    }) = .value ⟨.historicalPreOug8WindowExitRequiresHistoricalLaw, some 30, some (ymd 2026 2 4), some true, none, none,
       none, none, none, none, none, none, none, none⟩ ∧
     (evalArt48NewEntityStartupWindow {
       isRomanianLegalPerson := some true
@@ -1153,7 +1144,7 @@ theorem art48_worked_examples :
       firstQualifyingHireDay := some (ymd 2026 2 26)
       confirmedNoQualifyingHireByAssessment := some false
       hasQualifyingEmployeeAtAssessment := some false
-    }).status = .subsequentLossRequiresArt52s3Evaluation ∧
+    }).map (·.status) = .value .subsequentLossRequiresArt52s3Evaluation ∧
     (evalArt48NewEntityStartupWindow {
       isRomanianLegalPerson := some true
       optedInAtRegistration := some true
@@ -1165,7 +1156,7 @@ theorem art48_worked_examples :
       firstQualifyingHireDay := none
       confirmedNoQualifyingHireByAssessment := none
       hasQualifyingEmployeeAtAssessment := some true
-    }).status = .needsEvidence ∧
+    }).map (·.status) = .value .needsEvidence ∧
     -- Finding 7: Other returns exceptionSatisfied=none; Zero/Med367 invalid; Unqualified defers switch!
     (evalArt48EmploymentSuspensionAndMedicalLeave ⟨ymd 2026 3 2, some true, some true, .ordinarySuspensionArt48s3s1, 45, some true, none, none, none⟩) =
       .value ⟨.conditionMetOtherActiveEmployee, none, some false, none, none⟩ ∧
@@ -1177,4 +1168,31 @@ theorem art48_worked_examples :
       .value ⟨.ineligibleUnderlyingContractNotQualifying, some false, none, none, none⟩ := by
   decide +kernel
 
+
+/-- The opt-out, HoReCa and startup rules test their year or day against `firstCoveredDay` before any other
+    test: a micro tax year of 2024, a HoReCa target year of 2024 for a Rev. 3 code and a registration on
+    31 December 2024 with an assessment before it are before coverage, and 1 January 2025 is answered. -/
+theorem opt_out_horeca_and_startup_test_coverage_first :
+    evalArt48VoluntaryOptOut ⟨some true, some false, 2024, 2025, false⟩ = .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt48VoluntaryOptOut ⟨none, none, 2019, 2019, true⟩ = .blocked (.beforeCoverage firstCoveredDay) ∧
+    (evalArt48VoluntaryOptOut ⟨some true, some false, 2025, 2026, false⟩).map (·.status) =
+      .value .permittedNextYearOptOut ∧
+    evalArt48HorecaPriorMicroRule ⟨.caen5611_restaurantsRev3, some true, 2024, none, none⟩ =
+      .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt48HorecaPriorMicroRule ⟨.unknown, none, 2024, none, none⟩ = .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt48HorecaPriorMicroRule ⟨.caen5510_hotels, some true, 2025, some false, none⟩ =
+      .value ⟨.eligibleFor2025NotMicroSince2024, some true⟩ ∧
+    evalArt48NewEntityStartupWindow {
+      isRomanianLegalPerson := none, optedInAtRegistration := none, excludedSectorArt47s3 := none
+      heldByStateOrUatAtRegistration := none, soleMicroDesignatedAtRegistration := none
+      registrationDay := ymd 2024 12 31, assessmentDay := ymd 2024 12 1
+      firstQualifyingHireDay := none, confirmedNoQualifyingHireByAssessment := none
+      hasQualifyingEmployeeAtAssessment := none } = .blocked (.beforeCoverage firstCoveredDay) ∧
+    (evalArt48NewEntityStartupWindow {
+      isRomanianLegalPerson := none, optedInAtRegistration := none, excludedSectorArt47s3 := none
+      heldByStateOrUatAtRegistration := none, soleMicroDesignatedAtRegistration := none
+      registrationDay := ymd 2025 1 1, assessmentDay := ymd 2025 1 15
+      firstQualifyingHireDay := none, confirmedNoQualifyingHireByAssessment := none
+      hasQualifyingEmployeeAtAssessment := none }).map (·.status) = .value .needsEvidence := by
+  decide +kernel
 end RoFiscal.L2.Art48_Gold

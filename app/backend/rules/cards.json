@@ -6061,14 +6061,14 @@
       "purpose": "Evaluate the historical Art. 48(2^2) prior-microenterprise rule for the 8 Rev. 2 hospitality CAEN codes active through 31 December 2023 plus Art. 54(4) Rev. 3 codes 5611, 5612, 5622 starting FY 2025 (distinguishing 2025 re-entry from continuation and reflecting OUG 8/2026 repeal from FY 2026)",
       "evidence": "Hospitality CAEN code (Rev. 2 or 2025+ Rev. 3), pre-2024 activity confirmation, target fiscal year, 2024 microenterprise status and whether seeking 2025 re-entry after prior exit",
       "result": "Applicability status and whether the prior-microenterprise condition is satisfied",
-      "excludes": "Verifying actual CAEN activity in accounting or ONRC records and other Art. 47(1) conditions"
+      "excludes": "Verifying actual CAEN activity in accounting or ONRC records, other Art. 47(1) conditions and target years before 2025, for which no wording is stored"
     },
     "ro": {
       "name": "Art. 48(2^2) și art. 54(4) restrictia istorică pentru coduri CAEN de ospitalitate",
       "purpose": "Evaluează regula istorică art. 48 alin. (2^2) pentru cele 8 coduri CAEN Rev. 2 de ospitalitate desfășurate până la 31 decembrie 2023 plus codurile CAEN Rev. 3 (5611, 5612, 5622) din art. 54 alin. (4) din 2025 (distingand revenirea de continuarea în 2025 și abrogarea din 2026 prin OUG 8/2026)",
       "evidence": "Codul CAEN de ospitalitate (Rev. 2 sau Rev. 3 din 2025), confirmarea activității până la 31 decembrie 2023, anul vizat, statutul micro din 2024 și dacă se solicita revenirea în 2025 după o ieșire anterioară",
       "result": "Statutul aplicabilitatii și îndeplinirea condiției privind impozitarea micro anterioară",
-      "excludes": "Verificarea efectivă a activității CAEN în contabilitate/ONRC și a celorlalte condiții art. 47 alin. (1)"
+      "excludes": "Verificarea efectivă a activității CAEN în contabilitate/ONRC, a celorlalte condiții art. 47 alin. (1) și a anilor vizați anteriori lui 2025, pentru care nu este stocată nicio redactare"
     },
     "related": "evalArt48AnnualEntryOption"
   },
@@ -6078,14 +6078,14 @@
       "purpose": "Verify registration-day conditions (d) and (h), compute the nominal elapsed staffing deadline (D+30 or D+90 without CPC Art. 181 rollover) and post-OUG 8/2026 next-quarter CIT exit directly from dates, defer subsequent employee loss to Art. 52(3), and expose both competing readings for 26 Jan-24 Feb 2026 pending-window registrations",
       "evidence": "Romanian legal person, election, excluded sector, state/UAT capital and sole-micro designation at registration, registration date, assessment date, optional first hire date, ongoing employee flag and explicit confirmation of no hire",
       "result": "Startup status, unambiguous nominal window/deadline/CIT start quarter (for 90-day OUG 8/2026 exits), or both competing 30-day and 90-day readings when transitional dispute applies",
-      "excludes": "Verifying ONRC registration records, Art. 51(4) contract validity, CPC Art. 181 rollover of staffing windows, or historical pre-OUG 8/2026 Art. 52(2) exit quarters"
+      "excludes": "Verifying ONRC registration records, Art. 51(4) contract validity, CPC Art. 181 rollover of staffing windows, historical pre-OUG 8/2026 Art. 52(2) exit quarters, or registrations before 2025, for which no wording is stored"
     },
     "ro": {
       "name": "Art. 48(3) termenul de angajare la înființare și disputa 30 vs 90 de zile",
       "purpose": "Verifică condițiile lit. d) și h) la înregistrare, calculează termenul nominal de angajare (D+30 sau D+90 fără prorogare art. 181 CPC) și ieșirea post-OUG 8/2026 la impozit pe profit în trimestrul următor, trimite pierderea ulterioară a salariatului la art. 52 alin. (3) și expune ambele interpretari pentru 26 ian-24 feb 2026",
       "evidence": "Persoana juridică română, opțiune, sector exclus, capital stat/UAT și desemnare la înregistrare, data înregistrării, data evaluării, data primei angajari, salariat la evaluare și confirmarea explicita a lipsei angajarii",
       "result": "Statutul, termenul nominal și trimestrul de trecere la profit (pentru iesirile de 90 zile OUG 8/2026), ori ambele variante 30 și 90 de zile în disputa tranzitorie",
-      "excludes": "Verificarea externa a inregistrarilor ONRC, a validitatii contractului art. 51 alin. (4), prorogarea art. 181 CPC sau trimestrul istoric pre-OUG 8/2026 al art. 52 alin. (2)"
+      "excludes": "Verificarea externa a inregistrarilor ONRC, a validitatii contractului art. 51 alin. (4), prorogarea art. 181 CPC, trimestrul istoric pre-OUG 8/2026 al art. 52 alin. (2) sau înregistrările anterioare lui 2025, pentru care nu este stocată nicio redactare"
     },
     "related": "evalArt48EmploymentSuspensionAndMedicalLeave"
   },
@@ -6109,17 +6109,17 @@
   "evalArt48VoluntaryOptOut": {
     "en": {
       "name": "Art. 48(2^1) mid-year voluntary opt-out bar and next-year CIT switch",
-      "purpose": "Enforce the Art. 48(2^1) prohibition on voluntary mid-year switching to corporate profit tax for FY 2023+ (routing Art. 52 mandatory exits separately and deferring pre-2023 years), permit voluntary opt-out from the next fiscal year, and compute the working-day Art. 55(5) 31 March notice deadline",
-      "evidence": "Current microenterprise flag, mandatory Art. 52 mid-year exit trigger flag, current micro tax year (>=2023), requested profit tax start year and voluntary mid-year switch request flag",
+      "purpose": "Enforce the Art. 48(2^1) prohibition on voluntary mid-year switching to corporate profit tax from FY 2025, the first year of the stored wording (routing Art. 52 mandatory exits separately), permit voluntary opt-out from the next fiscal year, and compute the working-day Art. 55(5) 31 March notice deadline",
+      "evidence": "Current microenterprise flag, mandatory Art. 52 mid-year exit trigger flag, current micro tax year (from 2025), requested profit tax start year and voluntary mid-year switch request flag",
       "result": "Opt-out status, mid-year switch permission flag, earliest allowed CIT start date, statutory 31 March and effective working-day notice deadlines",
-      "excludes": "Evaluating Art. 52 mandatory quarterly exit triggers, pre-2023 historical rules, or filing D700 procedural forms externally"
+      "excludes": "Evaluating Art. 52 mandatory quarterly exit triggers, micro tax years before 2025, for which no wording is stored, or filing D700 procedural forms externally"
     },
     "ro": {
       "name": "Art. 48(2^1) interdictia ieșirii voluntare în cursul anului și trecerea la profit",
-      "purpose": "Aplică din 2023 interdictia art. 48 alin. (2^1) privind trecerea voluntară la impozit pe profit în cursul anului (separand iesirile obligatorii art. 52 și anii anteriori lui 2023), permite opțiunea din anul următor și calculează termenul în zi lucrătoare art. 55 alin. (5) din 31 martie",
-      "evidence": "Statut micro actual, existenta cauzei obligatorii art. 52, anul fiscal curent micro (>=2023), anul solicitat pentru profit și solicitarea trecerii în cursul anului",
+      "purpose": "Aplică din 2025, primul an al redactării stocate, interdictia art. 48 alin. (2^1) privind trecerea voluntară la impozit pe profit în cursul anului (separand iesirile obligatorii art. 52), permite opțiunea din anul următor și calculează termenul în zi lucrătoare art. 55 alin. (5) din 31 martie",
+      "evidence": "Statut micro actual, existenta cauzei obligatorii art. 52, anul fiscal curent micro (din 2025), anul solicitat pentru profit și solicitarea trecerii în cursul anului",
       "result": "Statutul opțiunii, permisiunea trecerii în cursul anului, prima data permisă pentru impozit pe profit și termenele 31 martie",
-      "excludes": "Evaluarea cauzelor obligatorii trimestriale art. 52, a regulilor anterioare lui 2023 sau depunerea efectivă a formularului D700"
+      "excludes": "Evaluarea cauzelor obligatorii trimestriale art. 52, a anilor fiscali micro anteriori lui 2025, pentru care nu este stocată nicio redactare, sau depunerea efectivă a formularului D700"
     },
     "related": "evalArt48AnnualEntryOption"
   },

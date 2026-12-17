@@ -24994,11 +24994,6 @@
     "Restrictionata la revenirea în 2025 după ieșirea din regimul micro în 2024",
     "plain"
   ],
-  "RoFiscal.L2.Art48_Gold.Art48HorecaStatus.eligibleFor2024PriorMicroTestStarts2024": [
-    "Satisfied for FY 2024 because the prior-micro restriction begins only from FY 2024",
-    "Îndeplinită pentru 2024 deoarece restrictia de ne-aplicare anterioară începe abia din anul fiscal 2024",
-    "plain"
-  ],
   "RoFiscal.L2.Art48_Gold.Art48HorecaStatus.eligibleFor2025ContinuingMicroFrom2024": [
     "Satisfied for FY 2025 continuation because entity remained microenterprise uninterrupted from FY 2024",
     "Îndeplinită pentru continuarea în 2025 deoarece entitatea a rămas neintrerupt microîntreprindere din 2024",
@@ -25029,19 +25024,9 @@
     "În afara art. 48 alin. (2^2) și art. 54 alin. (4) deoarece codul CAEN nu este printre codurile de ospitalitate",
     "plain"
   ],
-  "RoFiscal.L2.Art48_Gold.Art48HorecaStatus.outsideArt48Para2s2Pre2024Year": [
-    "Outside Art. 48(2^2) because target year precedes FY 2024",
-    "În afara art. 48 alin. (2^2) deoarece anul vizat este anterior anului 2024",
-    "plain"
-  ],
   "RoFiscal.L2.Art48_Gold.Art48HorecaStatus.priorMicroRestrictionRepealedFrom2026ByOug8": [
     "Prior-micro restriction in Art. 48(2) was repealed from FY 2026 by OUG 8/2026 Art. 6 pct. 17",
     "Restrictia privind impozitarea micro anterioară din art. 48 alin. (2) a fost abrogată din 2026 prin OUG 8/2026 art. 6 pct. 17",
-    "plain"
-  ],
-  "RoFiscal.L2.Art48_Gold.Art48HorecaStatus.rev3CaenArt54s4AppliesOnlyFrom2025": [
-    "CAEN Rev. 3 hospitality codes 5611, 5612, 5622 apply under Art. 54(4) only starting FY 2025 (OUG 156/2024)",
-    "Codurile CAEN Rev. 3 de ospitalitate 5611, 5612, 5622 se aplică conform art. 54 alin. (4) doar din 2025 (OUG 156/2024)",
     "plain"
   ],
   "RoFiscal.L2.Art48_Gold.Art48InactivityAndResumptionFacts.annualFsFiledDay": [
@@ -25359,11 +25344,6 @@
     "Trece la impozit pe profit din trimestrul următor expirării termenului de 90 de zile din OUG 8/2026",
     "plain"
   ],
-  "RoFiscal.L2.Art48_Gold.Art48StartupWindowStatus.historicalPre2023Og16RulesRequired": [
-    "Historical pre-2023 registration precedes OG 16/2022 mandatory 30-day startup employee rule; apply pre-2023 law",
-    "Înmatriculare anterioară anului 2023, înainte de regula obligatorie OG 16/2022 de 30 de zile; aplicati legea anterioară lui 2023",
-    "plain"
-  ],
   "RoFiscal.L2.Art48_Gold.Art48StartupWindowStatus.historicalPreOug8WindowExitRequiresHistoricalLaw": [
     "Missed pre-OUG 8/2026 30-day window; exact CIT exit quarter requires historical pre-amendment Art. 52(2) text",
     "Termenul de 30 de zile pre-OUG 8/2026 a expirat; trimestrul exact de ieșire la profit necesită textul istoric art. 52 alin. (2)",
@@ -25447,11 +25427,6 @@
   "RoFiscal.L2.Art48_Gold.Art48VoluntaryOptOutStatus.governedByMandatoryArt52Exit": [
     "Mandatory mid-year exit applies under Art. 52 exception",
     "Se aplică ieșirea obligatorie în cursul anului conform exceptiei art. 52",
-    "plain"
-  ],
-  "RoFiscal.L2.Art48_Gold.Art48VoluntaryOptOutStatus.historicalPre2023RulesRequired": [
-    "Tax year precedes 2023 when Art. 48(2^1) was introduced; historical rules required",
-    "Anul fiscal este anterior lui 2023 când a intrat în vigoare art. 48 alin. (2^1); sunt necesare regulile istorice",
     "plain"
   ],
   "RoFiscal.L2.Art48_Gold.Art48VoluntaryOptOutStatus.holidayTableOutOfRange": [
