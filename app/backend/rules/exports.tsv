@@ -521,6 +521,7 @@ RoFiscal.L2.CapGains_Gold.evalDirectCapGainsBucket	adapter reference
 RoFiscal.L2.CapGains_Gold.evalGambling	adapter reference
 RoFiscal.L2.CapGains_Gold.evalInterest	adapter reference
 RoFiscal.L2.CapGains_Gold.evalLiquidation	adapter reference
+RoFiscal.L2.CapGains_Gold.evalMonthlyPension	adapter reference
 RoFiscal.L2.CapGains_Gold.evalPensionArrears	adapter reference
 RoFiscal.L2.CapGains_Gold.evalPrivatePensionPayoutTax	adapter reference
 RoFiscal.L2.CapGains_Gold.evalPrize	adapter reference

@@ -962,8 +962,11 @@ private def isPensionCassMonth (incomeYear month : Nat) : Bool :=
   (incomeYear == 2025 && 8 ≤ month && month ≤ 12) ||
   ((incomeYear == 2026 || incomeYear == 2027) && 1 ≤ month && month ≤ 12)
 
-/-- Monthly `Art. 100(1)` non-taxable pension allowance: 3,000 lei. -/
-private def monthlyPensionAllowanceBani : Rat := 300000
+/-- Monthly `Art. 100(1)` non-taxable pension allowance in force in a month of `incomeYear`, read from the
+    schedule `pensionNonTaxableMonthlyAmount`. `evalArt130ForeignIncomeTax` tests the income year for coverage
+    first. -/
+private def monthlyPensionAllowanceBani (incomeYear month : Nat) : Rat :=
+  ((RoFiscal.Parameters.Investment.pensionNonTaxableMonthlyAmount.stepOn (ymd incomeYear month 1)).value : Rat)
 
 /-- Exact schedule calculation for standard foreign pensions (`Art. 130(2^1)`, `HG 1/2016 IV pct. 45(3)`,
     `Art. 153(2)`, `Art. 155(1)`, `Art. 157^6`):
@@ -983,7 +986,7 @@ private def evalForeignStandardPensionSchedule (incomeYear : Nat)
         (fun (gAcc, aAcc, kAcc, uAcc) e =>
           let g : Rat := (e.grossPaymentRonBani : Rat)
           let al : Rat :=
-            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani else 0
+            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani incomeYear e.month else 0
           let potCass : Rat :=
             if isPensionCassMonth incomeYear e.month then
               ratMaxZeroLocal (g - (300000 : Rat)) * rate10Pct.toRat
@@ -1023,7 +1026,7 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
         (fun (gAcc, aAcc, kAcc, uAcc) e =>
           let g : Rat := (e.grossPaymentRonBani : Rat)
           let al : Rat :=
-            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani else 0
+            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani incomeYear e.month else 0
           let potCass : Rat :=
             if isPensionCassMonth incomeYear e.month then
               ratMaxZeroLocal (g - (300000 : Rat)) * rate10Pct.toRat
@@ -1047,7 +1050,7 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
           let cDoc : Rat := (e.documentedNetContributionsRonBani : Rat)
           let base : Rat := ratMaxZeroLocal (g - cDoc)
           let al : Rat :=
-            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani else 0
+            if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani incomeYear e.month else 0
           let preCass : Rat := ratMaxZeroLocal (base - al)
           let potCass : Rat :=
             if isPensionCassMonth incomeYear e.month then

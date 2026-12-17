@@ -40,6 +40,30 @@
            {"file": "law_texts/og_16_2022.json", "quote": "prevederile art. I intră în vigoare la data de 1 ianuarie 2023, cu următoarele excepţii"}
          ]}
       ]
+    },
+    {
+      "name": "pensionNonTaxableMonthlyAmount",
+      "title": {"en": "Monthly non-taxable amount deducted from a pension, art. 100 alin. (1), by the pension month", "ro": "Suma neimpozabilă lunară dedusă din venitul din pensie, art. 100 alin. (1), după luna pensiei"},
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "3000", "act": "Legea nr. 227/2015", "provision": "art. 100 alin. (1)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "Venitul impozabil lunar din pensii se stabilește prin deducerea din venitul din pensie a sumei neimpozabile lunare de 3.000 lei."},
+           {"file": "fiscal_code_official.json", "quote": "Venitul impozabil lunar din pensii se stabilește prin deducerea din venitul din pensie a sumei neimpozabile lunare de 3.000 lei și, după caz, a contribuției de asigurări sociale de sănătate"}
+         ]}
+      ]
+    },
+    {
+      "name": "pensionIncomeTaxRate",
+      "title": {"en": "Tax rate on the monthly taxable income from pensions, art. 101 alin. (2), by the pension month", "ro": "Cota de impozit pe venitul impozabil lunar din pensii, art. 101 alin. (2), după luna pensiei"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-03-13", "value": "10", "act": "OUG nr. 11/2025", "provision": "art. I pct. 1; Legea nr. 227/2015 art. 101 alin. (2)",
+         "evidence": [
+           {"file": "fiscal_code_dated_articles.json", "quote": "Impozitul se calculează prin aplicarea cotei de impunere de 10% asupra venitului impozabil lunar din pensii determinat potrivit art. 100"},
+           {"file": "amendment_events.jsonl", "quote": "la 13-03-2025, Articolul 101 , Capitolul VI , Titlul IV a fost modificat de Punctul 1. , Articolul I din ORDONANȚA DE URGENȚĂ nr. 11 din 13 martie 2025"}
+         ]}
+      ]
     }
   ]
 }

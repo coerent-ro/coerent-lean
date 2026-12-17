@@ -194,6 +194,22 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 1 % | Legea nr. 227/2015 | art. 111 alin. (1) lit. b) | `fiscal_code_dated_articles`, `fiscal_code_official`, `og_16_2022` |
 
+### Monthly non-taxable amount deducted from a pension, art. 100 alin. (1), by the pension month / Suma neimpozabilă lunară dedusă din venitul din pensie, art. 100 alin. (1), după luna pensiei
+
+`pensionNonTaxableMonthlyAmount`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 3000 lei | Legea nr. 227/2015 | art. 100 alin. (1) | `fiscal_code_dated_articles`, `fiscal_code_official` |
+
+### Tax rate on the monthly taxable income from pensions, art. 101 alin. (2), by the pension month / Cota de impozit pe venitul impozabil lunar din pensii, art. 101 alin. (2), după luna pensiei
+
+`pensionIncomeTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-03-13 | 10 % | OUG nr. 11/2025 | art. I pct. 1; Legea nr. 227/2015 art. 101 alin. (2) | `fiscal_code_dated_articles`, `amendment_events` |
+
 ## LocalTaxes
 
 ### Supplementary rate that the local council added to the building, land and vehicle tax of the fiscal year (OUG nr. 52/2026 art. II alin. (2)): 0 or 7.3 / Cota suplimentară adăugată de consiliul local la impozitul pe clădiri, pe teren și pe mijloacele de transport din anul fiscal (OUG nr. 52/2026 art. II alin. (2)): 0 sau 7,3

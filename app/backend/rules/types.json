@@ -675,7 +675,7 @@
     "RoFiscal.L2.CapGains_Gold.gainOnCryptoSaleBani": {"args": [["tx", "RoFiscal.L2.CapGains_Gold.CryptoSale"]], "out": "Int"},
     "RoFiscal.L2.CapGains_Gold.isOwnForestTimberExempt": {"args": [["ownedByTaxpayer", "Bool"], ["volumeMc", "Nat"]], "out": "Bool"},
     "RoFiscal.L2.CapGains_Gold.notaryGridFloorArt111": {"args": [["rightKind", "RoFiscal.L2.CapGains_Gold.RealEstateRightKind"], ["gridMinBani", "Int"]], "out": "Rat"},
-    "RoFiscal.L2.CapGains_Gold.pensionMonthlyNetExact": {"args": [["monthDay", "RoFiscal.Core.Day"], ["grossPensionBani", "Int"]], "out": "Option[Rat]"},
+    "RoFiscal.L2.CapGains_Gold.pensionMonthlyNetExact": {"args": [["monthDay", "RoFiscal.Core.Day"], ["grossPensionBani", "Int"]], "out": "RoFiscal.Core.Verdict[Rat]"},
     "RoFiscal.L2.CapGains_Gold.transferTaxRateArt111": {"args": [["a", "RoFiscal.L2.CapGains_Gold.RealEstateTransferMode"]], "out": "RoFiscal.Core.Verdict[RoFiscal.Core.Rate]"},
     "RoFiscal.L2.CitIntlPillar2_Gold.allocateGroupArt22Relief": {"args": [["memberClaims", "List[Rat]"], ["groupDeducted", "Rat"]], "out": "RoFiscal.Core.Verdict[List[Rat]]"},
     "RoFiscal.L2.CitIntlPillar2_Gold.buildOrdinaryJurisdictionPool": {"args": [["entities", "List[RoFiscal.L2.CitIntlPillar2_Gold.ConstituentEntityFigures]"], ["sbieAmount", "Rat"], ["additionalTopUpArt33", "Rat"]], "out": "RoFiscal.Core.Verdict[RoFiscal.L2.CitIntlPillar2_Gold.JurisdictionPool]"},

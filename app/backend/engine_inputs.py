@@ -2665,7 +2665,7 @@ class CapGainsCryptoPensionsInput(FactInput):
     contribution_basis_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI, decimal_places=2)
     pension_months: list[PensionMonthInput] | None = Field(default=None, min_length=1,
         description="Gross amounts for ONE ordinary pension right by entitlement month, including any amounts already paid.")
-    pension_month: date | None = Field(default=None, description="A day in the month of the pension in 2025 or 2026.")
+    pension_month: date | None = Field(default=None, description="A day in the month of the pension.")
     pension_recipient_age: int | None = Field(default=None, ge=0, le=130, description=(
         "Recipient's stated age in years during the pension month. Do not infer it from family relationships."
     ))
@@ -2692,7 +2692,10 @@ class CapGainsCryptoPensionsInput(FactInput):
         "prize": ("income_year", "gross_prize_lei", "excluded_under_art108"),
     }
     # The Lean rules of these modes read the dated rate schedules and decide which years they cover.
-    LEAN_DATED_MODES: ClassVar = {"broker_sale", "direct_capgains", "crypto", "real_estate"}
+    LEAN_DATED_MODES: ClassVar = {
+        "broker_sale", "direct_capgains", "crypto", "real_estate",
+        "pension", "survivor_pension", "multiple_pensions", "pension_arrears",
+    }
     PERSONAL_INCOME_ONLY: ClassVar = {
         "liquidation_kind", "distribution_lei", "contribution_basis_lei", "pension_months",
         "pension_month", "survivor_total_lei", "survivor_count", "pension_rights_lei", *PENSION_CASS_FIELDS,
@@ -2945,9 +2948,6 @@ class CapGainsCryptoPensionsInput(FactInput):
             self.pension_cass_exempt = True
         if self.mode in ("survivor_pension", "multiple_pensions"):
             self.reject_fields(*(self.model_fields_set - {"mode", *self.PERSONAL_INCOME_FIELDS[self.mode]}))
-            if self.pension_month.year not in (2025, 2026):
-                raise fact_conflict("Choose a pension month in 2025 or 2026.",
-                                    "Alege o lună a pensiei din 2025 sau 2026.")
             if self.mode == "survivor_pension":
                 if lei_to_bani(self.survivor_total_lei) % self.survivor_count:
                     raise fact_conflict(
@@ -2978,8 +2978,6 @@ class CapGainsCryptoPensionsInput(FactInput):
             self.reject_fields(*(self.model_fields_set - allowed))
             if self.pension_kind != "public_monthly":
                 raise ValueError("Arrears cover a single public pension right.")
-            if any(not 2018 <= item.entitlement_date.year <= 2026 for item in self.pension_months):
-                raise ValueError("Pension entitlements must be in 2018-2026.")
             return self
         if self.mode == "liquidation" and self.liquidation_kind == "pure_contribution_return":
             if self.contribution_basis_lei is not None and self.distribution_lei > self.contribution_basis_lei:
@@ -3011,12 +3009,7 @@ class CapGainsCryptoPensionsInput(FactInput):
         event_year = event.year if event else self.income_year
         if self.mode == "interest_income" and self.interest_exemption == "public_debt" and event_year is None:
             return self
-        # The pension evaluator returns a certified historical blocker before 2018.
-        if (
-            self.mode not in self.LEAN_DATED_MODES
-            and event_year not in (2025, 2026)
-            and not (self.mode == "pension" and event_year < 2018)
-        ):
+        if self.mode not in self.LEAN_DATED_MODES and event_year not in (2025, 2026):
             raise ValueError(f"{self.mode} supports taxable events in 2025 and 2026.")
         if self.mode == "broker_sale" and any(lot.lot_acquired_date > self.sale_date for lot in self.acquisition_lots or [self]):
             raise fact_conflict(

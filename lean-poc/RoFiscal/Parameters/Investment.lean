@@ -32,4 +32,20 @@ def propertyTransferLongHoldingTaxRate : Schedule Rate :=
 
 theorem propertyTransferLongHoldingTaxRate_wellFormed : propertyTransferLongHoldingTaxRate.wellFormed = true := by decide +kernel
 
+/-- Monthly non-taxable amount deducted from a pension, art. 100 alin. (1), by the pension month -/
+def pensionNonTaxableMonthlyAmount : Schedule Nat :=
+  { name := "pensionNonTaxableMonthlyAmount"
+    earliest := { first := ymd 2025 1 1, value := 300000, source := ⟨"Legea nr. 227/2015", "art. 100 alin. (1)"⟩ }
+    later := [] }
+
+theorem pensionNonTaxableMonthlyAmount_wellFormed : pensionNonTaxableMonthlyAmount.wellFormed = true := by decide +kernel
+
+/-- Tax rate on the monthly taxable income from pensions, art. 101 alin. (2), by the pension month -/
+def pensionIncomeTaxRate : Schedule Rate :=
+  { name := "pensionIncomeTaxRate"
+    earliest := { first := ymd 2025 3 13, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"OUG nr. 11/2025", "art. I pct. 1; Legea nr. 227/2015 art. 101 alin. (2)"⟩ }
+    later := [] }
+
+theorem pensionIncomeTaxRate_wellFormed : pensionIncomeTaxRate.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Investment

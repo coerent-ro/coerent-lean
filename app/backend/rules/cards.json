@@ -22837,14 +22837,14 @@
       "purpose": "Calculate monthly pension withholding, split non-monthly payments, and tax each survivor separately. Recalculate arrears against pension already paid in each entitlement month. For court awards use the original periods for CASS on pension differences and payment-date law for separate income tax on the award including interest and inflation.",
       "evidence": "Payment and entitlement dates, withholding status, gross amounts, disability and Art. 154 CASS exemptions by recipient, amounts already paid per month for arrears, and court finality and separate accessories for judgments",
       "result": "Rounded income tax and CASS, taxable base, net pension, withholding status and remittance deadline for the entitlement month or last covered month, or the payment month for arrears and court awards",
-      "excludes": "Checking legal entitlement, changes of disability during arrears, rights before 2018 and payments or deadlines outside the verified 2025-2032 calendar"
+      "excludes": "Checking legal entitlement, changes of disability during arrears, payments and pension months before 13 March 2025, when the stored Art. 101(2) still taxed pensions by contributory and non-contributory parts, and payments or deadlines outside the verified 2025-2032 calendar"
     },
     "ro": {
       "name": "Impozit pensii: plăți lunare, nelunare, restante, urmaș și hotărâri judecătorești (art. 101 alin. (1)-(6))",
       "purpose": "Calculează reținerea lunară la pensii, împarte plățile nelunare și impozitează fiecare urmaș separat. Recalculează restantele tinand cont de pensia deja plătită în fiecare luna de drept. Pentru hotărâri judecătorești aplică regimul lunilor de drept pentru CASS la diferențele de pensie și legea de la data plății pentru impozitul separat care include dobanda și actualizarea cu inflatia.",
       "evidence": "Data plății și lunile de drept, reținerea la plată, sumele brute, handicapul și scutirea de CASS conform art. 154 pe beneficiar, sumele deja plătite pe luna pentru restante și, pentru hotărâri judecătorești, caracterul definitiv și accesoriile distincte",
       "result": "Impozit și CASS rotunjite, baza impozabilă, pensia netă, reținerea și termenul de virare raportat la luna de drept sau ultima luna acoperită, respectiv la luna plății pentru restante și hotărâri judecătorești",
-      "excludes": "Verificarea dreptului legal, schimbari ale încadrării în grad de handicap în perioada restantelor, drepturi anterioare anului 2018 și plăți sau termene în afara calendarului verificat 2025-2032"
+      "excludes": "Verificarea dreptului legal, schimbari ale încadrării în grad de handicap în perioada restantelor, plăți și luni de pensie anterioare datei de 13 martie 2025, când art. 101 alin. (2) stocat impozita pensiile după partea contributivă și cea necontributivă, și plăți sau termene în afara calendarului verificat 2025-2032"
     },
     "related": "evalArt100PrivatePensionFund"
   },
