@@ -699,10 +699,13 @@ def evalBuildingTaxResPFFromBase (base : Rat) (relief : BuildingRelief456) (c : 
   Core.Verdict.bind (evalBuildingTaxResPFFromBaseExact base relief c refYear disabilityTiming councilSupplement)
     fun exact => .value (roundHalfUpLei exact : Rat)
 
-/-- Exact (pre-rounding) end-to-end `Art. 457` PF residential building tax from full `Building457Input`. -/
+/-- Exact (pre-rounding) end-to-end `Art. 457` PF residential building tax from full `Building457Input`.
+    An exemption of `Art. 456(1)` owes nothing in a covered year, before any amount of the year is read. -/
 def evalBuildingTaxResPFExact (b : Building457Input) (c : CouncilRate)
     (councilSupplement : Option Rate := none) : Verdict Rat :=
-  Core.Verdict.bind (evalResidentialBase457 b) fun base =>
+  if b.refYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
+  else if b.relief == .exemptArt456_1 then .value 0
+  else Core.Verdict.bind (evalResidentialBase457 b) fun base =>
     evalBuildingTaxResPFFromBaseExact base b.relief c b.refYear b.disabilityTiming councilSupplement
 
 /-- Whole-leu rounded (`B1` fix!) end-to-end `Art. 457` PF residential building tax from full `Building457Input`. -/
@@ -888,6 +891,7 @@ def residentialCompanyRateLastYear : Nat := 2027
 /-- Exact (pre-rounding) `Art. 460(1)–(8)` PJ building tax (`D05`, `D06`, `B2`, `BL-03` fixes):
     - Blocks a `refYear` before `TitleIX_Rem_Gold.storedTextFirstYear` as before coverage. `Art. 460(1)–(10)` were
       last amended on 25 July 2022 (`alin. (8), (9)`), so the stored wording governs 2025 too.
+    - An exemption of `Art. 456(1)` owes nothing in any covered year (`Art. 460(7^1)`).
     - A residential share after `residentialCompanyRateLastYear` is blocked as `.unresolvedRef 4601`: the
       stored text of that year holds no rate for it.
     - Applies `Art. 456(3)`, `(3^1)` greenhouse/silo relief (`greenhouseBuildingTaxReduction` on `b.agricultural`, while rooms
@@ -906,6 +910,7 @@ def evalBuildingTaxPJExact (refYear : Nat) (b : CorporateBasePJ) (status : Updat
   if refYear < TitleIX_Rem_Gold.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
   else if b.home < 0 || b.nonres < 0 || b.agricultural < 0 then .blocked (.conflict 460 460)
+  else if relief == .exemptArt456_1 || status == .exemptArt456_1 then .value 0
   else if residentialCompanyRateLastYear < refYear && 0 < b.home then .blocked (.unresolvedRef 4601)
   else
     let agriMultV : Verdict (Option Rat) := match relief with
@@ -2101,10 +2106,6 @@ theorem tax_years_follow_the_stored_law :
     evalRegistrationBand470_2_2 .registeredTractor 2025 = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalOwnerAnnualTax 2024 (some ⟨ymd 2020 1 1, none⟩) (some 1) (car 2026 none) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    -- 2025: the stored wording of `Arts. 460, 461(1)` governs it
-    evalBuildingTaxPJ 2025 ⟨0, 100000, 0⟩ .current .unknown noCouncilRate (fixedCouncilRate (100 / 10000)) = .value 1000 ∧
-    evalOwnerAnnualTax 2025 (some ⟨ymd 2020 1 1, none⟩) (some 1) (.value 226) = .value 226 ∧
-    evalOwnerAnnualTax 2025 (some ⟨ymd 2025 6 1, none⟩) (some 1) (.value 226) = .value 0 ∧
     -- 2026: the amounts of the Code, and a given rate never replaces the stored one
     car 2026 none = .value 226 ∧
     car 2026 (some inflation) = .value 226 ∧
@@ -2139,14 +2140,27 @@ theorem tax_years_follow_the_stored_law :
     evalBuildingTaxPJ 2028 ⟨0, 0, 100000⟩ .current .unknown noCouncilRate noCouncilRate (.greenhouseSilo 2028) = .value 200 ∧
     evalBuildingTaxPJ 2027 ⟨0, 0, 100000⟩ .current .unknown noCouncilRate noCouncilRate = .value 400 ∧
     evalBuildingReliefMult456 2025 (.greenhouseSilo 2025) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
-    evalBuildingTaxPJ 2028 ⟨0, 0, 100000⟩ .current .unknown noCouncilRate noCouncilRate (.greenhouseSilo 2027) =
-      .blocked (.conflict 456 456) ∧
-    -- the tax before the supplementary rate keeps two decimals: 1.398 lei becomes 1.39, times 1.073 is 1.49
-    evalBuildingTaxResPFFromBase 1398 .none ⟨some (10 / 10000), some (10 / 10000)⟩ 2027 none (some inflation) =
-      .value 1 ∧
     -- a company's residential building from 2028
     evalBuildingTaxPJ 2028 ⟨100000, 0, 0⟩ .current .unknown (fixedCouncilRate (10 / 10000)) noCouncilRate =
       .blocked (.unresolvedRef 4601) := by
+  decide +kernel
+
+/-- The cases of the second reading: 2025 under the stored wording of `Arts. 460, 461(1)`, a greenhouse relief of
+    another year, the two decimals before the supplementary rate, and an exemption of `Art. 456(1)` that owes
+    nothing although the amounts or the rate of the year are not stored. -/
+theorem second_reading_cases :
+    let inflation : Rate := ⟨73, 1000, by decide⟩
+    evalBuildingTaxPJ 2025 ⟨0, 100000, 0⟩ .current .unknown noCouncilRate (fixedCouncilRate (100 / 10000)) = .value 1000 ∧
+    evalOwnerAnnualTax 2025 (some ⟨ymd 2020 1 1, none⟩) (some 1) (.value 226) = .value 226 ∧
+    evalOwnerAnnualTax 2025 (some ⟨ymd 2025 6 1, none⟩) (some 1) (.value 226) = .value 0 ∧
+    evalBuildingTaxPJ 2028 ⟨0, 0, 100000⟩ .current .unknown noCouncilRate noCouncilRate (.greenhouseSilo 2027) =
+      .blocked (.conflict 456 456) ∧
+    -- 1.398 lei becomes 1.39, times 1.073 is 1.49
+    evalBuildingTaxResPFFromBase 1398 .none ⟨some (10 / 10000), some (10 / 10000)⟩ 2027 none (some inflation) =
+      .value 1 ∧
+    evalBuildingTaxPJ 2028 ⟨100000, 0, 0⟩ .current .unknown noCouncilRate noCouncilRate .exemptArt456_1 = .value 0 ∧
+    evalBuildingTaxPJ 2028 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate = .value 0 ∧
+    evalBuildingTaxResPF { sampleApt with refYear := 2028, relief := .exemptArt456_1 } noCouncilRate = .value 0 := by
   decide +kernel
 
 /-- **B3 Closure (`Art. 470(7)` trailer tax 2026 indexation per `Art. 491(1)` + non-combination guard)**:

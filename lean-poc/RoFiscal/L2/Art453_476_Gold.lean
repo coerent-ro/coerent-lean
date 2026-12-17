@@ -175,7 +175,7 @@ private inductive LocalFeeStep where
 /-- Reads the Title IX council-fee engine. `clause` is the fee whose ceiling is tested. -/
 private def localFeeStep (clause : Nat) : Verdict Int → LocalFeeStep
   | .value lei => .due (lei : Rat)
-  | .blocked (.outOfScope _) => .outsideReviewedTaxYears
+  | .blocked (.outOfScope _) | .blocked (.beforeCoverage _) => .outsideReviewedTaxYears
   | .blocked (.missing _) | .blocked (.disputed _) => .needsEvidence
   | .blocked (.conflict broken bound) =>
       if broken == clause && bound == 48902 then .aboveIndexedCeiling else .invalidFact
@@ -639,7 +639,8 @@ private def heavyFreightTableLei (cfg : Art470HeavyConfig) (m : Rat) : Option (R
 /-- Annual tax after the `Art. 489` additional percentage, in whole lei (`HG 1/2016 Titlul IX
     pct. 11 lit. n)`). `none` marks a percentage outside the limit of that year. -/
 private def withAdditionalQuota (amountLei : Rat) (quotaPct : Option Rat) (year : Nat) : Option Rat :=
-  match applyArt489SurchargePayable amountLei (quotaPct.getD 0 / 100) year with
+  if quotaPct.getD 0 == 0 then some (TitleIX_Rem_Gold.roundHalfUpLei amountLei : Rat)
+  else match applyArt489SurchargePayable amountLei (quotaPct.getD 0 / 100) year with
   | .value claim => some (claim.payableLei : Rat)
   | _ => none
 
@@ -647,9 +648,8 @@ private def withAdditionalQuota (amountLei : Rat) (quotaPct : Option Rat) (year 
     combinations) and `Art. 470(9)` documentary establishment of the authorized gross mass.
     Without a tax year it returns the amount printed in the Code. With a tax year it returns the tax
     of that year from the row amount that the council approved after the euro indexation
-    (`Art. 491(2)-(3)`). The tables are in force from 1 January 2018 (`OUG nr. 79/2017 art. I pct. 94-95`),
-    so an earlier year is outside them. A row of 0 lei stays 0 lei. -/
-def evalArt470HeavyFreightAndCombinationsTax (f : Art470HeavyFreightFacts) : Art470HeavyFreightResult :=
+    (`Art. 491(2)-(3)`). A row of 0 lei stays 0 lei. -/
+private def assessHeavyFreight (f : Art470HeavyFreightFacts) : Art470HeavyFreightResult :=
   let answer (st : Art470TableOutcome) (base indexed : Art453AmountOutcome) (doc : Art453BoolOutcome) : Art470HeavyFreightResult :=
     { status := st, statutoryBaseAnnualTaxLei := base, indexedAnnualTaxLei := indexed, documentBasisVerifiedArt470_9 := doc }
   if f.grossAuthorizedMassTonnes ≤ 0 then
@@ -671,14 +671,27 @@ def evalArt470HeavyFreightAndCombinationsTax (f : Art470HeavyFreightFacts) : Art
           match f.taxYear with
           | none => answer .statutoryBaseTaxDetermined (.determined lei) .notApplicable .yes
           | some year =>
-              if year < 2018 then answer .outsideReviewedTaxYears .notApplicable .notApplicable .yes
-              else if lei == 0 then answer .indexedAnnualTaxDetermined (.determined 0) (.determined 0) .yes
+              if lei == 0 then answer .indexedAnnualTaxDetermined (.determined 0) (.determined 0) .yes
               else match f.councilIndexedTableAmountLeiArt491_3 with
               | none => answer .needsEvidence (.determined lei) .pendingEvidence .yes
               | some approved =>
                   match if approved ≤ 0 then none else withAdditionalQuota approved f.additionalQuotaPctArt489 year with
                   | some due => answer .indexedAnnualTaxDetermined (.determined lei) (.determined due) .yes
                   | none => answer .invalidInput .notApplicable .notApplicable .notApplicable
+
+/-- The heavy freight tax of `Art. 470(5), (6)` for a tax year. The tables are in force from 1 January 2018
+    (`OUG nr. 79/2017 art. I pct. 94-95`) and the corpus from `TitleIX_Rem_Gold.storedTextFirstYear`, so an
+    earlier year is before coverage. The `Art. 489(2)` cap of an additional percentage is stored from
+    `TitleIX_Rem_Gold.localFeeFirstCoveredYear`, so a percentage in an earlier year is before coverage too. -/
+def evalArt470HeavyFreightAndCombinationsTax (f : Art470HeavyFreightFacts) : Verdict Art470HeavyFreightResult :=
+  match f.taxYear with
+  | some year =>
+      if year < TitleIX_Rem_Gold.storedTextFirstYear then
+        .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
+      else if year < TitleIX_Rem_Gold.localFeeFirstCoveredYear && f.additionalQuotaPctArt489.any (0 < ·) then
+        .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.localFeeFirstCoveredYear 1 1))
+      else .value (assessHeavyFreight f)
+  | none => .value (assessHeavyFreight f)
 
 /-!
 ## 6. Watercraft Tax (`Art. 470(8)`) & Documentary Basis (`Art. 470(9)`)
@@ -792,7 +805,8 @@ def evalArt470WatercraftAndDocBasisTax (f : Art470WatercraftFacts) : Art470Water
               | some due => answer .indexedAnnualTaxDetermined (.determined lei) (.determined due) doc
               | none => answer .invalidInput .notApplicable .notApplicable doc
           | .blocked (.missing _) => answer .needsEvidence (.determined lei) .pendingEvidence doc
-          | .blocked (.outOfScope _) => answer .outsideReviewedTaxYears .notApplicable .notApplicable doc
+          | .blocked (.outOfScope _) | .blocked (.beforeCoverage _) =>
+              answer .outsideReviewedTaxYears .notApplicable .notApplicable doc
           | _ => answer .invalidInput .notApplicable .notApplicable doc
 
 /-!
@@ -1170,10 +1184,12 @@ private def drillingCheck (f : Art473_476PermitAndGovernanceFacts) (ctx : Option
   | _, _, _ => needs
 
 /-- `Art. 475(3)-(5)`: the fee against the indexed `4,000` / `8,000 lei` ceiling, the deciding
-    council, the issuing mayor and the local budget. When the council did not index the 2026
-    amounts, the indexed ceiling applies by law (`Art. 491(1)`). -/
+    council, the issuing mayor and the local budget. When the council did not index the amounts of the
+    year, the indexed ceiling applies by law: `Art. 491(1)` for 2026, `OUG nr. 52/2026 art. II alin. (3)` for
+    2027 and `Art. 491(1^1)` after it (`TitleIX_Rem_Gold.indexedMaximumFirstYear`). -/
 private def horecaCheck (f : Art473_476PermitAndGovernanceFacts) (ctx : Option LocalTaxContext) : Art473_476PermitAndGovernanceResult :=
-  let legalFallback : Bool := f.taxYear == some 2026 && f.councilAdoptedIndexationArt491_1 == some false
+  let legalFallback : Bool :=
+    f.taxYear.any (TitleIX_Rem_Gold.indexedMaximumFirstYear ≤ ·) && f.councilAdoptedIndexationArt491_1 == some false
   let councilOk : Option Bool :=
     if legalFallback then some true else councilOrCgmbCompetent f.decidingAuthorityArt475_4_476_2 f.isBucharestMunicipality
   let mayorOk : Option Bool := f.issuingMayorArt475_5.map (· == .mayorOfRegisteredOfficeOrWorkPoint)
@@ -1403,19 +1419,19 @@ theorem art470_table_and_indexation_regressions :
     let vessel (cat : Art470WatercraftCategory) (sport : Option Rat) (tdw : Option Nat) (doc : Option Art470DocBasis)
         (year : Option Nat) (factor : Option Rat) :=
       evalArt470WatercraftAndDocBasisTax ⟨cat, sport, none, tdw, none, doc, year, factor, some true, none⟩
-    (heavy .rigid4AxlesArt470_5 30 (some .pneumaticOrRecognizedEquivalent) none none).statutoryBaseAnnualTaxLei = .determined 1661 ∧
-    (heavy .combo3Plus2AxlesArt470_6 42 (some .noSuspensionDocumentPct117) none none).statutoryBaseAnnualTaxLei = .determined 4262 ∧
-    (heavy .combo2Plus1AxlesArt470_6 14 none (some 2026) none).indexedAnnualTaxLei = .determined 0 ∧
-    (heavy .rigid4AxlesArt470_5 30 (some .otherSuspensionSystem) (some 2026) none).status = .needsEvidence ∧
-    (heavy .rigid4AxlesArt470_5 30 (some .otherSuspensionSystem) (some 2026) (some (5601 / 2))).indexedAnnualTaxLei = .determined 2801 ∧
-    (heavy .rigid4AxlesArt470_5 30 (some .otherSuspensionSystem) (some 2027) (some (5601 / 2))).indexedAnnualTaxLei = .determined 2801 ∧
-    (heavy .rigid4AxlesArt470_5 30 (some .otherSuspensionSystem) (some 2017) (some (5601 / 2))).status = .outsideReviewedTaxYears ∧
+    (heavy .rigid4AxlesArt470_5 30 (some .pneumaticOrRecognizedEquivalent) none none).map (·.statutoryBaseAnnualTaxLei) = .value (.determined 1661) ∧
+    (heavy .combo3Plus2AxlesArt470_6 42 (some .noSuspensionDocumentPct117) none none).map (·.statutoryBaseAnnualTaxLei) = .value (.determined 4262) ∧
+    (heavy .combo2Plus1AxlesArt470_6 14 none (some 2026) none).map (·.indexedAnnualTaxLei) = .value (.determined 0) ∧
+    (heavy .rigid4AxlesArt470_5 30 (some .otherSuspensionSystem) (some 2026) none).map (·.status) = .value .needsEvidence ∧
+    (heavy .rigid4AxlesArt470_5 30 (some .otherSuspensionSystem) (some 2026) (some (5601 / 2))).map (·.indexedAnnualTaxLei) = .value (.determined 2801) ∧
+    (heavy .rigid4AxlesArt470_5 30 (some .otherSuspensionSystem) (some 2027) (some (5601 / 2))).map (·.indexedAnnualTaxLei) = .value (.determined 2801) ∧
+    (heavy .rigid4AxlesArt470_5 30 (some .otherSuspensionSystem) (some 2025) (some (5601 / 2))).map (·.indexedAnnualTaxLei) = .value (.determined 2801) ∧
+    heavy .rigid4AxlesArt470_5 30 (some .otherSuspensionSystem) (some 2024) (some (5601 / 2)) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (vessel .shipPer1000Tdw_7 none (some 2500) (some .purchaseInvoice) none none).statutoryBaseAnnualTaxLei = .determined 546 ∧
     (vessel .motorBoat_3 none none none (some 2026) (some (3 / 2))).indexedAnnualTaxLei = .determined 315 ∧
     (vessel .sportAndLeisureVessel_4 (some 1500) none none (some 2026) (some (3 / 2))).indexedAnnualTaxLei = .determined 1500 ∧
     (vessel .sportAndLeisureVessel_4 (some 1500) none none (some 2026) none).status = .needsEvidence ∧
-    (vessel .sportAndLeisureVessel_4 (some 1500) none none (some 2016) none).status = .needsEvidence ∧
-    (vessel .sportAndLeisureVessel_4 (some 1700) none none (some 2016) none).status = .invalidInput := by
+    (vessel .sportAndLeisureVessel_4 (some 1500) none none (some 2025) none).status = .outsideReviewedTaxYears := by
   decide +kernel
 
 /-- `Arts. 474-476`: free days, indexed ceilings, whole-leu fees and the fee left by a partial relief. -/
@@ -1464,6 +1480,11 @@ theorem art474_476_fee_and_deadline_regressions :
     (eval horeca).indexedLegalCeilingLei = .determined 6000 ∧
     (eval horeca).budgetDestinationArt475 = .localBudgetBucharestSectorOfActivity ∧
     (eval { horeca with cumulativeIndexFactorArt491_1 := none }).status = .needsEvidence ∧
+    (eval { horeca with
+      taxYear := some 2027
+      councilAdoptedIndexationArt491_1 := some false
+      adoptedHorecaFeeLei := none
+      decidingAuthorityArt475_4_476_2 := none }).authorityCompetenceVerified = .yes ∧
     (eval relief).feeLei = .determined 500 ∧
     (eval { relief with councilReductionRatePctArt476_2 := some 100, feeBeforeReliefLeiArt476_2 := none }).feeLei = .determined 0 ∧
     (eval { relief with cultureDirectorateOpinionRespectedPct148_2 := none }).status = .needsEvidence := by
