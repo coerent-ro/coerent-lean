@@ -229,13 +229,12 @@ def dividendKeepFactor (dividendYear : Nat) : Rat :=
   1 - dividendWhtRate dividendYear
 
 /-- Minimum wage in bani that sets the `Art. 170(2)-(4)` CASS thresholds of a dividend: the general wage in force
-    on 1 January of `dividendDistributionYear`. `Art. 135^1(3)` takes the wage "în vigoare la data de 1 ianuarie a
-    anului de realizare a venitului", and `Art. 170(4) lit. d)` counts "dividendele plătite", so a dividend is
-    income of the year it is paid, whatever fiscal year earned the profit. For the 2026 interim distribution that
-    keeps the 2025 rate (`Legea 141/2025 Art. VII(2)`) the rate year and the payment year have the same January
-    wage (`dividend_cass_follows_the_wage_of_the_dividend_year`). -/
-def evalDividendYearMinWageBani (dividendYear : Nat) : Verdict Nat :=
-  RoFiscal.L2.Payroll_Gold.evalMinWage .general (ymd dividendYear 1 1)
+    on 1 January of the year the dividend is paid. `Art. 135^1(3)` takes the wage "în vigoare la data de 1 ianuarie
+    a anului de realizare a venitului", and `Art. 170(4) lit. d)` counts "dividendele plătite", so a dividend is
+    income of the year it is paid, whatever fiscal year earned the profit and whatever year's rate it keeps
+    (`dividend_cass_follows_the_wage_of_the_payment_year`). -/
+def evalDividendYearMinWageBani (paymentYear : Nat) : Verdict Nat :=
+  RoFiscal.L2.Payroll_Gold.evalMinWage .general (ymd paymentYear 1 1)
 
 /-- PFA Bucket A CASS annual ceiling in minimum wages (`Art. 170(1)`), read from its dated schedule. -/
 def pfaCassCapMul (year : Nat) : Nat :=
@@ -292,6 +291,9 @@ Explicit modelling notes:
 - `dividendDistributionYear` is the year whose withholding rate applies (`10%` for 2025, covering 2025
   distributions and `Legea 141/2025 Art. VII(2)` interim distributions from financial statements drawn up in
   2025 or a modified FY starting in 2025, and `16%` from 2026 for ordinary distributions).
+- `dividendPaymentYear` is the year the dividend is paid, whose January wage sets its CASS thresholds. `none`
+  means the rate year. A 2025 interim distribution paid in 2027 keeps the `10%` of 2025 and owes CASS on the
+  wage of 2027.
 - `previousYearEndEurRon4` is the BNR euro rate of 31 December of the year before the fiscal year, with four
   decimals. It counts only for a fiscal year whose rate the bank has not published (`evalPreviousYearEndEurRon4`).
 - `monthlyFringeBenefitsBani` represents pre-validated admissible `Art. 76(4^1)` non-meal benefits
@@ -343,6 +345,7 @@ structure CompanyPayoutBudgetInput where
   capAdditionsBani : Nat := 0
   sponsorshipNgoRegistered : Option Bool
   previousYearEndEurRon4 : Option Nat := none
+  dividendPaymentYear : Option Nat := none
 deriving DecidableEq, Repr
 
 /-- Explicit fact-carrying input for `target_net_payout` reverse-solver mode (every field supplied explicitly). -/
@@ -366,6 +369,7 @@ structure TargetNetPayoutInput where
   microUseCimInsteadOfMandate : Bool
   salarySliceEligible : Bool
   previousYearEndEurRon4 : Option Nat := none
+  dividendPaymentYear : Option Nat := none
 deriving DecidableEq, Repr
 
 /-- Exact Dividend Bucket B CASS cliff analysis (detects the 6 / 12 / 24 MW dividend paradox
@@ -1425,7 +1429,8 @@ def selectBestBudgetRoute (m p s f : RoutePayoutBreakdown) : PayoutRouteId × Ra
     unless `previousYearEndEurRon4` gives the rate. -/
 def evalCompanyPayoutBudget (inp : CompanyPayoutBudgetInput) : Verdict CompanyPayoutComparison :=
   Core.Verdict.bind (evalPayoutYearCoverage inp.taxYear inp.dividendDistributionYear) fun microCeilingEur =>
-  Core.Verdict.bind (evalDividendYearMinWageBani inp.dividendDistributionYear) fun dividendMwBani =>
+  Core.Verdict.bind (evalDividendYearMinWageBani (inp.dividendPaymentYear.getD inp.dividendDistributionYear))
+    fun dividendMwBani =>
     let y := inp.taxYear
     if y != oug8BonusFiscalYear && (inp.eligibleBonus3Pct || inp.eligiblePersonalBonus) then
       .blocked (.outOfScope scopeIdBonus3PctUnsupportedYear)
@@ -1695,7 +1700,8 @@ def selectLowestCostTargetRoute (m p s f : RoutePayoutBreakdown) : PayoutRouteId
     into the founder's personal pocket across Micro-SRL, Profit-Tax SRL, Salary, and PFA. -/
 def evalTargetNetPayout (inp : TargetNetPayoutInput) : Verdict TargetNetPayoutResult :=
   Core.Verdict.bind (evalPayoutYearCoverage inp.taxYear inp.dividendDistributionYear) fun microCeilingEur =>
-  Core.Verdict.bind (evalDividendYearMinWageBani inp.dividendDistributionYear) fun dividendMwBani =>
+  Core.Verdict.bind (evalDividendYearMinWageBani (inp.dividendPaymentYear.getD inp.dividendDistributionYear))
+    fun dividendMwBani =>
     let y := inp.taxYear
     if y != oug8BonusFiscalYear && (inp.eligibleBonus3Pct || inp.eligiblePersonalBonus) then
       .blocked (.outOfScope scopeIdBonus3PctUnsupportedYear)
@@ -3099,12 +3105,14 @@ theorem guard_and_block_theorems :
   decide +kernel
 
 /-- The CASS thresholds of a dividend use the wage of 1 January of the year the dividend is paid
-    (`Art. 135^1(3)`, `Art. 170(4) lit. d)`), not the wage of the fiscal year that earned the profit.
-    A 2025 profit on `250,000` lei of revenue paid in 2027 passes the 24-wage threshold of the 2027 wage
-    (`24 × 4,325 = 103,800` lei) and owes `10,380` lei on the dividend. Paid in 2025 or 2026 it owes the
-    `9,720` lei of the `4,050` lei wage, the January wage of both years, so the 2026 interim distribution at the
-    2025 rate has the wage of its payment year. The reverse solver uses the same wage. -/
-theorem dividend_cass_follows_the_wage_of_the_dividend_year :
+    (`Art. 135^1(3)`, `Art. 170(4) lit. d)`), not the wage of the fiscal year that earned the profit, and the
+    withholding rate stays the one of the rate year (`Legea 141/2025 Art. VII(2)`).
+    A 2025 profit on `250,000` lei of revenue leaves `210,000` lei of dividends after the `16%` profit tax.
+    Distributed and paid in 2027 it is withheld at `16%`. As a 2025 interim distribution paid in 2027 it keeps
+    `10%` (`21,000` lei) and passes the 24-wage threshold of the 2027 wage (`24 × 4,325 = 103,800` lei), so it
+    owes `10,380` lei of CASS and nets `178,620` lei. Paid in 2025 it owes the `9,720` lei of the `4,050` lei
+    wage and nets `179,280` lei. The reverse solver uses the same two years. -/
+theorem dividend_cass_follows_the_wage_of_the_payment_year :
     let profit2025 : CompanyPayoutBudgetInput :=
       { mkCleanBudget2026 25000000 0 with taxYear := 2025, micro2025HasListedCaen := some false }
     let target2025 : TargetNetPayoutInput :=
@@ -3112,16 +3120,20 @@ theorem dividend_cass_follows_the_wage_of_the_dividend_year :
     evalDividendYearMinWageBani 2025 = .value 405000 ∧
     evalDividendYearMinWageBani 2026 = .value 405000 ∧
     evalDividendYearMinWageBani 2027 = .value 432500 ∧
-    checkBudgetValue { profit2025 with dividendDistributionYear := 2027 } (fun res =>
+    checkBudgetValue { profit2025 with dividendDistributionYear := 2025, dividendPaymentYear := some 2027 } (fun res =>
+      (res.profitSrl.whtOrPayrollTaxRat == 2100000) &&
       (res.profitSrl.personalCassRat == 1038000) &&
+      (res.profitSrl.netInPocketRat == 17862000) &&
       (res.profitSrlCliffAnalysis.crossedCliffThresholdBani == 10380000) &&
       (res.microCliffAnalysis.crossedCliffThresholdBani == 10380000)) = true ∧
-    checkBudgetValue { profit2025 with dividendDistributionYear := 2026 } (fun res =>
-      (res.profitSrl.personalCassRat == 972000) &&
-      (res.microCliffAnalysis.crossedCliffThresholdBani == 9720000)) = true ∧
     checkBudgetValue { profit2025 with dividendDistributionYear := 2025 } (fun res =>
-      res.profitSrl.personalCassRat == 972000) = true ∧
-    checkTargetValue { target2025 with dividendDistributionYear := 2027 } (fun res =>
+      (res.profitSrl.whtOrPayrollTaxRat == 2100000) &&
+      (res.profitSrl.personalCassRat == 972000) &&
+      (res.profitSrl.netInPocketRat == 17928000)) = true ∧
+    checkBudgetValue { profit2025 with dividendDistributionYear := 2027 } (fun res =>
+      (res.profitSrl.whtOrPayrollTaxRat == 3360000) &&
+      (res.profitSrl.personalCassRat == 1038000)) = true ∧
+    checkTargetValue { target2025 with dividendDistributionYear := 2025, dividendPaymentYear := some 2027 } (fun res =>
       res.profitSrl.personalCassRat == 1038000) = true ∧
     checkTargetValue { target2025 with dividendDistributionYear := 2025 } (fun res =>
       res.profitSrl.personalCassRat == 972000) = true := by
