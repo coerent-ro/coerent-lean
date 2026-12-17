@@ -6025,33 +6025,33 @@
     "en": {
       "name": "Art. 48(2) next-year microenterprise entry option and 2026 FS cure",
       "purpose": "Enforce entry into the optional microenterprise regime strictly starting with the fiscal year following Art. 47(1) compliance, screen Art. 47(3) excluded sectors, apply the inclusive 31 March 2026 financial-statement cure, and compute the working-day Art. 55(2) ordinary notice deadline",
-      "evidence": "Romanian legal person flag, affirmative election flag, Art. 47(3) excluded-sector flag, conditions-met year, requested application year, Art. 47(1) compliance flag, financial statement obligation and timely or actual filing date",
+      "evidence": "Romanian legal person flag, affirmative election flag, Art. 47(3) excluded-sector flag, conditions-met year, requested application year, Art. 47(1) compliance flag, financial statement obligation and timely or actual filing date, and for 2025 whether the company has paid the microenterprise tax after 1 January 2023",
       "result": "Entry status, application fiscal year, regime start date, statutory 31 March and effective working-day ordinary Art. 55(2) notice deadlines",
-      "excludes": "Evaluating individual Art. 47(1) linked-entity turnover graphs, OUG 8/2026 Art. 10(4) transitional re-declaration deadlines, or pre-2026 historical entry rules"
+      "excludes": "Evaluating individual Art. 47(1) linked-entity turnover graphs, OUG 8/2026 Art. 10(4) transitional re-declaration deadlines, or an application year before 2025, which is before the covered period"
     },
     "ro": {
       "name": "Art. 48(2) intrarea din anul fiscal următor și derogarea situațiilor financiare 2026",
       "purpose": "Impune aplicarea regimului opțional de microîntreprindere strict din anul fiscal următor îndeplinirii condițiilor art. 47 alin. (1), verifică excluderile art. 47 alin. (3), aplică derogarea de depunere până la 31 martie 2026 inclusiv și calculează termenul obișnuit în zi lucrătoare art. 55 alin. (2)",
-      "evidence": "Statut persoana juridică română, opțiune expresa, sector exclus art. 47 alin. (3), anul îndeplinirii condițiilor, anul solicitat, îndeplinirea condițiilor art. 47 alin. (1), obligația și data depunerii situațiilor financiare",
+      "evidence": "Statut persoana juridică română, opțiune expresa, sector exclus art. 47 alin. (3), anul îndeplinirii condițiilor, anul solicitat, îndeplinirea condițiilor art. 47 alin. (1), obligația și data depunerii situațiilor financiare, iar pentru 2025 dacă societatea a plătit impozit pe veniturile microîntreprinderilor după 1 ianuarie 2023",
       "result": "Statutul intrării, anul fiscal de aplicare, data începerii, termenul legal 31 martie și termenul efectiv în zi lucrătoare art. 55 alin. (2)",
-      "excludes": "Evaluarea grafului întreprinderilor legate art. 47 alin. (1^1), termenul distinct de redeclarare tranzitorie OUG 8/2026 art. 10 alin. (4) sau regulile istorice anterioare anului 2026"
+      "excludes": "Evaluarea grafului întreprinderilor legate art. 47 alin. (1^1), termenul distinct de redeclarare tranzitorie OUG 8/2026 art. 10 alin. (4) sau un an de aplicare anterior lui 2025, aflat înaintea perioadei acoperite"
     },
     "related": "evalArt48VoluntaryOptOut"
   },
   "evalArt48EmploymentSuspensionAndMedicalLeave": {
     "en": {
-      "name": "Art. 48(3^1) suspension, Art. 48(3^3) medical leave and Art. 52(3) CIT exit",
-      "purpose": "Test, for a fiscal year from 2026, the first-suspension (<30 days) and cumulative annual medical-leave (<=30 days) staffing exceptions and evaluate a supplied Art. 52(3) 30-day qualifying replacement confirmation or next-quarter corporate profit tax transition",
-      "evidence": "Fiscal year, other active employee flag, Art. 51(4) contract qualification, absence kind, duration days (1-366), first-suspension flag, supplied 30-day qualifying replacement confirmation and event year/quarter",
+      "name": "Art. 48(3^1) suspension, Art. 48(3^3) medical leave and Art. 52 CIT exit",
+      "purpose": "Test, for an absence that starts from 2025, the first-suspension (<30 days) staffing exception, and from 25 February 2026 the cumulative annual medical-leave (<=30 days) exception with a supplied Art. 52(3) 30-day qualifying replacement confirmation or next-quarter corporate profit tax transition. Before 25 February 2026 a medical leave is a suspension and a failed test leaves the regime in the quarter of the event under Art. 52(2)",
+      "evidence": "First day of the absence, other active employee flag, Art. 51(4) contract qualification, absence kind, duration days (1-366), first-suspension flag, supplied 30-day qualifying replacement confirmation and event year/quarter",
       "result": "Absence outcome, exception satisfied flag (omitted when another active employee already meets Art. 47(1)(g)), CIT switch flag and exact CIT start year and quarter",
-      "excludes": "Evaluating labor-law validity of suspension, medical certificates, replacement contract duration/date independently, or a fiscal year before 2026, which is before the covered period"
+      "excludes": "Evaluating labor-law validity of suspension, medical certificates, replacement contract duration/date independently, or an absence that starts before 2025, which is before the covered period"
     },
     "ro": {
-      "name": "Art. 48(3^1) suspendare, art. 48(3^3) concediu medical și ieșire art. 52(3)",
-      "purpose": "Verifică, pentru un an fiscal din 2026, excepțiile privind prima suspendare (<30 zile) și concediul medical cumulat anual (<=30 zile) și aplică confirmarea furnizată privind înlocuirea în 30 de zile sau trecerea la impozit pe profit din trimestrul următor conform art. 52 alin. (3)",
-      "evidence": "Anul fiscal, alt salariat activ eligibil, calificarea contractului art. 51 alin. (4), tipul absentei, durata în zile (1-366), prima suspendare, confirmarea furnizată a inlocuitorului eligibil în 30 zile și anul/trimestrul",
+      "name": "Art. 48(3^1) suspendare, art. 48(3^3) concediu medical și ieșire art. 52",
+      "purpose": "Verifică, pentru o absență care începe din 2025, excepția privind prima suspendare (<30 zile), iar de la 25 februarie 2026 și excepția concediului medical cumulat anual (<=30 zile), cu confirmarea furnizată privind înlocuirea în 30 de zile sau trecerea la impozit pe profit din trimestrul următor conform art. 52 alin. (3). Înainte de 25 februarie 2026 concediul medical este o suspendare, iar la neîndeplinire se iese din regim în trimestrul evenimentului conform art. 52 alin. (2)",
+      "evidence": "Prima zi a absenței, alt salariat activ eligibil, calificarea contractului art. 51 alin. (4), tipul absentei, durata în zile (1-366), prima suspendare, confirmarea furnizată a inlocuitorului eligibil în 30 zile și anul/trimestrul",
       "result": "Rezultatul absentei, îndeplinirea exceptiei (omisa dacă există alt salariat activ), trecerea la impozit pe profit și anul/trimestrul de început",
-      "excludes": "Verificarea externa a legalitatii suspendării, a certificatelor medicale, a duratei/datei contractului înlocuitor sau un an fiscal anterior lui 2026, aflat înaintea perioadei acoperite"
+      "excludes": "Verificarea externa a legalitatii suspendării, a certificatelor medicale, a duratei/datei contractului înlocuitor sau o absență care începe înainte de 2025, aflată înaintea perioadei acoperite"
     },
     "related": "evalArt48NewEntityStartupWindow"
   },

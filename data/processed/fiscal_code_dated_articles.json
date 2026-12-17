@@ -12,6 +12,153 @@
       "68^3"
     ],
     "articles": {
+      "48": {
+        "heading": "Reguli de aplicare a sistemului de impunere pe veniturile microîntreprinderii",
+        "repealed": false,
+        "amendment_dates": [
+          "2018-01-01",
+          "2023-01-01",
+          "2024-01-01"
+        ],
+        "text": "Reguli de aplicare a sistemului de impunere pe veniturile microîntreprinderii (1) Impozitul reglementat de prezentul titlu este opțional. (2) Persoanele juridice române pot opta să aplice impozitul reglementat de prezentul titlu începând cu anul fiscal următor celui în care îndeplinesc condițiile de microîntreprindere prevăzute la art. 47 alin. (1) și dacă nu au mai fost plătitoare de impozit pe veniturile microîntreprinderilor ulterior datei de 1 ianuarie 2023, potrivit prevederilor prezentului titlu. (2^1) Microîntreprinderile nu pot opta pentru plata impozitului pe profit în cursul anului fiscal, opțiunea putând fi exercitată începând cu anul fiscal următor, cu excepțiile prevăzute la art. 52 . Opțiunea se comunică organelor fiscale competente, potrivit prevederilor Legii nr. 207/2015 privind Codul de procedură fiscală, cu modificările și completările ulterioare. (2^2) Microîntreprinderile care au desfășurat, până la data de 31 decembrie 2023 inclusiv, activități corespunzătoare codurilor CAEN: 5510 - Hoteluri și alte facilități de cazare similare, 5520 - Facilități de cazare pentru vacanțe și perioade de scurtă durată, 5530 - Parcuri pentru rulote, campinguri și tabere, 5590 - Alte servicii de cazare, 5610 - Restaurante, 5621 - Activități de alimentație (catering) pentru evenimente, 5629 - Alte servicii de alimentație n.c.a., 5630 - Baruri și alte activități de servire a băuturilor aplică condiția de a nu mai fi fost plătitoare de impozit pe veniturile microîntreprinderilor, prevăzută la alin. (2) , începând cu anul fiscal 2024. (2^3) Prin excepție de la prevederile art. 52 , respectiv de la art. 47 alin. (1) și alin. (4) , microîntreprinderea care se află în inactivitate temporară înscrisă în registrul comerțului, potrivit prevederilor legale, continuă să fie plătitoare de impozit pe veniturile microîntreprinderilor pentru întreaga perioadă în care înregistrează această situație de inactivitate. (3) O persoană juridică română care este nou-înființată poate opta să plătească impozit pe veniturile microîntreprinderilor începând cu primul an fiscal, dacă condițiile prevăzute la art. 47 alin. (1) lit. d) și h) sunt îndeplinite la data înregistrării în registrul comerțului, iar cea de la lit. g) în termen de 30 de zile inclusiv de la data înregistrării persoanei juridice respective. (3^1) În sensul prezentului titlu, în cazul în care raportul de muncă este suspendat, potrivit legii, condiția referitoare la deținerea unui salariat se consideră îndeplinită dacă perioada de suspendare este mai mică de 30 de zile și situația este înregistrată pentru prima dată în anul fiscal respectiv. În caz contrar sunt aplicabile, în mod corespunzător, dispozițiile art. 52 alin. (2) . (3^2) O microîntreprindere care s-a aflat în inactivitate temporară înscrisă în registrul comerțului, potrivit prevederilor legale, continuă să fie plătitoare de impozit pe veniturile microîntreprinderilor de la data înscrierii în registrul comerțului a mențiunii de reluare a activității, dacă îndeplinește condițiile prevăzute la art. 47 alin. (1) lit. d) , h) și i) , iar pe cea de la lit. g) în termen de 30 de zile inclusiv de la data înregistrării mențiunii în Registrul Comerțului. (4) Abrogat. (5) Abrogat. (5^1) Abrogat. (5^2) Abrogat. (6) Abrogat. (7) Abrogat. (8) Abrogat.",
+        "text_sha256": "cf4b0fc71b55ff0e468fbcba6d0ee0e7d39f39a86521553fa88c139f333b953f",
+        "paragraphs": {
+          "1": {
+            "text": "Impozitul reglementat de prezentul titlu este opțional.",
+            "text_sha256": "07a5e6db6275560354ebc16de48f87f540e529e333eede30f3bace8ee8159593",
+            "repealed": false
+          },
+          "2": {
+            "text": "Persoanele juridice române pot opta să aplice impozitul reglementat de prezentul titlu începând cu anul fiscal următor celui în care îndeplinesc condițiile de microîntreprindere prevăzute la art. 47 alin. (1) și dacă nu au mai fost plătitoare de impozit pe veniturile microîntreprinderilor ulterior datei de 1 ianuarie 2023, potrivit prevederilor prezentului titlu.",
+            "text_sha256": "62cc8fbcbd951b57e38cbdaa18b97093a772708e79c690635ff58a14cf983cd7",
+            "repealed": false
+          },
+          "2^1": {
+            "text": "Microîntreprinderile nu pot opta pentru plata impozitului pe profit în cursul anului fiscal, opțiunea putând fi exercitată începând cu anul fiscal următor, cu excepțiile prevăzute la art. 52 . Opțiunea se comunică organelor fiscale competente, potrivit prevederilor Legii nr. 207/2015 privind Codul de procedură fiscală, cu modificările și completările ulterioare.",
+            "text_sha256": "33627e15790f9a78c313f50df30541303acd1a1668ef1f16c3f559c51d081985",
+            "repealed": false
+          },
+          "2^2": {
+            "text": "Microîntreprinderile care au desfășurat, până la data de 31 decembrie 2023 inclusiv, activități corespunzătoare codurilor CAEN: 5510 - Hoteluri și alte facilități de cazare similare, 5520 - Facilități de cazare pentru vacanțe și perioade de scurtă durată, 5530 - Parcuri pentru rulote, campinguri și tabere, 5590 - Alte servicii de cazare, 5610 - Restaurante, 5621 - Activități de alimentație (catering) pentru evenimente, 5629 - Alte servicii de alimentație n.c.a., 5630 - Baruri și alte activități de servire a băuturilor aplică condiția de a nu mai fi fost plătitoare de impozit pe veniturile microîntreprinderilor, prevăzută la alin. (2) , începând cu anul fiscal 2024.",
+            "text_sha256": "2bccb0552f603e4699cff19cbe781ee250c31f70891ce94b9b408f26b7a64670",
+            "repealed": false
+          },
+          "2^3": {
+            "text": "Prin excepție de la prevederile art. 52 , respectiv de la art. 47 alin. (1) și alin. (4) , microîntreprinderea care se află în inactivitate temporară înscrisă în registrul comerțului, potrivit prevederilor legale, continuă să fie plătitoare de impozit pe veniturile microîntreprinderilor pentru întreaga perioadă în care înregistrează această situație de inactivitate.",
+            "text_sha256": "32740256de299d97e6191387167d48ebbccef3176c5c68df72dd2cdc7399880a",
+            "repealed": false
+          },
+          "3": {
+            "text": "O persoană juridică română care este nou-înființată poate opta să plătească impozit pe veniturile microîntreprinderilor începând cu primul an fiscal, dacă condițiile prevăzute la art. 47 alin. (1) lit. d) și h) sunt îndeplinite la data înregistrării în registrul comerțului, iar cea de la lit. g) în termen de 30 de zile inclusiv de la data înregistrării persoanei juridice respective.",
+            "text_sha256": "bf0df17b01a1336f34728a363d315ee16077b64808abd5fe95f42a6631dcd295",
+            "repealed": false
+          },
+          "3^1": {
+            "text": "În sensul prezentului titlu, în cazul în care raportul de muncă este suspendat, potrivit legii, condiția referitoare la deținerea unui salariat se consideră îndeplinită dacă perioada de suspendare este mai mică de 30 de zile și situația este înregistrată pentru prima dată în anul fiscal respectiv. În caz contrar sunt aplicabile, în mod corespunzător, dispozițiile art. 52 alin. (2) .",
+            "text_sha256": "3eef52658822edd0af26eeb38113c449cee96b162fce4eaa402445bb8a98f77b",
+            "repealed": false
+          },
+          "3^2": {
+            "text": "O microîntreprindere care s-a aflat în inactivitate temporară înscrisă în registrul comerțului, potrivit prevederilor legale, continuă să fie plătitoare de impozit pe veniturile microîntreprinderilor de la data înscrierii în registrul comerțului a mențiunii de reluare a activității, dacă îndeplinește condițiile prevăzute la art. 47 alin. (1) lit. d) , h) și i) , iar pe cea de la lit. g) în termen de 30 de zile inclusiv de la data înregistrării mențiunii în Registrul Comerțului.",
+            "text_sha256": "f19f7e6c0148aa4f6e49bf12cd11e05c626a8bbc60775af0d4d64dba4523b458",
+            "repealed": false
+          },
+          "4": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "5": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "5^1": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "5^2": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "6": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "7": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "8": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          }
+        }
+      },
+      "52": {
+        "heading": "Reguli de ieșire din sistemul de impunere pe veniturile microîntreprinderilor în cursul anului",
+        "repealed": false,
+        "amendment_dates": [
+          "2023-01-01",
+          "2024-01-01",
+          "2024-03-29",
+          "2025-01-01"
+        ],
+        "text": "Reguli de ieșire din sistemul de impunere pe veniturile microîntreprinderilor în cursul anului (1) Dacă în cursul unui an fiscal o microîntreprindere realizează venituri mai mari de 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026, aceasta datorează impozit pe profit începând cu trimestrul în care s-a depășit această limită, fără posibilitatea de a mai opta pentru perioada următoare să aplice prevederile prezentului titlu. (2) În cazul în care, în cursul unui an fiscal, o microîntreprindere nu mai îndeplinește condiția prevăzută la art. 47 alin. (1) lit. g) și/sau nu a depus în termen situațiile financiare anuale pentru exercițiul financiar precedent anului fiscal respectiv, dacă avea această obligație potrivit legii, microîntreprinderea datorează impozit pe profit începând cu trimestrul în care nu mai este îndeplinită oricare dintre aceste condiții. (3) Prin excepție de la prevederile alin. (2) , pentru o microîntreprindere cu un singur salariat, al cărui raport de muncă încetează, condiția prevăzută la art. 47 alin. (1) lit. g) se consideră îndeplinită dacă, în termen de 30 de zile de la încetarea raportului de muncă, este angajat un nou salariat cu contract individual de muncă pe durată nedeterminată sau pe durată determinată pe o perioadă de cel puțin 12 luni. (4) Microîntreprinderile care în cursul unui trimestru încep să desfășoare activități dintre cele prevăzute de art. 47 alin. (3) lit. f)-i) datorează impozit pe profit începând cu trimestrul respectiv. (5) Limitele fiscale prevăzute la art. 51 alin. (1) , (4^1) și (4^2) , precum și alin. (1) al prezentului articol se verifică pe baza veniturilor înregistrate cumulat de la începutul anului fiscal. Cursul de schimb pentru determinarea echivalentului în euro este cel valabil la închiderea exercițiului financiar precedent. (5^1) În cazul microîntreprinderii care, în cursul anului, se găsește în situația prevăzută la art. 47 alin. (1^1) , suplimentar față de regulile prevăzute la alin. (5) , limita fiscală privitoare la plafonul de 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026, prevăzută la alin. (1) , se verifică luând în calcul veniturile acesteia cumulate cu veniturile întreprinderilor legate. (5^2) În aplicarea prevederilor alin. (5^1) , împreună cu veniturile întreprinderilor legate cu microîntreprinderea care se găsește în situația prevăzută la art. 47 alin. (1^1) lit. d) se cumulează și o pătrime din norma anuală de venit stabilită/ajustată/redusă pentru anul fiscal curent a persoanelor fizice autorizate/întreprinderilor individuale/întreprinderilor familiale/altor forme de organizare a unei activități economice fără personalitate juridică, autorizate potrivit legilor în vigoare, care datorează impozit pe baza normei anuale de venit, potrivit prevederilor titlului IV . (6) Calculul și plata impozitului pe profit de către microîntreprinderile care se încadrează în prevederile alin. (1) , (2) , (4) și (7) se efectuează luând în considerare veniturile și cheltuielile realizate începând cu trimestrul respectiv. (7) În situația în care, în cursul anului fiscal, oricare dintre asociații/acționarii unei microîntreprinderi deține, în mod direct sau indirect, peste 25% din valoarea/numărul titlurilor de participare sau al drepturilor de vot și la alte microîntreprinderi, asociații/acționarii trebuie să stabilească microîntreprinderea/ microîntreprinderile care iese/ies de sub incidența prezentului titlu și care urmează să aplice prevederile titlului II începând cu trimestrul în care se înregistrează situația respectivă, astfel încât condiția de deținere a unei singure microîntreprinderi să fie îndeplinită. Ieșirea din sistemul de impunere pe veniturile microîntreprinderilor se comunică organului fiscal competent, potrivit prevederilor Legii nr. 207/2015, cu modificările și completările ulterioare.",
+        "text_sha256": "ec6bede84daf30772427c42812aa012841f0613dbbb31bb5da08ba9afb66ae3a",
+        "paragraphs": {
+          "1": {
+            "text": "Dacă în cursul unui an fiscal o microîntreprindere realizează venituri mai mari de 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026, aceasta datorează impozit pe profit începând cu trimestrul în care s-a depășit această limită, fără posibilitatea de a mai opta pentru perioada următoare să aplice prevederile prezentului titlu.",
+            "text_sha256": "d80d81d3df055dcc64f2508559c769f0b7fe4ba09a2ebab3a7086a4033fea065",
+            "repealed": false
+          },
+          "2": {
+            "text": "În cazul în care, în cursul unui an fiscal, o microîntreprindere nu mai îndeplinește condiția prevăzută la art. 47 alin. (1) lit. g) și/sau nu a depus în termen situațiile financiare anuale pentru exercițiul financiar precedent anului fiscal respectiv, dacă avea această obligație potrivit legii, microîntreprinderea datorează impozit pe profit începând cu trimestrul în care nu mai este îndeplinită oricare dintre aceste condiții.",
+            "text_sha256": "1650e24b2b83d3fb613b9992ca5339fe1a087696bb6a8f78d4cf109ea114b3aa",
+            "repealed": false
+          },
+          "3": {
+            "text": "Prin excepție de la prevederile alin. (2) , pentru o microîntreprindere cu un singur salariat, al cărui raport de muncă încetează, condiția prevăzută la art. 47 alin. (1) lit. g) se consideră îndeplinită dacă, în termen de 30 de zile de la încetarea raportului de muncă, este angajat un nou salariat cu contract individual de muncă pe durată nedeterminată sau pe durată determinată pe o perioadă de cel puțin 12 luni.",
+            "text_sha256": "a37acd1d60e1bbbc0bd33e9357e7ae9686d9415675e6791003fcedde332f59a7",
+            "repealed": false
+          },
+          "4": {
+            "text": "Microîntreprinderile care în cursul unui trimestru încep să desfășoare activități dintre cele prevăzute de art. 47 alin. (3) lit. f)-i) datorează impozit pe profit începând cu trimestrul respectiv.",
+            "text_sha256": "b05d25df15fc2d37d3fc9f444206440785d1e78c5faa41f9444a0aad746efd67",
+            "repealed": false
+          },
+          "5": {
+            "text": "Limitele fiscale prevăzute la art. 51 alin. (1) , (4^1) și (4^2) , precum și alin. (1) al prezentului articol se verifică pe baza veniturilor înregistrate cumulat de la începutul anului fiscal. Cursul de schimb pentru determinarea echivalentului în euro este cel valabil la închiderea exercițiului financiar precedent.",
+            "text_sha256": "f3ab44ca92465b305e8fe32bdb4e0a7ec4c74f6ea3ad2189339520f558affcdf",
+            "repealed": false
+          },
+          "5^1": {
+            "text": "În cazul microîntreprinderii care, în cursul anului, se găsește în situația prevăzută la art. 47 alin. (1^1) , suplimentar față de regulile prevăzute la alin. (5) , limita fiscală privitoare la plafonul de 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026, prevăzută la alin. (1) , se verifică luând în calcul veniturile acesteia cumulate cu veniturile întreprinderilor legate.",
+            "text_sha256": "527cb025f48d1b63e65d4d2acbd60cff12e8005bdb47130e5a367bb472e5fdad",
+            "repealed": false
+          },
+          "5^2": {
+            "text": "În aplicarea prevederilor alin. (5^1) , împreună cu veniturile întreprinderilor legate cu microîntreprinderea care se găsește în situația prevăzută la art. 47 alin. (1^1) lit. d) se cumulează și o pătrime din norma anuală de venit stabilită/ajustată/redusă pentru anul fiscal curent a persoanelor fizice autorizate/întreprinderilor individuale/întreprinderilor familiale/altor forme de organizare a unei activități economice fără personalitate juridică, autorizate potrivit legilor în vigoare, care datorează impozit pe baza normei anuale de venit, potrivit prevederilor titlului IV .",
+            "text_sha256": "c49b42adcc1465deccd46fefe83c8d70182e0e9ea73010aaf6e948fa404d679d",
+            "repealed": false
+          },
+          "6": {
+            "text": "Calculul și plata impozitului pe profit de către microîntreprinderile care se încadrează în prevederile alin. (1) , (2) , (4) și (7) se efectuează luând în considerare veniturile și cheltuielile realizate începând cu trimestrul respectiv.",
+            "text_sha256": "b39554b1925795be2ccd42e8c54f83f9433cec979a1f1b7c7a4266a19c9b6ab5",
+            "repealed": false
+          },
+          "7": {
+            "text": "În situația în care, în cursul anului fiscal, oricare dintre asociații/acționarii unei microîntreprinderi deține, în mod direct sau indirect, peste 25% din valoarea/numărul titlurilor de participare sau al drepturilor de vot și la alte microîntreprinderi, asociații/acționarii trebuie să stabilească microîntreprinderea/ microîntreprinderile care iese/ies de sub incidența prezentului titlu și care urmează să aplice prevederile titlului II începând cu trimestrul în care se înregistrează situația respectivă, astfel încât condiția de deținere a unei singure microîntreprinderi să fie îndeplinită. Ieșirea din sistemul de impunere pe veniturile microîntreprinderilor se comunică organului fiscal competent, potrivit prevederilor Legii nr. 207/2015, cu modificările și completările ulterioare.",
+            "text_sha256": "d2c8ffbd7cadc7c53ab087235ef7b181ef11a9c7bb880a033ff6325c6a95c74b",
+            "repealed": false
+          }
+        }
+      },
       "67": {
         "heading": "Definirea veniturilor din activități independente",
         "repealed": false,
@@ -778,6 +925,153 @@
       "68^3"
     ],
     "articles": {
+      "48": {
+        "heading": "Reguli de aplicare a sistemului de impunere pe veniturile microîntreprinderii",
+        "repealed": false,
+        "amendment_dates": [
+          "2018-01-01",
+          "2023-01-01",
+          "2024-01-01"
+        ],
+        "text": "Reguli de aplicare a sistemului de impunere pe veniturile microîntreprinderii (1) Impozitul reglementat de prezentul titlu este opțional. (2) Persoanele juridice române pot opta să aplice impozitul reglementat de prezentul titlu începând cu anul fiscal următor celui în care îndeplinesc condițiile de microîntreprindere prevăzute la art. 47 alin. (1) și dacă nu au mai fost plătitoare de impozit pe veniturile microîntreprinderilor ulterior datei de 1 ianuarie 2023, potrivit prevederilor prezentului titlu. (2^1) Microîntreprinderile nu pot opta pentru plata impozitului pe profit în cursul anului fiscal, opțiunea putând fi exercitată începând cu anul fiscal următor, cu excepțiile prevăzute la art. 52 . Opțiunea se comunică organelor fiscale competente, potrivit prevederilor Legii nr. 207/2015 privind Codul de procedură fiscală, cu modificările și completările ulterioare. (2^2) Microîntreprinderile care au desfășurat, până la data de 31 decembrie 2023 inclusiv, activități corespunzătoare codurilor CAEN: 5510 - Hoteluri și alte facilități de cazare similare, 5520 - Facilități de cazare pentru vacanțe și perioade de scurtă durată, 5530 - Parcuri pentru rulote, campinguri și tabere, 5590 - Alte servicii de cazare, 5610 - Restaurante, 5621 - Activități de alimentație (catering) pentru evenimente, 5629 - Alte servicii de alimentație n.c.a., 5630 - Baruri și alte activități de servire a băuturilor aplică condiția de a nu mai fi fost plătitoare de impozit pe veniturile microîntreprinderilor, prevăzută la alin. (2) , începând cu anul fiscal 2024. (2^3) Prin excepție de la prevederile art. 52 , respectiv de la art. 47 alin. (1) și alin. (4) , microîntreprinderea care se află în inactivitate temporară înscrisă în registrul comerțului, potrivit prevederilor legale, continuă să fie plătitoare de impozit pe veniturile microîntreprinderilor pentru întreaga perioadă în care înregistrează această situație de inactivitate. (3) O persoană juridică română care este nou-înființată poate opta să plătească impozit pe veniturile microîntreprinderilor începând cu primul an fiscal, dacă condițiile prevăzute la art. 47 alin. (1) lit. d) și h) sunt îndeplinite la data înregistrării în registrul comerțului, iar cea de la lit. g) în termen de 30 de zile inclusiv de la data înregistrării persoanei juridice respective. (3^1) În sensul prezentului titlu, în cazul în care raportul de muncă este suspendat, potrivit legii, condiția referitoare la deținerea unui salariat se consideră îndeplinită dacă perioada de suspendare este mai mică de 30 de zile și situația este înregistrată pentru prima dată în anul fiscal respectiv. În caz contrar sunt aplicabile, în mod corespunzător, dispozițiile art. 52 alin. (2) . (3^2) O microîntreprindere care s-a aflat în inactivitate temporară înscrisă în registrul comerțului, potrivit prevederilor legale, continuă să fie plătitoare de impozit pe veniturile microîntreprinderilor de la data înscrierii în registrul comerțului a mențiunii de reluare a activității, dacă îndeplinește condițiile prevăzute la art. 47 alin. (1) lit. d) , h) și i) , iar pe cea de la lit. g) în termen de 30 de zile inclusiv de la data înregistrării mențiunii în Registrul Comerțului. (4) Abrogat. (5) Abrogat. (5^1) Abrogat. (5^2) Abrogat. (6) Abrogat. (7) Abrogat. (8) Abrogat.",
+        "text_sha256": "cf4b0fc71b55ff0e468fbcba6d0ee0e7d39f39a86521553fa88c139f333b953f",
+        "paragraphs": {
+          "1": {
+            "text": "Impozitul reglementat de prezentul titlu este opțional.",
+            "text_sha256": "07a5e6db6275560354ebc16de48f87f540e529e333eede30f3bace8ee8159593",
+            "repealed": false
+          },
+          "2": {
+            "text": "Persoanele juridice române pot opta să aplice impozitul reglementat de prezentul titlu începând cu anul fiscal următor celui în care îndeplinesc condițiile de microîntreprindere prevăzute la art. 47 alin. (1) și dacă nu au mai fost plătitoare de impozit pe veniturile microîntreprinderilor ulterior datei de 1 ianuarie 2023, potrivit prevederilor prezentului titlu.",
+            "text_sha256": "62cc8fbcbd951b57e38cbdaa18b97093a772708e79c690635ff58a14cf983cd7",
+            "repealed": false
+          },
+          "2^1": {
+            "text": "Microîntreprinderile nu pot opta pentru plata impozitului pe profit în cursul anului fiscal, opțiunea putând fi exercitată începând cu anul fiscal următor, cu excepțiile prevăzute la art. 52 . Opțiunea se comunică organelor fiscale competente, potrivit prevederilor Legii nr. 207/2015 privind Codul de procedură fiscală, cu modificările și completările ulterioare.",
+            "text_sha256": "33627e15790f9a78c313f50df30541303acd1a1668ef1f16c3f559c51d081985",
+            "repealed": false
+          },
+          "2^2": {
+            "text": "Microîntreprinderile care au desfășurat, până la data de 31 decembrie 2023 inclusiv, activități corespunzătoare codurilor CAEN: 5510 - Hoteluri și alte facilități de cazare similare, 5520 - Facilități de cazare pentru vacanțe și perioade de scurtă durată, 5530 - Parcuri pentru rulote, campinguri și tabere, 5590 - Alte servicii de cazare, 5610 - Restaurante, 5621 - Activități de alimentație (catering) pentru evenimente, 5629 - Alte servicii de alimentație n.c.a., 5630 - Baruri și alte activități de servire a băuturilor aplică condiția de a nu mai fi fost plătitoare de impozit pe veniturile microîntreprinderilor, prevăzută la alin. (2) , începând cu anul fiscal 2024.",
+            "text_sha256": "2bccb0552f603e4699cff19cbe781ee250c31f70891ce94b9b408f26b7a64670",
+            "repealed": false
+          },
+          "2^3": {
+            "text": "Prin excepție de la prevederile art. 52 , respectiv de la art. 47 alin. (1) și alin. (4) , microîntreprinderea care se află în inactivitate temporară înscrisă în registrul comerțului, potrivit prevederilor legale, continuă să fie plătitoare de impozit pe veniturile microîntreprinderilor pentru întreaga perioadă în care înregistrează această situație de inactivitate.",
+            "text_sha256": "32740256de299d97e6191387167d48ebbccef3176c5c68df72dd2cdc7399880a",
+            "repealed": false
+          },
+          "3": {
+            "text": "O persoană juridică română care este nou-înființată poate opta să plătească impozit pe veniturile microîntreprinderilor începând cu primul an fiscal, dacă condițiile prevăzute la art. 47 alin. (1) lit. d) și h) sunt îndeplinite la data înregistrării în registrul comerțului, iar cea de la lit. g) în termen de 30 de zile inclusiv de la data înregistrării persoanei juridice respective.",
+            "text_sha256": "bf0df17b01a1336f34728a363d315ee16077b64808abd5fe95f42a6631dcd295",
+            "repealed": false
+          },
+          "3^1": {
+            "text": "În sensul prezentului titlu, în cazul în care raportul de muncă este suspendat, potrivit legii, condiția referitoare la deținerea unui salariat se consideră îndeplinită dacă perioada de suspendare este mai mică de 30 de zile și situația este înregistrată pentru prima dată în anul fiscal respectiv. În caz contrar sunt aplicabile, în mod corespunzător, dispozițiile art. 52 alin. (2) .",
+            "text_sha256": "3eef52658822edd0af26eeb38113c449cee96b162fce4eaa402445bb8a98f77b",
+            "repealed": false
+          },
+          "3^2": {
+            "text": "O microîntreprindere care s-a aflat în inactivitate temporară înscrisă în registrul comerțului, potrivit prevederilor legale, continuă să fie plătitoare de impozit pe veniturile microîntreprinderilor de la data înscrierii în registrul comerțului a mențiunii de reluare a activității, dacă îndeplinește condițiile prevăzute la art. 47 alin. (1) lit. d) , h) și i) , iar pe cea de la lit. g) în termen de 30 de zile inclusiv de la data înregistrării mențiunii în Registrul Comerțului.",
+            "text_sha256": "f19f7e6c0148aa4f6e49bf12cd11e05c626a8bbc60775af0d4d64dba4523b458",
+            "repealed": false
+          },
+          "4": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "5": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "5^1": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "5^2": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "6": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "7": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "8": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          }
+        }
+      },
+      "52": {
+        "heading": "Reguli de ieșire din sistemul de impunere pe veniturile microîntreprinderilor în cursul anului",
+        "repealed": false,
+        "amendment_dates": [
+          "2023-01-01",
+          "2024-01-01",
+          "2024-03-29",
+          "2025-01-01"
+        ],
+        "text": "Reguli de ieșire din sistemul de impunere pe veniturile microîntreprinderilor în cursul anului (1) Dacă în cursul unui an fiscal o microîntreprindere realizează venituri mai mari de 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026, aceasta datorează impozit pe profit începând cu trimestrul în care s-a depășit această limită, fără posibilitatea de a mai opta pentru perioada următoare să aplice prevederile prezentului titlu. (2) În cazul în care, în cursul unui an fiscal, o microîntreprindere nu mai îndeplinește condiția prevăzută la art. 47 alin. (1) lit. g) și/sau nu a depus în termen situațiile financiare anuale pentru exercițiul financiar precedent anului fiscal respectiv, dacă avea această obligație potrivit legii, microîntreprinderea datorează impozit pe profit începând cu trimestrul în care nu mai este îndeplinită oricare dintre aceste condiții. (3) Prin excepție de la prevederile alin. (2) , pentru o microîntreprindere cu un singur salariat, al cărui raport de muncă încetează, condiția prevăzută la art. 47 alin. (1) lit. g) se consideră îndeplinită dacă, în termen de 30 de zile de la încetarea raportului de muncă, este angajat un nou salariat cu contract individual de muncă pe durată nedeterminată sau pe durată determinată pe o perioadă de cel puțin 12 luni. (4) Microîntreprinderile care în cursul unui trimestru încep să desfășoare activități dintre cele prevăzute de art. 47 alin. (3) lit. f)-i) datorează impozit pe profit începând cu trimestrul respectiv. (5) Limitele fiscale prevăzute la art. 51 alin. (1) , (4^1) și (4^2) , precum și alin. (1) al prezentului articol se verifică pe baza veniturilor înregistrate cumulat de la începutul anului fiscal. Cursul de schimb pentru determinarea echivalentului în euro este cel valabil la închiderea exercițiului financiar precedent. (5^1) În cazul microîntreprinderii care, în cursul anului, se găsește în situația prevăzută la art. 47 alin. (1^1) , suplimentar față de regulile prevăzute la alin. (5) , limita fiscală privitoare la plafonul de 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026, prevăzută la alin. (1) , se verifică luând în calcul veniturile acesteia cumulate cu veniturile întreprinderilor legate. (5^2) În aplicarea prevederilor alin. (5^1) , împreună cu veniturile întreprinderilor legate cu microîntreprinderea care se găsește în situația prevăzută la art. 47 alin. (1^1) lit. d) se cumulează și o pătrime din norma anuală de venit stabilită/ajustată/redusă pentru anul fiscal curent a persoanelor fizice autorizate/întreprinderilor individuale/întreprinderilor familiale/altor forme de organizare a unei activități economice fără personalitate juridică, autorizate potrivit legilor în vigoare, care datorează impozit pe baza normei anuale de venit, potrivit prevederilor titlului IV . (6) Calculul și plata impozitului pe profit de către microîntreprinderile care se încadrează în prevederile alin. (1) , (2) , (4) și (7) se efectuează luând în considerare veniturile și cheltuielile realizate începând cu trimestrul respectiv. (7) În situația în care, în cursul anului fiscal, oricare dintre asociații/acționarii unei microîntreprinderi deține, în mod direct sau indirect, peste 25% din valoarea/numărul titlurilor de participare sau al drepturilor de vot și la alte microîntreprinderi, asociații/acționarii trebuie să stabilească microîntreprinderea/ microîntreprinderile care iese/ies de sub incidența prezentului titlu și care urmează să aplice prevederile titlului II începând cu trimestrul în care se înregistrează situația respectivă, astfel încât condiția de deținere a unei singure microîntreprinderi să fie îndeplinită. Ieșirea din sistemul de impunere pe veniturile microîntreprinderilor se comunică organului fiscal competent, potrivit prevederilor Legii nr. 207/2015, cu modificările și completările ulterioare.",
+        "text_sha256": "ec6bede84daf30772427c42812aa012841f0613dbbb31bb5da08ba9afb66ae3a",
+        "paragraphs": {
+          "1": {
+            "text": "Dacă în cursul unui an fiscal o microîntreprindere realizează venituri mai mari de 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026, aceasta datorează impozit pe profit începând cu trimestrul în care s-a depășit această limită, fără posibilitatea de a mai opta pentru perioada următoare să aplice prevederile prezentului titlu.",
+            "text_sha256": "d80d81d3df055dcc64f2508559c769f0b7fe4ba09a2ebab3a7086a4033fea065",
+            "repealed": false
+          },
+          "2": {
+            "text": "În cazul în care, în cursul unui an fiscal, o microîntreprindere nu mai îndeplinește condiția prevăzută la art. 47 alin. (1) lit. g) și/sau nu a depus în termen situațiile financiare anuale pentru exercițiul financiar precedent anului fiscal respectiv, dacă avea această obligație potrivit legii, microîntreprinderea datorează impozit pe profit începând cu trimestrul în care nu mai este îndeplinită oricare dintre aceste condiții.",
+            "text_sha256": "1650e24b2b83d3fb613b9992ca5339fe1a087696bb6a8f78d4cf109ea114b3aa",
+            "repealed": false
+          },
+          "3": {
+            "text": "Prin excepție de la prevederile alin. (2) , pentru o microîntreprindere cu un singur salariat, al cărui raport de muncă încetează, condiția prevăzută la art. 47 alin. (1) lit. g) se consideră îndeplinită dacă, în termen de 30 de zile de la încetarea raportului de muncă, este angajat un nou salariat cu contract individual de muncă pe durată nedeterminată sau pe durată determinată pe o perioadă de cel puțin 12 luni.",
+            "text_sha256": "a37acd1d60e1bbbc0bd33e9357e7ae9686d9415675e6791003fcedde332f59a7",
+            "repealed": false
+          },
+          "4": {
+            "text": "Microîntreprinderile care în cursul unui trimestru încep să desfășoare activități dintre cele prevăzute de art. 47 alin. (3) lit. f)-i) datorează impozit pe profit începând cu trimestrul respectiv.",
+            "text_sha256": "b05d25df15fc2d37d3fc9f444206440785d1e78c5faa41f9444a0aad746efd67",
+            "repealed": false
+          },
+          "5": {
+            "text": "Limitele fiscale prevăzute la art. 51 alin. (1) , (4^1) și (4^2) , precum și alin. (1) al prezentului articol se verifică pe baza veniturilor înregistrate cumulat de la începutul anului fiscal. Cursul de schimb pentru determinarea echivalentului în euro este cel valabil la închiderea exercițiului financiar precedent.",
+            "text_sha256": "f3ab44ca92465b305e8fe32bdb4e0a7ec4c74f6ea3ad2189339520f558affcdf",
+            "repealed": false
+          },
+          "5^1": {
+            "text": "În cazul microîntreprinderii care, în cursul anului, se găsește în situația prevăzută la art. 47 alin. (1^1) , suplimentar față de regulile prevăzute la alin. (5) , limita fiscală privitoare la plafonul de 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026, prevăzută la alin. (1) , se verifică luând în calcul veniturile acesteia cumulate cu veniturile întreprinderilor legate.",
+            "text_sha256": "527cb025f48d1b63e65d4d2acbd60cff12e8005bdb47130e5a367bb472e5fdad",
+            "repealed": false
+          },
+          "5^2": {
+            "text": "În aplicarea prevederilor alin. (5^1) , împreună cu veniturile întreprinderilor legate cu microîntreprinderea care se găsește în situația prevăzută la art. 47 alin. (1^1) lit. d) se cumulează și o pătrime din norma anuală de venit stabilită/ajustată/redusă pentru anul fiscal curent a persoanelor fizice autorizate/întreprinderilor individuale/întreprinderilor familiale/altor forme de organizare a unei activități economice fără personalitate juridică, autorizate potrivit legilor în vigoare, care datorează impozit pe baza normei anuale de venit, potrivit prevederilor titlului IV .",
+            "text_sha256": "c49b42adcc1465deccd46fefe83c8d70182e0e9ea73010aaf6e948fa404d679d",
+            "repealed": false
+          },
+          "6": {
+            "text": "Calculul și plata impozitului pe profit de către microîntreprinderile care se încadrează în prevederile alin. (1) , (2) , (4) și (7) se efectuează luând în considerare veniturile și cheltuielile realizate începând cu trimestrul respectiv.",
+            "text_sha256": "b39554b1925795be2ccd42e8c54f83f9433cec979a1f1b7c7a4266a19c9b6ab5",
+            "repealed": false
+          },
+          "7": {
+            "text": "În situația în care, în cursul anului fiscal, oricare dintre asociații/acționarii unei microîntreprinderi deține, în mod direct sau indirect, peste 25% din valoarea/numărul titlurilor de participare sau al drepturilor de vot și la alte microîntreprinderi, asociații/acționarii trebuie să stabilească microîntreprinderea/ microîntreprinderile care iese/ies de sub incidența prezentului titlu și care urmează să aplice prevederile titlului II începând cu trimestrul în care se înregistrează situația respectivă, astfel încât condiția de deținere a unei singure microîntreprinderi să fie îndeplinită. Ieșirea din sistemul de impunere pe veniturile microîntreprinderilor se comunică organului fiscal competent, potrivit prevederilor Legii nr. 207/2015, cu modificările și completările ulterioare.",
+            "text_sha256": "d2c8ffbd7cadc7c53ab087235ef7b181ef11a9c7bb880a033ff6325c6a95c74b",
+            "repealed": false
+          }
+        }
+      },
       "67": {
         "heading": "Definirea veniturilor din activități independente",
         "repealed": false,
@@ -1545,6 +1839,153 @@
       "68^3"
     ],
     "articles": {
+      "48": {
+        "heading": "Reguli de aplicare a sistemului de impunere pe veniturile microîntreprinderii",
+        "repealed": false,
+        "amendment_dates": [
+          "2018-01-01",
+          "2023-01-01",
+          "2024-01-01"
+        ],
+        "text": "Reguli de aplicare a sistemului de impunere pe veniturile microîntreprinderii (1) Impozitul reglementat de prezentul titlu este opțional. (2) Persoanele juridice române pot opta să aplice impozitul reglementat de prezentul titlu începând cu anul fiscal următor celui în care îndeplinesc condițiile de microîntreprindere prevăzute la art. 47 alin. (1) și dacă nu au mai fost plătitoare de impozit pe veniturile microîntreprinderilor ulterior datei de 1 ianuarie 2023, potrivit prevederilor prezentului titlu. (2^1) Microîntreprinderile nu pot opta pentru plata impozitului pe profit în cursul anului fiscal, opțiunea putând fi exercitată începând cu anul fiscal următor, cu excepțiile prevăzute la art. 52 . Opțiunea se comunică organelor fiscale competente, potrivit prevederilor Legii nr. 207/2015 privind Codul de procedură fiscală, cu modificările și completările ulterioare. (2^2) Microîntreprinderile care au desfășurat, până la data de 31 decembrie 2023 inclusiv, activități corespunzătoare codurilor CAEN: 5510 - Hoteluri și alte facilități de cazare similare, 5520 - Facilități de cazare pentru vacanțe și perioade de scurtă durată, 5530 - Parcuri pentru rulote, campinguri și tabere, 5590 - Alte servicii de cazare, 5610 - Restaurante, 5621 - Activități de alimentație (catering) pentru evenimente, 5629 - Alte servicii de alimentație n.c.a., 5630 - Baruri și alte activități de servire a băuturilor aplică condiția de a nu mai fi fost plătitoare de impozit pe veniturile microîntreprinderilor, prevăzută la alin. (2) , începând cu anul fiscal 2024. (2^3) Prin excepție de la prevederile art. 52 , respectiv de la art. 47 alin. (1) și alin. (4) , microîntreprinderea care se află în inactivitate temporară înscrisă în registrul comerțului, potrivit prevederilor legale, continuă să fie plătitoare de impozit pe veniturile microîntreprinderilor pentru întreaga perioadă în care înregistrează această situație de inactivitate. (3) O persoană juridică română care este nou-înființată poate opta să plătească impozit pe veniturile microîntreprinderilor începând cu primul an fiscal, dacă condițiile prevăzute la art. 47 alin. (1) lit. d) și h) sunt îndeplinite la data înregistrării în registrul comerțului, iar cea de la lit. g) în termen de 30 de zile inclusiv de la data înregistrării persoanei juridice respective. (3^1) În sensul prezentului titlu, în cazul în care raportul de muncă este suspendat, potrivit legii, condiția referitoare la deținerea unui salariat se consideră îndeplinită dacă perioada de suspendare este mai mică de 30 de zile și situația este înregistrată pentru prima dată în anul fiscal respectiv. În caz contrar sunt aplicabile, în mod corespunzător, dispozițiile art. 52 alin. (2) . (3^2) O microîntreprindere care s-a aflat în inactivitate temporară înscrisă în registrul comerțului, potrivit prevederilor legale, continuă să fie plătitoare de impozit pe veniturile microîntreprinderilor de la data înscrierii în registrul comerțului a mențiunii de reluare a activității, dacă îndeplinește condițiile prevăzute la art. 47 alin. (1) lit. d) , h) și i) , iar pe cea de la lit. g) în termen de 30 de zile inclusiv de la data înregistrării mențiunii în Registrul Comerțului. (4) Abrogat. (5) Abrogat. (5^1) Abrogat. (5^2) Abrogat. (6) Abrogat. (7) Abrogat. (8) Abrogat.",
+        "text_sha256": "cf4b0fc71b55ff0e468fbcba6d0ee0e7d39f39a86521553fa88c139f333b953f",
+        "paragraphs": {
+          "1": {
+            "text": "Impozitul reglementat de prezentul titlu este opțional.",
+            "text_sha256": "07a5e6db6275560354ebc16de48f87f540e529e333eede30f3bace8ee8159593",
+            "repealed": false
+          },
+          "2": {
+            "text": "Persoanele juridice române pot opta să aplice impozitul reglementat de prezentul titlu începând cu anul fiscal următor celui în care îndeplinesc condițiile de microîntreprindere prevăzute la art. 47 alin. (1) și dacă nu au mai fost plătitoare de impozit pe veniturile microîntreprinderilor ulterior datei de 1 ianuarie 2023, potrivit prevederilor prezentului titlu.",
+            "text_sha256": "62cc8fbcbd951b57e38cbdaa18b97093a772708e79c690635ff58a14cf983cd7",
+            "repealed": false
+          },
+          "2^1": {
+            "text": "Microîntreprinderile nu pot opta pentru plata impozitului pe profit în cursul anului fiscal, opțiunea putând fi exercitată începând cu anul fiscal următor, cu excepțiile prevăzute la art. 52 . Opțiunea se comunică organelor fiscale competente, potrivit prevederilor Legii nr. 207/2015 privind Codul de procedură fiscală, cu modificările și completările ulterioare.",
+            "text_sha256": "33627e15790f9a78c313f50df30541303acd1a1668ef1f16c3f559c51d081985",
+            "repealed": false
+          },
+          "2^2": {
+            "text": "Microîntreprinderile care au desfășurat, până la data de 31 decembrie 2023 inclusiv, activități corespunzătoare codurilor CAEN: 5510 - Hoteluri și alte facilități de cazare similare, 5520 - Facilități de cazare pentru vacanțe și perioade de scurtă durată, 5530 - Parcuri pentru rulote, campinguri și tabere, 5590 - Alte servicii de cazare, 5610 - Restaurante, 5621 - Activități de alimentație (catering) pentru evenimente, 5629 - Alte servicii de alimentație n.c.a., 5630 - Baruri și alte activități de servire a băuturilor aplică condiția de a nu mai fi fost plătitoare de impozit pe veniturile microîntreprinderilor, prevăzută la alin. (2) , începând cu anul fiscal 2024.",
+            "text_sha256": "2bccb0552f603e4699cff19cbe781ee250c31f70891ce94b9b408f26b7a64670",
+            "repealed": false
+          },
+          "2^3": {
+            "text": "Prin excepție de la prevederile art. 52 , respectiv de la art. 47 alin. (1) și alin. (4) , microîntreprinderea care se află în inactivitate temporară înscrisă în registrul comerțului, potrivit prevederilor legale, continuă să fie plătitoare de impozit pe veniturile microîntreprinderilor pentru întreaga perioadă în care înregistrează această situație de inactivitate.",
+            "text_sha256": "32740256de299d97e6191387167d48ebbccef3176c5c68df72dd2cdc7399880a",
+            "repealed": false
+          },
+          "3": {
+            "text": "O persoană juridică română care este nou-înființată poate opta să plătească impozit pe veniturile microîntreprinderilor începând cu primul an fiscal, dacă condițiile prevăzute la art. 47 alin. (1) lit. d) și h) sunt îndeplinite la data înregistrării în registrul comerțului, iar cea de la lit. g) în termen de 30 de zile inclusiv de la data înregistrării persoanei juridice respective.",
+            "text_sha256": "bf0df17b01a1336f34728a363d315ee16077b64808abd5fe95f42a6631dcd295",
+            "repealed": false
+          },
+          "3^1": {
+            "text": "În sensul prezentului titlu, în cazul în care raportul de muncă este suspendat, potrivit legii, condiția referitoare la deținerea unui salariat se consideră îndeplinită dacă perioada de suspendare este mai mică de 30 de zile și situația este înregistrată pentru prima dată în anul fiscal respectiv. În caz contrar sunt aplicabile, în mod corespunzător, dispozițiile art. 52 alin. (2) .",
+            "text_sha256": "3eef52658822edd0af26eeb38113c449cee96b162fce4eaa402445bb8a98f77b",
+            "repealed": false
+          },
+          "3^2": {
+            "text": "O microîntreprindere care s-a aflat în inactivitate temporară înscrisă în registrul comerțului, potrivit prevederilor legale, continuă să fie plătitoare de impozit pe veniturile microîntreprinderilor de la data înscrierii în registrul comerțului a mențiunii de reluare a activității, dacă îndeplinește condițiile prevăzute la art. 47 alin. (1) lit. d) , h) și i) , iar pe cea de la lit. g) în termen de 30 de zile inclusiv de la data înregistrării mențiunii în Registrul Comerțului.",
+            "text_sha256": "f19f7e6c0148aa4f6e49bf12cd11e05c626a8bbc60775af0d4d64dba4523b458",
+            "repealed": false
+          },
+          "4": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "5": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "5^1": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "5^2": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "6": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "7": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          },
+          "8": {
+            "text": "Abrogat.",
+            "text_sha256": "335deb72966eb874eaea272ce056087e8253f8dc7f1bb527fbbdb71402cb3a65",
+            "repealed": true
+          }
+        }
+      },
+      "52": {
+        "heading": "Reguli de ieșire din sistemul de impunere pe veniturile microîntreprinderilor în cursul anului",
+        "repealed": false,
+        "amendment_dates": [
+          "2023-01-01",
+          "2024-01-01",
+          "2024-03-29",
+          "2025-01-01"
+        ],
+        "text": "Reguli de ieșire din sistemul de impunere pe veniturile microîntreprinderilor în cursul anului (1) Dacă în cursul unui an fiscal o microîntreprindere realizează venituri mai mari de 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026, aceasta datorează impozit pe profit începând cu trimestrul în care s-a depășit această limită, fără posibilitatea de a mai opta pentru perioada următoare să aplice prevederile prezentului titlu. (2) În cazul în care, în cursul unui an fiscal, o microîntreprindere nu mai îndeplinește condiția prevăzută la art. 47 alin. (1) lit. g) și/sau nu a depus în termen situațiile financiare anuale pentru exercițiul financiar precedent anului fiscal respectiv, dacă avea această obligație potrivit legii, microîntreprinderea datorează impozit pe profit începând cu trimestrul în care nu mai este îndeplinită oricare dintre aceste condiții. (3) Prin excepție de la prevederile alin. (2) , pentru o microîntreprindere cu un singur salariat, al cărui raport de muncă încetează, condiția prevăzută la art. 47 alin. (1) lit. g) se consideră îndeplinită dacă, în termen de 30 de zile de la încetarea raportului de muncă, este angajat un nou salariat cu contract individual de muncă pe durată nedeterminată sau pe durată determinată pe o perioadă de cel puțin 12 luni. (4) Microîntreprinderile care în cursul unui trimestru încep să desfășoare activități dintre cele prevăzute de art. 47 alin. (3) lit. f)-i) datorează impozit pe profit începând cu trimestrul respectiv. (5) Limitele fiscale prevăzute la art. 51 alin. (1) , (4^1) și (4^2) , precum și alin. (1) al prezentului articol se verifică pe baza veniturilor înregistrate cumulat de la începutul anului fiscal. Cursul de schimb pentru determinarea echivalentului în euro este cel valabil la închiderea exercițiului financiar precedent. (5^1) În cazul microîntreprinderii care, în cursul anului, se găsește în situația prevăzută la art. 47 alin. (1^1) , suplimentar față de regulile prevăzute la alin. (5) , limita fiscală privitoare la plafonul de 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026, prevăzută la alin. (1) , se verifică luând în calcul veniturile acesteia cumulate cu veniturile întreprinderilor legate. (5^2) În aplicarea prevederilor alin. (5^1) , împreună cu veniturile întreprinderilor legate cu microîntreprinderea care se găsește în situația prevăzută la art. 47 alin. (1^1) lit. d) se cumulează și o pătrime din norma anuală de venit stabilită/ajustată/redusă pentru anul fiscal curent a persoanelor fizice autorizate/întreprinderilor individuale/întreprinderilor familiale/altor forme de organizare a unei activități economice fără personalitate juridică, autorizate potrivit legilor în vigoare, care datorează impozit pe baza normei anuale de venit, potrivit prevederilor titlului IV . (6) Calculul și plata impozitului pe profit de către microîntreprinderile care se încadrează în prevederile alin. (1) , (2) , (4) și (7) se efectuează luând în considerare veniturile și cheltuielile realizate începând cu trimestrul respectiv. (7) În situația în care, în cursul anului fiscal, oricare dintre asociații/acționarii unei microîntreprinderi deține, în mod direct sau indirect, peste 25% din valoarea/numărul titlurilor de participare sau al drepturilor de vot și la alte microîntreprinderi, asociații/acționarii trebuie să stabilească microîntreprinderea/ microîntreprinderile care iese/ies de sub incidența prezentului titlu și care urmează să aplice prevederile titlului II începând cu trimestrul în care se înregistrează situația respectivă, astfel încât condiția de deținere a unei singure microîntreprinderi să fie îndeplinită. Ieșirea din sistemul de impunere pe veniturile microîntreprinderilor se comunică organului fiscal competent, potrivit prevederilor Legii nr. 207/2015, cu modificările și completările ulterioare.",
+        "text_sha256": "ec6bede84daf30772427c42812aa012841f0613dbbb31bb5da08ba9afb66ae3a",
+        "paragraphs": {
+          "1": {
+            "text": "Dacă în cursul unui an fiscal o microîntreprindere realizează venituri mai mari de 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026, aceasta datorează impozit pe profit începând cu trimestrul în care s-a depășit această limită, fără posibilitatea de a mai opta pentru perioada următoare să aplice prevederile prezentului titlu.",
+            "text_sha256": "d80d81d3df055dcc64f2508559c769f0b7fe4ba09a2ebab3a7086a4033fea065",
+            "repealed": false
+          },
+          "2": {
+            "text": "În cazul în care, în cursul unui an fiscal, o microîntreprindere nu mai îndeplinește condiția prevăzută la art. 47 alin. (1) lit. g) și/sau nu a depus în termen situațiile financiare anuale pentru exercițiul financiar precedent anului fiscal respectiv, dacă avea această obligație potrivit legii, microîntreprinderea datorează impozit pe profit începând cu trimestrul în care nu mai este îndeplinită oricare dintre aceste condiții.",
+            "text_sha256": "1650e24b2b83d3fb613b9992ca5339fe1a087696bb6a8f78d4cf109ea114b3aa",
+            "repealed": false
+          },
+          "3": {
+            "text": "Prin excepție de la prevederile alin. (2) , pentru o microîntreprindere cu un singur salariat, al cărui raport de muncă încetează, condiția prevăzută la art. 47 alin. (1) lit. g) se consideră îndeplinită dacă, în termen de 30 de zile de la încetarea raportului de muncă, este angajat un nou salariat cu contract individual de muncă pe durată nedeterminată sau pe durată determinată pe o perioadă de cel puțin 12 luni.",
+            "text_sha256": "a37acd1d60e1bbbc0bd33e9357e7ae9686d9415675e6791003fcedde332f59a7",
+            "repealed": false
+          },
+          "4": {
+            "text": "Microîntreprinderile care în cursul unui trimestru încep să desfășoare activități dintre cele prevăzute de art. 47 alin. (3) lit. f)-i) datorează impozit pe profit începând cu trimestrul respectiv.",
+            "text_sha256": "b05d25df15fc2d37d3fc9f444206440785d1e78c5faa41f9444a0aad746efd67",
+            "repealed": false
+          },
+          "5": {
+            "text": "Limitele fiscale prevăzute la art. 51 alin. (1) , (4^1) și (4^2) , precum și alin. (1) al prezentului articol se verifică pe baza veniturilor înregistrate cumulat de la începutul anului fiscal. Cursul de schimb pentru determinarea echivalentului în euro este cel valabil la închiderea exercițiului financiar precedent.",
+            "text_sha256": "f3ab44ca92465b305e8fe32bdb4e0a7ec4c74f6ea3ad2189339520f558affcdf",
+            "repealed": false
+          },
+          "5^1": {
+            "text": "În cazul microîntreprinderii care, în cursul anului, se găsește în situația prevăzută la art. 47 alin. (1^1) , suplimentar față de regulile prevăzute la alin. (5) , limita fiscală privitoare la plafonul de 250.000 euro, respectiv 100.000 euro începând cu 1 ianuarie 2026, prevăzută la alin. (1) , se verifică luând în calcul veniturile acesteia cumulate cu veniturile întreprinderilor legate.",
+            "text_sha256": "527cb025f48d1b63e65d4d2acbd60cff12e8005bdb47130e5a367bb472e5fdad",
+            "repealed": false
+          },
+          "5^2": {
+            "text": "În aplicarea prevederilor alin. (5^1) , împreună cu veniturile întreprinderilor legate cu microîntreprinderea care se găsește în situația prevăzută la art. 47 alin. (1^1) lit. d) se cumulează și o pătrime din norma anuală de venit stabilită/ajustată/redusă pentru anul fiscal curent a persoanelor fizice autorizate/întreprinderilor individuale/întreprinderilor familiale/altor forme de organizare a unei activități economice fără personalitate juridică, autorizate potrivit legilor în vigoare, care datorează impozit pe baza normei anuale de venit, potrivit prevederilor titlului IV .",
+            "text_sha256": "c49b42adcc1465deccd46fefe83c8d70182e0e9ea73010aaf6e948fa404d679d",
+            "repealed": false
+          },
+          "6": {
+            "text": "Calculul și plata impozitului pe profit de către microîntreprinderile care se încadrează în prevederile alin. (1) , (2) , (4) și (7) se efectuează luând în considerare veniturile și cheltuielile realizate începând cu trimestrul respectiv.",
+            "text_sha256": "b39554b1925795be2ccd42e8c54f83f9433cec979a1f1b7c7a4266a19c9b6ab5",
+            "repealed": false
+          },
+          "7": {
+            "text": "În situația în care, în cursul anului fiscal, oricare dintre asociații/acționarii unei microîntreprinderi deține, în mod direct sau indirect, peste 25% din valoarea/numărul titlurilor de participare sau al drepturilor de vot și la alte microîntreprinderi, asociații/acționarii trebuie să stabilească microîntreprinderea/ microîntreprinderile care iese/ies de sub incidența prezentului titlu și care urmează să aplice prevederile titlului II începând cu trimestrul în care se înregistrează situația respectivă, astfel încât condiția de deținere a unei singure microîntreprinderi să fie îndeplinită. Ieșirea din sistemul de impunere pe veniturile microîntreprinderilor se comunică organului fiscal competent, potrivit prevederilor Legii nr. 207/2015, cu modificările și completările ulterioare.",
+            "text_sha256": "d2c8ffbd7cadc7c53ab087235ef7b181ef11a9c7bb880a033ff6325c6a95c74b",
+            "repealed": false
+          }
+        }
+      },
       "67": {
         "heading": "Definirea veniturilor din activități independente",
         "repealed": false,

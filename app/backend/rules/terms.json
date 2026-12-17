@@ -24714,9 +24714,9 @@
     "Tipul absentei singurului salariat",
     "plain"
   ],
-  "RoFiscal.L2.Art48_Gold.Art48AbsenceAndExitFacts.fiscalYear": [
-    "Fiscal year of the absence (Art. 48(3^3) and OUG 8/2026 exit timing apply from 2026)",
-    "Anul fiscal al absentei (art. 48 alin. (3^3) și regulile OUG 8/2026 se aplică din 2026)",
+  "RoFiscal.L2.Art48_Gold.Art48AbsenceAndExitFacts.absenceStartDay": [
+    "First day of the absence (Art. 48(3^3) and the OUG 8/2026 exit rules apply from 25 February 2026)",
+    "Prima zi a absenței (art. 48 alin. (3^3) și regulile de ieșire din OUG 8/2026 se aplică de la 25 februarie 2026)",
     "plain"
   ],
   "RoFiscal.L2.Art48_Gold.Art48AbsenceAndExitFacts.hasOtherActiveQualifyingEmployee": [
@@ -24794,6 +24794,11 @@
     "Iese din regimul micro la impozit pe profit din trimestrul următor conform art. 52 alin. (3)",
     "plain"
   ],
+  "RoFiscal.L2.Art48_Gold.Art48AbsenceExitStatus.exitsToCitSameQuarterArt52s2": [
+    "Exits microenterprise regime to profit tax starting the quarter of the event under Art. 52(2) (absence before 25 February 2026)",
+    "Iese din regimul micro la impozit pe profit din trimestrul evenimentului conform art. 52 alin. (2) (absență înainte de 25 februarie 2026)",
+    "plain"
+  ],
   "RoFiscal.L2.Art48_Gold.Art48AbsenceExitStatus.ineligibleUnderlyingContractNotQualifying": [
     "Underlying contract does not meet Art. 51(4) employee definition; Art. 48 exception unavailable and exit trigger must be assessed separately",
     "Contractul de baza nu îndeplinește definiția salariatului din art. 51 alin. (4); excepția art. 48 nu se aplică iar ieșirea se evaluează separat",
@@ -24859,6 +24864,11 @@
     "Contribuabilul optează expres pentru sistemul de impunere microîntreprindere",
     "plain"
   ],
+  "RoFiscal.L2.Art48_Gold.Art48AnnualEntryFacts.paidMicroTaxSinceOg16_2022": [
+    "For 2025: the company has paid the microenterprise tax after 1 January 2023 (Art. 48(2) before OUG 8/2026)",
+    "Pentru 2025: societatea a plătit impozit pe veniturile microîntreprinderilor după 1 ianuarie 2023 (art. 48 alin. (2) înainte de OUG 8/2026)",
+    "plain"
+  ],
   "RoFiscal.L2.Art48_Gold.Art48AnnualEntryFacts.requestedApplicationYear": [
     "Requested fiscal year to begin applying the microenterprise regime",
     "Anul fiscal solicitat pentru aplicarea regimului microîntreprinderii",
@@ -24922,6 +24932,11 @@
   "RoFiscal.L2.Art48_Gold.Art48AnnualEntryStatus.ineligibleNotRomanianLegalPerson": [
     "Ineligible because entity is not a Romanian legal person",
     "Neeligibila deoarece entitatea nu este persoana juridică română",
+    "plain"
+  ],
+  "RoFiscal.L2.Art48_Gold.Art48AnnualEntryStatus.ineligiblePaidMicroTaxSinceOg16_2022": [
+    "Ineligible for 2025 because the company has paid the microenterprise tax after 1 January 2023 (Art. 48(2) before OUG 8/2026)",
+    "Neeligibilă pentru 2025 deoarece societatea a plătit impozit pe veniturile microîntreprinderilor după 1 ianuarie 2023 (art. 48 alin. (2) înainte de OUG 8/2026)",
     "plain"
   ],
   "RoFiscal.L2.Art48_Gold.Art48AnnualEntryStatus.ineligibleSameYearEntryForbidden": [
