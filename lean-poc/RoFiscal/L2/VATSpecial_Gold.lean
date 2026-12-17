@@ -1281,8 +1281,8 @@ deriving DecidableEq, Repr
 def evalEuMicroThreshold (inp : EuMicroThresholdInput) : Verdict EuMicroThresholdOutcome :=
   if !inp.operationDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if inp.operationDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 27801 1])
+  else if inp.operationDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     let crossBorderLitB : Option Bool :=
       match inp.transaction with
@@ -1327,8 +1327,8 @@ deriving DecidableEq, Repr
 def evalDeemedSupplier (inp : DeemedSupplierInput) : Verdict DeemedSupplierOutcome :=
   if !inp.operationDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if inp.operationDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 270 15])
+  else if inp.operationDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if !inp.facilitatedByElectronicInterface then
     .value .notDeemedSupplier
   else
@@ -1397,8 +1397,8 @@ deriving DecidableEq, Repr
 def evalNonUnionOss (inp : NonUnionOssInput) : Verdict NonUnionOssOutcome :=
   if !inp.supplyDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if inp.supplyDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 314 2])
+  else if inp.supplyDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match ossQuarterlyDeadline inp.reportingYear inp.reportingQuarter with
     | none => .blocked (.outOfScope BlockId.invalidQuarter)
@@ -1451,8 +1451,8 @@ deriving DecidableEq, Repr
 def evalUnionOss (inp : UnionOssInput) : Verdict UnionOssOutcome :=
   if !inp.supplyDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if inp.supplyDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 315 2])
+  else if inp.supplyDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match ossQuarterlyDeadline inp.reportingYear inp.reportingQuarter with
     | none => .blocked (.outOfScope BlockId.invalidQuarter)
@@ -1762,8 +1762,8 @@ deriving DecidableEq, Repr
 def evalIoss (inp : IossInput) : Verdict IossOutcome :=
   if !inp.paymentAcceptedDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if inp.paymentAcceptedDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 31502 1])
+  else if inp.paymentAcceptedDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if inp.isExcisableGood then
     .value .excludedExcisableGoods
   else
@@ -2909,12 +2909,11 @@ theorem gold_audit_astra_v2_recheck_closed :
       .blocked (.conflict BlockId.art315_3CashConflict 31503) ∧
     evalImportVatDeferral { deferNoReceipts with cashCollectedOn := none } =
       .blocked (.missing [fkArt315_3CashCollection]) ∧
-    -- 6. V2 Bug 4 assertions: June 30, 2021 import + July 1, 2021 payment -> NOT IOSS import exempt; July 1, 2021 import + timely ID -> exempt
-    evalIoss iossPreJulyImport =
-      .value (.iossApplied false { y := 2021, m := 7, d := 1 } { y := 2021, m := 8, d := 31 } true 3 10) ∧
+    -- 6. V2 Bug 4 assertions: a payment accepted on 1 July 2021 is before coverage, with or without a timely ID
+    evalIoss iossPreJulyImport = .blocked (.beforeCoverage vatRateMinValidDay) ∧
     evalIoss { iossPreJulyImport with
       iossCustomsIdEvidence := some (.validIdProvidedOn { y := 2021, m := 7, d := 1 } { y := 2021, m := 7, d := 1 } (some true)) } =
-      .value (.iossApplied true { y := 2021, m := 7, d := 1 } { y := 2021, m := 8, d := 31 } true 3 10) := by
+      .blocked (.beforeCoverage vatRateMinValidDay) := by
   dsimp only
   repeat' (first | (apply And.intro) | decide +kernel)
 

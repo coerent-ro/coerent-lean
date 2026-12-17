@@ -171,8 +171,8 @@ private def evalTaxpayerIdParticular315_2 (reg316 vatCode fallbackTin : Option B
 def evalArt315s2ScopeMsidAndAllIn (f : IossScopeMsid315_2Facts) : Verdict IossScopeMsid315_2Result :=
   if !f.operationDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if f.operationDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 31502 1])
+  else if f.operationDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     let isIntermediaryRoute : Bool := f.supplierRoute == .representedBySingleEuIntermediaryArt315_2b
     let isRoMsid : Bool := f.msidBasis != .otherEuMemberStateMsid
@@ -1339,7 +1339,7 @@ theorem art315s2_1_over_eur150_always_excluded
       r.status = .excludedOverEur150CeilingArt315_2_1 ∧
       r.iossEligible = some false := by
   have hVal : CivilDate.valid { y := 2026, m := 5, d := 15 } = true := by decide
-  have hDate : ¬ ({ y := 2026, m := 5, d := 15 } : CivilDate).day < euEcommercePackageStartDay := by decide
+  have hDate : ¬ ({ y := 2026, m := 5, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
   unfold evalArt315s2ScopeMsidAndAllIn
   simp [hVal, hDate, hOver]
 
@@ -1362,7 +1362,7 @@ theorem art315s2_3_all_in_rule_mandatory
       r.iossEligible = some true ∧
       r.allInRuleCompliantArt315_2_3 = some false := by
   have hVal : CivilDate.valid { y := 2026, m := 5, d := 15 } = true := by decide
-  have hDate : ¬ ({ y := 2026, m := 5, d := 15 } : CivilDate).day < euEcommercePackageStartDay := by decide
+  have hDate : ¬ ({ y := 2026, m := 5, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
   have hNotOver : ¬ (iossIntrinsicCeilingEurCents < valCents) := by omega
   unfold evalArt315s2ScopeMsidAndAllIn
   simp [hVal, hDate, hNotOver]

@@ -175,8 +175,8 @@ def evalArt314NonUnionOssRegistrationAndExclusion (f : NonUnionOssReg314Facts) :
     Verdict NonUnionOssReg314Result :=
   if !f.operationDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if f.operationDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 314 1])
+  else if f.operationDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match f.stage with
     | .registrationAndEligibilityArt314_1To4 =>
@@ -626,8 +626,8 @@ def evalArt315UnionOssEligibilityMsidAndExclusion (f : UnionOssElig315Facts) :
     Verdict UnionOssElig315Result :=
   if !f.operationDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if f.operationDate.day < euEcommercePackageStartDay then
-    .blocked (.missing [.historicalText 315 1])
+  else if f.operationDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     let isRoMsid : Bool := f.msidBasis != .otherEuMemberStateMsid
     let isNonEuNoFe : Bool :=
@@ -1179,7 +1179,7 @@ theorem art314_4_non_union_oss_no_fiscal_representative (decl : Bool) :
     }) = .value ⟨if decl then .eligibleAndCompliantRoMsidArt314 else .eligibleRoMsidDeclarationIncompleteArt314_3,
                  some true, some false, none, none, none⟩ := by
   have hV : CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
-  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < euEcommercePackageStartDay := by decide
+  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
   unfold evalArt314NonUnionOssRegistrationAndExclusion
   cases decl <;> simp [hV, hD]
 
@@ -1217,7 +1217,7 @@ theorem art315_1b_msid_choice_binds_through_plus_2 (cy : Nat) (hCyLo : 2021 ≤ 
       usesExclusiveMsidVatIdArt315_4 := some true
     } = .value ⟨.eligibleAndCompliantRoMsidArt315, some true, some true, some (cy + 2), none, none⟩ := by
   have hV : CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
-  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < euEcommercePackageStartDay := by decide
+  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
   have hNotLt : ¬ (cy < 2021) := by omega
   have hNotGt : ¬ ((cy : Int) > 2026) := by omega
   unfold evalArt315UnionOssEligibilityMsidAndExclusion
