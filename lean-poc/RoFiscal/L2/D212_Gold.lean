@@ -5,7 +5,7 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.L2.D212_SpecA
-import RoFiscal.L2.D212_SpecB_Opus
+import RoFiscal.L2.D212_SecondSpec
 
 namespace RoFiscal.L2.D212_Gold
 
@@ -14,7 +14,7 @@ open RoFiscal.Core
 /-!
 # Gold D212 Annual Engine (`D212_Gold`)
 
-Synthesizes the strengths of blind formalizations `D212_SpecA` and `D212_SpecB_Opus` while
+Synthesizes the strengths of blind formalizations `D212_SpecA` and `D212_SecondSpec` while
 resolving all five statutory bugs uncovered by equivalence arbitration (`D212_Equiv`) and live audit:
 
 1. **Bug 1 fixed (SpecA)**: `Art. 148(3)` & `Art. 118(2^2)` — non-salaried taxpayers cumulate
@@ -898,9 +898,9 @@ theorem gold_bug3_pensioner_art150_1_cas_zero :
         pensionBani := 3000000
         pensionStartMonth := some 1 }
     let vGold := evalD212Gold 2026 goldMw4050 inp
-    let rOpus := RoFiscal.BlindD212Opus.engine .y2026 RoFiscal.BlindD212Opus.mw4050
-      { RoFiscal.BlindD212Opus.pfa (RoFiscal.BlindD212Opus.lei 60000) with
-        pension := RoFiscal.BlindD212Opus.lei 30000 }
+    let rOpus := RoFiscal.D212SecondSpec.engine .y2026 RoFiscal.D212SecondSpec.mw4050
+      { RoFiscal.D212SecondSpec.pfa (RoFiscal.D212SecondSpec.lei 60000) with
+        pension := RoFiscal.D212SecondSpec.lei 30000 }
     (match vGold with
      | .value r =>
          decide (r.casBaseBani = 0 ∧
@@ -917,16 +917,16 @@ theorem gold_bug3_pensioner_art150_1_cas_zero :
     Under `Art. 150(2)`:
     - Gold excludes IP from CAS (`ipForCas = 0`, `casCumul = 40,000 < 12 MW`) -> `casBase = 0`, `casDue = 0`.
     - Opus omitted `Art. 150(2)` and charged `12,150 RON` CAS on `40,000 + 20,000 = 60,000 >= 12 MW`! -/
-theorem gold_bug4_salaried_ip_art150_2_cas_exempt :
+theorem salaried_ip_art150_2_cas_exempt :
     let inp : D212GoldInput :=
       { pfaGrossBani := 4000000
         salaryBani := 3000000
         ipNetBani := 2000000 }
     let vGold := evalD212Gold 2026 goldMw4050 inp
-    let rOpus := RoFiscal.BlindD212Opus.engine .y2026 RoFiscal.BlindD212Opus.mw4050
-      { RoFiscal.BlindD212Opus.pfa (RoFiscal.BlindD212Opus.lei 40000) with
-        salary := RoFiscal.BlindD212Opus.lei 30000
-        chItems := [RoFiscal.BlindD212Opus.item .intellectualProperty (RoFiscal.BlindD212Opus.lei 20000)] }
+    let rOpus := RoFiscal.D212SecondSpec.engine .y2026 RoFiscal.D212SecondSpec.mw4050
+      { RoFiscal.D212SecondSpec.pfa (RoFiscal.D212SecondSpec.lei 40000) with
+        salary := RoFiscal.D212SecondSpec.lei 30000
+        chItems := [RoFiscal.D212SecondSpec.item .intellectualProperty (RoFiscal.D212SecondSpec.lei 20000)] }
     (match vGold with
      | .value r =>
          decide (r.ipForCasBani = 0 ∧
@@ -949,10 +949,10 @@ theorem gold_bug5_loss_plus_ip_zero_tax :
         pfaDeductibleBani := 1000000
         ipNetBani := 5000000 }
     let vGold := evalD212Gold 2026 goldMw4050 inp
-    let rOpus := RoFiscal.BlindD212Opus.engine .y2026 RoFiscal.BlindD212Opus.mw4050
-      { RoFiscal.BlindD212Opus.pfa (RoFiscal.BlindD212Opus.lei 0) with
-        pfaDeductible := RoFiscal.BlindD212Opus.lei 10000
-        chItems := [RoFiscal.BlindD212Opus.item .intellectualProperty (RoFiscal.BlindD212Opus.lei 50000)] }
+    let rOpus := RoFiscal.D212SecondSpec.engine .y2026 RoFiscal.D212SecondSpec.mw4050
+      { RoFiscal.D212SecondSpec.pfa (RoFiscal.D212SecondSpec.lei 0) with
+        pfaDeductible := RoFiscal.D212SecondSpec.lei 10000
+        chItems := [RoFiscal.D212SecondSpec.item .intellectualProperty (RoFiscal.D212SecondSpec.lei 50000)] }
     (match vGold with
      | .value r =>
          decide (r.pfaNetBani = -1000000 ∧
@@ -1231,7 +1231,7 @@ def GoldTaxYear.toSpecA : GoldTaxYear → RoFiscal.L2.D212_SpecA.TaxYearRule
   | .y2025 => .y2025
   | .y2026 => .y2026
 
-def GoldTaxYear.toSpecB : GoldTaxYear → RoFiscal.BlindD212Opus.IncomeYear
+def GoldTaxYear.toSpecB : GoldTaxYear → RoFiscal.D212SecondSpec.IncomeYear
   | .y2025 => .y2025
   | .y2026 => .y2026
 
@@ -1262,7 +1262,7 @@ def SharedCleanInput.toD212Input (y : GoldTaxYear) (s : SharedCleanInput) : D212
     exemptArt93_105Bani := s.exemptArt93_105Bani
     bucketBCassWithheldBani := 0 }
 
-def SharedCleanInput.toSpecAPfa (mw : RoFiscal.BlindD212Opus.MinWage)
+def SharedCleanInput.toSpecAPfa (mw : RoFiscal.D212SecondSpec.MinWage)
     (s : SharedCleanInput) : RoFiscal.L2.D212_SpecA.PfaYearFacts :=
   { grossRevenueBani := s.grossBani
     deductibleExpensesBani := s.deductibleBani
@@ -1291,8 +1291,8 @@ def sharedDivWithheldBani (y : GoldTaxYear) (grossLei : Nat) : Nat :=
   | .y2026 => grossLei * 16
 
 def SharedCleanInput.toSpecBInput (y : GoldTaxYear)
-    (s : SharedCleanInput) : RoFiscal.BlindD212Opus.D212Input :=
-  { pfaGross := ⟨(s.grossBani : Int)⟩
+    (s : SharedCleanInput) : RoFiscal.D212SecondSpec.D212Facts :=
+  { independentGross := ⟨(s.grossBani : Int)⟩
     pfaDeductible := ⟨(s.deductibleBani : Int)⟩
     lossCarried := ⟨(s.priorLossBani : Int)⟩
     casElected := s.casElectedBani.map (fun c => ⟨(c : Int)⟩)
@@ -1328,9 +1328,9 @@ private theorem rat_eq_num_div_den (q : Rat) :
   rw [← Rat.divInt_eq_div, h1]
 
 private theorem bridge_art66_eq (q : Rat) (hq0 : 0 ≤ q) :
-    roundArt66HalfDownRat q = RoFiscal.BlindD212Opus.art66 q := by
+    roundArt66HalfDownRat q = RoFiscal.D212SecondSpec.art66 q := by
   simp only [roundArt66HalfDownRat, roundArt66HalfDownPosRat, hq0, ↓reduceIte,
-             RoFiscal.BlindD212Opus.art66]
+             RoFiscal.D212SecondSpec.art66]
   have hd_pos : (0 : Int) < (q.den : Int) := by have := q.den_nz; omega
   have hscale_pos : (0 : Int) < 100 * (q.den : Int) := by omega
   let d : Int := (q.den : Int)
@@ -1403,9 +1403,9 @@ private theorem bridge_art66_eq (q : Rat) (hq0 : 0 ≤ q) :
   · have hc' : ¬(q - 100 * (leu : Rat) ≤ 50) := fun h => hc (hiff.mpr h)
     simp only [hc, hc', ↓reduceIte]; omega
 
-private theorem bridge_mw_times (mw : RoFiscal.BlindD212Opus.MinWage) (k : Nat) :
+private theorem bridge_mw_times (mw : RoFiscal.D212SecondSpec.MinWage) (k : Nat) :
     mw.times k = ((k * (mw.lei * 100) : Nat) : Int) := by
-  simp only [RoFiscal.BlindD212Opus.MinWage.times, Int.natCast_mul]
+  simp only [RoFiscal.D212SecondSpec.MinWage.times, Int.natCast_mul]
   have h100 : ((100 : Nat) : Int) = 100 := rfl
   rw [h100, Int.mul_assoc]
 
@@ -1466,7 +1466,7 @@ private theorem ratMaxZero_capped_deductions_eq (recalc dedCas dedCass : Rat)
       have h0 : recalc - recalc - 0 ≤ 0 := by grind
       simp only [h2, ↓reduceIte, hle0, h0]
 
-private theorem bridge_eval_gold_extract (y : GoldTaxYear) (mw : RoFiscal.BlindD212Opus.MinWage)
+private theorem bridge_eval_gold_extract (y : GoldTaxYear) (mw : RoFiscal.D212SecondSpec.MinWage)
     (s : SharedCleanInput)
     (hNoStraddle : hasDividendRoundingStraddlingThreshold (mw.lei * 100) (s.toD212Input y) = false) :
     extractArt66Branch (evalD212Gold y.toNat { jan1Bani := mw.lei * 100 } (s.toD212Input y)) =
@@ -1487,11 +1487,11 @@ private theorem bridge_eval_gold_extract (y : GoldTaxYear) (mw : RoFiscal.BlindD
     minimum wages `mw`, and ALL taxpayer revenue/expense/loss/election/salary/Bucket-B facts whose
     unverified dividend withholding does not straddle a `6/12/24 MW` CASS threshold under Art. 66 rounding):
     `evalD212Gold`'s Art. 66 result matches **BOTH** `D212_SpecA` (`evalBucketB` + `evalBucketAWithRounding`)
-    **AND** `D212_SpecB_Opus` (`engine`) on EVERY single fiscal output (Bucket B cumulation,
+    **AND** `D212_SecondSpec` (`engine`) on EVERY single fiscal output (Bucket B cumulation,
     Bucket B CASS base & annual charge, CAS base & due, Bucket A CASS base, Art. 174(1) CASS,
     Art. 174(6) floor top-up, PFA taxable base, exact tax, and Art. 66 rounded tax)! -/
 theorem gold_agrees_with_specA_and_opus_on_shared_domain
-    (y : GoldTaxYear) (mw : RoFiscal.BlindD212Opus.MinWage) (hmw : 0 < mw.lei)
+    (y : GoldTaxYear) (mw : RoFiscal.D212SecondSpec.MinWage) (hmw : 0 < mw.lei)
     (s : SharedCleanInput)
     (hNoStraddle : hasDividendRoundingStraddlingThreshold (mw.lei * 100) (s.toD212Input y) = false) :
     let mwB : Nat := mw.lei * 100
@@ -1500,7 +1500,7 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
     let bA := RoFiscal.L2.D212_SpecA.evalBucketB y.toSpecA mwB s.toSpecAGroupCH
     let gWaive := decide (0 < bA.cassBaseBani ∧ 6 * mwB ≤ bA.cassBaseBani)
     let aA := RoFiscal.L2.D212_SpecA.evalBucketAWithRounding y.toSpecA mwB (s.toSpecAPfa mw) 0 gWaive true
-    let rB := RoFiscal.BlindD212Opus.engine y.toSpecB mw (s.toSpecBInput y)
+    let rB := RoFiscal.D212SecondSpec.engine y.toSpecB mw (s.toSpecBInput y)
     -- `evalD212Gold` evaluates cleanly to `g` on its Art. 66 branch:
     extractArt66Branch vGold = some g ∧
     -- Gold = SpecA = Opus on Bucket B:
@@ -1580,11 +1580,11 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
       have h2018f : (false && decide (2018 ≤ 2025)) = false := rfl
       have hdiv : ((s.dividendsPaidGrossLei * 100 : Nat) : Int) - ((s.dividendsPaidGrossLei * 10 : Nat) : Int) =
           ((s.dividendsPaidGrossLei * 90 : Nat) : Int) := by omega
-      simp only [bA, rB, RoFiscal.L2.D212_SpecA.evalBucketB, RoFiscal.BlindD212Opus.engine,
+      simp only [bA, rB, RoFiscal.L2.D212_SpecA.evalBucketB, RoFiscal.D212SecondSpec.engine,
                  SharedCleanInput.toSpecAGroupCH, SharedCleanInput.toSpecBInput,
                  GoldTaxYear.toSpecA, GoldTaxYear.toNat, sharedDivWithheldBani,
                  RoFiscal.L2.D212_SpecA.dividendTaxRate, Rate.exactBani, Rate.toRat,
-                 RoFiscal.BlindD212Opus.chCumulated, RoFiscal.BlindD212Opus.ChItem.countable,
+                 RoFiscal.D212SecondSpec.chCumulated, RoFiscal.D212SecondSpec.ChItem.countable,
                  List.map, List.foldl, h2018t, h2018f, Bool.false_eq_true, ↓reduceIte, hdiv]
       simp only [Rat.intCast_add, Int.natCast_mul, Rat.intCast_mul, Rat.intCast_natCast]
       grind
@@ -1593,11 +1593,11 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
       have h2018f : (false && decide (2018 ≤ 2026)) = false := rfl
       have hdiv : ((s.dividendsPaidGrossLei * 100 : Nat) : Int) - ((s.dividendsPaidGrossLei * 16 : Nat) : Int) =
           ((s.dividendsPaidGrossLei * 84 : Nat) : Int) := by omega
-      simp only [bA, rB, RoFiscal.L2.D212_SpecA.evalBucketB, RoFiscal.BlindD212Opus.engine,
+      simp only [bA, rB, RoFiscal.L2.D212_SpecA.evalBucketB, RoFiscal.D212SecondSpec.engine,
                  SharedCleanInput.toSpecAGroupCH, SharedCleanInput.toSpecBInput,
                  GoldTaxYear.toSpecA, GoldTaxYear.toNat, sharedDivWithheldBani,
                  RoFiscal.L2.D212_SpecA.dividendTaxRate, Rate.exactBani, Rate.toRat,
-                 RoFiscal.BlindD212Opus.chCumulated, RoFiscal.BlindD212Opus.ChItem.countable,
+                 RoFiscal.D212SecondSpec.chCumulated, RoFiscal.D212SecondSpec.ChItem.countable,
                  List.map, List.foldl, h2018t, h2018f, Bool.false_eq_true, ↓reduceIte, hdiv]
       simp only [Rat.intCast_add, Int.natCast_mul, Rat.intCast_mul, Rat.intCast_natCast]
       grind
@@ -1611,9 +1611,9 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
     rfl
   have hBBaseOpus : (g.bucketBCassBaseBani : Int) = rB.chBase := by
     change (computeGoldBucketBCassBase mwB g.bucketBCumulExactBani : Int) =
-      RoFiscal.BlindD212Opus.chBase mw rB.chIncome
+      RoFiscal.D212SecondSpec.chBase mw rB.chIncome
     rw [hCumGoldOpus]
-    simp only [computeGoldBucketBCassBase, RoFiscal.BlindD212Opus.chBase, bridge_mw_times]
+    simp only [computeGoldBucketBCassBase, RoFiscal.D212SecondSpec.chBase, bridge_mw_times]
     have h6 : (rB.chIncome : Rat) < ((6 * mwB : Nat) : Rat) ↔ rB.chIncome < ((6 * mwB : Nat) : Int) := by
       rw [← Rat.intCast_natCast, Rat.intCast_lt_intCast]
     have h12 : (rB.chIncome : Rat) < ((12 * mwB : Nat) : Rat) ↔ rB.chIncome < ((12 * mwB : Nat) : Int) := by
@@ -1652,36 +1652,36 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
     rw [hBBaseSpecA]; rfl
   have hBAnnOpus : g.bucketBCassAnnualExactBani = rB.cassCH := by
     change goldCassRate.exactBani (g.bucketBCassBaseBani : Int) =
-      RoFiscal.BlindD212Opus.cassDue rB.chBase
+      RoFiscal.D212SecondSpec.cassDue rB.chBase
     rw [hBBaseOpus]
-    simp only [goldCassRate, Rate.exactBani, Rate.toRat, RoFiscal.BlindD212Opus.cassDue]
+    simp only [goldCassRate, Rate.exactBani, Rate.toRat, RoFiscal.D212SecondSpec.cassDue]
     grind
   -- 3. CAS base & due (Gold = SpecA = Opus, with ipNet = 0 and pension = 0)
   let net : Int := (s.grossBani : Int) - (s.deductibleBani : Int)
-  have hNoIpOpus : RoFiscal.BlindD212Opus.ipNet (s.toSpecBInput y).chItems = 0 := by
-    simp [SharedCleanInput.toSpecBInput, RoFiscal.BlindD212Opus.ipNet]
+  have hNoIpOpus : RoFiscal.D212SecondSpec.ipNet (s.toSpecBInput y).chItems = 0 := by
+    simp [SharedCleanInput.toSpecBInput, RoFiscal.D212SecondSpec.ipNet]
   have hCasCumGold : g.casCumulBani = max net 0 := by
     simp only [g, evalGoldCore, effectivePfaNetBani, computeGoldCasCumul, ipForCasArt150_2,
                SharedCleanInput.toD212Input, List.isEmpty_nil, ↓reduceIte, Nat.add_zero, net]
     by_cases hs : s.salaryBani > 0 <;> simp [hs]
   have hCasCumOpus : rB.casIncome = max net 0 := by
-    simp only [rB, RoFiscal.BlindD212Opus.engine, RoFiscal.BlindD212Opus.casIncome,
-               RoFiscal.BlindD212Opus.D212Input.pfaNet,
+    simp only [rB, RoFiscal.D212SecondSpec.engine, RoFiscal.D212SecondSpec.casIncome,
+               RoFiscal.D212SecondSpec.D212Facts.pfaNet,
                SharedCleanInput.toSpecBInput, net]
-    change max net 0 + RoFiscal.BlindD212Opus.ipNet (s.toSpecBInput y).chItems = max net 0
+    change max net 0 + RoFiscal.D212SecondSpec.ipNet (s.toSpecBInput y).chItems = max net 0
     rw [hNoIpOpus]; omega
   have hCasMonthsGold : casApplicableMonthsArt151_3 (s.toD212Input y) = 12 := by
     simp [casApplicableMonthsArt151_3, SharedCleanInput.toD212Input]
   have hCasBaseOpus : (g.casBaseBani : Int) = rB.casBase := by
     change (computeGoldCasBaseProrated mwB g.casCumulBani (casApplicableMonthsArt151_3 (s.toD212Input y)) s.casElectedBani : Int) =
-      RoFiscal.BlindD212Opus.casBase mw rB.casIncome (s.casElectedBani.map (fun c => ⟨(c : Int)⟩))
+      RoFiscal.D212SecondSpec.casBase mw rB.casIncome (s.casElectedBani.map (fun c => ⟨(c : Int)⟩))
     rw [hCasMonthsGold, computeGoldCasBaseProrated_12, hCasCumGold, hCasCumOpus]
     cases hEl : s.casElectedBani with
     | none =>
-      have hmap : (Option.map (fun c => ({ minor := c } : RoFiscal.BlindD212Opus.Ron))
+      have hmap : (Option.map (fun c => ({ minor := c } : RoFiscal.D212SecondSpec.Ron))
           (do let a ← (none : Option Nat); pure (a : Int))) = none := rfl
       rw [hmap]
-      simp only [computeGoldCasBase, RoFiscal.BlindD212Opus.casBase, bridge_mw_times,
+      simp only [computeGoldCasBase, RoFiscal.D212SecondSpec.casBase, bridge_mw_times,
                  Bool.false_eq_true, ↓reduceIte, mwB]
       by_cases h24 : ((24 * (mw.lei * 100) : Nat) : Int) ≤ max net 0
       · have h24' : 24 * ((mw.lei * 100 : Nat) : Int) ≤ max net 0 := by omega
@@ -1693,10 +1693,10 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
         · have h12' : ¬(12 * ((mw.lei * 100 : Nat) : Int) ≤ max net 0) := by omega
           simp only [ge_iff_le, h24, h24', h12, h12', ↓reduceIte]; rfl
     | some c =>
-      have hmap : (Option.map (fun x => ({ minor := x } : RoFiscal.BlindD212Opus.Ron))
+      have hmap : (Option.map (fun x => ({ minor := x } : RoFiscal.D212SecondSpec.Ron))
           (do let a ← (some c : Option Nat); pure (a : Int))) = some ⟨(c : Int)⟩ := rfl
       rw [hmap]
-      simp only [computeGoldCasBase, RoFiscal.BlindD212Opus.casBase, bridge_mw_times,
+      simp only [computeGoldCasBase, RoFiscal.D212SecondSpec.casBase, bridge_mw_times,
                  Bool.false_eq_true, ↓reduceIte, mwB]
       by_cases h24 : ((24 * (mw.lei * 100) : Nat) : Int) ≤ max net 0
       · have h24' : 24 * ((mw.lei * 100 : Nat) : Int) ≤ max net 0 := by omega
@@ -1746,9 +1746,9 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
     rw [hCasBaseSpecA]; rfl
   have hCasDueOpus : g.casDueExactBani = rB.cas := by
     change goldCasRate.exactBani (g.casBaseBani : Int) =
-      RoFiscal.BlindD212Opus.casDue rB.casBase
+      RoFiscal.D212SecondSpec.casDue rB.casBase
     rw [hCasBaseOpus]
-    simp only [goldCasRate, Rate.exactBani, Rate.toRat, RoFiscal.BlindD212Opus.casDue]
+    simp only [goldCasRate, Rate.exactBani, Rate.toRat, RoFiscal.D212SecondSpec.casDue]
     grind
   -- 4. Bucket A PFA CASS base, Art. 174(1) CASS, & Art. 174(6) floor top-up
   have hCapSpecA : y.pfaCassCapMultiplier = RoFiscal.L2.D212_SpecA.pfaCassCapMultiplier y.toSpecA := by
@@ -1762,11 +1762,11 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
     simp only [computeGoldCassABaseArt170_1, RoFiscal.L2.D212_SpecA.computePfaCassBaseArt170_1, hCapSpecA]
   have hCassABaseOpus : (g.cassABaseArt170_1Bani : Int) = rB.cassBBase := by
     change (computeGoldCassABaseArt170_1 y mwB ((s.grossBani : Int) - ((s.deductibleBani + 0 : Nat) : Int)) : Int) =
-      RoFiscal.BlindD212Opus.cassBBase y.toSpecB mw net
+      RoFiscal.D212SecondSpec.cassBBase y.toSpecB mw net
     have hnetEq : ((s.grossBani : Int) - ((s.deductibleBani + 0 : Nat) : Int)) = net := by
       simp only [Nat.add_zero, net]
     rw [hnetEq]
-    simp only [computeGoldCassABaseArt170_1, RoFiscal.BlindD212Opus.cassBBase, hCapOpus, bridge_mw_times, mwB]
+    simp only [computeGoldCassABaseArt170_1, RoFiscal.D212SecondSpec.cassBBase, hCapOpus, bridge_mw_times, mwB]
     by_cases hle : net ≤ 0
     · simp [hle]
     · simp only [hle, ↓reduceIte]; omega
@@ -1776,9 +1776,9 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
     rw [hCassABaseSpecA]; rfl
   have hCassA174Opus : g.cassAArt174_1ExactBani = rB.cassB := by
     change goldCassRate.exactBani (g.cassABaseArt170_1Bani : Int) =
-      RoFiscal.BlindD212Opus.cassDue rB.cassBBase
+      RoFiscal.D212SecondSpec.cassDue rB.cassBBase
     rw [hCassABaseOpus]
-    simp only [goldCassRate, Rate.exactBani, Rate.toRat, RoFiscal.BlindD212Opus.cassDue]
+    simp only [goldCassRate, Rate.exactBani, Rate.toRat, RoFiscal.D212SecondSpec.cassDue]
     grind
   -- Floor exemption equality across Gold, SpecA, and Opus
   have hWaiveEq : gWaive = decide (((6 * mwB : Nat) : Rat) ≤ g.bucketBCumulExactBani) := by
@@ -1823,24 +1823,24 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
         cases s.exemptPrevYear <;> rfl
   have hFloorOpus :
       isFloorExempt mwB (s.toD212Input y) g.bucketBCumulExactBani =
-      RoFiscal.BlindD212Opus.floorExempt mw (s.toSpecBInput y) := by
+      RoFiscal.D212SecondSpec.floorExempt mw (s.toSpecBInput y) := by
     have hCh6 : decide (((6 * mwB : Nat) : Rat) ≤ g.bucketBCumulExactBani) =
-        decide (mw.times 6 ≤ RoFiscal.BlindD212Opus.chCumulated (s.toSpecBInput y).chItems) := by
-      have hch : g.bucketBCumulExactBani = (RoFiscal.BlindD212Opus.chCumulated (s.toSpecBInput y).chItems : Rat) :=
+        decide (mw.times 6 ≤ RoFiscal.D212SecondSpec.chCumulated (s.toSpecBInput y).chItems) := by
+      have hch : g.bucketBCumulExactBani = (RoFiscal.D212SecondSpec.chCumulated (s.toSpecBInput y).chItems : Rat) :=
         hCumGoldOpus
       rw [hch, bridge_mw_times]
-      have hiff : ((6 * mwB : Nat) : Rat) ≤ (RoFiscal.BlindD212Opus.chCumulated (s.toSpecBInput y).chItems : Rat) ↔
-          ((6 * mwB : Nat) : Int) ≤ RoFiscal.BlindD212Opus.chCumulated (s.toSpecBInput y).chItems := by
+      have hiff : ((6 * mwB : Nat) : Rat) ≤ (RoFiscal.D212SecondSpec.chCumulated (s.toSpecBInput y).chItems : Rat) ↔
+          ((6 * mwB : Nat) : Int) ≤ RoFiscal.D212SecondSpec.chCumulated (s.toSpecBInput y).chItems := by
         rw [← Rat.intCast_natCast, Rat.intCast_le_intCast]
-      by_cases h : ((6 * mwB : Nat) : Int) ≤ RoFiscal.BlindD212Opus.chCumulated (s.toSpecBInput y).chItems
+      by_cases h : ((6 * mwB : Nat) : Int) ≤ RoFiscal.D212SecondSpec.chCumulated (s.toSpecBInput y).chItems
       · have h' := hiff.mpr h
         simp only [mwB] at h h' ⊢
         rw [decide_eq_true h', decide_eq_true h]
-      · have h' : ¬(((6 * mwB : Nat) : Rat) ≤ (RoFiscal.BlindD212Opus.chCumulated (s.toSpecBInput y).chItems : Rat)) :=
+      · have h' : ¬(((6 * mwB : Nat) : Rat) ≤ (RoFiscal.D212SecondSpec.chCumulated (s.toSpecBInput y).chItems : Rat)) :=
           fun hc => h (hiff.mp hc)
         simp only [mwB] at h h' ⊢
         rw [decide_eq_false h', decide_eq_false h]
-    dsimp only [isFloorExempt, RoFiscal.BlindD212Opus.floorExempt, SharedCleanInput.toD212Input]
+    dsimp only [isFloorExempt, RoFiscal.D212SecondSpec.floorExempt, SharedCleanInput.toD212Input]
     have hsalO : (s.toSpecBInput y).salary.minor = (s.salaryBani : Int) := rfl
     have hpO : (s.toSpecBInput y).pension.minor = 0 := rfl
     have hexO : (s.toSpecBInput y).exemptPreviousYear = s.exemptPrevYear := rfl
@@ -1852,7 +1852,7 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
     · have hsal' : ¬(mw.times 6 ≤ (s.salaryBani : Int)) := by
         rw [bridge_mw_times]; simp only [mwB] at hsal; omega
       simp only [decide_eq_false hsal, decide_eq_false hsal']
-      cases decide (mw.times 6 ≤ RoFiscal.BlindD212Opus.chCumulated (s.toSpecBInput y).chItems) <;>
+      cases decide (mw.times 6 ≤ RoFiscal.D212SecondSpec.chCumulated (s.toSpecBInput y).chItems) <;>
         cases s.exemptPrevYear <;> rfl
   have hTopUpSpecA : g.cassATopUpExactBani = aA.cassFloorDiffArt174_6ExactBani := by
     have hEff : g.cassABaseEffectiveBani = aA.cassBaseEffectiveBani := by
@@ -1881,17 +1881,17 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
     change goldCassRate.exactBani (computeGoldCassABaseEffective y mwB ((s.grossBani : Int) - ((s.deductibleBani + 0 : Nat) : Int))
              (isFloorExempt mwB (s.toD212Input y) g.bucketBCumulExactBani) : Int) -
            goldCassRate.exactBani (computeGoldCassABaseArt170_1 y mwB ((s.grossBani : Int) - ((s.deductibleBani + 0 : Nat) : Int)) : Int) =
-      RoFiscal.BlindD212Opus.cassBTopUp mw net rB.cassBBase (RoFiscal.BlindD212Opus.floorExempt mw (s.toSpecBInput y))
+      RoFiscal.D212SecondSpec.cassBTopUp mw net rB.cassBBase (RoFiscal.D212SecondSpec.floorExempt mw (s.toSpecBInput y))
     rw [hnetEq, hFloorOpus, ← hbase1]
-    simp only [computeGoldCassABaseEffective, RoFiscal.BlindD212Opus.cassBTopUp,
-               goldCassRate, Rate.exactBani, Rate.toRat, RoFiscal.BlindD212Opus.cassDue]
+    simp only [computeGoldCassABaseEffective, RoFiscal.D212SecondSpec.cassBTopUp,
+               goldCassRate, Rate.exactBani, Rate.toRat, RoFiscal.D212SecondSpec.cassDue]
     by_cases hle : net ≤ 0
     · have hb0 : computeGoldCassABaseArt170_1 y mwB net = 0 := by
         simp [computeGoldCassABaseArt170_1, hle]
       simp only [hle, hb0, decide_true, Bool.true_or, ↓reduceIte]
       grind
     · simp only [hle, ↓reduceIte]
-      cases RoFiscal.BlindD212Opus.floorExempt mw (s.toSpecBInput y) with
+      cases RoFiscal.D212SecondSpec.floorExempt mw (s.toSpecBInput y) with
       | true =>
         simp only [Bool.not_true, Bool.and_false, Bool.false_eq_true, Bool.or_true, ↓reduceIte]
         grind
@@ -2025,11 +2025,11 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
       have hmax0 : max net 0 = 0 := by omega
       have hOpus0 : rB.taxableBase = 0 := by
         have hcum0 : rB.casIncome = 0 := by rw [hCasCumOpus, hmax0]
-        change (if net ≤ 0 then 0 else (net : Rat) - RoFiscal.BlindD212Opus.lossUsed net ⟨(s.priorLossBani : Int)⟩) -
-          RoFiscal.BlindD212Opus.deductibleContributions net rB.casIncome (max net 0) rB.cas rB.cassB
-            (if net ≤ 0 then 0 else (net : Rat) - RoFiscal.BlindD212Opus.lossUsed net ⟨(s.priorLossBani : Int)⟩) = 0
+        change (if net ≤ 0 then 0 else (net : Rat) - RoFiscal.D212SecondSpec.lossUsed net ⟨(s.priorLossBani : Int)⟩) -
+          RoFiscal.D212SecondSpec.deductibleContributions net rB.casIncome (max net 0) rB.cas rB.cassB
+            (if net ≤ 0 then 0 else (net : Rat) - RoFiscal.D212SecondSpec.lossUsed net ⟨(s.priorLossBani : Int)⟩) = 0
         rw [hcum0, hmax0]
-        simp only [hle, ↓reduceIte, RoFiscal.BlindD212Opus.deductibleContributions]
+        simp only [hle, ↓reduceIte, RoFiscal.D212SecondSpec.deductibleContributions]
         grind
       rw [hGold0, hOpus0]
     · have hpos : 0 < net := by omega
@@ -2042,9 +2042,9 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
         rw [Rat.div_def]; exact Rat.mul_inv_cancel (net : Rat) hnet_ne
       have hLossEq : g.lossUsedExactBani = rB.lossUsed := by
         change computeGoldLossUsed (effectivePfaNetBani (s.toD212Input y) 0) s.priorLossBani =
-          RoFiscal.BlindD212Opus.lossUsed net ⟨(s.priorLossBani : Int)⟩
+          RoFiscal.D212SecondSpec.lossUsed net ⟨(s.priorLossBani : Int)⟩
         rw [hnetEq]
-        simp only [computeGoldLossUsed, RoFiscal.BlindD212Opus.lossUsed, hle, ↓reduceIte,
+        simp only [computeGoldLossUsed, RoFiscal.D212SecondSpec.lossUsed, hle, ↓reduceIte,
                    ratMin, min, goldLossCapRate, Rate.toRat, Rat.intCast_natCast]
         have h70 : (net : Rat) * (((70 : Nat) : Rat) / ((100 : Nat) : Rat)) = (net : Rat) * 70 / 100 := by grind
         simp only [h70]
@@ -2105,10 +2105,10 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
                            else g.casDueExactBani * (effectivePfaNetBani (s.toD212Input y) 0 : Rat) / (g.casCumulBani : Rat))
                           (ratMaxZero g.recalcNetExactBani)))) =
         (if net ≤ 0 then 0 else (net : Rat) - rB.lossUsed) -
-        RoFiscal.BlindD212Opus.deductibleContributions net rB.casIncome (max net 0) rB.cas rB.cassB
+        RoFiscal.D212SecondSpec.deductibleContributions net rB.casIncome (max net 0) rB.cas rB.cassB
           (if net ≤ 0 then 0 else (net : Rat) - rB.lossUsed)
       rw [hUncap, hRecalcEq, hRawCasEq, hRawCassEq, hCasCumOpus, hmax_net]
-      simp only [hle, ↓reduceIte, RoFiscal.BlindD212Opus.deductibleContributions, hshare,
+      simp only [hle, ↓reduceIte, RoFiscal.D212SecondSpec.deductibleContributions, hshare,
                  ratMaxZero, min]
       by_cases hcmp : rB.cas * 1 + rB.cassB * 1 ≤ (net : Rat) - rB.lossUsed
       · have hnotle : ¬((net : Rat) - rB.lossUsed - rB.cas - rB.cassB ≤ 0) ∨
@@ -2132,7 +2132,7 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
     change roundArt66HalfDownRat g.taxExactBani = roundArt66HalfDownRat aA.incomeTaxExactBani
     rw [hTaxExactSpecA]
   have hTaxRoundedOpus : g.taxRoundedBani = rB.tax := by
-    change roundArt66HalfDownRat g.taxExactBani = RoFiscal.BlindD212Opus.art66 rB.taxExact
+    change roundArt66HalfDownRat g.taxExactBani = RoFiscal.D212SecondSpec.art66 rB.taxExact
     have hTaxNN : 0 ≤ rB.taxExact := by
       rw [← hTaxExactOpus]
       have htbNN : 0 ≤ g.taxableBaseExactBani := ratMaxZero_nonneg _
@@ -2554,7 +2554,7 @@ theorem gold_reg_final_b1_f7_disputed_expense_multi_activity_blocked :
 
 /-- **Final Recheck Regression (Astra `B2` & Opus `F1`, `Art. 151(3)`)**:
     1. **Astra `B2` gross-receipts bound**: July 1 retiree (`pensionStartMonth = some 7`, `pension = 100 lei`),
-       `pfaGross = 60,000 lei`, `pfaDeductible = 50,000 lei` (annual net `10,000 < 24,300`, but all receipts
+       `independentGross = 60,000 lei`, `pfaDeductible = 50,000 lei` (annual net `10,000 < 24,300`, but all receipts
        could precede retirement and all expenses follow):
        - With `prePensionCasIncomeBani = none`: blocks with `.blocked (.missing [.historicalText 151 3])`
          (never silently returns `0` CAS!).
@@ -2593,7 +2593,7 @@ theorem gold_reg_final_b2_f1_gross_bound_and_orphan_prepension :
        - Credits the full statutory `2,430 lei` `Art. 180(2)` obligation on Bucket A -> **`cassASettlement = 0`**
          (NOT `392.50 lei`!), **`art180OptionUnpaidBalanceExactBani = 182,250`** (`1,822.50 lei`), and
          **`bucketBCassSettlement = 243,000`** (`2,430 lei`)!
-    2. **Opus `F2` zero-discontinuity across `pfaNet < 0`, `= 0`, `= 0.01`**: `pfaGross = 10,000 lei`,
+    2. **Opus `F2` zero-discontinuity across `pfaNet < 0`, `= 0`, `= 0.01`**: `independentGross = 10,000 lei`,
        `pfaDeductible ∈ {20,000; 10,000; 9,999.99}`, `rents = 30,000 lei`, `sameYearOptionalCassPaidBani = 2,430 lei`:
        - ALL THREE exercised `Art. 155(1)(b)` PFA activity (`hasPfaActivity = true`), so ALL THREE give
          **`cassASettlement = 0`**, **`art180OptionUnpaidBalanceExactBani = 0`**, and

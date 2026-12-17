@@ -479,7 +479,7 @@
     "Procentul legal aplicat studiului de piata",
     "rate"
   ],
-  "RoFiscal.L2.Art111_Gold.Art111MarketFloorBudgetResult.marketFloorForShareBani": [
+  "RoFiscal.L2.Art111_Gold.Art111MarketFloorBudgetResult.marketFloorForShareExactBani": [
     "Market-study floor for the taxpayer's share",
     "Pragul minim din studiul de piata aferent cotei",
     "bani"
@@ -30659,167 +30659,167 @@
     "Sediu permanent pentru locuri enumerate la art. 8(2) și reorganizari art. 33",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireAmountStatus.conflictingShare": [
+  "RoFiscal.Articles.Art068_Gold.AttireAmountStatus.conflictingShare": [
     "The percentage conflicts with the stated use. Check both before claiming an amount",
     "Procentul contrazice utilizarea declarată. Verifică ambele date înainte de a deduce o sumă",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireAmountStatus.determined": [
+  "RoFiscal.Articles.Art068_Gold.AttireAmountStatus.determined": [
     "Amount established for the year under review",
     "Suma stabilită pentru anul analizat",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireAmountStatus.needBusinessShare": [
+  "RoFiscal.Articles.Art068_Gold.AttireAmountStatus.needBusinessShare": [
     "The documented business percentage is needed to calculate an amount",
     "Pentru calculul sumei lipsește procentul justificat de utilizare profesională",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireAmountStatus.needCost": [
+  "RoFiscal.Articles.Art068_Gold.AttireAmountStatus.needCost": [
     "The purchase cost is needed to calculate an amount",
     "Pentru calculul sumei lipsește costul achiziției",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireAmountStatus.unresolved": [
+  "RoFiscal.Articles.Art068_Gold.AttireAmountStatus.unresolved": [
     "The available evidence does not establish an amount",
     "Datele disponibile nu stabilesc suma",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireContext.lawyerBeforeCourt": [
+  "RoFiscal.Articles.Art068_Gold.AttireContext.lawyerBeforeCourt": [
     "Lawyer appearing before a court",
     "Avocat care se prezintă în fața instanței",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireContext.lawyerDelegatedRepresentation": [
+  "RoFiscal.Articles.Art068_Gold.AttireContext.lawyerDelegatedRepresentation": [
     "Lawyer delegated by the profession to represent the bar or UNBR at an event requiring a robe",
     "Avocat delegat de organele profesiei să reprezinte baroul sau UNBR la un eveniment care impune roba",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireContext.lawyerOther": [
+  "RoFiscal.Articles.Art068_Gold.AttireContext.lawyerOther": [
     "Lawyer in another or unspecified setting",
     "Avocat în altă situație sau context neprecizat",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireContext.lawyerOutsideWithoutException": [
+  "RoFiscal.Articles.Art068_Gold.AttireContext.lawyerOutsideWithoutException": [
     "Lawyer outside court premises without the permitted delegation",
     "Avocat în afara instanței, fără delegarea permisă",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireContext.notary": [
+  "RoFiscal.Articles.Art068_Gold.AttireContext.notaryOffice": [
     "Notary public",
     "Notar public",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireContext.otherOrUnknown": [
+  "RoFiscal.Articles.Art068_Gold.AttireContext.otherOrUnknown": [
     "Other occupation or unspecified role",
     "Altă profesie sau rol neprecizat",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireDuty.courtRobeRequired": [
+  "RoFiscal.Articles.Art068_Gold.AttireDuty.courtRobeRequired": [
     "A lawyer must wear the robe before the court",
     "Avocatul trebuie să poarte roba în fața instanței",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireDuty.delegatedRobePermitted": [
+  "RoFiscal.Articles.Art068_Gold.AttireDuty.delegatedRobePermitted": [
     "The stated delegation permits wearing the robe at this event",
     "Delegarea declarată permite purtarea robei la acest eveniment",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireDuty.noSpecificMandateEstablished": [
+  "RoFiscal.Articles.Art068_Gold.AttireDuty.noSpecificMandateEstablished": [
     "These rules establish no specific requirement to wear this item",
     "Aceste reguli nu stabilesc o obligație specifică de a purta acest articol",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireDuty.notarialDutiesOnly": [
+  "RoFiscal.Articles.Art068_Gold.AttireDuty.notarialDutiesOnly": [
     "The notary's duty of dignified conduct does not establish a clothing deduction",
     "Obligația notarului de a avea o conduită demnă nu stabilește deducerea hainelor",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireDuty.outsideRobeProhibited": [
+  "RoFiscal.Articles.Art068_Gold.AttireDuty.outsideRobeProhibited": [
     "Wearing the robe outside court premises is prohibited in the circumstances stated",
     "În condițiile declarate, purtarea robei în afara instanței este interzisă",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireDuty.robeContextUnclear": [
+  "RoFiscal.Articles.Art068_Gold.AttireDuty.robeContextUnclear": [
     "The occasion for wearing the robe needs clarification",
     "Trebuie precizat cu ce ocazie porți roba",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireFacts.businessShare": [
+  "RoFiscal.Articles.Art068_Gold.AttireFacts.businessShare": [
     "Documented percentage of business use",
     "Procent justificat de utilizare profesională",
     "rate"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireFacts.context": [
+  "RoFiscal.Articles.Art068_Gold.AttireFacts.context": [
     "Professional role and where the item is worn, such as in court",
     "Profesia și locul în care este purtat articolul, de exemplu în instanță",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireFacts.costBani": [
+  "RoFiscal.Articles.Art068_Gold.AttireFacts.purchaseCostBani": [
     "Purchase cost",
     "Costul achiziției",
     "bani"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireFacts.garment": [
+  "RoFiscal.Articles.Art068_Gold.AttireFacts.garment": [
     "Item of clothing",
     "Articol de îmbrăcăminte",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireFacts.purchase": [
+  "RoFiscal.Articles.Art068_Gold.AttireFacts.purchase": [
     "Use, documents and payment",
     "Utilizare, documente și plată",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireResult.amountStatus": [
+  "RoFiscal.Articles.Art068_Gold.AttireResult.amountStatus": [
     "Evidence for the amount",
     "Justificarea sumei",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireResult.decision": [
+  "RoFiscal.Articles.Art068_Gold.AttireResult.decision": [
     "Income tax treatment",
     "Tratamentul la impozitul pe venit",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireResult.deductibleBani": [
+  "RoFiscal.Articles.Art068_Gold.AttireResult.deductibleBani": [
     "Exact amount deductible this year",
     "Suma exactă deductibilă în acest an",
     "bani"
   ],
-  "RoFiscal.L2.Attire_Gold.AttireResult.duty": [
+  "RoFiscal.Articles.Art068_Gold.AttireResult.dutyStatus": [
     "Professional dress requirement",
     "Obligația privind ținuta profesională",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.Garment.lawyerRobe": [
+  "RoFiscal.Articles.Art068_Gold.GarmentKind.lawyerRobe": [
     "Lawyer's robe",
     "Roba de avocat",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.Garment.ordinaryClothing": [
+  "RoFiscal.Articles.Art068_Gold.GarmentKind.ordinaryClothes": [
     "Ordinary clothing, including suits",
     "Îmbrăcăminte obișnuită, inclusiv costume",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.Garment.otherProfessionalGear": [
+  "RoFiscal.Articles.Art068_Gold.GarmentKind.otherProfessionalGear": [
     "Other professional attire",
     "Altă ținută profesională",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.Garment.unknown": [
+  "RoFiscal.Articles.Art068_Gold.GarmentKind.unknown": [
     "Garment not identified",
     "Articol de îmbrăcăminte neidentificat",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.evalArt68Attire.answer": [
+  "RoFiscal.Articles.Art068_Gold.evalArt68ProfessionalAttire.answer": [
     "Professional attire and deductibility",
     "Ținută profesională și deductibilitate",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.evalArt68Attire.f": [
+  "RoFiscal.Articles.Art068_Gold.evalArt68ProfessionalAttire.f": [
     "Clothing purchased for independent activity in the real system",
     "Haine cumpărate pentru activitate independentă în sistem real",
     "plain"
   ],
-  "RoFiscal.L2.Attire_Gold.evalArt68Attire.title": [
+  "RoFiscal.Articles.Art068_Gold.evalArt68ProfessionalAttire.title": [
     "Art. 68 · Deductibility of clothing, ordinary suits and court robes for a self-employed person taxed on actual income (2026)",
     "Art. 68 · Deducerea hainelor, costumelor obișnuite și robelor de avocat pentru activități independente în sistem real (2026)",
     "plain"
@@ -38524,27 +38524,27 @@
     "Anul fiscal 2026",
     "plain"
   ],
-  "RoFiscal.L2.CompanyPayout_Gold.minLawfulAnnualSalaryBudget.answer": [
+  "RoFiscal.L2.CompanyPayout_Gold.evalMinLawfulAnnualSalaryBudget.answer": [
     "Exact minimum annual employer payroll cost",
     "Costul salarial anual minim exact al angajatorului",
     "lei"
   ],
-  "RoFiscal.L2.CompanyPayout_Gold.minLawfulAnnualSalaryBudget.mwJan1Bani": [
+  "RoFiscal.L2.CompanyPayout_Gold.evalMinLawfulAnnualSalaryBudget.mwJan1Bani": [
     "Gross minimum wage on 1 January",
     "Salariul minim brut la 1 ianuarie",
     "bani"
   ],
-  "RoFiscal.L2.CompanyPayout_Gold.minLawfulAnnualSalaryBudget.salarySliceEligible": [
+  "RoFiscal.L2.CompanyPayout_Gold.evalMinLawfulAnnualSalaryBudget.salarySliceEligible": [
     "Tax-free minimum wage amount applies",
     "Se aplică suma neimpozabilă pentru salariul minim",
     "plain"
   ],
-  "RoFiscal.L2.CompanyPayout_Gold.minLawfulAnnualSalaryBudget.title": [
+  "RoFiscal.L2.CompanyPayout_Gold.evalMinLawfulAnnualSalaryBudget.title": [
     "Minimum lawful annual full-time salary budget for the employer",
     "Bugetul salarial anual minim legal al angajatorului pentru norma întreagă",
     "plain"
   ],
-  "RoFiscal.L2.CompanyPayout_Gold.minLawfulAnnualSalaryBudget.year": [
+  "RoFiscal.L2.CompanyPayout_Gold.evalMinLawfulAnnualSalaryBudget.year": [
     "Tax year",
     "Anul fiscal",
     "plain"
@@ -160174,22 +160174,22 @@
     "Rate lunare plătite de acest fond",
     ""
   ],
-  "RoFiscal.L2.Art100_110_Gold.Art100PrivatePensionInput.beneficiaryKind": [
+  "RoFiscal.L2.Art100_110_Gold.Art100PrivatePensionFacts.beneficiaryKind": [
     "Beneficiary status",
     "Calitatea beneficiarului",
     ""
   ],
-  "RoFiscal.L2.Art100_110_Gold.Art100PrivatePensionInput.cassExemptArt154": [
+  "RoFiscal.L2.Art100_110_Gold.Art100PrivatePensionFacts.cassExemptArt154": [
     "Pension CASS exemption under Art. 154 (including minors and eligible students)",
     "Scutire de CASS la pensie conform art. 154 (inclusiv minori și studenți eligibili)",
     ""
   ],
-  "RoFiscal.L2.Art100_110_Gold.Art100PrivatePensionInput.fundPlans": [
+  "RoFiscal.L2.Art100_110_Gold.Art100PrivatePensionFacts.fundPlans": [
     "Private pension fund payout plans",
     "Planuri de plată pe fonduri de pensii private",
     ""
   ],
-  "RoFiscal.L2.Art100_110_Gold.Art100PrivatePensionInput.hasSevereOrPronouncedDisability": [
+  "RoFiscal.L2.Art100_110_Gold.Art100PrivatePensionFacts.hasSevereOrPronouncedDisability": [
     "Severe or pronounced disability (Art. 60 pct. 1(c))",
     "Handicap grav sau accentuat (art. 60 pct. 1 lit. c)",
     ""

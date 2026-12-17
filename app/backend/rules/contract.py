@@ -1375,7 +1375,7 @@ RULE_SOURCES = {
         ("fiscal_code", "60"),
     ),
     "evalArt68Purchase": PFA_EXPENSE_SOURCES,
-    "evalArt68Attire": PFA_EXPENSE_SOURCES,
+    "evalArt68ProfessionalAttire": PFA_EXPENSE_SOURCES,
     "evalArt68RealSystem": PFA_EXPENSE_SOURCES,
     "evalArt68RegimeAndRegister": (
         *PFA_EXPENSE_SOURCES,

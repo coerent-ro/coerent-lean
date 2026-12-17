@@ -1,17 +1,17 @@
--- ABOUTME: Blind Equivalence Arbiter between Spec A (D212_SpecA) and Spec B (D212_SpecB_Opus) for the D212 Annual Engine.
+-- ABOUTME: Blind Equivalence Arbiter between Spec A (D212_SpecA) and Spec B (D212_SecondSpec) for the D212 Annual Engine.
 -- ABOUTME: Proves universal equivalence theorems on the shared domain and formal separating counterexample witnesses for every divergence.
 
 import RoFiscal.L2.D212_SpecA
-import RoFiscal.L2.D212_SpecB_Opus
+import RoFiscal.L2.D212_SecondSpec
 
 namespace RoFiscal.L2.D212_Equiv
 
 open RoFiscal.Core
 open RoFiscal.L2.D212_SpecA
-open RoFiscal.BlindD212Opus
+open RoFiscal.D212SecondSpec
 
 /-!
-# Blind Equivalence Arbitration: Spec A (`D212_SpecA`) vs Spec B (`D212_SpecB_Opus`)
+# Blind Equivalence Arbitration: Spec A (`D212_SpecA`) vs Spec B (`D212_SecondSpec`)
 
 This module imports BOTH independently authored D212 specifications without modifying either spec
 and proves:
@@ -440,8 +440,8 @@ theorem equiv_full_bucketA_engine
         casExemptOwnSystemOrPensioner := false
         voluntaryCasElection := elected.isSome
         chosenCasBaseBani := elected }
-    let inpB : D212Input :=
-      { pfaGross := ⟨(gross : Int)⟩
+    let inpB : D212Facts :=
+      { independentGross := ⟨(gross : Int)⟩
         pfaDeductible := ⟨(deductible : Int)⟩
         lossCarried := ⟨(priorLoss : Int)⟩
         casElected := elected.map (fun c => ⟨(c : Int)⟩)
@@ -467,7 +467,7 @@ theorem equiv_full_bucketA_engine
   have hnetA_eq : (pfaA.grossRevenueBani : Int) - ((pfaA.deductibleExpensesBani + 0 : Nat) : Int) = net := by
     simp only [pfaA, Nat.add_zero]; rfl
   have hcasInc : casIncome inpB = max net 0 := by
-    simp only [casIncome, inpB, D212Input.pfaNet, hNoIp, Int.add_zero]; rfl
+    simp only [casIncome, inpB, D212Facts.pfaNet, hNoIp, Int.add_zero]; rfl
   have hcasBase : (a.casBaseBani : Int) = r.casBase := by
     simp only [a, r, evalBucketAWithRounding, engine, hnetA_eq, hcasInc, pfaA, inpB]
     exact equiv_cas_base_with_max_zero mw net elected
@@ -631,8 +631,8 @@ def SharedDomainInput.toSpecAGroupCH (s : SharedDomainInput) : GroupCHFacts :=
     otherSourcesBani := s.otherSourcesBani
     exemptArt93_105Bani := s.exemptArt93_105Bani }
 
-def SharedDomainInput.toOpusInput (y : IncomeYear) (s : SharedDomainInput) : D212Input :=
-  { pfaGross := ⟨(s.grossBani : Int)⟩
+def SharedDomainInput.toOpusInput (y : IncomeYear) (s : SharedDomainInput) : D212Facts :=
+  { independentGross := ⟨(s.grossBani : Int)⟩
     pfaDeductible := ⟨(s.deductibleBani : Int)⟩
     lossCarried := ⟨(s.priorLossBani : Int)⟩
     casElected := s.casElectedBani.map (fun c => ⟨(c : Int)⟩)
@@ -749,7 +749,7 @@ theorem specA_meets_opus_contracts_on_shared_domain
       (aA.cassBaseArt170_1Bani : Int) aA.cassArt174_1ExactBani aA.cassFloorDiffArt174_6ExactBani := by
     have hnet : aA.netIncomeBani = inp.pfaNet := by
       simp [aA, inp, evalBucketAWithRounding, SharedDomainInput.toSpecAPfa,
-            SharedDomainInput.toOpusInput, D212Input.pfaNet]
+            SharedDomainInput.toOpusInput, D212Facts.pfaNet]
     have hBBase : (aA.cassBaseArt170_1Bani : Int) = cassBBase y mw inp.pfaNet := hEq.2.2.2.2.2.1
     have hBDue : aA.cassArt174_1ExactBani = cassDue (cassBBase y mw inp.pfaNet) := hEq.2.2.2.2.2.2.1
     have hBTop : aA.cassFloorDiffArt174_6ExactBani =
@@ -824,9 +824,9 @@ theorem divergence1_nonsalaried_pfa_plus_ip :
     let bA := evalBucketB .y2026 405000 chA
     let aA := evalBucketAWithRounding .y2026 405000 pfaA 0
                 (decide (0 < bA.cassBaseBani ∧ 6 * 405000 ≤ bA.cassBaseBani)) true
-    let inpB : D212Input :=
+    let inpB : D212Facts :=
       { pfa (lei 68000) with chItems := [item .intellectualProperty (lei 50000)] }
-    let rB := engine .y2026 RoFiscal.BlindD212Opus.mw4050 inpB
+    let rB := engine .y2026 RoFiscal.D212SecondSpec.mw4050 inpB
     -- Opus cumulates IP into 24 MW CAS + pro-rated Art. 118(2^2) deduction:
     rB.casIncome = 11800000 ∧
     rB.casBase = 9720000 ∧
@@ -861,21 +861,21 @@ theorem divergence2_salaried_pfa_plus_ip_art150_2 :
       { grossRevenueBani := 4000000, deductibleExpensesBani := 0,
         floorExemptions := { salaryAtLeast6MW := true } }
     let aA1 := evalBucketAWithRounding .y2026 405000 pfaA1 0 false true
-    let inpB1 : D212Input :=
+    let inpB1 : D212Facts :=
       { pfa (lei 40000) with
         salary := lei 30000,
         chItems := [item .intellectualProperty (lei 20000)] }
-    let rB1 := engine .y2026 RoFiscal.BlindD212Opus.mw4050 inpB1
+    let rB1 := engine .y2026 RoFiscal.D212SecondSpec.mw4050 inpB1
     -- Witness 2b: PFA 68,000 + IP 50,000 + salary 30,000 (>= 6 MW)
     let pfaA2 : PfaYearFacts :=
       { grossRevenueBani := 6800000, deductibleExpensesBani := 0,
         floorExemptions := { salaryAtLeast6MW := true } }
     let aA2 := evalBucketAWithRounding .y2026 405000 pfaA2 0 true true
-    let inpB2 : D212Input :=
+    let inpB2 : D212Facts :=
       { pfa (lei 68000) with
         salary := lei 30000,
         chItems := [item .intellectualProperty (lei 50000)] }
-    let rB2 := engine .y2026 RoFiscal.BlindD212Opus.mw4050 inpB2
+    let rB2 := engine .y2026 RoFiscal.D212SecondSpec.mw4050 inpB2
     -- Witness 2a: Statute & Spec A owe 0 CAS; Opus overcharges 12,150 RON CAS!
     aA1.casBaseBani = 0 ∧ aA1.casExactBani = 0 ∧
     rB1.casBase = 4860000 ∧ rB1.cas = 1215000 ∧
@@ -903,8 +903,8 @@ theorem divergence3_pensioner_pfa_art150_1 :
         floorExemptions := { pensionIncome := true },
         casExemptOwnSystemOrPensioner := true }
     let aA := evalBucketAWithRounding .y2026 405000 pfaA 0 false true
-    let inpB : D212Input := { pfa (lei 60000) with pension := lei 30000 }
-    let rB := engine .y2026 RoFiscal.BlindD212Opus.mw4050 inpB
+    let inpB : D212Facts := { pfa (lei 60000) with pension := lei 30000 }
+    let rB := engine .y2026 RoFiscal.D212SecondSpec.mw4050 inpB
     aA.casBaseBani = 0 ∧ aA.casExactBani = 0 ∧ aA.incomeTaxRoundedBani = 540000 ∧
     rB.casBase = 4860000 ∧ rB.cas = 1215000 ∧ rB.tax = 418500 ∧
     (aA.casBaseBani : Int) ≠ rB.casBase ∧ aA.casExactBani ≠ rB.cas := by
@@ -920,11 +920,11 @@ When `pfaNet < 0` (fiscal loss `-10,000 RON`) and non-salaried `ipNet = 50,000 R
 theorem divergence4_opus_negative_share_bug_on_loss_plus_ip :
     let pfaA : PfaYearFacts := { grossRevenueBani := 0, deductibleExpensesBani := 1000000 }
     let aA := evalBucketAWithRounding .y2026 405000 pfaA 0 true true
-    let inpB : D212Input :=
+    let inpB : D212Facts :=
       { pfa (lei 0) with
         pfaDeductible := lei 10000,
         chItems := [item .intellectualProperty (lei 50000)] }
-    let rB := engine .y2026 RoFiscal.BlindD212Opus.mw4050 inpB
+    let rB := engine .y2026 RoFiscal.D212SecondSpec.mw4050 inpB
     -- Spec A: 0 taxable income, 0 income tax on a PFA fiscal loss
     aA.netIncomeBani = -1000000 ∧
     aA.taxableIncomeExactBani = 0 ∧
@@ -945,11 +945,11 @@ theorem divergence4_opus_negative_share_bug_on_loss_plus_ip :
 /-- Bonus proof: Opus's `engine` formally violates Opus's OWN `PermittedPfaTaxableBase` contract
     on the PFA-loss + IP witness! -/
 theorem divergence4_opus_violates_own_taxable_contract :
-    let inpB : D212Input :=
+    let inpB : D212Facts :=
       { pfa (lei 0) with
         pfaDeductible := lei 10000,
         chItems := [item .intellectualProperty (lei 50000)] }
-    let rB := engine .y2026 RoFiscal.BlindD212Opus.mw4050 inpB
+    let rB := engine .y2026 RoFiscal.D212SecondSpec.mw4050 inpB
     ¬ PermittedPfaTaxableBase inpB.pfaNet (casIncome inpB) inpB.lossCarried
         rB.cas rB.cassB rB.lossUsed rB.taxableBase := by
   unfold PermittedPfaTaxableBase
@@ -964,9 +964,9 @@ Witness: `100,000 RON` gross dividends distributed in `2017` and paid in `2026` 
 theorem divergence5_pre2018_dividends_paid_in_2026 :
     let chA : GroupCHFacts := { dividendsPaidGrossBani := 10000000 }
     let bA := evalBucketB .y2026 405000 chA
-    let inpB : D212Input :=
+    let inpB : D212Facts :=
       { pfa (lei 0) with chItems := [item (.dividend 2017 true) (lei 100000) (lei 16000)] }
-    let rB := engine .y2026 RoFiscal.BlindD212Opus.mw4050 inpB
+    let rB := engine .y2026 RoFiscal.D212SecondSpec.mw4050 inpB
     rB.chIncome = 0 ∧ rB.chBase = 0 ∧ rB.cassCH = 0 ∧
     bA.cumulatedIncomeExactBani = 8400000 ∧ bA.cassBaseBani = 4860000 ∧ bA.cassAnnualExactBani = 486000 ∧
     (bA.cassBaseBani : Int) ≠ rB.chBase ∧ bA.cassAnnualExactBani ≠ rB.cassCH := by
@@ -987,14 +987,14 @@ theorem divergence6_open_texture_and_l1_gaps :
     -- 6a: Exact 50.00-ban tie (PFA net 40,050 RON -> taxExact = 3,604.50 RON)
     let pfaTie : PfaYearFacts := { grossRevenueBani := 4005000, deductibleExpensesBani := 0 }
     let vA_tie := evalD212 .y2026 RoFiscal.L2.D212_SpecA.mw4050 pfaTie {}
-    let vB_tie := d212 2026 RoFiscal.BlindD212Opus.mw4050 (pfa (lei 40050))
+    let vB_tie := d212 2026 RoFiscal.D212SecondSpec.mw4050 (pfa (lei 40050))
     -- 6b: L1 gap on positive FX loan interest (Art. 68(5)(n) -> repealed Art. 27(7)(b))
     let pfaFx : PfaYearFacts :=
       { grossRevenueBani := 5000000, deductibleExpensesBani := 0, fxLoanInterestBani := some 50000 }
     let vA_fx := evalD212 .y2026 RoFiscal.L2.D212_SpecA.mw4050 pfaFx {}
-    let vB_fx := d212 2026 RoFiscal.BlindD212Opus.mw4050 (pfa (lei 50000))
+    let vB_fx := d212 2026 RoFiscal.D212SecondSpec.mw4050 (pfa (lei 50000))
     -- 6c: Unknown tax year 2024 in Opus
-    let vB_2024 := d212 2024 RoFiscal.BlindD212Opus.mw4050 (pfa (lei 50000))
+    let vB_2024 := d212 2024 RoFiscal.D212SecondSpec.mw4050 (pfa (lei 50000))
     -- 6d: Missing dividend payment status & disputed Art. 68(4)(j) expense in Spec A
     let vA_divUnk := evalD212 .y2026 RoFiscal.L2.D212_SpecA.mw4050
       { grossRevenueBani := 5000000, deductibleExpensesBani := 0 }
@@ -1023,14 +1023,14 @@ theorem divergence6_open_texture_and_l1_gaps :
    (base `max c (12 MW)`). -/
 theorem divergence7_type_and_election_edges :
     -- 7a: Negative lossCarried in Opus inflates recalculated net income (+1,000 RON)
-    let rNegLoss := engine .y2026 RoFiscal.BlindD212Opus.mw4050
+    let rNegLoss := engine .y2026 RoFiscal.D212SecondSpec.mw4050
       { pfa (lei 60000) with lossCarried := lei (-1000) }
-    let rZeroLoss := engine .y2026 RoFiscal.BlindD212Opus.mw4050 (pfa (lei 60000))
+    let rZeroLoss := engine .y2026 RoFiscal.D212SecondSpec.mw4050 (pfa (lei 60000))
     rNegLoss.lossUsed = -100000 ∧
     rNegLoss.taxableBase = rZeroLoss.taxableBase + 100000 ∧
     -- 7b: Decoupled voluntary flag below 12 MW
     computeCasBase 405000 1000000 false false (some 5000000) = 0 ∧
-    casBase RoFiscal.BlindD212Opus.mw4050 1000000 (some ⟨5000000⟩) = 5000000 := by
+    casBase RoFiscal.D212SecondSpec.mw4050 1000000 (some ⟨5000000⟩) = 5000000 := by
   decide +kernel
 
 end RoFiscal.L2.D212_Equiv

@@ -25,7 +25,7 @@ import RoFiscal.L2.Micro
 import RoFiscal.L2.Rounding
 import RoFiscal.L2.TitleII_III_Gold
 import RoFiscal.L2.D212_SpecA
-import RoFiscal.L2.D212_SpecB_Opus
+import RoFiscal.L2.D212_SecondSpec
 import RoFiscal.L2.D212_Equiv
 import RoFiscal.L2.D212_Gold
 import RoFiscal.L2.TitleVI_Gold
@@ -48,7 +48,7 @@ import RoFiscal.L2.VatResidual_Gold
 import RoFiscal.L2.ProcSanctions_Gold
 import RoFiscal.L2.CitResidual_Gold
 import RoFiscal.L2.PitSscResidual_Gold
-import RoFiscal.L2.Attire_Gold
+import RoFiscal.Articles.Art068_Gold
 import RoFiscal.L2.CompanyPayout_Gold
 import RoFiscal.L2.Z3Witnesses
 import RoFiscal.L3.CPFBridge
@@ -169,4 +169,4 @@ import RoFiscal.L2.Art76_Gold
 import RoFiscal.L2.Art84_Gold
 import RoFiscal.L2.Art94_97_Gold
 import RoFiscal.L2.Art133_Gold
-import RoFiscal.L2.NewFindings2026_Gold
+import RoFiscal.L2.NewFindings_Gold

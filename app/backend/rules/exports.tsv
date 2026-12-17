@@ -426,7 +426,7 @@ RoFiscal.L2.Art9_12_Gold.evalArt11DirectTaxScopeAndCjeuCaseLaw	catalog
 RoFiscal.L2.Art9_12_Gold.evalArt11InactiveAndCancelledVatConsequences	catalog
 RoFiscal.L2.Art9_12_Gold.evalArt12NonResidentRomanianSource	catalog
 RoFiscal.L2.Art9_12_Gold.evalArt9CurrencyAndFxConversion	catalog
-RoFiscal.L2.Attire_Gold.evalArt68Attire	catalog
+RoFiscal.Articles.Art068_Gold.evalArt68ProfessionalAttire	catalog
 RoFiscal.L2.CPF_Full_Gold.DistributionCreditorRank.orderNum	internal
 RoFiscal.L2.CPF_Full_Gold.allocatePaymentArt165Verdict	catalog
 RoFiscal.L2.CPF_Full_Gold.appealAutoSuspendsEnforcement	catalog
@@ -599,7 +599,7 @@ RoFiscal.L2.CompanyPayout_Gold.companyPayout_cites_T06	internal
 RoFiscal.L2.CompanyPayout_Gold.companyPayout_gold_cites	internal
 RoFiscal.L2.CompanyPayout_Gold.evalCompanyPayoutBudget	adapter reference
 RoFiscal.L2.CompanyPayout_Gold.evalTargetNetPayout	adapter reference
-RoFiscal.L2.CompanyPayout_Gold.minLawfulAnnualSalaryBudget	catalog
+RoFiscal.L2.CompanyPayout_Gold.evalMinLawfulAnnualSalaryBudget	catalog
 RoFiscal.L2.CompanyPayout_Gold.uniquePayoutCiteKeys	internal
 RoFiscal.L2.CompanyPayout_Gold.verifyCompanyPayoutCite	internal
 RoFiscal.L2.CompanyPayout_Gold.verifyPayoutCite	internal

@@ -189,7 +189,7 @@ structure Art100FundPayoutPlan where
   schedule : Art100PayoutSchedule
 deriving DecidableEq, Repr
 
-structure Art100PrivatePensionInput where
+structure Art100PrivatePensionFacts where
   beneficiaryKind : Art100BeneficiaryKind
   hasSevereOrPronouncedDisability : Bool
   cassExemptArt154 : Bool
@@ -266,7 +266,7 @@ private def fundInstalments (fp : Art100FundPayoutPlan) : Verdict (List Art100Mo
       .blocked (.conflict clauseIdArt100Allocation clauseIdArt100Allocation)
     else .value rows
 
-private def addFundPayment (inp : Art100PrivatePensionInput) (acc : FundTotals)
+private def addFundPayment (inp : Art100PrivatePensionFacts) (acc : FundTotals)
     (i : Art100MonthlyInstalment) : Verdict FundTotals :=
   if !inPaymentCalendar i.payDay then .blocked (.missing [.historicalText 139 1])
   else
@@ -286,7 +286,7 @@ private def addFundPayment (inp : Art100PrivatePensionInput) (acc : FundTotals)
 
 /-- Art. 100(2)-(5) uses the administrator's allocation for each instalment, even for
     partial schedules. Each fund and instalment has its own allowance and withholding. -/
-def evalArt100PrivatePensionFund (inp : Art100PrivatePensionInput) : Verdict Art100PrivatePensionResult :=
+def evalArt100PrivatePensionFund (inp : Art100PrivatePensionFacts) : Verdict Art100PrivatePensionResult :=
   if inp.beneficiaryKind == .ineligibleNonParticipantOrHeir then
     .blocked (.outOfScope scopeIdArt100IneligibleBeneficiary)
   else if inp.fundPlans.isEmpty then
@@ -386,7 +386,7 @@ structure Art101PensionTaxResult where
   remittanceDueDay : Option Day
 deriving DecidableEq, Repr
 
-private def checkMonths (paymentDay : Day) (months : List (Int × Nat)) : Verdict Unit :=
+private def evalArt101Months (paymentDay : Day) (months : List (Int × Nat)) : Verdict Unit :=
   let (y, m, _) := Core.dayToYmd paymentDay
   if months.isEmpty then
     .blocked (.conflict clauseIdArt101EmptyPeriodList clauseIdArt101EmptyPeriodList)
@@ -447,16 +447,16 @@ def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxInput) :
   if !inPaymentCalendar inp.paymentDay then .blocked (.missing [.historicalText 139 1])
   else
     let checkArrears := fun (rows : List Art101ArrearsMonthEntry) =>
-      checkMonths inp.paymentDay (rows.map fun e => ((e.entitlementYear : Int), e.entitlementMonth))
+      evalArt101Months inp.paymentDay (rows.map fun e => ((e.entitlementYear : Int), e.entitlementMonth))
     let checkEntitlement := fun (d : Day) =>
       let (y, m, _) := Core.dayToYmd d
-      checkMonths inp.paymentDay [(y, m)]
+      evalArt101Months inp.paymentDay [(y, m)]
     match inp.mode with
     | .monthlyRegular gross d dis exempt =>
         Core.Verdict.bind (checkEntitlement d) fun _ =>
         pensionResult inp d false false 1 gross (pensionMonth d gross dis exempt)
     | .nonMonthlyPeriodic total months =>
-        Core.Verdict.bind (checkMonths inp.paymentDay (months.map fun x => ((x.year : Int), x.month))) fun _ =>
+        Core.Verdict.bind (evalArt101Months inp.paymentDay (months.map fun x => ((x.year : Int), x.month))) fun _ =>
         let part := (total : Rat) / (months.length : Rat)
         let taxes := months.foldl (fun (t : PensionTaxes) m =>
           t.add (pensionMonth (ymd m.year m.month 1) part m.hasSevereOrPronouncedDisability m.cassExemptArt154)) {}
@@ -1033,7 +1033,7 @@ theorem art110_2s1_online_wallet_untransferred_no_withholding
 ## 9. Kernel-Verified Concrete Statutory Boundary Regressions (`decide +kernel`)
 -/
 
-theorem art100_110_gold_regressions :
+theorem art100_110_regressions :
     -- 1. Art. 100(2)+(5): Pillar II lump sum (1 allowance) + Pillar III 2 monthly instalments (2 allowances, allocated contributions)
     evalArt100PrivatePensionFund {
       beneficiaryKind := .participant

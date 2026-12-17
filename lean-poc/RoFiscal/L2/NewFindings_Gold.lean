@@ -20,7 +20,7 @@ import RoFiscal.L2.Art461_462_Gold
 import RoFiscal.L2.Art466_471_Gold
 import RoFiscal.L2.Art467_Gold
 
-namespace RoFiscal.L2.NewFindings2026_Gold
+namespace RoFiscal.L2.NewFindings_Gold
 
 open RoFiscal.Core RoFiscal.L3.CPFBridge
 open RoFiscal.Generated.CF
@@ -290,4 +290,4 @@ theorem hg_ix_missing_exemption_letters :
     buildings.length + land.length + council.length + vehicles.length = 13 := by
   decide +kernel
 
-end RoFiscal.L2.NewFindings2026_Gold
+end RoFiscal.L2.NewFindings_Gold

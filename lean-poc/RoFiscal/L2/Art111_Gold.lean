@@ -532,7 +532,7 @@ deriving DecidableEq
 /-- Result of `evalArt111MarketFloorAndBudget`. -/
 structure Art111MarketFloorBudgetResult where
   floorRateRat : Rat
-  marketFloorForShareBani : Rat
+  marketFloorForShareExactBani : Rat
   taxableBaseBani : Rat
   usedMarketStudyFloor : Bool
   taxExactBani : Rat
@@ -609,7 +609,7 @@ def evalArt111MarketFloorAndBudget (f : Art111MarketFloorBudgetInput) : Verdict 
           (.split50State50PropertyLocationUatArt111_7, tax / 2, tax / 2, payableRat / 2, payableRat / 2)
       .value {
         floorRateRat := floorRate.toRat
-        marketFloorForShareBani := floorShare
+        marketFloorForShareExactBani := floorShare
         taxableBaseBani := base
         usedMarketStudyFloor := usedFloor
         taxExactBani := tax
@@ -965,7 +965,7 @@ def evalArt111SuspensiveTransfer (f : Art111SuspensiveInput) : Verdict Art111Sus
     - Foreclosure 10-day declaration (`2026-02-02` -> `2026-02-13`) and impossible assessment chronology blocked.
     - Judicial *dare in plata* early filing / `TimeTravel` blocked, `taxExempt = none` on `needsEvidence`.
     - Market floor rejects `BadSusp`, `BadShare`, `BadRate`, and unauthorized study. -/
-theorem art111_astra_review_regressions :
+theorem art111_review_regressions :
     let fullShare : Rate := { num := 100, den := 100, den_pos := by decide }
     -- 1. Weekend rollover: death 2024-02-07 (Sat 2026-02-07 -> Mon 2026-02-09) -> timely 0%
     (match evalArt111SuccessionTax {

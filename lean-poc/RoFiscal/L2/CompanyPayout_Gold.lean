@@ -685,7 +685,7 @@ def minLawfulMonthEmployerCost (year : PayoutTaxYear) (isH2 : Bool) (mwJan1Bani 
 
 /-- Exact minimum lawful full-time annual employer payroll budget (`6 × H1 + 6 × H2`):
     `49,612.50` lei in 2025 and `51,313.125` lei in 2026 (when `salarySliceEligible = true`). -/
-def minLawfulAnnualSalaryBudget (year : PayoutTaxYear) (mwJan1Bani : Nat)
+def evalMinLawfulAnnualSalaryBudget (year : PayoutTaxYear) (mwJan1Bani : Nat)
     (salarySliceEligible : Bool) : Rat :=
   6 * minLawfulMonthEmployerCost year false mwJan1Bani salarySliceEligible +
   6 * minLawfulMonthEmployerCost year true mwJan1Bani salarySliceEligible
@@ -920,7 +920,7 @@ def evalSalaryAnnualSchedule (year : PayoutTaxYear) (mwJan1Bani workingDays : Na
 
 /-- Route 3 (Forward): Annual Salary Extraction optimizing over the 3 lawful schedule families
     (Schedule B: H1 at MW + H2 surplus; Schedule C: H2 at MW + H1 surplus; Schedule D: uniform `B/12`),
-    marking `eligible = false` (`.insufficientSurplusForFullTimeMinWage`) whenever `surplus < minLawfulAnnualSalaryBudget`.
+    marking `eligible = false` (`.insufficientSurplusForFullTimeMinWage`) whenever `surplus < evalMinLawfulAnnualSalaryBudget`.
     Guaranteed monotone non-decreasing in `surplusBani` and 100% consistent with `solveAnnualSalaryForTarget`! -/
 def evalSalaryBudget (year : PayoutTaxYear) (mwJan1Bani workingDays : Nat)
     (salarySliceEligible : Bool) (surplusBani monthlyFringeBani monthlyMealVouchersBani : Nat) (primaryJob : Bool := true) :

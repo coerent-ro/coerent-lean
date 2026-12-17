@@ -23,7 +23,7 @@ import RoFiscal.Core.Money
 import RoFiscal.Core.Time
 import RoFiscal.Core.Verdict
 
-namespace RoFiscal.BlindD212Opus
+namespace RoFiscal.D212SecondSpec
 
 open RoFiscal.Core
 
@@ -107,9 +107,9 @@ def chCumulated (items : List ChItem) : Int := (items.map ChItem.countable).fold
 def ipNet (items : List ChItem) : Int :=
   ((items.filter (fun i => i.kind == .intellectualProperty && !i.nonTaxable)).map (·.amount.minor)).foldl (· + ·) 0
 
-structure D212Input where
+structure D212Facts where
   /-- Art. 68(2) venit brut. -/
-  pfaGross : Ron
+  independentGross : Ron
   /-- Art. 68(4), (5) cheltuieli deductibile. -/
   pfaDeductible : Ron
   /-- Art. 118(2) lit. a): pierderi fiscale reportate still available. -/
@@ -126,10 +126,10 @@ structure D212Input where
 deriving DecidableEq, Repr
 
 /-- Art. 68(1). A negative value is a loss. -/
-def D212Input.pfaNet (i : D212Input) : Int := i.pfaGross.minor - i.pfaDeductible.minor
+def D212Facts.pfaNet (i : D212Facts) : Int := i.independentGross.minor - i.pfaDeductible.minor
 
 /-- Art. 148(3) cumulation (reading R3). -/
-def casIncome (i : D212Input) : Int := max i.pfaNet 0 + ipNet i.chItems
+def casIncome (i : D212Facts) : Int := max i.pfaNet 0 + ipNet i.chItems
 
 /-- Art. 148(1), (2), (4): the CAS base is the elected income, never below the statutory floor. -/
 def casBase (mw : MinWage) (income : Int) (elected : Option Ron) : Int :=
@@ -149,7 +149,7 @@ def cassBBase (y : IncomeYear) (mw : MinWage) (net : Int) : Int :=
   if net ≤ 0 then 0 else min net (mw.times y.cassCapMultiple)
 
 /-- Art. 174(7), (8): who is spared the Art. 174(6) top-up. -/
-def floorExempt (mw : MinWage) (i : D212Input) : Bool :=
+def floorExempt (mw : MinWage) (i : D212Facts) : Bool :=
   decide (mw.times 6 ≤ i.salary.minor) ||
   decide (mw.times 6 ≤ chCumulated i.chItems) ||
   decide (0 < i.pension.minor) ||
@@ -205,7 +205,7 @@ structure D212Result where
   tax : Int
 deriving DecidableEq, Repr
 
-def engine (y : IncomeYear) (mw : MinWage) (i : D212Input) : D212Result :=
+def engine (y : IncomeYear) (mw : MinWage) (i : D212Facts) : D212Result :=
   let net := i.pfaNet
   let casInc := casIncome i
   let cb := casBase mw casInc i.casElected
@@ -234,7 +234,7 @@ def engine (y : IncomeYear) (mw : MinWage) (i : D212Input) : D212Result :=
 
 /-- 2026 runs the snapshot text. 2025 runs the same text with the 60 MW cap only, so any other
     2025 wording difference is not modelled. Every other year is blocked. -/
-def d212 (year : Nat) (mw : MinWage) (i : D212Input) : Verdict D212Result :=
+def d212 (year : Nat) (mw : MinWage) (i : D212Facts) : Verdict D212Result :=
   match IncomeYear.parse year with
   | some y => .value (engine y mw i)
   | none => .blocked (.missing [.historicalText 170 1])
@@ -277,15 +277,15 @@ def PermittedPfaTaxableBase (net casInc : Int) (carried : Ron) (cas cass174_1 us
     taxable = max 0 ((net : Rat) - used - (cas * (net : Rat) / (casInc : Rat) + cass174_1)))
 
 /-- What each D212 bucket may depend on. CASS bucket b reads c)-h) only through the 6 minimum wage test. -/
-def PermittedD212BucketIsolation (mw : MinWage) (E : D212Input → D212Result) : Prop :=
-  (∀ i j : D212Input, i.pfaNet = j.pfaNet →
+def PermittedD212BucketIsolation (mw : MinWage) (E : D212Facts → D212Result) : Prop :=
+  (∀ i j : D212Facts, i.pfaNet = j.pfaNet →
       (E i).cassBBase = (E j).cassBBase ∧ (E i).cassB = (E j).cassB) ∧
-  (∀ i j : D212Input, i.chItems = j.chItems →
+  (∀ i j : D212Facts, i.chItems = j.chItems →
       (E i).chBase = (E j).chBase ∧ (E i).cassCH = (E j).cassCH) ∧
-  (∀ i j : D212Input, i.pfaNet = j.pfaNet → ipNet i.chItems = ipNet j.chItems →
+  (∀ i j : D212Facts, i.pfaNet = j.pfaNet → ipNet i.chItems = ipNet j.chItems →
       i.casElected = j.casElected →
       (E i).casBase = (E j).casBase ∧ (E i).cas = (E j).cas) ∧
-  (∀ i j : D212Input, i.pfaNet = j.pfaNet → i.salary = j.salary → i.pension = j.pension →
+  (∀ i j : D212Facts, i.pfaNet = j.pfaNet → i.salary = j.salary → i.pension = j.pension →
       i.exemptPreviousYear = j.exemptPreviousYear →
       decide (mw.times 6 ≤ chCumulated i.chItems) = decide (mw.times 6 ≤ chCumulated j.chItems) →
       (E i).cassBTopUp = (E j).cassBTopUp)
@@ -313,11 +313,11 @@ theorem casBase_permitted (mw : MinWage) (income : Int) (e : Option Ron) :
     simp only [MinWage.times, false_implies, true_implies, true_and, false_and, Bool.false_eq_true,
       Bool.true_eq_false, or_false, false_or, and_self, implies_true] at * <;> omega
 
-theorem engine_cas_permitted (y : IncomeYear) (mw : MinWage) (i : D212Input) :
+theorem engine_cas_permitted (y : IncomeYear) (mw : MinWage) (i : D212Facts) :
     PermittedPfaCas mw (casIncome i) i.casElected.isSome (engine y mw i).casBase (engine y mw i).cas :=
   casBase_permitted mw (casIncome i) i.casElected
 
-theorem engine_ch_permitted (y : IncomeYear) (mw : MinWage) (i : D212Input) :
+theorem engine_ch_permitted (y : IncomeYear) (mw : MinWage) (i : D212Facts) :
     PermittedGroupCHCass mw i.chItems (engine y mw i).chBase (engine y mw i).cassCH := by
   simp only [engine, PermittedGroupCHCass, cassDue]
   refine ⟨by grind, ?_⟩
@@ -349,19 +349,19 @@ theorem minWage_ignores_later_steps (schedule : List MinWageStep) (s : MinWageSt
 
 def mw4050 : MinWage := ⟨4050⟩
 
-def pfa (net : Ron) : D212Input :=
-  { pfaGross := net, pfaDeductible := lei 0, lossCarried := lei 0, casElected := none,
+def pfa (net : Ron) : D212Facts :=
+  { independentGross := net, pfaDeductible := lei 0, lossCarried := lei 0, casElected := none,
     salary := lei 0, pension := lei 0, exemptPreviousYear := false, chItems := [] }
 
 def item (k : ChKind) (amount : Ron) (withheld : Ron := lei 0) (nonTaxable : Bool := false) : ChItem :=
   ⟨k, amount, withheld, nonTaxable⟩
 
-def run (i : D212Input) : D212Result := engine .y2026 mw4050 i
+def run (i : D212Facts) : D212Result := engine .y2026 mw4050 i
 
 /-- V1, Art. 118(2) lit. b), (2^2), (2^3). PFA net 60.000 lei and IP net 40.000 lei.
     CAS 24.300 is deductible only in the PFA share 60/100: 14.580. CASS 6.000 in full.
     Taxable 39.420 lei, tax 3.942 lei. The IP CASS (2.430) is not deductible. -/
-def v1 : D212Input :=
+def v1 : D212Facts :=
   { pfa (lei 100000) with pfaDeductible := lei 40000, chItems := [item .intellectualProperty (lei 40000)] }
 
 theorem v1_art118_prorated_deduction :
@@ -372,11 +372,11 @@ theorem v1_art118_prorated_deduction :
   decide +kernel
 
 /-- Mutant: deducts the whole CAS, ignoring Art. 118(2^2). -/
-def mutantFullCasDeduction (i : D212Input) : Int :=
+def mutantFullCasDeduction (i : D212Facts) : Int :=
   art66 (((i.pfaNet : Rat) - (run i).cas - (run i).cassB) * 10 / 100)
 
 /-- Mutant: deducts nothing, as Art. 68 alone would suggest. -/
-def mutantNoDeduction (i : D212Input) : Int := art66 ((i.pfaNet : Rat) * 10 / 100)
+def mutantNoDeduction (i : D212Facts) : Int := art66 ((i.pfaNet : Rat) * 10 / 100)
 
 theorem v1_kills_mutants :
     mutantFullCasDeduction v1 = 297000 ∧ mutantNoDeduction v1 = 600000 ∧
@@ -386,7 +386,7 @@ theorem v1_kills_mutants :
 /-- V2, Art. 174(6), (7), (8). PFA net 10.000 lei: 1.000 under 174(1) plus a 1.430 top-up to 6 MW.
     Only the 1.000 is deductible (118(2) lit. b)), so tax is 900 lei. Each exemption removes the top-up,
     and one ban below 6 MW of salary or c)-h) income does not. -/
-def v2 : D212Input := pfa (lei 10000)
+def v2 : D212Facts := pfa (lei 10000)
 
 theorem v2_floor_and_exemptions :
     (run v2).cassB = 100000 ∧ (run v2).cassBTopUp = 143000 ∧ (run v2).tax = 90000 ∧
@@ -399,14 +399,14 @@ theorem v2_floor_and_exemptions :
   decide +kernel
 
 /-- Mutant: deducts the Art. 174(6) top-up too. -/
-def mutantTopUpDeductible (i : D212Input) : Int :=
+def mutantTopUpDeductible (i : D212Facts) : Int :=
   art66 (((i.pfaNet : Rat) - (run i).cassB - (run i).cassBTopUp) * 10 / 100)
 
 theorem v2_kills_mutant : mutantTopUpDeductible v2 = 75700 ∧ mutantTopUpDeductible v2 ≠ (run v2).tax := by
   decide +kernel
 
 /-- V3, Art. 170(1) cap: 72 MW (291.600 lei) for 2026, 60 MW (243.000 lei) for 2025. Other years are blocked. -/
-def v3 : D212Input := pfa (lei 300000)
+def v3 : D212Facts := pfa (lei 300000)
 
 theorem v3_cap_by_year :
     (engine .y2026 mw4050 v3).cassBBase = 29160000 ∧ (engine .y2026 mw4050 v3).cassB = 2916000 ∧
@@ -419,7 +419,7 @@ theorem v3_cap_by_year :
 
 /-- V4, Art. 170(4) lit. d): dividends count paid, net of the 16 % withheld (Art. 97(7)), distributed from 2018.
     28.900 lei gross less 4.624 lei is 24.276 lei, under 6 MW: no CASS, although the gross is above. -/
-def v4 : D212Input := { pfa (lei 0) with chItems := [item (.dividend 2026 true) (lei 28900) (lei 4624)] }
+def v4 : D212Facts := { pfa (lei 0) with chItems := [item (.dividend 2026 true) (lei 28900) (lei 4624)] }
 
 theorem v4_dividends_net_paid :
     (run v4).chIncome = 2427600 ∧ (run v4).chBase = 0 ∧ (run v4).cassCH = 0 ∧
@@ -429,7 +429,7 @@ theorem v4_dividends_net_paid :
   decide +kernel
 
 /-- Mutant: cumulates gross dividends. -/
-def mutantGrossDividends (i : D212Input) : Int :=
+def mutantGrossDividends (i : D212Facts) : Int :=
   chBase mw4050 ((i.chItems.map (fun c => c.amount.minor)).foldl (· + ·) 0)
 
 theorem v4_kills_mutant : mutantGrossDividends v4 = 2430000 ∧ mutantGrossDividends v4 ≠ (run v4).chBase := by
@@ -437,7 +437,7 @@ theorem v4_kills_mutant : mutantGrossDividends v4 = 2430000 ∧ mutantGrossDivid
 
 /-- V5, Art. 170(5): Art. 93 non-taxable income stays out of the cumulation. 18.000 lei of net taxable
     interest plus 10.000 lei non-taxable owes nothing. Also the 12 MW and 24 MW steps of Art. 170(3). -/
-def v5 : D212Input :=
+def v5 : D212Facts :=
   { pfa (lei 0) with chItems := [item .interest (lei 20000) (lei 2000), item .interest (lei 10000) (lei 0) true] }
 
 theorem v5_exempt_income_excluded :
@@ -449,7 +449,7 @@ theorem v5_exempt_income_excluded :
   decide +kernel
 
 /-- Mutant: counts non-taxable income. -/
-def mutantCountsExempt (i : D212Input) : Int :=
+def mutantCountsExempt (i : D212Facts) : Int :=
   chBase mw4050 ((i.chItems.map (fun c => c.amount.minor - c.withheld.minor)).foldl (· + ·) 0)
 
 theorem v5_kills_mutant : mutantCountsExempt v5 = 2430000 ∧ mutantCountsExempt v5 ≠ (run v5).chBase := by
@@ -467,10 +467,10 @@ theorem v6_art66_ties :
   decide +kernel
 
 /-- Mutant: truncates to whole bani before Art. 66, which loses the 0.1 ban. -/
-def mutantTruncateThenRound (i : D212Input) : Int := art66 (((run i).taxExact.floor : Int) : Rat)
+def mutantTruncateThenRound (i : D212Facts) : Int := art66 (((run i).taxExact.floor : Int) : Rat)
 
 /-- Mutant: rounds half-up. -/
-def mutantHalfUp (i : D212Input) : Int := roundHalfUpRat (run i).taxExact
+def mutantHalfUp (i : D212Facts) : Int := roundHalfUpRat (run i).taxExact
 
 theorem v6_kills_mutants :
     mutantTruncateThenRound (pfa (bani 1333890)) = 120000 ∧
@@ -512,7 +512,7 @@ theorem v9_deduction_cap_and_loss :
   decide +kernel
 
 /-- Mutant: no Art. 118(2^4) cap, so the taxable base goes negative. -/
-def mutantNoDeductionCap (i : D212Input) : Rat :=
+def mutantNoDeductionCap (i : D212Facts) : Rat :=
   (i.pfaNet : Rat) - (run i).cas - (run i).cassB
 
 theorem v9_kills_mutant :
@@ -552,7 +552,7 @@ theorem v4_meets_ch_contract :
   unfold PermittedGroupCHCass
   decide +kernel
 
-def v9b : D212Input := { pfa (lei 60000) with lossCarried := lei 50000 }
+def v9b : D212Facts := { pfa (lei 60000) with lossCarried := lei 50000 }
 
 theorem v1_v9_meet_taxable_contract :
     PermittedPfaTaxableBase v1.pfaNet (casIncome v1) v1.lossCarried
@@ -570,4 +570,4 @@ theorem contracts_reject_mutants :
   unfold PermittedPfaTaxableBase PermittedGroupCHCass
   decide +kernel
 
-end RoFiscal.BlindD212Opus
+end RoFiscal.D212SecondSpec

@@ -40,7 +40,7 @@
         "RoFiscal.L2.D212_",
         "RoFiscal.L2.CAS",
         "RoFiscal.L2.PitSscResidual_",
-        "RoFiscal.L2.Attire_",
+        "RoFiscal.Articles.Art068_",
         "RoFiscal.L2.Art58_72s1_Gold",
         "RoFiscal.L2.Art68_Gold",
         "RoFiscal.L2.Art68s1_73_Gold",
@@ -564,7 +564,7 @@
         "RoFiscal.Oracles.",
         "RoFiscal.L2.Rounding",
         "RoFiscal.L2.Z3Witnesses",
-        "RoFiscal.L2.NewFindings2026_Gold"
+        "RoFiscal.L2.NewFindings_Gold"
       ],
       "label": {
         "ro": "Fundația comună",

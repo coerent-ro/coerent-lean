@@ -685,7 +685,7 @@ MUTANTS: list[dict[str, Any]] = [
         "layer": "L2 D212 Gold",
         "file": "RoFiscal/L2/D212_Gold.lean",
         "target_module": "RoFiscal.L2.D212_Gold",
-        "expected_failure": "gold_bug4_salaried_ip_art150_2_cas_exempt",
+        "expected_failure": "salaried_ip_art150_2_cas_exempt",
         "mode": "single_file",
         "old": "  if inp.salaryBani > 0 then 0 else inp.ipNetBani",
         "new": "  inp.ipNetBani",

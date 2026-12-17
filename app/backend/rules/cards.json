@@ -6346,7 +6346,7 @@
     },
     "related": "evalArt123Settlement"
   },
-  "evalArt68Attire": {
+  "evalArt68ProfessionalAttire": {
     "en": {
       "name": "Art. 68 clothing and professional robes",
       "purpose": "Assess a self-employed person's clothing purchase under the actual-income system. A job title alone cannot establish business use",
@@ -6461,7 +6461,7 @@
       "result": "Tratamentul deductibilitatii achiziției sau necesarul de dovezi",
       "excludes": "Imbracaminte, costume obișnuite și robe de instanță"
     },
-    "related": "evalArt68Attire"
+    "related": "evalArt68ProfessionalAttire"
   },
   "evalArt68RealSystem": {
     "en": {
@@ -12302,7 +12302,7 @@
     },
     "related": "icaMonthlySwitch322"
   },
-  "minLawfulAnnualSalaryBudget": {
+  "evalMinLawfulAnnualSalaryBudget": {
     "en": {
       "name": "Minimum annual full-time employer payroll budget",
       "purpose": "Calculate minimum annual full-time employer cost using both half-year wage rules",
