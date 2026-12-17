@@ -7,6 +7,7 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T06
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Payroll
 
 namespace RoFiscal.L2.Art146_Gold
 
@@ -480,14 +481,33 @@ def evalArt146InstitutionalSourcesCap (f : Art146InstitutionalSourcesFacts) : Ar
 -/
 
 /-- Statutory minimum wage and OUG 156/2024 LXVI(5) / OUG 89/2025 III(5) floor reduction in bani
-    for supported calendar months (`2025-01..2026-06`: `4,050 - 300 = 3,750 lei`;
-    `2026-07..2026-12`: `4,325 - 200 = 4,125 lei`; `none` outside 2025-2026). -/
+    for a calendar month, read from the dated payroll schedules on the first day of the month
+    (`2025-01..2026-06`: `4,050 - 300 = 3,750 lei`; `2026-07..2026-12`: `4,325 - 200 = 4,125 lei`;
+    no reduction from `2027-01`; `none` before 2025). -/
 def statutoryFloorParamsBani (year month : Nat) : Option (Nat × Nat) :=
   if month < 1 || month > 12 then none
-  else if year == 2025 then some (405000, 30000)
-  else if year == 2026 && month ≤ 6 then some (405000, 30000)
-  else if year == 2026 && month ≥ 7 then some (432500, 20000)
-  else none
+  else
+    let firstDay := ymd year month 1
+    match RoFiscal.Parameters.Payroll.minimumGrossWage.on firstDay,
+          RoFiscal.Parameters.Payroll.minimumWageExemptAmount.on firstDay with
+    | .inForce wageBani _, .inForce reductionBani _ => some (wageBani, reductionBani)
+    | _, _ => none
+
+/-- For every month of 2025 and 2026 the schedules give the pinned wage and reduction. -/
+theorem statutoryFloorParamsBani_eq (year month : Nat) (hyear : year = 2025 ∨ year = 2026) :
+    statutoryFloorParamsBani year month =
+      if month < 1 || month > 12 then none
+      else if year == 2025 then some (405000, 30000)
+      else if year == 2026 && month ≤ 6 then some (405000, 30000)
+      else some (432500, 20000) := by
+  by_cases hmonth : month < 1 || month > 12
+  · simp only [statutoryFloorParamsBani, hmonth, ↓reduceIte]
+  · have hrange : month = 1 ∨ month = 2 ∨ month = 3 ∨ month = 4 ∨ month = 5 ∨ month = 6 ∨
+        month = 7 ∨ month = 8 ∨ month = 9 ∨ month = 10 ∨ month = 11 ∨ month = 12 := by
+      simp at hmonth; omega
+    rcases hyear with rfl | rfl <;>
+      rcases hrange with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      decide +kernel
 
 /-- Age relation to the Art. 146(5^7) statutory age limit (26 for students lit. a), 18 for apprentices lit. b)).
     Explicitly separates `reachesLimitInMonth` because the statute and HG 1/2016 norms do not resolve

@@ -41,7 +41,7 @@ def minimumWageExemptAmount : Schedule Nat :=
     later := [
       { first := ymd 2026 1 1, value := 30000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1)"⟩ },
       { first := ymd 2026 7 1, value := 20000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1)"⟩ },
-      { first := ymd 2027 1 1, value := 0, source := ⟨"OUG nr. 89/2025", "art. III alin. (1)"⟩ }
+      { first := ymd 2027 1 1, value := 0, source := ⟨"OUG nr. 89/2025", "art. III alin. (6)"⟩ }
     ] }
 
 theorem minimumWageExemptAmount_wellFormed : minimumWageExemptAmount.wellFormed = true := by decide +kernel
@@ -53,10 +53,22 @@ def minimumWageExemptAmountGrossLimit : Schedule Nat :=
     later := [
       { first := ymd 2026 1 1, value := 430000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1) lit. b)"⟩ },
       { first := ymd 2026 7 1, value := 460000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1) lit. b)"⟩ },
-      { first := ymd 2027 1 1, value := 0, source := ⟨"OUG nr. 89/2025", "art. III alin. (1)"⟩ }
+      { first := ymd 2027 1 1, value := 0, source := ⟨"OUG nr. 89/2025", "art. III alin. (6)"⟩ }
     ] }
 
 theorem minimumWageExemptAmountGrossLimit_wellFormed : minimumWageExemptAmountGrossLimit.wellFormed = true := by decide +kernel
+
+/-- Highest face value of one meal voucher -/
+def mealVoucherMaximumValue : Schedule Nat :=
+  { name := "mealVoucherMaximumValue"
+    earliest := { first := ymd 2024 10 1, value := 4004, source := ⟨"Ordinul nr. 4679/2024", "art. 1"⟩ }
+    later := [
+      { first := ymd 2025 4 1, value := 4018, source := ⟨"Ordinul nr. 484/280/2025", "art. 1"⟩ },
+      { first := ymd 2025 11 1, value := 4500, source := ⟨"Legea nr. 201/2025", "art. I pct. 1, art. II alin. (1)"⟩ },
+      { first := ymd 2026 10 1, value := 4500, source := ⟨"Ordinul nr. 1254/1188/2026", "art. 1"⟩ }
+    ] }
+
+theorem mealVoucherMaximumValue_wellFormed : mealVoucherMaximumValue.wellFormed = true := by decide +kernel
 
 /-- Pension contribution (CAS) owed by the employee -/
 def casEmployeeRate : Schedule Rate :=
