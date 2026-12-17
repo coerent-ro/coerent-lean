@@ -1934,11 +1934,6 @@
     "Nu intră sub baza minimă din art. 146 alin. (5^6) deoarece nu există contract individual de muncă",
     "plain"
   ],
-  "RoFiscal.L2.Art146_Gold.Art146FloorStatus.outsideSupportedFloorPeriod": [
-    "Reference month is outside the supported 2025-2026 statutory floor period",
-    "Luna de referință este în afara perioadei legale sustinute 2025-2026",
-    "plain"
-  ],
   "RoFiscal.L2.Art146_Gold.Art146ForeignMgmtFacts.activityPerformedAbroad": [
     "Activity is carried out abroad",
     "Activitatea este desfășurată în străinătate",
@@ -2002,11 +1997,6 @@
   "RoFiscal.L2.Art146_Gold.Art146ForeignMgmtResult.status": [
     "Art. 146(12) foreign management CAS outcome",
     "Rezultatul evaluării CAS pentru funcții de conducere în străinătate conform art. 146 alin. (12)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art146_Gold.Art146ForeignMgmtStatus.beforeArt146_12EffectiveDate": [
-    "Income year precedes the 2021 effective date of Art. 146(12) under Law 296/2020",
-    "Anul de venit precede intrarea în vigoare din 2021 a art. 146(12) prin Legea 296/2020",
     "plain"
   ],
   "RoFiscal.L2.Art146_Gold.Art146ForeignMgmtStatus.calculated": [
@@ -2152,11 +2142,6 @@
   "RoFiscal.L2.Art146_Gold.Art146PaymentCadence.quarterly": [
     "Quarterly by the 25th of the month following the quarter",
     "Trimestrial până la data de 25 inclusiv a lunii următoare trimestrului",
-    "plain"
-  ],
-  "RoFiscal.L2.Art146_Gold.Art146RetroRateBasis.callerSuppliedWithinEvidencedRegime": [
-    "Caller-supplied CAS rate within an evidenced multi-rate statutory regime (2019-2024 standard vs Pillar II sectoral reduction)",
-    "Cota CAS furnizată de apelant într-un regim legal cu mai multe cote dovedite (2019-2024 standard sau reducere sectoriala Pilon II)",
     "plain"
   ],
   "RoFiscal.L2.Art146_Gold.Art146RetroRateBasis.callerSuppliedWorkingConditionTiers": [
@@ -2329,11 +2314,6 @@
     "CAS se calculează și se reține la data efectuării plății",
     "plain"
   ],
-  "RoFiscal.L2.Art146_Gold.Art146RetroactiveStatus.beforeArt146_9_2EffectiveDate": [
-    "Before Art. 146(9^2) effective period (Law 296/2020 Art. VII(1)(c) applies from income attributable to January 2021 onward)",
-    "Anterior perioadei de aplicare a art. 146 alin. (9^2) (Legea 296/2020 art. VII alin. (1) lit. c) se aplică veniturilor începând cu ianuarie 2021)",
-    "plain"
-  ],
   "RoFiscal.L2.Art146_Gold.Art146RetroactiveStatus.calculated": [
     "Calculated using historical period CAS rates",
     "Calculat cu cotele CAS în vigoare în fiecare perioada",
@@ -2397,16 +2377,6 @@
   "RoFiscal.L2.Art146_Gold.Art146RetroactiveStatus.outsideRetroactiveScope": [
     "Outside Art. 146(9)-(11) because the required qualifying legal basis is not met",
     "În afara art. 146(9)-(11) deoarece nu este îndeplinit temeiul legal cerut",
-    "plain"
-  ],
-  "RoFiscal.L2.Art146_Gold.Art146RetroactiveStatus.unresolvedLaw296TransitionPeriod": [
-    "Mixed pre-2021 and 2021+ reference income months under Art. 146(9^2) (Law 296/2020 Art. VII(1)(c) covers income from January 2021 onward; separate legal basis required for pre-2021 months)",
-    "Luni de referință mixte anterioare lui 2021 și din 2021+ la art. 146 alin. (9^2) (Legea 296/2020 art. VII alin. (1) lit. c) acoperă veniturile din ianuarie 2021; lunile anterioare necesită temei separat)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art146_Gold.Art146RetroactiveStatus.unsupportedPre2018HistoricalRegime": [
-    "Unsupported pre-2018 historical CAS regime (before OUG 79/2017; employee and employer historical tables not modeled)",
-    "Regim istoric CAS anterior anului 2018 neacoperit (înainte de OUG 79/2017; tabelele istorice de angajat și angajator nu sunt modelate)",
     "plain"
   ],
   "RoFiscal.L2.Art146_Gold.Art146RetroactiveTranche.allocatedBaseBani": [
@@ -2764,26 +2734,6 @@
     "Prelucrarea datelor personale nu respectă condițiile art. 147 alin. (20)",
     "plain"
   ],
-  "RoFiscal.L2.Art147_Gold.Art147DutyStatus.beforeArt146_2_2EmployerElectionOct2021": [
-    "Before Art. 146(2^2) employer third-party D112 election (applies from October 2021 income under OG 8/2021 Art. I pct. 29-30 and Art. III(1)(c))",
-    "Anterior opțiunii angajatorului pentru D112 la terți art. 146 alin. (2^2) (aplicabilă veniturilor din octombrie 2021 prin OG 8/2021 art. I pct. 29-30 și art. III alin. (1) lit. c))",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147DutyStatus.beforeArt147_1_1EffectiveDate": [
-    "Before Art. 147(1^1) third-party filing rule (applies from January 2021 under Law 296/2020)",
-    "Anterior aplicării art. 147 alin. (1^1) pentru terți (aplicabil din ianuarie 2021 prin Legea 296/2020)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147DutyStatus.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016 (Law 227/2015)",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016 (Legea 227/2015)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147DutyStatus.beforeThirdPartyIncomeExtension2024": [
-    "Before non-benefit third-party income extension (applies from January 2024 under OUG 115/2023)",
-    "Anterior extinderii pentru venituri neavantaje de la terți (aplicabilă din ianuarie 2024 prin OUG 115/2023)",
-    "plain"
-  ],
   "RoFiscal.L2.Art147_Gold.Art147DutyStatus.determined": [
     "Determined",
     "Stabilit",
@@ -2792,11 +2742,6 @@
   "RoFiscal.L2.Art147_Gold.Art147DutyStatus.determinedNominalOnlyOutsideCalendarRange": [
     "Determined with nominal date only (outside 2025-2032 holiday table)",
     "Stabilit doar cu termen nominal (în afara calendarului 2025-2032)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147DutyStatus.historicalJanFeb2021DirectRoPayerRequiresReview": [
-    "January-February 2021 direct Romanian third-party payment requires review under original Law 296/2020 wording (before OUG 13/2021 Art. I pct. 8 and Art. V(1)(a) from March 2021)",
-    "Plată directă din ianuarie-februarie 2021 de la terț rezident necesită verificare pe textul inițial al Legii 296/2020 (anterior OUG 13/2021 art. I pct. 8 și art. V alin. (1) lit. a) din martie 2021)",
     "plain"
   ],
   "RoFiscal.L2.Art147_Gold.Art147DutyStatus.incompatibleArrangementInputs": [
@@ -3224,11 +3169,6 @@
     "Depunere accelerată obligatorie doar cu termene nominale (în afara calendarului 2025-2032)",
     "plain"
   ],
-  "RoFiscal.L2.Art147_Gold.Art147QuarterEventStatus.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016 (Law 227/2015)",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016 (Legea 227/2015)",
-    "plain"
-  ],
   "RoFiscal.L2.Art147_Gold.Art147QuarterEventStatus.coincidesWithQuarterEnd": [
     "Month 3 event deadline coincides with the quarter-end deadline for all outstanding applicable quarter months",
     "Termenul din luna a treia coincide cu termenul trimestrial pentru toate lunile aplicabile rămase ale trimestrului",
@@ -3389,26 +3329,6 @@
     "Statutul declarațiilor rectificative D112",
     "plain"
   ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.beforeArt147_3_1EffectiveDate": [
-    "Before Art. 147(3^1) effective date on 6 December 2016 (OUG 84/2016)",
-    "Anterior intrării în vigoare a art. 147 alin. (3^1) la 6 decembrie 2016 (OUG 84/2016)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.beforeArt147_3_2EffectiveDate": [
-    "Before Art. 147(3^2) applicability (Law 296/2020 applies from January 2021 income months)",
-    "Anterior aplicării art. 147 alin. (3^2) (Legea 296/2020 se aplică începând cu veniturile din ianuarie 2021)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016 (Law 227/2015)",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016 (Legea 227/2015)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.beforeLaw296Art147_3WordingEffectiveDate": [
-    "Before Law 296/2020 first-instance enforceable judgment rule in Art. 147(3) (from January 2021)",
-    "Anterior regulii din Legea 296/2020 pentru hotărârile primei instanțe executorii de drept (din ianuarie 2021)",
-    "plain"
-  ],
   "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.determined": [
     "Determined",
     "Stabilit",
@@ -3417,16 +3337,6 @@
   "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.determinedNominalOnlyOutsideCalendarRange": [
     "Determined with nominal date only (outside 2025-2032 holiday table)",
     "Stabilit doar cu termen nominal (în afara calendarului 2025-2032)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.historicalArt147_3WordingRequiresSeparateReview": [
-    "Pre-2021 Art. 147(3) facts require separate review under the historical statutory wording",
-    "Situațiile art. 147 alin. (3) anterioare anului 2021 necesită verificare separată după textul istoric",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.historicalPre2016ReferencePeriodRequiresReview": [
-    "Affected reference periods precede 1 January 2016 and require separate historical review",
-    "Perioadele afectate preced 1 ianuarie 2016 și necesită verificare istorică separată",
     "plain"
   ],
   "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.invalidAffectedPeriods": [
@@ -3449,11 +3359,6 @@
     "Necesită confirmarea încadrării în termenul art. 40 din OUG 158/2005",
     "plain"
   ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.needsOug84Dec2016PaymentDay": [
-    "Needs exact December 2016 payment day to check 6 December 2016 OUG 84/2016 effective date",
-    "Necesită ziua exactă a plății din decembrie 2016 pentru verificarea datei de 6 decembrie 2016 (OUG 84/2016)",
-    "plain"
-  ],
   "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.needsQualifyingBasisConfirmation": [
     "Needs confirmation of qualifying legal basis",
     "Necesită confirmarea temeiului legal eligibil",
@@ -3467,11 +3372,6 @@
   "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.outsideRectifyingScope": [
     "Outside Art. 147(3)-(3^2) scope: no qualifying legal basis",
     "În afara domeniului art. 147 alin. (3)-(3^2): lipsește temeiul legal eligibil",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147RectifyingStatus.unresolvedLaw296TransitionPeriod": [
-    "Mixed pre-2021 and 2021-onward reference periods: refer pre-2021 months under separate prior-law basis",
-    "Luni de referință anterioare anului 2021 și luni începând cu ianuarie 2021: analizează separat lunile dinainte de 2021",
     "plain"
   ],
   "RoFiscal.L2.Art147_Gold.Art147RectifyingTrigger.judgmentEnforceabilityDate": [
@@ -3647,11 +3547,6 @@
   "RoFiscal.L2.Art147_Gold.Art147RegimeResult.status": [
     "D112 filing regime status",
     "Statutul regimului de depunere D112",
-    "plain"
-  ],
-  "RoFiscal.L2.Art147_Gold.Art147RegimeStatus.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016 (Law 227/2015)",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016 (Legea 227/2015)",
     "plain"
   ],
   "RoFiscal.L2.Art147_Gold.Art147RegimeStatus.continuingPriorMonthlyOption": [
@@ -4154,11 +4049,6 @@
     "În afara perioadei CASS pentru pensii din Legea 141/2025 (august 2025-decembrie 2027); nu se datorează reținere CASS",
     "plain"
   ],
-  "RoFiscal.L2.Art168_Gold.Art168DutyStatus.outsideSupportedHistoricalPeriod": [
-    "Outside supported historical period (pre-2018, Jan-Feb 2021 Law 296/2020 direct payer text before OUG 13/2021, or 2022 OUG 130/2021 / OUG 4/2023 rules must be assessed separately)",
-    "În afara perioadei istorice acoperite (regulile anterioare 2018, textul ian-feb 2021 din Legea 296/2020 înainte de OUG 13/2021 sau 2022 OUG 130/2021 / OUG 4/2023 se evaluează separat)",
-    "plain"
-  ],
   "RoFiscal.L2.Art168_Gold.Art168DutyStatus.outsideThirdPartyScopeUnrelatedBenefit": [
     "Outside Art. 168(2^1)-(2^3) scope: payment not linked to employment or contract",
     "În afara domeniului art. 168 alin. (2^1)-(2^3): plată nelegata de raportul de muncă sau contract",
@@ -4349,11 +4239,6 @@
     "Nu intră sub baza minimă: nu este contract individual de muncă",
     "plain"
   ],
-  "RoFiscal.L2.Art168_Gold.Art168FloorStatus.outsideSupportedFloorPeriod": [
-    "Outside supported 2025-2026 floor schedule",
-    "În afara perioadei 2025-2026 cu baza minimă modelata",
-    "plain"
-  ],
   "RoFiscal.L2.Art168_Gold.Art168FloorStatus.pendingSupportingDocumentsProof": [
     "Supporting documents not yet supplied; employer CASS top-up remains unresolved until proof is provided or non-submission is established",
     "Documentele justificative nu au fost depuse; diferenta CASS a angajatorului rămâne nerezolvata până la depunerea dovezii sau constatarea nedepunerii",
@@ -4422,11 +4307,6 @@
   "RoFiscal.L2.Art168_Gold.Art168ForeignMgmtResult.status": [
     "Foreign management CASS status",
     "Statutul CASS pentru remunerații din străinătate",
-    "plain"
-  ],
-  "RoFiscal.L2.Art168_Gold.Art168ForeignMgmtStatus.beforeArt168_11EffectiveDate": [
-    "Before Art. 168(11) effective year (2021 under Law 296/2020)",
-    "Anterior anului de intrare în vigoare al art. 168 alin. (11) (2021, Legea 296/2020)",
     "plain"
   ],
   "RoFiscal.L2.Art168_Gold.Art168ForeignMgmtStatus.calculated": [
@@ -4739,11 +4619,6 @@
     "Reținută la data plății",
     "plain"
   ],
-  "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.beforeLaw296FirstInstanceBasisEffectiveDate": [
-    "Before Law 296/2020 Art. I pt. 124 (January 2021): nonfinal first-instance enforceable decisions were not covered by Art. 168(7)",
-    "Anterior Legii 296/2020 art. I pct. 124 (ianuarie 2021): hotărârile primei instanțe nedefinitive nu erau acoperite de art. 168 alin. (7)",
-    "plain"
-  ],
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.calculated": [
     "Calculated",
     "Calculat",
@@ -4752,11 +4627,6 @@
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.calculatedNominalOnlyOutsideCalendarRange": [
     "Calculated with nominal date only (outside 2025-2032 holiday table)",
     "Calculat doar cu termen nominal (în afara calendarului 2025-2032)",
-    "plain"
-  ],
-  "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.conflictingPriorJan2017SalaryHistory": [
-    "Conflicting prior January 2017 monthly salary history across tranches",
-    "Istoric salarial lunar anterior contradictoriu pentru ianuarie 2017 între tranșe",
     "plain"
   ],
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.invalidFutureReferencePeriod": [
@@ -4784,11 +4654,6 @@
     "Lista de tranșe nevalida sau goala",
     "plain"
   ],
-  "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.needsPriorJan2017SalaryCapHistory": [
-    "Needs prior gross salary already paid for January 2017 to apply historical Art. 157(3) 5x average-wage monthly cap (13,405 lei)",
-    "Necesită venitul brut salarial deja plătit pentru ianuarie 2017 pentru aplicarea plafonului lunar istoric art. 157 alin. (3) de 13.405 lei",
-    "plain"
-  ],
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.needsPriorPensionPaymentHistory": [
     "Needs prior gross pension paid and prior CASS withheld for the same entitlement month and right",
     "Necesită confirmarea pensiei brute deja plătite și a CASS reținute anterior pentru aceeași luna și același drept",
@@ -4812,11 +4677,6 @@
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.outsideRetroactiveScope": [
     "Outside retroactive Art. 168(7)/(7^2) scope: no qualifying legal basis",
     "În afara domeniului retroactiv art. 168 alin. (7)/(7^2): lipsește temeiul legal eligibil",
-    "plain"
-  ],
-  "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.outsideSupportedHistoricalPeriod": [
-    "Outside supported historical period (pre-2016 salary, pre-2018 benefits/pensions, or 2022 OUG 130/2021 / OUG 4/2023 pensions must be assessed separately)",
-    "În afara perioadei istorice acoperite (salarii pre-2016, indemnizații/pensii pre-2018 sau pensii din 2022 OUG 130/2021 / OUG 4/2023 se evaluează separat)",
     "plain"
   ],
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveStatus.unreconciledPriorPensionWithholding": [
@@ -4969,11 +4829,6 @@
     "Luna de referință este anterioară intrării în vigoare a Legii 141/2025 la 1 august 2025",
     "plain"
   ],
-  "RoFiscal.L2.Art168_Gold.Art168SpecialBaseStatus.beforeProvisionEffectiveDate": [
-    "Reference month precedes the statutory commencement date of this special CASS base",
-    "Luna de referință este anterioară intrării în vigoare a acestei baze speciale de calcul CASS",
-    "plain"
-  ],
   "RoFiscal.L2.Art168_Gold.Art168SpecialBaseStatus.calculated": [
     "Calculated",
     "Calculat",
@@ -5017,11 +4872,6 @@
   "RoFiscal.L2.Art168_Gold.Art168SpecialBaseStatus.outsideScopeNotCassLiable": [
     "Outside scope: CASS not owed for this category",
     "În afara domeniului: nu se datorează CASS pentru această categorie",
-    "plain"
-  ],
-  "RoFiscal.L2.Art168_Gold.Art168SpecialBaseStatus.outsideSupportedHistoricalPeriod": [
-    "Outside supported historical period (Jan-Apr 2024 OUG 115/2023 and OUG 34/2024 Apr 12 leave-end transition or 2022 pension rules require separate assessment)",
-    "În afara perioadei istorice acoperite (tranzitia ian-apr 2024 OUG 115/2023 și OUG 34/2024 din 12 aprilie sau regulile pensiilor din 2022 necesită evaluare separată)",
     "plain"
   ],
   "RoFiscal.L2.Art168_Gold.Art168SuspensionFacts.employmentRelation": [
@@ -5114,11 +4964,6 @@
     "Statutul CASS pe durata suspendării",
     "plain"
   ],
-  "RoFiscal.L2.Art168_Gold.Art168SuspensionStatus.beforeSuspensionCassEffectiveDate": [
-    "Reference month precedes June 2020 commencement of Art. 168(1^1)-(1^2) under OUG 69/2020",
-    "Luna de referință este anterioară intrării în vigoare în iunie 2020 a art. 168 alin. (1^1)-(1^2) prin OUG 69/2020",
-    "plain"
-  ],
   "RoFiscal.L2.Art168_Gold.Art168SuspensionStatus.calculated": [
     "Calculated",
     "Calculat",
@@ -5157,11 +5002,6 @@
   "RoFiscal.L2.Art168_Gold.Art168SuspensionStatus.outsideScopeNotLegalEntityOrRelation": [
     "Outside Art. 168(1^1) scope: payer or relationship does not qualify",
     "În afara domeniului art. 168 alin. (1^1): plătitorul sau raportul juridic nu se încadrează",
-    "plain"
-  ],
-  "RoFiscal.L2.Art168_Gold.Art168SuspensionStatus.outsideSupportedMinWagePeriod": [
-    "Outside supported 2025-2026 statutory minimum-wage schedule",
-    "În afara perioadei 2025-2026 cu salariu minim legal modelat",
     "plain"
   ],
   "RoFiscal.L2.Art168_Gold.Art168ThirdPartyItemKind.notThirdParty": [
@@ -102554,11 +102394,6 @@
     "Derogare legală expresa aplicată la selecția salariului minim (art. 135^1 alin. (2))",
     "plain"
   ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art135ScopeStatus.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016",
-    "plain"
-  ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art135ScopeStatus.determined": [
     "Determined",
     "Stabilit",
@@ -102737,11 +102572,6 @@
   "RoFiscal.L2.Art135_150_Cas_Gold.Art136_137Result.status": [
     "Art. 136 and Art. 137 CAS scope assessment status",
     "Statutul încadrării în sfera CAS conform art. 136 și art. 137",
-    "plain"
-  ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art136_137Status.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016",
     "plain"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art136_137Status.excludedArt72_3SpecialIp": [
@@ -103014,11 +102844,6 @@
     "Statutul calculului bazei lunare CAS conform art. 139 și art. 140",
     "plain"
   ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art139_140Status.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016",
-    "plain"
-  ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art139_140Status.calculated": [
     "Calculated",
     "Calculat",
@@ -103182,11 +103007,6 @@
   "RoFiscal.L2.Art135_150_Cas_Gold.Art139_1Result.status": [
     "Art. 139^1 and Art. 147^1 assessment status",
     "Statutul evaluării conform art. 139^1 și art. 147^1",
-    "plain"
-  ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art139_1Status.beforeLaw296EffectiveDate2021": [
-    "Before Law 296/2020 entry into force (Arts. 139^1 and 147^1 apply from income year 2021)",
-    "Anterior intrării în vigoare a Legii 296/2020 (art. 139^1 și art. 147^1 se aplică din anul de venit 2021)",
     "plain"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art139_1Status.calculatedAndD212Required": [
@@ -103358,11 +103178,6 @@
     "Taxable excess included in monthly CAS base",
     "Partea care depășește plafonul și intră în baza lunară CAS",
     "bani"
-  ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art141_142Status.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016",
-    "plain"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art141_142Status.excludedInFullUnderArt142": [
     "Excluded in full from monthly CAS base under Art. 142",
@@ -103684,11 +103499,6 @@
     "CAS reținută din indemnizație (exact)",
     "bani"
   ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art144_145Status.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016",
-    "plain"
-  ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art144_145Status.calculated": [
     "Calculated",
     "Calculat",
@@ -103853,11 +103663,6 @@
     "Upper annual CAS threshold (24 minimum wages)",
     "Plafonul anual superior CAS (24 salarii minime)",
     "bani"
-  ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art148_150Status.beforeFiscalCode2016EffectiveDate": [
-    "Before Fiscal Code entry into force on 1 January 2016",
-    "Anterior intrării în vigoare a Codului fiscal la 1 ianuarie 2016",
-    "plain"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art148_150Status.below12MwNoMandatoryCas": [
     "Cumulated applicable income is below 12 minimum wages: no mandatory CAS due",
@@ -104049,11 +103854,6 @@
     "Număr nevalid de zile: prezenta în 12 luni consecutive nu poate depăși 366 de zile",
     "plain"
   ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art139_140Status.outsideSupportedHistoricalPeriod": [
-    "Pre-2018 historical CAS rates (2016-2017 before OUG 79/2017) require separate historical review",
-    "Cotele istorice CAS anterioare anului 2018 (2016-2017 înainte de OUG 79/2017) necesită analiza istorică separată",
-    "plain"
-  ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art139_140Status.invalidTravelDaysInMonth": [
     "Travel days exceed the number of calendar days in the month",
     "Zilele de deplasare depășesc numărul de zile calendaristice din luna",
@@ -104062,21 +103862,6 @@
   "RoFiscal.L2.Art135_150_Cas_Gold.Art139_1Status.zeroRemunerationNoCasDue": [
     "Zero gross foreign board remuneration: no CAS due and no Art. 147^1 D212 filing required",
     "Remuneratie brută zero din străinătate: nu se datorează CAS și nu se depune D212 conform art. 147^1",
-    "plain"
-  ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art141_142Status.outsideSupportedHistoricalPeriod": [
-    "Pre-enactment historical ceiling (pre-2022 for 300 lei gift cap or pre-2023 for 33% monthly cap) requires separate review",
-    "Plafon istoric anterior intrării în vigoare (pre-2022 pentru plafonul de 300 lei sau pre-2023 pentru plafonul de 33%) necesită analiză separată",
-    "plain"
-  ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art144_145Status.outsideSupportedHistoricalPeriod": [
-    "Pre-2018 historical CAS rates (2016-2017 before OUG 79/2017) require separate historical review",
-    "Cotele istorice CAS anterioare anului 2018 (2016-2017 înainte de OUG 79/2017) necesită analiza istorică separată",
-    "plain"
-  ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art148_150Status.outsideSupportedHistoricalPeriod": [
-    "Pre-2023 historical CAS threshold regime (2016-2022 before OG 16/2022 12/24 MW ceilings) requires separate review",
-    "Regimul istoric CAS anterior anului 2023 (2016-2022 înainte de plafoanele de 12/24 salarii minime din OG 16/2022) necesită analiză separată",
     "plain"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art148_150Status.voluntaryOptionIneligibleZeroOrExemptIncomeArt148_4": [
@@ -104104,16 +103889,6 @@
     "Cota standard CAS de 25% se aplică intregii baze lunare, fără reduceri sectoriale (2019-2024)?",
     "plain"
   ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art139_140Status.historicalAllowanceRulesRequired": [
-    "Apply the historical allowance rules for income before May 2022",
-    "Verifică regulile istorice privind indemnizațiile pentru veniturile anterioare lunii mai 2022",
-    "plain"
-  ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art139_140Status.historicalSectorRateReview": [
-    "Historical sector rates require separate review of individual CAS",
-    "Cotele sectoriale istorice necesită analiză separată a CAS individuale",
-    "plain"
-  ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art139_140Status.invalidIncomeMonth": [
     "Income month must be between 1 and 12",
     "Luna venitului trebuie sa fie între 1 și 12",
@@ -104122,16 +103897,6 @@
   "RoFiscal.L2.Art135_150_Cas_Gold.Art139_140Status.needsDelegationKind": [
     "Select the kind of delegation or posting for the allowance paid",
     "Alege tipul delegării sau detașării pentru indemnizația plătită",
-    "plain"
-  ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art139_140Status.needsIncomeMonth": [
-    "The 2022 income month determines whether the three-salary limit applies",
-    "Luna venitului din 2022 stabilește dacă se aplică limita de trei salarii",
-    "plain"
-  ],
-  "RoFiscal.L2.Art135_150_Cas_Gold.Art139_140Status.needsStandardRateConfirmation": [
-    "Confirm whether the entire base is subject to the standard CAS rate",
-    "Confirma dacă intreaga baza este supusă cotei standard CAS",
     "plain"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art139_140Status.outsideStandardWorkCalendar": [

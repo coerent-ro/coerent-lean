@@ -186,6 +186,11 @@ inductive Art146DutyStatus where
   | invalidReferenceMonth
 deriving DecidableEq, Repr
 
+/-- The month's CAS rate of `Art. 138 lit. a)`, read from its dated schedule. A month that starts before
+    the first stored step is answered with `beforeCoverage` and that step's first day. -/
+def evalArt146CasRate (year month : Nat) : Verdict Rate :=
+  RoFiscal.Parameters.Payroll.casEmployeeRate.eval (ymd year month 1)
+
 /-- Inputs for Art. 146(1), (2), (2^1)-(2^3), (3), (4), (8) CAS duty and deadline allocation.
     - `romanianSalaryNexusAndCasDue`: confirms Romanian salary/benefit nexus and actual Romanian CAS
       liability under Title V and applicable EU/treaty social security coordination;
@@ -233,7 +238,7 @@ def Art146ArrangementKind.isThirdParty : Art146ArrangementKind → Bool
     working-day adjustment within 2025-2032, explicitly flagging dates outside that calendar range).
     Rejects incompatible arrangement/item/residency/cadence combinations and requires Romanian nexus,
     Art. 146(4) no-RO-presence (seat/PE/representative office), and the five `(2^1)/(2^3)` relationships. -/
-def evalArt146CasDutyAndDeadline (f : Art146DutyFacts) : Art146DutyResult :=
+def evalArt146CasDutyAndDeadline (f : Art146DutyFacts) : Verdict Art146DutyResult :=
   let noResult (st : Art146DutyStatus) (party : Art146LiableParty := .unresolved) : Art146DutyResult := {
     status := st
     liableParty := party
@@ -267,8 +272,10 @@ def evalArt146CasDutyAndDeadline (f : Art146DutyFacts) : Art146DutyResult :=
       adjustedDueDay := adj }
   -- 1. Validate calendar month
   match nominalDue25 f.incomeYear f.incomeMonth false, nominalDue25 f.incomeYear f.incomeMonth true with
-  | none, _ | _, none => noResult .invalidReferenceMonth
+  | none, _ | _, none => .value (noResult .invalidReferenceMonth)
   | some (mY, mM, mNom), some (qY, qM, qNom) =>
+      Core.Verdict.bind (evalArt146CasRate f.incomeYear f.incomeMonth) fun _ =>
+      .value <|
       -- 2. Reject incompatible input combinations BEFORE allocating duties
       let incompatibleItemRel : Bool :=
         if f.arrangement.isThirdParty then
@@ -483,31 +490,35 @@ def evalArt146InstitutionalSourcesCap (f : Art146InstitutionalSourcesFacts) : Ar
 /-- Statutory minimum wage and OUG 156/2024 LXVI(5) / OUG 89/2025 III(5) floor reduction in bani
     for a calendar month, read from the dated payroll schedules on the first day of the month
     (`2025-01..2026-06`: `4,050 - 300 = 3,750 lei`; `2026-07..2026-12`: `4,325 - 200 = 4,125 lei`;
-    from `2027-01` the law holds no exempt amount, so nothing reduces the floor; `none` before 2025). -/
-def statutoryFloorParamsBani (year month : Nat) : Option (Nat × Nat) :=
-  if month < 1 || month > 12 then none
-  else
-    let firstDay := ymd year month 1
-    match RoFiscal.Parameters.Payroll.minimumGrossWage.on firstDay,
-          RoFiscal.Parameters.Payroll.minimumWageExemptAmount.on firstDay with
-    | .inForce wageBani _, .inForce reductionBani _ => some (wageBani, reductionBani.getD 0)
-    | _, _ => none
+    from `2027-01` the law holds no exempt amount, so nothing reduces the floor). A month before the
+    first stored wage is answered with `beforeCoverage` and that wage's first day. The caller checks
+    that `month` is a calendar month. -/
+def evalStatutoryFloorParams (year month : Nat) : Verdict (Nat × Nat) :=
+  let firstDay := ymd year month 1
+  Core.Verdict.bind (RoFiscal.Parameters.Payroll.minimumGrossWage.eval firstDay) fun wageBani =>
+  Core.Verdict.bind (RoFiscal.Parameters.Payroll.minimumWageExemptAmount.eval firstDay) fun reductionBani =>
+    .value (wageBani, reductionBani.getD 0)
 
 /-- For every month of 2025 and 2026 the schedules give the pinned wage and reduction. -/
-theorem statutoryFloorParamsBani_eq (year month : Nat) (hyear : year = 2025 ∨ year = 2026) :
-    statutoryFloorParamsBani year month =
-      if month < 1 || month > 12 then none
-      else if year == 2025 then some (405000, 30000)
-      else if year == 2026 && month ≤ 6 then some (405000, 30000)
-      else some (432500, 20000) := by
-  by_cases hmonth : month < 1 || month > 12
-  · simp only [statutoryFloorParamsBani, hmonth, ↓reduceIte]
-  · have hrange : month = 1 ∨ month = 2 ∨ month = 3 ∨ month = 4 ∨ month = 5 ∨ month = 6 ∨
-        month = 7 ∨ month = 8 ∨ month = 9 ∨ month = 10 ∨ month = 11 ∨ month = 12 := by
-      simp at hmonth; omega
-    rcases hyear with rfl | rfl <;>
-      rcases hrange with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      decide +kernel
+theorem evalStatutoryFloorParams_eq (year month : Nat) (hyear : year = 2025 ∨ year = 2026)
+    (hmonth : 1 ≤ month ∧ month ≤ 12) :
+    evalStatutoryFloorParams year month =
+      if year == 2025 then .value (405000, 30000)
+      else if year == 2026 && month ≤ 6 then .value (405000, 30000)
+      else .value (432500, 20000) := by
+  have hrange : month = 1 ∨ month = 2 ∨ month = 3 ∨ month = 4 ∨ month = 5 ∨ month = 6 ∨
+      month = 7 ∨ month = 8 ∨ month = 9 ∨ month = 10 ∨ month = 11 ∨ month = 12 := by omega
+  rcases hyear with rfl | rfl <;>
+    rcases hrange with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    decide +kernel
+
+/-- A month that starts before the first stored minimum wage has no floor parameters: the answer is
+    `beforeCoverage` with the first day of that wage. -/
+theorem evalStatutoryFloorParams_before_coverage (year month : Nat)
+    (hbefore : ymd year month 1 < RoFiscal.Parameters.Payroll.minimumGrossWage.earliest.first) :
+    evalStatutoryFloorParams year month =
+      .blocked (.beforeCoverage RoFiscal.Parameters.Payroll.minimumGrossWage.earliest.first) := by
+  simp [evalStatutoryFloorParams, eval_before_coverage _ _ hbefore, Verdict.bind]
 
 /-- Age relation to the Art. 146(5^7) statutory age limit (26 for students lit. a), 18 for apprentices lit. b)).
     Explicitly separates `reachesLimitInMonth` because the statute and HG 1/2016 norms do not resolve
@@ -539,7 +550,6 @@ inductive Art146FloorStatus where
   | missingSupportingDocuments
   | needsSupportingDocsConfirmation
   | needsMinisterialOrderProcedure
-  | outsideSupportedFloorPeriod
   | invalidFloorInputs
 deriving DecidableEq, Repr
 
@@ -577,11 +587,12 @@ structure Art146FloorResult where
   employerCasTopUpD112RoundedBani : Option Bani
 deriving DecidableEq, Repr
 
-/-- Art. 146(5^6), (5^7), (5^8): Assess dated (2025-2026) CAS minimum-base floor on full-time or part-time CIM
+/-- Art. 146(5^6), (5^7), (5^8): Assess the dated CAS minimum-base floor on full-time or part-time CIM
     contracts with an explicit Art. 141 CAS-exemption gate, statutory OUG 156/2024 / OUG 89/2025 floor reduction,
     known-CAS preservation on open birthday months, immediate zero-top-up resolution when `actualCas >= minCas`,
-    and D112 rounding reconciled with `Payroll_Gold.lean`. -/
-def evalArt146FloorAndExemptions (f : Art146FloorFacts) : Art146FloorResult :=
+    and D112 rounding reconciled with `Payroll_Gold.lean`. A month before the first stored minimum wage
+    is answered with `beforeCoverage`. -/
+def evalArt146FloorAndExemptions (f : Art146FloorFacts) : Verdict Art146FloorResult :=
   let noAmounts (st : Art146FloorStatus) (reqDocs minOrder : Bool)
       (mwOpt redOpt : Option Nat := none) (baseOpt minCasOpt actCasOpt : Option Rat := none) :
       Art146FloorResult := {
@@ -597,11 +608,12 @@ def evalArt146FloorAndExemptions (f : Art146FloorFacts) : Art146FloorResult :=
     employerCasTopUpD112RoundedBani := none
   }
   if !f.isCimContract then
-    noAmounts .notSubjectNonCim false false
+    .value (noAmounts .notSubjectNonCim false false)
+  else if f.incomeMonth < 1 || f.incomeMonth > 12 then
+    .value (noAmounts .invalidFloorInputs false false)
   else
-    match statutoryFloorParamsBani f.incomeYear f.incomeMonth with
-    | none => noAmounts .outsideSupportedFloorPeriod false false
-    | some (mwBani, redBani) =>
+    Core.Verdict.bind (evalStatutoryFloorParams f.incomeYear f.incomeMonth) fun (mwBani, redBani) =>
+      .value <|
         if f.totalWorkingDays == 0 || f.activeWorkingDays > f.totalWorkingDays then
           noAmounts .invalidFloorInputs false false (some mwBani) (some redBani)
         else if f.exemptFromCasArt141 then
@@ -729,9 +741,6 @@ inductive Art146RetroactiveStatus where
   | needsSicknessPayerScope
   | needsPeriodAverageGrossSalary
   | conflictingPeriodAverageGrossSalary
-  | beforeArt146_9_2EffectiveDate
-  | unresolvedLaw296TransitionPeriod
-  | unsupportedPre2018HistoricalRegime
   | invalidTriggerMonth
   | invalidFutureReferencePeriod
   | invalidHistoricalRateOrPriorRate
@@ -748,13 +757,13 @@ inductive Art146RetroSicknessPayerScope where
   | art136dToFInstitution
 deriving DecidableEq, Repr
 
-/-- Whether the applied historical CAS rate is uniquely determined by statute for the tranche periods,
-    relies on a caller-supplied rate within an evidenced multi-rate statutory regime (2019-2024 standard
-    25% vs sectoral Pillar II reductions under Arts. 138^1, 138^2, 138^4), or relies on caller-supplied
-    Art. 138(b)/(c) working-condition tiers (`(9^2)` verified only for allowed tiers and ordering). -/
+/-- Whether the applied CAS rate of the tranche periods is the one rate the stored schedule of
+    `Art. 138 lit. a)` holds, or relies on caller-supplied Art. 138(b)/(c) working-condition tiers
+    (`(9^2)` verified only for allowed tiers and ordering). The sector reductions of Arts. 138^1,
+    138^2 and 138^4 are repealed for income from January 2025 (`OUG 156/2024 Art. LXIV pct. 10-12`,
+    `Art. LXV(3)`), so no covered month has a second rate. -/
 inductive Art146RetroRateBasis where
   | verifiedSingleStatutoryRate
-  | callerSuppliedWithinEvidencedRegime
   | callerSuppliedWorkingConditionTiers
   | notApplicable
 deriving DecidableEq, Repr
@@ -811,77 +820,46 @@ deriving DecidableEq, Repr
 def rateIsPct (r : Rate) (numPct : Nat) : Bool :=
   r.num * 100 == numPct * r.den
 
-/-- True iff `r` equals `quarterPct / 400` (exact rational check, e.g. 85 -> 21.25%, 81 -> 20.25%). -/
-def rateIsQuarterPct (r : Rate) (quarterPct : Nat) : Bool :=
-  r.num * 400 == quarterPct * r.den
+/-- The first day of the reference month of a tranche. -/
+def Art146RetroactiveTranche.referenceMonthDay (t : Art146RetroactiveTranche) : Day :=
+  ymd t.refYear t.refMonth 1
 
-/-- True iff `(y, m)` falls in `2019-01..2023-12` when the 3.75 pp Pillar II sectoral CAS reduction
-    (`21.25%` under Law 411/2004 Art. 43, Art. 138^1 OUG 114/2018, Art. 138^2 Law 135/2022, and
-    Law 296/2023 Art. 138^4 through December 2023) was in force. -/
-def inPillar2Reduction375Window (y m : Nat) : Bool :=
-  let ym := y * 12 + m
-  ym ≥ 2019 * 12 + 1 && ym ≤ 2023 * 12 + 12
+/-- `Art. 146(9)-(11)` apply the rates in force in each reference month. They are read from the dated
+    schedule of `Art. 138`. A tranche whose reference month starts before the first stored step has no
+    stored rate: the answer is `beforeCoverage` with that step's first day. -/
+def evalTrancheMonthsCovered (tranches : List Art146RetroactiveTranche) : Verdict Unit :=
+  tranches.foldl (fun covered t =>
+    Core.Verdict.bind covered fun _ =>
+      Core.Verdict.map (fun _ => ())
+        (RoFiscal.Parameters.Payroll.casEmployeeRate.eval t.referenceMonthDay)) (.value ())
 
-/-- True iff `(y, m)` falls in `2024-01..2024-12` when the 4.75 pp Pillar II sectoral CAS reduction
-    (`20.25%` under Law 411/2004 Art. 43 & Law 296/2023 Arts. 138^1, 138^2, 138^4, effective January 2024
-    and repealed from 2025-01 by OUG 156/2024) was in force. -/
-def inPillar2Reduction475Window (y m : Nat) : Bool :=
-  let ym := y * 12 + m
-  ym ≥ 2024 * 12 + 1 && ym ≤ 2024 * 12 + 12
-
-/-- True iff `kind` + `payerScope` may carry a sectoral Pillar II reduced CAS rate on salary/assimilated
-    income (Art. 138^1/138^2/138^4 applied to salary and ordinary-employer Art. 139(1)(o) medical leave,
-    NOT to institutional Art. 136(d)-(f) payers). -/
-def supportsSectoralPillar2Rate (kind : Art146RetroactiveKind)
-    (payerScope : Option Art146RetroSicknessPayerScope) : Bool :=
-  match kind with
-  | .judicialSalaryArrearsArt146_9 | .statutorySalaryArrearsArt146_9_1 => true
-  | .cumulativeSicknessArt146_11 => payerScope == some .ordinaryEmployerArt136c
-  | .cumulativeUnemploymentArt146_10 | .judicialWorkingConditionsReclassArt146_9_2 => false
-
-/-- Validate `historicalRate` and `priorRate` against evidenced post-2018 statutory CAS regimes:
-    - Rejects any rate > 100% (`r.num > r.den`);
-    - For `(9^2)`: requires `priorRate = some rPrev` within post-2018 tiers `{0%, 4%} -> {4%, 8%}` (`rPrev < r`);
-    - For `(9)`, `(9^1)`, and ordinary-employer `(11)`: accepts 25% in all 2018+ months, plus 21.25%
-      in `2019-01..2023-12` and 20.25% in `2024-01..2024-12` (evidenced sectoral Pillar II reductions);
-    - For institutional `(10)` and institutional `(11)`: enforces Art. 138 lit. a) 25% in all 2018+ months. -/
-def validTrancheRates (kind : Art146RetroactiveKind)
-    (payerScope : Option Art146RetroSicknessPayerScope) (t : Art146RetroactiveTranche) : Bool :=
+/-- Validate `historicalRate` and `priorRate` against the stored rates of the reference month:
+    - For `(9^2)`: requires `priorRate = some rPrev` within the tiers `{0%, arduous} -> {arduous, special}`
+      of `Art. 138 lit. b), c)` (`rPrev < r`);
+    - For `(9)`, `(9^1)`, `(10)` and `(11)`: requires the rate of `Art. 138 lit. a)`. -/
+def validTrancheRates (kind : Art146RetroactiveKind) (t : Art146RetroactiveTranche) : Bool :=
   let r := t.historicalRate
-  if r.num > r.den || t.refYear < 2018 then false
-  else
-    match kind with
-    | .judicialWorkingConditionsReclassArt146_9_2 =>
-        match t.priorRate with
-        | none => false
-        | some rPrev =>
-            if rPrev.num > rPrev.den then false
-            else
-              (rateIsPct rPrev 0 || rateIsPct rPrev 4) &&
-              (rateIsPct r 4 || rateIsPct r 8) &&
-              rPrev.toRat < r.toRat
-    | _ =>
-        if rateIsPct r 25 then true
-        else if supportsSectoralPillar2Rate kind payerScope then
-          (inPillar2Reduction375Window t.refYear t.refMonth && rateIsQuarterPct r 85) ||
-          (inPillar2Reduction475Window t.refYear t.refMonth && rateIsQuarterPct r 81)
-        else false
+  match kind with
+  | .judicialWorkingConditionsReclassArt146_9_2 =>
+      match t.priorRate,
+            RoFiscal.Parameters.Payroll.casEmployerArduousConditionsRate.eval t.referenceMonthDay,
+            RoFiscal.Parameters.Payroll.casEmployerSpecialConditionsRate.eval t.referenceMonthDay with
+      | some rPrev, .value arduous, .value special =>
+          (rPrev.toRat == 0 || rPrev.toRat == arduous.toRat) &&
+          (r.toRat == arduous.toRat || r.toRat == special.toRat) &&
+          rPrev.toRat < r.toRat
+      | _, _, _ => false
+  | _ =>
+      match RoFiscal.Parameters.Payroll.casEmployeeRate.eval t.referenceMonthDay with
+      | .value standard => r.toRat == standard.toRat
+      | _ => false
 
-/-- Determine whether the applied rates are uniquely fixed by statute (`verifiedSingleStatutoryRate`),
-    rely on a caller-supplied rate within an evidenced multi-rate window (`callerSuppliedWithinEvidencedRegime`),
-    or rely on caller-supplied working-condition tiers (`callerSuppliedWorkingConditionTiers` for `(9^2)`). -/
-def classifyRetroRateBasis (kind : Art146RetroactiveKind)
-    (payerScope : Option Art146RetroSicknessPayerScope) (xs : List Art146RetroactiveTranche) :
-    Art146RetroRateBasis :=
+/-- Whether the applied rate is the one stored rate of `Art. 138 lit. a)` (`verifiedSingleStatutoryRate`)
+    or relies on caller-supplied working-condition tiers (`callerSuppliedWorkingConditionTiers` for `(9^2)`). -/
+def classifyRetroRateBasis (kind : Art146RetroactiveKind) : Art146RetroRateBasis :=
   match kind with
   | .judicialWorkingConditionsReclassArt146_9_2 => .callerSuppliedWorkingConditionTiers
-  | _ =>
-      if supportsSectoralPillar2Rate kind payerScope &&
-         xs.any (fun t => inPillar2Reduction375Window t.refYear t.refMonth ||
-                          inPillar2Reduction475Window t.refYear t.refMonth) then
-        .callerSuppliedWithinEvidencedRegime
-      else
-        .verifiedSingleStatutoryRate
+  | _ => .verifiedSingleStatutoryRate
 
 /-- True iff any two tranches in the same `(refYear, refMonth)` carry different positive average gross
     salaries `G` (even across distinct `sourceId`s, preventing inconsistent or unresolved transition-month `G`). -/
@@ -933,9 +911,10 @@ def aggregateRetroBuckets (xs : List Art146RetroactiveTranche) : Option (List Ar
 /-- Art. 146(9), (9^1), (9^2), (10), (11): Validate qualifying basis, reference periods (no future months),
     and historical/prior rates; compute `(revisedRate - priorRate)` differentials for `(9^2)`; aggregate
     and cap `(10)/(11)` benefits per `(refYear, refMonth, sourceId)` at `5 * G`; distinguish Art. 143(3)
-    budget incidence from withholding; enforce Art. 40 OUG 158/2005 for `(11)`; and compute the 25th deadline. -/
-def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Art146RetroactiveResult :=
-  let noRes (st : Art146RetroactiveStatus) : Art146RetroactiveResult := {
+    budget incidence from withholding; enforce Art. 40 OUG 158/2005 for `(11)`; and compute the 25th deadline.
+    A reference month before the first stored CAS rate is answered with `beforeCoverage`. -/
+def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Verdict Art146RetroactiveResult :=
+  let noRes (st : Art146RetroactiveStatus) : Verdict Art146RetroactiveResult := .value {
     status := st
     incidence := .unresolved
     rateBasis := .notApplicable
@@ -953,12 +932,6 @@ def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Art146RetroactiveRes
   match nominalDue25 f.triggerYear f.triggerMonth false with
   | none => noRes .invalidTriggerMonth
   | some (dueY, dueM, nomDay) =>
-      -- Law 296/2020 Art. I pct. 107 & Art. VII(1)(c) applies Art. 146(9^2) starting with income
-      -- attributable to January 2021 (`refYear >= 2021`). Triggers before 2021 cannot have prior
-      -- reference months >= 2021-01; individual reference months are also gated below!
-      if f.kind == .judicialWorkingConditionsReclassArt146_9_2 && f.triggerYear < 2021 then
-        noRes .beforeArt146_9_2EffectiveDate
-      else
         match f.qualifyingLegalBasisConfirmed with
         | none => noRes .needsQualifyingBasisConfirmation
         | some false => noRes .outsideRetroactiveScope
@@ -992,24 +965,17 @@ def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Art146RetroactiveRes
                       if isPriorOnly then refYm < triggerYm else refYm ≤ triggerYm
                   if !periodOk then
                     noRes .invalidFutureReferencePeriod
-                  else if f.kind == .judicialWorkingConditionsReclassArt146_9_2 &&
-                          f.tranches.all (fun t => t.refYear < 2021) then
-                    noRes .beforeArt146_9_2EffectiveDate
-                  else if f.kind == .judicialWorkingConditionsReclassArt146_9_2 &&
-                          f.tranches.any (fun t => t.refYear < 2021) then
-                    noRes .unresolvedLaw296TransitionPeriod
-                  else if f.tranches.any (fun t => t.refYear < 2018) then
-                    noRes .unsupportedPre2018HistoricalRegime
-                  else if !f.tranches.all (validTrancheRates f.kind f.sicknessPayerScope) then
-                    noRes .invalidHistoricalRateOrPriorRate
                   else
+                    Core.Verdict.bind (evalTrancheMonthsCovered f.tranches) fun _ =>
+                    if !f.tranches.all (validTrancheRates f.kind) then
+                      noRes .invalidHistoricalRateOrPriorRate
+                    else
                     let adj := adjustedDue25 dueY dueM
                     let calcStatus : Art146RetroactiveStatus :=
                       match adj with
                       | some _ => .calculated
                       | none => .calculatedNominalOnlyOutsideCalendarRange
-                    let rBasis : Art146RetroRateBasis :=
-                      classifyRetroRateBasis f.kind f.sicknessPayerScope f.tranches
+                    let rBasis : Art146RetroRateBasis := classifyRetroRateBasis f.kind
                     match f.kind with
                     | .cumulativeSicknessArt146_11 =>
                         match f.sicknessPayerScope with
@@ -1019,7 +985,7 @@ def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Art146RetroactiveRes
                             let totalCasExact : Rat :=
                               f.tranches.foldl
                                 (fun acc t => acc + t.historicalRate.exactBani (t.allocatedBaseBani : Bani)) 0
-                            {
+                            .value {
                               status := calcStatus
                               incidence := .withheldFromEmployeeOrRecipient
                               rateBasis := rBasis
@@ -1054,7 +1020,7 @@ def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Art146RetroactiveRes
                                   let totalCasExact : Rat :=
                                     buckets.foldl
                                       (fun acc t => acc + t.historicalRate.exactBani ((cappedOf t : Nat) : Bani)) 0
-                                  {
+                                  .value {
                                     status := calcStatus
                                     incidence := .withheldFromEmployeeOrRecipient
                                     rateBasis := rBasis
@@ -1090,7 +1056,7 @@ def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Art146RetroactiveRes
                               let totalCasExact : Rat :=
                                 buckets.foldl
                                   (fun acc t => acc + t.historicalRate.exactBani ((cappedOf t : Nat) : Bani)) 0
-                              {
+                              .value {
                                 status := calcStatus
                                 incidence := .unemploymentBudgetBorneArt143_3
                                 rateBasis := rBasis
@@ -1113,7 +1079,7 @@ def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Art146RetroactiveRes
                           | some rPrev => (t.historicalRate.toRat - rPrev.toRat) * (t.allocatedBaseBani : Rat)
                           | none => 0
                         let totalCasExact : Rat := f.tranches.foldl (fun acc t => acc + diffOf t) 0
-                        {
+                        .value {
                           status := calcStatus
                           incidence := .employerBorneDifference
                           rateBasis := rBasis
@@ -1133,7 +1099,7 @@ def evalArt146RetroactiveCas (f : Art146RetroactiveFacts) : Art146RetroactiveRes
                         let totalCasExact : Rat :=
                           f.tranches.foldl
                             (fun acc t => acc + t.historicalRate.exactBani (t.allocatedBaseBani : Bani)) 0
-                        {
+                        .value {
                           status := calcStatus
                           incidence := .withheldFromEmployeeOrRecipient
                           rateBasis := rBasis
@@ -1158,7 +1124,6 @@ inductive Art146ForeignMgmtStatus where
   | calculated
   | calculatedNominalOnlyOutsideCalendarRange
   | outsideArt146_12Scope
-  | beforeArt146_12EffectiveDate
   | exemptUnderSocialSecurityCoordination
   | needsSocialSecurityCoordination
   | needsAnnualGrossAmount
@@ -1187,11 +1152,11 @@ structure Art146ForeignMgmtResult where
   adjustedPaymentDueDay : Option Day
 deriving DecidableEq, Repr
 
-/-- Art. 146(12) (introduced by Law 296/2020 Art. I pct. 108, effective from income year 2021):
-    Rejects pre-2021 income years, avoids false `0%` on unresolved inputs, preserves known 25% rate
-    once Romanian social security applicability is confirmed, and flags nominal-only due dates outside
-    the 2025-2032 D212 working-day calendar (income years 2024-2031). -/
-def evalArt146ForeignManagementCas (f : Art146ForeignMgmtFacts) : Art146ForeignMgmtResult :=
+/-- Art. 146(12):
+    Avoids false `0%` on unresolved inputs, preserves known 25% rate once Romanian social security
+    applicability is confirmed, and flags nominal-only due dates outside the D212 working-day calendar.
+    An income year whose 1 January lies before the first stored CAS rate is answered with `beforeCoverage`. -/
+def evalArt146ForeignManagementCas (f : Art146ForeignMgmtFacts) : Verdict Art146ForeignMgmtResult :=
   let noCalc (st : Art146ForeignMgmtStatus) (rateOpt : Option Nat := none) : Art146ForeignMgmtResult := {
     status := st
     casRatePct := rateOpt
@@ -1202,10 +1167,10 @@ def evalArt146ForeignManagementCas (f : Art146ForeignMgmtFacts) : Art146ForeignM
     adjustedPaymentDueDay := none
   }
   if !(f.roleQualifies && f.activityPerformedAbroad && f.payerNonResidentNoRoPe) then
-    noCalc .outsideArt146_12Scope none
-  else if f.incomeYear < 2021 then
-    noCalc .beforeArt146_12EffectiveDate none
+    .value (noCalc .outsideArt146_12Scope none)
   else
+    Core.Verdict.bind (evalArt146CasRate f.incomeYear 1) fun _ =>
+    .value <|
     match f.roSocialSecurityApplicable with
     | none => noCalc .needsSocialSecurityCoordination none
     | some false => {
@@ -1262,41 +1227,75 @@ theorem art146_2_2_rejects_ineligible_employer_election (f : Art146DutyFacts)
     (hr : f.employerResidency = .foreignNonEuNonTreatyEmployer)
     (hnex : f.romanianSalaryNexusAndCasDue = some true)
     (hcad : f.cadence = .monthly)
-    (he : f.employerElectsThirdPartyCas = some true) :
-    (evalArt146CasDutyAndDeadline f).status = .invalidElectionByIneligibleEmployer ∧
-    (evalArt146CasDutyAndDeadline f).liableParty = .unresolved := by
+    (he : f.employerElectsThirdPartyCas = some true)
+    (rate : Rate) (hcov : evalArt146CasRate f.incomeYear f.incomeMonth = .value rate) :
+    ∃ r, evalArt146CasDutyAndDeadline f = .value r ∧
+      r.status = .invalidElectionByIneligibleEmployer ∧
+      r.liableParty = .unresolved := by
   have hm1 : ¬ (f.incomeMonth < 1) := by omega
   have hm2 : ¬ (f.incomeMonth > 12) := by omega
   rcases hi with h | h <;>
     simp [evalArt146CasDutyAndDeadline, Art146ArrangementKind.isThirdParty,
-          nominalDue25, hm1, hm2, ha, h, hrel, hr, hnex, hcad, he]
+          nominalDue25, hm1, hm2, ha, h, hrel, hr, hnex, hcad, he, hcov, Core.Verdict.bind]
 
 /-- Finding 6 universal invariant: an Art. 141 CAS-exempt CIM contract ALWAYS owes zero employer top-up. -/
-theorem art146_floor_art141_exempt_zero_topup (f : Art146FloorFacts)
+theorem art146_floor_art141_exempt_zero_topup (f : Art146FloorFacts) (params : Nat × Nat)
     (hcim : f.isCimContract = true)
     (hex : f.exemptFromCasArt141 = true)
-    (hper : (statutoryFloorParamsBani f.incomeYear f.incomeMonth).isSome = true)
+    (hmonth : 1 ≤ f.incomeMonth ∧ f.incomeMonth ≤ 12)
+    (hper : evalStatutoryFloorParams f.incomeYear f.incomeMonth = .value params)
     (hdays : f.totalWorkingDays > 0 ∧ f.activeWorkingDays ≤ f.totalWorkingDays) :
-    (evalArt146FloorAndExemptions f).status = .exemptFromCasUnderArt141 ∧
-    (evalArt146FloorAndExemptions f).employerCasTopUpExactBani = some 0 ∧
-    (evalArt146FloorAndExemptions f).employerCasTopUpD112RoundedBani = some 0 := by
-  cases hp : statutoryFloorParamsBani f.incomeYear f.incomeMonth with
-  | none => simp [hp] at hper
-  | some pair =>
-      rcases pair with ⟨mw, red⟩
-      have h1 : f.totalWorkingDays ≠ 0 := by omega
-      have h2 : ¬ (f.activeWorkingDays > f.totalWorkingDays) := by omega
-      simp [evalArt146FloorAndExemptions, hcim, hex, hp, h1, h2]
+    ∃ r, evalArt146FloorAndExemptions f = .value r ∧
+      r.status = .exemptFromCasUnderArt141 ∧
+      r.employerCasTopUpExactBani = some 0 ∧
+      r.employerCasTopUpD112RoundedBani = some 0 := by
+  have hm1 : ¬ (f.incomeMonth < 1) := by omega
+  have hm2 : ¬ (f.incomeMonth > 12) := by omega
+  have h1 : f.totalWorkingDays ≠ 0 := by omega
+  have h2 : ¬ (f.activeWorkingDays > f.totalWorkingDays) := by omega
+  simp [evalArt146FloorAndExemptions, hcim, hex, hm1, hm2, hper, h1, h2, Core.Verdict.bind]
 
-/-- Finding 7 universal invariant: Art. 146(12) never certifies income years before 2021 (Law 296/2020)
-    and never emits `0%` when coordination is unknown. -/
-theorem art146_12_pre2021_rejected_and_no_false_zero_rate (f : Art146ForeignMgmtFacts)
-    (hscope : f.roleQualifies = true ∧ f.activityPerformedAbroad = true ∧ f.payerNonResidentNoRoPe = true)
-    (hyr : f.incomeYear < 2021) :
-    (evalArt146ForeignManagementCas f).status = .beforeArt146_12EffectiveDate ∧
-    (evalArt146ForeignManagementCas f).casRatePct = none := by
-  simp [evalArt146ForeignManagementCas, hscope.1, hscope.2.1, hscope.2.2, hyr]
+/-- The month before and the first month of the stored minimum wage and CAS rate.
+    - The floor of December 2024 is before coverage. January 2025 gives the floor base of `3,750 lei`
+      and a top-up of `437.50 lei` on a `2,000 lei` base.
+    - Arrears paid in August 2026 for December 2024 are before coverage, whatever rate is stated.
+      For January 2025 the stored `25%` gives `1,250 lei` on `5,000 lei`, and the `20.25%` of the sector
+      reduction repealed from January 2025 (`OUG 156/2024 Art. LXIV pct. 10-12`, `Art. LXV(3)`) is refused.
+    - A working-conditions difference for January 2021 is before coverage too.
+    - The payment duty for December 2024 is before coverage. For January 2025 the employer pays by
+      25 February 2025.
+    - Foreign management pay of the income year 2024 is before coverage. For 2025 it owes `25%` of
+      `12,000 lei`. -/
+theorem art146_first_covered_month :
+    let r25 : Rate := { num := 25, den := 100, den_pos := by omega }
+    let r2025 : Rate := { num := 81, den := 400, den_pos := by omega }
+    let r4 : Rate := { num := 4, den := 100, den_pos := by omega }
+    let r8 : Rate := { num := 8, den := 100, den_pos := by omega }
+    let floor (year month : Nat) := evalArt146FloorAndExemptions
+      ⟨true, false, year, month, 21, 21, 200000, .noneClaimed, .aboveLimit, none, none, none⟩
+    let arrears (year month : Nat) (rate : Rate) := evalArt146RetroactiveCas
+      ⟨.judicialSalaryArrearsArt146_9, 2026, 8, some true, none, none, [⟨year, month, 1, 500000, rate, none, none⟩]⟩
+    let duty (year month : Nat) := evalArt146CasDutyAndDeadline
+      ⟨.domesticOrAssimilatedEmployer, .notThirdParty, .notApplicableDirectPay, .romanianResidentEmployer,
+       some true, none, .monthly, none, none, year, month⟩
+    let management (year : Nat) := evalArt146ForeignManagementCas ⟨true, true, true, some true, some 1200000, year⟩
+    duty 2024 12 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (duty 2025 1).map (fun r => (r.status, r.nominalDueDay)) = .value (.determined, some (ymd 2025 2 25)) ∧
+    management 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (management 2025).map (·.annualCasDueExactBani) = .value (some (300000 : Rat)) ∧
+    floor 2024 12 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (floor 2025 1).map (fun r => (r.status, r.proratedFloorBaseBani, r.employerCasTopUpExactBani)) =
+      .value (.floorApplied, some 375000, some 43750) ∧
+    arrears 2024 12 r25 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    arrears 2024 12 r2025 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (arrears 2025 1 r25).map (fun r => (r.status, r.rateBasis, r.totalCasDueExactBani)) =
+      .value (.calculated, .verifiedSingleStatutoryRate, some 125000) ∧
+    (arrears 2025 1 r2025).map (·.status) = .value .invalidHistoricalRateOrPriorRate ∧
+    evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2026, 10, some true, none, none,
+      [⟨2021, 1, 1, 1000000, r8, some r4, none⟩]⟩ = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
 
+set_option synthInstance.maxSize 1024 in
 /-- Kernel-verified regression suite covering EVERY counterexample cited in `art_146_fbe790e1.md`:
     - F1: `G = 9,192`, rows `(7, 30,000) + (7, 20,000)` == `(7, 50,000)` -> `11,490` (1 capped source), vs `(7, 30,000) + (8, 20,000)` -> `12,500`;
     - F2: future ref `2027-01` vs trigger `2026-08` rejected; `120%` rate on `2026-01` rejected;
@@ -1304,7 +1303,7 @@ theorem art146_12_pre2021_rejected_and_no_false_zero_rate (f : Art146ForeignMgmt
     - F4: `(10)` Feb (`G=8,620`) + Jun (`G=9,192`) 2026 `44,000` each paid Aug 2026 -> capped `43,100 + 44,000`, CAS **`21,775`** (not `22,000`), budget-borne (`withheldAtPayment = some false`);
     - F5: `art136dUnemployedSicknessWithheld` & `art136eCnasSicknessWithheld` withhold at source (`some true`); contradictory inputs rejected; Dec 2032 returns `determinedNominalOnlyOutsideCalendarRange`;
     - F6: Art. 141-exempt CIM zero base -> `0` top-up; July 2026 `2,000` -> `531.25`; July 2026 `1,999` -> exact `531.50`, D112 rounded **`531`** matching `Payroll_Gold`; birthday month at `5,000` -> `aboveFloorNoTopUpDue` with known CAS `1,250` and `0` top-up; birthday month at `2,000` -> `birthdayMonthAgeLimitOpen` preserving known CAS `500`;
-    - F7: 2016 director rejected (`beforeArt146_12EffectiveDate`); confirmed RO applicability + missing gross preserves `casRatePct = some 25`. -/
+    - F7: a 2016 director is before coverage; confirmed RO applicability + missing gross preserves `casRatePct = some 25`. -/
 theorem art146_review_counterexample_regressions :
     -- F1: split same sourceId=7 vs distinct 7 & 8 at G=9,192
     let f1Split := evalArt146InstitutionalSourcesCap ⟨.anofmUnemploymentLitD, some 919200, [⟨7, 3000000⟩, ⟨7, 2000000⟩]⟩
@@ -1335,7 +1334,7 @@ theorem art146_review_counterexample_regressions :
     let f6Jul1999 := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 199900, .noneClaimed, .aboveLimit, none, none, none⟩
     let f6Bday5k := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 500000, .studentLitA, .reachesLimitInMonth, none, none, some true⟩
     let f6Bday2k := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 200000, .studentLitA, .reachesLimitInMonth, none, none, some true⟩
-    -- F7: 2016 director rejected; confirmed RO + missing gross preserves 25%
+    -- F7: a 2016 director is before coverage; confirmed RO + missing gross preserves 25%
     let f7Pre2021 := evalArt146ForeignManagementCas ⟨true, true, true, some true, some 1200000, 2016⟩
     let f7MissGross := evalArt146ForeignManagementCas ⟨true, true, true, some true, none, 2026⟩
     f1Split = f1Merged ∧
@@ -1344,45 +1343,44 @@ theorem art146_review_counterexample_regressions :
     f1Split.totalCasDueExactBani = some (1149000 : Rat) ∧
     f1Distinct.sourcesCount = 2 ∧
     f1Distinct.totalCasDueExactBani = some (1250000 : Rat) ∧
-    f2Future.status = .invalidFutureReferencePeriod ∧
-    f2Rate120.status = .invalidHistoricalRateOrPriorRate ∧
-    f3Diff.status = .calculated ∧
-    f3Diff.rateBasis = .callerSuppliedWorkingConditionTiers ∧
-    f3Diff.totalCasDueExactBani = some (40000 : Rat) ∧
-    f3Diff.nominalDueDay = some (ymd 2026 11 25) ∧
-    f3Diff.withheldAtPayment = some false ∧
-    f3Diff.employerBorneDifference = some true ∧
-    f4Cap.status = .calculated ∧
-    f4Cap.totalCappedBaseBani = some 8710000 ∧
-    f4Cap.totalCasDueExactBani = some (2177500 : Rat) ∧
-    f4Cap.withheldAtPayment = some false ∧
-    f4Cap.incidence = .unemploymentBudgetBorneArt143_3 ∧
-    f5SickD.withholdsAtSource = some true ∧
-    f5SickE.withholdsAtSource = some true ∧
-    f5BadCombo.status = .incompatibleArrangementInputs ∧
-    f5Dec2032.status = .determinedNominalOnlyOutsideCalendarRange ∧
-    f6Art141.status = .exemptFromCasUnderArt141 ∧
-    f6Art141.employerCasTopUpExactBani = some 0 ∧
-    f6Jul2k.employerCasTopUpExactBani = some (53125 : Rat) ∧
-    f6Jul1999.employerCasTopUpExactBani = some (53150 : Rat) ∧
-    f6Jul1999.employerCasTopUpD112RoundedBani = some 53100 ∧
-    f6Bday5k.status = .aboveFloorNoTopUpDue ∧
-    f6Bday5k.actualEmployeeCasExactBani = some (125000 : Rat) ∧
-    f6Bday5k.employerCasTopUpExactBani = some 0 ∧
-    f6Bday2k.status = .birthdayMonthAgeLimitOpen ∧
-    f6Bday2k.actualEmployeeCasExactBani = some (50000 : Rat) ∧
-    f6Bday2k.employerCasTopUpExactBani = none ∧
-    f7Pre2021.status = .beforeArt146_12EffectiveDate ∧
-    f7Pre2021.casRatePct = none ∧
-    f7MissGross.status = .needsAnnualGrossAmount ∧
-    f7MissGross.casRatePct = some 25 := by
+    f2Future.map (·.status) = .value (.invalidFutureReferencePeriod) ∧
+    f2Rate120.map (·.status) = .value (.invalidHistoricalRateOrPriorRate) ∧
+    f3Diff.map (·.status) = .value (.calculated) ∧
+    f3Diff.map (·.rateBasis) = .value (.callerSuppliedWorkingConditionTiers) ∧
+    f3Diff.map (·.totalCasDueExactBani) = .value (some (40000 : Rat)) ∧
+    f3Diff.map (·.nominalDueDay) = .value (some (ymd 2026 11 25)) ∧
+    f3Diff.map (·.withheldAtPayment) = .value (some false) ∧
+    f3Diff.map (·.employerBorneDifference) = .value (some true) ∧
+    f4Cap.map (·.status) = .value (.calculated) ∧
+    f4Cap.map (·.totalCappedBaseBani) = .value (some 8710000) ∧
+    f4Cap.map (·.totalCasDueExactBani) = .value (some (2177500 : Rat)) ∧
+    f4Cap.map (·.withheldAtPayment) = .value (some false) ∧
+    f4Cap.map (·.incidence) = .value (.unemploymentBudgetBorneArt143_3) ∧
+    f5SickD.map (·.withholdsAtSource) = .value (some true) ∧
+    f5SickE.map (·.withholdsAtSource) = .value (some true) ∧
+    f5BadCombo.map (·.status) = .value (.incompatibleArrangementInputs) ∧
+    f5Dec2032.map (·.status) = .value (.determinedNominalOnlyOutsideCalendarRange) ∧
+    f6Art141.map (·.status) = .value (.exemptFromCasUnderArt141) ∧
+    f6Art141.map (·.employerCasTopUpExactBani) = .value (some 0) ∧
+    f6Jul2k.map (·.employerCasTopUpExactBani) = .value (some (53125 : Rat)) ∧
+    f6Jul1999.map (·.employerCasTopUpExactBani) = .value (some (53150 : Rat)) ∧
+    f6Jul1999.map (·.employerCasTopUpD112RoundedBani) = .value (some 53100) ∧
+    f6Bday5k.map (·.status) = .value (.aboveFloorNoTopUpDue) ∧
+    f6Bday5k.map (·.actualEmployeeCasExactBani) = .value (some (125000 : Rat)) ∧
+    f6Bday5k.map (·.employerCasTopUpExactBani) = .value (some 0) ∧
+    f6Bday2k.map (·.status) = .value (.birthdayMonthAgeLimitOpen) ∧
+    f6Bday2k.map (·.actualEmployeeCasExactBani) = .value (some (50000 : Rat)) ∧
+    f6Bday2k.map (·.employerCasTopUpExactBani) = .value (none) ∧
+    f7Pre2021 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    f7MissGross.map (·.status) = .value (.needsAnnualGrossAmount) ∧
+    f7MissGross.map (·.casRatePct) = .value (some 25) := by
   decide +kernel
 
 /-- Kernel-verified regression suite covering EVERY counterexample cited in `art_146_0772c69d.md`:
     1. Ordinary employer sickness (`136(c)`) May 1,000 + June 47,000 -> `12,000` on `48,000` vs institution `11,740` on `46,960`;
     2. Conflicting same-month `G` across two June 2026 sources rejected (`conflictingPeriodAverageGrossSalary`) vs consistent `G = 9,192` -> `22,000`;
-    3. Pre-Law-296/2020 `(9^2)` Oct 2019 rejected (`beforeArt146_9_2EffectiveDate`), Dec 2020 referred (`unresolvedLaw296TransitionPeriod`);
-       April 2019 construction `21.25%` on `5,000` -> `1,062.50` (`callerSuppliedWithinEvidencedRegime`); Jan 2017 `50%` referred (`unsupportedPre2018HistoricalRegime`);
+    3. Reference months before the first stored CAS rate are before coverage: `(9^2)` for May 2018 and May 2019,
+       April 2019 at the construction rate of `21.25%`, and January 2017;
     4. Direct resident third-party payment with coordinated foreign employer lacking RO presence & no agreement -> `unresolvedDirectThirdPartyNoAgreement`;
     5. Confirmed foreign-only coverage under Art. 146(12) -> `casRatePct = none` (no `0%` label) while preserving `annualCasDueExactBani = some 0`. -/
 theorem art146_rereview_counterexample_regressions :
@@ -1416,57 +1414,36 @@ theorem art146_rereview_counterexample_regressions :
     ]⟩
     let f5DirectNoAgr := evalArt146CasDutyAndDeadline ⟨.thirdPartyDirectByRoPayer, .thirdPartyBenefit, .employmentContract, .foreignEuOrTreatyEmployer, some true, some false, .monthly, some false, none, 2026, 6⟩
     let f7Exempt := evalArt146ForeignManagementCas ⟨true, true, true, some false, some 1200000, 2026⟩
-    f2Constr2019.status = .calculated ∧
-    f2Constr2019.rateBasis = .callerSuppliedWithinEvidencedRegime ∧
-    f2Constr2019.totalCasDueExactBani = some (106250 : Rat) ∧
-    f2Pre2018.status = .unsupportedPre2018HistoricalRegime ∧
-    f3PreLaw.status = .beforeArt146_9_2EffectiveDate ∧
-    f3Dec2020.status = .beforeArt146_9_2EffectiveDate ∧
-    f4ConflictG.status = .conflictingPeriodAverageGrossSalary ∧
-    f4ConsistentG.status = .calculated ∧
-    f4ConsistentG.totalCasDueExactBani = some (2200000 : Rat) ∧
-    f4SickEmp.status = .calculated ∧
-    f4SickEmp.totalCappedBaseBani = some 4800000 ∧
-    f4SickEmp.totalCasDueExactBani = some (1200000 : Rat) ∧
-    f4SickInst.status = .calculated ∧
-    f4SickInst.totalCappedBaseBani = some 4696000 ∧
-    f4SickInst.totalCasDueExactBani = some (1174000 : Rat) ∧
-    f4SickNoScope.status = .needsSicknessPayerScope ∧
-    f5DirectNoAgr.status = .unresolvedDirectThirdPartyNoAgreement ∧
-    f5DirectNoAgr.liableParty = .unresolved ∧
-    f7Exempt.status = .exemptUnderSocialSecurityCoordination ∧
-    f7Exempt.casRatePct = none ∧
-    f7Exempt.annualCasDueExactBani = some 0 := by
+    f2Constr2019 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    f2Pre2018 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    f3PreLaw = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    f3Dec2020 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    f4ConflictG.map (·.status) = .value (.conflictingPeriodAverageGrossSalary) ∧
+    f4ConsistentG.map (·.status) = .value (.calculated) ∧
+    f4ConsistentG.map (·.totalCasDueExactBani) = .value (some (2200000 : Rat)) ∧
+    f4SickEmp.map (·.status) = .value (.calculated) ∧
+    f4SickEmp.map (·.totalCappedBaseBani) = .value (some 4800000) ∧
+    f4SickEmp.map (·.totalCasDueExactBani) = .value (some (1200000 : Rat)) ∧
+    f4SickInst.map (·.status) = .value (.calculated) ∧
+    f4SickInst.map (·.totalCappedBaseBani) = .value (some 4696000) ∧
+    f4SickInst.map (·.totalCasDueExactBani) = .value (some (1174000 : Rat)) ∧
+    f4SickNoScope.map (·.status) = .value (.needsSicknessPayerScope) ∧
+    f5DirectNoAgr.map (·.status) = .value (.unresolvedDirectThirdPartyNoAgreement) ∧
+    f5DirectNoAgr.map (·.liableParty) = .value (.unresolved) ∧
+    f7Exempt.map (·.status) = .value (.exemptUnderSocialSecurityCoordination) ∧
+    f7Exempt.map (·.casRatePct) = .value (none) ∧
+    f7Exempt.map (·.annualCasDueExactBani) = .value (some 0) := by
   decide +kernel
 
 /-- Kernel-verified regression suite covering EVERY counterexample cited in `art_146_7e8a3e19.md`:
-    1. F2: Pillar II reduction keeps `21.25%` (`1,062.50` on `5,000`) through Oct/Nov/Dec 2023 and switches
-       to `20.25%` (`1,012.50` on `5,000`) starting Jan 2024 across `(9)`, `(9^1)`, and ordinary-employer `(11)`,
-       while accepting `25%` controls (`1,250`) and rejecting wrong-window rates;
-    2. F3 (income-month transition): Law 296/2020 Art. VII(1)(c) gates `(9^2)` per reference income month (`>= 2021-01`):
-       Dec 2020 alone -> `beforeArt146_9_2EffectiveDate`; mixed Dec 2020 + Jan 2021 -> `unresolvedLaw296TransitionPeriod`;
-       Jan 2021 alone (enforceable Oct 2026) -> `400` due `2026-11-25`;
-    3. F3 (rate basis): `(9^2)` 0%->4% and 0%->8% both report `callerSuppliedWorkingConditionTiers` (never unique rate);
-    4. F4 (zero-row G merge): zero-base row with omitted `G` on `(May 2026, source 7)` merges neutrally in BOTH
+    1. F3 (rate basis): `(9^2)` 0%->4% and 0%->8% both report `callerSuppliedWorkingConditionTiers` (never unique rate);
+    2. F4 (zero-row G merge): zero-base row with omitted `G` on `(May 2026, source 7)` merges neutrally in BOTH
        orders with a positive row supplying `G = 9,192` -> `250` on both `(10)` and institutional `(11)`. -/
 theorem art146_approval_pass_regressions :
     let r25 : Rate := { num := 25, den := 100, den_pos := by omega }
-    let r2125 : Rate := { num := 85, den := 400, den_pos := by omega }
-    let r2025 : Rate := { num := 81, den := 400, den_pos := by omega }
     let r0 : Rate := { num := 0, den := 100, den_pos := by omega }
     let r4 : Rate := { num := 4, den := 100, den_pos := by omega }
     let r8 : Rate := { num := 8, den := 100, den_pos := by omega }
-    -- F2: Nov 2023 & Dec 2023 accept 21.25% (1,062.50) and reject 20.25%; Jan 2024 accepts 20.25% (1,012.50) and rejects 21.25%
-    let f2Nov23Ok := evalArt146RetroactiveCas ⟨.judicialSalaryArrearsArt146_9, 2026, 8, some true, none, none, [⟨2023, 11, 1, 500000, r2125, none, none⟩]⟩
-    let f2Nov23Bad := evalArt146RetroactiveCas ⟨.statutorySalaryArrearsArt146_9_1, 2026, 8, some true, none, none, [⟨2023, 11, 1, 500000, r2025, none, none⟩]⟩
-    let f2Dec23Ok := evalArt146RetroactiveCas ⟨.cumulativeSicknessArt146_11, 2026, 8, some true, some true, some .ordinaryEmployerArt136c, [⟨2023, 12, 1, 500000, r2125, none, none⟩]⟩
-    let f2Jan24Ok := evalArt146RetroactiveCas ⟨.judicialSalaryArrearsArt146_9, 2026, 8, some true, none, none, [⟨2024, 1, 1, 500000, r2025, none, none⟩]⟩
-    let f2Jan24Bad := evalArt146RetroactiveCas ⟨.judicialSalaryArrearsArt146_9, 2026, 8, some true, none, none, [⟨2024, 1, 1, 500000, r2125, none, none⟩]⟩
-    let f2Nov23Ctrl25 := evalArt146RetroactiveCas ⟨.judicialSalaryArrearsArt146_9, 2026, 8, some true, none, none, [⟨2023, 11, 1, 500000, r25, none, none⟩]⟩
-    -- F3: (9^2) income-month gating: Dec 2020 alone vs mixed Dec 2020 + Jan 2021 vs Jan 2021 alone
-    let f3Dec20Ref := evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2026, 10, some true, none, none, [⟨2020, 12, 1, 1000000, r8, some r4, none⟩]⟩
-    let f3MixedRef := evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2026, 10, some true, none, none, [⟨2020, 12, 1, 1000000, r8, some r4, none⟩, ⟨2021, 1, 1, 1000000, r8, some r4, none⟩]⟩
-    let f3Jan21Ref := evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2026, 10, some true, none, none, [⟨2021, 1, 1, 1000000, r8, some r4, none⟩]⟩
     -- F3: rateBasis honesty on 0%->4% and 0%->8%
     let f3Tier4 := evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2026, 10, some true, none, none, [⟨2025, 5, 1, 1000000, r4, some r0, none⟩]⟩
     let f3Tier8 := evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2026, 10, some true, none, none, [⟨2025, 5, 1, 1000000, r8, some r0, none⟩]⟩
@@ -1483,30 +1460,15 @@ theorem art146_approval_pass_regressions :
       ⟨2026, 5, 7, 0, r25, none, none⟩,
       ⟨2026, 5, 7, 100000, r25, none, some 919200⟩
     ]⟩
-    f2Nov23Ok.status = .calculated ∧
-    f2Nov23Ok.totalCasDueExactBani = some (106250 : Rat) ∧
-    f2Nov23Bad.status = .invalidHistoricalRateOrPriorRate ∧
-    f2Dec23Ok.status = .calculated ∧
-    f2Dec23Ok.totalCasDueExactBani = some (106250 : Rat) ∧
-    f2Jan24Ok.status = .calculated ∧
-    f2Jan24Ok.totalCasDueExactBani = some (101250 : Rat) ∧
-    f2Jan24Bad.status = .invalidHistoricalRateOrPriorRate ∧
-    f2Nov23Ctrl25.status = .calculated ∧
-    f2Nov23Ctrl25.totalCasDueExactBani = some (125000 : Rat) ∧
-    f3Dec20Ref.status = .beforeArt146_9_2EffectiveDate ∧
-    f3MixedRef.status = .unresolvedLaw296TransitionPeriod ∧
-    f3Jan21Ref.status = .calculated ∧
-    f3Jan21Ref.totalCasDueExactBani = some (40000 : Rat) ∧
-    f3Jan21Ref.nominalDueDay = some (ymd 2026 11 25) ∧
-    f3Tier4.rateBasis = .callerSuppliedWorkingConditionTiers ∧
-    f3Tier4.totalCasDueExactBani = some (40000 : Rat) ∧
-    f3Tier8.rateBasis = .callerSuppliedWorkingConditionTiers ∧
-    f3Tier8.totalCasDueExactBani = some (80000 : Rat) ∧
-    f4ZeroAfter10.status = .calculated ∧
-    f4ZeroAfter10.totalCasDueExactBani = some (25000 : Rat) ∧
+    f3Tier4.map (·.rateBasis) = .value (.callerSuppliedWorkingConditionTiers) ∧
+    f3Tier4.map (·.totalCasDueExactBani) = .value (some (40000 : Rat)) ∧
+    f3Tier8.map (·.rateBasis) = .value (.callerSuppliedWorkingConditionTiers) ∧
+    f3Tier8.map (·.totalCasDueExactBani) = .value (some (80000 : Rat)) ∧
+    f4ZeroAfter10.map (·.status) = .value (.calculated) ∧
+    f4ZeroAfter10.map (·.totalCasDueExactBani) = .value (some (25000 : Rat)) ∧
     f4ZeroBefore10 = f4ZeroAfter10 ∧
-    f4ZeroBefore11.status = .calculated ∧
-    f4ZeroBefore11.totalCasDueExactBani = some (25000 : Rat) := by
+    f4ZeroBefore11.map (·.status) = .value (.calculated) ∧
+    f4ZeroBefore11.map (·.totalCasDueExactBani) = .value (some (25000 : Rat)) := by
   decide +kernel
 
 end RoFiscal.L2.Art146_Gold
