@@ -512,7 +512,8 @@ theorem gold_art278_4_overrides (d : Day) (hd : codeInForceDay ≤ d)
     (`Arts. 280–282, 297(2)-(3)`, `OUG nr. 8/2026 Art. 9`)
 
 Remediates **Divergences 1 & 2**:
-- Pre-2026 (`start.y < 2026`): blocks `.missing [.historicalText 282 3]` (unarchived text in corpus).
+- Before `2025-01-01`: blocked as before coverage. In 2025: blocks `.missing [.historicalText 282 3]`
+  (the text in force until `OUG nr. 8/2026` is not modeled here).
 - Jan–Feb 2026 (`2026-01-01 .. 2026-02-28`): grounded in `OUG nr. 8/2026 Art. 9(1)-(2)` (`MO 147/2026-02-25`,
   pinned in `BatchA.Provenance` as `oug_8_2026`): `4,500,000 lei` statutory cap with `≤ 5,000,000 lei`
   non-deregistration safe harbor for taxpayers ALREADY applying cash accounting!
@@ -532,23 +533,44 @@ Remediates **Divergences 1 & 2**:
 
 def cashCapPreMar2026Bani : Nat := 450000000 -- 4,500,000.00 lei (OUG 8/2026 Art. 9 pre-2026-03-01 cap)
 def cashCapMar2026Bani    : Nat := 500000000 -- 5,000,000.00 lei (2026-03-01..2026-12-31, Art. 282(3)(a))
-def cashCap2027Bani       : Nat := 550000000 -- 5,500,000.00 lei (from 2027-01-01, Art. 282(3)(b))
 
-/-- Current-year cash-accounting turnover cap on civil day `d` (`Art. 282(3)` + `OUG nr. 8/2026 Art. 9`).
-    For Jan–Feb 2026, existing cash-accounting taxpayers benefit from the `5,000,000 lei` safe harbor. -/
+/-- First day the stored text of `Art. 282(3)` governs. An earlier day is before coverage. -/
+def cashCeilingFirstCoveredDay : Day := RoFiscal.Parameters.Vat.cashAccountingVatCeiling.earliest.first
+
+/-- First day of the ceilings that `OUG nr. 8/2026` art. 6 pct. 38 wrote into `Art. 282(3)`. -/
+def oug8CashCeilingStartDay : Day := ymd 2026 3 1
+
+/-- The two caps this module names are the scheduled ceiling of `Art. 282(3)` on every covered day
+    until 31 December 2026. -/
+theorem cash_caps_are_the_scheduled_ceiling (d : Day) (hCovered : cashCeilingFirstCoveredDay ≤ d)
+    (hBefore : d < ymd 2027 1 1) :
+    RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval d =
+      .value (if d < oug8CashCeilingStartDay then cashCapPreMar2026Bani else cashCapMar2026Bani) := by
+  have h1 : ¬ d < ymd 2025 1 1 := Int.not_lt.mpr hCovered
+  have h6 : ¬ ymd 2027 1 1 ≤ d := Int.not_le.mpr hBefore
+  unfold Schedule.eval Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Vat.cashAccountingVatCeiling, List.foldl, oug8CashCeilingStartDay,
+    cashCapPreMar2026Bani, cashCapMar2026Bani, Option.any_none, Bool.false_eq_true, ite_false]
+  by_cases h2 : d < ymd 2026 3 1
+  · have h3 : ¬ ymd 2026 3 1 ≤ d := Int.not_le.mpr h2
+    simp [h1, h2, h3, h6]
+  · have h3 : ymd 2026 3 1 ≤ d := Int.not_lt.mp h2
+    simp [h1, h2, h3, h6]
+
+/-- Current-year cash-accounting turnover cap on civil day `d`, read from the dated schedule of
+    `Art. 282(3)`. In January and February 2026 a taxpayer that already applies cash accounting has the
+    ceiling of `2026-03-01` (`OUG nr. 8/2026 Art. 9`). A day before the first stored day is before
+    coverage, and a day of 2025 is blocked: the text in force until `OUG nr. 8/2026` is not modeled here. -/
 def cashAccountingCurrentYearCapOn (d : Day) (alreadyApplyingCash : Bool) : Verdict Nat :=
-  if d < ymd 2026 1 1 then .blocked (.missing [.historicalText 282 3])
-  else if d < ymd 2026 3 1 then
-    .value (if alreadyApplyingCash then cashCapMar2026Bani else cashCapPreMar2026Bani)
-  else if d < ymd 2027 1 1 then .value cashCapMar2026Bani
-  else .value cashCap2027Bani
+  if d < cashCeilingFirstCoveredDay then .blocked (.beforeCoverage cashCeilingFirstCoveredDay)
+  else if d < ymd 2026 1 1 then .blocked (.missing [.historicalText 282 3])
+  else if alreadyApplyingCash && d < oug8CashCeilingStartDay then RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval oug8CashCeilingStartDay
+  else RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval d
 
-/-- Prior calendar year's reference cap for `Art. 282(3^1)(a)` ("prevazut pentru anul respectiv"). -/
+/-- Prior calendar year's reference cap for `Art. 282(3^1)(a)` ("prevazut pentru anul respectiv"): the
+    scheduled ceiling on the last day of the year before `applicationYear`. -/
 def cashAccountingPriorYearCapFor (applicationYear : Int) : Verdict Nat :=
-  if applicationYear < 2026 then .blocked (.missing [.historicalText 282 3])
-  else if applicationYear = 2026 then .value cashCapPreMar2026Bani -- OUG 8/2026 Art. 9 pre-Mar 2026 cap (4.5M)
-  else if applicationYear = 2027 then .value cashCapMar2026Bani    -- 2026 cap (5.0M)
-  else .value cashCap2027Bani                                      -- 2027+ cap (5.5M)
+  RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval (ymd (applicationYear - 1) 12 31)
 
 inductive CashAccountingEntryRoute where
   | existingRegistrantArt282_3s1a       -- Art. 282(3^1)(a) & (4)(c)-(d): existing Art. 316 registrant (prior-year + current-year cap)
@@ -591,14 +613,14 @@ deriving DecidableEq, Repr
 def evalCashAccountingStatus (evalDate : CivilDate) (f : CashAccountingEligibilityFacts) :
     Verdict CashAccountingStatus :=
   if !evalDate.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if !f.establishedInRomania || !f.registeredArt316 || f.inSingleVatGroup then
-    .value .ineligible
   else
     match cashAccountingCurrentYearCapOn evalDate.day f.alreadyApplyingCash with
     | .blocked b => .blocked b
     | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
     | .value curCap =>
-        if f.alreadyApplyingCash then
+        if !f.establishedInRomania || !f.registeredArt316 || f.inSingleVatGroup then
+          .value .ineligible
+        else if f.alreadyApplyingCash then
           match f.crossingDate with
           | some cross =>
               if cross.y + 1 < evalDate.y then .blocked (.outOfScope 2825)
@@ -2283,6 +2305,23 @@ def art331Oug52EffectiveDay : Day := ymd 2026 12 11
     were already covered through 2026 and the extension creates no gap. -/
 def art331SunsetDay : Day := ymd 2030 12 31
 
+/-- Last day of Art. 331(2)(c)-(f) and (i)-(l) as Art. 331(6) in force on `d` states it:
+    31 December 2026 until OUG nr. 52/2026 took effect, 31 December 2030 from that day. -/
+def art331SunsetDayOn (d : Day) : Day :=
+  if d < art331Oug52EffectiveDay then ymd 2026 12 31 else art331SunsetDay
+
+/-- OUG nr. 52/2026 took effect before the earlier end day, so no day falls between the two texts:
+    a day is past the end day of its own text exactly when it is past 31 December 2030. -/
+theorem art331_sunset_has_no_gap (d : Day) : art331SunsetDayOn d < d ↔ art331SunsetDay < d := by
+  unfold art331SunsetDayOn
+  by_cases h : d < art331Oug52EffectiveDay
+  · have hEarlier : ¬ ymd 2026 12 31 < d :=
+      Int.not_lt.mpr (Int.le_of_lt (Int.lt_trans h (by decide +kernel)))
+    have hLater : ¬ art331SunsetDay < d :=
+      Int.not_lt.mpr (Int.le_of_lt (Int.lt_trans h (by decide +kernel)))
+    simp [h, hEarlier, hLater]
+  · simp [h]
+
 inductive ReverseChargeCategory where
   | scrapWaste
   | timber
@@ -2345,7 +2384,7 @@ def evalDomesticReverseCharge (f : DomesticReverseChargeFacts) : Verdict Bool :=
   else match f.category with
     | none => .value false
     | some cat =>
-        if cat.hasArt331Sunset && decide (art331SunsetDay < f.exigibilityDay) then
+        if cat.hasArt331Sunset && decide (art331SunsetDayOn f.exigibilityDay < f.exigibilityDay) then
           .value false
         else if cat.requires22500Threshold && decide (f.invoiceQualifyingBaseBani < art331ElectronicsThresholdBani) then
           .value false
@@ -2471,7 +2510,7 @@ theorem gold_art331_7_electronics_22500_iff (d : Day) (cat : ReverseChargeCatego
     evalDomesticReverseCharge ⟨d, true, true, true, true, some cat, baseBani, trList, route⟩ =
       .value (decide (art331ElectronicsThresholdBani ≤ baseBani)) := by
   have h1 : ¬ (d < ymd 2023 1 1) := Int.not_lt.mpr hGe
-  have h2 : ¬ (art331SunsetDay < d) := Int.not_lt.mpr hLe
+  have h2 : ¬ (art331SunsetDayOn d < d) := fun h => Int.not_lt.mpr hLe ((art331_sunset_has_no_gap d).mp h)
   unfold evalDomesticReverseCharge
   rcases hElec with rfl | rfl | rfl <;> (
     simp only [ReverseChargeCategory.hasArt331Sunset, ReverseChargeCategory.requires22500Threshold,

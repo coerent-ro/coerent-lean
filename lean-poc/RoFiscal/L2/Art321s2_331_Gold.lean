@@ -1324,7 +1324,8 @@ private def reviewedFacts (f : ReverseChargeScopeFacts) : DomesticReverseChargeF
 /-- Art. 331(1), (2), (5)-(7). One failed condition settles the answer and no further fact is requested.
     When the code and the selected item contradict each other, only the conditions common to all items can settle it.
     The regime applies only when the reviewed evaluator also returns yes. The end date of letters c)-f)
-    and i)-l) is 31 December 2030 under OUG 52/2026 (Art. 331(6) as pinned still reads 2026). -/
+    and i)-l) reported with the answer is 31 December 2030 under OUG 52/2026. The expiry test reads the
+    end day of Art. 331(6) in force on the chargeability day: 31 December 2026 until 11 December 2026. -/
 def evalArt331ReverseChargeScope (f : ReverseChargeScopeFacts) : ReverseChargeScopeResult :=
   let temporary := f.item.category.any ReverseChargeCategory.hasArt331Sunset
   let endDay := if temporary then some art331SunsetDay else none
@@ -1341,7 +1342,7 @@ def evalArt331ReverseChargeScope (f : ReverseChargeScopeFacts) : ReverseChargeSc
     | some c => ⟨.reverseChargeDoesNotApply, some false, some c.failure, none, []⟩
     | none => ⟨.classificationConflict, none, none, none, []⟩
   else if f.item == .notListed then fails .itemNotListed
-  else if temporary && decide (art331SunsetDay < f.exigibilityDay) then fails .temporaryMeasureExpired
+  else if temporary && decide (art331SunsetDayOn f.exigibilityDay < f.exigibilityDay) then fails .temporaryMeasureExpired
   else
     let conditions := commonConditions f ++ itemConditions f
     match conditions.find? (·.met == some false) with
@@ -1549,7 +1550,7 @@ def evalArt331EnergyTraderDeclaration (f : EnergyTraderFacts) : EnergyTraderResu
       (f.declarationFiled == some false && f.declarationDay.isSome) ||
       f.declarationDay.any (!inCodeRange ·) then stop .invalidInput
   else if f.deliveryDay < ymd 2023 1 1 then stop .historicalTextBefore2023
-  else if art331SunsetDay < f.deliveryDay then stop .temporaryMeasureExpired
+  else if art331SunsetDayOn f.deliveryDay < f.deliveryDay then stop .temporaryMeasureExpired
   else if f.deliveryDay < f.licenceValidFromDay then stop .buyerNotLicensedAtDelivery
   else
     let share := f.ownConsumptionQuantity / f.purchasedQuantity

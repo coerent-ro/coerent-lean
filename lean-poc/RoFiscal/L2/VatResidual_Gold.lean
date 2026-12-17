@@ -939,11 +939,13 @@ def platformClocks282 (paymentAccepted : Day) : TaxClock × TaxClock :=
   ({ event := paymentAccepted, charge := paymentAccepted },
    { event := paymentAccepted, charge := paymentAccepted })
 
-/-- Cash-accounting statutory ceiling (`Art. 282(3)`): `5,000,000 lei` (`2026-03-01..2026-12-31`), `5,500,000 lei` (`≥ 2027-01-01`). -/
+/-- Cash-accounting ceiling of `Art. 282(3)` in bani on a day from `2026-03-01`, the first day of the text
+    of `OUG nr. 8/2026` art. 6 pct. 38, read from its dated schedule. `none` on an earlier day. -/
 def cashAccountingCap282 (whenDue : Day) : Option Nat :=
-  if whenDue ≥ ymd 2027 1 1 then some 550000000
-  else if whenDue ≥ ymd 2026 3 1 then some 500000000
-  else none
+  if whenDue < ymd 2026 3 1 then none
+  else match RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval whenDue with
+    | .value bani => some bani
+    | _ => none
 
 inductive CashApplicant where
   | newAtRegistration
@@ -953,11 +955,13 @@ deriving DecidableEq, Repr
 
 def cashAccountingEntry282 (priorExcess : Bool) (kind : CashApplicant) (dateOfChoice nextPeriod : Day)
     (registered316 roSeat grouped : Bool) (taxable exempt abroad : Nat) : Verdict (Option Day) :=
-  if priorExcess || !registered316 || !roSeat || grouped then .value none
+  if dateOfChoice < RoFiscal.Parameters.Vat.cashAccountingVatCeiling.earliest.first then
+    .blocked (.beforeCoverage RoFiscal.Parameters.Vat.cashAccountingVatCeiling.earliest.first)
   else match cashAccountingCap282 dateOfChoice with
     | none => .blocked (.missing [.historicalText 282 3])
     | some cap =>
-        if taxable + exempt + abroad > cap then .value none
+        if priorExcess || !registered316 || !roSeat || grouped then .value none
+        else if taxable + exempt + abroad > cap then .value none
         else match kind with
           | .established prior c stays =>
               if prior > c || (!stays && prior == c) then .value none

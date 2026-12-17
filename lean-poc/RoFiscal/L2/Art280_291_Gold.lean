@@ -804,17 +804,21 @@ structure Art282Outcome where
   preservedFxRateRon : Option Rat
 deriving DecidableEq, Repr
 
-/-- `Art. 282(3)` statutory ceilings in bani: `5,000,000 lei` (1 Mar–31 Dec 2026), `5,500,000 lei` (≥ 1 Jan 2027). -/
-def cashCeilingArt282_3Bani (d : Day) : Option Nat :=
-  if d ≥ ymd 2027 1 1 then some 550000000
-  else if d ≥ ymd 2026 3 1 then some 500000000
-  else none
+/-- Scheduled ceiling of `Art. 282(3)` in bani on a day, or `none` on a day without one. -/
+private def scheduledCashCeilingBani (d : Day) : Option Nat :=
+  match RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval d with
+  | .value bani => some bani
+  | _ => none
 
+/-- `Art. 282(3)` ceiling in bani on a day from `2026-03-01`, the first day of the text of `OUG nr. 8/2026`
+    art. 6 pct. 38, read from its dated schedule. `none` on an earlier day. -/
+def cashCeilingArt282_3Bani (d : Day) : Option Nat :=
+  if d < ymd 2026 3 1 then none else scheduledCashCeilingBani d
+
+/-- Ceiling set for the year before `evalYear` (`Art. 282(3^1)(a)`: "prevăzut pentru anul respectiv"): the
+    scheduled ceiling on its last day. `none` when that day is before coverage. -/
 private def priorYearCashCeilingBani (evalYear : Int) : Option Nat :=
-  if evalYear == 2026 then some 450000000
-  else if evalYear == 2027 then some 500000000
-  else if evalYear ≥ 2028 then some 550000000
-  else none
+  scheduledCashCeilingBani (ymd (evalYear - 1) 12 31)
 
 private def endOfFollowingPeriodDay (cy : Int) (cm : Nat) (period : Art280FiscalPeriod) : Day :=
   match period with
@@ -843,6 +847,8 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
   match sc with
   | .eligibilityAndExitArt282_3_to_5 ey em ed kind estRo reg316 grouped priorBani curValidCodeBani period firstYrOpt crossYOpt crossMOpt noticeDayOpt electBy20Opt atRegOpt =>
       if !validYMD ey em ed then .blocked (.conflict 282103 282103)
+      else if ymd ey em ed < RoFiscal.Parameters.Vat.cashAccountingVatCeiling.earliest.first then
+        .blocked (.beforeCoverage RoFiscal.Parameters.Vat.cashAccountingVatCeiling.earliest.first)
       else if period == .specialReturnD301Art324_1 then .blocked (.conflict 282103 282103)
       else
         let evalDay := ymd ey em ed
