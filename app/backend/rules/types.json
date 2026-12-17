@@ -384,7 +384,7 @@
     "RoFiscal.L2.Art407_Gold.evalArt407ExportRecovery": {"args": [["f", "RoFiscal.L2.Art407_Gold.ExportRecoveryFacts"]], "out": "RoFiscal.L2.Art407_Gold.ExportRecoveryResult"},
     "RoFiscal.L2.Art40s1_40s10_Atad_Gold.evalArt40s1AtadDefinitions": {"args": [["inp", "RoFiscal.L2.Art40s1_40s10_Atad_Gold.Art40s1Input"]], "out": "RoFiscal.L2.Art40s1_40s10_Atad_Gold.Art40s1Result"},
     "RoFiscal.L2.Art40s1_40s10_Atad_Gold.evalArt40s2BorrowingLimitsAndCarryforward": {"args": [["inp", "RoFiscal.L2.Art40s1_40s10_Atad_Gold.Art40s2Input"]], "out": "RoFiscal.L2.Art40s1_40s10_Atad_Gold.Art40s2Result"},
-    "RoFiscal.L2.Art40s1_40s10_Atad_Gold.evalArt40s3ExitTaxInstalmentsAndInbound": {"args": [["inp", "RoFiscal.L2.Art40s1_40s10_Atad_Gold.Art40s3Input"]], "out": "RoFiscal.L2.Art40s1_40s10_Atad_Gold.Art40s3Result"},
+    "RoFiscal.L2.Art40s1_40s10_Atad_Gold.evalArt40s3ExitTaxInstalmentsAndInbound": {"args": [["inp", "RoFiscal.L2.Art40s1_40s10_Atad_Gold.Art40s3Input"]], "out": "RoFiscal.Core.Verdict[RoFiscal.L2.Art40s1_40s10_Atad_Gold.Art40s3Result]"},
     "RoFiscal.L2.Art40s1_40s10_Atad_Gold.evalArt40s4GaarDisregardAndRecomputation": {"args": [["inp", "RoFiscal.L2.Art40s1_40s10_Atad_Gold.Art40s4Input"]], "out": "RoFiscal.L2.Art40s1_40s10_Atad_Gold.Art40s4Result"},
     "RoFiscal.L2.Art40s1_40s10_Atad_Gold.evalArt40s5CfcControlPeriodAndRelief": {"args": [["inp", "RoFiscal.L2.Art40s1_40s10_Atad_Gold.Art40s5Input"]], "out": "RoFiscal.L2.Art40s1_40s10_Atad_Gold.Art40s5Result"},
     "RoFiscal.L2.Art40s1_40s10_Atad_Gold.evalArt40s6HybridMismatchesExtended": {"args": [["inp", "RoFiscal.L2.Art40s1_40s10_Atad_Gold.Art40s6Input"]], "out": "RoFiscal.L2.Art40s1_40s10_Atad_Gold.Art40s6Result"},

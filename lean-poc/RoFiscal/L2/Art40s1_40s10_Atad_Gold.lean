@@ -948,7 +948,7 @@ private def computeArt40s3Deadlines (cadence : Art40s3FilingCadence)
     - `(9)` inbound EU Member State step-up value subject to market-value override;
     - `(11)` 4-purpose ≤12-month temporary asset transfer exemption (asking before taxing when return period is omitted,
       and emitting no exit-tax filing date when exempt). -/
-def evalArt40s3ExitTaxInstalmentsAndInbound (inp : Art40s3Input) : Art40s3Result :=
+private def art40s3Outcome (inp : Art40s3Input) : Art40s3Result :=
   if inp.marketValue < 0 || inp.fiscalValue < 0 || inp.priorSameNatureExitLossAvailable < 0 ||
      inp.offsettableCpfArt167AtFiling < 0 || inp.otherBudgetArrearsExclExitTax < 0 ||
      (match inp.instalmentPrincipalAlreadyPaidOpt with | some p => decide (p < 0) | none => false) then
@@ -991,9 +991,8 @@ def evalArt40s3ExitTaxInstalmentsAndInbound (inp : Art40s3Input) : Art40s3Result
     | _ =>
         if !inp.fiscalYearStart.valid then
           mkArt40s3Failure .invalidInput false false false false false
-        else if inp.fiscalYearStart.year < 2024 || inp.filingCadence == .specialRegimeArt41_5_16_17 then
-          -- F3: Do not apply post-2024 70% Art. 31 loss cap / current Art. 42(1)-(2) deadlines to historical
-          -- pre-2024 fiscal years or Art. 41(5)/(16)/(17) special regimes.
+        else if inp.filingCadence == .specialRegimeArt41_5_16_17 then
+          -- F3: Do not apply the current Art. 42(1)-(2) deadlines to Art. 41(5)/(16)/(17) special regimes.
           mkArt40s3Failure .outsideScope false false false false false
         else
           match computeArt40s3Deadlines inp.filingCadence inp.fiscalYearStart inp.quarterIndex with
@@ -1307,6 +1306,18 @@ def evalArt40s3ExitTaxInstalmentsAndInbound (inp : Art40s3Input) : Art40s3Result
                                     needsInboundValueEvidence := false
                                     needsTemporaryReturnEvidence := false
                                     needsPaidPrincipalEvidence := false }
+
+/-- First fiscal year whose `Art. 40^3` and `Art. 31` wording the corpus holds. -/
+def art40s3FirstCoveredYear : Nat := 2025
+
+/-- `Art. 40^3`: an exit in a fiscal year that starts before `art40s3FirstCoveredYear` is before coverage,
+    whatever the other facts say. An inbound transfer (`Art. 40^3(9)`) names no fiscal year. Every other case
+    is `art40s3Outcome`. -/
+def evalArt40s3ExitTaxInstalmentsAndInbound (inp : Art40s3Input) : Verdict Art40s3Result :=
+  if inp.route != .inboundFromEuMemberState && inp.fiscalYearStart.valid &&
+      inp.fiscalYearStart.year < art40s3FirstCoveredYear then
+    .blocked (.beforeCoverage (ymd art40s3FirstCoveredYear 1 1))
+  else .value (art40s3Outcome inp)
 
 /-!
 ## 6. Art. 40^4 — GAAR Disregard & Title II CIT Liability Recomputation
@@ -2494,9 +2505,9 @@ theorem art40s3_inbound_member_state_basis (inp : Art40s3Input) (msVal : Rat) (r
     (hMs : inp.transferringMemberStateExitValueOpt = some msVal)
     (hMsGe : ¬(msVal < 0))
     (hRef : inp.memberStateValueReflectsMarketValueOpt = some reflects) :
-    (evalArt40s3ExitTaxInstalmentsAndInbound inp).inboundRomanianFiscalValue =
+    (art40s3Outcome inp).inboundRomanianFiscalValue =
       some (if reflects then msVal else inp.marketValue) := by
-  unfold evalArt40s3ExitTaxInstalmentsAndInbound
+  unfold art40s3Outcome
   have hFalse : (inp.marketValue < 0 || inp.fiscalValue < 0 || inp.priorSameNatureExitLossAvailable < 0 ||
                  inp.offsettableCpfArt167AtFiling < 0 || inp.otherBudgetArrearsExclExitTax < 0 ||
                  (match inp.instalmentPrincipalAlreadyPaidOpt with | some p => decide (p < 0) | none => false)) = false := by
@@ -2873,7 +2884,7 @@ theorem art40s2_kernel_regressions :
 /-- Kernel regressions for `Art. 40^3` (Art. 42^10 waiver, EEA retransfer carve-out, inbound EU basis, Dec 21 pullback). -/
 theorem art40s3_kernel_regressions :
     -- 1. Outbound to EU with >20k exit tax, waived guarantee via Art. 42^10 CIT fiscal group, and eligible EEA retransfer
-    (let r := evalArt40s3ExitTaxInstalmentsAndInbound {
+    (let r := art40s3Outcome {
         route := .outboundHeadOfficeToForeignPe, losesRomanianTaxRight := true,
         assetsRetainedInRomanianPe := false, marketValue := 2000000, fiscalValue := 1000000,
         priorSameNatureExitLossAvailable := 0, temporaryPurpose := .none,
@@ -2901,7 +2912,7 @@ theorem art40s3_kernel_regressions :
       r.instalmentValidityLost = some false ∧ r.eeaRetransferCarveOutApplied = true ∧
       r.nominalDeclarationDueDate = some (ymd 2026 4 25) ∧ r.adjustedDeclarationDueDate = some (ymd 2026 4 27)) ∧
     -- 2. Inbound EU Member State transfer: adopt MS exit value when it reflects market value
-    (let r := evalArt40s3ExitTaxInstalmentsAndInbound {
+    (let r := art40s3Outcome {
         route := .inboundFromEuMemberState, losesRomanianTaxRight := false,
         assetsRetainedInRomanianPe := false, marketValue := 500000, fiscalValue := 0,
         priorSameNatureExitLossAvailable := 0, temporaryPurpose := .none,
@@ -2925,7 +2936,7 @@ theorem art40s3_kernel_regressions :
         memberStateValueReflectsMarketValueOpt := some true };
       r.status = .resolved ∧ r.inboundRomanianFiscalValue = some 480000 ∧ r.exitTaxDue = none) ∧
     -- 3. Temporary <=12m collateral asset transfer exempt under Art. 40^3(11) with NO exit-tax filing date
-    (let r := evalArt40s3ExitTaxInstalmentsAndInbound {
+    (let r := art40s3Outcome {
         route := .outboundHeadOfficeToForeignPe, losesRomanianTaxRight := true,
         assetsRetainedInRomanianPe := false, marketValue := 1000000, fiscalValue := 400000,
         priorSameNatureExitLossAvailable := 0, temporaryPurpose := .postedAsCollateral,
@@ -3198,7 +3209,7 @@ theorem art40s1_40s10_review_fix_regressions :
       r.borrowingCostsExcludedFromAssetValue = some false) ∧
     -- F3/F4: FY2026 Q4/annual -> 2027-06-25, FY2017 -> outsideScope, collateral omitted -> needsEvidence,
     --        disposalPending preserves lapse/grant/tax/deadline, insurance 0.015% -> 2400, Day 91 -> dueImmediately = balance
-    (let rQ4 := evalArt40s3ExitTaxInstalmentsAndInbound {
+    (let rQ4 := art40s3Outcome {
         route := .outboundHeadOfficeToForeignPe, losesRomanianTaxRight := true,
         assetsRetainedInRomanianPe := false, marketValue := 2000000, fiscalValue := 1000000,
         priorSameNatureExitLossAvailable := 0, temporaryPurpose := .none,
@@ -3429,7 +3440,7 @@ theorem art40s1_40s10_final_approval_regressions :
       rMix.carryforwardForFutureDualInclusion = some 75 ∧
       rBadPat.status = .invalidInput) ∧
     -- Item 4: Art. 40^3(6)(c) EEA-origin PE business retransfer -> outsideScope; lapse with paid=32k -> 128k; paid=none -> needsPaidPrincipalEvidence
-    (let r6cEea := evalArt40s3ExitTaxInstalmentsAndInbound {
+    (let r6cEea := art40s3Outcome {
         route := .outboundRomanianPeBusinessAbroad, losesRomanianTaxRight := true,
         assetsRetainedInRomanianPe := false, marketValue := 2000000, fiscalValue := 1000000,
         priorSameNatureExitLossAvailable := 0, temporaryPurpose := .none,
@@ -3450,7 +3461,7 @@ theorem art40s1_40s10_final_approval_regressions :
         instalmentUnpaidOrPartialAfter90Days := false,
         instalmentPrincipalAlreadyPaidOpt := none,
         transferringMemberStateExitValueOpt := none, memberStateValueReflectsMarketValueOpt := none };
-      let rPaid32k := evalArt40s3ExitTaxInstalmentsAndInbound {
+      let rPaid32k := art40s3Outcome {
         route := .outboundHeadOfficeToForeignPe, losesRomanianTaxRight := true,
         assetsRetainedInRomanianPe := false, marketValue := 2000000, fiscalValue := 1000000,
         priorSameNatureExitLossAvailable := 0, temporaryPurpose := .none,
@@ -3470,7 +3481,7 @@ theorem art40s1_40s10_final_approval_regressions :
         instalmentUnpaidOrPartialAfter90Days := false,
         instalmentPrincipalAlreadyPaidOpt := some 32000,
         transferringMemberStateExitValueOpt := none, memberStateValueReflectsMarketValueOpt := none };
-      let rPaidNone := evalArt40s3ExitTaxInstalmentsAndInbound {
+      let rPaidNone := art40s3Outcome {
         route := .outboundHeadOfficeToForeignPe, losesRomanianTaxRight := true,
         assetsRetainedInRomanianPe := false, marketValue := 2000000, fiscalValue := 1000000,
         priorSameNatureExitLossAvailable := 0, temporaryPurpose := .none,
