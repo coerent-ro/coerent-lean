@@ -507,3 +507,12 @@ No value is published from 2028-01-01. / Nicio valoare publicată începând cu 
 | 2025-01-01 | 4500000 lei | Legea nr. 227/2015 | art. 282 alin. (3) | `fiscal_code_archives` |
 | 2026-03-01 | 5000000 lei | OUG nr. 8/2026 | art. 6 pct. 38, art. 282 alin. (3) lit. a) | `fiscal_code_official` |
 | 2027-01-01 | 5500000 lei | OUG nr. 8/2026 | art. 6 pct. 38, art. 282 alin. (3) lit. b) | `fiscal_code_official` |
+
+### Last day of the domestic reverse charge of art. 331 alin. (2) lit. c)-f) and i)-l) / Ultima zi a taxării inverse de la art. 331 alin. (2) lit. c)-f) și i)-l)
+
+`reverseChargeArt331TemporaryEndDay`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 2026-12-31 | Legea nr. 227/2015 | art. 331 alin. (6) | `fiscal_code_official` |
+| 2026-12-11 | 2030-12-31 | OUG nr. 52/2026 | art. I pct. 1, art. XV alin. (1) | `oug_52_2026` |

@@ -1324,11 +1324,11 @@ private def reviewedFacts (f : ReverseChargeScopeFacts) : DomesticReverseChargeF
 /-- Art. 331(1), (2), (5)-(7). One failed condition settles the answer and no further fact is requested.
     When the code and the selected item contradict each other, only the conditions common to all items can settle it.
     The regime applies only when the reviewed evaluator also returns yes. The end date of letters c)-f)
-    and i)-l) reported with the answer is 31 December 2030 under OUG 52/2026. The expiry test reads the
-    end day of Art. 331(6) in force on the chargeability day: 31 December 2026 until 11 December 2026. -/
+    and i)-l), reported with the answer and tested for expiry, is the end day of Art. 331(6) in force on the
+    chargeability day: 31 December 2026 until 10 December 2026, 31 December 2030 under OUG 52/2026. -/
 def evalArt331ReverseChargeScope (f : ReverseChargeScopeFacts) : ReverseChargeScopeResult :=
   let temporary := f.item.category.any ReverseChargeCategory.hasArt331Sunset
-  let endDay := if temporary then some art331SunsetDay else none
+  let endDay := if temporary then some (art331SunsetDayOn f.exigibilityDay) else none
   let fails (r : ReverseChargeFailure) : ReverseChargeScopeResult :=
     ⟨.reverseChargeDoesNotApply, some false, some r, endDay, []⟩
   if !inCodeRange f.exigibilityDay || f.combinedNomenclatureCode.any (!validCnCode ·) ||
@@ -1969,6 +1969,16 @@ theorem temporary_letters_end_with_2030 :
       (evalArt331ReverseChargeScope (scope (ymd 2031 1 1) i)).status == .reverseChargeApplies) = true ∧
     temporaryItems.all (fun i =>
       (evalArt331ReverseChargeScope (scope (ymd 2031 1 1) i)).failedCondition == some .temporaryMeasureExpired) = true := by
+  decide +kernel
+
+/-- The end day reported with the answer is the one of Art. 331(6) in force on the chargeability day. -/
+theorem temporary_letters_report_the_end_day_of_their_day :
+    (evalArt331ReverseChargeScope (scope (ymd 2025 6 2) .litKConsolesTabletsLaptops)).temporaryMeasureEndDay =
+      some (ymd 2026 12 31) ∧
+    (evalArt331ReverseChargeScope (scope (ymd 2026 12 10) .litKConsolesTabletsLaptops)).temporaryMeasureEndDay =
+      some (ymd 2026 12 31) ∧
+    (evalArt331ReverseChargeScope (scope (ymd 2026 12 11) .litKConsolesTabletsLaptops)).temporaryMeasureEndDay =
+      some (ymd 2030 12 31) := by
   decide +kernel
 
 theorem reverse_charge_scope_examples :

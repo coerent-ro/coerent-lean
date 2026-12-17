@@ -67,4 +67,14 @@ def cashAccountingVatCeiling : Schedule Nat :=
 
 theorem cashAccountingVatCeiling_wellFormed : cashAccountingVatCeiling.wellFormed = true := by decide +kernel
 
+/-- Last day of the domestic reverse charge of art. 331 alin. (2) lit. c)-f) and i)-l) -/
+def reverseChargeArt331TemporaryEndDay : Schedule Day :=
+  { name := "reverseChargeArt331TemporaryEndDay"
+    earliest := { first := ymd 2025 1 1, value := (ymd 2026 12 31), source := ⟨"Legea nr. 227/2015", "art. 331 alin. (6)"⟩ }
+    later := [
+      { first := ymd 2026 12 11, value := (ymd 2030 12 31), source := ⟨"OUG nr. 52/2026", "art. I pct. 1, art. XV alin. (1)"⟩ }
+    ] }
+
+theorem reverseChargeArt331TemporaryEndDay_wellFormed : reverseChargeArt331TemporaryEndDay.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Vat

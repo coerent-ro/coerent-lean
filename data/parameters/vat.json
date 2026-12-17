@@ -93,6 +93,20 @@
         {"from": "2027-01-01", "value": "5500000", "act": "OUG nr. 8/2026", "provision": "art. 6 pct. 38, art. 282 alin. (3) lit. b)",
          "evidence": [{"file": "fiscal_code_official.json", "quote": "b) 5.500.000 lei, începând cu data de 1 ianuarie 2027."}]}
       ]
+    },
+    {
+      "name": "reverseChargeArt331TemporaryEndDay",
+      "title": {"en": "Last day of the domestic reverse charge of art. 331 alin. (2) lit. c)-f) and i)-l)", "ro": "Ultima zi a taxării inverse de la art. 331 alin. (2) lit. c)-f) și i)-l)"},
+      "unit": "date",
+      "steps": [
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "2026-12-31", "act": "Legea nr. 227/2015", "provision": "art. 331 alin. (6)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "Prevederile alin. (2) lit. c)-f) și i)-l) se aplică până la data de 31 decembrie 2026 inclusiv."}]},
+        {"from": "2026-12-11", "value": "2030-12-31", "act": "OUG nr. 52/2026", "provision": "art. I pct. 1, art. XV alin. (1)",
+         "evidence": [
+           {"file": "law_texts/oug_52_2026.json", "quote": "(6) Prevederile alin. (2) lit. c)-f) și i)-l) se aplică până la data de 31 decembrie 2030 inclusiv."},
+           {"file": "law_texts/oug_52_2026.json", "quote": "intră în vigoare la data publicării în Monitorul Oficial al României, Partea I."}
+         ]}
+      ]
     }
   ]
 }

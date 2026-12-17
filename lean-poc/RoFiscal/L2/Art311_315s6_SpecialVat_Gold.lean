@@ -5,6 +5,7 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Generated.CF.T08
+import RoFiscal.Parameters.Vat
 
 namespace RoFiscal.L2.Art311_315s6_SpecialVat_Gold
 
@@ -36,6 +37,27 @@ private def computeForwardVatBani (netBaseBani : Nat) (vatRatePct : Nat) : Nat :
 -- The caller supplies the rate applicable to the transaction. The 2025 change
 -- replaced 19/9/5 with 21/11. Only standard rates apply to a taxable TOMS margin.
 private def standardRate (rate : Nat) : Bool := rate == 19 || rate == 21
+
+/-- The class of `Art. 291` rate a good bears: the standard rate of alin. (1), the reduced rate of
+    alin. (2), or the second reduced rate of alin. (3) (repealed from `2025-08-01`). -/
+inductive Art291RateClass where
+  | standard
+  | reducedArt291_2
+  | secondReducedArt291_3
+  deriving Repr, DecidableEq
+
+/-- The rate of a class on a day, in whole percent, read from the dated schedules of `Art. 291`.
+    A class with no rate on that day is blocked with `blocked`. -/
+private def ratePctOn (cls : Art291RateClass) (day : Day) (blocked : Blocker) : Verdict Nat :=
+  let pct := fun (rate : Rate) => rate.num * 100 / rate.den
+  match cls with
+  | .standard => (RoFiscal.Parameters.Vat.standardVatRate.eval day).map pct
+  | .reducedArt291_2 => (RoFiscal.Parameters.Vat.reducedVatRate.eval day).map pct
+  | .secondReducedArt291_3 =>
+      (RoFiscal.Parameters.Vat.secondReducedVatRate.eval day).bind fun r =>
+        match r with
+        | some rate => .value (pct rate)
+        | none => .blocked blocked
 
 private def goodsOrComponentRate (rate : Nat) : Bool :=
   standardRate rate || rate == 11 || rate == 9 || rate == 5
@@ -74,7 +96,7 @@ inductive Art311Track where
       (directThirdPartyCostsInclVatBani : Option Nat)
       (tripGeography : Art311TripGeography)
       (nonEuDirectCostsInclVatBani : Option Nat)
-      (applicableVatRatePct : Option Nat)
+      (supplyDay : Option Day)
       (directCostsSupportMarginAllocationArt311_5 : Option Bool)
   | normalRegimeComponentInvoicingAndSeparateRecordsArt311_7_11_12
       (validlyAppliesNormalTaxationUnderArt311_10 : Option Bool)
@@ -153,7 +175,7 @@ def evalArt311TravelAgencyScopeMarginInvoicingAndRecords (f : Art311Facts) :
         .value ⟨.qualifiesAsTravelAgencyUnderArt311_1, .dependsOnServiceRegime, .dependsOnServiceRegime, none, none⟩
       else
         .value ⟨.needsEvidence, .needsEvidence, .needsEvidence, none, none⟩
-  | .tomsMarginExemptionInputVatAndInvoicingArt311_4_5_6_8 payInclOpt costOpt geo nonEuOpt rateOpt allocationOpt =>
+  | .tomsMarginExemptionInputVatAndInvoicingArt311_4_5_6_8 payInclOpt costOpt geo nonEuOpt dayOpt allocationOpt =>
       let deny6 := Art311DirectCostInputVatRule.deductionAndRefundDeniedSubjectToArt297_4Art311_6
       let ban8 := Art311InvoiceDisclosureRule.prohibitedSeparateVatDisclosureOnCustomerInvoiceArt311_8
       match geo with
@@ -164,12 +186,12 @@ def evalArt311TravelAgencyScopeMarginInvoicingAndRecords (f : Art311Facts) :
       | .whollyInsideEu | .mixedInsideAndOutsideEu =>
           let pending (status : Art311OutcomeStatus) : Verdict Art311Result :=
             .value ⟨status, deny6, ban8, none, none⟩
+          -- HG nr. 1/2016 Titlul VII pct. 85(3) lit. d): the margin bears the standard rate of the supply day.
           let tax (gross : Nat) (status : Art311OutcomeStatus) : Verdict Art311Result :=
-            match rateOpt with
+            match dayOpt with
             | none => pending .needsEvidence
-            | some rate =>
-                if !standardRate rate then .blocked (.outOfScope 31191)
-                else
+            | some day =>
+                (ratePctOn .standard day (.outOfScope 31191)).bind fun rate =>
                   let vat := (extractInsideVatBani (gross : Int) rate).toNat
                   .value ⟨status, deny6, ban8, some (gross - vat), some vat⟩
           if geo == .mixedInsideAndOutsideEu && allocationOpt == some false then
@@ -283,7 +305,8 @@ inductive Art312EligibilityTrack where
       (sellingPriceBani : Option Nat)
       (purchaseOrArt289ImportBaseBani : Option Nat)
       (importVatDueOrPaidIfArt312_3_aBani : Option Nat)
-      (vatRatePct : Option Nat)
+      (rateClass : Option Art291RateClass)
+      (supplyDay : Option Day)
   | unknown
   deriving Repr, DecidableEq
 
@@ -376,7 +399,7 @@ def evalArt312SecondHandArtEligibilityMarginAndExclusion (f : Art312EligibilityF
                   .value ⟨.qualifiesAsArt312EligibleGoodAndDealerArt312_1, computedPrice, none, none⟩
                 else
                   .value ⟨.needsEvidence, computedPrice, none, none⟩
-  | .eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11 ch opt3Opt exclAOpt exclBOpt ex5Opt sellOpt buyOpt impVatOpt rateOpt =>
+  | .eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11 ch opt3Opt exclAOpt exclBOpt ex5Opt sellOpt buyOpt impVatOpt classOpt dayOpt =>
       if exclAOpt == some true || exclBOpt == some true then
         .value ⟨.excludedFromMarginSchemeUnderArt312_11, none, none, none⟩
       else if ch == .otherIneligibleChannel || (requiresMarginOption ch && opt3Opt == some false) then
@@ -403,9 +426,9 @@ def evalArt312SecondHandArtEligibilityMarginAndExclusion (f : Art312EligibilityF
                 .value ⟨.marginSchemeNegativeMarginNoVatPoint86_5, some effBuy, some 0, some 0⟩
               else if sell == effBuy then
                 .value ⟨.marginSchemeZeroMarginNoVatArt312_4, some effBuy, some 0, some 0⟩
-              else if let some rate := rateOpt then
-                if !goodsOrComponentRate rate then .blocked (.outOfScope 31293)
-                else
+              else if let (some cls, some day) := (classOpt, dayOpt) then
+                -- HG nr. 1/2016 Titlul VII pct. 86 lit. c): the margin bears the rate of the good on the supply day.
+                (ratePctOn cls day (.outOfScope 31293)).bind fun rate =>
                   let grossMargin := sell - effBuy
                   let vat := (extractInsideVatBani (grossMargin : Int) rate).toNat
                   let netMargin := grossMargin - vat
@@ -742,9 +765,9 @@ theorem art311_intermediary_under_286_4_e_always_excluded (isAg : Option Bool) :
   rfl
 
 theorem art311_outside_eu_always_exempt_even_on_negative_margin
-    (payIncl cost nonEu rate : Option Nat) (allocation : Option Bool) :
+    (payIncl cost nonEu : Option Nat) (day : Option Day) (allocation : Option Bool) :
     evalArt311TravelAgencyScopeMarginInvoicingAndRecords
-      ⟨.tomsMarginExemptionInputVatAndInvoicingArt311_4_5_6_8 payIncl cost .whollyOutsideEu nonEu rate allocation⟩ =
+      ⟨.tomsMarginExemptionInputVatAndInvoicingArt311_4_5_6_8 payIncl cost .whollyOutsideEu nonEu day allocation⟩ =
     .value ⟨.tomsExemptDeemedIntermediaryServiceOutsideEuArt311_5,
             .deductionAndRefundDeniedSubjectToArt297_4Art311_6,
             .prohibitedSeparateVatDisclosureOnCustomerInvoiceArt311_8,
@@ -752,18 +775,20 @@ theorem art311_outside_eu_always_exempt_even_on_negative_margin
   rfl
 
 theorem art312_exclusion_11_a_always_blocks_margin_scheme
-    (ch : Art312AcquisitionChannel) (o3 eb e5 : Option Bool) (s b iv r : Option Nat) :
+    (ch : Art312AcquisitionChannel) (o3 eb e5 : Option Bool) (s b iv : Option Nat)
+    (r : Option Art291RateClass) (day : Option Day) :
     evalArt312SecondHandArtEligibilityMarginAndExclusion
-      ⟨.eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11 ch o3 (some true) eb e5 s b iv r⟩ =
+      ⟨.eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11 ch o3 (some true) eb e5 s b iv r day⟩ =
     .value ⟨.excludedFromMarginSchemeUnderArt312_11, none, none, none⟩ := by
   rfl
 
 theorem art312_import_loss_has_no_output_vat
-    (sale base importVat : Nat) (rate : Option Nat) (loss : sale < base + importVat) :
+    (sale base importVat : Nat) (rate : Option Art291RateClass) (day : Option Day)
+    (loss : sale < base + importVat) :
     evalArt312SecondHandArtEligibilityMarginAndExclusion
       ⟨.eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11
         .directImportArtCollectibleAntiqueArt312_3_a (some true) none none (some false)
-        (some sale) (some base) (some importVat) rate⟩ =
+        (some sale) (some base) (some importVat) rate day⟩ =
     .value ⟨.marginSchemeNegativeMarginNoVatPoint86_5, some (base + importVat), some 0, some 0⟩ := by
   simp [evalArt312SecondHandArtEligibilityMarginAndExclusion, requiresMarginOption, loss]
 
@@ -844,5 +869,22 @@ example :
     evalArt315_5And315_6SgrCommencementScopeAndCentralizer
       ⟨.sgrAdministratorCentralizingDocumentArt315_5_7 (some 2025) (some true) (some true) (some true) (some 100000) (some 100000) (some 21) (some true)⟩ =
     .value ⟨.sgrCentralizingDocumentCompleteZeroBalanceArt315_5_7, some 0, some 0⟩ := by decide +kernel
+
+/-- The TOMS margin bears the standard rate of its supply day, and an art. 312 margin the rate of its
+    class on that day: 121 lei of margin with VAT holds 21 lei in 2027 and 19.32 lei only at 19% in 2025. -/
+example :
+    (evalArt311TravelAgencyScopeMarginInvoicingAndRecords
+      ⟨.tomsMarginExemptionInputVatAndInvoicingArt311_4_5_6_8 (some 22100) (some 10000) .whollyInsideEu none
+        (some (ymd 2027 3 1)) none⟩).map (·.outputVatBani) = .value (some 2100) ∧
+    (evalArt311TravelAgencyScopeMarginInvoicingAndRecords
+      ⟨.tomsMarginExemptionInputVatAndInvoicingArt311_4_5_6_8 (some 22100) (some 10000) .whollyInsideEu none
+        (some (ymd 2025 3 1)) none⟩).map (·.outputVatBani) = .value (some 1932) ∧
+    (evalArt311TravelAgencyScopeMarginInvoicingAndRecords
+      ⟨.tomsMarginExemptionInputVatAndInvoicingArt311_4_5_6_8 (some 22100) (some 10000) .whollyInsideEu none
+        (some (ymd 2024 12 31)) none⟩).map (·.outputVatBani) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt312SecondHandArtEligibilityMarginAndExclusion
+      ⟨.eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11 .directImportArtCollectibleAntiqueArt312_3_a
+        (some true) none none (some false) (some 22100) (some 10000) (some 0) (some .secondReducedArt291_3)
+        (some (ymd 2026 3 1))⟩).map (·.outputVatBani) = .blocked (.outOfScope 31293) := by decide +kernel
 
 end RoFiscal.L2.Art311_315s6_SpecialVat_Gold

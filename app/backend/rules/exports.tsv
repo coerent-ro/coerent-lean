@@ -917,7 +917,6 @@ RoFiscal.L2.TitleVII_Gold.SmeTxn.counted	internal
 RoFiscal.L2.TitleVII_Gold.accrualExigibilityDay	catalog
 RoFiscal.L2.TitleVII_Gold.addRatToVerdict	internal
 RoFiscal.L2.TitleVII_Gold.art268IcaThresholdEurCents	catalog
-RoFiscal.L2.TitleVII_Gold.art331Oug52EffectiveDay	catalog
 RoFiscal.L2.TitleVII_Gold.art331Oug52PortalSha256	internal
 RoFiscal.L2.TitleVII_Gold.buyerDeductionDeferredUntilPayment	catalog
 RoFiscal.L2.TitleVII_Gold.cashAccountingAppliesToOp	catalog
