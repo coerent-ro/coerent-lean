@@ -1830,7 +1830,7 @@ class Title8ExcisesInput(FactInput):
     stamps_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI, decimal_places=2)
     sugar_g_per_100_ml: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=4)
     sugar_source: Literal["added_by_producer", "naturally_occurring", "added_at_service"] | None = None
-    production_year: int | None = Field(default=None, ge=2025, le=2026)
+    production_year: int | None = Field(default=None, ge=1000, le=9999)
     pure_alcohol_hl: Decimal | None = Field(
         default=None, gt=0, le=10000000, decimal_places=4,
         description="Annual output of a small distillery in hl of pure alcohol. Use alcohol_product=ethyl_alcohol.",
@@ -2036,10 +2036,8 @@ class Title8ExcisesInput(FactInput):
                 if self.renewal_filed_date and self.renewal_filed_date > self.eval_date:
                     raise fact_conflict("The renewal cannot have been filed after the assessment date.",
                                         "Cererea de reînnoire nu poate fi depusă după data evaluării.")
-            if self.query_kind == "alcohol_excise" and (
-                not self.standard_commercial_release or self.eval_date.year not in (2025, 2026)
-            ):
-                raise ValueError("Only ordinary commercial releases at standard rates in 2025 and 2026 are covered.")
+            if self.query_kind == "alcohol_excise" and not self.standard_commercial_release:
+                raise ValueError("Only ordinary commercial releases at standard rates are covered.")
             if self.query_kind == "energy_excise" and (
                 self.product not in ENERGY_EXCISE_PRODUCTS or not self.ordinary_energy_supply
             ):
@@ -2049,9 +2047,6 @@ class Title8ExcisesInput(FactInput):
                 raise fact_conflict("The unknown retail price rule applies only to cigarettes.",
                                     "Regula prețului necunoscut se aplică doar țigaretelor.")
             if self.query_kind in ("other_tobacco_excise", "nonharmonized_excise"):
-                if self.eval_date >= date(2027, 4, 1):
-                    raise fact_conflict("The last covered excise period ends on 31 March 2027.",
-                                        "Ultima perioadă acoperită pentru accize se încheie la 31 martie 2027.")
                 if self.nonharmonized_product == "mixed_refill" and self.eval_date < date(2026, 2, 2):
                     raise fact_conflict("The mixed refill rule applies from 2 February 2026.",
                                         "Regula rezervelor mixte se aplică de la 2 februarie 2026.")
@@ -2065,8 +2060,6 @@ class Title8ExcisesInput(FactInput):
         if self.query_kind == "energy_excise_rate":
             if self.eval_date is None:
                 raise ValueError("energy_excise_rate requires explicit eval_date (YYYY-MM-DD).")
-            if self.eval_date < date(2024, 1, 1) or self.eval_date > date(2032, 12, 31):
-                raise ValueError("eval_date must be between 2024-01-01 and 2032-12-31.")
             if self.product is None:
                 raise ValueError(
                     f"energy_excise_rate requires explicit product ({sorted(ENERGY_EXCISE_PRODUCTS)}); "
