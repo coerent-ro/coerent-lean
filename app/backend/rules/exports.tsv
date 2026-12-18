@@ -847,6 +847,8 @@ RoFiscal.L2.TitleIX_Exemptions_Gold.evalPermitMandatory476_1	adapter reference
 RoFiscal.L2.TitleIX_Exemptions_Gold.evalSpecialTaxDiscretionary485_1	adapter reference
 RoFiscal.L2.TitleIX_Exemptions_Gold.evalVehicleMandatory469_1	adapter reference
 RoFiscal.L2.TitleIX_Exemptions_Gold.inLocalReliefYear	adapter reference
+RoFiscal.L2.TitleIX_Exemptions_Gold.withExemptionDocuments	adapter reference
+RoFiscal.L2.TitleIX_Exemptions_Gold.exemptionDocumentsFirstYear	internal
 RoFiscal.L2.TitleIX_Exemptions_Gold.mayRecordAndSanction493	catalog
 RoFiscal.L2.TitleIX_Exemptions_Gold.nominalFineBand493	catalog
 RoFiscal.L2.TitleIX_Exemptions_Gold.oug26_2026PublicationDay	catalog

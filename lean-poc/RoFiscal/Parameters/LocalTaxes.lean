@@ -46,4 +46,14 @@ def greenhouseBuildingTaxReduction : Schedule Rate :=
 
 theorem greenhouseBuildingTaxReduction_wellFormed : greenhouseBuildingTaxReduction.wellFormed = true := by decide +kernel
 
+/-- Highest additional quota a local council may add to the maximum levels of Title IX (art. 489 alin. (2)) -/
+def localAdditionalQuotaCap : Schedule Rate :=
+  { name := "localAdditionalQuotaCap"
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 2, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 489 alin. (2)"⟩ }
+    later := [
+      { first := ymd 2025 12 18, value := { num := 1, den := 1, den_pos := by decide }, source := ⟨"Legea nr. 239/2025", "art. XII pct. 48"⟩ }
+    ] }
+
+theorem localAdditionalQuotaCap_wellFormed : localAdditionalQuotaCap.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.LocalTaxes

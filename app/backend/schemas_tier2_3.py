@@ -995,7 +995,7 @@ class Title9FullExemptionsInput(FactInput):
         "permit_exemption_art476",
         "special_tax_exemption_art485",
     ]
-    tax_year: int = Field(..., ge=2026, le=2026, description="2026 assessment only. OUG 52/2026 changes later relief and council decisions.")
+    tax_year: int = Field(..., ge=1000, le=9999, description="Fiscal year of the relief. Lean decides which years the stored law covers.")
     disability_proof: Literal["unfiled", "valid_prior_dec31", "first_filing"] | None = Field(
         default=None, description="valid_prior_dec31 is a continuing prior exemption with valid papers. First-time claims require the filing and validity months.",
     )
@@ -1081,6 +1081,9 @@ class Title9FullExemptionsInput(FactInput):
     is_apuseni_or_danube_delta: bool | None = None
     docs_filed_within_deadline: bool | None = None
     paid_prior_year_tax_on_time: bool | None = None
+    # Arts. 456(1^1), 464(1^1), 469(1^1): the supporting documents of a mandatory exemption from fiscal year 2027
+    exemption_documents_issued_date: date | None = None
+    exemption_documents_lodged_date: date | None = None
 
     @field_validator("excluded_economic_area_sqm", "spouse_share_pct", mode="before")
     @classmethod
@@ -1100,7 +1103,7 @@ class Title9FullExemptionsInput(FactInput):
     def _v_opt_dec(cls, v: Any) -> Decimal | None:
         return _opt_money(v)
 
-    @field_validator("hcl_adoption_date", mode="before")
+    @field_validator("hcl_adoption_date", "exemption_documents_issued_date", "exemption_documents_lodged_date", mode="before")
     @classmethod
     def _v_date(cls, v: Any) -> Any:
         return _opt_date(v)

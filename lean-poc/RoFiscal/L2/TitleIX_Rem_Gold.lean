@@ -9,6 +9,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T10
 import RoFiscal.L1.Resolve
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.LocalTaxes
 
 namespace RoFiscal.L2.TitleIX_Rem_Gold
 
@@ -226,17 +227,32 @@ structure LocalTaxContext where
   hclAdditionalQuotaRate : Option Rat := none
 deriving DecidableEq, Repr
 
-/-- The first fiscal year of the `Art. 489(2)` wording of `Legea 239/2025 art. XII pct. 48`, in force from
-    18 December 2025. -/
-private def art489FullQuotaFirstYear : Nat := 2026
-
-/-- `Art. 489(2)` maximum local additional quota rate. For 2025: "nu pot fi mai mari de 50% față de nivelurile
-    maxime stabilite în prezentul titlu" (`fiscal_code_dated_articles.json`, consolidation of 1 January 2025).
-    From `art489FullQuotaFirstYear`: "pot fi de până la 100%". An earlier fiscal year is before coverage. -/
+/-- `Art. 489(2)` maximum local additional quota rate of a fiscal year, read on its 1 January from
+    `localAdditionalQuotaCap`: 50% in 2025, 100% from the wording of `Legea 239/2025 art. XII pct. 48`, in force
+    from 18 December 2025. An earlier fiscal year is before coverage. -/
 def art489MaxQuotaForYear (fiscalYear : Nat) : Verdict Rat :=
-  if fiscalYear < localFeeFirstCoveredYear then .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1))
-  else if fiscalYear < art489FullQuotaFirstYear then .value (1 / 2)
-  else .value 1
+  (RoFiscal.Parameters.LocalTaxes.localAdditionalQuotaCap.eval (ymd fiscalYear 1 1)).map (·.toRat)
+
+/-- From `localFeeFirstCoveredYear` the cap of `Art. 489(2)` is the step in force on 1 January. -/
+theorem art489MaxQuotaForYear_covered (yr : Nat) (hyr : localFeeFirstCoveredYear ≤ yr) :
+    art489MaxQuotaForYear yr =
+      .value (RoFiscal.Parameters.LocalTaxes.localAdditionalQuotaCap.stepOn (ymd yr 1 1)).value.toRat := by
+  have hfirst : RoFiscal.Parameters.LocalTaxes.localAdditionalQuotaCap.earliest.first ≤ ymd (yr : Int) 1 1 := by
+    show ymd 2025 1 1 ≤ ymd (yr : Int) 1 1
+    rcases Nat.lt_or_eq_of_le hyr with h | h
+    · exact Int.le_of_lt (ymd_jan1_lt (by simp [localFeeFirstCoveredYear, storedTextFirstYear] at h; omega))
+    · subst h; decide +kernel
+  unfold art489MaxQuotaForYear
+  rw [eval_covered _ _ hfirst (by intro stop h; simp [RoFiscal.Parameters.LocalTaxes.localAdditionalQuotaCap] at h)]
+  rfl
+
+/-- Before `localFeeFirstCoveredYear` the cap of `Art. 489(2)` is before coverage. -/
+theorem art489MaxQuotaForYear_before (yr : Nat) (hyr : yr < localFeeFirstCoveredYear) :
+    art489MaxQuotaForYear yr = .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1)) := by
+  unfold art489MaxQuotaForYear
+  rw [eval_before_coverage _ _
+    (ymd_jan1_lt (by simp [localFeeFirstCoveredYear, storedTextFirstYear] at hyr ⊢; omega))]
+  rfl
 
 /-- Validate the `Art. 489(2)` additional quota of `fiscalYear` against `[0, art489MaxQuotaForYear]`. -/
 def validateArt489Quota (qOpt : Option Rat) (fiscalYear : Nat := 2026) : Verdict (Option Rat) :=
@@ -580,6 +596,7 @@ private def evalUrbanismOver1000Urban (areaSqm : Rat) (ctx : LocalTaxContext) (t
 def evalUrbanismCertificateFeeExact (zone : UrbanismAreaZone) (areaSqm : Rat)
     (ctx : LocalTaxContext) (hclUrbanRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Rat :=
+  inLocalFeeYear ctx.fiscalYear <|
   if areaSqm ≤ 0 then .blocked (.conflict 47401 47401)
   else Core.Verdict.bind (evalChapterVPayableMultiplier .urbanismCert rel) fun mult =>
     if mult == 0 then .value 0
@@ -599,6 +616,7 @@ def evalUrbanismCertificateFeeExact (zone : UrbanismAreaZone) (areaSqm : Rat)
 def evalUrbanismCertificateFee (zone : UrbanismAreaZone) (areaSqm : Rat)
     (ctx : LocalTaxContext) (hclUrbanRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Int :=
+  inLocalFeeYear ctx.fiscalYear <|
   if areaSqm ≤ 0 then .blocked (.conflict 47401 47401)
   else Core.Verdict.bind (evalChapterVPayableMultiplier .urbanismCert rel) fun mult =>
     if mult == 0 then .value 0
@@ -643,6 +661,7 @@ def evalPermitOrCertExtensionFee (doc : ChapterVDocument) (initialFeeLei : Rat)
 /-- Exact `Art. 474(4)`: Urbanism certificate endorsement (`≤ 15 lei`, indexed under `Art. 491(1)`). -/
 def evalUrbanismEndorsementFeeExact (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Rat :=
+  inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .urbanismEndorsement rel) fun mult =>
     if mult == 0 then .value 0
     else Core.Verdict.bind (resolveIndexedCappedRate 47404 15 ctx hclRateOpt) fun rate =>
@@ -651,6 +670,7 @@ def evalUrbanismEndorsementFeeExact (ctx : LocalTaxContext) (hclRateOpt : Option
 /-- Canonical whole-leu `Art. 474(4)` urbanism certificate endorsement fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
 def evalUrbanismEndorsementFee (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Int :=
+  inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .urbanismEndorsement rel) fun mult =>
     if mult == 0 then .value 0
     else Core.Verdict.bind (resolveIndexedCappedRate 47404 15 ctx hclRateOpt) fun rate =>
@@ -799,7 +819,8 @@ def evalBuildingPermitRegularization (kind : BuildingPermitKind)
 /-- `Art. 474(7)(d)` & `(e)`: Express ordinal-day deadline ("până în cea de-a 15-a zi, inclusiv", CPF-rolled;
     distinct from day-counted `CPC Art. 181(1)(2)` free-day periods!). -/
 def evalArt474_15DayInclusiveDeadline (eventDay : Day) : Verdict Day :=
-  nextWorkingDayVerdict (eventDay + 15)
+  if eventDay < (ymd localFeeFirstCoveredYear 1 1) then .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1))
+  else nextWorkingDayVerdict (eventDay + 15)
 
 /-- Exact `Norme pct. 141(d)`: Full refund of building permit fee if works were never started, no extension
     was requested, non-commencement is certified by local authority, and request is filed within 30 free days
@@ -840,7 +861,9 @@ def evalDemolitionPermitFee (demolishedPartValueLei : Rat)
 /-- Exact `Art. 474(10)`: Drilling & excavation permit (`0–15 lei/mp`, indexed under `Art. 491(1)`). -/
 def evalDrillingExcavationFeeExact (affectedAreaSqm : Rat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Rat :=
+  inLocalFeeYear ctx.fiscalYear <|
   if affectedAreaSqm < 0 then .blocked (.conflict 47410 47410)
+  else if affectedAreaSqm == 0 then .value 0
   else Core.Verdict.bind (evalChapterVPayableMultiplier .drillingPermit rel) fun mult =>
     if mult == 0 then .value 0
     else Core.Verdict.bind (resolveIndexedCappedRate 47410 15 ctx hclRateOpt) fun rate =>
@@ -849,7 +872,9 @@ def evalDrillingExcavationFeeExact (affectedAreaSqm : Rat) (ctx : LocalTaxContex
 /-- Canonical whole-leu `Art. 474(10)` drilling & excavation permit fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
 def evalDrillingExcavationFee (affectedAreaSqm : Rat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Int :=
+  inLocalFeeYear ctx.fiscalYear <|
   if affectedAreaSqm < 0 then .blocked (.conflict 47410 47410)
+  else if affectedAreaSqm == 0 then .value 0
   else Core.Verdict.bind (evalChapterVPayableMultiplier .drillingPermit rel) fun mult =>
     if mult == 0 then .value 0
     else Core.Verdict.bind (resolveIndexedCappedRate 47410 15 ctx hclRateOpt) fun rate =>
@@ -909,6 +934,7 @@ def evalCampingPermitFee (worksValueLei : Rat) (rel : ChapterVRelief := .none) :
 /-- Exact `Art. 474(14)`: Public space placement authorization (`≤ 8 lei/mp`, indexed under `Art. 491(1)`). -/
 def evalPublicSpaceKioskPanelAuthFeeExact (occupiedAreaSqm : Rat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Rat :=
+  inLocalFeeYear ctx.fiscalYear <|
   if occupiedAreaSqm < 0 then .blocked (.conflict 47414 47414)
   else Core.Verdict.bind (evalChapterVPayableMultiplier .publicSpacePlacement rel) fun mult =>
     if mult == 0 then .value 0
@@ -918,6 +944,7 @@ def evalPublicSpaceKioskPanelAuthFeeExact (occupiedAreaSqm : Rat) (ctx : LocalTa
 /-- Canonical whole-leu `Art. 474(14)` public space placement authorization fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
 def evalPublicSpaceKioskPanelAuthFee (occupiedAreaSqm : Rat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Int :=
+  inLocalFeeYear ctx.fiscalYear <|
   if occupiedAreaSqm < 0 then .blocked (.conflict 47414 47414)
   else Core.Verdict.bind (evalChapterVPayableMultiplier .publicSpacePlacement rel) fun mult =>
     if mult == 0 then .value 0
@@ -927,6 +954,8 @@ def evalPublicSpaceKioskPanelAuthFee (occupiedAreaSqm : Rat) (ctx : LocalTaxCont
 /-- Exact `Art. 474(15)` & `Norme pct. 145(1)`: Utility connections permit (`≤ 13 lei/connection`, indexed). -/
 def evalUtilityConnectionsAuthFeeExact (numConnections : Nat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Rat :=
+  inLocalFeeYear ctx.fiscalYear <|
+  if numConnections == 0 then .value 0 else
   Core.Verdict.bind (evalChapterVPayableMultiplier .utilityConnection rel) fun mult =>
     if mult == 0 then .value 0
     else Core.Verdict.bind (resolveIndexedCappedRate 47415 13 ctx hclRateOpt) fun rate =>
@@ -935,6 +964,8 @@ def evalUtilityConnectionsAuthFeeExact (numConnections : Nat) (ctx : LocalTaxCon
 /-- Canonical whole-leu `Art. 474(15)` utility connections permit fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
 def evalUtilityConnectionsAuthFee (numConnections : Nat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Int :=
+  inLocalFeeYear ctx.fiscalYear <|
+  if numConnections == 0 then .value 0 else
   Core.Verdict.bind (evalChapterVPayableMultiplier .utilityConnection rel) fun mult =>
     if mult == 0 then .value 0
     else Core.Verdict.bind (resolveIndexedCappedRate 47415 13 ctx hclRateOpt) fun rate =>
@@ -943,6 +974,7 @@ def evalUtilityConnectionsAuthFee (numConnections : Nat) (ctx : LocalTaxContext)
 /-- Exact `Art. 474(16)` & `Norme pct. 145(2)`: Street nomenclature & address certificate (`≤ 9 lei`, indexed). -/
 def evalStreetNomenclatureCertFeeExact (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Rat :=
+  inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .streetAddressCert rel) fun mult =>
     if mult == 0 then .value 0
     else Core.Verdict.bind (resolveIndexedCappedRate 47416 9 ctx hclRateOpt) fun rate =>
@@ -951,6 +983,7 @@ def evalStreetNomenclatureCertFeeExact (ctx : LocalTaxContext) (hclRateOpt : Opt
 /-- Canonical whole-leu `Art. 474(16)` street nomenclature & address certificate fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
 def evalStreetNomenclatureCertFee (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Int :=
+  inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .streetAddressCert rel) fun mult =>
     if mult == 0 then .value 0
     else Core.Verdict.bind (resolveIndexedCappedRate 47416 9 ctx hclRateOpt) fun rate =>
@@ -967,6 +1000,7 @@ def isHorecaCaenGroupArt475 (caenGroup3Digit : Nat) : Bool :=
 /-- Exact `Art. 475(1)` & `Norme pct. 146`: Annual sanitary operating permit (`≤ 20 lei`, indexed, paid in full). -/
 def evalSanitaryPermitFeeExact (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Rat :=
+  inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .sanitaryPermit rel) fun mult =>
     if mult == 0 then .value 0
     else Core.Verdict.bind (resolveIndexedCappedRate 47501 20 ctx hclRateOpt) fun rate =>
@@ -975,6 +1009,7 @@ def evalSanitaryPermitFeeExact (ctx : LocalTaxContext) (hclRateOpt : Option Rat 
 /-- Canonical whole-leu `Art. 475(1)` sanitary operating permit fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
 def evalSanitaryPermitFee (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Int :=
+  inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .sanitaryPermit rel) fun mult =>
     if mult == 0 then .value 0
     else Core.Verdict.bind (resolveIndexedCappedRate 47501 20 ctx hclRateOpt) fun rate =>
@@ -983,6 +1018,7 @@ def evalSanitaryPermitFee (ctx : LocalTaxContext) (hclRateOpt : Option Rat := no
 /-- Exact `Art. 475(2)` & `Norme pct. 147`: Agricultural producer certificate & booklet (`≤ 80 lei`, indexed). -/
 def evalAgriculturalProducerCertFeeExact (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Rat :=
+  inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .producerCert rel) fun mult =>
     if mult == 0 then .value 0
     else Core.Verdict.bind (resolveIndexedCappedRate 47502 80 ctx hclRateOpt) fun rate =>
@@ -991,6 +1027,7 @@ def evalAgriculturalProducerCertFeeExact (ctx : LocalTaxContext) (hclRateOpt : O
 /-- Canonical whole-leu `Art. 475(2)` agricultural producer certificate & booklet fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
 def evalAgriculturalProducerCertFee (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (rel : ChapterVRelief := .none) : Verdict Int :=
+  inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalChapterVPayableMultiplier .producerCert rel) fun mult =>
     if mult == 0 then .value 0
     else Core.Verdict.bind (resolveIndexedCappedRate 47502 80 ctx hclRateOpt) fun rate =>
@@ -1003,6 +1040,7 @@ def evalAgriculturalProducerCertFee (ctx : LocalTaxContext) (hclRateOpt : Option
       `≤ 500 mp -> ≤ 4,000 lei`, `> 500 mp -> ≤ 8,000 lei` (indexed under `Art. 491(1)`, `+Art. 489` allowed). -/
 def evalHorecaOperatingVisaFeeExact (caenGroup3Digit : Nat) (areaSqm : Rat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Rat :=
+  inLocalFeeYear ctx.fiscalYear <|
   if areaSqm < 0 then .blocked (.conflict 47503 47503)
   else if !isHorecaCaenGroupArt475 caenGroup3Digit then .value 0
   else if areaSqm ≤ 0 then .blocked (.conflict 47503 47503)
@@ -1016,6 +1054,7 @@ def evalHorecaOperatingVisaFeeExact (caenGroup3Digit : Nat) (areaSqm : Rat) (ctx
 /-- Canonical whole-leu `Art. 475(3)–(5)` HoReCa operating authorization & visa fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)`). -/
 def evalHorecaOperatingVisaFee (caenGroup3Digit : Nat) (areaSqm : Rat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict Int :=
+  inLocalFeeYear ctx.fiscalYear <|
   if areaSqm < 0 then .blocked (.conflict 47503 47503)
   else if !isHorecaCaenGroupArt475 caenGroup3Digit then .value 0
   else if areaSqm ≤ 0 then .blocked (.conflict 47503 47503)
@@ -1070,6 +1109,7 @@ deriving DecidableEq, Repr
     in `2016–2025`, up to `+100%` in `2026`, on contract value incl. decoration/maintenance, excl. VAT;
     `0` for mass media and non-economic public institutions). -/
 def evalAdvertisingServicesTaxExact (f : AdvertisingServiceFacts) : Verdict Rat :=
+  inLocalFeeYear f.fiscalYear <|
   if f.contractValueExclVat < 0 || f.decorationAndMaintenanceExclVat < 0 then
     .blocked (.conflict 47706 47706)
   else if isMassMediaExcludedArt477 f.channel then .value 0
@@ -1090,6 +1130,7 @@ def evalAdvertisingServicesTaxExact (f : AdvertisingServiceFacts) : Verdict Rat 
     truncates the intermediate pre-surcharge base tax to 2 decimal places before applying an `Art. 489`
     additional quota surcharge and final whole-leu rounding. -/
 def evalAdvertisingServicesTax (f : AdvertisingServiceFacts) : Verdict Int :=
+  inLocalFeeYear f.fiscalYear <|
   if f.contractValueExclVat < 0 || f.decorationAndMaintenanceExclVat < 0 then
     .blocked (.conflict 47706 47706)
   else if isMassMediaExcludedArt477 f.channel then .value 0
@@ -1109,7 +1150,7 @@ def evalAdvertisingServicesTax (f : AdvertisingServiceFacts) : Verdict Int :=
 
 /-- `Art. 477(7)`: Monthly declaration & payment deadline (10th of next month, CPF-rolled, `DIV-16`). -/
 def evalAdvertisingServicesDeadline (contractEffectiveYear contractEffectiveMonth : Nat) : Verdict Day :=
-  following10WorkingDay contractEffectiveYear contractEffectiveMonth
+  inLocalFeeYear contractEffectiveYear <| following10WorkingDay contractEffectiveYear contractEffectiveMonth
 
 /-- `Art. 478(2)` display placement category (`(a)` economic activity place `≤ 32 lei/mp`, `(b)` other `≤ 23 lei/mp`). -/
 inductive DisplayPlacementKind where
@@ -1208,6 +1249,7 @@ def buildDisplayPaymentSchedule (fiscalYear : Nat) (totalProratedExactLei : Rat)
 def evalDisplayFeeExact (kind : DisplayPlacementKind) (lengthM widthM : Rat) (billedMonths : Nat)
     (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (ex : DisplayExemptionArt479 := .none) : Verdict Rat :=
+  inLocalFeeYear ctx.fiscalYear <|
   if lengthM ≤ 0 || widthM ≤ 0 || billedMonths < 1 || 12 < billedMonths then
     .blocked (.conflict 47802 47803)
   else Core.Verdict.bind (evalDisplayExemptArt479 ex) fun isEx =>
@@ -1227,6 +1269,7 @@ def evalDisplayFeeExact (kind : DisplayPlacementKind) (lengthM widthM : Rat) (bi
 def evalDisplayFee (kind : DisplayPlacementKind) (lengthM widthM : Rat) (billedMonths : Nat)
     (ctx : LocalTaxContext) (hclRateOpt : Option Rat := none)
     (ex : DisplayExemptionArt479 := .none) : Verdict DisplayBoardFeeResult :=
+  inLocalFeeYear ctx.fiscalYear <|
   if lengthM ≤ 0 || widthM ≤ 0 || billedMonths < 1 || 12 < billedMonths then
     .blocked (.conflict 47802 47803)
   else Core.Verdict.bind (evalDisplayExemptArt479 ex) fun isEx =>
@@ -1257,6 +1300,7 @@ private def evalDisplayBoardList (ctx : LocalTaxContext) :
     lei and testing the `≤ 50 lei` (Mar 31 single) vs `> 50 lei` (Mar 31 + Sep 30 split) threshold! -/
 def evalTaxpayerDisplaySchedule (ctx : LocalTaxContext) (boards : List DisplayBoardInput) :
     Verdict TaxpayerDisplayScheduleResult :=
+  inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalDisplayBoardList ctx boards) fun results =>
     let totalExact : Rat := results.foldl (fun acc r => acc + r.proratedFeeExactLei) 0
     let totalPrescribed : Rat :=
@@ -1275,7 +1319,8 @@ def evalTaxpayerDisplaySchedule (ctx : LocalTaxContext) (boards : List DisplayBo
 /-- `Art. 478(5)`: Declaration deadline within 30 free days of placing the display structure
     (`CPF Art. 75` + `CPC Art. 181(1)(2)`: `placementDay + 31`, CPF-rolled — `BLOCKER 3`). -/
 def evalDisplayDeclarationDeadline (placementDay : Day) : Verdict Day :=
-  freeDaysDeadline placementDay 30
+  if placementDay < (ymd localFeeFirstCoveredYear 1 1) then .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1))
+  else freeDaysDeadline placementDay 30
 
 /-!
 ## 7. Chapter VII — `Arts. 480–483`: Tax on Shows & Performances (`Impozitul pe spectacole`, `Norme pct. 154–160`)
@@ -1315,6 +1360,7 @@ deriving DecidableEq, Repr
     - Enforces `Art. 481(3)` pre-sale written charity contract & `charity ≤ receipts` (`DIV-14`).
     - Enforces `Art. 481(2)` percentage caps (`≤ 2%` / `≤ 5%`) + versioned `Art. 489(1)–(2)` additional quota (`DIV-02`, `BUG 9`). -/
 def evalShowTaxExact (f : ShowTaxFacts) : Verdict Rat :=
+  inLocalFeeYear f.fiscalYear <|
   if f.ticketAndPassReceiptsExclVat < 0 || f.charityContributionLei < 0 ||
      f.ticketAndPassReceiptsExclVat < f.charityContributionLei then
     .blocked (.conflict 48101 48103)
@@ -1342,6 +1388,7 @@ def evalShowTaxExact (f : ShowTaxFacts) : Verdict Rat :=
     truncates the intermediate pre-surcharge base tax to 2 decimal places before applying an `Art. 489`
     additional quota surcharge and final whole-leu rounding. -/
 def evalShowTax (f : ShowTaxFacts) : Verdict Int :=
+  inLocalFeeYear f.fiscalYear <|
   if f.ticketAndPassReceiptsExclVat < 0 || f.charityContributionLei < 0 ||
      f.ticketAndPassReceiptsExclVat < f.charityContributionLei then
     .blocked (.conflict 48101 48103)
@@ -1367,7 +1414,7 @@ def evalShowTax (f : ShowTaxFacts) : Verdict Int :=
 
 /-- `Art. 483(1)–(2)`: Monthly shows tax payment & declaration deadline (10th of next month, CPF-rolled, `DIV-16`). -/
 def evalShowTaxDeadline (showYear showMonth : Nat) : Verdict Day :=
-  following10WorkingDay showYear showMonth
+  inLocalFeeYear showYear <| following10WorkingDay showYear showMonth
 
 /-!
 ## 8. Universal Gold Invariants (12 Kernel-Proved Theorems)
@@ -1398,34 +1445,38 @@ theorem gold_urbanism_rural_is_half_of_urban_exact (areaSqm u : Rat) (ctx : Loca
     (hclRateOpt : Option Rat) (rel : ChapterVRelief)
     (h : evalUrbanismCertificateFeeExact .urban areaSqm ctx hclRateOpt rel = .value u) :
     evalUrbanismCertificateFeeExact .rural areaSqm ctx hclRateOpt rel = .value (u / 2) := by
-  unfold evalUrbanismCertificateFeeExact at h ⊢
+  unfold evalUrbanismCertificateFeeExact inLocalFeeYear at h ⊢
   split at h
   · cases h
-  · dsimp only at h ⊢
-    generalize evalChapterVPayableMultiplier .urbanismCert rel = mv at h ⊢
-    cases mv with
-    | blocked b => cases h
-    | ask q y n => cases h
-    | value mult =>
-        dsimp only [Core.Verdict.bind] at h ⊢
-        split at h
-        · injection h with hu
-          subst hu
-          have h0 : (0 : Rat) / 2 = 0 := by decide +kernel
-          rw [h0]
-          simp only [↓reduceIte, *]
-        · generalize (match urbanismBaseBandLe1000 areaSqm with
-            | some (lo, hi) => resolveIndexedBandRate 47401 lo hi ctx hclRateOpt
-            | none => evalUrbanismOver1000Urban areaSqm ctx false) = uv at h ⊢
-          cases uv with
-          | blocked b => cases h
-          | ask q y n => cases h
-          | value uf =>
-              dsimp only [Core.Verdict.bind] at h ⊢
-              injection h with hu
-              subst hu
-              have hdiv : uf / 2 * mult = uf * mult / 2 := by grind
-              simp only [Bool.false_eq_true, ↓reduceIte, *]
+  · rename_i hYr
+    simp only [hYr, ↓reduceIte]
+    split at h
+    · cases h
+    · dsimp only at h ⊢
+      generalize evalChapterVPayableMultiplier .urbanismCert rel = mv at h ⊢
+      cases mv with
+      | blocked b => cases h
+      | ask q y n => cases h
+      | value mult =>
+          dsimp only [Core.Verdict.bind] at h ⊢
+          split at h
+          · injection h with hu
+            subst hu
+            have h0 : (0 : Rat) / 2 = 0 := by decide +kernel
+            rw [h0]
+            simp only [↓reduceIte, *]
+          · generalize (match urbanismBaseBandLe1000 areaSqm with
+              | some (lo, hi) => resolveIndexedBandRate 47401 lo hi ctx hclRateOpt
+              | none => evalUrbanismOver1000Urban areaSqm ctx false) = uv at h ⊢
+            cases uv with
+            | blocked b => cases h
+            | ask q y n => cases h
+            | value uf =>
+                dsimp only [Core.Verdict.bind] at h ⊢
+                injection h with hu
+                subst hu
+                have hdiv : uf / 2 * mult = uf * mult / 2 := by grind
+                simp only [Bool.false_eq_true, ↓reduceIte, *]
 
 /-- **G-U4 (`Art. 474(3)` & `(8)`)**: Unexempt urbanism certificate or building permit extension is
     universally `30%` of the initial fee. -/
@@ -1481,20 +1532,22 @@ theorem gold_art476_mandatory_overrides_discretionary (doc : ChapterVDocument)
     tax for any nonnegative contract and decoration values. -/
 theorem gold_art477_mass_media_always_zero (ch : AdvertisingChannel) (v dec : Rat)
     (hch : ch ≠ .otherContractualPublicity) (hv : 0 ≤ v) (hd : 0 ≤ dec)
-    (isPub : Bool) (advEc : Option Bool) (hcl qOpt : Option Rat) (fy : Nat) :
+    (isPub : Bool) (advEc : Option Bool) (hcl qOpt : Option Rat) (fy : Nat)
+    (hfy : localFeeFirstCoveredYear ≤ fy) :
     evalAdvertisingServicesTaxExact ⟨ch, v, dec, isPub, advEc, hcl, qOpt, fy⟩ = .value 0 ∧
     evalAdvertisingServicesTax ⟨ch, v, dec, isPub, advEc, hcl, qOpt, fy⟩ = .value 0 := by
   have hcond : (decide (v < 0) || decide (dec < 0)) = false := by
     simp [Rat.not_lt.mpr hv, Rat.not_lt.mpr hd]
+  have hcov : ¬ (fy < localFeeFirstCoveredYear) := Nat.not_lt.mpr hfy
   have hEx : evalAdvertisingServicesTaxExact ⟨ch, v, dec, isPub, advEc, hcl, qOpt, fy⟩ = .value 0 := by
-    unfold evalAdvertisingServicesTaxExact
-    simp only [hcond, Bool.false_eq_true, ↓reduceIte]
+    unfold evalAdvertisingServicesTaxExact inLocalFeeYear
+    simp only [hcov, hcond, Bool.false_eq_true, ↓reduceIte]
     cases ch with
     | otherContractualPublicity => exact absurd rfl hch
     | writtenPressOrPrint | radio | television | internet => rfl
   refine ⟨hEx, ?_⟩
-  unfold evalAdvertisingServicesTax
-  simp only [hcond, Bool.false_eq_true, ↓reduceIte]
+  unfold evalAdvertisingServicesTax inLocalFeeYear
+  simp only [hcov, hcond, Bool.false_eq_true, ↓reduceIte]
   cases ch with
   | otherContractualPublicity => exact absurd rfl hch
   | writtenPressOrPrint | radio | television | internet => rfl
@@ -1517,9 +1570,9 @@ theorem gold_art491_post2016_blocks_without_indexation (code : Nat) (baseLo base
   have hcond1 : (decide (baseLo < 0) || decide (baseHi < baseLo)) = false := by
     simp [Rat.not_lt.mpr hlo, Rat.not_lt.mpr hhi]
   have hrange : ¬ (yr < localFeeFirstCoveredYear) := Nat.not_lt.mpr hyr
-  unfold resolveIndexedBandRate validateArt489Quota art489MaxQuotaForYear resolveArt491Factor
-  by_cases hfull : yr < art489FullQuotaFirstYear <;>
-    simp only [hcond1, hrange, hfull, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
+  unfold resolveIndexedBandRate validateArt489Quota resolveArt491Factor
+  simp only [hcond1, hrange, art489MaxQuotaForYear_covered yr hyr, Bool.false_eq_true, ↓reduceIte,
+    Core.Verdict.bind]
 
 /-- **G-U11 (`Art. 491(1)` sent. 2 & versioned `Art. 489(2)`)**:
     (a) In fiscal year `2026`, when `hclAdoptedIndexation = some false` with valid `f > 0` and valid `q ∈ [0, 1]`,
@@ -1557,8 +1610,8 @@ theorem gold_art491_fallback_and_art489_cap (code : Nat) (baseLo baseHi f q : Ra
     unfold resolveIndexedBandRate validateArt489Quota
     simp only [hcond1, h26max, hqCond, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
   · intro yr hyr
-    unfold resolveIndexedBandRate validateArt489Quota art489MaxQuotaForYear
-    simp only [hcond1, hyr, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
+    unfold resolveIndexedBandRate validateArt489Quota
+    simp only [hcond1, art489MaxQuotaForYear_before yr hyr, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
 
 /-- **G-U12 (`Art. 481(1)–(3)`)**: A valid pre-sale written charity deduction NEVER increases exact shows tax! -/
 theorem gold_art481_charity_deduction_reduces_tax (cat : ShowCategoryArt481) (rec char rate : Rat)
@@ -1575,9 +1628,10 @@ theorem gold_art481_charity_deduction_reduces_tax (cat : ShowCategoryArt481) (re
     simp [h00, hm0]
   have hr0n : ¬ (rate < 0) := Rat.not_lt.mpr hr0
   have h26max : art489MaxQuotaForYear 2026 = .value 1 := by decide +kernel
+  have h26cov : ¬ (2026 < localFeeFirstCoveredYear) := by decide +kernel
   constructor
-  · unfold evalShowTaxExact resolvePercentRateWithArt489 validateArt489Quota
-    simp only [hcond, h0m, h26max, hr0n, hrMax, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
+  · unfold evalShowTaxExact inLocalFeeYear resolvePercentRateWithArt489 validateArt489Quota
+    simp only [h26cov, hcond, h0m, h26max, hr0n, hrMax, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
     by_cases hcz : (char == 0) = true
     · have hceq : char = 0 := by simpa using hcz
       simp only [hcz, ↓reduceIte, Core.Verdict.bind]
@@ -1973,6 +2027,17 @@ theorem audit_G16_permit_owner_contradiction_and_explicit_relief :
       (some 200000)
       (some { discretionary := some (.hclHistoricalMonumentOwnerArt476_2_a (some 1) (some true) (some false)) })
       .naturalPerson = .blocked (.conflict 47602 148) := by
+  decide +kernel
+
+/-- Coverage is tested first: an exempt fee, a deadline and an empty display schedule of 2024 are before
+    coverage. No connection and no affected area owe 0 before any indexation question. -/
+theorem fees_test_coverage_first :
+    let veteranRel : ChapterVRelief := { mandatory := [.warVeteranOrWidowArt476_1_a] }
+    evalSanitaryPermitFee { fiscalYear := 2024 } none veteranRel = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalTaxpayerDisplaySchedule { fiscalYear := 2024 } [] = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalDisplayDeclarationDeadline (ymd 2024 12 31) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalUtilityConnectionsAuthFee 0 { fiscalYear := 2027 } = .value 0 ∧
+    evalDrillingExcavationFee 0 { fiscalYear := 2027 } = .value 0 := by
   decide +kernel
 
 end RoFiscal.L2.TitleIX_Rem_Gold

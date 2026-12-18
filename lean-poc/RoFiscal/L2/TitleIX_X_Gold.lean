@@ -1399,8 +1399,9 @@ def trailerBase2016_470_7 (mtmaKg : Nat) : Verdict Rat :=
 
 /-- `Art. 470(7)` + `Art. 491` trailer/semitrailer/caravan tax (`B3` fix!). `indexed2026Amount` is the amount
     the council indexed for `taxYear`:
+    - If `taxYear` is before `TitleIX_Rem_Gold.storedTextFirstYear` -> blocked as before coverage. `Art. 470(7)`
+      keeps its wording of 1 January 2016, so 2025 computes.
     - If `partOfArt470_6Combination = true` -> `.blocked (.outOfScope 4706)` (governed by `Art. 470(6)`, not `(7)`).
-    - If `taxYear` is before `firstCoveredTaxYear` -> blocked as before coverage.
     - If `indexed2026Amount = none` -> `.blocked (.missing [.historicalText 491 1])` (never silently returns
       unindexed 2016 base `9 lei` as the tax of the year!).
     - If `indexed2026Amount = some amt`: validates `amt ≥ base2016` (else `.blocked (.conflict 4707 4911)`)
@@ -1408,8 +1409,9 @@ def trailerBase2016_470_7 (mtmaKg : Nat) : Verdict Rat :=
 def evalTrailerTax470_7 (mtmaKg : Nat) (taxYear : Nat := 2026)
     (indexed2026Amount : Option Rat := none)
     (partOfArt470_6Combination : Bool := false) : Verdict Rat :=
-  if partOfArt470_6Combination then .blocked (.outOfScope 4706)
-  else if taxYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
+  if taxYear < TitleIX_Rem_Gold.storedTextFirstYear then
+    .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
+  else if partOfArt470_6Combination then .blocked (.outOfScope 4706)
   else
     Core.Verdict.bind (trailerBase2016_470_7 mtmaKg) fun base2016 =>
       match indexed2026Amount with
@@ -2182,7 +2184,8 @@ theorem audit_B3_trailer_indexation_and_combination_guard :
     evalTrailerTax470_7 3500 2026 (some (796 / 10)) = .value 80 ∧
     evalTrailerTax470_7 3500 2026 (some 40) = .blocked (.conflict 4707 4911) ∧
     evalTrailerTax470_7 3500 2026 (some 80) true = .blocked (.outOfScope 4706) ∧
-    evalTrailerTax470_7 750 2025 (some 14) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalTrailerTax470_7 750 2025 (some 14) = .value 14 ∧
+    evalTrailerTax470_7 750 2024 (some 14) true = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalTrailerTax470_7 750 2027 (some 15) = .value 15 := by
   decide +kernel
 

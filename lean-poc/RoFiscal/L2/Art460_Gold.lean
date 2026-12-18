@@ -316,11 +316,13 @@ def evalArt460RevaluationObligation
                 else .value (some (inPriorFiveYears refYear old))
             | .priorYearLateReportEffectiveThisYear priorAsOf priorFiled =>
                 -- A valid late report of the year before (value as of 31 December two years before, filed after
-                -- 31 March within that year) takes effect on 1 January of `refYear`.
-                if priorAsOf != ymd (y - 2) 12 31 || priorFiled ≤ ymd (y - 1) 3 31 || ymd (y - 1) 12 31 < priorFiled then
-                  .blocked (.conflict 4606 4606)
-                else
-                  .value (some true)
+                -- the first payment term of that year, 31 March moved to the next working day) takes effect on
+                -- 1 January of `refYear`.
+                Core.Verdict.bind (nextWorkingDayVerdict (ymd (y - 1) 3 31)) fun priorDue =>
+                  if priorAsOf != ymd (y - 2) 12 31 || priorFiled ≤ priorDue || ymd (y - 1) 12 31 < priorFiled then
+                    .blocked (.conflict 4606 4606)
+                  else
+                    .value (some true)
             | .noValuationInLastFiveYears => .value (some false)
             | .unknown => .value none
           Core.Verdict.bind priorOptV fun priorCurrentOpt =>
@@ -925,6 +927,13 @@ theorem art460_6_7_7_1_revaluation_and_waivers :
     evalArt460RevaluationObligation 2026 .none .none
       (.priorYearLateReportEffectiveThisYear (ymd 2024 12 31) (ymd 2025 4 1)) .noReportSubmitted =
       .value ⟨true, .current, .noneApplies, ymd 2026 3 31, .noReport, none⟩ ∧
+    -- 31 March 2029 is a Saturday: a report filed on Monday 2 April 2029 was timely, so it is no late carry-in
+    evalArt460RevaluationObligation 2030 .none .none
+      (.priorYearLateReportEffectiveThisYear (ymd 2028 12 31) (ymd 2029 4 2)) .noReportSubmitted =
+      .blocked (.conflict 4606 4606) ∧
+    evalArt460RevaluationObligation 2030 .none .none
+      (.priorYearLateReportEffectiveThisYear (ymd 2028 12 31) (ymd 2029 4 3)) .noReportSubmitted =
+      .value ⟨true, .current, .noneApplies, ymd 2030 4 1, .noReport, none⟩ ∧
     -- Waiver with a submitted report -> waivedNotAssessed (never noReport)!
     evalArt460RevaluationObligation 2026 .finalBankruptcyJudgmentOfOwner .none .unknown
       (.reportSubmitted (ymd 2025 12 31) (ymd 2026 3 31) (some true) (some true) (some true)) =

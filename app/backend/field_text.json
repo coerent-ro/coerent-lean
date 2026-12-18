@@ -3064,6 +3064,14 @@
       "en": "HCL adoption date",
       "ro": "Data adoptării HCL"
     },
+    "exemption_documents_issued_date": {
+      "en": "Date the supporting documents of the exemption were issued",
+      "ro": "Data emiterii documentelor justificative ale scutirii"
+    },
+    "exemption_documents_lodged_date": {
+      "en": "Date the supporting documents were lodged with the local tax office",
+      "ro": "Data depunerii documentelor justificative la compartimentul de specialitate al autorității locale"
+    },
     "hcl_rate_lei": {
       "en": "HCL adopted fee (lei)",
       "ro": "Taxa adoptată prin HCL (lei)"
