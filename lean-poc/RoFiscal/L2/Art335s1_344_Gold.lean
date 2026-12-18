@@ -12,7 +12,7 @@ namespace RoFiscal.L2.Art335s1_344_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.TitleVIII_Gold (cigaretteAdValoremRate enactedCigaretteTotalExciseFloorPer1000
+open RoFiscal.L2.TitleVIII_Gold (cigaretteAdValoremRate cigaretteTotalExciseFloorPer1000
   enactedSpecificExcisePer1000 CigaretteBreakdown)
 open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict)
 
@@ -598,7 +598,10 @@ def evalArt343CigaretteWapAndRetailPricing (f : Art343Facts) : Art343Result := I
     f.priorYearTotalReleasedThousands.map (value / ·)
   let fixed := day < ymd 2023 4 1
   let statutory := if fixed then some ((459386 : Rat) / 1000) else enactedSpecificExcisePer1000 day
-  let enactedFloor := enactedCigaretteTotalExciseFloorPer1000 day
+  -- The stored Annex 1 floor from 1 August 2025; before that day the user attests the floor.
+  let enactedFloor : Option Rat := match cigaretteTotalExciseFloorPer1000 day with
+    | .value floor => some floor
+    | _ => none
   if statutory.any (fun s => f.specificExcisePer1000Lei.any (· != s)) ||
       enactedFloor.any (fun x => f.annex1TotalExcisePer1000Lei.any (· != x)) then
     return { status := .invalidInput }

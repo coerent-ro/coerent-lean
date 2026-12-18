@@ -15,6 +15,8 @@ namespace RoFiscal.L2.Art349_353_Gold
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L3.CPFBridge (nextWorkingDay roHolidays2025_2032 holidayTableMinDay holidayTableMaxDay)
+open RoFiscal.L2.TitleVIII_Gold (exciseLevelOn annexCoveredFrom)
+open RoFiscal.Parameters.Excise
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T09.tree`)
@@ -739,40 +741,29 @@ private def producerKindCeiling : Section4SmallProducerKind → Rat
   | .smallFermentedBeverageProducerArt351 => 15000
   | .smallDistilleryArt353 => 10
 
-/-- Dated statutory Annex 1 standard unit excise rates (matching `TitleVIII_Gold.standardAlcoholUnitRate` & Law 141/2025). -/
+/-- The Annex 1 row of the standard level that a year-end excess pays (`Arts. 349(4), 350(4), 351(9), 353(6)`). -/
+private def statutoryAnnex1Level
+    (kind : Section4SmallProducerKind)
+    (fermBucket : Option Section4FermentedExcessBucket) : Option (Schedule Nat) :=
+  match kind, fermBucket with
+  | .smallBreweryArt349, _ => some beerExcise
+  | .smallSparklingWineProducerArt350, _ => some sparklingWineExcise
+  | .smallDistilleryArt353, _ => some ethylAlcoholExcise
+  | .smallFermentedBeverageProducerArt351, some .stillOtherPos3_1 => some stillFermentedBeverageExcise
+  | .smallFermentedBeverageProducerArt351, some .sparklingOtherPos3_2 => some sparklingFermentedBeverageExcise
+  | .smallFermentedBeverageProducerArt351, some .specialRecipeUnder8_5Pos3_1_1To3_1_3Or3_2_1 => some ciderAndMeadExcise
+  | _, _ => none
+
+/-- The standard Annex 1 level in force on 31 December of `yr`, when the excess is assessed (the schedules that
+    `TitleVIII_Gold.standardAlcoholUnitRate` reads). A year that ends before the stored annex has none. -/
 private def statutoryAnnex1Rate
     (kind : Section4SmallProducerKind)
     (yr : Nat)
     (fermBucket : Option Section4FermentedExcessBucket) : Option Rat :=
-  match kind, yr with
-  | .smallBreweryArt349, 2024 => some ((462 : Rat) / 100)
-  | .smallBreweryArt349, 2025 => some ((530 : Rat) / 100)
-  | .smallBreweryArt349, 2026 => some ((583 : Rat) / 100)
-  | .smallSparklingWineProducerArt350, 2024 => some ((6634 : Rat) / 100)
-  | .smallSparklingWineProducerArt350, 2025 => some ((7619 : Rat) / 100)
-  | .smallSparklingWineProducerArt350, 2026 => some ((8381 : Rat) / 100)
-  | .smallDistilleryArt353, 2024 => some ((462975 : Rat) / 100)
-  | .smallDistilleryArt353, 2025 => some ((531681 : Rat) / 100)
-  | .smallDistilleryArt353, 2026 => some ((584849 : Rat) / 100)
-  | .smallFermentedBeverageProducerArt351, 2024 =>
-      match fermBucket with
-      | some .stillOtherPos3_1 => some ((55558 : Rat) / 100)
-      | some .sparklingOtherPos3_2 => some ((6634 : Rat) / 100)
-      | some .specialRecipeUnder8_5Pos3_1_1To3_1_3Or3_2_1 => some 0
-      | _ => none
-  | .smallFermentedBeverageProducerArt351, 2025 =>
-      match fermBucket with
-      | some .stillOtherPos3_1 => some ((63803 : Rat) / 100)
-      | some .sparklingOtherPos3_2 => some ((7619 : Rat) / 100)
-      | some .specialRecipeUnder8_5Pos3_1_1To3_1_3Or3_2_1 => some 10
-      | _ => none
-  | .smallFermentedBeverageProducerArt351, 2026 =>
-      match fermBucket with
-      | some .stillOtherPos3_1 => some ((70183 : Rat) / 100)
-      | some .sparklingOtherPos3_2 => some ((8381 : Rat) / 100)
-      | some .specialRecipeUnder8_5Pos3_1_1To3_1_3Or3_2_1 => some 11
-      | _ => none
-  | _, _ => none
+  (statutoryAnnex1Level kind fermBucket).bind fun level =>
+    match exciseLevelOn level (ymd yr 12 31) with
+    | .value rate => some rate
+    | _ => none
 
 private def mkAnnualErr (st : Section4AnnualProducerOutcome) (cap : Rat) : Section4AnnualProducerResult :=
   { status := st
@@ -969,7 +960,7 @@ def evalSection4SmallProducerAnnualObligations (f : Section4AnnualProducerFacts)
           f.beerMixtureBaseVolumeAndPlatoSeparated == some false) ||
         (f.producerKind == .smallFermentedBeverageProducerArt351 &&
           f.fermentedExcessBucket == some .mixedUnallocatedFermentedProducts)
-      let unsupportedRateYear : Bool := f.calendarYear < 2024 || f.calendarYear > 2026
+      let unsupportedRateYear : Bool := ymd y 12 31 < annexCoveredFrom
       let statRateOut : Section4AmountOutcome :=
         match statRateOpt with
         | some sr => .determined sr

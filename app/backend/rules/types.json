@@ -1028,7 +1028,7 @@
     "RoFiscal.L2.TitleIX_X_Gold.singlePaymentThreshold": {"args": [], "out": "Rat"},
     "RoFiscal.L2.TitleIX_X_Gold.vehicleDisabilityMult469": {"args": [["relief", "RoFiscal.L2.TitleIX_X_Gold.VehicleDisabilityRelief"], ["cc", "Nat"]], "out": "Rat"},
     "RoFiscal.L2.TitleVIII_Gold.annualExciseReturnDeadline": {"args": [["reportingYear", "Int"]], "out": "RoFiscal.Core.Day"},
-    "RoFiscal.L2.TitleVIII_Gold.calibratedSpecificExcisePer1000": {"args": [["exigDay", "RoFiscal.Core.Day"], ["wapPer1000", "Rat"]], "out": "Rat"},
+    "RoFiscal.L2.TitleVIII_Gold.calibratedSpecificExcisePer1000": {"args": [["exigDay", "RoFiscal.Core.Day"], ["wapPer1000", "Rat"]], "out": "RoFiscal.Core.Verdict[Rat]"},
     "RoFiscal.L2.TitleVIII_Gold.eligibleForCommercialDieselRefundArt342_9": {"args": [["a", "RoFiscal.L2.TitleVIII_Gold.CommercialDieselVehicleKind"]], "out": "Bool"},
     "RoFiscal.L2.TitleVIII_Gold.exceedsCigaretteForestallingCap": {"args": [["announcedAtLeast3MonthsAhead", "Bool"], ["inControlled3MonthPeriod", "Bool"], ["prior12MonthAvgQty", "Rat"], ["monthlyReleaseQty", "Rat"]], "out": "Bool"},
     "RoFiscal.L2.TitleVIII_Gold.guaranteeAutoExtendsOverArrears": {"args": [["d", "RoFiscal.L2.TitleVIII_Gold.CivilDate"], ["role", "RoFiscal.L2.TitleVIII_Gold.ExciseOperatorRole"], ["isHighRisk", "Bool"], ["daysOverdue", "Nat"]], "out": "Bool"},
