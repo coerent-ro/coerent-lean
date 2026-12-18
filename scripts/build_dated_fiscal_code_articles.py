@@ -43,7 +43,7 @@ ARTICLES = (
     "117", "123", "174",
     "17", "18^1", "19", "20", "25", "31", "47", "48", "51", "52", "500^2",
     "310", "316",
-    "489", "491",
+    "457", "458", "489", "491",
 )
 # The first day of an article that entered the Code after 1 January 2025. An earlier consolidation lacks it.
 ENTERED_ON = {"68^3": "2026-01-01"}
