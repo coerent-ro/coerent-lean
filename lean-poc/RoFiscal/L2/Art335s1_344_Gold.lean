@@ -490,7 +490,6 @@ inductive Art343PriceComplianceOutcome where
 deriving DecidableEq, Repr
 
 inductive Art343EvalStatus where
-  | outsideAdValoremSchedule
   | evaluated
   | needsEvidence
   | invalidInput
@@ -585,29 +584,23 @@ private def art343InvalidAmounts (f : Art343Facts) : Bool :=
   f.actualSalePricePerPackLei.any (· ≤ 0) || f.markingStampsCostLei.any (· < 0)
 
 /-- Art. 343(5) calibration is distinct from the legally effective ministerial order.
-    Use an attested order/floor only outside the corresponding pinned periods. -/
-def evalArt343CigaretteWapAndRetailPricing (f : Art343Facts) : Art343Result := Id.run do
+    An attested order is used only outside the published periods. -/
+private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result := Id.run do
   let y : Int := f.calendarYear
   let day := f.exigibilityDay
   let outsideYear := fun d => d < ymd y 1 1 || d ≥ ymd (y + 1) 1 1
   if outsideYear day || f.wapEstablishedDay.any outsideYear || art343InvalidAmounts f then
     return { status := .invalidInput }
-  if day < ymd 2022 8 1 then return { status := .outsideAdValoremSchedule }
   let rate := cigaretteAdValoremRate day
   let wap := f.priorYearTotalRetailValueInclTaxesLei.bind fun value =>
     f.priorYearTotalReleasedThousands.map (value / ·)
-  let fixed := day < ymd 2023 4 1
-  let statutory := if fixed then some ((459386 : Rat) / 1000) else enactedSpecificExcisePer1000 day
-  -- The stored Annex 1 floor from 1 August 2025; before that day the user attests the floor.
-  let enactedFloor : Option Rat := match cigaretteTotalExciseFloorPer1000 day with
-    | .value floor => some floor
-    | _ => none
+  let statutory := enactedSpecificExcisePer1000 day
   if statutory.any (fun s => f.specificExcisePer1000Lei.any (· != s)) ||
-      enactedFloor.any (fun x => f.annex1TotalExcisePer1000Lei.any (· != x)) then
+      f.annex1TotalExcisePer1000Lei.any (· != enactedFloor) then
     return { status := .invalidInput }
-  let floor := enactedFloor <|> f.annex1TotalExcisePer1000Lei
+  let floor := some enactedFloor
   let effective := statutory <|> f.specificExcisePer1000Lei
-  let calibrated := if fixed then statutory else floor.bind fun x => wap.map (x - rate * ·)
+  let calibrated := floor.bind fun x => wap.map (x - rate * ·)
   if calibrated.any (· < 0) then return { status := .invalidInput }
   let lotRequested := f.physicalPacks.isSome || f.rollsPerPack.isSome ||
     f.rollLengthMultiplier.isSome || f.markingStampsCostLei.isSome
@@ -653,6 +646,11 @@ def evalArt343CigaretteWapAndRetailPricing (f : Art343Facts) : Art343Result := I
     declarationAndLeadTimeCompliantArt343_8 := compliant
     retailPriceCompliance := outcome
     salePermitted := permission }
+
+/-- Art. 343 on the exigibility day. A day before the stored Annex 1 floor (`cigaretteTotalExciseFloorPer1000`) is
+    before coverage, tested first: the floor in force earlier is not stored, so no floor the user attests stands in. -/
+def evalArt343CigaretteWapAndRetailPricing (f : Art343Facts) : Verdict Art343Result :=
+  Verdict.map (art343Evaluate f) (cigaretteTotalExciseFloorPer1000 f.exigibilityDay)
 
 /-!
 ## 7. Kernel-Verified Invariants and Boundary Theorems
@@ -739,7 +737,7 @@ theorem art342s1_two_stage_2024_fuel_indexation :
   decide +kernel
 
 theorem art343_wap_and_retail_price_controls :
-    (evalArt343CigaretteWapAndRetailPricing {
+    Verdict.map (·.retailPriceCompliance) (evalArt343CigaretteWapAndRetailPricing {
       exigibilityDay := ymd 2026 5 10
       calendarYear := 2026
       priorYearTotalRetailValueInclTaxesLei := some 1350000
@@ -757,7 +755,32 @@ theorem art343_wap_and_retail_price_controls :
       declarationLeadBusinessDays := some 2
       actualSalePricePerPackLei := some 27
       buyerKind := some .individualNaturalPerson
-    }).retailPriceCompliance = .prohibitedBelowDeclaredPriceToIndividualArt343_11 := by
+    }) = .value .prohibitedBelowDeclaredPriceToIndividualArt343_11 := by
+  decide +kernel
+
+/-- A floor the user attests does not stand in for the Annex 1 floor that is not stored: a lot on 15 January
+    2024 or on 10 May 2025 is before coverage from 1 August 2025. -/
+theorem art343_attested_floor_before_stored_annex_is_before_coverage :
+    [(ymd 2024 1 15, 2024), (ymd 2025 5 10, 2025)].all (fun (day, year) =>
+      evalArt343CigaretteWapAndRetailPricing {
+        exigibilityDay := day
+        calendarYear := year
+        priorYearTotalRetailValueInclTaxesLei := none
+        priorYearTotalReleasedThousands := none
+        wapEstablishedDay := none
+        annex1TotalExcisePer1000Lei := some ((67292 : Rat) / 100)
+        specificExcisePer1000Lei := some 560
+        physicalPacks := some 10
+        rollsPerPack := some 20
+        rollLengthMultiplier := some 1
+        declaredRetailPricePerPackLei := some 30
+        markingStampsCostLei := some 0
+        retailPriceEstablishedAndDeclared := some true
+        retailPricePublicizedPerNorms := none
+        declarationLeadBusinessDays := none
+        actualSalePricePerPackLei := none
+        buyerKind := none
+      } == .blocked (.beforeCoverage (ymd 2025 8 1))) = true := by
   decide +kernel
 
 end RoFiscal.L2.Art335s1_344_Gold
