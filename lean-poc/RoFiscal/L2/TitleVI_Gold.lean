@@ -1422,17 +1422,18 @@ def evalRepOfficeTaxBani (firstMonth lastMonth : Nat) : Verdict Nat :=
     .value (150000 * (lastMonth + 1 - firstMonth))
 
 /-- `Art. 237(1)` annual representative-office filing/payment deadline (`CPF Art. 75` & `CPC Art. 181(2)`):
-    last day of February of the tax year, rolled forward to next working day if weekend/holiday (`T6-02`). -/
-def repOfficeAnnualDeadline (taxYear : Nat)
-    (holidays : List Day := RoFiscal.L3.CPFBridge.roHolidays2025_2032) : Day :=
-  RoFiscal.L3.CPFBridge.nextWorkingDay (ymd (taxYear : Int) 2 (daysInMonth (taxYear : Int) 2)) holidays
+    last day of February of the tax year, rolled forward to next working day if weekend/holiday (`T6-02`).
+    A year before 2025 answers `beforeCoverage 2025-01-01`; past the holiday table it blocks. -/
+def repOfficeAnnualDeadline (taxYear : Nat) : Verdict Day :=
+  RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd (taxYear : Int) 2 (daysInMonth (taxYear : Int) 2))
 
 /-- `Art. 237(2)-(3)` 30-day establishment/dissolution filing deadline (`CPF Art. 75` -> `CPC Art. 181(1) pct. 2`):
     30 free days excluding both start day and completion day (`eventDate.serial + 31`), rolled forward to
-    next working day if weekend/holiday (`2026-07-01 -> 2026-08-01 Sat -> 2026-08-03 Mon`). -/
-def repOfficeChangeDeadline (eventDate : CivilDate)
-    (holidays : List Day := RoFiscal.L3.CPFBridge.roHolidays2025_2032) : Day :=
-  RoFiscal.L3.CPFBridge.nextWorkingDay (eventDate.serial + 31) holidays
+    next working day if weekend/holiday (`2026-07-01 -> 2026-08-01 Sat -> 2026-08-03 Mon`).
+    An event before 2025 answers `beforeCoverage 2025-01-01`; past the holiday table it blocks. -/
+def repOfficeChangeDeadline (eventDate : CivilDate) : Verdict Day :=
+  if eventDate.serial < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  else RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (eventDate.serial + 31)
 
 /-!
 ## 9. Universal Algebraic, Safety, Precedence, and Evidence Theorems (Zero `sorry`)
@@ -2191,8 +2192,8 @@ theorem reg_D11_D12_D15_regularization_fx_unpaid_and_repOffice :
     evalUnpaidDividendYearEnd fExemptEurDiv nextFY = .value none ∧
     evalUnpaidDividendYearEnd { fExemptEurDiv with paymentCurrency := .RON, directiveClaim := .none } nextFY =
       .value (some (160000, ymd 2027 1 25)) ∧
-    repOfficeAnnualDeadline 2026 = ymd 2026 3 2 ∧
-    repOfficeChangeDeadline jul2026 = ymd 2026 8 3 ∧
+    repOfficeAnnualDeadline 2026 = .value (ymd 2026 3 2) ∧
+    repOfficeChangeDeadline jul2026 = .value (ymd 2026 8 3) ∧
     interestRoyaltyRefundDeadline jul2026 = ymd 2027 7 1 := by
   decide +kernel
 
@@ -2301,8 +2302,9 @@ theorem reg_T6_02_cpf_deadlines_dec21_and_working_day_roll :
     d100DeadlinePaid sep2026 = ymd 2026 10 26 ∧
     d207AnnualDeadline 2026 = ymd 2027 3 1 ∧
     d207AnnualDeadline 2025 = ymd 2026 3 2 ∧
-    repOfficeAnnualDeadline 2026 = ymd 2026 3 2 ∧
-    repOfficeAnnualDeadline 2027 = ymd 2027 3 1 ∧
+    repOfficeAnnualDeadline 2026 = .value (ymd 2026 3 2) ∧
+    repOfficeAnnualDeadline 2027 = .value (ymd 2027 3 1) ∧
+    repOfficeAnnualDeadline 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (match evalTitleVI fNov26 with
      | .value r => r.d100Deadline == ymd 2026 12 21 && r.d207Deadline == ymd 2027 3 1
      | _ => false) = true := by

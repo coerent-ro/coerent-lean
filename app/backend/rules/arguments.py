@@ -143,12 +143,6 @@ def _scalar(f: Position):
         "evalArt332PreAccessionImmovableLettingAdjustment_f_postModernizationPropertyExclLandValueBani",
     }:
         return Annotated[Decimal, Field(gt=0, le=10**13, decimal_places=2, allow_inf_nan=False)]
-    # These pure Day functions have no Verdict for a deadline outside the holiday table.
-    # The change deadline starts at event + 31. The table ends on Friday, 31 December.
-    if f.path == "repOfficeChangeDeadline_eventDate":
-        return Annotated[date, Field(ge=date(2025, 1, 1), le=date(2032, 11, 30))]
-    if f.path == "repOfficeAnnualDeadline_taxYear":
-        return Annotated[int, Field(ge=2025, le=2032)]
     # A paid dividend can move D207 back to the year of distribution.
     # D100 uses either the month after payment or the start of the next fiscal year.
     if f.path in {
