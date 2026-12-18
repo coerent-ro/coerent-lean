@@ -1,0 +1,1304 @@
+{
+  "module": "Excise",
+  "parameters": [
+    {
+      "name": "beerExcise",
+      "title": {
+        "en": "Excise on beer, per hl and degree Plato",
+        "ro": "Acciza la bere, pe hl și grad Plato"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "5.30",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 1",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "1. Bere, din care: 4,62 5,30 5,83"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "5.83",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1) și (1^8), anexa nr. 1 pct. 1",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "1. Bere, din care: 4,62 5,30 5,83"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Prin excepție de la alin. (1) , pentru bere, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "smallBreweryBeerExcise",
+      "title": {
+        "en": "Excise on beer of a small independent brewery, per hl and degree Plato",
+        "ro": "Acciza la berea micilor producători independenți, pe hl și grad Plato"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "2.92",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 1.1",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "200 mii hl hl/1 grad Plato 2,54 2,92 3,21"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "3.21",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1) și (1^8), anexa nr. 1 pct. 1.1",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "200 mii hl hl/1 grad Plato 2,54 2,92 3,21"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Prin excepție de la alin. (1) , pentru bere, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stillWineExcise",
+      "title": {
+        "en": "Excise on still wine, per hl",
+        "ro": "Acciza la vinuri liniștite, pe hl"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "10",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 2.1",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "2.1. vinuri liniştite 0,00 10 11"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "11",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 2.1",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "2.1. vinuri liniştite 0,00 10 11"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sparklingWineExcise",
+      "title": {
+        "en": "Excise on sparkling wine, per hl",
+        "ro": "Acciza la vinuri spumoase, pe hl"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "76.19",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 2.2",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "2.2. vinuri spumoase 66,34 76,19 83,81"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "83.81",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 2.2",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "2.2. vinuri spumoase 66,34 76,19 83,81"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stillFermentedBeverageExcise",
+      "title": {
+        "en": "Excise on still fermented beverages other than beer and wine, per hl",
+        "ro": "Acciza la băuturi fermentate liniștite, altele decât bere și vinuri, pe hl"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "638.03",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 3.1",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "3.1. liniştite, din care: 555,58 638,03 701,83"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "701.83",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 3.1",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "3.1. liniştite, din care: 555,58 638,03 701,83"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ciderAndMeadExcise",
+      "title": {
+        "en": "Excise on cider, perry, mead and forest fruit beverages of rows 3.1.1 to 3.1.3 and 3.2.1, per hl",
+        "ro": "Acciza la cidru, hidromel și băuturi din fructe de pădure de la pct. 3.1.1-3.1.3 și 3.2.1, pe hl"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "10",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 3.1.1-3.1.3 și 3.2.1",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "3.1.1. cidru de mere şi de pere 0,00 10 11"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "unei soluţii de miere în apă 0,00 10 11"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "alte adaosuri de arome sau alcool 0,00 10 11"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "3.2.1. cidru de mere şi de pere 0,00 10 11"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "11",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 3.1.1-3.1.3 și 3.2.1",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "3.1.1. cidru de mere şi de pere 0,00 10 11"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "unei soluţii de miere în apă 0,00 10 11"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "alte adaosuri de arome sau alcool 0,00 10 11"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "3.2.1. cidru de mere şi de pere 0,00 10 11"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sparklingFermentedBeverageExcise",
+      "title": {
+        "en": "Excise on sparkling fermented beverages other than beer and wine, per hl",
+        "ro": "Acciza la băuturi fermentate spumoase, altele decât bere și vinuri, pe hl"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "76.19",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 3.2",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "3.2. spumoase 66,34 76,19 83,81"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "83.81",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 3.2",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "3.2. spumoase 66,34 76,19 83,81"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "intermediateProductExcise",
+      "title": {
+        "en": "Excise on intermediate products, per hl",
+        "ro": "Acciza la produse intermediare, pe hl"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "638.03",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 4",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "4. Produse intermediare hl de produs 555,58 638,03 701,83"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "701.83",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 4",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "4. Produse intermediare hl de produs 555,58 638,03 701,83"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ethylAlcoholExcise",
+      "title": {
+        "en": "Excise on ethyl alcohol, per hl of pure alcohol",
+        "ro": "Acciza la alcool etilic, pe hl de alcool pur"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "5316.81",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 5",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "5. Alcool etilic, din care: hl de alcool pur 4.629,75 5.316,81 5.848,49"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "5848.49",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 5",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "5. Alcool etilic, din care: hl de alcool pur 4.629,75 5.316,81 5.848,49"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "smallDistilleryAlcoholExcise",
+      "title": {
+        "en": "Excise on ethyl alcohol of a small distillery, per hl of pure alcohol",
+        "ro": "Acciza la alcoolul etilic produs de micile distilerii, pe hl de alcool pur"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "2658.39",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 5.1",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "5.1. Alcool etilic produs de micile distilerii 2.314,87 2.658,39 2.924,23"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "2924.23",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 5.1",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "5.1. Alcool etilic produs de micile distilerii 2.314,87 2.658,39 2.924,23"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cigaretteTotalExcise",
+      "title": {
+        "en": "Total excise on cigarettes, per 1,000 cigarettes",
+        "ro": "Acciza totală la țigarete, pe 1.000 de țigarete"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "703.47",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 6",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "6. Ţigarete 1.000 ţigarete 672,92 703,47 718,97"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-04-01",
+          "value": "718.97",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (2), anexa nr. 1 pct. 6",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "6. Ţigarete 1.000 ţigarete 672,92 703,47 718,97"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "nivelul accizelor se aplică de la data de 1 aprilie a fiecărui an și este cel prevăzut în anexa nr. 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cigarExcise",
+      "title": {
+        "en": "Excise on cigars and cigarillos, per 1,000 pieces",
+        "ro": "Acciza la țigări și țigări de foi, pe 1.000 de bucăți"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "620.00",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 7",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "7. Ţigări şi ţigări de foi 1.000 buc. 591,25 620,00 634,00"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-04-01",
+          "value": "634.00",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (2), anexa nr. 1 pct. 7",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "7. Ţigări şi ţigări de foi 1.000 buc. 591,25 620,00 634,00"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "nivelul accizelor se aplică de la data de 1 aprilie a fiecărui an și este cel prevăzut în anexa nr. 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fineCutTobaccoExcise",
+      "title": {
+        "en": "Excise on fine-cut tobacco for rolling, per kg",
+        "ro": "Acciza la tutunul de fumat fin tăiat, pe kg"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "620.00",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 8",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "8. Tutun de fumat fin tăiat, destinat rulării în ţigarete kg 591,25 620,00 634,00"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-04-01",
+          "value": "634.00",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (2), anexa nr. 1 pct. 8",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "8. Tutun de fumat fin tăiat, destinat rulării în ţigarete kg 591,25 620,00 634,00"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "nivelul accizelor se aplică de la data de 1 aprilie a fiecărui an și este cel prevăzut în anexa nr. 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "otherSmokingTobaccoExcise",
+      "title": {
+        "en": "Excise on other smoking tobacco, per kg",
+        "ro": "Acciza la alte tutunuri de fumat, pe kg"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "620.00",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 9",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "9. Alte tutunuri de fumat kg 591,25 620,00 634,00"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-04-01",
+          "value": "634.00",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (2), anexa nr. 1 pct. 9",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "9. Alte tutunuri de fumat kg 591,25 620,00 634,00"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "nivelul accizelor se aplică de la data de 1 aprilie a fiecărui an și este cel prevăzut în anexa nr. 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "leadedPetrolExcisePerTonne",
+      "title": {
+        "en": "Excise on leaded petrol, per tonne",
+        "ro": "Acciza la benzina cu plumb, pe tonă"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "4249.09",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 10",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "10. Benzină cu plumb tonă 2.530,17 4.249,09 4.674,00"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "4674.00",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1), anexa nr. 1 pct. 10",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "10. Benzină cu plumb tonă 2.530,17 4.249,09 4.674,00"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "leadedPetrolExcisePer1000Litres",
+      "title": {
+        "en": "Excise on leaded petrol, per 1,000 litres",
+        "ro": "Acciza la benzina cu plumb, pe 1.000 de litri"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "3271.80",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 10",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "4.674,00 1.000 l 1.948,23 3.271,80 3.598,98"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "3598.98",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1), anexa nr. 1 pct. 10",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "4.674,00 1.000 l 1.948,23 3.271,80 3.598,98"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unleadedPetrolExcisePerTonne",
+      "title": {
+        "en": "Excise on unleaded petrol, per tonne",
+        "ro": "Acciza la benzina fără plumb, pe tonă"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "3612.54",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 11",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "11. Benzină fără plumb tonă 2.151,13 3.612,54 3.973,79"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "3973.79",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1), anexa nr. 1 pct. 11",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "11. Benzină fără plumb tonă 2.151,13 3.612,54 3.973,79"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unleadedPetrolExcisePer1000Litres",
+      "title": {
+        "en": "Excise on unleaded petrol, per 1,000 litres",
+        "ro": "Acciza la benzina fără plumb, pe 1.000 de litri"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "2781.64",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 11",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "3.973,79 1.000 l 1.656,36 2.781,64 3.059,80"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "3059.80",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1), anexa nr. 1 pct. 11",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "3.973,79 1.000 l 1.656,36 2.781,64 3.059,80"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dieselExcisePerTonne",
+      "title": {
+        "en": "Excise on diesel, per tonne",
+        "ro": "Acciza la motorină, pe tonă"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "3017.04",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 12",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "12. Motorină tonă 1.796,53 3.017,04 3.318,74"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "3318.74",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1), anexa nr. 1 pct. 12",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "12. Motorină tonă 1.796,53 3.017,04 3.318,74"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dieselExcisePer1000Litres",
+      "title": {
+        "en": "Excise on diesel, per 1,000 litres",
+        "ro": "Acciza la motorină, pe 1.000 de litri"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "2549.35",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 12",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "3.318,74 1.000 l 1.518,04 2.549,35 2.804,29"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "49. Anexa nr. 1 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "2804.29",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1), anexa nr. 1 pct. 12",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "3.318,74 1.000 l 1.518,04 2.549,35 2.804,29"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "vapingLiquidExcise",
+      "title": {
+        "en": "Excise on liquids with or without nicotine, per ml",
+        "ro": "Acciza la lichidele cu sau fără nicotină, pe ml"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "1.09",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 1",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "1 Lichid cu sau fără nicotină ml 0,81 1,09 1,31"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "50. Anexa nr. 2 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-04-01",
+          "value": "1.31",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 442 alin. (1), anexa nr. 2 nr. crt. 1",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "1 Lichid cu sau fără nicotină ml 0,81 1,09 1,31"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 aprilie a fiecărui an, pentru produsele prevăzute la art. 439 , este nivelul prevăzut în anexa nr. 2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "heatedTobaccoExcise",
+      "title": {
+        "en": "Excise on tobacco products heated without burning, per kg",
+        "ro": "Acciza la produsele care conțin tutun, destinate inhalării fără ardere, pe kg"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "1172.45",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 2",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "2 Produse care conţin tutun, destinate inhalării fără ardere kg 1.094,93 1.172,45 1.198,28"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "50. Anexa nr. 2 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-04-01",
+          "value": "1198.28",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 442 alin. (1), anexa nr. 2 nr. crt. 2",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "2 Produse care conţin tutun, destinate inhalării fără ardere kg 1.094,93 1.172,45 1.198,28"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 aprilie a fiecărui an, pentru produsele prevăzute la art. 439 , este nivelul prevăzut în anexa nr. 2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tobaccoSubstituteExcise",
+      "title": {
+        "en": "Excise on heated products with tobacco substitutes, per kg",
+        "ro": "Acciza la produsele destinate inhalării fără ardere, care conțin înlocuitori de tutun, pe kg"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "1172.45",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 3",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "3 Produse destinate inhalării fără ardere, care conţin înlocuitori de tutun, cu sau fără nicotină kg 1.094,93 1.172,45 1.198,28"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "50. Anexa nr. 2 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-04-01",
+          "value": "1198.28",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 442 alin. (1), anexa nr. 2 nr. crt. 3",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "3 Produse destinate inhalării fără ardere, care conţin înlocuitori de tutun, cu sau fără nicotină kg 1.094,93 1.172,45 1.198,28"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 aprilie a fiecărui an, pentru produsele prevăzute la art. 439 , este nivelul prevăzut în anexa nr. 2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sugarDrinkExcise5To8Grams",
+      "title": {
+        "en": "Excise on soft drinks with added sugar, 5 g to 8 g per 100 ml, per hl",
+        "ro": "Acciza la băuturile nealcoolice cu zahăr adăugat, între 5 g și 8 g/100 ml, pe hl"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "44",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 4",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "nivelul total de zahăr este cuprins între 5 g - 8 g/100 ml hl 40 44 48,4"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "50. Anexa nr. 2 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-04-01",
+          "value": "48.4",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 442 alin. (1), anexa nr. 2 nr. crt. 4",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "nivelul total de zahăr este cuprins între 5 g - 8 g/100 ml hl 40 44 48,4"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 aprilie a fiecărui an, pentru produsele prevăzute la art. 439 , este nivelul prevăzut în anexa nr. 2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sugarDrinkExciseOver8Grams",
+      "title": {
+        "en": "Excise on soft drinks with added sugar, over 8 g per 100 ml, per hl",
+        "ro": "Acciza la băuturile nealcoolice cu zahăr adăugat, peste 8 g/100 ml, pe hl"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "66",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 5",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "nivelul total de zahăr este peste 8 g/100 ml hl 60 66 72,6"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "50. Anexa nr. 2 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-04-01",
+          "value": "72.6",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 442 alin. (1), anexa nr. 2 nr. crt. 5",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "nivelul total de zahăr este peste 8 g/100 ml hl 60 66 72,6"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 aprilie a fiecărui an, pentru produsele prevăzute la art. 439 , este nivelul prevăzut în anexa nr. 2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nicotinePouchExcise",
+      "title": {
+        "en": "Excise on oral nicotine products without tobacco, per kg",
+        "ro": "Acciza la produsele cu nicotină, fără tutun, pentru consum pe cale orală, pe kg"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "120.5",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 6",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "6 Produse cu nicotină, care nu conţin tutun, destinate consumului pe cale orală kg 115 120,5 126"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "50. Anexa nr. 2 de la titlul VIII"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "Prevederile art. II - VI intră în vigoare la data de 1 august 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-04-01",
+          "value": "126",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 442 alin. (1), anexa nr. 2 nr. crt. 6",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "6 Produse cu nicotină, care nu conţin tutun, destinate consumului pe cale orală kg 115 120,5 126"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 aprilie a fiecărui an, pentru produsele prevăzute la art. 439 , este nivelul prevăzut în anexa nr. 2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "exciseCpiFactor",
+      "title": {
+        "en": "Consumer price factor that updates the Annex 1 excise levels from 1 January of a year",
+        "ro": "Factorul prețurilor de consum care actualizează nivelurile accizelor din anexa nr. 1 de la 1 ianuarie"
+      },
+      "unit": "percent",
+      "published_before": "2027-01-01",
+      "steps": [
+        {
+          "from": "2026-01-01",
+          "value": "162.02",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 342 alin. (1) și (4)",
+          "evidence": [
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 ianuarie a fiecărui an este nivelul prevăzut în anexa nr. 1"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "actualizat cu creșterea prețurilor de consum din ultimele 12 luni, calculată în luna septembrie a anului anterior celui de aplicare, față de perioada octombrie 2014 - septembrie 2015"
+            },
+            {
+              "file": "batch_b_title8.json",
+              "quote": "Oct 2024 - Sep 2025"
+            },
+            {
+              "file": "batch_b_title8.json",
+              "quote": "Oct 2014 - Sep 2015"
+            }
+          ],
+          "note": {
+            "en": "The factor is the stored INS consumer price index total of October 2024 to September 2025 over that of October 2014 to September 2015, rounded to four decimals. The factor for 2025 is not stored.",
+            "ro": "Factorul este indicele total al prețurilor de consum INS stocat pentru octombrie 2024 - septembrie 2025 raportat la cel pentru octombrie 2014 - septembrie 2015, rotunjit la patru zecimale. Factorul pentru 2025 nu este stocat."
+          }
+        }
+      ]
+    }
+  ]
+}

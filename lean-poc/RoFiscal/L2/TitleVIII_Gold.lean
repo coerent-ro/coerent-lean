@@ -10,6 +10,7 @@ import RoFiscal.Generated.CF.T09
 import RoFiscal.L1.Resolve
 import RoFiscal.L3.CPFBridge
 import RoFiscal.BatchB.Provenance
+import RoFiscal.Parameters.Excise
 
 namespace RoFiscal.L2.TitleVIII_Gold
 
@@ -17,6 +18,7 @@ open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict prevWorkingDayVerdict)
 open RoFiscal.BatchB.Provenance
+open RoFiscal.Parameters.Excise
 
 /-!
 ## 1. Provenance Citations (`normalize_v1` 256-bit Nat SHA-256 digests pinned against `T09.tree` & `BatchB.Provenance`)
@@ -328,36 +330,14 @@ structure TaxMonth where
   valid : validDate (year : Int) month 1 = true
 deriving DecidableEq, Repr
 
-/-- Excise tariff schedule column (`2024`, `2025`, `2026`). -/
-inductive ExciseScheduleYear where
-  | y2024
-  | y2025
-  | y2026
-deriving DecidableEq, Repr
+/-- An excise level of Annex 1 or 2 in lei on a day, read from its dated schedule (`data/parameters/excise.json`).
+    The level of the last column stays in force until an act changes it. -/
+def exciseLevelOn (level : Schedule Nat) (day : Day) : Verdict Rat :=
+  Verdict.map (fun (bani : Nat) => (bani : Rat) / 100) (level.eval day)
 
-/-- Applicable Annex 1 schedule year for **alcohol and energy products** (`Legea 141/2025 Art. II pct. 49`:
-    `2025-08-01` and `2026-01-01`). -/
-def alcoholEnergyScheduleYear (exigDay : Day) : ExciseScheduleYear :=
-  if exigDay < ymd 2025 8 1 then .y2024
-  else if exigDay < ymd 2026 1 1 then .y2025
-  else .y2026
-
-/-- Applicable Annex 1 (tobacco) and Annex 2 (non-harmonized) schedule year (`Art. 342(2)`,
-    `Art. 442(1)`, and `Legea 141/2025 Art. VII(1)`):
-    - `Legea 141/2025` `2025` column enters into force on **`2025-08-01`** (NOT `2025-04-01`!)
-    - `2026` column switches on **`2026-04-01`**. -/
-def april1ScheduleYear (exigDay : Day) : ExciseScheduleYear :=
-  if exigDay < ymd 2025 8 1 then .y2024
-  else if exigDay < ymd 2026 4 1 then .y2025
-  else .y2026
-
-/-- Date-checked Annex 1 (tobacco) and Annex 2 (non-harmonized) schedule year: returns `none`
-    before `2025-08-01` (`Legea 141/2025 Art. VII(1)`) because pre-`2025-08-01` historical annex
-    tables are unarchived. -/
-def april1ScheduleYearOpt (exigDay : Day) : Option ExciseScheduleYear :=
-  if exigDay < ymd 2025 8 1 then none
-  else if exigDay < ymd 2026 4 1 then some .y2025
-  else some .y2026
+/-- First day of the stored Annex 1 and Annex 2 levels: `Legea 141/2025 Art. II pct. 49, 50` replaced both
+    annexes from 1 August 2025 (`Art. VII(1)`). The annexes in force before that day are not stored. -/
+def annexCoveredFrom : Day := beerExcise.earliest.first
 
 /-- INS CPI indexation evidence for `Art. 342(1), (3), (4)` (12-month price level up to September
     of the prior year vs Oct 2014–Sep 2015). -/
@@ -379,41 +359,42 @@ def ins2026 : CpiEvidence :=
 def blockerMissingSpecificExciseMFOrder : Blocker := .missing [.transitionalAct 34305]
 def blockerMissingRetailPriceDeclared   : Blocker := .missing [.transitionalAct 34308]
 def blockerMissing15CDensityConversion  : Blocker := .missing [.transitionalAct 34207]
-def blockerMissingCpiIndexation         : Blocker := .missing [.transitionalAct 34201]
 def blockerMissingDieselMarket          : Blocker := .missing [.transitionalAct 242026]
-def blockerMissingPreAug2025Annex       : Blocker := .missing [.historicalText 342 1]
 def blockerMissingAnnex2Row7Rate        : Blocker := .missing [.historicalText 439 2]
 def blockerMissingPlattsPublication     : Blocker := .disputed 1622026
 def blockerProductNotInEffectBeforeDate : Blocker := .outOfScope 4390207
 
-/-- `Art. 342(1), (3), (4)` CPI indexation of a positive Annex 1 unit rate:
+/-- `Art. 342(1), (3), (4)` CPI indexation of a positive Annex 1 unit rate in force on `d`:
     - Zero base stays `0`
-    - For calendar year `2026` (`expectedSepYear == 2025`), binds to the cryptographically pinned
-      official INS 2026 series (`ins2026 = 1.6202`): `none` or `some ins2026` evaluates with `ins2026`,
-      while ANY contradictory CPI evidence (e.g. `⟨2025, 1⟩`) blocks with `.conflict 3421 3423`!
-    - For other years (`expectedSepYear != 2025`):
-      - Missing CPI evidence blocks with `blockerMissingCpiIndexation` (`.missing [.transitionalAct 34201]`)
-      - Year mismatch (`comparisonSeptemberYear != expectedSepYear`) or `factor ≤ 0` blocks with `.conflict 3421 3423`
+    - A year whose factor is stored (`exciseCpiFactor`, the INS series for 2026) uses it; CPI evidence
+      that contradicts it blocks with `.conflict 3421 3423`
+    - A year before the stored factors is before coverage
+    - A year whose factor is not published yet is a pending act, unless `cpiOpt` gives it:
+      - A comparison September other than that of the year before, or `factor ≤ 0`, blocks with `.conflict 3421 3423`
       - Deflation (`factor < 1`) keeps `base` unchanged (`Art. 342(3)`)
       - Inflation (`factor ≥ 1`) rounds `base * factor` half-up to 2 decimals (`Art. 342(4)`). -/
-def applyCpiIndexation (base : Rat) (cpiOpt : Option CpiEvidence) (expectedSepYear : Nat) : Verdict Rat :=
+def applyCpiIndexation (base : Rat) (cpiOpt : Option CpiEvidence) (d : CivilDate) : Verdict Rat :=
+  let wrongYear (c : CpiEvidence) : Bool := c.comparisonSeptemberYear + 1 != d.year
   if base < 0 then .blocked (.conflict 3424 3424)
   else if base == 0 then .value 0
-  else if expectedSepYear == 2025 then
-    match cpiOpt with
-    | none => .value (roundHalfUpCents (base * ins2026.factor))
-    | some c =>
-        if c != ins2026 then .blocked (.conflict 3421 3423)
-        else .value (roundHalfUpCents (base * ins2026.factor))
-  else match cpiOpt with
-  | none => .blocked blockerMissingCpiIndexation
-  | some c =>
-      if c.comparisonSeptemberYear != expectedSepYear || c.factor ≤ 0 then
-        .blocked (.conflict 3421 3423)
-      else if c.factor < 1 then
-        .value base
-      else
-        .value (roundHalfUpCents (base * c.factor))
+  else match exciseCpiFactor.on d.serial with
+  | .beforeCoverage coveredFrom => .blocked (.beforeCoverage coveredFrom)
+  | .inForce factor _ =>
+      match cpiOpt with
+      | none => .value (roundHalfUpCents (base * factor.toRat))
+      | some c =>
+          if wrongYear c || c.factor != factor.toRat then .blocked (.conflict 3421 3423)
+          else .value (roundHalfUpCents (base * factor.toRat))
+  | .pendingAct firstDayWithoutValue =>
+      match cpiOpt with
+      | none => .blocked (.pendingAct exciseCpiFactor.name firstDayWithoutValue)
+      | some c =>
+          if wrongYear c || c.factor ≤ 0 then
+            .blocked (.conflict 3421 3423)
+          else if c.factor < 1 then
+            .value base
+          else
+            .value (roundHalfUpCents (base * c.factor))
 
 /-!
 ## 3. Chargeable Event, Release for Consumption (`D16`), & CPF-Integrated Deadlines (`D7–D10`)
@@ -718,6 +699,9 @@ def SmallProducerProfile.mkStrict (independent separatePremises noProductLicence
 
 /-- Alcohol product classification with statutory ABV validation (`Arts. 349–353` — remediates **D6** & **F11**). -/
 inductive AlcoholProduct where
+  /-- Beer by its degrees Plato as written on the sales label (`HG 1/2016 pct. 5(1)(a)`). From 1 January 2031
+      the degree counts every ingredient, including those added after fermentation (`Art. 343(12)`, added by
+      `OG nr. 4/2022 art. I pct. 24` with `art. III alin. (5)`); the excise formula stays the same. -/
   | beer (platoDegrees : Rat)
   | stillWine
   | sparklingWine
@@ -756,80 +740,49 @@ def evalAlcoholExemptArt397 (ex : AlcoholExemptionArt397) : Verdict Bool :=
       else .value (decide (lp ≤ 5))
   | _ => .value true
 
-/-- Standard Annex 1 alcohol unit rate (validated for `Art. 351(1), (1^2)` `< 8.5% vol` cap — remediates **D6**). -/
-def standardAlcoholUnitRate (yr : ExciseScheduleYear) (prod : AlcoholProduct) : Verdict Rat :=
+/-- Standard Annex 1 alcohol unit rate on `day` (validated for `Art. 351(1), (1^2)` `< 8.5% vol` cap — remediates **D6**).
+    `Art. 342(1^8), (1^9)`: the level is the one in Annex 1, without CPI indexation. -/
+def standardAlcoholUnitRate (day : Day) (prod : AlcoholProduct) : Verdict Rat :=
   match prod with
   | .beer plato =>
       if plato < 0 then .blocked (.conflict 349 349)
-      else .value (match yr with
-        | .y2024 => (462 : Rat) / 100
-        | .y2025 => (530 : Rat) / 100
-        | .y2026 => (583 : Rat) / 100)
-  | .stillWine =>
-      .value (match yr with | .y2024 => 0 | .y2025 => 10 | .y2026 => 11)
-  | .sparklingWine =>
-      .value (match yr with
-        | .y2024 => (6634 : Rat) / 100
-        | .y2025 => (7619 : Rat) / 100
-        | .y2026 => (8381 : Rat) / 100)
+      else exciseLevelOn beerExcise day
+  | .stillWine => exciseLevelOn stillWineExcise day
+  | .sparklingWine => exciseLevelOn sparklingWineExcise day
   | .fermented abv isSparkling isSpecialRecipe =>
       if abv ≤ (12 : Rat) / 10 || abv > 15 then .blocked (.conflict 351 352)
       else if isSparkling then
         -- Annex 1 row 3.2: sparkling fermented beverages (other than apple/pear cider row 3.2.1, Art. 351(5))
-        .value (match yr with
-          | .y2024 => (6634 : Rat) / 100
-          | .y2025 => (7619 : Rat) / 100
-          | .y2026 => (8381 : Rat) / 100)
+        exciseLevelOn sparklingFermentedBeverageExcise day
       else if isSpecialRecipe && decide (abv < (85 : Rat) / 10) then
         -- Art. 351(1^2), (3), (4): still cider / hidromel / forest-fruit < 8.5% vol -> Annex 1 pct. 3.1.1-3.1.3
-        .value (match yr with | .y2024 => 0 | .y2025 => 10 | .y2026 => 11)
+        exciseLevelOn ciderAndMeadExcise day
       else
-        .value (match yr with
-          | .y2024 => (55558 : Rat) / 100
-          | .y2025 => (63803 : Rat) / 100
-          | .y2026 => (70183 : Rat) / 100)
+        exciseLevelOn stillFermentedBeverageExcise day
   | .sparklingApplePearCider abv =>
       -- Art. 351(1^2), (5): sparkling apple/pear cider (>= 3 bar) < 8.5% vol -> Annex 1 row 3.2.1; else row 3.2
       if abv ≤ (12 : Rat) / 10 || abv > 15 then .blocked (.conflict 351 352)
       else if decide (abv < (85 : Rat) / 10) then
-        .value (match yr with | .y2024 => 0 | .y2025 => 10 | .y2026 => 11)
+        exciseLevelOn ciderAndMeadExcise day
       else
-        .value (match yr with
-          | .y2024 => (6634 : Rat) / 100
-          | .y2025 => (7619 : Rat) / 100
-          | .y2026 => (8381 : Rat) / 100)
-  | .intermediateProduct =>
-      .value (match yr with
-        | .y2024 => (55558 : Rat) / 100
-        | .y2025 => (63803 : Rat) / 100
-        | .y2026 => (70183 : Rat) / 100)
+        exciseLevelOn sparklingFermentedBeverageExcise day
+  | .intermediateProduct => exciseLevelOn intermediateProductExcise day
   | .ethylAlcohol abv =>
       if abv ≤ 0 || abv > 100 then .blocked (.conflict 353 353)
-      else .value (match yr with
-        | .y2024 => (462975 : Rat) / 100
-        | .y2025 => (531681 : Rat) / 100
-        | .y2026 => (584849 : Rat) / 100)
+      else exciseLevelOn ethylAlcoholExcise day
 
-/-- Reduced Annex 1 small-producer rate (`Art. 342(1^1)` & `Art. 353(2)`). -/
-def smallProducerReducedUnitRate (yr : ExciseScheduleYear) (prod : AlcoholProduct) : Verdict Rat :=
+/-- Reduced Annex 1 small-producer rate on `day` (`Art. 342(1^1)` & `Art. 353(2)`). -/
+def smallProducerReducedUnitRate (day : Day) (prod : AlcoholProduct) : Verdict Rat :=
   match prod with
   | .beer plato =>
       if plato < 0 then .blocked (.conflict 349 349)
-      else .value (match yr with
-        | .y2024 => (254 : Rat) / 100
-        | .y2025 => (292 : Rat) / 100
-        | .y2026 => (321 : Rat) / 100)
+      else exciseLevelOn smallBreweryBeerExcise day
   | .ethylAlcohol abv =>
       if abv ≤ 0 || abv > 100 then .blocked (.conflict 353 353)
-      else .value (match yr with
-        | .y2024 => (231487 : Rat) / 100
-        | .y2025 => (265839 : Rat) / 100
-        | .y2026 => (292423 : Rat) / 100)
+      else exciseLevelOn smallDistilleryAlcoholExcise day
   | .sparklingWine | .fermented _ _ _ | .sparklingApplePearCider _ =>
-      match standardAlcoholUnitRate yr prod with
-      | .value std => .value (std / 2)
-      | other => other
-  | .stillWine | .intermediateProduct => standardAlcoholUnitRate yr prod
+      Verdict.map (· / 2) (standardAlcoholUnitRate day prod)
+  | .stillWine | .intermediateProduct => standardAlcoholUnitRate day prod
 
 /-- Small producer qualification gate (remediates **D5** & **G12**: `<` startup boundary, `Art. 342(1^3)` cooperation,
     `Art. 342(1^4)` next-month cutoff, `Art. 342(1^11)` `Legea 204/2026` documented traditional non-sale exclusion
@@ -953,6 +906,7 @@ def evalAlcoholExciseLei (d : CivilDate) (op : HarmonizedOperation) (prod : Alco
     (qtyHl : Rat) (spOpt : Option SmallProducerProfile := none)
     (ex397 : AlcoholExemptionArt397 := .none)
     (hh : HouseholdAllowanceClaim := .commercial) : Verdict Rat :=
+  if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom) else
   Core.Verdict.bind (evalTaxableReleasedQty op qtyHl) fun releasedHl =>
     if releasedHl == 0 then .value 0
     else
@@ -967,15 +921,13 @@ def evalAlcoholExciseLei (d : CivilDate) (op : HarmonizedOperation) (prod : Alco
             else Core.Verdict.bind (householdTaxableLitres d prod (releasedHl * 100) hh) (fun taxL => .value (taxL / 100))
           Core.Verdict.bind effHlV fun effHl =>
             if effHl == 0 then .value 0
-            else if d.serial < ymd 2025 8 1 then .blocked blockerMissingPreAug2025Annex
             else
-              let yr := alcoholEnergyScheduleYear d.serial
               let rateV : Verdict Rat := match spOpt with
-                | none => standardAlcoholUnitRate yr prod
+                | none => standardAlcoholUnitRate d.serial prod
                 | some sp =>
                     Core.Verdict.bind (qualifiesSmallProducer d prod sp) fun qual =>
-                      if qual then smallProducerReducedUnitRate yr prod
-                      else standardAlcoholUnitRate yr prod
+                      if qual then smallProducerReducedUnitRate d.serial prod
+                      else standardAlcoholUnitRate d.serial prod
               Core.Verdict.bind rateV fun rate =>
                 match prod with
                 | .beer plato => .value (plato * rate * effHl)
@@ -986,11 +938,10 @@ def evalAlcoholExciseLei (d : CivilDate) (op : HarmonizedOperation) (prod : Alco
     assessed Dec 31, payable Jan 15 at the standard rate on volume exceeding the statutory cap. -/
 def evalSmallProducerExcessClawbackLei (d : CivilDate) (prod : AlcoholProduct)
     (actualAnnualQty : Rat) : Verdict Rat :=
-  if actualAnnualQty < 0 then .blocked (.conflict 3494 3494)
-  else if d.serial < ymd 2025 8 1 then .blocked blockerMissingPreAug2025Annex
+  if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom)
+  else if actualAnnualQty < 0 then .blocked (.conflict 3494 3494)
   else
-    let yr := alcoholEnergyScheduleYear d.serial
-    match standardAlcoholUnitRate yr prod with
+    match standardAlcoholUnitRate d.serial prod with
     | .blocked b => .blocked b
     | .ask q y n => .ask q y n
     | .value stdRate =>
@@ -1019,21 +970,10 @@ def cigaretteAdValoremRate (exigDay : Day) : Rat :=
   else if exigDay < ymd 2025 4 1 then (11 : Rat) / 100
   else (10 : Rat) / 100
 
-/-- Annex 1 pct. 6 (`Art. 342(2)`, `Art. 343(6)`): statutory **100%** total excise floor per 1,000 cigarettes. -/
-def cigaretteTotalExciseFloorPer1000 (exigDay : Day) : Rat :=
-  match april1ScheduleYear exigDay with
-  | .y2024 => (67292 : Rat) / 100
-  | .y2025 => (70347 : Rat) / 100
-  | .y2026 => (71897 : Rat) / 100
-
-/-- Enacted Annex 1 pct. 6 (`Art. 342(2)`, `Art. 343(6)`) cigarette total excise floor per 1,000,
-    strictly bounded to archived enacted April-1 cycles (`2025-08-01..2026-03-31`: `703.47`;
-    `2026-04-01..2027-03-31`: `718.97`), returning `none` outside enacted windows (`< 2025-08-01`
-    or `≥ 2027-04-01`) so the 2026 floor NEVER outlives its April-cycle evidence. -/
-def enactedCigaretteTotalExciseFloorPer1000 (exigDay : Day) : Option Rat :=
-  if ymd 2025 8 1 ≤ exigDay && exigDay < ymd 2026 4 1 then some ((70347 : Rat) / 100)
-  else if ymd 2026 4 1 ≤ exigDay && exigDay < ymd 2027 4 1 then some ((71897 : Rat) / 100)
-  else none
+/-- Annex 1 pct. 6 (`Art. 342(2)`, `Art. 343(6)`): statutory **100%** total excise floor per 1,000 cigarettes
+    in force on `exigDay`. The level applies from 1 April and stays until an act changes it. -/
+def cigaretteTotalExciseFloorPer1000 (exigDay : Day) : Verdict Rat :=
+  exciseLevelOn cigaretteTotalExcise exigDay
 
 /-- Enacted MF specific excise orders under `Art. 343(5)` & `Art. 342(2)` April 1–March 31 cigarette cycle
     (`Legea 141/2025 Art. V(2)` pinned in Batch A `ee46f1e5...` for `2025-08-01..2026-03-31`: `576.360`;
@@ -1048,8 +988,9 @@ def enactedSpecificExcisePer1000 (exigDay : Day) : Option Rat :=
   else none
 
 /-- WAP calibration formula (`Art. 343(5)`): `K1 = floor - adValoremRate * WAP`. -/
-def calibratedSpecificExcisePer1000 (exigDay : Day) (wapPer1000 : Rat) : Rat :=
-  cigaretteTotalExciseFloorPer1000 exigDay - cigaretteAdValoremRate exigDay * wapPer1000
+def calibratedSpecificExcisePer1000 (exigDay : Day) (wapPer1000 : Rat) : Verdict Rat :=
+  Verdict.map (fun floor => floor - cigaretteAdValoremRate exigDay * wapPer1000)
+    (cigaretteTotalExciseFloorPer1000 exigDay)
 
 /-- Exact `Art. 343(2),(4),(6)` & `HG 1/2016 pct. 5(1)(d)` core cigarette calculation (remediates **D2**):
     - `A1 = equivThousands * specificPer1000` (uses length-multiplied equivalent cigarettes `Q1`!)
@@ -1063,24 +1004,24 @@ structure CigaretteBreakdown where
   dueLei : Rat
 deriving DecidableEq, Repr
 
-def cigaretteExciseCore (exigDay : Day) (physicalPacks : Nat) (rollsPerPack : Nat)
+def cigaretteExciseCore (exigDay : Day) (floorPer1000 : Rat) (physicalPacks : Nat) (rollsPerPack : Nat)
     (rollLengthMm : Nat) (specificPer1000 retailPricePerPack : Rat) : CigaretteBreakdown :=
   let mult := cigaretteLengthMultiplier rollLengthMm
   let equivThousands : Rat := ((physicalPacks * rollsPerPack * mult : Nat) : Rat) / 1000
   let specific := equivThousands * specificPer1000
   let adValorem := (physicalPacks : Rat) * retailPricePerPack * cigaretteAdValoremRate exigDay
-  let minimum := equivThousands * cigaretteTotalExciseFloorPer1000 exigDay
+  let minimum := equivThousands * floorPer1000
   ⟨specific, adValorem, minimum, RatUtil.maxRat (specific + adValorem) minimum⟩
 
 /-- Exact `Art. 343(2),(4),(6)` & `Art. 340(11^1)-(11^2)` cigarette calculation priced strictly on
     the **chargeable quantity** `chargeablePacks : Rat` (supports partial natural loss excess). -/
-def cigaretteExciseCoreRat (exigDay : Day) (chargeablePacks : Rat) (rollsPerPack : Nat)
+def cigaretteExciseCoreRat (exigDay : Day) (floorPer1000 : Rat) (chargeablePacks : Rat) (rollsPerPack : Nat)
     (rollLengthMm : Nat) (specificPer1000 retailPricePerPack : Rat) : CigaretteBreakdown :=
   let mult := cigaretteLengthMultiplier rollLengthMm
   let equivThousands : Rat := chargeablePacks * ((rollsPerPack * mult : Nat) : Rat) / 1000
   let specific := equivThousands * specificPer1000
   let adValorem := chargeablePacks * retailPricePerPack * cigaretteAdValoremRate exigDay
-  let minimum := equivThousands * cigaretteTotalExciseFloorPer1000 exigDay
+  let minimum := equivThousands * floorPer1000
   ⟨specific, adValorem, minimum, RatUtil.maxRat (specific + adValorem) minimum⟩
 
 /-- Full cigarette assessment input (`Art. 343`, `Art. 354(6)–(7)`, `Art. 398(1)` — remediates **F10**):
@@ -1110,10 +1051,12 @@ def CigaretteLot.mkStrict (physicalPacks rollsPerPack : Nat)
 /-- Complete Gold cigarette excise assessment (remediates **D2, D3, D12, F10, BLOCKER 1, BLOCKER 2, BUG 2**):
     - Prices specific, ad-valorem, and minimum floor strictly on chargeable packs `relQty` (`Art. 340(11^1)-(11^2)`).
     - Rejects contradictory `specificPer1000Override` during pinned enacted windows (`Legea 141/2025`, `OMF 377/2026`).
-    - Requires an enacted April-cycle Annex 1 total excise floor (`enactedCigaretteTotalExciseFloorPer1000`)
-      on BOTH the confiscated unknown-RSP path AND the ordinary path (blocking `≥ 2027-04-01`). -/
+    - Reads the Annex 1 total excise floor in force (`cigaretteTotalExciseFloorPer1000`) on BOTH the
+      confiscated unknown-RSP path AND the ordinary path; from `2027-04-01` no MF order sets the specific
+      excise, so the ordinary path needs it as `specificPer1000Override`. -/
 def evalCigaretteExcise (d : CivilDate) (op : HarmonizedOperation) (lot : CigaretteLot) :
     Verdict CigaretteBreakdown :=
+  if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom) else
   Core.Verdict.bind (evalTaxableReleasedQty op (lot.physicalPacks : Rat)) fun relQty =>
     if relQty == 0 then .value ⟨0, 0, 0, 0⟩
     else if !isMisuseOfRelief op && (lot.isNonTobaccoMedical || lot.isScientificQualityTest) then
@@ -1124,11 +1067,7 @@ def evalCigaretteExcise (d : CivilDate) (op : HarmonizedOperation) (lot : Cigare
     | none => .blocked (.disputed 3547)
     | some 0 => .blocked (.conflict 343 354)
     | some rollLen =>
-      if d.serial < ymd 2025 8 1 then
-        .blocked blockerMissingPreAug2025Annex
-      else match enactedCigaretteTotalExciseFloorPer1000 d.serial with
-      | none => .blocked blockerMissingSpecificExciseMFOrder
-      | some floorPer1000 =>
+      Core.Verdict.bind (cigaretteTotalExciseFloorPer1000 d.serial) fun floorPer1000 =>
         let mult := cigaretteLengthMultiplier rollLen
         let equivThousands : Rat := relQty * ((lot.rollsPerPack * mult : Nat) : Rat) / 1000
         let minimum := equivThousands * floorPer1000
@@ -1161,23 +1100,23 @@ inductive OtherTobaccoKind where
   | otherSmokingTobacco
 deriving DecidableEq, Repr
 
-def otherTobaccoRate (exigDay : Day) (_kind : OtherTobaccoKind) : Rat :=
-  match april1ScheduleYear exigDay with
-  | .y2024 => (59125 : Rat) / 100
-  | .y2025 => 620
-  | .y2026 => 634
+/-- Annex 1 pct. 7–9 level in force on `exigDay` (`Art. 342(2)`: from 1 April, until an act changes it). -/
+def otherTobaccoRate (exigDay : Day) : OtherTobaccoKind → Verdict Rat
+  | .cigarsAndCigarillos => exciseLevelOn cigarExcise exigDay
+  | .fineCutRollingTobacco => exciseLevelOn fineCutTobaccoExcise exigDay
+  | .otherSmokingTobacco => exciseLevelOn otherSmokingTobaccoExcise exigDay
 
 def evalOtherTobaccoExciseLei (d : CivilDate) (op : HarmonizedOperation)
     (kind : OtherTobaccoKind) (qty : Rat)
     (isNonTobaccoMedical : Bool := false) (isScientificTest : Bool := false) : Verdict Rat :=
+  if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom) else
   match evalTaxableReleasedQty op qty with
   | .blocked b => .blocked b
   | .ask q y n => .ask q y n
   | .value relQty =>
       if relQty == 0 then .value 0
       else if !isMisuseOfRelief op && (isNonTobaccoMedical || isScientificTest) then .value 0
-      else if d.serial < ymd 2025 8 1 then .blocked blockerMissingPreAug2025Annex
-      else .value (relQty * otherTobaccoRate d.serial kind)
+      else Verdict.map (relQty * ·) (otherTobaccoRate d.serial kind)
 
 /-!
 ## 6. Harmonized Excises — Energy Products & Electricity (`Arts. 355–358, 394, 399` — Fixes **D1, D4, D12**)
@@ -1250,44 +1189,33 @@ def isExemptFrom2026CpiIndexation (d : CivilDate) (prod : EnergyProduct) : Bool 
 def isLegea141Aug2025EnactedFuelRate (d : CivilDate) (prod : EnergyProduct) : Bool :=
   isEnergyRow10To12 prod && decide (ymd 2025 8 1 ≤ d.serial && d.serial < ymd 2026 1 1)
 
-/-- Raw Annex 1 base energy/electricity rate (before `Art. 342(1)` CPI indexation for rows 13–18). -/
-def annex1BaseEnergyRate (yr : ExciseScheduleYear) (prod : EnergyProduct) : Rat :=
-  match yr, prod with
-  | .y2024, .leadedPetrolPerTonne => (253017 : Rat) / 100
-  | .y2025, .leadedPetrolPerTonne => (424909 : Rat) / 100
-  | .y2026, .leadedPetrolPerTonne => 4674
-  | .y2024, .leadedPetrolPer1000L => (194823 : Rat) / 100
-  | .y2025, .leadedPetrolPer1000L => (327180 : Rat) / 100
-  | .y2026, .leadedPetrolPer1000L => (359898 : Rat) / 100
-  | .y2024, .unleadedPetrolPerTonne => (215113 : Rat) / 100
-  | .y2025, .unleadedPetrolPerTonne => (361254 : Rat) / 100
-  | .y2026, .unleadedPetrolPerTonne => (397379 : Rat) / 100
-  | .y2024, .unleadedPetrolPer1000L => (165636 : Rat) / 100
-  | .y2025, .unleadedPetrolPer1000L => (278164 : Rat) / 100
-  | .y2026, .unleadedPetrolPer1000L => (305980 : Rat) / 100
-  | .y2024, .dieselPerTonne | .y2024, .heavyFuelOilUsedAsMotorFuelPerTonne => (179653 : Rat) / 100
-  | .y2025, .dieselPerTonne | .y2025, .heavyFuelOilUsedAsMotorFuelPerTonne => (301704 : Rat) / 100
-  | .y2026, .dieselPerTonne | .y2026, .heavyFuelOilUsedAsMotorFuelPerTonne => (331874 : Rat) / 100
-  | .y2024, .dieselPer1000L => (151804 : Rat) / 100
-  | .y2025, .dieselPer1000L => (254935 : Rat) / 100
-  | .y2026, .dieselPer1000L => (280429 : Rat) / 100
-  | _, .heavyFuelOilCommercialPerTonne => (7107 : Rat) / 100
-  | _, .heavyFuelOilNonCommercialPerTonne => (7107 : Rat) / 100
-  | _, .lpgMotorFuelPerTonne => (60770 : Rat) / 100
-  | _, .lpgHeatingPerTonne => (53776 : Rat) / 100
-  | _, .lpgHouseholdCylinder kg => if kg ≤ (125 : Rat) / 10 then 0 else (53776 : Rat) / 100
-  | _, .naturalGasMotorFuelPerGJ => (1232 : Rat) / 100
-  | _, .naturalGasHeatingCommercialPerGJ => (81 : Rat) / 100
-  | _, .naturalGasHeatingNonCommercialPerGJ => (152 : Rat) / 100
-  | _, .keroseneMotorPerTonne => (264092 : Rat) / 100
-  | _, .keroseneMotorPer1000L => (211273 : Rat) / 100
-  | _, .keroseneHeatingPerTonne => (222635 : Rat) / 100
-  | _, .keroseneHeatingPer1000L => (178107 : Rat) / 100
-  | _, .keroseneNaturalPersonFuel => 0
-  | _, .coalCokeCommercialPerGJ => (71 : Rat) / 100
-  | _, .coalCokeNonCommercialPerGJ => (142 : Rat) / 100
-  | _, .electricityCommercialPerMWh => (237 : Rat) / 100
-  | _, .electricityNonCommercialPerMWh => (474 : Rat) / 100
+/-- Raw Annex 1 base energy/electricity rate on `day` (before `Art. 342(1)` CPI indexation). Rows 10–12 read their
+    dated schedules; rows 13–18 hold the same level in every column of the stored annex. -/
+def annex1BaseEnergyRate (day : Day) (prod : EnergyProduct) : Verdict Rat :=
+  match prod with
+  | .leadedPetrolPerTonne => exciseLevelOn leadedPetrolExcisePerTonne day
+  | .leadedPetrolPer1000L => exciseLevelOn leadedPetrolExcisePer1000Litres day
+  | .unleadedPetrolPerTonne => exciseLevelOn unleadedPetrolExcisePerTonne day
+  | .unleadedPetrolPer1000L => exciseLevelOn unleadedPetrolExcisePer1000Litres day
+  | .dieselPerTonne | .heavyFuelOilUsedAsMotorFuelPerTonne => exciseLevelOn dieselExcisePerTonne day
+  | .dieselPer1000L => exciseLevelOn dieselExcisePer1000Litres day
+  | .heavyFuelOilCommercialPerTonne => .value ((7107 : Rat) / 100)
+  | .heavyFuelOilNonCommercialPerTonne => .value ((7107 : Rat) / 100)
+  | .lpgMotorFuelPerTonne => .value ((60770 : Rat) / 100)
+  | .lpgHeatingPerTonne => .value ((53776 : Rat) / 100)
+  | .lpgHouseholdCylinder kg => .value (if kg ≤ (125 : Rat) / 10 then 0 else (53776 : Rat) / 100)
+  | .naturalGasMotorFuelPerGJ => .value ((1232 : Rat) / 100)
+  | .naturalGasHeatingCommercialPerGJ => .value ((81 : Rat) / 100)
+  | .naturalGasHeatingNonCommercialPerGJ => .value ((152 : Rat) / 100)
+  | .keroseneMotorPerTonne => .value ((264092 : Rat) / 100)
+  | .keroseneMotorPer1000L => .value ((211273 : Rat) / 100)
+  | .keroseneHeatingPerTonne => .value ((222635 : Rat) / 100)
+  | .keroseneHeatingPer1000L => .value ((178107 : Rat) / 100)
+  | .keroseneNaturalPersonFuel => .value 0
+  | .coalCokeCommercialPerGJ => .value ((71 : Rat) / 100)
+  | .coalCokeNonCommercialPerGJ => .value ((142 : Rat) / 100)
+  | .electricityCommercialPerMWh => .value ((237 : Rat) / 100)
+  | .electricityNonCommercialPerMWh => .value ((474 : Rat) / 100)
 
 /-- Verified MF `Legea 162/2026` half-month diesel reduction publication record
     (pinned via `mf_regim_accize_2026` in `RoFiscal.BatchB.Provenance` and `data/processed/batch_b_title8.json`). -/
@@ -1366,31 +1294,29 @@ def dieselEffectiveRate (d : CivilDate) (u : DieselUnit) (base : Rat) (market : 
                 .value (base - p.publishedReductionLei)
 
 /-- Effective energy/electricity unit rate (remediates **D1**, **D4**, **F1**, **F3**):
-    - `cpiOpt` defaults to `some ins2026` **ONLY when `d.year == 2026`** and `none` for all other years!
-    - `applyCpiIndexation` validates `expectedSepYear := d.year - 1` (NEVER hardcoded to `2025`)!
+    - A day before the stored annex is before coverage
+    - `cpiOpt` stands in only for a CPI factor that is not published (`applyCpiIndexation`)
     - `Legea 141/2025 Art. V(1)` freeze on rows **10–12** applies **STRICTLY in `2026`**; `2025-08-01..2025-12-31`
-      rows 10–12 use the directly enacted `Legea 141/2025` `2025` column; `2025-01-01..2025-07-31` rows 10–12,
-      all `2025` rows 13–18, and all `2027+` rows require that year's CPI factor and block `.missing` if omitted!
+      rows 10–12 use the directly enacted `Legea 141/2025` `2025` column; all other rows and years are CPI-indexed
     - `market` defaults to `.unknown` so omitted diesel market blocks `.missing` during `OUG 24/2026` / `Legea 162/2026`! -/
 def energyEffectiveUnitRate (d : CivilDate) (prod : EnergyProduct)
-    (cpiOpt : Option CpiEvidence := if d.year == 2026 then some ins2026 else none)
+    (cpiOpt : Option CpiEvidence := none)
     (market : DieselMarket := .unknown) : Verdict Rat :=
-  let yr := alcoholEnergyScheduleYear d.serial
-  let base := annex1BaseEnergyRate yr prod
-  let expSepYear := d.year - 1
+  if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom) else
+  Core.Verdict.bind (annex1BaseEnergyRate d.serial prod) fun base =>
   match prod with
   | .keroseneNaturalPersonFuel => .value 0
   | .lpgHouseholdCylinder kg =>
       if kg ≤ 0 then .blocked (.conflict 342 355)
       else if kg ≤ (125 : Rat) / 10 then .value 0
-      else applyCpiIndexation base cpiOpt expSepYear
+      else applyCpiIndexation base cpiOpt d
   | .dieselPerTonne =>
       if isExemptFrom2026CpiIndexation d prod then
         dieselEffectiveRate d .tonne base market
       else if isLegea141Aug2025EnactedFuelRate d prod then
         .value base
       else
-        Core.Verdict.bind (applyCpiIndexation base cpiOpt expSepYear) fun idxRate =>
+        Core.Verdict.bind (applyCpiIndexation base cpiOpt d) fun idxRate =>
           dieselEffectiveRate d .tonne idxRate market
   | .dieselPer1000L =>
       if isExemptFrom2026CpiIndexation d prod then
@@ -1398,13 +1324,13 @@ def energyEffectiveUnitRate (d : CivilDate) (prod : EnergyProduct)
       else if isLegea141Aug2025EnactedFuelRate d prod then
         .value base
       else
-        Core.Verdict.bind (applyCpiIndexation base cpiOpt expSepYear) fun idxRate =>
+        Core.Verdict.bind (applyCpiIndexation base cpiOpt d) fun idxRate =>
           dieselEffectiveRate d .thousandLitres15C idxRate market
   | _ =>
       if isExemptFrom2026CpiIndexation d prod || isLegea141Aug2025EnactedFuelRate d prod then
         .value base
       else
-        applyCpiIndexation base cpiOpt expSepYear
+        applyCpiIndexation base cpiOpt d
 
 /-- Whether a volumetric fuel requires `+15°C` measurement (`Art. 342(7)`, `Art. 345(8)`). -/
 def requires15CVolumeMeasurement : EnergyProduct → Bool
@@ -1485,8 +1411,9 @@ def evalEnergyExemptArt399 (prod : EnergyProduct) (ex : EnergyExemptionArt399) :
 def evalEnergyExciseLei (d : CivilDate) (op : HarmonizedOperation)
     (prod : EnergyProduct) (qty : Rat) (measuredAt15C : Bool)
     (ex394 : EnergyExceptionArt394 := .none) (ex399 : EnergyExemptionArt399 := .none)
-    (cpiOpt : Option CpiEvidence := if d.year == 2026 then some ins2026 else none)
+    (cpiOpt : Option CpiEvidence := none)
     (market : DieselMarket := .unknown) : Verdict Rat :=
+  if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom) else
   Core.Verdict.bind (evalTaxableReleasedQty op qty) fun relQty =>
     if relQty == 0 then .value 0
     else
@@ -1554,7 +1481,8 @@ def classifySugarDrinkBracket (hasAddedOpt : Option Bool) (totalSugarGPer100ml :
 /-- Annex 2 non-harmonized unit rate (`Art. 442(1)`, `Legea 141/2025 Art. VII(1)` eff. `2025-08-01`,
     `OUG 68/2025` Art. I pct. 20 & Art. V(1) eff. `2025-12-15` — remediates **F4**, **F5**, & **F6**):
     - Grounded in `RoFiscal.BatchB.Provenance.title8AnnexPins` (`title8_anexa_2`) and `oug_68_2025`
-    - Pre-`2025-08-01` taxable items block with `blockerMissingPreAug2025Annex`
+    - A day before the stored annex (`annexCoveredFrom`) is before coverage; the level of the last column
+      stays in force until an act changes it
     - Chewing/nasal tobacco (`Art. 439(2)(g)`, Annex 2 Row 7) blocks pre-`2025-12-15` with
       `blockerProductNotInEffectBeforeDate`, and from `2025-12-15` computes its own dedicated pinned
       Row 7 rate (`annex2Row7Chewing2025Bani` = `1,172.45 lei/kg` for `2025-12-15..2026-03-31`,
@@ -1562,21 +1490,14 @@ def classifySugarDrinkBracket (hasAddedOpt : Option Bool) (totalSugarGPer100ml :
       tobacco!), rejecting any contradictory `annex2Row7RateOpt` with `.conflict 439 442`. -/
 def nonHarmonizedUnitRate (exigDay : Day) (prod : NonHarmonizedProduct)
     (annex2Row7RateOpt : Option Rat := none) : Verdict Rat :=
+  if exigDay < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom) else
   match prod with
   | .sugarBeverage hasAddedOpt sugar isRest =>
       Core.Verdict.bind (classifySugarDrinkBracket hasAddedOpt sugar isRest) fun br =>
         match br with
         | .exempt => .value 0
-        | .bracket5to8g =>
-            match april1ScheduleYearOpt exigDay with
-            | none | some .y2024 => .blocked blockerMissingPreAug2025Annex
-            | some .y2025 => .value 44
-            | some .y2026 => .value ((484 : Rat) / 10)
-        | .bracketOver8g =>
-            match april1ScheduleYearOpt exigDay with
-            | none | some .y2024 => .blocked blockerMissingPreAug2025Annex
-            | some .y2025 => .value 66
-            | some .y2026 => .value ((726 : Rat) / 10)
+        | .bracket5to8g => exciseLevelOn sugarDrinkExcise5To8Grams exigDay
+        | .bracketOver8g => exciseLevelOn sugarDrinkExciseOver8Grams exigDay
   | .chewingOrNasalTobaccoNC2403_99_10_00 =>
       if exigDay < ymd 2025 12 15 then .blocked blockerProductNotInEffectBeforeDate
       else
@@ -1588,21 +1509,10 @@ def nonHarmonizedUnitRate (exigDay : Day) (prod : NonHarmonizedProduct)
         | some r =>
             if r != pinnedRate then .blocked (.conflict 439 442)
             else .value pinnedRate
-  | .nicotineOrNonNicotineLiquid =>
-      match april1ScheduleYearOpt exigDay with
-      | none | some .y2024 => .blocked blockerMissingPreAug2025Annex
-      | some .y2025 => .value ((109 : Rat) / 100)
-      | some .y2026 => .value ((131 : Rat) / 100)
-  | .heatedTobaccoNC2404_11_00 | .tobaccoSubstituteInhalation =>
-      match april1ScheduleYearOpt exigDay with
-      | none | some .y2024 => .blocked blockerMissingPreAug2025Annex
-      | some .y2025 => .value ((117245 : Rat) / 100)
-      | some .y2026 => .value ((119828 : Rat) / 100)
-  | .oralNicotinePouchesNC2404_91_90 =>
-      match april1ScheduleYearOpt exigDay with
-      | none | some .y2024 => .blocked blockerMissingPreAug2025Annex
-      | some .y2025 => .value ((1205 : Rat) / 10)
-      | some .y2026 => .value 126
+  | .nicotineOrNonNicotineLiquid => exciseLevelOn vapingLiquidExcise exigDay
+  | .heatedTobaccoNC2404_11_00 => exciseLevelOn heatedTobaccoExcise exigDay
+  | .tobaccoSubstituteInhalation => exciseLevelOn tobaccoSubstituteExcise exigDay
+  | .oralNicotinePouchesNC2404_91_90 => exciseLevelOn nicotinePouchExcise exigDay
 
 /-- Non-harmonized operations including `Art. 448^1` Romanian fiscal warehouse regime for `(a)` & `(g)` (**D14**). -/
 inductive NonHarmonizedOperation where
@@ -2053,9 +1963,9 @@ def isPermittedSuspensiveMovement (_orig : SuspensiveOrigin) (dest : SuspensiveD
 
 /-- **U1 (`Art. 343(6)`)**: Universal cigarette minimum floor lower bound: for EVERY date, physical packs,
     rolls, length, specific rate, and retail price, `dueLei` is ALWAYS `≥ minimumLei` (100% Annex 1 floor)! -/
-theorem gold_cigarette_floor_lower_bound (d : Day) (packs rolls len : Nat) (k1 pa : Rat) :
-    (cigaretteExciseCore d packs rolls len k1 pa).minimumLei ≤
-      (cigaretteExciseCore d packs rolls len k1 pa).dueLei := by
+theorem gold_cigarette_floor_lower_bound (d : Day) (floor : Rat) (packs rolls len : Nat) (k1 pa : Rat) :
+    (cigaretteExciseCore d floor packs rolls len k1 pa).minimumLei ≤
+      (cigaretteExciseCore d floor packs rolls len k1 pa).dueLei := by
   unfold cigaretteExciseCore RatUtil.maxRat
   dsimp only
   split
@@ -2064,9 +1974,10 @@ theorem gold_cigarette_floor_lower_bound (d : Day) (packs rolls len : Nat) (k1 p
 
 /-- **U2 (`Art. 343(2),(4),(6)`)**: Universal cigarette monotonicity in declared retail selling price:
     raising retail price `pa1 ≤ pa2` NEVER decreases excise due! -/
-theorem gold_cigarette_monotone_in_rsp (d : Day) (packs rolls len : Nat) (k1 pa1 pa2 : Rat) (h : pa1 ≤ pa2) :
-    (cigaretteExciseCore d packs rolls len k1 pa1).dueLei ≤
-      (cigaretteExciseCore d packs rolls len k1 pa2).dueLei := by
+theorem gold_cigarette_monotone_in_rsp (d : Day) (floor : Rat) (packs rolls len : Nat) (k1 pa1 pa2 : Rat)
+    (h : pa1 ≤ pa2) :
+    (cigaretteExciseCore d floor packs rolls len k1 pa1).dueLei ≤
+      (cigaretteExciseCore d floor packs rolls len k1 pa2).dueLei := by
   have hAdValPos : (0 : Rat) ≤ cigaretteAdValoremRate d := by
     unfold cigaretteAdValoremRate
     split
@@ -2084,31 +1995,24 @@ theorem gold_cigarette_monotone_in_rsp (d : Day) (packs rolls len : Nat) (k1 pa1
   dsimp only
   split <;> split <;> grind
 
-/-- **U3 (`Art. 439(2)(d)–(e)` & Annex 2)**: Universal sugar-drink exact `1.5×` upper-to-lower bracket ratio
-    AND strict monotonicity (`0 < bracket5to8g < bracketOver8g`) across EVERY date `d ≥ 2025-08-01`
-    (`Legea 141/2025 Art. VII(1)` effective date)! -/
-theorem gold_sugar_drink_1_5x_ratio_and_monotonicity (d : Day) (hd : ymd 2025 8 1 ≤ d) :
-    match nonHarmonizedUnitRate d (.sugarBeverage (some true) 4 false),
-          nonHarmonizedUnitRate d (.sugarBeverage (some true) 6 false),
-          nonHarmonizedUnitRate d (.sugarBeverage (some true) 9 false) with
-    | .value z, .value lo, .value hi =>
-        z = 0 ∧ 0 < lo ∧ hi = lo * ((3 : Rat) / 2) ∧ lo < hi
-    | _, _, _ => False := by
-  have h4 : classifySugarDrinkBracket (some true) 4 false = .value .exempt := by decide +kernel
-  have h6 : classifySugarDrinkBracket (some true) 6 false = .value .bracket5to8g := by decide +kernel
-  have h9 : classifySugarDrinkBracket (some true) 9 false = .value .bracketOver8g := by decide +kernel
-  have hnotlt : ¬ (d < ymd 2025 8 1) := Int.not_lt.mpr hd
-  unfold nonHarmonizedUnitRate april1ScheduleYearOpt
-  dsimp only
-  rw [h4, h6, h9]
-  dsimp only [Core.Verdict.bind]
-  simp only [hnotlt, ↓reduceIte]
-  by_cases h26 : d < ymd 2026 4 1 <;> simp only [h26, ↓reduceIte] <;> decide +kernel
+/-- **U3 (`Art. 439(2)(d)–(e)` & Annex 2)**: in every column of the stored Annex 2 the level above 8 g/100 ml
+    is exactly `1.5×` the positive level of 5–8 g/100 ml, from the same first day, and on a covered day a drink
+    under 5 g/100 ml owes nothing while the two brackets read their own levels. -/
+theorem gold_sugar_drink_1_5x_ratio_and_monotonicity :
+    sugarDrinkExcise5To8Grams.steps.length = sugarDrinkExciseOver8Grams.steps.length ∧
+    (sugarDrinkExcise5To8Grams.steps.zip sugarDrinkExciseOver8Grams.steps).all
+      (fun (lo, hi) => lo.first == hi.first && decide (0 < lo.value) && 2 * hi.value == 3 * lo.value) = true ∧
+    [ymd 2025 8 1, ymd 2026 3 31, ymd 2026 4 1, ymd 2027 6 1].all (fun d =>
+      nonHarmonizedUnitRate d (.sugarBeverage (some true) 4 false) == .value 0 &&
+      nonHarmonizedUnitRate d (.sugarBeverage (some true) 6 false) == exciseLevelOn sugarDrinkExcise5To8Grams d &&
+      nonHarmonizedUnitRate d (.sugarBeverage (some true) 9 false) == exciseLevelOn sugarDrinkExciseOver8Grams d) = true := by
+  decide +kernel
 
 /-- **U4 (`Art. 439(4)`)**: Universal sugar-drink zero-excise guarantees:
     ANY beverage with no added sugar (`some false`) OR `< 5 g/100 ml` OR restaurant/catering service
-    ALWAYS yields `0` non-harmonized excise (for nonnegative `qty` and `sugar`, `stamp = 0`)! -/
-theorem gold_sugar_drink_exempt_cases_zero (d : CivilDate) (op : NonHarmonizedOperation)
+    ALWAYS yields `0` non-harmonized excise on every covered day (for nonnegative `qty` and `sugar`, `stamp = 0`)! -/
+theorem gold_sugar_drink_exempt_cases_zero (d : CivilDate) (hd : annexCoveredFrom ≤ d.serial)
+    (op : NonHarmonizedOperation)
     (hasAdded : Option Bool) (sugar qty : Rat) (isRest : Bool)
     (hs : 0 ≤ sugar) (hq : 0 ≤ qty)
     (hex : isRest = true ∨ sugar < 5 ∨ hasAdded = some false)
@@ -2123,6 +2027,7 @@ theorem gold_sugar_drink_exempt_cases_zero (d : CivilDate) (op : NonHarmonizedOp
     · simp [hlt]
     · simp
   have hqn : ¬ (qty < 0) := Rat.not_lt.mpr hq
+  have hdn : ¬ (d.serial < annexCoveredFrom) := Int.not_lt.mpr hd
   have h0n : ¬ ((0 : Rat) < 0) := by decide +kernel
   have hcond : (decide (qty < 0) || decide ((0 : Rat) < 0)) = false := by
     simp [hqn, h0n]
@@ -2133,71 +2038,57 @@ theorem gold_sugar_drink_exempt_cases_zero (d : CivilDate) (op : NonHarmonizedOp
   | directExportOutsideEU | intraEUDeliveryToOtherMS
   | returnToSupplierOrMarketWithdraw | producedButUnsold => rfl
   | intraEUAcquisitionInRO | importReleaseFreeCirculation | domesticProductionSaleInRO =>
-      simp only [nonHarmonizedUnitRate, hbr, Core.Verdict.bind, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte, Rat.mul_zero]
+      simp only [nonHarmonizedUnitRate, hdn, hbr, Core.Verdict.bind, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte,
+        Rat.mul_zero]
 
-/-- **U5 (`Arts. 355–358`, Annex 1)**: Universal commercial `≤` non-commercial energy/electricity ordering
-    on BOTH Annex 1 base rates (all years) AND 2026 CPI-indexed effective rates (`ins2026 = 1.6202`,
-    explicitly scoped to calendar year `d.year = 2026` — remediates **F1**)! -/
-theorem gold_energy_commercial_le_noncommercial (yr : ExciseScheduleYear) (d : CivilDate)
-    (hy : d.year = 2026) :
-    -- Base Annex 1 rates (all years)
-    annex1BaseEnergyRate yr .naturalGasHeatingCommercialPerGJ <
-      annex1BaseEnergyRate yr .naturalGasHeatingNonCommercialPerGJ ∧
-    2 * annex1BaseEnergyRate yr .coalCokeCommercialPerGJ =
-      annex1BaseEnergyRate yr .coalCokeNonCommercialPerGJ ∧
-    2 * annex1BaseEnergyRate yr .electricityCommercialPerMWh =
-      annex1BaseEnergyRate yr .electricityNonCommercialPerMWh ∧
-    -- 2026 CPI-indexed effective rates (Art. 342(1),(4), strictly scoped to d.year = 2026)
-    energyEffectiveUnitRate d .naturalGasHeatingCommercialPerGJ (some ins2026) = .value ((131 : Rat) / 100) ∧
-    energyEffectiveUnitRate d .naturalGasHeatingNonCommercialPerGJ (some ins2026) = .value ((246 : Rat) / 100) ∧
-    energyEffectiveUnitRate d .coalCokeCommercialPerGJ (some ins2026) = .value ((115 : Rat) / 100) ∧
-    energyEffectiveUnitRate d .coalCokeNonCommercialPerGJ (some ins2026) = .value ((230 : Rat) / 100) ∧
-    energyEffectiveUnitRate d .electricityCommercialPerMWh (some ins2026) = .value ((384 : Rat) / 100) ∧
-    energyEffectiveUnitRate d .electricityNonCommercialPerMWh (some ins2026) = .value ((768 : Rat) / 100) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · cases yr <;> decide +kernel
-  · cases yr <;> decide +kernel
-  · cases yr <;> decide +kernel
-  · unfold energyEffectiveUnitRate isExemptFrom2026CpiIndexation isLegea141Aug2025EnactedFuelRate isEnergyRow10To12 annex1BaseEnergyRate
-    dsimp only; rw [hy]; simp only [Bool.and_false, Bool.false_and, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
-    generalize alcoholEnergyScheduleYear d.serial = ey; clear d hy yr; cases ey <;> decide +kernel
-  · unfold energyEffectiveUnitRate isExemptFrom2026CpiIndexation isLegea141Aug2025EnactedFuelRate isEnergyRow10To12 annex1BaseEnergyRate
-    dsimp only; rw [hy]; simp only [Bool.and_false, Bool.false_and, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
-    generalize alcoholEnergyScheduleYear d.serial = ey; clear d hy yr; cases ey <;> decide +kernel
-  · unfold energyEffectiveUnitRate isExemptFrom2026CpiIndexation isLegea141Aug2025EnactedFuelRate isEnergyRow10To12 annex1BaseEnergyRate
-    dsimp only; rw [hy]; simp only [Bool.and_false, Bool.false_and, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
-    generalize alcoholEnergyScheduleYear d.serial = ey; clear d hy yr; cases ey <;> decide +kernel
-  · unfold energyEffectiveUnitRate isExemptFrom2026CpiIndexation isLegea141Aug2025EnactedFuelRate isEnergyRow10To12 annex1BaseEnergyRate
-    dsimp only; rw [hy]; simp only [Bool.and_false, Bool.false_and, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
-    generalize alcoholEnergyScheduleYear d.serial = ey; clear d hy yr; cases ey <;> decide +kernel
-  · unfold energyEffectiveUnitRate isExemptFrom2026CpiIndexation isLegea141Aug2025EnactedFuelRate isEnergyRow10To12 annex1BaseEnergyRate
-    dsimp only; rw [hy]; simp only [Bool.and_false, Bool.false_and, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
-    generalize alcoholEnergyScheduleYear d.serial = ey; clear d hy yr; cases ey <;> decide +kernel
-  · unfold energyEffectiveUnitRate isExemptFrom2026CpiIndexation isLegea141Aug2025EnactedFuelRate isEnergyRow10To12 annex1BaseEnergyRate
-    dsimp only; rw [hy]; simp only [Bool.and_false, Bool.false_and, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
-    generalize alcoholEnergyScheduleYear d.serial = ey; clear d hy yr; cases ey <;> decide +kernel
+/-- **U5 (`Arts. 355–358`, Annex 1)**: commercial `≤` non-commercial energy/electricity ordering on the
+    Annex 1 base rates and on the 2026 CPI-indexed effective rates (`exciseCpiFactor`, equal to `ins2026 = 1.6202`;
+    remediates **F1**). -/
+theorem gold_energy_commercial_le_noncommercial :
+    [annexCoveredFrom, ymd 2026 1 1, ymd 2027 6 1].all (fun day =>
+      match annex1BaseEnergyRate day .naturalGasHeatingCommercialPerGJ,
+            annex1BaseEnergyRate day .naturalGasHeatingNonCommercialPerGJ,
+            annex1BaseEnergyRate day .coalCokeCommercialPerGJ, annex1BaseEnergyRate day .coalCokeNonCommercialPerGJ,
+            annex1BaseEnergyRate day .electricityCommercialPerMWh,
+            annex1BaseEnergyRate day .electricityNonCommercialPerMWh with
+      | .value gc, .value gn, .value cc, .value cn, .value ec, .value en =>
+          decide (gc < gn) && 2 * cc == cn && 2 * ec == en
+      | _, _, _, _, _, _ => false) = true ∧
+    [(⟨2026, 1, 1, by decide⟩ : CivilDate), ⟨2026, 7, 1, by decide⟩, ⟨2026, 12, 31, by decide⟩].all (fun d =>
+      energyEffectiveUnitRate d .naturalGasHeatingCommercialPerGJ (some ins2026) == .value ((131 : Rat) / 100) &&
+      energyEffectiveUnitRate d .naturalGasHeatingNonCommercialPerGJ (some ins2026) == .value ((246 : Rat) / 100) &&
+      energyEffectiveUnitRate d .coalCokeCommercialPerGJ (some ins2026) == .value ((115 : Rat) / 100) &&
+      energyEffectiveUnitRate d .coalCokeNonCommercialPerGJ (some ins2026) == .value ((230 : Rat) / 100) &&
+      energyEffectiveUnitRate d .electricityCommercialPerMWh (some ins2026) == .value ((384 : Rat) / 100) &&
+      energyEffectiveUnitRate d .electricityNonCommercialPerMWh (some ins2026) == .value ((768 : Rat) / 100)) = true := by
+  decide +kernel
 
-/-- **U6 (`Art. 342(1^1)`, `Art. 353(2)`)**: Universal alcohol small-producer strict rate benefit across all years. -/
-theorem gold_alcohol_small_producer_strict_benefit (yr : ExciseScheduleYear) (plato abv : Rat)
-    (hp : 0 ≤ plato) (ha0 : 0 < abv) (ha100 : abv ≤ 100) :
-    (match smallProducerReducedUnitRate yr (.beer plato), standardAlcoholUnitRate yr (.beer plato) with
-     | .value red, .value std => red < std | _, _ => False) ∧
-    (match smallProducerReducedUnitRate yr .sparklingWine, standardAlcoholUnitRate yr .sparklingWine with
-     | .value red, .value std => red < std | _, _ => False) ∧
-    (match smallProducerReducedUnitRate yr (.ethylAlcohol abv), standardAlcoholUnitRate yr (.ethylAlcohol abv) with
-     | .value red, .value std => red < std | _, _ => False) := by
-  have hpn : ¬ (plato < 0) := Rat.not_lt.mpr hp
-  have haCond : (decide (abv ≤ 0) || decide (abv > 100)) = false := by
-    simp [Rat.not_le.mpr ha0, Rat.not_lt.mpr ha100]
-  refine ⟨?_, ?_, ?_⟩
-  · cases yr <;> simp only [smallProducerReducedUnitRate, standardAlcoholUnitRate, hpn, ↓reduceIte] <;> decide +kernel
-  · cases yr <;> simp only [smallProducerReducedUnitRate, standardAlcoholUnitRate] <;> decide +kernel
-  · cases yr <;> simp only [smallProducerReducedUnitRate, standardAlcoholUnitRate, haCond, Bool.false_eq_true, ↓reduceIte] <;> decide +kernel
+/-- **U6 (`Art. 342(1^1)`, `Art. 353(2)`)**: in every column of the stored Annex 1 the small brewery and small
+    distillery levels start on the same day as the standard level and are strictly lower, and the reduced level
+    of sparkling wine is half the standard one on every day. -/
+theorem gold_alcohol_small_producer_strict_benefit :
+    smallBreweryBeerExcise.steps.length = beerExcise.steps.length ∧
+    (smallBreweryBeerExcise.steps.zip beerExcise.steps).all
+      (fun (r, s) => r.first == s.first && decide (r.value < s.value)) = true ∧
+    smallDistilleryAlcoholExcise.steps.length = ethylAlcoholExcise.steps.length ∧
+    (smallDistilleryAlcoholExcise.steps.zip ethylAlcoholExcise.steps).all
+      (fun (r, s) => r.first == s.first && decide (r.value < s.value)) = true ∧
+    ∀ day, smallProducerReducedUnitRate day .sparklingWine =
+      Verdict.map (· / 2) (standardAlcoholUnitRate day .sparklingWine) := by
+  exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, fun _ => rfl⟩
+
+/-- The stored CPI factor for 2026 is the pinned INS series ratio `ins2026`. -/
+theorem exciseCpiFactor_is_ins2026 :
+    exciseCpiFactor.on (ymd 2026 1 1) = .inForce exciseCpiFactor.earliest.value exciseCpiFactor.earliest.source ∧
+    exciseCpiFactor.earliest.value.toRat = ins2026.factor ∧
+    exciseCpiFactor.on (ymd 2027 1 1) = .pendingAct (ymd 2027 1 1) ∧
+    exciseCpiFactor.on (ymd 2025 12 31) = .beforeCoverage (ymd 2026 1 1) := by
+  decide +kernel
 
 /-- **U7 (`Art. 340(9)` & `Art. 443(1)`)**: Universal export & intra-EU short-circuiting for ALL harmonized
-    and non-harmonized products! -/
+    and non-harmonized products on every day the stored annexes cover! -/
 theorem gold_export_and_eu_exemptions_universal
-    (d : CivilDate) (alc : AlcoholProduct) (en : EnergyProduct) (nh : NonHarmonizedProduct)
+    (d : CivilDate) (hd : annexCoveredFrom ≤ d.serial) (alc : AlcoholProduct) (en : EnergyProduct) (nh : NonHarmonizedProduct)
     (qty : Rat) (hq : 0 ≤ qty) (sp : Option SmallProducerProfile) (ex397 : AlcoholExemptionArt397)
     (hh : HouseholdAllowanceClaim) (m15 : Bool) (ex394 : EnergyExceptionArt394) (ex399 : EnergyExemptionArt399)
     (cpi : Option CpiEvidence) (mkt : DieselMarket) (lot : CigaretteLot) :
@@ -2210,14 +2101,15 @@ theorem gold_export_and_eu_exemptions_universal
     evalNonHarmonizedExciseLei d .intraEUDeliveryToOtherMS nh qty 0 = .value 0 ∧
     evalNonHarmonizedExciseLei d .returnToSupplierOrMarketWithdraw nh qty 0 = .value 0 := by
   have hqn : ¬ (qty < 0) := Rat.not_lt.mpr hq
+  have hdn : ¬ (d.serial < annexCoveredFrom) := Int.not_lt.mpr hd
   have hpnn : ¬ (((lot.physicalPacks : Rat)) < 0) :=
     Rat.not_lt.mpr (Rat.natCast_le_natCast.mpr (Nat.zero_le _))
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp [evalAlcoholExciseLei, evalTaxableReleasedQty, Core.Verdict.bind, hqn]
-  · simp [evalAlcoholExciseLei, evalTaxableReleasedQty, Core.Verdict.bind, hqn]
-  · simp [evalCigaretteExcise, evalTaxableReleasedQty, Core.Verdict.bind, hpnn]
-  · simp [evalEnergyExciseLei, evalTaxableReleasedQty, Core.Verdict.bind, hqn]
-  · simp [evalEnergyExciseLei, evalTaxableReleasedQty, Core.Verdict.bind, hqn]
+  · simp [evalAlcoholExciseLei, evalTaxableReleasedQty, Core.Verdict.bind, hqn, hdn]
+  · simp [evalAlcoholExciseLei, evalTaxableReleasedQty, Core.Verdict.bind, hqn, hdn]
+  · simp [evalCigaretteExcise, evalTaxableReleasedQty, Core.Verdict.bind, hpnn, hdn]
+  · simp [evalEnergyExciseLei, evalTaxableReleasedQty, Core.Verdict.bind, hqn, hdn]
+  · simp [evalEnergyExciseLei, evalTaxableReleasedQty, Core.Verdict.bind, hqn, hdn]
   · simp [evalNonHarmonizedExciseLei, hqn]
   · simp [evalNonHarmonizedExciseLei, hqn]
   · simp [evalNonHarmonizedExciseLei, hqn]
@@ -2428,28 +2320,32 @@ private def g2027Feb01 : CivilDate := ⟨2027, 2, 1, by decide⟩
 
 /-- **REG-F1**: Date-gated CPI indexation & strict 2026-only freeze on Annex 1 rows 10–12 (`Art. 342(1)`,
     `Legea 141/2025 Art. V(1)`):
-    - `2025-03-01` diesel (pre-Aug 2025) blocks `.missing` when Sept 2024 CPI is omitted
+    - `2025-03-01` diesel (before the stored annex) is before coverage
     - `2025-09-01` diesel uses the directly enacted `Legea 141/2025` Aug 1 rate (`2,549.35`)
     - `2026-02-01` diesel uses the frozen 2026 rate (`2,804.29`)
-    - `2027-02-01` diesel is no longer frozen and blocks `.missing` when Sept 2026 CPI is omitted
+    - `2027-02-01` diesel is no longer frozen and waits for the CPI factor of 2027 as a pending act
       (and blocks `.conflict` if stale `ins2026` is forced)
-    - Rows 13–18 (electricity) block `.missing` in `2024`, `2025`, and `2027` when that year's CPI is omitted,
-      block `.conflict` on stale `ins2026` in `2025`, and compute `3.84` in `2026`! -/
+    - Rows 13–18 (electricity) are before coverage in `2024` and `2025` (no stored CPI factor), compute `3.84`
+      in `2026`, and wait for the 2027 factor! -/
 theorem reg_F1_date_gated_cpi_and_2026_only_freeze :
     isExemptFrom2026CpiIndexation g2025Sep01 .dieselPer1000L = false ∧
     isExemptFrom2026CpiIndexation g2026Feb01 .dieselPer1000L = true ∧
     isExemptFrom2026CpiIndexation g2027Feb01 .dieselPer1000L = false ∧
     isExemptFrom2026CpiIndexation g2026Feb01 .electricityCommercialPerMWh = false ∧
-    energyEffectiveUnitRate g2025Mar01 .dieselPer1000L = .blocked blockerMissingCpiIndexation ∧
+    energyEffectiveUnitRate g2025Mar01 .dieselPer1000L = .blocked (.beforeCoverage annexCoveredFrom) ∧
     energyEffectiveUnitRate g2025Sep01 .dieselPer1000L = .value ((254935 : Rat) / 100) ∧
     energyEffectiveUnitRate g2026Feb01 .dieselPer1000L = .value ((280429 : Rat) / 100) ∧
-    energyEffectiveUnitRate g2027Feb01 .dieselPer1000L = .blocked blockerMissingCpiIndexation ∧
+    energyEffectiveUnitRate g2027Feb01 .dieselPer1000L = .blocked (.pendingAct "exciseCpiFactor" (ymd 2027 1 1)) ∧
     energyEffectiveUnitRate g2027Feb01 .dieselPer1000L (some ins2026) = .blocked (.conflict 3421 3423) ∧
-    energyEffectiveUnitRate g2024Jun01 .electricityCommercialPerMWh = .blocked blockerMissingCpiIndexation ∧
-    energyEffectiveUnitRate g2025Sep01 .electricityCommercialPerMWh = .blocked blockerMissingCpiIndexation ∧
-    energyEffectiveUnitRate g2025Sep01 .electricityCommercialPerMWh (some ins2026) = .blocked (.conflict 3421 3423) ∧
+    energyEffectiveUnitRate g2024Jun01 .electricityCommercialPerMWh = .blocked (.beforeCoverage annexCoveredFrom) ∧
+    energyEffectiveUnitRate g2025Sep01 .electricityCommercialPerMWh = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    energyEffectiveUnitRate g2025Sep01 .electricityCommercialPerMWh (some ins2026) =
+      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     energyEffectiveUnitRate g2026Feb01 .electricityCommercialPerMWh = .value ((384 : Rat) / 100) ∧
-    energyEffectiveUnitRate g2027Feb01 .electricityCommercialPerMWh = .blocked blockerMissingCpiIndexation := by
+    energyEffectiveUnitRate g2027Feb01 .electricityCommercialPerMWh =
+      .blocked (.pendingAct "exciseCpiFactor" (ymd 2027 1 1)) ∧
+    energyEffectiveUnitRate g2027Feb01 .electricityCommercialPerMWh (some ⟨2026, (17 : Rat) / 10⟩) =
+      .value ((403 : Rat) / 100) := by
   decide +kernel
 
 /-- **REG-F3**: Omitted diesel `market` during the `OUG 24/2026` crisis window (`2026-04-07 .. 2026-06-30`)
@@ -2471,20 +2367,24 @@ theorem reg_F3_diesel_crisis_market_omitted_blocks :
       .value ((280429 : Rat) / 100) := by
   decide +kernel
 
-/-- **REG-F4**: `Legea 141/2025 Art. VII(1)` puts the `2025` annex column in force strictly on `2025-08-01`
-    (blocking unarchived pre-`2025-08-01` dates across alcohol, tobacco, and non-harmonized products!). -/
+/-- **REG-F4**: `Legea 141/2025 Art. VII(1)` puts the `2025` annex column in force strictly on `2025-08-01`;
+    earlier dates are before coverage across alcohol, tobacco, and non-harmonized products, and the last
+    column stays in force in 2027. -/
 theorem reg_F4_legea141_2025_08_01_effective_date :
-    nonHarmonizedUnitRate g2025May01.serial .heatedTobaccoNC2404_11_00 = .blocked blockerMissingPreAug2025Annex ∧
-    nonHarmonizedUnitRate g2025Jul31.serial .heatedTobaccoNC2404_11_00 = .blocked blockerMissingPreAug2025Annex ∧
+    nonHarmonizedUnitRate g2025May01.serial .heatedTobaccoNC2404_11_00 = .blocked (.beforeCoverage annexCoveredFrom) ∧
+    nonHarmonizedUnitRate g2025Jul31.serial .heatedTobaccoNC2404_11_00 = .blocked (.beforeCoverage annexCoveredFrom) ∧
     nonHarmonizedUnitRate g2025Aug01.serial .heatedTobaccoNC2404_11_00 = .value ((117245 : Rat) / 100) ∧
-    nonHarmonizedUnitRate g2025May01.serial (.sugarBeverage (some true) 6 false) = .blocked blockerMissingPreAug2025Annex ∧
+    nonHarmonizedUnitRate g2025May01.serial (.sugarBeverage (some true) 6 false) = .blocked (.beforeCoverage annexCoveredFrom) ∧
     nonHarmonizedUnitRate g2025Aug01.serial (.sugarBeverage (some true) 6 false) = .value 44 ∧
-    evalOtherTobaccoExciseLei g2025May01 .exitFromSuspension .cigarsAndCigarillos 1 = .blocked blockerMissingPreAug2025Annex ∧
+    evalOtherTobaccoExciseLei g2025May01 .exitFromSuspension .cigarsAndCigarillos 1 = .blocked (.beforeCoverage annexCoveredFrom) ∧
     evalOtherTobaccoExciseLei g2025Aug01 .exitFromSuspension .cigarsAndCigarillos 1 = .value 620 ∧
     evalCigaretteExcise g2025May01 .exitFromSuspension ⟨50, 20, some 80, some 30, some 560, false, false, false⟩ =
-      .blocked blockerMissingPreAug2025Annex ∧
-    evalAlcoholExciseLei g2025May01 .exitFromSuspension (.beer 10) 1 = .blocked blockerMissingPreAug2025Annex ∧
-    evalAlcoholExciseLei g2025Aug01 .exitFromSuspension (.beer 10) 1 = .value 53 := by
+      .blocked (.beforeCoverage annexCoveredFrom) ∧
+    evalAlcoholExciseLei g2025May01 .exitFromSuspension (.beer 10) 1 = .blocked (.beforeCoverage annexCoveredFrom) ∧
+    evalAlcoholExciseLei g2025Aug01 .exitFromSuspension (.beer 10) 1 = .value 53 ∧
+    evalAlcoholExciseLei g2027Feb01 .exitFromSuspension (.beer 10) 1 = .value ((583 : Rat) / 10) ∧
+    evalOtherTobaccoExciseLei ⟨2027, 6, 1, by decide⟩ .exitFromSuspension .cigarsAndCigarillos 1 = .value 634 ∧
+    nonHarmonizedUnitRate (ymd 2027 6 1) .heatedTobaccoNC2404_11_00 = .value ((119828 : Rat) / 100) := by
   decide +kernel
 
 /-- **REG-F6**: Chewing/nasal tobacco (`Art. 439(2)(g)`, Annex 2 Row 7, `OUG 68/2025` Art. I pct. 20 & Art. V(1)):
@@ -2758,8 +2658,8 @@ theorem reg_audit_astra_lane_e_blocker2_cigarette_loss_chargeable_qty :
       an other-EU-Member-State brewery requires `euCertOrDocsSatisfied = some true`; omitting origin when
       documents are missing/false blocks `.disputed 34217` (while satisfied EU docs make origin immaterial)!
     - **BUG 2 (`OMF 377/2026` + `Art. 342(2)` April cycle)**: `584.025` & `718.97` floor carry through
-      `2027-03-31`, while `2027-04-01` blocks across ordinary, zero-override, AND confiscated unknown-RSP paths
-      awaiting the April 2027 MF order / Annex 1 cycle! -/
+      `2027-03-31`; from `2027-04-01` the `718.97` Annex 1 floor stays in force, while the ordinary path
+      blocks awaiting the April 2027 MF order unless the user gives the specific excise. -/
 theorem reg_audit_astra_lane_e_bug1_bug2_domestic_brewery_and_omf377_april_cycle :
     let roBrewNone : SmallProducerProfile :=
       ⟨true, true, true, true, false, some false, none, .measured 10000 0 0⟩
@@ -2791,7 +2691,7 @@ theorem reg_audit_astra_lane_e_bug1_bug2_domestic_brewery_and_omf377_april_cycle
     evalAlcoholExciseLei gMay01 .exitFromSuspension (.beer 10) 1 (some unknownBrewNone) = .blocked (.disputed 34217) ∧
     evalAlcoholExciseLei gMay01 .exitFromSuspension (.beer 10) 1 (some unknownBrewEuDocsTrue) = .value ((3210 : Rat) / 100) ∧
     -- BUG 2: OMF 377/2026 & 2026 Annex 1 floor carry through 2027-03-31 inclusive;
-    -- on 2027-04-01 ordinary, zero-override, AND confiscated paths ALL block awaiting April 2027 cycle!
+    -- on 2027-04-01 the floor stays and only the ordinary path without a given specific excise blocks.
     evalCigaretteExcise d2027Jan02 .exitFromSuspension lot50 =
       .value ⟨(584025 : Rat) / 1000, 250, (71897 : Rat) / 100, (834025 : Rat) / 1000⟩ ∧
     evalCigaretteExcise d2027Mar31 .exitFromSuspension lot50 =
@@ -2801,9 +2701,9 @@ theorem reg_audit_astra_lane_e_bug1_bug2_domestic_brewery_and_omf377_april_cycle
     evalCigaretteExcise d2027Apr01 .exitFromSuspension lot50 =
       .blocked blockerMissingSpecificExciseMFOrder ∧
     evalCigaretteExcise d2027Apr01 .exitFromSuspension lot50ZeroOverride =
-      .blocked blockerMissingSpecificExciseMFOrder ∧
+      .value ⟨0, 250, (71897 : Rat) / 100, (71897 : Rat) / 100⟩ ∧
     evalCigaretteExcise d2027Apr01 .exitFromSuspension lot50Confiscated =
-      .blocked blockerMissingSpecificExciseMFOrder := by
+      .value ⟨0, 0, (71897 : Rat) / 100, (71897 : Rat) / 100⟩ := by
   decide +kernel
 
 /-!

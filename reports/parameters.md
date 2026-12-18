@@ -97,6 +97,254 @@ No value is published from 2027-01-01. / Nicio valoare publicată începând cu 
 
 No value is published from 2026-12-31. / Nicio valoare publicată începând cu 2026-12-31.
 
+## Excise
+
+### Excise on beer, per hl and degree Plato / Acciza la bere, pe hl și grad Plato
+
+`beerExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 5.30 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 1 | `legea_141_2025` |
+| 2026-01-01 | 5.83 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^8), anexa nr. 1 pct. 1 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on beer of a small independent brewery, per hl and degree Plato / Acciza la berea micilor producători independenți, pe hl și grad Plato
+
+`smallBreweryBeerExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 2.92 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 1.1 | `legea_141_2025` |
+| 2026-01-01 | 3.21 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^8), anexa nr. 1 pct. 1.1 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on still wine, per hl / Acciza la vinuri liniștite, pe hl
+
+`stillWineExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 10 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 2.1 | `legea_141_2025` |
+| 2026-01-01 | 11 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 2.1 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on sparkling wine, per hl / Acciza la vinuri spumoase, pe hl
+
+`sparklingWineExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 76.19 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 2.2 | `legea_141_2025` |
+| 2026-01-01 | 83.81 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 2.2 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on still fermented beverages other than beer and wine, per hl / Acciza la băuturi fermentate liniștite, altele decât bere și vinuri, pe hl
+
+`stillFermentedBeverageExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 638.03 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 3.1 | `legea_141_2025` |
+| 2026-01-01 | 701.83 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 3.1 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on cider, perry, mead and forest fruit beverages of rows 3.1.1 to 3.1.3 and 3.2.1, per hl / Acciza la cidru, hidromel și băuturi din fructe de pădure de la pct. 3.1.1-3.1.3 și 3.2.1, pe hl
+
+`ciderAndMeadExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 10 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 3.1.1-3.1.3 și 3.2.1 | `legea_141_2025` |
+| 2026-01-01 | 11 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 3.1.1-3.1.3 și 3.2.1 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on sparkling fermented beverages other than beer and wine, per hl / Acciza la băuturi fermentate spumoase, altele decât bere și vinuri, pe hl
+
+`sparklingFermentedBeverageExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 76.19 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 3.2 | `legea_141_2025` |
+| 2026-01-01 | 83.81 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 3.2 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on intermediate products, per hl / Acciza la produse intermediare, pe hl
+
+`intermediateProductExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 638.03 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 4 | `legea_141_2025` |
+| 2026-01-01 | 701.83 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 4 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on ethyl alcohol, per hl of pure alcohol / Acciza la alcool etilic, pe hl de alcool pur
+
+`ethylAlcoholExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 5316.81 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 5 | `legea_141_2025` |
+| 2026-01-01 | 5848.49 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 5 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on ethyl alcohol of a small distillery, per hl of pure alcohol / Acciza la alcoolul etilic produs de micile distilerii, pe hl de alcool pur
+
+`smallDistilleryAlcoholExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 2658.39 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 5.1 | `legea_141_2025` |
+| 2026-01-01 | 2924.23 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 5.1 | `legea_141_2025`, `fiscal_code_official` |
+
+### Total excise on cigarettes, per 1,000 cigarettes / Acciza totală la țigarete, pe 1.000 de țigarete
+
+`cigaretteTotalExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 703.47 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 6 | `legea_141_2025` |
+| 2026-04-01 | 718.97 lei | Legea nr. 227/2015 | art. 342 alin. (2), anexa nr. 1 pct. 6 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on cigars and cigarillos, per 1,000 pieces / Acciza la țigări și țigări de foi, pe 1.000 de bucăți
+
+`cigarExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 620.00 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 7 | `legea_141_2025` |
+| 2026-04-01 | 634.00 lei | Legea nr. 227/2015 | art. 342 alin. (2), anexa nr. 1 pct. 7 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on fine-cut tobacco for rolling, per kg / Acciza la tutunul de fumat fin tăiat, pe kg
+
+`fineCutTobaccoExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 620.00 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 8 | `legea_141_2025` |
+| 2026-04-01 | 634.00 lei | Legea nr. 227/2015 | art. 342 alin. (2), anexa nr. 1 pct. 8 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on other smoking tobacco, per kg / Acciza la alte tutunuri de fumat, pe kg
+
+`otherSmokingTobaccoExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 620.00 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 9 | `legea_141_2025` |
+| 2026-04-01 | 634.00 lei | Legea nr. 227/2015 | art. 342 alin. (2), anexa nr. 1 pct. 9 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on leaded petrol, per tonne / Acciza la benzina cu plumb, pe tonă
+
+`leadedPetrolExcisePerTonne`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 4249.09 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 10 | `legea_141_2025` |
+| 2026-01-01 | 4674.00 lei | Legea nr. 227/2015 | art. 342 alin. (1), anexa nr. 1 pct. 10 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on leaded petrol, per 1,000 litres / Acciza la benzina cu plumb, pe 1.000 de litri
+
+`leadedPetrolExcisePer1000Litres`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 3271.80 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 10 | `legea_141_2025` |
+| 2026-01-01 | 3598.98 lei | Legea nr. 227/2015 | art. 342 alin. (1), anexa nr. 1 pct. 10 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on unleaded petrol, per tonne / Acciza la benzina fără plumb, pe tonă
+
+`unleadedPetrolExcisePerTonne`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 3612.54 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 11 | `legea_141_2025` |
+| 2026-01-01 | 3973.79 lei | Legea nr. 227/2015 | art. 342 alin. (1), anexa nr. 1 pct. 11 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on unleaded petrol, per 1,000 litres / Acciza la benzina fără plumb, pe 1.000 de litri
+
+`unleadedPetrolExcisePer1000Litres`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 2781.64 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 11 | `legea_141_2025` |
+| 2026-01-01 | 3059.80 lei | Legea nr. 227/2015 | art. 342 alin. (1), anexa nr. 1 pct. 11 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on diesel, per tonne / Acciza la motorină, pe tonă
+
+`dieselExcisePerTonne`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 3017.04 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 12 | `legea_141_2025` |
+| 2026-01-01 | 3318.74 lei | Legea nr. 227/2015 | art. 342 alin. (1), anexa nr. 1 pct. 12 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on diesel, per 1,000 litres / Acciza la motorină, pe 1.000 de litri
+
+`dieselExcisePer1000Litres`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 2549.35 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 12 | `legea_141_2025` |
+| 2026-01-01 | 2804.29 lei | Legea nr. 227/2015 | art. 342 alin. (1), anexa nr. 1 pct. 12 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on liquids with or without nicotine, per ml / Acciza la lichidele cu sau fără nicotină, pe ml
+
+`vapingLiquidExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 1.09 lei | Legea nr. 141/2025 | art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 1 | `legea_141_2025` |
+| 2026-04-01 | 1.31 lei | Legea nr. 227/2015 | art. 442 alin. (1), anexa nr. 2 nr. crt. 1 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on tobacco products heated without burning, per kg / Acciza la produsele care conțin tutun, destinate inhalării fără ardere, pe kg
+
+`heatedTobaccoExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 1172.45 lei | Legea nr. 141/2025 | art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 2 | `legea_141_2025` |
+| 2026-04-01 | 1198.28 lei | Legea nr. 227/2015 | art. 442 alin. (1), anexa nr. 2 nr. crt. 2 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on heated products with tobacco substitutes, per kg / Acciza la produsele destinate inhalării fără ardere, care conțin înlocuitori de tutun, pe kg
+
+`tobaccoSubstituteExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 1172.45 lei | Legea nr. 141/2025 | art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 3 | `legea_141_2025` |
+| 2026-04-01 | 1198.28 lei | Legea nr. 227/2015 | art. 442 alin. (1), anexa nr. 2 nr. crt. 3 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on soft drinks with added sugar, 5 g to 8 g per 100 ml, per hl / Acciza la băuturile nealcoolice cu zahăr adăugat, între 5 g și 8 g/100 ml, pe hl
+
+`sugarDrinkExcise5To8Grams`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 44 lei | Legea nr. 141/2025 | art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 4 | `legea_141_2025` |
+| 2026-04-01 | 48.4 lei | Legea nr. 227/2015 | art. 442 alin. (1), anexa nr. 2 nr. crt. 4 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on soft drinks with added sugar, over 8 g per 100 ml, per hl / Acciza la băuturile nealcoolice cu zahăr adăugat, peste 8 g/100 ml, pe hl
+
+`sugarDrinkExciseOver8Grams`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 66 lei | Legea nr. 141/2025 | art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 5 | `legea_141_2025` |
+| 2026-04-01 | 72.6 lei | Legea nr. 227/2015 | art. 442 alin. (1), anexa nr. 2 nr. crt. 5 | `legea_141_2025`, `fiscal_code_official` |
+
+### Excise on oral nicotine products without tobacco, per kg / Acciza la produsele cu nicotină, fără tutun, pentru consum pe cale orală, pe kg
+
+`nicotinePouchExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 120.5 lei | Legea nr. 141/2025 | art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 6 | `legea_141_2025` |
+| 2026-04-01 | 126 lei | Legea nr. 227/2015 | art. 442 alin. (1), anexa nr. 2 nr. crt. 6 | `legea_141_2025`, `fiscal_code_official` |
+
+### Consumer price factor that updates the Annex 1 excise levels from 1 January of a year / Factorul prețurilor de consum care actualizează nivelurile accizelor din anexa nr. 1 de la 1 ianuarie
+
+`exciseCpiFactor`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2026-01-01 | 162.02 % | Legea nr. 227/2015 | art. 342 alin. (1) și (4) | `fiscal_code_official`, `batch_b_title8` |
+
+From 2026-01-01: The factor is the stored INS consumer price index total of October 2024 to September 2025 over that of October 2014 to September 2015, rounded to four decimals. The factor for 2025 is not stored. / De la 2026-01-01: Factorul este indicele total al prețurilor de consum INS stocat pentru octombrie 2024 - septembrie 2025 raportat la cel pentru octombrie 2014 - septembrie 2015, rotunjit la patru zecimale. Factorul pentru 2025 nu este stocat.
+
+No value is published from 2027-01-01. / Nicio valoare publicată începând cu 2027-01-01.
+
 ## Income
 
 ### Tax rate on dividends, by the date of distribution / Cota impozitului pe dividende, după data distribuirii
