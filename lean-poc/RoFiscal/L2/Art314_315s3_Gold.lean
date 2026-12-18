@@ -1126,7 +1126,6 @@ def evalArt315s3SpecialImportVatMechanism (f : SpecialImportVat315_3Facts) :
   | some dl =>
       if ymd f.reportingYear f.reportingMonth 1 < vatRateMinValidDay then
         .blocked (.beforeCoverage vatRateMinValidDay)
-      else if dl.y > 9999 then .blocked (.outOfScope BlockId.invalidDate)
       else
         let missing := emptyImport315_3 .missingImportMechanismEvidence
         let ineligible (st : SpecialImportVat315_3Status) : Verdict SpecialImportVat315_3Result :=

@@ -821,7 +821,7 @@ def evalArt367SmallProducerExcessObligations (f : Art367SmallProducerExcessFacts
       let rate := f.distilleryProductionYear.bind distilleryRate
       let rateConflict := rate.any (fun r => f.standardEthylAlcoholExcisePerHlLei.any (· != r))
       let badYear := f.distilleryProductionYear.any (fun y =>
-        y < 2022 || y > 9999 || f.excessDiscoveryDay.any (· < ymd y 1 1))
+        y < 2022 || f.excessDiscoveryDay.any (· < ymd y 1 1))
       if f.excessDiscoveryDay.any (fun d => f.notificationSubmittedDay.any (· < d)) ||
           (distillery && (badYear || (f.declarationBreachedArt353_6 == some true && rateConflict))) then base
       else
