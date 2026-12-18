@@ -75,12 +75,12 @@ def parse_desig_to_nat(desig: str) -> int:
 class DividendItemInput(FactInput):
     gross_lei: Decimal = Field(..., ge=0, le=MAX_MONEY_LEI)
     distributed_year: CalendarYear = Field(
-        ..., ge=2000, le=2030,
+        ..., ge=1000, le=9999,
         description="Year the company approved the distribution. Leave null if only the receipt or payment year is known.",
     )
     paid_in_income_year: bool | None = None
     explicit_withheld_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
-    distributing_entity_fy_start_year: CalendarYear | None = Field(default=None, ge=2000, le=2030)
+    distributing_entity_fy_start_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     is_interim_distribution: bool = False
 
     @model_validator(mode="after")
@@ -346,16 +346,18 @@ class PfaVsMicroInput(FactInput):
 
     @model_validator(mode="after")
     def _check_comparison_facts(self) -> "PfaVsMicroInput":
-        if self.bnr_eur_ron != Decimal("5.0985"):
+        rate = Decimal(dated_value("bnrYearEndEurRate", date(2025, 12, 31)))
+        if self.bnr_eur_ron != rate:
             raise ValueError(
-                "The 2026 calendar-year comparison uses the BNR 31 December 2025 closing rate of "
-                "5.0985 lei/EUR under Arts. 47(1)(c) and 52(5)."
+                f"The 2026 calendar-year comparison uses the BNR 31 December 2025 closing rate of "
+                f"{rate} lei/EUR under Arts. 47(1)(c) and 52(5)."
             )
-        if self.min_wage_jan1_lei != Decimal("4050"):
+        wage = Decimal(dated_value("minimumGrossWage", date(2026, 1, 1)))
+        if self.min_wage_jan1_lei != wage:
             raise ValueError(
-                f"Under Fiscal Code Art. 135^1(3) and HG 1506/2024, the statutory January 1 minimum wage "
-                f"governing FY 2026 PFA vs Micro CAS/CASS ceilings is strictly 4050 lei "
-                f"(not {self.min_wage_jan1_lei} lei); the July 1, 2026 4,325 lei minimum wage does not "
+                f"Under Fiscal Code Art. 135^1(3), the statutory January 1 minimum wage "
+                f"governing FY 2026 PFA vs Micro CAS/CASS ceilings is {wage} lei "
+                f"(not {self.min_wage_jan1_lei} lei); a minimum wage that starts later in 2026 does not "
                 f"change FY 2026 D212 ceilings."
             )
         # Art. 174(6)–(7): salary can only waive a top-up on a positive base below the floor.
@@ -394,10 +396,6 @@ class EmploymentContractInput(FactInput):
                 raise ValueError("mandate_contract requires gross_remuneration_lei.")
         return self
 
-
-# Calendar year thresholds use the last published EUR fixing of the previous year.
-# BNR annual XML feeds for 31 Dec 2024 and 31 Dec 2025.
-BNR_PREVIOUS_CLOSE = {2025: Decimal("4.9741"), 2026: Decimal("5.0985")}
 
 # Keep only the supplied side of alternative monetary representations in canonical inputs.
 OptionalAmount = Annotated[Decimal | None, Field(ge=0, le=MAX_MONEY_LEI, decimal_places=2, exclude_if=lambda v: v is None)]
@@ -961,11 +959,13 @@ class DividendCompareInput(FactInput):
 
     @model_validator(mode="after")
     def _check_jan1_min_wage(self) -> "DividendCompareInput":
-        if self.min_wage_jan1_lei != Decimal("4050"):
+        wages = {Decimal(dated_value("minimumGrossWage", date(year, 1, 1))) for year in (2025, 2026)}
+        if wages != {self.min_wage_jan1_lei}:
             raise ValueError(
-                f"Under Fiscal Code Art. 135^1(3) and HG 1506/2024, the statutory January 1 minimum wage "
-                f"governing FY 2025 vs FY 2026 dividend CASS ceilings is strictly 4050 lei "
-                f"(not {self.min_wage_jan1_lei} lei); the July 1, 2026 4,325 lei minimum wage does not "
+                f"Under Fiscal Code Art. 135^1(3), the statutory January 1 minimum wage "
+                f"governing FY 2025 vs FY 2026 dividend CASS ceilings is "
+                f"{' and '.join(f'{wage} lei' for wage in sorted(wages))} "
+                f"(not {self.min_wage_jan1_lei} lei); a minimum wage that starts later in 2026 does not "
                 f"change FY 2025 or FY 2026 CASS ceilings."
             )
         return self
@@ -3325,7 +3325,7 @@ class ProfitDeepAtadInput(FactInput):
         description="Exclusive emergency, security, protection or courier service, beyond general business use.")
 
     # Art. 28 depreciation (OUG 8/2026 5,000 lei threshold & 65% super-accelerated)
-    fy_start_year: CalendarYear | None = Field(default=None, ge=2020, le=2030)
+    fy_start_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     entry_value_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     useful_life_years: int | None = Field(default=None, ge=1, le=100)
     asset_category: Literal[

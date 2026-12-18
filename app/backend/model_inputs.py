@@ -1,9 +1,10 @@
 # ABOUTME: Supplies dated Fiscal Code facts and typed calculation inputs to model clients.
 # ABOUTME: Derives schemas from the same validators that check a selected calculation.
+from datetime import date
 from typing import Any
 
 from app.backend.corpus import FC_LOOKUP_KNOWLEDGE_CUT, amendment_act, snapshot_date
-from app.backend.engine_inputs import ENGINE_INPUT_MODELS, input_model
+from app.backend.engine_inputs import ENGINE_INPUT_MODELS, dated_value, input_model
 
 SNAPSHOT = snapshot_date().isoformat()
 AMENDMENT = amendment_act()
@@ -19,7 +20,7 @@ LOCAL_ASSESSMENT_YEAR = {
 # wage for the 2025 and 2026 assessments, even after the July 2026 change. The payout
 # comparison covers later years, so it takes the January wage of its fiscal year.
 # The annual return is not listed: its Lean rule reads the January wage of the income year.
-JANUARY_WAGE = "4050"
+JANUARY_WAGE = dated_value("minimumGrossWage", date(2026, 1, 1))
 JANUARY_WAGE_ENGINES = {"dividend_2025_vs_2026", "pfa_vs_micro", "company_payout_comparison"}
 
 
