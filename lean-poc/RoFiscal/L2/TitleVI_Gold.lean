@@ -1307,10 +1307,14 @@ def evalTitleVIInitial (f : TitleVIGoldFacts) : Verdict TitleVIGoldResult :=
       | none => .value r
     else .value r
 
-/-- Source-routed master entry point (`Arts. 223, 228, 233` -> `evalTitleVI`). -/
+/-- Source-routed master entry point (`Arts. 223, 228, 233` -> `evalTitleVI`). A payment before `2025-01-01`
+    answers `beforeCoverage 2025-01-01` before any routing, conflict or zero-tax answer: art. 224(5) fixes the tax
+    "în momentul plății venitului", and no dated text before then is stored. -/
 def evalTitleVIRouted (s : SourceFacts) (f : TitleVIGoldFacts)
     (phase : AssessmentPhase := .atSource) : Verdict TitleVIGoldResult :=
-  if s.beneficiary != f.beneficiaryKind then
+  if f.paymentDate.serial < ymd 2025 1 1 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if s.beneficiary != f.beneficiaryKind then
     .blocked (.conflict 223 224)
   else
     match classifySource s with
@@ -2373,6 +2377,22 @@ theorem reg_T6_04_default_dividend_timing_tracks_paymentDate :
     evalTitleVI (mkDivExplicit d2024 (calendarFY 2024)) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (match evalTitleVI (mkDivExplicit d2026 (calendarFY 2026)) with
      | .value r => r.effectiveRate == rate16Pct && r.taxRonExactBani == 16000 | _ => false) = true := by
+  decide +kernel
+
+/-- A 2024 payment answers `beforeCoverage 2025-01-01` on the routed entry point before a source conflict,
+    a title II/IV route or a zero-tax answer for income outside Romanian source. -/
+theorem routed_payment_before_coverage_first :
+    let d2024 : CivilDate := ⟨2024, 12, 31, by decide⟩
+    let f : TitleVIGoldFacts := {
+      incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
+      paymentDate := d2024, agreedAmountMinor := 100000
+    }
+    evalTitleVIRouted { kind := .dividends, payer := .foreignNoRomanianPE } f =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalTitleVIRouted { kind := .dividends, beneficiary := .naturalPerson } f =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalTitleVIRouted { kind := .dividends, attributableToRecipientROPE := true } f =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- Regression `T6-05` (strict-audit constructors block/ask instead of asserting baseline EOI/GAAR/arm's-length facts):
