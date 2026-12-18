@@ -265,6 +265,7 @@ private def checkPlacementConsistentWithPeriod
 /-- `Art. 478(3)` & `Norme pct. 153`: billed months in `fiscalYear` (every started month counts as a full month).
     Returns `0` when a valid `dateRange` lies wholly outside `fiscalYear`. -/
 def evalArt478BilledMonths (fiscalYear : Nat) (period : DisplayPeriodSpec) : Verdict Nat :=
+  inLocalFeeYear fiscalYear <|
   match period with
   | .fullCalendarYear => .value 12
   | .monthRange firstMonth lastMonth => evalDisplayBilledMonths firstMonth lastMonth
@@ -311,10 +312,12 @@ deriving DecidableEq, Repr
 /-- `Art. 478(5)`: Persons who owe the display fee must file a declaration with the specialized
     local tax department within 30 free days of placing the display structure (`placementDay + 31`,
     rolled forward to the next working day via `freeDaysDeadline`).
-    Blocks with `disputed 47805` when liable and `placementDay = none`, and propagates holiday-calendar
-    bounds when `placementDay` lies outside 2025–2032. -/
+    A placement before `localFeeFirstCoveredYear` is before coverage, tested first: the term runs from
+    "data amplasării structurii de afișaj". Blocks with `disputed 47805` when liable and `placementDay = none`,
+    and propagates holiday-calendar bounds when `placementDay` lies after 2032. -/
 def evalArt478DeclarationDeadline (liability : Art478LiabilityFacts) (placementDay : Option Day) :
     Verdict Art478DeclarationResult :=
+  if placementDay.any (· < (ymd localFeeFirstCoveredYear 1 1)) then .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1)) else
   Core.Verdict.bind (evalArt478Liability liability) fun lr =>
     if !lr.liableUnderArt478 then
       .value ⟨false, lr.status, false, none, none⟩

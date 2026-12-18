@@ -457,13 +457,14 @@ private def foldRenovationsArt457 (refYear origYear : Nat)
            decisivelyBelow50Pct then
           foldRenovationsArt457 refYear origYear effRef estNext maxUnresolvedNext qualCount rest
         else
-          -- Check if the renovation is strictly post-Jan-1 (can only affect FY 2027 projection, never FY 2026)
+          -- HG 1/2016 Titlul IX pct. 13 takes the situation of 31 December before `refYear`, so a renovation
+          -- accepted on or after 1 January of `refYear` counts only from the next year.
           let strictlyAfterRefJan1 : Bool :=
             match r.acceptance with
-            | .acceptedOn ad => refJan1 < ad
+            | .acceptedOn ad => refJan1 ≤ ad
             | _ =>
                 match r.worksStartDay with
-                | some sd => refJan1 < sd
+                | some sd => refJan1 ≤ sd
                 | none => false
           if strictlyAfterRefJan1 then
             let candYear : Nat :=
@@ -512,9 +513,9 @@ private def foldRenovationsArt457 (refYear origYear : Nat)
     - Resolves decisive non-qualification (non-structural, not accepted, or `< 50%` known value increase)
       before requesting additional evidence, and isolates post-Jan-1 2026 renovations so missing facts
       only leave `nextYearEffectiveCompletionYear = none` without blocking FY 2026.
-    - Preserves the inclusive `1 January` renovation acceptance convention (`accDay ≤ 2026-01-01` applies
-      for FY 2026, consistent with protected `evalAgedTaxableValue457`; note `HG pct. 13` assesses
-      prior 31 December ownership/taxable state). -/
+    - Counts a renovation accepted by 31 December before `refYear` (`HG 1/2016 Titlul IX pct. 13`: "conform
+      situației existente la data de 31 decembrie a anului anterior"); one accepted on 1 January counts from
+      the next year. -/
 def evalArt457EffectiveAge
     (refYear : Nat)
     (originalCompletionYear : Nat)
@@ -637,14 +638,17 @@ private def classifyResolutionValidity (authOk : Option Bool) (adopted : Option 
   | _, _ => .missingAuthorityOrAdoptionEvidence
 
 /-- Evaluate `Art. 457(1)`, `Art. 457(1^1)` and `HG 1/2016 Titlul IX pct. 28` for fiscal year `refYear`:
-    - Every year from `firstCoveredTaxYear`. For 2026 the floor sentence omits its target year. From the
+    - Every year from `TitleIX_Rem_Gold.storedTextFirstYear`. `Art. 457(1)` keeps its wording since before 2025
+      ("Cota impozitului pe clădiri se stabilește prin hotărâre a consiliului local"), and `Art. 457(1^1)` only
+      starts on 1 January 2026 (`Legea nr. 239/2025 art. XII pct. 27`), so 2025 has no floor and needs no
+      prior rate. For 2026 the floor sentence omits its target year. From the
       wording of 11 December 2026 (`OUG nr. 52/2026 art. I`) the floor is the rate of
       `buildingRateFloorYear` for every fiscal year, so `prior2025RateOpt` then holds that year's rate and a
       lower rate is `.conflict 45711 floorYear`.
     - Identifies local council vs CGMB competence and distinguishes invalid issuer, unadopted decision,
       missing adoption evidence, and validly adopted rates (`effectiveAdoptedRate` is `none` unless
       both competent issuer and supplied effective annual decision hold).
-    - Resolves decisive authority/adoption invalidity before demanding a missing 2025 prior rate.
+    - Resolves decisive authority/adoption invalidity before a floor conflict or a missing prior rate.
     - Validates `0.08% ≤ rate ≤ 0.20%` and checks the `Art. 457(1^1)` 2025 minimum-rate comparison,
       honestly surfacing the omitted target year whenever `adoptedRate < prior2025Rate` under
       `surfaceOmissionBothReadings`. -/
@@ -657,11 +661,12 @@ def evalArt457RateAuthority
     (prior2025RateOpt : Option Rat)
     (floorPolicy : Art457FloorPolicy := .surfaceOmissionBothReadings) :
     Verdict Art457RateAuthorityResult :=
-  if refYear < firstCoveredTaxYear then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if refYear < TitleIX_Rem_Gold.storedTextFirstYear then
+    .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
   else
+    let floorApplies : Bool := firstCoveredTaxYear ≤ refYear
     let belowStatedFloor : Bool :=
-      refYear != 2026 && (match adoptedRateOpt, prior2025RateOpt with
+      refYear != 2026 && floorApplies && (match adoptedRateOpt, prior2025RateOpt with
         | some r, some old => r < old
         | _, _ => false)
     let competent : Art457RateCompetence :=
@@ -687,9 +692,6 @@ def evalArt457RateAuthority
       .blocked (.conflict 4571 4571)
     else if badOld then
       .blocked (.conflict 45711 45711)
-    else if belowStatedFloor then
-      Core.Verdict.bind (buildingRateFloorYear.eval (ymd refYear 1 1)) fun floorYear =>
-        .blocked (.conflict 45711 floorYear)
     else
       match resValidity with
       | .invalidEnactingAuthority | .councilDecisionNotAdopted | .invalidAuthorityAndNotAdopted =>
@@ -697,15 +699,25 @@ def evalArt457RateAuthority
           let floorOpt : Option Art457RateFloorStatus :=
             match adoptedRateOpt, prior2025RateOpt with
             | some r, some old =>
-                if old ≤ r then some .compliantUnderBothReadings
-                else some (.ambiguousBelow2025RateDueToOmittedYear false true)
+                if !floorApplies then none
+                else if old ≤ r then some .compliantUnderBothReadings
+                else if refYear == 2026 then some (.ambiguousBelow2025RateDueToOmittedYear false true)
+                else none
             | _, _ => none
           .value ⟨refYear, competent, authOk, councilDecisionAdopted, resValidity,
             adoptedRateOpt.map (fun _ => true), adoptedRateOpt, none, prior2025RateOpt, floorOpt⟩
       | .validlyAdoptedByCompetentAuthority | .missingAuthorityOrAdoptionEvidence =>
+          if belowStatedFloor then
+            Core.Verdict.bind (buildingRateFloorYear.eval (ymd refYear 1 1)) fun floorYear =>
+              .blocked (.conflict 45711 floorYear)
+          else
           match adoptedRateOpt with
           | none => .blocked (.disputed 45702)
           | some r =>
+              if !floorApplies then
+                .value ⟨refYear, competent, authOk, councilDecisionAdopted, resValidity, some true, some r,
+                  if resValidity == .validlyAdoptedByCompetentAuthority then some r else none, none, none⟩
+              else
               match prior2025RateOpt with
               | none => .blocked (.disputed 45711)
               | some old =>
@@ -814,7 +826,6 @@ private def reliefCompatibleWithUse (use : Art457BuildingUse) (rel : BuildingRel
   | .annex, .apuseniOrDanubeDeltaDomicile
   | .annex, .domicileSevereDisability
   | .annex, .domicileAccentuatedDisability => false
-  | _, .greenhouseSilo fy => fy == 2026
   | _, _ => true
 
 /-- Final annual tax outcome, preserving explicit ambiguity when `adoptedRate < prior2025Rate`
@@ -853,9 +864,13 @@ structure Art457ResidentialTaxResult where
   outcome : Art457TaxOutcome
 deriving DecidableEq, Repr
 
-/-- Full end-to-end FY 2026 natural-person residential or annex building tax assessment under
+/-- Full end-to-end natural-person residential or annex building tax assessment under
     `Art. 457(1)-(6^2)`, `Art. 456`, `Art. 489`, and `HG 1/2016 Titlul IX pct. 8, 11(n), 28-36`:
-    - Enforces `refYear == 2026`, natural-person ownership, residential/annex use, `HG pct. 8(2)`/`pct. 33`
+    - Every year from `firstCoveredTaxYear` whose table values are those of the Code (`evalCodeAmountsYear`):
+      `OUG nr. 52/2026 art. II alin. (1)` keeps the 2026 table for 2027 ("nu se indexează"), and the
+      supplementary rate of the council (`evalCouncilSupplement`, `art. II alin. (2)`) applies to the Art. 457 tax
+      before the `Art. 489` majorations.
+    - Enforces natural-person ownership, residential/annex use, `HG pct. 8(2)`/`pct. 33`
       territory-rank consistency, and `Art. 453(c),(f)`/`Art. 456(2^4)-(3)` relief-use compatibility.
     - Resolves building fabric directly or via independent reinforced concrete frame / `Art. 457(3)`
       predominant wall material (`HG pct. 32`).
@@ -891,13 +906,13 @@ def evalArt457ResidentialTax
     (disabilityTiming : Option DisabilityTiming := none)
     (art489AdditionalRate : Rat := 0)
     (art489NeglectedRate : Rat := 0)
-    (floorPolicy : Art457FloorPolicy := .surfaceOmissionBothReadings) :
+    (floorPolicy : Art457FloorPolicy := .surfaceOmissionBothReadings)
+    (councilSupplement : Option Rate := none) :
     Verdict Art457ResidentialTaxResult :=
   if refYear < firstCoveredTaxYear then
     .blocked (.beforeCoverage firstCoveredDay)
-  else if refYear != 2026 then
-    .blocked (.outOfScope refYear)
-  else if art489AdditionalRate < 0 || 1 < art489AdditionalRate then
+  else Core.Verdict.bind (evalCodeAmountsYear refYear) fun _ =>
+  if art489AdditionalRate < 0 || 1 < art489AdditionalRate then
     .blocked (.conflict 4892 4892)
   else if art489NeglectedRate < 0 || 5 < art489NeglectedRate then
     .blocked (.conflict 4894 4895)
@@ -933,7 +948,7 @@ def evalArt457ResidentialTax
                           | .bucharestSector _ => .bucharestGeneralCouncilHcgmb
                         if relMult == 0 then
                           .value ⟨
-                            2026, fab, allUtil, uVal, areaRes.methodApplied,
+                            refYear, fab, allUtil, uVal, areaRes.methodApplied,
                             areaRes.ordinaryGrossSqm, areaRes.rowEDwellingGrossSqm,
                             areaRes.rowFOtherGrossSqm, areaRes.excludedGrossSqm,
                             zc, ageRes.effectiveCompletionYearForRefYear,
@@ -957,12 +972,14 @@ def evalArt457ResidentialTax
                                       councilDecisionAdopted adoptedRate prior2025Rate floorPolicy) fun rateRes =>
                                 match rateRes.effectiveAdoptedRate, rateRes.prior2025Rate, rateRes.rateFloorStatus with
                                 | some r, some old, some floorSt =>
+                                  Core.Verdict.bind (evalCouncilSupplement refYear councilSupplement) fun supplement =>
                                     let calcTax (rate : Rat) : Rat × Int :=
                                       let ordTax := trunc2Lei (ordVal * rate * relMult)
                                       let rowETax := trunc2Lei (rowEVal * rate * relMult)
                                       let rowFTax := trunc2Lei (rowFVal * rate * relMult)
                                       let pre := ordTax + rowETax + rowFTax
-                                      let post := pre * (1 + art489AdditionalRate) * (1 + art489NeglectedRate)
+                                      let post := applyCouncilSupplement pre supplement *
+                                        (1 + art489AdditionalRate) * (1 + art489NeglectedRate)
                                       (pre, roundHalfUpLei post)
                                     let (pre489, taxLei) := calcTax r
                                     let out : Art457TaxOutcome :=
@@ -972,7 +989,7 @@ def evalArt457ResidentialTax
                                           let (_, floorTaxLei) := calcTax old
                                           .ambiguousRateFloorArt457_1_1 taxLei floorTaxLei
                                     .value ⟨
-                                      2026, fab, allUtil, uVal, areaRes.methodApplied,
+                                      refYear, fab, allUtil, uVal, areaRes.methodApplied,
                                       areaRes.ordinaryGrossSqm, areaRes.rowEDwellingGrossSqm,
                                       areaRes.rowFOtherGrossSqm, areaRes.excludedGrossSqm,
                                       zc, ageRes.effectiveCompletionYearForRefYear,
@@ -1160,6 +1177,17 @@ theorem art457_6_1_and_6_2_age_and_renovation_verified :
      | _ => false) = true ∧
     -- yearT2026: same-year original completion guarded under Art. 461(2)
     evalArt457EffectiveAge 2026 2026 [] = .blocked (.conflict 457 461) ∧
+    -- HG 1/2016 Titlul IX pct. 13: a renovation accepted on 1 January 2027 counts from 2028
+    (match evalArt457EffectiveAge 2027 1977 [
+      { worksStartDay := some (ymd 2026 3 1),
+        hasLoadBearingStructureWorks := some true,
+        structuralAction := .consolidation,
+        acceptance := .acceptedOn (ymd 2027 1 1),
+        valueAtStartLei := some 100000,
+        valueAtCompletionLei := some 150000 }
+    ] with
+     | .value r => r.ageTaxableMultiplier == 85 / 100 && r.nextYearEffectiveCompletionYear == some 2027
+     | _ => false) = true ∧
     -- 2027: age on 1 January 2027, and the floor is the 2026 rate with no omitted year
     (match evalArt457EffectiveAge 2027 1977 [] with | .value r => r.ageTaxableMultiplier == 85 / 100 | _ => false) = true ∧
     evalArt457EffectiveAge 2025 1977 [] = .blocked (.beforeCoverage firstCoveredDay) ∧
@@ -1168,7 +1196,18 @@ theorem art457_6_1_and_6_2_age_and_renovation_verified :
      | .value r => r.refYear == 2027 && r.rateFloorStatus == some .compliantUnderBothReadings
      | _ => false) = true ∧
     evalArt457RateAuthority 2027 .municipality (some .localCouncil) (some true)
-        (some (8 / 10000)) (some (12 / 10000)) = .blocked (.conflict 45711 2026) := by
+        (some (8 / 10000)) (some (12 / 10000)) = .blocked (.conflict 45711 2026) ∧
+    -- 2027: a sector council has no competence in Bucharest, which answers before the floor
+    (match evalArt457RateAuthority 2027 (.bucharestSector .sector1) (some .bucharestSectorCouncil) (some true)
+        (some (8 / 10000)) (some (12 / 10000)) with
+     | .value r => r.resolutionValidity == .invalidEnactingAuthority && r.effectiveAdoptedRate == none
+     | _ => false) = true ∧
+    -- 2025: Art. 457(1) sets the band and the authority, and no floor exists yet
+    (match evalArt457RateAuthority 2025 .municipality (some .localCouncil) (some true) (some (8 / 10000)) none with
+     | .value r => r.effectiveAdoptedRate == some (8 / 10000) && r.rateFloorStatus == none
+     | _ => false) = true ∧
+    evalArt457RateAuthority 2024 .municipality (some .localCouncil) (some true) (some (8 / 10000)) none =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- Art. 457(1) & Art. 457(1^1) open question: CGMB vs Bucharest sector council competence,
@@ -1236,7 +1275,19 @@ theorem art457_1_authority_open_question_and_tax_verified :
         (.usableAreaFallbackArt457_5 70 0 0 none (some false) (some false))
         .zoneA .rank0 1970 [] .none none 0 0 .surfaceOmissionBothReadings with
      | .value r => r.outcome == .determinate 580
-     | _ => false) = true := by
+     | _ => false) = true ∧
+    -- 2027: the 2026 table, 100 m² × 2,677 lei × 2.6 × 0.1% = 696.02 lei, then the supplementary rate
+    (let tax2027 (year : Nat) (supplement : Option Rate) :=
+      (evalArt457ResidentialTax year .naturalPerson .residential (.bucharestSector .sector1)
+        (some .bucharestGeneralCouncil) (some true) (some (10 / 10000)) (some (10 / 10000))
+        (.directFabric .typeA) ⟨some true, some true, some true, some true, false⟩
+        (.documentedGrossArea 100 0 0 none none) .zoneA .rank0 2010 [] .none none 0 0
+        .surfaceOmissionBothReadings supplement).map (·.outcome)
+     tax2027 2027 (some ⟨0, 1, by decide⟩) = .value (.determinate 696) ∧
+     tax2027 2027 (some ⟨73, 1000, by decide⟩) = .value (.determinate 747) ∧
+     tax2027 2027 none = .blocked (.pendingAct "councilSupplementaryRate" (ymd 2027 1 1)) ∧
+     tax2027 2028 none = .blocked (.pendingAct "localTaxInflationRate" (ymd 2028 1 1)) ∧
+     tax2027 2025 none = .blocked (.beforeCoverage firstCoveredDay)) := by
   decide +kernel
 
 end RoFiscal.L2.Art457_Gold

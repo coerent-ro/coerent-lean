@@ -336,6 +336,15 @@ No value is published from 2028-01-01. / Nicio valoare publicată începând cu 
 | 2026-01-01 | 100 % | OUG nr. 89/2025; OUG nr. 52/2026 | art. VI pct. 3 (art. 456 alin. (3)); art. I (art. 456 alin. (3^1)) | `fiscal_code_official`, `fiscal_code_versions`, `amendment_events` |
 | 2028-01-01 | 50 % | OUG nr. 52/2026 | art. I (art. 456 alin. (3^1)) | `fiscal_code_versions` |
 
+### Highest additional quota a local council may add to the maximum levels of Title IX (art. 489 alin. (2)) / Cota adițională maximă pe care consiliul local o poate adăuga la nivelurile maxime din titlul IX (art. 489 alin. (2))
+
+`localAdditionalQuotaCap`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 50 % | Legea nr. 227/2015 | art. 489 alin. (2) | `fiscal_code_dated_articles` |
+| 2025-12-18 | 100 % | Legea nr. 239/2025 | art. XII pct. 48 | `fiscal_code_official`, `amendment_events` |
+
 ## Payroll
 
 ### Gross national minimum wage, per month / Salariul de bază minim brut pe țară garantat în plată, lunar

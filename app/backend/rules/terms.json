@@ -21039,6 +21039,11 @@
     "Destinația clădirii (rezidențială sau anexa conform art. 457)",
     "plain"
   ],
+  "RoFiscal.L2.Art457_Gold.evalArt457ResidentialTax.councilSupplement": [
+    "Supplementary rate adopted by the local council (OUG 52/2026 Art. II(2))",
+    "Cota suplimentară adoptată de consiliul local (OUG 52/2026 art. II alin. (2))",
+    "rate"
+  ],
   "RoFiscal.L2.Art457_Gold.evalArt457ResidentialTax.councilDecisionAdopted": [
     "Whether an effective annual council decision was adopted (caller-supplied; does not check Art. 489^2(1) 31 Dec deadline)",
     "Dacă a fost adoptată o hotărâre anuală efectivă a consiliului (furnizată; nu verifică termenul de 31 dec. art. 489^2 alin. (1))",
@@ -129479,6 +129484,11 @@
     "Cota locală pentru clădiri rezidențiale (0,08% - 0,2%)",
     "percent"
   ],
+  "RoFiscal.L2.Art455_465_Gold.Art458_459IndividualBuildingFacts.agriculturalUseArt458_3": [
+    "The building is used for agriculture (Art. 458(3), until 2025)",
+    "Clădirea este utilizată pentru activități din domeniul agricol (art. 458 alin. (3), până în 2025)",
+    "plain"
+  ],
   "RoFiscal.L2.Art455_465_Gold.Art458_459IndividualBuildingFacts.councilSupplementaryRatePct": [
     "Supplementary rate the council adopted for the year (OUG 52/2026 Art. II(2)): 7.3% or 0",
     "Cota suplimentară adoptată de consiliul local pentru an (OUG 52/2026 art. II alin. (2)): 7,3% sau 0",
@@ -129624,9 +129634,14 @@
     "Anul adoptării hotărârii consiliului local",
     "plain"
   ],
+  "RoFiscal.L2.Art455_465_Gold.Art464LandOptionalExemptionFacts.facadeRenovatedArt456_2_s": [
+    "The street or main façade of the monument was renovated or rehabilitated under Law 422/2001",
+    "Fațada stradală și/sau principală a monumentului a fost renovată sau reabilitată conform Legii nr. 422/2001",
+    "plain"
+  ],
   "RoFiscal.L2.Art455_465_Gold.Art464LandOptionalExemptionFacts.eventOrRegistrationYear": [
-    "Year of calamity or cadastre registration",
-    "Anul calamitatii sau înscrierii în cadastru",
+    "Year of calamity, cadastre registration or end of the façade works",
+    "Anul calamității, al înscrierii în cadastru sau al finalizării lucrărilor la fațadă",
     "plain"
   ],
   "RoFiscal.L2.Art455_465_Gold.Art464LandOptionalExemptionFacts.optionalGround": [

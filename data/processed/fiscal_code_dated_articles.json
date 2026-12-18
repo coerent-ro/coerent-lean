@@ -1996,6 +1996,94 @@
           }
         }
       },
+      "457": {
+        "heading": "Calculul impozitului pe clădirile rezidențiale aflate în proprietatea persoanelor fizice",
+        "repealed": false,
+        "amendment_dates": [
+          "2016-01-03"
+        ],
+        "text": "Calculul impozitului pe clădirile rezidențiale aflate în proprietatea persoanelor fizice (1) Pentru clădirile rezidențiale și clădirile-anexă, aflate în proprietatea persoanelor fizice, impozitul pe clădiri se calculează prin aplicarea unei cote cuprinse între 0,08%-0,2%, asupra valorii impozabile a clădirii. Cota impozitului pe clădiri se stabilește prin hotărâre a consiliului local. La nivelul municipiului București, această atribuție revine Consiliului General al Municipiului București. (2) Valoarea impozabilă a clădirii, exprimată în lei, se determină prin înmulțirea suprafeței construite desfășurate a acesteia, exprimată în metri pătrați, cu valoarea impozabilă corespunzătoare, exprimată în lei/mp, din tabelul următor: Tipul clădirii Valoarea impozabilă - lei/mp - Cu instalații de apă, canalizare, electrice și încălzire (condiții cumulative) Fără instalații de apă, canalizare, electrice sau încălzire A. Clădire cu cadre din beton armat sau cu pereți exteriori din cărămidă arsă sau din orice alte materiale rezultate în urma unui tratament termic și/sau chimic 1.000 600 B. Clădire cu pereții exteriori din lemn, din piatră naturală, din cărămidă nearsă, din vălătuci sau din orice alte materiale nesupuse unui tratament termic și/sau chimic 300 200 C. Clădire-anexă cu cadre din beton armat sau cu pereți exteriori din cărămidă arsă sau din orice alte materiale rezultate în urma unui tratament termic și/sau chimic 200 175 D. Clădire-anexă cu pereții exteriori din lemn, din piatră naturală, din cărămidă nearsă, din vălătuci sau din orice alte materiale nesupuse unui tratament termic și/sau chimic 125 75 E. În cazul contribuabilului care deține la aceeași adresă încăperi amplasate la subsol, demisol și/sau la mansardă, utilizate ca locuință, în oricare dintre tipurile de clădiri prevăzute la lit. A-D 75% din suma care s-ar aplica clădirii 75% din suma care s-ar aplica clădirii F. În cazul contribuabilului care deține la aceeași adresă încăperi amplasate la subsol, la demisol și/sau la mansardă, utilizate în alte scopuri decât cel de locuință, în oricare dintre tipurile de clădiri prevăzute la lit. A-D 50% din suma care s-ar aplica clădirii 50% din suma care s-ar aplica clădirii (3) În cazul unei clădiri care are pereții exteriori din materiale diferite, pentru stabilirea valorii impozabile a clădirii se identifică în tabelul prevăzut la alin. (2) valoarea impozabilă corespunzătoare materialului cu ponderea cea mai mare. (4) Suprafața construită desfășurată a unei clădiri se determină prin însumarea suprafețelor secțiunilor tuturor nivelurilor clădirii, inclusiv ale balcoanelor, logiilor sau ale celor situate la subsol sau la mansardă, exceptând suprafețele podurilor neutilizate ca locuință, ale scărilor și teraselor neacoperite. (5) Dacă dimensiunile exterioare ale unei clădiri nu pot fi efectiv măsurate pe conturul exterior, atunci suprafața construită desfășurată a clădirii se determină prin înmulțirea suprafeței utile a clădirii cu un coeficient de transformare de 1,4. (6) Valoarea impozabilă a clădirii se ajustează în funcție de rangul localității și zona în care este amplasată clădirea, prin înmulțirea valorii determinate conform alin. (2)-(5) cu coeficientul de corecție corespunzător, prevăzut în tabelul următor: Zona în cadrul localității Rangul localității 0 I II III IV V A 2,60 2,50 2,40 2,30 1,10 1,05 B 2,50 2,40 2,30 2,20 1,05 1,00 C 2,40 2,30 2,20 2,10 1,00 0,95 D 2,30 2,20 2,10 2,00 0,95 0,90 (7) În cazul unui apartament amplasat într-un bloc cu mai mult de 3 niveluri și 8 apartamente, coeficientul de corecție prevăzut la alin. (6) se reduce cu 0,10. (8) Valoarea impozabilă a clădirii, determinată în urma aplicării prevederilor alin. (1)-(7) , se reduce în funcție de anul terminării acesteia, după cum urmează: a) cu 50%, pentru clădirea care are o vechime de peste 100 de ani la data de 1 ianuarie a anului fiscal de referință; b) cu 30%, pentru clădirea care are o vechime cuprinsă între 50 de ani și 100 de ani inclusiv, la data de 1 ianuarie a anului fiscal de referință; c) cu 10%, pentru clădirea care are o vechime cuprinsă între 30 de ani și 50 de ani inclusiv, la data de 1 ianuarie a anului fiscal de referință. (9) În cazul clădirii la care au fost executate lucrări de renovare majoră, din punct de vedere fiscal, anul terminării se actualizează, astfel că acesta se consideră ca fiind cel în care a fost efectuată recepția la terminarea lucrărilor. Renovarea majoră reprezintă acțiunea complexă care cuprinde obligatoriu lucrări de intervenție la structura de rezistență a clădirii, pentru asigurarea cerinței fundamentale de rezistență mecanică și stabilitate, prin acțiuni de reconstruire, consolidare, modernizare, modificare sau extindere, precum și, după caz, alte lucrări de intervenție pentru menținerea, pe întreaga durată de exploatare a clădirii, a celorlalte cerințe fundamentale aplicabile construcțiilor, conform legii, vizând, în principal, creșterea performanței energetice și a calității arhitectural-ambientale și funcționale a clădirii. Anul terminării se actualizează în condițiile în care, la terminarea lucrărilor de renovare majoră, valoarea clădirii crește cu cel puțin 50% față de valoarea acesteia la data începerii executării lucrărilor.",
+        "text_sha256": "78be5a54c090cdbad86bf41f3b4182502e1df6deb5316ee3d3d36cc18053ba41",
+        "paragraphs": {
+          "1": {
+            "text": "Pentru clădirile rezidențiale și clădirile-anexă, aflate în proprietatea persoanelor fizice, impozitul pe clădiri se calculează prin aplicarea unei cote cuprinse între 0,08%-0,2%, asupra valorii impozabile a clădirii. Cota impozitului pe clădiri se stabilește prin hotărâre a consiliului local. La nivelul municipiului București, această atribuție revine Consiliului General al Municipiului București.",
+            "text_sha256": "c03ba403ac2088204d9a9be3aee21e60d7171e87cc896e1f4a1778febfd48b54",
+            "repealed": false
+          },
+          "2": {
+            "text": "Valoarea impozabilă a clădirii, exprimată în lei, se determină prin înmulțirea suprafeței construite desfășurate a acesteia, exprimată în metri pătrați, cu valoarea impozabilă corespunzătoare, exprimată în lei/mp, din tabelul următor: Tipul clădirii Valoarea impozabilă - lei/mp - Cu instalații de apă, canalizare, electrice și încălzire (condiții cumulative) Fără instalații de apă, canalizare, electrice sau încălzire A. Clădire cu cadre din beton armat sau cu pereți exteriori din cărămidă arsă sau din orice alte materiale rezultate în urma unui tratament termic și/sau chimic 1.000 600 B. Clădire cu pereții exteriori din lemn, din piatră naturală, din cărămidă nearsă, din vălătuci sau din orice alte materiale nesupuse unui tratament termic și/sau chimic 300 200 C. Clădire-anexă cu cadre din beton armat sau cu pereți exteriori din cărămidă arsă sau din orice alte materiale rezultate în urma unui tratament termic și/sau chimic 200 175 D. Clădire-anexă cu pereții exteriori din lemn, din piatră naturală, din cărămidă nearsă, din vălătuci sau din orice alte materiale nesupuse unui tratament termic și/sau chimic 125 75 E. În cazul contribuabilului care deține la aceeași adresă încăperi amplasate la subsol, demisol și/sau la mansardă, utilizate ca locuință, în oricare dintre tipurile de clădiri prevăzute la lit. A-D 75% din suma care s-ar aplica clădirii 75% din suma care s-ar aplica clădirii F. În cazul contribuabilului care deține la aceeași adresă încăperi amplasate la subsol, la demisol și/sau la mansardă, utilizate în alte scopuri decât cel de locuință, în oricare dintre tipurile de clădiri prevăzute la lit. A-D 50% din suma care s-ar aplica clădirii 50% din suma care s-ar aplica clădirii",
+            "text_sha256": "3a58e394d9b26e1b22037f5ec5f85c7ceb8e7d66698b01a794e1ce85ee259afc",
+            "repealed": false
+          },
+          "3": {
+            "text": "În cazul unei clădiri care are pereții exteriori din materiale diferite, pentru stabilirea valorii impozabile a clădirii se identifică în tabelul prevăzut la alin. (2) valoarea impozabilă corespunzătoare materialului cu ponderea cea mai mare.",
+            "text_sha256": "61046dac092e0ad392b2f082299f2119d3aecc3baae9fd02994c0bd5ba9b888a",
+            "repealed": false
+          },
+          "4": {
+            "text": "Suprafața construită desfășurată a unei clădiri se determină prin însumarea suprafețelor secțiunilor tuturor nivelurilor clădirii, inclusiv ale balcoanelor, logiilor sau ale celor situate la subsol sau la mansardă, exceptând suprafețele podurilor neutilizate ca locuință, ale scărilor și teraselor neacoperite.",
+            "text_sha256": "cb15d58550158d4da41553afbf089fb767e2444478d8a1b08df4f094bab25866",
+            "repealed": false
+          },
+          "5": {
+            "text": "Dacă dimensiunile exterioare ale unei clădiri nu pot fi efectiv măsurate pe conturul exterior, atunci suprafața construită desfășurată a clădirii se determină prin înmulțirea suprafeței utile a clădirii cu un coeficient de transformare de 1,4.",
+            "text_sha256": "577f1c1dccc7c9b63053e60bceeac8770cbf09621c1287c21b5cc43f1ed81b3a",
+            "repealed": false
+          },
+          "6": {
+            "text": "Valoarea impozabilă a clădirii se ajustează în funcție de rangul localității și zona în care este amplasată clădirea, prin înmulțirea valorii determinate conform alin. (2)-(5) cu coeficientul de corecție corespunzător, prevăzut în tabelul următor: Zona în cadrul localității Rangul localității 0 I II III IV V A 2,60 2,50 2,40 2,30 1,10 1,05 B 2,50 2,40 2,30 2,20 1,05 1,00 C 2,40 2,30 2,20 2,10 1,00 0,95 D 2,30 2,20 2,10 2,00 0,95 0,90",
+            "text_sha256": "05b586c505671d882c12bcd0bf3cef6a7f046b19d0cd4687679fb2626ef76143",
+            "repealed": false
+          },
+          "7": {
+            "text": "În cazul unui apartament amplasat într-un bloc cu mai mult de 3 niveluri și 8 apartamente, coeficientul de corecție prevăzut la alin. (6) se reduce cu 0,10.",
+            "text_sha256": "bea9b384f8de04ed0f85d222ad6fbc521574be8e42cc70e13bdcbe9f519cff31",
+            "repealed": false
+          },
+          "8": {
+            "text": "Valoarea impozabilă a clădirii, determinată în urma aplicării prevederilor alin. (1)-(7) , se reduce în funcție de anul terminării acesteia, după cum urmează: a) cu 50%, pentru clădirea care are o vechime de peste 100 de ani la data de 1 ianuarie a anului fiscal de referință; b) cu 30%, pentru clădirea care are o vechime cuprinsă între 50 de ani și 100 de ani inclusiv, la data de 1 ianuarie a anului fiscal de referință; c) cu 10%, pentru clădirea care are o vechime cuprinsă între 30 de ani și 50 de ani inclusiv, la data de 1 ianuarie a anului fiscal de referință.",
+            "text_sha256": "209f9f3184d7a25fa85d71d9409c580125f8c7aac638d7e6c41e88abadbbd1bc",
+            "repealed": false
+          },
+          "9": {
+            "text": "În cazul clădirii la care au fost executate lucrări de renovare majoră, din punct de vedere fiscal, anul terminării se actualizează, astfel că acesta se consideră ca fiind cel în care a fost efectuată recepția la terminarea lucrărilor. Renovarea majoră reprezintă acțiunea complexă care cuprinde obligatoriu lucrări de intervenție la structura de rezistență a clădirii, pentru asigurarea cerinței fundamentale de rezistență mecanică și stabilitate, prin acțiuni de reconstruire, consolidare, modernizare, modificare sau extindere, precum și, după caz, alte lucrări de intervenție pentru menținerea, pe întreaga durată de exploatare a clădirii, a celorlalte cerințe fundamentale aplicabile construcțiilor, conform legii, vizând, în principal, creșterea performanței energetice și a calității arhitectural-ambientale și funcționale a clădirii. Anul terminării se actualizează în condițiile în care, la terminarea lucrărilor de renovare majoră, valoarea clădirii crește cu cel puțin 50% față de valoarea acesteia la data începerii executării lucrărilor.",
+            "text_sha256": "688b37e74f4ce546c649ea197c669996c9dd3ca9f37eddb0b38774f85d501fa4",
+            "repealed": false
+          }
+        }
+      },
+      "458": {
+        "heading": "Calculul impozitului pe clădirile nerezidențiale aflate în proprietatea persoanelor fizice",
+        "repealed": false,
+        "amendment_dates": [
+          "2020-12-24",
+          "2023-01-01"
+        ],
+        "text": "Calculul impozitului pe clădirile nerezidențiale aflate în proprietatea persoanelor fizice (1) Pentru clădirile nerezidențiale aflate în proprietatea persoanelor fizice, impozitul pe clădiri se calculează prin aplicarea unei cote cuprinse între 0,2-1,3% asupra valorii care poate fi: a) valoarea rezultată dintr-un raport de evaluare întocmit de un evaluator autorizat în ultimii 5 ani anteriori anului de referință, depus la organul fiscal local până la primul termen de plată din anul de referință. În situația depunerii raportului de evaluare după primul termen de plată din anul de referință, acesta produce efecte începând cu data de 1 ianuarie a anului fiscal următor; b) valoarea finală a lucrărilor de construcții, în cazul clădirilor noi, construite în ultimii 5 ani anteriori anului de referință; c) valoarea clădirilor care rezultă din actul prin care se transferă dreptul de proprietate, în cazul clădirilor dobândite în ultimii 5 ani anteriori anului de referință. În situația în care nu este precizată valoarea, se utilizează ultima valoare înregistrată în baza de date a organului fiscal; (2) Cota impozitului pe clădiri se stabilește prin hotărâre a consiliului local. La nivelul municipiului București, această atribuție revine Consiliului General al Municipiului București. (3) Pentru clădirile nerezidențiale aflate în proprietatea persoanelor fizice, utilizate pentru activități din domeniul agricol, impozitul pe clădiri se calculează prin aplicarea unei cote de 0,4% asupra valorii impozabile a clădirii. (4) În cazul în care proprietarul clădirii nu depune raportul de evaluare la organul fiscal competent până la primul termen de plată a impozitului, impozitul se calculează prin aplicarea cotei de 2% asupra valorii impozabile determinate conform prevederilor art. 457 , cu condiția ca proprietarul clădirii să fi fost notificat de către organul fiscal competent despre posibilitatea depunerii raportului de evaluare. Notificarea se comunică proprietarului clădirii prin publicarea acesteia în spațiul privat virtual sau prin poștă, în cazul contribuabililor care nu sunt înrolați în spațiul privat virtual. Termenul până la care trebuie comunicată notificarea este 31 octombrie a anului curent pentru impozitul datorat începând cu anul următor. În cazul în care notificarea nu este comunicată până la această dată, impozitul urmează a se calcula prin aplicarea cotei stabilite potrivit alin. (1) asupra valorii impozabile determinate conform prevederilor art. 457 .",
+        "text_sha256": "cb1485ef0c32990a4749c640126a43517fcca34da530b21d4daac34ca6a3631f",
+        "paragraphs": {
+          "1": {
+            "text": "Pentru clădirile nerezidențiale aflate în proprietatea persoanelor fizice, impozitul pe clădiri se calculează prin aplicarea unei cote cuprinse între 0,2-1,3% asupra valorii care poate fi: a) valoarea rezultată dintr-un raport de evaluare întocmit de un evaluator autorizat în ultimii 5 ani anteriori anului de referință, depus la organul fiscal local până la primul termen de plată din anul de referință. În situația depunerii raportului de evaluare după primul termen de plată din anul de referință, acesta produce efecte începând cu data de 1 ianuarie a anului fiscal următor; b) valoarea finală a lucrărilor de construcții, în cazul clădirilor noi, construite în ultimii 5 ani anteriori anului de referință; c) valoarea clădirilor care rezultă din actul prin care se transferă dreptul de proprietate, în cazul clădirilor dobândite în ultimii 5 ani anteriori anului de referință. În situația în care nu este precizată valoarea, se utilizează ultima valoare înregistrată în baza de date a organului fiscal;",
+            "text_sha256": "43149713a6342c85c0260f503e973fd1d1e06c01f623eb89ae0254a9071a3da7",
+            "repealed": false
+          },
+          "2": {
+            "text": "Cota impozitului pe clădiri se stabilește prin hotărâre a consiliului local. La nivelul municipiului București, această atribuție revine Consiliului General al Municipiului București.",
+            "text_sha256": "ef87343749673aae78876881822c0f79bbf3751abcbc69b95a6acd8e344d322f",
+            "repealed": false
+          },
+          "3": {
+            "text": "Pentru clădirile nerezidențiale aflate în proprietatea persoanelor fizice, utilizate pentru activități din domeniul agricol, impozitul pe clădiri se calculează prin aplicarea unei cote de 0,4% asupra valorii impozabile a clădirii.",
+            "text_sha256": "0d53be818bc803b2c0111e93d912df9de4420e08793ebe85fc478ede1d3727e1",
+            "repealed": false
+          },
+          "4": {
+            "text": "În cazul în care proprietarul clădirii nu depune raportul de evaluare la organul fiscal competent până la primul termen de plată a impozitului, impozitul se calculează prin aplicarea cotei de 2% asupra valorii impozabile determinate conform prevederilor art. 457 , cu condiția ca proprietarul clădirii să fi fost notificat de către organul fiscal competent despre posibilitatea depunerii raportului de evaluare. Notificarea se comunică proprietarului clădirii prin publicarea acesteia în spațiul privat virtual sau prin poștă, în cazul contribuabililor care nu sunt înrolați în spațiul privat virtual. Termenul până la care trebuie comunicată notificarea este 31 octombrie a anului curent pentru impozitul datorat începând cu anul următor. În cazul în care notificarea nu este comunicată până la această dată, impozitul urmează a se calcula prin aplicarea cotei stabilite potrivit alin. (1) asupra valorii impozabile determinate conform prevederilor art. 457 .",
+            "text_sha256": "e9b40b032273b98487da8ed66fe1dbef9d3f56ea96e9f03863003e97b9abedf2",
+            "repealed": false
+          }
+        }
+      },
       "489": {
         "heading": "Majorarea impozitelor și taxelor locale de consiliile locale sau consiliile județene",
         "repealed": false,
@@ -4058,6 +4146,94 @@
           "20": {
             "text": "În cazul încetării desfășurării de operațiuni care dau drept de deducere a taxei sau în cazul încetării activității sale economice, orice persoană înregistrată conform prezentului articol va anunța în scris organele fiscale competente în termen de 15 zile de la producerea oricăruia dintre aceste evenimente în scopul scoaterii din evidența persoanelor înregistrate în scopuri de TVA. Prin norme procedurale se stabilesc data de la care are loc scoaterea din evidență și procedura aplicabilă.",
             "text_sha256": "66779443e10dd2a22a70633b06489d30d04f9d98b43ef403f3d932d80fca43fe",
+            "repealed": false
+          }
+        }
+      },
+      "457": {
+        "heading": "Calculul impozitului pe clădirile rezidențiale aflate în proprietatea persoanelor fizice",
+        "repealed": false,
+        "amendment_dates": [
+          "2016-01-03"
+        ],
+        "text": "Calculul impozitului pe clădirile rezidențiale aflate în proprietatea persoanelor fizice (1) Pentru clădirile rezidențiale și clădirile-anexă, aflate în proprietatea persoanelor fizice, impozitul pe clădiri se calculează prin aplicarea unei cote cuprinse între 0,08%-0,2%, asupra valorii impozabile a clădirii. Cota impozitului pe clădiri se stabilește prin hotărâre a consiliului local. La nivelul municipiului București, această atribuție revine Consiliului General al Municipiului București. (2) Valoarea impozabilă a clădirii, exprimată în lei, se determină prin înmulțirea suprafeței construite desfășurate a acesteia, exprimată în metri pătrați, cu valoarea impozabilă corespunzătoare, exprimată în lei/mp, din tabelul următor: Tipul clădirii Valoarea impozabilă - lei/mp - Cu instalații de apă, canalizare, electrice și încălzire (condiții cumulative) Fără instalații de apă, canalizare, electrice sau încălzire A. Clădire cu cadre din beton armat sau cu pereți exteriori din cărămidă arsă sau din orice alte materiale rezultate în urma unui tratament termic și/sau chimic 1.000 600 B. Clădire cu pereții exteriori din lemn, din piatră naturală, din cărămidă nearsă, din vălătuci sau din orice alte materiale nesupuse unui tratament termic și/sau chimic 300 200 C. Clădire-anexă cu cadre din beton armat sau cu pereți exteriori din cărămidă arsă sau din orice alte materiale rezultate în urma unui tratament termic și/sau chimic 200 175 D. Clădire-anexă cu pereții exteriori din lemn, din piatră naturală, din cărămidă nearsă, din vălătuci sau din orice alte materiale nesupuse unui tratament termic și/sau chimic 125 75 E. În cazul contribuabilului care deține la aceeași adresă încăperi amplasate la subsol, demisol și/sau la mansardă, utilizate ca locuință, în oricare dintre tipurile de clădiri prevăzute la lit. A-D 75% din suma care s-ar aplica clădirii 75% din suma care s-ar aplica clădirii F. În cazul contribuabilului care deține la aceeași adresă încăperi amplasate la subsol, la demisol și/sau la mansardă, utilizate în alte scopuri decât cel de locuință, în oricare dintre tipurile de clădiri prevăzute la lit. A-D 50% din suma care s-ar aplica clădirii 50% din suma care s-ar aplica clădirii (3) În cazul unei clădiri care are pereții exteriori din materiale diferite, pentru stabilirea valorii impozabile a clădirii se identifică în tabelul prevăzut la alin. (2) valoarea impozabilă corespunzătoare materialului cu ponderea cea mai mare. (4) Suprafața construită desfășurată a unei clădiri se determină prin însumarea suprafețelor secțiunilor tuturor nivelurilor clădirii, inclusiv ale balcoanelor, logiilor sau ale celor situate la subsol sau la mansardă, exceptând suprafețele podurilor neutilizate ca locuință, ale scărilor și teraselor neacoperite. (5) Dacă dimensiunile exterioare ale unei clădiri nu pot fi efectiv măsurate pe conturul exterior, atunci suprafața construită desfășurată a clădirii se determină prin înmulțirea suprafeței utile a clădirii cu un coeficient de transformare de 1,4. (6) Valoarea impozabilă a clădirii se ajustează în funcție de rangul localității și zona în care este amplasată clădirea, prin înmulțirea valorii determinate conform alin. (2)-(5) cu coeficientul de corecție corespunzător, prevăzut în tabelul următor: Zona în cadrul localității Rangul localității 0 I II III IV V A 2,60 2,50 2,40 2,30 1,10 1,05 B 2,50 2,40 2,30 2,20 1,05 1,00 C 2,40 2,30 2,20 2,10 1,00 0,95 D 2,30 2,20 2,10 2,00 0,95 0,90 (7) În cazul unui apartament amplasat într-un bloc cu mai mult de 3 niveluri și 8 apartamente, coeficientul de corecție prevăzut la alin. (6) se reduce cu 0,10. (8) Valoarea impozabilă a clădirii, determinată în urma aplicării prevederilor alin. (1)-(7) , se reduce în funcție de anul terminării acesteia, după cum urmează: a) cu 50%, pentru clădirea care are o vechime de peste 100 de ani la data de 1 ianuarie a anului fiscal de referință; b) cu 30%, pentru clădirea care are o vechime cuprinsă între 50 de ani și 100 de ani inclusiv, la data de 1 ianuarie a anului fiscal de referință; c) cu 10%, pentru clădirea care are o vechime cuprinsă între 30 de ani și 50 de ani inclusiv, la data de 1 ianuarie a anului fiscal de referință. (9) În cazul clădirii la care au fost executate lucrări de renovare majoră, din punct de vedere fiscal, anul terminării se actualizează, astfel că acesta se consideră ca fiind cel în care a fost efectuată recepția la terminarea lucrărilor. Renovarea majoră reprezintă acțiunea complexă care cuprinde obligatoriu lucrări de intervenție la structura de rezistență a clădirii, pentru asigurarea cerinței fundamentale de rezistență mecanică și stabilitate, prin acțiuni de reconstruire, consolidare, modernizare, modificare sau extindere, precum și, după caz, alte lucrări de intervenție pentru menținerea, pe întreaga durată de exploatare a clădirii, a celorlalte cerințe fundamentale aplicabile construcțiilor, conform legii, vizând, în principal, creșterea performanței energetice și a calității arhitectural-ambientale și funcționale a clădirii. Anul terminării se actualizează în condițiile în care, la terminarea lucrărilor de renovare majoră, valoarea clădirii crește cu cel puțin 50% față de valoarea acesteia la data începerii executării lucrărilor.",
+        "text_sha256": "78be5a54c090cdbad86bf41f3b4182502e1df6deb5316ee3d3d36cc18053ba41",
+        "paragraphs": {
+          "1": {
+            "text": "Pentru clădirile rezidențiale și clădirile-anexă, aflate în proprietatea persoanelor fizice, impozitul pe clădiri se calculează prin aplicarea unei cote cuprinse între 0,08%-0,2%, asupra valorii impozabile a clădirii. Cota impozitului pe clădiri se stabilește prin hotărâre a consiliului local. La nivelul municipiului București, această atribuție revine Consiliului General al Municipiului București.",
+            "text_sha256": "c03ba403ac2088204d9a9be3aee21e60d7171e87cc896e1f4a1778febfd48b54",
+            "repealed": false
+          },
+          "2": {
+            "text": "Valoarea impozabilă a clădirii, exprimată în lei, se determină prin înmulțirea suprafeței construite desfășurate a acesteia, exprimată în metri pătrați, cu valoarea impozabilă corespunzătoare, exprimată în lei/mp, din tabelul următor: Tipul clădirii Valoarea impozabilă - lei/mp - Cu instalații de apă, canalizare, electrice și încălzire (condiții cumulative) Fără instalații de apă, canalizare, electrice sau încălzire A. Clădire cu cadre din beton armat sau cu pereți exteriori din cărămidă arsă sau din orice alte materiale rezultate în urma unui tratament termic și/sau chimic 1.000 600 B. Clădire cu pereții exteriori din lemn, din piatră naturală, din cărămidă nearsă, din vălătuci sau din orice alte materiale nesupuse unui tratament termic și/sau chimic 300 200 C. Clădire-anexă cu cadre din beton armat sau cu pereți exteriori din cărămidă arsă sau din orice alte materiale rezultate în urma unui tratament termic și/sau chimic 200 175 D. Clădire-anexă cu pereții exteriori din lemn, din piatră naturală, din cărămidă nearsă, din vălătuci sau din orice alte materiale nesupuse unui tratament termic și/sau chimic 125 75 E. În cazul contribuabilului care deține la aceeași adresă încăperi amplasate la subsol, demisol și/sau la mansardă, utilizate ca locuință, în oricare dintre tipurile de clădiri prevăzute la lit. A-D 75% din suma care s-ar aplica clădirii 75% din suma care s-ar aplica clădirii F. În cazul contribuabilului care deține la aceeași adresă încăperi amplasate la subsol, la demisol și/sau la mansardă, utilizate în alte scopuri decât cel de locuință, în oricare dintre tipurile de clădiri prevăzute la lit. A-D 50% din suma care s-ar aplica clădirii 50% din suma care s-ar aplica clădirii",
+            "text_sha256": "3a58e394d9b26e1b22037f5ec5f85c7ceb8e7d66698b01a794e1ce85ee259afc",
+            "repealed": false
+          },
+          "3": {
+            "text": "În cazul unei clădiri care are pereții exteriori din materiale diferite, pentru stabilirea valorii impozabile a clădirii se identifică în tabelul prevăzut la alin. (2) valoarea impozabilă corespunzătoare materialului cu ponderea cea mai mare.",
+            "text_sha256": "61046dac092e0ad392b2f082299f2119d3aecc3baae9fd02994c0bd5ba9b888a",
+            "repealed": false
+          },
+          "4": {
+            "text": "Suprafața construită desfășurată a unei clădiri se determină prin însumarea suprafețelor secțiunilor tuturor nivelurilor clădirii, inclusiv ale balcoanelor, logiilor sau ale celor situate la subsol sau la mansardă, exceptând suprafețele podurilor neutilizate ca locuință, ale scărilor și teraselor neacoperite.",
+            "text_sha256": "cb15d58550158d4da41553afbf089fb767e2444478d8a1b08df4f094bab25866",
+            "repealed": false
+          },
+          "5": {
+            "text": "Dacă dimensiunile exterioare ale unei clădiri nu pot fi efectiv măsurate pe conturul exterior, atunci suprafața construită desfășurată a clădirii se determină prin înmulțirea suprafeței utile a clădirii cu un coeficient de transformare de 1,4.",
+            "text_sha256": "577f1c1dccc7c9b63053e60bceeac8770cbf09621c1287c21b5cc43f1ed81b3a",
+            "repealed": false
+          },
+          "6": {
+            "text": "Valoarea impozabilă a clădirii se ajustează în funcție de rangul localității și zona în care este amplasată clădirea, prin înmulțirea valorii determinate conform alin. (2)-(5) cu coeficientul de corecție corespunzător, prevăzut în tabelul următor: Zona în cadrul localității Rangul localității 0 I II III IV V A 2,60 2,50 2,40 2,30 1,10 1,05 B 2,50 2,40 2,30 2,20 1,05 1,00 C 2,40 2,30 2,20 2,10 1,00 0,95 D 2,30 2,20 2,10 2,00 0,95 0,90",
+            "text_sha256": "05b586c505671d882c12bcd0bf3cef6a7f046b19d0cd4687679fb2626ef76143",
+            "repealed": false
+          },
+          "7": {
+            "text": "În cazul unui apartament amplasat într-un bloc cu mai mult de 3 niveluri și 8 apartamente, coeficientul de corecție prevăzut la alin. (6) se reduce cu 0,10.",
+            "text_sha256": "bea9b384f8de04ed0f85d222ad6fbc521574be8e42cc70e13bdcbe9f519cff31",
+            "repealed": false
+          },
+          "8": {
+            "text": "Valoarea impozabilă a clădirii, determinată în urma aplicării prevederilor alin. (1)-(7) , se reduce în funcție de anul terminării acesteia, după cum urmează: a) cu 50%, pentru clădirea care are o vechime de peste 100 de ani la data de 1 ianuarie a anului fiscal de referință; b) cu 30%, pentru clădirea care are o vechime cuprinsă între 50 de ani și 100 de ani inclusiv, la data de 1 ianuarie a anului fiscal de referință; c) cu 10%, pentru clădirea care are o vechime cuprinsă între 30 de ani și 50 de ani inclusiv, la data de 1 ianuarie a anului fiscal de referință.",
+            "text_sha256": "209f9f3184d7a25fa85d71d9409c580125f8c7aac638d7e6c41e88abadbbd1bc",
+            "repealed": false
+          },
+          "9": {
+            "text": "În cazul clădirii la care au fost executate lucrări de renovare majoră, din punct de vedere fiscal, anul terminării se actualizează, astfel că acesta se consideră ca fiind cel în care a fost efectuată recepția la terminarea lucrărilor. Renovarea majoră reprezintă acțiunea complexă care cuprinde obligatoriu lucrări de intervenție la structura de rezistență a clădirii, pentru asigurarea cerinței fundamentale de rezistență mecanică și stabilitate, prin acțiuni de reconstruire, consolidare, modernizare, modificare sau extindere, precum și, după caz, alte lucrări de intervenție pentru menținerea, pe întreaga durată de exploatare a clădirii, a celorlalte cerințe fundamentale aplicabile construcțiilor, conform legii, vizând, în principal, creșterea performanței energetice și a calității arhitectural-ambientale și funcționale a clădirii. Anul terminării se actualizează în condițiile în care, la terminarea lucrărilor de renovare majoră, valoarea clădirii crește cu cel puțin 50% față de valoarea acesteia la data începerii executării lucrărilor.",
+            "text_sha256": "688b37e74f4ce546c649ea197c669996c9dd3ca9f37eddb0b38774f85d501fa4",
+            "repealed": false
+          }
+        }
+      },
+      "458": {
+        "heading": "Calculul impozitului pe clădirile nerezidențiale aflate în proprietatea persoanelor fizice",
+        "repealed": false,
+        "amendment_dates": [
+          "2020-12-24",
+          "2023-01-01"
+        ],
+        "text": "Calculul impozitului pe clădirile nerezidențiale aflate în proprietatea persoanelor fizice (1) Pentru clădirile nerezidențiale aflate în proprietatea persoanelor fizice, impozitul pe clădiri se calculează prin aplicarea unei cote cuprinse între 0,2-1,3% asupra valorii care poate fi: a) valoarea rezultată dintr-un raport de evaluare întocmit de un evaluator autorizat în ultimii 5 ani anteriori anului de referință, depus la organul fiscal local până la primul termen de plată din anul de referință. În situația depunerii raportului de evaluare după primul termen de plată din anul de referință, acesta produce efecte începând cu data de 1 ianuarie a anului fiscal următor; b) valoarea finală a lucrărilor de construcții, în cazul clădirilor noi, construite în ultimii 5 ani anteriori anului de referință; c) valoarea clădirilor care rezultă din actul prin care se transferă dreptul de proprietate, în cazul clădirilor dobândite în ultimii 5 ani anteriori anului de referință. În situația în care nu este precizată valoarea, se utilizează ultima valoare înregistrată în baza de date a organului fiscal; (2) Cota impozitului pe clădiri se stabilește prin hotărâre a consiliului local. La nivelul municipiului București, această atribuție revine Consiliului General al Municipiului București. (3) Pentru clădirile nerezidențiale aflate în proprietatea persoanelor fizice, utilizate pentru activități din domeniul agricol, impozitul pe clădiri se calculează prin aplicarea unei cote de 0,4% asupra valorii impozabile a clădirii. (4) În cazul în care proprietarul clădirii nu depune raportul de evaluare la organul fiscal competent până la primul termen de plată a impozitului, impozitul se calculează prin aplicarea cotei de 2% asupra valorii impozabile determinate conform prevederilor art. 457 , cu condiția ca proprietarul clădirii să fi fost notificat de către organul fiscal competent despre posibilitatea depunerii raportului de evaluare. Notificarea se comunică proprietarului clădirii prin publicarea acesteia în spațiul privat virtual sau prin poștă, în cazul contribuabililor care nu sunt înrolați în spațiul privat virtual. Termenul până la care trebuie comunicată notificarea este 31 octombrie a anului curent pentru impozitul datorat începând cu anul următor. În cazul în care notificarea nu este comunicată până la această dată, impozitul urmează a se calcula prin aplicarea cotei stabilite potrivit alin. (1) asupra valorii impozabile determinate conform prevederilor art. 457 .",
+        "text_sha256": "cb1485ef0c32990a4749c640126a43517fcca34da530b21d4daac34ca6a3631f",
+        "paragraphs": {
+          "1": {
+            "text": "Pentru clădirile nerezidențiale aflate în proprietatea persoanelor fizice, impozitul pe clădiri se calculează prin aplicarea unei cote cuprinse între 0,2-1,3% asupra valorii care poate fi: a) valoarea rezultată dintr-un raport de evaluare întocmit de un evaluator autorizat în ultimii 5 ani anteriori anului de referință, depus la organul fiscal local până la primul termen de plată din anul de referință. În situația depunerii raportului de evaluare după primul termen de plată din anul de referință, acesta produce efecte începând cu data de 1 ianuarie a anului fiscal următor; b) valoarea finală a lucrărilor de construcții, în cazul clădirilor noi, construite în ultimii 5 ani anteriori anului de referință; c) valoarea clădirilor care rezultă din actul prin care se transferă dreptul de proprietate, în cazul clădirilor dobândite în ultimii 5 ani anteriori anului de referință. În situația în care nu este precizată valoarea, se utilizează ultima valoare înregistrată în baza de date a organului fiscal;",
+            "text_sha256": "43149713a6342c85c0260f503e973fd1d1e06c01f623eb89ae0254a9071a3da7",
+            "repealed": false
+          },
+          "2": {
+            "text": "Cota impozitului pe clădiri se stabilește prin hotărâre a consiliului local. La nivelul municipiului București, această atribuție revine Consiliului General al Municipiului București.",
+            "text_sha256": "ef87343749673aae78876881822c0f79bbf3751abcbc69b95a6acd8e344d322f",
+            "repealed": false
+          },
+          "3": {
+            "text": "Pentru clădirile nerezidențiale aflate în proprietatea persoanelor fizice, utilizate pentru activități din domeniul agricol, impozitul pe clădiri se calculează prin aplicarea unei cote de 0,4% asupra valorii impozabile a clădirii.",
+            "text_sha256": "0d53be818bc803b2c0111e93d912df9de4420e08793ebe85fc478ede1d3727e1",
+            "repealed": false
+          },
+          "4": {
+            "text": "În cazul în care proprietarul clădirii nu depune raportul de evaluare la organul fiscal competent până la primul termen de plată a impozitului, impozitul se calculează prin aplicarea cotei de 2% asupra valorii impozabile determinate conform prevederilor art. 457 , cu condiția ca proprietarul clădirii să fi fost notificat de către organul fiscal competent despre posibilitatea depunerii raportului de evaluare. Notificarea se comunică proprietarului clădirii prin publicarea acesteia în spațiul privat virtual sau prin poștă, în cazul contribuabililor care nu sunt înrolați în spațiul privat virtual. Termenul până la care trebuie comunicată notificarea este 31 octombrie a anului curent pentru impozitul datorat începând cu anul următor. În cazul în care notificarea nu este comunicată până la această dată, impozitul urmează a se calcula prin aplicarea cotei stabilite potrivit alin. (1) asupra valorii impozabile determinate conform prevederilor art. 457 .",
+            "text_sha256": "e9b40b032273b98487da8ed66fe1dbef9d3f56ea96e9f03863003e97b9abedf2",
             "repealed": false
           }
         }
@@ -6152,6 +6328,94 @@
           "20": {
             "text": "În cazul încetării desfășurării de operațiuni care dau drept de deducere a taxei sau în cazul încetării activității sale economice, orice persoană înregistrată conform prezentului articol va anunța în scris organele fiscale competente în termen de 15 zile de la producerea oricăruia dintre aceste evenimente în scopul scoaterii din evidența persoanelor înregistrate în scopuri de TVA. Prin norme procedurale se stabilesc data de la care are loc scoaterea din evidență și procedura aplicabilă.",
             "text_sha256": "66779443e10dd2a22a70633b06489d30d04f9d98b43ef403f3d932d80fca43fe",
+            "repealed": false
+          }
+        }
+      },
+      "457": {
+        "heading": "Calculul impozitului pe clădirile rezidențiale aflate în proprietatea persoanelor fizice",
+        "repealed": false,
+        "amendment_dates": [
+          "2016-01-03"
+        ],
+        "text": "Calculul impozitului pe clădirile rezidențiale aflate în proprietatea persoanelor fizice (1) Pentru clădirile rezidențiale și clădirile-anexă, aflate în proprietatea persoanelor fizice, impozitul pe clădiri se calculează prin aplicarea unei cote cuprinse între 0,08%-0,2%, asupra valorii impozabile a clădirii. Cota impozitului pe clădiri se stabilește prin hotărâre a consiliului local. La nivelul municipiului București, această atribuție revine Consiliului General al Municipiului București. (2) Valoarea impozabilă a clădirii, exprimată în lei, se determină prin înmulțirea suprafeței construite desfășurate a acesteia, exprimată în metri pătrați, cu valoarea impozabilă corespunzătoare, exprimată în lei/mp, din tabelul următor: Tipul clădirii Valoarea impozabilă - lei/mp - Cu instalații de apă, canalizare, electrice și încălzire (condiții cumulative) Fără instalații de apă, canalizare, electrice sau încălzire A. Clădire cu cadre din beton armat sau cu pereți exteriori din cărămidă arsă sau din orice alte materiale rezultate în urma unui tratament termic și/sau chimic 1.000 600 B. Clădire cu pereții exteriori din lemn, din piatră naturală, din cărămidă nearsă, din vălătuci sau din orice alte materiale nesupuse unui tratament termic și/sau chimic 300 200 C. Clădire-anexă cu cadre din beton armat sau cu pereți exteriori din cărămidă arsă sau din orice alte materiale rezultate în urma unui tratament termic și/sau chimic 200 175 D. Clădire-anexă cu pereții exteriori din lemn, din piatră naturală, din cărămidă nearsă, din vălătuci sau din orice alte materiale nesupuse unui tratament termic și/sau chimic 125 75 E. În cazul contribuabilului care deține la aceeași adresă încăperi amplasate la subsol, demisol și/sau la mansardă, utilizate ca locuință, în oricare dintre tipurile de clădiri prevăzute la lit. A-D 75% din suma care s-ar aplica clădirii 75% din suma care s-ar aplica clădirii F. În cazul contribuabilului care deține la aceeași adresă încăperi amplasate la subsol, la demisol și/sau la mansardă, utilizate în alte scopuri decât cel de locuință, în oricare dintre tipurile de clădiri prevăzute la lit. A-D 50% din suma care s-ar aplica clădirii 50% din suma care s-ar aplica clădirii (3) În cazul unei clădiri care are pereții exteriori din materiale diferite, pentru stabilirea valorii impozabile a clădirii se identifică în tabelul prevăzut la alin. (2) valoarea impozabilă corespunzătoare materialului cu ponderea cea mai mare. (4) Suprafața construită desfășurată a unei clădiri se determină prin însumarea suprafețelor secțiunilor tuturor nivelurilor clădirii, inclusiv ale balcoanelor, logiilor sau ale celor situate la subsol sau la mansardă, exceptând suprafețele podurilor neutilizate ca locuință, ale scărilor și teraselor neacoperite. (5) Dacă dimensiunile exterioare ale unei clădiri nu pot fi efectiv măsurate pe conturul exterior, atunci suprafața construită desfășurată a clădirii se determină prin înmulțirea suprafeței utile a clădirii cu un coeficient de transformare de 1,4. (6) Valoarea impozabilă a clădirii se ajustează în funcție de rangul localității și zona în care este amplasată clădirea, prin înmulțirea valorii determinate conform alin. (2)-(5) cu coeficientul de corecție corespunzător, prevăzut în tabelul următor: Zona în cadrul localității Rangul localității 0 I II III IV V A 2,60 2,50 2,40 2,30 1,10 1,05 B 2,50 2,40 2,30 2,20 1,05 1,00 C 2,40 2,30 2,20 2,10 1,00 0,95 D 2,30 2,20 2,10 2,00 0,95 0,90 (7) În cazul unui apartament amplasat într-un bloc cu mai mult de 3 niveluri și 8 apartamente, coeficientul de corecție prevăzut la alin. (6) se reduce cu 0,10. (8) Valoarea impozabilă a clădirii, determinată în urma aplicării prevederilor alin. (1)-(7) , se reduce în funcție de anul terminării acesteia, după cum urmează: a) cu 50%, pentru clădirea care are o vechime de peste 100 de ani la data de 1 ianuarie a anului fiscal de referință; b) cu 30%, pentru clădirea care are o vechime cuprinsă între 50 de ani și 100 de ani inclusiv, la data de 1 ianuarie a anului fiscal de referință; c) cu 10%, pentru clădirea care are o vechime cuprinsă între 30 de ani și 50 de ani inclusiv, la data de 1 ianuarie a anului fiscal de referință. (9) În cazul clădirii la care au fost executate lucrări de renovare majoră, din punct de vedere fiscal, anul terminării se actualizează, astfel că acesta se consideră ca fiind cel în care a fost efectuată recepția la terminarea lucrărilor. Renovarea majoră reprezintă acțiunea complexă care cuprinde obligatoriu lucrări de intervenție la structura de rezistență a clădirii, pentru asigurarea cerinței fundamentale de rezistență mecanică și stabilitate, prin acțiuni de reconstruire, consolidare, modernizare, modificare sau extindere, precum și, după caz, alte lucrări de intervenție pentru menținerea, pe întreaga durată de exploatare a clădirii, a celorlalte cerințe fundamentale aplicabile construcțiilor, conform legii, vizând, în principal, creșterea performanței energetice și a calității arhitectural-ambientale și funcționale a clădirii. Anul terminării se actualizează în condițiile în care, la terminarea lucrărilor de renovare majoră, valoarea clădirii crește cu cel puțin 50% față de valoarea acesteia la data începerii executării lucrărilor.",
+        "text_sha256": "78be5a54c090cdbad86bf41f3b4182502e1df6deb5316ee3d3d36cc18053ba41",
+        "paragraphs": {
+          "1": {
+            "text": "Pentru clădirile rezidențiale și clădirile-anexă, aflate în proprietatea persoanelor fizice, impozitul pe clădiri se calculează prin aplicarea unei cote cuprinse între 0,08%-0,2%, asupra valorii impozabile a clădirii. Cota impozitului pe clădiri se stabilește prin hotărâre a consiliului local. La nivelul municipiului București, această atribuție revine Consiliului General al Municipiului București.",
+            "text_sha256": "c03ba403ac2088204d9a9be3aee21e60d7171e87cc896e1f4a1778febfd48b54",
+            "repealed": false
+          },
+          "2": {
+            "text": "Valoarea impozabilă a clădirii, exprimată în lei, se determină prin înmulțirea suprafeței construite desfășurate a acesteia, exprimată în metri pătrați, cu valoarea impozabilă corespunzătoare, exprimată în lei/mp, din tabelul următor: Tipul clădirii Valoarea impozabilă - lei/mp - Cu instalații de apă, canalizare, electrice și încălzire (condiții cumulative) Fără instalații de apă, canalizare, electrice sau încălzire A. Clădire cu cadre din beton armat sau cu pereți exteriori din cărămidă arsă sau din orice alte materiale rezultate în urma unui tratament termic și/sau chimic 1.000 600 B. Clădire cu pereții exteriori din lemn, din piatră naturală, din cărămidă nearsă, din vălătuci sau din orice alte materiale nesupuse unui tratament termic și/sau chimic 300 200 C. Clădire-anexă cu cadre din beton armat sau cu pereți exteriori din cărămidă arsă sau din orice alte materiale rezultate în urma unui tratament termic și/sau chimic 200 175 D. Clădire-anexă cu pereții exteriori din lemn, din piatră naturală, din cărămidă nearsă, din vălătuci sau din orice alte materiale nesupuse unui tratament termic și/sau chimic 125 75 E. În cazul contribuabilului care deține la aceeași adresă încăperi amplasate la subsol, demisol și/sau la mansardă, utilizate ca locuință, în oricare dintre tipurile de clădiri prevăzute la lit. A-D 75% din suma care s-ar aplica clădirii 75% din suma care s-ar aplica clădirii F. În cazul contribuabilului care deține la aceeași adresă încăperi amplasate la subsol, la demisol și/sau la mansardă, utilizate în alte scopuri decât cel de locuință, în oricare dintre tipurile de clădiri prevăzute la lit. A-D 50% din suma care s-ar aplica clădirii 50% din suma care s-ar aplica clădirii",
+            "text_sha256": "3a58e394d9b26e1b22037f5ec5f85c7ceb8e7d66698b01a794e1ce85ee259afc",
+            "repealed": false
+          },
+          "3": {
+            "text": "În cazul unei clădiri care are pereții exteriori din materiale diferite, pentru stabilirea valorii impozabile a clădirii se identifică în tabelul prevăzut la alin. (2) valoarea impozabilă corespunzătoare materialului cu ponderea cea mai mare.",
+            "text_sha256": "61046dac092e0ad392b2f082299f2119d3aecc3baae9fd02994c0bd5ba9b888a",
+            "repealed": false
+          },
+          "4": {
+            "text": "Suprafața construită desfășurată a unei clădiri se determină prin însumarea suprafețelor secțiunilor tuturor nivelurilor clădirii, inclusiv ale balcoanelor, logiilor sau ale celor situate la subsol sau la mansardă, exceptând suprafețele podurilor neutilizate ca locuință, ale scărilor și teraselor neacoperite.",
+            "text_sha256": "cb15d58550158d4da41553afbf089fb767e2444478d8a1b08df4f094bab25866",
+            "repealed": false
+          },
+          "5": {
+            "text": "Dacă dimensiunile exterioare ale unei clădiri nu pot fi efectiv măsurate pe conturul exterior, atunci suprafața construită desfășurată a clădirii se determină prin înmulțirea suprafeței utile a clădirii cu un coeficient de transformare de 1,4.",
+            "text_sha256": "577f1c1dccc7c9b63053e60bceeac8770cbf09621c1287c21b5cc43f1ed81b3a",
+            "repealed": false
+          },
+          "6": {
+            "text": "Valoarea impozabilă a clădirii se ajustează în funcție de rangul localității și zona în care este amplasată clădirea, prin înmulțirea valorii determinate conform alin. (2)-(5) cu coeficientul de corecție corespunzător, prevăzut în tabelul următor: Zona în cadrul localității Rangul localității 0 I II III IV V A 2,60 2,50 2,40 2,30 1,10 1,05 B 2,50 2,40 2,30 2,20 1,05 1,00 C 2,40 2,30 2,20 2,10 1,00 0,95 D 2,30 2,20 2,10 2,00 0,95 0,90",
+            "text_sha256": "05b586c505671d882c12bcd0bf3cef6a7f046b19d0cd4687679fb2626ef76143",
+            "repealed": false
+          },
+          "7": {
+            "text": "În cazul unui apartament amplasat într-un bloc cu mai mult de 3 niveluri și 8 apartamente, coeficientul de corecție prevăzut la alin. (6) se reduce cu 0,10.",
+            "text_sha256": "bea9b384f8de04ed0f85d222ad6fbc521574be8e42cc70e13bdcbe9f519cff31",
+            "repealed": false
+          },
+          "8": {
+            "text": "Valoarea impozabilă a clădirii, determinată în urma aplicării prevederilor alin. (1)-(7) , se reduce în funcție de anul terminării acesteia, după cum urmează: a) cu 50%, pentru clădirea care are o vechime de peste 100 de ani la data de 1 ianuarie a anului fiscal de referință; b) cu 30%, pentru clădirea care are o vechime cuprinsă între 50 de ani și 100 de ani inclusiv, la data de 1 ianuarie a anului fiscal de referință; c) cu 10%, pentru clădirea care are o vechime cuprinsă între 30 de ani și 50 de ani inclusiv, la data de 1 ianuarie a anului fiscal de referință.",
+            "text_sha256": "209f9f3184d7a25fa85d71d9409c580125f8c7aac638d7e6c41e88abadbbd1bc",
+            "repealed": false
+          },
+          "9": {
+            "text": "În cazul clădirii la care au fost executate lucrări de renovare majoră, din punct de vedere fiscal, anul terminării se actualizează, astfel că acesta se consideră ca fiind cel în care a fost efectuată recepția la terminarea lucrărilor. Renovarea majoră reprezintă acțiunea complexă care cuprinde obligatoriu lucrări de intervenție la structura de rezistență a clădirii, pentru asigurarea cerinței fundamentale de rezistență mecanică și stabilitate, prin acțiuni de reconstruire, consolidare, modernizare, modificare sau extindere, precum și, după caz, alte lucrări de intervenție pentru menținerea, pe întreaga durată de exploatare a clădirii, a celorlalte cerințe fundamentale aplicabile construcțiilor, conform legii, vizând, în principal, creșterea performanței energetice și a calității arhitectural-ambientale și funcționale a clădirii. Anul terminării se actualizează în condițiile în care, la terminarea lucrărilor de renovare majoră, valoarea clădirii crește cu cel puțin 50% față de valoarea acesteia la data începerii executării lucrărilor.",
+            "text_sha256": "688b37e74f4ce546c649ea197c669996c9dd3ca9f37eddb0b38774f85d501fa4",
+            "repealed": false
+          }
+        }
+      },
+      "458": {
+        "heading": "Calculul impozitului pe clădirile nerezidențiale aflate în proprietatea persoanelor fizice",
+        "repealed": false,
+        "amendment_dates": [
+          "2020-12-24",
+          "2023-01-01"
+        ],
+        "text": "Calculul impozitului pe clădirile nerezidențiale aflate în proprietatea persoanelor fizice (1) Pentru clădirile nerezidențiale aflate în proprietatea persoanelor fizice, impozitul pe clădiri se calculează prin aplicarea unei cote cuprinse între 0,2-1,3% asupra valorii care poate fi: a) valoarea rezultată dintr-un raport de evaluare întocmit de un evaluator autorizat în ultimii 5 ani anteriori anului de referință, depus la organul fiscal local până la primul termen de plată din anul de referință. În situația depunerii raportului de evaluare după primul termen de plată din anul de referință, acesta produce efecte începând cu data de 1 ianuarie a anului fiscal următor; b) valoarea finală a lucrărilor de construcții, în cazul clădirilor noi, construite în ultimii 5 ani anteriori anului de referință; c) valoarea clădirilor care rezultă din actul prin care se transferă dreptul de proprietate, în cazul clădirilor dobândite în ultimii 5 ani anteriori anului de referință. În situația în care nu este precizată valoarea, se utilizează ultima valoare înregistrată în baza de date a organului fiscal; (2) Cota impozitului pe clădiri se stabilește prin hotărâre a consiliului local. La nivelul municipiului București, această atribuție revine Consiliului General al Municipiului București. (3) Pentru clădirile nerezidențiale aflate în proprietatea persoanelor fizice, utilizate pentru activități din domeniul agricol, impozitul pe clădiri se calculează prin aplicarea unei cote de 0,4% asupra valorii impozabile a clădirii. (4) În cazul în care proprietarul clădirii nu depune raportul de evaluare la organul fiscal competent până la primul termen de plată a impozitului, impozitul se calculează prin aplicarea cotei de 2% asupra valorii impozabile determinate conform prevederilor art. 457 , cu condiția ca proprietarul clădirii să fi fost notificat de către organul fiscal competent despre posibilitatea depunerii raportului de evaluare. Notificarea se comunică proprietarului clădirii prin publicarea acesteia în spațiul privat virtual sau prin poștă, în cazul contribuabililor care nu sunt înrolați în spațiul privat virtual. Termenul până la care trebuie comunicată notificarea este 31 octombrie a anului curent pentru impozitul datorat începând cu anul următor. În cazul în care notificarea nu este comunicată până la această dată, impozitul urmează a se calcula prin aplicarea cotei stabilite potrivit alin. (1) asupra valorii impozabile determinate conform prevederilor art. 457 .",
+        "text_sha256": "cb1485ef0c32990a4749c640126a43517fcca34da530b21d4daac34ca6a3631f",
+        "paragraphs": {
+          "1": {
+            "text": "Pentru clădirile nerezidențiale aflate în proprietatea persoanelor fizice, impozitul pe clădiri se calculează prin aplicarea unei cote cuprinse între 0,2-1,3% asupra valorii care poate fi: a) valoarea rezultată dintr-un raport de evaluare întocmit de un evaluator autorizat în ultimii 5 ani anteriori anului de referință, depus la organul fiscal local până la primul termen de plată din anul de referință. În situația depunerii raportului de evaluare după primul termen de plată din anul de referință, acesta produce efecte începând cu data de 1 ianuarie a anului fiscal următor; b) valoarea finală a lucrărilor de construcții, în cazul clădirilor noi, construite în ultimii 5 ani anteriori anului de referință; c) valoarea clădirilor care rezultă din actul prin care se transferă dreptul de proprietate, în cazul clădirilor dobândite în ultimii 5 ani anteriori anului de referință. În situația în care nu este precizată valoarea, se utilizează ultima valoare înregistrată în baza de date a organului fiscal;",
+            "text_sha256": "43149713a6342c85c0260f503e973fd1d1e06c01f623eb89ae0254a9071a3da7",
+            "repealed": false
+          },
+          "2": {
+            "text": "Cota impozitului pe clădiri se stabilește prin hotărâre a consiliului local. La nivelul municipiului București, această atribuție revine Consiliului General al Municipiului București.",
+            "text_sha256": "ef87343749673aae78876881822c0f79bbf3751abcbc69b95a6acd8e344d322f",
+            "repealed": false
+          },
+          "3": {
+            "text": "Pentru clădirile nerezidențiale aflate în proprietatea persoanelor fizice, utilizate pentru activități din domeniul agricol, impozitul pe clădiri se calculează prin aplicarea unei cote de 0,4% asupra valorii impozabile a clădirii.",
+            "text_sha256": "0d53be818bc803b2c0111e93d912df9de4420e08793ebe85fc478ede1d3727e1",
+            "repealed": false
+          },
+          "4": {
+            "text": "În cazul în care proprietarul clădirii nu depune raportul de evaluare la organul fiscal competent până la primul termen de plată a impozitului, impozitul se calculează prin aplicarea cotei de 2% asupra valorii impozabile determinate conform prevederilor art. 457 , cu condiția ca proprietarul clădirii să fi fost notificat de către organul fiscal competent despre posibilitatea depunerii raportului de evaluare. Notificarea se comunică proprietarului clădirii prin publicarea acesteia în spațiul privat virtual sau prin poștă, în cazul contribuabililor care nu sunt înrolați în spațiul privat virtual. Termenul până la care trebuie comunicată notificarea este 31 octombrie a anului curent pentru impozitul datorat începând cu anul următor. În cazul în care notificarea nu este comunicată până la această dată, impozitul urmează a se calcula prin aplicarea cotei stabilite potrivit alin. (1) asupra valorii impozabile determinate conform prevederilor art. 457 .",
+            "text_sha256": "e9b40b032273b98487da8ed66fe1dbef9d3f56ea96e9f03863003e97b9abedf2",
             "repealed": false
           }
         }
