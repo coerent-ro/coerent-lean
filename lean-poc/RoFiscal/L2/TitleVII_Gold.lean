@@ -2049,11 +2049,11 @@ def proRataYearEndRegularization (totalMixedInputVatBani : Bani) (provisionalPct
 def evalGeneralInputVat (d : Day) (alloc : InputAllocation) (inputVatBani : Bani)
     (documentHeldArt299 : Option Bool) (deductibleTurnoverBani exemptNoDeductBani : Nat) : Verdict Rat :=
   if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
-  else if d < ymd 2025 9 1 then .blocked (.missing [.historicalText 297 4])
-  -- `Art. 300(4)`: tax on purchases for operations without a right of deduction "nu se deduce", so no
-  -- document is needed to answer zero.
+  -- `Art. 300(4)` and `Art. 297(7)(a)-(b)`: this tax "nu se deduce" or is "nu sunt deductibile", so no
+  -- document is needed to answer zero. None of these texts changed in 2025.
   else if alloc == .exemptNoDeductArt292 || alloc == .nonDeductAlcoholTobacco ||
       alloc == .passThroughDisbursement then .value 0
+  else if d < ymd 2025 9 1 then .blocked (.missing [.historicalText 297 4])
   else match documentHeldArt299 with
     | none => .blocked (.missing [fkArt299InvoiceDoc])
     | some false => .value 0
@@ -3268,7 +3268,10 @@ theorem reg_div07_art298_collapse_and_art299_invoice :
         proRataPct := some 100 } = .value 0 ∧
     evalGeneralInputVat (ymd 2026 6 1) .taxableOrZeroRated 21000 none 100 0 =
       .blocked (.missing [fkArt299InvoiceDoc]) ∧
-    evalGeneralInputVat (ymd 2026 3 1) .exemptNoDeductArt292 100000 none 0 0 = .value 0 := by
+    evalGeneralInputVat (ymd 2026 3 1) .exemptNoDeductArt292 100000 none 0 0 = .value 0 ∧
+    evalGeneralInputVat (ymd 2025 3 1) .passThroughDisbursement 10000 none 0 0 = .value 0 ∧
+    evalGeneralInputVat (ymd 2025 3 1) .taxableOrZeroRated 10000 (some true) 0 0 =
+      .blocked (.missing [.historicalText 297 4]) := by
   decide +kernel
 
 /-- Regression D8 (`Art. 305(1)(a)` zero-value modernization fix + `Art. 305(4)(c)` sale-VAT cap). -/
