@@ -1554,7 +1554,10 @@ def factKeyArt83YearlyStayDays : FactKey := .transitionalAct 8303001
     de venit" (`Art. 85(1)`), at "cotei de 10%" of that income (`Art. 85(6)`). A tourist stays at least
     24 hours and "maximum 30 de zile într-un an calendaristic" (`Art. 83(3)` of 2025), counted over all
     stays of the year, so the rule asks for `longestYearlyStayDays` (`.outOfScope 8303` above 30). The norm
-    comes from an order that is not stored, so the rule asks for `annualNormIncomeBani`. From 2026 it requires
+    comes from an order that is not stored, so the rule asks for `annualNormIncomeBani`. The most rooms of the regime
+    come from the schedule `touristRoomsRentalMaximum` on 1 January of the income year: "între una și 5
+    camere inclusiv" in 2025 and "între 1 și 7 camere inclusiv" from 2026 (`.outOfScope 8501` above it).
+    From 2026 it requires
     `1 ≤ roomsCount ≤ 7` (`.outOfScope 8501`) and `1 ≤ maxContinuousDaysSingleGuest ≤ 30` (`.outOfScope 8303`),
     applying 30% flat deduction and 10% final PIT. -/
 def evalArt85ShortTermRooms (f : Art85ShortTermFacts) : Verdict ShortTermAccommResult :=
@@ -1562,10 +1565,11 @@ def evalArt85ShortTermRooms (f : Art85ShortTermFacts) : Verdict ShortTermAccommR
     .blocked (.beforeCoverage firstCoveredDay)
   else if f.isArt68_sup3_TourismOperator then
     .blocked (.outOfScope BlockId.outOfScopeArt68_sup3_OperatorInArt85)
+  else
+  (RoFiscal.Parameters.Income.touristRoomsRentalMaximum.eval (ymd f.incomeYear 1 1)).bind fun maxRooms =>
+  if f.roomsCount < 1 || maxRooms < f.roomsCount then
+    .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange)
   else if ymd f.incomeYear 1 1 < law239WordingFirstDay then
-    if f.roomsCount < 1 || 5 < f.roomsCount then
-      .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange)
-    else
       match f.longestYearlyStayDays with
       | none => .blocked (.missing [factKeyArt83YearlyStayDays])
       | some days =>
@@ -1581,8 +1585,6 @@ def evalArt85ShortTermRooms (f : Art85ShortTermFacts) : Verdict ShortTermAccommR
                   netAnnualIncomeExactBani := (norm : Rat)
                   finalAnnualPitExactBani := applyRateRat pitStandardRate (norm : Rat)
                 }
-  else if f.roomsCount < 1 || 7 < f.roomsCount then
-    .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange)
   else if f.maxContinuousDaysSingleGuest == 0 || 30 < f.maxContinuousDaysSingleGuest then
     .blocked (.outOfScope BlockId.outOfScopeArt85Over30Days)
   else
@@ -1623,6 +1625,15 @@ theorem rooms_let_in_2025_follow_the_2025_wording :
       isArt68_sup3_TourismOperator := false, grossReceiptsBani := 0, platformCommissionRetainedBani := 0
       longestYearlyStayDays := some 10 } =
       .blocked (.missing [factKeyArt85AnnualIncomeNorm]) ∧
+    evalArt85ShortTermRooms {
+      incomeYear := 2025, roomsCount := 6, maxContinuousDaysSingleGuest := 10
+      isArt68_sup3_TourismOperator := false, grossReceiptsBani := 0, platformCommissionRetainedBani := 0
+      annualNormIncomeBani := some 3000000, longestYearlyStayDays := some 10 } =
+      .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange) ∧
+    Core.Verdict.map (·.finalAnnualPitExactBani) (evalArt85ShortTermRooms {
+      incomeYear := 2026, roomsCount := 6, maxContinuousDaysSingleGuest := 10
+      isArt68_sup3_TourismOperator := false, grossReceiptsBani := 3000000, platformCommissionRetainedBani := 0 }) =
+      .value 210000 ∧
     evalArt85ShortTermRooms {
       incomeYear := 2024, roomsCount := 3, maxContinuousDaysSingleGuest := 10
       isArt68_sup3_TourismOperator := true, grossReceiptsBani := 0, platformCommissionRetainedBani := 0 } =

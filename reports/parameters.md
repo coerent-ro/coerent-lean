@@ -108,6 +108,15 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | 2025-01-01 | 10 % | OUG nr. 156/2024 | art. LXIV pct. 9, art. LXV alin. (4) | `historical_2025_regimes`, `oug_156_2024` |
 | 2026-01-01 | 16 % | Legea nr. 141/2025 | art. II pct. 5, art. VII alin. (1) lit. c) | `fiscal_code_official`, `legea_141_2025` |
 
+### Most rooms in personal homes let to tourists whose income is rental income under art. 85, by income year / Numărul maxim de camere din locuințe proprietate personală închiriate turiștilor al căror venit este venit din cedarea folosinței potrivit art. 85, după anul venitului
+
+`touristRoomsRentalMaximum`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-01-01 | 5 | Legea nr. 227/2015 | art. 85 alin. (1) | `fiscal_code_dated_articles` |
+| 2026-01-01 | 7 | Legea nr. 239/2025 | art. XII pct. 10, art. XIII alin. (2) lit. b) | `fiscal_code_official`, `legea_239_2025` |
+
 ### Ceiling of the yearly health contribution base for independent activities, in minimum wages, by income year / Plafonul bazei anuale de calcul al CASS pentru activități independente, în salarii minime, după anul venitului
 
 `healthContributionCeilingInMinimumWages`

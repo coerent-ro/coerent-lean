@@ -19,6 +19,20 @@
       ]
     },
     {
+      "name": "touristRoomsRentalMaximum",
+      "title": {"en": "Most rooms in personal homes let to tourists whose income is rental income under art. 85, by income year", "ro": "Numărul maxim de camere din locuințe proprietate personală închiriate turiștilor al căror venit este venit din cedarea folosinței potrivit art. 85, după anul venitului"},
+      "unit": "count",
+      "steps": [
+        {"from": "2025-01-01", "value": "5", "act": "Legea nr. 227/2015", "provision": "art. 85 alin. (1)",
+         "evidence": [{"file": "fiscal_code_dated_articles.json", "quote": "cuprinsă între una și 5 camere inclusiv, indiferent de numărul de locuințe în care sunt situate acestea, datorează un impozit pe venitul stabilit ca normă anuală de venit"}]},
+        {"from": "2026-01-01", "value": "7", "act": "Legea nr. 239/2025", "provision": "art. XII pct. 10, art. XIII alin. (2) lit. b)",
+         "evidence": [
+           {"file": "fiscal_code_official.json", "quote": "între 1 și 7 camere inclusiv, indiferent de numărul de locuințe în care sunt situate acestea"},
+           {"file": "law_texts/legea_239_2025.json", "quote": "b) prevederile art. XII pct. 3 - 11, 16 şi 18 - 20 se aplică începând cu veniturile aferente anului 2026"}
+         ]}
+      ]
+    },
+    {
       "name": "healthContributionCeilingInMinimumWages",
       "title": {"en": "Ceiling of the yearly health contribution base for independent activities, in minimum wages, by income year", "ro": "Plafonul bazei anuale de calcul al CASS pentru activități independente, în salarii minime, după anul venitului"},
       "unit": "count",
