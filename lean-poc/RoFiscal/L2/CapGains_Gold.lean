@@ -2022,6 +2022,15 @@ def RealEstateTransferMode.hasValidDates : RealEstateTransferMode → Bool
   | .interVivos acq tr => validCalDate acq && validCalDate tr
   | .inheritance death fin => validCalDate death && validCalDate fin
 
+/-- True iff the transfer or finalization date is a real calendar date, the one date coverage is tested on. -/
+def RealEstateTransferMode.hasValidTransferDate : RealEstateTransferMode → Bool
+  | .interVivos _ tr => validCalDate tr
+  | .inheritance _ fin => validCalDate fin
+
+theorem RealEstateTransferMode.hasValidTransferDate_of_hasValidDates (a : RealEstateTransferMode)
+    (h : a.hasValidDates = true) : a.hasValidTransferDate = true := by
+  cases a <;> simp_all [RealEstateTransferMode.hasValidDates, RealEstateTransferMode.hasValidTransferDate]
+
 /-- True iff the transfer/finalization date does not precede the acquisition/death date (`M1`). -/
 def RealEstateTransferMode.hasChronologicalDates : RealEstateTransferMode → Bool
   | .interVivos acq tr => calDateLe acq tr
@@ -2045,10 +2054,12 @@ def art111CoveredFrom : Day :=
       `CPC Art. 181(1)(3), (2)`, plus `Legea nr. 170/2026 Art. III` transitional relief.
     - A transfer day or a closing day before `art111CoveredFrom` blocks with `.beforeCoverage`, in both modes. -/
 def transferTaxRateArt111 (a : RealEstateTransferMode) : Verdict Rate :=
-  if !a.hasValidDates then
+  if !a.hasValidTransferDate then
     .blocked (.outOfScope scopeRealEstateInvalidDate)
   else if a.transferDay < art111CoveredFrom then
     .blocked (.beforeCoverage art111CoveredFrom)
+  else if !a.hasValidDates then
+    .blocked (.outOfScope scopeRealEstateInvalidDate)
   else if !a.hasChronologicalDates then
     .blocked (.conflict scopeRealEstateInvalidDate scopeRealEstateInvalidDate)
   else
@@ -2213,10 +2224,12 @@ private def evalRealEstateTaxable (f : RealEstateFacts) : Verdict RealEstateTaxR
       withholding (`payerKeepsAccounts = some true`) vs quarterly (`some false`), blocking on missing facts.
     - For ordinary judicial/foreclosure/other transfers (`Art. 111(6)`): assigns `.anafAssessment60Days`. -/
 def evalRealEstate (f : RealEstateFacts) : Verdict RealEstateTaxResult :=
-  if !f.mode.hasValidDates then
+  if !f.mode.hasValidTransferDate then
     .blocked (.outOfScope scopeRealEstateInvalidDate)
   else if f.mode.transferDay < art111CoveredFrom then
     .blocked (.beforeCoverage art111CoveredFrom)
+  else if !f.mode.hasValidDates then
+    .blocked (.outOfScope scopeRealEstateInvalidDate)
   else if !f.mode.hasChronologicalDates then
     .blocked (.conflict scopeRealEstateInvalidDate scopeRealEstateInvalidDate)
   else if f.isSuspensiveDismemberment then
@@ -3330,59 +3343,63 @@ theorem gold_real_estate_budget_split_conserved (f : RealEstateFacts) (r : RealE
     0 ≤ r.taxExactBani := by
   unfold evalRealEstate at heq
   dsimp only at heq
-  by_cases hvalid : f.mode.hasValidDates = true
-  · simp only [hvalid, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at heq
+  by_cases hvt : f.mode.hasValidTransferDate = true
+  · simp only [hvt, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at heq
     have hcov : ¬ f.mode.transferDay < art111CoveredFrom := by
       intro hbefore
       simp [hbefore] at heq
     simp only [hcov, ↓reduceIte] at heq
-    have hchron : f.mode.hasChronologicalDates = true := by
-      cases hc : f.mode.hasChronologicalDates
-      · simp [hc] at heq
-      · rfl
-    simp only [hchron, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at heq
-    by_cases hsusp : f.isSuspensiveDismemberment = true
-    · simp only [hsusp, ↓reduceIte] at heq
-      exact gold_real_estate_taxable_budget_split f r heq
-    · simp only [hsusp, Bool.false_eq_true, ↓reduceIte] at heq
-      by_cases h1 : f.exemption.isUnconditionalExempt = true
-      · simp only [h1, ↓reduceIte] at heq
-        injection heq with hr; subst hr
-        simp [zeroRealEstateResult, Rat.add_zero]
-      · simp only [h1, Bool.false_eq_true, ↓reduceIte] at heq
-        by_cases h2 : (f.exemption == .firstDareInPlata) = true
-        · simp only [h2, ↓reduceIte] at heq
-          cases hproc : f.procedure <;> simp only [hproc] at heq
-          · cases hcert : f.hasRegistryCert with
-            | none => simp [hcert] at heq
-            | some b =>
-                cases b
-                · simp only [hcert] at heq; exact gold_real_estate_taxable_budget_split f r heq
-                · simp only [hcert] at heq; injection heq with hr; subst hr
+    by_cases hvalid : f.mode.hasValidDates = true
+    · simp only [hvalid, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at heq
+      have hchron : f.mode.hasChronologicalDates = true := by
+        cases hc : f.mode.hasChronologicalDates
+        · simp [hc] at heq
+        · rfl
+      simp only [hchron, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at heq
+      by_cases hsusp : f.isSuspensiveDismemberment = true
+      · simp only [hsusp, ↓reduceIte] at heq
+        exact gold_real_estate_taxable_budget_split f r heq
+      · simp only [hsusp, Bool.false_eq_true, ↓reduceIte] at heq
+        by_cases h1 : f.exemption.isUnconditionalExempt = true
+        · simp only [h1, ↓reduceIte] at heq
+          injection heq with hr; subst hr
+          simp [zeroRealEstateResult, Rat.add_zero]
+        · simp only [h1, Bool.false_eq_true, ↓reduceIte] at heq
+          by_cases h2 : (f.exemption == .firstDareInPlata) = true
+          · simp only [h2, ↓reduceIte] at heq
+            cases hproc : f.procedure <;> simp only [hproc] at heq
+            · cases hcert : f.hasRegistryCert with
+              | none => simp [hcert] at heq
+              | some b =>
+                  cases b
+                  · simp only [hcert] at heq; exact gold_real_estate_taxable_budget_split f r heq
+                  · simp only [hcert] at heq; injection heq with hr; subst hr
+                    simp [zeroRealEstateResult, Rat.add_zero]
+            · by_cases hforf : (f.timely90DayApplication == some false || f.hasRegistryCert == some false) = true
+              · simp only [hforf, ↓reduceIte] at heq
+                exact gold_real_estate_taxable_budget_split f r heq
+              · simp only [hforf] at heq
+                by_cases hok : (f.timely90DayApplication == some true && f.hasRegistryCert == some true) = true
+                · simp only [hok, ↓reduceIte] at heq
+                  injection heq with hr; subst hr
                   simp [zeroRealEstateResult, Rat.add_zero]
-          · by_cases hforf : (f.timely90DayApplication == some false || f.hasRegistryCert == some false) = true
-            · simp only [hforf, ↓reduceIte] at heq
-              exact gold_real_estate_taxable_budget_split f r heq
-            · simp only [hforf] at heq
-              by_cases hok : (f.timely90DayApplication == some true && f.hasRegistryCert == some true) = true
-              · simp only [hok, ↓reduceIte] at heq
-                injection heq with hr; subst hr
-                simp [zeroRealEstateResult, Rat.add_zero]
-              · simp only [hok] at heq
-                cases heq
-          · by_cases hforf : (f.timely90DayApplication == some false || f.hasRegistryCert == some false) = true
-            · simp only [hforf, ↓reduceIte] at heq
-              exact gold_real_estate_taxable_budget_split f r heq
-            · simp only [hforf] at heq
-              by_cases hok : (f.timely90DayApplication == some true && f.hasRegistryCert == some true) = true
-              · simp only [hok, ↓reduceIte] at heq
-                injection heq with hr; subst hr
-                simp [zeroRealEstateResult, Rat.add_zero]
-              · simp only [hok] at heq
-                cases heq
-        · simp only [h2] at heq
-          exact gold_real_estate_taxable_budget_split f r heq
-  · simp only [hvalid, Bool.not_false, ↓reduceIte] at heq
+                · simp only [hok] at heq
+                  cases heq
+            · by_cases hforf : (f.timely90DayApplication == some false || f.hasRegistryCert == some false) = true
+              · simp only [hforf, ↓reduceIte] at heq
+                exact gold_real_estate_taxable_budget_split f r heq
+              · simp only [hforf] at heq
+                by_cases hok : (f.timely90DayApplication == some true && f.hasRegistryCert == some true) = true
+                · simp only [hok, ↓reduceIte] at heq
+                  injection heq with hr; subst hr
+                  simp [zeroRealEstateResult, Rat.add_zero]
+                · simp only [hok] at heq
+                  cases heq
+          · simp only [h2] at heq
+            exact gold_real_estate_taxable_budget_split f r heq
+    · simp only [hvalid, Bool.not_false, ↓reduceIte] at heq
+      cases heq
+  · simp only [hvt, Bool.not_false, ↓reduceIte] at heq
     cases heq
 
 /-- T11 (`Art. 111(2),(3)` / `Div 12`): Exemption short-circuiting. Every valid-dated non-suspensive
@@ -3400,7 +3417,8 @@ theorem gold_real_estate_exempt_short_circuits (f : RealEstateFacts)
     evalRealEstate f = .value zeroRealEstateResult := by
   unfold evalRealEstate
   have hnot : ¬ f.mode.transferDay < art111CoveredFrom := Int.not_lt.mpr hcov
-  simp only [hvalid, hchron, Bool.not_true, hnot, hsusp, Bool.false_eq_true, ↓reduceIte]
+  have hvt := RealEstateTransferMode.hasValidTransferDate_of_hasValidDates f.mode hvalid
+  simp only [hvt, hvalid, hchron, Bool.not_true, hnot, hsusp, Bool.false_eq_true, ↓reduceIte]
   rcases h with hex | ⟨hndip, hinh⟩
   · simp [hex]
   · by_cases h1 : f.exemption.isUnconditionalExempt = true
@@ -3414,8 +3432,8 @@ theorem gold_real_estate_exempt_short_circuits (f : RealEstateFacts)
       | interVivos _ _ => rw [hm] at hinh; exact False.elim hinh
       | inheritance d fin =>
           rw [hm] at hinh
-          rw [hm] at hvalid hchron hnot
-          simp [transferTaxRateArt111, hvalid, hchron, hnot, successionWithinTwoYearsVerdict, hinh, rate0Pct]
+          rw [hm] at hvalid hchron hnot hvt
+          simp [transferTaxRateArt111, hvt, hvalid, hchron, hnot, successionWithinTwoYearsVerdict, hinh, rate0Pct]
 
 /-- T12 (`Art. 116(2^1)`): Universal crypto bounds (`0 ≤ taxableBase ≤ totalPositiveGains`) AND
     the tax at `16%` against the tax at `10%` on the same gains (`16/10` scaling). -/
@@ -4488,6 +4506,8 @@ theorem gold_audit_astra63_B1_G05_M1_closed :
     -- M1 V2 closure: a closing of May 1, 2024 is before coverage, tested before the reversed chronology,
     -- and a covered closing before the death conflicts.
     mkEstate ⟨2024, 7, 15⟩ ⟨2024, 5, 1⟩ = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    mkEstate ⟨2024, 2, 31⟩ ⟨2024, 5, 1⟩ = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    mkEstate ⟨2024, 2, 31⟩ ⟨2025, 5, 1⟩ = .blocked (.outOfScope scopeRealEstateInvalidDate) ∧
     mkEstate ⟨2025, 7, 15⟩ ⟨2025, 5, 1⟩ = .blocked (.conflict scopeRealEstateInvalidDate scopeRealEstateInvalidDate) ∧
     evalRealEstate
       ⟨.interVivos ⟨2026, 5, 1⟩ ⟨2025, 1, 1⟩, .notarial, .fullOwnership, 10000000, some 10000000,
