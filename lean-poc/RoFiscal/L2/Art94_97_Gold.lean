@@ -361,7 +361,8 @@ private def art94BeforeCoverage (f : Art94GainInput) : Bool :=
     lending commission, OPC redemption/market transfer, investment gold, Art. 32/33 exchange
     or reorganization disposal, and shareholder withdrawal/exclusion), and assigns the exact
     `Art. 94(10)` determination trigger, date, and responsible party. A gain whose determination day is
-    before `firstCoveredDay` is blocked with `beforeCoverage` before any other test. -/
+    before `firstCoveredDay` is blocked with `beforeCoverage` before any other test, and a gain whose day is not
+    given asks for it, with its trigger and responsible party, and states no amount. -/
 def evalArt94GainLossAndTiming (f : Art94GainInput) : Verdict Art94GainResult :=
   if art94BeforeCoverage f then
     .blocked (.beforeCoverage firstCoveredDay)
@@ -424,8 +425,12 @@ def evalArt94GainLossAndTiming (f : Art94GainInput) : Verdict Art94GainResult :=
               let gain := signedGainBani proceeds basis
               let isThru := f.executedThroughArt96s1Entity == some true
               let (trigger, respParty, detDay) := art94Timing f isThru
+              if detDay.isNone then
+                .value { mkArt94NeedsEvidence .needsDeterminationDate with
+                  determinationTrigger := trigger, responsibleParty := respParty }
+              else
               .value {
-                status := if detDay.isSome then .computed else .needsDeterminationDate
+                status := .computed
                 effectiveProceedsBani := some proceeds
                 effectiveFiscalValueAndCostsBani := some basis
                 realizedGainOrLossSignedBani := some gain
@@ -437,20 +442,20 @@ def evalArt94GainLossAndTiming (f : Art94GainInput) : Verdict Art94GainResult :=
 
 /-- Universal `Art. 94(3)` free stock-options-plan theorem: free SOP grant always uses fiscal value 0
     and realizes exact gain equal to `salePriceBani` regardless of `txCostsBani`, on any covered day. -/
-theorem sop_free_grant_zero_basis (salePrice txCosts : Nat) (isThru : Bool) (d : Option Day)
-    (hd : d.all (firstCoveredDay ≤ ·) = true) :
+theorem sop_free_grant_zero_basis (salePrice txCosts : Nat) (isThru : Bool) (day : Day)
+    (hd : firstCoveredDay ≤ day) :
     (match evalArt94GainLossAndTiming {
         isDerivativeInstrument := false
         operation := .stockOptionsPlanSale salePrice true 0 txCosts
         executedThroughArt96s1Entity := some isThru
-        transactionConclusionDay := d, pricePaymentDay := d
+        transactionConclusionDay := some day, pricePaymentDay := some day
         lendingCommissionPaymentDay := none, opcRedemptionValuationDay := none } with
       | .value r =>
           r.effectiveFiscalValueAndCostsBani == some 0 &&
           r.realizedGainOrLossSignedBani == some (salePrice : Int)
       | _ => false) = true := by
   unfold evalArt94GainLossAndTiming art94IsGold signedGainBani art94BeforeCoverage art94Timing
-  cases d <;> cases isThru <;> simp_all [Int.not_lt.mpr]
+  cases isThru <;> simp_all [Int.not_lt.mpr]
 
 /-!
 ## 5. Rule 2: `Art. 97(1), (2), (3), (4), (8)` — Interest Withholding, Borrowed-Securities Payouts & Discovery Regularization
@@ -605,6 +610,11 @@ private def interestEventDay : Art97InterestEvent → Day
   | .civilContractLoanInterest d _ | .borrowedSecuritiesInterest _ _ _ d _
   | .borrowedSecuritiesDividend _ _ _ _ d _ _ _ | .interestRegularizationDiscovery d _ _ _ _ => d
 
+/-- The distribution day of a borrowed dividend, which sets its rate. -/
+private def interestDistributionDay : Art97InterestEvent → Option Day
+  | .borrowedSecuritiesDividend _ _ _ distOpt _ _ _ _ => distOpt
+  | _ => none
+
 /-- Art. 93(1)(e) leaves the full interest of a CEI account with the holder. -/
 private def exemptCeiInterest (gross : Nat) : Verdict Art97InterestResult :=
   .value { (emptyInterestResult .exemptCeiIncomeDuringHolding) with
@@ -624,12 +634,13 @@ private def exemptDebtInterest (gross : Nat) : Verdict Art97InterestResult :=
     netPaidToBeneficiaryBani := some (gross : Rat) }
 
 /-- Art. 97(1)-(4),(8): distinguish withholding at credit, redemption or payment
-    from a payer's subsequent discovery and regularization of a change to the base. An event day before
-    `firstCoveredDay` is blocked with `beforeCoverage` before any other test. From 1 January 2027 a savings
+    from a payer's subsequent discovery and regularization of a change to the base. An event day, or the
+    distribution day of a borrowed dividend, before `firstCoveredDay` is blocked with `beforeCoverage` before any
+    other test. Zero interest owes zero tax and does not ask the CEI fact. From 1 January 2027 a savings
     instrument redeemed in a CEI account while it is held is exempt (`Art. 93(1)(e)`). The other events are a
     deposit, a loan or securities lending, which `Legea nr. 202/2026 Art. 6` does not let a CEI account hold. -/
 def evalArt97InterestAndRegularization (f : Art97InterestInput) : Verdict Art97InterestResult :=
-  if interestEventDay f.event < firstCoveredDay then
+  if interestEventDay f.event < firstCoveredDay || (interestDistributionDay f.event).any (· < firstCoveredDay) then
     .blocked (.beforeCoverage firstCoveredDay)
   else if f.isExemptPublicDebtArt93_1a then
     match f.event with
@@ -642,7 +653,7 @@ def evalArt97InterestAndRegularization (f : Art97InterestInput) : Verdict Art97I
     | .sightDepositOrHousingSavings creditDay gross | .termDeposit creditDay gross =>
         interestPayout .atAccountCreditMonthly25 gross rate10Pct creditDay
     | .savingsInstrumentRedemption redDay gross =>
-        match realizedInCeiAccount redDay f.ceiIncomeDuringHolding with
+        match (if gross == 0 then some false else realizedInCeiAccount redDay f.ceiIncomeDuringHolding) with
         | none => .value (emptyInterestResult .needsCeiIncomeDuringHoldingEvidence)
         | some true => exemptCeiInterest gross
         | some false => interestPayout .atSavingsRedemptionMonthly25 gross rate10Pct redDay
@@ -1441,7 +1452,33 @@ theorem coverage_comes_before_every_answer :
     evalArt97BrokerWithholding {
         intermediaryKind := .roResidentIntermediary, isInvestmentGold := false
         operation := .derivativeOperation (ymd 2024 8 1) (ymd 2024 6 1) 800000 500000 } =
+      .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt97InterestAndRegularization {
+        isExemptPublicDebtArt93_1a := false
+        event := .borrowedSecuritiesDividend (ymd 2024 11 1) none none (some (ymd 2024 12 20)) (ymd 2025 1 10)
+          1000000 true true } =
       .blocked (.beforeCoverage firstCoveredDay) := by
+  decide +kernel
+
+/-- A gain without the day that determines it asks the day and states no amount: a sale of 2,000 lei on a basis of
+    1,000 lei paid on an unknown day. A savings instrument redeemed with no interest in 2027 owes nothing without
+    the CEI question. -/
+theorem no_amount_without_its_day :
+    (match evalArt94GainLossAndTiming {
+        isDerivativeInstrument := false
+        operation := .ordinarySecuritySale 200000 100000 0
+        executedThroughArt96s1Entity := some false
+        transactionConclusionDay := none, pricePaymentDay := none
+        lendingCommissionPaymentDay := none, opcRedemptionValuationDay := none } with
+      | .value r =>
+          r.status == .needsDeterminationDate && r.realizedGainOrLossSignedBani == none &&
+          r.determinationTrigger == .pricePaymentDateArt94_10b
+      | _ => false) = true ∧
+    (match evalArt97InterestAndRegularization {
+        isExemptPublicDebtArt93_1a := false
+        event := .savingsInstrumentRedemption (ymd 2027 1 4) 0 } with
+      | .value r => r.status == .computed && r.taxArt66RoundedBani == some 0
+      | _ => false) = true := by
   decide +kernel
 
 /-- `Art. 93(1)(e)` from 1 January 2027 (`Legea nr. 202/2026 Art. 19 and 20`): income realized in a CEI account

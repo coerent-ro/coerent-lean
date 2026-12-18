@@ -24864,6 +24864,16 @@
     "Contribuabilul optează expres pentru sistemul de impunere microîntreprindere",
     "plain"
   ],
+  "RoFiscal.L2.Art48_Gold.Art48AnnualEntryFacts.hasArt48s2s2HorecaActivity": [
+    "For 2025: through 31 December 2023 the company carried out an activity of a CAEN code listed in Art. 48(2^2) (hotels, other accommodation, restaurants, catering, bars)",
+    "Pentru 2025: până la 31 decembrie 2023 societatea a desfășurat o activitate cu un cod CAEN din art. 48 alin. (2^2) (hoteluri, alte cazări, restaurante, catering, baruri)",
+    "plain"
+  ],
+  "RoFiscal.L2.Art48_Gold.Art48AnnualEntryFacts.paidMicroTaxSinceArt48s2s2Year": [
+    "For 2025: the company has paid the microenterprise tax from fiscal year 2024, the year from which Art. 48(2^2) applies the condition",
+    "Pentru 2025: societatea a plătit impozit pe veniturile microîntreprinderilor începând cu anul fiscal 2024, anul de la care art. 48 alin. (2^2) aplică condiția",
+    "plain"
+  ],
   "RoFiscal.L2.Art48_Gold.Art48AnnualEntryFacts.paidMicroTaxSinceOg16_2022": [
     "For 2025: the company has paid the microenterprise tax after 1 January 2023 (Art. 48(2) before OUG 8/2026)",
     "Pentru 2025: societatea a plătit impozit pe veniturile microîntreprinderilor după 1 ianuarie 2023 (art. 48 alin. (2) înainte de OUG 8/2026)",
@@ -25344,9 +25354,14 @@
     "Trece la impozit pe profit din trimestrul următor expirării termenului de 90 de zile din OUG 8/2026",
     "plain"
   ],
+  "RoFiscal.L2.Art48_Gold.Art48StartupWindowStatus.exitsToCitSameQuarterArt52s2": [
+    "Missed 30-day window of 2025; profit tax from the quarter in which the employee condition fails (Art. 52(2) in its 2025 wording)",
+    "Termenul de 30 de zile din 2025 a expirat; impozit pe profit din trimestrul în care condiția privind salariatul nu mai este îndeplinită (art. 52 alin. (2) în forma din 2025)",
+    "plain"
+  ],
   "RoFiscal.L2.Art48_Gold.Art48StartupWindowStatus.historicalPreOug8WindowExitRequiresHistoricalLaw": [
-    "Missed pre-OUG 8/2026 30-day window; exact CIT exit quarter requires historical pre-amendment Art. 52(2) text",
-    "Termenul de 30 de zile pre-OUG 8/2026 a expirat; trimestrul exact de ieșire la profit necesită textul istoric art. 52 alin. (2)",
+    "Missed pre-OUG 8/2026 30-day window that ends in 2026; no stored Art. 52(2) wording governs that day, so the exit quarter is not given",
+    "Termenul de 30 de zile pre-OUG 8/2026 a expirat în 2026; nicio formă stocată a art. 52 alin. (2) nu acoperă acea zi, deci trimestrul de ieșire nu este dat",
     "plain"
   ],
   "RoFiscal.L2.Art48_Gold.Art48StartupWindowStatus.ineligibleAtRegistration": [
@@ -25472,6 +25487,11 @@
   "RoFiscal.L2.Art48_Gold.Art48WindowBranchOutcome.exitsToCitNextQuarter": [
     "Exits to profit tax starting next quarter",
     "Trece la impozit pe profit din trimestrul următor",
+    "plain"
+  ],
+  "RoFiscal.L2.Art48_Gold.Art48WindowBranchOutcome.exitsToCitSameQuarterArt52s2": [
+    "Missed 30-day window of 2025: profit tax from the quarter in which the condition fails (Art. 52(2))",
+    "Termen de 30 de zile din 2025 ratat: impozit pe profit din trimestrul în care condiția nu mai este îndeplinită (art. 52 alin. (2))",
     "plain"
   ],
   "RoFiscal.L2.Art48_Gold.Art48WindowBranchOutcome.exitsUnder30DayWindowQuarterUnsettled": [
