@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field, field_validator, model_serializer, model_
 from app.backend.municipal import CITIES
 from app.backend.rules.arguments import RuleSelection, model_for
 from app.backend.schema_common import (
+    CalendarYear,
     MAX_MONEY_LEI,
     FactInput,
     _check_decimal_2dp,
@@ -73,13 +74,13 @@ def parse_desig_to_nat(desig: str) -> int:
 # ---------------------------------------------------------------------------
 class DividendItemInput(FactInput):
     gross_lei: Decimal = Field(..., ge=0, le=MAX_MONEY_LEI)
-    distributed_year: int = Field(
+    distributed_year: CalendarYear = Field(
         ..., ge=2000, le=2030,
         description="Year the company approved the distribution. Leave null if only the receipt or payment year is known.",
     )
     paid_in_income_year: bool | None = None
     explicit_withheld_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
-    distributing_entity_fy_start_year: int | None = Field(default=None, ge=2000, le=2030)
+    distributing_entity_fy_start_year: CalendarYear | None = Field(default=None, ge=2000, le=2030)
     is_interim_distribution: bool = False
 
     @model_validator(mode="after")
@@ -112,7 +113,7 @@ class CasExemption:
 
 class D212Input(FactInput):
     # The Lean rule decides which income years it covers and reads the January wage from its dated schedule.
-    income_year: int = Field(..., ge=1, le=9999)
+    income_year: CalendarYear = Field(..., ge=1, le=9999)
     # Art. 135^1(3): counts only for an income year whose minimum wage act is not published.
     min_wage_jan1_lei: Decimal | None = Field(default=None, ge=1, le=Decimal("100000"))
     pfa_gross_lei: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_MONEY_LEI)
@@ -541,7 +542,7 @@ class MicroEligibilityInput(FactInput):
     designated_as_sole_micro_by_mar31: bool = False
     designated_as_sole_micro_at_registration: bool = False
     entry_route: Literal["annual", "newly_incorporated", "resume_activity"]
-    tax_year: int | None = Field(default=None, ge=1000, le=9999)
+    tax_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     in_dissolution_with_liquidation: bool | None = None
     has_filing_obligation: bool | None = None
     filed_on_time: bool | None = None
@@ -768,7 +769,7 @@ class MicroEligibilityInput(FactInput):
 # Engine 4: profit_imca (RoFiscal.L2.TitleII_III_Gold.evalProfitTaxDue)
 # ---------------------------------------------------------------------------
 class LossVintageInput(FactInput):
-    origin_year: int = Field(..., ge=1000, le=9999)
+    origin_year: CalendarYear = Field(..., ge=1000, le=9999)
     balance_lei: Decimal = Field(..., ge=0, le=MAX_MONEY_LEI)
 
     @field_validator("balance_lei", mode="before")
@@ -803,7 +804,7 @@ class ImcaMemberInput(FactInput):
 
 
 class ProfitImcaInput(FactInput):
-    fiscal_year: int = Field(..., ge=1000, le=9999)
+    fiscal_year: CalendarYear = Field(..., ge=1000, le=9999)
     assessment_day: date
     settlement_period: Literal["annual_final", "interim_quarter"] = "annual_final"
     is_art15_exempt_entity: bool = False
@@ -982,7 +983,7 @@ class CpfDeadlinesAccessoriesInput(FactInput):
         "regular_quarterly",
         "monthly_withholding",
     ] | None = None
-    tax_year: int = Field(..., ge=2024, le=2032)
+    tax_year: CalendarYear = Field(..., ge=2024, le=2032)
     period: int | None = Field(default=None, ge=1, le=12)
     under_oug153: bool | None = None
     assessment_comm_date: date | None = None
@@ -1081,7 +1082,7 @@ class PrescriptionEventInput(FactInput):
 
 class CpfPrescriptionInput(FactInput):
     mode: Literal["standard_5y", "criminal_10y"]
-    tax_year: int | None = Field(default=None, ge=2015, le=2030)
+    tax_year: CalendarYear | None = Field(default=None, ge=2015, le=2030)
     offense_date: date | None = Field(default=None, description="Only for criminal_10y. Null for standard_5y.")
     has_final_criminal_judgment: bool | None = Field(
         default=None, description="Only for criminal_10y. Null for standard_5y, including explicit non-criminal cases.",
@@ -1867,7 +1868,7 @@ class Title8ExcisesInput(FactInput):
     stamps_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI, decimal_places=2)
     sugar_g_per_100_ml: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=4)
     sugar_source: Literal["added_by_producer", "naturally_occurring", "added_at_service"] | None = None
-    production_year: int | None = Field(default=None, ge=1000, le=9999)
+    production_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     pure_alcohol_hl: Decimal | None = Field(
         default=None, gt=0, le=10000000, decimal_places=4,
         description="Annual output of a small distillery in hl of pure alcohol. Use alcohol_product=ethyl_alcohol.",
@@ -2176,9 +2177,9 @@ class Title910LocalConstructionInput(FactInput):
     company_agricultural_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI, decimal_places=2)
     company_building_status: Literal["current", "stale", "final_bankruptcy", "exempt_art456_1"] | None = Field(
         default=None, description="Only an explicit assessment status. Omit current or stale when providing years.")
-    prior_valuation_year: int | None = Field(default=None, ge=1, le=9999,
+    prior_valuation_year: CalendarYear | None = Field(default=None, ge=1, le=9999,
         description="Last effective update of the taxable value before the assessment year.")
-    valuation_reference_year: int | None = Field(default=None, ge=1, le=9999,
+    valuation_reference_year: CalendarYear | None = Field(default=None, ge=1, le=9999,
         description="Reference year of a new appraisal submitted for the assessment: the year before start_year.")
     valuation_filed_date: date | None = None
     valuation_notice_received: bool | None = Field(default=None, description=(
@@ -2225,7 +2226,7 @@ class Title910LocalConstructionInput(FactInput):
     annual_tax_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     pay_date: date | None = None
     bonificatie_pct: Decimal | None = Field(default=None, ge=0, le=Decimal("100"))
-    start_year: int = Field(..., ge=1000, le=9999, description="Assessment year for all Title IX and X modes.")
+    start_year: CalendarYear = Field(..., ge=1000, le=9999, description="Assessment year for all Title IX and X modes.")
     # Title X Construction tax (Arts. 496-499)
     taxpayer_kind: Literal[
         "romanian_company",
@@ -2254,7 +2255,7 @@ class Title910LocalConstructionInput(FactInput):
     home_area_basis: Literal["built", "usable"] | None = Field(default=None, description="Built gross floor area or usable area only if exterior measurement is impossible.")
     home_fabric: Literal["typeA", "typeB"] | None = Field(default=None, description="A for reinforced concrete frame, fired brick or treated walls, B for wood, natural stone, unfired brick or untreated walls.")
     home_utilities: bool | None = Field(default=None, description="All of water, sewerage, electricity and heating installed.")
-    home_effective_year: int | None = Field(default=None, ge=1, le=9999, description="Completion year after any qualifying major renovation under Art. 457.")
+    home_effective_year: CalendarYear | None = Field(default=None, ge=1, le=9999, description="Completion year after any qualifying major renovation under Art. 457.")
     home_case: Literal["ordinary", "permitBreach", "unpermitted", "sewerIncrease", "statutoryInheritance", "firstOther", "laterOther", "other"] | None = Field(default=None, description="One confirmed local treatment. Use other for a stated unsupported, overlapping or unclear treatment.")
     plot_sqm: Decimal | None = Field(default=None, gt=0, le=MAX_MONEY_LEI, decimal_places=2)
     plot_with_buildings: bool | None = Field(default=None, description="Taxable area registered as intravilan land with buildings (Art. 465(2)).")
@@ -2871,14 +2872,14 @@ class CapGainsCryptoPensionsInput(FactInput):
     sell_fee_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     is_public_debt_title: bool | None = None
     # Direct / foreign capital gains (Arts. 94, 96, 119, 123(1^2), 133(27))
-    income_year: int | None = Field(default=None, ge=1, le=9999)
+    income_year: CalendarYear | None = Field(default=None, ge=1, le=9999)
     source_country: str | None = Field(
         default=None, min_length=2, max_length=2,
         description="ISO 3166-1 alpha-2 code only for direct_capgains. Leave null for all other modes.",
     )
     gain_nature: Literal["securities", "derivatives", "investment_gold"] | None = None
     annual_net_gain_lei: Decimal | None = Field(default=None, ge=-MAX_MONEY_LEI, le=MAX_MONEY_LEI)
-    prior_loss_year: int | None = Field(default=None, ge=1, le=9999)
+    prior_loss_year: CalendarYear | None = Field(default=None, ge=1, le=9999)
     prior_loss_eligible_same_source: bool | None = None
     prior_loss_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     # Crypto (Art. 116(2^1)) — never pre-populated with example transactions!
@@ -3318,7 +3319,7 @@ class ProfitDeepAtadInput(FactInput):
         description="Exclusive emergency, security, protection or courier service, beyond general business use.")
 
     # Art. 28 depreciation (OUG 8/2026 5,000 lei threshold & 65% super-accelerated)
-    fy_start_year: int | None = Field(default=None, ge=2020, le=2030)
+    fy_start_year: CalendarYear | None = Field(default=None, ge=2020, le=2030)
     entry_value_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     useful_life_years: int | None = Field(default=None, ge=1, le=100)
     asset_category: Literal[
@@ -3777,7 +3778,7 @@ class BanksIcasLuxuryInput(FactInput):
         "luxury_car_art500_1",
     ]
     # Shared FY / quarter for Title II^1
-    fiscal_year: int | None = Field(default=None, ge=1000, le=9999)
+    fiscal_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     quarter: Literal["q1", "q2", "q3", "q4"] | None = None
     prior_quarters_tax_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     # Bank turnover tax (Art. 46^1)
@@ -3820,7 +3821,7 @@ class BanksIcasLuxuryInput(FactInput):
     indicator_i_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     indicator_a_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     # Title X^1 Luxury building & car (Arts. 500^1-500^3)
-    tax_year: int | None = Field(default=None, ge=1000, le=9999)
+    tax_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     owner_kind: Literal["individual", "legal_person"] | None = None
     located_in_romania: bool | None = None
     is_residential: bool | None = None
@@ -3831,7 +3832,7 @@ class BanksIcasLuxuryInput(FactInput):
     share_den: int | None = Field(default=None, ge=1, le=10000)
     registered_in_romania: bool | None = None
     acquisition_value_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
-    handover_year: int | None = Field(default=None, ge=1000, le=9999)
+    handover_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
 
     @staticmethod
     def conditional_facts(get):
@@ -3990,7 +3991,7 @@ class Title9PermitsAdsShowsInput(FactInput):
         "permit_refund_deadline",
     ]
     # Shared LocalTaxContext (Arts. 489, 491)
-    fiscal_year: int = Field(..., ge=1000, le=9999, description="Fiscal year of the local fee. The council rates, the indexation factor and its adoption are those of this year.")
+    fiscal_year: CalendarYear = Field(..., ge=1000, le=9999, description="Fiscal year of the local fee. The council rates, the indexation factor and its adoption are those of this year.")
     cumulative_index_factor: Decimal | None = Field(default=None, ge=0, le=Decimal("100"))
     hcl_adopted_indexation: bool | None = None
     hcl_additional_quota_pct: Decimal | None = Field(default=None, ge=0, le=Decimal("200"))

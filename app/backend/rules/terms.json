@@ -102,7 +102,7 @@
   "RoFiscal.Core.FiscalYear.endYear": [
     "Calendar year the fiscal year ends",
     "Anul calendaristic în care se încheie anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.Core.FiscalYear.isModified": [
     "Modified fiscal year under Art. 16",
@@ -117,7 +117,7 @@
   "RoFiscal.Core.FiscalYear.startYear": [
     "Calendar year the fiscal year starts",
     "Anul calendaristic în care începe anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.Core.Question.artificialTransaction": [
     "Artificial transaction",
@@ -1592,7 +1592,7 @@
   "RoFiscal.L2.Art146_Gold.Art146DutyFacts.incomeYear": [
     "Reference year of the income",
     "Anul de referință al venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art146_Gold.Art146DutyFacts.romanianSalaryNexusAndCasDue": [
     "Salary or benefit has Romanian nexus and is subject to Romanian CAS under applicable rules",
@@ -1807,7 +1807,7 @@
   "RoFiscal.L2.Art146_Gold.Art146FloorFacts.incomeYear": [
     "Reference income year (supported 2025-2026 floor schedule)",
     "Anul de referință al venitului (grila susținută 2025-2026)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art146_Gold.Art146FloorFacts.isCimContract": [
     "Income is earned under an individual employment contract",
@@ -1942,7 +1942,7 @@
   "RoFiscal.L2.Art146_Gold.Art146ForeignMgmtFacts.incomeYear": [
     "Income reference year",
     "Anul de realizare a venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art146_Gold.Art146ForeignMgmtFacts.payerNonResidentNoRoPe": [
     "Foreign payer has no permanent establishment and is not Romanian tax-resident",
@@ -2192,7 +2192,7 @@
   "RoFiscal.L2.Art146_Gold.Art146RetroactiveFacts.triggerYear": [
     "Year of payment or judgment enforceability",
     "Anul plății sau al ramanerii executorii de drept a hotărârii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art146_Gold.Art146RetroactiveFacts.withinOug158Art40Term": [
     "Granted within the statutory term under Art. 40 of OUG 158/2005",
@@ -2402,7 +2402,7 @@
   "RoFiscal.L2.Art146_Gold.Art146RetroactiveTranche.refYear": [
     "Historical reference year",
     "Anul istoric de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art146_Gold.Art146RetroactiveTranche.sourceId": [
     "Income source identifier within the reference month (merged before applying the 5x ceiling)",
@@ -2552,7 +2552,7 @@
   "RoFiscal.L2.Art147_Gold.Art147AffectedPeriod.refYear": [
     "Affected reference year",
     "Anul lunii afectate",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art147_Gold.Art147CadenceOutcome.monthly": [
     "Monthly",
@@ -2907,7 +2907,7 @@
   "RoFiscal.L2.Art147_Gold.Art147FilingDutyFacts.incomeYear": [
     "Reference income year",
     "Anul de referință al venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art147_Gold.Art147FilingDutyFacts.missionElectsSocialContributions": [
     "Mission, consulate, or rep office elects to handle social contributions (Art. 147(12))",
@@ -3057,7 +3057,7 @@
   "RoFiscal.L2.Art147_Gold.Art147QuarterEventFacts.eventYear": [
     "Year of the event",
     "Anul evenimentului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art147_Gold.Art147QuarterEventFacts.firstApplicableMonthInQuarter": [
     "First applicable month of the employer in the quarter",
@@ -3252,7 +3252,7 @@
   "RoFiscal.L2.Art147_Gold.Art147RectifyingFacts.triggerYear": [
     "Payment or judgment enforceability year",
     "Anul plății sau al executorietatii hotărârii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art147_Gold.Art147RectifyingFacts.withinOug158Art40Term": [
     "Within Art. 40 OUG 158/2005 statutory term",
@@ -3477,7 +3477,7 @@
   "RoFiscal.L2.Art147_Gold.Art147RegimeFacts.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art147_Gold.Art147RegimeResult.adjustedD112DueDay": [
     "Working-day adjusted D112 due date",
@@ -3912,7 +3912,7 @@
   "RoFiscal.L2.Art168_Gold.Art168DutyFacts.incomeYear": [
     "Reference income year",
     "Anul de referință al venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art168_Gold.Art168DutyFacts.romanianNexusAndCassDue": [
     "Romanian nexus and CASS liability confirmed",
@@ -4112,7 +4112,7 @@
   "RoFiscal.L2.Art168_Gold.Art168FloorFacts.incomeYear": [
     "Reference income year",
     "Anul de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art168_Gold.Art168FloorFacts.isCimContract": [
     "Individual employment contract (CIM)",
@@ -4252,7 +4252,7 @@
   "RoFiscal.L2.Art168_Gold.Art168ForeignMgmtFacts.incomeYear": [
     "Income year",
     "Anul de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art168_Gold.Art168ForeignMgmtFacts.payerNonResidentNoRoPe": [
     "Payer is non-resident without Romanian permanent establishment",
@@ -4487,7 +4487,7 @@
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveFacts.paymentYear": [
     "Payment year",
     "Anul plății",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveFacts.priorPaidJan2017SalaryGrossBani": [
     "Prior gross salary already paid by this employer for January 2017",
@@ -4712,7 +4712,7 @@
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveTranche.refYear": [
     "Reference entitlement year",
     "Anul lunii de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art168_Gold.Art168RetroactiveTranche.rightId": [
     "Distinct right identifier",
@@ -4737,7 +4737,7 @@
   "RoFiscal.L2.Art168_Gold.Art168SpecialBaseFacts.incomeYear": [
     "Reference income year",
     "Anul de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art168_Gold.Art168SpecialBaseFacts.items": [
     "Monthly right entries",
@@ -4882,7 +4882,7 @@
   "RoFiscal.L2.Art168_Gold.Art168SuspensionFacts.incomeYear": [
     "Reference income year",
     "Anul de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art168_Gold.Art168SuspensionFacts.lawfullySuspendedFromOffice": [
     "Lawfully suspended from office in the month",
@@ -5142,7 +5142,7 @@
   "RoFiscal.L2.Art16_Gold.CalendarPeriodFacts.calendarYear": [
     "Calendar year",
     "Anul calendaristic",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art16_Gold.CalendarPeriodFacts.cessationDay": [
     "Cessation date during calendar year",
@@ -7692,7 +7692,7 @@
   "RoFiscal.L2.Art25_Gold.SponsorshipRefundFacts.grantFiscalYear": [
     "Fiscal year in which the grant was awarded",
     "Anul fiscal în care a fost acordată sponsorizarea, bursa sau mecenatul",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art25_Gold.SponsorshipRefundFacts.grantInModifiedFyEnding2024": [
     "Private scholarship granted within modified fiscal year ending in 2024",
@@ -7712,7 +7712,7 @@
   "RoFiscal.L2.Art25_Gold.SponsorshipRefundFacts.refundFiscalYear": [
     "Fiscal year in which the beneficiary refunded the sum",
     "Anul fiscal în care beneficiarul a restituit suma",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art25_Gold.SponsorshipRefundFacts.refundQuarter": [
     "Quarter in which beneficiary refunded the grant",
@@ -8387,7 +8387,7 @@
   "RoFiscal.L2.Art268_Gold.IcaOptionFacts268.currentCalendarYear": [
     "Current calendar year",
     "Anul calendaristic curent",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art268_Gold.IcaOptionFacts268.currentYearCountedIcaBani": [
     "Current-year counted intra-EU acquisitions",
@@ -8422,12 +8422,12 @@
   "RoFiscal.L2.Art268_Gold.IcaOptionFacts268.registrationYear": [
     "Calendar year when Art. 317 registration took effect",
     "Anul calendaristic în care a produs efecte înregistrarea conform art. 317",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art268_Gold.IcaOptionFacts268.tacitReExerciseYear": [
     "Effective calendar year of tacit option or post-lock-in Art. 317 code reuse",
     "Anul calendaristic efectiv al opțiunii tacite sau al reutilizarii codului art. 317 după perioada obligatorie",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art268_Gold.IcaOptionResult268.canElectOptionArt268_6": [
     "Eligible to elect the general intra-EU acquisition regime under Art. 268(6)",
@@ -9102,7 +9102,7 @@
   "RoFiscal.L2.Art26_Gold.Art26s9s1FifoFacts.useFyEndYear": [
     "Ending calendar year of the fiscal year of use",
     "Anul de incheiere al anului fiscal în care se utilizează rezerva",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art26_Gold.Art26s9s1FifoFacts.useKind": [
     "Purpose of reserve utilization",
@@ -9202,7 +9202,7 @@
   "RoFiscal.L2.Art26_Gold.Art26s9s1ReserveTranche.constitutionFyEndYear": [
     "Ending calendar year of the fiscal year for which the reserve was constituted",
     "Anul de incheiere al anului fiscal pentru care s-a constituit rezerva",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art26_Gold.Art26s9s1ReserveTranche.registrationDay": [
     "Accounting registration date of the reserve tranche",
@@ -11262,7 +11262,7 @@
   "RoFiscal.L2.Art300_Gold.AnnualProRata300Facts.year": [
     "Calendar year for definitive pro rata",
     "Anul calendaristic al pro ratei definitive",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art300_Gold.AnnualProRata300Result.calculationMethodAttachmentRequired": [
     "Calculation-method document must be attached to the D300 return under Art. 300(8)",
@@ -11292,12 +11292,12 @@
   "RoFiscal.L2.Art300_Gold.CapitalAdjustment300_15Facts.adjustmentYear": [
     "Calendar year of annual adjustment",
     "Anul calendaristic al ajustării anuale",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art300_Gold.CapitalAdjustment300_15Facts.art305StartYear": [
     "Art. 305(3) adjustment-period start year",
     "Anul de început al perioadei de ajustare conform art. 305 alin. (3)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art300_Gold.CapitalAdjustment300_15Facts.currentYearDefinitiveProRataPct": [
     "Current-year definitive pro rata",
@@ -11447,7 +11447,7 @@
   "RoFiscal.L2.Art300_Gold.MixedInvestment300Facts.art305AdjustmentYear": [
     "Calendar year of the Art. 305 adjustment",
     "Anul calendaristic al ajustării conform art. 305",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art300_Gold.MixedInvestment300Facts.art305FirstUseEventDate": [
     "Exact first-use adjustment event date (Art. 305(4)(a),(5)(a) & OUG 78/2024)",
@@ -11457,7 +11457,7 @@
   "RoFiscal.L2.Art300_Gold.MixedInvestment300Facts.art305StartYear": [
     "Art. 305(3) adjustment-period start year",
     "Anul de început al perioadei de ajustare conform art. 305 alin. (3)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art300_Gold.MixedInvestment300Facts.firstUseDeductibleDenominator": [
     "Denominator of the first-use deductible proportion",
@@ -11742,7 +11742,7 @@
   "RoFiscal.L2.Art300_Gold.ProvisionalNotice300Facts.year": [
     "Calendar year for provisional pro rata",
     "Anul calendaristic al pro ratei provizorii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art300_Gold.ProvisionalNotice300Result.calculationMethodRequired": [
     "Notification must include the calculation method under Art. 300(9)",
@@ -13852,7 +13852,7 @@
   "RoFiscal.L2.Art32_Gold.Art32ContinuityFacts.transferYear": [
     "Calendar year in which the reorganization transfer takes effect",
     "Anul calendaristic în care transferul din reorganizare produce efecte",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art32_Gold.Art32ContinuityFacts.transferredAsIndependentBranch": [
     "Spun-off patrimony transferred as an independent business branch (HG pct. 33(4))",
@@ -16227,7 +16227,7 @@
   "RoFiscal.L2.Art342_Gold.Art342CpiIndexationFacts.applicationYear": [
     "Calendar year of application",
     "Anul calendaristic de aplicare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art342_Gold.Art342CpiIndexationFacts.cpiFactor": [
     "INS 12-month consumer price ratio (September vs Oct 2014 - Sep 2015)",
@@ -20897,12 +20897,12 @@
   "RoFiscal.L2.Art457_Gold.evalArt457EffectiveAge.originalCompletionYear": [
     "Original construction completion year",
     "Anul inițial al terminării construcției",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art457_Gold.evalArt457EffectiveAge.refYear": [
     "Fiscal reference year",
     "Anul fiscal de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art457_Gold.evalArt457EffectiveAge.renovations": [
     "List of renovation records evaluated under Art. 457(6^2)",
@@ -20992,7 +20992,7 @@
   "RoFiscal.L2.Art457_Gold.evalArt457RateAuthority.refYear": [
     "Fiscal reference year",
     "Anul fiscal de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art457_Gold.evalArt457RateAuthority.territory": [
     "Locality or Bucharest sector where the building is located",
@@ -21067,7 +21067,7 @@
   "RoFiscal.L2.Art457_Gold.evalArt457ResidentialTax.originalCompletionYear": [
     "Original construction completion year",
     "Anul inițial al terminării construcției",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art457_Gold.evalArt457ResidentialTax.ownerKind": [
     "Building owner legal capacity (natural person under Art. 457)",
@@ -21087,7 +21087,7 @@
   "RoFiscal.L2.Art457_Gold.evalArt457ResidentialTax.refYear": [
     "Fiscal reference year",
     "Anul fiscal de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art457_Gold.evalArt457ResidentialTax.relief": [
     "Building tax relief under Art. 456",
@@ -21157,7 +21157,7 @@
   "RoFiscal.L2.Art45_Gold.Art45BorrowingCostCapFacts.fyStartYear": [
     "Fiscal year start year",
     "Anul de începere a anului fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art45_Gold.Art45BorrowingCostCapFacts.imcaIcasAssetAcquiredWithinCutoff": [
     "IMCA/ICAS assets acquired/produced by 31 December 2026 or end of modified FY ending in 2027",
@@ -21252,7 +21252,7 @@
   "RoFiscal.L2.Art45_Gold.Art45DeadlineScenario.para11_consolidatedOug153ReturnAndQ4Comm.fyStartYear": [
     "Fiscal year start year",
     "Anul de începere a anului fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art45_Gold.Art45DeadlineScenario.para11_consolidatedOug153ReturnAndQ4Comm.isQuarterlySystemGroup": [
     "Fiscal group applies the quarterly declaration and payment system",
@@ -21302,7 +21302,7 @@
   "RoFiscal.L2.Art45_Gold.Art45DeadlineScenario.para21s4_sixMonthReturnFrom2026.fyStartYear": [
     "Fiscal year start year",
     "Anul de începere a anului fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art45_Gold.Art45DeadlineScenario.para21s4_sixMonthReturnFrom2026.isConsolidatedGroupReturn": [
     "Annual return is a fiscal-group consolidated return (Art. 42^9(4))",
@@ -21327,7 +21327,7 @@
   "RoFiscal.L2.Art45_Gold.Art45DeadlineScenario.para8_q1Advance2022To2026.fyStartYear": [
     "Fiscal year start year",
     "Anul de începere a anului fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art45_Gold.Art45DeadlineScenario.para8_q1Advance2022To2026.isAnnualAdvancePayer": [
     "Taxpayer applies the annual CIT system with quarterly advance payments (Art. 41(2))",
@@ -21397,7 +21397,7 @@
   "RoFiscal.L2.Art45_Gold.Art45GroupAndOug153Scenario.para10_groupMemberIndividualOug153Reduction.fyStartYear": [
     "Fiscal year start year",
     "Anul de începere a anului fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art45_Gold.Art45GroupAndOug153Scenario.para10_groupMemberIndividualOug153Reduction.memberNetAnnualCitBeforeOug153Lei": [
     "Member individual net annual CIT after lawful deductions before OUG 153/2020 reduction",
@@ -21442,7 +21442,7 @@
   "RoFiscal.L2.Art45_Gold.Art45GroupAndOug153Scenario.para9_and_18_oug153AnnualDeductions.fyStartYear": [
     "Fiscal year start year",
     "Anul de începere a anului fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art45_Gold.Art45GroupAndOug153Scenario.para9_and_18_oug153AnnualDeductions.otherStatutoryDeductionsLei": [
     "Other amounts deductible from CIT under legislation in force (Art. 45(9))",
@@ -21662,7 +21662,7 @@
   "RoFiscal.L2.Art45_Gold.Art45LegacyScenario.para3_pre2013PeLossRecovery.lossOriginYear": [
     "Year in which the permanent-establishment loss was recorded",
     "Anul înregistrării pierderii fiscale a sediului permanent",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art45_Gold.Art45LegacyScenario.para3_pre2013PeLossRecovery.periodTaxableProfitLei": [
     "Taxable profit or loss in the recovery year before FIFO older-vintage absorption",
@@ -21672,7 +21672,7 @@
   "RoFiscal.L2.Art45_Gold.Art45LegacyScenario.para3_pre2013PeLossRecovery.recoveryYear": [
     "Tax year of loss recovery",
     "Anul fiscal al recuperării pierderii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art45_Gold.Art45LegacyScenario.para3_pre2013PeLossRecovery.remainingUnrecoveredLossLei": [
     "Remaining unrecovered balance of this single pre-screened same-owner Art. 37 PE loss vintage after earlier periods",
@@ -21717,7 +21717,7 @@
   "RoFiscal.L2.Art45_Gold.Art45LegacyScenario.para7_cashRegister2018_2019Addback.acquisitionAndCommissioningYear": [
     "Cash-register acquisition and commissioning year",
     "Anul achiziției și punerii în funcțiune a aparatului de marcat",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art45_Gold.Art45LegacyScenario.para7_cashRegister2018_2019Addback.exemptCitForCashRegistersLei": [
     "Exempt CIT previously claimed under Art. 22 for these cash registers",
@@ -21732,7 +21732,7 @@
   "RoFiscal.L2.Art45_Gold.Art45LegacyScenario.para7_cashRegister2018_2019Addback.taxYearOfCostDeduction": [
     "Tax year in which cash-register acquisition cost is deducted from CIT",
     "Anul fiscal în care costul de achiziție se scade din impozitul pe profit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art45_Gold.Art45LegacyStatus.eligibleCalculated": [
     "Eligible and calculated under historical Art. 45 transition",
@@ -21807,7 +21807,7 @@
   "RoFiscal.L2.Art45_Gold.Art45Oug115Scenario.para14_art26s1fFor2023.taxYear": [
     "Fiscal year under assessment",
     "Anul fiscal analizat",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art45_Gold.Art45Oug115Scenario.para16_and_17_carryforwardAndCashRegisterConversion": [
     "Art. 45(16) & (17) carryforward sunset and 2024+ cash-register conversion to expense-equivalent",
@@ -21827,12 +21827,12 @@
   "RoFiscal.L2.Art45_Gold.Art45Oug115Scenario.para16_and_17_carryforwardAndCashRegisterConversion.fyEndYear": [
     "Fiscal year end year",
     "Anul de incheiere a anului fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art45_Gold.Art45Oug115Scenario.para16_and_17_carryforwardAndCashRegisterConversion.fyStartYear": [
     "Fiscal year start year",
     "Anul de începere a anului fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art45_Gold.Art45Oug115Scenario.para16_and_17_carryforwardAndCashRegisterConversion.isCashRegisterNotScholarship": [
     "Carried credit relates to electronic fiscal cash registers (false = private scholarships)",
@@ -21857,7 +21857,7 @@
   "RoFiscal.L2.Art45_Gold.Art45Oug115Scenario.para20_imcaArt18s1Para11s1For2024.fyStartYear": [
     "Fiscal year start year",
     "Anul de începere a anului fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art45_Gold.Art45Oug115Status.convertedToExpenseEquivalentAndDepreciationDenied": [
     "Remaining cash-register credit converted into expense-equivalent item; linked cash-register fiscal depreciation is non-deductible",
@@ -22022,7 +22022,7 @@
   "RoFiscal.L2.Art45_Gold.Art45TitleIIs1Scenario.para21s1_retentionClawback.deductionFyStartYear": [
     "Start year of the fiscal year in which the asset was deducted (2024-2025 IMCA 1% vs 2026 IMCA 0.5% under Art. 18^1(16))",
     "Anul de începere a anului fiscal în care activul a fost scăzut (2024-2025 IMCA 1% vs 2026 IMCA 0,5% conform art. 18^1 alin. (16))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art45_Gold.Art45TitleIIs1Scenario.para21s1_retentionClawback.economicUsefulLifeMonths": [
     "Accounting economic useful life in months",
@@ -22702,7 +22702,7 @@
   "RoFiscal.L2.Art460_Gold.Art460PriorValuationHistory.effectiveInYear.year": [
     "Year the last valuation took effect",
     "Anul în care ultima evaluare a produs efecte",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art460_Gold.Art460PriorValuationHistory.noValuationInLastFiveYears": [
     "Confirmed no valuation update in the last 5 years",
@@ -23117,7 +23117,7 @@
   "RoFiscal.L2.Art460_Gold.Art460ValuationSource.newBuildingPriorYearArt460_5_c.completionYear": [
     "Year construction was completed",
     "Anul finalizării construcției",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art460_Gold.Art460ValuationSource.newBuildingPriorYearArt460_5_c.finalConstructionValueLei": [
     "Final value of construction works",
@@ -23192,7 +23192,7 @@
   "RoFiscal.L2.Art460_Gold.evalArt460CorporateTax.refYear": [
     "Fiscal reference year",
     "Anul fiscal de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art460_Gold.evalArt460CorporateTax.relief": [
     "Building tax relief under Art. 456",
@@ -23242,7 +23242,7 @@
   "RoFiscal.L2.Art460_Gold.evalArt460OwnerTaxDifference.refYear": [
     "Fiscal reference year",
     "Anul fiscal de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art460_Gold.evalArt460OwnerTaxDifference.relief": [
     "Building tax relief under Art. 456",
@@ -23312,7 +23312,7 @@
   "RoFiscal.L2.Art460_Gold.evalArt460RevaluationObligation.refYear": [
     "Fiscal reference year",
     "Anul fiscal de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art460_Gold.evalArt460RevaluationObligation.submittedReport": [
     "Appraisal report submitted in the reference year",
@@ -23332,7 +23332,7 @@
   "RoFiscal.L2.Art460_Gold.evalArt460TaxableValue.refYear": [
     "Fiscal reference year",
     "Anul fiscal de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art460_Gold.evalArt460TaxableValue.source": [
     "Statutory valuation source under Art. 460(5)(a)-(f) or Art. 460(11)",
@@ -23847,7 +23847,7 @@
   "RoFiscal.L2.Art467_Gold.LandFeeMonthlyHours.year": [
     "Calendar year of allocated contract hours",
     "Anul calendaristic al orelor alocate din contract",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art467_Gold.LandFeePayerRole.contractHolderDirectToLocalBudget": [
     "First private concessionaire, lessee, administrator or user contracting with the public-law entity pays directly to the local budget (Art. 463(2), HG 1/2016 pct. 66(3))",
@@ -23962,7 +23962,7 @@
   "RoFiscal.L2.Art467_Gold.evalArt467LandFeeContractSchedule.fiscalYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art467_Gold.evalArt467LandFeeContractSchedule.holderIsPublicLawEntity": [
     "Contractual holder is a public-law entity",
@@ -24022,7 +24022,7 @@
   "RoFiscal.L2.Art467_Gold.evalArt467LandTaxSchedule.fiscalYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art467_Gold.evalArt467LandTaxSchedule.plots": [
     "Owned land plots and annual land tax amounts",
@@ -24742,7 +24742,7 @@
   "RoFiscal.L2.Art48_Gold.Art48AbsenceAndExitFacts.triggerEventYear": [
     "Calendar year of the disqualifying absence event",
     "Anul calendaristic al evenimentului de neindeplinire",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art48_Gold.Art48AbsenceAndExitFacts.underlyingContractQualifiesArt51s4": [
     "Underlying employment or mandate contract qualifies under Art. 51(4)",
@@ -24837,7 +24837,7 @@
   "RoFiscal.L2.Art48_Gold.Art48AnnualEntryFacts.conditionsMetYear": [
     "Fiscal year in which Art. 47(1) conditions were satisfied on 31 December",
     "Anul fiscal în care au fost îndeplinite condițiile art. 47 alin. (1) la 31 decembrie",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art48_Gold.Art48AnnualEntryFacts.excludedSectorArt47s3": [
     "Entity falls within an Art. 47(3) excluded sector (banking, insurance, capital markets, gambling, upstream oil/gas)",
@@ -24882,7 +24882,7 @@
   "RoFiscal.L2.Art48_Gold.Art48AnnualEntryFacts.requestedApplicationYear": [
     "Requested fiscal year to begin applying the microenterprise regime",
     "Anul fiscal solicitat pentru aplicarea regimului microîntreprinderii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art48_Gold.Art48AnnualEntryResult.applicationFiscalYear": [
     "Fiscal year in which microenterprise regime applies",
@@ -24982,7 +24982,7 @@
   "RoFiscal.L2.Art48_Gold.Art48HorecaPriorMicroFacts.targetApplicationYear": [
     "Target fiscal year for microenterprise application",
     "Anul fiscal vizat pentru aplicarea regimului microîntreprinderii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art48_Gold.Art48HorecaPriorMicroFacts.wasMicroIn2024OrLaterBeforeTarget": [
     "Paid microenterprise tax in FY 2024 or later before the target year",
@@ -25392,7 +25392,7 @@
   "RoFiscal.L2.Art48_Gold.Art48VoluntaryOptOutFacts.currentMicroTaxYear": [
     "Current fiscal year in which the entity is a microenterprise",
     "Anul fiscal curent în care entitatea este microîntreprindere",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art48_Gold.Art48VoluntaryOptOutFacts.hasMandatoryArt52MidYearExitTrigger": [
     "A mandatory Art. 52 mid-year exit trigger applies",
@@ -25407,7 +25407,7 @@
   "RoFiscal.L2.Art48_Gold.Art48VoluntaryOptOutFacts.requestedCitStartYear": [
     "Requested fiscal year to begin paying corporate profit tax",
     "Anul fiscal solicitat pentru trecerea la impozit pe profit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art48_Gold.Art48VoluntaryOptOutFacts.wantsMidYearVoluntarySwitch": [
     "Taxpayer requests voluntary mid-year switch to profit tax",
@@ -26557,7 +26557,7 @@
   "RoFiscal.L2.Art499_Gold.evalArt499ConstructionTaxSchedule.startYear": [
     "Fiscal year starting calendar year (2025 or 2026)",
     "Anul calendaristic de început al anului fiscal (2025 sau 2026)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art499_Gold.evalArt499ConstructionTaxSchedule.taxpayerKind": [
     "Taxpayer legal category under Art. 496(1) (taking Art. 496(2) leasing attribution as an upstream premise)",
@@ -26602,7 +26602,7 @@
   "RoFiscal.L2.Art499_Gold.evalArt499EarlyPaymentBonificatie.startYear": [
     "Fiscal year starting calendar year (2025 or 2026)",
     "Anul calendaristic de început al anului fiscal (2025 sau 2026)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art499_Gold.evalArt499EarlyPaymentBonificatie.title": [
     "Construction tax 10% early-payment bonificatie and pre-observation check under Art. 499(4^1)-(4^2)",
@@ -26627,7 +26627,7 @@
   "RoFiscal.L2.Art499_Gold.evalArt499ModifiedFyEligibility.startYear": [
     "Fiscal year starting calendar year (2025 or 2026)",
     "Anul calendaristic de început al anului fiscal (2025 sau 2026)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art499_Gold.evalArt499ModifiedFyEligibility.title": [
     "Modified fiscal year eligibility under Art. 16(5) for construction tax Art. 499(2^1)",
@@ -26702,7 +26702,7 @@
   "RoFiscal.L2.Art60_Gold.Art60AnnualProrationInput.fiscalYear": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art60_Gold.Art60AnnualProrationInput.hasJustifyingCertificate": [
     "Justifying disability certificate held by taxpayer",
@@ -26992,7 +26992,7 @@
   "RoFiscal.L2.Art60_Gold.Art60ProsumerInput.fiscalYear": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art60_Gold.Art60ProsumerInput.taxpayerForm": [
     "Prosumer legal form",
@@ -28392,7 +28392,7 @@
   "RoFiscal.L2.Art77_Gold.Art77DependantCheckInput.payrollYear": [
     "Payroll calendar year",
     "Anul calendaristic de salarizare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art77_Gold.Art77DependantOutcome.automaticMinorDependant": [
     "Automatic minor dependant under Art. 77(7)",
@@ -28667,7 +28667,7 @@
   "RoFiscal.L2.Art77_Gold.Art77PersonalDeductionInput.payrollYear": [
     "Payroll calendar year",
     "Anul calendaristic de salarizare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art77_Gold.Art77PersonalDeductionInput.permanentMissionAbroad": [
     "Personnel sent on permanent mission abroad (Art. 77(14))",
@@ -28877,7 +28877,7 @@
   "RoFiscal.L2.Art77_Gold.Art77SupplementaryInput.payrollYear": [
     "Payroll calendar year",
     "Anul calendaristic de salarizare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art77_Gold.Art77SupplementaryInput.permanentMissionAbroad": [
     "Personnel sent on permanent mission abroad (Art. 77(14))",
@@ -28952,7 +28952,7 @@
   "RoFiscal.L2.Art77_Gold.Art77SupportPeriodInput.fiscalYear": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art77_Gold.Art77SupportPeriodInput.intervals": [
     "Support date intervals",
@@ -33152,7 +33152,7 @@
   "RoFiscal.L2.CapGains_Gold.CapitalLossVintage.lossYear": [
     "Year the capital loss arose",
     "Anul în care a rezultat pierderea de capital",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CapGains_Gold.CapitalLossVintage.nature": [
     "Capital loss type",
@@ -33502,7 +33502,7 @@
   "RoFiscal.L2.CapGains_Gold.evalDirectCapGainsPortfolio.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CapGains_Gold.evalDirectCapGainsPortfolio.priorLosses": [
     "Losses carried forward from prior years",
@@ -34412,7 +34412,7 @@
   "RoFiscal.L2.CitIntlPillar2_Gold.LossVintage.originYear": [
     "Loss year",
     "Anul pierderii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitIntlPillar2_Gold.MemberPeriodClose.memberId": [
     "Member number",
@@ -34982,12 +34982,12 @@
   "RoFiscal.L2.CitIntlPillar2_Gold.evalConsolidatedGroupTax.currentYear": [
     "Fiscal year",
     "An fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitIntlPillar2_Gold.evalConsolidatedGroupTax.groupFirstYear": [
     "First year of the group",
     "Primul an al grupului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitIntlPillar2_Gold.evalConsolidatedGroupTax.groupOpeningLosses": [
     "Opening group losses",
@@ -35087,7 +35087,7 @@
   "RoFiscal.L2.CitIntlPillar2_Gold.evalElectedFiscalGroup.currentYear": [
     "Current fiscal year",
     "Anul fiscal curent",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitIntlPillar2_Gold.evalElectedFiscalGroup.e": [
     "Fiscal group election",
@@ -35107,7 +35107,7 @@
   "RoFiscal.L2.CitIntlPillar2_Gold.evalElectedFiscalGroup.originalStartYear": [
     "Year the group was first formed",
     "Anul în care grupul a fost constituit inițial",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitIntlPillar2_Gold.evalElectedFiscalGroup.periods": [
     "Member results for the period",
@@ -35662,12 +35662,12 @@
   "RoFiscal.L2.CitIntlPillar2_Gold.recalculateExitPeriod.currentYear": [
     "Year recalculated",
     "Anul recalculat",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitIntlPillar2_Gold.recalculateExitPeriod.groupFirstYear": [
     "First year of the fiscal group",
     "Primul an al grupului fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitIntlPillar2_Gold.recalculateExitPeriod.members": [
     "Group members in the reopened period",
@@ -36147,7 +36147,7 @@
   "RoFiscal.L2.CitResidual_Gold.BonusRevisionInput.fyStartYear": [
     "Fiscal year start year",
     "Anul de început al exercițiului fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitResidual_Gold.BonusRevisionInput.grantedBonus": [
     "Granted bonification",
@@ -36877,7 +36877,7 @@
   "RoFiscal.L2.CitResidual_Gold.LossVintageGold.year": [
     "Loss year",
     "Anul pierderii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitResidual_Gold.MicroEnding.continuing": [
     "Microenterprise continues its activity",
@@ -36912,7 +36912,7 @@
   "RoFiscal.L2.CitResidual_Gold.MicroEnding.liquidation.openingYear": [
     "Year the liquidation opened",
     "Anul deschiderii lichidării",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitResidual_Gold.MicroNoticeOutcome.fixedDate": [
     "Notification by a fixed date",
@@ -36952,7 +36952,7 @@
   "RoFiscal.L2.CitResidual_Gold.MicroNoticeTrigger.art47FailureOrOptOutExit.lastMicroYear": [
     "Last year as a microenterprise",
     "Ultimul an ca microîntreprindere",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitResidual_Gold.MicroNoticeTrigger.early2026NoticeBeforeOug8": [
     "Notice filed in early 2026 before OUG 8/2026",
@@ -36972,7 +36972,7 @@
   "RoFiscal.L2.CitResidual_Gold.MicroNoticeTrigger.entryOption.applicationYear": [
     "Year the microenterprise regime applies from",
     "Anul de la care se aplică regimul microîntreprinderilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitResidual_Gold.MicroNoticeTrigger.midYearArt47_1_dOrEBreach": [
     "Mid-year breach of Art. 47(1)(d) or (e) (Art. 55(3))",
@@ -36982,7 +36982,7 @@
   "RoFiscal.L2.CitResidual_Gold.MicroNoticeTrigger.midYearArt47_1_dOrEBreach.breachYear": [
     "Year of the breach",
     "Anul încălcării",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitResidual_Gold.MicroNoticeTrigger.newlyIncorporatedOrArt52MidYearExit": [
     "Newly incorporated or mid-year exit under Art. 52 (Art. 55(1))",
@@ -37237,7 +37237,7 @@
   "RoFiscal.L2.CitResidual_Gold.art45_8_Oug153Active.fyStartYear": [
     "Fiscal year start year",
     "Anul de început al anului fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitResidual_Gold.art45_8_Oug153Active.title": [
     "Corporate income tax accounting profit window Art. 45(8) OUG 153/2020",
@@ -37287,12 +37287,12 @@
   "RoFiscal.L2.CitResidual_Gold.dividendWhtRatePct.distributionFyStartYear": [
     "Start year of the fiscal year of distribution",
     "Anul de început al anului fiscal al distribuirii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitResidual_Gold.dividendWhtRatePct.interimReportingFyStartYear": [
     "Start year of the fiscal year of interim reporting",
     "Anul de început al anului fiscal al raportării interimare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitResidual_Gold.dividendWhtRatePct.title": [
     "Domestic dividend withholding tax rate OUG 156/2024 and Legea 141/2025",
@@ -37307,12 +37307,12 @@
   "RoFiscal.L2.CitResidual_Gold.accountingErrorCorrectionYear.correctionYear": [
     "Year of the correction",
     "Anul corectării",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitResidual_Gold.accountingErrorCorrectionYear.errorYear": [
     "Year of the accounting error",
     "Anul erorii contabile",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitResidual_Gold.accountingErrorCorrectionYear.throughRetainedEarnings": [
     "Error corrected through retained earnings",
@@ -37887,7 +37887,7 @@
   "RoFiscal.L2.CitResidual_Gold.evalForeignPeLoss.y": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitResidual_Gold.evalFxToRon.answer": [
     "Exact converted amount",
@@ -38162,7 +38162,7 @@
   "RoFiscal.L2.CitResidual_Gold.microEntryNoticeDueDate.year": [
     "Year of application",
     "Anul aplicării",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitResidual_Gold.microTaxDueDate.answer": [
     "Microenterprise tax due date",
@@ -38192,7 +38192,7 @@
   "RoFiscal.L2.CitResidual_Gold.microTaxDueDate.year": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.CitResidual_Gold.modifiedFYOptionDeadline.answer": [
     "Option notice due date",
@@ -38387,7 +38387,7 @@
   "RoFiscal.L2.CompanyPayout_Gold.minLawfulAnnualSalaryBudget.year": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Compliance2026_Gold.EFacturaDocument.invoice": [
     "Invoice",
@@ -38987,7 +38987,7 @@
   "RoFiscal.L2.Compliance2026_Gold.eFacturaTransmissionPeriod.anchorYear": [
     "Year of the earlier of issue and the legal issue deadline",
     "Anul emiterii sau al termenului legal de emitere, dacă acesta este anterior",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Compliance2026_Gold.eFacturaTransmissionPeriod.answer": [
     "Working days from issue or the legal issue deadline, whichever comes first",
@@ -39617,12 +39617,12 @@
   "RoFiscal.L2.D212_Gold.DividendDistribution.distributedYear": [
     "Year the dividend was distributed",
     "Anul distribuirii dividendului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.D212_Gold.DividendDistribution.distributingEntityFyStartYear": [
     "Start year of the company fiscal year",
     "Anul de început al exercițiului financiar al societății",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.D212_Gold.DividendDistribution.explicitWithheldBani": [
     "Dividend tax actually withheld",
@@ -39727,7 +39727,7 @@
   "RoFiscal.L2.D212_Gold.dividendRateForDistributedYear.distributedYear": [
     "Year the dividends were distributed",
     "Anul distribuirii dividendelor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.D212_Gold.dividendRateForDistributedYear.title": [
     "Dividend withholding tax rate by distribution year",
@@ -42007,7 +42007,7 @@
   "RoFiscal.L2.Payroll_Gold.jan1MinWageBani.year": [
     "Year",
     "Anul",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art123SettlementFacts.advanceWithheldArt68_sup2_Bani": [
     "Advance tax withheld under Art. 68(2)",
@@ -42027,7 +42027,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.Art123SettlementFacts.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art123SettlementFacts.nonWithheldRentAndIpNetBani": [
     "Net rental and intellectual property income without withholding",
@@ -42212,7 +42212,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.Art151CasFacts.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art151CasFacts.jan1MinWageBani": [
     "Minimum gross wage on 1 January, only for a year whose wage is not published",
@@ -42342,7 +42342,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.Art174BucketAFacts.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art174BucketAFacts.jan1MinWageBani": [
     "Minimum gross wage on 1 January, only for a year whose wage is not published",
@@ -42452,7 +42452,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.Art174_sup1_BucketBFacts.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art174_sup1_BucketBFacts.jan1MinWageBani": [
     "Minimum gross wage on 1 January, only for a year whose wage is not published",
@@ -42857,7 +42857,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.Art68RealInput.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art68RealInput.mandatoryProfOrgBani": [
     "Mandatory professional body fees",
@@ -43057,7 +43057,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.Art68_sup1_SportsFacts.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art68_sup1_SportsFacts.jan1MinWageBani": [
     "Minimum gross wage on 1 January, only for a year whose wage is not published",
@@ -43117,7 +43117,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.Art68_sup3_AccommFacts.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art68_sup3_AccommFacts.platformCommissionRetainedBani": [
     "Commission retained by the platform",
@@ -43147,7 +43147,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.Art69EligibilityFacts.evalYear": [
     "Year evaluated",
     "Anul evaluat",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art69EligibilityFacts.hasMixedNonNormActivity": [
     "Also carries out activities not taxed on income norms",
@@ -43167,7 +43167,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.Art69EligibilityFacts.optedRealSystemYear": [
     "Year of opting for the real system",
     "Anul opțiunii pentru sistemul real",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art69EligibilityFacts.priorYearBnrAnnualAvg": [
     "Annual average BNR exchange rate of the previous year",
@@ -43182,7 +43182,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.Art69EligibilityFacts.requestedRevertYear": [
     "Requested year of return to income norms",
     "Anul solicitat pentru revenirea la normă de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art69EligibilityFacts.timelyRevertD212Filed": [
     "D212 for the return filed on time",
@@ -43197,7 +43197,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.Art69NormTaxFacts.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.Art69NormTaxFacts.jan1MinWageBani": [
     "Minimum gross wage on 1 January, only for a year whose wage is not published",
@@ -43257,7 +43257,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.BonificatieFacts.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.BonificatieFacts.liabilityBani": [
     "Tax liability",
@@ -43577,7 +43577,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.IpIncomeFacts.evalYear": [
     "Tax year assessed",
     "Anul fiscal evaluat",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.IpIncomeFacts.grossBani": [
     "Gross intellectual property income",
@@ -43592,7 +43592,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.IpIncomeFacts.optedRealSystemYear": [
     "Year of opting for the real income system",
     "Anul optării pentru sistemul real",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.IpIncomeFacts.payeeIsAssociationOrBookkeepingEntity": [
     "Payee is an association or an entity keeping accounting records",
@@ -43607,7 +43607,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.IpIncomeFacts.requestedRevertYear": [
     "Year requested for leaving the real income system",
     "Anul solicitat pentru renunțarea la sistemul real",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.IpIncomeFacts.timelyRevertD212Filed": [
     "Request to leave the real system filed on time in D212",
@@ -44082,7 +44082,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.TaxResidenceStatus.roDomiciledMovedToNonDttState.changeYear": [
     "Year of residence change",
     "Anul schimbării rezidenței",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.art118LossCarryForwardAllowed.answer": [
     "Loss carry-forward is allowed",
@@ -44122,7 +44122,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.art151SinglePayerWithholdsCas.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.art151SinglePayerWithholdsCas.jan1MinWageBani": [
     "Minimum gross wage on 1 January, only for a year whose wage is not published",
@@ -44152,7 +44152,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.art174_sup1_SinglePayerWithholdsCass.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.art174_sup1_SinglePayerWithholdsCass.jan1MinWageBani": [
     "Minimum gross wage on 1 January, only for a year whose wage is not published",
@@ -44187,7 +44187,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.art220_sup8_HistoricalRealizationRulesApply.incomeYear": [
     "Income year",
     "Anul realizării venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.art220_sup8_HistoricalRealizationRulesApply.title": [
     "Historical income year rules under Art. 220^8",
@@ -44237,7 +44237,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.due25NextMonth.y": [
     "Year",
     "Anul",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.evalArt121Bonificatie.answer": [
     "Bonus and net tax payable",
@@ -44342,7 +44342,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.evalArt125Association.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.evalArt125Association.partnerType": [
     "Type of association partners",
@@ -44517,7 +44517,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.evalArt180OptionalCass.optionYear": [
     "Election year",
     "Anul exercitării opțiunii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.evalArt180OptionalCass.jan1MinWageBani": [
     "Minimum gross wage on 1 January, only for a year whose wage is not published",
@@ -44657,7 +44657,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.evalArt65TaxPeriod.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.evalArt65TaxPeriod.title": [
     "Income tax period under Art. 65 Fiscal Code",
@@ -44762,7 +44762,7 @@
   "RoFiscal.L2.PitSscResidual_Gold.evalArt84_sup1_CompanyEur.incomeYear": [
     "Year of the rent payments, 2025 or 2026",
     "Anul plăților de chirie, 2025 sau 2026",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.evalArt84_sup1_CompanyEur.otherBucketBNetBani": [
     "Other income counted under Art. 170(4) for the year, excluding these rents",
@@ -44937,12 +44937,12 @@
   "RoFiscal.L2.PitSscResidual_Gold.isLossVintageExpired.currentYear": [
     "Current year",
     "Anul curent",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.isLossVintageExpired.originYear": [
     "Year the loss arose",
     "Anul în care a apărut pierderea",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.PitSscResidual_Gold.isLossVintageExpired.title": [
     "Tax loss carry-forward expiry",
@@ -47087,7 +47087,7 @@
   "RoFiscal.L2.ProcSanctions_Gold.PrescriptionRight.assess.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.ProcSanctions_Gold.PrescriptionRight.collect": [
     "Right to collect tax debts under Art. 215",
@@ -47097,7 +47097,7 @@
   "RoFiscal.L2.ProcSanctions_Gold.PrescriptionRight.collect.birthYear": [
     "Year the tax debt arose",
     "Anul nașterii creanței fiscale",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.ProcSanctions_Gold.PrescriptionRight.criminalAssessment": [
     "Right to assess tax after a criminal offence under Art. 110(3)",
@@ -47122,7 +47122,7 @@
   "RoFiscal.L2.ProcSanctions_Gold.PrescriptionRight.refund.birthYear": [
     "Year the refund right arose",
     "Anul nașterii dreptului la restituire",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.ProcSanctions_Gold.PrescriptionRight.restitutionInterest": [
     "Right to interest on a refund under Art. 182(5)",
@@ -47132,7 +47132,7 @@
   "RoFiscal.L2.ProcSanctions_Gold.PrescriptionRight.restitutionInterest.settlementOrFinalityYear": [
     "Year of payment or final decision",
     "Anul plății sau al rămânerii definitive a hotărârii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.ProcSanctions_Gold.Proof412.actualIrregState": [
     "Proof of the member state where the irregularity actually occurred",
@@ -49547,7 +49547,7 @@
   "RoFiscal.L2.ProfitDeep_Gold.depreciationStartYearMonth.commYear": [
     "Commissioning year",
     "Anul punerii în funcțiune",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.ProfitDeep_Gold.depreciationStartYearMonth.isReorgContinuation": [
     "Continuation after reorganisation",
@@ -50297,7 +50297,7 @@
   "RoFiscal.L2.TitleII_III_Gold.LossVintageGold.originFYStartYear": [
     "Start year of the loss fiscal year",
     "Anul de început al exercițiului fiscal cu pierdere",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleII_III_Gold.LossVintageGold.originPeriod": [
     "Loss origin period",
@@ -50967,7 +50967,7 @@
   "RoFiscal.L2.TitleIIs1_Xs1_Gold.HighValueCar.handoverYear": [
     "Year the car was handed over",
     "Anul predării autoturismului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIIs1_Xs1_Gold.HighValueCar.ownerKind": [
     "Car owner type",
@@ -51432,7 +51432,7 @@
   "RoFiscal.L2.TitleIIs1_Xs1_Gold.bankTaxEffectiveDeadline.year": [
     "Year",
     "Anul",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIIs1_Xs1_Gold.buildingLuxuryThresholdLei.answer": [
     "Taxable value threshold for the special tax on high-value residential buildings",
@@ -51492,7 +51492,7 @@
   "RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBankPriorYearError.affectedPriorYear": [
     "Prior year affected by the error",
     "Anul anterior afectat de eroare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBankPriorYearError.answer": [
     "Prior year error attribution",
@@ -51507,7 +51507,7 @@
   "RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBankPriorYearError.discoveryYear": [
     "Year the error was discovered",
     "Anul descoperirii erorii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBankPriorYearError.title": [
     "Bank turnover tax prior year error under Art. 46^1(4^3)",
@@ -51567,7 +51567,7 @@
   "RoFiscal.L2.TitleIIs1_Xs1_Gold.evalCarPortfolioSpecialTax.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIIs1_Xs1_Gold.evalCarPortfolioSpecialTax.title": [
     "Special tax on cars worth over 375,000 lei",
@@ -51962,7 +51962,7 @@
   "RoFiscal.L2.TitleIIs1_Xs1_Gold.localAuthorityNoticeEffectiveDeadline.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIIs1_Xs1_Gold.localAuthorityNoticeEffectiveDeadline.title": [
     "Title X^1 local authority notification effective deadline",
@@ -52537,7 +52537,7 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.LandDiscretionary464_2.f_naturalCalamityLand.eventYear": [
     "Year of the calamity",
     "Anul calamității",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.LandDiscretionary464_2.g_economicOperatorStateAidDeMinimis": [
     "Land of an economic operator under state aid or de minimis, Art. 464(2)(g)",
@@ -52567,7 +52567,7 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.LandDiscretionary464_2.i_firstLandBookRegistrationLand.registrationYear": [
     "Year of land book registration",
     "Anul înscrierii în cartea funciară",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.LandDiscretionary464_2.j_testamentaryFoundationLand": [
     "Land of a testamentary foundation, Art. 464(2)(j)",
@@ -52647,7 +52647,7 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.LocalCouncilGrant.firstApplicableYear": [
     "First year the relief applies",
     "Primul an de aplicare a facilității",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.LocalCouncilGrant.grantDurationYears": [
     "Relief duration in years",
@@ -52692,7 +52692,7 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.LocalCouncilGrant.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.MajorRenovation457.acceptanceDate": [
     "Acceptance date of the major renovation works, Art. 457(6^2)",
@@ -53147,12 +53147,12 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalAgedTaxableValue457.fiscalYear": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalAgedTaxableValue457.originalCompletionYear": [
     "Year building was originally completed",
     "Anul finalizării inițiale a clădirii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalAgedTaxableValue457.renovations": [
     "Major renovations",
@@ -53192,7 +53192,7 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalArt489SurchargedTax.fiscalYear": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalArt489SurchargedTax.isJudicialStampDuty": [
     "Tax is a judicial stamp duty",
@@ -53337,7 +53337,7 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalGreenhouseSilo456_3.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalGreenhouseSilo456_3.title": [
     "Greenhouse and silo building tax relief under Art. 456(3)",
@@ -53397,7 +53397,7 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalOug9DownwardQuotaRevision.fiscalYear": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalOug9DownwardQuotaRevision.originalRate": [
     "Original additional quota",
@@ -53472,7 +53472,7 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalPrivateHealthcareBuilding.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalPrivateHealthcareBuilding.title": [
     "Private healthcare building tax exemption under Art. 456 and ICCJ HP 67/2026",
@@ -53502,7 +53502,7 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalRegularization2026.fiscalYear": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalRegularization2026.recalculatedDue": [
     "Recalculated tax due",
@@ -53552,7 +53552,7 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalTransition495DeclDue.fiscalYear": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalTransition495DeclDue.kind": [
     "Declaration type",
@@ -53572,12 +53572,12 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalTransition495FirstIndexation.assessmentYear": [
     "Fiscal year assessed",
     "Anul fiscal de impunere",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalTransition495FirstIndexation.effectiveYear": [
     "Year indexation takes effect",
     "Anul de intrare în vigoare a indexării",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalTransition495FirstIndexation.inflationRate": [
     "Inflation rate",
@@ -53587,7 +53587,7 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalTransition495FirstIndexation.inflationYear": [
     "Inflation reference year",
     "Anul de referință pentru inflație",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalTransition495FirstIndexation.title": [
     "First indexation of local taxes under Art. 495(e)",
@@ -53607,7 +53607,7 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalTransition495ReliefStart.fiscalYear": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalTransition495ReliefStart.issuedDay": [
     "Supporting document issue date",
@@ -53632,7 +53632,7 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalTransition495_2MixedUseDue.fiscalYear": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalTransition495_2MixedUseDue.ownedMixedDec31_2020": [
     "Owned a mixed-use building on 31 Dec 2020",
@@ -54107,7 +54107,7 @@
   "RoFiscal.L2.TitleIX_Rem_Gold.LocalTaxContext.fiscalYear": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Rem_Gold.LocalTaxContext.hclAdditionalQuotaRate": [
     "Additional quota rate set by the local council",
@@ -54247,7 +54247,7 @@
   "RoFiscal.L2.TitleIX_Rem_Gold.applyArt489SurchargeExact.fiscalYear": [
     "Fiscal year",
     "An fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Rem_Gold.applyArt489SurchargeExact.title": [
     "Exact local tax with Art. 489 additional quota",
@@ -54272,7 +54272,7 @@
   "RoFiscal.L2.TitleIX_Rem_Gold.applyArt489SurchargePayable.fiscalYear": [
     "Fiscal year",
     "An fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_Rem_Gold.applyArt489SurchargePayable.title": [
     "Payable local tax with Art. 489 additional quota, rounded",
@@ -55067,7 +55067,7 @@
   "RoFiscal.L2.TitleIX_X_Gold.Building457Input.effectiveYear": [
     "Completion year used for building tax",
     "Anul de finalizare luat în calcul la impozitul pe clădiri",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.Building457Input.fabric": [
     "Building construction materials",
@@ -55092,7 +55092,7 @@
   "RoFiscal.L2.TitleIX_X_Gold.Building457Input.refYear": [
     "Reference tax year",
     "Anul fiscal de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.Building457Input.relief": [
     "Building tax relief under Art. 456",
@@ -55152,7 +55152,7 @@
   "RoFiscal.L2.TitleIX_X_Gold.BuildingRelief456.greenhouseSilo.fy": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.BuildingRelief456.none": [
     "No building tax relief",
@@ -55362,7 +55362,7 @@
   "RoFiscal.L2.TitleIX_X_Gold.IndividualBasis458.acquisition.acquiredYear": [
     "Year the building was acquired",
     "Anul dobândirii clădirii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.IndividualBasis458.acquisition.deedLei": [
     "Value in the acquisition deed",
@@ -55382,7 +55382,7 @@
   "RoFiscal.L2.TitleIX_X_Gold.IndividualBasis458.appraisal.drawnYear": [
     "Year the valuation report was drawn up",
     "Anul întocmirii raportului de evaluare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.IndividualBasis458.appraisal.filed": [
     "Valuation report filing status",
@@ -55402,7 +55402,7 @@
   "RoFiscal.L2.TitleIX_X_Gold.IndividualBasis458.newBuild.completedYear": [
     "Year construction was completed",
     "Anul finalizării construcției",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.IndividualBasis458.newBuild.finalWorksLei": [
     "Final value of construction works",
@@ -55787,7 +55787,7 @@
   "RoFiscal.L2.TitleIX_X_Gold.evalBuildingTaxNonResPF.refYear": [
     "Reference tax year",
     "Anul fiscal de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.evalBuildingTaxNonResPF.relief": [
     "Building tax relief under Art. 456",
@@ -55857,7 +55857,7 @@
   "RoFiscal.L2.TitleIX_X_Gold.evalBuildingTaxResPFFromBase.refYear": [
     "Reference tax year",
     "Anul fiscal de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.evalBuildingTaxResPFFromBase.relief": [
     "Building tax relief under Art. 456",
@@ -55892,7 +55892,7 @@
   "RoFiscal.L2.TitleIX_X_Gold.evalEffectiveCompletionYear457.builtYear": [
     "Year construction was completed",
     "Anul finalizării construcției",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.evalEffectiveCompletionYear457.isMajorRenovation": [
     "Major structural renovation",
@@ -55902,7 +55902,7 @@
   "RoFiscal.L2.TitleIX_X_Gold.evalEffectiveCompletionYear457.renovationYear": [
     "Year of renovation",
     "Anul renovării",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.evalEffectiveCompletionYear457.title": [
     "Building completion year after major renovation under Art. 457(6^2) Fiscal Code",
@@ -55972,7 +55972,7 @@
   "RoFiscal.L2.TitleIX_X_Gold.evalLandTax.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.evalLandTax.title": [
     "Land tax under Art. 465 and Art. 491 Fiscal Code",
@@ -56022,7 +56022,7 @@
   "RoFiscal.L2.TitleIX_X_Gold.evalMotorcycleWithSidecarTaxFromSpec.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.evalMotorcycleWithSidecarTaxFromSpec.title": [
     "Motorcycle with sidecar tax under Art. 470(4) Fiscal Code",
@@ -56047,7 +56047,7 @@
   "RoFiscal.L2.TitleIX_X_Gold.evalOwnerAnnualTax.fy": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.evalOwnerAnnualTax.liableShare": [
     "Owner's liable share",
@@ -56092,7 +56092,7 @@
   "RoFiscal.L2.TitleIX_X_Gold.evalRegistrationBand470_2_2.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.evalRegistrationBand470_2_2.title": [
     "Locally registered vehicle tax band under Art. 470(2^2) Fiscal Code",
@@ -56167,7 +56167,7 @@
   "RoFiscal.L2.TitleIX_X_Gold.evalTrailerTax470_7.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.evalTrailerTax470_7.title": [
     "Trailer, semitrailer and caravan tax under Art. 470(7) Fiscal Code",
@@ -56452,7 +56452,7 @@
   "RoFiscal.L2.TitleVIII_Gold.annualExciseReturnDeadline.reportingYear": [
     "Reporting year",
     "Anul de raportare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleVIII_Gold.annualExciseReturnDeadline.title": [
     "Annual excise settlement return deadline under Art. 346(4) Fiscal Code",
@@ -56662,7 +56662,7 @@
   "RoFiscal.L2.TitleVIII_Gold.smallProducerExcessPaymentDeadline.excessYear": [
     "Year the threshold was exceeded",
     "Anul depășirii plafonului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleVIII_Gold.smallProducerExcessPaymentDeadline.title": [
     "Small producer excise payment deadline after exceeding the threshold under Art. 349(5) Fiscal Code",
@@ -58012,7 +58012,7 @@
   "RoFiscal.L2.TitleVII_Gold.evalCapitalGoodAnnualProRataAdjustment.startYear": [
     "First year of the adjustment period",
     "Primul an al perioadei de ajustare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleVII_Gold.evalCapitalGoodAnnualProRataAdjustment.title": [
     "Annual pro rata adjustment for capital goods under Art. 305",
@@ -58057,7 +58057,7 @@
   "RoFiscal.L2.TitleVII_Gold.evalCapitalGoodLumpSumAdjustment.startYear": [
     "First year of the adjustment period",
     "Primul an al perioadei de ajustare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleVII_Gold.evalCapitalGoodLumpSumAdjustment.title": [
     "One-time capital good VAT adjustment under Art. 305",
@@ -58092,7 +58092,7 @@
   "RoFiscal.L2.TitleVII_Gold.evalCapitalGoodSingleYearAdjustment.startYear": [
     "First year of the adjustment period",
     "Primul an al perioadei de ajustare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleVII_Gold.evalCapitalGoodSingleYearAdjustment.title": [
     "Yearly capital good VAT adjustment under Art. 305",
@@ -58827,7 +58827,7 @@
   "RoFiscal.L2.TitleVI_Gold.DividendTiming.interimFYStartYear": [
     "Start year of the interim financial year",
     "Anul de început al exercițiului pentru dividende interimare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleVI_Gold.DividendTiming.isInterimDistribution": [
     "Interim dividend distribution",
@@ -59517,7 +59517,7 @@
   "RoFiscal.L2.TitleVI_Gold.evalAnnualD207Disclosure.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleVI_Gold.evalAnnualD207Disclosure.isSalary": [
     "Income is salary",
@@ -59737,7 +59737,7 @@
   "RoFiscal.L2.TitleVI_Gold.repOfficeAnnualDeadline.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.TitleVI_Gold.repOfficeAnnualDeadline.title": [
     "Art. 237(1) representative office annual tax deadline",
@@ -60092,7 +60092,7 @@
   "RoFiscal.L2.VATSpecial_Gold.ConsignmentValue.ronBani.rateFromOctoberYear": [
     "Year of the October exchange rate",
     "Anul cursului din octombrie",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VATSpecial_Gold.DeemedSupplierInput.facilitatedByElectronicInterface": [
     "Supply facilitated by an electronic interface",
@@ -60497,7 +60497,7 @@
   "RoFiscal.L2.VATSpecial_Gold.ImportVatDeferralInput.reportingYear": [
     "Reporting year",
     "Anul de raportare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VATSpecial_Gold.ImportVatDeferralInput.transportEndsInRomania": [
     "Transport ends in Romania",
@@ -60592,7 +60592,7 @@
   "RoFiscal.L2.VATSpecial_Gold.NonUnionOssInput.reportingYear": [
     "Reporting year",
     "Anul de raportare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VATSpecial_Gold.NonUnionOssInput.supplierHasFixedEstInEU": [
     "Supplier has a fixed establishment in the EU",
@@ -60677,7 +60677,7 @@
   "RoFiscal.L2.VATSpecial_Gold.art278_1OptionBindsThroughYear.optionYear": [
     "Option year",
     "Anul opțiunii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VATSpecial_Gold.art278_1OptionBindsThroughYear.title": [
     "Place of supply option binding period under Art. 278^1(3)",
@@ -60867,7 +60867,7 @@
   "RoFiscal.L2.VATSpecial_Gold.evalIossNilReturn.reportingYear": [
     "Reporting year",
     "Anul de raportare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VATSpecial_Gold.evalIossNilReturn.title": [
     "IOSS nil return deadline under Art. 315^2(18)",
@@ -60902,7 +60902,7 @@
   "RoFiscal.L2.VATSpecial_Gold.evalNonUnionOssNilReturn.reportingYear": [
     "Reporting year",
     "Anul de raportare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VATSpecial_Gold.evalNonUnionOssNilReturn.title": [
     "Non-Union OSS nil return deadline under Art. 314(7)",
@@ -60952,7 +60952,7 @@
   "RoFiscal.L2.VATSpecial_Gold.evalUnionOssNilReturn.reportingYear": [
     "Reporting year",
     "Anul de raportare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VATSpecial_Gold.evalUnionOssNilReturn.title": [
     "Union OSS nil return deadline under Art. 315(6)",
@@ -61037,7 +61037,7 @@
   "RoFiscal.L2.VATSpecial_Gold.goldRecordsKeptThroughYear.operationYear": [
     "Operation year",
     "Anul operațiunii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VATSpecial_Gold.goldRecordsKeptThroughYear.title": [
     "Investment gold record retention under Art. 313(10)",
@@ -61067,7 +61067,7 @@
   "RoFiscal.L2.VATSpecial_Gold.ossRecordsKeptThroughYear.operationYear": [
     "Operation year",
     "Anul operațiunii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VATSpecial_Gold.ossRecordsKeptThroughYear.title": [
     "OSS and IOSS 10-year record retention under Art. 314 to 315^3",
@@ -61082,7 +61082,7 @@
   "RoFiscal.L2.VATSpecial_Gold.remainingAdjustmentYears.eventYear": [
     "Event year",
     "Anul evenimentului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VATSpecial_Gold.remainingAdjustmentYears.periodYears": [
     "Adjustment period in years",
@@ -61092,7 +61092,7 @@
   "RoFiscal.L2.VATSpecial_Gold.remainingAdjustmentYears.startYear": [
     "Adjustment period start year",
     "Anul de început al perioadei de ajustare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VATSpecial_Gold.remainingAdjustmentYears.title": [
     "Remaining capital goods VAT adjustment years",
@@ -61137,7 +61137,7 @@
   "RoFiscal.L2.VATSpecial_Gold.unionOssRegistrationBindsThroughYear.choiceYear": [
     "Choice year",
     "Anul alegerii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VATSpecial_Gold.unionOssRegistrationBindsThroughYear.title": [
     "Union OSS registration binding period under Art. 315(1)(b)",
@@ -61232,7 +61232,7 @@
   "RoFiscal.L2.VatResidual_Gold.BuildingTransformation.useAfterYear": [
     "Year of first use after transformation",
     "Anul primei utilizări după transformare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VatResidual_Gold.BuildingTransformation.valuationReport": [
     "Valuation report available",
@@ -62912,7 +62912,7 @@
   "RoFiscal.L2.VatResidual_Gold.PerformanceKind.longReverseService.year": [
     "Calendar year of the service",
     "Anul calendaristic al serviciului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VatResidual_Gold.PerformanceKind.monthlyExemptIC": [
     "Monthly exempt intra-community supply option for the taxable event",
@@ -64257,12 +64257,12 @@
   "RoFiscal.L2.VatResidual_Gold.canCancelSpecialReg317.startYear": [
     "Year of special registration",
     "Anul înregistrării speciale",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VatResidual_Gold.canCancelSpecialReg317.thisYear": [
     "Current year",
     "Anul curent",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VatResidual_Gold.canCancelSpecialReg317.title": [
     "Cancellation of special VAT registration, Art. 317",
@@ -64712,7 +64712,7 @@
   "RoFiscal.L2.VatResidual_Gold.computeProRata300.year": [
     "Pro rata year",
     "Anul pentru pro rata",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VatResidual_Gold.convertFx290.amount": [
     "Amount in foreign currency",
@@ -65367,7 +65367,7 @@
   "RoFiscal.L2.VatResidual_Gold.evalSgrAdminYearEnd315_5.year": [
     "Settlement year",
     "Anul regularizării",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VatResidual_Gold.exCodeAssignDue310_1.answer": [
     "Deadline to assign the EX code",
@@ -66052,7 +66052,7 @@
   "RoFiscal.L2.VatResidual_Gold.isNewBuilding292.occupiedYear": [
     "Year of first occupation or use",
     "Anul primei ocupări sau utilizări",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VatResidual_Gold.isNewBuilding292.soldDay": [
     "Sale date",
@@ -66152,7 +66152,7 @@
   "RoFiscal.L2.VatResidual_Gold.meetsHgRefundThresholds302.refundYear": [
     "Year the refund relates to",
     "Anul pentru care se solicită rambursarea",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VatResidual_Gold.meetsHgRefundThresholds302.requestedVatExactBani": [
     "Requested VAT refund",
@@ -66457,7 +66457,7 @@
   "RoFiscal.L2.VatResidual_Gold.proRataAndNotice300.year": [
     "Year",
     "Anul",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.VatResidual_Gold.protocolExcessBase270.answer": [
     "Taxable base of protocol gifts above the 100 lei cap",
@@ -67072,7 +67072,7 @@
   "RoFiscal.L3.CPFBridge.d212InterestDueVerdict.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L3.CPFBridge.d212InterestDueVerdict.payDay": [
     "Date paid",
@@ -67107,7 +67107,7 @@
   "RoFiscal.L3.CPFBridge.d212StandardLateCostVerdict.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L3.CPFBridge.d212StandardLateCostVerdict.payDay": [
     "Date paid",
@@ -67577,7 +67577,7 @@
   "RoFiscal.Oracles.ANAF.bonificatie3PctEligibleOn.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.Oracles.ANAF.bonificatie3PctEligibleOn.paymentDay": [
     "Date the obligations were settled by payment or offset",
@@ -67612,7 +67612,7 @@
   "RoFiscal.Oracles.ANAF.evalD212Bonus.incomeYear": [
     "Income year",
     "Anul veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.Oracles.ANAF.evalD212Bonus.paymentDay": [
     "Date the obligations were settled by payment or offset",
@@ -68137,7 +68137,7 @@
   "RoFiscal.L2.Art28_29_Gold.Art28AssetQualificationScenario.para2_and_21_ordinaryTangible.applicableFiscalYearStartYear": [
     "Start year of the taxpayer applicable fiscal year (calendar year, or modified fiscal year starting in that year under Art. 16(5) and OUG 8/2026 Art. 10(2))",
     "Anul de început al anului fiscal aplicabil (an calendaristic sau an fiscal modificat care începe în acel an conform art. 16 alin. (5) și OUG nr. 8/2026 art. 10 alin. (2))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art28_29_Gold.Art28AssetQualificationScenario.para2_and_21_ordinaryTangible.electsDepreciationBelowThreshold": [
     "Taxpayer elects at entry date to recover a below-threshold tangible asset via fiscal depreciation (Art. 28(21))",
@@ -68422,7 +68422,7 @@
   "RoFiscal.L2.Art28_29_Gold.Art28DisposalAndIfrsScenario.para26_ifrsHeldForSaleReturnToOwnUse.reclassificationYear": [
     "Calendar year of reclassification back to own use",
     "Anul calendaristic al reclasificarii înapoi în activitate proprie",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art28_29_Gold.Art28DisposalAndIfrsScenario.para26_ifrsHeldForSaleReturnToOwnUse.usedMonthsBeforeHfs": [
     "Number of useful-life months already depreciated before reclassification to held for sale",
@@ -68977,7 +68977,7 @@
   "RoFiscal.L2.Art28_29_Gold.Art28NaturalResourceScenario.para15_preparatoryExplorationCosts.incurredYear": [
     "Calendar year in which the expenditure was incurred",
     "Anul calendaristic în care au fost efectuate cheltuielile",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art28_29_Gold.Art28NaturalResourceScenario.para15_preparatoryExplorationCosts.mode": [
     "Accounting treatment and exploration outcome under Art. 28(15)",
@@ -69257,7 +69257,7 @@
   "RoFiscal.L2.Art28_29_Gold.Art28SpecialRuleScenario.litA_and_L_startMonth.eventYear": [
     "Calendar year of commissioning or reorganization transfer",
     "Anul calendaristic al punerii în funcțiune sau al transferului prin reorganizare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art28_29_Gold.Art28SpecialRuleScenario.litA_and_L_startMonth.isArt32Or33ReorgContinuation": [
     "Asset was transferred in a qualifying Art. 32 or Art. 33 reorganization (continues in transfer month)",
@@ -69452,7 +69452,7 @@
   "RoFiscal.L2.Art28_29_Gold.Art28SpecialRuleScenario.litK_conservationRecalculation.exitConservationYear": [
     "Calendar year of exit from conservation",
     "Anul calendaristic al ieșirii din regimul de conservare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art28_29_Gold.Art28SpecialRuleScenario.litK_conservationRecalculation.priorDepreciationMethod": [
     "Existing fiscal depreciation method applied to the asset before conservation (Art. 28(12)(k) continues it upon restart)",
@@ -70367,7 +70367,7 @@
   "RoFiscal.L2.Art316_317_Gold.Art316NoticeEvent.exclusivelyNonDeductibleOpsArt316_20.monthYear": [
     "Calendar year of exclusively non-deductible operations",
     "Anul calendaristic al operațiunilor fără drept de deducere",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art316_317_Gold.Art316NoticeEvent.registrationDataOrCertificateChangeArt316_18": [
     "Change to VAT registration data or certificate (Art. 316(18))",
@@ -70837,7 +70837,7 @@
   "RoFiscal.L2.Art316_317_Gold.Art317ExitOrInactivityScenario.cancellationOrDeemedElection.postLockoutIcaUsingArt317Year": [
     "Year of post-lockout ICA made using the Art. 317 VAT code (Art. 317(7))",
     "Anul achiziției intracomunitare efectuate cu codul art. 317 după expirarea termenului (art. 317 alin. (7))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art316_317_Gold.Art317ExitOrInactivityScenario.cancellationOrDeemedElection.postLockoutIcaYearTotalLei": [
     "Annual ICA total in the post-lockout year",
@@ -70857,12 +70857,12 @@
   "RoFiscal.L2.Art316_317_Gold.Art317ExitOrInactivityScenario.cancellationOrDeemedElection.registrationYear": [
     "Calendar year of initial Art. 317 registration",
     "Anul calendaristic al înregistrării inițiale conform art. 317",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art316_317_Gold.Art317ExitOrInactivityScenario.cancellationOrDeemedElection.requestYear": [
     "Calendar year of cancellation assessment or request",
     "Anul calendaristic al cererii sau evaluării anulării",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art316_317_Gold.Art317ExitOrInactivityScenario.cancellationOrDeemedElection.requestYearIcaLei": [
     "Request calendar year ICA total",
@@ -72967,7 +72967,7 @@
   "RoFiscal.L2.Art40s1_40s10_Atad_Gold.AtadDate.year": [
     "Year",
     "An",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art40s1_40s10_Atad_Gold.AtadEvalStatus.disputedAllocation": [
     "Disputed cap allocation requires explicit breakdown",
@@ -73337,7 +73337,7 @@
   "RoFiscal.L2.Art313_Gold.GoldAsset313Facts.mintYear": [
     "Coin minting year (must be after 1800; HG pct. 87(2))",
     "Anul baterii monedei (trebuie sa fie după anul 1800; HG pct. 87 alin. (2))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art313_Gold.GoldAsset313Facts.normalSalePriceBani": [
     "Normal selling price of the gold coin (lei)",
@@ -73832,7 +73832,7 @@
   "RoFiscal.L2.Art313_Gold.RecordKeeping313Facts.checkYear": [
     "Calendar year when compliance or retention is checked",
     "Anul calendaristic în care se verifică păstrarea evidențelor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art313_Gold.RecordKeeping313Facts.isTaxablePersonTradingInvestmentGold": [
     "Taxable person trades investment gold (Art. 313(10))",
@@ -73847,7 +73847,7 @@
   "RoFiscal.L2.Art313_Gold.RecordKeeping313Facts.operationYear": [
     "Calendar year in which the investment gold operations occurred",
     "Anul calendaristic în care au fost efectuate operațiunile cu aur de investiții",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art313_Gold.RecordKeeping313Facts.recordsStillRetained": [
     "Transaction records and customer documentation remain retained",
@@ -74147,7 +74147,7 @@
   "RoFiscal.L2.Art313_Gold.GoldAsset313Facts.assessmentYear": [
     "Assessment or supply calendar year",
     "Anul calendaristic al evaluării sau livrării",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art313_Gold.GoldAsset313Facts.barItemAcceptedOnBullionMarkets": [
     "Optional override under literal Romanian Art. 313(1)(a) wording: specific bar or wafer item accepted or quoted on bullion markets (standard HG pct. 87(1) weights qualify automatically when omitted)",
@@ -74297,7 +74297,7 @@
   "RoFiscal.L2.Art313_Gold.RecordKeeping313Facts.disposalYear": [
     "Calendar year in which the records were disposed of",
     "Anul calendaristic în care evidențele au fost eliminate sau distruse",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art313_Gold.RecordKeeping313Facts.retainedThroughMinimumEndYear": [
     "Records were retained throughout the full minimum 5-year period through 31 December of operation year plus 5",
@@ -74617,7 +74617,7 @@
   "RoFiscal.L2.Art349_353_Gold.Section4AnnualProducerFacts.calendarYear": [
     "Calendar year evaluated",
     "Anul calendaristic evaluat",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art349_353_Gold.Section4AnnualProducerFacts.declarationFiledDay": [
     "Date annual sworn declaration was filed (deadline 15 January)",
@@ -75707,7 +75707,7 @@
   "RoFiscal.L2.Art42s1_42s11_Gold.Art42s5_42s7ConsolidationFacts.lossOriginYear": [
     "Fiscal year the loss was recorded",
     "Anul fiscal în care a fost înregistrată pierderea",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art42s1_42s11_Gold.Art42s5_42s7ConsolidationFacts.memberTransmittedArt22ReliefLei": [
     "Art. 22 exempt tax transmitted by this member",
@@ -75732,7 +75732,7 @@
   "RoFiscal.L2.Art42s1_42s11_Gold.Art42s5_42s7ConsolidationFacts.recoveryYear": [
     "Fiscal year of loss recovery",
     "Anul fiscal al recuperării pierderii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art42s1_42s11_Gold.Art42s5_42s7ConsolidationFacts.totalTransmittedArt22ReliefLei": [
     "Total Art. 22 exempt tax transmitted by all members",
@@ -75882,7 +75882,7 @@
   "RoFiscal.L2.Art42s1_42s11_Gold.Art42s6_9_10ComplianceFacts.taxYear": [
     "Fiscal year start year (calendar year, or start year of a regular 12-month Art. 16(5) modified FY)",
     "Anul de început al anului fiscal (an calendaristic sau anul de început al unui an fiscal modificat de 12 luni art. 16 alin. (5))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art42s1_42s11_Gold.Art42s6_9_10ComplianceFacts.tpFileCoversBothIntraGroupAndExternalAffiliatesArt42s6": [
     "Member TP file covers both intra-group and external affiliated transactions (Art. 42^6)",
@@ -76247,7 +76247,7 @@
   "RoFiscal.L2.Art42s1_42s11_Gold.Art42s7LossVintage.originYear": [
     "Fiscal year the group loss originated (>= 2022)",
     "Anul fiscal de origine al pierderii grupului (>= 2022)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art42s1_42s11_Gold.Art42s8ExitResult.cpfAccessoriesContingentOnAdditionalTaxArt42s8": [
     "CPF interest/penalties apply if recalculation produces additional tax due (as applicable, Art. 42^8)",
@@ -76337,7 +76337,7 @@
   "RoFiscal.L2.Art315s2_Gold.IossCorrection315_2Facts.originalReportingYear": [
     "Calendar year of the original IOSS tax period being corrected",
     "Anul calendaristic al perioadei fiscale IOSS inițiale care se corectează",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art315s2_Gold.IossCorrection315_2Facts.originalReturnFiledOn": [
     "Date on which the original IOSS return was filed",
@@ -76357,7 +76357,7 @@
   "RoFiscal.L2.Art315s2_Gold.IossCorrection315_2Facts.subsequentReportingYear": [
     "Calendar year of the subsequent IOSS return containing the correction",
     "Anul calendaristic al declarației IOSS ulterioare în care se include corecția",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art315s2_Gold.IossCorrection315_2Facts.subsequentReturnSubmittedOn": [
     "Date on which the subsequent IOSS return was submitted",
@@ -76567,7 +76567,7 @@
   "RoFiscal.L2.Art315s2_Gold.IossRecoveryRecords315_2Facts.currentCheckYear": [
     "Calendar year of the retention compliance check",
     "Anul calendaristic al verificării păstrării evidențelor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art315s2_Gold.IossRecoveryRecords315_2Facts.hasOtherRoActivitiesRequiringArt316": [
     "Supplier must register under Art. 316 in Romania for activities outside IOSS",
@@ -76592,7 +76592,7 @@
   "RoFiscal.L2.Art315s2_Gold.IossRecoveryRecords315_2Facts.operationYear": [
     "Calendar year in which the IOSS operations took place",
     "Anul calendaristic în care au fost efectuate operațiunile IOSS",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art315s2_Gold.IossRecoveryRecords315_2Facts.recordsStillRetained": [
     "IOSS records are still retained at the check date",
@@ -76732,7 +76732,7 @@
   "RoFiscal.L2.Art315s2_Gold.IossReturn315_2Facts.reportingYear": [
     "IOSS reporting calendar year",
     "Anul calendaristic al perioadei de raportare IOSS",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art315s2_Gold.IossReturn315_2Facts.returnIncludesIossVatId": [
     "Return includes the allocated special IOSS VAT identification code under Art. 315^2(20)",
@@ -76867,7 +76867,7 @@
   "RoFiscal.L2.Art315s2_Gold.IossScopeMsid315_2Facts.msidChoiceYear": [
     "Calendar year in which Romania was chosen as Member State of identification",
     "Anul calendaristic în care România a fost aleasă ca stat membru de înregistrare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art315s2_Gold.IossScopeMsid315_2Facts.operationDate": [
     "Date of the imported distance sale",
@@ -77112,7 +77112,7 @@
   "RoFiscal.L2.Art315s2_Gold.IossCorrectionLine315_2.correctedReportingYear": [
     "Corrected prior reporting year",
     "Anul perioadei anterioare corectate",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art315s2_Gold.IossCorrectionLine315_2.vatCorrectionDeltaEurCents": [
     "Signed prior-period VAT correction difference in EUR",
@@ -77887,7 +77887,7 @@
   "RoFiscal.L2.Art41_46_Gold.Art41SystemSettlementFacts.projectCompletionFiscalYearArt41_19": [
     "Fiscal year in which the Art. 41(19) loan project completes",
     "Anul fiscal în care se încheie proiectul de împrumut art. 41 alin. (19)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art41_46_Gold.Art41SystemSettlementFacts.quarterNumber": [
     "Quarter number (1 to 4)",
@@ -77912,7 +77912,7 @@
   "RoFiscal.L2.Art41_46_Gold.Art41SystemSettlementFacts.taxYear": [
     "Fiscal year evaluated",
     "Anul fiscal evaluat",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art41_46_Gold.Art41SystemSettlementFacts.taxpayerCategory": [
     "Taxpayer category under Art. 41",
@@ -78387,7 +78387,7 @@
   "RoFiscal.L2.Art41_46_Gold.Art44_46Facts.lossOriginYear": [
     "Origin fiscal year of the net exempt-period fiscal loss",
     "Anul fiscal de origine al pierderii fiscale nete",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art41_46_Gold.Art44_46Facts.operationKind": [
     "Operation kind (Art. 44 exempt-period loss vs Art. 46 bank IFRS)",
@@ -78397,7 +78397,7 @@
   "RoFiscal.L2.Art41_46_Gold.Art44_46Facts.recoveryYear": [
     "Subsequent taxable fiscal year in which recovery is claimed",
     "Anul fiscal ulterior în care se solicita recuperarea pierderii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art41_46_Gold.Art44_46OperationKind.bankIfrsTransitionBalanceArt46": [
     "Credit institution BNR Reg. 3/2009 vs IFRS transition balance (Art. 46)",
@@ -78552,7 +78552,7 @@
   "RoFiscal.L2.Art41_46_Gold.Art41ReorgAdvanceFacts.taxYear": [
     "Fiscal year evaluated for the reorganization advance base",
     "Anul fiscal evaluat pentru baza plăților anticipate la reorganizare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art41_46_Gold.Art41SystemSettlementFacts.isFirstModifiedFyPreStartStubArt41_15": [
     "Evaluating the pre-start stub before the first modified fiscal year (Art. 41(15))",
@@ -78617,7 +78617,7 @@
   "RoFiscal.L2.Art41_46_Gold.Art43DividendFacts.interimReportingFyStartYear": [
     "Start year of the interim reporting fiscal year (for Law 141/2025 Art. VII(2) interim dividend regularization)",
     "Anul de început al exercițiului financiar al situațiilor interimare (regularizare dividende interimare Legea 141/2025 art. VII alin. (2))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art41_46_Gold.Art44_46Facts.alreadyRecoveredFromThisExemptLossPriorYearsLei": [
     "Amount of this exempt-period net loss already recovered in prior taxable years",
@@ -78942,7 +78942,7 @@
   "RoFiscal.L2.Art46s2_Gold.Art46s2DeadlineFacts.fyStartYear": [
     "Fiscal year start year",
     "Anul de începere a anului fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s2_Gold.Art46s2DeadlineFacts.isForeignWithoutPe": [
     "Foreign legal person without a permanent establishment in Romania (Art. 46^2(3^1))",
@@ -79292,7 +79292,7 @@
   "RoFiscal.L2.Art46s2_Gold.Art46s2RetentionFacts.originalDeductionYear": [
     "Calendar year of the original indicator I/A deduction",
     "Anul calendaristic al scăderii inițiale prin indicatorii I/A",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s2_Gold.Art46s2RetentionFacts.originalQuarterRawBaseLei": [
     "Original quarter raw signed ICAS base (VT - Vs - I - A)",
@@ -79772,7 +79772,7 @@
   "RoFiscal.L2.Art46s2_Gold.Art46s2NonResidentScenario.stage2_guaranteeConstitutionArt16And17.fyStartYear": [
     "Start year of the taxpayer modified fiscal year (2025 to 2027 with close on or before 31 December 2027 in scope; 2024 excluded)",
     "Anul de începere al anului fiscal modificat (2025-2027 cu închidere până la 31 decembrie 2027 în sfera; 2024 exclus)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s2_Gold.Art46s2NonResidentScenario.stage2_guaranteeConstitutionArt16And17.isModifiedFiscalYear": [
     "Taxpayer applies a modified fiscal year under Art. 16(5) (needed to verify Art. 46^2(10) and OG 3/2025 Art. III(2) temporal scope)",
@@ -79782,7 +79782,7 @@
   "RoFiscal.L2.Art46s2_Gold.Art46s2NonResidentScenario.stage3_executionReplenishmentAndSanctions.fyStartYear": [
     "Start year of the taxpayer modified fiscal year for the quarter (2025 to 2027 with close on or before 31 December 2027 in scope; 2024 excluded)",
     "Anul de începere al anului fiscal modificat pentru trimestrul evaluat (2025-2027 cu închidere până la 31 decembrie 2027 în sfera; 2024 exclus)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s2_Gold.Art46s2NonResidentScenario.stage3_executionReplenishmentAndSanctions.isModifiedFiscalYear": [
     "Taxpayer applies a modified fiscal year under Art. 16(5) for the evaluated quarter (needed to verify Art. 46^2(10) temporal scope)",
@@ -79797,7 +79797,7 @@
   "RoFiscal.L2.Art46s2_Gold.Art46s2RetentionFacts.originalDeductionFyStartYear": [
     "Start year of the modified fiscal year in which the original deduction was taken (2025 to 2027 closing on or before 31 December 2027 in scope; 2024 excluded under OG 3/2025 Art. III(2))",
     "Anul de începere al anului fiscal modificat în care s-a operat scăderea inițială (2025-2027 cu închidere până la 31 decembrie 2027 în sfera; 2024 exclus conform OG 3/2025 art. III alin. (2))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s2_Gold.Art46s2RetentionStatus.needsEvidence": [
     "Missing fiscal-year type, modified fiscal-year start year, or closing date needed to confirm whether the deduction falls within Art. 46^2(10) scope",
@@ -80082,7 +80082,7 @@
   "RoFiscal.L2.Art496_503_Gold.Art498AssessmentInput.startYear": [
     "Fiscal year starting calendar year (2025 or 2026)",
     "Anul calendaristic de început al anului fiscal (2025 sau 2026)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art496_503_Gold.Art498AssessmentInput.unmaterializedContractualInvestmentsExcludedArt498_1_3Lei": [
     "Disjoint reported value of unmaterialized contractual investments excluded under Art. 498(1^3) (must not overlap with Title IX buildings, accumulated depreciation or off-balance-sheet items; deducted only if confirmed as included in the starting balance)",
@@ -80347,7 +80347,7 @@
   "RoFiscal.L2.Art496_503_Gold.Art500SpecialTaxScenario.passengerCarArt500_1_b.handoverYear": [
     "Calendar year in which handover/delivery of the passenger car took place (Art. 500^3(1))",
     "Anul calendaristic în care a avut loc predarea-primirea autoturismului (art. 500^3 alin. (1))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art496_503_Gold.Art500SpecialTaxScenario.passengerCarArt500_1_b.individualAcquisitionValueLei": [
     "Individual acquisition value of the passenger car (threshold 375,000 lei)",
@@ -80372,7 +80372,7 @@
   "RoFiscal.L2.Art496_503_Gold.Art500SpecialTaxScenario.passengerCarArt500_1_b.taxYear": [
     "Tax year for the special tax on high-value passenger cars (2025+)",
     "Anul fiscal pentru impozitul special pe autoturisme de valoare mare (2025+)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art496_503_Gold.Art500SpecialTaxScenario.residentialBuildingArt500_1_a": [
     "High-value residential building in Romania owned by a natural person (Art. 500^1(1)(a))",
@@ -80412,7 +80412,7 @@
   "RoFiscal.L2.Art496_503_Gold.Art500SpecialTaxScenario.residentialBuildingArt500_1_a.taxYear": [
     "Tax year for the special tax on high-value residential buildings (2025+)",
     "Anul fiscal pentru impozitul special pe clădiri rezidențiale de valoare mare (2025+)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art496_503_Gold.Art501_502Result.codeInForceOnQueryDayArt501": [
     "Whether the Fiscal Code or special provision is in force on the query date (Art. 501)",
@@ -81152,7 +81152,7 @@
   "RoFiscal.L2.Art319_Gold.Art319IssuanceScenario.selfSupplySelfInvoiceArt319_8.eventYear": [
     "Calendar year of the self-supply chargeable event",
     "Anul calendaristic al faptului generator pentru operațiunea către sine",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art319_Gold.Art319IssuanceScenario.selfSupplySelfInvoiceArt319_8.isTaxableSelfSupplyHG92_3": [
     "Whether the self-supply is a taxable operation (HG pct. 92(3))",
@@ -81187,7 +81187,7 @@
   "RoFiscal.L2.Art319_Gold.Art319IssuanceScenario.supplyOrAdvanceArt319_6_7_10_11.eventOrAdvanceYear": [
     "Calendar year of the chargeable event or advance receipt",
     "Anul calendaristic al faptului generator sau al încasării avansului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art319_Gold.Art319IssuanceScenario.supplyOrAdvanceArt319_6_7_10_11.exemptArt292_1_or_2WithoutDeduction": [
     "Whether the operation is exempt without deduction under Art. 292(1)-(2) (Art. 319(7))",
@@ -81227,7 +81227,7 @@
   "RoFiscal.L2.Art319_Gold.Art319IssuanceScenario.transferOrAssimilatedIcaSelfInvoiceArt319_9.eventYear": [
     "Calendar year of the transfer or assimilated ICA",
     "Anul calendaristic al transferului sau al operațiunii asimilate AIC",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art319_Gold.Art319IssuanceScenario.transferOrAssimilatedIcaSelfInvoiceArt319_9.isAssimilatedIcaInRoArt273_2_a": [
     "Whether the operation is assimilated to a Romanian ICA under Art. 273(2)(a)",
@@ -82057,7 +82057,7 @@
   "RoFiscal.L2.Art319_Gold.Art319IssuanceScenario.adjustmentSelfInvoiceArt319_3.eventOrDiscountBenefitYear": [
     "Calendar year of the Art. 287 event or discount benefit date (HG pct. 92(1))",
     "Anul calendaristic al evenimentului art. 287 sau al datei beneficierii de reducere (HG pct. 92 alin. (1))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art319_Gold.Art319IssuanceScenario.adjustmentSelfInvoiceArt319_3.isIndirectPriceDiscountArt330_2_1": [
     "Art. 287(c) price discount not granted directly to the customer (supplier summary document under Art. 330(2^1))",
@@ -82262,7 +82262,7 @@
   "RoFiscal.L2.Art315s1_Gold.Art315s1CrossBorderFacts.art317RegistrationYear": [
     "Calendar year in which existing Art. 317 registration took effect",
     "Anul calendaristic în care a intrat în vigoare înregistrarea existenta conform art. 317",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art315s1_Gold.Art315s1CrossBorderFacts.currentYearIcaBani": [
     "Current calendar-year total qualifying intra-EU acquisitions under Art. 268(5) (excluding new means of transport and excisable goods)",
@@ -82272,7 +82272,7 @@
   "RoFiscal.L2.Art315s1_Gold.Art315s1CrossBorderFacts.evalYear": [
     "Calendar year evaluated",
     "Anul calendaristic evaluat",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art315s1_Gold.Art315s1CrossBorderFacts.existingArt317Basis": [
     "Existing Art. 317 special VAT registration basis",
@@ -83007,12 +83007,12 @@
   "RoFiscal.L2.Art315s1_Gold.Art315s1CrossBorderFacts.lastThresholdBreachYear": [
     "Calendar year of most recent >34,000 lei ICA threshold breach (Art. 317 / HG pct. 87^1(7)-(8))",
     "Anul calendaristic al celei mai recente depasiri a plafonului AIC de 34.000 lei (art. 317 / HG pct. 87^1 alin. (7)-(8))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art315s1_Gold.Art315s1CrossBorderFacts.tacitRenewalYear": [
     "Calendar year in which expired Art. 317 voluntary election was tacitly renewed by code use (HG pct. 87^1(11))",
     "Anul calendaristic în care opțiunea art. 317 expirată a fost reînnoită tacit prin comunicarea codului (HG pct. 87^1 alin. (11))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art315s1_Gold.Art315s1CrossBorderResult.readingDirectiveAndHg87_1Taxable": [
     "Taxable under EU Directive 2006/112 Art. 3(2) and HG pct. 87^1(7)-(8)",
@@ -83187,7 +83187,7 @@
   "RoFiscal.L2.Art153_183_Cass_Gold.Art153TaxpayerFacts.incomeYear": [
     "Reference year",
     "Anul de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art153_183_Cass_Gold.Art153TaxpayerFacts.isDigitalNomadOug194": [
     "Holds digital nomad status under OUG 194/2002 Art. 2(n^4)",
@@ -83332,7 +83332,7 @@
   "RoFiscal.L2.Art153_183_Cass_Gold.Art154And155ScopeFacts.incomeYear": [
     "Reference year",
     "Anul de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art153_183_Cass_Gold.Art154And155ScopeFacts.isArt153TaxpayerConfirmed": [
     "Confirmed Romanian CASS taxpayer under Art. 153(1)-(2)",
@@ -83617,7 +83617,7 @@
   "RoFiscal.L2.Art153_183_Cass_Gold.Art169AffectedPeriod.refYear": [
     "Affected reference year",
     "Anul perioadei afectate",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art153_183_Cass_Gold.Art169DeclarationMode.monthlyRegularD112": [
     "Monthly D112 declaration (Art. 169(1))",
@@ -83692,7 +83692,7 @@
   "RoFiscal.L2.Art153_183_Cass_Gold.Art169FilingFacts.referenceOrPaymentYear": [
     "Reference or payment year",
     "Anul de referință sau al plății",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art153_183_Cass_Gold.Art169FilingFacts.scenario": [
     "Art. 169 CASS D112 filing scenario",
@@ -83902,7 +83902,7 @@
   "RoFiscal.L2.Art153_183_Cass_Gold.Art170BaseCompositionFacts.incomeYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art153_183_Cass_Gold.Art170BaseCompositionFacts.independentSources": [
     "Independent activity sources under Art. 170(1) (Art. 155(1)(b))",
@@ -84102,7 +84102,7 @@
   "RoFiscal.L2.Art153_183_Cass_Gold.Art180To183Facts.optionYear": [
     "Election year",
     "Anul exercitării opțiunii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art153_183_Cass_Gold.Art180To183Facts.realizesArt155BtoHInYear": [
     "Also realizes annual Art. 155(1)(b)-(h) income in election year (Art. 180(4))",
@@ -84492,7 +84492,7 @@
   "RoFiscal.L2.Art118_123_Gold.Art118AnnualTaxableInput.fiscalYear": [
     "Fiscal year",
     "An fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art118_123_Gold.Art118AnnualTaxableInput.otherCumulatedCasIncomeArt148_3Bani": [
     "Other cumulated Art. 148(3) CAS income",
@@ -84627,7 +84627,7 @@
   "RoFiscal.L2.Art118_123_Gold.Art118CarriedLoss.originYear": [
     "Loss origin year",
     "Anul înregistrării pierderii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art118_123_Gold.Art118CarriedLoss.remainingLossBani": [
     "Remaining carried loss",
@@ -84722,7 +84722,7 @@
   "RoFiscal.L2.Art118_123_Gold.Art122D212FilingInput.incomeYear": [
     "Income year",
     "Anul realizării veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art118_123_Gold.Art122D212FilingInput.lifecycleEvent": [
     "Mid-year activity or rental lifecycle event",
@@ -84797,7 +84797,7 @@
   "RoFiscal.L2.Art118_123_Gold.Art122DisabilityDeadlineInput.certificateObtainedYear": [
     "Year disability certificate was obtained",
     "Anul obținerii certificatului de handicap",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art118_123_Gold.Art122DisabilityDeadlineInput.proration": [
     "Annual disability proration facts",
@@ -84967,7 +84967,7 @@
   "RoFiscal.L2.Art118_123_Gold.Art123AnnualTaxInput.incomeYear": [
     "Income year",
     "Anul realizării veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art118_123_Gold.Art123AnnualTaxInput.isFinalWithholdingRentalArt84Or84s1": [
     "Rental subject to final withholding under Art. 84 or Art. 84^1",
@@ -86692,7 +86692,7 @@
   "RoFiscal.L2.Art321s2_331_Gold.QuarterlyPaymentFacts.year": [
     "Calendar year",
     "Anul calendaristic",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art321s2_331_Gold.QuarterlyThresholdResult.countAcrossMemberStates": [
     "All cross-border payments entered, in all Member States together",
@@ -87487,7 +87487,7 @@
   "RoFiscal.L2.Art321s2_331_Gold.VatResponsibilityFacts.periodYear": [
     "Year of the last month of the reporting period",
     "Anul ultimei luni din perioada de raportare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art321s2_331_Gold.VatResponsibilityFacts.recapitulativeDueDay": [
     "Filing deadline of the recapitulative statement before any working day extension",
@@ -89442,7 +89442,7 @@
   "RoFiscal.L2.Art310_310s2_Sme_Gold.Art310LifecycleScenario.deregistrationToSmeArt310_7_and_9.anafDecisionCommunicationYear": [
     "Year ANAF communicated the VAT cancellation decision, if already communicated",
     "Anul comunicării deciziei ANAF de anulare a înregistrării în scopuri de TVA, dacă a fost comunicată",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art310_310s2_Sme_Gold.Art310LifecycleScenario.deregistrationToSmeArt310_7_and_9.currentYearTurnoverToRequestBani": [
     "Current-year reference turnover up to the request date excluding VAT (must not exceed 395,000 lei, Art. 310(7))",
@@ -89477,7 +89477,7 @@
   "RoFiscal.L2.Art310_310s2_Sme_Gold.Art310LifecycleScenario.deregistrationToSmeArt310_7_and_9.requestYear": [
     "Year of the Art. 310(7) deregistration request",
     "Anul depunerii solicitării de scoatere din evidenta conform art. 310 alin. (7)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art310_310s2_Sme_Gold.Art310LifecycleScenario.lateRegistrationRegularizationArt310_6s1_to_6s3": [
     "Late SME VAT registration detected by tax authority (6^1) or self-detected by taxpayer (6^2)-(6^3)",
@@ -89842,7 +89842,7 @@
   "RoFiscal.L2.Art310_310s2_Sme_Gold.Art310_1Scenario.quarterlyReportArt310_1_13_15.reportingYear": [
     "Calendar year of the reporting quarter",
     "Anul calendaristic al trimestrului raportat",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art310_310s2_Sme_Gold.Art310_1Scenario.quarterlyReportArt310_1_13_15.roQuarterTurnoverLei": [
     "Romanian supplies in the quarter through the crossing date or quarter end, in RON (report 0 if none)",
@@ -89877,7 +89877,7 @@
   "RoFiscal.L2.Art310_310s2_Sme_Gold.Art310_1Scenario.updateCessationBreachAndDeactivationArt310_1_8_16_17.eventOrNoticeYear": [
     "Year of the EU ceiling breach or receipt of cessation notice",
     "Anul depășirii plafonului UE sau al primirii notificării de încetare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art310_310s2_Sme_Gold.Art310_1Scenario.updateCessationBreachAndDeactivationArt310_1_8_16_17.quarterToBreachTurnoverIncluded": [
     "Whether quarter-to-breach-date turnover is reported simultaneously with the 15-working-day notice (Art. 310^1(16))",
@@ -89932,7 +89932,7 @@
   "RoFiscal.L2.Art310_310s2_Sme_Gold.Art310_2CessationEvent.voluntaryNoticeToEstablishmentMsArt310_2_3c.noticeYear": [
     "Year the voluntary cessation update was sent",
     "Anul transmiterii informarii de încetare voluntară",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art310_310s2_Sme_Gold.Art310_2Outcome.cessationEffectiveDay": [
     "Effective cessation date of the inbound SME exemption in Romania (Art. 310^2(3))",
@@ -90377,7 +90377,7 @@
   "RoFiscal.L2.Art151_Gold.Art151AnnualFacts.incomeYear": [
     "Income year (2025-2026 modeled)",
     "Anul de realizare a veniturilor (2025-2026 modelat)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art151_Gold.Art151AnnualFacts.independentActivityNetOrNormBani": [
     "Annual net or norm income from independent activities excluding sports contracts (Romanian CAS scope under Art. 137)",
@@ -90567,7 +90567,7 @@
   "RoFiscal.L2.Art151_Gold.Art151FrameworkFacts.incomeYear": [
     "Income year",
     "Anul de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art151_Gold.Art151FrameworkFacts.paymentDay": [
     "Date of CAS payment",
@@ -90692,7 +90692,7 @@
   "RoFiscal.L2.Art151_Gold.Art151ReconciliationFacts.incomeYear": [
     "Income year (2025-2026 modeled)",
     "Anul de venit (2025-2026 modelat)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art151_Gold.Art151ReconciliationFacts.payerWithholdingApplied": [
     "Source CAS withholding applied under Art. 151(6) or (7)",
@@ -90852,7 +90852,7 @@
   "RoFiscal.L2.Art151_Gold.Art151WithholdingFacts.incomeYear": [
     "Income year (2025-2026 modeled)",
     "Anul de venit (2025-2026 modelat)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art151_Gold.Art151WithholdingFacts.payers": [
     "Estimated annual IP or sports-contract income by payer",
@@ -91497,7 +91497,7 @@
   "RoFiscal.L2.Art9_12_Gold.Art11InactiveVatInput.inactivityStartFiscalYear": [
     "Fiscal year of inactivity declaration",
     "Anul fiscal al declarării inactivitatii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art9_12_Gold.Art11InactiveVatInput.partyRole": [
     "Taxpayer role under Art. 11(6)-(9)",
@@ -91512,7 +91512,7 @@
   "RoFiscal.L2.Art9_12_Gold.Art11InactiveVatInput.reactivationFiscalYear": [
     "Fiscal year of reactivation",
     "Anul fiscal al reactivării",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art9_12_Gold.Art11InactiveVatInput.supplierIssuedDistinctVatInvoicePostReregistration": [
     "Supplier issued distinct-VAT invoice after Art. 316(12) re-registration",
@@ -92402,7 +92402,7 @@
   "RoFiscal.L2.Art116_131_Gold.Art116OtherSourceInput.incomeYear": [
     "Income year",
     "Anul realizării venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art116_131_Gold.Art116OtherSourceInput.kind": [
     "Other-source income category",
@@ -92617,7 +92617,7 @@
   "RoFiscal.L2.Art116_131_Gold.Art119AnnualNetGainInput.incomeYear": [
     "Income year",
     "Anul realizării câștigului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art116_131_Gold.Art119AnnualNetGainInput.countryId": [
     "Source country identifier (0 for Romania)",
@@ -92667,7 +92667,7 @@
   "RoFiscal.L2.Art116_131_Gold.Art119PriorLossVintage.lossYear": [
     "Year in which the prior loss arose",
     "Anul în care s-a înregistrat pierderea",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art116_131_Gold.Art119PriorLossVintage.countryId": [
     "Loss source country identifier (0 for Romania)",
@@ -92792,7 +92792,7 @@
   "RoFiscal.L2.Art116_131_Gold.Art125AssociationInput.incomeYear": [
     "Fiscal year of the declared association income",
     "Anul fiscal al venitului declarat al asocierii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art116_131_Gold.Art125AssociationInput.scope": [
     "Association legal scope and partner structure",
@@ -93032,7 +93032,7 @@
   "RoFiscal.L2.Art116_131_Gold.Art130ForeignIncomeInput.incomeYear": [
     "Income year",
     "Anul realizării venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art116_131_Gold.Art130ForeignIncomeInput.residenceStatus": [
     "Romanian tax residence status under Art. 59 & Art. 130(1)",
@@ -93162,12 +93162,12 @@
   "RoFiscal.L2.Art116_131_Gold.Art130ForeignIncomeKind.foreignDividends.distributedYear": [
     "Year the paying company distributed the dividends",
     "Anul în care societatea plătitoare a distribuit dividendele",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art116_131_Gold.Art130ForeignIncomeKind.foreignDividends.interimFiscalYearStart": [
     "For dividends distributed on interim financial statements: the year in which the paying company's fiscal year began",
     "Pentru dividendele distribuite pe baza situațiilor financiare interimare: anul în care a început anul fiscal al societății plătitoare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art116_131_Gold.Art130ForeignIncomeKind.foreignDividends.grossRonBani": [
     "Gross foreign dividends in RON",
@@ -93312,12 +93312,12 @@
   "RoFiscal.L2.Art116_131_Gold.Art131PortfolioInput.incomeYear": [
     "Income realization year (for BNR annual average rate and D212)",
     "Anul realizării venitului (pentru cursul mediu anual BNR și D212)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art116_131_Gold.Art131PortfolioInput.pitDeclarationYear": [
     "Romanian PIT year against which credit is claimed (Art. 131(4))",
     "Anul impozitului pe venit din România pentru creditul fiscal (art. 131 alin. (4))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art116_131_Gold.Art131PortfolioInput.items": [
     "Foreign income items (distinct country, income-nature and source buckets)",
@@ -93397,7 +93397,7 @@
   "RoFiscal.L2.Art116_131_Gold.Art131ForeignItemInput.foreignTaxPaymentYear": [
     "Year in which the foreign tax was paid (Art. 131(4))",
     "Anul în care impozitul a fost plătit statului străin (art. 131 alin. (4))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art116_131_Gold.Art131ForeignItemInput.roCategoryTaxRatePct": [
     "Applicable Romanian category tax rate",
@@ -94082,7 +94082,7 @@
   "RoFiscal.L2.Art297_306_Gold.Art305_306Facts.adjustmentStartYear": [
     "Adjustment period start year",
     "Anul de început al perioadei de ajustare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art297_306_Gold.Art305_306Facts.assetClass": [
     "Capital asset class (Art. 305(1)-(2))",
@@ -94102,12 +94102,12 @@
   "RoFiscal.L2.Art297_306_Gold.Art305_306Facts.exigibilityYear": [
     "Year VAT became chargeable on acquisition/construction (Art. 305(8))",
     "Anul exigibilității TVA la achiziție/construcție (Art. 305 alin. (8))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art297_306_Gold.Art305_306Facts.firstUseOrChargeableEventYear": [
     "Year of first use (starts period for modernized immovable Art. 305(3)(d); tests accession for constructed immovable Art. 305(3)(b)) or chargeable event",
     "Anul primei utilizări (început perioada pentru imobil modernizat Art. 305 alin. (3) lit. d); test aderare pentru imobil construit Art. 305 alin. (3) lit. b)) sau al faptului generator",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art297_306_Gold.Art305_306Facts.initialAssetValueBani": [
     "Initial asset value",
@@ -94157,7 +94157,7 @@
   "RoFiscal.L2.Art297_306_Gold.Art305_306Facts.originYearArt305_3": [
     "Acquisition or reception origin year (Art. 305(3)(a),(b),(c))",
     "Anul achiziției sau receptiei (Art. 305 alin. (3) lit. a), b), c))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art297_306_Gold.Art305_306Facts.postModernizationTotalValueBani": [
     "Total immovable value after modernization",
@@ -95482,7 +95482,7 @@
   "RoFiscal.L2.Art297_306_Gold.Refund302Facts.refundPeriodYear": [
     "Refund period calendar year for checking period end and filing deadline (HG 72-74)",
     "Anul calendaristic al perioadei de rambursare pentru verificarea sfarsitului perioadei și a termenului de depunere (HG pct. 72-74)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art297_306_Gold.Refund302Facts.usesSpecialSchemeArt314Or315_2": [
     "Uses Non-Union OSS (Art. 314(12)) or IOSS (Art. 315^2(24)) special scheme (waives reciprocity and Romanian fiscal representative per HG pct. 74(5))",
@@ -95667,7 +95667,7 @@
   "RoFiscal.L2.Art280_291_Gold.Art281SupplyKind.continuousExemptIntraEuGoodsArt281_11.calendarYear": [
     "Calendar year of the monthly chargeable event (Art. 281(11))",
     "Anul calendaristic al faptului generator lunar (art. 281 alin. (11))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art280_291_Gold.Art281SupplyKind.continuousExemptIntraEuGoodsArt281_11.cessationDay": [
     "Date the continuous intra-EU supply ceased during the month, if before month-end (Art. 281(11))",
@@ -95697,7 +95697,7 @@
   "RoFiscal.L2.Art280_291_Gold.Art281SupplyKind.continuousReverseChargeServicesArt281_10.calendarYear": [
     "Calendar year being assessed for year-end chargeable event (Art. 281(10))",
     "Anul calendaristic evaluat pentru faptul generator de sfarsit de an (art. 281 alin. (10))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art280_291_Gold.Art281SupplyKind.continuousReverseChargeServicesArt281_10.cessationDay": [
     "Date the service ceased during the year, if earlier than 31 December (Art. 281(10))",
@@ -95747,7 +95747,7 @@
   "RoFiscal.L2.Art280_291_Gold.Art281SupplyKind.continuousSuppliesArt281_8.periodStartYear": [
     "Start year of the continuous settlement period (Art. 281(8))",
     "Anul de început al perioadei continue de decontare (art. 281 alin. (8))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art280_291_Gold.Art281SupplyKind.intraCommunityAcquisitionArt284_1_2": [
     "Intra-Community acquisition of goods (Art. 284(1)-(2))",
@@ -95767,7 +95767,7 @@
   "RoFiscal.L2.Art280_291_Gold.Art281SupplyKind.intraCommunityAcquisitionArt284_1_2.equivalentDomesticEventYear": [
     "Year of the equivalent domestic supply chargeable event (Art. 284(1))",
     "Anul faptului generator al livrării similare interne (art. 284 alin. (1))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art280_291_Gold.Art281SupplyKind.intraCommunityAcquisitionArt284_1_2.supplierInvoiceOrSelfInvoiceDay": [
     "Supplier invoice or Art. 319(9) self-invoice issue date, if issued (Art. 284(2))",
@@ -96062,7 +96062,7 @@
   "RoFiscal.L2.Art280_291_Gold.Art282Scenario.adjustmentEventArt282_9_10.eventYear": [
     "Year of the Art. 287 adjustment event",
     "Anul producerii evenimentului de ajustare art. 287",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art280_291_Gold.Art282Scenario.adjustmentEventArt282_9_10.isTotalCancellation": [
     "Whether the cancellation or return is total rather than partial (Art. 282(10)(a)-(b),(e))",
@@ -96107,7 +96107,7 @@
   "RoFiscal.L2.Art280_291_Gold.Art282Scenario.eligibilityAndExitArt282_3_to_5.ceilingCrossingYear": [
     "Year in which the cash-accounting turnover ceiling was crossed (Art. 282(5))",
     "Anul în care a fost depășit plafonul TVA la încasare (art. 282 alin. (5))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art280_291_Gold.Art282Scenario.eligibilityAndExitArt282_3_to_5.currentYearTurnoverDuringValidVatCodeBani": [
     "Current-year turnover realized while holding a valid Art. 316 VAT code (Art. 282(4)(d), (5))",
@@ -96132,7 +96132,7 @@
   "RoFiscal.L2.Art280_291_Gold.Art282Scenario.eligibilityAndExitArt282_3_to_5.evalYear": [
     "Evaluation calendar year",
     "Anul calendaristic al evaluării",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art280_291_Gold.Art282Scenario.eligibilityAndExitArt282_3_to_5.fiscalPeriod": [
     "VAT fiscal period (monthly or quarterly)",
@@ -96437,7 +96437,7 @@
   "RoFiscal.L2.Art280_291_Gold.Art286_289Scenario.baseAdjustmentArt287.adjustmentYear": [
     "Calendar year in which the adjustment is claimed",
     "Anul calendaristic în care se efectuează ajustarea",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art280_291_Gold.Art286_289Scenario.baseAdjustmentArt287.claimValueBani": [
     "Unpaid claim value (strictly positive; 1,000 lei threshold separating commercial vs judicial recovery, Art. 287(f))",
@@ -96487,7 +96487,7 @@
   "RoFiscal.L2.Art280_291_Gold.Art286_289Scenario.baseAdjustmentArt287.referenceYear": [
     "Year of bankruptcy entry ruling / confirmed reorganization plan (d) or payment due/invoice date (f)",
     "Anul hotărârii de intrare în faliment / planului de reorganizare confirmat (lit. d)) sau al scadenței/facturii (lit. f))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art280_291_Gold.Art286_289Scenario.baseAdjustmentArt287.subsequentCollectedBani": [
     "Subsequent collected amount (gross VAT-inclusive or net base per VAT-inclusive flag, Art. 287(d),(f))",
@@ -96992,7 +96992,7 @@
   "RoFiscal.L2.Art280_291_Gold.Art291TransactionRoute.domesticAccrualArt291_4.chargeableEventYear": [
     "Year of the chargeable event (supply date)",
     "Anul faptului generator (data livrării sau prestării)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art280_291_Gold.Art291TransactionRoute.domesticAccrualArt291_4.earlyChargeDay": [
     "Day of the early chargeability date (if any)",
@@ -97007,7 +97007,7 @@
   "RoFiscal.L2.Art280_291_Gold.Art291TransactionRoute.domesticAccrualArt291_4.earlyChargeYear": [
     "Year of the early invoice, advance or cash extraction (if any)",
     "Anul facturii anticipate, avansului sau extragerii numerarului (dacă există)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art280_291_Gold.Art291TransactionRoute.domesticAccrualArt291_4.earlyTriggerKind": [
     "Domestic accrual trigger under Art. 282(1)-(2). Choose the chargeable event, early invoice, advance or vending-machine cash extraction",
@@ -97037,7 +97037,7 @@
   "RoFiscal.L2.Art280_291_Gold.Art291TransactionRoute.domesticCashAccountingArt291_5.chargeableEventYear": [
     "Year of the chargeable event (supply date)",
     "Anul faptului generator (data livrării sau prestării)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art280_291_Gold.Art291TransactionRoute.domesticCashAccountingArt291_5.earlyInvoiceOrAdvanceDay": [
     "Day of pre-supply invoice or advance receipt (Art. 291(5))",
@@ -97052,7 +97052,7 @@
   "RoFiscal.L2.Art280_291_Gold.Art291TransactionRoute.domesticCashAccountingArt291_5.earlyInvoiceOrAdvanceYear": [
     "Year of pre-supply invoice or advance receipt (if earlier than supply, Art. 291(5))",
     "Anul facturii sau încasării avansului înainte de livrare/prestare (art. 291 alin. (5))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art280_291_Gold.Art291TransactionRoute.importOfGoodsArt291_7": [
     "Import of goods linked to Romanian domestic supply rate for the identical good (Art. 291(7))",
@@ -97072,7 +97072,7 @@
   "RoFiscal.L2.Art280_291_Gold.Art291TransactionRoute.importOfGoodsArt291_7.importChargeYear": [
     "Year of import VAT chargeability (Art. 285)",
     "Anul exigibilității TVA la import (art. 285)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art280_291_Gold.Art291TransactionRoute.intraCommunityAcquisitionArt291_8": [
     "Intra-Community acquisition linked to Romanian supply rate at ICA chargeability (Art. 291(8), HG pct. 39(1))",
@@ -97097,7 +97097,7 @@
   "RoFiscal.L2.Art280_291_Gold.Art291TransactionRoute.intraCommunityAcquisitionArt291_8.icaChargeYear": [
     "Year of ICA VAT chargeability (Art. 284(2))",
     "Anul exigibilității TVA la AIC (art. 284 alin. (2))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art280_291_Gold.Art291TransactionRoute.notaryHousingRegisterGateArt291_3s5_3s8": [
     "Notarial reduced-rate housing register 600,000 lei single-dwelling check (Art. 291(3^5), (3^8))",
@@ -97572,7 +97572,7 @@
   "RoFiscal.L2.Art99_134_Gold.Art112_113Input.authenticationYear": [
     "Authentication calendar year",
     "Anul calendaristic al autentificării",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art99_134_Gold.Art112_113Input.collectedArt111TaxBani": [
     "Art. 111 tax actually collected by notary",
@@ -98037,7 +98037,7 @@
   "RoFiscal.L2.Art99_134_Gold.Art121_124Input.incomeYear": [
     "Fiscal income year",
     "Anul fiscal de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art99_134_Gold.Art121_124Input.jointAssetNetIncomeBani": [
     "Total net income from jointly held asset or right",
@@ -98182,7 +98182,7 @@
   "RoFiscal.L2.Art99_134_Gold.Art123s1Input.incomeYear": [
     "Income fiscal year",
     "Anul fiscal de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art99_134_Gold.Art123s1Input.isSalaryTaxArt78_6Or82_6": [
     "Tax is salary tax established under Art. 78(6) or Art. 82(6)",
@@ -98202,7 +98202,7 @@
   "RoFiscal.L2.Art99_134_Gold.Art123s1Input.optionStartYear": [
     "Option commencement year",
     "Anul începerii opțiunii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art99_134_Gold.Art123s1Input.priorElections": [
     "Existing active redirection elections for overlap check (Art. 123^1(8))",
@@ -98232,7 +98232,7 @@
   "RoFiscal.L2.Art99_134_Gold.Art123s1PriorElection.endYear": [
     "Prior election end year",
     "An sfarsit opțiune anterioară",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art99_134_Gold.Art123s1PriorElection.incomeSourceId": [
     "Income source identifier",
@@ -98252,7 +98252,7 @@
   "RoFiscal.L2.Art99_134_Gold.Art123s1PriorElection.startYear": [
     "Prior election start year",
     "An început opțiune anterioară",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art99_134_Gold.Art123s1Result.allocatedRedirectionExactBani": [
     "Approved redirection amount",
@@ -98392,7 +98392,7 @@
   "RoFiscal.L2.Art99_134_Gold.Art126_129Input.incomeYear": [
     "Fiscal income year",
     "Anul fiscal de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art99_134_Gold.Art126_129Input.mk": [
     "Non-resident individual inputs",
@@ -98597,7 +98597,7 @@
   "RoFiscal.L2.Art99_134_Gold.Art132Input.incomeYear": [
     "Fiscal income year",
     "Anul fiscal de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art99_134_Gold.Art132Input.mk": [
     "Art. 132 payer inputs",
@@ -100357,12 +100357,12 @@
   "RoFiscal.L2.Art20_31_Gold.Art31LossFacts.liquidationClosureYearArt31_6": [
     "Year liquidation procedure closed (Art. 31(6))",
     "Anul închiderii procedurii de lichidare (art. 31 alin. (6))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art20_31_Gold.Art31LossFacts.liquidationCommencementYearArt31_6": [
     "Year liquidation procedure commenced (Art. 31(6))",
     "Anul începerii procedurii de lichidare (art. 31 alin. (6))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art20_31_Gold.Art31LossFacts.positiveTaxableProfitLei": [
     "Positive taxable profit in recovery year",
@@ -100382,7 +100382,7 @@
   "RoFiscal.L2.Art20_31_Gold.Art31LossFacts.recoveryYear": [
     "Fiscal year of loss recovery",
     "Anul fiscal al recuperării pierderii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art20_31_Gold.Art31LossFacts.reorgKindArt31_2_3": [
     "Reorganization or micro-history category (Art. 31(2)-(3))",
@@ -100392,7 +100392,7 @@
   "RoFiscal.L2.Art20_31_Gold.Art31LossFacts.returnToCitYearArt31_5": [
     "Year taxpayer returned to Title II CIT (Art. 31(5))",
     "Anul revenirii la sistemul de impozit pe profit (art. 31 alin. (5))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art20_31_Gold.Art31LossFacts.returnedToCitFromMicroArt31_5": [
     "Taxpayer returned from microenterprise tax to Title II CIT (Art. 31(5))",
@@ -100622,12 +100622,12 @@
   "RoFiscal.L2.Art20_31_Gold.Art31LossFacts.post2024LossOriginYearArt31_1": [
     "Origin year of the 2024 or later fiscal loss (Art. 31(1), 5-year horizon)",
     "Anul înregistrării pierderii fiscale din 2024 sau ulterior (art. 31 alin. (1), termen 5 ani)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art20_31_Gold.Art31LossFacts.pre2024LossOriginYearArt31_7": [
     "Origin year of the pre-2024 fiscal loss (Art. 31(7), 7-year horizon)",
     "Anul înregistrării pierderii fiscale anterioare anului 2024 (art. 31 alin. (7), termen 7 ani)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art20_31_Gold.Art20_20s1Facts.creditFiscalYearStartDayArt20s1": [
     "Start date of the fiscal year for which the R&D credit is determined (OUG 8/2026: from 1 Jan 2026)",
@@ -100792,12 +100792,12 @@
   "RoFiscal.L2.Art58_72s1_Gold.Art59ForeignCertificate.validFromYear": [
     "First year covered by certificate",
     "Primul an acoperit de certificat",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art58_72s1_Gold.Art59ForeignCertificate.validToYear": [
     "Last year covered by certificate",
     "Ultimul an acoperit de certificat",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art58_72s1_Gold.Art59ForeignCertificate.targetStateHasRoDtt": [
     "Destination state has a double-taxation treaty with Romania",
@@ -100937,7 +100937,7 @@
   "RoFiscal.L2.Art58_72s1_Gold.Art61_66Input.taxYear": [
     "Calendar tax year",
     "Anul fiscal calendaristic",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art58_72s1_Gold.Art61_66Input.deathDayInYear": [
     "Date of taxpayer's death during the year (Art. 65(2))",
@@ -101537,7 +101537,7 @@
   "RoFiscal.L2.Art58_72s1_Gold.Art68s2AnrpInput.incomeYear": [
     "Income year",
     "Anul realizării venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art58_72s1_Gold.Art68s2AnrpInput.isInitialOwnerOrHeir": [
     "Recipient is the initial/former owner or legal/testamentary heir",
@@ -101687,7 +101687,7 @@
   "RoFiscal.L2.Art58_72s1_Gold.Art69s1_69s2Input.evalYear": [
     "Evaluated fiscal year",
     "Anul fiscal evaluat",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art58_72s1_Gold.Art69s1_69s2Input.eligibleForIncomeNormsArt69": [
     "Eligible for Art. 69 income-norm regime",
@@ -101702,7 +101702,7 @@
   "RoFiscal.L2.Art58_72s1_Gold.Art69s1_69s2Input.optionStartYear": [
     "First fiscal year of the real-system option",
     "Primul an fiscal al opțiunii pentru sistem real",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art58_72s1_Gold.Art69s1_69s2Input.startedActivityMidYear": [
     "Activity started during the fiscal year",
@@ -101717,7 +101717,7 @@
   "RoFiscal.L2.Art58_72s1_Gold.Art69s1_69s2Input.requestedReversionYear": [
     "Requested year for reverting to income norms",
     "Anul solicitat pentru revenirea la norme de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art58_72s1_Gold.Art69s1_69s2Input.reversionD212FiledDay": [
     "Date D212 requesting reversion was filed",
@@ -101817,7 +101817,7 @@
   "RoFiscal.L2.Art58_72s1_Gold.Art70_72s1Input.incomeYear": [
     "Income year",
     "Anul realizării venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art58_72s1_Gold.Art70_72s1Input.ipRightKind": [
     "Intellectual property right category under Art. 70",
@@ -101982,7 +101982,7 @@
   "RoFiscal.L2.Art58_72s1_Gold.Art67_67s1Input.incomeYear": [
     "Income year",
     "Anul realizării venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art58_72s1_Gold.Art67_67s1Result.adjacentActivityIncludedInChapterII": [
     "Adjacent activity included in Chapter II (Art. 67(1))",
@@ -102272,7 +102272,7 @@
   "RoFiscal.L2.Art135_150_Cas_Gold.Art135ScopeFacts.taxYear": [
     "Income or tax year",
     "Anul de realizare a venitului sau anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art135ScopeResult.foreignRoutingRule": [
     "Applicable Title V rule for foreign-source income (Art. 135^2)",
@@ -102447,7 +102447,7 @@
   "RoFiscal.L2.Art135_150_Cas_Gold.Art136_137Facts.taxYear": [
     "Income or tax year",
     "Anul fiscal sau anul de realizare a venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art136_137Result.art60PitExemptionPreservesCas": [
     "Art. 60 income-tax exemption does not waive CAS (Art. 137(2))",
@@ -102682,7 +102682,7 @@
   "RoFiscal.L2.Art135_150_Cas_Gold.Art139_140Facts.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art139_140Facts.taxableGiftVoucherAnd33PctExcessBani": [
     "Taxable excess from gifts, gift vouchers, and Art. 142 lit. aa^1) 33% ceiling",
@@ -102802,7 +102802,7 @@
   "RoFiscal.L2.Art135_150_Cas_Gold.Art139_1Facts.incomeYear": [
     "Income year",
     "Anul de realizare a venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art139_1Facts.payerHasRoPe": [
     "Foreign payer has a permanent establishment in Romania",
@@ -103057,7 +103057,7 @@
   "RoFiscal.L2.Art135_150_Cas_Gold.Art141_142Facts.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art141_142Result.applicableCeilingBani": [
     "Applicable statutory exclusion ceiling",
@@ -103352,7 +103352,7 @@
   "RoFiscal.L2.Art135_150_Cas_Gold.Art144_145Facts.taxYear": [
     "Tax year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art144_145Result.cappedMonthlyCasBaseBani": [
     "Capped monthly CAS calculation base",
@@ -103462,7 +103462,7 @@
   "RoFiscal.L2.Art135_150_Cas_Gold.Art148_150Facts.incomeYear": [
     "Income year",
     "Anul de realizare a venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art135_150_Cas_Gold.Art148_150Facts.independentAnnualNormArt69Bani": [
     "Annual income norm from independent activities (Art. 69)",
@@ -104112,7 +104112,7 @@
   "RoFiscal.L2.Art265_308_VatExempt_Gold.Art272_274_283Track.exemptIcsChargeabilityArt283_1_2.chargeableEventYear": [
     "Calendar year of the chargeable event",
     "Anul calendaristic al faptului generator",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art265_308_VatExempt_Gold.Art272_274_283Track.exemptIcsChargeabilityArt283_1_2.invoiceOrSelfInvoiceIssueDate": [
     "Issue date of the invoice (including an advance invoice) or self-invoice under Art. 319(15) or (9)",
@@ -105947,7 +105947,7 @@
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art46_1Track.quarterlyTurnoverAndFilingArt46_1_2_3.fiscalYear": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art46_1Track.quarterlyTurnoverAndFilingArt46_1_2_3.quarter": [
     "Calendar quarter (1 to 4)",
@@ -106047,7 +106047,7 @@
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art47And50Track.caenFoodServiceExtensionArt54_4.fiscalYear": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art47And50Track.fiscalYearDeterminationArt50": [
     "Microenterprise fiscal year boundaries (Art. 50(1)-(2))",
@@ -106057,7 +106057,7 @@
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art47And50Track.fiscalYearDeterminationArt50.calendarYear": [
     "Calendar year",
     "Anul calendaristic",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art47And50Track.fiscalYearDeterminationArt50.ceasedExistenceDuringYearDate": [
     "End date of existence per HG Titlul III pct. 3 (registry registration of new entity, last general-meeting resolution/agreed date on merger/spin-off, or liquidation statements filed at Trade Register)",
@@ -106102,7 +106102,7 @@
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art47And50Track.transitional2025Vs2026CeilingAndConsultancyArt54_3.assessedFiscalYear": [
     "Assessed fiscal year (2025 or 2026+)",
     "Anul fiscal evaluat (2025 sau 2026+)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art47And50Track.unknown": [
     "Check track not specified",
@@ -106527,7 +106527,7 @@
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art56Track.standardQuarterlyFilingAndPaymentArt56_1_2_5.fiscalYear": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art56Track.standardQuarterlyFilingAndPaymentArt56_1_2_5.quarter": [
     "Calendar quarter (1 to 4)",
@@ -106542,7 +106542,7 @@
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art56Track.transitional2023RedirectionAndCarryforwardCutoffArt56_2_4_2_5.assessedFiscalYear": [
     "Assessed fiscal year",
     "Anul fiscal evaluat",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art56Track.transitional2023RedirectionAndCarryforwardCutoffArt56_2_4_2_5.claimsCarryforwardSponsorshipOrCashRegister": [
     "Claims carried-forward sponsorship, scholarship, or electronic cash-register deduction",
@@ -106777,7 +106777,7 @@
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art49And53Facts.fiscalYear": [
     "Fiscal year (determines applicable Art. 51(1) statutory rate: flat 1% from 2026, 1% or 3% in 2024-2025)",
     "Anul fiscal (stabilește cota legală Art. 51(1): cota unică 1% din 2026, 1% sau 3% în 2024-2025)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art52ExitResult.cpfArt88NoticeDeadline": [
     "15 clear days (D+16, CPF Art. 75 / CPC Art. 181(1) pt. 2 & (2)) Fiscal Procedure Code Art. 88 mention-declaration deadline for mid-year Art. 52 exit",
@@ -106847,12 +106847,12 @@
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art52ExitTrack.singleEmployeeCessationArt52_3.fiscalYear": [
     "Fiscal year in which the sole employment contract ceased",
     "Anul fiscal în care a încetat singurul contract individual de muncă",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art52ExitTrack.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1.fiscalYear": [
     "Fiscal year (2025 uses 250,000 EUR cap per Art. 54(3); 2026+ uses 100,000 EUR cap)",
     "Anul fiscal (2025 aplică plafonul de 250.000 EUR conform Art. 54(3); din 2026 plafonul de 100.000 EUR)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art52ExitTrack.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1.landPlotsTransferRevenueBani": [
     "Revenue from land plots transferred by the tested microenterprise during the fiscal year (included from the 1st taxable transfer under 2025 Art. 53 basis; included only if the tested microenterprise transfers more than 1 land plot in-year under 2026+ OUG 8/2026 Art. 54(1))",
@@ -106902,7 +106902,7 @@
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art56Track.beneficiaryInfoReturnD107Art56_1_3.fiscalYear": [
     "Fiscal year for D107 sponsorship reporting check (repealed after FY 2023)",
     "Anul fiscal pentru verificarea declarației D107 (abrogată după anul 2023)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art56Track.sameYearLiquidationFilingAndPaymentArt56_3.liquidationCloseDate": [
     "Date liquidation ended",
@@ -106932,7 +106932,7 @@
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art57Track.dividendPaidToRomanianLegalPersonArt57_2.distributionYear": [
     "Calendar year of dividend distribution (8% for 2023-2024 distributions, 10% for 2025 distributions even if paid in 2026 per Law 141/2025 Art. VII, 16% for 2026+ distributions)",
     "Anul calendaristic al distribuirii dividendelor (8% pentru distribuiri 2023-2024, 10% pentru distribuiri din 2025 chiar plătite în 2026 conform Legii 141/2025 Art. VII, 16% pentru distribuiri 2026+)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art46s1_57_Micro_Gold.Art57Track.dividendPaidToRomanianLegalPersonArt57_2.grossDividendBani": [
     "Gross dividend paid to Romanian legal person (Art. 57(2), Art. 43)",
@@ -107132,7 +107132,7 @@
   "RoFiscal.L2.Art83_98_Gold.Art83RentalScopeInput.incomeYear": [
     "Fiscal income year",
     "Anul fiscal de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art83_98_Gold.Art83RentalScopeInput.mk": [
     "Rental scope inputs",
@@ -107312,7 +107312,7 @@
   "RoFiscal.L2.Art83_98_Gold.Art85ShortTermAnnualInput.incomeYear": [
     "Fiscal income year",
     "Anul fiscal de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art83_98_Gold.Art85ShortTermAnnualInput.isArt68_3IndependentOperator": [
     "Taxpayer is an Art. 68^3 independent accommodation operator",
@@ -107787,7 +107787,7 @@
   "RoFiscal.L2.Art83_98_Gold.Art95DerivativesInput.incomeYear": [
     "Fiscal income year",
     "Anul fiscal de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art83_98_Gold.Art95DerivativesInput.intermediaryChannel": [
     "Intermediary execution channel",
@@ -107997,7 +107997,7 @@
   "RoFiscal.L2.Art83_98_Gold.Art96_98AnnualDirectInput.incomeYear": [
     "Fiscal income year",
     "Anul fiscal de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art83_98_Gold.Art96_98AnnualDirectInput.mk": [
     "Annual direct portfolio inputs",
@@ -108147,7 +108147,7 @@
   "RoFiscal.L2.Art83_98_Gold.Art96s1ObligationsInput.incomeYear": [
     "Fiscal income year",
     "Anul fiscal de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art83_98_Gold.Art96s1ObligationsInput.mk": [
     "Art. 96^1 entity inputs",
@@ -108307,7 +108307,7 @@
   "RoFiscal.L2.Art83_98_Gold.Art97s1BondInterestInput.incomeYear": [
     "Fiscal income year",
     "Anul fiscal de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art83_98_Gold.Art97s1BondInterestInput.isPublicDebtExemptArt93s1a": [
     "Public debt exempt under Art. 93(1)(a)",
@@ -110432,7 +110432,7 @@
   "RoFiscal.L2.Art440_452_Gold.Art446ReportingMonth.year": [
     "Reporting year",
     "Anul de raportare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art440_452_Gold.Art448And451Facts.track": [
     "Evaluation track (Art. 448 forced execution vs Arts. 451/451^1 sanctions)",
@@ -111872,7 +111872,7 @@
   "RoFiscal.L2.Art477_488_Gold.evalArt477AdvertisingServicesTaxAndSchedule.contractEffectiveYear": [
     "Calendar year in which the advertising contract took effect (2025-2032)",
     "Anul calendaristic în care a intrat în vigoare contractul de publicitate (2025-2032)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art477_488_Gold.evalArt477AdvertisingServicesTaxAndSchedule.councilRateOpt": [
     "Local council advertising services tax rate (1% to 3%, Art. 477(5))",
@@ -112002,7 +112002,7 @@
   "RoFiscal.L2.Art477_488_Gold.evalArt480_483ShowTaxAndCompliance.eventYear": [
     "Calendar year of the show (2025-2032)",
     "Anul calendaristic al spectacolului (2025-2032)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art477_488_Gold.evalArt480_483ShowTaxAndCompliance.hg159SponsorshipContractPreregistered": [
     "Whether the Law 32/1994 humanitarian sponsorship contract was pre-registered with the local authority (HG IX pct. 159-160)",
@@ -112052,12 +112052,12 @@
   "RoFiscal.L2.Art477_488_Gold.evalArt488FiduciaryLocalTaxAllocation.contractConclusionYear": [
     "Calendar year in which the fiduciary contract was concluded",
     "Anul calendaristic în care a fost încheiat contractul de fiducie",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art477_488_Gold.evalArt488FiduciaryLocalTaxAllocation.queryTaxYear": [
     "Tax year being evaluated (from 2016)",
     "Anul fiscal verificat (de la 2016)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art477_488_Gold.evalArt488FiduciaryLocalTaxAllocation.title": [
     "Fiduciary contract local tax payer and commencement allocation (Art. 488)",
@@ -112632,7 +112632,7 @@
   "RoFiscal.L2.Art226_237_Gold.Art231_232Input.incomeYear": [
     "Income calendar year",
     "Anul calendaristic al venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art226_237_Gold.Art231_232Input.isSalaryIncome": [
     "Income is salary income (excluded from Art. 231 D207)",
@@ -112947,7 +112947,7 @@
   "RoFiscal.L2.Art226_237_Gold.Art235_237RepOfficeInput.taxYear": [
     "Tax year",
     "Anul de impunere",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art226_237_Gold.Art235_237RepOfficeResult.accountingComplianceArt237_4": [
     "Accounting obligation compliance (Art. 237(4))",
@@ -113492,7 +113492,7 @@
   "RoFiscal.L2.Art255_264_Gold.Art255ProcedureInput.entitlementYear": [
     "Calendar year refund right arose (CPF Art. 219(1))",
     "Anul calendaristic în care a luat naștere dreptul la restituire (art. 219 alin. (1) CPF)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art255_264_Gold.Art255ProcedureInput.exemptionRequirementsCeased": [
     "Exemption requirements have ceased to be met (Art. 255(13))",
@@ -115327,7 +115327,7 @@
   "RoFiscal.L2.Art335s1_344_Gold.Art343Facts.calendarYear": [
     "Calendar year for WAP and specific-order deadlines",
     "Anul calendaristic pentru termenele prețului mediu ponderat și ordinului MF",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art335s1_344_Gold.Art343Facts.declarationLeadBusinessDays": [
     "Working days between retail price electronic declaration and effective date (HG 1/2016 pt. 5(2))",
@@ -116672,7 +116672,7 @@
   "RoFiscal.L2.Art33_40_Gold.Art38ForeignDirectSourceInput.fiscalYear": [
     "Fiscal year of the Romanian-source transaction",
     "Anul fiscal al tranzacției din România",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art33_40_Gold.Art38ForeignDirectSourceInput.grossProceedsOrRevenueLei": [
     "Gross sale proceeds or rental/exploitation revenue",
@@ -116742,7 +116742,7 @@
   "RoFiscal.L2.Art33_40_Gold.Art39DoubleTaxationInput.currentFiscalYear": [
     "Current Romanian fiscal year",
     "Anul fiscal curent din România",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art33_40_Gold.Art39DoubleTaxationInput.foreignAuthorityDoesNotIssueCert": [
     "Foreign competent authority does not issue a tax payment certificate",
@@ -116762,7 +116762,7 @@
   "RoFiscal.L2.Art33_40_Gold.Art39DoubleTaxationInput.foreignTaxPaidYear": [
     "Fiscal year in which foreign tax was paid",
     "Anul fiscal în care impozitul a fost plătit statului străin",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art33_40_Gold.Art39DoubleTaxationInput.incomeChannel": [
     "Foreign income channel (foreign PE profit or WHT income)",
@@ -116987,7 +116987,7 @@
   "RoFiscal.L2.Art33_40_Gold.Art40ForeignPeLossInput.currentFiscalYear": [
     "Current fiscal year of loss recovery",
     "Anul fiscal curent al recuperării pierderii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art33_40_Gold.Art40ForeignPeLossInput.lossVintages": [
     "Foreign PE loss vintages tagged by PE, country and origin year",
@@ -117097,7 +117097,7 @@
   "RoFiscal.L2.Art33_40_Gold.Art40PeLossVintage.originYear": [
     "Fiscal year in which the foreign PE loss arose",
     "Anul fiscal în care a fost înregistrată pierderea sediului permanent",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art33_40_Gold.Art40PeLossVintage.peId": [
     "Permanent establishment identifier for loss vintage",
@@ -119852,7 +119852,7 @@
   "RoFiscal.L2.Art370_377_Gold.Art375CoreObligationFacts.reportingYear": [
     "Reporting calendar year (Art. 375(1)(e))",
     "Anul calendaristic al raportarii (art. 375 alin. (1) lit. e))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art370_377_Gold.Art375CoreObligationFacts.tradeRegisterChangeRegisteredDay": [
     "Date identification change was registered at trade register (HG pct. 44(7)(b))",
@@ -121557,7 +121557,7 @@
   "RoFiscal.L2.Art271_279_Gold.Art278_1And279Track.euMicroThresholdAndElectionArt278_1_1_3_5.electionStartYear": [
     "First calendar year of the Romanian election under Art. 278^1(3), from July 2021",
     "Primul an calendaristic al opțiunii din România conform art. 278^1 alin. (3), din iulie 2021",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art271_279_Gold.Art278_1And279Track.euMicroThresholdAndElectionArt278_1_1_3_5.establishedOrDomiciledInRomania": [
     "Established, or has permanent address/habitual residence, in Romania (for 46,337 lei threshold and Art. 278^1(3) option)",
@@ -123207,7 +123207,7 @@
   "RoFiscal.L2.Art378_385_Gold.Art383ObligationFacts.reportingYear": [
     "Reporting calendar year (Art. 383(3))",
     "Anul calendaristic al raportarii (art. 383 alin. (3))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art378_385_Gold.Art383ObligationFacts.tradeRegisterCertificateAttachedHg50_4_b": [
     "Trade register certificate attached to the request (HG point 50(4)(b))",
@@ -123937,7 +123937,7 @@
   "RoFiscal.L2.Art385s1_385s8_Gold.Art385s6ObligationFacts.reportingYear": [
     "Reporting calendar year",
     "Anul calendaristic de raportare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art385s1_385s8_Gold.Art385s6ObligationOutcome.compliant": [
     "Compliant with Art. 385^6 obligation and deadline",
@@ -124722,7 +124722,7 @@
   "RoFiscal.L2.Art386_393s1_Gold.Art391CoreFacts.reportingYear": [
     "Reporting calendar year",
     "Anul calendaristic de raportare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art386_393s1_Gold.Art391CoreResult.breachExcludedFromArt393_1_aRevocation": [
     "Breach excluded from Art. 393(1)(a) revocation grounds (Art. 391(3) monthly report only)",
@@ -127692,7 +127692,7 @@
   "RoFiscal.L2.Art453_476_Gold.Art468_472VehicleGeneralAndPaymentFacts.taxYear": [
     "Tax year",
     "An fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art453_476_Gold.Art468_472VehicleGeneralAndPaymentFacts.taxpayerLocationBasisArt468_3": [
     "Taxpayer location basis for local budget (Art. 468(3))",
@@ -127842,7 +127842,7 @@
   "RoFiscal.L2.Art453_476_Gold.Art469VehicleExemptionFacts.councilResolutionYear": [
     "Year local council resolution was adopted",
     "Anul adoptării hotărârii consiliului local",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art453_476_Gold.Art469VehicleExemptionFacts.disabilityGrade": [
     "Disability grade (severe vs accentuated)",
@@ -127912,7 +127912,7 @@
   "RoFiscal.L2.Art453_476_Gold.Art469VehicleExemptionFacts.taxYear": [
     "Tax year",
     "An fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art453_476_Gold.Art469VehicleExemptionFacts.usedForUrbanOrSuburbanPublicTransport": [
     "Used for urban or suburban public passenger transport",
@@ -128057,7 +128057,7 @@
   "RoFiscal.L2.Art453_476_Gold.Art470HeavyFreightFacts.taxYear": [
     "Tax year for which the amount is due",
     "Anul fiscal pentru care se datorează suma",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art453_476_Gold.Art470HeavyFreightResult.documentBasisVerifiedArt470_9": [
     "Art. 470(9) documentary basis verified",
@@ -128197,7 +128197,7 @@
   "RoFiscal.L2.Art453_476_Gold.Art470WatercraftFacts.taxYear": [
     "Tax year for which the amount is due",
     "Anul fiscal pentru care se datorează suma",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art453_476_Gold.Art470WatercraftFacts.watercraftCategory": [
     "Watercraft category (Art. 470(8))",
@@ -128452,7 +128452,7 @@
   "RoFiscal.L2.Art453_476_Gold.Art473_476PermitAndGovernanceFacts.taxYear": [
     "Tax year for which the amount is due",
     "Anul fiscal pentru care se datorează suma",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art453_476_Gold.Art473_476PermitAndGovernanceFacts.worksCompletedDayArt474_7_c": [
     "Date the construction works were completed (Art. 474(7)(c))",
@@ -129022,7 +129022,7 @@
   "RoFiscal.L2.Art455_465_Gold.Art455_463FeeProrationFacts.taxYear": [
     "Tax year",
     "An fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art455_465_Gold.Art455_463FeeProrationResult.basis": [
     "Statutory basis for proration",
@@ -129107,7 +129107,7 @@
   "RoFiscal.L2.Art455_465_Gold.Art455_463GeneralFacts.taxYear": [
     "Tax year",
     "An fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art455_465_Gold.Art455_463GeneralResult.budgetDestination": [
     "Local budget destination",
@@ -129167,12 +129167,12 @@
   "RoFiscal.L2.Art455_465_Gold.Art456BuildingExemptionFacts.councilResolutionYear": [
     "Year local council resolution was adopted",
     "Anul adoptării hotărârii consiliului local",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art455_465_Gold.Art456BuildingExemptionFacts.eventOrReceptionYear": [
     "Year of the disaster, land book registration or completion of works",
     "Anul calamitatii, al intabulării sau al finalizării lucrărilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art455_465_Gold.Art456BuildingExemptionFacts.finalReceptionDay": [
     "Date of the final works acceptance record",
@@ -129227,7 +129227,7 @@
   "RoFiscal.L2.Art455_465_Gold.Art456BuildingExemptionFacts.taxYear": [
     "Tax year",
     "An fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art455_465_Gold.Art456BuildingExemptionResult.effectiveFromYear": [
     "First fiscal year relief applies",
@@ -129467,7 +129467,7 @@
   "RoFiscal.L2.Art455_465_Gold.Art458_459IndividualBuildingFacts.taxYear": [
     "Tax year",
     "An fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art455_465_Gold.Art458_459IndividualBuildingFacts.taxableValueBaseLei": [
     "Taxable building value base",
@@ -129487,7 +129487,7 @@
   "RoFiscal.L2.Art455_465_Gold.Art458_459IndividualBuildingFacts.valuationOrEventYear": [
     "Year of valuation, construction completion, or acquisition",
     "Anul evaluării, finalizării construcției sau dobândirii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art455_465_Gold.Art458_459IndividualBuildingResult.appliedRatePct": [
     "Applied percentage rate",
@@ -129562,7 +129562,7 @@
   "RoFiscal.L2.Art455_465_Gold.Art464LandOptionalExemptionFacts.councilResolutionYear": [
     "Year local council resolution was adopted",
     "Anul adoptării hotărârii consiliului local",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art455_465_Gold.Art464LandOptionalExemptionFacts.facadeRenovatedArt456_2_s": [
     "The street or main façade of the monument was renovated or rehabilitated under Law 422/2001",
@@ -129572,7 +129572,7 @@
   "RoFiscal.L2.Art455_465_Gold.Art464LandOptionalExemptionFacts.eventOrRegistrationYear": [
     "Year of calamity, cadastre registration or end of the façade works",
     "Anul calamității, al înscrierii în cadastru sau al finalizării lucrărilor la fațadă",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art455_465_Gold.Art464LandOptionalExemptionFacts.optionalGround": [
     "Optional local council land ground (Art. 464(2))",
@@ -129602,7 +129602,7 @@
   "RoFiscal.L2.Art455_465_Gold.Art464LandOptionalExemptionFacts.taxYear": [
     "Tax year",
     "An fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art455_465_Gold.Art464LandOptionalExemptionResult.art464_2_mStatutoryCrossRefAnomalyNoted": [
     "Art. 464(2)(m) statutory cross-reference anomaly to Art. 456(2)(t) noted",
@@ -130582,12 +130582,12 @@
   "RoFiscal.L2.Art13_19_Gold.Art18s1ImcaFacts.fiscalYearEndYear": [
     "Calendar year in which the fiscal year ends",
     "Anul calendaristic în care se încheie anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art13_19_Gold.Art18s1ImcaFacts.fiscalYearStartYear": [
     "Calendar year in which the fiscal year starts",
     "Anul calendaristic în care începe anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art13_19_Gold.Art18s1ImcaFacts.foreignTaxCreditArt39Lei": [
     "Allowable foreign tax credit under Art. 39, including zero",
@@ -131062,7 +131062,7 @@
   "RoFiscal.L2.Art13_19_Gold.Art19FiscalResultFacts.correctionYear": [
     "Fiscal year in which the accounting error is corrected",
     "Anul fiscal în care se efectuează corectarea erorii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art13_19_Gold.Art19FiscalResultFacts.errorChannelArt19_3": [
     "Accounting error correction channel (retained earnings vs P&L)",
@@ -131072,7 +131072,7 @@
   "RoFiscal.L2.Art13_19_Gold.Art19FiscalResultFacts.errorYear": [
     "Fiscal year to which the accounting error relates",
     "Anul fiscal la care se referă eroarea contabilă",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art13_19_Gold.Art19FiscalResultFacts.fvociCreditReserveBalanceLei": [
     "Credit reserve on one disposal. Supply either credit or debit",
@@ -131122,7 +131122,7 @@
   "RoFiscal.L2.Art13_19_Gold.Art19FiscalResultFacts.transactionFiscalYear": [
     "Fiscal year of the controlled transaction",
     "Anul fiscal al tranzacției între afiliați",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art13_19_Gold.Art19FiscalResultFacts.ytdAccountingExpensesLei": [
     "Cumulative YTD accounting expenses from start of fiscal year",
@@ -131582,7 +131582,7 @@
   "RoFiscal.L2.Art318_325_VatAdmin_Gold.Art320SelfInvoiceTrack.correctiveSelfInvoiceForBaseAdjustmentArt320_3.adjustmentEventYear": [
     "Calendar year of the Art. 287 adjustment event",
     "Anul calendaristic al evenimentului de ajustare Art. 287",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art318_325_VatAdmin_Gold.Art320SelfInvoiceTrack.correctiveSelfInvoiceForBaseAdjustmentArt320_3.isArt287_a_b_c_or_eAdjustmentEvent": [
     "Base adjustment falls under Art. 287(a)–(c) or (e)",
@@ -131617,7 +131617,7 @@
   "RoFiscal.L2.Art318_325_VatAdmin_Gold.Art320SelfInvoiceTrack.missingSupplierInvoiceOrAdvanceArt320_1_2_4.eventOrAdvanceYear": [
     "Calendar year of chargeable event or advance payment",
     "Anul calendaristic al faptului generator sau plății avansului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art318_325_VatAdmin_Gold.Art320SelfInvoiceTrack.missingSupplierInvoiceOrAdvanceArt320_1_2_4.inPossessionOfSupplierInvoice": [
     "Buyer now holds the supplier's invoice",
@@ -131942,7 +131942,7 @@
   "RoFiscal.L2.Art318_325_VatAdmin_Gold.Art321Track.electronicInterfaceFacilitatorRegisterArt321_1_1_to_4.operationYear": [
     "Calendar year in which the facilitated operation took place",
     "Anul calendaristic în care s-a efectuat operațiunea facilitata",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art318_325_VatAdmin_Gold.Art321Track.generalLedgersAndProsumerExceptionArt321_1_to_4": [
     "General VAT ledgers, ICA records, and 27-kilowatt prosumer exception (Art. 321(1)–(4))",
@@ -132047,7 +132047,7 @@
   "RoFiscal.L2.Art318_325_VatAdmin_Gold.Art323VatReturnFacts.periodEndYear": [
     "Calendar year in which the VAT fiscal period ends",
     "Anul calendaristic în care se încheie perioada fiscală TVA",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art318_325_VatAdmin_Gold.Art323VatReturnFacts.registeredUnderArt316": [
     "Registered for VAT under Art. 316",
@@ -132137,7 +132137,7 @@
   "RoFiscal.L2.Art318_325_VatAdmin_Gold.Art325D390Facts.reportingYear": [
     "Reporting calendar year",
     "Anul calendaristic de raportare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art318_325_VatAdmin_Gold.Art325D390Result.d390FilingDeadline": [
     "D390 filing deadline (the day set by the ANAF order, moved to the next working day per CPF Art. 75)",
@@ -143392,7 +143392,7 @@
   "RoFiscal.L2.Art354_358_Gold.Art354TobaccoFacts.releaseMonthYear": [
     "Calendar year of release for consumption",
     "Anul calendaristic al eliberării pentru consum",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art354_358_Gold.Art354TobaccoFacts.rollLengthCmExclFilter": [
     "Roll length excluding filter or mouthpiece (cm)",
@@ -146072,7 +146072,7 @@
   "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art315_4FxFacts.applicableYear": [
     "Calendar year of import/supply to which the EUR 150 ceiling applies (Art. 315^4(1))",
     "Anul calendaristic al operațiunii pentru care se aplică plafonul de 150 EUR (Art. 315^4(1))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art315_4FxFacts.consignmentIntrinsicValueBani": [
     "Optional RON intrinsic value of consignment to test against ceiling",
@@ -146272,7 +146272,7 @@
   "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art315_5Track.sgrAdministratorCentralizingDocumentArt315_5_7.settlementYear": [
     "Calendar settlement year (must be 2025 or later per Art. 315^6)",
     "Anul calendaristic de regularizare (2025 sau ulterior conform Art. 315^6)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art315_5Track.sgrAdministratorCentralizingDocumentArt315_5_7.statesVatRateAndSignedVatInLeiArt315_5_7_d": [
     "Document indicates applied VAT rate and signed collected VAT in lei (Art. 315^5(7)(d))",
@@ -146647,7 +146647,7 @@
   "RoFiscal.L2.Art314_315s3_Gold.NonUnionOssOps314Facts.operationYear": [
     "Year of services covered since 1 July 2021",
     "Anul serviciilor acoperite începând cu 1 iulie 2021",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art314_315s3_Gold.NonUnionOssOps314Facts.originalReportingQuarter": [
     "Original return calendar quarter (1 to 4)",
@@ -146657,7 +146657,7 @@
   "RoFiscal.L2.Art314_315s3_Gold.NonUnionOssOps314Facts.originalReportingYear": [
     "Original return calendar year",
     "Anul calendaristic al declarației inițiale",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art314_315s3_Gold.NonUnionOssOps314Facts.originalReturnFiledOn": [
     "Date original return was filed",
@@ -146687,7 +146687,7 @@
   "RoFiscal.L2.Art314_315s3_Gold.NonUnionOssOps314Facts.reportingYear": [
     "Reporting calendar year",
     "Anul calendaristic de raportare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art314_315s3_Gold.NonUnionOssOps314Facts.returnIncludesSpecialVatIdArt314_8a": [
     "Return includes the special Non-Union OSS VAT ID (Art. 314(8)(a))",
@@ -146712,7 +146712,7 @@
   "RoFiscal.L2.Art314_315s3_Gold.NonUnionOssOps314Facts.subsequentReportingYear": [
     "Subsequent return calendar year",
     "Anul calendaristic al declarației ulterioare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art314_315s3_Gold.NonUnionOssOps314Facts.subsequentReturnSubmittedOn": [
     "Date subsequent return containing the correction was submitted",
@@ -147142,7 +147142,7 @@
   "RoFiscal.L2.Art314_315s3_Gold.SpecialImportVat315_3Facts.reportingYear": [
     "Monthly declaration calendar year",
     "Anul calendaristic al declarației lunare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art314_315s3_Gold.SpecialImportVat315_3Facts.romaniaIsImportState": [
     "Romania is the Member State of import (Art. 315^3(5))",
@@ -147257,7 +147257,7 @@
   "RoFiscal.L2.Art314_315s3_Gold.UnionOssElig315Facts.msidChoiceYear": [
     "Calendar year in which Romania was chosen as Member State of identification",
     "Anul calendaristic în care România a fost aleasă ca stat membru de înregistrare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art314_315s3_Gold.UnionOssElig315Facts.nonEuNoEstDeclarationFiledArt315_3": [
     "Additional electronic declaration confirming no EU seat or fixed establishment filed (Art. 315(3))",
@@ -147502,7 +147502,7 @@
   "RoFiscal.L2.Art314_315s3_Gold.UnionOssPost315Facts.operationYear": [
     "Year of supplies covered since 1 July 2021",
     "Anul operațiunilor acoperite începând cu 1 iulie 2021",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art314_315s3_Gold.UnionOssPost315Facts.originalReportingQuarter": [
     "Original return calendar quarter (1 to 4)",
@@ -147512,7 +147512,7 @@
   "RoFiscal.L2.Art314_315s3_Gold.UnionOssPost315Facts.originalReportingYear": [
     "Original return calendar year",
     "Anul calendaristic al declarației inițiale",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art314_315s3_Gold.UnionOssPost315Facts.originalReturnFiledOn": [
     "Date original return was filed",
@@ -147547,7 +147547,7 @@
   "RoFiscal.L2.Art314_315s3_Gold.UnionOssPost315Facts.subsequentReportingYear": [
     "Subsequent return calendar year",
     "Anul calendaristic al declarației ulterioare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art314_315s3_Gold.UnionOssPost315Facts.subsequentReturnSubmittedOn": [
     "Date subsequent return containing the correction was submitted",
@@ -147737,7 +147737,7 @@
   "RoFiscal.L2.Art314_315s3_Gold.UnionOssReturn315Facts.reportingYear": [
     "Reporting calendar year",
     "Anul calendaristic de raportare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art314_315s3_Gold.UnionOssReturn315Facts.returnIncludesArt316Or317VatIdArt315_7a": [
     "Return includes the Romanian Art. 316 or Art. 317 VAT ID (Art. 315(7)(a))",
@@ -148342,7 +148342,7 @@
   "RoFiscal.L2.Art322_326_Gold.Art324CashAccountingScenario.ceilingBreachExitArt324_14.breachPeriodEndYear": [
     "Year in which the breach fiscal period ended",
     "Anul în care s-a încheiat perioada fiscală de depasire a plafonului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art322_326_Gold.Art324CashAccountingScenario.ceilingBreachExitArt324_14.currentYearTurnoverLei": [
     "Current-year cumulative turnover under Art. 282(3^1)(a)",
@@ -148447,7 +148447,7 @@
   "RoFiscal.L2.Art322_326_Gold.Art324CashAccountingScenario.optInExistingTaxpayerArt324_12.targetPeriodStartYear": [
     "Year of target fiscal period start",
     "Anul începerii perioadei fiscale vizate",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art322_326_Gold.Art324CashAccountingScenario.optInNewRegistrantAtRegistrationArt324_12": [
     "New Art. 316 registrant opting in at registration (Art. 324(12) & (16))",
@@ -148512,7 +148512,7 @@
   "RoFiscal.L2.Art322_326_Gold.Art324CashAccountingScenario.optInNewRegistrantLaterInRegYearArt324_12.targetPeriodStartYear": [
     "Year of target fiscal period start",
     "Anul începerii perioadei fiscale vizate",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art322_326_Gold.Art324CustomerDeductionRule.generalRuleArt297_1NoPaymentDeferral": [
     "General deduction (Art. 297(1)) — no payment-based deferral under Art. 297(2)",
@@ -148667,7 +148667,7 @@
   "RoFiscal.L2.Art322_326_Gold.Art324FilingScenario.annualBelow300kNotificationArt324_4_5.referenceYear": [
     "Reference calendar year",
     "Anul calendaristic de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art322_326_Gold.Art324FilingScenario.annualBelow300kNotificationArt324_4_5.registeredArt316OnDec31RefYear": [
     "Whether registered under Art. 316 on 31 December of the reference year (HG pct. 104(4))",
@@ -148697,7 +148697,7 @@
   "RoFiscal.L2.Art322_326_Gold.Art324FilingScenario.cancelledCodeCollectedVatArt324_10.chargeYear": [
     "Year of VAT chargeability",
     "Anul exigibilității taxei",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art322_326_Gold.Art324FilingScenario.cancelledCodeCollectedVatArt324_10.hasCurrentPeriodArt11_6_8SuppliesOrAcq": [
     "Whether taxable supplies or liable acquisitions occurred during cancelled period under Art. 11(6)/(8)",
@@ -148727,7 +148727,7 @@
   "RoFiscal.L2.Art322_326_Gold.Art324FilingScenario.internationalRoadTransportArt324_6.referenceYear": [
     "Reference calendar year",
     "Anul calendaristic de referință",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art322_326_Gold.Art324FilingScenario.internationalRoadTransportArt324_6.registeredArt316": [
     "Whether registered for VAT under Art. 316",
@@ -148757,7 +148757,7 @@
   "RoFiscal.L2.Art322_326_Gold.Art324FilingScenario.nonRegisteringAssetTransferArt324_8.transferYear": [
     "Year of asset transfer",
     "Anul transferului de active",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art322_326_Gold.Art324FilingScenario.nonRegisteringAssetTransferArt324_8.willRegisterArt316FromTransfer": [
     "Whether the recipient will register under Art. 316 as a result of the transfer",
@@ -148787,7 +148787,7 @@
   "RoFiscal.L2.Art322_326_Gold.Art324FilingScenario.post316_11_gCashAccountingCollectedVatArt324_11.chargeYear": [
     "Year of VAT chargeability",
     "Anul exigibilității taxei",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art322_326_Gold.Art324FilingScenario.post316_11_gCashAccountingCollectedVatArt324_11.hasPriorCashAccountingChargeableSupplies": [
     "Whether earlier cash-accounting supplies became chargeable during the cancelled period",
@@ -148812,7 +148812,7 @@
   "RoFiscal.L2.Art322_326_Gold.Art324FilingScenario.postCancellationAdjustmentArt324_9.eventYear": [
     "Year in which the adjustment or regularization obligation/right arose",
     "Anul în care a intervenit obligația sau dreptul de ajustare/regularizare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art322_326_Gold.Art324FilingScenario.postCancellationAdjustmentArt324_9.hasOmittedAdjustmentOrRegularization": [
     "Whether omitted/incorrect adjustments (a), Art. 280(6)/287 regularizations (b), or other HG adjustments (c) arise",
@@ -148857,7 +148857,7 @@
   "RoFiscal.L2.Art322_326_Gold.Art324FilingScenario.specialReturnD301Art324_1_2.chargeYear": [
     "Year of VAT chargeability",
     "Anul exigibilității taxei",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art322_326_Gold.Art324FilingScenario.specialReturnD301Art324_1_2.chargeableOperationInPeriod": [
     "Whether VAT became chargeable during the month (D301 is filed only for chargeability periods)",
@@ -149017,7 +149017,7 @@
   "RoFiscal.L2.Art322_326_Gold.Art326PaymentScenario.importSettlementArt326_3_and_5.d300PeriodEndYear": [
     "Optional D300 fiscal period end year (for Art. 326(5) deferred import)",
     "Anul opțional al încheierii perioadei D300 (pentru import cu amânare art. 326 alin. (5))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art322_326_Gold.Art326PaymentScenario.importSettlementArt326_3_and_5.importVatLei": [
     "Import VAT amount",
@@ -149102,7 +149102,7 @@
   "RoFiscal.L2.Art322_326_Gold.Art326PaymentScenario.returnPaymentArt326_1.periodOrEventYear": [
     "Year of fiscal period end or chargeability event",
     "Anul încheierii perioadei fiscale sau al exigibilității",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art322_326_Gold.Art326PaymentScenario.returnPaymentArt326_1.vatPayableLei": [
     "VAT payable declared in the return",
@@ -149122,7 +149122,7 @@
   "RoFiscal.L2.Art322_326_Gold.Art326PaymentScenario.reverseChargeOrIcaArt326_2.periodEndYear": [
     "Year of VAT period end",
     "Anul încheierii perioadei fiscale",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art322_326_Gold.Art326PaymentScenario.reverseChargeOrIcaArt326_2.permittedDeductibleArt297_301Lei": [
     "Deductible VAT amount permitted under Arts. 297-301",
@@ -149197,7 +149197,7 @@
   "RoFiscal.L2.Art322_326_Gold.evalArt322IcaMonthlySwitchAndReversion.chargeYear": [
     "Calendar year in which VAT becomes chargeable for the intra-Community acquisition",
     "Anul calendaristic în care intervine exigibilitatea TVA pentru achiziția intracomunitară",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art322_326_Gold.evalArt322IcaMonthlySwitchAndReversion.currentPeriod": [
     "Current VAT fiscal period before the intra-Community acquisition",
@@ -149227,7 +149227,7 @@
   "RoFiscal.L2.Art322_326_Gold.evalArt322VatFiscalPeriodAndDeclarations.assessedYear": [
     "Calendar year for which the VAT fiscal period is determined (2025-2032)",
     "Anul calendaristic pentru care se determină perioada fiscală de TVA (2025-2032)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art322_326_Gold.evalArt322VatFiscalPeriodAndDeclarations.bnrRateDec31PriorYear": [
     "BNR EUR/RON exchange rate valid for 31 December of the preceding year (HG 1/2016 pct. 103(2))",
@@ -150852,7 +150852,7 @@
   "RoFiscal.L2.Art466_471_Gold.evalArt466LandOwnershipAndEventLiability.fiscalYear": [
     "Assessed fiscal year (2025-2032)",
     "Anul fiscal analizat (2025-2032)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art466_471_Gold.evalArt466LandOwnershipAndEventLiability.landTerritory": [
     "Locality or Bucharest sector where the land is located",
@@ -150907,7 +150907,7 @@
   "RoFiscal.L2.Art466_471_Gold.evalArt471VehicleAnnualLiability.fiscalYear": [
     "Assessed fiscal year (2025-2032)",
     "Anul fiscal analizat (2025-2032)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art466_471_Gold.evalArt471VehicleAnnualLiability.scenario": [
     "Vehicle ownership/registration, same-year sale, re-registration or financial leasing scenario",
@@ -152102,7 +152102,7 @@
   "RoFiscal.L2.Art461_462_Gold.BuildingFeeMonthlyHours.year": [
     "Calendar year of allocated contract hours",
     "Anul calendaristic al orelor alocate din contract",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art461_462_Gold.BuildingFeePayerRole.contractHolderDirectToLocalBudget": [
     "Contractual holder pays directly to local budget",
@@ -152297,7 +152297,7 @@
   "RoFiscal.L2.Art461_462_Gold.evalArt461OwnershipAndEventLiability.fiscalYear": [
     "Assessed fiscal year (2025-2032)",
     "Anul fiscal analizat (2025-2032)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art461_462_Gold.evalArt461OwnershipAndEventLiability.scenario": [
     "Ownership, finding, leasing, rank/zone change or cadastral scenario",
@@ -152352,7 +152352,7 @@
   "RoFiscal.L2.Art461_462_Gold.evalArt462BuildingFeeContractSchedule.fiscalYear": [
     "Assessed fiscal year (2025-2032)",
     "Anul fiscal analizat (2025-2032)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art461_462_Gold.evalArt462BuildingFeeContractSchedule.holderIsPublicLawEntity": [
     "Contract holder is a public-law entity",
@@ -152417,7 +152417,7 @@
   "RoFiscal.L2.Art461_462_Gold.evalArt462BuildingTaxSchedule.fiscalYear": [
     "Assessed fiscal year (2025-2032)",
     "Anul fiscal analizat (2025-2032)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art461_462_Gold.evalArt462BuildingTaxSchedule.targetTerritory": [
     "Target locality or Bucharest sector local budget",
@@ -152602,7 +152602,7 @@
   "RoFiscal.L2.Art367_369_Gold.Art367CoreObligationsFacts.reportingYear": [
     "Reporting calendar year",
     "Anul calendaristic de raportare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art367_369_Gold.Art367CoreObligationsFacts.securityAndMeasuringMaintainedArt367_1_bc": [
     "Required security devices installed and maintained (Art. 367(1)(b))",
@@ -153157,7 +153157,7 @@
   "RoFiscal.L2.Art367_369_Gold.Art367SmallProducerExcessFacts.distilleryProductionYear": [
     "Calendar year of excess net pure alcohol production under Art. 353(6)",
     "Anul calendaristic al depășirii producției nete de alcool pur conform art. 353 alin. (6)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art367_369_Gold.Art367SmallProducerExcessFacts.excessDiscoveryDay": [
     "Date producer discovered ceiling was exceeded",
@@ -156217,7 +156217,7 @@
   "RoFiscal.L2.Art219_220s8_Gold.Art219_220Facts.incomeYear": [
     "Income year",
     "Anul realizării venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art219_220s8_Gold.Art219_220Facts.roLegislationEstablishedByAuthority": [
     "Romanian social security legislation established by competent authority (A1/decision)",
@@ -156487,7 +156487,7 @@
   "RoFiscal.L2.Art219_220s8_Gold.Art220_6Facts.incomeYear": [
     "Income year",
     "Anul venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art219_220s8_Gold.Art220_6Facts.repealedReducedRateApplied": [
     "The reduced CAM rate of former Art. 220^3(2)-(3) applied to this employee (income months January 2019 to October 2023 only)",
@@ -156622,7 +156622,7 @@
   "RoFiscal.L2.Art219_220s8_Gold.Art220_6RetroFacts.paymentYear": [
     "Payment year of retroactive arrears",
     "Anul plății diferențelor retroactive",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art219_220s8_Gold.Art220_6RetroFacts.qualifyingLegalBasisConfirmed": [
     "Arrears granted by law or by a final or enforceable court judgment (Art. 220^6(7) and Art. 220^7(2))",
@@ -156732,7 +156732,7 @@
   "RoFiscal.L2.Art219_220s8_Gold.Art220_6RetroTranche.refYear": [
     "Reference income year",
     "Anul de referință al venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art219_220s8_Gold.Art220_6Status.beforeCamEffectiveDate2018": [
     "CAM took effect on 1 January 2018. Earlier income must be assessed under the rules of that time",
@@ -156832,7 +156832,7 @@
   "RoFiscal.L2.Art219_220s8_Gold.Art220_8Facts.incomeYear": [
     "Year the income was earned or the option was exercised",
     "Anul realizării venitului sau al exercitării opțiunii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art219_220s8_Gold.Art220_8Facts.isOwnerOfPersonalHomeRooms": [
     "Rooms rented for tourism are in the individual's personal home",
@@ -157092,7 +157092,7 @@
   "RoFiscal.L2.Art174_Gold.Art174FrameworkFacts.incomeYear": [
     "Income year",
     "Anul fiscal de realizare a veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art174_Gold.Art174FrameworkFacts.paymentDay": [
     "Planned or actual CASS payment date",
@@ -157212,7 +157212,7 @@
   "RoFiscal.L2.Art174_Gold.Art174IndependentFacts.incomeYear": [
     "Income year",
     "Anul fiscal de realizare a veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art174_Gold.Art174IndependentFacts.nonSportsIndependentNetOrLossBani": [
     "Non-sports independent activity net income or fiscal loss",
@@ -157472,7 +157472,7 @@
   "RoFiscal.L2.Art174_Gold.Art174SportsWithholdingFacts.incomeYear": [
     "Income year",
     "Anul fiscal al plății",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art174_Gold.Art174SportsWithholdingFacts.payeeIsAssociationOrBookkeepingEntity": [
     "Beneficiary is an association or bookkeeping entity excluded from withholding",
@@ -157667,7 +157667,7 @@
   "RoFiscal.L2.Art174_Gold.Art174_1ReconciliationFacts.incomeYear": [
     "Income year",
     "Anul fiscal de realizare a veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art174_Gold.Art174_1ReconciliationFacts.ipSources": [
     "Realized IP net income from payers that withhold tax at source (Art. 72(2))",
@@ -157902,7 +157902,7 @@
   "RoFiscal.L2.Art174_Gold.Art174_1WithholdingFacts.incomeYear": [
     "Income year",
     "Anul fiscal al veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art174_Gold.Art174_1WithholdingFacts.priorWithheldYtdBani": [
     "CASS already withheld this year by the withholding payer",
@@ -158617,7 +158617,7 @@
   "RoFiscal.L2.Art223_230_Gold.Art224BankInterestFacts.eventYear": [
     "Year of credit, redemption, renewal, or conversion",
     "Anul înregistrării, răscumpărării, reinnoirii sau transformării",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art223_230_Gold.Art224BankInterestFacts.individualResidentEuOrDtt": [
     "Individual beneficiary is resident in an EU or DTT state",
@@ -158872,7 +158872,7 @@
   "RoFiscal.L2.Art223_230_Gold.Art224WhtFacts.paymentYear": [
     "Payment year",
     "Anul plății",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art223_230_Gold.Art224WhtFacts.transparentActivityCreatesRoPe": [
     "Non-resident member's activity in transparent entity creates a Romanian PE (Art. 224(2))",
@@ -159232,7 +159232,7 @@
   "RoFiscal.L2.Art223_230_Gold.Art230BrokerResidenceFacts.transferYear": [
     "Securities transfer year",
     "Anul transferului titlurilor de valoare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art223_230_Gold.Art230BrokerResidenceFacts.weightedAvgFiscalValueBani": [
     "Weighted-average fiscal value including transfer costs (Art. 97(8^2))",
@@ -160057,7 +160057,7 @@
   "RoFiscal.L2.Art100_110_Gold.Art101ArrearsMonthEntry.entitlementYear": [
     "Entitlement calendar year",
     "Anul calendaristic de drept",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art100_110_Gold.Art101ArrearsMonthEntry.previouslyPaidGrossBani": [
     "Gross pension already paid for this right and month",
@@ -160292,7 +160292,7 @@
   "RoFiscal.L2.Art100_110_Gold.Art101YearMonth.year": [
     "Calendar year",
     "Anul calendaristic",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art100_110_Gold.Art105NonTaxableInput.isIndividualOrUnincorporatedAssocMember": [
     "Individual or member of unincorporated association",
@@ -160597,7 +160597,7 @@
   "RoFiscal.L2.Art100_110_Gold.Art106_107AgriInput.incomeYear": [
     "Income year",
     "Anul realizării veniturilor",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art100_110_Gold.Art106_107AgriInput.normsPublishedByFeb5DgrfpConfirmed": [
     "DGRFP published norms by 5 February confirmed (Art. 106(3))",
@@ -161092,7 +161092,7 @@
   "RoFiscal.L2.Art68s1_73_Gold.Art68s3AccommodationInput.fiscalYear": [
     "Fiscal year",
     "An fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art68s1_73_Gold.Art68s3AccommodationInput.isTourismEconomicOperator": [
     "Tourism economic operator under tourism legislation",
@@ -161332,7 +161332,7 @@
   "RoFiscal.L2.Art68s1_73_Gold.Art69IncomeNormsInput.fiscalYear": [
     "Fiscal year",
     "An fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art68s1_73_Gold.Art69IncomeNormsInput.hasConcurrentNonNomenclatorActivityArt69_7": [
     "Listed activity combined with an independent activity subject to Art. 69(7), excluding separate Art. 68^3 accommodation",
@@ -161632,7 +161632,7 @@
   "RoFiscal.L2.Art68s1_73_Gold.Art73IpRealSystemInput.evalYear": [
     "Evaluated fiscal year",
     "An fiscal evaluat",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art68s1_73_Gold.Art73IpRealSystemInput.optionD212FiledDay": [
     "Date D212 exercising the real-system option was filed",
@@ -161642,12 +161642,12 @@
   "RoFiscal.L2.Art68s1_73_Gold.Art73IpRealSystemInput.optionStartYear": [
     "First fiscal year of the real-system option",
     "Primul an fiscal al opțiunii pentru sistem real",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art68s1_73_Gold.Art73IpRealSystemInput.requestedRevertYear": [
     "Fiscal year requested to revert to prior system",
     "Anul fiscal solicitat pentru revenirea la sistemul anterior",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art68s1_73_Gold.Art73IpRealSystemInput.revertD212FiledDay": [
     "Date D212 requesting reversion was filed",
@@ -161892,7 +161892,7 @@
   "RoFiscal.L2.Art78_82_Gold.Art78AnnualTaxInput.fiscalYear": [
     "Fiscal year",
     "Anul fiscal",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art78_82_Gold.Art78AnnualTaxInput.monthlyEntries": [
     "Monthly salary tax entries for the taxpayer",
@@ -162067,7 +162067,7 @@
   "RoFiscal.L2.Art78_82_Gold.Art78MonthlyTaxInput.incomeYear": [
     "Income year",
     "Anul de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art78_82_Gold.Art78MonthlyTaxInput.individualStateBudgetContribBani": [
     "Individual contribution to the state budget owed under law",
@@ -162487,7 +162487,7 @@
   "RoFiscal.L2.Art78_82_Gold.Art80CadenceInput.referenceYear": [
     "Reference salary year",
     "Anul de referință al veniturilor salariale",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art78_82_Gold.Art80CadenceInput.taxWithheldAtLastPayment": [
     "Salary tax calculated and withheld at last payment date for the month",
@@ -163097,7 +163097,7 @@
   "RoFiscal.L2.Art78_82_Gold.Art82RetroMonthEntry.year": [
     "Activity year",
     "Anul activității",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art78_82_Gold.Art82ScenarioMode.foreignThirdPartyBenefit": [
     "Benefit in cash or in kind from non-Romanian third party (Art. 82(2^1)-(2^2))",
@@ -163117,7 +163117,7 @@
   "RoFiscal.L2.Art78_82_Gold.Art82ScenarioMode.foreignThirdPartyBenefit.incomeYear": [
     "Receipt year",
     "Anul primirii avantajului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art78_82_Gold.Art82ScenarioMode.foreignThirdPartyBenefit.mandatorySocialAndStateContribBani": [
     "Mandatory social and state-budget contributions on the benefit",
@@ -163162,7 +163162,7 @@
   "RoFiscal.L2.Art78_82_Gold.Art82ScenarioMode.monthlySalaryOrMission.incomeYear": [
     "Income year",
     "Anul de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art78_82_Gold.Art82ScenarioMode.monthlySalaryOrMission.individualStateBudgetContribBani": [
     "Individual state-budget contribution",
@@ -164992,7 +164992,7 @@
   "RoFiscal.L2.Art84_Gold.Art84OrdinaryRentalInput.incomeYear": [
     "Income year",
     "Anul de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art84_Gold.Art84OrdinaryRentalInput.isAgriculturalLease": [
     "Arrangement is an agricultural lease (arenda)",
@@ -165167,7 +165167,7 @@
   "RoFiscal.L2.Art84_Gold.Art84RecordsFilingInput.incomeYear": [
     "Income year",
     "Anul de venit",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art84_Gold.Art84RecordsFilingResult.accommodationOccupancySheetRequired": [
     "Accommodation occupancy sheet required (Art. 85(8) / Art. 68^3(8))",
@@ -166057,7 +166057,7 @@
   "RoFiscal.L2.Art76_Gold.Art76InterestEvent.depositCreditedMonth.creditYear": [
     "Year deposit interest was credited",
     "Anul înregistrării dobânzii în cont",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art76_Gold.Art76InterestEvent.loanDueMonths": [
     "Preferential loan interest due months (Art. 76(13))",
@@ -166172,7 +166172,7 @@
   "RoFiscal.L2.Art76_Gold.Art76TimedBenefit.earlyEducationArt76_12.paymentYear": [
     "Payment calendar year",
     "Anul efectuării plății",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art76_Gold.Art76TimedBenefit.healthInsuranceOrMedicalSubArt76_10": [
     "Voluntary health insurance or medical subscriptions (Art. 76(10))",
@@ -166197,7 +166197,7 @@
   "RoFiscal.L2.Art76_Gold.Art76TimedBenefit.healthInsuranceOrMedicalSubArt76_10.paymentYear": [
     "Payment calendar year",
     "Anul efectuării plății",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art76_Gold.Art76TimedBenefit.pensionContributionArt76_9": [
     "Voluntary or occupational pension contributions (Art. 76(9))",
@@ -166267,7 +166267,7 @@
   "RoFiscal.L2.Art76_Gold.Art76TimedBenefit.sportSubscriptionArt76_11.paymentYear": [
     "Payment calendar year",
     "Anul efectuării plății",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art76_Gold.Art76TimedBenefit.tourismArt76_8": [
     "Tourism and treatment services on leave (Art. 76(8))",
@@ -166282,7 +166282,7 @@
   "RoFiscal.L2.Art76_Gold.Art76TimedBenefit.tourismArt76_8.decontApprovalYear": [
     "Expense-report approval year",
     "Anul aprobării decontului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art76_Gold.Art76TimedBenefit.tourismArt76_8.grantMonth": [
     "Grant calendar month",
@@ -166292,7 +166292,7 @@
   "RoFiscal.L2.Art76_Gold.Art76TimedBenefit.tourismArt76_8.grantYear": [
     "Grant calendar year",
     "Anul acordării",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art76_Gold.Art76TimedBenefit.tourismArt76_8.requiresSupportingDocs": [
     "Supporting documents / expense report required",
@@ -166322,7 +166322,7 @@
   "RoFiscal.L2.Art76_Gold.Art76TravelCategory.directorOrManagerTravelArt76_2m_7.paymentYear": [
     "Allowance payment year (Art. 76(7))",
     "Anul plății indemnizației (art. 76 alin. (7))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art76_Gold.Art76TravelCategory.directorOrManagerTravelArt76_2m_7.publicDailyAllowanceBani": [
     "Public-sector daily allowance for destination",
@@ -166347,7 +166347,7 @@
   "RoFiscal.L2.Art76_Gold.Art76TravelCategory.employeeDelegationArt76_2k_6.decontApprovalYear": [
     "Expense-report approval year (Art. 76(6))",
     "Anul aprobării decontului (art. 76 alin. (6))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art76_Gold.Art76TravelCategory.employeeDelegationArt76_2k_6.publicDailyAllowanceBani": [
     "Public-sector daily allowance for destination",
@@ -166372,7 +166372,7 @@
   "RoFiscal.L2.Art76_Gold.Art76TravelCategory.employeeSecondmentOrMobileArt76_2k_7.paymentYear": [
     "Allowance payment year (Art. 76(7))",
     "Anul plății indemnizației (art. 76 alin. (7))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art76_Gold.Art76TravelCategory.employeeSecondmentOrMobileArt76_2k_7.publicDailyAllowanceBani": [
     "Public-sector daily allowance for destination",
@@ -166397,7 +166397,7 @@
   "RoFiscal.L2.Art76_Gold.Art76TravelCategory.nonResidentEmployerEmployeeInRoArt76_2l.taxEventYear": [
     "Year of expense-report approval (delegation) or payment (secondment)",
     "Anul aprobării decontului (delegare) sau al plății (detașare)",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art76_Gold.Art76TravelCategory.nonResidentEmployerEmployeeInRoArt76_2l.roPublicAbroadPerDiemBani": [
     "Romanian public-sector abroad per diem for employer residence country",
@@ -166422,7 +166422,7 @@
   "RoFiscal.L2.Art76_Gold.Art76TravelCategory.nonResidentEntityDirectorInRoArt76_2n_7.paymentYear": [
     "Allowance payment year (Art. 76(7))",
     "Anul plății indemnizației (art. 76 alin. (7))",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art76_Gold.Art76TravelCategory.nonResidentEntityDirectorInRoArt76_2n_7.roPublicAbroadPerDiemBani": [
     "Romanian public-sector abroad per diem for entity residence country",
@@ -166452,7 +166452,7 @@
   "RoFiscal.L2.Art76_Gold.Art76TravelCategory.specialStatuteTravelArt76_4l.taxEventYear": [
     "Expense-report approval or payment year",
     "Anul aprobării decontului sau al plății",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art76_Gold.Art76TravelFilingRegime.domesticEmployerMonthlyArt80_1": [
     "Domestic employer filing monthly (Art. 80(1))",
@@ -166502,7 +166502,7 @@
   "RoFiscal.L2.Art76_Gold.Art76TravelInput.travelYear": [
     "Travel calendar year",
     "Anul deplasării",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art76_Gold.Art76TravelInput.workingDaysInMonth": [
     "Working days in the travel month",
@@ -166587,7 +166587,7 @@
   "RoFiscal.L2.Art76_Gold.Art76YearMonth.year": [
     "Calendar year",
     "An calendaristic",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art76_Gold.evalArt76BenefitMonthAttribution.answer": [
     "Monthly attribution and payment schedule",
@@ -166852,7 +166852,7 @@
   "RoFiscal.L2.Art133_Gold.Art133DismemberTouristScenario.independentTouristLetting2025LossExtinction_34.incomeYear": [
     "Year the income was realized",
     "Anul realizării venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art133_Gold.Art133DismemberTouristScenario.independentTouristLetting2025LossExtinction_34.uncompensatedCarriedLossBani": [
     "Loss carried from earlier years and not offset",
@@ -166872,7 +166872,7 @@
   "RoFiscal.L2.Art133_Gold.Art133DismemberTouristScenario.personalHomeTouristRooms2025LossExtinction_35.incomeYear": [
     "Year the income was realized",
     "Anul realizării venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art133_Gold.Art133DismemberTouristScenario.personalHomeTouristRooms2025LossExtinction_35.year2025LossBani": [
     "Fiscal loss of 2025",
@@ -167157,12 +167157,12 @@
   "RoFiscal.L2.Art133_Gold.Art133LeaseOptionScenario.pre2025RealSystemOptionRenewalAndExit_30.evaluatedYear": [
     "Income year to check, 2025 or later",
     "Anul de venit verificat, cel mai devreme 2025",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art133_Gold.Art133LeaseOptionScenario.pre2025RealSystemOptionRenewalAndExit_30.optionStartYear": [
     "First year of the option",
     "Primul an al opțiunii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art133_Gold.Art133LeaseOptionScenario.pre2025RealSystemOptionRenewalAndExit_30.requestsReversionInEvaluatedYear": [
     "The taxpayer asks to leave the real system for that year",
@@ -167242,7 +167242,7 @@
   "RoFiscal.L2.Art133_Gold.Art133LegacyScenario.fiscalYear2015Obligations_1.incomeYear": [
     "Year the income was realized",
     "Anul realizării venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art133_Gold.Art133LegacyScenario.fiscalYear2017Obligations_9": [
     "2017 income keeps the law in force at realization (Art. 133(9))",
@@ -167252,7 +167252,7 @@
   "RoFiscal.L2.Art133_Gold.Art133LegacyScenario.fiscalYear2017Obligations_9.incomeYear": [
     "Year the income was realized",
     "Anul realizării venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art133_Gold.Art133LegacyScenario.fixedAssetArt68_4e_5": [
     "Art. 68(4)(e) fixed assets bought from 1 January 2012 (Art. 133(5))",
@@ -167312,7 +167312,7 @@
   "RoFiscal.L2.Art133_Gold.Art133LegacyScenario.salaryOrPensionFromJan2018_12.incomeYear": [
     "Year of the month the salary or pension relates to",
     "Anul lunii căreia ii este aferent salariul sau pensia",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art133_Gold.Art133LegacyScenario.titleIV2016Commencement_3": [
     "Title IV applies from 1 January 2016 (Art. 133(3))",
@@ -167472,7 +167472,7 @@
   "RoFiscal.L2.Art133_Gold.Art133SecLossScenario.multiVintage70PctSharedCap_27.incomeYear": [
     "Year in which the losses are offset",
     "Anul în care se compensează pierderile",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art133_Gold.Art133SecLossScenario.multiVintage70PctSharedCap_27.vintages": [
     "Losses by year",
@@ -167487,7 +167487,7 @@
   "RoFiscal.L2.Art133_Gold.Art133SecLossScenario.pre2024RentalAnd2023LossExtinction_24.incomeYear": [
     "Year of the rental income",
     "Anul venitului din chirii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art133_Gold.Art133SecLossScenario.pre2024RentalAnd2023LossExtinction_24.uncompensatedCarriedLossBani": [
     "Rental loss carried into 2023 and not offset",
@@ -167517,7 +167517,7 @@
   "RoFiscal.L2.Art133_Gold.Art133SecLossScenario.redirection3_5Pct2023LegacyCategories_28.incomeYear": [
     "Year the income was realized",
     "Anul realizării venitului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art133_Gold.Art133SecLossScenario.securitiesResultThrough2022_22ac": [
     "Securities or derivatives result up to 2022 (Art. 133(22)(a),(c))",
@@ -167527,7 +167527,7 @@
   "RoFiscal.L2.Art133_Gold.Art133SecLossScenario.securitiesResultThrough2022_22ac.incomeYear": [
     "Year of the result",
     "Anul rezultatului",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art133_Gold.Art133SecLossScenario.securitiesResultThrough2022_22ac.throughArt96s1Intermediary": [
     "Made through an Art. 96^1(1) intermediary",
@@ -167642,7 +167642,7 @@
   "RoFiscal.L2.Art133_Gold.Art133TransitionScenario.association2021ReturnAndNoticeDeadline_15s7.returnFilingYear": [
     "Year in which the association return is filed",
     "Anul în care se depune declarația asocierii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art133_Gold.Art133TransitionScenario.cashRegister2020TaxCredit_15s6": [
     "Cash registers put into service in 2020 (Art. 133(15^6))",
@@ -167697,7 +167697,7 @@
   "RoFiscal.L2.Art133_Gold.Art133s27Vintage.originYear": [
     "Year of the loss",
     "Anul pierderii",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art133_Gold.Art133s27Vintage.remainingLossBani": [
     "Loss not yet offset",
