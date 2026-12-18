@@ -162,9 +162,9 @@ private def freeDaysDeadline (baseDay : Day) (n : Nat) : Option Day :=
 private def latestAdvanceNoticeDay (eventDay : Day) (n : Nat) : Day :=
   eventDay - (n : Int) - 1
 
-/-- A supplied date before the Fiscal Code entered into force (1 January 2016). -/
+/-- A supplied date before the Fiscal Code entered into force (1 January 2016) or after 2099. -/
 private def outsideSupportedDates : Option Day → Bool
-  | some d => decide (d < ymd 2016 1 1)
+  | some d => decide (d < ymd 2016 1 1) || decide (ymd 2099 12 31 < d)
   | none => false
 
 private def precedes : Option Day → Option Day → Bool
