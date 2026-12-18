@@ -487,7 +487,7 @@ RoFiscal.L2.Attire_Gold.attireAmount	RoFiscal.L2.Attire_Gold.evalArt68Attire	RoF
 RoFiscal.L2.Attire_Gold.attireDecision	RoFiscal.L2.Attire_Gold.evalArt68Attire	RoFiscal.L2.Attire_Gold.evalArt68Attire
 RoFiscal.L2.Attire_Gold.attireDuty	RoFiscal.L2.Attire_Gold.evalArt68Attire	RoFiscal.L2.Attire_Gold.evalArt68Attire
 RoFiscal.L2.CPF_Full_Gold.CivilDate.isValid	RoFiscal.L2.CPF_Full_Gold.art193LetterValidityOk	RoFiscal.L2.CPF_Full_Gold.art193LetterValidityOk
-RoFiscal.L2.CPF_Full_Gold.CivilDate.toDay	RoFiscal.L2.CPF_Full_Gold.art92DissolutionRouteVerdict	RoFiscal.L2.CPF_Full_Gold.art92DissolutionRouteVerdict
+RoFiscal.L2.CPF_Full_Gold.CivilDate.toDay	RoFiscal.L2.CPF_Full_Gold.art193LetterValidityOk	RoFiscal.L2.CPF_Full_Gold.art193LetterValidityOk
 RoFiscal.L2.CPF_Full_Gold.ClassicGuaranteeForm.isAllLiquidOrBank	RoFiscal.L2.CPF_Full_Gold.classicDailyInterestRate	RoFiscal.L2.CPF_Full_Gold.classicInterestDueRat
 RoFiscal.L2.CPF_Full_Gold.InactivityGround.isArt92_1_2	RoFiscal.L2.CPF_Full_Gold.canDeclareInactiveVerdict	RoFiscal.L2.CPF_Full_Gold.canDeclareInactiveVerdict
 RoFiscal.L2.CPF_Full_Gold.SimplifiedDebtLine.isExcludedOn	RoFiscal.L2.CPF_Full_Gold.eligibleDebtLinesBani	RoFiscal.L2.CPF_Full_Gold.simplifiedGrantVerdict
@@ -2092,6 +2092,7 @@ RoFiscal.L3.CPFBridge.civilFromDays	RoFiscal.L2.Art157_220s5_CassCam_Gold.evalAr
 RoFiscal.L3.CPFBridge.dayOfWeek	RoFiscal.L3.CPFBridge.isWeekend	RoFiscal.L2.Art315s2_Gold.evalArt315s2ReturnComputationFxAndImport
 RoFiscal.L3.CPFBridge.delayDays	RoFiscal.L3.CPFBridge.interestDueRat	RoFiscal.L3.CPFBridge.d212InterestDueVerdict
 RoFiscal.L3.CPFBridge.guardAccrualVerdict	RoFiscal.L3.CPFBridge.d212InterestDueVerdict	RoFiscal.L3.CPFBridge.d212InterestDueVerdict
+RoFiscal.L3.CPFBridge.guardTranchesVerdict	RoFiscal.L3.CPFBridge.interestDueForTranches	RoFiscal.L3.CPFBridge.interestDueForTranches
 RoFiscal.L3.CPFBridge.holidayTableBlocker	RoFiscal.L3.CPFBridge.nextWorkingDayVerdict	RoFiscal.L3.CPFBridge.nextWorkingDayVerdict
 RoFiscal.L3.CPFBridge.holidayTableMaxDay	RoFiscal.L2.Art100_110_Gold.evalArt100PrivatePensionFund	RoFiscal.L2.Art100_110_Gold.evalArt100PrivatePensionFund
 RoFiscal.L3.CPFBridge.holidayTableMinDay	RoFiscal.L2.Art100_110_Gold.evalArt100PrivatePensionFund	RoFiscal.L2.Art100_110_Gold.evalArt100PrivatePensionFund

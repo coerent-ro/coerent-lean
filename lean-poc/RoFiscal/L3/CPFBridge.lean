@@ -1017,22 +1017,30 @@ structure SettlementTranche where
   payDay : Day
 deriving DecidableEq, Repr
 
+/-- The accrual guard of a due day and every tranche's settlement day: the first blocked day answers for the list,
+    and a first accrual day before `2025-01-01` answers `beforeCoverage 2025-01-01` even for an empty list. -/
+def guardTranchesVerdict (dueDay : Day) (tranches : List SettlementTranche) : Verdict Unit :=
+  tranches.foldr (fun t acc => Core.Verdict.bind (guardAccrualVerdict dueDay t.payDay) fun _ => acc)
+    (if dueDay + 1 < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay) else .value ())
+
 /-- Exact piecewise Art. 174 interest across partial settlement tranches (each extinguished tranche
-    accrues interest only through its own settlement day). -/
-def interestDueForTranches (dueDay : Day) (tranches : List SettlementTranche) : Rat :=
-  tranches.foldl (fun acc t => acc + interestDueRat t.principalBani dueDay t.payDay) 0
+    accrues interest only through its own settlement day), after `guardTranchesVerdict`. -/
+def interestDueForTranches (dueDay : Day) (tranches : List SettlementTranche) : Verdict Rat :=
+  Core.Verdict.map (fun _ => tranches.foldl (fun acc t => acc + interestDueRat t.principalBani dueDay t.payDay) 0)
+    (guardTranchesVerdict dueDay tranches)
 
 /-- Partial-payment regression: on `10,000 lei` (`1_000_000` bani) with `5,000 lei` settled on day 10
     and `5,000 lei` settled on day 20, exact Art. 174 interest is `30 lei` (`3,000` bani), NOT `40 lei`! -/
-theorem art174_partial_payment_10k_gives_30lei (dueDay : Day) :
-    interestDueForTranches dueDay [
-      { principalBani := 500000, payDay := dueDay + 10 },
-      { principalBani := 500000, payDay := dueDay + 20 }
-    ] = 3000 := by
-  have h10 : delayDays dueDay (dueDay + 10) = 10 := delayDays_add_nat dueDay 10
-  have h20 : delayDays dueDay (dueDay + 20) = 20 := delayDays_add_nat dueDay 20
-  have hpos : ¬ ((500000 : Bani) ≤ 0) := by decide +kernel
-  simp only [interestDueForTranches, List.foldl, interestDueRat, art174DailyRate_toRat, h10, h20, hpos, ↓reduceIte]
+theorem art174_partial_payment_10k_gives_30lei :
+    let due := ymd 2026 4 15
+    interestDueForTranches due [
+      { principalBani := 500000, payDay := due + 10 },
+      { principalBani := 500000, payDay := due + 20 }
+    ] = .value 3000 ∧
+    interestDueForTranches (ymd 2024 12 30) [{ principalBani := 500000, payDay := ymd 2025 1 10 }] =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    interestDueForTranches (ymd 2024 12 31) [{ principalBani := 500000, payDay := ymd 2025 1 10 }] =
+      .value 1000 := by
   decide +kernel
 
 /-- Art. 174(1): zero interest when paid on or before the due date. -/
@@ -1134,14 +1142,15 @@ theorem latePenaltyDueRat_excluded_by_art181 (principalBani : Bani) (dueDay payD
 def standardLateCostRat (principalBani : Bani) (dueDay payDay : Day) : Rat :=
   interestDueRat principalBani dueDay payDay + latePenaltyDueRat principalBani dueDay payDay false
 
-/-- Declared principal extinguished by several payments, each with its own end date. -/
-def standardLateCostForTranches (dueDay : Day) (tranches : List SettlementTranche) : Rat :=
-  tranches.foldl (fun acc t => acc + standardLateCostRat t.principalBani dueDay t.payDay) 0
+/-- Declared principal extinguished by several payments, each with its own end date, after `guardTranchesVerdict`. -/
+def standardLateCostForTranches (dueDay : Day) (tranches : List SettlementTranche) : Verdict Rat :=
+  Core.Verdict.map (fun _ => tranches.foldl (fun acc t => acc + standardLateCostRat t.principalBani dueDay t.payDay) 0)
+    (guardTranchesVerdict dueDay tranches)
 
 theorem standardLateCostForTranches_partial :
     let due := ymd 2026 4 15
-    standardLateCostForTranches due [⟨500000, due + 10⟩, ⟨500000, due + 20⟩] = 4500 ∧
-    standardLateCostForTranches due [⟨500000, due - 10⟩, ⟨500000, due⟩] = 0 := by
+    standardLateCostForTranches due [⟨500000, due + 10⟩, ⟨500000, due + 20⟩] = .value 4500 ∧
+    standardLateCostForTranches due [⟨500000, due - 10⟩, ⟨500000, due⟩] = .value 0 := by
   decide +kernel
 
 /-- Range-guarded standard late-payment cost (`t66 m3` fix): blocks `.outOfScope 2032` whenever `payDay > 2032-12-31`,
@@ -1345,17 +1354,21 @@ def nonDeclPenaltyDueVerdict (principalBani : Bani) (dueDay payDay : Day)
   Core.Verdict.map (fun pd => nonDeclPenaltyDueRat principalBani dueDay pd regime) (guardAccrualVerdict dueDay payDay)
 
 /-- Stage 4 — OPANAF 727/2019 Annex 1 Ch. II point 11 whole-leu assessment rounding (50 bani inclusive rounded UP)
-    applied to the established Art. 181 decision amount (returned in bani, multiple of 100). -/
+    applied to the established Art. 181 decision amount (returned in bani, multiple of 100), after
+    `guardAccrualVerdict`. -/
 def nonDeclAssessedDecisionBani (principalBani : Bani) (dueDay payDay : Day)
-    (regime : Art181Regime) : Bani :=
-  roundHalfUpRat (nonDeclEstablishedRat principalBani dueDay payDay regime)
+    (regime : Art181Regime) : Verdict Bani :=
+  Core.Verdict.map (fun pd => roundHalfUpRat (nonDeclEstablishedRat principalBani dueDay pd regime))
+    (guardAccrualVerdict dueDay payDay)
 
 /-- Stage 4b — OPANAF 727/2019 Annex 1 Ch. II point 11 whole-leu payable decision rounding (50 bani inclusive rounded UP)
     applied to the post-reduction payable Art. 181 amount (`nonDeclPenaltyDueRat`, returned in bani, multiple of 100).
-    For `.reduced75`, this formalizes "Penalitati de nedeclarare reduse cu 75% - lei -" (e.g., `12.50 lei -> 13 lei`). -/
+    For `.reduced75`, this formalizes "Penalitati de nedeclarare reduse cu 75% - lei -" (e.g., `12.50 lei -> 13 lei`),
+    after `guardAccrualVerdict`. -/
 def nonDeclPayableDecisionBani (principalBani : Bani) (dueDay payDay : Day)
-    (regime : Art181Regime) : Bani :=
-  roundHalfUpRat (nonDeclPenaltyDueRat principalBani dueDay payDay regime)
+    (regime : Art181Regime) : Verdict Bani :=
+  Core.Verdict.map (fun pd => roundHalfUpRat (nonDeclPenaltyDueRat principalBani dueDay pd regime))
+    (guardAccrualVerdict dueDay payDay)
 
 /-- Helper: `nonDeclEstablishedRat` is always non-negative (either `0` or `≥ 5000 > 0`). -/
 theorem nonDeclEstablishedRat_nonneg (principalBani : Bani) (dueDay payDay : Day)
@@ -1523,7 +1536,7 @@ theorem art181_exact_50lei_established (dueDay : Day) :
     OPANAF 727/2019 half-up rounding issues `51 lei` (`5_100` bani), contrasting with D212 half-down (`50 lei`). -/
 theorem art181_opanaf_727_2019_half_up_50_50_to_51 (dueDay : Day) :
     nonDeclEstablishedRat 631250 dueDay (dueDay + 10) .standard = 5050 ∧
-    nonDeclAssessedDecisionBani 631250 dueDay (dueDay + 10) .standard = 5100 ∧
+    roundHalfUpRat (nonDeclEstablishedRat 631250 dueDay (dueDay + 10) .standard) = 5100 ∧
     roundArt66HalfDownRat (nonDeclEstablishedRat 631250 dueDay (dueDay + 10) .standard) = 5000 := by
   have hd : delayDays dueDay (dueDay + 10) = 10 := delayDays_add_nat dueDay 10
   have hraw : nonDeclRawRat 631250 dueDay (dueDay + 10) = 5050 := by
@@ -1534,8 +1547,7 @@ theorem art181_opanaf_727_2019_half_up_50_50_to_51 (dueDay : Day) :
       hraw, art181DeMinimisBani, RatUtil.minRat]
     decide +kernel
   refine ⟨hest, ?_, ?_⟩
-  · unfold nonDeclAssessedDecisionBani
-    rw [hest]
+  · rw [hest]
     decide +kernel
   · rw [hest]
     decide +kernel
@@ -1545,10 +1557,21 @@ theorem art181_opanaf_727_2019_half_up_50_50_to_51 (dueDay : Day) :
     - `500 lei` (`50_000` bani) for `125` days, `.reduced75`: exact payable = `12.50 lei` (`1_250` bani),
       half-up rounded payable decision = **`13 lei`** (`1_300` bani), contrasting with established `50 lei` (`5_000` bani). -/
 theorem cpf_reg_bug_l3_01_payable_decision_reduced75_rounding :
-    nonDeclPayableDecisionBani 100000 0 125 .reduced75 = 2500 ∧
-    nonDeclPenaltyDueRat 50000 0 125 .reduced75 = 1250 ∧
-    nonDeclPayableDecisionBani 50000 0 125 .reduced75 = 1300 ∧
-    nonDeclAssessedDecisionBani 50000 0 125 .reduced75 = 5000 := by
+    let due := ymd 2026 1 5
+    nonDeclPayableDecisionBani 100000 due (due + 125) .reduced75 = .value 2500 ∧
+    nonDeclPenaltyDueRat 50000 due (due + 125) .reduced75 = 1250 ∧
+    nonDeclPayableDecisionBani 50000 due (due + 125) .reduced75 = .value 1300 ∧
+    nonDeclAssessedDecisionBani 50000 due (due + 125) .reduced75 = .value 5000 := by
+  decide +kernel
+
+/-- The decision amounts answer before coverage for a first accrual day before `2025-01-01`, and otherwise
+    round as `art181_opanaf_727_2019_half_up_50_50_to_51` shows. -/
+theorem nonDeclDecisionBani_coverage :
+    nonDeclAssessedDecisionBani 631250 (ymd 2024 12 30) (ymd 2025 1 9) .standard =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    nonDeclPayableDecisionBani 631250 (ymd 2024 12 30) (ymd 2025 1 9) .standard =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    nonDeclAssessedDecisionBani 631250 (ymd 2025 1 31) (ymd 2025 2 10) .standard = .value 5100 := by
   decide +kernel
 
 /-! ### Unified Accessory Obligation Bridge (Art. 174 + Art. 176 + Art. 181) -/

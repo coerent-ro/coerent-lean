@@ -6233,11 +6233,13 @@ def mkRoExemptObligations (st : CoordMemberState) (basis : Eu883LegalBasis)
     4. Otherwise -> evaluates `evalEu883Coordination sc asOfDay`:
        - `applicableState = .RO` -> RO contributions due (+ Art. 21 mandate if foreign employer).
        - `applicableState ≠ .RO` and `physicalWorkInRomania = true` -> blocks `.missing [fkA1Certificate]`.
-       - `applicableState ≠ .RO` and `physicalWorkInRomania = false` -> RO exempt! -/
+       - `applicableState ≠ .RO` and `physicalWorkInRomania = false` -> RO exempt!
+    An `asOfDay` before `2025-01-01` answers `beforeCoverage 2025-01-01` before any evidence is read. -/
 def evalRoSocialSecurityLinkage (sc : Eu883Scenario) (a1 : A1Evidence)
     (institutionalDetermination : Option InstitutionalDetermination)
     (physicalWorkInRomania : Bool) (employerOutsideRomania : Bool) (asOfDay : Day) :
     Verdict RoSocialObligations :=
+  if asOfDay < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
   match a1 with
   | .unknown => .blocked (.missing [fkA1Certificate])
   | _ =>
@@ -6290,8 +6292,12 @@ deriving DecidableEq, Repr
 /-- Master Ask RoFiscal Engine #21 (`dtt_and_eu_a1`) evaluator combining the 90-country DTT WHT
     engine and the EU Reg. 883/2004 + 987/2009 A1 social-security linkage engine.
     Enforces a single consistent assessment date (`wr.asOfDay == req.asOfDay`, blocking `.conflict 2302 98719`
-    if the nested WHT review date disagrees with the outer request review date, V4 date contract). -/
+    if the nested WHT review date disagrees with the outer request review date, V4 date contract).
+    A review date or WHT payment date before `2025-01-01` answers `beforeCoverage 2025-01-01` first. -/
 def evalDttAndEuA1 (req : DttAndEuA1Request) : Verdict DttAndEuA1Result :=
+  if req.asOfDay < ymd 2025 1 1 || req.whtRequest.any (·.paymentDate.serial < ymd 2025 1 1) then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else
   let whtV : Verdict (Option DttWhtResult) :=
     match req.whtRequest with
     | none => .value none
@@ -6587,7 +6593,8 @@ theorem eu883_employed_priority_over_self_employed (empSt : CoordMemberState)
 theorem ro_social_binding_a1_supremacy_universal (sc : Eu883Scenario)
     (instDet : Option InstitutionalDetermination) (physRo empOutRo : Bool)
     (asOfDay validFrom : Day) (validUntil : Option Day) (st : CoordMemberState)
-    (hFrom : validFrom ≤ asOfDay) (hUntil : ∀ u, validUntil = some u → asOfDay ≤ u) :
+    (hFrom : validFrom ≤ asOfDay) (hUntil : ∀ u, validUntil = some u → asOfDay ≤ u)
+    (hcov : ymd 2025 1 1 ≤ asOfDay) :
     (st ≠ .RO →
       evalRoSocialSecurityLinkage sc (.issued st validFrom validUntil false) instDet physRo empOutRo asOfDay =
         .value (mkRoExemptObligations st .art5_bindingA1Certificate true true none)) ∧
@@ -6602,10 +6609,10 @@ theorem ro_social_binding_a1_supremacy_universal (sc : Eu883Scenario)
   constructor
   · intro hne
     have hneB : (st == .RO) = false := by simp [hne]
-    simp [evalRoSocialSecurityLinkage, hv, hneB]
+    simp [evalRoSocialSecurityLinkage, hv, hneB, Int.not_lt.mpr hcov]
   · intro heq
     subst heq
-    simp [evalRoSocialSecurityLinkage, hv]
+    simp [evalRoSocialSecurityLinkage, hv, Int.not_lt.mpr hcov]
 
 private theorem ro_social_exclusivity_of_no_a1 (sc : Eu883Scenario)
     (instDet : Option InstitutionalDetermination) (physRo empOutRo : Bool) (asOfDay : Day)
@@ -6680,6 +6687,8 @@ theorem ro_social_exclusivity_universal (sc : Eu883Scenario) (a1 : A1Evidence)
       o.foreignEmployerArt21MandateOrRegRequired = false) ∧
     (o.roCasApplicable = true → o.applicableState = .RO) := by
   unfold evalRoSocialSecurityLinkage at h
+  split at h
+  · simp at h
   cases a1 with
   | unknown => simp at h
   | noneIssued =>

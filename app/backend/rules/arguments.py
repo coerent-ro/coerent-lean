@@ -123,19 +123,6 @@ class RuleSelection(FactInput):
     rule: Literal[tuple(NAMES)]
 
 
-# These CPFBridge verdicts answer a day before coverage and a day past the holiday table in Lean.
-CPF_BRIDGE_DATED_VERDICTS = {
-    "nextWorkingDayVerdict",
-    "prevWorkingDayVerdict",
-    "interestDueVerdict",
-    "latePenaltyDueVerdict",
-    "standardLateCostVerdict",
-    "nonDeclPenaltyDueVerdict",
-    "d212InterestDueVerdict",
-    "d212StandardLateCostVerdict",
-}
-
-
 def _scalar(f: Position):
     ty = f.ty
     if f.path in {
@@ -160,12 +147,6 @@ def _scalar(f: Position):
         return Annotated[StrictInt, Field(ge=0, le=100)]
     if f.path == "evalD212Bonus_annualIncomeTaxRoundedBani":
         return Annotated[Decimal, Field(ge=0, le=10**13, multiple_of=1)]
-    if (
-        f.ty == DAY
-        and f.ref.startswith("RoFiscal.L3.CPFBridge.")
-        and f.path.split("_", 1)[0] not in CPF_BRIDGE_DATED_VERDICTS
-    ):
-        return Annotated[date, Field(ge=date(2025, 1, 1), le=date(2032, 12, 31))]
     if f.ref.startswith("RoFiscal.L2.Art46s1_57_Micro_Gold.") and f.ref.rsplit(".", 1)[-1] in {
         "calendarYear",
         "fiscalYear",
