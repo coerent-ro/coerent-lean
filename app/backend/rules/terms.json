@@ -78189,6 +78189,11 @@
     "Plafonul maxim de redirecționare recalculat după rectificarea în minus",
     "lei"
   ],
+  "RoFiscal.L2.Art41_46_Gold.Art42DeclarationRedirectionFacts.rectificationFiledDay": [
+    "Filing date of the downward rectification (Art. 42(4^1))",
+    "Data depunerii declarației rectificative în minus (art. 42 alin. (4^1))",
+    "plain"
+  ],
   "RoFiscal.L2.Art41_46_Gold.Art42DeclarationRedirectionFacts.rectifiedCitDueLei": [
     "Rectified annual CIT due after rectifying return",
     "Impozitul pe profit anual rectificat",
