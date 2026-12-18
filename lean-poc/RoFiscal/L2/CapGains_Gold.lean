@@ -1802,7 +1802,7 @@ structure PrizeFacts where
 deriving DecidableEq, Repr
 
 /-- The fact whether a prize is a material or a discount that `Art. 108(2)` excludes. -/
-def fkPrizeArt108Exclusion : FactKey := .transitionalAct 10802001
+def fkPrizeArt108Exclusion : FactKey := .transitionalAct 10802002
 
 structure PrizeTaxResult where
   taxableExcessBani : Int
