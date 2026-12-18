@@ -132,6 +132,9 @@ def evalArt46_1BankTurnoverDeclarationAndH1Rectification (f : Art46_1Facts) :
               else
                 .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some net, none, some due⟩
   | .h2_2025AdjustmentAffectingH1_2025Art46_1_4_2 rate4Opt opDateOpt origOpt deltaOpt =>
+      if opDateOpt.any (· < firstCoveredDay) then
+        .blocked (.beforeCoverage firstCoveredDay)
+      else
       match rate4Opt with
       | none =>
           .value ⟨.needsEvidence, none, none, none⟩
@@ -142,9 +145,7 @@ def evalArt46_1BankTurnoverDeclarationAndH1Rectification (f : Art46_1Facts) :
           | none =>
               .value ⟨.needsEvidence, deltaOpt, none, none⟩
           | some opDay =>
-              if opDay < firstCoveredDay then
-                .blocked (.beforeCoverage firstCoveredDay)
-              else if !(decide (ymd 2025 7 1 ≤ opDay ∧ opDay ≤ ymd 2025 12 31)) then
+              if !(decide (ymd 2025 7 1 ≤ opDay ∧ opDay ≤ ymd 2025 12 31)) then
                 .value ⟨.outsideH2_2025WindowArt46_1_4_2NotApplicable, deltaOpt, none, none⟩
               else
                 match origOpt, deltaOpt with
@@ -536,6 +537,9 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
       | _, _ =>
           .value ⟨.needsEvidence, none, none, none, none, none, none⟩
   | .cpfArt88ChangeNotificationArt55_1 evKind evDateOpt =>
+      if evDateOpt.any (· < firstCoveredDay) then
+        .blocked (.beforeCoverage firstCoveredDay)
+      else
       match evKind with
       | .unknown =>
           .value ⟨.needsEvidence, none, none, none, none, none, none⟩
@@ -546,7 +550,6 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
           match evDateOpt with
           | none => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
           | some evDay =>
-              if evDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay) else
               -- CPF Art. 75/88 + CPC Art. 181(1) pt. 2 & (2): 15 clear days = D + 16, rolled forward to working day.
               Core.Verdict.bind (nextWorkingDayVerdict (evDay + 16)) fun due =>
                 .value ⟨.cpfArt88NoticeRequiredMidYearExitArt55_1, none, none, none, none, none, some due⟩
@@ -754,11 +757,12 @@ def evalArt56MicroFilingPaymentRedirectionAndTransitional (f : Art56Facts) :
         Core.Verdict.bind (centralDueDay46 (ymd ((yr + 1 : Nat) : Int) 1 25)) fun d =>
           .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some d, none⟩
   | .sameYearLiquidationFilingAndPaymentArt56_3 startOpt closeOpt fsOpt =>
+      if startOpt.any (· < firstCoveredDay) then
+        .blocked (.beforeCoverage firstCoveredDay)
+      else
       match startOpt, closeOpt, fsOpt with
       | some st, some cl, some fs =>
-          if st < firstCoveredDay then
-            .blocked (.beforeCoverage firstCoveredDay)
-          else if cl < st || fs < cl then
+          if cl < st || fs < cl then
             .blocked (.conflict 56301 56301)
           else
             let (stY, _, _) := Core.dayToYmd st
@@ -1251,7 +1255,22 @@ theorem coverage_comes_before_every_answer :
       ⟨.sameYearLiquidationFilingAndPaymentArt56_3 (some (ymd 2024 3 1)) (some (ymd 2024 11 1)) (some (ymd 2025 1 16))⟩ =
       .blocked (.beforeCoverage firstCoveredDay) ∧
     evalArt56MicroFilingPaymentRedirectionAndTransitional
-      ⟨.dissolutionWithoutLiquidationArt56_4 (some (ymd 2024 12 31))⟩ = .blocked (.beforeCoverage firstCoveredDay) := by
+      ⟨.dissolutionWithoutLiquidationArt56_4 (some (ymd 2024 12 31))⟩ = .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt46_1BankTurnoverDeclarationAndH1Rectification
+      ⟨.h2_2025AdjustmentAffectingH1_2025Art46_1_4_2 none (some (ymd 2024 12 31)) none none⟩ =
+      .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt46_1BankTurnoverDeclarationAndH1Rectification
+      ⟨.h2_2025AdjustmentAffectingH1_2025Art46_1_4_2 (some false) (some (ymd 2024 12 31)) none none⟩ =
+      .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt52MicroMidYearExitTriggersAndSettlement
+      ⟨.cpfArt88ChangeNotificationArt55_1 .unknown (some (ymd 2024 12 31))⟩ =
+      .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt52MicroMidYearExitTriggersAndSettlement
+      ⟨.cpfArt88ChangeNotificationArt55_1 .newIncorporationMicroEntry (some (ymd 2024 12 31))⟩ =
+      .blocked (.beforeCoverage firstCoveredDay) ∧
+    evalArt56MicroFilingPaymentRedirectionAndTransitional
+      ⟨.sameYearLiquidationFilingAndPaymentArt56_3 (some (ymd 2024 3 1)) none none⟩ =
+      .blocked (.beforeCoverage firstCoveredDay) := by
   decide +kernel
 
 end RoFiscal.L2.Art46s1_57_Micro_Gold

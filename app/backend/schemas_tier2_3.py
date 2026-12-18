@@ -2648,6 +2648,16 @@ class CompanyPayoutInput(FactInput):
         description="Desired annual net amount in personal pocket in lei (required ONLY in target_net_payout mode; leave null in from_company_budget mode).",
     )
     other_bucket_b_income_lei: Decimal = Field(..., ge=0, le=MAX_MONEY_LEI)
+    payment_year_other_bucket_b_income_lei: Decimal | None = Field(
+        default=None,
+        ge=0,
+        le=MAX_MONEY_LEI,
+        description=(
+            "Other Art. 155(1)(c)-(h) income of the year the dividends are paid, when that year differs from tax_year "
+            "and the amount differs. It sets the dividend CASS (Art. 170(2)), while other_bucket_b_income_lei, the "
+            "income of tax_year, decides the PFA 6-wage floor (Art. 174(7)(b)). Leave null when they are the same."
+        ),
+    )
     has_qualifying_salary_at_least_6_mw: bool = Field(
         ...,
         description=(
@@ -2727,6 +2737,7 @@ class CompanyPayoutInput(FactInput):
         "micro_2025_q3_revenue_lei",
         "micro_2025_q4_revenue_lei",
         "accounting_turnover_lei",
+        "payment_year_other_bucket_b_income_lei",
         mode="before",
     )
     @classmethod

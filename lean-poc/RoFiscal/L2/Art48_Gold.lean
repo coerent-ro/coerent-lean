@@ -95,7 +95,11 @@ inductive Art48AnnualEntryStatus where
 deriving DecidableEq, Repr
 
 /-- `paidMicroTaxSinceOg16_2022` is asked only for an application year before `oug8EntryWordingFirstYear`: whether
-    the company has paid the microenterprise tax after 1 January 2023, the day `OG 16/2022` took effect. -/
+    the company has paid the microenterprise tax after 1 January 2023, the day `OG 16/2022` took effect. When it has,
+    `hasArt48s2s2HorecaActivity` asks whether it carried out, through 31 December 2023, an activity of a CAEN code
+    that `Art. 48(2^2)` lists; such a company "aplică condiția de a nu mai fi fost plătitoare de impozit pe veniturile
+    microîntreprinderilor ... începând cu anul fiscal 2024", and `paidMicroTaxSinceArt48s2s2Year` asks whether it
+    has paid the microenterprise tax from that fiscal year. -/
 structure Art48AnnualEntryFacts where
   isRomanianLegalPerson : Option Bool
   optedInForMicro : Option Bool
@@ -107,6 +111,8 @@ structure Art48AnnualEntryFacts where
   annualFsFiledOnTimeByDec31 : Option Bool
   annualFsFiledDay : Option Day
   paidMicroTaxSinceOg16_2022 : Option Bool
+  hasArt48s2s2HorecaActivity : Option Bool := none
+  paidMicroTaxSinceArt48s2s2Year : Option Bool := none
 deriving DecidableEq, Repr
 
 structure Art48AnnualEntryResult where
@@ -130,12 +136,28 @@ def annualEntryFirstCoveredYear : Nat := 2025
     încadrarea ca microîntreprindere în anul fiscal 2026". -/
 def oug8EntryWordingFirstYear : Nat := 2026
 
+/-- Whether the earlier wording of `Art. 48(2)` bars the entry: `some true` when the company has paid the
+    microenterprise tax after 1 January 2023, or, under `Art. 48(2^2)`, from fiscal year 2024. From
+    `oug8EntryWordingFirstYear` the condition is gone. `none` while a fact it needs is unknown. -/
+private def priorMicroTaxBarsEntry (f : Art48AnnualEntryFacts) : Option Bool :=
+  if oug8EntryWordingFirstYear ≤ f.requestedApplicationYear then some false
+  else
+    match f.paidMicroTaxSinceOg16_2022 with
+    | some false => some false
+    | none => none
+    | some true =>
+        match f.hasArt48s2s2HorecaActivity with
+        | some false => some true
+        | none => none
+        | some true => f.paidMicroTaxSinceArt48s2s2Year
+
 /-- `Art. 48(1)-(2)`, `Art. 47(3)`, `Art. 55(2)`, `OUG 8/2026 Art. 6 pct. 17`, `CPF Art. 75`, and `CPC Art. 181(2)`:
     - An application year before `annualEntryFirstCoveredYear` is before coverage. This is tested first.
     - Screens `Art. 47(3)` excluded sectors (banking, insurance, capital markets, gambling, upstream oil & gas).
     - Enforces entry ONLY starting with `conditionsMetYear + 1` (same-year entry rejected).
     - Before `oug8EntryWordingFirstYear`, refuses a company that has paid the microenterprise tax after
-      1 January 2023 (the earlier wording of `Art. 48(2)`), and asks when that is not known.
+      1 January 2023 (the earlier wording of `Art. 48(2)`), or from fiscal year 2024 for a company of
+      `Art. 48(2^2)`, and asks when that is not known. A known bar answers before any question is asked.
     - Validates consistency between `annualFsFiledOnTimeByDec31` and `annualFsFiledDay` BEFORE shortcuts
       (rejecting contradictory `filedOnTimeByDec31 = true` with `filedDay > Dec 31` of `conditionsMetYear`).
     - Applies the `Art. 48(2)` sentence 2 FY 2026 financial-statement cure (`annualFsFiledDay ≤ 2026-03-31`
@@ -160,6 +182,8 @@ def evalArt48AnnualEntryOption (f : Art48AnnualEntryFacts) : Verdict Art48Annual
     .value ⟨.ineligibleNoAffirmativeElection, none, none, none, none⟩
   else if f.excludedSectorArt47s3 == some true then
     .value ⟨.ineligibleExcludedSectorArt47s3, none, none, none, none⟩
+  else if priorMicroTaxBarsEntry f == some true then
+    .value ⟨.ineligiblePaidMicroTaxSinceOg16_2022, none, none, none, none⟩
   else if f.isRomanianLegalPerson == none || f.optedInForMicro == none ||
           f.excludedSectorArt47s3 == none then
     .value ⟨.needsEvidence, none, none, none, none⟩
@@ -171,9 +195,7 @@ def evalArt48AnnualEntryOption (f : Art48AnnualEntryFacts) : Verdict Art48Annual
     .value ⟨.ineligibleArt47ConditionsNotMet, none, none, none, none⟩
   else if f.meetsOtherArt47s1ConditionsAtPrevDec31 == none then
     .value ⟨.needsEvidence, none, none, none, none⟩
-  else if f.requestedApplicationYear < oug8EntryWordingFirstYear && f.paidMicroTaxSinceOg16_2022 == some true then
-    .value ⟨.ineligiblePaidMicroTaxSinceOg16_2022, none, none, none, none⟩
-  else if f.requestedApplicationYear < oug8EntryWordingFirstYear && f.paidMicroTaxSinceOg16_2022 == none then
+  else if priorMicroTaxBarsEntry f == none then
     .value ⟨.needsEvidence, none, none, none, none⟩
   else
     let filingStatus : Option Bool :=
@@ -208,8 +230,8 @@ def evalArt48AnnualEntryOption (f : Art48AnnualEntryFacts) : Verdict Art48Annual
         | none =>
             .value ⟨.holidayTableOutOfRange, some appY, some startD, some rawNotice, none⟩
 
-/-- A same-year entry is refused in every covered year, 2025 included (`annualEntryFirstCoveredYear`), whatever
-    the company has paid since 1 January 2023. -/
+/-- A same-year entry is refused in every covered year, 2025 included (`annualEntryFirstCoveredYear`), for a
+    company that has paid no microenterprise tax since 1 January 2023. -/
 theorem art48_2_same_year_entry_always_rejected (f : Art48AnnualEntryFacts)
     (hCov : annualEntryFirstCoveredYear ≤ f.requestedApplicationYear)
     (hCred : credibleYear48 f.conditionsMetYear = true)
@@ -217,33 +239,44 @@ theorem art48_2_same_year_entry_always_rejected (f : Art48AnnualEntryFacts)
     (hRo : f.isRomanianLegalPerson = some true)
     (hOpt : f.optedInForMicro = some true)
     (hSec : f.excludedSectorArt47s3 = some false)
+    (hNoMicro : f.paidMicroTaxSinceOg16_2022 = some false)
     (hSame : f.requestedApplicationYear = f.conditionsMetYear) :
     evalArt48AnnualEntryOption f = .value ⟨.ineligibleSameYearEntryForbidden, none, none, none, none⟩ := by
   unfold evalArt48AnnualEntryOption
   rw [hSame] at hCov
   have hNotBefore : ¬ f.conditionsMetYear < annualEntryFirstCoveredYear := Nat.not_lt.mpr hCov
-  simp [hSame, hNotBefore, hCred, hNoFs, hRo, hOpt, hSec]
+  simp [hSame, hNotBefore, hCred, hNoFs, hRo, hOpt, hSec, priorMicroTaxBarsEntry, hNoMicro]
 
 /-- `Art. 48(2)` by application year, for a company that meets every condition and has no statements to file.
     A request for 2024, also a same-year one or one without evidence, is before coverage and is not decided.
     2025 is decided by the wording of the 2025 consolidations: a company that has paid the microenterprise tax
-    after 1 January 2023 cannot enter, and the fact is asked. 2026 and 2027 are decided by the `OUG 8/2026`
-    wording, which does not ask it. -/
+    after 1 January 2023 cannot enter, and the fact is asked. A company that has paid it and is not one of the
+    hospitality companies of `Art. 48(2^2)` is refused before the other conditions are asked. A hospitality company
+    that paid it only before fiscal year 2024 can enter. 2026 and 2027 are decided by the `OUG 8/2026` wording,
+    which does not ask it. -/
 theorem annual_entry_follows_the_stored_paragraph :
-    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2024, some true, some false, none, none, some false⟩ =
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2024, some true, some false, none, none, some false, none, none⟩ =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalArt48AnnualEntryOption ⟨none, none, none, 2023, 2024, none, none, none, none, none⟩ =
+    evalArt48AnnualEntryOption ⟨none, none, none, 2023, 2024, none, none, none, none, none, none, none⟩ =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, some true, some false, none, none, some false⟩ =
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, some true, some false, none, none, some false, none, none⟩ =
       .value ⟨.eligibleNextFiscalYear, some 2025, some (ymd 2025 1 1), some (ymd 2025 3 31), some (ymd 2025 3 31)⟩ ∧
-    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, some true, some false, none, none, some true⟩ =
-      .value ⟨.ineligiblePaidMicroTaxSinceOg16_2022, none, none, none, none⟩ ∧
-    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, some true, some false, none, none, none⟩ =
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, some true, some false, none, none, some true, none, none⟩ =
       .value ⟨.needsEvidence, none, none, none, none⟩ ∧
-    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2025, 2026, some true, some false, none, none, some true⟩ =
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, some true, some false, none, none, none, none, none⟩ =
+      .value ⟨.needsEvidence, none, none, none, none⟩ ∧
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2025, 2026, some true, some false, none, none, some true, none, none⟩ =
       .value ⟨.eligibleNextFiscalYear, some 2026, some (ymd 2026 1 1), some (ymd 2026 3 31), some (ymd 2026 3 31)⟩ ∧
-    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2026, 2027, some true, some false, none, none, none⟩ =
-      .value ⟨.eligibleNextFiscalYear, some 2027, some (ymd 2027 1 1), some (ymd 2027 3 31), some (ymd 2027 3 31)⟩ := by
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2026, 2027, some true, some false, none, none, none, none, none⟩ =
+      .value ⟨.eligibleNextFiscalYear, some 2027, some (ymd 2027 1 1), some (ymd 2027 3 31), some (ymd 2027 3 31)⟩ ∧
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, none, some false, none, none, some true, some false, none⟩ =
+      .value ⟨.ineligiblePaidMicroTaxSinceOg16_2022, none, none, none, none⟩ ∧
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, some true, some false, none, none, some true, some true, some false⟩ =
+      .value ⟨.eligibleNextFiscalYear, some 2025, some (ymd 2025 1 1), some (ymd 2025 3 31), some (ymd 2025 3 31)⟩ ∧
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, some true, some false, none, none, some true, some true, some true⟩ =
+      .value ⟨.ineligiblePaidMicroTaxSinceOg16_2022, none, none, none, none⟩ ∧
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, some true, some false, none, none, some true, some true, none⟩ =
+      .value ⟨.needsEvidence, none, none, none, none⟩ := by
   decide +kernel
 
 /-! ## 3. Voluntary Opt-Out Prohibition Mid-Year & Next-Year CIT Switch (`Art. 48(2^1)` & `Art. 55(5)`) -/
@@ -639,6 +672,7 @@ inductive Art48StartupWindowStatus where
   | eligibleMicroTimelyHire
   | exitsToCitNextQuarterAfterWindow
   | historicalPreOug8WindowExitRequiresHistoricalLaw
+  | exitsToCitSameQuarterArt52s2
   | subsequentLossRequiresArt52s3Evaluation
   | transitionalDispute30vs90DaysOug8
   | ineligibleAtRegistration
@@ -651,6 +685,7 @@ inductive Art48WindowBranchOutcome where
   | eligibleTimelyHire
   | exitsToCitNextQuarter
   | exitsUnder30DayWindowQuarterUnsettled
+  | exitsToCitSameQuarterArt52s2
   | subsequentLossRequiresArt52s3
 deriving DecidableEq, Repr
 
@@ -685,6 +720,23 @@ structure Art48NewEntityStartupResult where
   alt90DayCitStartQuarter : Option Nat
 deriving DecidableEq, Repr
 
+/-- The last day of the stored wording of `Art. 52(2)` before `OUG 8/2026`: the consolidation of 31 December 2025
+    (`fiscal_code_dated_articles.json`, `valid_until_exclusive` "2026-01-01"), where a microenterprise that no longer
+    meets `Art. 47(1)(g)` "datorează impozit pe profit începând cu trimestrul în care nu mai este îndeplinită oricare
+    dintre aceste condiții". -/
+def art52s2StoredWordingLastDay : Day := ymd 2025 12 31
+
+/-- A missed 30-day window of `Art. 48(3)` in its wording before `OUG 8/2026`: the condition fails on the day after the
+    deadline, and up to `art52s2StoredWordingLastDay` the stored `Art. 52(2)` charges profit tax from the quarter of
+    that day. A later failure has no stored wording, so its quarter stays unsettled. -/
+private def missed30DayWindow (dl : Day) :
+    Option (Art48WindowBranchOutcome × Day × Option Bool × Option Nat × Option Nat) :=
+  if dl + 1 ≤ art52s2StoredWordingLastDay then
+    let (y, q) := dayQuarter (dl + 1)
+    some (.exitsToCitSameQuarterArt52s2, dl, some true, some y, some q)
+  else
+    some (.exitsUnder30DayWindowQuarterUnsettled, dl, some true, none, none)
+
 /-- Evaluates a single nominal elapsed-calendar-day window (`regDay + w`, without `CPC Art. 181`
     procedural rollover):
     - Only `is90DayOug8Rule = true` attaches `OUG 8/2026 Art. 6 pct. 22`'s following-quarter
@@ -704,7 +756,7 @@ private def evalStartupForWindow (w : Nat) (is90DayOug8Rule : Bool) (regDay asse
         if is90DayOug8Rule then
           some (.exitsToCitNextQuarter, dl, some true, some nextY, some nextQ)
         else
-          some (.exitsUnder30DayWindowQuarterUnsettled, dl, some true, none, none)
+          missed30DayWindow dl
       else if empNowOpt == some false then
         some (.subsequentLossRequiresArt52s3, dl, none, none, none)
       else if assessDay == h || empNowOpt == some true then
@@ -721,7 +773,7 @@ private def evalStartupForWindow (w : Nat) (is90DayOug8Rule : Bool) (regDay asse
         else if is90DayOug8Rule then
           some (.exitsToCitNextQuarter, dl, some true, some nextY, some nextQ)
         else
-          some (.exitsUnder30DayWindowQuarterUnsettled, dl, some true, none, none)
+          missed30DayWindow dl
       else
         none
 
@@ -730,14 +782,15 @@ private def statusOfBranch : Art48WindowBranchOutcome → Art48StartupWindowStat
   | .eligibleTimelyHire => .eligibleMicroTimelyHire
   | .exitsToCitNextQuarter => .exitsToCitNextQuarterAfterWindow
   | .exitsUnder30DayWindowQuarterUnsettled => .historicalPreOug8WindowExitRequiresHistoricalLaw
+  | .exitsToCitSameQuarterArt52s2 => .exitsToCitSameQuarterArt52s2
   | .subsequentLossRequiresArt52s3 => .subsequentLossRequiresArt52s3Evaluation
 
 /-- `Art. 48(3)`, `OG 16/2022`, and `OUG 8/2026 Art. 6 pct. 18 & 22, Art. 10(1),(3)`:
     - Computes nominal elapsed calendar-day deadlines (`registrationDay + 30` / `+ 90`, documented
       without `CPC Art. 181` free-day or `CPF Art. 75` weekend/holiday rollover).
     - Ties the following-quarter `Art. 52(3)` exit quarter strictly to the post-`2026-02-25` 90-day
-      window; pre-OUG-8 missed 30-day windows and the 30-day transitional alternative never invent an
-      exit quarter.
+      window. A 30-day window missed up to `art52s2StoredWordingLastDay` exits in the quarter the stored
+      `Art. 52(2)` names; a later miss and the 30-day transitional alternative never invent an exit quarter.
     - Distinguishes unknown staffing (`.needsEvidence`), confirmed no hire (`confirmedNoQualifyingHireByAssessment`),
       timely hire, and subsequent employee loss even inside the initial window (`.subsequentLossRequiresArt52s3Evaluation`).
     - A registration before `firstCoveredDay` is before coverage. This is tested first. -/
@@ -1194,5 +1247,27 @@ theorem opt_out_horeca_and_startup_test_coverage_first :
       registrationDay := ymd 2025 1 1, assessmentDay := ymd 2025 1 15
       firstQualifyingHireDay := none, confirmedNoQualifyingHireByAssessment := none
       hasQualifyingEmployeeAtAssessment := none }).map (·.status) = .value .needsEvidence := by
+  decide +kernel
+
+/-- `Art. 48(3)` and `Art. 52(2)` in the stored 2025 wording: a company registered on 5 January 2025 that confirms no
+    hire within 30 days fails the employee condition on 5 February 2025 and owes profit tax from the first quarter of
+    2025. Registered on 15 December 2025 its window ends on 14 January 2026, which no stored wording governs, so the
+    quarter stays unsettled. -/
+theorem missed_startup_window_of_2025_exits_in_the_same_quarter :
+    (evalArt48NewEntityStartupWindow {
+      isRomanianLegalPerson := some true, optedInAtRegistration := some true, excludedSectorArt47s3 := some false
+      heldByStateOrUatAtRegistration := some false, soleMicroDesignatedAtRegistration := some true
+      registrationDay := ymd 2025 1 5, assessmentDay := ymd 2025 2 10
+      firstQualifyingHireDay := none, confirmedNoQualifyingHireByAssessment := some true
+      hasQualifyingEmployeeAtAssessment := some false }) =
+      .value ⟨.exitsToCitSameQuarterArt52s2, some 30, some (ymd 2025 2 4), some true, some 2025, some 1,
+        none, none, none, none, none, none, none, none⟩ ∧
+    (evalArt48NewEntityStartupWindow {
+      isRomanianLegalPerson := some true, optedInAtRegistration := some true, excludedSectorArt47s3 := some false
+      heldByStateOrUatAtRegistration := some false, soleMicroDesignatedAtRegistration := some true
+      registrationDay := ymd 2025 12 15, assessmentDay := ymd 2026 1 20
+      firstQualifyingHireDay := none, confirmedNoQualifyingHireByAssessment := some true
+      hasQualifyingEmployeeAtAssessment := some false }).map (·.status) =
+      .value .historicalPreOug8WindowExitRequiresHistoricalLaw := by
   decide +kernel
 end RoFiscal.L2.Art48_Gold
