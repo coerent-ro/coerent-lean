@@ -1449,13 +1449,18 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani :
     pct. 37`, which `Art. VII alin. (1) lit. g)` applies to options "exercitate ... începând cu data de
     1 august 2025". Before that day `Art. 182^1` does not exist (`Art. II pct. 38`, same letter g)), so a
     dependant's option is before coverage, and the earlier wording of `Art. 180(1) lit. d)`, which
-    `Art. II pct. 36` replaced on 1 August 2025, is not stored. -/
+    `Art. II pct. 36` replaced on 1 August 2025, is not stored. A death proration of such an option
+    follows `Art. 183(1)` as stored for 1 January and 15 March 2025 (`fiscal_code_dated_articles.json`):
+    for "persoanele fizice prevăzute la art. 180 alin. (1) lit. b)-d)" who die, the contribution due "este
+    cea aferentă perioadei de până la luna în care survine decesul". The wording of 1 August 2025 adds
+    only the dependants of `Art. 182^1`, so both wordings prorate the options this rule computes. -/
 def evalArt180To183OptionalCassAndDeathCessation (f : Art180To183Facts) : Verdict Art180To183Result :=
+  if f.optionFilingDay < art182Law141EffDay && f.category == .dependantInsuredArt182_1 then
+    .blocked (.beforeCoverage art182Law141EffDay)
+  else
   (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr f.jan1MinWageBani (ymd (f.optionYear : Int) 1 1)).bind
     fun mw =>
-      if f.optionFilingDay < art182Law141EffDay && f.category == .dependantInsuredArt182_1 then
-        .blocked (.beforeCoverage art182Law141EffDay)
-      else if f.optionFilingDay < art182Law141EffDay && f.category == .earnsIncomeWithoutCassLitD then
+      if f.optionFilingDay < art182Law141EffDay && f.category == .earnsIncomeWithoutCassLitD then
         .blocked (.missing [.historicalText 180 1])
       else .value (evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage mw f)
 
@@ -1472,10 +1477,23 @@ theorem optional_cass_chosen_before_august_2025 :
       ⟨.dependantInsuredArt182_1, 2025, ymd 2025 3 15, none, none, none, none, none, some false, none, none⟩ =
       .blocked (.beforeCoverage (ymd 2025 8 1)) ∧
     evalArt180To183OptionalCassAndDeathCessation
+      ⟨.dependantInsuredArt182_1, 2024, ymd 2024 12 31, none, none, none, none, none, some false, none, none⟩ =
+      .blocked (.beforeCoverage (ymd 2025 8 1)) ∧
+    evalArt180To183OptionalCassAndDeathCessation
       ⟨.earnsIncomeWithoutCassLitD, 2025, ymd 2025 3 15, none, none, none, none, none, some false, none, none⟩ =
       .blocked (.missing [.historicalText 180 1]) := by
   repeat' apply And.intro
   all_goals decide +kernel
+
+/-- `Art. 183(1)` as stored for 15 March 2025: an option of `Art. 180(1) lit. b)` exercised that day by a
+    person who dies after two insured months owes 2 / 12 of 2,430 lei, 405 lei, in the one payment of
+    25 May 2026 (`Art. 220^8(3)`). -/
+theorem death_before_august_2025_prorates_under_its_wording :
+    Verdict.map (fun r => (r.status, r.effectiveCassDueExactBani, r.paymentDueDayArt220_8_3))
+      (evalArt180To183OptionalCassAndDeathCessation
+        ⟨.earnsArt155CtoHLitB, 2025, ymd 2025 3 15, none, none, none, some true, some false, some true, some 2, none⟩) =
+      .value (.proratedOnDeathExOfficioArt183, some (40500 : Rat), some (ymd 2026 5 25)) := by
+  decide +kernel
 
 /-!
 ## 8. Universal Invariants & Kernel-Verified Concrete Examples

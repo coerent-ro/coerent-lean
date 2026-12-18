@@ -18,6 +18,16 @@ def dividendTaxRate : Schedule Rate :=
 
 theorem dividendTaxRate_wellFormed : dividendTaxRate.wellFormed = true := by decide +kernel
 
+/-- Most rooms in personal homes let to tourists whose income is rental income under art. 85, by income year -/
+def touristRoomsRentalMaximum : Schedule Nat :=
+  { name := "touristRoomsRentalMaximum"
+    earliest := { first := ymd 2025 1 1, value := 5, source := ⟨"Legea nr. 227/2015", "art. 85 alin. (1)"⟩ }
+    later := [
+      { first := ymd 2026 1 1, value := 7, source := ⟨"Legea nr. 239/2025", "art. XII pct. 10, art. XIII alin. (2) lit. b)"⟩ }
+    ] }
+
+theorem touristRoomsRentalMaximum_wellFormed : touristRoomsRentalMaximum.wellFormed = true := by decide +kernel
+
 /-- Ceiling of the yearly health contribution base for independent activities, in minimum wages, by income year -/
 def healthContributionCeilingInMinimumWages : Schedule Nat :=
   { name := "healthContributionCeilingInMinimumWages"

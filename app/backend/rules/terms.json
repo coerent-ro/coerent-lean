@@ -93249,6 +93249,11 @@
     "Anul în care societatea plătitoare a distribuit dividendele",
     "plain"
   ],
+  "RoFiscal.L2.Art116_131_Gold.Art130ForeignIncomeKind.foreignDividends.interimFiscalYearStart": [
+    "For dividends distributed on interim financial statements: the year in which the paying company's fiscal year began",
+    "Pentru dividendele distribuite pe baza situațiilor financiare interimare: anul în care a început anul fiscal al societății plătitoare",
+    "plain"
+  ],
   "RoFiscal.L2.Art116_131_Gold.Art130ForeignIncomeKind.foreignDividends.grossRonBani": [
     "Gross foreign dividends in RON",
     "Dividende brute din străinătate în lei",

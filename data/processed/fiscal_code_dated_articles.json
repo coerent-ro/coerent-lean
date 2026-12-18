@@ -1154,6 +1154,27 @@
           }
         }
       },
+      "183": {
+        "heading": "Prevederi privind încetarea plății contribuției de asigurări sociale de sănătate",
+        "repealed": false,
+        "amendment_dates": [
+          "2025-01-01"
+        ],
+        "text": "Prevederi privind încetarea plății contribuției de asigurări sociale de sănătate (1) Pentru persoanele fizice prevăzute la art. 180 alin. (1) lit. b)-d) , care au decedat în perioada pentru care sunt asigurate potrivit legii, contribuția de asigurări sociale de sănătate datorată este cea aferentă perioadei de până la luna în care survine decesul. (2) Recalcularea contribuției de asigurări sociale de sănătate prevăzută la alin. (1) se efectuează din oficiu. Procedura privind recalcularea din oficiu a contribuției de asigurări sociale de sănătate se aprobă prin ordin al președintelui A.N.A.F.",
+        "text_sha256": "73ae53cecdf515a02273cdcb083ef8235c5cf2ab2ecb3b9c454f334e0cfd3fa0",
+        "paragraphs": {
+          "1": {
+            "text": "Pentru persoanele fizice prevăzute la art. 180 alin. (1) lit. b)-d) , care au decedat în perioada pentru care sunt asigurate potrivit legii, contribuția de asigurări sociale de sănătate datorată este cea aferentă perioadei de până la luna în care survine decesul.",
+            "text_sha256": "4d7dffba89f4617e87c3de61a8210c45aed44efc70fbe66e712387b0e51a6c1f",
+            "repealed": false
+          },
+          "2": {
+            "text": "Recalcularea contribuției de asigurări sociale de sănătate prevăzută la alin. (1) se efectuează din oficiu. Procedura privind recalcularea din oficiu a contribuției de asigurări sociale de sănătate se aprobă prin ordin al președintelui A.N.A.F.",
+            "text_sha256": "2c5a08048720272da59b78aa0d240c1529f49a14ba31b8ad3de673a27f6b7bea",
+            "repealed": false
+          }
+        }
+      },
       "17": {
         "heading": "Cota de impozitare",
         "repealed": false,
@@ -3195,6 +3216,27 @@
           "18": {
             "text": "Procedura de aplicare a prevederilor alin. (17) se stabilește prin ordin al ministrului finanțelor emis în termen de 60 de zile de la data publicării în Monitorul Oficial al României, Partea I, a legii anuale a bugetului de stat prin care stabilește acordarea bonificațiilor.",
             "text_sha256": "1b9db50b0f07678e3b81b75fb6cf30ac6cd30e9cad60cbfccac04301310763c9",
+            "repealed": false
+          }
+        }
+      },
+      "183": {
+        "heading": "Prevederi privind încetarea plății contribuției de asigurări sociale de sănătate",
+        "repealed": false,
+        "amendment_dates": [
+          "2025-01-01"
+        ],
+        "text": "Prevederi privind încetarea plății contribuției de asigurări sociale de sănătate (1) Pentru persoanele fizice prevăzute la art. 180 alin. (1) lit. b)-d) , care au decedat în perioada pentru care sunt asigurate potrivit legii, contribuția de asigurări sociale de sănătate datorată este cea aferentă perioadei de până la luna în care survine decesul. (2) Recalcularea contribuției de asigurări sociale de sănătate prevăzută la alin. (1) se efectuează din oficiu. Procedura privind recalcularea din oficiu a contribuției de asigurări sociale de sănătate se aprobă prin ordin al președintelui A.N.A.F.",
+        "text_sha256": "73ae53cecdf515a02273cdcb083ef8235c5cf2ab2ecb3b9c454f334e0cfd3fa0",
+        "paragraphs": {
+          "1": {
+            "text": "Pentru persoanele fizice prevăzute la art. 180 alin. (1) lit. b)-d) , care au decedat în perioada pentru care sunt asigurate potrivit legii, contribuția de asigurări sociale de sănătate datorată este cea aferentă perioadei de până la luna în care survine decesul.",
+            "text_sha256": "4d7dffba89f4617e87c3de61a8210c45aed44efc70fbe66e712387b0e51a6c1f",
+            "repealed": false
+          },
+          "2": {
+            "text": "Recalcularea contribuției de asigurări sociale de sănătate prevăzută la alin. (1) se efectuează din oficiu. Procedura privind recalcularea din oficiu a contribuției de asigurări sociale de sănătate se aprobă prin ordin al președintelui A.N.A.F.",
+            "text_sha256": "2c5a08048720272da59b78aa0d240c1529f49a14ba31b8ad3de673a27f6b7bea",
             "repealed": false
           }
         }
@@ -5241,6 +5283,28 @@
           "18": {
             "text": "Procedura de aplicare a prevederilor alin. (17) se stabilește prin ordin al ministrului finanțelor emis în termen de 60 de zile de la data publicării în Monitorul Oficial al României, Partea I, a legii anuale a bugetului de stat prin care stabilește acordarea bonificațiilor.",
             "text_sha256": "1b9db50b0f07678e3b81b75fb6cf30ac6cd30e9cad60cbfccac04301310763c9",
+            "repealed": false
+          }
+        }
+      },
+      "183": {
+        "heading": "Prevederi privind încetarea plății contribuției de asigurări sociale de sănătate",
+        "repealed": false,
+        "amendment_dates": [
+          "2025-01-01",
+          "2025-08-01"
+        ],
+        "text": "Prevederi privind încetarea plății contribuției de asigurări sociale de sănătate (1) Pentru persoanele fizice prevăzute la art. 180 alin. (1) lit. b)-d) , precum și pentru persoanele fizice pentru care se datorează contribuția de asigurări sociale de sănătate potrivit art. 182^1 , care au decedat în perioada pentru care sunt asigurate potrivit legii, contribuția de asigurări sociale de sănătate datorată este cea aferentă perioadei de până la luna în care survine decesul. (2) Recalcularea contribuției de asigurări sociale de sănătate prevăzută la alin. (1) se efectuează din oficiu. Procedura privind recalcularea din oficiu a contribuției de asigurări sociale de sănătate se aprobă prin ordin al președintelui A.N.A.F.",
+        "text_sha256": "6465d02018c8dd7c6d622ce5c9508d91bb21f07711c09f2e487aae36235c6c6e",
+        "paragraphs": {
+          "1": {
+            "text": "Pentru persoanele fizice prevăzute la art. 180 alin. (1) lit. b)-d) , precum și pentru persoanele fizice pentru care se datorează contribuția de asigurări sociale de sănătate potrivit art. 182^1 , care au decedat în perioada pentru care sunt asigurate potrivit legii, contribuția de asigurări sociale de sănătate datorată este cea aferentă perioadei de până la luna în care survine decesul.",
+            "text_sha256": "36a42c6cb54c48670ed44c530db1ea1d75828cca8378f959cf09f5e1d33e2b73",
+            "repealed": false
+          },
+          "2": {
+            "text": "Recalcularea contribuției de asigurări sociale de sănătate prevăzută la alin. (1) se efectuează din oficiu. Procedura privind recalcularea din oficiu a contribuției de asigurări sociale de sănătate se aprobă prin ordin al președintelui A.N.A.F.",
+            "text_sha256": "2c5a08048720272da59b78aa0d240c1529f49a14ba31b8ad3de673a27f6b7bea",
             "repealed": false
           }
         }

@@ -647,7 +647,8 @@ private def blankLeaseOption : Art133LeaseOptionResult :=
       The day is nominal, because the holiday calendar in the corpus starts in 2025.
     - `(26)`: keeps the notary reporting rules of `2023-12-31` for transfers in the second half of 2023.
     - `(29)`: no co-owner designation for leases ongoing on `2025-01-01` and registered before that day.
-    - `(30)`: applies from 2025 income (`OUG 128/2024 Art. II(2)`). A pre-2025 option renews every 2 years
+    - `(30)`: applies from 2025 income (`OUG 128/2024 Art. II(2)`: "se aplică începând cu veniturile aferente
+      anului 2025"), so an earlier evaluated year is before coverage. A pre-2025 option renews every 2 years
       unless the taxpayer reverts in the first year after a period ends, through the D212 for that year.
       That filing deadline is returned whenever reversion is possible. -/
 def evalArt133LeasesNotariesAndRealOption2023_2025 (inp : Art133LeaseOptionScenario) :
@@ -673,7 +674,9 @@ def evalArt133LeasesNotariesAndRealOption2023_2025 (inp : Art133LeaseOptionScena
           .value { blankLeaseOption with
             exemptFromCoOwnerHolderDesignationArt133s29 := some (ongoing && registered == some true) }
   | .pre2025RealSystemOptionRenewalAndExit_30 start year requestsReversion =>
-      if 2025 ≤ start || year < 2025 then
+      if year < 2025 then
+        .blocked (.beforeCoverage (ymd 2025 1 1))
+      else if 2025 ≤ start then
         .blocked (.conflict scopeIdArt133InvalidRealOptionYear 13330)
       else
         let elapsed : Nat := year - start
@@ -917,7 +920,8 @@ private def leaseOption? (s : Art133LeaseOptionScenario) (p : Art133LeaseOptionR
   | _ => false
 
 /-- `Art. 133(23),(29),(30)`: day 90, no registration question for a lease that had ended, and the
-    initial period of an option not reported as a renewal. -/
+    initial period of an option not reported as a renewal. An option evaluated for 2024 is before
+    coverage before its years are compared. -/
 theorem art133_lease_and_option_regressions :
     leaseOption? (.leaseOngoing2023_90DayDeadline_23 true (ymd 2023 1 1)) (fun r =>
       r.special90DayRegistrationNominalDay == some (ymd 2023 4 1)) = true ∧
@@ -929,7 +933,9 @@ theorem art133_lease_and_option_regressions :
       r.reversionAllowedInEvaluatedYearArt133s30 == some false) = true ∧
     leaseOption? (.pre2025RealSystemOptionRenewalAndExit_30 2024 2026 true) (fun r =>
       r.realSystemAppliesInEvaluatedYearArt133s30 == some false &&
-      r.reversionD212DeadlineDayArt133s30 == some (ymd 2027 5 25)) = true := by
+      r.reversionD212DeadlineDayArt133s30 == some (ymd 2027 5 25)) = true ∧
+    evalArt133LeasesNotariesAndRealOption2023_2025 (.pre2025RealSystemOptionRenewalAndExit_30 2024 2024 false) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 private def dismember? (s : Art133DismemberTouristScenario) (p : Art133DismemberTouristResult → Bool) : Bool :=

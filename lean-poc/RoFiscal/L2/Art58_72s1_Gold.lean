@@ -623,12 +623,24 @@ structure Art67_67s1Result where
   regimeRoute : Art67TaxRegimeRoute
 deriving DecidableEq, Repr
 
-/-- Public Gold catalog evaluator for `Fiscal Code Arts. 67(1), (1^1), (2), 67^1 & 69^3`. -/
+/-- Public Gold catalog evaluator for `Fiscal Code Arts. 67(1), (1^1), (2), 67^1 & 69^3`.
+    Income of 2025 follows the wording of 2025 (`fiscal_code_dated_articles.json`): `Art. 67` has no
+    paragraph `(1^1)`, so accommodation services are "prestări de servicii" of `Art. 67(1)`, and rooms
+    let to tourists by their owner are "venituri din cedarea folosinței bunurilor" (`Art. 83(2^1)`) up to
+    the most rooms of `touristRoomsRentalMaximum`. More rooms in 2025 move to `cap. II` only "începând cu
+    anul fiscal următor" the year the count was first exceeded (`Art. 83(4)-(5)`), a year the facts do
+    not give, so they are out of scope (`8501`). From 2026 more rooms than the maximum are accommodation
+    of `Art. 67(1^1)`. -/
 def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art67_67s1Result :=
   if inp.incomeYear < 2025 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else
-  match inp.activityKind with
+  let wordingOf2025 : Bool := decide (ymd inp.incomeYear 1 1 < law239WordingFirstDay)
+  let kind : Art67ActivityKind :=
+    match inp.activityKind with
+    | .accommodationServicesArt67_1s1 => if wordingOf2025 then .services else .accommodationServicesArt67_1s1
+    | other => other
+  match kind with
   | .liberalProfession none => .blocked (.missing [factKeyArt67LiberalSpecialLaw])
   | .liberalProfession (some hasLaw) =>
       -- Art. 67(2): special profession legislation -> liberal profession (real system);
@@ -663,10 +675,6 @@ def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art6
         regimeRoute := route
       }
   | .accommodationServicesArt67_1s1 =>
-      -- `Legea 239/2025 Art. XII pct. 3` introduced `Art. 67(1^1)` for income from 2026.
-      if inp.incomeYear < 2026 then
-        .blocked (.beforeCoverage law239WordingFirstDay)
-      else
         let roSrc : Bool := inp.activityCarriedOnInRomaniaUnderLaw
         .value {
           isIndependentActivityArt67 := true
@@ -692,22 +700,23 @@ def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art6
           routedToChapterXIArt69_3 := false
           regimeRoute := .outsideChapterII
         }
-      -- `Legea 239/2025 Art. XII pct. 3` introduced `Art. 67(1^1)` for income from 2026.
-      else if inp.incomeYear < 2026 then
-        .blocked (.beforeCoverage law239WordingFirstDay)
       else
-        let over7 : Bool := decide (7 < rooms)
-        let roSrc : Bool := over7 && inp.activityCarriedOnInRomaniaUnderLaw
+      (RoFiscal.Parameters.Income.touristRoomsRentalMaximum.eval (ymd inp.incomeYear 1 1)).bind fun maxRooms =>
+      if wordingOf2025 && maxRooms < rooms then
+        .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange)
+      else
+        let aboveRentalMaximum : Bool := !wordingOf2025 && decide (maxRooms < rooms)
+        let roSrc : Bool := aboveRentalMaximum && inp.activityCarriedOnInRomaniaUnderLaw
         .value {
-          isIndependentActivityArt67 := over7
+          isIndependentActivityArt67 := aboveRentalMaximum
           isLiberalProfessionArt67_2 := false
-          isAccommodationArt67_1s1 := over7
+          isAccommodationArt67_1s1 := aboveRentalMaximum
           isRomanianSourceArt67s1 := roSrc
           foreignPayerDoesNotNegateRomanianSourceArt67s1 := roSrc && inp.paymentReceivedFromAbroad
-          associationDistributionRulesArt125Apply := over7 && inp.carriedOnInAssociation
-          adjacentActivityIncludedInChapterII := over7 && inp.includesAdjacentActivity
+          associationDistributionRulesArt125Apply := aboveRentalMaximum && inp.carriedOnInAssociation
+          adjacentActivityIncludedInChapterII := aboveRentalMaximum && inp.includesAdjacentActivity
           routedToChapterXIArt69_3 := false
-          regimeRoute := if over7 then .chapterIIAccommodationArt68_3 else .chapterIVRentalArt85ShortTerm
+          regimeRoute := if aboveRentalMaximum then .chapterIIAccommodationArt68_3 else .chapterIVRentalArt85ShortTerm
         }
   | .nonIndependentActivity =>
       .value {
@@ -721,6 +730,25 @@ def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art6
         routedToChapterXIArt69_3 := false
         regimeRoute := .outsideChapterII
       }
+
+/-- Income of 2025 under the wording of 2025: accommodation services are services of `Art. 67(1)`
+    on the norm route without accounts, three rooms let to tourists are rental income of `Art. 85`, and
+    six rooms are out of scope. A rule that blocks 2025 or reads the limit of 2026 makes this false. -/
+theorem art67_income_of_2025_follows_its_wording :
+    let facts (kind : Art67ActivityKind) : Art67_67s1Input := {
+      incomeYear := 2025, activityKind := kind, carriedOnInAssociation := false
+      includesAdjacentActivity := false, usesRealSystemAccounting := false
+      activityCarriedOnInRomaniaUnderLaw := true, paymentReceivedFromAbroad := false }
+    (match evalArt67_67s1IndependentDefAndSource (facts .accommodationServicesArt67_1s1) with
+     | .value r => r.isIndependentActivityArt67 && !r.isAccommodationArt67_1s1 &&
+         r.regimeRoute == .incomeNormEligibilityUnresolvedArt69
+     | _ => false) = true ∧
+    (match evalArt67_67s1IndependentDefAndSource (facts (.shortTermPersonalDwellingRoomsArt67_1s1 3)) with
+     | .value r => !r.isIndependentActivityArt67 && r.regimeRoute == .chapterIVRentalArt85ShortTerm
+     | _ => false) = true ∧
+    evalArt67_67s1IndependentDefAndSource (facts (.shortTermPersonalDwellingRoomsArt67_1s1 6)) =
+      .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange) := by
+  decide +kernel
 
 /-! ## 6. Entrypoint 4 — `evalArt68s2AnrpIndependentAdvance` (`Art. 68^2(1)-(5)`) -/
 

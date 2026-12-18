@@ -2320,7 +2320,8 @@ PIT_SSC_REQUIRED: dict[str, tuple[str, ...]] = {
         "holder_age_years",
         "has_opened_pension_rights",
     ),
-    "short_term_rooms_art85": ("is_art68_3_tourism_operator", "income_year", "rooms_count", "max_continuous_days_guest", "gross_receipts_lei"),
+    # Lean asks for the other room facts in the year that reads them.
+    "short_term_rooms_art85": ("income_year",),
 }
 
 
@@ -2429,6 +2430,8 @@ class PitSscResidualCeiInput(FactInput):
     platform_commission_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     # Art. 85(2) as worded in 2025: the annual income norm is set by order, so the user gives it.
     annual_norm_income_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
+    # Art. 83(3) as worded in 2025: the days one tourist stayed in the calendar year, all stays together.
+    longest_yearly_stay_days: int | None = Field(default=None, ge=0, le=366)
 
     @field_validator("other_33pct_benefits_lei", "platform_commission_lei", mode="before")
     @classmethod
@@ -2470,6 +2473,7 @@ class PitSscResidualCeiInput(FactInput):
         "holder_age_years",
         "rooms_count",
         "max_continuous_days_guest",
+        "longest_yearly_stay_days",
         mode="before",
     )
     @classmethod
@@ -2561,7 +2565,7 @@ class PitSscResidualCeiInput(FactInput):
             if self.income_year is not None and self.income_year != self.pay_date.year:
                 raise ValueError("The gambling payout must fall in the reported income year.")
         elif self.mode == "short_term_rooms_art85":
-            if self.platform_commission_lei > self.gross_receipts_lei:
+            if None not in (self.platform_commission_lei, self.gross_receipts_lei) and self.platform_commission_lei > self.gross_receipts_lei:
                 raise ValueError("The retained commission cannot exceed pre-commission receipts.")
         elif self.mode == "cei_account_l202_2026" and self.cei_action == "contribution":
             if self.prior_employer_deduction_lei and not self.changed_employer_mid_month:
@@ -3194,8 +3198,6 @@ def get_tier2_3_required_fields(engine: str, obj: Any) -> list[str]:
             req.append("duration_years")
             if _get_field(obj, "beneficiary_type") == "private_scholarship":
                 req.extend(["also_redirect_remainder_to_ngo", "scholarship_documented_paid_lei"])
-        if mode == "short_term_rooms_art85":
-            req.append("platform_commission_lei")
         if mode == "cei_account_l202_2026":
             act = _get_field(obj, "cei_action")
             if act == "contribution":
