@@ -313,8 +313,11 @@ def publish_files(raw_files: list[tuple[Path, Path]], texts: dict[Path, str]) ->
     """Write every raw and processed file to a temporary file in its own folder, then rename them all.
 
     A failure while writing removes the temporary files and leaves every stored file as it was. The renames run only
-    once every file is written."""
+    once every file is written. Each stored file first gets a second name in its folder, so a failed rename puts back
+    the files already replaced and removes the ones it added: a failed run leaves the set as it was."""
     pending: list[tuple[Path, Path]] = []
+    stored: dict[Path, Path] = {}
+    replaced: list[Path] = []
     try:
         for source, dest in raw_files:
             pending.append((dest.with_name(f".{dest.name}.tmp"), dest))
@@ -322,12 +325,27 @@ def publish_files(raw_files: list[tuple[Path, Path]], texts: dict[Path, str]) ->
         for dest, text in texts.items():
             pending.append((dest.with_name(f".{dest.name}.tmp"), dest))
             pending[-1][0].write_text(text, encoding="utf-8")
+        for _, dest in pending:
+            if dest.exists():
+                stored[dest] = dest.with_name(f".{dest.name}.stored")
+                stored[dest].unlink(missing_ok=True)
+                os.link(dest, stored[dest])
+        for tmp, dest in pending:
+            os.replace(tmp, dest)
+            replaced.append(dest)
     except BaseException:
+        for dest in replaced:
+            if dest in stored:
+                os.replace(stored.pop(dest), dest)
+            else:
+                dest.unlink()
         for tmp, _ in pending:
             tmp.unlink(missing_ok=True)
+        for copy in stored.values():
+            copy.unlink(missing_ok=True)
         raise
-    for tmp, dest in pending:
-        os.replace(tmp, dest)
+    for copy in stored.values():
+        copy.unlink()
 
 
 def add_bnr_year_end_feed(year: int, reuse_raw: bool) -> dict[str, Any]:
