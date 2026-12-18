@@ -164094,6 +164094,11 @@
     "Evenimentul de dividend, lichidare sau reducere de capital",
     "plain"
   ],
+  "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqInput.ceiAdministratorInRomania": [
+    "CEI administrator resident in Romania or with a Romanian permanent establishment (Art. 130(3^2))",
+    "Administrator CEI rezident fiscal român sau cu sediu permanent în România (art. 130 alin. (3^2))",
+    "plain"
+  ],
   "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqInput.ceiIncomeDuringHolding": [
     "Income realized in a CEI account while it is held (Art. 93(1)(e))",
     "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
@@ -164157,6 +164162,11 @@
   "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqStatus.exemptCeiIncomeDuringHolding": [
     "Income realized in a CEI account while it is held, not taxable (Art. 93(1)(e))",
     "Venituri realizate în contul CEI pe perioada deținerii acestuia, neimpozabile (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
+  "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqStatus.needsCeiAdministratorEvidence": [
+    "Needs confirmation of whether the CEI administrator is resident in Romania or has a Romanian permanent establishment (Art. 130(3^2))",
+    "Necesită confirmarea că administratorul CEI este sau nu rezident fiscal român ori are sediu permanent în România (art. 130 alin. (3^2))",
     "plain"
   ],
   "RoFiscal.L2.Art94_97_Gold.Art97DistOrLiqStatus.needsCeiIncomeDuringHoldingEvidence": [
@@ -164389,6 +164399,11 @@
     "Instrument scutit de datorie publică de stat sau locală (art. 93 alin. (1) lit. a))",
     "plain"
   ],
+  "RoFiscal.L2.Art94_97_Gold.Art97InterestInput.ceiAdministratorInRomania": [
+    "CEI administrator resident in Romania or with a Romanian permanent establishment (Art. 130(3^2))",
+    "Administrator CEI rezident fiscal român sau cu sediu permanent în România (art. 130 alin. (3^2))",
+    "plain"
+  ],
   "RoFiscal.L2.Art94_97_Gold.Art97InterestInput.ceiIncomeDuringHolding": [
     "Income realized in a CEI account while it is held (Art. 93(1)(e))",
     "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
@@ -164462,6 +164477,11 @@
   "RoFiscal.L2.Art94_97_Gold.Art97InterestStatus.exemptCeiIncomeDuringHolding": [
     "Income realized in a CEI account while it is held, not taxable (Art. 93(1)(e))",
     "Venituri realizate în contul CEI pe perioada deținerii acestuia, neimpozabile (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
+  "RoFiscal.L2.Art94_97_Gold.Art97InterestStatus.needsCeiAdministratorEvidence": [
+    "Needs confirmation of whether the CEI administrator is resident in Romania or has a Romanian permanent establishment (Art. 130(3^2))",
+    "Necesită confirmarea că administratorul CEI este sau nu rezident fiscal român ori are sediu permanent în România (art. 130 alin. (3^2))",
     "plain"
   ],
   "RoFiscal.L2.Art94_97_Gold.Art97InterestStatus.needsCeiIncomeDuringHoldingEvidence": [
