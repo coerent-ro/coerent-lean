@@ -1364,7 +1364,7 @@ def evalArt42s4MemberEntryExitReorgAndNotifications (f : Art42s4MemberChangeFact
 
 /-- The day the obligation `f` asks about falls due, before `CPF Art. 155` moves it to a working day. The fiscal
     year ends in December of the tax year, or in the month a modified year states, or at the latest in November of
-    the next year when that month is not given. A quarter falls due on the 25th of the month after it
+    the next year when that month is not given or is not one a modified year of the tax year can end in. A quarter falls due on the 25th of the month after it
     (`Art. 42^9(1)`), the fourth advance on the 25th of the last month (`Art. 41(8)`), and the annual return, the
     annual finalization and a fourth advance that is settled with them on the 25th of the sixth month after the year
     ends, from 2026 (`Art. 45(21^4)`) or under `OUG 153/2020`, or of the third month otherwise (`Art. 42^9(3)-(4)`,
@@ -1373,10 +1373,13 @@ def evalArt42s4MemberEntryExitReorgAndNotifications (f : Art42s4MemberChangeFact
 private def art42s6_9_10DueDay (f : Art42s6_9_10ComplianceFacts) : Day :=
   let y : Int := f.taxYear
   let (endY, endM) : Int × Nat :=
-    match f.fiscalYearPeriodKind, f.modifiedFiscalYearEndDay with
-    | _, some endD => let (ey, em, _) := Core.dayToYmd endD; (ey, em)
+    let modifiedEnd : Option (Int × Nat) := f.modifiedFiscalYearEndDay.bind fun endD =>
+      let (ey, em, _) := Core.dayToYmd endD
+      if ey == y + 1 && 1 ≤ em && em ≤ 11 then some (ey, em) else none
+    match f.fiscalYearPeriodKind, modifiedEnd with
+    | some .modifiedFiscalYearArt16_5, some endYM => endYM
     | some .modifiedFiscalYearArt16_5, none => (y + 1, 11)
-    | _, none => (y, 12)
+    | _, _ => (y, 12)
   let monthsAfterEnd (k : Int) : Day := let (dy, dm) := addMonthsYM endY endM k; ymd dy dm 25
   let annual : Day :=
     monthsAfterEnd (if 2026 ≤ f.taxYear || f.usesOug153June25AnnualDeadline != some false then 6 else 3)

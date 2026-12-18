@@ -1175,12 +1175,14 @@ private def art42OperativeDay (f : Art42DeclarationRedirectionFacts) : Option Da
 
 /-- `Art. 42`: a question whose day (`art42OperativeDay`) falls before `art41CoveredFrom` is before coverage, whatever
     the other facts say. A return due in 2025 for a 2024 fiscal year is covered, and so is a rectification filed in
-    2025 of an earlier year. A rectification without its filing day needs it. Every other case is `art42Outcome`. -/
+    2025 of an earlier year. A rectification without its filing day needs it, unless its fiscal year ends on or after
+    `art41CoveredFrom`: it is filed after that end, so it is covered. Every other case is `art42Outcome`. -/
 def evalArt42AnnualReturnSponsorshipAndRedirection (f : Art42DeclarationRedirectionFacts) : Verdict Art42DeclarationRedirectionResult :=
   match art42OperativeDay f with
   | some day => if day < art41CoveredFrom then .blocked (.beforeCoverage art41CoveredFrom) else .value (art42Outcome f)
   | none =>
-      if f.checkKind == .downwardRectificationExcessArt42_4_1 then .value (mkArt42Err .needsEvidence)
+      let coveredYearEnd := f.fiscalYearEndDay.any (art41CoveredFrom ≤ ·)
+      if f.checkKind == .downwardRectificationExcessArt42_4_1 && !coveredYearEnd then .value (mkArt42Err .needsEvidence)
       else .value (art42Outcome f)
 
 /-!
@@ -2134,7 +2136,8 @@ theorem art41_tax_year_follows_coverage (f : Art41SystemSettlementFacts) (g : Ar
 /-- `Art. 42(1)`: the return of the calendar year 2023, due in 2024, is before coverage, and the return of 2024,
     due on 25 June 2025, is covered. A return in liquidation with the statements filed on 1 June 2024 is before
     coverage, whatever the fiscal year. A downward rectification of 2023 filed on 10 March 2025 owes the 4,000 lei
-    redirected over the revised allowance (`Art. 42(4^1)`); without its filing day it needs that day. -/
+    redirected over the revised allowance (`Art. 42(4^1)`); without its filing day it needs that day. One of 2025
+    without its filing day is covered and owes the same 4,000 lei. -/
 theorem art42_return_follows_its_deadline :
     let f (fyEnd : Day) : Art42DeclarationRedirectionFacts := {
       checkKind := .annualD101DeadlineAndPaymentArt42_1_2
@@ -2169,7 +2172,12 @@ theorem art42_return_follows_its_deadline :
     (evalArt42AnnualReturnSponsorshipAndRedirection { f (ymd 2023 12 31) with
       checkKind := .downwardRectificationExcessArt42_4_1
       originalCitDueLei := some 100000, rectifiedCitDueLei := some 80000, redirectedAmountLei := some 20000
-      postRectificationMaxAllowanceLei := some 16000 }).map (·.status) = .value .needsEvidence := by
+      postRectificationMaxAllowanceLei := some 16000 }).map (·.status) = .value .needsEvidence ∧
+    (evalArt42AnnualReturnSponsorshipAndRedirection { f (ymd 2025 12 31) with
+      checkKind := .downwardRectificationExcessArt42_4_1
+      originalCitDueLei := some 100000, rectifiedCitDueLei := some 80000, redirectedAmountLei := some 20000
+      postRectificationMaxAllowanceLei := some 16000 }).map (·.maxRedirectableOrExcessDueLei) =
+      .value (.determined 4000) := by
   decide +kernel
 
 /-- `Art. 43`: a dividend paid in 2026 from an approval fiscal year that began in 2022 is before coverage from the
