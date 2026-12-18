@@ -8,6 +8,7 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T07
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Nonresidents
 
 namespace RoFiscal.L2.TitleVI_Gold
 
@@ -190,7 +191,6 @@ def anniversary (d : CivilDate) (years : Nat) : Day :=
 
 /-- Exact statutory WHT rates (`Art. 224(4)`, `OUG 156/2024`, `Legea 141/2025`). -/
 def rate0Pct  : Rat := 0
-def rate8Pct  : Rat := (8 : Rat) / 100
 def rate10Pct : Rat := (10 : Rat) / 100
 def rate16Pct : Rat := (16 : Rat) / 100
 def rate50Pct : Rat := (50 : Rat) / 100
@@ -479,11 +479,43 @@ structure DividendTiming where
   firstDayOfModifiedFYStarting2026 : Option Day := none
 deriving DecidableEq, Repr
 
-/-- Domestic non-resident dividend WHT rate schedule (preserves D5):
+/-- `Art. 224(4)(b)` rate read on `d` from the schedule `nonresidentDividendTaxRate`. -/
+def nonresidentDividendRateOn (d : Day) : Verdict Rat :=
+  (RoFiscal.Parameters.Nonresidents.nonresidentDividendTaxRate.eval d).map Rate.toRat
+
+/-- The schedule gives `8%` from `2024-01-01` (`OUG 156/2024 Art. LXV(5)`), `10%` from `2025-01-01`
+    (`OUG 156/2024 Art. LXV(4)`) and `16%` from `2026-01-01` (`Legea 141/2025 Art. VII(1)(h)`). -/
+theorem nonresidentDividendRateOn_eq (d : Day) :
+    nonresidentDividendRateOn d =
+      if d < ymd 2024 1 1 then .blocked (.beforeCoverage (ymd 2024 1 1))
+      else if d < ymd 2025 1 1 then .value ((8 : Rat) / 100)
+      else if d < ymd 2026 1 1 then .value rate10Pct
+      else .value rate16Pct := by
+  unfold nonresidentDividendRateOn Schedule.eval Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Nonresidents.nonresidentDividendTaxRate, List.foldl,
+    Option.any_none, Bool.false_eq_true, ite_false]
+  by_cases h1 : d < ymd 2024 1 1
+  · simp [h1, Verdict.map]
+  · by_cases h2 : d < ymd 2025 1 1
+    · have h3 : ¬ ymd 2025 1 1 ≤ d := Int.not_le.mpr h2
+      have h4 : ¬ ymd 2026 1 1 ≤ d := fun h => h3 (Int.le_trans (by decide) h)
+      simp [h1, h2, h3, h4, Verdict.map, Rate.toRat]
+      decide +kernel
+    · have h3 : ymd 2025 1 1 ≤ d := Int.not_lt.mp h2
+      by_cases h5 : d < ymd 2026 1 1
+      · have h4 : ¬ ymd 2026 1 1 ≤ d := Int.not_le.mpr h5
+        simp [h1, h2, h3, h4, h5, Verdict.map, Rate.toRat, rate10Pct]
+        decide +kernel
+      · have h4 : ymd 2026 1 1 ≤ d := Int.not_lt.mp h5
+        simp [h1, h2, h4, h5, Verdict.map, Rate.toRat, rate16Pct]
+        decide +kernel
+
+/-- Domestic non-resident dividend WHT rate (`Art. 224(4)(b)`, preserves D5), read from `nonresidentDividendRateOn`:
     - a distribution before `2025-01-01` answers `beforeCoverage 2025-01-01`: no dated text before then is stored
-    - interim statements of 2024 regularized from 2025 (`OUG 156/2024 Art. LXV(5)`): `8%`
-    - 2025, 2025 interim (`Legea 141/2025 Art. VII(2)`), & pre-cutoff 2026 modified FY: `10%`
-    - 2026-01-01 calendar FY & first day of modified FY starting in 2026 (`Art. VII(1)(h)`): `16%`. -/
+    - interim statements are read on 1 January of their year (`OUG 156/2024 Art. LXV(5)`: 2024;
+      `Legea 141/2025 Art. VII(2)`: 2025); interim statements before 2024 are out of scope
+    - other distributions are read on the distribution day, except that a modified fiscal year begun before 2026
+      keeps the rate of 2025 until the first day of the modified fiscal year that begins in 2026 (`Art. VII(1)(h)`). -/
 def dividendDomesticRate (dt : DividendTiming) : Verdict Rat :=
   if dt.distributionDay < ymd 2025 1 1 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
@@ -492,25 +524,35 @@ def dividendDomesticRate (dt : DividendTiming) : Verdict Rat :=
     | none => .blocked (.missing [fkDividendTransitionalRule])
     | some y =>
         if y < 2024 then .blocked (.outOfScope 22401)
-        else if y == 2024 then .value rate8Pct
-        else if y == 2025 then .value rate10Pct
-        else .value rate16Pct
+        else nonresidentDividendRateOn (ymd y 1 1)
   else
     let d2026 := ymd 2026 1 1
     if !dt.payerFY.isModified then
-      if dt.distributionDay < d2026 then .value rate10Pct
-      else .value rate16Pct
+      nonresidentDividendRateOn dt.distributionDay
     else
       if dt.payerFY.startYear ≥ 2026 then
-        .value rate16Pct
+        nonresidentDividendRateOn (max dt.distributionDay d2026)
       else
         match dt.firstDayOfModifiedFYStarting2026 with
         | some cutoff =>
-            if dt.distributionDay < cutoff then .value rate10Pct
-            else .value rate16Pct
+            if dt.distributionDay < cutoff then nonresidentDividendRateOn (min dt.distributionDay (d2026 - 1))
+            else nonresidentDividendRateOn (max dt.distributionDay d2026)
         | none =>
-            if dt.distributionDay < d2026 then .value rate10Pct
+            if dt.distributionDay < d2026 then nonresidentDividendRateOn dt.distributionDay
             else .blocked (.missing [fkDividendTransitionalRule])
+
+/-- Every dividend rate `dividendDomesticRate` answers is one of the three steps of the schedule. -/
+theorem dividendDomesticRate_value (dt : DividendTiming) (r : Rat) (h : dividendDomesticRate dt = .value r) :
+    r = (8 : Rat) / 100 ∨ r = rate10Pct ∨ r = rate16Pct := by
+  have step : ∀ d r, nonresidentDividendRateOn d = .value r → r = (8 : Rat) / 100 ∨ r = rate10Pct ∨ r = rate16Pct := by
+    intro d r h
+    rw [nonresidentDividendRateOn_eq] at h
+    repeat' split at h
+    all_goals (cases h <;> simp)
+  unfold dividendDomesticRate at h
+  dsimp only at h
+  repeat' split at h
+  all_goals first | exact step _ _ h | cases h
 
 /-!
 ## 5. Exact Shareholding Legs, EU Directives, & Specific `Art. 229(1)` Exemptions

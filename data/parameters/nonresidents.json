@@ -1,0 +1,49 @@
+{
+  "module": "Nonresidents",
+  "parameters": [
+    {
+      "name": "nonresidentDividendTaxRate",
+      "title": {
+        "en": "Withholding tax rate of art. 224 alin. (4) lit. b) on dividends paid to a nonresident, by the day of distribution, or 1 January of the year of the interim statements they are distributed on",
+        "ro": "Cota impozitului reținut la sursă potrivit art. 224 alin. (4) lit. b) pe dividendele plătite unui nerezident, după data distribuirii sau 1 ianuarie a anului situațiilor financiare interimare pe baza cărora se distribuie"
+      },
+      "unit": "percent",
+      "steps": [
+        {
+          "from": "2024-01-01",
+          "value": "8",
+          "act": "OUG nr. 156/2024",
+          "provision": "art. LXV alin. (5)",
+          "evidence": [
+            {"file": "law_texts/oug_156_2024.json", "quote": "2024/anului fiscal modificat care începe în anul 2024, cota de impozit pe dividende este de 8%"}
+          ],
+          "note": {
+            "en": "Only dividends distributed on interim statements of 2024 reach this rate. Dividends distributed before 1 January 2025 are before coverage.",
+            "ro": "Numai dividendele distribuite pe baza situațiilor financiare interimare din 2024 primesc această cotă. Dividendele distribuite înainte de 1 ianuarie 2025 sunt înainte de acoperire."
+          }
+        },
+        {
+          "from": "2025-01-01",
+          "value": "10",
+          "act": "OUG nr. 156/2024",
+          "provision": "art. LXIV pct. 15, art. LXV alin. (4), art. 224 alin. (4) lit. b); Legea nr. 141/2025 art. VII alin. (2)",
+          "evidence": [
+            {"file": "law_texts/oug_156_2024.json", "quote": "b) 10% pentru veniturile din dividende prevăzute la art. 223 alin. (1) lit. a);"},
+            {"file": "law_texts/oug_156_2024.json", "quote": "Prevederile art. LXIV pct. 1, 9 şi 15 se aplică veniturilor din dividende distribuite după data de 1 ianuarie 2025"},
+            {"file": "law_texts/legea_141_2025.json", "quote": "2025/anului fiscal modificat care începe în anul 2025, cota de impozit pe dividende este de 10%"}
+          ]
+        },
+        {
+          "from": "2026-01-01",
+          "value": "16",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. II pct. 41, art. VII alin. (1) lit. h), art. 224 alin. (4) lit. b)",
+          "evidence": [
+            {"file": "fiscal_code_official.json", "quote": "b) 16% pentru veniturile din dividende prevăzute la art. 223 alin. (1) lit. a)"},
+            {"file": "law_texts/legea_141_2025.json", "quote": "prevederile art. II pct. 41 se aplică veniturilor din dividende distribuite începând cu data de 1 ianuarie 2026, respectiv începând cu prima zi a anului fiscal modificat care începe în anul 2026"}
+          ]
+        }
+      ]
+    }
+  ]
+}
