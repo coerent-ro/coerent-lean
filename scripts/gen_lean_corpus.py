@@ -233,7 +233,7 @@ def main() -> None:
         "open RoFiscal.Corpus",
         "",
         f"/-- Snapshot date: {data['snapshot_date']} (source: {data['source']}). -/",
-        "def snapshotDay : Day := ymd 2026 12 10",
+        "def snapshotDay : Day := ymd {} {} {}".format(*map(int, data["snapshot_date"].split("-"))),
         "",
         f"/-- Raw HTML SHA-256 ({data['raw_sha256']}) as GMP Nat literal. -/",
         f"def rawHtmlSha256 : Nat := {raw_sha_nat}",

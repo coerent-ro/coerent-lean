@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import unicodedata
+import xml.etree.ElementTree as ET
 import urllib.error
 import urllib.request
 from fractions import Fraction
@@ -320,6 +321,7 @@ def check_manifest_spans() -> dict[str, Any]:
 
 
 HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+BNR_YEAR_END_FEED_RE = re.compile(r"^bnr_\d{4}_annual_eur_xml$")
 LEAN_IDENT_ASSIGN_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_']*)\s*:=")
 LEAN_NAT_LITERAL_RE = re.compile(r"^(?:0[xX][0-9a-fA-F]+|[0-9]+)$")
 LEAN_YMD_RE = re.compile(r"^ymd\s+(\d+)\s+(\d+)\s+(\d+)$")
@@ -859,8 +861,25 @@ def parse_batch_a_provenance_lean(
     return act_records, fx_records, parse_errors
 
 
+def _bnr_year_end_eur_rate(source: Any) -> dict[str, Any] | None:
+    """The last business day and its euro rate in a stored BNR annual XML, in the fields of a feed record."""
+    if not isinstance(source, dict) or not source.get("raw_path"):
+        return None
+    raw = _resolve_batch_a_raw_path(source["raw_path"])
+    if not raw.is_file():
+        return None
+    ns = {"b": "http://www.bnr.ro/xsd"}
+    cubes = ET.fromstring(raw.read_bytes()).findall(".//b:Body/b:Cube", ns)
+    if not cubes:
+        return None
+    rate = next((r.text.strip() for r in cubes[-1].findall("b:Rate", ns) if r.attrib.get("currency") == "EUR" and r.text), "")
+    if not rate:
+        return None
+    return {"last_business_day": cubes[-1].attrib.get("date"), "rate_str": rate, "ron4": int(Fraction(rate) * 10000)}
+
+
 def check_batch_a_provenance(provenance_lean_path: Path | None = None) -> dict[str, Any]:
-    """Verify Batch A acts (14), official FX feeds (3), raw/extract SHA-256 digests, verified rates, and structural Lean pins."""
+    """Verify Batch A acts (14), official FX feeds (two ECB, one BNR per stored year end), raw/extract SHA-256 digests, verified rates, and structural Lean pins."""
     prov_path = provenance_lean_path if provenance_lean_path is not None else BATCH_A_PROVENANCE_LEAN
     errors: list[dict[str, Any]] = []
     raw_dir_resolved = BATCH_A_RAW_DIR.resolve()
@@ -1043,14 +1062,13 @@ def check_batch_a_provenance(provenance_lean_path: Path | None = None) -> dict[s
                 "key_extract_sha256": expected_key_sha,
             }
 
-    # 2. Verify data/processed/fx_official_feeds.json (3 raw feeds + text digests + verified rates)
+    # 2. Verify data/processed/fx_official_feeds.json (the ECB feeds and every stored BNR year-end feed:
+    #    raw files, text digests and the rate each record states)
     fx_feeds_checked = 0
     fx_raw_ok = 0
     fx_text_ok = 0
-    fx_rates_verified: dict[str, bool] = {
-        "ecb_2018_01_18_eq_4_6480": False,
-        "bnr_2025_12_31_eq_5_0985": False,
-    }
+    fx_rates_verified: dict[str, bool] = {"ecb_2018_01_18_eq_4_6480": False}
+    bnr_feed_ids: list[str] = []
     if not FX_OFFICIAL_FEEDS_JSON.is_file():
         errors.append({"scope": "fx_official_feeds", "reason": "missing_file", "path": str(FX_OFFICIAL_FEEDS_JSON)})
     else:
@@ -1062,7 +1080,9 @@ def check_batch_a_provenance(provenance_lean_path: Path | None = None) -> dict[s
 
         feeds = fx_doc.get("feeds") if isinstance(fx_doc.get("feeds"), dict) else {}
         ecb_entry = feeds.get("ecb_2018_01_18_ron_eur") if isinstance(feeds.get("ecb_2018_01_18_ron_eur"), dict) else {}
-        bnr_entry = feeds.get("bnr_2025_annual_eur_xml") if isinstance(feeds.get("bnr_2025_annual_eur_xml"), dict) else {}
+        bnr_feed_ids = sorted(fid for fid, entry in feeds.items() if BNR_YEAR_END_FEED_RE.match(fid) and isinstance(entry, dict))
+        if "bnr_2025_annual_eur_xml" not in bnr_feed_ids:
+            errors.append({"scope": "fx_official_feeds", "feed_id": "bnr_2025_annual_eur_xml", "reason": "missing_feed"})
         ecb_sources = ecb_entry.get("sources") if isinstance(ecb_entry.get("sources"), dict) else {}
 
         feed_items: list[tuple[str, Any, Any, Any]] = [
@@ -1073,7 +1093,10 @@ def check_batch_a_provenance(provenance_lean_path: Path | None = None) -> dict[s
                 ecb_entry.get("ron4"),
                 ecb_entry.get("observation_date"),
             ),
-            ("bnr_2025_annual_eur_xml", bnr_entry.get("source"), bnr_entry.get("ron4"), bnr_entry.get("last_business_day")),
+        ]
+        feed_items += [
+            (fid, feeds[fid].get("source"), feeds[fid].get("ron4"), feeds[fid].get("last_business_day"))
+            for fid in bnr_feed_ids
         ]
 
         for feed_id, meta, rate_ron4, rate_date_str in feed_items:
@@ -1170,13 +1193,7 @@ def check_batch_a_provenance(provenance_lean_path: Path | None = None) -> dict[s
             and str(ecb_entry.get("rate_str", "")).strip() == "4.6480"
             and ecb_entry.get("ron4") == 46480
         )
-        bnr_rate_ok = (
-            bnr_entry.get("last_business_day") == "2025-12-31"
-            and str(bnr_entry.get("rate_str", "")).strip() == "5.0985"
-            and bnr_entry.get("ron4") == 50985
-        )
         fx_rates_verified["ecb_2018_01_18_eq_4_6480"] = ecb_rate_ok
-        fx_rates_verified["bnr_2025_12_31_eq_5_0985"] = bnr_rate_ok
         if not ecb_rate_ok:
             errors.append(
                 {
@@ -1191,22 +1208,27 @@ def check_batch_a_provenance(provenance_lean_path: Path | None = None) -> dict[s
                     },
                 }
             )
-        if not bnr_rate_ok:
-            errors.append(
-                {
-                    "scope": "fx_official_feeds",
-                    "reason": "verified_rate_mismatch",
-                    "feed": "bnr_2025_annual_eur_xml",
-                    "expected": {"last_business_day": "2025-12-31", "rate_str": "5.0985", "ron4": 50985},
-                    "actual": {
-                        "last_business_day": bnr_entry.get("last_business_day"),
-                        "rate_str": bnr_entry.get("rate_str"),
-                        "ron4": bnr_entry.get("ron4"),
-                    },
-                }
-            )
+        for fid in bnr_feed_ids:
+            entry = feeds[fid]
+            stated = {
+                "last_business_day": entry.get("last_business_day"),
+                "rate_str": str(entry.get("rate_str", "")).strip(),
+                "ron4": entry.get("ron4"),
+            }
+            in_file = _bnr_year_end_eur_rate(entry.get("source"))
+            fx_rates_verified[f"{fid}_eq_stored_xml"] = in_file is not None and stated == in_file
+            if stated != in_file:
+                errors.append(
+                    {
+                        "scope": "fx_official_feeds",
+                        "reason": "verified_rate_mismatch",
+                        "feed": fid,
+                        "expected": in_file,
+                        "actual": stated,
+                    }
+                )
 
-    # 3. Structurally parse and bind EVERY record inside `batchAActPins` (14) and `fxOfficialFeedPins` (3)
+    # 3. Structurally parse and bind EVERY record inside `batchAActPins` (14) and `fxOfficialFeedPins` (one per feed)
     lean_exists = prov_path.is_file()
     lean_missing_digests: list[dict[str, str]] = []
     lean_matched_count = 0
@@ -1533,21 +1555,23 @@ def check_batch_a_provenance(provenance_lean_path: Path | None = None) -> dict[s
             if rec_ok:
                 lean_fx_records_verified += 1
 
+    fx_feeds_expected = 2 + len(bnr_feed_ids)
+    digests_expected = 2 * (14 + fx_feeds_expected)
     passed = (
         acts_checked == 14
         and acts_raw_ok == 14
         and acts_extract_ok == 14
-        and fx_feeds_checked == 3
-        and fx_raw_ok == 3
-        and fx_text_ok == 3
+        and fx_feeds_checked == fx_feeds_expected
+        and fx_raw_ok == fx_feeds_expected
+        and fx_text_ok == fx_feeds_expected
         and all(fx_rates_verified.values())
         and lean_exists
         and lean_act_records_parsed == 14
         and lean_act_records_verified == 14
-        and lean_fx_records_parsed == 3
-        and lean_fx_records_verified == 3
-        and len(expected_lean_digests) == 34
-        and lean_matched_count == 34
+        and lean_fx_records_parsed == fx_feeds_expected
+        and lean_fx_records_verified == fx_feeds_expected
+        and len(expected_lean_digests) == digests_expected
+        and lean_matched_count == digests_expected
         and len(lean_missing_digests) == 0
         and len(errors) == 0
     )
@@ -1557,7 +1581,7 @@ def check_batch_a_provenance(provenance_lean_path: Path | None = None) -> dict[s
         "acts_checked": acts_checked,
         "acts_raw_sha256_ok": acts_raw_ok,
         "acts_key_extract_sha256_ok": acts_extract_ok,
-        "fx_feeds_expected": 3,
+        "fx_feeds_expected": fx_feeds_expected,
         "fx_feeds_checked": fx_feeds_checked,
         "fx_raw_sha256_ok": fx_raw_ok,
         "fx_text_sha256_ok": fx_text_ok,
@@ -1568,10 +1592,10 @@ def check_batch_a_provenance(provenance_lean_path: Path | None = None) -> dict[s
         "lean_act_records_expected": 14,
         "lean_act_records_parsed": lean_act_records_parsed,
         "lean_act_records_verified": lean_act_records_verified,
-        "lean_fx_records_expected": 3,
+        "lean_fx_records_expected": fx_feeds_expected,
         "lean_fx_records_parsed": lean_fx_records_parsed,
         "lean_fx_records_verified": lean_fx_records_verified,
-        "lean_digests_expected": 34,
+        "lean_digests_expected": digests_expected,
         "lean_digests_checked": len(expected_lean_digests),
         "lean_digests_matched": lean_matched_count,
         "lean_missing_digests": lean_missing_digests,
