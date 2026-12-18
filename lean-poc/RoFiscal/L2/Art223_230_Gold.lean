@@ -173,19 +173,16 @@ def categoryHasNetOption (cat : Art223Cap1Category) (ben : NonResidentBeneficiar
   | _, _ => false
 
 /-- Financial statements on which the dividend distribution is based (`OUG 156/2024 Art. LXV(5)`,
-    `Legea 141/2025 Art. VII(2)`). Years refer to the start of a modified fiscal year. -/
+    `Legea 141/2025 Art. VII(2)`). The year of interim statements is the year the (modified) fiscal year starts;
+    `TitleVI_Gold.dividendDomesticRate` reads `nonresidentDividendTaxRate` on 1 January of that year. -/
 inductive DividendStatementsBasis where
   | annualStatements
-  | interimStatements2024
-  | interimStatements2025
-  | interimStatements2026
+  | interimStatements (year : Nat)
 deriving DecidableEq, Repr
 
 def DividendStatementsBasis.interimYear : DividendStatementsBasis → Option Nat
   | .annualStatements => none
-  | .interimStatements2024 => some 2024
-  | .interimStatements2025 => some 2025
-  | .interimStatements2026 => some 2026
+  | .interimStatements y => some y
 
 /-- Distribution facts that fix the `Art. 224(4)(b)` rate. The payer's fiscal year starts on the first day
     of `payerFiscalYearStartMonth` (`1` = calendar year, otherwise a modified year under `Art. 16(5)`). -/
@@ -217,10 +214,12 @@ inductive DividendTaxPoint where
   | taxedAtFiscalYearEnd (rate : Rat) (nextFiscalYearStart : Day)
   | needsDistributionFacts
   | invalidDistributionFacts
+  | blocked (b : Blocker)  -- the dividend rate is before coverage or waits for an act
 deriving DecidableEq, Repr
 
 /-- `Art. 224(4)(b)`: the dividend rate follows the distribution date and statements, not the payment date.
-    `Art. 224(5)`: a dividend still unpaid when the payer's fiscal year closes was already taxable then. -/
+    `Art. 224(5)`: a dividend still unpaid when the payer's fiscal year closes was already taxable then.
+    A rate before coverage or waiting for an act keeps its blocker. -/
 def dividendTaxPoint (cat : Art223Cap1Category) (dist : Option DividendDistribution)
     (paymentDay : Day) : DividendTaxPoint :=
   if cat != .dividendsLitA then .taxedOnPayment none
@@ -231,8 +230,10 @@ def dividendTaxPoint (cat : Art223Cap1Category) (dist : Option DividendDistribut
         match dividendTimingOf d with
         | none => .invalidDistributionFacts
         | some timing =>
-            match validateDividendTimingForPayment timing paymentDay, dividendDomesticRate timing with
-            | .value _, .value r =>
+            match dividendDomesticRate timing, validateDividendTimingForPayment timing paymentDay with
+            | .blocked (.beforeCoverage d), _ => .blocked (.beforeCoverage d)
+            | .blocked (.pendingAct p d), _ => .blocked (.pendingAct p d)
+            | .value r, .value _ =>
                 if timing.payerFY.endDayExcl ≤ paymentDay then
                   .taxedAtFiscalYearEnd r timing.payerFY.endDayExcl
                 else .taxedOnPayment (some r)
@@ -596,7 +597,6 @@ inductive Art224WhtStatus where
   | needsDividendDistributionFacts
   | invalidDividendDistributionFacts
   | incompatibleCategoryFacts
-  | outsideSupportedYears
   | needsTransparentPeConfirmation
   | needsAntiAbuseOrEoiCheck
   | needsIndividualEuOrDttResidency
@@ -643,8 +643,8 @@ deriving DecidableEq, Repr
     interest (`(3)`), apply the domestic rates (`50%` anti-abuse, `16%` general, `10%` EU/DTT individuals,
     dividends by distribution date `(4)`), refer dividends unpaid at fiscal year-end to `(5)`, compute exact
     standard or grossed-up WHT converted to RON at payment-day BNR rate, classify final vs regularizable tax (`(9)`), and compute D100 deadlines (incl. Dec 21 rule). -/
-def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WhtFacts) : Art224WhtResult :=
-  let noRes (st : Art224WhtStatus) (ag : Art224LiableAgent := .unresolved) (tr : Option Bool := none) :
+def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WhtFacts) : Verdict Art224WhtResult :=
+  let empty (st : Art224WhtStatus) (ag : Art224LiableAgent := .unresolved) (tr : Option Bool := none) :
       Art224WhtResult := {
     status := st
     liableWithholdingAgent := ag
@@ -659,13 +659,14 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WhtFacts) : Art224W
     d100NominalDueDay := none
     d100AdjustedDueDay := none
   }
+  let noRes (st : Art224WhtStatus) (ag : Art224LiableAgent := .unresolved) (tr : Option Bool := none) :
+      Verdict Art224WhtResult := .value (empty st ag tr)
+  if f.paymentYear < firstSupportedWhtYear then .blocked (.beforeCoverage (ymd firstSupportedWhtYear 1 1)) else
   match nominalDue25 f.paymentYear f.paymentMonth false with
   | none => noRes .invalidPaymentMonthOrExchangeRate
   | some (dueY, dueM, nomDay) =>
       if f.bnrExchangeRateFourDecimals == 0 then
         noRes .invalidPaymentMonthOrExchangeRate
-      else if f.paymentYear < firstSupportedWhtYear then
-        noRes .outsideSupportedYears
       else if !categoryAdmitsBeneficiary f.category f.beneficiary ||
               (f.payerArrangement == .romanianPeOfNonresidentPayerHgPct7_2 && categoryRequiresResidentPayer f.category) ||
               (f.paymentEvent == .negativeInterestHgPct8 && f.category != .interestLitBC) then
@@ -704,9 +705,10 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WhtFacts) : Art224W
                 match dividendTaxPoint f.category f.dividendDistribution monthEnd with
                 | .needsDistributionFacts => noRes .needsDividendDistributionFacts agent
                 | .invalidDistributionFacts => noRes .invalidDividendDistributionFacts agent
+                | .blocked b => .blocked b
                 | .taxedAtFiscalYearEnd r nextFY =>
                     let (y, m, _) := civilYmdOfDay nextFY
-                    { noRes .dividendTaxedAtFiscalYearEndArt224_5 agent with
+                    .value { empty .dividendTaxedAtFiscalYearEndArt224_5 agent with
                       appliedDomesticRatePct := some (r * (100 : Rat))
                       d100NominalDueDay := some (ymd y m 25)
                       d100AdjustedDueDay := adjustedDue25 y.toNat m }
@@ -728,7 +730,7 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WhtFacts) : Art224W
                         match adj with
                         | some _ => .calculated
                         | none => .calculatedNominalOnlyOutsideCalendarRange
-                      {
+                      .value {
                         status := st
                         liableWithholdingAgent := agent
                         withholdingTriggered := some true
@@ -763,7 +765,6 @@ inductive Art224BankInterestStatus where
   | withholdingDueMonthlyD100
   | withholdingDueNominalOnlyOutsideCalendarRange
   | noWithholdingTriggerYet
-  | outsideSupportedYears
   | needsAntiAbuseOrEoiCheck
   | needsIndividualEuOrDttResidency
   | invalidTriggerMonthOrTreatyRate
@@ -799,7 +800,7 @@ deriving DecidableEq, Repr
     deposit/instrument), or capitalized interest credit/redemption/conversion into a loan or capital (`(8)`),
     enforcing 50% anti-abuse precedence over DTT, and binding monthly D100 & payment to the 25th of the
     following month (incl. Dec 21 rule). -/
-def evalArt224BankAndCapitalizedInterestWht (f : Art224BankInterestFacts) : Art224BankInterestResult :=
+def evalArt224BankAndCapitalizedInterestWht (f : Art224BankInterestFacts) : Verdict Art224BankInterestResult :=
   let isRenew : Bool := f.trigger == .depositOrInstrumentRenewalArt224_7
   let noRes (st : Art224BankInterestStatus) (tr : Option Bool := none) : Art224BankInterestResult := {
     status := st
@@ -811,13 +812,13 @@ def evalArt224BankAndCapitalizedInterestWht (f : Art224BankInterestFacts) : Art2
     d100NominalDueDay := none
     d100AdjustedDueDay := none
   }
+  if f.eventYear < firstSupportedWhtYear then .blocked (.beforeCoverage (ymd firstSupportedWhtYear 1 1)) else
+  .value <|
   match nominalDue25 f.eventYear f.eventMonth false with
   | none => noRes .invalidTriggerMonthOrTreatyRate
   | some (dueY, dueM, nomDay) =>
       if f.validTreatyRatePct.any (fun p => !validPct p) then
         noRes .invalidTriggerMonthOrTreatyRate
-      else if f.eventYear < firstSupportedWhtYear then
-        noRes .outsideSupportedYears
       else if f.trigger == .accruedNotYetCreditedOrConverted then
         noRes .noWithholdingTriggerYet (some false)
       else
@@ -1035,7 +1036,6 @@ inductive Art230CoordinationStatus where
   | needsDividendDistributionFacts
   | invalidDividendDistributionFacts
   | incompatibleCategoryFacts
-  | outsideSupportedYears
   | invalidRates
 deriving DecidableEq, Repr
 
@@ -1101,9 +1101,9 @@ def euLawMaySetRate (cat : Art223Cap1Category) (ben : NonResidentBeneficiaryKind
     anti-abuse precedence; validate certificate form, `Art. 230(2)` 60-calendar-day start-of-year grace
     period, EU beneficial-owner declaration, `Art. 230(2^1)` electronic certified-copy custodian, and
     `Art. 230(4)` excess WHT refund under CPF. -/
-def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Art230CoordinationResult :=
+def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Verdict Art230CoordinationResult :=
   let cust := custodianForElectronicContext f.electronicFilingContext
-  let noRes (st : Art230CoordinationStatus) (domOpt : Option Rat := none) : Art230CoordinationResult := {
+  let noRes (st : Art230CoordinationStatus) (domOpt : Option Rat := none) : Verdict Art230CoordinationResult := .value {
     status := st
     effectiveRatePct := none
     domesticRatePct := domOpt
@@ -1113,16 +1113,16 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Art230Co
     requiredOriginalCustodianArt230_2_1 := cust
     cpfRefundProcedureAppliesArt230_4 := none
   }
-  if f.dttRatePct.any (fun p => !validPct p) || f.euDirectiveRatePct.any (fun p => !validPct p) then
+  if f.paymentDay < ymd firstSupportedWhtYear 1 1 then .blocked (.beforeCoverage (ymd firstSupportedWhtYear 1 1))
+  else if f.dttRatePct.any (fun p => !validPct p) || f.euDirectiveRatePct.any (fun p => !validPct p) then
     noRes .invalidRates
-  else if f.paymentDay < ymd firstSupportedWhtYear 1 1 then
-    noRes .outsideSupportedYears
   else if !categoryAdmitsBeneficiary f.category f.beneficiary then
     noRes .incompatibleCategoryFacts
   else
   match dividendTaxPoint f.category f.dividendDistribution f.paymentDay with
   | .needsDistributionFacts => noRes .needsDividendDistributionFacts
   | .invalidDistributionFacts => noRes .invalidDividendDistributionFacts
+  | .blocked b => .blocked b
   | .taxedAtFiscalYearEnd r _ => noRes .dividendTaxedAtFiscalYearEndArt224_5 (some (r * (100 : Rat)))
   | .taxedOnPayment dividendRate =>
     let antiAbuseUnknown : Bool :=
@@ -1145,7 +1145,7 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Art230Co
           if is50 then
             let tax50 : Rat := (f.grossAmountBani : Rat) * domR
             let refund : Rat := ratSubNonneg (f.whtAlreadyWithheldBani : Rat) tax50
-            {
+            .value {
               status := .domestic50PctAntiAbuseOverridesTreatyArt224_4_c
               effectiveRatePct := some domPct
               domesticRatePct := some domPct
@@ -1171,7 +1171,7 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Art230Co
             else if !certValidAtPayment && !certValidLate then
               let taxDom : Rat := (f.grossAmountBani : Rat) * domR
               let refund : Rat := ratSubNonneg (f.whtAlreadyWithheldBani : Rat) taxDom
-              {
+              .value {
                 status := .domesticFallbackMissingCertOrBeneficialOwnerDecl
                 effectiveRatePct := some domPct
                 domesticRatePct := some domPct
@@ -1210,7 +1210,7 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Art230Co
                 if certValidLate then .lateCertReassessmentAndRefundArt230_2_4
                 else if inGrace60 then .priorYearCertValidWithin60DayGraceArt230_2
                 else .treatyOrEuRateAppliedAtPayment
-              {
+              .value {
                 status := st
                 effectiveRatePct := some (effR * (100 : Rat))
                 domesticRatePct := some domPct
@@ -1241,7 +1241,6 @@ inductive Art230BrokerResidenceStatus where
   | noBrokerWithholdingDttResidenceProvedArt230_5_d
   | brokerDefinitiveLossNoWhtStillReports
   | needsDttResidenceProofStatus
-  | outsideSupportedYears
   | invalidTransferMonth
 deriving DecidableEq, Repr
 
@@ -1282,7 +1281,7 @@ deriving DecidableEq, Repr
     month, end-of-February annual statement `(e)` leap-year & CPF Art. 75 adjusted, mandatory annual D205 `(f)`),
     plus `Art. 230(3)` `> 183`-day arrival questionnaire trigger and `Art. 230(6)-(9)` delegated form routing. -/
 def evalArt230BrokerResidenceAndTemplates
-    (f : Art230BrokerResidenceFacts) : Art230BrokerResidenceResult :=
+    (f : Art230BrokerResidenceFacts) : Verdict Art230BrokerResidenceResult :=
   let gainInt : Int := (f.saleProceedsBani : Int) - (f.weightedAvgFiscalValueBani : Int)
   let arrivalReq : Bool := f.stayDaysInRomania12Months > 183
   let delegatedNorm : Bool := f.delegatedFormRequested != .noneDelegatedFormRequested
@@ -1303,11 +1302,11 @@ def evalArt230BrokerResidenceAndTemplates
       arrivalQuestionnaireRequiredArt230_3 := arrivalReq
       delegatedTemplateGovernedByNormsArt230_6_9 := delegatedNorm
     }
+  if f.transferYear < firstSupportedWhtYear then .blocked (.beforeCoverage (ymd firstSupportedWhtYear 1 1)) else
+  .value <|
   match nominalDue25 f.transferYear f.transferMonth false with
   | none => noDeadline .invalidTransferMonth
   | some (dueY, dueM, nomDay) =>
-      if f.transferYear < firstSupportedWhtYear then noDeadline .outsideSupportedYears
-      else
       match f.provesDttStateResidence with
       | none => {
           status := .needsDttResidenceProofStatus
@@ -1415,12 +1414,13 @@ theorem art224_4_c_50pct_antiabuse_precedence (f : Art223_230_Gold.Art230Coordin
     (hday : ¬ f.paymentDay < ymd firstSupportedWhtYear 1 1)
     (hr1 : f.dttRatePct.any (fun p => !validPct p) = false)
     (hr2 : f.euDirectiveRatePct.any (fun p => !validPct p) = false) :
-    (evalArt230TreatyEuRateCertAndRefund f).status = .domestic50PctAntiAbuseOverridesTreatyArt224_4_c ∧
-    (evalArt230TreatyEuRateCertAndRefund f).effectiveRatePct = some (50 : Rat) := by
+    Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund f) =
+      .value .domestic50PctAntiAbuseOverridesTreatyArt224_4_c ∧
+    Core.Verdict.map (·.effectiveRatePct) (evalArt230TreatyEuRateCertAndRefund f) = .value (some (50 : Rat)) := by
   have hdiv : f.category ≠ .dividendsLitA := by intro h; simp [h, isArt224_4_cEligible50Pct] at helig
   have hdir : f.category ≠ .foreignCorpDirectorLitJ := by intro h; simp [h, isArt224_4_cEligible50Pct] at helig
   simp [evalArt230TreatyEuRateCertAndRefund, categoryAdmitsBeneficiary, dividendTaxPoint, domesticArt224RateRat,
-    helig, hnoeoi, hart, hday, hr1, hr2, hdiv, hdir]
+    helig, hnoeoi, hart, hday, hr1, hr2, hdiv, hdir, Core.Verdict.map]
   decide +kernel
 
 /-- Universal `Art. 230(4)` refund conservation: when `reassessed ≤ withheld`, `reassessed + refund = withheld`. -/
@@ -1468,25 +1468,25 @@ theorem art223_230_core_examples :
     Core.Verdict.map (·.obligatedParty) eFid = .value .fiduciaryForNonresidentSettlorArt223_3 ∧
     Core.Verdict.map (·.status) eArt4 = .value .routedForeignPayerArtistOrAthleteArt223_4 ∧
     Core.Verdict.map (·.taxRegime) eArt4 = .value .titleIVIndividualIncomeTax ∧
-    eGrossUp.grossBaseCurrencyExactMinor = some (1000000 : Rat) ∧
-    eGrossUp.whtRonExactBani = some (500000 : Rat) ∧
-    eGrossUp.isFinalTaxArt224_9 = some true ∧
-    eGrossUp.d100AdjustedDueDay = some (ymd 2025 12 19) ∧
-    eTransPe.status = .noWithholdingNonresidentPeInTransparentEntityArt224_2 ∧
-    eBank.renewalTreatedAsNewDepositArt224_7 = true ∧
-    eBank.whtExactBani = some (100000 : Rat) ∧
-    eBank.d100AdjustedDueDay = some (ymd 2025 12 19) ∧
+    Core.Verdict.map (·.grossBaseCurrencyExactMinor) eGrossUp = .value (some (1000000 : Rat)) ∧
+    Core.Verdict.map (·.whtRonExactBani) eGrossUp = .value (some (500000 : Rat)) ∧
+    Core.Verdict.map (·.isFinalTaxArt224_9) eGrossUp = .value (some true) ∧
+    Core.Verdict.map (·.d100AdjustedDueDay) eGrossUp = .value (some (ymd 2025 12 19)) ∧
+    Core.Verdict.map (·.status) eTransPe = .value (.noWithholdingNonresidentPeInTransparentEntityArt224_2) ∧
+    Core.Verdict.map (·.renewalTreatedAsNewDepositArt224_7) eBank = .value (true) ∧
+    Core.Verdict.map (·.whtExactBani) eBank = .value (some (100000 : Rat)) ∧
+    Core.Verdict.map (·.d100AdjustedDueDay) eBank = .value (some (ymd 2025 12 19)) ∧
     e225.status = .netRegularizationSettledArt225_2 ∧
     e225.titleIICit16ExactBani = some (640000 : Rat) ∧
     e225.excessWhtRefundableExactBani = some (360000 : Rat) ∧
-    e230Grace.status = .priorYearCertValidWithin60DayGraceArt230_2 ∧
-    e230Grace.effectiveRatePct = some 0 ∧
-    e230Grace.gracePeriod60DaysAppliedArt230_2 = true ∧
-    e230Brk.art97_8_1WhtRatePct = some 6 ∧
-    e230Brk.whtDueExactBani = some (300000 : Rat) ∧
-    e230Brk.arrivalQuestionnaireRequiredArt230_3 = true ∧
-    e230Brk.whtD100AdjustedDueDay = some (ymd 2026 12 21) ∧
-    e230Brk.brokerFebStatementAdjustedDayArt230_5_e = some (ymd 2027 3 1) := by
+    Core.Verdict.map (·.status) e230Grace = .value (.priorYearCertValidWithin60DayGraceArt230_2) ∧
+    Core.Verdict.map (·.effectiveRatePct) e230Grace = .value (some 0) ∧
+    Core.Verdict.map (·.gracePeriod60DaysAppliedArt230_2) e230Grace = .value (true) ∧
+    Core.Verdict.map (·.art97_8_1WhtRatePct) e230Brk = .value (some 6) ∧
+    Core.Verdict.map (·.whtDueExactBani) e230Brk = .value (some (300000 : Rat)) ∧
+    Core.Verdict.map (·.arrivalQuestionnaireRequiredArt230_3) e230Brk = .value (true) ∧
+    Core.Verdict.map (·.whtD100AdjustedDueDay) e230Brk = .value (some (ymd 2026 12 21)) ∧
+    Core.Verdict.map (·.brokerFebStatementAdjustedDayArt230_5_e) e230Brk = .value (some (ymd 2027 3 1)) := by
   decide +kernel
 
 /-- `Legea 141/2025 Art. VII(1)(h), (2)` and `OUG 156/2024 Art. LXV(5)`: the dividend rate follows the
@@ -1495,47 +1495,47 @@ theorem dividend_rate_follows_distribution :
     let pay (y m : Nat) (d : DividendDistribution) := evalArt224WithholdingRatesGrossUpAndPayerDuty
       ⟨.dividendsLitA, .legalPerson, .standardRomanianPayerArt224_1, none, .fundsAvailableExtinguishingContract, y, m,
         1000000, 10000, some d, false, none, none, none, true⟩
-    (pay 2025 11 ⟨ymd 2025 11 10, .annualStatements, 1⟩).appliedDomesticRatePct = some 10 ∧
-    (pay 2026 11 ⟨ymd 2026 11 10, .annualStatements, 1⟩).appliedDomesticRatePct = some 16 ∧
-    (pay 2026 3 ⟨ymd 2026 3 10, .interimStatements2025, 1⟩).appliedDomesticRatePct = some 10 ∧
-    (pay 2025 3 ⟨ymd 2025 3 10, .interimStatements2024, 1⟩).appliedDomesticRatePct = some 8 ∧
+    Core.Verdict.map (·.appliedDomesticRatePct) (pay 2025 11 ⟨ymd 2025 11 10, .annualStatements, 1⟩) = .value (some 10) ∧
+    Core.Verdict.map (·.appliedDomesticRatePct) (pay 2026 11 ⟨ymd 2026 11 10, .annualStatements, 1⟩) = .value (some 16) ∧
+    Core.Verdict.map (·.appliedDomesticRatePct) (pay 2026 3 ⟨ymd 2026 3 10, .interimStatements 2025, 1⟩) = .value (some 10) ∧
+    Core.Verdict.map (·.appliedDomesticRatePct) (pay 2025 3 ⟨ymd 2025 3 10, .interimStatements 2024, 1⟩) = .value (some 8) ∧
     -- Modified fiscal year from 1 July: the 16% rate starts on 2026-07-01.
-    (pay 2026 6 ⟨ymd 2026 6 30, .annualStatements, 7⟩).appliedDomesticRatePct = some 10 ∧
-    (pay 2026 7 ⟨ymd 2026 7 1, .annualStatements, 7⟩).appliedDomesticRatePct = some 16 ∧
+    Core.Verdict.map (·.appliedDomesticRatePct) (pay 2026 6 ⟨ymd 2026 6 30, .annualStatements, 7⟩) = .value (some 10) ∧
+    Core.Verdict.map (·.appliedDomesticRatePct) (pay 2026 7 ⟨ymd 2026 7 1, .annualStatements, 7⟩) = .value (some 16) ∧
     -- Distributed in December 2025 and paid in March 2026: 10%, due 25 January 2026 (a Sunday), no amount settled here.
-    (pay 2026 3 ⟨ymd 2025 12 20, .annualStatements, 1⟩).status = .dividendTaxedAtFiscalYearEndArt224_5 ∧
-    (pay 2026 3 ⟨ymd 2025 12 20, .annualStatements, 1⟩).appliedDomesticRatePct = some 10 ∧
-    (pay 2026 3 ⟨ymd 2025 12 20, .annualStatements, 1⟩).whtRonExactBani = none ∧
-    (pay 2026 3 ⟨ymd 2025 12 20, .annualStatements, 1⟩).d100AdjustedDueDay = some (ymd 2026 1 26) ∧
+    Core.Verdict.map (·.status) (pay 2026 3 ⟨ymd 2025 12 20, .annualStatements, 1⟩) = .value (.dividendTaxedAtFiscalYearEndArt224_5) ∧
+    Core.Verdict.map (·.appliedDomesticRatePct) (pay 2026 3 ⟨ymd 2025 12 20, .annualStatements, 1⟩) = .value (some 10) ∧
+    Core.Verdict.map (·.whtRonExactBani) (pay 2026 3 ⟨ymd 2025 12 20, .annualStatements, 1⟩) = .value (none) ∧
+    Core.Verdict.map (·.d100AdjustedDueDay) (pay 2026 3 ⟨ymd 2025 12 20, .annualStatements, 1⟩) = .value (some (ymd 2026 1 26)) ∧
     -- Payment before distribution, and interim statements of a later year, are contradictory.
-    (pay 2026 3 ⟨ymd 2026 4 1, .annualStatements, 1⟩).status = .invalidDividendDistributionFacts ∧
-    (pay 2025 11 ⟨ymd 2025 11 10, .interimStatements2026, 1⟩).status = .invalidDividendDistributionFacts ∧
+    Core.Verdict.map (·.status) (pay 2026 3 ⟨ymd 2026 4 1, .annualStatements, 1⟩) = .value (.invalidDividendDistributionFacts) ∧
+    Core.Verdict.map (·.status) (pay 2025 11 ⟨ymd 2025 11 10, .interimStatements 2026, 1⟩) = .value (.invalidDividendDistributionFacts) ∧
     -- Chapter I offers no net option for dividends, whatever eligibility is claimed.
-    (pay 2026 11 ⟨ymd 2026 11 10, .annualStatements, 1⟩).isFinalTaxArt224_9 = some true := by
+    Core.Verdict.map (·.isFinalTaxArt224_9) (pay 2026 11 ⟨ymd 2026 11 10, .annualStatements, 1⟩) = .value (some true) := by
   decide +kernel
 
 /-- `Legea 239/2025 Art. XII pct. 12`: broker rates are `1%`/`3%` for 2025 transfers and `3%`/`6%` from 2026. -/
 theorem broker_rate_follows_transfer_year :
     let sale (y held : Nat) := evalArt230BrokerResidenceAndTemplates
       ⟨y, 6, true, some false, 15000000, 10000000, held, 100, .noneDelegatedFormRequested⟩
-    (sale 2025 365).art97_8_1WhtRatePct = some 1 ∧
-    (sale 2025 364).art97_8_1WhtRatePct = some 3 ∧
-    (sale 2026 365).art97_8_1WhtRatePct = some 3 ∧
-    (sale 2026 364).art97_8_1WhtRatePct = some 6 ∧
-    (sale 2024 364).status = .outsideSupportedYears ∧
-    (sale 2033 364).status = .brokerWithholdsNominalOnlyOutsideCalendarRange := by
+    Core.Verdict.map (·.art97_8_1WhtRatePct) (sale 2025 365) = .value (some 1) ∧
+    Core.Verdict.map (·.art97_8_1WhtRatePct) (sale 2025 364) = .value (some 3) ∧
+    Core.Verdict.map (·.art97_8_1WhtRatePct) (sale 2026 365) = .value (some 3) ∧
+    Core.Verdict.map (·.art97_8_1WhtRatePct) (sale 2026 364) = .value (some 6) ∧
+    sale 2024 364 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    Core.Verdict.map (·.status) (sale 2033 364) = .value (.brokerWithholdsNominalOnlyOutsideCalendarRange) := by
   decide +kernel
 
 /-- Without a presented certificate no treaty or EU rate is granted (`Art. 230(2)`), in the 60-day window or outside it. -/
 theorem art230_2_no_relief_without_certificate (f : Art230CoordinationFacts)
     (h : f.certificateForm = .missingOrUnverified) :
-    (evalArt230TreatyEuRateCertAndRefund f).effectiveRatePct = none ∨
-    (evalArt230TreatyEuRateCertAndRefund f).effectiveRatePct =
-      (evalArt230TreatyEuRateCertAndRefund f).domesticRatePct := by
-  generalize hr : evalArt230TreatyEuRateCertAndRefund f = r
+    ∀ r, evalArt230TreatyEuRateCertAndRefund f = .value r →
+      r.effectiveRatePct = none ∨ r.effectiveRatePct = r.domesticRatePct := by
+  intro r hr
   unfold evalArt230TreatyEuRateCertAndRefund at hr
   simp [h, certificateFormFitsContext] at hr
   repeat' split at hr
+  all_goals (try simp at hr)
   all_goals subst hr; simp
 
 /-- Unknown evidence is reported as missing, and contradictory facts are rejected, across the four articles. -/
@@ -1552,29 +1552,29 @@ theorem missing_evidence_is_never_resolved_by_default :
       ⟨.cap1LiquidationOrCapReductionLitO, .legalPerson, some true, none, none, none, none, none, none, none,
         some 10000000, some 2000000, some 50000000, some false, none⟩
     -- Art. 230(2), (4): fractional treaty rate, 60-day window, limitation period and EU facts.
-    (evalArt230TreatyEuRateCertAndRefund interest).effectiveRatePct = some (5 / 2) ∧
-    (evalArt230TreatyEuRateCertAndRefund inGrace).status = .priorYearCertValidWithin60DayGraceArt230_2 ∧
-    (evalArt230TreatyEuRateCertAndRefund { inGrace with paymentDay := ymd 2026 3 1 }).status =
-      .priorYearCertValidWithin60DayGraceArt230_2 ∧
-    (evalArt230TreatyEuRateCertAndRefund { inGrace with paymentDay := ymd 2026 3 2 }).effectiveRatePct = some 16 ∧
-    (evalArt230TreatyEuRateCertAndRefund { inGrace with certificateForm := .missingOrUnverified }).effectiveRatePct = some 16 ∧
-    (evalArt230TreatyEuRateCertAndRefund { interest with presentedLateAfterPayment := true }).status =
-      .needsPrescriptionCheckArt230_2 ∧
-    (evalArt230TreatyEuRateCertAndRefund { interest with dttRatePct := none }).status = .needsTreatyRateArt230_1 ∧
-    (evalArt230TreatyEuRateCertAndRefund inEu).status = .needsEuRateOrBeneficialOwnerDeclaration ∧
-    (evalArt230TreatyEuRateCertAndRefund { inEu with euDirectiveRatePct := some 0 }).status =
-      .needsEuRateOrBeneficialOwnerDeclaration ∧
-    (evalArt230TreatyEuRateCertAndRefund { inEu with euBeneficialOwnerDeclarationComplete := some false }).effectiveRatePct =
-      some (5 / 2) ∧
+    Core.Verdict.map (·.effectiveRatePct) (evalArt230TreatyEuRateCertAndRefund interest) = .value (some (5 / 2)) ∧
+    Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund inGrace) = .value (.priorYearCertValidWithin60DayGraceArt230_2) ∧
+    Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund { inGrace with paymentDay := ymd 2026 3 1 }) =
+      .value (.priorYearCertValidWithin60DayGraceArt230_2) ∧
+    Core.Verdict.map (·.effectiveRatePct) (evalArt230TreatyEuRateCertAndRefund { inGrace with paymentDay := ymd 2026 3 2 }) = .value (some 16) ∧
+    Core.Verdict.map (·.effectiveRatePct) (evalArt230TreatyEuRateCertAndRefund { inGrace with certificateForm := .missingOrUnverified }) = .value (some 16) ∧
+    Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund { interest with presentedLateAfterPayment := true }) =
+      .value (.needsPrescriptionCheckArt230_2) ∧
+    Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund { interest with dttRatePct := none }) = .value (.needsTreatyRateArt230_1) ∧
+    Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund inEu) = .value (.needsEuRateOrBeneficialOwnerDeclaration) ∧
+    Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund { inEu with euDirectiveRatePct := some 0 }) =
+      .value (.needsEuRateOrBeneficialOwnerDeclaration) ∧
+    Core.Verdict.map (·.effectiveRatePct) (evalArt230TreatyEuRateCertAndRefund { inEu with euBeneficialOwnerDeclarationComplete := some false }) =
+      .value (some (5 / 2)) ∧
     -- Art. 230(2^1): an electronic original stands, a certified copy needs the electronic filing.
-    (evalArt230TreatyEuRateCertAndRefund { interest with
-      certificateForm := .foreignElectronicOnlineOriginal, electronicFilingContext := .withholdingIncomeAtSource }).status =
-      .treatyOrEuRateAppliedAtPayment ∧
-    (evalArt230TreatyEuRateCertAndRefund { interest with
-      certificateForm := .anafElectronicCertifiedCopyWithRoTranslationAndCustodianNote }).status =
-      .invalidElectronicCopyCustodianOrTranslationArt230_2_1 ∧
-    (evalArt230TreatyEuRateCertAndRefund { interest with
-      category := .foreignCorpDirectorLitJ, beneficiary := .individual }).status = .incompatibleCategoryFacts ∧
+    Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund { interest with
+      certificateForm := .foreignElectronicOnlineOriginal, electronicFilingContext := .withholdingIncomeAtSource }) =
+      .value (.treatyOrEuRateAppliedAtPayment) ∧
+    Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund { interest with
+      certificateForm := .anafElectronicCertifiedCopyWithRoTranslationAndCustodianNote }) =
+      .value (.invalidElectronicCopyCustodianOrTranslationArt230_2_1) ∧
+    Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund { interest with
+      category := .foreignCorpDirectorLitJ, beneficiary := .individual }) = .value (.incompatibleCategoryFacts) ∧
     -- Art. 225 and HG 1/2016 pct. 12.
     (evalArt225EuEeaCorporateInterestAndNetOption corporate).excessWhtRefundableExactBani = some 610000 ∧
     (evalArt225EuEeaCorporateInterestAndNetOption { corporate with withinPrescriptionPeriodHgPct12 := none }).status =

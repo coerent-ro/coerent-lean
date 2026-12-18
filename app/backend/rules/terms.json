@@ -158759,11 +158759,6 @@
     "Nu a avut loc încă înregistrarea, rascumpararea, reînnoirea sau transformarea",
     "plain"
   ],
-  "RoFiscal.L2.Art223_230_Gold.Art224BankInterestStatus.outsideSupportedYears": [
-    "Earlier than 2025, the first year whose rates are covered",
-    "Anterior anului 2025, primul an ale cărui cote sunt acoperite",
-    "plain"
-  ],
   "RoFiscal.L2.Art223_230_Gold.Art224BankInterestStatus.withholdingDueMonthlyD100": [
     "Interest WHT triggered; declare and pay monthly via D100 (Art. 224(6)-(8))",
     "Reținere impozit dobânzi declansata; declarare și plată lunară prin D100",
@@ -159057,11 +159052,6 @@
   "RoFiscal.L2.Art223_230_Gold.Art224WhtStatus.noWithholdingNonresidentPeInTransparentEntityArt224_2": [
     "No source withholding: transparent-entity activity creates a Romanian PE (Art. 224(2))",
     "Fără reținere la sursă: activitatea din asocierea transparentă generează sediu permanent în România",
-    "plain"
-  ],
-  "RoFiscal.L2.Art223_230_Gold.Art224WhtStatus.outsideSupportedYears": [
-    "Earlier than 2025, the first year whose rates are covered",
-    "Anterior anului 2025, primul an ale cărui cote sunt acoperite",
     "plain"
   ],
   "RoFiscal.L2.Art223_230_Gold.Art225Facts.coveredByChapterVInterestDirective": [
@@ -159394,11 +159384,6 @@
     "Dovada rezidenta convenție: intermediarul nu reține impozit (Art. 230 alin. 5 lit. d). Câștigul poate rămâne impozabil în România dacă permite convenția, de exemplu pentru titluri ale societăților bogate în imobile. Intermediarul păstrează certificatul, informează în februarie și depune D205",
     "plain"
   ],
-  "RoFiscal.L2.Art223_230_Gold.Art230BrokerResidenceStatus.outsideSupportedYears": [
-    "Earlier than 2025, the first year whose rates are covered",
-    "Anterior anului 2025, primul an ale cărui cote sunt acoperite",
-    "plain"
-  ],
   "RoFiscal.L2.Art223_230_Gold.Art230CertificateForm.anafElectronicCertifiedCopyWithRoTranslationAndCustodianNote": [
     "Certified copy with Romanian translation and custodian mention filed electronically to ANAF",
     "Copie conforma cu originalul, traducere autorizată și mențiune custode depusă electronic la ANAF",
@@ -159634,11 +159619,6 @@
     "Furnizează cota din convenție pentru acest venit (Art. 230 alin. 1)",
     "plain"
   ],
-  "RoFiscal.L2.Art223_230_Gold.Art230CoordinationStatus.outsideSupportedYears": [
-    "Earlier than 2025, the first year whose rates are covered",
-    "Anterior anului 2025, primul an ale cărui cote sunt acoperite",
-    "plain"
-  ],
   "RoFiscal.L2.Art223_230_Gold.Art230CoordinationStatus.priorYearCertValidWithin60DayGraceArt230_2": [
     "Prior-year certificate valid within first 60 calendar days of following year (Art. 230(2))",
     "Certificatul din anul anterior este valabil în primele 60 de zile calendaristice ale anului următor",
@@ -159744,19 +159724,14 @@
     "Situații financiare anuale",
     "plain"
   ],
-  "RoFiscal.L2.Art223_230_Gold.DividendStatementsBasis.interimStatements2024": [
-    "Interim statements drawn up in fiscal year 2024",
-    "Situații financiare interimare întocmite în anul fiscal 2024",
+  "RoFiscal.L2.Art223_230_Gold.DividendStatementsBasis.interimStatements": [
+    "Interim financial statements",
+    "Situații financiare interimare",
     "plain"
   ],
-  "RoFiscal.L2.Art223_230_Gold.DividendStatementsBasis.interimStatements2025": [
-    "Interim statements drawn up in fiscal year 2025",
-    "Situații financiare interimare întocmite în anul fiscal 2025",
-    "plain"
-  ],
-  "RoFiscal.L2.Art223_230_Gold.DividendStatementsBasis.interimStatements2026": [
-    "Interim statements drawn up in fiscal year 2026",
-    "Situații financiare interimare întocmite în anul fiscal 2026",
+  "RoFiscal.L2.Art223_230_Gold.DividendStatementsBasis.interimStatements.year": [
+    "Year the fiscal year of the interim statements starts",
+    "Anul în care începe anul fiscal al situațiilor interimare",
     "plain"
   ],
   "RoFiscal.L2.Art223_230_Gold.NonResidentBeneficiaryKind.individual": [
