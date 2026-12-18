@@ -295,7 +295,7 @@ private def mkArt41Err (st : Art41SystemOutcome) : Art41SystemSettlementResult :
     pullback, first modified-FY `1/12`/`2/12` stubs under `41(15)`, annual payment settlement (`41(16)/(17)`
     and ordinary), quarterly exit tax aggregation into a distinct account (`41(17^1)`), and state vs
     local budget revenue allocation (`41(18)-(19)`). -/
-def evalArt41SystemSettlementBudgetAndModifiedStub (f : Art41SystemSettlementFacts) : Art41SystemSettlementResult :=
+private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41SystemSettlementResult :=
   let badNeg : Bool :=
     (match f.agriculturalRevenuesLei with | some v => decide (v < 0) | none => false) ||
     (match f.totalRevenuesLei with | some v => decide (v < 0) | none => false) ||
@@ -697,6 +697,16 @@ def evalArt41SystemSettlementBudgetAndModifiedStub (f : Art41SystemSettlementFac
                     , budgetDestination := dest
                     , excludedFromAnnualD101Art42_5 := .notApplicable }
 
+/-- The first day the stored profit tax law covers: the first stored profit tax rate. -/
+def art41CoveredFrom : Day := Parameters.Profit.standardProfitTaxRate.earliest.first
+
+/-- `Art. 41`: the advances, settlement, exit tax and budget share of a tax year that starts before
+    `art41CoveredFrom` are before coverage, whatever the other facts say. Every other case is
+    `art41SettlementOutcome`. -/
+def evalArt41SystemSettlementBudgetAndModifiedStub (f : Art41SystemSettlementFacts) : Verdict Art41SystemSettlementResult :=
+  if ymd f.taxYear 1 1 < art41CoveredFrom then .blocked (.beforeCoverage art41CoveredFrom)
+  else .value (art41SettlementOutcome f)
+
 /-!
 ## 4. Reorganization Advance-Payment Bases (`Arts. 41(12), (13), (14)`)
 -/
@@ -757,7 +767,7 @@ private def mkReorgErr (st : Art41ReorgOutcome) : Art41ReorgAdvanceResult :=
     cross-border mergers (excluding foreign transferors), surviving transferor adjustment under
     `(13)(b)/(12)(e)`, and fallback to accounting-profit advances (`41(7)/(10)`) when all relevant
     Romanian transferors incurred a prior-year fiscal loss. -/
-def evalArt41ReorganizationAdvanceBases (f : Art41ReorgAdvanceFacts) : Art41ReorgAdvanceResult :=
+private def art41ReorgOutcome (f : Art41ReorgAdvanceFacts) : Art41ReorgAdvanceResult :=
   let badNeg : Bool :=
     (match f.recipientOrAbsorbingPriorYearCitLei with | some v => decide (v < 0) | none => false) ||
     (match f.romanianTransferorsPriorYearCitLei with | some v => decide (v < 0) | none => false) ||
@@ -881,6 +891,14 @@ def evalArt41ReorganizationAdvanceBases (f : Art41ReorgAdvanceFacts) : Art41Reor
             | some roTrCit => mkOk roTrCit none .notApplicable .yes
             | none => mkReorgErr .needsEvidence
         | none => mkReorgErr .needsEvidence
+
+/-- `Art. 41(12)-(14)`: the advance base after a reorganization in a tax year that starts before
+    `art41CoveredFrom` is before coverage, whatever the other facts say. Every other case is `art41ReorgOutcome`. -/
+def evalArt41ReorganizationAdvanceBases (f : Art41ReorgAdvanceFacts) : Verdict Art41ReorgAdvanceResult :=
+  match f.taxYear with
+  | some y => if ymd y 1 1 < art41CoveredFrom then .blocked (.beforeCoverage art41CoveredFrom)
+              else .value (art41ReorgOutcome f)
+  | none => .value (art41ReorgOutcome f)
 
 /-!
 ## 5. Annual D101 Deadlines, D107 Beneficiary Return, D177 Redirection & Art. 40^3 Exclusion (`Arts. 42(1)-(5)`)
@@ -1639,7 +1657,7 @@ theorem art41_14_a_foreign_transferor_cit_excluded
     (absCit forCit : Rat) (q : Nat)
     (hAbs : ¬ (absCit < 0)) (hFor : ¬ (forCit < 0))
     (hQ1 : ¬ (q < 1)) (hQ4 : ¬ (q > 4)) :
-    let r := evalArt41ReorganizationAdvanceBases {
+    let r := art41ReorgOutcome {
       reorgKind := .crossBorderRoAbsorbsForeignOnlyArt41_14_a
       effectiveQuarter := some q
       recipientOrAbsorbingPriorYearCitLei := some absCit
@@ -1652,12 +1670,12 @@ theorem art41_14_a_foreign_transferor_cit_excluded
     }
     r.adjustedPriorYearBaseLei = .determined absCit ∧
     r.foreignTransferorCitExcludedArt41_14 = .yes := by
-  simp [evalArt41ReorganizationAdvanceBases, hAbs, hFor, hQ1, hQ4]
+  simp [art41ReorgOutcome, hAbs, hFor, hQ1, hQ4]
 
 /-- Concrete kernel-checked regressions across all 5 evaluators + all 7 review findings. -/
 theorem art41_46_concrete_regressions :
     -- 1. Art. 41(8)+(9)+(11): eligible ordinary elector, 2026 Q4 advance (500k - 100k + 40k) * 1.05 / 4 = 115,500; Q4 due 2026-12-21
-    let advQ4 := evalArt41SystemSettlementBudgetAndModifiedStub {
+    let advQ4 := art41SettlementOutcome {
       checkKind := .indexedAdvancesIfrsExemptAndStubArt41_8_9_11_15
       taxYear := 2026
       taxpayerCategory := some .ordinaryCompany
@@ -1719,7 +1737,7 @@ theorem art41_46_concrete_regressions :
     }
     -- 3. Finding 2 & 3 & 4 & 5: Elect7 -> 2026-08-03; Advance7Q2 -> 2027-01-25; Advance7Q4 -> 2027-06-25;
     --    Q1 2026 profit 90,000 -> 14,400; AdvBank4 -> 0 due 2027-06-25; Bank25 -> 2026-03-25; MergeQ1 -> base 140k, qAdv notApplicable!
-    let elect7 := evalArt41SystemSettlementBudgetAndModifiedStub {
+    let elect7 := art41SettlementOutcome {
       checkKind := .systemAndTriggersArt41_1To6, taxYear := 2026
       taxpayerCategory := some .ordinaryCompany, electedAnnualSystem := some true
       inSecondMandatoryAnnualYearArt41_3 := some false, inLiquidationExclusionWindow := some false
@@ -1734,7 +1752,7 @@ theorem art41_46_concrete_regressions :
       quarterlyExitTaxItemsLei := [], isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := none
       runsRatifiedEuOrIntlLoanProjectArt41_19 := none, projectCompletionFiscalYearArt41_19 := none
     }
-    let adv7Q2 := evalArt41SystemSettlementBudgetAndModifiedStub {
+    let adv7Q2 := art41SettlementOutcome {
       checkKind := .indexedAdvancesIfrsExemptAndStubArt41_8_9_11_15, taxYear := 2026
       taxpayerCategory := some .ordinaryCompany, electedAnnualSystem := some true
       inSecondMandatoryAnnualYearArt41_3 := some false, inLiquidationExclusionWindow := some false
@@ -1749,7 +1767,7 @@ theorem art41_46_concrete_regressions :
       quarterlyExitTaxItemsLei := [], isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := none
       runsRatifiedEuOrIntlLoanProjectArt41_19 := none, projectCompletionFiscalYearArt41_19 := none
     }
-    let adv7Q4 := evalArt41SystemSettlementBudgetAndModifiedStub {
+    let adv7Q4 := art41SettlementOutcome {
       checkKind := .indexedAdvancesIfrsExemptAndStubArt41_8_9_11_15, taxYear := 2026
       taxpayerCategory := some .ordinaryCompany, electedAnnualSystem := some true
       inSecondMandatoryAnnualYearArt41_3 := some false, inLiquidationExclusionWindow := some false
@@ -1764,7 +1782,7 @@ theorem art41_46_concrete_regressions :
       quarterlyExitTaxItemsLei := [], isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := none
       runsRatifiedEuOrIntlLoanProjectArt41_19 := none, projectCompletionFiscalYearArt41_19 := none
     }
-    let advQ1Profit := evalArt41SystemSettlementBudgetAndModifiedStub {
+    let advQ1Profit := art41SettlementOutcome {
       checkKind := .indexedAdvancesIfrsExemptAndStubArt41_8_9_11_15, taxYear := 2026
       taxpayerCategory := some .ordinaryCompany, electedAnnualSystem := some true
       inSecondMandatoryAnnualYearArt41_3 := some false, inLiquidationExclusionWindow := some false
@@ -1779,7 +1797,7 @@ theorem art41_46_concrete_regressions :
       quarterlyExitTaxItemsLei := [], isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := none
       runsRatifiedEuOrIntlLoanProjectArt41_19 := none, projectCompletionFiscalYearArt41_19 := none
     }
-    let advBank4 := evalArt41SystemSettlementBudgetAndModifiedStub {
+    let advBank4 := art41SettlementOutcome {
       checkKind := .indexedAdvancesIfrsExemptAndStubArt41_8_9_11_15, taxYear := 2025
       taxpayerCategory := some .creditInstitutionArt41_4, electedAnnualSystem := none
       inSecondMandatoryAnnualYearArt41_3 := none, inLiquidationExclusionWindow := some false
@@ -1793,7 +1811,7 @@ theorem art41_46_concrete_regressions :
       quarterlyExitTaxItemsLei := [], isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := none
       runsRatifiedEuOrIntlLoanProjectArt41_19 := none, projectCompletionFiscalYearArt41_19 := none
     }
-    let mergeQ1 := evalArt41ReorganizationAdvanceBases {
+    let mergeQ1 := art41ReorgOutcome {
       reorgKind := .domesticMergerAbsorptionArt41_12_a, effectiveQuarter := some 1
       recipientOrAbsorbingPriorYearCitLei := some 100000, romanianTransferorsPriorYearCitLei := some 40000
       foreignTransferorsPriorYearCitLei := none, allRelevantRoTransferorsHadPriorLoss := none
@@ -1839,7 +1857,7 @@ theorem art41_46_concrete_regressions :
     }
     -- 6. Final 5 review-fix regressions (EarlyPay0/newco, BornNone/LiqNone/LockMissNone/ChooseNone/BankMod,
     --    D101Both/ClosePrev/D101CloseNext/CloseXmas, First70/FirstBan/ZeroBadOriginOnly/ZeroPriorOnly/NoCapHistorical, LongFy/Interim2016)
-    let earlyPay0 := evalArt41ReorganizationAdvanceBases {
+    let earlyPay0 := art41ReorgOutcome {
       reorgKind := .domesticMergerAbsorptionArt41_12_a, taxYear := some 2026
       effectiveQuarter := some 4, paymentQuarter := some 2
       recipientOrAbsorbingPriorYearCitLei := some 40000, romanianTransferorsPriorYearCitLei := some 100000
@@ -1847,7 +1865,7 @@ theorem art41_46_concrete_regressions :
       transferredAssetLiabilitySharePct := none, transferorContinuesToExistArt41_13_b := none
       cpiIndexAdjustmentPct := some 5
     }
-    let earlyNewco := evalArt41ReorganizationAdvanceBases {
+    let earlyNewco := art41ReorgOutcome {
       reorgKind := .domesticMergerNewcoArt41_12_b, taxYear := some 2026
       effectiveQuarter := some 4, paymentQuarter := some 2
       recipientOrAbsorbingPriorYearCitLei := none, romanianTransferorsPriorYearCitLei := some 100000
@@ -1939,7 +1957,7 @@ theorem art41_46_concrete_regressions :
       payerQualifyingRoLegalFormArt43_4_b_i := none, payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := none
     }
     -- Opus P3 test guards: stub+quarter, newco+secondMandatoryYear, dissolution on continuing modified FY
-    let stubPlusQ := evalArt41SystemSettlementBudgetAndModifiedStub {
+    let stubPlusQ := art41SettlementOutcome {
       checkKind := .indexedAdvancesIfrsExemptAndStubArt41_8_9_11_15, taxYear := 2026
       taxpayerCategory := some .ordinaryCompany, electedAnnualSystem := some true
       inSecondMandatoryAnnualYearArt41_3 := some false, newlyFormedCurrentYearHg41_1 := some false
@@ -1955,7 +1973,7 @@ theorem art41_46_concrete_regressions :
       quarterlyExitTaxItemsLei := [], isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := none
       runsRatifiedEuOrIntlLoanProjectArt41_19 := none, projectCompletionFiscalYearArt41_19 := none
     }
-    let newcoSecondYr := evalArt41SystemSettlementBudgetAndModifiedStub {
+    let newcoSecondYr := art41SettlementOutcome {
       checkKind := .systemAndTriggersArt41_1To6, taxYear := 2026
       taxpayerCategory := some .ordinaryCompany, electedAnnualSystem := some true
       inSecondMandatoryAnnualYearArt41_3 := some true, newlyFormedCurrentYearHg41_1 := some true
@@ -2063,5 +2081,14 @@ theorem art43_dividend_rate_follows_the_stored_schedule :
     (evalArt43DomesticCorporateDividendWht (f (ymd 2026 1 1) (ymd 2026 12 31) (ymd 2026 3 10) (some 2025))).map
       (·.applicableRatePct) = .value (some 10) := by
   decide +kernel
+
+/-- `Art. 41`: a 2024 tax year is before coverage, whatever the other facts say. -/
+theorem art41_tax_year_follows_coverage (f : Art41SystemSettlementFacts) (g : Art41ReorgAdvanceFacts)
+    (hf : f.taxYear = 2024) (hg : g.taxYear = some 2024) :
+    evalArt41SystemSettlementBudgetAndModifiedStub f = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt41ReorganizationAdvanceBases g = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  have hc : art41CoveredFrom = ymd 2025 1 1 := by decide +kernel
+  simp only [evalArt41SystemSettlementBudgetAndModifiedStub, evalArt41ReorganizationAdvanceBases, hf, hg, hc]
+  exact ⟨rfl, rfl⟩
 
 end RoFiscal.L2.Art41_46_Gold
