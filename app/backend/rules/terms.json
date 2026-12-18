@@ -42009,46 +42009,6 @@
     "Anul",
     "plain"
   ],
-  "RoFiscal.L2.Payroll_Gold.sectorCasReductionActive._s": [
-    "Payroll sector",
-    "Sectorul de activitate salarial",
-    "plain"
-  ],
-  "RoFiscal.L2.Payroll_Gold.sectorCasReductionActive.answer": [
-    "Sector CAS reduction applies",
-    "Reducerea CAS pe sector se aplică",
-    "plain"
-  ],
-  "RoFiscal.L2.Payroll_Gold.sectorCasReductionActive.d": [
-    "Payroll date",
-    "Data salarizării",
-    "plain"
-  ],
-  "RoFiscal.L2.Payroll_Gold.sectorCasReductionActive.title": [
-    "Sector CAS reduction under OUG 156/2024",
-    "Reducerea CAS pe sector conform OUG 156/2024",
-    "plain"
-  ],
-  "RoFiscal.L2.Payroll_Gold.sectorPitExemptionActive._s": [
-    "Payroll sector",
-    "Sectorul de activitate salarial",
-    "plain"
-  ],
-  "RoFiscal.L2.Payroll_Gold.sectorPitExemptionActive.answer": [
-    "Sector income tax exemption applies",
-    "Scutirea de impozit pe venit pe sector se aplică",
-    "plain"
-  ],
-  "RoFiscal.L2.Payroll_Gold.sectorPitExemptionActive.d": [
-    "Payroll date",
-    "Data salarizării",
-    "plain"
-  ],
-  "RoFiscal.L2.Payroll_Gold.sectorPitExemptionActive.title": [
-    "Sector income tax exemption under OUG 156/2024",
-    "Scutirea de impozit pe venit pe sector conform OUG 156/2024",
-    "plain"
-  ],
   "RoFiscal.L2.PitSscResidual_Gold.Art123SettlementFacts.advanceWithheldArt68_sup2_Bani": [
     "Advance tax withheld under Art. 68(2)",
     "Impozit anticipat reținut conform art. 68 alin. (2)",
