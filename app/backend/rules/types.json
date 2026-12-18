@@ -1021,7 +1021,7 @@
     "RoFiscal.L2.TitleIX_X_Gold.evalSidecarStandaloneTax": {"args": [["motorcycleTax", "RoFiscal.Core.Verdict[Rat]"]], "out": "RoFiscal.Core.Verdict[Rat]"},
     "RoFiscal.L2.TitleIX_X_Gold.evalTrailerTax470_7": {"args": [["mtmaKg", "Nat"], ["taxYear", "Nat"], ["indexed2026Amount", "Option[Rat]"], ["partOfArt470_6Combination", "Bool"]], "defaults": {"indexed2026Amount": "none", "partOfArt470_6Combination": "false", "taxYear": "2026"}, "out": "RoFiscal.Core.Verdict[Rat]"},
     "RoFiscal.L2.TitleIX_X_Gold.nonDeclarationSurcharge461": {"args": [["lawDay", "RoFiscal.Core.Day"], ["baseTax", "Rat"], ["sixMonthPeriods", "Nat"]], "out": "Rat"},
-    "RoFiscal.L2.TitleIX_X_Gold.reliefMultiplier456": {"args": [["a", "RoFiscal.L2.TitleIX_X_Gold.BuildingRelief456"]], "out": "Rat"},
+    "RoFiscal.L2.TitleIX_X_Gold.reliefMultiplier456": {"args": [["a", "RoFiscal.L2.TitleIX_X_Gold.BuildingRelief456"]], "out": "RoFiscal.Core.Verdict[Rat]"},
     "RoFiscal.L2.TitleIX_X_Gold.reliefMultiplier464": {"args": [["a", "RoFiscal.L2.TitleIX_X_Gold.LandRelief464"]], "out": "Rat"},
     "RoFiscal.L2.TitleIX_X_Gold.singlePaymentThreshold": {"args": [], "out": "Rat"},
     "RoFiscal.L2.TitleIX_X_Gold.vehicleDisabilityMult469": {"args": [["relief", "RoFiscal.L2.TitleIX_X_Gold.VehicleDisabilityRelief"], ["cc", "Nat"]], "out": "Rat"},

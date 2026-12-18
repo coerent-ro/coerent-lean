@@ -660,17 +660,23 @@ def evalDisabilityTaxableMultiplier (baseReduction : Rat) (timingOpt : Option Di
         .value (1 - baseReduction * ((eligibleMonths : Rat) / 12))
 
 /-- Full-year baseline `Art. 456(1), (2^4)–(2^6), (3)` multiplier (for disability reliefs with mid-year
-    `OUG 9/2026` + `OUG 17/2026 Art. XVII` timing, use `evalBuildingReliefMult456`). -/
-def reliefMultiplier456 : BuildingRelief456 → Rat
-  | .none                          => 1
-  | .exemptArt456_1                => 0
-  | .apuseniOrDanubeDeltaDomicile  => 1 / 2
-  | .domicileSevereDisability      => 1 / 2
-  | .domicileAccentuatedDisability => 3 / 4
+    `OUG 9/2026` + `OUG 17/2026 Art. XVII` timing, use `evalBuildingReliefMult456`). A greenhouse relief
+    keeps the blocker of its schedule for a fiscal year the schedule does not cover. -/
+def reliefMultiplier456 : BuildingRelief456 → Verdict Rat
+  | .none                          => .value 1
+  | .exemptArt456_1                => .value 0
+  | .apuseniOrDanubeDeltaDomicile  => .value (1 / 2)
+  | .domicileSevereDisability      => .value (1 / 2)
+  | .domicileAccentuatedDisability => .value (3 / 4)
   | .greenhouseSilo fy             =>
-      match greenhouseBuildingTaxReduction.on (ymd fy 1 1) with
-      | .inForce reduction _ => 1 - reduction.toRat
-      | _ => 1
+      (greenhouseBuildingTaxReduction.eval (ymd fy 1 1)).map fun reduction => 1 - reduction.toRat
+
+/-- A greenhouse relief claimed for 2025 is before coverage instead of a multiplier of 1, and the 2027
+    greenhouse is fully exempt. -/
+theorem reliefMultiplier456_keeps_greenhouse_coverage :
+    reliefMultiplier456 (.greenhouseSilo 2025) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    reliefMultiplier456 (.greenhouseSilo 2027) = .value 0 := by
+  decide +kernel
 
 /-- Timing-aware `Art. 456(1), (2^4)–(2^8), (3)` taxable multiplier (`B6` closure):
     requires explicit `disabilityTiming` whenever `relief` is `.domicileSevereDisability` or

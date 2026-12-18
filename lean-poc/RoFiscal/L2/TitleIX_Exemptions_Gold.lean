@@ -1703,11 +1703,14 @@ structure Regularization2026Result where
 deriving DecidableEq, Repr
 
 /-- Evaluate `OUG 9/2026 Art. IX` / `OUG 26/2026 Art. III` 2026 local tax regularization (`DIV-20`):
-    guarded to `fiscalYear == 2026`, checks `coveredByAmendment`, and decomposes overpayment into
+    a year before `firstCoveredTaxYear` is before coverage, a later year than 2026 is outside the acts,
+    then it checks `coveredByAmendment` and decomposes overpayment into
     `offsetToArrearsLei + refundOrCreditLei = overpaymentLei`. -/
 def evalRegularization2026 (fiscalYear : Nat) (coveredByAmendment : Bool)
     (alreadyPaid recalculatedDue arrears : Rat) : Verdict Regularization2026Result :=
-  if fiscalYear != 2026 then
+  if fiscalYear < TitleIX_X_Gold.firstCoveredTaxYear then
+    .blocked (.beforeCoverage (ymd TitleIX_X_Gold.firstCoveredTaxYear 1 1))
+  else if fiscalYear != 2026 then
     .blocked (.outOfScope fiscalYear)
   else if alreadyPaid < 0 || recalculatedDue < 0 || arrears < 0 then
     .blocked (.conflict 9 26)
@@ -1874,10 +1877,12 @@ theorem regularization2026_conservation (fy : Nat) (cov : Bool) (paid due arr : 
   · split at h
     · cases h
     · split at h
-      · injection h with hr; subst hr; decide +kernel
-      · injection h with hr; subst hr
-        dsimp only
-        split <;> grind
+      · cases h
+      · split at h
+        · injection h with hr; subst hr; decide +kernel
+        · injection h with hr; subst hr
+          dsimp only
+          split <;> grind
 
 /-- Universal invariant 11 (`DIV-09`): `evalHP67HistoricalPrivateHealth` rejects EVERY post-`Legea 239/2025`
     fiscal year (`fy ≥ 2026`) as `.blocked (.outOfScope fy)`. -/
@@ -2103,7 +2108,8 @@ theorem reg_div12_to_div20 :
     evalTransition495_2MixedUseDue 2021 true false = some (ymd 2021 3 15) ∧
     evalRegularization2026 2026 true 1000 500 200 =
       .value { overpaymentLei := 500, offsetToArrearsLei := 200, refundOrCreditLei := 300 } ∧
-    evalRegularization2026 2025 true 1000 500 200 = .blocked (.outOfScope 2025) := by
+    evalRegularization2026 2025 true 1000 500 200 = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalRegularization2026 2027 true 1000 500 200 = .blocked (.outOfScope 2027) := by
   decide +kernel
 
 /-- Wave 3 Opus Audit Closure (`BUG-1` & `BUG-2`):
