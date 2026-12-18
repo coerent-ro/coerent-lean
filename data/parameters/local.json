@@ -69,10 +69,13 @@
       "title": {"en": "Highest additional quota a local council may add to the maximum levels of Title IX (art. 489 alin. (2))", "ro": "Cota adițională maximă pe care consiliul local o poate adăuga la nivelurile maxime din titlul IX (art. 489 alin. (2))"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "value": "50", "act": "Legea nr. 227/2015", "provision": "art. 489 alin. (2)",
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "50", "act": "Legea nr. 227/2015", "provision": "art. 489 alin. (2)",
          "evidence": [
-           {"file": "fiscal_code_dated_articles.json", "quote": "Cotele adiționale stabilite conform alin. (1) nu pot fi mai mari de 50% față de nivelurile maxime stabilite în prezentul titlu."}
-         ]},
+           {"file": "fiscal_code_dated_articles.json", "quote": "Cotele adiționale stabilite conform alin. (1) nu pot fi mai mari de 50% față de nivelurile maxime stabilite în prezentul titlu."},
+           {"file": "amendment_events.jsonl", "quote": "(la 24-12-2020, Alineatul (1) din Articolul 489 , Capitolul X , Titlul IX a fost modificat de Punctul 214, Articolul I din LEGEA nr. 296 din 18 decembrie 2020"}
+         ],
+         "note": {"en": "The stored amendment notes of art. 489 before 2025 change only alin. (1), on 24 December 2020, so alin. (2) keeps the wording it had before that day.",
+                  "ro": "Notele de modificare stocate ale art. 489 dinainte de 2025 modifică doar alin. (1), la 24 decembrie 2020, deci alin. (2) păstrează formularea pe care o avea înainte de acea zi."}},
         {"from": "2025-12-18", "value": "100", "act": "Legea nr. 239/2025", "provision": "art. XII pct. 48",
          "evidence": [
            {"file": "fiscal_code_official.json", "quote": "Cotele adiționale stabilite conform alin. (1) pot fi de până la 100% față de nivelurile maxime stabilite în cadrul prezentului titlu."},

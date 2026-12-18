@@ -180,20 +180,25 @@ deriving DecidableEq, Repr
     `Legea 141/2025 Art. VII(1)(c),(2)`, `G05`):
     - Interim distribution in 2025 or 2026 missing `distributingEntityFyStartYear` (`none`) blocks
       with `.blocked (.missing [.historicalText 97 7])` instead of silently assuming `16%`/`10%`.
-    - 2026 interim distribution of a 2025-start modified FY -> `.value 10` (`Legea 141/2025 Art. VII(2)`).
-    - 2025 interim distribution of a 2024-start modified FY -> `.value 8` (`OUG 156/2024 Art. LXV(5)`).
-    - Otherwise the percent of the dated schedule `dividendTaxRate` for the year of distribution, which
-      is before coverage for a year before 2025. -/
+    - An interim distribution in the year after the one in which its fiscal year began takes the dated
+      schedule `interimDividendTaxRate` on 1 January of that first year: the `8%` of
+      `OUG 156/2024 Art. LXV(5)` for 2024 and the `10%` of `Legea 141/2025 Art. VII(2)` for 2025.
+    - Otherwise, and when that schedule holds no rate for the year, the percent of the dated schedule
+      `dividendTaxRate` for the year of distribution, which is before coverage for a year before 2025. -/
 def statutoryDividendRatePctFor (d : DividendDistribution) : Verdict Nat :=
+  let byDistributionYear :=
+    (dividendRateForDistributedYear d.distributedYear).map (fun rate => rate.num * 100 / rate.den)
   if d.isInterimDistribution && d.distributingEntityFyStartYear.isNone &&
       (d.distributedYear == 2025 || d.distributedYear == 2026) then
     .blocked (.missing [.historicalText 97 7])
-  else if d.isInterimDistribution && d.distributingEntityFyStartYear == some 2025 && d.distributedYear == 2026 then
-    .value 10
-  else if d.isInterimDistribution && d.distributingEntityFyStartYear == some 2024 && d.distributedYear == 2025 then
-    .value 8
-  else
-    (dividendRateForDistributedYear d.distributedYear).map (fun rate => rate.num * 100 / rate.den)
+  else match d.isInterimDistribution, d.distributingEntityFyStartYear with
+  | true, some fyStart =>
+      if d.distributedYear == fyStart + 1 then
+        match RoFiscal.Parameters.Income.interimDividendTaxRate.eval (ymd fyStart 1 1) with
+        | .value (some rate) => .value (rate.num * 100 / rate.den)
+        | _ => byDistributionYear
+      else byDistributionYear
+  | _, _ => byDistributionYear
 
 /-- The schedule gives the `10%` of `OUG 156/2024 Art. LXIV pct. 9` for dividends distributed in 2025
     and the `16%` of `Legea 141/2025 Art. II pct. 5` from 1 January 2026, and nothing before 2025. -/
@@ -232,74 +237,104 @@ theorem statutoryDividendRatePctFor_scheduled :
     statutoryDividendRatePctFor { grossBani := 0, distributedYear := 2027 } = .value 16 := by
   decide +kernel
 
+/-- Interim dividends paid in the year after their fiscal year began take the dated interim schedule:
+    8 for a fiscal year that began in 2024, 10 for one that began in 2025, and the rate of the
+    distribution date for one that began in 2026, for which no interim rate is stored. Interim
+    statements of 2023 paid in 2024 stay before coverage. -/
+theorem statutoryDividendRatePctFor_interim :
+    let interim (fy year : Nat) : DividendDistribution :=
+      { grossBani := 0, distributedYear := year, isInterimDistribution := true, distributingEntityFyStartYear := some fy }
+    statutoryDividendRatePctFor (interim 2024 2025) = .value 8 ∧
+    statutoryDividendRatePctFor (interim 2025 2026) = .value 10 ∧
+    statutoryDividendRatePctFor (interim 2026 2027) = .value 16 ∧
+    statutoryDividendRatePctFor (interim 2025 2025) = .value 10 ∧
+    statutoryDividendRatePctFor (interim 2023 2024) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
+
 /-- Dividends distributed in 2024 are before the schedule's coverage. -/
 theorem dividendRateForDistributedYear_before_coverage :
     dividendRateForDistributedYear 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
-/-- Exact dividend withholding tax `Rate` for a resolved `DividendDistribution`. The literal fallback
-    is never reached through `evalD212Gold`: that rule answers a distribution before 2025 without
-    evidence, or an interim one without its fiscal year, before it computes. -/
-def dividendRateForDistribution (d : DividendDistribution) : Rate :=
-  let pct : Nat :=
-    match statutoryDividendRatePctFor d with
-    | .value p => p
-    | _ => if d.distributedYear ≤ 2025 then 10 else 16
-  { num := pct, den := 100, den_pos := by omega }
+/-- Exact dividend withholding tax `Rate` of a `DividendDistribution`: the percent of
+    `statutoryDividendRatePctFor`, with its blocker for a distribution before coverage or an interim one
+    without the fiscal year of its statements. -/
+def dividendRateForDistribution (d : DividendDistribution) : Verdict Rate :=
+  (statutoryDividendRatePctFor d).map fun pct => { num := pct, den := 100, den_pos := by decide }
 
 /-- Exact dividend withholding tax in bani (`Art. 97(7)`, `OUG 156/2024 Art. LXV(5)`,
-    `Legea 141/2025 Art. VII(1)(c),(2)`). -/
-def DividendDistribution.withholdingExactBani (d : DividendDistribution) : Rat :=
+    `Legea 141/2025 Art. VII(1)(c),(2)`): the amount withheld when it is stated, else the rate of
+    `dividendRateForDistribution` with its blocker. -/
+def DividendDistribution.withholdingExactBani (d : DividendDistribution) : Verdict Rat :=
   match d.explicitWithheldBani with
-  | some w => (w : Rat)
-  | none => (dividendRateForDistribution d).exactBani (d.grossBani : Int)
+  | some w => .value (w : Rat)
+  | none => (dividendRateForDistribution d).map fun rate => rate.exactBani (d.grossBani : Int)
 
 /-- Exact net paid dividend entering Bucket B CASS cumulation (`Art. 170(4)(d)`).
     Excludes unpaid dividends and dividends distributed before 2018. -/
-def DividendDistribution.netForCassExactBani (d : DividendDistribution) : Rat :=
+def DividendDistribution.netForCassExactBani (d : DividendDistribution) : Verdict Rat :=
   match d.paidInIncomeYear with
   | some true =>
-      if d.distributedYear < 2018 then 0
-      else ratMaxZero ((d.grossBani : Rat) - d.withholdingExactBani)
-  | _ => 0
+      if d.distributedYear < 2018 then .value 0
+      else d.withholdingExactBani.map fun wh => ratMaxZero ((d.grossBani : Rat) - wh)
+  | _ => .value 0
 
 /-- Net paid dividend using `Art. 66` whole-leu half-down rounded withholding when `explicitWithheldBani = none` (`G04`). -/
-def DividendDistribution.netForCassRoundedArt66Bani (d : DividendDistribution) : Rat :=
+def DividendDistribution.netForCassRoundedArt66Bani (d : DividendDistribution) : Verdict Rat :=
   match d.paidInIncomeYear with
   | some true =>
-      if d.distributedYear < 2018 then 0
+      if d.distributedYear < 2018 then .value 0
       else
-        let wh : Rat :=
+        let wh : Verdict Rat :=
           match d.explicitWithheldBani with
-          | some w => (w : Rat)
-          | none => (roundArt66HalfDownRat ((dividendRateForDistribution d).exactBani (d.grossBani : Int)) : Rat)
-        ratMaxZero ((d.grossBani : Rat) - wh)
-  | _ => 0
+          | some w => .value (w : Rat)
+          | none => (dividendRateForDistribution d).map fun rate =>
+              (roundArt66HalfDownRat (rate.exactBani (d.grossBani : Int)) : Rat)
+        wh.map fun w => ratMaxZero ((d.grossBani : Rat) - w)
+  | _ => .value 0
 
 /-- Net paid dividend using whole-leu half-up rounded withholding when `explicitWithheldBani = none` (`G04`). -/
-def DividendDistribution.netForCassRoundedHalfUpBani (d : DividendDistribution) : Rat :=
+def DividendDistribution.netForCassRoundedHalfUpBani (d : DividendDistribution) : Verdict Rat :=
   match d.paidInIncomeYear with
   | some true =>
-      if d.distributedYear < 2018 then 0
+      if d.distributedYear < 2018 then .value 0
       else
-        let wh : Rat :=
+        let wh : Verdict Rat :=
           match d.explicitWithheldBani with
-          | some w => (w : Rat)
-          | none => (roundHalfUpRat ((dividendRateForDistribution d).exactBani (d.grossBani : Int)) : Rat)
-        ratMaxZero ((d.grossBani : Rat) - wh)
-  | _ => 0
+          | some w => .value (w : Rat)
+          | none => (dividendRateForDistribution d).map fun rate =>
+              (roundHalfUpRat (rate.exactBani (d.grossBani : Int)) : Rat)
+        wh.map fun w => ratMaxZero ((d.grossBani : Rat) - w)
+  | _ => .value 0
 
 /-- Dividend withholding attributable to paid dividends. -/
-def DividendDistribution.withholdingPaidExactBani (d : DividendDistribution) : Rat :=
+def DividendDistribution.withholdingPaidExactBani (d : DividendDistribution) : Verdict Rat :=
   match d.paidInIncomeYear with
   | some true => d.withholdingExactBani
-  | _ => 0
+  | _ => .value 0
 
 /-- Dividend withholding attributable to distributed-but-unpaid dividends (due Jan 25, excluded from CASS). -/
-def DividendDistribution.withholdingUnpaidExactBani (d : DividendDistribution) : Rat :=
+def DividendDistribution.withholdingUnpaidExactBani (d : DividendDistribution) : Verdict Rat :=
   match d.paidInIncomeYear with
   | some false => d.withholdingExactBani
-  | _ => 0
+  | _ => .value 0
+
+/-- The sum over the dividends of an amount each resolves to. A dividend whose amount is blocked adds
+    nothing here: `evalD212GoldAtJanuaryWage` answers that blocker before it calls the core that sums
+    (`hasHistoricalPre2025DividendMissingEvidence`, `hasMissingInterimDividendFy`). -/
+def sumDividendAmounts (amount : DividendDistribution → Verdict Rat) (divs : List DividendDistribution) : Rat :=
+  sumRats (divs.map fun d => match amount d with
+    | .value v => v
+    | _ => 0)
+
+/-- A distribution of 2024 is before the coverage of the dividend rate, so its withholding is too. -/
+theorem withholding_keeps_dividend_coverage :
+    DividendDistribution.withholdingExactBani { grossBani := 1000000, distributedYear := 2024 } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    DividendDistribution.withholdingExactBani { grossBani := 1000000, distributedYear := 2025 } = .value 100000 ∧
+    DividendDistribution.withholdingExactBani
+      { grossBani := 1000000, distributedYear := 2024, explicitWithheldBani := some 50000 } = .value 50000 := by
+  decide +kernel
 
 /-- True iff any dividend has `distributedYear > incomeYear` (chronologically impossible). -/
 def hasFutureDividendDistribution (incomeYear : Nat) (divs : List DividendDistribution) : Bool :=
@@ -650,13 +685,13 @@ def hasDividendRoundingStraddlingThreshold (mw : Nat) (inp : D212GoldInput) : Bo
         (inp.otherSourcesBani : Rat)
     let cExact :=
       if inp.exemptArt154_1_a_or_b then nonDivB
-      else nonDivB + sumRats (inp.dividends.map DividendDistribution.netForCassExactBani)
+      else nonDivB + sumDividendAmounts DividendDistribution.netForCassExactBani inp.dividends
     let cArt66 :=
       if inp.exemptArt154_1_a_or_b then nonDivB
-      else nonDivB + sumRats (inp.dividends.map DividendDistribution.netForCassRoundedArt66Bani)
+      else nonDivB + sumDividendAmounts DividendDistribution.netForCassRoundedArt66Bani inp.dividends
     let cHalfUp :=
       if inp.exemptArt154_1_a_or_b then nonDivB
-      else nonDivB + sumRats (inp.dividends.map DividendDistribution.netForCassRoundedHalfUpBani)
+      else nonDivB + sumDividendAmounts DividendDistribution.netForCassRoundedHalfUpBani inp.dividends
     (computeGoldBucketBCassBase mw cExact != computeGoldBucketBCassBase mw cArt66) ||
     (computeGoldBucketBCassBase mw cExact != computeGoldBucketBCassBase mw cHalfUp) ||
     (isFloorExempt mw inp cExact != isFloorExempt mw inp cArt66) ||
@@ -692,9 +727,9 @@ def evalGoldCore (year : GoldTaxYear) (mw : Nat) (inp : D212GoldInput)
   -- 1. Bucket B: dividends (rate by statutoryDividendRatePctFor!) & c)-h) cumulation
   --    (excluding Art. 93/105, pre-2018, unpaid, Art. 154(1)(h^1) salaried/pensioner exempt IP,
   --     and Art. 154(1)(a),(b) student/youth-exempt non-agricultural Bucket B categories)
-  let divTaxPaid : Rat := sumRats (inp.dividends.map DividendDistribution.withholdingPaidExactBani)
-  let divTaxUnpaid : Rat := sumRats (inp.dividends.map DividendDistribution.withholdingUnpaidExactBani)
-  let divNetPaid : Rat := sumRats (inp.dividends.map DividendDistribution.netForCassExactBani)
+  let divTaxPaid : Rat := sumDividendAmounts DividendDistribution.withholdingPaidExactBani inp.dividends
+  let divTaxUnpaid : Rat := sumDividendAmounts DividendDistribution.withholdingUnpaidExactBani inp.dividends
+  let divNetPaid : Rat := sumDividendAmounts DividendDistribution.netForCassExactBani inp.dividends
   let ipForCass : Nat := ipForCassArt154_1_h1 inp
   let bucketBCumul : Rat :=
     if inp.exemptArt154_1_a_or_b then
@@ -1680,7 +1715,7 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
                  RoFiscal.L2.D212_SpecA.dividendTaxRate, dividendRateForDistribution,
                  statutoryDividendRatePctFor, dividendRateForDistributedYear_2025,
                  Verdict.map, Nat.reduceMul, Nat.reduceDiv,
-                 DividendDistribution.netForCassExactBani, DividendDistribution.withholdingExactBani,
+                 sumDividendAmounts, DividendDistribution.netForCassExactBani, DividendDistribution.withholdingExactBani,
                  Rate.exactBani, Rate.toRat, sumRats, List.map,
                  Bool.false_and, Bool.false_eq_true, Nat.reduceLT, ↓reduceIte, hrmz]
       simp only [Rat.intCast_natCast]
@@ -1699,7 +1734,7 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
                  RoFiscal.L2.D212_SpecA.dividendTaxRate, dividendRateForDistribution,
                  statutoryDividendRatePctFor, dividendRateForDistributedYear_2026,
                  Verdict.map, Nat.reduceMul, Nat.reduceDiv,
-                 DividendDistribution.netForCassExactBani, DividendDistribution.withholdingExactBani,
+                 sumDividendAmounts, DividendDistribution.netForCassExactBani, DividendDistribution.withholdingExactBani,
                  Rate.exactBani, Rate.toRat, sumRats, List.map,
                  Bool.false_and, Bool.false_eq_true, Nat.reduceLT, ↓reduceIte, hrmz]
       simp only [Rat.intCast_natCast]
@@ -2889,10 +2924,10 @@ deriving DecidableEq, Repr
 def dividendBandNeedsEvidence (mw : Nat) (inp : D212GoldInput) (r : D212GoldResult) : Bool :=
   if inp.exemptArt154_1_a_or_b then false
   else
-    let floorDifference := sumRats (inp.dividends.map fun d =>
+    let floorDifference := sumDividendAmounts (fun d =>
       if d.paidInIncomeYear == some true && d.explicitWithheldBani.isNone && 2018 ≤ d.distributedYear then
-        d.withholdingExactBani - (d.withholdingExactBani.floor : Rat)
-      else 0)
+        d.withholdingExactBani.map fun wh => wh - (wh.floor : Rat)
+      else .value 0) inp.dividends
     hasDividendRoundingStraddlingThreshold mw inp ||
     computeGoldBucketBCassBase mw (r.bucketBCumulExactBani + floorDifference) != r.bucketBCassBaseBani
 
@@ -2948,14 +2983,17 @@ def filingVerdict (inp : D212GoldInput) (rentWithheld : Bool) (daysInYear : Nat)
         (.value (evalFiling inp rentWithheld daysInYear days r false)))
 
 /-- The annual return of an income year, with the minimum wage in force on 1 January of that year.
-    The coverage of the year is tested first, then every blocker and question of the return. The
-    disability days are asked last, and only when they can reduce a taxable base. -/
+    The coverage of the year is tested first, then every blocker of the return, the coverage of its dividends
+    included, then more disability days than the year has, then the questions of the return. The disability
+    days are asked last, and only when they can reduce a taxable base. -/
 def evalD212GoldFiling (year : Nat) (givenJanuaryWageBani : Option Nat) (inp : D212GoldInput)
     (rentWithheld : Bool) (daysExempt : Option Nat) : Verdict D212Filing :=
   (januaryMinWageBani year givenJanuaryWageBani).bind fun mw =>
-    if daysExempt.any (calendarDaysInYear year < ·) then .blocked (.conflict 1225 6001)
-    else filingVerdict inp rentWithheld (calendarDaysInYear year) daysExempt
-      (evalD212GoldAtJanuaryWage year mw inp)
+    match evalD212GoldAtJanuaryWage year mw inp with
+    | .blocked b => .blocked b
+    | annual =>
+        if daysExempt.any (calendarDaysInYear year < ·) then .blocked (.conflict 1225 6001)
+        else filingVerdict inp rentWithheld (calendarDaysInYear year) daysExempt annual
 
 /-- `Art. 135^1(3)`: both public rules of the annual return compute with the wage the schedule holds
     on 1 January of the income year, whatever wage the caller gives. A public rule that hands the
@@ -2966,9 +3004,11 @@ theorem d212_rules_read_the_stored_wage (year mw : Nat)
     (rentWithheld : Bool) (daysExempt : Nat) :
     evalD212Gold year given inp = evalD212GoldAtJanuaryWage year mw inp ∧
     evalD212GoldFiling year givenBani inp rentWithheld (some daysExempt) =
-      (if calendarDaysInYear year < daysExempt then .blocked (.conflict 1225 6001)
-       else filingVerdict inp rentWithheld (calendarDaysInYear year) (some daysExempt)
-         (evalD212GoldAtJanuaryWage year mw inp)) := by
+      (match evalD212GoldAtJanuaryWage year mw inp with
+       | .blocked b => .blocked b
+       | annual =>
+           if calendarDaysInYear year < daysExempt then .blocked (.conflict 1225 6001)
+           else filingVerdict inp rentWithheld (calendarDaysInYear year) (some daysExempt) annual) := by
   constructor
   · simp [evalD212Gold, januaryMinWageBani_stored year _ mw hstored, Verdict.bind]
   · simp [evalD212GoldFiling, januaryMinWageBani_stored year _ mw hstored, Verdict.bind]
@@ -2996,9 +3036,10 @@ theorem filing_tests_dividend_coverage_first :
     let dividend2024 : DividendDistribution := { grossBani := 1000000, distributedYear := 2024 }
     let receipts : D212GoldInput := { pfaGrossBani := 4000000, dividends := [dividend2024] }
     evalD212GoldFiling 2025 none receipts false none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalD212GoldFiling 2025 none receipts false (some 366) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalD212Gold 2025 goldMw4050 { receipts with fxLoanInterestBani := some 10000 } =
       .blocked (.beforeCoverage (ymd 2025 1 1)) := by
-  constructor <;> decide +kernel
+  refine ⟨?_, ?_, ?_⟩ <;> decide +kernel
 
 /-- Net rent of 25,000 lei earned in 2027, with 4,050 lei given as the wage: the six wages of
     `Art. 170(2)` are 6 × 4,325 = 25,950 lei of `HG 146/2026`, so no CASS is due. -/

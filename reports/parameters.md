@@ -388,6 +388,18 @@ No value is published from 2027-04-01. / Nicio valoare publicată începând cu 
 | 2025-01-01 | 10 % | OUG nr. 156/2024 | art. LXIV pct. 9, art. LXV alin. (4) | `historical_2025_regimes`, `oug_156_2024` |
 | 2026-01-01 | 16 % | Legea nr. 141/2025 | art. II pct. 5, art. VII alin. (1) lit. c) | `fiscal_code_official`, `legea_141_2025` |
 
+### Tax rate on dividends distributed in the next year from interim statements, by the first day of the year in which the fiscal year of those statements began / Cota impozitului pe dividendele distribuite în anul următor pe baza situațiilor financiare interimare, după prima zi a anului în care a început anul fiscal al acestor situații
+
+`interimDividendTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2024-01-01 | 8 % | OUG nr. 156/2024 | art. LXV alin. (5) | `oug_156_2024` |
+| 2025-01-01 | 10 % | Legea nr. 141/2025 | art. VII alin. (2) | `legea_141_2025` |
+| 2026-01-01 | no value / nicio valoare | Legea nr. 141/2025 | art. VII alin. (2) | `legea_141_2025` |
+
+From 2026-01-01: No stored act sets a separate rate for interim statements of a fiscal year that begins in 2026 or later, so their dividends take the rate of the distribution date. / De la 2026-01-01: Niciun act stocat nu stabilește o cotă separată pentru situațiile interimare ale unui an fiscal care începe în 2026 sau mai târziu, deci dividendele lor au cota de la data distribuirii.
+
 ### Most rooms in personal homes let to tourists whose income is rental income under art. 85, by income year / Numărul maxim de camere din locuințe proprietate personală închiriate turiștilor al căror venit este venit din cedarea folosinței potrivit art. 85, după anul venitului
 
 `touristRoomsRentalMaximum`
@@ -622,8 +634,10 @@ No value is published from 2028-01-01. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| 2025-01-01 | 50 % | Legea nr. 227/2015 | art. 489 alin. (2) | `fiscal_code_dated_articles` |
+| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 50 % | Legea nr. 227/2015 | art. 489 alin. (2) | `fiscal_code_dated_articles`, `amendment_events` |
 | 2025-12-18 | 100 % | Legea nr. 239/2025 | art. XII pct. 48 | `fiscal_code_official`, `amendment_events` |
+
+From 2025-01-01: The stored amendment notes of art. 489 before 2025 change only alin. (1), on 24 December 2020, so alin. (2) keeps the wording it had before that day. / De la 2025-01-01: Notele de modificare stocate ale art. 489 dinainte de 2025 modifică doar alin. (1), la 24 decembrie 2020, deci alin. (2) păstrează formularea pe care o avea înainte de acea zi.
 
 ## Payroll
 

@@ -609,6 +609,9 @@ structure Art67_67s1Input where
   usesRealSystemAccounting : Bool
   activityCarriedOnInRomaniaUnderLaw : Bool
   paymentReceivedFromAbroad : Bool
+  /-- Income of 2025 only: the rooms let to tourists passed five in a fiscal year before the income
+      year, which moves them to the real system of chapter II under `Art. 83(5)` as worded in 2025. -/
+  roomLimitPassedEarlier : Option Bool := none
 deriving DecidableEq, Repr
 
 structure Art67_67s1Result where
@@ -704,6 +707,10 @@ def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art6
       (RoFiscal.Parameters.Income.touristRoomsRentalMaximum.eval (ymd inp.incomeYear 1 1)).bind fun maxRooms =>
       if wordingOf2025 && maxRooms < rooms then
         .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange)
+      else if wordingOf2025 && inp.roomLimitPassedEarlier == some true then
+        .blocked (.outOfScope BlockId.outOfScopeArt83_5RoomLimitPassedEarlier)
+      else if wordingOf2025 && inp.roomLimitPassedEarlier.isNone then
+        .blocked (.missing [factKeyArt83RoomLimitPassedEarlier])
       else
         let aboveRentalMaximum : Bool := !wordingOf2025 && decide (maxRooms < rooms)
         let roSrc : Bool := aboveRentalMaximum && inp.activityCarriedOnInRomaniaUnderLaw
@@ -732,8 +739,9 @@ def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art6
       }
 
 /-- Income of 2025 under the wording of 2025: accommodation services are services of `Art. 67(1)`
-    on the norm route without accounts, three rooms let to tourists are rental income of `Art. 85`, and
-    six rooms are out of scope. A rule that blocks 2025 or reads the limit of 2026 makes this false. -/
+    on the norm route without accounts, three rooms let to tourists are rental income of `Art. 85` when
+    they never passed five before, real-system income of chapter II when they did (`Art. 83(5)`), a
+    question when that is not known, and six rooms are out of scope. A rule that blocks 2025 or reads the limit of 2026 makes this false. -/
 theorem art67_income_of_2025_follows_its_wording :
     let facts (kind : Art67ActivityKind) : Art67_67s1Input := {
       incomeYear := 2025, activityKind := kind, carriedOnInAssociation := false
@@ -743,9 +751,15 @@ theorem art67_income_of_2025_follows_its_wording :
      | .value r => r.isIndependentActivityArt67 && !r.isAccommodationArt67_1s1 &&
          r.regimeRoute == .incomeNormEligibilityUnresolvedArt69
      | _ => false) = true ∧
-    (match evalArt67_67s1IndependentDefAndSource (facts (.shortTermPersonalDwellingRoomsArt67_1s1 3)) with
+    (match evalArt67_67s1IndependentDefAndSource
+        { facts (.shortTermPersonalDwellingRoomsArt67_1s1 3) with roomLimitPassedEarlier := some false } with
      | .value r => !r.isIndependentActivityArt67 && r.regimeRoute == .chapterIVRentalArt85ShortTerm
      | _ => false) = true ∧
+    evalArt67_67s1IndependentDefAndSource (facts (.shortTermPersonalDwellingRoomsArt67_1s1 3)) =
+      .blocked (.missing [factKeyArt83RoomLimitPassedEarlier]) ∧
+    evalArt67_67s1IndependentDefAndSource
+        { facts (.shortTermPersonalDwellingRoomsArt67_1s1 3) with roomLimitPassedEarlier := some true } =
+      .blocked (.outOfScope BlockId.outOfScopeArt83_5RoomLimitPassedEarlier) ∧
     evalArt67_67s1IndependentDefAndSource (facts (.shortTermPersonalDwellingRoomsArt67_1s1 6)) =
       .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange) := by
   decide +kernel

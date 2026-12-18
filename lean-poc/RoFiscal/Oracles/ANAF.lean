@@ -694,7 +694,7 @@ private theorem evalGoldCore_rents_in_6_12mw (r : Nat) (hlo : 2430000 ≤ r) (hh
     (evalGoldCore .y2025 mw4050Bani { rentsNetBani := r } 0 true).bucketBCassBaseBani = 2430000 ∧
     (evalGoldCore .y2025 mw4050Bani { rentsNetBani := r } 0 true).bucketBCassAnnualExactBani = 243000 := by
   have hcumul : (evalGoldCore .y2025 mw4050Bani { rentsNetBani := r } 0 true).bucketBCumulExactBani = (r : Rat) := by
-    simp only [evalGoldCore, ipForCassArt154_1_h1, sumRats, List.map_nil]
+    simp only [evalGoldCore, ipForCassArt154_1_h1, sumDividendAmounts, sumRats, List.map_nil]
     grind
   have hge : ¬((r : Rat) < ((6 * mw4050Bani : Nat) : Rat)) := by
     have hle : ((6 * mw4050Bani : Nat) : Rat) ≤ (r : Rat) :=

@@ -52604,6 +52604,11 @@
     "Suprafața construită a unui monument istoric, art. 464 alin. (2) lit. m)",
     "plain"
   ],
+  "RoFiscal.L2.TitleIX_Exemptions_Gold.LandDiscretionary464_2.m_historicalMonumentBuiltArea.facadeRenovated": [
+    "The street or main façade of the monument was renovated or rehabilitated under Law 422/2001",
+    "Fațada stradală și/sau principală a monumentului a fost renovată sau reabilitată conform Legii nr. 422/2001",
+    "plain"
+  ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.LandDiscretionary464_2.m_historicalMonumentBuiltArea.isBuiltUpFootprintOfMonument": [
     "Land is the built-up footprint of the monument",
     "Terenul reprezintă suprafața construită a monumentului",
@@ -52612,6 +52617,11 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.LandDiscretionary464_2.m_historicalMonumentBuiltArea.usedForEconomicActivity": [
     "Land is used for economic activity",
     "Terenul este folosit pentru activități economice",
+    "plain"
+  ],
+  "RoFiscal.L2.TitleIX_Exemptions_Gold.LandDiscretionary464_2.m_historicalMonumentBuiltArea.worksFinishedYear": [
+    "Year the renovation or rehabilitation works were finished",
+    "Anul în care au fost finalizate lucrările de renovare sau reabilitare",
     "plain"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.Law168Category.litC_F_or_J": [
@@ -53447,6 +53457,11 @@
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalPrivateHealthcareBuilding.councilGrant2026": [
     "2026 local council reduction decision",
     "Hotărârea consiliului local privind reducerea pentru 2026",
+    "plain"
+  ],
+  "RoFiscal.L2.TitleIX_Exemptions_Gold.evalPrivateHealthcareBuilding.documents": [
+    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
+    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
     "plain"
   ],
   "RoFiscal.L2.TitleIX_Exemptions_Gold.evalPrivateHealthcareBuilding.isFamilyMedicineCabinet": [
@@ -55069,6 +55084,11 @@
     "Anul de finalizare luat în calcul la impozitul pe clădiri",
     "plain"
   ],
+  "RoFiscal.L2.TitleIX_X_Gold.Building457Input.exemptionDocuments": [
+    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
+    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "plain"
+  ],
   "RoFiscal.L2.TitleIX_X_Gold.Building457Input.fabric": [
     "Building construction materials",
     "Materialele de construcție ale clădirii",
@@ -55287,6 +55307,16 @@
   "RoFiscal.L2.TitleIX_X_Gold.EuroNorm.nonEuroOrE0E3": [
     "Non-Euro or Euro 0 to Euro 3 pollution norm",
     "Norma de poluare non-Euro sau Euro 0 până la Euro 3",
+    "plain"
+  ],
+  "RoFiscal.L2.TitleIX_X_Gold.ExemptionDocuments.issued": [
+    "Day the supporting documents of the exemption were issued",
+    "Ziua în care au fost emise documentele justificative ale scutirii",
+    "plain"
+  ],
+  "RoFiscal.L2.TitleIX_X_Gold.ExemptionDocuments.lodged": [
+    "Day the supporting documents were lodged with the local tax office",
+    "Ziua în care documentele justificative au fost depuse la organul fiscal local",
     "plain"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.FloorAreaInput.builtSqm": [
@@ -55779,6 +55809,11 @@
     "Cota stabilită de consiliul local",
     "plain"
   ],
+  "RoFiscal.L2.TitleIX_X_Gold.evalBuildingTaxNonResPF.documents": [
+    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
+    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "plain"
+  ],
   "RoFiscal.L2.TitleIX_X_Gold.evalBuildingTaxNonResPF.notice": [
     "Submission of valuation documents",
     "Depunerea documentelor de evaluare",
@@ -55852,6 +55887,11 @@
   "RoFiscal.L2.TitleIX_X_Gold.evalBuildingTaxResPFFromBase.disabilityTiming": [
     "When the disability relief starts",
     "Momentul de la care se aplică facilitatea pentru dizabilitate",
+    "plain"
+  ],
+  "RoFiscal.L2.TitleIX_X_Gold.evalBuildingTaxResPFFromBase.documents": [
+    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
+    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
     "plain"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.evalBuildingTaxResPFFromBase.refYear": [
@@ -55937,6 +55977,11 @@
   "RoFiscal.L2.TitleIX_X_Gold.evalLandTax.disabilityTiming": [
     "When the disability relief starts",
     "Momentul de la care se aplică facilitatea pentru dizabilitate",
+    "plain"
+  ],
+  "RoFiscal.L2.TitleIX_X_Gold.evalLandTax.documents": [
+    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
+    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
     "plain"
   ],
   "RoFiscal.L2.TitleIX_X_Gold.evalLandTax.extraCouncilLeiHa": [
@@ -101469,6 +101514,11 @@
     "Plată primită din străinătate (irelevanta conform art. 67^1)",
     "plain"
   ],
+  "RoFiscal.L2.Art58_72s1_Gold.Art67_67s1Input.roomLimitPassedEarlier": [
+    "Rooms let to tourists passed five in an earlier fiscal year (Art. 83(5), 2025)",
+    "Camerele închiriate turiștilor au depășit numărul de 5 într-un an fiscal anterior (art. 83 alin. (5), 2025)",
+    "plain"
+  ],
   "RoFiscal.L2.Art58_72s1_Gold.evalArt67_67s1IndependentDefAndSource.answer": [
     "Independent activity classification and source result",
     "Rezultat încadrare și sursă activități independente",
@@ -129147,6 +129197,11 @@
   "RoFiscal.L2.Art455_465_Gold.Art456BuildingExemptionFacts.beneficiaryOwnsPositiveShare": [
     "Beneficiary personally owns a positive share",
     "Beneficiarul deține personal o cota pozitivă de proprietate",
+    "plain"
+  ],
+  "RoFiscal.L2.Art455_465_Gold.Art456BuildingExemptionFacts.exemptionDocuments": [
+    "Days the supporting documents of the domicile exemption were issued and lodged (from 2027)",
+    "Zilele în care documentele justificative ale scutirii pentru domiciliu au fost emise și depuse (din 2027)",
     "plain"
   ],
   "RoFiscal.L2.Art455_465_Gold.Art456BuildingExemptionFacts.beneficiaryPlusSpouseShareFraction": [

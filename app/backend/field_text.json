@@ -5708,6 +5708,10 @@
       "en": "Number of rooms",
       "ro": "Număr de camere"
     },
+    "room_limit_passed_earlier": {
+      "en": "Rooms passed five in an earlier year (Art. 83(5), 2025)",
+      "ro": "Camerele au depășit numărul de 5 într-un an anterior (art. 83 alin. (5), 2025)"
+    },
     "routes": {
       "en": "Routes",
       "ro": "Variante"
@@ -12941,6 +12945,10 @@
     "is_art68_3_tourism_operator": {
       "en": "Do you earn income as an individual from providing accommodation as a self-employed activity, for example by running a guesthouse (Art. 68^3)?",
       "ro": "Obții ca persoană fizică venituri din servicii de cazare oferite ca activitate independentă, de exemplu dintr-o pensiune (art. 68^3)?"
+    },
+    "room_limit_passed_earlier": {
+      "en": "Did the rooms you let to tourists pass five in any year before this income year (Art. 83(5) as worded in 2025)?",
+      "ro": "Numărul camerelor închiriate turiștilor a depășit 5 în vreun an anterior acestui an de realizare a venitului (art. 83 alin. (5) în forma din 2025)?"
     },
     "is_definitive_transitional_loss": {
       "en": "Do the transitional rules prevent you from deducting this loss from income in later years, as they do for certain tourist rental losses (Art. 133(34) and (35))?",
