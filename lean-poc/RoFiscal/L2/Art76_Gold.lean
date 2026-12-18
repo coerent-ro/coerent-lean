@@ -528,6 +528,16 @@ inductive Art76TravelCategory where
       (taxEventMonth : Nat)
 deriving DecidableEq, Repr
 
+/-- The month whose rules tax the allowance: the expense-report approval month under `Art. 76(6)`, or the
+    month of payment under `Art. 76(7)` ("impozitul se calculează și se reține la fiecare plată"). -/
+private def Art76TravelCategory.attributedMonth : Art76TravelCategory → Nat × Nat
+  | .employeeDelegationArt76_2k_6 _ _ y m => (y, m)
+  | .employeeSecondmentOrMobileArt76_2k_7 _ _ y m => (y, m)
+  | .nonResidentEmployerEmployeeInRoArt76_2l _ _ y m => (y, m)
+  | .directorOrManagerTravelArt76_2m_7 _ _ _ y m => (y, m)
+  | .nonResidentEntityDirectorInRoArt76_2n_7 _ _ y m => (y, m)
+  | .specialStatuteTravelArt76_4l _ _ y m => (y, m)
+
 structure Art76TravelInput where
   category : Art76TravelCategory
   travelYear : Nat
@@ -571,21 +581,21 @@ def evalArt76TravelAllowances (f : Art76TravelInput) : Verdict Art76TravelResult
   else if isBeforeArt76Coverage f.travelYear f.travelMonth then
     .blocked (.beforeCoverage art76FirstCoveredDay)
   else
+    let (attrY, attrM) := f.category.attributedMonth
     let mDays := daysInMonth (Int.ofNat f.travelYear) f.travelMonth
-    if f.workingDaysInMonth == 0 || f.workingDaysInMonth > mDays || f.travelDaysInMonth > mDays then
+    if !ymValid attrY attrM then
+      .blocked (.outOfScope scopeIdArt76TravelInvalidCalendar)
+    else if isBeforeArt76Coverage attrY attrM then
+      .blocked (.beforeCoverage art76FirstCoveredDay)
+    else if f.workingDaysInMonth == 0 || f.workingDaysInMonth > mDays || f.travelDaysInMonth > mDays then
       .blocked (.conflict scopeIdArt76TravelInvalidCalendar 7602)
     else
       let computeAndSchedule
           (dailyCapOpt : Option Rat)
           (salCapOpt : Option Rat)
           (ceiling : Rat)
-          (isDelegation : Bool)
-          (attrY attrM : Nat) : Verdict Art76TravelResult :=
-        if !ymValid attrY attrM then
-          .blocked (.outOfScope scopeIdArt76TravelInvalidCalendar)
-        else if isBeforeArt76Coverage attrY attrM then
-          .blocked (.beforeCoverage art76FirstCoveredDay)
-        else if isDelegation && !ymLe f.travelYear f.travelMonth attrY attrM then
+          (isDelegation : Bool) : Verdict Art76TravelResult :=
+        if isDelegation && !ymLe f.travelYear f.travelMonth attrY attrM then
           .blocked (.conflict scopeIdArt76DelegationPreTravelApproval 7606)
         else
           let paidRat : Rat := (f.allowancePaidBani : Rat)
@@ -611,43 +621,43 @@ def evalArt76TravelAllowances (f : Art76TravelInput) : Verdict Art76TravelResult
                 paymentDeadlineDay := if taxableExcess == 0 then none else some dueDay
               }
       match f.category with
-      | .employeeDelegationArt76_2k_6 baseSal perDiemOpt decY decM =>
+      | .employeeDelegationArt76_2k_6 baseSal perDiemOpt _ _ =>
           if f.travelDaysInMonth == 0 then
-            computeAndSchedule (some 0) (some 0) 0 true decY decM
+            computeAndSchedule (some 0) (some 0) 0 true
           else
             match perDiemOpt with
             | none => .blocked (.missing [factKeyArt76TravelPublicPerDiem])
             | some perDiem =>
                 let dailyCap : Rat := ((5 * perDiem * f.travelDaysInMonth : Nat) : Rat) / 2
                 let salCap : Rat := ((3 * baseSal * f.travelDaysInMonth : Nat) : Rat) / (f.workingDaysInMonth : Rat)
-                computeAndSchedule (some dailyCap) (some salCap) (ratMin2 dailyCap salCap) true decY decM
-      | .employeeSecondmentOrMobileArt76_2k_7 baseSal perDiemOpt payY payM =>
+                computeAndSchedule (some dailyCap) (some salCap) (ratMin2 dailyCap salCap) true
+      | .employeeSecondmentOrMobileArt76_2k_7 baseSal perDiemOpt _ _ =>
           if f.travelDaysInMonth == 0 then
-            computeAndSchedule (some 0) (some 0) 0 false payY payM
+            computeAndSchedule (some 0) (some 0) 0 false
           else
             match perDiemOpt with
             | none => .blocked (.missing [factKeyArt76TravelPublicPerDiem])
             | some perDiem =>
                 let dailyCap : Rat := ((5 * perDiem * f.travelDaysInMonth : Nat) : Rat) / 2
                 let salCap : Rat := ((3 * baseSal * f.travelDaysInMonth : Nat) : Rat) / (f.workingDaysInMonth : Rat)
-                computeAndSchedule (some dailyCap) (some salCap) (ratMin2 dailyCap salCap) false payY payM
-      | .nonResidentEmployerEmployeeInRoArt76_2l perDiemOpt isDel evY evM =>
+                computeAndSchedule (some dailyCap) (some salCap) (ratMin2 dailyCap salCap) false
+      | .nonResidentEmployerEmployeeInRoArt76_2l perDiemOpt isDel _ _ =>
           if f.travelDaysInMonth == 0 then
-            computeAndSchedule (some 0) none 0 isDel evY evM
+            computeAndSchedule (some 0) none 0 isDel
           else
             match perDiemOpt with
             | none => .blocked (.missing [factKeyArt76TravelPublicPerDiem])
             | some perDiem =>
                 let dailyCap : Rat := ((perDiem * f.travelDaysInMonth : Nat) : Rat)
-                computeAndSchedule (some dailyCap) none dailyCap isDel evY evM
-      | .directorOrManagerTravelArt76_2m_7 remun perDiemOpt gt12Opt payY payM =>
+                computeAndSchedule (some dailyCap) none dailyCap isDel
+      | .directorOrManagerTravelArt76_2m_7 remun perDiemOpt gt12Opt _ _ =>
           if f.allowancePaidBani == 0 && f.travelDaysInMonth == 0 then
-            computeAndSchedule (some 0) (some 0) 0 false payY payM
+            computeAndSchedule (some 0) (some 0) 0 false
           else
             match gt12Opt with
             | none => .blocked (.missing [factKeyArt76Travel12HourGate])
             | some false =>
-                computeAndSchedule (some 0) (some 0) 0 false payY payM
+                computeAndSchedule (some 0) (some 0) 0 false
             | some true =>
                 if f.travelDaysInMonth == 0 then
                   .blocked (.conflict scopeIdArt76DirectorDaysConflict 7604)
@@ -657,15 +667,15 @@ def evalArt76TravelAllowances (f : Art76TravelInput) : Verdict Art76TravelResult
                   | some perDiem =>
                       let dailyCap : Rat := ((5 * perDiem * f.travelDaysInMonth : Nat) : Rat) / 2
                       let salCap : Rat := ((3 * remun * f.travelDaysInMonth : Nat) : Rat) / (f.workingDaysInMonth : Rat)
-                      computeAndSchedule (some dailyCap) (some salCap) (ratMin2 dailyCap salCap) false payY payM
-      | .nonResidentEntityDirectorInRoArt76_2n_7 perDiemOpt gt12Opt payY payM =>
+                      computeAndSchedule (some dailyCap) (some salCap) (ratMin2 dailyCap salCap) false
+      | .nonResidentEntityDirectorInRoArt76_2n_7 perDiemOpt gt12Opt _ _ =>
           if f.allowancePaidBani == 0 && f.travelDaysInMonth == 0 then
-            computeAndSchedule (some 0) none 0 false payY payM
+            computeAndSchedule (some 0) none 0 false
           else
             match gt12Opt with
             | none => .blocked (.missing [factKeyArt76Travel12HourGate])
             | some false =>
-                computeAndSchedule (some 0) none 0 false payY payM
+                computeAndSchedule (some 0) none 0 false
             | some true =>
                 if f.travelDaysInMonth == 0 then
                   .blocked (.conflict scopeIdArt76DirectorDaysConflict 7604)
@@ -674,12 +684,12 @@ def evalArt76TravelAllowances (f : Art76TravelInput) : Verdict Art76TravelResult
                   | none => .blocked (.missing [factKeyArt76TravelPublicPerDiem])
                   | some perDiem =>
                       let dailyCap : Rat := ((perDiem * f.travelDaysInMonth : Nat) : Rat)
-                      computeAndSchedule (some dailyCap) none dailyCap false payY payM
-      | .specialStatuteTravelArt76_4l limOpt isDel evY evM =>
+                      computeAndSchedule (some dailyCap) none dailyCap false
+      | .specialStatuteTravelArt76_4l limOpt isDel _ _ =>
           match limOpt with
           | none => .blocked (.missing [factKeyArt76TravelSpecialLimit])
           | some lim =>
-              computeAndSchedule none none (lim : Rat) isDel evY evM
+              computeAndSchedule none none (lim : Rat) isDel
 
 /-!
 ## 5. Art. 76(8)-(14) Statutory Month Attribution & Withholding / Payment Schedule
@@ -1213,7 +1223,8 @@ private def depositInterestMonth (year month : Nat) : Art76AttributionInput := {
       January 2025, paid in January 2025, is taxed on `125 lei` above the ceiling of `575 lei`, due on
       `2025-02-25`.
     - A January 2025 secondment paid in December 2024 is before coverage: the allowance is taxed in the
-      month of payment (`Art. 76(7)`).
+      month of payment (`Art. 76(7)`). With no per diem stated the answer is the same, and the per diem is
+      not asked.
     - Deposit interest credited in December 2024 is before coverage, and in January 2025 it is attributed
       to that month. Months that reach back to December 2024 are before coverage.
     - The `33%` ceiling reads the minimum wage, so December 2024 is before the first stored wage. -/
@@ -1223,6 +1234,9 @@ theorem art76_first_covered_month :
       (evalArt76TravelAllowances (secondmentMonth 2025 1 2025 1)) =
       .value (57500, 12500, some (ymd 2025 2 25)) ∧
     evalArt76TravelAllowances (secondmentMonth 2025 1 2024 12) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt76TravelAllowances { secondmentMonth 2025 1 2024 12 with
+      category := .employeeSecondmentOrMobileArt76_2k_7 500000 none 2024 12 } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt76BenefitMonthAttribution (depositInterestMonth 2024 12) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     Core.Verdict.map (fun r => (r.firstAttributedYear, r.firstAttributedMonth))
       (evalArt76BenefitMonthAttribution (depositInterestMonth 2025 1)) = .value (2025, 1) ∧
