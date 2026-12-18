@@ -612,7 +612,7 @@ RoFiscal.L2.Compliance2026_Gold.eTransportUitUsableOn	catalog
 RoFiscal.L2.Compliance2026_Gold.evalSaftSectionDeadline	catalog
 RoFiscal.L2.Compliance2026_Gold.evalEFacturaDeadline	catalog
 RoFiscal.L2.Compliance2026_Gold.evalEFacturaOffSystemFineBani	adapter reference
-RoFiscal.L2.Compliance2026_Gold.evalETransportSanction	adapter reference
+RoFiscal.L2.Compliance2026_Gold.evalETransportDeclaration	adapter reference
 RoFiscal.L2.Compliance2026_Gold.evalSaftRequiredOn	adapter reference
 RoFiscal.L2.Compliance2026_Gold.evalSaftSanction	adapter reference
 RoFiscal.L2.Compliance2026_Gold.nonprofitRegistrationDuty	catalog
