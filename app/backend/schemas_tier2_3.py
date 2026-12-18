@@ -12,6 +12,8 @@ from pydantic import Field, field_validator, model_serializer, model_validator
 
 from app.backend.counties import county_directory
 from app.backend.schema_common import (
+    CalendarYear,
+    DayText,
     MAX_MONEY_LEI,
     FactInput,
     StrictModel,
@@ -208,7 +210,7 @@ class VatSpecialRegimesInput(FactInput):
     gold_item_kind: Literal["investment_bar", "investment_coin", "raw_gold_325", "ordinary_gold"] | None = None
     gold_purity_per_thousand: Decimal | None = Field(default=None, ge=0, le=1000, decimal_places=6, allow_inf_nan=False)
     gold_weight_mg: int | None = Field(default=None, ge=1, le=1000000000)
-    gold_coin_mint_year: int | None = Field(default=None, ge=1000, le=2035)
+    gold_coin_mint_year: CalendarYear | None = Field(default=None, ge=1000, le=2035)
     gold_supplier_kind: Literal["producer_or_transformer", "industrial_trader", "intermediary", "other"] | None = None
     buyer_is_taxable_person: bool | None = None
     option_to_tax_notified: bool | None = None
@@ -238,7 +240,7 @@ class VatSpecialRegimesInput(FactInput):
     supplier_has_eu_seat: bool | None = None
     registered_in_ro_msid: bool | None = None
     uses_art310_1_sme_in_consumption_ms: bool | None = None
-    reporting_year: int | None = Field(default=None, ge=2021, le=2032)
+    reporting_year: CalendarYear | None = Field(default=None, ge=2021, le=2032)
     reporting_quarter: int | None = Field(default=None, ge=1, le=4)
     reporting_month: int | None = Field(default=None, ge=1, le=12)
     consignment_value_eur: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
@@ -263,7 +265,7 @@ class VatSpecialRegimesInput(FactInput):
     same_vat_period: bool | None = None
     # Art. 305 Capital goods adjustment
     capital_asset_class: Literal["movable_5yr", "immovable_20yr", "repair_or_maintenance"] | None = None
-    start_year: int | None = Field(default=None, ge=2007, le=2032)
+    start_year: CalendarYear | None = Field(default=None, ge=2007, le=2032)
     initial_deductible_vat_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     initial_deducted_vat_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     art305_event_kind: Literal[
@@ -507,7 +509,7 @@ class CitIntlPillar2Input(FactInput):
     controlling_owner_jurisdiction_qualifies: bool | None = None
     signed_joint_application: bool | None = None
     # Art. 36-39 Foreign PE & tax credit
-    tax_year: int | None = Field(default=None, ge=2020, le=2032)
+    tax_year: CalendarYear | None = Field(default=None, ge=2020, le=2032)
     treaty_method: Literal["treaty_credit", "exempt_treaty_pe", "no_applicable_treaty"] | None = None
     pe_profit_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     foreign_tax_paid_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
@@ -686,7 +688,7 @@ class WithholdingEvidence(FactInput):
     payer_fy_start: date | None = None
     payer_fy_end_exclusive: date | None = None
     is_interim_dividend: bool | None = None
-    interim_dividend_fy_start_year: int | None = Field(default=None, ge=2024, le=2032)
+    interim_dividend_fy_start_year: CalendarYear | None = Field(default=None, ge=2024, le=2032)
     is_artificial_txn: bool | None = Field(default=None, description="Art. 11 determination of artificiality.")
     payment_account_has_eoi: bool | None = None
     chapter_v_interest: bool | None = None
@@ -995,7 +997,7 @@ class Title9FullExemptionsInput(FactInput):
         "permit_exemption_art476",
         "special_tax_exemption_art485",
     ]
-    tax_year: int = Field(..., ge=1000, le=9999, description="Fiscal year of the relief. Lean decides which years the stored law covers.")
+    tax_year: CalendarYear = Field(..., ge=1000, le=9999, description="Fiscal year of the relief. Lean decides which years the stored law covers.")
     disability_proof: Literal["unfiled", "valid_prior_dec31", "first_filing"] | None = Field(
         default=None, description="valid_prior_dec31 is a continuing prior exemption with valid papers. First-time claims require the filing and validity months.",
     )
@@ -1482,7 +1484,7 @@ class Compliance2026Input(FactInput):
     registration_date: date | None = None
     eval_date: date | None = None
     # OPANAF 1783/2021: the D406 obligation starts in 2022. Lean decides coverage and the holiday table.
-    reporting_year: int | None = Field(default=None, ge=2022)
+    reporting_year: CalendarYear | None = Field(default=None, ge=2022)
     reporting_month: int | None = Field(default=None, ge=1, le=12)
     saft_violation: Literal["compliant", "non_filing", "incorrect_or_incomplete"] | None = None
     saft_frequency: Literal["monthly", "quarterly"] | None = None
@@ -1518,8 +1520,8 @@ class Compliance2026Input(FactInput):
     offense_kind: Literal["none", "non_declaration_art9", "expired_uit_art11_2", "driver_gps_failure_art8_3"] | None = None
     offender_kind: Literal["legal_person", "natural_person", "driver"] | None = None
     prior_offense_count: int | None = Field(default=None, ge=0, le=5)
-    prior_sanction_dates: list[str] | None = Field(default=None)
-    prior_offense_dates: list[str] | None = Field(default=None)
+    prior_sanction_dates: list[DayText] | None = Field(default=None)
+    prior_offense_dates: list[DayText] | None = Field(default=None)
     offense_date: date | None = None
     etransport_exempt_art16: bool | None = None
     domestic_exemption: Literal["agricultural_producer", "cash_and_carry_self_transport"] | None = None
@@ -2090,7 +2092,7 @@ class CitResidualBonus3PctInput(FactInput):
         "cit_prepayment_and_d101",
     ]
     # 3% Bonification OUG 8/2026 + OMF 987/2026 (all Option Bool default None -> Lean blocks if omitted!)
-    fy_start_year: int | None = Field(default=None, ge=2022, le=2030)
+    fy_start_year: CalendarYear | None = Field(default=None, ge=2022, le=2030)
     bonus_payer_kind: Literal["profit_tax_or_imca", "micro"] | None = None
     annual_tax_or_micro_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     redirected_sponsorship_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
@@ -2129,7 +2131,7 @@ class CitResidualBonus3PctInput(FactInput):
     recipient_listed_form: bool | None = None
     payer_listed_form: bool | None = None
     unchanged_since_close: bool | None = None
-    interim_reporting_year: int | None = Field(default=None, ge=2023, le=2026)
+    interim_reporting_year: CalendarYear | None = Field(default=None, ge=2023, le=2026)
     continuous_one_year_holding: bool | None = None
     non_genuine_arrangement: bool | None = None
     dividend_registered_date: date | None = None
@@ -2351,8 +2353,8 @@ class PitSscResidualCeiInput(FactInput):
         "BNR annual average EUR/RON rate for the prior year."
     ))
     real_system_election: Literal["no_election", "elected", "reversion_requested"] | None = None
-    election_year: int | None = Field(default=None, ge=1, le=2026)
-    reversion_year: int | None = Field(default=None, ge=1, le=2026)
+    election_year: CalendarYear | None = Field(default=None, ge=1, le=2026)
+    reversion_year: CalendarYear | None = Field(default=None, ge=1, le=2026)
     timely_reversion_filed: bool | None = None
     # D112 filing and salary PIT (Arts. 80-82, 147).
     payroll_filing_case: Literal[
@@ -2384,9 +2386,9 @@ class PitSscResidualCeiInput(FactInput):
     duration_years: int | None = Field(default=None, ge=1, le=2)
     beneficiary_in_anaf_registry: bool | None = None
     already_redirected_same_period_source: bool | None = None
-    first_income_year: int | None = Field(default=None, ge=2023, le=2030)
+    first_income_year: CalendarYear | None = Field(default=None, ge=2023, le=2030)
     filing_date: date | None = None
-    income_year: int | None = Field(default=None, ge=2023, le=2030)
+    income_year: CalendarYear | None = Field(default=None, ge=2023, le=2030)
     # ANRP settlement Art. 68^2 / 115(2^1)
     gross_payment_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     total_claim_right_value_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
@@ -2401,9 +2403,9 @@ class PitSscResidualCeiInput(FactInput):
     gross_payout_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     withheld_at_source: bool | None = None
     # Loss carryforward Art. 118 (70% cap, 7yr pre-2024 vs 5yr post-2023)
-    current_year: int | None = Field(default=None, ge=2024, le=2032)
+    current_year: CalendarYear | None = Field(default=None, ge=2024, le=2032)
     current_net_income_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
-    prior_loss_origin_year: int | None = Field(default=None, ge=2017, le=2030)
+    prior_loss_origin_year: CalendarYear | None = Field(default=None, ge=2017, le=2030)
     prior_loss_remaining_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     same_source_eligible: bool | None = None
     is_definitive_transitional_loss: bool | None = None
@@ -2613,15 +2615,15 @@ class CompanyPayoutInput(FactInput):
         )
     )
     # A four-digit calendar year. Lean decides which years the stored law covers.
-    tax_year: int = Field(ge=1000, le=9999, description="Fiscal year for the comparison.")
-    dividend_distribution_year: int = Field(
+    tax_year: CalendarYear = Field(ge=1000, le=9999, description="Fiscal year for the comparison.")
+    dividend_distribution_year: CalendarYear = Field(
         ge=1000,
         le=9999,
         description=(
             "Year in which dividends are distributed (10% WHT in 2025, 16% WHT from 2026 under Legea 141/2025)."
         ),
     )
-    dividend_payment_year: int | None = Field(
+    dividend_payment_year: CalendarYear | None = Field(
         default=None,
         ge=1000,
         le=9999,

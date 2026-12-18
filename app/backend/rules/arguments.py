@@ -22,6 +22,7 @@ from pydantic import (
 )
 
 from app.backend.schema_common import (
+    Calendar,
     FactInput,
     StrictModel,
     _safe_pos_decimal,
@@ -137,6 +138,13 @@ CPF_BRIDGE_DATED_VERDICTS = {
 
 
 def _scalar(f: Position):
+    """The input type of a scalar position, marked with the calendar unit its Lean type or its declared unit names."""
+    scalar = _value_type(f)
+    calendar = Calendar.MONTH if f.ty == MONTH else Calendar.YEAR if f.ty in ("Nat", "Int") and f.unit == "year" else None
+    return Annotated[scalar, calendar] if calendar and scalar is not None else scalar
+
+
+def _value_type(f: Position):
     ty = f.ty
     if f.path in {
         "evalArt332PreAccessionBuildingSaleAdjustment_f_postModernizationBuildingExclLandValueBani",
@@ -210,7 +218,7 @@ def _scalar(f: Position):
             lower = Decimal("0.01") if f.ref.endswith(".hundredthsHl") else 0
             return Annotated[Decimal, Field(ge=lower, le=10**13, decimal_places=2)]
         signed = TERMS[f.ref][2].startswith("signed") or (
-            ty in ("Int", BANI) and f.unit == "plain"
+            ty in ("Int", BANI) and f.unit in ("plain", "year")
         )
         lower = -(10**13) if signed and ty != "Nat" else 0
         if f.ref.endswith(
