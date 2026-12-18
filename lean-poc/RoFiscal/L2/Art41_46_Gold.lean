@@ -1461,11 +1461,15 @@ private def mkArt44_46Err (st : Art44_46Outcome) : Art44_46Result :=
 
 /-- `Art. 43(1)-(5)`: a payment day (or, for a dividend unpaid at the year end, the last day of the approval
     fiscal year) before the first stored rate of `companyDividendTaxRate` is before coverage, whatever the other
-    facts say. A later payment from a fiscal year that began earlier is covered. Every other case is
-    `art43Outcome`. -/
+    facts say. A later payment from a fiscal year that began earlier is covered, as long as the rate of that fiscal
+    year is stored: an approval fiscal year that starts before the first step of `companyDividendTaxRateByFiscalYear`
+    is before coverage from that step. Every other case is `art43Outcome`. -/
 def evalArt43DomesticCorporateDividendWht (f : Art43DividendFacts) : Verdict Art43DividendResult :=
   let coveredFrom := Parameters.Companies.companyDividendTaxRate.earliest.first
-  if f.referenceDay < coveredFrom then .blocked (.beforeCoverage coveredFrom) else .value (art43Outcome f)
+  let rateFrom := Parameters.Profit.companyDividendTaxRateByFiscalYear.earliest.first
+  if f.referenceDay < coveredFrom then .blocked (.beforeCoverage coveredFrom)
+  else if f.approvalFyFirstDay.any (· < rateFrom) then .blocked (.beforeCoverage rateFrom)
+  else .value (art43Outcome f)
 
 /-- Evaluates `Art. 44` (net exempt-period fiscal loss + subsequent `Art. 31(1),(7),(8)` recovery tracking
     BOTH prior-year recovery of this exempt loss AND shared-cap consumption by earlier vintages in a covered
@@ -2128,6 +2132,21 @@ theorem art42_return_follows_its_deadline :
       postRectificationMaxAllowanceLei := none }
     (evalArt42AnnualReturnSponsorshipAndRedirection (f (ymd 2023 12 31))).map (·.status) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (evalArt42AnnualReturnSponsorshipAndRedirection (f (ymd 2024 12 31))).map (·.status) = .value .needsEvidence := by
+  decide +kernel
+
+/-- `Art. 43`: a dividend paid in 2026 from an approval fiscal year that began in 2022 is before coverage from the
+    first stored fiscal-year rate, 1 January 2023. -/
+theorem art43_fiscal_year_before_the_stored_rate :
+    (evalArt43DomesticCorporateDividendWht {
+      recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
+      grossDividendLei := 100000, referenceDay := ymd 2026 3 15
+      approvalDay := some (ymd 2026 2 15), approvalFyFirstDay := some (ymd 2022 1 1)
+      approvalFyLastDay := some (ymd 2026 6 30), holdingPct := some 5
+      oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := none
+      recipientQualifyingRoLegalFormArt43_4_a_ii := none
+      recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := none
+      payerQualifyingRoLegalFormArt43_4_b_i := none, payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := none
+    }).map (·.status) = .blocked (.beforeCoverage (ymd 2023 1 1)) := by
   decide +kernel
 
 end RoFiscal.L2.Art41_46_Gold
