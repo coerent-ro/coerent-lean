@@ -1451,9 +1451,9 @@ def sameYearSaleFirstDay : Day := ymd 2026 2 25
     due on `sold` (`D15`, `B1` fixes!). A sale before `sameYearSaleFirstDay` is before coverage, and a sale in
     another calendar year than the acquisition is `.outOfScope 471101`. -/
 def evalSameYearVehicleSale2026 (acquired registered sold : Day) (annualTax : Rat) : Verdict Due :=
-  if annualTax < 0 || registered < acquired || sold < registered then
+  if sold < sameYearSaleFirstDay then .blocked (.beforeCoverage sameYearSaleFirstDay)
+  else if annualTax < 0 || registered < acquired || sold < registered then
     .blocked (.conflict 4711 471101)
-  else if sold < sameYearSaleFirstDay then .blocked (.beforeCoverage sameYearSaleFirstDay)
   else if (Core.dayToYmd acquired).1 != (Core.dayToYmd sold).1 then
     .blocked (.outOfScope 471101)
   else

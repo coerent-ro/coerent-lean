@@ -1281,9 +1281,8 @@ def evalAgedBuildingMultiplier457 (fiscalYear originalCompletionYear : Nat)
 /-- Evaluate `Art. 457(6^1)–(6^2)` aged taxable value (`baseValue * multiplier`). -/
 def evalAgedTaxableValue457 (fiscalYear originalCompletionYear : Nat) (baseValue : Rat)
     (renovations : List MajorRenovation457) : Verdict Rat :=
-  if baseValue < 0 then .blocked (.conflict 45761 45761)
-  else Core.Verdict.bind (evalAgedBuildingMultiplier457 fiscalYear originalCompletionYear renovations)
-         fun m => .value (baseValue * m)
+  Core.Verdict.bind (evalAgedBuildingMultiplier457 fiscalYear originalCompletionYear renovations) fun m =>
+    if baseValue < 0 then .blocked (.conflict 45761 45761) else .value (baseValue * m)
 
 /-- `Art. 470(3)–(3^1)` propulsion category (`DIV-11` resolution). -/
 inductive VehiclePropulsion470 where
@@ -1310,23 +1309,27 @@ def evalVehicleTaxBeforeRelief470 (prop : VehiclePropulsion470) (tableTaxLei : R
             else .value (tableTaxLei * (1 - r))
 
 /-- Strict historical `ÎCCJ HP 67/2026` evaluator (`OUG 168/2022`..`2025-12-31`, `DIV-09`):
-    refuses `taxYear ≥ 2026` (`Legea 239/2025`) with `.blocked (.outOfScope taxYear)` so HP 67
-    is never misapplied to the post-2026 statutory regime. -/
+    a year before the stored text is before coverage, and `taxYear ≥ 2026` (`Legea 239/2025`) is
+    refused with `.blocked (.outOfScope taxYear)` so HP 67 is never misapplied to the post-2026 regime. -/
 def evalHP67HistoricalPrivateHealth (taxYear : Nat) (isPrivateHealthUnit : Option Bool)
     (nonMedicalEconArea : AreaCarveOut) : Verdict Rat :=
-  if taxYear < 2023 || 2026 ≤ taxYear then .blocked (.outOfScope taxYear)
+  if taxYear < TitleIX_Rem_Gold.storedTextFirstYear then
+    .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
+  else if 2026 ≤ taxYear then .blocked (.outOfScope taxYear)
   else
     Core.Verdict.bind (Ev.ofOption 45600 100 isPrivateHealthUnit).toVerdict fun ok =>
       if !ok then .value 1 else evalCarveOutTaxableFraction nonMedicalEconArea
 
 /-- Unified temporal private-healthcare building evaluator (`DIV-09` resolution):
-    - `2023..2025`: binding `ÎCCJ HP 67/2026` mandatory exemption for medical rooms.
+    - `2025`, the first year of the stored text: binding `ÎCCJ HP 67/2026` mandatory exemption for medical rooms.
     - `2026`: family medicine cabinets retain mandatory `Art. 456(1)(f)`; other private healthcare
       units move to discretionary `Art. 456(2)(n)` requiring HCL + state-aid compliance. -/
 def evalPrivateHealthcareBuilding (taxYear : Nat) (isPrivateHealthUnit : Option Bool)
     (isFamilyMedicineCabinet : Option Bool) (nonMedicalEconArea : AreaCarveOut)
     (stateAidCompliant : Option Bool) (councilGrant2026 : Option LocalCouncilGrant) : Verdict Rat :=
-  if taxYear < 2023 || 2026 < taxYear then .blocked (.outOfScope taxYear)
+  if taxYear < TitleIX_Rem_Gold.storedTextFirstYear then
+    .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
+  else if 2026 < taxYear then .blocked (.outOfScope taxYear)
   else if taxYear ≤ 2025 then
     evalHP67HistoricalPrivateHealth taxYear isPrivateHealthUnit nonMedicalEconArea
   else
@@ -1420,9 +1423,9 @@ deriving DecidableEq, Repr
 def evalArt489SurchargedTax (fiscalYear : Nat) (baseTax : Rat) (isJudicialStampDuty : Bool)
     (executiveProposal councilAdoptedCriteria : Bool) (additionalRate : Rat)
     (trigger : NeglectedPropertyTrigger489) (neglectedSurchargeRate : Rat) : Verdict Rat :=
-  if baseTax < 0 then .blocked (.conflict 489 489)
-  else
-    Core.Verdict.bind (TitleIX_Rem_Gold.art489MaxQuotaForYear fiscalYear) fun maxAdd =>
+  Core.Verdict.bind (TitleIX_Rem_Gold.art489MaxQuotaForYear fiscalYear) fun maxAdd =>
+    if baseTax < 0 then .blocked (.conflict 489 489)
+    else
       let effMaxAdd : Rat :=
         if !isJudicialStampDuty && executiveProposal && councilAdoptedCriteria then maxAdd else 0
       if additionalRate < 0 || effMaxAdd < additionalRate then
@@ -1555,7 +1558,9 @@ def workdaysStrictlyBetween (received tested : Day) (isWorkingDay : Day → Bool
     Rejects impossible `delivered < receiptDay` as `.blocked (.conflict ...)`. -/
 def evalInformationOffence494_12 (req : InformationRequest494) (asOfDay : Day)
     (deliveredDay : Option Day) (isWorkingDay : Day → Bool) : Verdict Bool :=
-  match deliveredDay with
+  if req.receiptDay < ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1 then
+    .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
+  else match deliveredDay with
   | some d =>
       if d < req.receiptDay then .blocked (.conflict 49412 49341)
       else
@@ -1702,10 +1707,10 @@ deriving DecidableEq, Repr
     `offsetToArrearsLei + refundOrCreditLei = overpaymentLei`. -/
 def evalRegularization2026 (fiscalYear : Nat) (coveredByAmendment : Bool)
     (alreadyPaid recalculatedDue arrears : Rat) : Verdict Regularization2026Result :=
-  if alreadyPaid < 0 || recalculatedDue < 0 || arrears < 0 then
-    .blocked (.conflict 9 26)
-  else if fiscalYear != 2026 then
+  if fiscalYear != 2026 then
     .blocked (.outOfScope fiscalYear)
+  else if alreadyPaid < 0 || recalculatedDue < 0 || arrears < 0 then
+    .blocked (.conflict 9 26)
   else if !coveredByAmendment || alreadyPaid ≤ recalculatedDue then
     .value { overpaymentLei := 0, offsetToArrearsLei := 0, refundOrCreditLei := 0 }
   else
@@ -1871,8 +1876,10 @@ theorem regularization2026_conservation (fy : Nat) (cov : Bool) (paid due arr : 
 theorem hp67_historical_rejects_2026_plus (fy : Nat) (hFy : 2026 ≤ fy)
     (priv : Option Bool) (area : AreaCarveOut) :
     evalHP67HistoricalPrivateHealth fy priv area = .blocked (.outOfScope fy) := by
+  have hCov : ¬ (fy < TitleIX_Rem_Gold.storedTextFirstYear) := by
+    simp only [TitleIX_Rem_Gold.storedTextFirstYear]; omega
   unfold evalHP67HistoricalPrivateHealth
-  simp [hFy]
+  simp [hCov, hFy]
 
 /-- Universal invariant 12 (`DIV-10`): `HP 94/2026` does not establish a duty to accept when land is already in the Land Book. -/
 theorem hp94_registered_land_outside_holding (earlier : List EarlierLandDeclarationHP94) :
@@ -1982,8 +1989,10 @@ theorem reg_div06_to_div11 :
     evalAgedBuildingMultiplier457 2026 1920
       [{ acceptanceDate := dJun2026, hasStructuralWorks := true, meetsStatutoryWorksDef := true
          valueAtStart := 100, valueAtCompletion := 200 }] = .value (3 / 4) ∧
-    -- DIV-09: HP 67 allows 2024 dental clinic (0 taxable), blocks 2026; unified dispatcher routes 2026 family med to 0
-    evalHP67HistoricalPrivateHealth 2024 (some true) { totalArea := 120, excludedArea := 0 } = .value 0 ∧
+    -- DIV-09: HP 67 allows a 2025 dental clinic (0 taxable), 2024 is before coverage, blocks 2026; unified dispatcher routes 2026 family med to 0
+    evalHP67HistoricalPrivateHealth 2025 (some true) { totalArea := 120, excludedArea := 0 } = .value 0 ∧
+    evalHP67HistoricalPrivateHealth 2024 (some true) { totalArea := 120, excludedArea := 0 } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalHP67HistoricalPrivateHealth 2026 (some true) { totalArea := 120, excludedArea := 0 } =
       .blocked (.outOfScope 2026) ∧
     evalPrivateHealthcareBuilding 2026 (some true) (some true)
@@ -2025,9 +2034,13 @@ theorem reg_div12_to_div20 :
     payableFineBand493 .nonCommunicationInfo15WorkDays .legalPerson none =
       .value { minLei := 500, maxLei := 2500 } ∧
     -- DIV-15: 15 working days -> false on day 15, true on day 16, conflict if delivered < receipt
-    evalInformationOffence494_12 ⟨true, true, true, 0⟩ 15 none (fun _ => true) = .value false ∧
-    evalInformationOffence494_12 ⟨true, true, true, 0⟩ 16 none (fun _ => true) = .value true ∧
-    evalInformationOffence494_12 ⟨true, true, true, 10⟩ 16 (some 5) (fun _ => true) =
+    evalInformationOffence494_12 ⟨true, true, true, ymd 2026 1 1⟩ (ymd 2026 1 1 + 15) none (fun _ => true) =
+      .value false ∧
+    evalInformationOffence494_12 ⟨true, true, true, ymd 2026 1 1⟩ (ymd 2026 1 1 + 16) none (fun _ => true) =
+      .value true ∧
+    evalInformationOffence494_12 ⟨true, true, true, ymd 2024 12 31⟩ (ymd 2026 1 1) none (fun _ => true) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalInformationOffence494_12 ⟨true, true, true, ymd 2026 1 1 + 10⟩ (ymd 2026 1 1 + 16) (some (ymd 2026 1 1 + 5)) (fun _ => true) =
       .blocked (.conflict 49412 49341) ∧
     -- DIV-16: Bucharest heavy vehicle 60/40 sector/city split (roads only)
     evalBudgetAllocation494 (.heavyVehicleArt470_5_6 true) 1000 =

@@ -472,6 +472,8 @@ deriving DecidableEq, Repr
     before channel/SPV enrollment, competent-authority service on owner, revaluation-report purpose,
     and applicability to THIS assessment). -/
 def evalArt460NoticeValidTimely (refYear : Nat) (n : Art460NoticeFacts) : Verdict Bool :=
+  if refYear < TitleIX_Rem_Gold.storedTextFirstYear then
+    .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1)) else
   let cutoff : Day := ymd ((refYear : Int) - 1) 10 31
   let lateDate : Bool := match n.communicatedDay with | some d => cutoff < d | none => false
   if n.channel == .noneSent ||
@@ -965,6 +967,7 @@ theorem art460_notice_rounding_exemptions_and_agri_dispute :
     evalArt460NoticeValidTimely 2026 lateUnknownEnrNotice = .value false ∧
     evalArt460NoticeValidTimely 2026 lateUnknownChNotice = .value false ∧
     evalArt460NoticeValidTimely 2026 valid2026Notice = .value true ∧
+    evalArt460NoticeValidTimely 2024 valid2026Notice = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- 2. Shared HG pct. 11(n)(ii)-(iii) two-decimal truncation per ordinary component across BOTH routes:
     --    100,499*0.1% (100.49) + 10,000.10*1% (100.00) = 200.49 -> 200;
     --    100,499*0.1% (100.49) + 10,001*0.2% (20.00) = 120.49 -> 120;
