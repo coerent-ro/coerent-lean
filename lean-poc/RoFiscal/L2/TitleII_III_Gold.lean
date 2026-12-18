@@ -1731,6 +1731,31 @@ def entryReentryBarLastYear : Nat := 2025
     from which (3^3) is the exception. -/
 def medicalLeaveExceptionFirstYear : Nat := 2026
 
+/-- The employee verdict `staffing` gives for `grace`, with a medical leave read in the year it falls in. Before
+    `medicalLeaveExceptionFirstYear` a medical leave is a suspension under `Art. 48(3^1)`, which keeps the
+    condition only "dacă perioada de suspendare este mai mică de 30 de zile și situația este înregistrată pentru
+    prima dată în anul fiscal respectiv". The leave does not say whether it is the first one, so the verdict is the
+    one both answers give, and where they differ the leave has to be stated as a suspension (`conflict 4833 4831`).
+    A leave of 30 days or more fails the suspension test either way. A year that is not known needs both readings
+    to agree in the same way. -/
+private def employeeVerdictInYear (staffing : EmployeeGrace → MicroVerdict Bool) (grace : EmployeeGrace)
+    (year : Option Int) : MicroVerdict Bool :=
+  match grace with
+  | .medicalLeave d =>
+      let asFirst := staffing (.suspended d true)
+      let asSuspension : MicroVerdict Bool :=
+        if asFirst == staffing (.suspended d false) then asFirst else .blocked (.conflict 4833 4831)
+      match year with
+      | some y => if y < (medicalLeaveExceptionFirstYear : Int) then asSuspension else staffing grace
+      | none => if asSuspension == staffing grace then asSuspension else .blocked (.conflict 4833 4831)
+  | _ => staffing grace
+
+/-- The year of the day `days` after `start`, when both are known: the day a windowed entry is assessed on. -/
+private def yearAfter (start : Option Day) (days : Option Nat) : Option Int :=
+  match start, days with
+  | some day, some d => some (Core.dayToYmd (day + d)).1
+  | _, _ => none
+
 /-- The day an annual entry of a fiscal year is dated on: 1 January of that year. -/
 def annualEntryDay (taxYear : Nat) : Day := ymd taxYear 1 1
 
@@ -1906,34 +1931,32 @@ def evalMicroEntryConditions (f : MicroFactsGold) : MicroVerdict MicroEligibilit
                 f.otherEligibleMicrosOfOver25Shareholder == 0 || f.designatedAsSoleMicroAtRegistration
               let commonDs :=
                 if !soleMicroRegOk then baseCommonDs ++ [.shareholderMultiMicroNotSelected] else baseCommonDs
+              let window (limit : Nat) : MicroVerdict Bool :=
+                employeeVerdictInYear (fun grace => evalWindowedStaffing limit 4803 days f.firstQualifyingHireDay
+                  f.contracts f.minWageBani grace f.activeContracts) f.employeeGrace (yearAfter f.registrationDay days)
               let empVerdict : MicroVerdict Bool :=
                 match f.registrationDay with
                 | some rd =>
                     if rd < ymd 2026 1 26 then
-                      evalWindowedStaffing 30 4803 days f.firstQualifyingHireDay
-                        f.contracts f.minWageBani f.employeeGrace f.activeContracts
+                      window 30
                     else if ymd 2026 2 25 ≤ rd then
-                      evalWindowedStaffing 90 4803 days f.firstQualifyingHireDay
-                        f.contracts f.minWageBani f.employeeGrace f.activeContracts
+                      window 90
                     else
                       -- Pending 30-day window on 2026-02-25 (`2026-01-26..2026-02-24`): OUG 8/2026 Art. 10(1),(3)
                       -- does not settle pending terms; collapse if 30d and 90d agree, else block on open dispute!
-                      let v30 := evalWindowedStaffing 30 4803 days f.firstQualifyingHireDay
-                        f.contracts f.minWageBani f.employeeGrace f.activeContracts
-                      let v90 := evalWindowedStaffing 90 4803 days f.firstQualifyingHireDay
-                        f.contracts f.minWageBani f.employeeGrace f.activeContracts
+                      let v30 := window 30
+                      let v90 := window 90
                       if v30 == v90 then v90
                       else .blocked (.disputed 48031)
                 | none =>
-                    let v30 := evalWindowedStaffing 30 4803 days f.firstQualifyingHireDay
-                      f.contracts f.minWageBani f.employeeGrace f.activeContracts
-                    let v90 := evalWindowedStaffing 90 4803 days f.firstQualifyingHireDay
-                      f.contracts f.minWageBani f.employeeGrace f.activeContracts
+                    let v30 := window 30
+                    let v90 := window 90
                     if v30 == v90 then v90
                     else .blocked (.missing [.historicalText 48 3])
               match empVerdict with
               | .blocked b =>
-                  if !commonDs.isEmpty && (b == .disputed 4701 || b == .disputed 4803 || b == .disputed 48031 || b == .disputed 5203) then
+                  if !commonDs.isEmpty && (b == .disputed 4701 || b == .disputed 4803 || b == .disputed 48031 ||
+                      b == .disputed 5203 || b == .conflict 4833 4831) then
                     .value (.ineligible commonDs)
                   else
                     .blocked b
@@ -1950,11 +1973,12 @@ def evalMicroEntryConditions (f : MicroFactsGold) : MicroVerdict MicroEligibilit
                 if !soleMicroOk then baseCommonDs ++ [.shareholderMultiMicroNotSelected] else baseCommonDs
               let filingDs := if !filingOk then commonDs ++ [.lateAnnualFinancialStatements] else commonDs
               let empVerdict :=
-                evalWindowedStaffing 30 4832 days f.firstQualifyingHireDay
-                  f.contracts f.minWageBani f.employeeGrace f.activeContracts
+                employeeVerdictInYear (fun grace => evalWindowedStaffing 30 4832 days f.firstQualifyingHireDay
+                  f.contracts f.minWageBani grace f.activeContracts) f.employeeGrace (yearAfter f.registrationDay days)
               match empVerdict with
               | .blocked b =>
-                  if !filingDs.isEmpty && (b == .disputed 4701 || b == .disputed 4832 || b == .disputed 5203) then
+                  if !filingDs.isEmpty && (b == .disputed 4701 || b == .disputed 4832 || b == .disputed 5203 ||
+                      b == .conflict 4833 4831) then
                     .value (.ineligible filingDs)
                   else
                     .blocked b
@@ -1984,18 +2008,9 @@ def evalMicroEntryConditions (f : MicroFactsGold) : MicroVerdict MicroEligibilit
                          if f.linkedGraph.cumulatedTurnoverOneHop f.entityId ≤ ceilingBani then []
                          else [.turnoverOver100kEur]
                      | _ => []
-              -- Before `medicalLeaveExceptionFirstYear` there is no `Art. 48(3^3)`: a medical leave is a suspension
-              -- under `Art. 48(3^1)`, whose "mai mică de 30 de zile" and "pentru prima dată" facts it does not
-              -- carry. Another active employee still meets the condition; a sole absent one needs those facts.
               let empVerdict : MicroVerdict Bool :=
-                match f.employeeGrace with
-                | .medicalLeave d =>
-                    if decide (taxYear < medicalLeaveExceptionFirstYear) then
-                      match evalEmployeeCondition f.contracts f.minWageBani (.suspended d false) f.activeContracts with
-                      | .value false => .blocked (.conflict 4833 4831)
-                      | v => v
-                    else evalEmployeeCondition f.contracts f.minWageBani f.employeeGrace f.activeContracts
-                | _ => evalEmployeeCondition f.contracts f.minWageBani f.employeeGrace f.activeContracts
+                employeeVerdictInYear (fun grace => evalEmployeeCondition f.contracts f.minWageBani grace
+                  f.activeContracts) f.employeeGrace (some taxYear)
               match empVerdict with
               | .blocked b =>
                   if (b == .disputed 4701 || b == .disputed 5203 || b == .conflict 4833 4831) &&
@@ -2456,8 +2471,10 @@ theorem gold_reg8c_group_loss_override_and_instalments :
     31 December 2026: without it the entry is a pending act unless another ground already decides, and with a
     given 5.1000 the ceiling is 510,000.00 lei. The bar of `Art. 48(2)` on a company that paid the
     microenterprise tax earlier counts for 2025 only, and the medical leave exception starts with 2026: in 2025
-    a sole employee on medical leave needs the suspension facts of `Art. 48(3^1)`, while a second active
-    employee or another ground of ineligibility decides without them. -/
+    a sole employee on medical leave of less than 30 days needs the suspension facts of `Art. 48(3^1)`, while a
+    second active employee or another ground of ineligibility decides without them, and a leave of 30 days fails
+    the suspension test. A company registered on 10 January 2025, assessed after 40 days, reads its leave the
+    same way; one registered on 2 March 2026 keeps the condition through `Art. 48(3^3)`. -/
 theorem annual_entry_follows_the_stored_law :
     let mk (taxYear turnoverBani : Nat) (rate : Option BnrRate) : MicroFactsGold := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
@@ -2499,7 +2516,21 @@ theorem annual_entry_follows_the_stored_law :
       employeeGrace := .medicalLeave 10, contracts := [.fullTimeCIM, .fullTimeCIM] } = .value .eligible ∧
     evalMicroEligibilityGold { mk 2025 100 none with employeeGrace := .medicalLeave 10, heldByStateOrUAT := true } =
       .value (.ineligible [.stateOrUatCapital]) ∧
-    evalMicroEligibilityGold { mk 2026 100 none with employeeGrace := .medicalLeave 10 } = .value .eligible := by
+    evalMicroEligibilityGold { mk 2025 100 none with employeeGrace := .medicalLeave 30 } =
+      .value (.ineligible [.noQualifyingEmployee]) ∧
+    evalMicroEligibilityGold { mk 2026 100 none with employeeGrace := .medicalLeave 10 } = .value .eligible ∧
+    evalMicroEligibilityGold { mk 2025 100 none with
+      route := .newlyIncorporated (some 40), registrationDay := some (ymd 2025 1 10)
+      firstQualifyingHireDay := some 5, employeeGrace := .medicalLeave 30 } =
+      .value (.ineligible [.noQualifyingEmployee]) ∧
+    evalMicroEligibilityGold { mk 2025 100 none with
+      route := .newlyIncorporated (some 40), registrationDay := some (ymd 2025 1 10)
+      firstQualifyingHireDay := some 5, employeeGrace := .medicalLeave 10, heldByStateOrUAT := true } =
+      .value (.ineligible [.stateOrUatCapital]) ∧
+    evalMicroEligibilityGold { mk 2026 100 none with
+      route := .newlyIncorporated (some 40), registrationDay := some (ymd 2026 3 2)
+      firstQualifyingHireDay := some 5, employeeGrace := .medicalLeave 30 } =
+      .value .eligible := by
   decide +kernel
 
 /-! ### Final Sign-Off Closure Regressions (Regressions 9A–9C: Astra #1 & Opus G-5) -/

@@ -5,6 +5,8 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Core.RatUtil
+import RoFiscal.Core.Dated
+import RoFiscal.Parameters.Profit
 import RoFiscal.Corpus.Model
 import RoFiscal.BatchC.Provenance
 import RoFiscal.Generated.CF.T01
@@ -1394,20 +1396,28 @@ def evalPillar2Scope (isRomanianConstituent isMneOrLargeDomestic : Bool)
   else
     .value (decide (2 ≤ (preceding4FYs.filter (fun y => decide (y.consolidatedRevenueEur ≥ pillar2ScopeThresholdEur y))).length))
 
-/-- Verbatim `Art. 52(1)-(2)` & `Art. 32(4)-(5)` SBIE rates in basis points `(payrollBps, tangibleAssetsBps)`. -/
+/-- The SBIE rates of `Art. 52(1)-(2)` and `Art. 32(4)-(5)` as one schedule of `(payroll, tangible assets)` rates.
+    The two tables have the same rows (`sbie_tables_share_their_rows`). -/
+private def sbieRates : Schedule (Rate × Rate) :=
+  let payroll := Parameters.Profit.sbiePayrollCarveOutRate
+  let tangible := Parameters.Profit.sbieTangibleAssetCarveOutRate
+  let pair (p t : Step Rate) : Step (Rate × Rate) := { first := p.first, value := (p.value, t.value), source := p.source }
+  { name := payroll.name, earliest := pair payroll.earliest tangible.earliest
+    later := List.zipWith pair payroll.later tangible.later }
+
+theorem sbie_tables_share_their_rows :
+    Parameters.Profit.sbiePayrollCarveOutRate.steps.map (·.first) =
+      Parameters.Profit.sbieTangibleAssetCarveOutRate.steps.map (·.first) := by
+  decide +kernel
+
+/-- A rate in basis points. -/
+private def rateBps (r : Rate) : Nat := r.num * 10000 / r.den
+
+/-- SBIE rates in basis points `(payrollBps, tangibleAssetsBps)` of the fiscal year that begins on 31 December of
+    `year`: the row of that year in `Art. 52(1)-(2)` for 2023 to 2032, and the 5% of `Art. 32(4)-(5)` after. -/
 def sbieTransitionalRatesBps (year : Nat) : Nat × Nat :=
-  match year with
-  | 2023 => (1000, 800)
-  | 2024 => (980, 780)
-  | 2025 => (960, 760)
-  | 2026 => (940, 740)
-  | 2027 => (920, 720)
-  | 2028 => (900, 700)
-  | 2029 => (820, 660)
-  | 2030 => (740, 620)
-  | 2031 => (660, 580)
-  | 2032 => (580, 540)
-  | _ => (500, 500)
+  let rates := (sbieRates.stepOn (ymd year 12 31)).value
+  (rateBps rates.1, rateBps rates.2)
 
 /-- Explicit statutory reading selector for `Art. 52(1)-(2)`'s `"care începe la data de 31 decembrie"`
     wording on non-Dec-31 FY starts in `2024..2033`:
@@ -1577,11 +1587,10 @@ def evalPillar2DeMinimis (elected ordinaryNonInvestmentNonStateless : Bool)
     .value (decide ((activeYears.map (·.revenueEur)).sum < (pillar2DeMinimisRevEur : Rat) * n) &&
       decide ((activeYears.map (·.incomeOrLossEur)).sum < (pillar2DeMinimisProfitEur : Rat) * n))
 
-/-- `Art. 36(9)` Transitional CbCR Safe Harbour simplified ETR hurdle (`15%`, `16%`, `17%`). -/
+/-- `Art. 36(9)` Transitional CbCR Safe Harbour simplified ETR hurdle of a fiscal year that begins in
+    `fyStartYear`, read from `cbcrSafeHarbourEffectiveTaxRate`. -/
 def cbcrSimplifiedEtrHurdle (fyStartYear : Nat) : Rat :=
-  if fyStartYear < 2025 then (15 : Rat) / 100
-  else if fyStartYear == 2025 then (16 : Rat) / 100
-  else (17 : Rat) / 100
+  (Parameters.Profit.cbcrSafeHarbourEffectiveTaxRate.stepOn (ymd fyStartYear 12 31)).value.toRat
 
 /-- Inputs for `Art. 36(1)-(13),(20)` Transitional CbCR Safe Harbour (zero struct defaults!). -/
 structure CbcrSafeHarbourInput where
@@ -2286,8 +2295,12 @@ theorem pillar2_sbie_ge_500bps_and_ordered (y : Nat) :
     500 ≤ (sbieTransitionalRatesBps y).1 ∧
     500 ≤ (sbieTransitionalRatesBps y).2 ∧
     (sbieTransitionalRatesBps y).2 ≤ (sbieTransitionalRatesBps y).1 := by
-  unfold sbieTransitionalRatesBps
-  split <;> omega
+  have hrows : sbieRates.steps.all (fun step =>
+      decide (500 ≤ rateBps step.value.1 ∧ 500 ≤ rateBps step.value.2 ∧ rateBps step.value.2 ≤ rateBps step.value.1)) =
+      true := by
+    decide +kernel
+  have hstep := List.all_eq_true.mp hrows _ (Schedule.stepOn_mem sbieRates (ymd y 12 31))
+  simpa [sbieTransitionalRatesBps] using hstep
 
 /-- Universal Pillar 2 monotonicity: higher SBIE never increases excess profit (`Art. 31(4)`). -/
 theorem pillar2_more_sbie_less_excess (net sbie1 sbie2 : Rat) (h : sbie1 ≤ sbie2) :

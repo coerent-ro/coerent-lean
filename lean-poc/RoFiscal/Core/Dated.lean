@@ -57,6 +57,25 @@ def Schedule.wellFormed (s : Schedule α) : Bool :=
 def Schedule.stepOn (s : Schedule α) (day : Day) : Step α :=
   s.later.foldl (fun found step => if step.first ≤ day then step else found) s.earliest
 
+/-- The step a day reads is one of the schedule's steps. -/
+theorem Schedule.stepOn_mem (s : Schedule α) (day : Day) : s.stepOn day ∈ s.steps := by
+  unfold Schedule.stepOn Schedule.steps
+  suffices h : ∀ (l : List (Step α)) (found : Step α), (∀ x ∈ l, x ∈ s.later) →
+      found ∈ s.earliest :: s.later →
+      l.foldl (fun found step => if step.first ≤ day then step else found) found ∈ s.earliest :: s.later from
+    h s.later s.earliest (fun _ hx => hx) (by simp)
+  intro l
+  induction l with
+  | nil => intro found _ hfound; exact hfound
+  | cons x xs ih =>
+      intro found hl hfound
+      apply ih
+      · intro y hy; exact hl y (by simp [hy])
+      · dsimp only
+        split
+        · exact List.mem_cons_of_mem _ (hl x (by simp))
+        · exact hfound
+
 /-- What the parameter holds on a day. -/
 def Schedule.on (s : Schedule α) (day : Day) : Dated α :=
   if day < s.earliest.first then .beforeCoverage s.earliest.first

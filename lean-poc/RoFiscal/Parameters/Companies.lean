@@ -91,4 +91,13 @@ def creditInstitutionTurnoverTaxRate : Schedule Rate :=
 
 theorem creditInstitutionTurnoverTaxRate_wellFormed : creditInstitutionTurnoverTaxRate.wellFormed = true := by decide +kernel
 
+/-- Rate of the turnover tax on credit institutions with a market share below 0.2% of art. 46^1 alin. (1) lit. c), by the first day of the quarter -/
+def smallCreditInstitutionTurnoverTaxRate : Schedule Rate :=
+  { name := "smallCreditInstitutionTurnoverTaxRate"
+    earliest := { first := ymd 2025 7 1, value := { num := 1, den := 50, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 46^1 alin. (1) lit. c)"⟩ }
+    later := []
+    publishedBefore := some (ymd 2027 1 1) }
+
+theorem smallCreditInstitutionTurnoverTaxRate_wellFormed : smallCreditInstitutionTurnoverTaxRate.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Companies
