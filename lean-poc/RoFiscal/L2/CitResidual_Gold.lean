@@ -1998,13 +1998,22 @@ private def d101Deadline (fyFirst fyLast : CDate) (appliesOug153 isExitTaxOnly :
         let offset : Nat := if sixMonthRule then 6 else 3
         .value (.dueOnDate (CDate.dayOfMonthAfter fyLast.y fyLast.m offset 25))
 
-/-- The annual D101 deadline of `d101Deadline`, from the first day the stored profit tax law covers. -/
+/-- The annual D101 deadline of `d101Deadline`, from the first day the stored profit tax law covers. A year whose
+    return falls due before that day at the latest is before coverage, whatever the other facts say: the filing in
+    liquidation (`Art. 41(16)`), the end of a dissolution without liquidation (`Art. 41(17)`), or otherwise the 25th of
+    the sixth month after the year ends (`Art. 42`, `Art. 45(21^4)`). -/
 def evalD101Deadline (fyFirst fyLast : CDate) (appliesOug153 isExitTaxOnly : Bool)
     (ending : CitYearEnding) : Verdict D101Outcome :=
+  let coveredFrom := Parameters.Profit.standardProfitTaxRate.earliest.first
+  let latestDue : CDate :=
+    match ending with
+    | .liquidation filed => filed
+    | .dissolutionNoLiquidation stop => stop
+    | _ => CDate.dayOfMonthAfter fyLast.y fyLast.m 6 25
+  if fyLast.valid && latestDue.valid && latestDue.day < coveredFrom then .blocked (.beforeCoverage coveredFrom) else
   Core.Verdict.bind (d101Deadline fyFirst fyLast appliesOug153 isExitTaxOnly ending) fun outcome =>
     -- A return due before the first stored profit tax rate is before coverage. A 2024 year whose return is due
     -- in 2025 is covered.
-    let coveredFrom := Parameters.Profit.standardProfitTaxRate.earliest.first
     match outcome with
     | .dueOnDate d => if d.day < coveredFrom then .blocked (.beforeCoverage coveredFrom) else .value outcome
     | _ => .value outcome
@@ -2297,6 +2306,7 @@ def evalMicroNoticeDue (a : MicroNoticeTrigger) : Verdict MicroNoticeOutcome :=
   | .art47FailureOrOptOutExit y => dueOn ⟨y + 1, 3, 31⟩
   | .early2026NoticeBeforeOug8 dt =>
       if !dt.valid then .blocked (.conflict 5500 200)
+      else if dt.day < coveredFrom then .blocked (.beforeCoverage coveredFrom)
       else if ymd 2026 1 1 ≤ dt.day && dt.day ≤ ymd 2026 2 25 then
         .value (.renotificationRequiredOug8Art10_4 ⟨2026, 3, 31⟩)
       else .value .noRenotificationNeededOug8Art10_4
@@ -2991,7 +3001,12 @@ theorem gold_adjudications_D7_to_D12 :
     evalD101Deadline ⟨2024, 1, 1⟩ ⟨2024, 12, 31⟩ false false .continuing = .value (.dueOnDate ⟨2025, 3, 25⟩) ∧
     evalD101Deadline ⟨2023, 1, 1⟩ ⟨2023, 12, 31⟩ false false .continuing = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false false .continuing = .value (.dueOnDate ⟨2027, 6, 25⟩) ∧
-    evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false true .continuing = .value .excludedExitTaxArt40_sup3 := by
+    evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false true .continuing = .value .excludedExitTaxArt40_sup3 ∧
+    -- Coverage comes first: an exit tax of 2023, an impossible year of 2023 and a dissolution ended in 2024.
+    evalD101Deadline ⟨2023, 1, 1⟩ ⟨2023, 12, 31⟩ false true .continuing = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalD101Deadline ⟨2023, 6, 1⟩ ⟨2023, 3, 31⟩ false false .continuing = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false false (.dissolutionNoLiquidation ⟨2024, 6, 30⟩) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-- Kernel-checked verification of adjudicated divergences `D13`–`D16` (Arts. 43, 45 & 3% Bonification). -/
@@ -3190,6 +3205,7 @@ theorem gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed :
     evalMicroNoticeDue .newlyIncorporatedOrArt52MidYearExit = .value .perFiscalProcedureCodeArt55_1 ∧
     evalMicroNoticeDue (.early2026NoticeBeforeOug8 ⟨2026, 1, 20⟩) =
       .value (.renotificationRequiredOug8Art10_4 ⟨2026, 3, 31⟩) ∧
+    evalMicroNoticeDue (.early2026NoticeBeforeOug8 ⟨2024, 1, 20⟩) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- U17 + V03: Art. 56(1)-(4) rejects Q0, preserves pre-cessation quarters, and applies final filing date to cessation quarter!
     microTaxDueDate 2026 0 false (.liquidation 2026 ⟨2027, 2, 1⟩ ⟨2027, 2, 1⟩) =
       .blocked (.conflict 5600 100) ∧
@@ -3324,7 +3340,7 @@ theorem gold_recheck_astra63_V01_to_V11_closed :
     -- V10: Arts. 16(4),(6), 41(16)-(17), 56(3) reject impossible final dates preceding the taxable period / closure!
     evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false false (.liquidation ⟨2025, 3, 1⟩) =
       .blocked (.conflict 4100 1600) ∧
-    evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false false (.dissolutionNoLiquidation ⟨2024, 6, 30⟩) =
+    evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false false (.dissolutionNoLiquidation ⟨2025, 6, 30⟩) =
       .blocked (.conflict 4100 1600) ∧
     microTaxDueDate 2026 1 false (.liquidation 2026 ⟨2026, 2, 1⟩ ⟨2025, 12, 31⟩) =
       .blocked (.conflict 5600 300) ∧

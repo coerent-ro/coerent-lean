@@ -952,6 +952,8 @@ structure Art42DeclarationRedirectionFacts where
   rectifiedCitDueLei : Option Rat
   redirectedAmountLei : Option Rat
   postRectificationMaxAllowanceLei : Option Rat
+  /-- The day the downward rectification of `Art. 42(4^1)` is filed: the difference is owed from it. -/
+  rectificationFiledDay : Option Day := none
 deriving DecidableEq, Repr
 
 structure Art42DeclarationRedirectionResult where
@@ -1155,18 +1157,33 @@ private def art42Outcome (f : Art42DeclarationRedirectionFacts) : Art42Declarati
           , redirectionPermittedArt42_4 := .notApplicable
           , exitTaxIncludedInAnnualD101Art42_5 := .no }
 
-/-- `Art. 42`: a return, redirection or rectification of a fiscal year whose latest D101 deadline, the 25th of the
-    sixth month after its end (`Art. 42(1)-(2)`, `Art. 45(21^4)`), falls before `art41CoveredFrom` is before coverage,
-    whatever the other facts say. A return due in 2025 for a 2024 fiscal year is covered. Every other case is
-    `art42Outcome`. -/
-def evalArt42AnnualReturnSponsorshipAndRedirection (f : Art42DeclarationRedirectionFacts) : Verdict Art42DeclarationRedirectionResult :=
-  match f.fiscalYearEndDay with
-  | some fyEnd =>
+/-- The day that dates an `Art. 42` question. A downward rectification is dated on its filing (`Art. 42(4^1)`: "ulterior
+    depunerii formularului", the taxpayer "datorează bugetului de stat diferența"). A return in liquidation is due
+    "până la data depunerii situațiilor financiare la organul fiscal competent" (`Art. 41(16)`), and one of a
+    dissolution without liquidation "până la închiderea perioadei impozabile" (`Art. 41(17)`), both kept by
+    `Art. 42(1)`. Any other return is dated on its latest D101 deadline, the 25th of the sixth month after the fiscal
+    year ends (`Art. 42(1)-(2)`, `Art. 45(21^4)`). `none` while the fact that gives the day is missing. -/
+private def art42OperativeDay (f : Art42DeclarationRedirectionFacts) : Option Day :=
+  if f.checkKind == .downwardRectificationExcessArt42_4_1 then f.rectificationFiledDay
+  else match f.periodKind with
+  | .dissolutionWithLiquidationArt41_16 => f.liquidationFsFilingDayArt41_16
+  | .dissolutionWithoutLiquidationArt41_17 => f.dissolutionNoLiqPeriodEndDayArt41_17
+  | _ => f.fiscalYearEndDay.map fun fyEnd =>
       let (yr, m, _) := Core.dayToYmd fyEnd
       let (dy, dm) := addMonthsYM yr m 6
-      if ymd dy dm 25 < art41CoveredFrom then .blocked (.beforeCoverage art41CoveredFrom)
+      ymd dy dm 25
+
+/-- `Art. 42`: a question whose day (`art42OperativeDay`) falls before `art41CoveredFrom` is before coverage, whatever
+    the other facts say. A return due in 2025 for a 2024 fiscal year is covered, and so is a rectification filed in
+    2025 of an earlier year. A rectification without its filing day needs it, unless its fiscal year ends on or after
+    `art41CoveredFrom`: it is filed after that end, so it is covered. Every other case is `art42Outcome`. -/
+def evalArt42AnnualReturnSponsorshipAndRedirection (f : Art42DeclarationRedirectionFacts) : Verdict Art42DeclarationRedirectionResult :=
+  match art42OperativeDay f with
+  | some day => if day < art41CoveredFrom then .blocked (.beforeCoverage art41CoveredFrom) else .value (art42Outcome f)
+  | none =>
+      let coveredYearEnd := f.fiscalYearEndDay.any (art41CoveredFrom ≤ ·)
+      if f.checkKind == .downwardRectificationExcessArt42_4_1 && !coveredYearEnd then .value (mkArt42Err .needsEvidence)
       else .value (art42Outcome f)
-  | none => .value (art42Outcome f)
 
 /-!
 ## 6. Domestic Corporate Dividend Withholding, Declaration & Exemption (`Arts. 43(1)-(5)`)
@@ -1459,15 +1476,23 @@ private def mkArt44_46Err (st : Art44_46Outcome) : Art44_46Result :=
   , treatedAsArt26_5ReserveArt46 := .notApplicable }
 
 
-/-- `Art. 43(1)-(5)`: a payment day (or, for a dividend unpaid at the year end, the last day of the approval
-    fiscal year) before the first stored rate of `companyDividendTaxRate` is before coverage, whatever the other
-    facts say. A later payment from a fiscal year that began earlier is covered, as long as the rate of that fiscal
-    year is stored: an approval fiscal year that starts before the first step of `companyDividendTaxRateByFiscalYear`
-    is before coverage from that step. Every other case is `art43Outcome`. -/
+/-- `Art. 43(1)-(5)`: a dividend whose tax falls due before the first stored rate of `companyDividendTaxRate` is
+    before coverage, whatever the other facts say. The tax falls due on the payment day, or, for a dividend not paid
+    by the end of the approval fiscal year and not exempt then, on that last day, whatever the later payment day
+    (`Art. 43(3)`: "nu au fost plătite până la sfârșitul anului în care s-a aprobat distribuirea acestora"); a
+    pension fund is never exempt (`Art. 43(5)`). A later payment from a fiscal year that began earlier is covered,
+    as long as the rate of that fiscal year is stored: an approval fiscal year that starts before the first step of
+    `companyDividendTaxRateByFiscalYear` is before coverage from that step. Every other case is `art43Outcome`. -/
 def evalArt43DomesticCorporateDividendWht (f : Art43DividendFacts) : Verdict Art43DividendResult :=
   let coveredFrom := Parameters.Companies.companyDividendTaxRate.earliest.first
   let rateFrom := Parameters.Profit.companyDividendTaxRateByFiscalYear.earliest.first
-  if f.referenceDay < coveredFrom then .blocked (.beforeCoverage coveredFrom)
+  let dueAtYearEnd : Bool :=
+    f.recipientKind == .privateOrVoluntaryPensionFundArt43_5 || f.exemptAtApprovalFyCloseArt43_3 == some false
+  let taxDay : Day :=
+    match f.eventKind, f.approvalFyLastDay with
+    | .paidDuringYearArt43_2, some fyLast => if fyLast < f.referenceDay && dueAtYearEnd then fyLast else f.referenceDay
+    | _, _ => f.referenceDay
+  if taxDay < coveredFrom then .blocked (.beforeCoverage coveredFrom)
   else if f.approvalFyFirstDay.any (· < rateFrom) then .blocked (.beforeCoverage rateFrom)
   else .value (art43Outcome f)
 
@@ -2109,7 +2134,10 @@ theorem art41_tax_year_follows_coverage (f : Art41SystemSettlementFacts) (g : Ar
   exact ⟨rfl, rfl⟩
 
 /-- `Art. 42(1)`: the return of the calendar year 2023, due in 2024, is before coverage, and the return of 2024,
-    due on 25 June 2025, is covered. -/
+    due on 25 June 2025, is covered. A return in liquidation with the statements filed on 1 June 2024 is before
+    coverage, whatever the fiscal year. A downward rectification of 2023 filed on 10 March 2025 owes the 4,000 lei
+    redirected over the revised allowance (`Art. 42(4^1)`); without its filing day it needs that day. One of 2025
+    without its filing day is covered and owes the same 4,000 lei. -/
 theorem art42_return_follows_its_deadline :
     let f (fyEnd : Day) : Art42DeclarationRedirectionFacts := {
       checkKind := .annualD101DeadlineAndPaymentArt42_1_2
@@ -2131,7 +2159,25 @@ theorem art42_return_follows_its_deadline :
       redirectedAmountLei := none
       postRectificationMaxAllowanceLei := none }
     (evalArt42AnnualReturnSponsorshipAndRedirection (f (ymd 2023 12 31))).map (·.status) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    (evalArt42AnnualReturnSponsorshipAndRedirection (f (ymd 2024 12 31))).map (·.status) = .value .needsEvidence := by
+    (evalArt42AnnualReturnSponsorshipAndRedirection (f (ymd 2024 12 31))).map (·.status) = .value .needsEvidence ∧
+    (evalArt42AnnualReturnSponsorshipAndRedirection { f (ymd 2026 12 31) with
+      periodKind := .dissolutionWithLiquidationArt41_16, fiscalYearEndDay := none
+      liquidationFsFilingDayArt41_16 := some (ymd 2024 6 1) }).map (·.status) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt42AnnualReturnSponsorshipAndRedirection { f (ymd 2023 12 31) with
+      checkKind := .downwardRectificationExcessArt42_4_1, rectificationFiledDay := some (ymd 2025 3 10)
+      originalCitDueLei := some 100000, rectifiedCitDueLei := some 80000, redirectedAmountLei := some 20000
+      postRectificationMaxAllowanceLei := some 16000 }).map (·.maxRedirectableOrExcessDueLei) =
+      .value (.determined 4000) ∧
+    (evalArt42AnnualReturnSponsorshipAndRedirection { f (ymd 2023 12 31) with
+      checkKind := .downwardRectificationExcessArt42_4_1
+      originalCitDueLei := some 100000, rectifiedCitDueLei := some 80000, redirectedAmountLei := some 20000
+      postRectificationMaxAllowanceLei := some 16000 }).map (·.status) = .value .needsEvidence ∧
+    (evalArt42AnnualReturnSponsorshipAndRedirection { f (ymd 2025 12 31) with
+      checkKind := .downwardRectificationExcessArt42_4_1
+      originalCitDueLei := some 100000, rectifiedCitDueLei := some 80000, redirectedAmountLei := some 20000
+      postRectificationMaxAllowanceLei := some 16000 }).map (·.maxRedirectableOrExcessDueLei) =
+      .value (.determined 4000) := by
   decide +kernel
 
 /-- `Art. 43`: a dividend paid in 2026 from an approval fiscal year that began in 2022 is before coverage from the
@@ -2148,5 +2194,38 @@ theorem art43_fiscal_year_before_the_stored_rate :
       payerQualifyingRoLegalFormArt43_4_b_i := none, payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := none
     }).map (·.status) = .blocked (.beforeCoverage (ymd 2023 1 1)) := by
   decide +kernel
+
+/-- `Art. 43(3)`: 100,000 lei approved in December 2023 and paid on 20 February 2025 fell due at the end of 2023 when
+    it was not exempt then, so it is before coverage. Exempt at that end, its tax falls due on the payment day. -/
+theorem art43_tax_due_at_the_year_end_follows_coverage :
+    let f : Art43DividendFacts := {
+      recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
+      grossDividendLei := 100000, referenceDay := ymd 2025 2 20, approvalDay := some (ymd 2023 12 10)
+      approvalFyFirstDay := some (ymd 2023 1 1), approvalFyLastDay := some (ymd 2023 12 31)
+      exemptAtApprovalFyCloseArt43_3 := some false, holdingPct := some 5
+      oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := some false
+      recipientQualifyingRoLegalFormArt43_4_a_ii := some true
+      recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := some true
+      payerQualifyingRoLegalFormArt43_4_b_i := some true, payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := some true }
+    (evalArt43DomesticCorporateDividendWht f).map (·.status) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt43DomesticCorporateDividendWht { f with
+      recipientKind := .privateOrVoluntaryPensionFundArt43_5, exemptAtApprovalFyCloseArt43_3 := none }).map (·.status) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt43DomesticCorporateDividendWht { f with exemptAtApprovalFyCloseArt43_3 := some true }).map
+      (·.dividendTaxDueLei) = .value (.determined 8000) := by
+  decide +kernel
+
+/-- The gates of `Art. 41` and `Art. 42` change nothing for a covered day: a tax year that starts on or after
+    `art41CoveredFrom`, and an `Art. 42` question whose day is on or after it, get what `art41SettlementOutcome`,
+    `art41ReorgOutcome` and `art42Outcome` answer, so every theorem about those outcomes holds for the public rules
+    over covered days. -/
+theorem art41_42_covered_days_keep_their_outcome (f : Art41SystemSettlementFacts) (g : Art41ReorgAdvanceFacts)
+    (a : Art42DeclarationRedirectionFacts) (y : Nat) (d : Day)
+    (hf : art41CoveredFrom ≤ ymd f.taxYear 1 1) (hg : g.taxYear = some y) (hy : art41CoveredFrom ≤ ymd y 1 1)
+    (ha : art42OperativeDay a = some d) (hd : art41CoveredFrom ≤ d) :
+    evalArt41SystemSettlementBudgetAndModifiedStub f = .value (art41SettlementOutcome f) ∧
+    evalArt41ReorganizationAdvanceBases g = .value (art41ReorgOutcome g) ∧
+    evalArt42AnnualReturnSponsorshipAndRedirection a = .value (art42Outcome a) := by
+  simp [evalArt41SystemSettlementBudgetAndModifiedStub, evalArt41ReorganizationAdvanceBases,
+    evalArt42AnnualReturnSponsorshipAndRedirection, hg, ha, Int.not_lt.mpr hf, Int.not_lt.mpr hy, Int.not_lt.mpr hd]
 
 end RoFiscal.L2.Art41_46_Gold

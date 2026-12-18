@@ -2117,4 +2117,14 @@ theorem art38_39_follow_coverage :
     (evalArt39DoubleTaxationRelief (credit 2025)).map (·.allowedForeignTaxCreditLei) = .value (some 12800) := by
   decide +kernel
 
+/-- The gates of `Art. 38` and `Art. 39` change nothing for a fiscal year that starts on or after
+    `art38_39CoveredFrom`: there the public rules answer what `art38Outcome` and `art39Outcome` answer, so every
+    theorem about those outcomes holds for the public rules over covered years. -/
+theorem art38_39_covered_years_keep_their_outcome (inp : Art38ForeignDirectSourceInput)
+    (relief : Art39DoubleTaxationInput) (h38 : art38_39CoveredFrom ≤ ymd inp.fiscalYear 1 1)
+    (h39 : art38_39CoveredFrom ≤ ymd relief.currentFiscalYear 1 1) :
+    evalArt38ForeignDirectSourceCit inp = .value (art38Outcome inp) ∧
+    evalArt39DoubleTaxationRelief relief = .value (art39Outcome relief) := by
+  simp [evalArt38ForeignDirectSourceCit, evalArt39DoubleTaxationRelief, Int.not_lt.mpr h38, Int.not_lt.mpr h39]
+
 end RoFiscal.L2.Art33_40_Gold

@@ -762,6 +762,10 @@ From 2023-01-01: Dividends paid before 1 January 2025 are before coverage. The r
 | 2032-12-31 | 5.8 % | Legea nr. 431/2023 | art. 52 alin. (1) | `legea_431_2023_pillar2` |
 | 2033-12-31 | 5 % | Legea nr. 431/2023 | art. 32 alin. (4) | `legea_431_2023_pillar2` |
 
+From 2023-12-31: This row starts before 1 January 2025, the first day the model covers. The law dates the row by the first day of the fiscal year, and the rule reads it for a fiscal year that began then. / De la 2023-12-31: Acest rând începe înainte de 1 ianuarie 2025, prima zi acoperită de model. Legea datează rândul după prima zi a exercițiului financiar, iar regula îl citește pentru un exercițiu financiar început atunci.
+
+From 2024-12-31: This row starts before 1 January 2025, the first day the model covers. The law dates the row by the first day of the fiscal year, and the rule reads it for a fiscal year that began then. / De la 2024-12-31: Acest rând începe înainte de 1 ianuarie 2025, prima zi acoperită de model. Legea datează rândul după prima zi a exercițiului financiar, iar regula îl citește pentru un exercițiu financiar început atunci.
+
 From 2033-12-31: Art. 52 replaces the 5% of art. 32 only for fiscal years that begin on 31 December of 2023 to 2032. It does not settle a fiscal year that begins on another day; the rule asks which reading applies. / De la 2033-12-31: Art. 52 înlocuiește valoarea de 5% de la art. 32 doar pentru exercițiile financiare care încep la 31 decembrie din anii 2023-2032. Nu lămurește un exercițiu financiar care începe în altă zi; regula întreabă ce lectură se aplică.
 
 ### Pillar 2 substance-based income exclusion on eligible tangible assets, by the first day of the fiscal year / Excluderea profitului pentru activitățile cu substanță economică pe baza imobilizărilor corporale eligibile (Pilonul 2), după prima zi a exercițiului financiar
@@ -782,6 +786,10 @@ From 2033-12-31: Art. 52 replaces the 5% of art. 32 only for fiscal years that b
 | 2032-12-31 | 5.4 % | Legea nr. 431/2023 | art. 52 alin. (2) | `legea_431_2023_pillar2` |
 | 2033-12-31 | 5 % | Legea nr. 431/2023 | art. 32 alin. (5) | `legea_431_2023_pillar2` |
 
+From 2023-12-31: This row starts before 1 January 2025, the first day the model covers. The law dates the row by the first day of the fiscal year, and the rule reads it for a fiscal year that began then. / De la 2023-12-31: Acest rând începe înainte de 1 ianuarie 2025, prima zi acoperită de model. Legea datează rândul după prima zi a exercițiului financiar, iar regula îl citește pentru un exercițiu financiar început atunci.
+
+From 2024-12-31: This row starts before 1 January 2025, the first day the model covers. The law dates the row by the first day of the fiscal year, and the rule reads it for a fiscal year that began then. / De la 2024-12-31: Acest rând începe înainte de 1 ianuarie 2025, prima zi acoperită de model. Legea datează rândul după prima zi a exercițiului financiar, iar regula îl citește pentru un exercițiu financiar început atunci.
+
 From 2033-12-31: Art. 52 replaces the 5% of art. 32 only for fiscal years that begin on 31 December of 2023 to 2032. It does not settle a fiscal year that begins on another day; the rule asks which reading applies. / De la 2033-12-31: Art. 52 înlocuiește valoarea de 5% de la art. 32 doar pentru exercițiile financiare care încep la 31 decembrie din anii 2023-2032. Nu lămurește un exercițiu financiar care începe în altă zi; regula întreabă ce lectură se aplică.
 
 ### Simplified effective tax rate of the transitional CbCR safe harbour of Pillar 2, by the first day of the fiscal year / Cota efectivă de impozitare simplificată a regimului de protecție tranzitoriu CbCR (Pilonul 2), după prima zi a exercițiului financiar
@@ -793,6 +801,8 @@ From 2033-12-31: Art. 52 replaces the 5% of art. 32 only for fiscal years that b
 | 2023-12-31 | 15 % | Legea nr. 431/2023 | art. 36 alin. (9) lit. a) | `legea_431_2023_pillar2` |
 | 2025-01-01 | 16 % | Legea nr. 431/2023 | art. 36 alin. (9) lit. b) | `legea_431_2023_pillar2` |
 | 2026-01-01 | 17 % | Legea nr. 431/2023 | art. 36 alin. (9) lit. c) | `legea_431_2023_pillar2` |
+
+From 2023-12-31: This row starts before 1 January 2025, the first day the model covers. The law dates the row by the first day of the fiscal year, and the rule reads it for a fiscal year that began then. / De la 2023-12-31: Acest rând începe înainte de 1 ianuarie 2025, prima zi acoperită de model. Legea datează rândul după prima zi a exercițiului financiar, iar regula îl citește pentru un exercițiu financiar început atunci.
 
 ## Vat
 
