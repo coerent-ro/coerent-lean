@@ -1179,12 +1179,12 @@ def importDeferralMonthlyDeadline (year : Int) (month : Nat) : Option CivilDate 
       (`some true` -> `.value true`, `some false` -> `.value false`, `none` -> `.blocked (.missing [fkOssSameDaySubmissionOrder])`). -/
 def evalOssCorrectionInTime (originalDue : CivilDate) (originalFiledOn : Option CivilDate)
     (correctionDay : CivilDate) (sameDaySubsequentAfterOriginal : Option Bool) : Verdict Bool :=
-  if !originalDue.valid || !correctionDay.valid then
-    .blocked (.outOfScope BlockId.invalidDate)
-  else if match originalFiledOn with | some f => !f.valid | none => false then
-    .blocked (.outOfScope BlockId.invalidDate)
+  if !correctionDay.valid then .blocked (.outOfScope BlockId.invalidDate)
   -- The correction is tested on its own date, the day of the later return.
   else if correctionDay.day < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
+  else if !originalDue.valid then .blocked (.outOfScope BlockId.invalidDate)
+  else if match originalFiledOn with | some f => !f.valid | none => false then
+    .blocked (.outOfScope BlockId.invalidDate)
   else if correctionDay.day ≤ originalDue.day then
     -- D5: a prior or same-day return cannot retroactively correct a future/current period return
     .value false
@@ -1543,9 +1543,9 @@ def farmerIcaTaxable (optedGeneral : Bool) (priorYearIcaBani currentYearIcaBani 
 /-- `Art. 315^1(15)`: After opting into normal VAT regime, farmer cannot return for at least 2 years
     from VAT registration date (blocks on 29 Feb registration day, Div 9). -/
 def evalFarmerMayRejoin (registrationDay requestDay : CivilDate) : Verdict Bool :=
-  if !registrationDay.valid || !requestDay.valid then
-    .blocked (.outOfScope BlockId.invalidDate)
+  if !requestDay.valid then .blocked (.outOfScope BlockId.invalidDate)
   else if requestDay.day < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
+  else if !registrationDay.valid then .blocked (.outOfScope BlockId.invalidDate)
   else
     match registrationDay.plusYears farmerOptNormalLockInYears with
     | none =>
@@ -2010,9 +2010,6 @@ def evalVatGroupEligibility (inp : VatGroupInput) (terms : Option VatGroupFormat
     | .value true =>
         match terms with
         | some t =>
-          if inp.formationDate.day < ymd 2025 1 1 || inp.formationDate.day ≥ ymd 2027 1 1 then
-            .blocked (.outOfScope 2699)
-          else
             .value (t.minimumCommonCapitalPct > 50 && t.minimumCommonCapitalPct ≤ 100 &&
               t.exclusiveMembership && t.sameTaxPeriod && t.groupCommitmentYears ≥ 2)
         | none =>
@@ -2557,6 +2554,9 @@ theorem gold_div10_vat_group_verbatim_norms_delegation :
       .blocked (.disputed BlockId.art269CloseLinksJudgment) ∧
     evalVatGroupEligibility { grp with membersEstablishedInRO := [some true, some false, none] } =
       .value false ∧
+    -- `HG 1/2016` Titlul VII pct. 5 sets no last day: a group formed in 2027 is tested on the same terms.
+    evalVatGroupEligibility { grp with formationDate := { y := 2027, m := 3, d := 1 } }
+      (some ⟨60, true, 2, true⟩) = .value true ∧
     evalVatGroupNormEffect .minimumTwoYearPeriod = .value true ∧
     evalVatGroupNormEffect .intraGroupSuppliesTreatment = .blocked (.unresolvedRef BlockId.art269DelegatedToNorms) ∧
     evalVatGroupNormEffect .jointAndSeveralLiability = .blocked (.unresolvedRef BlockId.art269DelegatedToNorms) := by

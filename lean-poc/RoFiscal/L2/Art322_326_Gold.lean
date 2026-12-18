@@ -6,6 +6,7 @@ import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Vat
+import RoFiscal.Parameters.ExchangeRates
 
 namespace RoFiscal.L2.Art322_326_Gold
 
@@ -188,14 +189,23 @@ def evalArt322VatFiscalPeriodAndDeclarations
   if let some blocker := yearOutsideCoverage assessedYear then
     .blocked blocker
   else
+    -- `HG pct. 103(2)`: the published rate of 31 December of the previous year decides. The rate the user
+    -- gives stands in only where the bank has not published one; without either, the schedule's blocker.
+    let published := RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate
+    let yearEnd : Day := ymd ((assessedYear : Int) - 1) 12 31
+    let rateOpt : Option Rat :=
+      match published.on yearEnd with
+      | .inForce ron4 _ => some ((ron4 : Rat) / 10000)
+      | _ => bnrRateDec31PriorYear
     -- An ICA under (2), (4) or (5) need not be taxable in Romania. Only (7) adds that test.
     let period (turnover : Rat) (months : Nat) (monthlyOverride : Option Bool) (icaId : Nat)
         (atRegistration annualDeclaration : Bool) (dereg : Option Bool)
         (priorActual : Option Rat) : Verdict Art322PeriodResult :=
-      let ceiling := bnrRateDec31PriorYear.map fun rate => ceilingEurArt322 * rate * months / 12
+      let ceiling := rateOpt.map fun rate => ceilingEurArt322 * rate * months / 12
       let within := ceiling.map fun limit => decide (turnover ≤ limit)
-      if bnrRateDec31PriorYear.any (· ≤ 0) then .blocked (.conflict 32202 32202)
-      else if monthlyOverride != some true && within.isNone then .blocked (.missing [.bnrFixingCloseFY])
+      if rateOpt.any (· ≤ 0) then .blocked (.conflict 32202 32202)
+      else if monthlyOverride != some true && within.isNone then
+        Core.Verdict.bind (published.eval yearEnd) fun _ => .blocked (.missing [.bnrFixingCloseFY])
       else if within == some true && monthlyOverride.isNone then .blocked (.disputed icaId)
       else
         let quarterly := within == some true && monthlyOverride == some false
@@ -467,10 +477,22 @@ private def noFiling : Verdict Art324FilingResult :=
 private def suspendedFiling : Verdict Art324FilingResult :=
   .value ⟨false, .suspendedAnnualNotificationOug115ArtLXII, .notApplicable, none, none, false, false⟩
 
+/-- The year whose law governs a filing: the year of the operation, of the event or of the chargeability,
+    and for the annual notifications the year they are filed, the one after the reference year. -/
+private def art324FilingYear : Art324FilingScenario → Nat
+  | .specialReturnD301Art324_1_2 _ _ y _ _ _ | .nonRegisteringAssetTransferArt324_8 _ _ y _ _
+  | .postCancellationAdjustmentArt324_9 _ y _ _ | .cancelledCodeCollectedVatArt324_10 _ y _ _ _ _
+  | .post316_11_gCashAccountingCollectedVatArt324_11 _ _ y _ _ => y
+  | .annualBelow300kNotificationArt324_4_5 refYear _ _ _ _ | .internationalRoadTransportArt324_6 refYear _ _ =>
+      refYear + 1
+  | .specialImportDeclarationArt324_7 _ _ chargeDay => (RoFiscal.Core.dayToYmd chargeDay).1.toNat
+
 /-- Evaluates `Art. 324(1)-(2)` and `Art. 324(4)-(11)` + `HG pct. 104(2)-(5)` filing triggers and deadlines
     with `CPF Art. 75` and `CPF Art. 155(2)` (25 December -> 21 December / preceding working day). -/
 def evalArt324SpecialReturnAndEventFilings (scenario : Art324FilingScenario) :
     Verdict Art324FilingResult :=
+  if ymd (art324FilingYear scenario : Int) 12 31 < holidayTableMinDay then
+    .blocked (.beforeCoverage holidayTableMinDay) else
   match scenario with
   | .specialReturnD301Art324_1_2 reg316Opt chargeable y m cat vehicleReg =>
       -- Art. 324(2) distinguishes actual registration from a duty to register.
@@ -913,10 +935,19 @@ private def bookEntry (mode : Art326SettlementMode) (year month : Nat) (vat perm
         netD300ImpactLei := some (vat - ded)
         d300StatutoryDeadlineDay := some stat, d300EffectiveDeadlineDay := some eff }
 
+/-- The year whose law governs a payment: the period or event, or the import's chargeability. An occasional
+    operation of a non-established person carries no day. -/
+private def art326PaymentYear : Art326PaymentScenario → Option Nat
+  | .returnPaymentArt326_1 y _ _ _ | .reverseChargeOrIcaArt326_2 _ y _ _ _ => some y
+  | .importSettlementArt326_3_and_5 _ _ _ chargeDay _ _ _ _ => chargeDay.map fun d => (RoFiscal.Core.dayToYmd d).1.toNat
+  | .occasionalNonEstablishedArt326_6 _ _ _ _ _ _ _ => none
+
 /-- Art. 326(1)-(3), (5)-(6) with HG points 91 and 106. The ordinary payment scenario
     assumes a confirmed Art. 323/324 return with a next-month 25th deadline. -/
 def evalArt326VatPaymentAndImportSettlement (scenario : Art326PaymentScenario) :
     Verdict Art326PaymentResult :=
+  if (art326PaymentYear scenario).any (fun y => ymd (y : Int) 12 31 < holidayTableMinDay) then
+    .blocked (.beforeCoverage holidayTableMinDay) else
   match scenario with
   | .returnPaymentArt326_1 y m vatLei beforeVehReg =>
       if vatLei < 0 || m < 1 || 12 < m then .blocked (.conflict 32601 32601)
@@ -1007,7 +1038,7 @@ theorem coverage_and_cash_ceiling_boundaries :
   decide +kernel
 
 /-- **R1 (`Art. 322(2)-(8)` & `CPF Art. 155(2)`)**:
-    - `322(2)` + `322(6)`: 400,000 lei turnover (< 100k EUR * 5 = 500k), no ICA, not deregistering -> quarterly, Jan 25 2026 Sun -> Jan 26 Mon!
+    - `322(2)` + `322(6)`: 400,000 lei turnover (< 100k EUR at the stored 5.0985 rate of 31 December 2025 = 509,850; the given 5 is not used), no ICA, not deregistering -> quarterly, Jan 25 2026 Sun -> Jan 26 Mon!
     - `322(6)` deregistration exception: requesting Art. 310 exemption waives Jan 25 filing!
     - `322(7)` + `(8)` Nov 2025 ICA (month 2 of Q4): distinct Oct-Nov 2-month period D300 due `2025-12-19` (`CPF 155(2)`!),
       monthly from Dec 2025 through end of 2026, 5-working-day notice due `2025-12-08` (Dec 1 National Day holiday!),
@@ -1016,7 +1047,7 @@ theorem art322_period_ica_switch_and_reversion_verified :
     (match evalArt322VatFiscalPeriodAndDeclarations 2026 (some 5)
         (.existingRegisteredAnnualArt322_2 ⟨400000, 0, 0, 0, 500000, 100000, 200000⟩ (some false) (some false)) with
      | .value r =>
-         r.frequency == .quarterly && r.relevantTurnoverLei == 400000 && r.applicableCeilingLei == some 500000 &&
+         r.frequency == .quarterly && r.relevantTurnoverLei == 400000 && r.applicableCeilingLei == some 509850 &&
          r.jan25DeclarationRequired == true && r.jan25EffectiveDeadlineDay == some (ymd 2026 1 26)
      | _ => false) = true ∧
     (match evalArt322VatFiscalPeriodAndDeclarations 2026 (some 5)

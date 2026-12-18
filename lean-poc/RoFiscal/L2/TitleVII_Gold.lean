@@ -11,6 +11,7 @@ import RoFiscal.L3.VATDirectiveBridge
 import RoFiscal.Generated.CF.T08
 import RoFiscal.L1.Resolve
 import RoFiscal.Parameters.Vat
+import RoFiscal.Parameters.ExchangeRates
 
 namespace RoFiscal.L2.TitleVII_Gold
 
@@ -205,9 +206,6 @@ def endOfFollowingFiscalPeriod (cross : CivilDate) (fp : FiscalPeriod) : CivilDa
       else if cross.m ≤ 6 then ⟨cross.y, 9, 30⟩
       else if cross.m ≤ 9 then ⟨cross.y, 12, 31⟩
       else ⟨cross.y + 1, 3, 31⟩
-
-/-- First day of Legea nr. 227/2015 entry into force (`Art. 501`). -/
-def codeInForceDay : Day := ymd 2016 1 1
 
 /-- First day of the dated text of Title VII that the corpus holds. An earlier day is before coverage. -/
 def firstCoveredDay : Day := RoFiscal.L3.VATDirectiveBridge.vatRateMinValidDay
@@ -2052,6 +2050,10 @@ def evalGeneralInputVat (d : Day) (alloc : InputAllocation) (inputVatBani : Bani
     (documentHeldArt299 : Option Bool) (deductibleTurnoverBani exemptNoDeductBani : Nat) : Verdict Rat :=
   if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if d < ymd 2025 9 1 then .blocked (.missing [.historicalText 297 4])
+  -- `Art. 300(4)`: tax on purchases for operations without a right of deduction "nu se deduce", so no
+  -- document is needed to answer zero.
+  else if alloc == .exemptNoDeductArt292 || alloc == .nonDeductAlcoholTobacco ||
+      alloc == .passThroughDisbursement then .value 0
   else match documentHeldArt299 with
     | none => .blocked (.missing [fkArt299InvoiceDoc])
     | some false => .value 0
@@ -2902,6 +2904,16 @@ def evalCrossBorderSme310_2 (d : Day)
   else .value (roCrossBorderSmeEligible unionPriorEurCents unionCurEurCents
                  roPriorBani roCurBani hasExIdentifier)
 
+/-- The ceiling of `100,000 euro` of `Art. 322(2)` in bani for the year of `d`. `HG 1/2016` Titlul VII
+    pct. 103 alin. (2) converts it "pe baza cursului de schimb comunicat de Banca Națională a României valabil
+    pentru data de 31 decembrie a anului precedent", in every case and for a registration during the year.
+    A published rate decides; where the bank has not published it, the rate the user gives stands in, or the
+    result is the `pendingAct` blocker. At a rate of `ron4` ten-thousandths of a leu the ceiling is
+    `ron4 * 1000` bani (`eur100kInBani`). -/
+private def fiscalPeriodCeilingBani322 (d : Day) (givenRate : Option BnrRate) : Verdict Nat :=
+  (RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.evalOr (givenRate.map (·.ron4))
+    (ymd ((RoFiscal.Core.dayToYmd d).1 - 1) 12 31)).map (· * 1000)
+
 /-- Gold `Art. 322(1)-(2)` annual fiscal period (`HG 1/2016 Norme` Dec 31 BNR fixing + ICA short-circuit).
     A zero turnover is below the positive ceiling of `100,000 euro` whatever the fixing, so it needs none. -/
 def evalFiscalPeriod (d : Day) (priorYearTurnoverBani : Nat) (hadPriorYearIca : Bool)
@@ -2909,11 +2921,8 @@ def evalFiscalPeriod (d : Day) (priorYearTurnoverBani : Nat) (hadPriorYearIca : 
   if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else if hadPriorYearIca then .value .monthly
   else if priorYearTurnoverBani = 0 then .value .quarterly
-  else match bnrClosePriorYear with
-    | none => .blocked (.missing [.bnrFixingCloseFY])
-    | some rate =>
-        if priorYearTurnoverBani ≤ eur100kInBani rate then .value .quarterly
-        else .value .monthly
+  else (fiscalPeriodCeilingBani322 d bnrClosePriorYear).map fun ceiling =>
+    if priorYearTurnoverBani ≤ ceiling then .quarterly else .monthly
 
 /-- Gold `Art. 322(3)` new-registrant pro-rated fiscal period (`est * 12 ≤ eur100k * monthsRemaining`).
     A zero estimate is below the positive prorated ceiling whatever the fixing, so it needs none. -/
@@ -2923,18 +2932,23 @@ def evalFiscalPeriodNewRegistrant (d : Day) (estimatedRemainingBani monthsRemain
   else if monthsRemaining = 0 ∨ 12 < monthsRemaining then
     .blocked (.outOfScope BlockId.monthsRemaining322)
   else if estimatedRemainingBani = 0 then .value .quarterly
-  else match bnrClosePriorYear with
-    | none => .blocked (.missing [.bnrFixingCloseFY])
-    | some rate =>
-        if estimatedRemainingBani * 12 ≤ eur100kInBani rate * monthsRemaining then
-          .value .quarterly
-        else .value .monthly
+  else (fiscalPeriodCeilingBani322 d bnrClosePriorYear).map fun ceiling =>
+    if estimatedRemainingBani * 12 ≤ ceiling * monthsRemaining then .quarterly else .monthly
 
-/-- A zero turnover gives the quarter without a BNR fixing; a positive one still needs it. -/
+/-- A zero turnover gives the quarter without a BNR fixing. A positive one reads the stored rate of
+    31 December of the previous year: 500,000 lei is below the 509,850 lei of the 5.0985 rate of 2025,
+    and a lower rate the user gives does not replace it. For 2027 the rate of 31 December 2026 is not
+    published yet, so a positive turnover waits for it. -/
 theorem fiscal_period_zero_turnover_needs_no_fixing :
+    let given : BnrRate := ⟨40000, by decide⟩
     evalFiscalPeriod (ymd 2026 3 1) 0 false none = .value .quarterly ∧
     evalFiscalPeriodNewRegistrant (ymd 2026 3 1) 0 10 none = .value .quarterly ∧
-    evalFiscalPeriod (ymd 2026 3 1) 1 false none = .blocked (.missing [.bnrFixingCloseFY]) := by
+    evalFiscalPeriod (ymd 2026 3 1) 50000000 false (some given) = .value .quarterly ∧
+    evalFiscalPeriod (ymd 2026 3 1) 50985001 false none = .value .monthly ∧
+    evalFiscalPeriod (ymd 2025 6 1) 49741000 false none = .value .quarterly ∧
+    evalFiscalPeriod (ymd 2027 3 1) 1 false none =
+      .blocked (.pendingAct "bnrYearEndEurRate" (ymd 2026 12 31)) ∧
+    evalFiscalPeriod (ymd 2027 3 1) 40000001 false (some given) = .value .monthly := by
   decide +kernel
 
 inductive QuarterMonthPos where
@@ -3253,7 +3267,8 @@ theorem reg_div07_art298_collapse_and_art299_invoice :
         exception := .none, exclusiveBusinessUse := some false, documentHeldArt299 := some false,
         proRataPct := some 100 } = .value 0 ∧
     evalGeneralInputVat (ymd 2026 6 1) .taxableOrZeroRated 21000 none 100 0 =
-      .blocked (.missing [fkArt299InvoiceDoc]) := by
+      .blocked (.missing [fkArt299InvoiceDoc]) ∧
+    evalGeneralInputVat (ymd 2026 3 1) .exemptNoDeductArt292 100000 none 0 0 = .value 0 := by
   decide +kernel
 
 /-- Regression D8 (`Art. 305(1)(a)` zero-value modernization fix + `Art. 305(4)(c)` sale-VAT cap). -/
@@ -3362,7 +3377,7 @@ theorem reg_div12_art322_bnr_new_registrant_ica_and_d300 :
     let bnr2025 : BnrRate := ⟨bnr2025CloseEurRon4, by decide +kernel⟩
     evalFiscalPeriod (ymd 2026 1 1) 50985000 false (some bnr2025) = .value .quarterly ∧
     evalFiscalPeriod (ymd 2026 1 1) 50985001 false (some bnr2025) = .value .monthly ∧
-    evalFiscalPeriod (ymd 2026 1 1) 40000000 false none = .blocked (.missing [.bnrFixingCloseFY]) ∧
+    evalFiscalPeriod (ymd 2026 1 1) 40000000 false none = .value .quarterly ∧
     evalFiscalPeriodNewRegistrant (ymd 2026 7 1) 25492500 6 (some bnr2025) = .value .quarterly ∧
     evalFiscalPeriodNewRegistrant (ymd 2026 7 1) 25492501 6 (some bnr2025) = .value .monthly ∧
     icaMidYearPeriodSwitch .month2 = .biMonthlyM1M2ThenMonthlyFromM3 ∧

@@ -1799,6 +1799,8 @@ class VatResidualEuSmeInput(FactInput):
     @model_validator(mode="after")
     def _check_required(self) -> "VatResidualEuSmeInput":
         _validate_required_mode_fields("vat_residual_and_eu_sme", self)
+        if _vat_supply_before_coverage(self):
+            return self
         if self.mode == "eu_sme_cross_border_art310_2":
             if self.has_ex_number is False and self.ex_valid_for_host:
                 raise fact_conflict(
@@ -2861,6 +2863,21 @@ TIER2_3_REQUIRED_BY_ENGINE: dict[str, dict[str, tuple[str, ...]]] = {
 }
 
 
+def _vat_supply_before_coverage(obj: Any) -> bool:
+    """A dated VAT residual query whose supply day is before coverage. Lean answers it from that day alone."""
+    from app.backend.engine_inputs import vat_dated_before_coverage
+
+    if _get_field(obj, "mode") not in ("eu_sme_cross_border_art310_2", "vat_rate_291_live"):
+        return False
+    day = _get_field(obj, "supply_date")
+    if isinstance(day, str):
+        try:
+            day = date.fromisoformat(day)
+        except ValueError:
+            return False
+    return vat_dated_before_coverage(day)
+
+
 def get_tier2_3_required_fields(engine: str, obj: Any) -> list[str]:
     """Single source of truth for per-mode + conditional required fields across all 10 Tier 2/3 engines.
 
@@ -2870,6 +2887,9 @@ def get_tier2_3_required_fields(engine: str, obj: Any) -> list[str]:
     if mode is None:
         return ["mode"]
     req = list(TIER2_3_REQUIRED_BY_ENGINE.get(engine, {}).get(str(mode), ()))
+
+    if engine == "vat_residual_and_eu_sme" and _vat_supply_before_coverage(obj):
+        return ["supply_date"]
 
     if engine == "vat_special_regimes":
         if mode == "vat_fiscal_group_art269_9":

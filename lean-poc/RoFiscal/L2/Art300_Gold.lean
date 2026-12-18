@@ -202,12 +202,19 @@ deriving DecidableEq, Repr
       previously deducted investment VAT (`priorDeductedInvestmentVatBani`);
     - Supports exact fractional direct-use splits (`firstUseDeductibleNumerator / firstUseDeductibleDenominator`, e.g. `62.5%`);
     - Does NOT allow a current `Art. 300(20)` waiver to erase an `Art. 305` clawback on previously deducted VAT;
-    - Requires `art305StartYear` and event date/year for `mixedInvestmentFirstUseArt305`, blocks pre-2017 events
-      (`historicalText 305 5`), and enforces exact event-period `OUG 78/2024` (`2024-07-01`) de minimis timing
+    - Requires `art305StartYear` and event date/year for `mixedInvestmentFirstUseArt305`, blocks events before
+      coverage first, and enforces exact event-period `OUG 78/2024` (`2024-07-01`) de minimis timing
       (withholding a definitive obligation in 2024 when `|rawAdj| < 1,000 lei` and exact event date is absent). -/
 def evalArt300MixedAndInvestment (f : MixedInvestment300Facts) : Verdict MixedInvestment300Result :=
   match f.mode with
   | .mixedInvestmentFirstUseArt305 =>
+      -- The adjustment is tested on its event day, or its year, before any other fact.
+      let eventBeforeCoverage : Bool :=
+        match f.art305FirstUseEventDate, f.art305AdjustmentYear with
+        | some ed, _ => ed.valid && decide (ed.day < firstCoveredDay)
+        | none, some ay => decide (ymd (ay : Int) 12 31 < firstCoveredDay)
+        | none, none => false
+      if eventBeforeCoverage then .blocked (.beforeCoverage firstCoveredDay) else
       -- A current-period Art. 300(20) waiver NEVER suppresses Art. 305 adjustment on already-deducted investment VAT!
       match f.priorDeductedInvestmentVatBani, f.investmentIsImmovable,
             f.firstUseDeductibleNumerator, f.firstUseDeductibleDenominator with
@@ -229,14 +236,6 @@ def evalArt300MixedAndInvestment (f : MixedInvestment300Facts) : Verdict MixedIn
               if dateYearConflict then
                 .value ⟨.invalidParameters, none, none, false⟩
               else
-                let pre2017Event : Bool :=
-                  match f.art305FirstUseEventDate, f.art305AdjustmentYear with
-                  | some ed, _ => decide (ed.day < ymd 2017 1 1)
-                  | none, some ay => decide (ay < 2017)
-                  | none, none => false
-                if pre2017Event then
-                  .blocked (.missing [.historicalText 305 5])
-                else
                   let effEventYearOpt : Option Nat :=
                     match f.art305FirstUseEventDate, f.art305AdjustmentYear with
                     | some ed, _ => some ed.y.toNat
@@ -394,13 +393,7 @@ private def pctFromTotals300 (num den : Int) : Option Nat :=
   if den ≤ 0 || num < 0 || den < num then none
   else ceilProRataPct300 num.toNat den.toNat
 
-/-- Evaluates `Art. 300(6)-(8),(19)` and `HG 1/2016 pct. 70(3)-(4)`:
-    - Filters rows by general VAT chargeability year (`Art. 300(8),(19)`), preserving the original `Art. 300(7)`
-      exclusion/dispute classification on signed `Art. 287` adjustments (`isArt287BaseAdjustment = true`);
-    - Enforces `Art. 300(7)(a)-(c)` exclusions using the 3-factor cumulative incidental test (`HG 70(4)`);
-    - Preserves `.disputedNonIncidentalCapitalRealEstate300_7aVs7c` whenever a non-incidental used real-estate
-      capital good is present in that year, EVEN when both readings numerically round to the same percentage! -/
-def evalArt300TurnoverExclusionsAndProRata (f : AnnualProRata300Facts) : AnnualProRata300Result :=
+private def annualProRata (f : AnnualProRata300Facts) : AnnualProRata300Result :=
   let (numExcl, denExcl, hasDisputed) := aggregateLines300 f.year f.lines f.publicFundingWithoutRightBani false
   let (numIncl, denIncl, _) := aggregateLines300 f.year f.lines f.publicFundingWithoutRightBani true
   let pctExcl := pctFromTotals300 numExcl denExcl
@@ -410,6 +403,17 @@ def evalArt300TurnoverExclusionsAndProRata (f : AnnualProRata300Facts) : AnnualP
   else match pctExcl with
     | none => ⟨.invalidNegativeOrZeroDenominator, none, none, pctIncl, f.filingYearEndAdjustmentReturn⟩
     | some p => ⟨.computedDefinitive, some p, some p, pctIncl, f.filingYearEndAdjustmentReturn⟩
+
+/-- Evaluates `Art. 300(6)-(8),(19)` and `HG 1/2016 pct. 70(3)-(4)`:
+    - Blocks a year that ends before coverage (`beforeCoverage`);
+    - Filters rows by general VAT chargeability year (`Art. 300(8),(19)`), preserving the original `Art. 300(7)`
+      exclusion/dispute classification on signed `Art. 287` adjustments (`isArt287BaseAdjustment = true`);
+    - Enforces `Art. 300(7)(a)-(c)` exclusions using the 3-factor cumulative incidental test (`HG 70(4)`);
+    - Preserves `.disputedNonIncidentalCapitalRealEstate300_7aVs7c` whenever a non-incidental used real-estate
+      capital good is present in that year, EVEN when both readings numerically round to the same percentage! -/
+def evalArt300TurnoverExclusionsAndProRata (f : AnnualProRata300Facts) : Verdict AnnualProRata300Result :=
+  if ymd f.year 12 31 < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else .value (annualProRata f)
 
 /-!
 ## 4. Provisional Pro Rata, Effective `CPF 75 / 155(2)` Deadlines & Notification Compliance (`Art. 300(9)-(10)`)
@@ -512,7 +516,8 @@ private def checkNoticeCompliance300 (earliestDay deadline : Day) (expectedPct :
     - Enforces lower date bounds (`≥ Jan 1` of `year` for `(9)` or `≥ 1st of eventMonth` for `(10)(a)-(b)`);
     - Requires `eventMonth` only for `(10)(a)-(b)` and verifies `communicatedProRataPct` when supplied. -/
 def evalArt300ProvisionalAndNotice (f : ProvisionalNotice300Facts) : Verdict ProvisionalNotice300Result :=
-  if !f.taxpayerRegisteredArt316 then
+  if ymd f.year 12 31 < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else if !f.taxpayerRegisteredArt316 then
     .value ⟨none, none, false, false, none, .notRegisteredArt316⟩
   else match f.stage with
     | .annualContinuingArt300_9 =>
@@ -704,10 +709,9 @@ def evalArt300CapitalGoodAnnualAdjustment (f : CapitalAdjustment300_15Facts) :
     match f.paidBasisVatBani with
     | some p => decide (f.initialDeductibleVatBani < p)
     | none => false
-  if 100 < f.initialDefinitiveProRataPct || 100 < f.currentYearDefinitiveProRataPct || paidInvalid then
+  if ymd (f.adjustmentYear : Int) 12 31 < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else if 100 < f.initialDefinitiveProRataPct || 100 < f.currentYearDefinitiveProRataPct || paidInvalid then
     .value ⟨.invalidParameters, denom, none, false⟩
-  else if f.adjustmentYear < 2017 then
-    .blocked (.missing [.historicalText 305 5])
   else if f.adjustmentYear ≤ f.art305StartYear ||
           f.art305StartYear + subsequentYears < f.adjustmentYear then
     .value ⟨.outsideAdjustmentPeriodNoAdjustment, denom, some 0, false⟩
@@ -882,17 +886,17 @@ theorem art300_review_counterexamples_verified :
       } = .value ⟨some 60, some .currentYearEstimatedOps, true, false, some (ymd 2026 11 25), .invalidNoticeDateBeforeEventOrYear⟩) ∧
     -- 2. Art. 300(15) HG 79(16) machine & OUG 78/2024 de minimis & HG 79(20) paid basis
     (evalArt300CapitalGoodAnnualAdjustment ⟨false, 2016, 2017, 4000000, none, 30, 50⟩ =
-      .value ⟨.adjustmentDueLastPeriodD300, 5, some 160000, true⟩) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt300CapitalGoodAnnualAdjustment ⟨false, 2016, 2018, 4000000, none, 30, 20⟩ =
-      .value ⟨.suppressedByFormerDeMinimisArt305_9, 5, some 0, false⟩) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt300CapitalGoodAnnualAdjustment ⟨false, 2016, 2019, 4000000, none, 30, 25⟩ =
-      .value ⟨.suppressedByFormerDeMinimisArt305_9, 5, some 0, false⟩) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt300CapitalGoodAnnualAdjustment ⟨false, 2016, 2020, 4000000, none, 30, 70⟩ =
-      .value ⟨.adjustmentDueLastPeriodD300, 5, some 320000, true⟩) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt300CapitalGoodAnnualAdjustment ⟨false, 2022, 2023, 499995, none, 100, 0⟩ =
-      .value ⟨.suppressedByFormerDeMinimisArt305_9, 5, some 0, false⟩) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt300CapitalGoodAnnualAdjustment ⟨false, 2022, 2024, 499995, none, 100, 0⟩ =
-      .value ⟨.adjustmentDueLastPeriodD300, 5, some (-99999), true⟩) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt300CapitalGoodAnnualAdjustment ⟨false, 2025, 2026, 4800000, some 3600000, 40, 60⟩ =
       .value ⟨.adjustmentDueLastPeriodD300, 5, some 144000, true⟩) ∧
     (evalArt300CapitalGoodAnnualAdjustment ⟨false, 2025, 2026, 4800000, some 0, 40, 60⟩ =
@@ -910,19 +914,19 @@ theorem art300_review_counterexamples_verified :
         priorDeductedInvestmentVatBani := some 4000000, investmentIsImmovable := some true,
         firstUseDeductibleNumerator := some 3, firstUseDeductibleDenominator := some 5,
         art305StartYear := some 2023, art305FirstUseEventDate := some ⟨2024, 4, 15⟩
-      } = .value ⟨.suppressedByFormerDeMinimisArt305_9, some 0, some 0, false⟩) ∧
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt300MixedAndInvestment {
         mode := .mixedInvestmentFirstUseArt305, inputVatBani := 4000000,
         priorDeductedInvestmentVatBani := some 4000000, investmentIsImmovable := some true,
         firstUseDeductibleNumerator := some 3, firstUseDeductibleDenominator := some 5,
         art305StartYear := some 2023, art305FirstUseEventDate := some ⟨2024, 7, 1⟩
-      } = .value ⟨.adjustedFirstUseUnderArt305, some 0, some (-80000), true⟩) ∧
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt300MixedAndInvestment {
         mode := .mixedInvestmentFirstUseArt305, inputVatBani := 5000000,
         priorDeductedInvestmentVatBani := some 5000000, investmentIsImmovable := some true,
         firstUseDeductibleNumerator := some 3, firstUseDeductibleDenominator := some 5,
         art305StartYear := some 2015, art305AdjustmentYear := some 2016
-      } = .blocked (.missing [.historicalText 305 5])) ∧
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt300MixedAndInvestment {
         mode := .mixedInvestmentFirstUseArt305, inputVatBani := 10000000,
         priorDeductedInvestmentVatBani := some 10000000, investmentIsImmovable := some true,
@@ -960,7 +964,7 @@ theorem art300_review_counterexamples_verified :
           { generalChargeDay := ymd 2026 4 10, amountInclPriceSubsidyBani := -1000, allowsDeduction := true,
             kind := .usedCapitalGoodNonRealEstate, isArt287BaseAdjustment := true }
         ]
-      } = ⟨.computedDefinitive, some 60, some 60, some 60, true⟩) ∧
+      } = .value ⟨.computedDefinitive, some 60, some 60, some 60, true⟩) ∧
     (evalArt300TurnoverExclusionsAndProRata {
         year := 2026,
         lines := [
@@ -970,7 +974,7 @@ theorem art300_review_counterexamples_verified :
           { generalChargeDay := ymd 2026 4 10, amountInclPriceSubsidyBani := -1000, allowsDeduction := false,
             kind := .usedCapitalGoodRealEstate, isArt287BaseAdjustment := true }
         ]
-      } = ⟨.disputedNonIncidentalCapitalRealEstate300_7aVs7c, none, some 60, some 32, true⟩) ∧
+      } = .value ⟨.disputedNonIncidentalCapitalRealEstate300_7aVs7c, none, some 60, some 32, true⟩) ∧
     -- 6. Art. 300(1)-(2) planned-only vs actual & contradiction rejection + Art. 300(18) extends=false on defect
     (evalArt300TaxpayerStatus {
         hasActualNonTaxableActivityArt269 := true, hasActualDeductibleTaxableOps := false,
@@ -992,6 +996,12 @@ theorem art300_review_counterexamples_verified :
         decisionDeductibleTurnoverBani := some 8000, decisionTotalTurnoverBani := some 10000,
         sectorDeductibleTurnoverBani := some 2000, sectorTotalTurnoverBani := some 10000
       } = ⟨.statutoryDefectCollisionArt300_17b, none, some 80, some 20, false, false⟩) := by
+  decide +kernel
+
+/-- A pro-rata year that ends before coverage is blocked before any line is read. -/
+example :
+    evalArt300TurnoverExclusionsAndProRata { year := 2024, lines := [] } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 end RoFiscal.L2.Art300_Gold
