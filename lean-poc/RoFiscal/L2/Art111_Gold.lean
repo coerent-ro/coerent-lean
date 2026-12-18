@@ -32,9 +32,6 @@ private def scopeIdArt111InvalidSupplementDebt : Nat := 11103002
 
 private def factKeyArt111SupplementDebtAllocation : FactKey := .transitionalAct 11103001
 
-private def day2024Dec5 : Day := ymd 2024 12 5
-private def day2025Jan1 : Day := ymd 2025 1 1
-private def day2025Apr25 : Day := ymd 2025 4 25
 
 /-!
 ## Internal calendar & rational helpers
@@ -746,9 +743,8 @@ inductive Art111SuspensivePathway where
   | heirOrSuccessorArt111_6s3 (transferActDay : Day)
 deriving DecidableEq, Repr
 
-/-- Collection mode under `Art. 111(6^1)-(6^7)` and `Art. 133(33)` Q4 2024 transition. -/
+/-- Collection mode under `Art. 111(6^1)-(6^7)`. -/
 inductive Art111SuspensiveStatus where
-  | transitionalQ4_2024IndividualDueApr25_2025
   | payerWithholdingFinalTaxArt111_6s4To6s7
   | payerWithholdingRequiredNotWithheld
   | payerWithholdingRequiredNeedsEvidence
@@ -862,24 +858,6 @@ private def suspensiveTransferAtRate (f : Art111SuspensiveInput) (pathwayRate : 
     | .ok r =>
         let tax : Rat := (f.amountReceivedBani : Rat) * r.toRat
         let rounded := roundArt66HalfDownRat tax
-        -- Q4 2024 transitional window (2024-12-05 .. 2024-12-31): Art. 133(33) & OUG 138/2024 Art. VII
-        -- Individual Form 217 declaration & payment due 2025-04-25 for ALL payers (withholding starts 2025-01-01).
-        if f.receiptOrPaymentDay < day2025Jan1 then
-          Core.Verdict.bind (nextWorkingDayVerdict day2025Apr25) fun due =>
-            .value {
-              status := .transitionalQ4_2024IndividualDueApr25_2025
-              rateRat := some r.toRat
-              taxExactBani := some tax
-              taxArt66RoundedBani := some rounded
-              isFinalTax := some false
-              payerWithholdingRequired := some false
-              withholdingPerformedAtPayment := none
-              beneficiaryMustFileSpecialDeclaration := some true
-              filingAndPaymentDeadlineDay := some due
-              stateBudgetShareExactBani := some tax
-              uatBudgetShareExactBani := some 0
-            }
-        else
           match f.payerObligatedToKeepAccounts with
           | none => .value (openSuspensiveResult .needsEvidence)
           | some false =>
@@ -963,21 +941,21 @@ private def suspensiveTransferAtRate (f : Art111SuspensiveInput) (pathwayRate : 
                       uatBudgetShareExactBani := some 0
                     }
 
-/-- `Art. 111(6^1)-(6^7)`, `Art. 111(7^1)`, `Art. 133(31)-(33)`, `OUG 138/2024 Art. VII` & `CPF Art. 155(2)`:
-    - Blocks receipts before `2024-12-05` with `.beforeCoverage`: `Art. 111(6^1)-(6^7)` are in force from
-      that day (`OUG 138/2024`), and the stored text holds no earlier rule for these receipts.
+/-- `Art. 111(6^1)-(6^7)`, `Art. 111(7^1)` & `CPF Art. 155(2)`:
+    - Blocks a receipt before the rate schedules of `Art. 111(1)` start with `.beforeCoverage`, before any
+      other fact: `Art. 111(6^1)` calculates the tax "la momentul încasării venitului", and the stored text
+      starts on `2025-01-01`. That also leaves out the `Art. 133(33)` declaration of receipts of
+      `2024-12-05` to `2024-12-31`, whose rate is not stored.
     - Reads the rate before any other fact (`suspensiveReceiptRate`): a notarial act authenticated before
       the rate schedules start blocks with `.beforeCoverage`.
     - Checks BOTH subsequent determination (`incomeDeterminedAfterAct`) and subsequent receipt (supporting
       confirmed same-day later-in-the-day receipts via `sameDayReceiptAfterAct`) for `(6^1)-(6^2)`.
-    - Applies the Q4 2024 transition (`2024-12-05 .. 2024-12-31`, `Art. 133(33)` & `OUG 138/2024 Art. VII`):
-      individual declaration and payment due **`2025-04-25`** regardless of whether the payer keeps accounts
-      (withholding under `(6^4)-(6^7)` starts `2025-01-01`).
     - From `2025-01-01`: distinguishes statutory withholding duty from actual withholding compliance and date,
       and applies `CPF Art. 155(2)` December 21 / preceding working day for November withholdings. -/
 def evalArt111SuspensiveTransfer (f : Art111SuspensiveInput) : Verdict Art111SuspensiveResult :=
-  if f.receiptOrPaymentDay < day2024Dec5 then
-    .blocked (.beforeCoverage day2024Dec5)
+  let coveredFrom := RoFiscal.Parameters.Investment.propertyTransferShortHoldingTaxRate.earliest.first
+  if f.receiptOrPaymentDay < coveredFrom then
+    .blocked (.beforeCoverage coveredFrom)
   else
     Core.Verdict.bind (suspensiveReceiptRate f.pathway f.receiptOrPaymentDay) (suspensiveTransferAtRate f)
 
@@ -1053,6 +1031,18 @@ theorem art111_astra_review_regressions :
       amountReceivedBani := 1000000
       payerObligatedToKeepAccounts := some true
       taxActuallyWithheldAtPayment := some false
+      actualWithholdingDay := none
+    } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    -- 6'. A receipt of 20 December 2024 for a notarial act of 2 January 2025 blocks before coverage, before
+    -- the test that the receipt follows the act.
+    evalArt111SuspensiveTransfer {
+      pathway := .originalTransferorNotarial (ymd 2023 1 1) (ymd 2025 1 2)
+      receiptOrPaymentDay := ymd 2024 12 20
+      incomeDeterminedAfterAct := some true
+      sameDayReceiptAfterAct := none
+      amountReceivedBani := 1000000
+      payerObligatedToKeepAccounts := some true
+      taxActuallyWithheldAtPayment := none
       actualWithholdingDay := none
     } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- 6a. Art. 111(6^1): the rate is the one used on the authentication day. A notarial act of 2024 has

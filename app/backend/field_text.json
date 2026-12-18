@@ -7755,6 +7755,14 @@
     "cei_income_during_holding": {
       "en": "Income realized in a CEI account while it is held",
       "ro": "Venit realizat în contul CEI pe perioada deținerii"
+    },
+    "cei_administrator_in_romania": {
+      "en": "CEI administrator resident in Romania or with a Romanian permanent establishment",
+      "ro": "Administrator CEI rezident fiscal român sau cu sediu permanent în România"
+    },
+    "arrears_payment_date": {
+      "en": "Payment date of the pension arrears",
+      "ro": "Data plății drepturilor de pensie restante"
     }
   },
   "engines": {
@@ -15493,6 +15501,14 @@
     "cei_income_during_holding": {
       "en": "Is this income realized in a CEI account while the account is held?",
       "ro": "Este acest venit realizat în contul CEI pe perioada deținerii acestuia?"
+    },
+    "cei_administrator_in_romania": {
+      "en": "Is the CEI account administrator a Romanian tax resident or a non-resident with a permanent establishment in Romania?",
+      "ro": "Administratorul contului CEI este rezident fiscal român sau nerezident cu sediu permanent în România?"
+    },
+    "arrears_payment_date": {
+      "en": "On what date were the pension arrears paid?",
+      "ro": "La ce dată au fost plătite drepturile de pensie restante?"
     }
   },
   "texts": {

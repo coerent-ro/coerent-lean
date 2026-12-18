@@ -134,9 +134,8 @@
       "title": {"en": "Tax rate on interest income of art. 97 alin. (1) to (3), by the day the interest is credited", "ro": "Cota de impozit pe veniturile din dobânzi de la art. 97 alin. (1)-(3), după data înregistrării dobânzii în cont"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 97 alin. (1)-(3)",
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 97 alin. (1)-(3)",
          "evidence": [
-           {"file": "amendment_events.jsonl", "quote": "la 01-01-2018, Prima teză a alineatului (1) a articolului 97, Capitolul V, Titlul IV a fost modificată de Punctul 28, Articolul I ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017"},
            {"file": "fiscal_code_dated_articles.json", "quote": "se impun cu o cotă de 10% din suma acestora, impozitul fiind final, indiferent de data constituirii raportului juridic"},
            {"file": "fiscal_code_official.json", "quote": "se impun cu o cotă de 10% din suma acestora, impozitul fiind final, indiferent de data constituirii raportului juridic"}
          ]}
@@ -147,9 +146,8 @@
       "title": {"en": "Tax rate on the net income from each prize, art. 110 alin. (1), by the income year", "ro": "Cota de impozit pe venitul net din fiecare premiu, art. 110 alin. (1), după anul venitului"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 110 alin. (1)",
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 110 alin. (1)",
          "evidence": [
-           {"file": "amendment_events.jsonl", "quote": "la 01-01-2018, Alineatul (1) din Articolul 110 , Capitolul VIII , Titlul IV a fost modificat de Punctul 33, Articolul I din ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017"},
            {"file": "fiscal_code_dated_articles.json", "quote": "Veniturile sub formă de premii se impun, prin reținerea la sursă, cu o cotă de 10% aplicată asupra venitului net realizat din fiecare premiu"},
            {"file": "fiscal_code_official.json", "quote": "Veniturile sub formă de premii se impun, prin reținerea la sursă, cu o cotă de 10% aplicată asupra venitului net realizat din fiecare premiu"}
          ]}
@@ -172,9 +170,8 @@
       "title": {"en": "Tax rate on income from the liquidation of a legal person or a reduction of its share capital, art. 97 alin. (5), by the income year", "ro": "Cota de impozit pe venitul din lichidarea unei persoane juridice sau din reducerea capitalului social, art. 97 alin. (5), după anul venitului"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 97 alin. (5)",
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 227/2015", "provision": "art. 97 alin. (5)",
          "evidence": [
-           {"file": "amendment_events.jsonl", "quote": "la 01-01-2018, Prima teză a alineatului (5) a articolului 97, Capitolul V, Titlul IV a fost modificată de Punctul 28, Articolul I ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017"},
            {"file": "fiscal_code_dated_articles.json", "quote": "care nu reprezintă distribuții în bani sau în natură ca urmare a restituirii cotei-părți din aporturi se impun cu o cotă de 10%, impozitul fiind final"},
            {"file": "fiscal_code_official.json", "quote": "care nu reprezintă distribuții în bani sau în natură ca urmare a restituirii cotei-părți din aporturi se impun cu o cotă de 10%, impozitul fiind final"}
          ]}
@@ -185,9 +182,8 @@
       "title": {"en": "Tax rate on income whose source has not been identified, art. 117, by the income year", "ro": "Cota de impozit pe veniturile a căror sursă nu a fost identificată, art. 117, după anul venitului"},
       "unit": "percent",
       "steps": [
-        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "70", "act": "Legea nr. 227/2015", "provision": "art. 117",
+        {"from": "2025-01-01", "value": "70", "act": "Legea nr. 227/2015", "provision": "art. 117",
          "evidence": [
-           {"file": "amendment_events.jsonl", "quote": "la 01-07-2024, Articolul 117 , Capitolul X , Titlul IV a fost modificat de Punctul 13. , Articolul III , Capitolul II din LEGEA nr. 296 din 26 octombrie 2023"},
            {"file": "fiscal_code_dated_articles.json", "quote": "se impun cu o cotă de 70% aplicată asupra bazei impozabile ajustate"},
            {"file": "fiscal_code_official.json", "quote": "se impun cu o cotă de 70% aplicată asupra bazei impozabile ajustate"}
          ]}

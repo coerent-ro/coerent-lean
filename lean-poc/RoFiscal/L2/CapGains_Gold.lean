@@ -549,10 +549,29 @@ def realizedInCeiAccount (incomeDay : Day) (ceiIncomeDuringHolding : Option Bool
 /-- The fact whether income is realized in a CEI account while it is held (`Art. 93(1)(e)`). -/
 def fkCeiIncomeDuringHolding : FactKey := .transitionalAct 93010501
 
+/-- The fact whether the administrator of the CEI account is a Romanian tax resident or a non-resident with a
+    permanent establishment in Romania (`Art. 92(c)`, `Art. 130(3^2)`). -/
+def fkCeiAdministratorInRomania : FactKey := .transitionalAct 93010502
+
+/-- Whether `Art. 93(1)(e)` exempts income realized on `incomeDay`: income "realizate în conturile de economii
+    și de investiții CEI, pe perioada deținerii acestora", from `legea202_2026_effDay`. `Art. 130(3^2)` taxes
+    that income under `Art. 130(2)` "în situația în care administratorul de conturi este nerezident fiscal român
+    și nu are sediu permanent în România", so the exemption also needs an administrator resident in Romania
+    or with a permanent establishment there. -/
+def ceiHoldingExempt (incomeDay : Day) (ceiIncomeDuringHolding ceiAdministratorInRomania : Option Bool) :
+    Verdict Bool :=
+  match realizedInCeiAccount incomeDay ceiIncomeDuringHolding with
+  | none => .blocked (.missing [fkCeiIncomeDuringHolding])
+  | some false => .value false
+  | some true =>
+      match ceiAdministratorInRomania with
+      | none => .blocked (.missing [fkCeiAdministratorInRomania])
+      | some inRomania => .value inRomania
+
 /-- Input facts for interest income (`Art. 97(1)-(3)`, `Art. 97^1` & `Legea 141/2025 Art. VII(1)(d)`).
     Zero defaults. Both `issuerPaymentDay` and `accountCreditDay` are required so `Art. 97^1` checks
-    that BOTH events occur on or after `2025-08-01`. `ceiIncomeDuringHolding` is read only for bond
-    interest, the one kind here that `Legea nr. 202/2026 Art. 6` lets a CEI account hold. -/
+    that BOTH events occur on or after `2025-08-01`. `ceiIncomeDuringHolding` and `ceiAdministratorInRomania`
+    are read only for bond interest, the one kind here that `Legea nr. 202/2026 Art. 6` lets a CEI account hold. -/
 structure InterestFacts where
   issuerPaymentDay : Day
   accountCreditDay : Day
@@ -560,6 +579,7 @@ structure InterestFacts where
   grossInterestBani : Int
   exemption : Art93Exemption
   ceiIncomeDuringHolding : Option Bool := none
+  ceiAdministratorInRomania : Option Bool := none
 deriving DecidableEq, Repr
 
 structure InterestTaxResult where
@@ -583,28 +603,26 @@ def interestTaxEventDay (f : InterestFacts) : Day :=
     & `Art. 97^1` (`Legea 141/2025 Art. VII(1)(d)` 2-date D212 switch), at the rate of `interestIncomeTaxRate`
     in force on `interestTaxEventDay`. That day is tested first: a day before the first stored step blocks
     with `.beforeCoverage`, also for exempt interest. The `Art. 97^1` switch reads both days of a bond, so
-    both are tested for it. From 1 January 2027 bond interest realized in a CEI account while it is held
-    is exempt (`Art. 93(1)(e)`). -/
+    both are tested for it. From 1 January 2027 bond interest exempt under `ceiHoldingExempt` bears no tax.
+    Exempt or zero interest bears no tax without that question. -/
 def evalInterest (f : InterestFacts) : Verdict InterestTaxResult :=
   let coveredFrom := RoFiscal.Parameters.Investment.interestIncomeTaxRate.earliest.first
   if f.kind == .foreignMarketRoCorpBond && f.issuerPaymentDay < coveredFrom then
     .blocked (.beforeCoverage coveredFrom)
   else
   (RoFiscal.Parameters.Investment.interestIncomeTaxRate.eval (interestTaxEventDay f)).bind fun rate =>
-  let inCei :=
-    if f.kind == .foreignMarketRoCorpBond && !f.exemption.isExempt then
-      realizedInCeiAccount (interestTaxEventDay f) f.ceiIncomeDuringHolding
-    else some false
-  match inCei with
-  | none => .blocked (.missing [fkCeiIncomeDuringHolding])
-  | some cei =>
-  .value <|
-  if cei || f.exemption.isExempt || f.grossInterestBani ≤ 0 then
+  let untaxed : InterestTaxResult :=
     { rateRat := 0
       taxExactBani := 0
       taxArt66RoundedBani := 0
       netExactBani := (intMaxZero f.grossInterestBani : Rat)
       channel := .exemptZero }
+  if f.exemption.isExempt || f.grossInterestBani ≤ 0 then .value untaxed
+  else
+  (if f.kind == .foreignMarketRoCorpBond then
+    ceiHoldingExempt (interestTaxEventDay f) f.ceiIncomeDuringHolding f.ceiAdministratorInRomania
+   else .value false).map fun cei =>
+  if cei then untaxed
   else
     let tax := rate.exactBani f.grossInterestBani
     let ch : CollectionChannel :=
@@ -635,7 +653,24 @@ theorem evalInterest_public_debt_exempt (f : InterestFacts)
     (by intro stop hstop; cases hstop)
   unfold evalInterest
   simp only [hnot, Bool.and_false, decide_false, Bool.false_eq_true, ↓reduceIte, hev, Verdict.bind,
-    Art93Exemption.isExempt, Bool.not_true, Bool.true_or, Bool.or_true]
+    Art93Exemption.isExempt, Bool.true_or]
+
+/-- Interest paid and credited before `interestIncomeTaxRate` starts blocks with `.beforeCoverage`, whatever its
+    kind, amount, exemption and CEI facts. -/
+theorem evalInterest_before_coverage (f : InterestFacts)
+    (hpay : f.issuerPaymentDay < ymd 2025 1 1) (hcredit : f.accountCreditDay < ymd 2025 1 1) :
+    evalInterest f = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  have hfirst : RoFiscal.Parameters.Investment.interestIncomeTaxRate.earliest.first = ymd 2025 1 1 := by
+    decide +kernel
+  have hevent : interestTaxEventDay f < ymd 2025 1 1 := by
+    unfold interestTaxEventDay; cases f.kind <;> assumption
+  have hev := eval_before_coverage RoFiscal.Parameters.Investment.interestIncomeTaxRate
+    (interestTaxEventDay f) (by rw [hfirst]; exact hevent)
+  unfold evalInterest
+  rw [hfirst] at hev ⊢
+  by_cases hb : (f.kind == .foreignMarketRoCorpBond && decide (f.issuerPaymentDay < ymd 2025 1 1)) = true
+  · simp only [hb, ↓reduceIte]
+  · simp only [hb, Bool.false_eq_true, ↓reduceIte, hev, Verdict.bind]
 
 /-- Input facts for corporate liquidation / capital reduction (`Art. 94(11)` & `Art. 97(5)`). Zero defaults.
     `contributionOrFiscalValueBani = none` blocks unless `isPureContributionReturn = true`. -/
@@ -645,6 +680,7 @@ structure LiquidationFacts where
   isCapitalReduction : Bool
   isPureContributionReturn : Bool
   ceiIncomeDuringHolding : Option Bool := none
+  ceiAdministratorInRomania : Option Bool := none
 deriving DecidableEq, Repr
 
 structure LiquidationTaxResult where
@@ -658,34 +694,27 @@ deriving DecidableEq, Repr
 /-- Gold entrypoint (`Div 3` resolved): `Art. 94(11)` & `Art. 97(5)` liquidation / capital-reduction
     withholding tax at the rate of `liquidationIncomeTaxRate` for the income year, with missing-contribution
     blocker and `Art. 93(2)(g)` short-circuit. A year before the schedule starts blocks with `.beforeCoverage`.
-    From income of 2027 a distribution realized in a CEI account while it is held is exempt (`Art. 93(1)(e)`). -/
+    From income of 2027 a distribution exempt under `ceiHoldingExempt` bears no tax. A distribution without an
+    excess over the contribution (`Art. 94(11)`) bears no tax without that question. -/
 def evalLiquidation (incomeYear : Nat) (f : LiquidationFacts) : Verdict LiquidationTaxResult :=
   (RoFiscal.Parameters.Investment.liquidationIncomeTaxRate.eval (ymd incomeYear 1 1)).bind fun rate =>
-  let inCei := if f.isPureContributionReturn then some false
-    else realizedInCeiAccount (ymd incomeYear 1 1) f.ceiIncomeDuringHolding
-  match inCei with
-  | none => .blocked (.missing [fkCeiIncomeDuringHolding])
-  | some cei =>
-  if f.isPureContributionReturn || cei then
-    .value {
-      taxableBaseBani := 0
+  let untaxed : LiquidationTaxResult :=
+    { taxableBaseBani := 0
       rateRat := 0
       taxExactBani := 0
       taxArt66RoundedBani := 0
       channel := .exemptZero }
+  if f.isPureContributionReturn then .value untaxed
   else
     match f.contributionOrFiscalValueBani with
     | none => .blocked (.missing [fkLiquidationContribution])
     | some contrib =>
         let base := intMaxZero (f.distributionBani - contrib)
-        if base ≤ 0 then
-          .value {
-            taxableBaseBani := 0
-            rateRat := 0
-            taxExactBani := 0
-            taxArt66RoundedBani := 0
-            channel := .exemptZero }
+        if base ≤ 0 then .value untaxed
         else
+          (ceiHoldingExempt (ymd incomeYear 1 1) f.ceiIncomeDuringHolding f.ceiAdministratorInRomania).bind fun cei =>
+          if cei then .value untaxed
+          else
           let tax := rate.exactBani base
           .value {
             taxableBaseBani := base
@@ -702,6 +731,8 @@ structure DividendFacts where
   is2024InterimProtected : Bool
   is2025InterimProtected : Bool
   paidByYearEnd : Option Bool
+  ceiIncomeDuringHolding : Option Bool := none
+  ceiAdministratorInRomania : Option Bool := none
 deriving DecidableEq, Repr
 
 structure DividendTaxResult where
@@ -727,7 +758,8 @@ def evalDividendWithholdingRate (f : DividendFacts) : Verdict Rate :=
 /-- Gold entrypoint (`Div 2` resolved): `Art. 97(7)` dividend withholding at the rate in force on the
     distribution day, or at the protected rate of an interim distribution of 2024 or 2025.
     Blocks a distribution day before `dividendCoveredFrom` with `.beforeCoverage`, rejects contradictory
-    simultaneous 2024 & 2025 interim protection (`G05`), and blocks on missing `paidByYearEnd` when `gross > 0`. -/
+    simultaneous 2024 & 2025 interim protection (`G05`), and blocks on missing `paidByYearEnd` when `gross > 0`.
+    From 1 January 2027 a dividend exempt under `ceiHoldingExempt` on the distribution day bears no tax. -/
 def evalDividend (f : DividendFacts) : Verdict DividendTaxResult :=
   if f.distDay < dividendCoveredFrom then
     .blocked (.beforeCoverage dividendCoveredFrom)
@@ -741,6 +773,15 @@ def evalDividend (f : DividendFacts) : Verdict DividendTaxResult :=
       netExactBani := 0
       channel := .exemptZero }
   else
+    (ceiHoldingExempt f.distDay f.ceiIncomeDuringHolding f.ceiAdministratorInRomania).bind fun cei =>
+    if cei then
+      .value {
+        rateRat := 0
+        taxExactBani := 0
+        taxArt66RoundedBani := 0
+        netExactBani := (f.grossDividendBani : Rat)
+        channel := .exemptZero }
+    else
     match f.paidByYearEnd with
     | none => .blocked (.missing [.dividendPaidStatus])
     | some paid =>
@@ -801,10 +842,19 @@ def evalBrokerWithholdingRate (txDay : Day) (heldDays : Nat) : Verdict Rate :=
 
 /-- Single-transaction resident-broker withholding tax (`Art. 97(8^1),(8^5)`) at the rate in force on
     the day of the transfer. The day is tested first: a transfer before the schedules start blocks
-    with `.beforeCoverage`, also for a loss. A loss on a covered day bears no tax. -/
-def evalBrokerGainWithholding (txDay : Day) (heldDays : Nat) (gainBani : Int) : Verdict Rat :=
-  (evalBrokerWithholdingRate txDay heldDays).map fun rate =>
-    if gainBani ≤ 0 then 0 else rate.exactBani gainBani
+    with `.beforeCoverage`, also for a loss. A loss on a covered day bears no tax. From 1 January 2027 a gain
+    realized in a CEI account while it is held bears no tax (`Art. 93(1)(e)`). The intermediary that withholds
+    is resident in Romania or has a permanent establishment there (`Art. 96^1(1)`), so the administrator test
+    of `ceiHoldingExempt` holds for it. -/
+def evalBrokerGainWithholding (txDay : Day) (heldDays : Nat) (gainBani : Int)
+    (ceiIncomeDuringHolding : Option Bool) : Verdict Rat :=
+  (evalBrokerWithholdingRate txDay heldDays).bind fun rate =>
+    if gainBani ≤ 0 then .value 0
+    else
+      match realizedInCeiAccount txDay ceiIncomeDuringHolding with
+      | none => .blocked (.missing [fkCeiIncomeDuringHolding])
+      | some true => .value 0
+      | some false => .value (rate.exactBani gainBani)
 
 /-- One FIFO acquisition lot for a symbol (`Art. 97(8^1)` final sentence). Cost is pooled at symbol level! -/
 structure BrokerLot where
@@ -907,7 +957,9 @@ deriving DecidableEq, Repr
       NEVER contaminate the symbol's WAC pool for an earlier sale (`Art. 97(8^1)-(8^2)`).
     - Sorts eligible lots chronologically by `acquiredDay` before FIFO consumption (`Art. 97(8^1)`).
     - Exempts qualifying public debt instruments (`Art. 93(1)(a)`, `isPublicDebtTitle = true`) at `0` tax,
-      and from `2027-01-01` a sale realized in a CEI account while it is held (`Art. 93(1)(e)`).
+      and from `2027-01-01` a sale realized in a CEI account while it is held (`Art. 93(1)(e)`), asked only
+      for a gain or a loss. The intermediary is resident in Romania or has a permanent establishment there
+      (`Art. 96^1(1)`), so the administrator test of `ceiHoldingExempt` holds for it.
     - Uses exact `Rat` pooled symbol WAC cost (`soldCost = pooledCost * qtySold / l.qty`) so
       `soldCost + remainingLedger.pooledCostExactBani = l.pooledCostExactBani` ALWAYS holds! -/
 def evalBrokerSale (l : BrokerLedger) (s : BrokerSaleFacts) : Verdict BrokerSaleResult :=
@@ -918,15 +970,16 @@ def evalBrokerSale (l : BrokerLedger) (s : BrokerSaleFacts) : Verdict BrokerSale
   else if !allLotsOnOrBefore s.saleDay l.lots then
     .blocked (.conflict clauseBrokerFifoChronology clauseBrokerWacPool)
   else
-    match (if s.isPublicDebtTitle then some false else realizedInCeiAccount s.saleDay s.ceiIncomeDuringHolding) with
+    let soldCost : Rat := l.pooledCostExactBani * (s.qtySold : Rat) / (l.qty : Rat)
+    let netProceeds : Rat := ((s.grossProceedsBani - s.sellFeeBani : Int) : Rat)
+    let gain : Rat := netProceeds - soldCost
+    match (if s.isPublicDebtTitle || gain == 0 then some false
+           else realizedInCeiAccount s.saleDay s.ceiIncomeDuringHolding) with
     | none => .blocked (.missing [fkCeiIncomeDuringHolding])
     | some inCei =>
     let exempt := s.isPublicDebtTitle || inCei
     let sortedLots := sortBrokerLotsByDay l.lots
     let (taken, remLots) := fifoTakeLots sortedLots s.qtySold
-    let soldCost : Rat := l.pooledCostExactBani * (s.qtySold : Rat) / (l.qty : Rat)
-    let netProceeds : Rat := ((s.grossProceedsBani - s.sellFeeBani : Int) : Rat)
-    let gain : Rat := netProceeds - soldCost
     let qLong : Nat := countLongTermQty s.saleDay taken
     let qShort : Nat := s.qtySold - qLong
     let tax : Rat :=
@@ -1305,11 +1358,13 @@ theorem pensionRegimeVerdict_flat (d : Day) (h : pensionFlatRateFrom ≤ d) (nc 
   unfold pensionRegimeVerdict
   simp [Int.not_lt.mpr h]
 
-/-- The last day of the month of `d`: a pension month falls under the regime in force at its end, so no
-    day of a month moves into an earlier regime. -/
-def pensionMonthEnd (d : Day) : Day :=
-  let (y, m, _) := Core.dayToYmd d
-  ymd y m (daysInMonth y m)
+/-- `pensionRegimeVerdict` on `regimeDay`, asked only for a pension that bears income tax under the flat
+    wording. Disability (`Art. 60 pct. 1(c)`) or a pension within the allowance leaves no tax under either
+    wording of `Art. 101(2)`, since both deduct the allowance from the whole monthly pension, and no pension
+    CASS falls before `pensionFlatRateFrom`. -/
+def pensionRegimeFor (regimeDay : Day) (pitExactBani : Rat) (nonContributoryPart : Option Bool) :
+    Verdict Unit :=
+  if pitExactBani == 0 then .value () else pensionRegimeVerdict regimeDay nonContributoryPart
 
 /-- True iff monthly pension CASS is active on `monthDay` (`[2025-08-01, 2028-01-01)`). -/
 def pensionCassAppliesOn (monthDay : Day) : Bool :=
@@ -1343,7 +1398,8 @@ def pensionMonthlyNetExactBani (monthDay : Day) (allowanceBani : Int) (rate : Ra
 def pensionMonthlyNetExact (monthDay : Day) (grossPensionBani : Int)
     (nonContributoryPart : Option Bool := none) : Verdict Rat :=
   (evalPensionAllowanceAndRate monthDay).bind fun (allowanceBani, rate) =>
-    (pensionRegimeVerdict monthDay nonContributoryPart).map fun _ =>
+    (pensionRegimeFor monthDay (pensionMonthlyPitExactBani monthDay allowanceBani rate grossPensionBani)
+      nonContributoryPart).map fun _ =>
       pensionMonthlyNetExactBani monthDay allowanceBani rate grossPensionBani
 
 /-- Art. 154(1)(a)-(b) exempts minors and qualifying young people. The income carve-outs
@@ -1401,13 +1457,14 @@ private def evalMonthlyPensionCore (monthDay : Day) (thr : Int) (rate : Rate) (g
 /-- Gold entrypoint (`Art. 60 pct. 1(c)`, `Arts. 100(1), 101(2), 157^6`): monthly CASS & PIT for one
     standard public/service pension right, at the allowance and the rate in force on `monthDay`.
     A day before `pensionCoveredFrom` blocks with `.beforeCoverage`.
-    Disability exempts PIT. A separate Art. 154 exemption can remove CASS on the pension. -/
+    Disability exempts PIT. A separate Art. 154 exemption can remove CASS on the pension. `monthDay` is the
+    payment day, whose law taxes the month (`Art. 101(1)`: "la data efectuării plății pensiei"). -/
 def evalMonthlyPension (monthDay : Day) (grossPensionBani : Int)
     (hasSevereOrPronouncedDisability : Bool) (cassExempt : Bool := false)
     (nonContributoryPart : Option Bool := none) : Verdict PensionMonthlyResult :=
   (evalPensionAllowanceAndRate monthDay).bind fun (thr, rate) =>
-    (pensionRegimeVerdict monthDay nonContributoryPart).map fun _ =>
-      evalMonthlyPensionCore monthDay thr rate grossPensionBani hasSevereOrPronouncedDisability cassExempt
+    let r := evalMonthlyPensionCore monthDay thr rate grossPensionBani hasSevereOrPronouncedDisability cassExempt
+    (pensionRegimeFor monthDay r.pitExactBani nonContributoryPart).map fun _ => r
 
 /-- Multi-right pension evaluator (`Art. 157^6` "pentru fiecare drept de pensie", `Art. 100(1)`, `Art. 60 pct. 1(c)`).
     A day before `pensionCoveredFrom` blocks with `.beforeCoverage`. -/
@@ -1415,12 +1472,12 @@ def evalMultiRightPensions (monthDay : Day) (rightsGrossBani : List Int)
     (hasSevereOrPronouncedDisability : Bool) (cassExempt : Bool := false)
     (nonContributoryPart : Option Bool := none) : Verdict (Rat × Rat × Rat) :=
   (evalPensionAllowanceAndRate monthDay).bind fun (thr, rate) =>
-    (pensionRegimeVerdict monthDay nonContributoryPart).map fun _ =>
-    rightsGrossBani.foldl
+    let totals := rightsGrossBani.foldl
       (fun (accCass, accPit, accNet) g =>
         let r := evalMonthlyPensionCore monthDay thr rate g hasSevereOrPronouncedDisability cassExempt
         (accCass + r.cassExactBani, accPit + r.pitExactBani, accNet + r.netExactBani))
       (0, 0, 0)
+    (pensionRegimeFor monthDay totals.2.1 nonContributoryPart).map fun _ => totals
 
 /-- Survivor pension individualization (`Art. 101(5)` & `Art. 60 pct. 1(c)`): each survivor gets an individual
     monthly allowance of `Art. 100(1)`.
@@ -1430,12 +1487,12 @@ def evalSurvivorPensionPerHeir (monthDay : Day) (totalSurvivorPensionBani : Int)
     (survivorCount : Nat) (hasSevereOrPronouncedDisability : Bool)
     (cassExempt : Bool := false) (nonContributoryPart : Option Bool := none) : Verdict PensionMonthlyResult :=
   (evalPensionAllowanceAndRate monthDay).bind fun (thr, rate) =>
-    (pensionRegimeVerdict monthDay nonContributoryPart).bind fun _ =>
     if survivorCount == 0 || totalSurvivorPensionBani % (survivorCount : Int) != 0 then
       .blocked (.outOfScope scopeSurvivorSplit)
     else
-      .value (evalMonthlyPensionCore monthDay thr rate (totalSurvivorPensionBani / (survivorCount : Int))
-        hasSevereOrPronouncedDisability cassExempt)
+      let r := evalMonthlyPensionCore monthDay thr rate (totalSurvivorPensionBani / (survivorCount : Int))
+        hasSevereOrPronouncedDisability cassExempt
+      (pensionRegimeFor monthDay r.pitExactBani nonContributoryPart).map fun _ => r
 
 theorem survivor_split_boundary :
     evalSurvivorPensionPerHeir (ymd 2026 6 1) 600000 0 false = .blocked (.outOfScope scopeSurvivorSplit) ∧
@@ -1492,18 +1549,38 @@ def aggregatePensionEntitlementMonths (entitlements : List PensionEntitlementMon
     (fun acc m => mergePensionMonthEntry (dayToYearMonth m.entitlementMonthDay) m.grossForMonthBani acc)
     []
 
+/-- The fact of the day on which pension arrears are paid. -/
+def fkPensionArrearsPaymentDay : FactKey := .transitionalAct 10105001
+
+/-- The day whose law taxes the arrears of the month starting on `monthDay`, or `none` when the payment day
+    decides it and is not given.
+    - The wording of `Art. 101(5)` stored for `2025-01-01` taxes arrears "în conformitate cu reglementările
+      legale în vigoare la data plății", so a payment before `pensionFlatRateFrom` takes the law of its own day
+      for every month, also a month before `pensionCoveredFrom`.
+    - From `pensionFlatRateFrom` `Art. 101(4)` takes the law "în vigoare în luna pentru care se acordă
+      drepturile". It names no day of the month, so a month takes its first day: a month in which the earlier
+      wording of `Art. 101(2)` was in force on some day asks the regime, and computes only where both wordings
+      agree.
+    - Without a payment day a covered month takes its first day. A payment before `pensionFlatRateFrom` gives
+      the same answer, since both rules ask the regime for such a month, and the allowance and the rate have
+      one value from `pensionCoveredFrom` to `pensionFlatRateFrom`. -/
+def pensionArrearsLawDay (paymentDay : Option Day) (monthDay : Day) : Option Day :=
+  match paymentDay with
+  | some p => if p < pensionFlatRateFrom then some p else some monthDay
+  | none => if monthDay < pensionCoveredFrom then none else some monthDay
+
 /-- Gold entrypoint (`Arts. 100(1), 101(3)-(4), 157^6` & `Art. 60 pct. 1(c)` / `D6` closed):
     evaluates multi-month pension arrears or non-monthly pensions for a single pension right by
     aggregating all entries with identical `(year, month)` into one monthly total and applying to each
-    month the allowance and the rate in force in that month. `Art. 101(4)` taxes arrears "în conformitate
-    cu reglementările legale în vigoare în luna pentru care se acordă drepturile", so a month that starts
-    before `pensionCoveredFrom` blocks with `.beforeCoverage`, also when the arrears are paid later. A month
-    takes the regime of `Art. 101(2)` in force at its end. -/
-def evalPensionArrears (entitlements : List PensionEntitlementMonth)
+    month the allowance, the rate and the regime of `Art. 101(2)` in force on its `pensionArrearsLawDay`.
+    Every month is tested first: a law day before `pensionCoveredFrom` blocks with `.beforeCoverage`, and a
+    month whose law day needs the payment day asks for it, before any other question. -/
+def evalPensionArrears (paymentDay : Option Day) (entitlements : List PensionEntitlementMonth)
     (hasSevereOrPronouncedDisability : Bool) (nonContributoryPart : Option Bool := none) :
     Verdict PensionArrearsResult :=
   let merged := aggregatePensionEntitlementMonths entitlements
-  let rec go (items : List ((Int × Nat) × Int))
+  let lawDays := merged.map fun ((yr, mo), monthGross) => (pensionArrearsLawDay paymentDay (ymd yr mo 1), monthGross)
+  let rec go (items : List (Day × Int))
       (gAcc : Int) (cAcc tAcc pAcc nAcc : Rat) : Verdict PensionArrearsResult :=
     match items with
     | [] =>
@@ -1517,18 +1594,20 @@ def evalPensionArrears (entitlements : List PensionEntitlementMonth)
           totalNetExactBani := nAcc
           monthCount := merged.length
           channel := if cAcc == 0 && pAcc == 0 then .exemptZero else .withholdingMonthly25 }
-    | ((yr, mo), monthGross) :: rest =>
-        let mDay := ymd yr mo 1
-        (evalPensionAllowanceAndRate mDay).bind fun (thr, rate) =>
-          (pensionRegimeVerdict (pensionMonthEnd mDay) nonContributoryPart).bind fun _ =>
-          let r := evalMonthlyPensionCore mDay thr rate monthGross hasSevereOrPronouncedDisability
+    | (lawDay, monthGross) :: rest =>
+        (evalPensionAllowanceAndRate lawDay).bind fun (thr, rate) =>
+          let r := evalMonthlyPensionCore lawDay thr rate monthGross hasSevereOrPronouncedDisability
+          (pensionRegimeFor lawDay r.pitExactBani nonContributoryPart).bind fun _ =>
           go rest
             (gAcc + r.grossPensionBani)
             (cAcc + r.cassExactBani)
             (tAcc + r.taxableBaseExactBani)
             (pAcc + r.pitExactBani)
             (nAcc + r.netExactBani)
-  go merged 0 0 0 0 0
+  if lawDays.any (·.1.isNone) then .blocked (.missing [fkPensionArrearsPaymentDay])
+  else if lawDays.any (fun (d, _) => d.any (· < pensionCoveredFrom)) then
+    .blocked (.beforeCoverage pensionCoveredFrom)
+  else go (lawDays.map fun (d, g) => (d.getD pensionCoveredFrom, g)) 0 0 0 0 0
 
 /-- Input facts for Pillar II / Pillar III / Occupational private pension payout
     (`Art. 60 pct. 1(c)`, `Art. 99(2), 100(2)-(5), 157^6`). Zero defaults. -/
@@ -1813,17 +1892,21 @@ deriving DecidableEq, Repr
 
 /-- Gold entrypoint (`Div 10` resolved): prize withholding tax (`Art. 108(2)` exclusion), at the rate of
     `prizeIncomeTaxRate` on the part above `prizeNonTaxableAmount` (`Art. 110(1)`, `(4)(a)`) for the income year.
-    A year before the schedules start blocks with `.beforeCoverage`, before the `Art. 108(2)` fact is asked. -/
+    A year before the schedules start blocks with `.beforeCoverage`, before the `Art. 108(2)` fact is asked.
+    A prize within the non-taxable amount bears no tax without that question. -/
 def evalPrize (incomeYear : Nat) (f : PrizeFacts) : Verdict PrizeTaxResult :=
   let day := ymd incomeYear 1 1
   (RoFiscal.Parameters.Investment.prizeIncomeTaxRate.eval day).bind fun rate =>
   (RoFiscal.Parameters.Investment.prizeNonTaxableAmount.eval day).bind fun (threshold : Nat) =>
+  let untaxed : PrizeTaxResult :=
+    { taxableExcessBani := 0, taxExactBani := 0, taxArt66RoundedBani := 0, channel := .exemptZero }
+  if f.grossPrizeBani ≤ threshold then .value untaxed
+  else
   match f.isArt108_2ExcludedMaterialOrDiscount with
   | none => .blocked (.missing [fkPrizeArt108Exclusion])
   | some excluded =>
   .value <|
-  if excluded || f.grossPrizeBani ≤ threshold then
-    { taxableExcessBani := 0, taxExactBani := 0, taxArt66RoundedBani := 0, channel := .exemptZero }
+  if excluded then untaxed
   else
     let excess := f.grossPrizeBani - threshold
     let tax := rate.exactBani excess
@@ -1956,6 +2039,15 @@ def RealEstateTransferMode.hasValidDates : RealEstateTransferMode → Bool
   | .interVivos acq tr => validCalDate acq && validCalDate tr
   | .inheritance death fin => validCalDate death && validCalDate fin
 
+/-- True iff the transfer or finalization date is a real calendar date, the one date coverage is tested on. -/
+def RealEstateTransferMode.hasValidTransferDate : RealEstateTransferMode → Bool
+  | .interVivos _ tr => validCalDate tr
+  | .inheritance _ fin => validCalDate fin
+
+theorem RealEstateTransferMode.hasValidTransferDate_of_hasValidDates (a : RealEstateTransferMode)
+    (h : a.hasValidDates = true) : a.hasValidTransferDate = true := by
+  cases a <;> simp_all [RealEstateTransferMode.hasValidDates, RealEstateTransferMode.hasValidTransferDate]
+
 /-- True iff the transfer/finalization date does not precede the acquisition/death date (`M1`). -/
 def RealEstateTransferMode.hasChronologicalDates : RealEstateTransferMode → Bool
   | .interVivos acq tr => calDateLe acq tr
@@ -1979,10 +2071,12 @@ def art111CoveredFrom : Day :=
       `CPC Art. 181(1)(3), (2)`, plus `Legea nr. 170/2026 Art. III` transitional relief.
     - A transfer day or a closing day before `art111CoveredFrom` blocks with `.beforeCoverage`, in both modes. -/
 def transferTaxRateArt111 (a : RealEstateTransferMode) : Verdict Rate :=
-  if !a.hasValidDates then
+  if !a.hasValidTransferDate then
     .blocked (.outOfScope scopeRealEstateInvalidDate)
   else if a.transferDay < art111CoveredFrom then
     .blocked (.beforeCoverage art111CoveredFrom)
+  else if !a.hasValidDates then
+    .blocked (.outOfScope scopeRealEstateInvalidDate)
   else if !a.hasChronologicalDates then
     .blocked (.conflict scopeRealEstateInvalidDate scopeRealEstateInvalidDate)
   else
@@ -2147,10 +2241,12 @@ private def evalRealEstateTaxable (f : RealEstateFacts) : Verdict RealEstateTaxR
       withholding (`payerKeepsAccounts = some true`) vs quarterly (`some false`), blocking on missing facts.
     - For ordinary judicial/foreclosure/other transfers (`Art. 111(6)`): assigns `.anafAssessment60Days`. -/
 def evalRealEstate (f : RealEstateFacts) : Verdict RealEstateTaxResult :=
-  if !f.mode.hasValidDates then
+  if !f.mode.hasValidTransferDate then
     .blocked (.outOfScope scopeRealEstateInvalidDate)
   else if f.mode.transferDay < art111CoveredFrom then
     .blocked (.beforeCoverage art111CoveredFrom)
+  else if !f.mode.hasValidDates then
+    .blocked (.outOfScope scopeRealEstateInvalidDate)
   else if !f.mode.hasChronologicalDates then
     .blocked (.conflict scopeRealEstateInvalidDate scopeRealEstateInvalidDate)
   else if f.isSuspensiveDismemberment then
@@ -2683,12 +2779,13 @@ theorem gold_broker_future_lot_always_blocks (l : BrokerLedger) (s : BrokerSaleF
 
 /-- T3 (`Art. 97(8^1),(8^5)`): on every covered day the rate in force is `1%` or `3%` before
     `2026-01-01` and `3%` or `6%` from that day, by the 365-day holding period, and a loss bears no tax. -/
-theorem gold_broker_2026_scaling_and_loss_zero (d : Day) (hcov : ymd 2025 1 1 ≤ d) (heldDays : Nat) (g : Int) :
+theorem gold_broker_2026_scaling_and_loss_zero (d : Day) (hcov : ymd 2025 1 1 ≤ d) (heldDays : Nat) (g : Int)
+    (cei : Option Bool) :
     (evalBrokerWithholdingRate d heldDays).map Rate.toRat =
       .value (if d < day2026ReformStart then
                 (if brokerLongTermDays ≤ heldDays then rate1Pct.toRat else rate3Pct.toRat)
               else (if brokerLongTermDays ≤ heldDays then rate3Pct.toRat else rate6Pct.toRat)) ∧
-    (g ≤ 0 → evalBrokerGainWithholding d heldDays g = .value 0) := by
+    (g ≤ 0 → evalBrokerGainWithholding d heldDays g cei = .value 0) := by
   have hnot : ¬ d < ymd 2025 1 1 := Int.not_lt.mpr hcov
   obtain ⟨hlong, hshort⟩ := brokerWithholdingRate_scheduled d
   obtain ⟨rLong, rShort, hL, hS⟩ := brokerRates_covered d hcov
@@ -2703,8 +2800,8 @@ theorem gold_broker_2026_scaling_and_loss_zero (d : Day) (hcov : ymd 2025 1 1 �
   · intro hg
     unfold evalBrokerGainWithholding evalBrokerWithholdingRate
     by_cases hlt : brokerLongTermDays ≤ heldDays
-    · simp [hlt, hL, Verdict.map, hg]
-    · simp [hlt, hS, Verdict.map, hg]
+    · simp [hlt, hL, Verdict.bind, hg]
+    · simp [hlt, hS, Verdict.bind, hg]
 
 private theorem sumActiveVintageBalances_insert (currentYear : Nat) (v : CapitalLossVintage)
     (vs : List CapitalLossVintage) :
@@ -2968,8 +3065,8 @@ theorem gold_pension_rules_on_covered_days (d : Day) (hcov : pensionCoveredFrom 
         .value (pensionMonthlyPitExactBani d pensionThresholdBani rate grossBani) := by
   obtain ⟨rate, hterms, hrate⟩ := evalPensionAllowanceAndRate_covered d hcov
   refine ⟨rate, hrate, ?_, ?_⟩
-  · unfold pensionMonthlyNetExact; rw [hterms]; simp only [Verdict.bind]; rw [hreg]; rfl
-  · unfold evalMonthlyPension; rw [hterms]; simp only [Verdict.bind]; rw [hreg]; rfl
+  · unfold pensionMonthlyNetExact pensionRegimeFor; rw [hterms]; simp only [Verdict.bind, hreg, ite_self]; rfl
+  · unfold evalMonthlyPension pensionRegimeFor; rw [hterms]; simp only [Verdict.bind, hreg, ite_self]; rfl
 
 /-- T6b: every day before `pensionCoveredFrom` is blocked with `.beforeCoverage` in every pension rule,
     before any other fact is looked at. -/
@@ -3263,59 +3360,63 @@ theorem gold_real_estate_budget_split_conserved (f : RealEstateFacts) (r : RealE
     0 ≤ r.taxExactBani := by
   unfold evalRealEstate at heq
   dsimp only at heq
-  by_cases hvalid : f.mode.hasValidDates = true
-  · simp only [hvalid, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at heq
+  by_cases hvt : f.mode.hasValidTransferDate = true
+  · simp only [hvt, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at heq
     have hcov : ¬ f.mode.transferDay < art111CoveredFrom := by
       intro hbefore
       simp [hbefore] at heq
     simp only [hcov, ↓reduceIte] at heq
-    have hchron : f.mode.hasChronologicalDates = true := by
-      cases hc : f.mode.hasChronologicalDates
-      · simp [hc] at heq
-      · rfl
-    simp only [hchron, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at heq
-    by_cases hsusp : f.isSuspensiveDismemberment = true
-    · simp only [hsusp, ↓reduceIte] at heq
-      exact gold_real_estate_taxable_budget_split f r heq
-    · simp only [hsusp, Bool.false_eq_true, ↓reduceIte] at heq
-      by_cases h1 : f.exemption.isUnconditionalExempt = true
-      · simp only [h1, ↓reduceIte] at heq
-        injection heq with hr; subst hr
-        simp [zeroRealEstateResult, Rat.add_zero]
-      · simp only [h1, Bool.false_eq_true, ↓reduceIte] at heq
-        by_cases h2 : (f.exemption == .firstDareInPlata) = true
-        · simp only [h2, ↓reduceIte] at heq
-          cases hproc : f.procedure <;> simp only [hproc] at heq
-          · cases hcert : f.hasRegistryCert with
-            | none => simp [hcert] at heq
-            | some b =>
-                cases b
-                · simp only [hcert] at heq; exact gold_real_estate_taxable_budget_split f r heq
-                · simp only [hcert] at heq; injection heq with hr; subst hr
+    by_cases hvalid : f.mode.hasValidDates = true
+    · simp only [hvalid, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at heq
+      have hchron : f.mode.hasChronologicalDates = true := by
+        cases hc : f.mode.hasChronologicalDates
+        · simp [hc] at heq
+        · rfl
+      simp only [hchron, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at heq
+      by_cases hsusp : f.isSuspensiveDismemberment = true
+      · simp only [hsusp, ↓reduceIte] at heq
+        exact gold_real_estate_taxable_budget_split f r heq
+      · simp only [hsusp, Bool.false_eq_true, ↓reduceIte] at heq
+        by_cases h1 : f.exemption.isUnconditionalExempt = true
+        · simp only [h1, ↓reduceIte] at heq
+          injection heq with hr; subst hr
+          simp [zeroRealEstateResult, Rat.add_zero]
+        · simp only [h1, Bool.false_eq_true, ↓reduceIte] at heq
+          by_cases h2 : (f.exemption == .firstDareInPlata) = true
+          · simp only [h2, ↓reduceIte] at heq
+            cases hproc : f.procedure <;> simp only [hproc] at heq
+            · cases hcert : f.hasRegistryCert with
+              | none => simp [hcert] at heq
+              | some b =>
+                  cases b
+                  · simp only [hcert] at heq; exact gold_real_estate_taxable_budget_split f r heq
+                  · simp only [hcert] at heq; injection heq with hr; subst hr
+                    simp [zeroRealEstateResult, Rat.add_zero]
+            · by_cases hforf : (f.timely90DayApplication == some false || f.hasRegistryCert == some false) = true
+              · simp only [hforf, ↓reduceIte] at heq
+                exact gold_real_estate_taxable_budget_split f r heq
+              · simp only [hforf] at heq
+                by_cases hok : (f.timely90DayApplication == some true && f.hasRegistryCert == some true) = true
+                · simp only [hok, ↓reduceIte] at heq
+                  injection heq with hr; subst hr
                   simp [zeroRealEstateResult, Rat.add_zero]
-          · by_cases hforf : (f.timely90DayApplication == some false || f.hasRegistryCert == some false) = true
-            · simp only [hforf, ↓reduceIte] at heq
-              exact gold_real_estate_taxable_budget_split f r heq
-            · simp only [hforf] at heq
-              by_cases hok : (f.timely90DayApplication == some true && f.hasRegistryCert == some true) = true
-              · simp only [hok, ↓reduceIte] at heq
-                injection heq with hr; subst hr
-                simp [zeroRealEstateResult, Rat.add_zero]
-              · simp only [hok] at heq
-                cases heq
-          · by_cases hforf : (f.timely90DayApplication == some false || f.hasRegistryCert == some false) = true
-            · simp only [hforf, ↓reduceIte] at heq
-              exact gold_real_estate_taxable_budget_split f r heq
-            · simp only [hforf] at heq
-              by_cases hok : (f.timely90DayApplication == some true && f.hasRegistryCert == some true) = true
-              · simp only [hok, ↓reduceIte] at heq
-                injection heq with hr; subst hr
-                simp [zeroRealEstateResult, Rat.add_zero]
-              · simp only [hok] at heq
-                cases heq
-        · simp only [h2] at heq
-          exact gold_real_estate_taxable_budget_split f r heq
-  · simp only [hvalid, Bool.not_false, ↓reduceIte] at heq
+                · simp only [hok] at heq
+                  cases heq
+            · by_cases hforf : (f.timely90DayApplication == some false || f.hasRegistryCert == some false) = true
+              · simp only [hforf, ↓reduceIte] at heq
+                exact gold_real_estate_taxable_budget_split f r heq
+              · simp only [hforf] at heq
+                by_cases hok : (f.timely90DayApplication == some true && f.hasRegistryCert == some true) = true
+                · simp only [hok, ↓reduceIte] at heq
+                  injection heq with hr; subst hr
+                  simp [zeroRealEstateResult, Rat.add_zero]
+                · simp only [hok] at heq
+                  cases heq
+          · simp only [h2] at heq
+            exact gold_real_estate_taxable_budget_split f r heq
+    · simp only [hvalid, Bool.not_false, ↓reduceIte] at heq
+      cases heq
+  · simp only [hvt, Bool.not_false, ↓reduceIte] at heq
     cases heq
 
 /-- T11 (`Art. 111(2),(3)` / `Div 12`): Exemption short-circuiting. Every valid-dated non-suspensive
@@ -3333,7 +3434,8 @@ theorem gold_real_estate_exempt_short_circuits (f : RealEstateFacts)
     evalRealEstate f = .value zeroRealEstateResult := by
   unfold evalRealEstate
   have hnot : ¬ f.mode.transferDay < art111CoveredFrom := Int.not_lt.mpr hcov
-  simp only [hvalid, hchron, Bool.not_true, hnot, hsusp, Bool.false_eq_true, ↓reduceIte]
+  have hvt := RealEstateTransferMode.hasValidTransferDate_of_hasValidDates f.mode hvalid
+  simp only [hvt, hvalid, hchron, Bool.not_true, hnot, hsusp, Bool.false_eq_true, ↓reduceIte]
   rcases h with hex | ⟨hndip, hinh⟩
   · simp [hex]
   · by_cases h1 : f.exemption.isUnconditionalExempt = true
@@ -3347,8 +3449,8 @@ theorem gold_real_estate_exempt_short_circuits (f : RealEstateFacts)
       | interVivos _ _ => rw [hm] at hinh; exact False.elim hinh
       | inheritance d fin =>
           rw [hm] at hinh
-          rw [hm] at hvalid hchron hnot
-          simp [transferTaxRateArt111, hvalid, hchron, hnot, successionWithinTwoYearsVerdict, hinh, rate0Pct]
+          rw [hm] at hvalid hchron hnot hvt
+          simp [transferTaxRateArt111, hvt, hvalid, hchron, hnot, successionWithinTwoYearsVerdict, hinh, rate0Pct]
 
 /-- T12 (`Art. 116(2^1)`): Universal crypto bounds (`0 ≤ taxableBase ≤ totalPositiveGains`) AND
     the tax at `16%` against the tax at `10%` on the same gains (`16/10` scaling). -/
@@ -3449,15 +3551,22 @@ theorem gold_art105_limits_and_timber_boundary :
 
 /-- Regression Div 1: Exact `Rat` + `Art. 66` half-down rounding on `183.50 lei` (`3%` = `550.5` bani -> `600` bani). -/
 theorem gold_reg_div01_rat_art66_exact :
-    evalBrokerGainWithholding (ymd 2026 3 1) 365 18350 = .value ((1101 : Rat) / 2) ∧
+    evalBrokerGainWithholding (ymd 2026 3 1) 365 18350 none = .value ((1101 : Rat) / 2) ∧
     roundArt66HalfDownRat ((1101 : Rat) / 2) = 600 ∧
-    evalBrokerGainWithholding (ymd 2024 12 31) 365 18350 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalBrokerGainWithholding (ymd 2024 12 31) 10 (-500) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+    evalBrokerGainWithholding (ymd 2024 12 31) 365 18350 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalBrokerGainWithholding (ymd 2024 12 31) 10 (-500) none = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
-/-- `Art. 93(1)(e)` from `legea202_2026_effDay`: bond interest, a liquidation distribution and a broker sale
-    realized in a CEI account while it is held are not taxed, the rules ask the fact when it is not given,
-    and they do not ask it before 2027. -/
+/-- `Art. 93(1)(e)` from `legea202_2026_effDay`, with `Art. 130(3^2)`: income realized in a CEI account while it
+    is held is not taxed when its administrator is resident in Romania or has a permanent establishment there,
+    and is taxed as other income when it has neither. The rules ask both facts when they are needed, not before
+    2027, and not for income that bears no tax anyway.
+    - Bond interest of `1,000 lei`: `0` in such an account, `100 lei` with a foreign administrator.
+    - A liquidation with `40,000 lei` of excess: `0`, or `4,000 lei` with a foreign administrator. A distribution
+      equal to the contribution bears no tax without the question.
+    - A dividend of `1,000 lei` in 2027: `0`, or `160 lei` outside a CEI account.
+    - A broker gain of `1,000 lei` held `366` days in 2027: `0` in a CEI account, `30 lei` outside one.
+    - A broker sale at exactly the pooled cost asks nothing. -/
 theorem gold_cei_income_during_holding :
     (evalInterest {
       issuerPaymentDay := ymd 2027 3 1, accountCreditDay := ymd 2027 3 1, kind := .foreignMarketRoCorpBond
@@ -3466,7 +3575,39 @@ theorem gold_cei_income_during_holding :
     (evalInterest {
       issuerPaymentDay := ymd 2027 3 1, accountCreditDay := ymd 2027 3 1, kind := .foreignMarketRoCorpBond
       grossInterestBani := 100000, exemption := .none, ceiIncomeDuringHolding := some true }).map
-        (·.taxExactBani) = .value 0 ∧
+        (·.taxExactBani) = .blocked (.missing [fkCeiAdministratorInRomania]) ∧
+    (evalInterest {
+      issuerPaymentDay := ymd 2027 3 1, accountCreditDay := ymd 2027 3 1, kind := .foreignMarketRoCorpBond
+      grossInterestBani := 100000, exemption := .none, ceiIncomeDuringHolding := some true
+      ceiAdministratorInRomania := some true }).map (·.taxExactBani) = .value 0 ∧
+    (evalInterest {
+      issuerPaymentDay := ymd 2027 3 1, accountCreditDay := ymd 2027 3 1, kind := .foreignMarketRoCorpBond
+      grossInterestBani := 100000, exemption := .none, ceiIncomeDuringHolding := some true
+      ceiAdministratorInRomania := some false }).map (·.taxExactBani) = .value 10000 ∧
+    (evalInterest {
+      issuerPaymentDay := ymd 2027 3 1, accountCreditDay := ymd 2027 3 1, kind := .foreignMarketRoCorpBond
+      grossInterestBani := 0, exemption := .none }).map (·.taxExactBani) = .value 0 ∧
+    (evalLiquidation 2027 {
+      distributionBani := 10000000, contributionOrFiscalValueBani := some 6000000
+      isCapitalReduction := false, isPureContributionReturn := false, ceiIncomeDuringHolding := some true
+      ceiAdministratorInRomania := some false }).map (·.taxExactBani) = .value 400000 ∧
+    (evalLiquidation 2027 {
+      distributionBani := 100000, contributionOrFiscalValueBani := some 100000
+      isCapitalReduction := false, isPureContributionReturn := false }).map (·.taxExactBani) = .value 0 ∧
+    (evalDividend {
+      distDay := ymd 2027 6 1, grossDividendBani := 100000, is2024InterimProtected := false
+      is2025InterimProtected := false, paidByYearEnd := some true, ceiIncomeDuringHolding := some true
+      ceiAdministratorInRomania := some true }).map (·.taxExactBani) = .value 0 ∧
+    (evalDividend {
+      distDay := ymd 2027 6 1, grossDividendBani := 100000, is2024InterimProtected := false
+      is2025InterimProtected := false, paidByYearEnd := some true
+      ceiIncomeDuringHolding := some false }).map (·.taxExactBani) = .value 16000 ∧
+    evalBrokerGainWithholding (ymd 2027 6 1) 366 100000 none = .blocked (.missing [fkCeiIncomeDuringHolding]) ∧
+    evalBrokerGainWithholding (ymd 2027 6 1) 366 100000 (some true) = .value 0 ∧
+    evalBrokerGainWithholding (ymd 2027 6 1) 366 100000 (some false) = .value 3000 ∧
+    (evalBrokerSale (BrokerLedger.empty.buy (ymd 2026 1 5) 100 1000000) {
+      saleDay := ymd 2027 6 1, qtySold := 100, grossProceedsBani := 1000000, sellFeeBani := 0
+      isPublicDebtTitle := false }).map (·.taxWithheldExactBani) = .value 0 ∧
     (evalInterest {
       issuerPaymentDay := ymd 2026 3 2, accountCreditDay := ymd 2026 3 2, kind := .foreignMarketRoCorpBond
       grossInterestBani := 100000, exemption := .none }).map (·.taxExactBani) = .value 10000 ∧
@@ -3480,7 +3621,8 @@ theorem gold_cei_income_during_holding :
     (evalLiquidation 2027 {
       distributionBani := 10000000, contributionOrFiscalValueBani := some 6000000
       isCapitalReduction := false, isPureContributionReturn := false
-      ceiIncomeDuringHolding := some true }).map (·.taxExactBani) = .value 0 ∧
+      ceiIncomeDuringHolding := some true, ceiAdministratorInRomania := some true }).map
+        (·.taxExactBani) = .value 0 ∧
     (evalBrokerSale (BrokerLedger.empty.buy (ymd 2026 1 5) 100 1000000) {
       saleDay := ymd 2027 6 1, qtySold := 100, grossProceedsBani := 2000000, sellFeeBani := 0
       isPublicDebtTitle := false }).map (·.taxWithheldExactBani) =
@@ -3512,7 +3654,7 @@ theorem gold_reg_div02_dividends_and_art93 :
     (match evalDividend {
         distDay := ymd 2027 6 1, grossDividendBani := 1000000
         is2024InterimProtected := false, is2025InterimProtected := false
-        paidByYearEnd := some true } with
+        paidByYearEnd := some true, ceiIncomeDuringHolding := some false } with
      | .value r => r.taxExactBani == 160000
      | _ => false) = true ∧
     (match evalDividend {
@@ -3681,8 +3823,13 @@ theorem gold_reg_div09_agri_fodder_and_exact_rat :
   decide +kernel
 
 /-- Regression Div 10: `Art. 108(2)` commercial discounts / promotional materials exempt (`0` tax)
-    while ordinary `1,000 lei` prize (including `Art. 108(1)` product-promotion cash prize) pays `40 lei`. -/
+    while ordinary `1,000 lei` prize (including `Art. 108(1)` product-promotion cash prize) pays `40 lei`.
+    A `500 lei` prize is within the `600 lei` of `Art. 110(4)(a)` and asks nothing; a `1,000 lei` prize asks. -/
 theorem gold_reg_div10_prizes_promo_exclusion :
+    (evalPrize 2026 { isArt108_2ExcludedMaterialOrDiscount := none, grossPrizeBani := 50000 }).map
+      (·.taxExactBani) = .value 0 ∧
+    (evalPrize 2026 { isArt108_2ExcludedMaterialOrDiscount := none, grossPrizeBani := 100000 }).map
+      (·.taxExactBani) = .blocked (.missing [fkPrizeArt108Exclusion]) ∧
     (evalPrize 2026 { isArt108_2ExcludedMaterialOrDiscount := some true, grossPrizeBani := 100000 }).map
       (·.taxExactBani) = .value 0 ∧
     (evalPrize 2026 { isArt108_2ExcludedMaterialOrDiscount := some false, grossPrizeBani := 100000 }).map
@@ -3999,7 +4146,7 @@ theorem gold_audit_D5_to_D9 :
       isSuspensiveDismemberment := false, suspensiveRecipient := none, payerKeepsAccounts := none
       timely90DayApplication := none, hasRegistryCert := none
       hasSevereOrPronouncedDisability := true }
-    let arr := evalPensionArrears [
+    let arr := evalPensionArrears none [
       { entitlementMonthDay := ymd 2026 1 15, grossForMonthBani := 400000 },
       { entitlementMonthDay := ymd 2026 2 15, grossForMonthBani := 400000 }] false
     let cal100 := evalAgriNorm 2026 [] [{ category := .sheep, heldCount := 60, normPerUnitBani := 10000, attestedDamagePct := 100 }] 0 365
@@ -4142,10 +4289,10 @@ theorem gold_audit_v2_B3_B5_D5D7_D6_D12_closed :
     let flock60FullCal : AgriAnimalEntry := {
       category := .sheep, heldCount := 60, normPerUnitBani := 10000, attestedDamagePct := 100 }
     -- D6: duplicate Jan 2026 entitlement entries (same day & different days)
-    let dupJanSameDay := evalPensionArrears [
+    let dupJanSameDay := evalPensionArrears none [
       { entitlementMonthDay := ymd 2026 1 15, grossForMonthBani := 200000 },
       { entitlementMonthDay := ymd 2026 1 15, grossForMonthBani := 200000 }] false
-    let dupJanDiffDays := evalPensionArrears [
+    let dupJanDiffDays := evalPensionArrears none [
       { entitlementMonthDay := ymd 2026 1 5, grossForMonthBani := 200000 },
       { entitlementMonthDay := ymd 2026 1 28, grossForMonthBani := 200000 }] false
     -- D12: outright completed sale vs instalment receipt under lit. l)
@@ -4278,9 +4425,14 @@ theorem gold_audit_v2_B3_B5_D5D7_D6_D12_closed :
       tested after the regime.
     - `2025-03-13`, `4,000 lei`: `3,000 lei` allowance -> `0` CASS, `100 lei` PIT.
     - `2025-08-01`, `4,000 lei`: `100 lei` CASS (`Art. 157^6`), `90 lei` PIT. `2028-01-01`: CASS ends.
-    - Arrears (`Art. 101(4)`, rules of the month the rights belong to): a month of March 2025 takes the
-      flat rate in force at its end, February 2025 needs the answer about a non-contributory part, and one
-      month before coverage blocks the whole payment. -/
+    - A pension that bears no income tax asks nothing about a non-contributory part: a severely disabled
+      recipient of `4,000 lei` on `2025-02-14`, or a pension of `3,000 lei`.
+    - Arrears paid from `2025-03-13` (`Art. 101(4)`, rules of the month the rights belong to): a month of
+      February or March 2025 needs the answer about a non-contributory part, April 2025 computes `100 lei`,
+      and one month before coverage blocks the whole payment before that question.
+    - Arrears paid before `2025-03-13` (`Art. 101(5)` as stored for `2025-01-01`, law of the payment day):
+      `1,000 lei` for December 2024 paid on `2025-01-20` owe no tax, and `4,000 lei` for March 2025 paid on
+      `2025-03-10` need the answer. A month before coverage without a payment day asks for it. -/
 theorem gold_reg_pension_coverage_boundaries :
     evalMonthlyPension (ymd 2024 12 31) 400000 false false (some false) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
@@ -4305,18 +4457,35 @@ theorem gold_reg_pension_coverage_boundaries :
         netExactBani := 381000, channel := .withholdingMonthly25 } ∧
     pensionMonthlyNetExact (ymd 2027 12 31) 400000 = .value 381000 ∧
     pensionMonthlyNetExact (ymd 2028 1 1) 400000 = .value 390000 ∧
-    (match evalPensionArrears [{ entitlementMonthDay := ymd 2025 3 20, grossForMonthBani := 400000 }] false with
+    (evalMonthlyPension (ymd 2025 2 14) 400000 true).map (·.pitExactBani) = .value 0 ∧
+    (evalMonthlyPension (ymd 2025 2 14) 300000 false).map (·.pitExactBani) = .value 0 ∧
+    evalPensionArrears (some (ymd 2025 4 20)) [{ entitlementMonthDay := ymd 2025 3 20, grossForMonthBani := 400000 }]
+      false = .blocked (.missing [fkPensionNonContributoryPart]) ∧
+    (match evalPensionArrears (some (ymd 2025 4 20))
+        [{ entitlementMonthDay := ymd 2025 3 20, grossForMonthBani := 400000 }] false (some false) with
      | .value r => r.totalPitExactBani == 10000 && r.totalCassExactBani == 0 && r.monthCount == 1
      | _ => false) = true ∧
-    evalPensionArrears [{ entitlementMonthDay := ymd 2025 2 20, grossForMonthBani := 400000 }] false =
+    evalPensionArrears none [{ entitlementMonthDay := ymd 2025 2 20, grossForMonthBani := 400000 }] false =
       .blocked (.missing [fkPensionNonContributoryPart]) ∧
-    (match evalPensionArrears [{ entitlementMonthDay := ymd 2025 4 20, grossForMonthBani := 400000 }] false with
+    (match evalPensionArrears none [{ entitlementMonthDay := ymd 2025 4 20, grossForMonthBani := 400000 }] false with
      | .value r => r.totalPitExactBani == 10000 && r.totalCassExactBani == 0 && r.monthCount == 1
      | _ => false) = true ∧
-    evalPensionArrears [
+    evalPensionArrears (some (ymd 2026 2 10)) [
       { entitlementMonthDay := ymd 2026 1 15, grossForMonthBani := 400000 },
       { entitlementMonthDay := ymd 2024 10 15, grossForMonthBani := 250000 }] false =
-      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalPensionArrears (some (ymd 2025 4 10)) [
+      { entitlementMonthDay := ymd 2025 2 15, grossForMonthBani := 400000 },
+      { entitlementMonthDay := ymd 2024 12 15, grossForMonthBani := 400000 }] false =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalPensionArrears none [{ entitlementMonthDay := ymd 2024 12 15, grossForMonthBani := 100000 }] false =
+      .blocked (.missing [fkPensionArrearsPaymentDay]) ∧
+    (match evalPensionArrears (some (ymd 2025 1 20))
+        [{ entitlementMonthDay := ymd 2024 12 15, grossForMonthBani := 100000 }] false with
+     | .value r => r.totalPitExactBani == 0 && r.totalCassExactBani == 0 && r.monthCount == 1
+     | _ => false) = true ∧
+    evalPensionArrears (some (ymd 2025 3 10)) [{ entitlementMonthDay := ymd 2025 3 1, grossForMonthBani := 400000 }]
+      false = .blocked (.missing [fkPensionNonContributoryPart]) := by
   decide +kernel
 
 /-- Dedicated `M30` mutant witness (`Art. 111(6^3)` & `Art. 111(2)(b)`): a successor suspensive receipt
@@ -4354,12 +4523,14 @@ theorem gold_audit_astra63_B1_G05_M1_closed :
     -- M1 V2 closure: a closing of May 1, 2024 is before coverage, tested before the reversed chronology,
     -- and a covered closing before the death conflicts.
     mkEstate ⟨2024, 7, 15⟩ ⟨2024, 5, 1⟩ = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    mkEstate ⟨2024, 2, 31⟩ ⟨2024, 5, 1⟩ = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    mkEstate ⟨2024, 2, 31⟩ ⟨2025, 5, 1⟩ = .blocked (.outOfScope scopeRealEstateInvalidDate) ∧
     mkEstate ⟨2025, 7, 15⟩ ⟨2025, 5, 1⟩ = .blocked (.conflict scopeRealEstateInvalidDate scopeRealEstateInvalidDate) ∧
     evalRealEstate
       ⟨.interVivos ⟨2026, 5, 1⟩ ⟨2025, 1, 1⟩, .notarial, .fullOwnership, 10000000, some 10000000,
        .none, false, none, none, none, none, false⟩ =
       .blocked (.conflict scopeRealEstateInvalidDate scopeRealEstateInvalidDate) ∧
-    evalDividend ⟨ymd 2026 1 5, 1000000, true, true, some true⟩ =
+    evalDividend ⟨ymd 2026 1 5, 1000000, true, true, some true, none, none⟩ =
       .blocked (.conflict clauseDividendDualProtection clauseDividendDualProtection) := by
   decide +kernel
 

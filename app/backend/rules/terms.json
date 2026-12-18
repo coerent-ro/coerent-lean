@@ -1024,11 +1024,6 @@
     "Autoimpunere trimestrială și declarație specială de către contribuabil (art. 111 alin. (6^1)-(6^3))",
     "plain"
   ],
-  "RoFiscal.L2.Art111_Gold.Art111SuspensiveStatus.transitionalQ4_2024IndividualDueApr25_2025": [
-    "Q4 2024 transitional receipt (5-31 Dec 2024): individual declaration and payment due 25 April 2025 (Art. 133(33))",
-    "Încasare tranzitorie T4 2024 (5-31 dec. 2024): declarare și plată de către persoana fizică până la 25 aprilie 2025 (art. 133 alin. (33))",
-    "plain"
-  ],
   "RoFiscal.L2.Art111_Gold.evalArt111DareInPlata.answer": [
     "Debt settlement exemption and procedural compliance result",
     "Rezultatul scutirii și conformarii la darea în plată",
@@ -33014,6 +33009,16 @@
     "Transfer de titluri de valoare sau alte instrumente financiare",
     "plain"
   ],
+  "RoFiscal.L2.CapGains_Gold.DividendFacts.ceiAdministratorInRomania": [
+    "CEI administrator resident in Romania or with a Romanian permanent establishment (Art. 130(3^2))",
+    "Administrator CEI rezident fiscal român sau cu sediu permanent în România (art. 130 alin. (3^2))",
+    "plain"
+  ],
+  "RoFiscal.L2.CapGains_Gold.DividendFacts.ceiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
   "RoFiscal.L2.CapGains_Gold.DividendFacts.distDay": [
     "Dividend distribution date",
     "Data distribuirii dividendelor",
@@ -33458,6 +33463,11 @@
     "Exact tax withheld by the broker",
     "Impozit exact reținut de intermediar",
     "bani"
+  ],
+  "RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding.ceiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
   ],
   "RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding.gainBani": [
     "Gain on the transaction",
@@ -108344,6 +108354,11 @@
     "Obligații entitate transfer aur de investiții art. 96^1 alin. (2) (fără reținere)",
     ""
   ],
+  "RoFiscal.L2.Art83_98_Gold.Art96s1TransactionItem.ceiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
   "RoFiscal.L2.Art83_98_Gold.Art96s1TransactionItem.gainOrLossBani": [
     "Transaction gain or loss",
     "Câștigul sau pierderea pe tranzacție",
@@ -108373,6 +108388,16 @@
     "Transaction date",
     "Data tranzacției",
     ""
+  ],
+  "RoFiscal.L2.Art83_98_Gold.Art97s1BondInterestInput.ceiAdministratorInRomania": [
+    "CEI administrator resident in Romania or with a Romanian permanent establishment (Art. 130(3^2))",
+    "Administrator CEI rezident fiscal român sau cu sediu permanent în România (art. 130 alin. (3^2))",
+    "plain"
+  ],
+  "RoFiscal.L2.Art83_98_Gold.Art97s1BondInterestInput.ceiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
   ],
   "RoFiscal.L2.Art83_98_Gold.Art97s1BondInterestInput.incomeYear": [
     "Fiscal income year",
@@ -108477,6 +108502,11 @@
   "RoFiscal.L2.Art83_98_Gold.Art97s1Status.d212SelfAssessmentArt97s1": [
     "10% taxpayer D212 self-assessment under Art. 97^1",
     "Autoimpunere de 10% prin D212 potrivit art. 97^1",
+    ""
+  ],
+  "RoFiscal.L2.Art83_98_Gold.Art97s1Status.exemptCeiIncomeDuringHoldingArt93s1e": [
+    "Exempt: income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Scutit: venit realizat în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
     ""
   ],
   "RoFiscal.L2.Art83_98_Gold.Art97s1Status.exemptPublicDebtArt93s1a": [

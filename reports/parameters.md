@@ -254,7 +254,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 10 % | Legea nr. 227/2015 | art. 97 alin. (1)-(3) | `amendment_events`, `fiscal_code_dated_articles`, `fiscal_code_official` |
+| 2025-01-01 | 10 % | Legea nr. 227/2015 | art. 97 alin. (1)-(3) | `fiscal_code_dated_articles`, `fiscal_code_official` |
 
 ### Tax rate on the net income from each prize, art. 110 alin. (1), by the income year / Cota de impozit pe venitul net din fiecare premiu, art. 110 alin. (1), după anul venitului
 
@@ -262,7 +262,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 10 % | Legea nr. 227/2015 | art. 110 alin. (1) | `amendment_events`, `fiscal_code_dated_articles`, `fiscal_code_official` |
+| 2025-01-01 | 10 % | Legea nr. 227/2015 | art. 110 alin. (1) | `fiscal_code_dated_articles`, `fiscal_code_official` |
 
 ### Non-taxable amount of each prize, art. 110 alin. (4) lit. a), by the income year / Suma neimpozabilă a fiecărui premiu, art. 110 alin. (4) lit. a), după anul venitului
 
@@ -278,7 +278,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 10 % | Legea nr. 227/2015 | art. 97 alin. (5) | `amendment_events`, `fiscal_code_dated_articles`, `fiscal_code_official` |
+| 2025-01-01 | 10 % | Legea nr. 227/2015 | art. 97 alin. (5) | `fiscal_code_dated_articles`, `fiscal_code_official` |
 
 ### Tax rate on income whose source has not been identified, art. 117, by the income year / Cota de impozit pe veniturile a căror sursă nu a fost identificată, art. 117, după anul venitului
 
@@ -286,7 +286,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
-| in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 70 % | Legea nr. 227/2015 | art. 117 | `amendment_events`, `fiscal_code_dated_articles`, `fiscal_code_official` |
+| 2025-01-01 | 70 % | Legea nr. 227/2015 | art. 117 | `fiscal_code_dated_articles`, `fiscal_code_official` |
 
 ### Tax rate on agricultural income set by the annual income norm, art. 107 alin. (1), by the income year / Cota de impozit pe venitul din activități agricole stabilit pe baza normei anuale de venit, art. 107 alin. (1), după anul venitului
 
