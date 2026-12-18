@@ -82,6 +82,14 @@ theorem art135_150_cas_cites_mutation_detected :
 /-- Art. 138 lit. a): 25% standard individual CAS rate. -/
 def art135StandardCasRate : Rate := { num := 25, den := 100, den_pos := by omega }
 
+/-- Every stored step of the CAS rate of `Art. 138 lit. a)` equals `art135StandardCasRate`, the rate the
+    rules of this module compute with and report as `casRatePct = some 25`. A step with another rate makes
+    this fail, and the rules then need the rate of each tax year. -/
+theorem art135_cas_rate_steps_match_standard_rate :
+    RoFiscal.Parameters.Payroll.casEmployeeRate.steps.all
+      (fun step => step.value.toRat == art135StandardCasRate.toRat) = true := by
+  decide +kernel
+
 /-- Art. 138 lit. b): 4% employer CAS rate for deosebite working conditions. -/
 def art135EmployerDeosebiteRate : Rate := { num := 4, den := 100, den_pos := by omega }
 
@@ -702,7 +710,7 @@ def evalArt139_140SalaryAndEmployerCasBase (f : Art139_140Facts) : Verdict Art13
     employerTotalCasBaseArt140Bani := none
     employerCasDueExactBani := none
   }
-  Core.Verdict.bind (evalCasYearCovered f.taxYear) fun _ =>
+  Core.Verdict.bind (RoFiscal.Parameters.Payroll.casEmployeeRate.eval (ymd f.taxYear 1 1)) fun casRate =>
     .value <|
     match f.roSocialSecurityCoordinationApplies with
     | none => emptyRes .needsCoordinationCheck
@@ -745,7 +753,7 @@ def evalArt139_140SalaryAndEmployerCasBase (f : Art139_140Facts) : Verdict Art13
                 delegationTaxableExcessBani := some delExcess
                 adminCensorIncludedArt139_4 := adminFlag
                 individualMonthlyCasBaseExactBani := some indBase
-                individualCasDue25ExactBani := some (indBase / 4)
+                individualCasDue25ExactBani := some (indBase * casRate.toRat)
               }
 
 /-!
