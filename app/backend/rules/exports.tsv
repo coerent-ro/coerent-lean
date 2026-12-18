@@ -626,6 +626,7 @@ RoFiscal.L2.D212_Gold.GoldTaxYear.toNat	internal
 RoFiscal.L2.D212_Gold.GoldTaxYear.toSpecB	internal
 RoFiscal.L2.D212_Gold.GoldTaxYear.toSpecA	internal
 RoFiscal.L2.D212_Gold.evalFiling	internal
+RoFiscal.L2.D212_Gold.factKeyPfaDisabilityExemptDays	internal
 RoFiscal.L2.D212_Gold.computePfaNetAfterLoss	catalog
 RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence	adapter reference
 RoFiscal.L2.D212_Gold.dividendRateForDistributedYear	catalog

@@ -2918,9 +2918,16 @@ def evalFiling (inp : D212GoldInput) (rentWithheld : Bool) (daysInYear daysExemp
     rentFinalTaxExactBani := rentTax - rentDue
     cashStillDueExactBani := annual + r.art180OptionUnpaidBalanceExactBani }
 
+/-- `Art. 60 pct. 1`: the days of the income year on which the owner of independent income was a
+    person "cu handicap grav sau accentuat". The annual return asks for them when it has a taxable
+    base of independent income to reduce. -/
+def factKeyPfaDisabilityExemptDays : FactKey := .transitionalAct 6001001
+
 /-- Preserve upstream blockers and disputed expenses. Re-evaluate the rounding question
-    on the reduced base and reject an elected CAS base below the applicable minimum. -/
-def filingVerdict (inp : D212GoldInput) (rentWithheld : Bool) (daysInYear daysExempt : Nat) :
+    on the reduced base and reject an elected CAS base below the applicable minimum. The disability
+    days are asked only for a positive taxable base: `Art. 122(5)` reduces "venitul net anual sau
+    venitul net anual impozabil", and a base of zero stays zero. -/
+def filingVerdict (inp : D212GoldInput) (rentWithheld : Bool) (daysInYear : Nat) (daysExempt : Option Nat) :
     Verdict D212GoldResult → Verdict D212Filing
   | .blocked b => .blocked b
   | .ask .roundingScopeArt66 y _ => filingVerdict inp rentWithheld daysInYear daysExempt y
@@ -2930,35 +2937,23 @@ def filingVerdict (inp : D212GoldInput) (rentWithheld : Bool) (daysInYear daysEx
     if dividendBandNeedsEvidence r.minWageBani inp r then .blocked (.missing [.dividendWithholdingEvidence])
     else if inp.casElectedBani.isSome && inp.casElectedBani != some r.casBaseBani then
       .blocked (.conflict 1482 1484)
-    else Verdict.collapse (.ask .roundingScopeArt66
-        (.value (evalFiling inp rentWithheld daysInYear daysExempt r true))
-        (.value (evalFiling inp rentWithheld daysInYear daysExempt r false)))
-
-/-- `Art. 60 pct. 1`: the days of the income year on which the owner of independent income was a
-    person "cu handicap grav sau accentuat". The annual return asks for them when it has independent
-    income to reduce. -/
-def factKeyPfaDisabilityExemptDays : FactKey := .transitionalAct 6001001
-
-/-- Independent income that the disability days of `Art. 60 pct. 1` can reduce. -/
-def hasIndependentIncome (inp : D212GoldInput) : Bool :=
-  decide (0 < inp.pfaGrossBani) || decide (0 < inp.pfaDeductibleBani) ||
-    !inp.independentActivitiesNetBani.isEmpty ||
-    inp.disputedExpense.any (fun d => decide (0 < d.amountBani)) ||
-    inp.fxLoanInterestBani.any (fun amt => decide (0 < amt))
-
-/-- The annual return of an income year, with the minimum wage in force on 1 January of that year.
-    The coverage of the year is tested first. Then, for independent income, the rule asks for the
-    disability days when they are not given; without independent income they count as none. -/
-def evalD212GoldFiling (year : Nat) (givenJanuaryWageBani : Option Nat) (inp : D212GoldInput)
-    (rentWithheld : Bool) (daysExempt : Option Nat) : Verdict D212Filing :=
-  (januaryMinWageBani year givenJanuaryWageBani).bind fun mw =>
-    if daysExempt.isNone && hasIndependentIncome inp then
+    else if daysExempt.isNone && 0 < r.taxableBaseExactBani then
       .blocked (.missing [factKeyPfaDisabilityExemptDays])
     else
       let days := daysExempt.getD 0
-      if calendarDaysInYear year < days then .blocked (.conflict 1225 6001)
-      else filingVerdict inp rentWithheld (calendarDaysInYear year) days
-        (evalD212GoldAtJanuaryWage year mw inp)
+      Verdict.collapse (.ask .roundingScopeArt66
+        (.value (evalFiling inp rentWithheld daysInYear days r true))
+        (.value (evalFiling inp rentWithheld daysInYear days r false)))
+
+/-- The annual return of an income year, with the minimum wage in force on 1 January of that year.
+    The coverage of the year is tested first, then every blocker and question of the return. The
+    disability days are asked last, and only when they can reduce a taxable base. -/
+def evalD212GoldFiling (year : Nat) (givenJanuaryWageBani : Option Nat) (inp : D212GoldInput)
+    (rentWithheld : Bool) (daysExempt : Option Nat) : Verdict D212Filing :=
+  (januaryMinWageBani year givenJanuaryWageBani).bind fun mw =>
+    if daysExempt.any (calendarDaysInYear year < ·) then .blocked (.conflict 1225 6001)
+    else filingVerdict inp rentWithheld (calendarDaysInYear year) daysExempt
+      (evalD212GoldAtJanuaryWage year mw inp)
 
 /-- `Art. 135^1(3)`: both public rules of the annual return compute with the wage the schedule holds
     on 1 January of the income year, whatever wage the caller gives. A public rule that hands the
@@ -2970,14 +2965,15 @@ theorem d212_rules_read_the_stored_wage (year mw : Nat)
     evalD212Gold year given inp = evalD212GoldAtJanuaryWage year mw inp ∧
     evalD212GoldFiling year givenBani inp rentWithheld (some daysExempt) =
       (if calendarDaysInYear year < daysExempt then .blocked (.conflict 1225 6001)
-       else filingVerdict inp rentWithheld (calendarDaysInYear year) daysExempt
+       else filingVerdict inp rentWithheld (calendarDaysInYear year) (some daysExempt)
          (evalD212GoldAtJanuaryWage year mw inp)) := by
   constructor
   · simp [evalD212Gold, januaryMinWageBani_stored year _ mw hstored, Verdict.bind]
   · simp [evalD212GoldFiling, januaryMinWageBani_stored year _ mw hstored, Verdict.bind]
 
 /-- PFA receipts of 2024 are before coverage whether or not the disability days are given. For 2025
-    the return asks for the days, and with none of them it computes. -/
+    the return asks for the days, and with none of them it computes. Receipts of 1,000 lei against
+    2,000 lei of expenses leave no taxable base, so the return computes without the days. -/
 theorem filing_asks_for_disability_days_after_coverage :
     evalD212GoldFiling 2024 none { pfaGrossBani := 4000000 } false none =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
@@ -2985,6 +2981,9 @@ theorem filing_asks_for_disability_days_after_coverage :
       .blocked (.missing [factKeyPfaDisabilityExemptDays]) ∧
     (match evalD212GoldFiling 2025 none { pfaGrossBani := 4000000 } false (some 0) with
      | .value _ => true
+     | _ => false) = true ∧
+    (match evalD212GoldFiling 2025 none { pfaGrossBani := 100000, pfaDeductibleBani := 200000 } false none with
+     | .value r => r.taxableBaseExactBani == 0
      | _ => false) = true := by
   repeat' apply And.intro
   all_goals decide +kernel

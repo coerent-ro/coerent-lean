@@ -937,7 +937,6 @@ RoFiscal.L2.D212_Gold.effectivePfaNetBani	RoFiscal.L2.D212_Gold.evalGoldCore	RoF
 RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold	RoFiscal.L2.D212_Gold.evalD212Gold
 RoFiscal.L2.D212_Gold.evalGoldCore	RoFiscal.L2.D212_Gold.evalLeaf	RoFiscal.L2.D212_Gold.evalD212Gold
 RoFiscal.L2.D212_Gold.evalLeaf	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold
-RoFiscal.L2.D212_Gold.factKeyPfaDisabilityExemptDays	RoFiscal.L2.D212_Gold.evalD212GoldFiling	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.filingVerdict	RoFiscal.L2.D212_Gold.evalD212GoldFiling	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.goldCasRate	RoFiscal.Oracles.ANAF.evalNormDeVenitD212Core	RoFiscal.Oracles.ANAF.evalNormDeVenitD212Verdict
 RoFiscal.L2.D212_Gold.goldCassRate	RoFiscal.L2.PitSscResidual_Gold.evalArt84_sup1_CompanyEur	RoFiscal.L2.PitSscResidual_Gold.evalArt84_sup1_CompanyEur
@@ -947,7 +946,6 @@ RoFiscal.L2.D212_Gold.hasExcessiveDividendWithholding	RoFiscal.L2.D212_Gold.eval
 RoFiscal.L2.D212_Gold.hasExcessiveOptionalCassPaid	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold
 RoFiscal.L2.D212_Gold.hasFutureDividendDistribution	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold
 RoFiscal.L2.D212_Gold.hasHistoricalPre2025DividendMissingEvidence	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold
-RoFiscal.L2.D212_Gold.hasIndependentIncome	RoFiscal.L2.D212_Gold.evalD212GoldFiling	RoFiscal.L2.D212_Gold.evalD212GoldFiling
 RoFiscal.L2.D212_Gold.hasInvalidMultiActivityPriorLoss	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold
 RoFiscal.L2.D212_Gold.hasInvalidPensionStartMonth	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold
 RoFiscal.L2.D212_Gold.hasMissingInterimDividendFy	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold
@@ -962,7 +960,7 @@ RoFiscal.L2.D212_Gold.ratMaxZero	RoFiscal.L2.D212_Gold.DividendDistribution.netF
 RoFiscal.L2.D212_Gold.ratMin	RoFiscal.L2.D212_Gold.computeGoldLossUsed	RoFiscal.L2.D212_Gold.computePfaNetAfterLoss
 RoFiscal.L2.D212_Gold.refIdArt68_5_n_Art27_7_b	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold
 RoFiscal.L2.D212_Gold.ruleSetForIncomeYear	RoFiscal.L2.D212_Gold.evalD212GoldAtJanuaryWage	RoFiscal.L2.D212_Gold.evalD212Gold
-RoFiscal.L2.D212_Gold.statutoryDividendRatePctFor	RoFiscal.L2.D212_Gold.dividendRateForDistribution	RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence
+RoFiscal.L2.D212_Gold.statutoryDividendRatePctFor	RoFiscal.L2.Art116_131_Gold.evalArt130ForeignIncomeTax	RoFiscal.L2.Art116_131_Gold.evalArt130ForeignIncomeTax
 RoFiscal.L2.D212_Gold.sumPositiveBani	RoFiscal.L2.D212_Gold.effectivePfaNetBani	RoFiscal.L2.D212_Gold.evalD212Gold
 RoFiscal.L2.D212_Gold.sumRats	RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence	RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence
 RoFiscal.L2.DttCrossBorder_Gold.A1Evidence.validOn	RoFiscal.L2.DttCrossBorder_Gold.evalRoSocialSecurityLinkage	RoFiscal.L2.DttCrossBorder_Gold.evalDttAndEuA1
@@ -1225,6 +1223,7 @@ RoFiscal.L2.PitSscResidual_Gold.evalArt69NormEligibilityOnCoveredYear	RoFiscal.L
 RoFiscal.L2.PitSscResidual_Gold.evalArt69NormTaxAtJanuaryWage	RoFiscal.L2.PitSscResidual_Gold.evalArt69NormTax	RoFiscal.L2.PitSscResidual_Gold.evalArt69NormTax
 RoFiscal.L2.PitSscResidual_Gold.evalIpIncomeOnCoveredYear	RoFiscal.L2.PitSscResidual_Gold.evalIpIncome	RoFiscal.L2.PitSscResidual_Gold.evalIpIncome
 RoFiscal.L2.PitSscResidual_Gold.evalRealSystemByOption	RoFiscal.L2.PitSscResidual_Gold.evalArt69NormEligibilityOnCoveredYear	RoFiscal.L2.PitSscResidual_Gold.evalArt69NormEligibility
+RoFiscal.L2.PitSscResidual_Gold.factKeyArt83YearlyStayDays	RoFiscal.L2.PitSscResidual_Gold.evalArt85ShortTermRooms	RoFiscal.L2.PitSscResidual_Gold.evalArt85ShortTermRooms
 RoFiscal.L2.PitSscResidual_Gold.factKeyArt85AnnualIncomeNorm	RoFiscal.L2.PitSscResidual_Gold.evalArt85ShortTermRooms	RoFiscal.L2.PitSscResidual_Gold.evalArt85ShortTermRooms
 RoFiscal.L2.PitSscResidual_Gold.firstCoveredDay	RoFiscal.L2.Art116_131_Gold.evalArt116OtherSourceD212	RoFiscal.L2.Art116_131_Gold.evalArt116OtherSourceD212
 RoFiscal.L2.PitSscResidual_Gold.firstCoveredIncomeYear	RoFiscal.L2.Art116_131_Gold.evalArt116OtherSourceD212	RoFiscal.L2.Art116_131_Gold.evalArt116OtherSourceD212

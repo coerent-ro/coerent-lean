@@ -2429,6 +2429,8 @@ class PitSscResidualCeiInput(FactInput):
     platform_commission_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     # Art. 85(2) as worded in 2025: the annual income norm is set by order, so the user gives it.
     annual_norm_income_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
+    # Art. 83(3) as worded in 2025: the days one tourist stayed in the calendar year, all stays together.
+    longest_yearly_stay_days: int | None = Field(default=None, ge=0, le=366)
 
     @field_validator("other_33pct_benefits_lei", "platform_commission_lei", mode="before")
     @classmethod
@@ -2470,6 +2472,7 @@ class PitSscResidualCeiInput(FactInput):
         "holder_age_years",
         "rooms_count",
         "max_continuous_days_guest",
+        "longest_yearly_stay_days",
         mode="before",
     )
     @classmethod

@@ -916,9 +916,13 @@ inductive Art130ForeignIncomeKind where
   | independentActivityRealSystemArt68 (grossRonBani : Nat) (deductibleExpensesRonBani : Nat)
   | rentalGrossArt84 (grossRonBani : Nat)
   | intellectualPropertyStandardArt70 (grossRonBani : Nat)
-  /-- Dividends from abroad and the year the paying company distributed them. `Legea 141/2025
-      Art. VII alin. (1) lit. c)` applies the rate of `Art. 97(7)` by the date of distribution. -/
-  | foreignDividends (grossRonBani : Nat) (distributedYear : Nat)
+  /-- Dividends from abroad, the year the paying company distributed them and, for a distribution
+      made on interim financial statements, the year in which the company's fiscal year began.
+      `Legea 141/2025 Art. VII alin. (1) lit. c)` applies the rate of `Art. 97(7)` by the date of
+      distribution. For interim statements of "anului fiscal modificat care începe în anul 2025" the
+      rate "este de 10%" (`Art. VII alin. (2)`), and of the one that begins in 2024 "este de 8%"
+      (`OUG 156/2024 Art. LXV alin. (5)`), as for dividends paid in Romania. -/
+  | foreignDividends (grossRonBani : Nat) (distributedYear : Nat) (interimFiscalYearStart : Option Nat)
   | foreignInterest (grossRonBani : Nat)
   | foreignDirectCapitalGain (netGainRonBani : Nat)
   | otherForeignTaxableGross10Pct (grossRonBani : Nat)
@@ -1165,10 +1169,13 @@ def evalArt130ForeignIncomeTax (inp : Art130ForeignIncomeInput) : Verdict Art130
               | .intellectualPropertyStandardArt70 gross =>
                   let ded : Rat := (gross : Rat) * ((40 : Rat) / 100)
                   .value (false, false, (gross : Rat), ded, 0, 0, (gross : Rat) - ded, 10)
-              | .foreignDividends gross distributedYear =>
-                  Core.Verdict.bind (D212_Gold.dividendRateForDistributedYear distributedYear) fun rate =>
+              | .foreignDividends gross distributedYear interimStart =>
+                  Core.Verdict.bind (D212_Gold.statutoryDividendRatePctFor {
+                      grossBani := gross, distributedYear := distributedYear
+                      isInterimDistribution := interimStart.isSome
+                      distributingEntityFyStartYear := interimStart }) fun ratePct =>
                   if inp.incomeYear < distributedYear then .blocked (.conflict 9707 9707)
-                  else .value (false, false, (gross : Rat), 0, 0, 0, (gross : Rat), wholePercent rate)
+                  else .value (false, false, (gross : Rat), 0, 0, 0, (gross : Rat), ratePct)
               | .foreignInterest gross =>
                   .value (false, false, (gross : Rat), 0, 0, 0, (gross : Rat), 10)
               | .foreignDirectCapitalGain netGain =>
@@ -2086,26 +2093,31 @@ theorem art116_131_gold_regressions :
     "distribuite începând cu data de 1 ianuarie 2026"). A dividend distributed in 2025 and received in
     2026 owes 10%, one distributed in 2026 owes 16%, one distributed in 2027 the last published rate.
     An income year or a distribution before 2025 is before coverage, and a distribution after the
-    income year is a conflict. A rule that reads the rate of the income year makes this false. -/
+    income year is a conflict. An interim distribution of 2026 from a fiscal year that began in 2025
+    owes 10%, and one of 2025 from a fiscal year that began in 2024 owes 8%. A rule that reads the rate
+    of the income year, or ignores the interim fiscal year, makes this false. -/
 theorem foreign_dividends_read_the_rate_of_their_distribution :
-    let dividends (year distributed : Nat) : Verdict Art130ForeignIncomeResult :=
+    let dividends (year distributed : Nat) (interimStart : Option Nat) :
+        Verdict Art130ForeignIncomeResult :=
       evalArt130ForeignIncomeTax {
         incomeYear := year
         residenceStatus := .romanianDomicileArt59_1a
-        incomeKind := .foreignDividends 1000000 distributed
+        incomeKind := .foreignDividends 1000000 distributed interimStart
         treatyRelief := .noTreatyOrUnqualified
       }
-    let rateAndTax (year distributed : Nat) : Option (Nat × Bani) :=
-      match dividends year distributed with
+    let rateAndTax (year distributed : Nat) (interimStart : Option Nat) : Option (Nat × Bani) :=
+      match dividends year distributed interimStart with
       | .value r => some (r.appliedTaxRatePct, r.netRoTaxPayableArt66Bani)
       | _ => none
-    dividends 2024 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    dividends 2026 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    dividends 2026 2027 = .blocked (.conflict 9707 9707) ∧
-    rateAndTax 2025 2025 = some (10, 100000) ∧
-    rateAndTax 2026 2025 = some (10, 100000) ∧
-    rateAndTax 2026 2026 = some (16, 160000) ∧
-    rateAndTax 2027 2027 = some (16, 160000) := by
+    dividends 2024 2024 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    dividends 2026 2024 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    dividends 2026 2027 none = .blocked (.conflict 9707 9707) ∧
+    rateAndTax 2025 2025 none = some (10, 100000) ∧
+    rateAndTax 2026 2025 none = some (10, 100000) ∧
+    rateAndTax 2026 2026 none = some (16, 160000) ∧
+    rateAndTax 2027 2027 none = some (16, 160000) ∧
+    rateAndTax 2026 2026 (some 2025) = some (10, 100000) ∧
+    rateAndTax 2025 2025 (some 2024) = some (8, 80000) := by
   decide +kernel
 
 end RoFiscal.L2.Art116_131_Gold

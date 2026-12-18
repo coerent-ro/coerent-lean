@@ -1535,17 +1535,26 @@ structure Art85ShortTermFacts where
       `Art. 85(2)` as worded in 2025 leaves to an order of the tourism minister. It is the norm as
       adjusted under `Art. 85(4^2)` and reduced to the months let under `Art. 85(4^3)-(4^5)`. -/
   annualNormIncomeBani : Option Nat := none
+  /-- Income of 2025 only: the days that the tourist who stayed longest spent in the rooms during the
+      calendar year, all stays together. `Art. 83(3)` as worded in 2025 lets the rooms "oricărei
+      persoane" for "maximum 30 de zile într-un an calendaristic". -/
+  longestYearlyStayDays : Option Nat := none
 deriving DecidableEq, Repr
 
 /-- The annual income norm of rooms let for tourism in 2025 is set by order and is not stored. -/
 def factKeyArt85AnnualIncomeNorm : FactKey := .transitionalAct 8502001
 
+/-- The days of the calendar year that one tourist stayed in rooms let in 2025, all stays together. -/
+def factKeyArt83YearlyStayDays : FactKey := .transitionalAct 8303001
+
 /-- **Div 5 Resolution (`Arts. 83(3), 85(1)-(11), 133(35)`)**: blocks an income year before 2025
     (`.beforeCoverage firstCoveredDay`), then excludes `Art. 68^3` tourism operators (`.outOfScope 6803`).
     Income of 2025 follows `Art. 85` as worded in 2025 (`fiscal_code_dated_articles.json`, kept for that
     income by `Art. 220^8(6)`): one to five rooms "datorează un impozit pe venitul stabilit ca normă anuală
-    de venit" (`Art. 85(1)`), at "cotei de 10%" of that income (`Art. 85(6)`). The norm comes from an
-    order that is not stored, so the rule asks for `annualNormIncomeBani`. From 2026 it requires
+    de venit" (`Art. 85(1)`), at "cotei de 10%" of that income (`Art. 85(6)`). A tourist stays at least
+    24 hours and "maximum 30 de zile într-un an calendaristic" (`Art. 83(3)` of 2025), counted over all
+    stays of the year, so the rule asks for `longestYearlyStayDays` (`.outOfScope 8303` above 30). The norm
+    comes from an order that is not stored, so the rule asks for `annualNormIncomeBani`. From 2026 it requires
     `1 ≤ roomsCount ≤ 7` (`.outOfScope 8501`) and `1 ≤ maxContinuousDaysSingleGuest ≤ 30` (`.outOfScope 8303`),
     applying 30% flat deduction and 10% final PIT. -/
 def evalArt85ShortTermRooms (f : Art85ShortTermFacts) : Verdict ShortTermAccommResult :=
@@ -1556,18 +1565,22 @@ def evalArt85ShortTermRooms (f : Art85ShortTermFacts) : Verdict ShortTermAccommR
   else if ymd f.incomeYear 1 1 < law239WordingFirstDay then
     if f.roomsCount < 1 || 5 < f.roomsCount then
       .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange)
-    else if f.maxContinuousDaysSingleGuest == 0 || 30 < f.maxContinuousDaysSingleGuest then
-      .blocked (.outOfScope BlockId.outOfScopeArt85Over30Days)
     else
-      match f.annualNormIncomeBani with
-      | none => .blocked (.missing [factKeyArt85AnnualIncomeNorm])
-      | some norm =>
-          .value {
-            statutoryGrossExactBani := (norm : Rat)
-            flatDeduction30ExactBani := 0
-            netAnnualIncomeExactBani := (norm : Rat)
-            finalAnnualPitExactBani := applyRateRat pitStandardRate (norm : Rat)
-          }
+      match f.longestYearlyStayDays with
+      | none => .blocked (.missing [factKeyArt83YearlyStayDays])
+      | some days =>
+          if days == 0 || 30 < days then
+            .blocked (.outOfScope BlockId.outOfScopeArt85Over30Days)
+          else
+            match f.annualNormIncomeBani with
+            | none => .blocked (.missing [factKeyArt85AnnualIncomeNorm])
+            | some norm =>
+                .value {
+                  statutoryGrossExactBani := (norm : Rat)
+                  flatDeduction30ExactBani := 0
+                  netAnnualIncomeExactBani := (norm : Rat)
+                  finalAnnualPitExactBani := applyRateRat pitStandardRate (norm : Rat)
+                }
   else if f.roomsCount < 1 || 7 < f.roomsCount then
     .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange)
   else if f.maxContinuousDaysSingleGuest == 0 || 30 < f.maxContinuousDaysSingleGuest then
@@ -1586,16 +1599,29 @@ def evalArt85ShortTermRooms (f : Art85ShortTermFacts) : Verdict ShortTermAccommR
 /-- Rooms let for tourism by their owner in 2025 follow the wording of 2025: the lease is not
     registered (`Art. 83(6)`), the tax is 10% of the annual income on the norm the user gives
     (`Art. 85(1)`, `(6)`), so 30,000 lei give 3,000 lei, and without the norm the rule asks for it.
+    The 30 days of `Art. 83(3)` count every stay of one tourist in the calendar year: two stays of
+    20 days make 40 and leave the regime, and without the days the rule asks for them.
     An income year before 2025 is before coverage, also for a tourism operator. -/
 theorem rooms_let_in_2025_follow_the_2025_wording :
     evalLeaseRegistration .ownerShortTermRooms .soleHolder (ymd 2025 6 2) = .value .exempt ∧
     Core.Verdict.map (·.finalAnnualPitExactBani) (evalArt85ShortTermRooms {
       incomeYear := 2025, roomsCount := 3, maxContinuousDaysSingleGuest := 10
       isArt68_sup3_TourismOperator := false, grossReceiptsBani := 0, platformCommissionRetainedBani := 0
-      annualNormIncomeBani := some 3000000 }) = .value 300000 ∧
+      annualNormIncomeBani := some 3000000, longestYearlyStayDays := some 30 }) = .value 300000 ∧
+    evalArt85ShortTermRooms {
+      incomeYear := 2025, roomsCount := 3, maxContinuousDaysSingleGuest := 20
+      isArt68_sup3_TourismOperator := false, grossReceiptsBani := 0, platformCommissionRetainedBani := 0
+      annualNormIncomeBani := some 3000000, longestYearlyStayDays := some 40 } =
+      .blocked (.outOfScope BlockId.outOfScopeArt85Over30Days) ∧
     evalArt85ShortTermRooms {
       incomeYear := 2025, roomsCount := 3, maxContinuousDaysSingleGuest := 10
-      isArt68_sup3_TourismOperator := false, grossReceiptsBani := 0, platformCommissionRetainedBani := 0 } =
+      isArt68_sup3_TourismOperator := false, grossReceiptsBani := 0, platformCommissionRetainedBani := 0
+      annualNormIncomeBani := some 3000000 } =
+      .blocked (.missing [factKeyArt83YearlyStayDays]) ∧
+    evalArt85ShortTermRooms {
+      incomeYear := 2025, roomsCount := 3, maxContinuousDaysSingleGuest := 10
+      isArt68_sup3_TourismOperator := false, grossReceiptsBani := 0, platformCommissionRetainedBani := 0
+      longestYearlyStayDays := some 10 } =
       .blocked (.missing [factKeyArt85AnnualIncomeNorm]) ∧
     evalArt85ShortTermRooms {
       incomeYear := 2024, roomsCount := 3, maxContinuousDaysSingleGuest := 10
