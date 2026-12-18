@@ -10,6 +10,7 @@ import datetime as dt
 import hashlib
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -292,13 +293,41 @@ def fetch_raw_file(url: str, name: str, staging: Path, reuse_raw: bool) -> dict[
     return fetch_url(url, staging / name)
 
 
-def archive_raw_files(metas: list[dict[str, Any]], staging: Path) -> None:
-    """Move the files a checked run fetched into RAW_DIR and record every path relative to the repository."""
+def stage_raw_files(metas: list[dict[str, Any]], staging: Path) -> list[tuple[Path, Path]]:
+    """Record every raw path relative to the repository, under RAW_DIR, and list the fetched files that go there."""
+    raw_files = []
     for meta in metas:
         path = Path(meta["raw_path"])
         if path.parent == staging:
-            path = Path(shutil.move(str(path), str(RAW_DIR / path.name)))
+            raw_files.append((path, RAW_DIR / path.name))
+            path = RAW_DIR / path.name
         meta["raw_path"] = str(path.relative_to(ROOT))
+    return raw_files
+
+
+def json_text(data: dict[str, Any]) -> str:
+    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+
+def publish_files(raw_files: list[tuple[Path, Path]], texts: dict[Path, str]) -> None:
+    """Write every raw and processed file to a temporary file in its own folder, then rename them all.
+
+    A failure while writing removes the temporary files and leaves every stored file as it was. The renames run only
+    once every file is written."""
+    pending: list[tuple[Path, Path]] = []
+    try:
+        for source, dest in raw_files:
+            pending.append((dest.with_name(f".{dest.name}.tmp"), dest))
+            shutil.copyfile(source, pending[-1][0])
+        for dest, text in texts.items():
+            pending.append((dest.with_name(f".{dest.name}.tmp"), dest))
+            pending[-1][0].write_text(text, encoding="utf-8")
+    except BaseException:
+        for tmp, _ in pending:
+            tmp.unlink(missing_ok=True)
+        raise
+    for tmp, dest in pending:
+        os.replace(tmp, dest)
 
 
 def add_bnr_year_end_feed(year: int, reuse_raw: bool) -> dict[str, Any]:
@@ -306,14 +335,14 @@ def add_bnr_year_end_feed(year: int, reuse_raw: bool) -> dict[str, Any]:
 
     The other feeds keep the record of their own fetch."""
     url = f"https://curs.bnr.ro/files/xml/years/nbrfxrates{year}.xml"
+    fx_data = json.loads(OUT_FX.read_text(encoding="utf-8"))
     with TemporaryDirectory() as tmp:
         staging = Path(tmp)
         meta = fetch_raw_file(url, f"bnr_nbrfxrates{year}.xml", staging, reuse_raw)
         feed = {**parse_bnr_annual_eur_xml(meta, year, f"{year}-12-31"), "source": meta}
-        archive_raw_files([meta], staging)
-    fx_data = json.loads(OUT_FX.read_text(encoding="utf-8"))
-    fx_data["feeds"][f"bnr_{year}_annual_eur_xml"] = feed
-    OUT_FX.write_text(json.dumps(fx_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        raw_files = stage_raw_files([meta], staging)
+        fx_data["feeds"][f"bnr_{year}_annual_eur_xml"] = feed
+        publish_files(raw_files, {OUT_FX: json_text(fx_data)})
     return feed
 
 
@@ -444,15 +473,14 @@ def fx_feed_sources(fx_data: dict[str, Any]) -> list[dict[str, Any]]:
     return [ecb["csv"], ecb["sdmx_xml"], fx_data["feeds"]["bnr_2025_annual_eur_xml"]["source"]]
 
 
-def write_fx_feeds(fx_data: dict[str, Any]) -> dict[str, Any]:
-    """Write the rebuilt ECB feed and 2025 BNR feed together with every other stored feed.
+def merge_stored_fx_feeds(fx_data: dict[str, Any]) -> dict[str, Any]:
+    """Add every stored feed to the rebuilt ECB feed and 2025 BNR feed.
 
     A stored feed this run does not rebuild, such as a year-end rate added with --bnr-year-end, keeps the
     record of its own fetch."""
     if OUT_FX.exists():
         for name, feed in json.loads(OUT_FX.read_text(encoding="utf-8"))["feeds"].items():
             fx_data["feeds"].setdefault(name, feed)
-    OUT_FX.write_text(json.dumps(fx_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return fx_data
 
 
@@ -1147,17 +1175,21 @@ def main() -> None:
         )
         return
 
-    # Nothing is written, raw or processed, unless every download and check of the run passed.
+    # Nothing is written, raw or processed, unless every download and check of the run passed and the stored
+    # feeds were read.
     with TemporaryDirectory() as tmp:
         staging = Path(tmp)
         fx_data = None if args.acts_only else collect_fx_feeds(reuse_raw=args.reuse_raw, staging=staging)
         acts_data = collect_batch_a_acts(reuse_raw=args.reuse_raw, staging=staging)
         fetched = [act["source"] for act in acts_data["acts"]]
-        archive_raw_files(fetched + (fx_feed_sources(fx_data) if fx_data else []), staging)
+        raw_files = stage_raw_files(fetched + (fx_feed_sources(fx_data) if fx_data else []), staging)
+        texts = {OUT_ACTS: json_text(acts_data)}
+        if fx_data is not None:
+            fx_data = merge_stored_fx_feeds(fx_data)
+            texts[OUT_FX] = json_text(fx_data)
+        publish_files(raw_files, texts)
 
     if fx_data is not None:
-        fx_data = write_fx_feeds(fx_data)
-
         # Print verification summary table
         print("=== OFFICIAL FX FEEDS ===")
         ecb = fx_data["feeds"]["ecb_2018_01_18_ron_eur"]
@@ -1177,8 +1209,6 @@ def main() -> None:
             f"100k EUR={bnr['verified_calculations']['eur_100000_to_ron']} RON ({bnr['total_2025_business_days']} days)"
         )
         print(f"Wrote {OUT_FX} ({OUT_FX.stat().st_size} bytes)")
-
-    OUT_ACTS.write_text(json.dumps(acts_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print("\n=== BATCH A STANDALONE ACTS (14) ===")
     for a in acts_data["acts"]:
