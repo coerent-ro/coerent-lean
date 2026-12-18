@@ -18,6 +18,7 @@ open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L2.Art146_Gold
 open RoFiscal.L2.TitleVI_Gold (civilYmdOfDay DividendTiming dividendDomesticRate validateDividendTimingForPayment)
+open RoFiscal.L2.PitSscResidual_Gold (legea202_2026_effDay)
 
 /-!
 ## 1. Pinned Statutory Corpus Citations (All 27 Active Paragraphs of Arts. 223, 224, 225, 230 in `T07`)
@@ -291,6 +292,8 @@ inductive Art223IncomeScenario where
   | exclIndividualDirectorRoArt223_2_e
   | exclPensionArt223_2_f
   | exclIndividualRealEstateOrSecuritiesArt223_2_g
+  /-- Income a nonresident individual realizes from a CEI savings and investment account on `incomeDay`. -/
+  | exclIndividualCeiAccountArt223_2_g (incomeDay : Day)
   | exclGamblingRoArt223_2_i
   | fiduciaryAdminIncomeArt223_3
 deriving DecidableEq, Repr
@@ -340,6 +343,7 @@ inductive Art223RoutingStatus where
   | needsFiduciaryNature
   | needsPensionAmount
   | incompatibleBeneficiaryForScenario
+  | ceiAccountsNotYetInForce
 deriving DecidableEq, Repr
 
 /-- Inputs for `evalArt223SourceRoutingAndLiquidation` (`Art. 223(1)-(4)`). -/
@@ -494,6 +498,15 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Art223Routi
       else
         -- Art. 84^1(4) tenant, Art. 111 notary, Art. 97(8^1) broker or the taxpayer, according to the transaction.
         mk .routedTitleIV .titleIVIndividualIncomeTax .perTitleIVCollectionChannel (some true)
+  | .exclIndividualCeiAccountArt223_2_g incomeDay =>
+      -- Legea nr. 202/2026 art. I pct. 18 adds "din conturile de economii și de investiții CEI" to
+      -- art. 223 alin. (2) lit. g); its art. 20 applies it to income realized from 1 January 2027.
+      if f.beneficiary != .individual then
+        mk .incompatibleBeneficiaryForScenario .unresolved .unresolved
+      else if incomeDay < legea202_2026_effDay then
+        mk .ceiAccountsNotYetInForce .unresolved .unresolved
+      else
+        mk .routedTitleIV .titleIVIndividualIncomeTax .perTitleIVCollectionChannel (some true)
   | .exclPensionArt223_2_f =>
       if f.beneficiary != .individual then
         mk .incompatibleBeneficiaryForScenario .unresolved .unresolved
@@ -521,6 +534,20 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Art223Routi
           mk .routedFiduciaryByNatureArt223_3 .titleIICorporateTax .fiduciaryForNonresidentSettlorArt223_3 (some true)
       | some .titleIVIndividualNature =>
           mk .routedFiduciaryByNatureArt223_3 .titleIVIndividualIncomeTax .fiduciaryForNonresidentSettlorArt223_3 (some true)
+
+/-- `Art. 223(2)(g)` as amended by `Legea nr. 202/2026` (art. I pct. 18, applied by art. 20 from 1 January 2027):
+    income of a nonresident individual from a CEI account goes to Title IV; before that day no CEI account exists. -/
+theorem art223_2_g_cei_account_income :
+    let f : Art223RoutingFacts := ⟨.exclIndividualCeiAccountArt223_2_g (ymd 2027 1 1), .individual,
+      none, none, none, none, none, none, none, none, none, none, none, none, none⟩
+    (evalArt223SourceRoutingAndLiquidation f).status = .routedTitleIV ∧
+    (evalArt223SourceRoutingAndLiquidation f).taxRegime = .titleIVIndividualIncomeTax ∧
+    (evalArt223SourceRoutingAndLiquidation
+      { f with scenario := .exclIndividualCeiAccountArt223_2_g (ymd 2026 12 31) }).status =
+      .ceiAccountsNotYetInForce ∧
+    (evalArt223SourceRoutingAndLiquidation { f with beneficiary := .legalPerson }).status =
+      .incompatibleBeneficiaryForScenario := by
+  decide +kernel
 
 /-!
 ## 4. Art. 224(1)-(4), (9) — Non-Resident WHT Rates, Gross-Up, Transparent Entities, Payment Definition & Finality

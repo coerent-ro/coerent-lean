@@ -479,12 +479,15 @@ structure DividendTiming where
   firstDayOfModifiedFYStarting2026 : Option Day := none
 deriving DecidableEq, Repr
 
-/-- Complete multi-year domestic non-resident dividend WHT rate schedule (preserves D5):
-    - 2024 & 2024 interim (`OUG 156/2024 Art. LXV(5)`): `8%`
+/-- Domestic non-resident dividend WHT rate schedule (preserves D5):
+    - a distribution before `2025-01-01` answers `beforeCoverage 2025-01-01`: no dated text before then is stored
+    - interim statements of 2024 regularized from 2025 (`OUG 156/2024 Art. LXV(5)`): `8%`
     - 2025, 2025 interim (`Legea 141/2025 Art. VII(2)`), & pre-cutoff 2026 modified FY: `10%`
     - 2026-01-01 calendar FY & first day of modified FY starting in 2026 (`Art. VII(1)(h)`): `16%`. -/
 def dividendDomesticRate (dt : DividendTiming) : Verdict Rat :=
-  if dt.isInterimDistribution then
+  if dt.distributionDay < ymd 2025 1 1 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if dt.isInterimDistribution then
     match dt.interimFYStartYear with
     | none => .blocked (.missing [fkDividendTransitionalRule])
     | some y =>
@@ -493,14 +496,8 @@ def dividendDomesticRate (dt : DividendTiming) : Verdict Rat :=
         else if y == 2025 then .value rate10Pct
         else .value rate16Pct
   else
-    let d2024 := ymd 2024 1 1
-    let d2025 := ymd 2025 1 1
     let d2026 := ymd 2026 1 1
-    if dt.distributionDay < d2024 then
-      .blocked (.outOfScope 22401)
-    else if dt.distributionDay < d2025 then
-      .value rate8Pct
-    else if !dt.payerFY.isModified then
+    if !dt.payerFY.isModified then
       if dt.distributionDay < d2026 then .value rate10Pct
       else .value rate16Pct
     else
@@ -1258,7 +1255,9 @@ def evalNormalTitleVI (f : TitleVIGoldFacts) (asOf : Day) : Verdict TitleVIGoldR
     4. Normal Title VI path (`Art. 229(1)` -> `Art. 230(1)` EU equivalent agreement guard -> EU/EEA Directives -> DTT -> Domestic). -/
 def evalTitleVI (f : TitleVIGoldFacts) (phase : AssessmentPhase := .atSource) : Verdict TitleVIGoldResult :=
   let asOf := match phase with | .atSource => f.paymentDate.serial | .reassess d _ => d
-  if asOf < f.paymentDate.serial then
+  if f.paymentDate.serial < ymd 2025 1 1 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if asOf < f.paymentDate.serial then
     .blocked (.conflict 2302 2245)
   else
     let prescriptionGate : Verdict Unit :=
@@ -1423,17 +1422,18 @@ def evalRepOfficeTaxBani (firstMonth lastMonth : Nat) : Verdict Nat :=
     .value (150000 * (lastMonth + 1 - firstMonth))
 
 /-- `Art. 237(1)` annual representative-office filing/payment deadline (`CPF Art. 75` & `CPC Art. 181(2)`):
-    last day of February of the tax year, rolled forward to next working day if weekend/holiday (`T6-02`). -/
-def repOfficeAnnualDeadline (taxYear : Nat)
-    (holidays : List Day := RoFiscal.L3.CPFBridge.roHolidays2025_2032) : Day :=
-  RoFiscal.L3.CPFBridge.nextWorkingDay (ymd (taxYear : Int) 2 (daysInMonth (taxYear : Int) 2)) holidays
+    last day of February of the tax year, rolled forward to next working day if weekend/holiday (`T6-02`).
+    A year before 2025 answers `beforeCoverage 2025-01-01`; past the holiday table it blocks. -/
+def repOfficeAnnualDeadline (taxYear : Nat) : Verdict Day :=
+  RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd (taxYear : Int) 2 (daysInMonth (taxYear : Int) 2))
 
 /-- `Art. 237(2)-(3)` 30-day establishment/dissolution filing deadline (`CPF Art. 75` -> `CPC Art. 181(1) pct. 2`):
     30 free days excluding both start day and completion day (`eventDate.serial + 31`), rolled forward to
-    next working day if weekend/holiday (`2026-07-01 -> 2026-08-01 Sat -> 2026-08-03 Mon`). -/
-def repOfficeChangeDeadline (eventDate : CivilDate)
-    (holidays : List Day := RoFiscal.L3.CPFBridge.roHolidays2025_2032) : Day :=
-  RoFiscal.L3.CPFBridge.nextWorkingDay (eventDate.serial + 31) holidays
+    next working day if weekend/holiday (`2026-07-01 -> 2026-08-01 Sat -> 2026-08-03 Mon`).
+    An event before 2025 answers `beforeCoverage 2025-01-01`; past the holiday table it blocks. -/
+def repOfficeChangeDeadline (eventDate : CivilDate) : Verdict Day :=
+  if eventDate.serial < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  else RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (eventDate.serial + 31)
 
 /-!
 ## 9. Universal Algebraic, Safety, Precedence, and Evidence Theorems (Zero `sorry`)
@@ -1692,13 +1692,15 @@ theorem art225_226_statutory_treaty_rate_applies_under_grossUp (f : TitleVIGoldF
     negative interest is NEVER a payment of income for Cap. I purposes, so `evalTitleVI` ALWAYS returns `0` tax
     for ANY `f` (even with `paymentAccountHasEOI = some false`, `isArtificialTxn = some true`, any currency, no BNR fixing)! -/
 theorem negative_interest_always_zero_even_antiHaven (f : TitleVIGoldFacts)
+    (hcov : ymd 2025 1 1 ≤ f.paymentDate.serial)
     (hNeg : f.isNegativeInterest = true) (hInt : f.incomeKind.isInterest = true) :
     ∃ res, evalTitleVI f .atSource = .value res ∧
       res.appliedRegime = .negativeInterestNoIncomeHG_Pct8 ∧
       res.effectiveRate = 0 ∧
       res.taxRonExactBani = 0 := by
+  have hcov' : ¬ f.paymentDate.serial < ymd 2025 1 1 := Int.not_lt.mpr hcov
   unfold evalTitleVI
-  simp only [Int.lt_irrefl, ↓reduceIte, Core.Verdict.bind, hNeg, hInt, Bool.and_self]
+  simp only [hcov', Int.lt_irrefl, ↓reduceIte, Core.Verdict.bind, hNeg, hInt, Bool.and_self]
   unfold buildResult rate0Pct grossUpTax
   have h01 : (0 : Rat) < 1 := by decide +kernel
   have hdiv0 : (0 : Rat) / (1 - 0) = 0 := by decide +kernel
@@ -1712,23 +1714,26 @@ theorem antiHaven_50pct_overrides_dtt_universal (f : TitleVIGoldFacts)
     (hNotNeg : !(f.isNegativeInterest && f.incomeKind.isInterest) = true)
     (hExp : f.incomeKind.eligibleFor50PctAntiHaven = true)
     (hNoEOI : f.paymentAccountHasEOI = some false)
-    (hArt : f.isArtificialTxn = some true) :
+    (hArt : f.isArtificialTxn = some true)
+    (hcov : ymd 2025 1 1 ≤ f.paymentDate.serial) :
     evalTitleVI f .atSource = buildResult f .antiHaven50PctArt224_4_c rate50Pct 0 false true := by
+  have hcov' : ¬ f.paymentDate.serial < ymd 2025 1 1 := Int.not_lt.mpr hcov
   unfold evalTitleVI
   have hNotNegF : (f.isNegativeInterest && f.incomeKind.isInterest) = false := by
     cases h : (f.isNegativeInterest && f.incomeKind.isInterest) <;> simp_all
-  simp only [Int.lt_irrefl, ↓reduceIte, Core.Verdict.bind, hNotNegF, Bool.false_eq_true, hExp, hNoEOI, hArt,
+  simp only [hcov', Int.lt_irrefl, ↓reduceIte, Core.Verdict.bind, hNotNegF, Bool.false_eq_true, hExp, hNoEOI, hArt,
              Bool.not_true, Bool.false_or]
   rfl
 
 /-- Universal `Art. 224(4)(c)` dividend immunity theorem:
     dividends (`Art. 223(1)(a)`) are NEVER subject to the 50% anti-haven rate! -/
 theorem antiHaven_never_applies_to_dividends (f : TitleVIGoldFacts)
-    (hDiv : f.incomeKind = .dividends) :
+    (hDiv : f.incomeKind = .dividends) (hcov : ymd 2025 1 1 ≤ f.paymentDate.serial) :
     evalTitleVI f .atSource = evalNormalTitleVI f f.paymentDate.serial := by
+  have hcov' : ¬ f.paymentDate.serial < ymd 2025 1 1 := Int.not_lt.mpr hcov
   unfold evalTitleVI
   rw [hDiv]
-  simp only [Int.lt_irrefl, ↓reduceIte, Core.Verdict.bind, IncomeKind.isInterest, Bool.and_false,
+  simp only [hcov', Int.lt_irrefl, ↓reduceIte, Core.Verdict.bind, IncomeKind.isInterest, Bool.and_false,
              Bool.false_eq_true, IncomeKind.eligibleFor50PctAntiHaven,
              Bool.not_false, Bool.true_or]
 
@@ -1739,13 +1744,14 @@ theorem unknown_account_eoi_blocks_universal (f : TitleVIGoldFacts)
     (hNotNeg : !(f.isNegativeInterest && f.incomeKind.isInterest) = true)
     (hExp : f.incomeKind.eligibleFor50PctAntiHaven = true)
     (hNoEOI : f.paymentAccountHasEOI = none)
-    (hNotFalse : f.isArtificialTxn ≠ some false) :
+    (hNotFalse : f.isArtificialTxn ≠ some false) (hcov : ymd 2025 1 1 ≤ f.paymentDate.serial) :
     evalTitleVI f .atSource = .blocked (.missing [fkPaymentAccountEOI]) := by
+  have hcov' : ¬ f.paymentDate.serial < ymd 2025 1 1 := Int.not_lt.mpr hcov
   unfold evalTitleVI
   have hNotNegF : (f.isNegativeInterest && f.incomeKind.isInterest) = false := by
     cases h : (f.isNegativeInterest && f.incomeKind.isInterest) <;> simp_all
   have hbeq : (f.isArtificialTxn == some false) = false := beq_false_of_ne hNotFalse
-  simp only [Int.lt_irrefl, ↓reduceIte, Core.Verdict.bind, hNotNegF, Bool.false_eq_true, hExp, hNoEOI, hbeq,
+  simp only [hcov', Int.lt_irrefl, ↓reduceIte, Core.Verdict.bind, hNotNegF, Bool.false_eq_true, hExp, hNoEOI, hbeq,
              Bool.not_true, Bool.false_or]
   rfl
 
@@ -1980,7 +1986,7 @@ theorem reg_D4_individual_10pct_cert_gate :
   decide +kernel
 
 /-- Regression D5 (`OUG 156/2024 Art. LXV` & `Legea 141/2025 Art. VII(1)(h),(2)`):
-    full 2024 8% / 2025 10% / 2025 interim 10% / 2026 modified-FY pre-cutoff 10% / 2026 16% transitions! -/
+    2024 before coverage / 2025 10% / 2025 interim 10% / 2026 modified-FY pre-cutoff 10% / 2026 16% transitions. -/
 theorem reg_D5_dividend_multiyear_interim_and_modFY :
     let mod25 := modifiedFY 2025 7 1 2026 7 1
     let mod26 := modifiedFY 2026 7 1 2027 7 1
@@ -1992,8 +1998,8 @@ theorem reg_D5_dividend_multiyear_interim_and_modFY :
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentDate := pDate, agreedAmountMinor := 10000, dividendTiming := some dt
     }
-    (match evalTitleVI (mkDiv { distributionDay := d24.serial, payerFY := calendarFY 2024 } d24) with
-     | .value r => r.effectiveRate == rate8Pct && r.taxRonExactBani == 800 | _ => false) = true ∧
+    evalTitleVI (mkDiv { distributionDay := d24.serial, payerFY := calendarFY 2024 } d24) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (match evalTitleVI (mkDiv { distributionDay := d25.serial, payerFY := calendarFY 2025 } d25) with
      | .value r => r.effectiveRate == rate10Pct && r.taxRonExactBani == 1000 | _ => false) = true ∧
     (match evalTitleVI (mkDiv { distributionDay := d26jun.serial, payerFY := mod25,
@@ -2186,8 +2192,8 @@ theorem reg_D11_D12_D15_regularization_fx_unpaid_and_repOffice :
     evalUnpaidDividendYearEnd fExemptEurDiv nextFY = .value none ∧
     evalUnpaidDividendYearEnd { fExemptEurDiv with paymentCurrency := .RON, directiveClaim := .none } nextFY =
       .value (some (160000, ymd 2027 1 25)) ∧
-    repOfficeAnnualDeadline 2026 = ymd 2026 3 2 ∧
-    repOfficeChangeDeadline jul2026 = ymd 2026 8 3 ∧
+    repOfficeAnnualDeadline 2026 = .value (ymd 2026 3 2) ∧
+    repOfficeChangeDeadline jul2026 = .value (ymd 2026 8 3) ∧
     interestRoyaltyRefundDeadline jul2026 = ymd 2027 7 1 := by
   decide +kernel
 
@@ -2296,8 +2302,9 @@ theorem reg_T6_02_cpf_deadlines_dec21_and_working_day_roll :
     d100DeadlinePaid sep2026 = ymd 2026 10 26 ∧
     d207AnnualDeadline 2026 = ymd 2027 3 1 ∧
     d207AnnualDeadline 2025 = ymd 2026 3 2 ∧
-    repOfficeAnnualDeadline 2026 = ymd 2026 3 2 ∧
-    repOfficeAnnualDeadline 2027 = ymd 2027 3 1 ∧
+    repOfficeAnnualDeadline 2026 = .value (ymd 2026 3 2) ∧
+    repOfficeAnnualDeadline 2027 = .value (ymd 2027 3 1) ∧
+    repOfficeAnnualDeadline 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (match evalTitleVI fNov26 with
      | .value r => r.d100Deadline == ymd 2026 12 21 && r.d207Deadline == ymd 2027 3 1
      | _ => false) = true := by
@@ -2344,7 +2351,8 @@ theorem reg_T6_03_art225_art226_statutory_treaty_rate_with_grossUp :
 
 /-- Regression `T6-04` & `G07` (`Art. 224(4)(b)`, `Legea 141/2025 VII(1)(h),(2)`):
     omitting `dividendTiming = none` ALWAYS blocks `.missing [fkDividendTransitionalRule]` instead of
-    silently substituting `paymentDate`; explicit `dividendTiming` selects `8%` (2024), `10%` (2025), and `16%` (2026). -/
+    silently substituting `paymentDate`; explicit `dividendTiming` selects `10%` (2025) and `16%` (2026),
+    and a 2024 payment answers `beforeCoverage 2025-01-01`. -/
 theorem reg_T6_04_default_dividend_timing_tracks_paymentDate :
     let d2024 : CivilDate := ⟨2024, 5, 15, by decide⟩
     let d2025 : CivilDate := ⟨2025, 5, 15, by decide⟩
@@ -2356,14 +2364,13 @@ theorem reg_T6_04_default_dividend_timing_tracks_paymentDate :
     let mkDivExplicit (p : CivilDate) (fy : FiscalYear) : TitleVIGoldFacts := {
       mkDivOmitted p with dividendTiming := some { distributionDay := p.serial, payerFY := fy }
     }
-    evalTitleVI (mkDivOmitted d2024) = .blocked (.missing [fkDividendTransitionalRule]) ∧
+    evalTitleVI (mkDivOmitted d2024) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalTitleVI (mkDivOmitted d2025) = .blocked (.missing [fkDividendTransitionalRule]) ∧
     evalTitleVI (mkDivOmitted d2026) = .blocked (.missing [fkDividendTransitionalRule]) ∧
     (match evalTitleVI (mkDivExplicit d2025 (calendarFY 2025)) with
      | .value r => r.appliedRegime == .domesticDividendArt224_4_b && r.effectiveRate == rate10Pct && r.taxRonExactBani == 10000
      | _ => false) = true ∧
-    (match evalTitleVI (mkDivExplicit d2024 (calendarFY 2024)) with
-     | .value r => r.effectiveRate == rate8Pct && r.taxRonExactBani == 8000 | _ => false) = true ∧
+    evalTitleVI (mkDivExplicit d2024 (calendarFY 2024)) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (match evalTitleVI (mkDivExplicit d2026 (calendarFY 2026)) with
      | .value r => r.effectiveRate == rate16Pct && r.taxRonExactBani == 16000 | _ => false) = true := by
   decide +kernel

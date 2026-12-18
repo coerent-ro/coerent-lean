@@ -240,12 +240,12 @@ def addWorkingDays (d : Day) (n : Nat) (holidays : List Day) : Day :=
   | k + 1 => addWorkingDays (nextWorkingDay (d + 1) holidays) k holidays
 
 /-- Range-guarded working-day addition over `roHolidays2025_2032` (`[2025-01-01, 2032-12-31]`):
-    blocks with `.missing [.historicalText 139 1]` whenever `d` or the computed deadline exits 2025-2032. -/
+    a start before `2025-01-01` answers `beforeCoverage 2025-01-01`; a start or computed deadline after
+    `2032-12-31` blocks with `.missing [.historicalText 139 1]`. -/
 def addWorkingDaysVerdict (d : Day) (n : Nat) : Verdict Day :=
   let res := addWorkingDays d n roHolidays2025_2032
-  if d < holidayTableMinDay || holidayTableMaxDay < d ||
-     res < holidayTableMinDay || holidayTableMaxDay < res then
-    .blocked (.missing [.historicalText 139 1])
+  if d < holidayTableMinDay || holidayTableMaxDay < d || holidayTableMaxDay < res then
+    .blocked (holidayTableBlocker (d < holidayTableMinDay))
   else
     .value res
 
@@ -504,7 +504,13 @@ def separateArt319DeliveryRequired (rel : EFacturaRelationship) (issued : Day)
       (decide (issued < eFacturaLegea88EffDay) || buyerRegistry != .optional)
   | _ => false
 
+/-- Why an anchor before `2026-01-01` has no e-Factura deadline: before `2025-01-01` it is before coverage; in 2025
+    the stored `OUG 120/2021` art. 10(7) text is the post-`OUG 89/2025` wording only. -/
+def eFacturaDeadlineTextBlocker (anchor : Day) : Blocker :=
+  if anchor < ymd 2025 1 1 then .beforeCoverage (ymd 2025 1 1) else .missing [.historicalText 10 7]
+
 /-- Authoritative RO e-Factura transmission deadline (`OUG 120/2021` Art. 10(7) & Art. 10^1(2^1), resolving Div 1):
+    - `min(issued, latestLegalIssue) < 2025-01-01`: answers `beforeCoverage 2025-01-01`.
     - `min(issued, latestLegalIssue) < 2026-01-01`: blocks on `.missing [.historicalText 10 7]` (only the
       post-`OUG 89/2025` 5-working-day text is pinned in the corpus; no unpinned pre-2026 calendar deadlines).
     - `2026-01-01 ≤ min(issued, latestLegalIssue)` (`OUG 89/2025`): 5 Romanian working days from
@@ -513,16 +519,17 @@ def separateArt319DeliveryRequired (rel : EFacturaRelationship) (issued : Day)
 def evalEFacturaDeadline (issued latestLegalIssue : Day) : Verdict Day :=
   let anchor := min issued latestLegalIssue
   if anchor < eFacturaOug89EffDay then
-    .blocked (.missing [.historicalText 10 7])
+    .blocked (eFacturaDeadlineTextBlocker anchor)
   else if holidayTableMaxDay < issued then
     .blocked (.missing [.historicalText 139 1])
   else
     addWorkingDaysVerdict anchor eFacturaWorkingDaysDeadline
 
-/-- Transmission period for invoices subject to the 2026 rule, without claiming a particular invoice is in scope. -/
+/-- Transmission period for invoices whose anchor falls in `anchorYear`, without claiming a particular invoice is in
+    scope: 5 working days from `2026-01-01` (`OUG 89/2025`) on; an earlier year blocks as `evalEFacturaDeadline` does. -/
 def eFacturaTransmissionPeriod (anchorYear : Nat) : Verdict Nat :=
-  if anchorYear == 2026 then .value eFacturaWorkingDaysDeadline
-  else .blocked (.outOfScope 107)
+  if ymd anchorYear 1 1 < eFacturaOug89EffDay then .blocked (eFacturaDeadlineTextBlocker (ymd anchorYear 1 1))
+  else .value eFacturaWorkingDaysDeadline
 
 /-- Mandatory RO e-Factura transmission deadline for a full invoice input (`none` for exempt/elective/B2G). -/
 def evalEFacturaMandatoryDeadline (i : EFacturaInvoiceInput) (latestLegalIssue : Day) :
@@ -699,7 +706,6 @@ def eTransportUitExtendedDays : Nat := 15
 def eTransportPostExpiryEditDayOfMonth : Nat := 25
 
 def eTransportOug129PubDay : Day := ymd 2024 11 11          -- Art. 11(5) & Art. II GPS suspension eff. date
-def eTransportOug129SanctionsEffDay : Day := ymd 2024 11 21 -- Art. 13^1 progressive confiscation eff. date
 def eTransportOug129GpsSuspendEndDay : Day := ymd 2025 3 31 -- OUG 129/2024 Art. II end date
 def eTransportOug29PubDay : Day := ymd 2025 4 24            -- OUG 29/2025 Art. unic start date
 def eTransportOug29GpsSuspendEndDay : Day := ymd 2025 12 31 -- OUG 29/2025 Art. unic end date
@@ -991,7 +997,7 @@ deriving DecidableEq, Repr
 /-- Authoritative RO e-Transport sanction evaluator (`OUG 41/2022` Art. 13^1 + `OUG 129/2024` + `OUG 29/2025` +
     `Legea 102/2025`, resolving Div 11):
     - Crime carve-out (`Art. 13^1(1)`) or active GPS suspension → zero contravention sanction.
-    - `offenseDay < 2024-11-21` → blocks with `.missing [.historicalText 13 1]` (pre-OUG 129/2024 100%-first-offense text).
+    - `offenseDay < 2025-01-01` → answers `beforeCoverage 2025-01-01`, before any other fact is read.
     - Driver offenses (`Art. 8^3`, `Art. 10(1)`) → `5,000–10,000 lei`, `0%` confiscation.
     - Non-confiscable offenses or `Art. 13^1(9)` accounting exception → operator fine, `0%` confiscation.
     - Qualifying `(a)`/`(b)` offenses → operator fine + progressive `0/15/50/100%` exact-`Rat` confiscation
@@ -1001,14 +1007,14 @@ def evalETransportSanction (inp : ETransportSanctionInput) : Verdict ETransportS
   if !eTransportRoleCompatible inp.offense inp.offender then
     -- K3 (`OUG 41/2022` Art. 13^1(1)(a),(d),(2),(4)): reject incompatible (offenderRole, offense) pairing!
     .blocked (.conflict 1311 1314)
+  else if inp.offenseDay < ymd 2025 1 1 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
   else if inp.constitutesCrime then
     .value { sanctionSuspended := false, fineRangeLei := { minLei := 0, maxLei := 0 },
              confiscationPct := 0, confiscationExactBani := 0 }
   else if eTransportGpsSanctionSuspended inp.offense inp.offenseDay then
     .value { sanctionSuspended := true, fineRangeLei := { minLei := 0, maxLei := 0 },
              confiscationPct := 0, confiscationExactBani := 0 }
-  else if inp.offenseDay < eTransportOug129SanctionsEffDay then
-    .blocked (.missing [.historicalText 13 1])
   else if inp.offense.isDriverOffense then
     .value { sanctionSuspended := false, fineRangeLei := eTransportBaseFineRange .driver,
              confiscationPct := 0, confiscationExactBani := 0 }
@@ -1205,7 +1211,7 @@ def saftOrdinaryDeadlineRaw (p : SaftReportingPeriod) : Day :=
 
 /-- Effective ordinary D406 filing deadline (`Anexa nr. 4` pct. 1 & 4 + `CPF Art. 75` + `CPC Art. 181(2)`):
     rolls the raw month-end calendar deadline off weekends and Romanian public holidays via
-    `CPFBridge.nextWorkingDayVerdict` (blocking on `.missing [.historicalText 139 1]` outside `2025-2032`). -/
+    `CPFBridge.nextWorkingDayVerdict` (before `2025-01-01` it answers `beforeCoverage`, after `2032-12-31` it blocks). -/
 def saftOrdinaryDeadline (p : SaftReportingPeriod) : Verdict Day :=
   nextWorkingDayVerdict (saftOrdinaryDeadlineRaw p)
 
@@ -1499,23 +1505,22 @@ theorem addWorkingDays_mono : ∀ (n : Nat) (d1 d2 : Day) (holidays : List Day),
         (nextWorkingDay (d2 + 1) holidays) holidays
         (nextWorkingDay_mono (d1 + 1) (d2 + 1) holidays (by grind))
 
-/-- Universal range guard: `addWorkingDaysVerdict` blocks for any date outside `[2025-01-01, 2032-12-31]`. -/
-theorem addWorkingDaysVerdict_blocked_outside (d : Day) (n : Nat)
-    (h : d < holidayTableMinDay ∨ holidayTableMaxDay < d) :
-    addWorkingDaysVerdict d n = .blocked (.missing [.historicalText 139 1]) := by
-  unfold addWorkingDaysVerdict
-  rcases h with h1 | h2
-  · simp [h1]
-  · simp [h2]
+/-- Universal lower guard: a start before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
+theorem addWorkingDaysVerdict_before_coverage (d : Day) (n : Nat) (h : d < holidayTableMinDay) :
+    addWorkingDaysVerdict d n = .blocked (.beforeCoverage holidayTableMinDay) := by
+  unfold addWorkingDaysVerdict holidayTableBlocker
+  simp [h]
 
 /-- Universal range guard: spilling past `2032-12-31` blocks even if `d ≤ 2032-12-31`. -/
 theorem addWorkingDaysVerdict_blocked_overflow_2032 (d : Day) (n : Nat)
-    (h : holidayTableMaxDay < d + (n : Int)) :
+    (hd : holidayTableMinDay ≤ d) (h : holidayTableMaxDay < d + (n : Int)) :
     addWorkingDaysVerdict d n = .blocked (.missing [.historicalText 139 1]) := by
   unfold addWorkingDaysVerdict
   have hge := addWorkingDays_ge n d roHolidays2025_2032
   have hover : holidayTableMaxDay < addWorkingDays d n roHolidays2025_2032 := by grind
-  simp [hover]
+  have hmin : ¬ d < holidayTableMinDay := Int.not_lt.mpr hd
+  unfold holidayTableBlocker
+  simp [hover, hmin]
 
 /-- Universal 5-working-day vs 5-calendar-day invariant (`OUG 89/2025` eff. `2026-01-01`):
     whenever a RO e-Factura deadline resolves to `res`, it is NEVER earlier than `min issued cap + 5` calendar days. -/
@@ -1539,13 +1544,14 @@ theorem eFactura_2026_working_days_ge_calendar_days (issued cap res : Day)
         exact addWorkingDays_ge eFacturaWorkingDaysDeadline (min issued cap) roHolidays2025_2032
 
 /-- Universal pre-2026 RO e-Factura provenance guard (`OUG 120/2021` Art. 10(7), closing M2):
-    any anchor strictly before `2026-01-01` (`OUG 89/2025` effective date) blocks on
+    any anchor in 2025, before `2026-01-01` (`OUG 89/2025` effective date), blocks on
     `.missing [.historicalText 10 7]` (only the post-`OUG 89/2025` 5-working-day text is pinned). -/
 theorem eFactura_pre2026_deadline_blocked (issued cap : Day)
-    (hpre : min issued cap < eFacturaOug89EffDay) :
+    (hcov : ymd 2025 1 1 ≤ min issued cap) (hpre : min issued cap < eFacturaOug89EffDay) :
     evalEFacturaDeadline issued cap = .blocked (.missing [.historicalText 10 7]) := by
-  unfold evalEFacturaDeadline
-  simp [hpre]
+  have hcov' : ¬ min issued cap < ymd 2025 1 1 := Int.not_lt.mpr hcov
+  unfold evalEFacturaDeadline eFacturaDeadlineTextBlocker
+  simp [hpre, hcov']
 
 /-- Universal RO e-Factura guard: `Art. 6` classified contracts are ALWAYS `.outside`. -/
 theorem eFactura_classified_always_outside (i : EFacturaInvoiceInput)
@@ -1690,19 +1696,19 @@ theorem eTransport_repeat_no_time_limit_after_second
             rw [hst]
 
 /-- Universal `OUG 41/2022` Art. 13^1(9) accounting exception: eliminates confiscation for `Art. 9` non-declaration
-    by a liable operator (`offender ≠ .driver`, K3) on `offenseDay ≥ 2024-11-21` regardless of prior offenses,
+    by a liable operator (`offender ≠ .driver`, K3) on `offenseDay ≥ 2025-01-01` regardless of prior offenses,
     while preserving the operator fine. -/
 theorem eTransport_accounting_exception_zeros_confiscation
     (offender : ETransportOffender) (hRole : offender ≠ .driver)
     (d : Day) (prior : ETransportPriorSanctions) (val : Nat)
-    (hday : eTransportOug129SanctionsEffDay ≤ d) :
+    (hday : ymd 2025 1 1 ≤ d) :
     evalETransportSanction
       { offense := .nonDeclarationArt9, offender := offender, offenseDay := d,
         priorSanctions := prior, accountingEvidence := ⟨true, true, true⟩,
         undeclaredGoodsValueBani := val, constitutesCrime := false } =
     .value { sanctionSuspended := false, fineRangeLei := eTransportBaseFineRange offender,
              confiscationPct := 0, confiscationExactBani := 0 } := by
-  have hnotlt : ¬(d < eTransportOug129SanctionsEffDay) := by grind
+  have hnotlt : ¬(d < ymd 2025 1 1) := Int.not_lt.mpr hday
   have hcompat : eTransportRoleCompatible .nonDeclarationArt9 offender = true := by
     cases offender with
     | driver => exact absurd rfl hRole
@@ -1924,7 +1930,7 @@ private def baseInvoice (rel : EFacturaRelationship) (d : Day) : EFacturaInvoice
     caller flag (`M1`), `2026-06-01` elective, `Art. 10(1^1)` always mandatory). -/
 theorem gold_regressions_div01_div02 :
     -- Div 1: deadlines & guards
-    evalEFacturaDeadline (ymd 2024 6 20) (ymd 2024 6 20) = .blocked (.missing [.historicalText 10 7]) ∧
+    evalEFacturaDeadline (ymd 2024 6 20) (ymd 2024 6 20) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalEFacturaDeadline (ymd 2025 12 31) (ymd 2026 1 15) = .blocked (.missing [.historicalText 10 7]) ∧
     evalEFacturaDeadline (ymd 2026 1 5) (ymd 2026 1 1) = .value (ymd 2026 1 13) ∧
     evalEFacturaDeadline (ymd 2026 4 6) (ymd 2026 4 15) = .value (ymd 2026 4 15) ∧
@@ -2004,8 +2010,8 @@ theorem gold_regressions_div06_div07 :
 
 /-- Regressions for **Div 8**, **Div 9**, **Div 10**, & **Div 11** (RO e-Transport):
     gram precision (`500,000 g` vs `500,001 g`), groupage `uitCount`, Procedura Arts. 13-14 scoped strictly to
-    domestic high-risk, `onRomanianPublicRoads`, intra-day pre-declare cutoff, `Art. 11(5)` guards, `2024-11-21`
-    historical block, 12-month progressive confiscation `0/15/50/100%` + reset + leap-day anniversary, and
+    domestic high-risk, `onRomanianPublicRoads`, intra-day pre-declare cutoff, `Art. 11(5)` guards, the
+    `2025-01-01` coverage block, 12-month progressive confiscation `0/15/50/100%` + reset + leap-day anniversary, and
     `2025-12-31` → `2026-01-01` GPS reactivation. -/
 theorem gold_regressions_div08_to_div11 :
     let cExact : ETransportConsignmentInput :=
@@ -2034,10 +2040,10 @@ theorem gold_regressions_div08_to_div11 :
     evalETransportPostExpiryEdit .domesticHighRiskBetweenOps d finMay .quantity (ymd 2026 6 25) = true ∧
     evalETransportPostExpiryEdit .domesticHighRiskBetweenOps d finMay .other (ymd 2026 6 25) = false ∧
     evalETransportPostExpiryEdit .domesticHighRiskBetweenOps d finMay .quantity (ymd 2026 6 26) = false ∧
-    -- Div 11: 2024-11-21 cutover, 0/15/50/100%, 12-month reset (alin. (8)), leap-day anniversary, GPS 2026-01-01
+    -- Div 11: coverage from 2025-01-01, 0/15/50/100%, 12-month reset (alin. (8)), leap-day anniversary, GPS 2026-01-01
     evalETransportSanction
       ⟨.nonDeclarationArt9, .legalPerson, ymd 2024 11 20, [], ⟨false, false, false⟩, 2000000, false⟩ =
-      .blocked (.missing [.historicalText 13 1]) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (evalETransportSanction
       ⟨.wrongDeclaredQuantities, .legalPerson, ymd 2026 3 1, [firstRec], ⟨false, false, false⟩, 2000000, false⟩) =
       .value ⟨false, ⟨20000, 100000⟩, 15, (300000 : Rat)⟩ ∧
@@ -2184,7 +2190,7 @@ theorem gold_audit_opus_B1_B2_M1_M2_closed :
         ymd 2026 7 1, some (ymd 2026 6 2), some (ymd 2026 6 10), false, false⟩ = .value { minLei := 1000, maxLei := 5000 } ∧
     -- B2 (grace roll & calendar bounds): 2025-11-30 (Sun, Sf. Andrei) -> 2025-12-01 (Ziua Nationala) -> 2025-12-02
     saftGraceEnd may2025 (.month may2025) = .value (some (ymd 2025 12 2)) ∧
-    saftOrdinaryDeadline (.month ⟨2024, 11, by decide⟩) = .blocked (.missing [.historicalText 139 1]) ∧
+    saftOrdinaryDeadline (.month ⟨2024, 11, by decide⟩) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     saftOrdinaryDeadline (.month ⟨2032, 12, by decide⟩) = .blocked (.missing [.historicalText 139 1]) ∧
     -- M1 (OG 6/2026 Art. IX eff. 2026-02-02, no caller Bool flag):
     evalEFacturaScope { baseInvoice .b2bEstablished (ymd 2026 1 30) with supplierId := .cnp } =
