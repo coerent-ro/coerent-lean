@@ -511,6 +511,7 @@ inductive Art97InterestStatus where
   | exemptPublicDebt
   | exemptCeiIncomeDuringHolding
   | needsCeiIncomeDuringHoldingEvidence
+  | needsCeiAdministratorEvidence
   | needsPaymentBeforeReturnEvidence
   | needsDistributionApprovalDay
   | needsPayerInitialCalcEvidence
@@ -523,6 +524,9 @@ structure Art97InterestInput where
   /-- Income realized in a CEI account while it is held (`Art. 93(1)(e)`), asked for a savings instrument
       redeemed from 1 January 2027. -/
   ceiIncomeDuringHolding : Option Bool := none
+  /-- The CEI account administrator is a Romanian tax resident or has a permanent establishment in Romania
+      (`Art. 130(3^2)`), asked for income realized in a CEI account. -/
+  ceiAdministratorInRomania : Option Bool := none
 deriving DecidableEq, Repr
 
 /-- Result of `evalArt97InterestAndRegularization`. -/
@@ -610,6 +614,12 @@ private def interestDistributionDay : Art97InterestEvent → Option Day
   | .borrowedSecuritiesDividend _ _ _ distOpt _ _ _ _ => distOpt
   | _ => none
 
+/-- `CapGains_Gold.ceiHoldingAnswer` on `day`, with the fact still needed given as the status that asks it. -/
+private def ceiExemptOrAsk {σ : Type} (askIncome askAdministrator : σ) (day : Day)
+    (ceiIncomeDuringHolding ceiAdministratorInRomania : Option Bool) : Except σ Bool :=
+  (ceiHoldingAnswer day ceiIncomeDuringHolding ceiAdministratorInRomania).mapError fun key =>
+    if key == fkCeiAdministratorInRomania then askAdministrator else askIncome
+
 /-- Art. 93(1)(e) leaves the full interest of a CEI account with the holder. -/
 private def exemptCeiInterest (gross : Nat) : Verdict Art97InterestResult :=
   .value { (emptyInterestResult .exemptCeiIncomeDuringHolding) with
@@ -632,7 +642,8 @@ private def exemptDebtInterest (gross : Nat) : Verdict Art97InterestResult :=
     from a payer's subsequent discovery and regularization of a change to the base. An event day, or the
     distribution day of a borrowed dividend, before `firstCoveredDay` is blocked with `beforeCoverage` before any
     other test. Zero interest owes zero tax and does not ask the CEI fact. From 1 January 2027 a savings
-    instrument redeemed in a CEI account while it is held is exempt (`Art. 93(1)(e)`). The other events are a
+    instrument redeemed in a CEI account while it is held is exempt (`Art. 93(1)(e)`) when the account's
+    administrator is resident in Romania or has a permanent establishment there (`Art. 130(3^2)`). The other events are a
     deposit, a loan or securities lending, which `Legea nr. 202/2026 Art. 6` does not let a CEI account hold. -/
 def evalArt97InterestAndRegularization (f : Art97InterestInput) : Verdict Art97InterestResult :=
   if interestEventDay f.event < firstCoveredDay || (interestDistributionDay f.event).any (· < firstCoveredDay) then
@@ -648,10 +659,12 @@ def evalArt97InterestAndRegularization (f : Art97InterestInput) : Verdict Art97I
     | .sightDepositOrHousingSavings creditDay gross | .termDeposit creditDay gross =>
         interestPayout .atAccountCreditMonthly25 gross rate10Pct creditDay
     | .savingsInstrumentRedemption redDay gross =>
-        match (if gross == 0 then some false else realizedInCeiAccount redDay f.ceiIncomeDuringHolding) with
-        | none => .value (emptyInterestResult .needsCeiIncomeDuringHoldingEvidence)
-        | some true => exemptCeiInterest gross
-        | some false => interestPayout .atSavingsRedemptionMonthly25 gross rate10Pct redDay
+        match (if gross == 0 then .ok false
+               else ceiExemptOrAsk .needsCeiIncomeDuringHoldingEvidence .needsCeiAdministratorEvidence redDay
+                 f.ceiIncomeDuringHolding f.ceiAdministratorInRomania) with
+        | .error st => .value (emptyInterestResult st)
+        | .ok true => exemptCeiInterest gross
+        | .ok false => interestPayout .atSavingsRedemptionMonthly25 gross rate10Pct redDay
     | .civilContractLoanInterest payDay gross =>
         interestPayout .atCivilLoanInterestPaymentImmediate gross rate10Pct payDay
     | .borrowedSecuritiesInterest startDay ret before payDay gross =>
@@ -731,6 +744,7 @@ inductive Art97DistOrLiqStatus where
   | exemptNoTaxableExcess
   | exemptCeiIncomeDuringHolding
   | needsCeiIncomeDuringHoldingEvidence
+  | needsCeiAdministratorEvidence
   | needsPaidByYearEndStatus
   | needsPaymentDate
   | needsContributedCapitalEvidence
@@ -742,8 +756,11 @@ deriving DecidableEq, Repr
 structure Art97DistOrLiqInput where
   event : Art97DistOrLiqEvent
   /-- Income realized in a CEI account while it is held (`Art. 93(1)(e)`), asked for a dividend or OPC
-      distribution taxed from 1 January 2027, and for a liquidation or a capital reduction from that day. -/
+      distribution from 1 January 2027, and for a liquidation or a capital reduction from that day. -/
   ceiIncomeDuringHolding : Option Bool := none
+  /-- The CEI account administrator is a Romanian tax resident or has a permanent establishment in Romania
+      (`Art. 130(3^2)`), asked for income realized in a CEI account. -/
+  ceiAdministratorInRomania : Option Bool := none
 deriving DecidableEq, Repr
 
 /-- Result of `evalArt97DividendAndLiquidation`. -/
@@ -783,19 +800,6 @@ private def untaxedDistribution (st : Art97DistOrLiqStatus) (amountBani : Nat) :
     taxIsFinal := some true
     remittanceDueDay := none }
 
-/-- A day of the year in which a dividend is taxed, for the `Art. 93(1)(e)` test: the distribution day for a dividend
-    paid by the end of the year of its distribution, and 1 January of the next year for one unpaid then, whose tax
-    `Art. 97(7)` makes payable "până la data de 25 ianuarie inclusiv a anului următor distribuirii". `none` while the
-    payment status is unknown and the two years fall on either side of `legea202_2026_effDay`. -/
-private def dividendTaxYearDay (distDay : Day) (paidByYearEnd : Option Bool) : Option Day :=
-  let (distY, _, _) := dayToYmd distDay
-  let nextYearStart := ymd (distY + 1) 1 1
-  match paidByYearEnd with
-  | some true => some distDay
-  | some false => some nextYearStart
-  | none =>
-      if legea202_2026_effDay ≤ distDay || nextYearStart < legea202_2026_effDay then some distDay else none
-
 /-- `Art. 97(5)` & `Art. 97(7)` (+ `Art. 94(11)`, `HG IV pct. 25`, `CPF Art. 75` & `Art. 155(2)`):
     Computes exact final withholding tax and concrete remittance deadlines for:
     - Dividends and OPC distributions (`8%` 2024, `10%` 2025 / protected 2025 interim, `16%` 2026+):
@@ -807,9 +811,11 @@ private def dividendTaxYearDay (distDay : Day) (paidByYearEnd : Option Bool) : O
     The day the event names (the distribution day, the ONRC filing day of the final statements, the capital
     reduction distribution day) is tested against `firstCoveredDay` before any other test, and a liquidation or a
     capital reduction without its day asks for it before any amount or exemption. A distribution of zero owes zero.
-    From 1 January 2027 income realized in a CEI account while it is held is exempt (`Art. 93(1)(e)`): a dividend
-    by the year `dividendTaxYearDay` gives, a liquidation by the ONRC filing day and a capital reduction by its
-    distribution day. -/
+    From 1 January 2027 income realized in a CEI account while it is held is exempt (`Art. 93(1)(e)`) when the
+    account's administrator is resident in Romania or has a permanent establishment there (`Art. 130(3^2)`): a
+    dividend by its distribution day, a liquidation by the ONRC filing day and a capital reduction by its
+    distribution day. A dividend distributed before that day stays taxed although `Art. 97(7)` makes the tax of
+    one unpaid at the year end payable by 25 January of the next year. -/
 def evalArt97DividendAndLiquidation (f : Art97DistOrLiqInput) : Verdict Art97DistOrLiqResult :=
   let eventDay : Option Day :=
     match f.event with
@@ -842,13 +848,11 @@ def evalArt97DividendAndLiquidation (f : Art97DistOrLiqInput) : Verdict Art97Dis
             untaxedDistribution .exemptNoTaxableExcess 0
           else
           let paidByYearEnd := paidOpt.orElse (fun _ => payDayOpt.map (fun d => decide (d ≤ yearEnd)))
-          match dividendTaxYearDay distDay paidByYearEnd with
-          | none => .value (mkDistNeedsEvidence .needsPaidByYearEndStatus .legalPersonDistributorArt97_7)
-          | some taxYearDay =>
-          match realizedInCeiAccount taxYearDay f.ceiIncomeDuringHolding with
-          | none => .value (mkDistNeedsEvidence .needsCeiIncomeDuringHoldingEvidence .legalPersonDistributorArt97_7)
-          | some true => untaxedDistribution .exemptCeiIncomeDuringHolding gross
-          | some false =>
+          match ceiExemptOrAsk .needsCeiIncomeDuringHoldingEvidence .needsCeiAdministratorEvidence distDay
+              f.ceiIncomeDuringHolding f.ceiAdministratorInRomania with
+          | .error st => .value (mkDistNeedsEvidence st .legalPersonDistributorArt97_7)
+          | .ok true => untaxedDistribution .exemptCeiIncomeDuringHolding gross
+          | .ok false =>
             let tax := r.exactBani (gross : Int)
             let rounded := roundArt66HalfDownRat tax
             match paidByYearEnd with
@@ -889,10 +893,11 @@ def evalArt97DividendAndLiquidation (f : Art97DistOrLiqInput) : Verdict Art97Dis
           if base == 0 then
             untaxedDistribution .exemptNoTaxableExcess distBani
           else
-            match realizedInCeiAccount onrcDay f.ceiIncomeDuringHolding with
-            | none => .value (mkDistNeedsEvidence .needsCeiIncomeDuringHoldingEvidence .legalRepresentativeArt97_5)
-            | some true => untaxedDistribution .exemptCeiIncomeDuringHolding distBani
-            | some false =>
+            match ceiExemptOrAsk .needsCeiIncomeDuringHoldingEvidence .needsCeiAdministratorEvidence onrcDay
+                f.ceiIncomeDuringHolding f.ceiAdministratorInRomania with
+            | .error st => .value (mkDistNeedsEvidence st .legalRepresentativeArt97_5)
+            | .ok true => untaxedDistribution .exemptCeiIncomeDuringHolding distBani
+            | .ok false =>
                 let tax := rate10Pct.exactBani base
                 let rounded := roundArt66HalfDownRat tax
                 .value {
@@ -919,11 +924,11 @@ def evalArt97DividendAndLiquidation (f : Art97DistOrLiqInput) : Verdict Art97Dis
                 if base == 0 then
                   untaxedDistribution .exemptNoTaxableExcess distBani
                 else
-                  match realizedInCeiAccount dDay f.ceiIncomeDuringHolding with
-                  | none =>
-                      .value (mkDistNeedsEvidence .needsCeiIncomeDuringHoldingEvidence .legalPersonCapitalReductionArt97_5)
-                  | some true => untaxedDistribution .exemptCeiIncomeDuringHolding distBani
-                  | some false =>
+                  match ceiExemptOrAsk .needsCeiIncomeDuringHoldingEvidence .needsCeiAdministratorEvidence dDay
+                      f.ceiIncomeDuringHolding f.ceiAdministratorInRomania with
+                  | .error st => .value (mkDistNeedsEvidence st .legalPersonCapitalReductionArt97_5)
+                  | .ok true => untaxedDistribution .exemptCeiIncomeDuringHolding distBani
+                  | .ok false =>
                       Core.Verdict.bind (monthly25DueDateVerdict dDay) fun dueDay =>
                         let tax := rate10Pct.exactBani base
                         let rounded := roundArt66HalfDownRat tax
@@ -1479,7 +1484,9 @@ theorem no_amount_without_its_day :
 /-- `Art. 93(1)(e)` from 1 January 2027 (`Legea nr. 202/2026 Art. 19 and 20`): income realized in a CEI account
     while it is held is not taxed. A long-held gain of 1,000 lei sold on 4 January 2027 asks the fact, withholds
     nothing inside a CEI account and 30 lei outside one. On 31 December 2026 the fact is not asked. The same holds
-    for a redeemed savings instrument and for a dividend paid in 2027. -/
+    for a redeemed savings instrument, which inside a CEI account also asks the administrator (`Art. 130(3^2)`). A
+    dividend distributed on 10 December 2026 and paid on 15 January 2027 is 2026 income: the fact is not asked and
+    it owes 1,600 lei. -/
 theorem cei_account_income_is_not_taxed_from_2027 :
     (match evalArt97BrokerWithholding {
         intermediaryKind := .roResidentIntermediary, isInvestmentGold := false
@@ -1516,8 +1523,20 @@ theorem cei_account_income_is_not_taxed_from_2027 :
         isExemptPublicDebtArt93_1a := false
         event := .savingsInstrumentRedemption (ymd 2027 1 4) 1000000
         ceiIncomeDuringHolding := some true } with
+      | .value r => r.status == .needsCeiAdministratorEvidence
+      | _ => false) = true ∧
+    (match evalArt97InterestAndRegularization {
+        isExemptPublicDebtArt93_1a := false
+        event := .savingsInstrumentRedemption (ymd 2027 1 4) 1000000
+        ceiIncomeDuringHolding := some true, ceiAdministratorInRomania := some true } with
       | .value r => r.status == .exemptCeiIncomeDuringHolding && r.taxArt66RoundedBani == some 0 &&
           r.netPaidToBeneficiaryBani == some 1000000
+      | _ => false) = true ∧
+    (match evalArt97InterestAndRegularization {
+        isExemptPublicDebtArt93_1a := false
+        event := .savingsInstrumentRedemption (ymd 2027 1 4) 1000000
+        ceiIncomeDuringHolding := some true, ceiAdministratorInRomania := some false } with
+      | .value r => r.status == .computed && r.taxArt66RoundedBani == some 100000
       | _ => false) = true ∧
     (match evalArt97InterestAndRegularization {
         isExemptPublicDebtArt93_1a := false
@@ -1526,13 +1545,12 @@ theorem cei_account_income_is_not_taxed_from_2027 :
       | _ => false) = true ∧
     (match evalArt97DividendAndLiquidation {
         event := .dividendOrOpcDistribution (ymd 2026 12 10) 1000000 false false (some false) (some (ymd 2027 1 15)) } with
-      | .value r => r.status == .needsCeiIncomeDuringHoldingEvidence
+      | .value r => r.status == .computed && r.taxArt66RoundedBani == some 160000
       | _ => false) = true ∧
     (match evalArt97DividendAndLiquidation {
         event := .dividendOrOpcDistribution (ymd 2026 12 10) 1000000 false false (some false) (some (ymd 2027 1 15))
-        ceiIncomeDuringHolding := some true } with
-      | .value r => r.status == .exemptCeiIncomeDuringHolding && r.taxArt66RoundedBani == some 0 &&
-          r.netDistributionBani == some 1000000
+        ceiIncomeDuringHolding := some true, ceiAdministratorInRomania := some true } with
+      | .value r => r.status == .computed && r.taxArt66RoundedBani == some 160000
       | _ => false) = true ∧
     (match evalArt97DividendAndLiquidation {
         event := .dividendOrOpcDistribution (ymd 2026 12 10) 1000000 false false (some true) (some (ymd 2026 12 15)) } with
@@ -1543,15 +1561,27 @@ theorem cei_account_income_is_not_taxed_from_2027 :
 /-- `Art. 93(1)(e)` also reaches a liquidation and a capital reduction realized in a CEI account from 1 January 2027.
     A capital reduction of 20,000 lei against a fiscal value of 10,000 lei distributed on 15 March 2027 owes nothing
     inside the account and 1,000 lei outside it; distributed on 15 December 2026 it owes 1,000 lei and the fact is not
-    asked. A dividend of 10,000 lei distributed in December 2026 and unpaid at the year end is taxed in 2027, so inside
-    a CEI account it owes nothing. A 2026 dividend whose payment status is unknown asks it, a dividend of zero answers
-    zero without the CEI fact, and a liquidation or a capital reduction without its day asks the day first. -/
-theorem cei_account_reaches_liquidation_capital_reduction_and_unpaid_dividends :
+    asked. Inside the account it also asks the administrator, and with an administrator that is a non-resident
+    without a permanent establishment in Romania it owes 1,000 lei (`Art. 130(3^2)`). A dividend of 10,000 lei
+    distributed in December 2026 and unpaid at the year end owes 1,600 lei by 25 January 2027 whatever the CEI fact.
+    A 2026 dividend whose payment status is unknown asks it, a dividend of zero answers zero without the CEI fact,
+    and a liquidation or a capital reduction without its day asks the day first. -/
+theorem cei_account_reaches_liquidation_and_capital_reduction :
+    (match evalArt97DividendAndLiquidation {
+        event := .capitalReduction 2000000 (some 1000000) false (some (ymd 2027 3 15))
+        ceiIncomeDuringHolding := some true, ceiAdministratorInRomania := some true } with
+      | .value r => r.status == .exemptCeiIncomeDuringHolding && r.taxArt66RoundedBani == some 0 &&
+          r.netDistributionBani == some 2000000
+      | _ => false) = true ∧
     (match evalArt97DividendAndLiquidation {
         event := .capitalReduction 2000000 (some 1000000) false (some (ymd 2027 3 15))
         ceiIncomeDuringHolding := some true } with
-      | .value r => r.status == .exemptCeiIncomeDuringHolding && r.taxArt66RoundedBani == some 0 &&
-          r.netDistributionBani == some 2000000
+      | .value r => r.status == .needsCeiAdministratorEvidence
+      | _ => false) = true ∧
+    (match evalArt97DividendAndLiquidation {
+        event := .capitalReduction 2000000 (some 1000000) false (some (ymd 2027 3 15))
+        ceiIncomeDuringHolding := some true, ceiAdministratorInRomania := some false } with
+      | .value r => r.status == .computed && r.taxArt66RoundedBani == some 100000
       | _ => false) = true ∧
     (match evalArt97DividendAndLiquidation {
         event := .capitalReduction 2000000 (some 1000000) false (some (ymd 2027 3 15)) } with
@@ -1569,13 +1599,13 @@ theorem cei_account_reaches_liquidation_capital_reduction_and_unpaid_dividends :
       | _ => false) = true ∧
     (match evalArt97DividendAndLiquidation {
         event := .corporateLiquidation 2000000 (some 1000000) (some (ymd 2027 2 10))
-        ceiIncomeDuringHolding := some true } with
+        ceiIncomeDuringHolding := some true, ceiAdministratorInRomania := some true } with
       | .value r => r.status == .exemptCeiIncomeDuringHolding && r.netDistributionBani == some 2000000
       | _ => false) = true ∧
     (match evalArt97DividendAndLiquidation {
         event := .dividendOrOpcDistribution (ymd 2026 12 10) 1000000 false false (some false) none
         ceiIncomeDuringHolding := some true } with
-      | .value r => r.status == .exemptCeiIncomeDuringHolding && r.netDistributionBani == some 1000000
+      | .value r => r.status == .computed && r.taxArt66RoundedBani == some 160000
       | _ => false) = true ∧
     (match evalArt97DividendAndLiquidation {
         event := .dividendOrOpcDistribution (ymd 2026 12 10) 1000000 false false none none } with

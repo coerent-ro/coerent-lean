@@ -528,7 +528,7 @@ private def sumArt85ReceiptsRon : List Art85ReceiptItem → Option Rat
       D212 filing deadline when gross > 0 (`Art. 85(10)` + `Art. 122(3)`), and state-budget payment (`Art. 85(11)`). -/
 def evalArt85ShortTermRoomsAnnual (inp : Art85ShortTermAnnualInput) : Verdict Art85ShortTermAnnualResult :=
   let yearDays : Nat := if isLeapYear (inp.incomeYear : Int) then 366 else 365
-  if inp.incomeYear < firstCoveredIncomeYear then
+  if inp.incomeYear < firstCoveredIncomeYear || inp.receipts.any (·.receiptDay < firstCoveredDay) then
     .blocked (.beforeCoverage firstCoveredDay)
   else if inp.incomeYear < 2026 then
     .blocked (.missing [.historicalText 85 1])
@@ -1085,7 +1085,7 @@ def art95SumLossesBani : List Art95DerivativeOperation → Nat
     - Enforces fiscal-year operation bounds, principal bounds, and documentary support (`hasSupportingDocuments`).
     - Blocks an income year before the stored law text with `.beforeCoverage`. -/
 def evalArt95DerivativesGainLoss (inp : Art95DerivativesInput) : Verdict Art95DerivativesResult :=
-  if inp.incomeYear < firstCoveredIncomeYear then
+  if inp.incomeYear < firstCoveredIncomeYear || inp.operations.any (·.operationDay < firstCoveredDay) then
     .blocked (.beforeCoverage firstCoveredDay)
   else if inp.operations.any (fun op => !(dayInYear inp.incomeYear op.operationDay)) then
     .blocked (.conflict scopeIdArt95OpOutOfYear 9501)
@@ -1257,9 +1257,15 @@ deriving DecidableEq, Repr
 
 /-- Tax withheld on one transaction: none on investment gold (`Art. 96^1(2)`), otherwise the
     `Art. 97(8^1)` tax at the rate in force on the day of the transaction, none on a gain realized in a CEI
-    account while it is held. -/
+    account while it is held. `Legea nr. 202/2026 Art. 6(2)`: "din conturile CEI nu se pot investi fonduri în
+    instrumente financiare derivate", so a derivative is never asked the CEI fact, and one claimed as CEI income
+    on a day `Art. 93(1)(e)` applies conflicts with the exemptions of `Art. 93`. -/
 private def art96s1TxWithholdingTax (tx : Art96s1TransactionItem) : Verdict Rat :=
   if tx.instrumentKind == .investmentGoldArt96s1_2 then .value 0
+  else if tx.instrumentKind == .derivativesArt95 then
+    if realizedInCeiAccount tx.txDay tx.ceiIncomeDuringHolding == some true then
+      .blocked (.conflict scopeIdArt93IncompatibleExemption 9301)
+    else evalBrokerGainWithholding tx.txDay tx.heldDays tx.gainOrLossBani (some false)
   else evalBrokerGainWithholding tx.txDay tx.heldDays tx.gainOrLossBani tx.ceiIncomeDuringHolding
 
 private def sumArt96s1Gains : List Art96s1TransactionItem → Nat
@@ -1270,22 +1276,17 @@ private def sumArt96s1Losses : List Art96s1TransactionItem → Nat
   | [] => 0
   | t :: rest => (if t.gainOrLossBani < 0 then (-t.gainOrLossBani).toNat else 0) + sumArt96s1Losses rest
 
-/-- The exact tax of all transactions and the sum of the per-transaction `Art. 66` rounded amounts. -/
-private def sumArt96s1Tax : List Art96s1TransactionItem → Verdict (Rat × Bani)
-  | [] => .value (0, 0)
+/-- The exact tax of all transactions, the sum of the per-transaction `Art. 66` rounded amounts, and the day of
+    the last transaction that bears tax, which sets the remittance deadline. -/
+private def sumArt96s1Tax : List Art96s1TransactionItem → Verdict (Rat × Bani × Option Day)
+  | [] => .value (0, 0, none)
   | t :: rest =>
       Core.Verdict.bind (art96s1TxWithholdingTax t) fun tax =>
-      (sumArt96s1Tax rest).map fun (exact, rounded) => (tax + exact, roundArt66HalfDownRat tax + rounded)
-
-private def latestTaxableTxDay : List Art96s1TransactionItem → Option Day
-  | [] => none
-  | t :: rest =>
-      let tailBest := latestTaxableTxDay rest
-      if t.instrumentKind != .investmentGoldArt96s1_2 && 0 < t.gainOrLossBani then
-        match tailBest with
-        | none => some t.txDay
-        | some d => some (if d < t.txDay then t.txDay else d)
-      else tailBest
+      (sumArt96s1Tax rest).map fun (exact, rounded, last) =>
+        (tax + exact, roundArt66HalfDownRat tax + rounded,
+          if tax == 0 then last else some (match last with
+            | some d => if d < t.txDay then t.txDay else d
+            | none => t.txDay))
 
 /-- Public Gold catalog evaluator for `Fiscal Code Art. 96^1(1)-(2)` (+ `Art. 97(8^1)-(8^5)`, `Art. 132(2)`,
     `CPF Art. 75` & `Art. 155(2)`).
@@ -1298,7 +1299,7 @@ private def latestTaxableTxDay : List Art96s1TransactionItem → Option Day
     - Blocks an income year before the stored law text with `.beforeCoverage`. -/
 def evalArt96s1IntermediaryAndGoldObligations (inp : Art96s1ObligationsInput) :
     Verdict Art96s1ObligationsResult :=
-  if inp.incomeYear < firstCoveredIncomeYear then
+  if inp.incomeYear < firstCoveredIncomeYear || inp.transactions.any (·.txDay < firstCoveredDay) then
     .blocked (.beforeCoverage firstCoveredDay)
   else if inp.transactions.isEmpty then
     .blocked (.outOfScope 9601104)
@@ -1357,8 +1358,8 @@ def evalArt96s1IntermediaryAndGoldObligations (inp : Art96s1ObligationsInput) :
                 taxpayerAnnualStatementDueDay := some febDue
                 anafArt132s2ReturnDueDay := some febDue }
           | _ =>
-              Core.Verdict.bind (sumArt96s1Tax inp.transactions) fun (taxExact, taxArt66) =>
-              match latestTaxableTxDay inp.transactions with
+              Core.Verdict.bind (sumArt96s1Tax inp.transactions) fun (taxExact, taxArt66, lastTaxedDay) =>
+              match lastTaxedDay with
               | none =>
                   .value {
                     status := .obligationsArt96s1_1Intermediary
@@ -1473,7 +1474,9 @@ private def sumArt96TxNet : List Art96TransactionItem → Int
 def evalArt96_98AnnualDirectPortfolio (inp : Art96_98AnnualDirectInput) :
     Verdict Art96_98AnnualDirectResult :=
   Core.Verdict.bind (evalDirectCapGainsTaxRate inp.incomeYear) fun rate =>
-  if inp.transactions.any (fun t => !(dayInYear inp.incomeYear t.txDay)) then
+  if inp.transactions.any (·.txDay < firstCoveredDay) then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if inp.transactions.any (fun t => !(dayInYear inp.incomeYear t.txDay)) then
     .blocked (.conflict scopeIdArt96TxOutOfYear 9601)
   else if inp.transactions.any (fun t => t.effectedThroughArt96s1Intermediary && t.assetClass != .investmentGold) then
     .blocked (.outOfScope scopeIdArt96IntermediatedExcluded)
@@ -1590,14 +1593,16 @@ private def sumPreReformBondInterest : List Art97s1InterestPayment → Nat
     - Splits payments around the `2025-08-01` Legea 141/2025 cutover (both payment and credit `≥ 2025-08-01`
       enter `Art. 97^1` 10% D212 self-assessment; earlier payments remain under `Art. 97(2)` payer withholding),
       computes exact & Art. 66 tax, and derives the `Art. 122` D212 filing/payment due day.
-    - An income year or an issuer payment day before the first step of `interestIncomeTaxRate` blocks with
-      `.beforeCoverage` first, before the payment days are checked against the year.
+    - An income year, an issuer payment day or an account credit day before the first step of
+      `interestIncomeTaxRate` blocks with `.beforeCoverage` first, before the payment days are checked against
+      the year.
     - From income of 2027, interest exempt under `CapGains_Gold.ceiHoldingExempt` (`Art. 93(1)(e)`,
       `Art. 130(3^2)`) bears no tax and needs no D212 entry. -/
 def evalArt97s1ForeignMarketBondInterest (inp : Art97s1BondInterestInput) :
     Verdict Art97s1BondInterestResult :=
   let coveredFrom := RoFiscal.Parameters.Investment.interestIncomeTaxRate.earliest.first
-  if ymd inp.incomeYear 12 31 < coveredFrom || inp.payments.any (fun p => p.issuerPaymentDay < coveredFrom) then
+  if ymd inp.incomeYear 12 31 < coveredFrom ||
+      inp.payments.any (fun p => p.issuerPaymentDay < coveredFrom || p.accountCreditDay < coveredFrom) then
     .blocked (.beforeCoverage coveredFrom)
   else if inp.payments.any (fun p =>
       !(dayInYear inp.incomeYear p.issuerPaymentDay) ||
@@ -1995,6 +2000,27 @@ theorem art96s1_loss_only_reporting :
       | _ => false) = true := by
   decide +kernel
 
+/-- `Art. 93(1)(e)` and `Legea nr. 202/2026 Art. 6(2)` in `Art. 96^1`: a securities gain of `1,000 lei` realized on
+    15 June 2027 in a CEI account bears no tax, so the intermediary has none to withhold and remit. A derivative
+    gain of `1,000 lei` held 366 days is never asked the CEI fact and bears `30 lei`, and claimed as CEI income it
+    conflicts with the act. -/
+theorem art96s1_cei_income_during_holding :
+    let tx (kind : Art96s1InstrumentKind) (cei : Option Bool) : Art96s1ObligationsInput := {
+      incomeYear := 2027, entityRole := .roResidentIntermediary
+      transactions := [{ txDay := ymd 2027 6 15, instrumentKind := kind, sourceRegion := .romania
+                         heldDays := 366, gainOrLossBani := 100000, ceiIncomeDuringHolding := cei }] }
+    (match evalArt96s1IntermediaryAndGoldObligations (tx .securitiesArt94 (some true)) with
+      | .value r => r.mustWithholdDeclareAndPayTax == some false && r.totalWithheldTaxArt66Bani == some 0 &&
+          r.latestWithholdingRemittanceDueDay.isNone
+      | _ => false) = true ∧
+    (match evalArt96s1IntermediaryAndGoldObligations (tx .derivativesArt95 none) with
+      | .value r => r.mustWithholdDeclareAndPayTax == some true && r.totalWithheldTaxArt66Bani == some 3000
+      | _ => false) = true ∧
+    (match evalArt96s1IntermediaryAndGoldObligations (tx .derivativesArt95 (some true)) with
+      | .blocked (.conflict c _) => c == scopeIdArt93IncompatibleExemption
+      | _ => false) = true := by
+  decide +kernel
+
 /-!
 ## CEI accounts in Articles 91, 92 and 93 (`Legea nr. 202/2026`, in force from 1 January 2027)
 -/
@@ -2076,7 +2102,8 @@ theorem art91_93_cei_cases :
 /-- `Art. 93(1)(e)` with `Art. 130(3^2)` for bond interest of 2027 under `Art. 97^1`: `1,000 lei` realized in a
     CEI account administered from Romania bear no tax and need no D212 entry, the same interest with a foreign
     administrator without a Romanian permanent establishment bears `100 lei`, and the rule asks the CEI fact
-    when it is not given. Interest declared for 2025 but paid on `2024-12-20` blocks before coverage. -/
+    when it is not given. Interest declared for 2025 but paid on `2024-12-20`, or paid on `2025-01-20` and
+    credited on `2024-12-20`, blocks before coverage. -/
 theorem art97s1_cei_income_during_holding :
     let bond (cei admin : Option Bool) : Art97s1BondInterestInput := {
       incomeYear := 2027, issuerIsRomanianResidentCompany := some true
@@ -2092,6 +2119,10 @@ theorem art97s1_cei_income_during_holding :
     (evalArt97s1ForeignMarketBondInterest { bond none none with
       incomeYear := 2025
       payments := [{ issuerPaymentDay := ymd 2024 12 20, accountCreditDay := ymd 2025 1 3, grossInterestBani := 100000 }] }).map
+        (·.d212TaxExactBani) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt97s1ForeignMarketBondInterest { bond none none with
+      incomeYear := 2025
+      payments := [{ issuerPaymentDay := ymd 2025 1 20, accountCreditDay := ymd 2024 12 20, grossInterestBani := 100000 }] }).map
         (·.d212TaxExactBani) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 

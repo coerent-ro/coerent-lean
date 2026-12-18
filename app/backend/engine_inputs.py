@@ -2956,9 +2956,11 @@ class CapGainsCryptoPensionsInput(FactInput):
                          if k not in ("has_severe_disability", "pension_cass_exempt", "pension_recipient_age",
                                       *CapGainsCryptoPensionsInput.PENSION_LEAN_FIELDS))
         if mode in CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS:
+            # Lean asks these itself: an exempt CEI liquidation answers before its contribution is known.
             return tuple(k for k in CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS[mode]
                          if k not in (*CapGainsCryptoPensionsInput.PENSION_LEAN_FIELDS, "cei_income_during_holding",
-                                      "cei_administrator_in_romania", "arrears_payment_date", "excluded_under_art108"))
+                                      "cei_administrator_in_romania", "arrears_payment_date", "excluded_under_art108",
+                                      "contribution_basis_lei"))
         if mode == "broker_sale":
             lot_fields = BrokerAcquisitionLot.model_fields if get("acquisition_lots") is None else ()
             return ("sale_date", *lot_fields, "qty_sold", "gross_proceeds_lei", "sell_fee_lei", "is_public_debt_title")
