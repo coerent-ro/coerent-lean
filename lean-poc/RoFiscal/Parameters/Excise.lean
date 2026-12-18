@@ -13,7 +13,7 @@ def beerExcise : Schedule Nat :=
   { name := "beerExcise"
     earliest := { first := ymd 2025 8 1, value := 530, source := ⟨"Legea nr. 141/2025", "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 1"⟩ }
     later := [
-      { first := ymd 2026 1 1, value := 583, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1^8) și (1^9), anexa nr. 1 pct. 1"⟩ }
+      { first := ymd 2026 1 1, value := 583, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1) și (1^8), anexa nr. 1 pct. 1"⟩ }
     ] }
 
 theorem beerExcise_wellFormed : beerExcise.wellFormed = true := by decide +kernel
@@ -23,7 +23,7 @@ def smallBreweryBeerExcise : Schedule Nat :=
   { name := "smallBreweryBeerExcise"
     earliest := { first := ymd 2025 8 1, value := 292, source := ⟨"Legea nr. 141/2025", "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 1.1"⟩ }
     later := [
-      { first := ymd 2026 1 1, value := 321, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1^8) și (1^9), anexa nr. 1 pct. 1.1"⟩ }
+      { first := ymd 2026 1 1, value := 321, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1) și (1^8), anexa nr. 1 pct. 1.1"⟩ }
     ] }
 
 theorem smallBreweryBeerExcise_wellFormed : smallBreweryBeerExcise.wellFormed = true := by decide +kernel
@@ -33,7 +33,7 @@ def stillWineExcise : Schedule Nat :=
   { name := "stillWineExcise"
     earliest := { first := ymd 2025 8 1, value := 1000, source := ⟨"Legea nr. 141/2025", "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 2.1"⟩ }
     later := [
-      { first := ymd 2026 1 1, value := 1100, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1^8) și (1^9), anexa nr. 1 pct. 2.1"⟩ }
+      { first := ymd 2026 1 1, value := 1100, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 2.1"⟩ }
     ] }
 
 theorem stillWineExcise_wellFormed : stillWineExcise.wellFormed = true := by decide +kernel
@@ -43,7 +43,7 @@ def sparklingWineExcise : Schedule Nat :=
   { name := "sparklingWineExcise"
     earliest := { first := ymd 2025 8 1, value := 7619, source := ⟨"Legea nr. 141/2025", "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 2.2"⟩ }
     later := [
-      { first := ymd 2026 1 1, value := 8381, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1^8) și (1^9), anexa nr. 1 pct. 2.2"⟩ }
+      { first := ymd 2026 1 1, value := 8381, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 2.2"⟩ }
     ] }
 
 theorem sparklingWineExcise_wellFormed : sparklingWineExcise.wellFormed = true := by decide +kernel
@@ -53,7 +53,7 @@ def stillFermentedBeverageExcise : Schedule Nat :=
   { name := "stillFermentedBeverageExcise"
     earliest := { first := ymd 2025 8 1, value := 63803, source := ⟨"Legea nr. 141/2025", "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 3.1"⟩ }
     later := [
-      { first := ymd 2026 1 1, value := 70183, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1^8) și (1^9), anexa nr. 1 pct. 3.1"⟩ }
+      { first := ymd 2026 1 1, value := 70183, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 3.1"⟩ }
     ] }
 
 theorem stillFermentedBeverageExcise_wellFormed : stillFermentedBeverageExcise.wellFormed = true := by decide +kernel
@@ -63,7 +63,7 @@ def ciderAndMeadExcise : Schedule Nat :=
   { name := "ciderAndMeadExcise"
     earliest := { first := ymd 2025 8 1, value := 1000, source := ⟨"Legea nr. 141/2025", "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 3.1.1-3.1.3 și 3.2.1"⟩ }
     later := [
-      { first := ymd 2026 1 1, value := 1100, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1^8) și (1^9), anexa nr. 1 pct. 3.1.1-3.1.3 și 3.2.1"⟩ }
+      { first := ymd 2026 1 1, value := 1100, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 3.1.1-3.1.3 și 3.2.1"⟩ }
     ] }
 
 theorem ciderAndMeadExcise_wellFormed : ciderAndMeadExcise.wellFormed = true := by decide +kernel
@@ -73,7 +73,7 @@ def sparklingFermentedBeverageExcise : Schedule Nat :=
   { name := "sparklingFermentedBeverageExcise"
     earliest := { first := ymd 2025 8 1, value := 7619, source := ⟨"Legea nr. 141/2025", "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 3.2"⟩ }
     later := [
-      { first := ymd 2026 1 1, value := 8381, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1^8) și (1^9), anexa nr. 1 pct. 3.2"⟩ }
+      { first := ymd 2026 1 1, value := 8381, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 3.2"⟩ }
     ] }
 
 theorem sparklingFermentedBeverageExcise_wellFormed : sparklingFermentedBeverageExcise.wellFormed = true := by decide +kernel
@@ -83,7 +83,7 @@ def intermediateProductExcise : Schedule Nat :=
   { name := "intermediateProductExcise"
     earliest := { first := ymd 2025 8 1, value := 63803, source := ⟨"Legea nr. 141/2025", "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 4"⟩ }
     later := [
-      { first := ymd 2026 1 1, value := 70183, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1^8) și (1^9), anexa nr. 1 pct. 4"⟩ }
+      { first := ymd 2026 1 1, value := 70183, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 4"⟩ }
     ] }
 
 theorem intermediateProductExcise_wellFormed : intermediateProductExcise.wellFormed = true := by decide +kernel
@@ -93,7 +93,7 @@ def ethylAlcoholExcise : Schedule Nat :=
   { name := "ethylAlcoholExcise"
     earliest := { first := ymd 2025 8 1, value := 531681, source := ⟨"Legea nr. 141/2025", "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 5"⟩ }
     later := [
-      { first := ymd 2026 1 1, value := 584849, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1^8) și (1^9), anexa nr. 1 pct. 5"⟩ }
+      { first := ymd 2026 1 1, value := 584849, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 5"⟩ }
     ] }
 
 theorem ethylAlcoholExcise_wellFormed : ethylAlcoholExcise.wellFormed = true := by decide +kernel
@@ -103,7 +103,7 @@ def smallDistilleryAlcoholExcise : Schedule Nat :=
   { name := "smallDistilleryAlcoholExcise"
     earliest := { first := ymd 2025 8 1, value := 265839, source := ⟨"Legea nr. 141/2025", "art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 5.1"⟩ }
     later := [
-      { first := ymd 2026 1 1, value := 292423, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1^8) și (1^9), anexa nr. 1 pct. 5.1"⟩ }
+      { first := ymd 2026 1 1, value := 292423, source := ⟨"Legea nr. 227/2015", "art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 5.1"⟩ }
     ] }
 
 theorem smallDistilleryAlcoholExcise_wellFormed : smallDistilleryAlcoholExcise.wellFormed = true := by decide +kernel
