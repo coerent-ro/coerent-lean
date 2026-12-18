@@ -138,6 +138,7 @@ def factKeyMicro2025ActivityStatus : FactKey := .historicalText 5100 100
 def factKeyMicro2025QuarterlySplit : FactKey := .historicalText 5100 401
 def factKeySponsorshipNgoRegistered : FactKey := .historicalText 2500 401
 def factKeyAccountingTurnover : FactKey := .historicalText 2500 409
+def factKeyPaymentYearOtherIncome : FactKey := .historicalText 17000 200
 def clauseMicro2025QuarterlySumMismatch : Nat := 510401
 def clauseLegalReserveExceedsReinvested : Nat := 2205
 
@@ -297,7 +298,8 @@ Explicit modelling notes:
 - `otherBucketBIncomeBani` is the other `Art. 155(1)(c)-(h)` income of the fiscal year, which waives the PFA floor
   (`Art. 174(7)(b)`, "în anul fiscal pentru care se depune declarația"). `paymentYearOtherBucketBIncomeBani` is that
   income in the year the dividend is paid, which sets the dividend CASS (`Art. 170(2)`, "în anul de realizare a
-  veniturilor"). `none` means the fiscal year's amount.
+  veniturilor"). `none` means the fiscal year's amount when the dividend is paid in the fiscal year, and is asked
+  when it is paid in another year (`evalPaymentYearOtherIncomeBani`).
 - `previousYearEndEurRon4` is the BNR euro rate of 31 December of the year before the fiscal year, with four
   decimals. It counts only for a fiscal year whose rate the bank has not published (`evalPreviousYearEndEurRon4`).
 - `monthlyFringeBenefitsBani` represents pre-validated admissible `Art. 76(4^1)` non-meal benefits
@@ -1428,11 +1430,23 @@ def selectBestBudgetRoute (m p s f : RoutePayoutBreakdown) : PayoutRouteId × Ra
       let best := rs.foldl (fun acc r => if acc.netInPocketRat < r.netInPocketRat then r else acc) r0
       (best.route, best.netInPocketRat)
 
+/-- The other `Art. 155(1)(c)-(h)` income of the year the dividend is paid, which `Art. 170(2)` adds to the dividend
+    "în anul de realizare a veniturilor". A dividend paid in the fiscal year uses the fiscal year's amount. One paid
+    in another year asks for that year's amount, unless the dividend owes no CASS (`investmentCassExempt`). -/
+private def evalPaymentYearOtherIncomeBani (taxYear paymentYear fiscalYearOtherBani : Nat)
+    (paymentYearOtherBani : Option Nat) (cassExempt : Bool) : Verdict Nat :=
+  match paymentYearOtherBani with
+  | some bani => .value bani
+  | none =>
+      if paymentYear == taxYear || cassExempt then .value fiscalYearOtherBani
+      else .blocked (.missing [factKeyPaymentYearOtherIncome])
+
 /-- Master Mode 1 entrypoint (`from_company_budget`): compares Micro-SRL, Profit-Tax SRL, Salary,
     and PFA Real System for a fiscal year from 2025 with exact savings, CASS cliff & rounding sensitivity
     analysis, statutory domain guards, and missing-fact blockers. A year before the stored law text is blocked
     with `beforeCoverage`. A fiscal year whose BNR year-end rate is not published is blocked with `pendingAct`
-    unless `previousYearEndEurRon4` gives the rate. -/
+    unless `previousYearEndEurRon4` gives the rate. A dividend paid in another year than the fiscal year asks for
+    the other income of that year (`evalPaymentYearOtherIncomeBani`). -/
 def evalCompanyPayoutBudget (inp : CompanyPayoutBudgetInput) : Verdict CompanyPayoutComparison :=
   Core.Verdict.bind (evalPayoutYearCoverage inp.taxYear inp.dividendDistributionYear) fun microCeilingEur =>
   Core.Verdict.bind (evalDividendYearMinWageBani (inp.dividendPaymentYear.getD inp.dividendDistributionYear))
@@ -1466,7 +1480,10 @@ def evalCompanyPayoutBudget (inp : CompanyPayoutBudgetInput) : Verdict CompanyPa
               else 0
             let turnoverBani : Nat := inp.accountingTurnoverBani.getD inp.annualRevenueBani
             let sponNgoReg : Bool := inp.sponsorshipNgoRegistered.getD false
-            let dividendYearOtherBani := inp.paymentYearOtherBucketBIncomeBani.getD inp.otherBucketBIncomeBani
+            Core.Verdict.bind
+              (evalPaymentYearOtherIncomeBani y (inp.dividendPaymentYear.getD inp.dividendDistributionYear)
+                inp.otherBucketBIncomeBani inp.paymentYearOtherBucketBIncomeBani inp.investmentCassExempt)
+              fun dividendYearOtherBani =>
             let (microRaw, microCliff) :=
               evalMicroSrlBudget y inp.dividendDistributionYear inp.minWageJan1Bani dividendMwBani microCapBani
                 inp.annualRevenueBani inp.annualDeductibleExpensesBani
@@ -1704,7 +1721,8 @@ def selectLowestCostTargetRoute (m p s f : RoutePayoutBreakdown) : PayoutRouteId
 
 /-- Master Mode 2 entrypoint (`target_net_payout`): reverse-solves the exact minimum upfront pre-tax
     company profit / revenue / lawful full-time payroll budget and total taxes needed to put `targetNetBani`
-    into the founder's personal pocket across Micro-SRL, Profit-Tax SRL, Salary, and PFA. -/
+    into the founder's personal pocket across Micro-SRL, Profit-Tax SRL, Salary, and PFA. A dividend paid in another
+    year than the fiscal year asks for the other income of that year (`evalPaymentYearOtherIncomeBani`). -/
 def evalTargetNetPayout (inp : TargetNetPayoutInput) : Verdict TargetNetPayoutResult :=
   Core.Verdict.bind (evalPayoutYearCoverage inp.taxYear inp.dividendDistributionYear) fun microCeilingEur =>
   Core.Verdict.bind (evalDividendYearMinWageBani (inp.dividendPaymentYear.getD inp.dividendDistributionYear))
@@ -1722,9 +1740,13 @@ def evalTargetNetPayout (inp : TargetNetPayoutInput) : Verdict TargetNetPayoutRe
       if higherRateTier.isSome && inp.micro2025HasListedCaen.isNone then
         .blocked (.missing [factKeyMicro2025ActivityStatus])
       else
+        Core.Verdict.bind
+          (evalPaymentYearOtherIncomeBani y (inp.dividendPaymentYear.getD inp.dividendDistributionYear)
+            inp.otherBucketBIncomeBani inp.paymentYearOtherBucketBIncomeBani inp.investmentCassExempt)
+          fun dividendYearOtherBani =>
         let targetR : Rat := (inp.targetNetBani : Rat)
         let expenses : Rat := (inp.annualDeductibleExpensesBani : Rat)
-        let otherBR : Rat := (inp.paymentYearOtherBucketBIncomeBani.getD inp.otherBucketBIncomeBani : Rat)
+        let otherBR : Rat := (dividendYearOtherBani : Rat)
         let divYear := inp.dividendDistributionYear
         let keep := dividendKeepFactor divYear
         let capBani := eurToBani microCeilingEur eurRon4
@@ -2580,6 +2602,12 @@ private def checkTargetValue (inp : TargetNetPayoutInput) (p : TargetNetPayoutRe
   | .value res => p res
   | _ => false
 
+/-- Whether the answer asks only for the other income of the payment year. -/
+private def asksPaymentYearOtherIncome {α : Type} (v : Verdict α) : Bool :=
+  match v with
+  | .blocked (.missing [key]) => key == factKeyPaymentYearOtherIncome
+  | _ => false
+
 /-- Helper: round a nonnegative `Rat` up to the smallest integer `Nat ≥ q`. -/
 private def ceilRatNat (q : Rat) : Nat :=
   if q ≤ 0 then 0 else q.ceil.toNat
@@ -3102,9 +3130,11 @@ theorem guard_and_block_theorems :
     checkBudgetValue { mkCleanBudget2026 1000000 0 with hasArt174_7OtherExemption := true } (fun res =>
       (res.pfa.personalCassRat == 100000)) = true ∧
     -- U7: Cross-year dividend distribution WHT (2025 profit distributed in 2026 -> 16%; 2026 interim FY2025 -> 10%)
-    checkBudgetValue { mkCleanBudget2026 10000000 0 with taxYear := 2025, dividendDistributionYear := 2026, micro2025HasListedCaen := some false } (fun res =>
+    checkBudgetValue { mkCleanBudget2026 10000000 0 with
+        taxYear := 2025, dividendDistributionYear := 2026, micro2025HasListedCaen := some false
+        paymentYearOtherBucketBIncomeBani := some 0 } (fun res =>
       (res.profitSrl.whtOrPayrollTaxRat == 1344000)) = true ∧
-    checkBudgetValue { mkCleanBudget2026 10000000 0 with dividendDistributionYear := 2025 } (fun res =>
+    checkBudgetValue { mkCleanBudget2026 10000000 0 with dividendDistributionYear := 2025, paymentYearOtherBucketBIncomeBani := some 0 } (fun res =>
       (res.profitSrl.whtOrPayrollTaxRat == 840000)) = true ∧
     -- U8: Marginal micro headroom includes priorMicroRevenueBani (60k + 492.7k > 509.85k -> exceeds cap!)
     checkTargetValue { mkCleanTarget2026 40000000 0 with priorMicroRevenueBani := 6000000 } (fun res =>
@@ -3121,9 +3151,11 @@ theorem guard_and_block_theorems :
     wage and nets `179,280` lei. The reverse solver uses the same two years. -/
 theorem dividend_cass_follows_the_wage_of_the_payment_year :
     let profit2025 : CompanyPayoutBudgetInput :=
-      { mkCleanBudget2026 25000000 0 with taxYear := 2025, micro2025HasListedCaen := some false }
+      { mkCleanBudget2026 25000000 0 with
+          taxYear := 2025, micro2025HasListedCaen := some false, paymentYearOtherBucketBIncomeBani := some 0 }
     let target2025 : TargetNetPayoutInput :=
-      { mkCleanTarget2026 15000000 0 with taxYear := 2025, micro2025HasListedCaen := some false }
+      { mkCleanTarget2026 15000000 0 with
+          taxYear := 2025, micro2025HasListedCaen := some false, paymentYearOtherBucketBIncomeBani := some 0 }
     evalDividendYearMinWageBani 2025 = .value 405000 ∧
     evalDividendYearMinWageBani 2026 = .value 405000 ∧
     evalDividendYearMinWageBani 2027 = .value 432500 ∧
@@ -3151,7 +3183,9 @@ theorem dividend_cass_follows_the_wage_of_the_payment_year :
     dividend in 2027, with no other income in 2025 and `25,000` lei in 2027, owes `2,595` lei of dividend CASS: the
     `7,560` lei of net dividend bring the 2027 total to `32,560` lei, above six 2027 wages (`25,950` lei). The PFA of
     2025 keeps its floor of `2,430` lei. The same `25,000` lei given for both years waive the floor, and the PFA owes
-    `1,000` lei. A net target of `5,000` lei paid in 2027 on top of the same income owes `2,595` lei of CASS. -/
+    `1,000` lei. A net target of `5,000` lei paid in 2027 on top of the same income owes `2,595` lei of CASS. The
+    income of 2027 is asked while it is unknown, in both modes, since `25,000` lei of it would add `2,595` lei of
+    CASS where none would be owed on no income. A dividend exempt from CASS (`investmentCassExempt`) does not ask it. -/
 theorem other_income_of_each_year_sets_its_own_cass :
     let profit2025 : CompanyPayoutBudgetInput :=
       { mkCleanBudget2026 1000000 0 with
@@ -3163,12 +3197,18 @@ theorem other_income_of_each_year_sets_its_own_cass :
           micro2025HasListedCaen := some false, dividendPaymentYear := some 2027 }
     checkBudgetValue { profit2025 with paymentYearOtherBucketBIncomeBani := some 2500000 } (fun res =>
       (res.profitSrl.personalCassRat == 259500) && (res.pfa.personalCassRat == 243000)) = true ∧
-    checkBudgetValue { profit2025 with otherBucketBIncomeBani := 2500000 } (fun res =>
+    checkBudgetValue { profit2025 with
+        otherBucketBIncomeBani := 2500000, paymentYearOtherBucketBIncomeBani := some 2500000 } (fun res =>
       (res.profitSrl.personalCassRat == 259500) && (res.pfa.personalCassRat == 100000)) = true ∧
-    checkBudgetValue profit2025 (fun res =>
+    checkBudgetValue { profit2025 with paymentYearOtherBucketBIncomeBani := some 0 } (fun res =>
       (res.profitSrl.personalCassRat == 0) && (res.pfa.personalCassRat == 243000)) = true ∧
+    asksPaymentYearOtherIncome (evalCompanyPayoutBudget profit2025) = true ∧
+    asksPaymentYearOtherIncome (evalCompanyPayoutBudget { profit2025 with otherBucketBIncomeBani := 2500000 }) = true ∧
+    checkBudgetValue { profit2025 with investmentCassExempt := true } (fun res =>
+      res.profitSrl.personalCassRat == 0) = true ∧
     checkTargetValue { target2025 with paymentYearOtherBucketBIncomeBani := some 2500000 } (fun res =>
-      res.profitSrl.personalCassRat == 259500) = true := by
+      res.profitSrl.personalCassRat == 259500) = true ∧
+    asksPaymentYearOtherIncome (evalTargetNetPayout target2025) = true := by
   decide +kernel
 
 end RoFiscal.L2.CompanyPayout_Gold

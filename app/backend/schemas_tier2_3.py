@@ -2663,9 +2663,10 @@ class CompanyPayoutInput(FactInput):
         ge=0,
         le=MAX_MONEY_LEI,
         description=(
-            "Other Art. 155(1)(c)-(h) income of the year the dividends are paid, when that year differs from tax_year "
-            "and the amount differs. It sets the dividend CASS (Art. 170(2)), while other_bucket_b_income_lei, the "
-            "income of tax_year, decides the PFA 6-wage floor (Art. 174(7)(b)). Leave null when they are the same."
+            "Other Art. 155(1)(c)-(h) income of the year the dividends are paid, when that year differs from tax_year. "
+            "It sets the dividend CASS (Art. 170(2)), while other_bucket_b_income_lei, the income of tax_year, decides "
+            "the PFA 6-wage floor (Art. 174(7)(b)). Leave null when the dividends are paid in tax_year or the amount "
+            "is not stated: a dividend paid in another year then asks for it."
         ),
     )
     has_qualifying_salary_at_least_6_mw: bool = Field(
