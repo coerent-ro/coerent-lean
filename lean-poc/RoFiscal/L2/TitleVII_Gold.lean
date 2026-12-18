@@ -207,9 +207,6 @@ def endOfFollowingFiscalPeriod (cross : CivilDate) (fp : FiscalPeriod) : CivilDa
       else if cross.m ≤ 9 then ⟨cross.y, 12, 31⟩
       else ⟨cross.y + 1, 3, 31⟩
 
-/-- First day of Legea nr. 227/2015 entry into force (`Art. 501`). -/
-def codeInForceDay : Day := ymd 2016 1 1
-
 /-- First day of the dated text of Title VII that the corpus holds. An earlier day is before coverage. -/
 def firstCoveredDay : Day := RoFiscal.L3.VATDirectiveBridge.vatRateMinValidDay
 

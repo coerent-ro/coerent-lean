@@ -217,6 +217,9 @@ private def earlierOptDay (a b : Option Day) : Option Day :=
   | x, none => x
   | some x, some y => some (min x y)
 
+/-- The first day the stored text of Title VII governs. -/
+private def firstCoveredDay : Day := RoFiscal.Parameters.Vat.standardVatRate.earliest.first
+
 private def ratMax0 (x : Rat) : Rat :=
   if x < 0 then 0 else x
 
@@ -429,13 +432,16 @@ def evalArt280_281ChargeableEventAndRegime
     (transitionFromSmeExemption : Bool)
     (isRateChangeOnly : Bool)
     (fiscalPeriod : Art280FiscalPeriod) : Verdict Art280_281Outcome :=
-  if transitionFromSmeExemption && (regimeChangedBeforeSupply == some false || isRateChangeOnly) then
-    .blocked (.conflict 280104 280104)
-  else if fiscalPeriod == .specialReturnD301Art324_1 && (usesCashAccountingArt282_3 || isReverseChargeArt331) then
-    .blocked (.conflict 280105 280105)
-  else
   Core.Verdict.bind (resolveArt281Event supplyKind earlyInvoiceDay) fun (evOpt, icaChargeOpt, isIca, isIcsArt283, appliesSpecial, crossInvOpt) =>
-    if !appliesSpecial then
+    -- `Art. 282(1)-(2)`: the chargeable event, an earlier invoice or an advance makes the tax chargeable,
+    -- and the law of that day governs.
+    if (evOpt.toList ++ earlyInvoiceDay.toList ++ advancePaymentDay.toList).any (· < firstCoveredDay) then
+      .blocked (.beforeCoverage firstCoveredDay)
+    else if transitionFromSmeExemption && (regimeChangedBeforeSupply == some false || isRateChangeOnly) then
+      .blocked (.conflict 280104 280104)
+    else if fiscalPeriod == .specialReturnD301Art324_1 && (usesCashAccountingArt282_3 || isReverseChargeArt331) then
+      .blocked (.conflict 280105 280105)
+    else if !appliesSpecial then
       .value {
         chargeableEventDay := none
         taxChargeabilityDay := none
@@ -1150,7 +1156,10 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
           preservedFxRateRon := none
         }
   | .adjustmentEventArt282_9_10 evKind ey em ed isTotalOpt usesCash origRegDay origPct origFxOpt deferredBani redBani =>
-      if !validYMD ey em ed || deferredBani < 0 || redBani < 0 then
+      -- `Art. 282(9)`: the tax of an adjustment is chargeable on the day of the event.
+      if !validYMD ey em ed then .blocked (.conflict 282107 282107)
+      else if ymd ey em ed < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+      else if deferredBani < 0 || redBani < 0 then
         .blocked (.conflict 282107 282107)
       else
         let evDay := ymd ey em ed
@@ -1207,7 +1216,10 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
               preservedFxRateRon := origFxOpt
             }
   | .platformDeemedSuppliesArt282_11 isPlatOpt confOpt authOpt commOpt =>
-      match isPlatOpt with
+      -- `Art. 282(11)`: the tax is chargeable when the payment is accepted.
+      if (earlierOptDay (earlierOptDay confOpt authOpt) commOpt).any (· < firstCoveredDay) then
+        .blocked (.beforeCoverage firstCoveredDay)
+      else match isPlatOpt with
       | none => .blocked (.disputed 282108)
       | some false =>
           .value {
@@ -1637,12 +1649,13 @@ def evalArt286_289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict 
                         requiresFixedAssetNormsProcedure := false
                       }
   | .baseAdjustmentArt287 evKind ay am ad ryOpt rmOpt rdOpt pre2019UnclosedOpt affOpt claimBani commOpt judOpt priorAdjBani subCollBani abandJudOpt bankOrPlanOpt collIncVatOpt origVatPctOpt =>
-      if !validYMD ay am ad || priorAdjBani < 0 || subCollBani < 0 then
+      if !validYMD ay am ad then .blocked (.conflict 287101 287101)
+      else if ymd ay am ad < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+      else if priorAdjBani < 0 || subCollBani < 0 then
         .blocked (.conflict 287101 287101)
       else
         let adjDay := ymd ay am ad
-        if adjDay < ymd 2024 3 8 then .blocked (.missing [.historicalText 287 0])
-        else match evKind with
+        match evKind with
         | .cancelBeforeSupplyArt287_a | .refusalOrPostCancelArt287_b
         | .postSupplyDiscountArt287_c | .returnedPackagingArt287_e =>
             .value {
@@ -1811,7 +1824,9 @@ def evalArt290ForeignCurrencyConversion
     (ecbForeignPerEur : Option Rat)
     (fallbackBnrOrEcbRate : Option Rat)
     (fallbackSourceIfBankNotInContract : Option Art290FallbackFxSource := none) : Verdict Art290Outcome :=
-  if totalForeignAmount < 0 || advanceForeignAmount < 0 || advanceForeignAmount > totalForeignAmount then
+  -- `Art. 290(2)`: the rate "valabil la data la care intervine exigibilitatea taxei".
+  if generalChargeabilityDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else if totalForeignAmount < 0 || advanceForeignAmount < 0 || advanceForeignAmount > totalForeignAmount then
     .blocked (.conflict 290101 290101)
   else match opKind with
   | .importOfGoodsArt290_1 =>
@@ -2137,6 +2152,16 @@ private def computeTwoStageAmounts (amountRon : Rat) (incVat : Bool) (initPct fi
   let delta := if regNeeded then finalVat - initVat else 0
   (initNet, finalNet, initVat, finalVat, delta, regNeeded)
 
+/-- The days whose rate `Art. 291(4)-(8)` applies on a route: the chargeable event, an import or acquisition
+    day, and an earlier invoice or advance. The notary register route carries no day. -/
+private def art291RouteDays : Art291TransactionRoute → List (Int × Nat × Nat)
+  | .domesticAccrualArt291_4 _ y m d cy cm cd | .domesticCashAccountingArt291_5 y m d cy cm cd _ =>
+      (y, m, d) :: match cy, cm, cd with
+        | some a, some b, some c => [(a, b, c)]
+        | _, _, _ => []
+  | .importOfGoodsArt291_7 y m d | .intraCommunityAcquisitionArt291_8 y m d _ => [(y, m, d)]
+  | .notaryHousingRegisterGateArt291_3s5_3s8 _ _ _ _ => []
+
 /-- **Rule 5 (`Arts. 291(1)–(2), (3^2)–(3^5), (3^8), (4)–(8)`, `HG pct. 36–39`, `Law 199/2026`)**:
     Computes the applicable VAT rate (`21%` standard / `11%` reduced from 1 Aug 2025 under Law 141/2025,
     with `Law 199/2026` effective 18 Oct 2026 for `(2)(o)` bee feed, `HG pct. 37(5)-(9)` dual-use/Annex 4
@@ -2151,7 +2176,9 @@ def evalArt291VatRateAndRegularization
     (itemCategory : Art291ItemCategory)
     (amountRon : Rat)
     (amountIncludesVatHg36 : Bool) : Verdict Art291Outcome :=
-  if amountRon < 0 then .blocked (.conflict 291103 291103)
+  if (art291RouteDays route).any (fun (y, m, d) => validYMD y m d && ymd y m d < firstCoveredDay) then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if amountRon < 0 then .blocked (.conflict 291103 291103)
   else match route with
   | .domesticAccrualArt291_4 trig ey em ed cyOpt cmOpt cdOpt =>
       Core.Verdict.bind (resolveRateOnYMD ey em ed itemCategory) fun (evDay, finalPct) =>
@@ -2374,43 +2401,47 @@ theorem art282_10_cash_adjustment_conservation
   · cases h
   · split at h
     · cases h
-    · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
-      split at h
+    · split at h
       · cases h
-      · rename_i hNotF
-        have hNeF : evKind ≠ .unpaidIndividualArt287_f := by
-          intro hEq; subst hEq; simp at hNotF
-        split at h
+      · split at h
         · cases h
-        · split at h
+        · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
+          split at h
           · cases h
-          · rename_i hNotUnrec
-            cases h
-            refine ⟨hNeF, rfl, ?_, ?_, ?_⟩
-            · intro hEq; subst hEq; simp
-            · intro hNe
-              have hBeq : (evKind == Art287EventKind.insolvencyOrBadDebtArt287_d) = false := by
-                cases hB : (evKind == Art287EventKind.insolvencyOrBadDebtArt287_d)
-                · rfl
-                · exact absurd (beq_iff_eq.mp hB) hNe
-              refine ⟨min defBani redBani, intMax0 (redBani - defBani), rfl, by simp [hBeq], ?_⟩
-              unfold intMax0
-              omega
-            · intro hNeed hTot
-              have hNeedTrue : (evKind == Art287EventKind.cancelBeforeSupplyArt287_a ||
-                                evKind == Art287EventKind.refusalOrPostCancelArt287_b ||
-                                evKind == Art287EventKind.returnedPackagingArt287_e) = true := by
-                rcases hNeed with rfl | rfl | rfl <;> rfl
-              have hGe : ¬ (redBani < defBani) := by
-                intro hLt
-                apply hNotUnrec
-                simp [hNeedTrue, hTot, hLt]
-              have hLe : defBani - redBani ≤ 0 := by omega
-              unfold intMax0
-              by_cases hLt : defBani - redBani < 0
-              · simp [hLt]
-              · have hEq0 : defBani - redBani = 0 := by omega
-                simp [hEq0]
+          · rename_i hNotF
+            have hNeF : evKind ≠ .unpaidIndividualArt287_f := by
+              intro hEq; subst hEq; simp at hNotF
+            split at h
+            · cases h
+            · split at h
+              · cases h
+              · rename_i hNotUnrec
+                cases h
+                refine ⟨hNeF, rfl, ?_, ?_, ?_⟩
+                · intro hEq; subst hEq; simp
+                · intro hNe
+                  have hBeq : (evKind == Art287EventKind.insolvencyOrBadDebtArt287_d) = false := by
+                    cases hB : (evKind == Art287EventKind.insolvencyOrBadDebtArt287_d)
+                    · rfl
+                    · exact absurd (beq_iff_eq.mp hB) hNe
+                  refine ⟨min defBani redBani, intMax0 (redBani - defBani), rfl, by simp [hBeq], ?_⟩
+                  unfold intMax0
+                  omega
+                · intro hNeed hTot
+                  have hNeedTrue : (evKind == Art287EventKind.cancelBeforeSupplyArt287_a ||
+                                    evKind == Art287EventKind.refusalOrPostCancelArt287_b ||
+                                    evKind == Art287EventKind.returnedPackagingArt287_e) = true := by
+                    rcases hNeed with rfl | rfl | rfl <;> rfl
+                  have hGe : ¬ (redBani < defBani) := by
+                    intro hLt
+                    apply hNotUnrec
+                    simp [hNeedTrue, hTot, hLt]
+                  have hLe : defBani - redBani ≤ 0 := by omega
+                  unfold intMax0
+                  by_cases hLt : defBani - redBani < 0
+                  · simp [hLt]
+                  · have hEq0 : defBani - redBani = 0 := by omega
+                    simp [hEq0]
 
 /-- **T3 (`HG pct. 36` Gross-to-Net *Suta Marita* Identity)**:
     For every gross amount and every integer VAT rate `pct : Nat`,
@@ -2459,20 +2490,26 @@ theorem art291_7_import_matches_domestic_rate
     (hImp : evalArt291VatRateAndRegularization (.importOfGoodsArt291_7 y m d) cat amt incVat = .value outImp)
     (hDom : evalArt291VatRateAndRegularization (.domesticAccrualArt291_4 .generalChargeableEventArt282_1 y m d none none none) cat amt incVat = .value outDom) :
     outImp.finalRatePct = outDom.finalRatePct ∧ outImp.finalVatRon = outDom.finalVatRon := by
+  have hsame : art291RouteDays (.domesticAccrualArt291_4 .generalChargeableEventArt282_1 y m d none none none) =
+      art291RouteDays (.importOfGoodsArt291_7 y m d) := by simp [art291RouteDays]
   dsimp only [evalArt291VatRateAndRegularization] at hImp hDom
+  rw [hsame] at hDom
   split at hImp
   · cases hImp
-  · simp only [*, ↓reduceIte] at hDom
+  · simp only [*] at hDom
     split at hImp
     · cases hImp
-    · cases hR : resolveRateOnYMD y m d cat with
-      | blocked b => simp [hR, Core.Verdict.bind] at hImp
-      | ask q y1 n1 => simp [hR, Core.Verdict.bind] at hImp
-      | value v =>
-          rcases v with ⟨day, pct⟩
-          simp [hR, Core.Verdict.bind, computeTwoStageAmounts] at hImp hDom
-          cases hImp; cases hDom
-          exact ⟨rfl, rfl⟩
+    · simp only [*, ↓reduceIte] at hDom
+      split at hImp
+      · cases hImp
+      · cases hR : resolveRateOnYMD y m d cat with
+        | blocked b => simp [hR, Core.Verdict.bind] at hImp
+        | ask q y1 n1 => simp [hR, Core.Verdict.bind] at hImp
+        | value v =>
+            rcases v with ⟨day, pct⟩
+            simp [hR, Core.Verdict.bind, computeTwoStageAmounts] at hImp hDom
+            cases hImp; cases hDom
+            exact ⟨rfl, rfl⟩
 
 /-- **T6 (`Art. 291(8)` & `HG pct. 39(1)` ICA Never Regularizes Rates)**:
     Intra-Community acquisitions ALWAYS have `requiresRateRegularizationArt291_6 = false` and
@@ -2487,14 +2524,16 @@ theorem art291_8_ica_never_regularizes_rate
   · cases h
   · split at h
     · cases h
-    · cases hR : resolveRateOnYMD y m d cat with
-      | blocked b => simp [hR, Core.Verdict.bind] at h
-      | ask q y1 n1 => simp [hR, Core.Verdict.bind] at h
-      | value v =>
-          rcases v with ⟨day, pct⟩
-          simp [hR, Core.Verdict.bind] at h
-          cases h
-          exact ⟨rfl, rfl⟩
+    · split at h
+      · cases h
+      · cases hR : resolveRateOnYMD y m d cat with
+        | blocked b => simp [hR, Core.Verdict.bind] at h
+        | ask q y1 n1 => simp [hR, Core.Verdict.bind] at h
+        | value v =>
+            rcases v with ⟨day, pct⟩
+            simp [hR, Core.Verdict.bind] at h
+            cases h
+            exact ⟨rfl, rfl⟩
 
 /-- **T7 (Concrete Kernel Regression Suite Across All 5 Evaluators & All 10 Review Findings)**. -/
 theorem art280_291_kernel_regressions :
@@ -2718,6 +2757,29 @@ theorem art287_291_scope_boundaries :
        out.adjustmentEligibleArt287 == some false && !out.reopensSubsequentVerification &&
        out.reversalRequiredBaseBani == some 100000
      | _, _, _ => false) = true := by
+  decide +kernel
+
+/-- A day before coverage is refused before any amount or category is read: an art. 287 adjustment of
+    1 June 2024, an import converted on 1 June 2024, an import of a service category in 2024, and a
+    negative amount on 31 December 2024. -/
+example :
+    (match evalArt286_289TaxableBaseAndAdjustments
+        (.baseAdjustmentArt287 .postSupplyDiscountArt287_c 2024 6 1 none none none
+          none none 0 none none (-1) 0 none none none none) with
+      | .blocked (.beforeCoverage d) => d == ymd 2025 1 1
+      | _ => false) = true ∧
+    (match evalArt290ForeignCurrencyConversion
+        .importOfGoodsArt290_1 .customsValuationRateArt290_1 none (ymd 2024 6 1) none
+        1000 0 false 5 none none none none none with
+      | .blocked (.beforeCoverage d) => d == ymd 2025 1 1
+      | _ => false) = true ∧
+    (match evalArt291VatRateAndRegularization (.importOfGoodsArt291_7 2024 6 1)
+        .hotelAccommodationOrCampingArt291_2m 1000 false,
+      evalArt291VatRateAndRegularization
+        (.domesticAccrualArt291_4 .generalChargeableEventArt282_1 2024 12 31 none none none)
+        .standardGoodsOrServices (-1) false with
+      | .blocked (.beforeCoverage d1), .blocked (.beforeCoverage d2) => d1 == ymd 2025 1 1 && d2 == ymd 2025 1 1
+      | _, _ => false) = true := by
   decide +kernel
 
 end RoFiscal.L2.Art280_291_Gold

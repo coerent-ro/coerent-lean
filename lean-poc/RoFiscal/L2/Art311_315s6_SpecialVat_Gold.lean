@@ -181,7 +181,8 @@ def evalArt311TravelAgencyScopeMarginInvoicingAndRecords (f : Art311Facts) :
   | .tomsMarginExemptionInputVatAndInvoicingArt311_4_5_6_8 payInclOpt costOpt geo nonEuOpt dayOpt allocationOpt =>
       let deny6 := Art311DirectCostInputVatRule.deductionAndRefundDeniedSubjectToArt297_4Art311_6
       let ban8 := Art311InvoiceDisclosureRule.prohibitedSeparateVatDisclosureOnCustomerInvoiceArt311_8
-      match geo with
+      if dayOpt.any (· < firstCoveredDay) then .blocked (.beforeCoverage firstCoveredDay)
+      else match geo with
       | .whollyOutsideEu =>
           .value ⟨.tomsExemptDeemedIntermediaryServiceOutsideEuArt311_5, deny6, ban8, some 0, some 0⟩
       | .unknown =>
@@ -403,7 +404,8 @@ def evalArt312SecondHandArtEligibilityMarginAndExclusion (f : Art312EligibilityF
                 else
                   .value ⟨.needsEvidence, computedPrice, none, none⟩
   | .eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11 ch opt3Opt exclAOpt exclBOpt ex5Opt sellOpt buyOpt impVatOpt classOpt dayOpt =>
-      if exclAOpt == some true || exclBOpt == some true then
+      if dayOpt.any (· < firstCoveredDay) then .blocked (.beforeCoverage firstCoveredDay)
+      else if exclAOpt == some true || exclBOpt == some true then
         .value ⟨.excludedFromMarginSchemeUnderArt312_11, none, none, none⟩
       else if ch == .otherIneligibleChannel || (requiresMarginOption ch && opt3Opt == some false) then
         .value ⟨.ineligibleAcquisitionChannelOrOptionNotExercisedArt312_2_3, none, none, none⟩
@@ -769,32 +771,35 @@ theorem art311_intermediary_under_286_4_e_always_excluded (isAg : Option Bool) :
   rfl
 
 theorem art311_outside_eu_always_exempt_even_on_negative_margin
-    (payIncl cost nonEu : Option Nat) (day : Option Day) (allocation : Option Bool) :
+    (payIncl cost nonEu : Option Nat) (day : Option Day) (allocation : Option Bool)
+    (hd : day.any (· < firstCoveredDay) = false) :
     evalArt311TravelAgencyScopeMarginInvoicingAndRecords
       ⟨.tomsMarginExemptionInputVatAndInvoicingArt311_4_5_6_8 payIncl cost .whollyOutsideEu nonEu day allocation⟩ =
     .value ⟨.tomsExemptDeemedIntermediaryServiceOutsideEuArt311_5,
             .deductionAndRefundDeniedSubjectToArt297_4Art311_6,
             .prohibitedSeparateVatDisclosureOnCustomerInvoiceArt311_8,
             some 0, some 0⟩ := by
+  simp only [evalArt311TravelAgencyScopeMarginInvoicingAndRecords, hd]
   rfl
 
 theorem art312_exclusion_11_a_always_blocks_margin_scheme
     (ch : Art312AcquisitionChannel) (o3 eb e5 : Option Bool) (s b iv : Option Nat)
-    (r : Option Art291RateClass) (day : Option Day) :
+    (r : Option Art291RateClass) (day : Option Day) (hd : day.any (· < firstCoveredDay) = false) :
     evalArt312SecondHandArtEligibilityMarginAndExclusion
       ⟨.eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11 ch o3 (some true) eb e5 s b iv r day⟩ =
     .value ⟨.excludedFromMarginSchemeUnderArt312_11, none, none, none⟩ := by
+  simp only [evalArt312SecondHandArtEligibilityMarginAndExclusion, hd]
   rfl
 
 theorem art312_import_loss_has_no_output_vat
     (sale base importVat : Nat) (rate : Option Art291RateClass) (day : Option Day)
-    (loss : sale < base + importVat) :
+    (hd : day.any (· < firstCoveredDay) = false) (loss : sale < base + importVat) :
     evalArt312SecondHandArtEligibilityMarginAndExclusion
       ⟨.eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11
         .directImportArtCollectibleAntiqueArt312_3_a (some true) none none (some false)
         (some sale) (some base) (some importVat) rate day⟩ =
     .value ⟨.marginSchemeNegativeMarginNoVatPoint86_5, some (base + importVat), some 0, some 0⟩ := by
-  simp [evalArt312SecondHandArtEligibilityMarginAndExclusion, requiresMarginOption, loss]
+  simp [evalArt312SecondHandArtEligibilityMarginAndExclusion, requiresMarginOption, hd, loss]
 
 theorem art312_ineligible_channel_never_applies_margin_or_art312_7
     (normalOpt ex5Opt excluded optedIn : Option Bool) (chgDateOpt : Option Day)
@@ -891,6 +896,14 @@ example :
     (evalArt312SecondHandArtEligibilityMarginAndExclusion
       ⟨.eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11 .directImportArtCollectibleAntiqueArt312_3_a
         (some true) none none (some false) (some 22100) (some 10000) (some 0) (some .secondReducedArt291_3)
-        (some (ymd 2026 3 1))⟩).map (·.outputVatBani) = .blocked (.outOfScope 31293) := by decide +kernel
+        (some (ymd 2026 3 1))⟩).map (·.outputVatBani) = .blocked (.outOfScope 31293) ∧
+    (evalArt311TravelAgencyScopeMarginInvoicingAndRecords
+      ⟨.tomsMarginExemptionInputVatAndInvoicingArt311_4_5_6_8 none none .whollyOutsideEu none
+        (some (ymd 2024 12 31)) none⟩).map (·.outputVatBani) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt312SecondHandArtEligibilityMarginAndExclusion
+      ⟨.eligibilityChannelsExclusionsAndMarginBaseArt312_2_3_4_5_11 .directImportArtCollectibleAntiqueArt312_3_a
+        (some true) none none (some false) (some 12000) (some 10000) (some 0) none
+        (some (ymd 2024 12 31))⟩).map (·.outputVatBani) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
 
 end RoFiscal.L2.Art311_315s6_SpecialVat_Gold

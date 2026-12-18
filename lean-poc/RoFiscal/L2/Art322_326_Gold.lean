@@ -477,10 +477,22 @@ private def noFiling : Verdict Art324FilingResult :=
 private def suspendedFiling : Verdict Art324FilingResult :=
   .value ⟨false, .suspendedAnnualNotificationOug115ArtLXII, .notApplicable, none, none, false, false⟩
 
+/-- The year whose law governs a filing: the year of the operation, of the event or of the chargeability,
+    and for the annual notifications the year they are filed, the one after the reference year. -/
+private def art324FilingYear : Art324FilingScenario → Nat
+  | .specialReturnD301Art324_1_2 _ _ y _ _ _ | .nonRegisteringAssetTransferArt324_8 _ _ y _ _
+  | .postCancellationAdjustmentArt324_9 _ y _ _ | .cancelledCodeCollectedVatArt324_10 _ y _ _ _ _
+  | .post316_11_gCashAccountingCollectedVatArt324_11 _ _ y _ _ => y
+  | .annualBelow300kNotificationArt324_4_5 refYear _ _ _ _ | .internationalRoadTransportArt324_6 refYear _ _ =>
+      refYear + 1
+  | .specialImportDeclarationArt324_7 _ _ chargeDay => (RoFiscal.Core.dayToYmd chargeDay).1.toNat
+
 /-- Evaluates `Art. 324(1)-(2)` and `Art. 324(4)-(11)` + `HG pct. 104(2)-(5)` filing triggers and deadlines
     with `CPF Art. 75` and `CPF Art. 155(2)` (25 December -> 21 December / preceding working day). -/
 def evalArt324SpecialReturnAndEventFilings (scenario : Art324FilingScenario) :
     Verdict Art324FilingResult :=
+  if ymd (art324FilingYear scenario : Int) 12 31 < holidayTableMinDay then
+    .blocked (.beforeCoverage holidayTableMinDay) else
   match scenario with
   | .specialReturnD301Art324_1_2 reg316Opt chargeable y m cat vehicleReg =>
       -- Art. 324(2) distinguishes actual registration from a duty to register.
@@ -923,10 +935,19 @@ private def bookEntry (mode : Art326SettlementMode) (year month : Nat) (vat perm
         netD300ImpactLei := some (vat - ded)
         d300StatutoryDeadlineDay := some stat, d300EffectiveDeadlineDay := some eff }
 
+/-- The year whose law governs a payment: the period or event, or the import's chargeability. An occasional
+    operation of a non-established person carries no day. -/
+private def art326PaymentYear : Art326PaymentScenario → Option Nat
+  | .returnPaymentArt326_1 y _ _ _ | .reverseChargeOrIcaArt326_2 _ y _ _ _ => some y
+  | .importSettlementArt326_3_and_5 _ _ _ chargeDay _ _ _ _ => chargeDay.map fun d => (RoFiscal.Core.dayToYmd d).1.toNat
+  | .occasionalNonEstablishedArt326_6 _ _ _ _ _ _ _ => none
+
 /-- Art. 326(1)-(3), (5)-(6) with HG points 91 and 106. The ordinary payment scenario
     assumes a confirmed Art. 323/324 return with a next-month 25th deadline. -/
 def evalArt326VatPaymentAndImportSettlement (scenario : Art326PaymentScenario) :
     Verdict Art326PaymentResult :=
+  if (art326PaymentYear scenario).any (fun y => ymd (y : Int) 12 31 < holidayTableMinDay) then
+    .blocked (.beforeCoverage holidayTableMinDay) else
   match scenario with
   | .returnPaymentArt326_1 y m vatLei beforeVehReg =>
       if vatLei < 0 || m < 1 || 12 < m then .blocked (.conflict 32601 32601)

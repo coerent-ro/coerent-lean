@@ -699,7 +699,8 @@ def evalArt307Liability (f : Art307LiabilityFacts) : Verdict Art307LiabilityResu
       (schemeExc : Bool := false)
       (causer : Option ExitCauserRole := none) : Art307LiabilityResult :=
     ⟨party, obl, comp, ica, schemeCov, schemeExc, causer⟩
-  if hasConflict then
+  if f.supplyDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else if hasConflict then
     .value (mkRes .conflictingFacts)
   else if !f.placeInRomania || !f.isTaxableOp then
     .value (mkRes .noneExemptOrOutsideRo)

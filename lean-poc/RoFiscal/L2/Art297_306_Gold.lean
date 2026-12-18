@@ -14,10 +14,10 @@ namespace RoFiscal.L2.Art297_306_Gold
 
 open RoFiscal.Core RoFiscal.Corpus RoFiscal.L1 RoFiscal.L2.VATSpecial_Gold
 
-private def art297CodeInForceDay : Day := ymd 2016 1 1
+/-- The first day the stored text of Title VII governs. -/
+private def firstCoveredDay : Day := vatRateMinValidDay
 private def roEuAccessionDay : Day := ymd 2007 1 1
 private def art306CutoffDay : Day := ymd 2015 12 31
-private def art305_5_1StartDay : Day := ymd 2017 1 1
 
 /-- Exact Gregorian calendar date `(year, month, day)` of a civil `Day` (Howard Hinnant's inverse of `ymd`). -/
 private def dayToDate297 (d : Day) : VatResidual_Gold.Date :=
@@ -194,8 +194,8 @@ deriving DecidableEq, Repr
     - Distinguishes principal vs disclosed intermediary conditions under `Art. 297(4)(d)`;
     - Separates ordinary pre-registration (`HG pct. 67(4),(14)-(16)`, where consumed preparatory services qualify without remaining stock and without an SME transition adjustment) from SME transition (`HG pct. 83(11)-(12)/84`, first or subsequent D300 within prescription, excluding prior `Art. 302` claims). -/
 def evalArt297DeductionScopeAndPreReg (f : DeductionScope297Facts) : Verdict DeductionScope297Result :=
-  if f.operationDay < art297CodeInForceDay then
-    .blocked (.missing [.historicalText 297 4])
+  if f.operationDay < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
   else if f.fraudRefusalProvenBeyondDoubtArt297_8 == some true then
     match f.taxAuthorityActuallyRefusedDeductionArt297_8 with
     | some true => .value ⟨.refusedFraudProvenBeyondDoubtArt297_8, some false, none, some true⟩
@@ -488,8 +488,8 @@ private def checkArt299DocsDetailed (f : ExerciseAndDocs299_301Facts) : Docs299O
     - Separates missing D300 reporting (correctable under `HG pct. 69(8)-(9)`) from missing substantive documents. -/
 def evalArt299And301ExerciseAndFormalities (f : ExerciseAndDocs299_301Facts) :
     Verdict ExerciseAndDocs299_301Result :=
-  if f.entitlementDay < art297CodeInForceDay || f.returnFilingDay < art297CodeInForceDay then
-    .blocked (.missing [.historicalText 301 1])
+  if f.entitlementDay < firstCoveredDay || f.returnFilingDay < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
   else
     let docsOutcome := checkArt299DocsDetailed f
     let docsOk : Option Bool := match docsOutcome with
@@ -782,8 +782,8 @@ private def checkHgPeriodDeadlineThreshold302 (f : Refund302Facts) : PeriodCheck
 
 /-- Evaluates `Art. 302(1)(a)-(d)`, `Art. 302(2)`, and `Art. 302(3)` (`HG pct. 72-76`). -/
 def evalArt302NonRegisteredAndCrossBorderRefund (f : Refund302Facts) : Verdict Refund302Result :=
-  if f.operationDay < art297CodeInForceDay then
-    .blocked (.missing [.historicalText 302 1])
+  if f.operationDay < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
   else
     match f.route with
     | .euEstablishedInRoArt302_1a =>
@@ -1026,8 +1026,8 @@ def art303RefundThresholdBani : Nat := 500000 -- 5,000.00 lei (Art. 303(7))
     - `Art. 303(9)-(10)` merger (100%) and demerger (exact proportional `Rat`) transfers;
     - `Art. 303(12)` unregistered-person refund strictly for `Art. 294(1)(b),(j),(l),(m),(p)` (excluding `(k)` EU institutions). -/
 def evalArt303D300RegularizationReorgAndUnregisteredArt294 (f : Art303Facts) : Verdict Art303Result :=
-  if f.operationDay < art297CodeInForceDay then
-    .blocked (.missing [.historicalText 303 2])
+  if f.operationDay < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
   else
     match f.mode with
     | .d300RegularizationAndRefundElectionArt303_2To7 =>
@@ -1090,8 +1090,8 @@ def evalArt303D300RegularizationReorgAndUnregisteredArt294 (f : Art303Facts) : V
         else match f.taxpayerRegisteredArt316, f.waiverNotificationDay, f.waivedRequestedNegativeBani,
                    f.refundOrInspectionDecisionCommunicated, f.refundOrInspectionDecisionCommunicatedDay with
           | some true, some notifDay, some amt, some decComm, decDayOpt =>
-              if notifDay < art297CodeInForceDay then
-                .blocked (.missing [.historicalText 303 8])
+              if notifDay < firstCoveredDay then
+                .blocked (.beforeCoverage firstCoveredDay)
               else
                 let timely : Option Bool :=
                   if !decComm then some true
@@ -1213,8 +1213,8 @@ deriving DecidableEq, Repr
 /-- Evaluates `Art. 304(1)-(2)` and `HG 1/2016 pct. 78` for services and non-capital goods,
     separating permitted positive corrections from mandatory negative adjustments (`HG pct. 78(4),(6)`). -/
 def evalArt304NonCapitalAdjustment (f : NonCapitalAdj304Facts) : Verdict NonCapitalAdj304Result :=
-  if f.eventDay < art297CodeInForceDay then
-    .blocked (.missing [.historicalText 304 1])
+  if f.eventDay < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
   else if f.selfSupplyRulesApply == some true then
     .value ⟨.governedBySelfSupplyNotArt304, some false, some false, some 0⟩
   else if f.isCapitalGoodArt305 == some true then
@@ -1436,7 +1436,6 @@ private structure FoldState305 where
 
 private inductive EventFold305 where
   | ok (st : FoldState305)
-  | pre2016
   | conflict
   | missing
   | needsAllocation
@@ -1487,9 +1486,6 @@ private def applyArt287Delta305 (period : Nat) (st : FoldState305) (d : Int) : E
 
 private def stepEvent305 (period startYr : Nat) (initPrOpt : Option Nat)
     (st : FoldState305) (ev : CapitalAdjEvent305) : EventFold305 :=
-  if ev.eventDay < art297CodeInForceDay then
-    .pre2016
-  else
     let evYrInt := dayToYear297 ev.eventDay
     if evYrInt < (startYr : Int) then
       .conflict
@@ -1523,8 +1519,7 @@ private def stepEvent305 (period startYr : Nat) (initPrOpt : Option Nat)
             | some d => applyArt287Delta305 period st d
             | none => .missing
         | .annualNegativeUseChangeArt305_4a_5a =>
-            if ev.eventDay < art305_5_1StartDay then .pre2016
-            else if st.inSmeRegime || st.annualAdjustedYears.contains evYr then .conflict
+            if st.inSmeRegime || st.annualAdjustedYears.contains evYr then .conflict
             else match ev.affectedSharePct with
               | none => .missing
               | some pct =>
@@ -1537,8 +1532,7 @@ private def stepEvent305 (period startYr : Nat) (initPrOpt : Option Nat)
                     .ok { st with yearDeducted := tbl', cumDelta := st.cumDelta + adj,
                                   annualAdjustedYears := evYr :: st.annualAdjustedYears }
         | .annualPositiveUseChangeArt305_4c_5c =>
-            if ev.eventDay < art305_5_1StartDay then .pre2016
-            else if st.inSmeRegime || st.annualAdjustedYears.contains evYr then .conflict
+            if st.inSmeRegime || st.annualAdjustedYears.contains evYr then .conflict
             else match ev.affectedSharePct with
               | none => .missing
               | some pct =>
@@ -1725,7 +1719,10 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
               | _, _ =>
                   .value (emptyArt305 .missingArt305_306Evidence)
   | .capitalGoodSuccessiveEventsArt305_4To7 =>
-      if f.selfSupplyRulesApply == some true then
+      -- Each adjustment follows the law of its event day, so an event before coverage is refused first.
+      if (f.events.getD []).any (fun ev => decide (ev.eventDay < firstCoveredDay)) then
+        .blocked (.beforeCoverage firstCoveredDay)
+      else if f.selfSupplyRulesApply == some true then
         .value ⟨.governedBySelfSupplyNotArt305, none, none, f.adjustmentPeriodYears,
                 f.adjustmentStartYear, none, none, none, none, some 0⟩
       else match f.selfSupplyRulesApply, f.adjustmentPeriodYears, f.adjustmentStartYear,
@@ -1799,7 +1796,6 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
                           annualAdjustedYears := []
                         }
                         match foldEvents305 period startYr f.initialProRataPct initState sortedEvs with
-                        | .pre2016 => .blocked (.missing [.historicalText 305 5])
                         | .conflict => .value (emptyArt305 .conflictingArt305_306Facts)
                         | .missing => .value (emptyArt305 .missingArt305_306Evidence)
                         | .needsAllocation => .value (emptyArt305 .supplierCorrectionNeedsAllocationArt305_4e)
@@ -1812,8 +1808,8 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
       match f.transitionalEventDay with
       | none => .value (emptyArt305 .missingArt305_306Evidence)
       | some evDay =>
-          if evDay < art297CodeInForceDay then
-            .blocked (.missing [.historicalText 306 1])
+          if evDay < firstCoveredDay then
+            .blocked (.beforeCoverage firstCoveredDay)
           else match f.transitionalAcquisitionDay with
             | none => .value (emptyArt305 .missingArt305_306Evidence)
             | some acqDay =>
@@ -1963,7 +1959,7 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
     and exercised their refusal power, `evalArt297DeductionScopeAndPreReg` always returns
     `refusedFraudProvenBeyondDoubtArt297_8` with `deductionRightAllowed = some false` and `taxAuthorityMayRefuseArt297_8 = some true`. -/
 theorem art297_8_proven_fraud_actual_refusal_denies (f : DeductionScope297Facts)
-    (hDate : ¬ f.operationDay < art297CodeInForceDay)
+    (hDate : ¬ f.operationDay < firstCoveredDay)
     (hFraud : f.fraudRefusalProvenBeyondDoubtArt297_8 = some true)
     (hRefused : f.taxAuthorityActuallyRefusedDeductionArt297_8 = some true) :
     evalArt297DeductionScopeAndPreReg f =
@@ -1984,7 +1980,7 @@ theorem art302_1c_new_vehicle_refund_capped_on_2026_06_15 (paid hyp : Nat) :
       vatPaidOnAcquisitionBani := some paid,
       hypotheticalOutputVatOnIcsBani := some hyp
     } = .value ⟨.eligibleForRefundArt302, some true, some ((if paid ≤ hyp then paid else hyp : Nat) : Rat), none⟩ := by
-  have h1 : ¬ ymd 2026 6 15 < art297CodeInForceDay := by decide
+  have h1 : ¬ ymd 2026 6 15 < firstCoveredDay := by decide
   have h2 : ¬ ymd 2026 6 15 < ymd 2026 6 15 := by decide
   unfold evalArt302NonRegisteredAndCrossBorderRefund
   simp [h1, h2]
@@ -2001,7 +1997,7 @@ theorem art303_9_merger_transfers_full_balances_on_2026_06_15 (pay unreq pend : 
       transferablePendingRefundClaimBani := some pend
     } = .value ⟨.mergerBalancesTransferred100PctArt303_9, none, none, none, none, none, none,
                 some (pay : Rat), some (unreq : Rat), some (pend : Rat), none⟩ := by
-  have h1 : ¬ ymd 2026 6 15 < art297CodeInForceDay := by decide
+  have h1 : ¬ ymd 2026 6 15 < firstCoveredDay := by decide
   unfold evalArt303D300RegularizationReorgAndUnregisteredArt294
   simp [h1]
 
@@ -2109,7 +2105,7 @@ theorem art297_306_statutory_boundaries_verified :
         isCorrectiveInvoiceFromSupplierArt301_2 := some true,
         correctiveInvoiceReceivedDay := some (ymd 2025 3 21)
       } = .value ⟨.exercisableSamePeriodOrWithinPrescriptionArt301_1_2, some true, some false, some true, some (ymd 2026 3 23), some false⟩) ∧
-    -- 3. Art. 301(2)+(3) post-prescription corrective invoice (2019 -> 2026) DENIED when HG 71(3) notice is false
+    -- 3. Art. 301(2)+(3) post-prescription corrective invoice (2019 -> 2026): a right that arose in 2019 is before coverage
     (evalArt299And301ExerciseAndFormalities {
         route := .domesticStandardOrCashVatArt299_1a,
         entitlementDay := ymd 2019 6 1, formalitiesMetDay := some (ymd 2026 2 1),
@@ -2119,7 +2115,7 @@ theorem art297_306_statutory_boundaries_verified :
         isCorrectiveInvoiceFromSupplierArt301_2 := some true,
         correctiveInvoiceReceivedDay := some (ymd 2026 2 1),
         hg71_3RegisteredMailNotificationAndCopiesSent := some false
-      } = .value ⟨.deniedMissingOver3YearsHG71_3NotificationArt301_3, some true, some true, some false, some (ymd 2027 2 1), some false⟩) ∧
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     -- 4. Art. 302(1)(b) non-EU Art. 314/315^2 special-scheme claimant with fiscalRep=false & 4-month remainder EUR 100 PASSES;
     --    premature Sep-Dec 2025 claim filed 2025-02-15 is DENIED; 10-year fraud bar is DENIED
     (evalArt302NonRegisteredAndCrossBorderRefund {
@@ -2174,7 +2170,7 @@ theorem art297_306_statutory_boundaries_verified :
         isAnnualProRataRegularizationHG78_5b := some true,
         initiallyDeductedVatBani := some 100000, revisedAllowableVatBani := some 110000
       } = .value ⟨.governedByArt300AnnualProRataRegularization, none, none, none⟩) ∧
-    -- 7a. Art. 305(4)-(7) stateful SME entry (-8,000) + taxable re-entry (+6,000) = -2,000 lei,
+    -- 7a. Art. 305(4)-(7) successive events: a sequence with an event before 2025 is before coverage;
     --     Art. 287 -5,000 credit + 2025 exempt sale = -8,000 lei (in both list orders!),
     --     and same-day opposite transitions / annualInSme / duplicate cessation / wrongStart conflict!
     (evalArt305And306CapitalAndTransitionalAdjustment {
@@ -2186,8 +2182,7 @@ theorem art297_306_statutory_boundaries_verified :
           { eventDay := ymd 2024 7 15, kind := .lumpSumNegativeSmeEntryArt305_5a },
           { eventDay := ymd 2025 6 1, kind := .lumpSumPositiveSmeExitArt305_5c }
         ]
-      } = .value ⟨.successiveAdjustmentsComputedArt305_4To7, some true, none, some 5, some 2023,
-                  some 2027, none, some 2032, none, some (-200000 : Rat)⟩) ∧
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt305And306CapitalAndTransitionalAdjustment {
         mode := .capitalGoodSuccessiveEventsArt305_4To7,
         selfSupplyRulesApply := some false, adjustmentPeriodYears := some 5,
@@ -2197,8 +2192,7 @@ theorem art297_306_statutory_boundaries_verified :
           { eventDay := ymd 2025 3 19, kind := .lumpSumNegativeExemptSaleArt305_5a },
           { eventDay := ymd 2024 12 1, kind := .art287TaxableBaseAdjustmentArt305_4e_5e, art287VatDeltaBani := some (-500000) }
         ]
-      } = .value ⟨.successiveAdjustmentsComputedArt305_4To7, some true, none, some 5, some 2023,
-                  some 2027, none, some 2032, none, some (-800000 : Rat)⟩) ∧
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt305And306CapitalAndTransitionalAdjustment {
         mode := .capitalGoodSuccessiveEventsArt305_4To7,
         selfSupplyRulesApply := some false, adjustmentPeriodYears := some 5,
@@ -2208,7 +2202,7 @@ theorem art297_306_statutory_boundaries_verified :
           { eventDay := ymd 2024 9 1, kind := .lumpSumNegativeSmeEntryArt305_5a },
           { eventDay := ymd 2024 9 1, kind := .lumpSumPositiveSmeExitArt305_5c }
         ]
-      } = .value (emptyArt305 .conflictingArt305_306Facts)) ∧
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     -- 7b. Art. 305(4)-(7) duplicate cessation rejected as conflict
     (evalArt305And306CapitalAndTransitionalAdjustment {
         mode := .capitalGoodSuccessiveEventsArt305_4To7,
@@ -2219,32 +2213,29 @@ theorem art297_306_statutory_boundaries_verified :
           { eventDay := ymd 2024 7 15, kind := .cessationOfExistenceNegativeArt305_4d_5d },
           { eventDay := ymd 2025 6 1, kind := .cessationOfExistenceNegativeArt305_4d_5d }
         ]
-      } = .value (emptyArt305 .conflictingArt305_306Facts)) ∧
-    -- 8. Former Art. 305(9) 1,000 lei floor: 2024-06-30 (-800) -> 0, 2024-07-01 (-800) -> -800, 2024-06-30 (-1,000) -> -1,000
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
+    -- 8. Former Art. 305(9) 1,000 lei floor: its 2024 events are before coverage
     (evalArt305And306CapitalAndTransitionalAdjustment {
         mode := .capitalGoodSuccessiveEventsArt305_4To7,
         selfSupplyRulesApply := some false, adjustmentPeriodYears := some 5,
         adjustmentStartYear := some 2023, totalAssetVatBani := some 400000,
         initiallyDeductedVatBani := some 400000, cashVatAppliedArt297_2_3 := some false,
         events := some [{ eventDay := ymd 2024 6 30, kind := .annualNegativeUseChangeArt305_4a_5a, affectedSharePct := some 100 }]
-      } = .value ⟨.successiveAdjustmentsComputedArt305_4To7, some true, none, some 5, some 2023,
-                  some 2027, none, some 2032, none, some 0⟩) ∧
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt305And306CapitalAndTransitionalAdjustment {
         mode := .capitalGoodSuccessiveEventsArt305_4To7,
         selfSupplyRulesApply := some false, adjustmentPeriodYears := some 5,
         adjustmentStartYear := some 2023, totalAssetVatBani := some 400000,
         initiallyDeductedVatBani := some 400000, cashVatAppliedArt297_2_3 := some false,
         events := some [{ eventDay := ymd 2024 7 1, kind := .annualNegativeUseChangeArt305_4a_5a, affectedSharePct := some 100 }]
-      } = .value ⟨.successiveAdjustmentsComputedArt305_4To7, some true, none, some 5, some 2023,
-                  some 2027, none, some 2032, none, some (-80000 : Rat)⟩) ∧
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt305And306CapitalAndTransitionalAdjustment {
         mode := .capitalGoodSuccessiveEventsArt305_4To7,
         selfSupplyRulesApply := some false, adjustmentPeriodYears := some 5,
         adjustmentStartYear := some 2023, totalAssetVatBani := some 500000,
         initiallyDeductedVatBani := some 500000, cashVatAppliedArt297_2_3 := some false,
         events := some [{ eventDay := ymd 2024 6 30, kind := .annualNegativeUseChangeArt305_4a_5a, affectedSharePct := some 100 }]
-      } = .value ⟨.successiveAdjustmentsComputedArt305_4To7, some true, none, some 5, some 2023,
-                  some 2027, none, some 2032, none, some (-100000 : Rat)⟩) ∧
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     -- 9. Art. 305(3)(b) constructed immovable starts in reception year (2020-2039, retain through 2044),
     --    while Art. 305(3)(d) modernization starts in first-use year (2025-2044, retain through 2049)
     (evalArt305And306CapitalAndTransitionalAdjustment {
@@ -2276,8 +2267,7 @@ theorem art297_306_statutory_boundaries_verified :
         initialAssetValueBani := some 1000000, remainingUnamortizedValueBani := some 500000,
         totalAssetVatBani := some 240000, initiallyDeductedVatBani := some 60000,
         adjustmentIsInStateFavor := some false, newDeductibleEntitlementPctArt306 := some 50
-      } = .value ⟨.transitionalAdjustmentComputedArt306_1_2, some true, none, none, none, none,
-                  none, none, none, some 30000⟩) ∧
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt305And306CapitalAndTransitionalAdjustment {
         mode := .transitionalUnamortizedAssetArt306_1_2,
         transitionalAcquisitionDay := some (ymd 2015 12 31),
@@ -2289,16 +2279,14 @@ theorem art297_306_statutory_boundaries_verified :
         initialAssetValueBani := some 1000000, remainingUnamortizedValueBani := some 500000,
         totalAssetVatBani := some 240000, initiallyDeductedVatBani := some 0,
         adjustmentIsInStateFavor := some false, newDeductibleEntitlementPctArt306 := some 100
-      } = .value ⟨.transitionalAdjustmentComputedArt306_1_2, some true, none, none, none, none,
-                  none, none, none, some 120000⟩) ∧
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt305And306CapitalAndTransitionalAdjustment {
         mode := .transitionalUnamortizedAssetArt306_1_2,
         transitionalAcquisitionDay := some (ymd 2015 12 31),
         transitionalEventDay := some (ymd 2017 3 15),
         isLeasedOrMadeAvailable := some false, normalTaxUsefulLifeUnder5Years := some true,
         initialAssetValueBani := some 1000000, remainingUnamortizedValueBani := some 0
-      } = .value ⟨.transitionalFullyAmortizedNoAdjustmentArt306, some true, none, none, none, none,
-                  none, none, none, some 0⟩) := by
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) := by
   decide +kernel
 
 end RoFiscal.L2.Art297_306_Gold

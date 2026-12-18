@@ -414,7 +414,15 @@ private def quarterClosed (y : Int) (q : Nat) (filing : CivilDate) : Bool :=
 
 def evalArt314NonUnionOssReturnCorrectionRecoveryRecords (f : NonUnionOssOps314Facts) :
     Verdict NonUnionOssOps314Result :=
-  if !optDateValid314 f.originalReturnFiledOn || !optDateValid314 f.subsequentReturnSubmittedOn then
+  -- Art. 314(9): a correction is tested on its own date, the day the later return is submitted, before any
+  -- other fact of it is read.
+  let correctionBeforeCoverage : Bool :=
+    match f.mode with
+    | .returnCorrectionArt314_9 =>
+        f.subsequentReturnSubmittedOn.any (fun d => d.valid && decide (d.day < vatRateMinValidDay))
+    | _ => false
+  if correctionBeforeCoverage then .blocked (.beforeCoverage vatRateMinValidDay)
+  else if !optDateValid314 f.originalReturnFiledOn || !optDateValid314 f.subsequentReturnSubmittedOn then
     .blocked (.outOfScope BlockId.invalidDate)
   else
     match f.mode with
@@ -462,9 +470,7 @@ def evalArt314NonUnionOssReturnCorrectionRecoveryRecords (f : NonUnionOssOps314F
         match f.originalReportingYear, f.originalReportingQuarter,
               f.subsequentReportingYear, f.subsequentReportingQuarter, f.subsequentReturnSubmittedOn with
         | some oy, some oq, some sy, some sq, some subDt =>
-            -- Art. 314(9): the correction is tested on its own date, the day the later return is submitted.
-            if subDt.day < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
-            else match quarterDueDate314 oy oq, quarterDueDate314 sy sq with
+            match quarterDueDate314 oy oq, quarterDueDate314 sy sq with
               | none, _ | _, none => .blocked (.outOfScope BlockId.invalidQuarter)
               | some origDue, some _ =>
                   let limitDt : CivilDate := { y := origDue.y + 3, m := origDue.m, d := origDue.d }
@@ -900,7 +906,15 @@ private def emptyUnionPost315 (st : UnionOssPost315Status) : UnionOssPost315Resu
   ⟨st, none, none, none, none, none, none, none, none⟩
 
 def evalArt315UnionOssCorrectionRecoveryRecords (f : UnionOssPost315Facts) : Verdict UnionOssPost315Result :=
-  if !optDateValid314 f.originalReturnFiledOn || !optDateValid314 f.subsequentReturnSubmittedOn then
+  -- Art. 315(11): a correction is tested on its own date, the day the later return is submitted, before any
+  -- other fact of it is read.
+  let correctionBeforeCoverage : Bool :=
+    match f.mode with
+    | .returnCorrectionArt315_11 =>
+        f.subsequentReturnSubmittedOn.any (fun d => d.valid && decide (d.day < vatRateMinValidDay))
+    | _ => false
+  if correctionBeforeCoverage then .blocked (.beforeCoverage vatRateMinValidDay)
+  else if !optDateValid314 f.originalReturnFiledOn || !optDateValid314 f.subsequentReturnSubmittedOn then
     .blocked (.outOfScope BlockId.invalidDate)
   else
     match f.mode with
@@ -908,9 +922,7 @@ def evalArt315UnionOssCorrectionRecoveryRecords (f : UnionOssPost315Facts) : Ver
         match f.originalReportingYear, f.originalReportingQuarter,
               f.subsequentReportingYear, f.subsequentReportingQuarter, f.subsequentReturnSubmittedOn with
         | some oy, some oq, some sy, some sq, some subDt =>
-            -- Art. 315(11): the correction is tested on its own date, the day the later return is submitted.
-            if subDt.day < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
-            else match quarterDueDate314 oy oq, quarterDueDate314 sy sq with
+            match quarterDueDate314 oy oq, quarterDueDate314 sy sq with
               | none, _ | _, none => .blocked (.outOfScope BlockId.invalidQuarter)
               | some origDue, some _ =>
                   let limitDt : CivilDate := { y := origDue.y + 3, m := origDue.m, d := origDue.d }

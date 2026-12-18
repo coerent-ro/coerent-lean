@@ -540,10 +540,10 @@ private def mkCorrRes
   ⟨st, adm, origDue, nomExp, extExp, r28, r01, neg⟩
 
 def evalArt315s2ReturnCorrection (f : IossCorrection315_2Facts) : Verdict IossCorrection315_2Result :=
-  if !f.subsequentReturnSubmittedOn.valid || !optDateValid315s2 f.originalReturnFiledOn then
-    .blocked (.outOfScope BlockId.invalidDate)
+  if !f.subsequentReturnSubmittedOn.valid then .blocked (.outOfScope BlockId.invalidDate)
   -- Art. 315^2(21): the correction is tested on its own date, the day the later return is submitted.
   else if f.subsequentReturnSubmittedOn.day < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
+  else if !optDateValid315s2 f.originalReturnFiledOn then .blocked (.outOfScope BlockId.invalidDate)
   else if f.originalReportingMonth < 1 || 12 < f.originalReportingMonth ||
           f.subsequentReportingMonth < 1 || 12 < f.subsequentReportingMonth then
     .blocked (.outOfScope BlockId.invalidMonth)
@@ -936,13 +936,13 @@ private def checkCorrectionLinesBatch
 def evalArt315s2ReturnComputationFxAndImport (f : IossReturn315_2Facts) : Verdict IossReturn315_2Result :=
   let actualLines : List IossReturnLine315_2 := f.lines.getD []
   let actualCorrectionLines : List IossCorrectionLine315_2 := f.correctionLines.getD []
-  if !optDateValid315s2 f.returnFilingDate || !optDateValid315s2 f.paymentDate ||
-     actualCorrectionLines.any (fun c => !optDateValid315s2 c.originalReturnFiledOn) then
-    .blocked (.outOfScope BlockId.invalidDate)
-  else if f.reportingMonth < 1 || 12 < f.reportingMonth then
+  if f.reportingMonth < 1 || 12 < f.reportingMonth then
     .blocked (.outOfScope BlockId.invalidMonth)
   else if ymd f.reportingYear f.reportingMonth 1 < vatRateMinValidDay then
     .blocked (.beforeCoverage vatRateMinValidDay)
+  else if !optDateValid315s2 f.returnFilingDate || !optDateValid315s2 f.paymentDate ||
+     actualCorrectionLines.any (fun c => !optDateValid315s2 c.originalReturnFiledOn) then
+    .blocked (.outOfScope BlockId.invalidDate)
   else
     match iossMonthlyDeadline f.reportingYear f.reportingMonth with
     | none => .blocked (.outOfScope BlockId.invalidMonth)

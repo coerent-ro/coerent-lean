@@ -341,11 +341,11 @@ structure VatFiscalGroup269Result where
 deriving DecidableEq, Repr
 
 def evalArt269VatFiscalGroup (f : VatFiscalGroup269Facts) : Verdict VatFiscalGroup269Result :=
-  if !f.formationDate.valid || !optDateValid269 f.completeApplicationReceivedOn ||
-     !optDateValid269 f.anafApprovalCommunicatedOn then
-    .blocked (.outOfScope BlockId.invalidDate)
+  if !f.formationDate.valid then .blocked (.outOfScope BlockId.invalidDate)
   else if f.formationDate.day < vatRateMinValidDay then
     .blocked (.beforeCoverage vatRateMinValidDay)
+  else if !optDateValid269 f.completeApplicationReceivedOn || !optDateValid269 f.anafApprovalCommunicatedOn then
+    .blocked (.outOfScope BlockId.invalidDate)
   else
     let dateConflict : Bool :=
       match f.completeApplicationReceivedOn, f.anafApprovalCommunicatedOn with
@@ -819,10 +819,10 @@ deriving DecidableEq, Repr
 
 def evalArt270IntraEuSupplyTransferAndNonTransfer (f : IntraEuMovement270Facts) :
     Verdict IntraEuMovement270Result :=
-  if !f.departureDate.valid || !optDateValid269 f.nonTransferConditionCeasedOn then
-    .blocked (.outOfScope BlockId.invalidDate)
+  if !f.departureDate.valid then .blocked (.outOfScope BlockId.invalidDate)
   else if f.departureDate.day < vatRateMinValidDay then
     .blocked (.beforeCoverage vatRateMinValidDay)
+  else if !optDateValid269 f.nonTransferConditionCeasedOn then .blocked (.outOfScope BlockId.invalidDate)
   else
     let ceaseBeforeDepart : Bool :=
       match f.nonTransferConditionCeasedOn with
@@ -1124,10 +1124,10 @@ private def callOffEventsChronological : List CallOffStockEvent270_1 → Bool
 
 def evalArt270s1CallOffStock (f : CallOffStock270_1Facts) : Verdict CallOffStock270_1Result :=
   let evs := f.events.getD []
-  if !optDateValid269 f.dispatchDate || !f.arrivalDate.valid || !f.asOfDate.valid then
-    .blocked (.outOfScope BlockId.invalidDate)
+  if !f.arrivalDate.valid then .blocked (.outOfScope BlockId.invalidDate)
   else if f.arrivalDate.day < vatRateMinValidDay then
     .blocked (.beforeCoverage vatRateMinValidDay)
+  else if !optDateValid269 f.dispatchDate || !f.asOfDate.valid then .blocked (.outOfScope BlockId.invalidDate)
   else
     let dispatchAfterArrival : Bool :=
       match f.dispatchDate with
