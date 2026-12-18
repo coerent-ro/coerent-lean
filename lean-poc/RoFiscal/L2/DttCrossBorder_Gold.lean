@@ -3896,10 +3896,12 @@ def businessProfitsExemption (pe : ConsultingPe) (certificate : Bool)
 
 /-- Arts. 223(1)(i), 223(2)(a), 224, 230. Initial Romanian withholding on an ordinary
     gross RON consultancy fee from a Romanian resident to a foreign company. A valid
-    treaty in the registry establishes neither the character nor the entitlement. -/
+    treaty in the registry establishes neither the character nor the entitlement. A payment before
+    `2025-01-01` answers `beforeCoverage 2025-01-01`; later payments take the text in force. -/
 def evalConsultingTreaty (f : ConsultingTreatyFacts) : Verdict TitleVI_Gold.TitleVIGoldResult :=
-  if !(f.paymentDate.year == 2025 || f.paymentDate.year == 2026) ||
-      !f.ordinaryConsultancy || !f.antiAbusePassed || f.businessProfits == .otherArticle then
+  if f.paymentDate.serial < ymd 2025 1 1 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if !f.ordinaryConsultancy || !f.antiAbusePassed || f.businessProfits == .otherArticle then
     .blocked (.outOfScope 223109)
   else
     match findDtt f.iso2 with
@@ -4070,7 +4072,9 @@ def DttIncomeCategory.toTitleVIKind : DttIncomeCategory → TitleVI_Gold.IncomeK
 
 /-- Exact domestic dividend WHT rate in basis points (`800` / `1000` / `1600`), matching `TitleVI_Gold.dividendDomesticRate`. -/
 def dividendDomesticBps (dt : TitleVI_Gold.DividendTiming) : Verdict Nat :=
-  if dt.isInterimDistribution then
+  if dt.distributionDay < ymd 2025 1 1 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if dt.isInterimDistribution then
     match dt.interimFYStartYear with
     | none => .blocked (.missing [TitleVI_Gold.fkDividendTransitionalRule])
     | some y =>
@@ -4079,14 +4083,8 @@ def dividendDomesticBps (dt : TitleVI_Gold.DividendTiming) : Verdict Nat :=
         else if y == 2025 then .value bps1000
         else .value bps1600
   else
-    let d2024 := ymd 2024 1 1
-    let d2025 := ymd 2025 1 1
     let d2026 := ymd 2026 1 1
-    if dt.distributionDay < d2024 then
-      .blocked (.outOfScope 22401)
-    else if dt.distributionDay < d2025 then
-      .value bps800
-    else if !dt.payerFY.isModified then
+    if !dt.payerFY.isModified then
       if dt.distributionDay < d2026 then .value bps1000
       else .value bps1600
     else
@@ -4108,6 +4106,9 @@ theorem dividendDomesticBps_equiv_TitleVI_Gold (dt : TitleVI_Gold.DividendTiming
     | .blocked b1, .blocked b2 => b1 = b2
     | _, _ => False := by
   unfold dividendDomesticBps TitleVI_Gold.dividendDomesticRate
+  by_cases hcov : dt.distributionDay < ymd 2025 1 1
+  · simp [hcov]
+  simp only [hcov, ↓reduceIte]
   by_cases hi : dt.isInterimDistribution = true
   · simp only [hi, ↓reduceIte]
     cases hiy : dt.interimFYStartYear with
@@ -4121,28 +4122,24 @@ theorem dividendDomesticBps_equiv_TitleVI_Gold (dt : TitleVI_Gold.DividendTiming
             · simp [h1, h2, h3]; decide +kernel
             · simp [h1, h2, h3]; decide +kernel
   · simp only [hi, Bool.false_eq_true, ↓reduceIte]
-    by_cases h24 : dt.distributionDay < ymd 2024 1 1
-    · simp [h24]
-    · by_cases h25 : dt.distributionDay < ymd 2025 1 1
-      · simp [h24, h25]; decide +kernel
-      · by_cases hmod : (!dt.payerFY.isModified) = true
-        · simp only [h24, h25, hmod, ↓reduceIte]
-          by_cases h26 : dt.distributionDay < ymd 2026 1 1
-          · simp [h26]; decide +kernel
-          · simp [h26]; decide +kernel
-        · simp only [h24, h25, hmod, Bool.false_eq_true, ↓reduceIte]
-          by_cases hsy : dt.payerFY.startYear ≥ 2026
-          · simp [hsy]; decide +kernel
-          · simp only [hsy, ↓reduceIte]
-            cases hcut : dt.firstDayOfModifiedFYStarting2026 with
-            | some cutoff =>
-                by_cases hdc : dt.distributionDay < cutoff
-                · simp [hdc]; decide +kernel
-                · simp [hdc]; decide +kernel
-            | none =>
-                by_cases h26 : dt.distributionDay < ymd 2026 1 1
-                · simp [h26]; decide +kernel
-                · simp [h26]
+    by_cases hmod : (!dt.payerFY.isModified) = true
+    · simp only [hmod, ↓reduceIte]
+      by_cases h26 : dt.distributionDay < ymd 2026 1 1
+      · simp [h26]; decide +kernel
+      · simp [h26]; decide +kernel
+    · simp only [hmod, Bool.false_eq_true, ↓reduceIte]
+      by_cases hsy : dt.payerFY.startYear ≥ 2026
+      · simp [hsy]; decide +kernel
+      · simp only [hsy, ↓reduceIte]
+        cases hcut : dt.firstDayOfModifiedFYStarting2026 with
+        | some cutoff =>
+            by_cases hdc : dt.distributionDay < cutoff
+            · simp [hdc]; decide +kernel
+            · simp [hdc]; decide +kernel
+        | none =>
+            by_cases h26 : dt.distributionDay < ymd 2026 1 1
+            · simp [h26]; decide +kernel
+            · simp [h26]
 
 /-- Whether bilateral or MLI principal-purpose / treaty-avoidance anti-abuse testing applies to
     `cat` under `e` on `payDay` (V2 B4 & D6, V3 B2):
@@ -7518,7 +7515,7 @@ theorem gold_audit_astra_v3_B1_to_B3_and_D1_to_D5_closed :
      | none => false) = true ∧
     evalEffectiveWht { mkWhtReq "AM" .dividends d2024Dec31 cert2024 none with
         holdingLeg := some ⟨25, 100, by omega, d2024Dec31⟩ } =
-      .value (mkWhtResult 500 bps800 (some 500) (.dttCapApplied "AM") 10000) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalEffectiveWht { mkWhtReq "AM" .dividends d2025Jun01 cert2025Jan15 (some true) with
         holdingLeg := some ⟨25, 100, by omega, d2025Jun01⟩ } =
       .value (mkWhtResult 1000 bps1000 (some 1000) (.domesticMoreFavorableThanDtt "AM") 10000) ∧

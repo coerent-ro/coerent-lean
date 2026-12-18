@@ -955,16 +955,18 @@ theorem roHolidays_2028_2032_movable_dates_valid :
 def delayDays (dueDay payDay : Day) : Nat :=
   if payDay ≤ dueDay then 0 else (payDay - dueDay).toNat
 
-/-- Upper-bound calendar guard (`t66 m3` fix): rejects `payDay > 2032-12-31` (e.g. `9999-12-31`) with
-    `.blocked (.outOfScope 2032)` because the verified Romanian statutory holiday table (`roHolidays2025_2032`)
-    ends on `2032-12-31`. -/
-def guardPayDayVerdict (payDay : Day) : Verdict Day :=
-  if holidayTableMaxDay < payDay then .blocked (.outOfScope 2032)
+/-- Accrual window guard: a due day before `2025-01-01` answers `beforeCoverage 2025-01-01`, since part of the
+    accrual would fall under text the corpus does not date; a `payDay > 2032-12-31` (e.g. `9999-12-31`) blocks with
+    `.outOfScope 2032` (`t66 m3` fix) because the verified holiday table (`roHolidays2025_2032`) ends on `2032-12-31`. -/
+def guardAccrualVerdict (dueDay payDay : Day) : Verdict Day :=
+  if dueDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else if holidayTableMaxDay < payDay then .blocked (.outOfScope 2032)
   else .value payDay
 
-/-- Range-guarded delay-day counter (`t66 m3` fix): blocks `.outOfScope 2032` whenever `payDay > 2032-12-31`. -/
+/-- Range-guarded delay-day counter (`t66 m3` fix): blocks `.outOfScope 2032` whenever `payDay > 2032-12-31`,
+    and answers `beforeCoverage 2025-01-01` for a due day before `2025-01-01`. -/
 def delayDaysVerdict (dueDay payDay : Day) : Verdict Nat :=
-  Core.Verdict.map (fun pd => delayDays dueDay pd) (guardPayDayVerdict payDay)
+  Core.Verdict.map (fun pd => delayDays dueDay pd) (guardAccrualVerdict dueDay payDay)
 
 theorem delayDays_eq_zero_of_le (dueDay payDay : Day) (h : payDay ≤ dueDay) :
     delayDays dueDay payDay = 0 := by
@@ -1001,9 +1003,10 @@ def interestDueRat (principalBani : Bani) (dueDay payDay : Day) : Rat :=
   if principalBani ≤ 0 then 0
   else (principalBani : Rat) * ((delayDays dueDay payDay : Nat) : Rat) * art174DailyRate.toRat
 
-/-- Range-guarded CPF Art. 174 interest (`t66 m3` fix): blocks `.outOfScope 2032` whenever `payDay > 2032-12-31`. -/
+/-- Range-guarded CPF Art. 174 interest (`t66 m3` fix): blocks `.outOfScope 2032` whenever `payDay > 2032-12-31`,
+    and answers `beforeCoverage 2025-01-01` for a due day before `2025-01-01`. -/
 def interestDueVerdict (principalBani : Bani) (dueDay payDay : Day) : Verdict Rat :=
-  Core.Verdict.map (fun pd => interestDueRat principalBani dueDay pd) (guardPayDayVerdict payDay)
+  Core.Verdict.map (fun pd => interestDueRat principalBani dueDay pd) (guardAccrualVerdict dueDay payDay)
 
 /-- A balance tranche `(extinguishedPrincipalBani, payDay)` for piecewise Art. 174 interest when a
     principal is settled in partial payments across multiple dates. -/
@@ -1104,9 +1107,10 @@ def latePenaltyDueRat (principalBani : Bani) (dueDay payDay : Day) (art181Owed :
   else if principalBani ≤ 0 then 0
   else (principalBani : Rat) * ((delayDays dueDay payDay : Nat) : Rat) * art176DailyRate.toRat
 
-/-- Range-guarded CPF Art. 176 late-payment penalty (`t66 m3` fix): blocks `.outOfScope 2032` whenever `payDay > 2032-12-31`. -/
+/-- Range-guarded CPF Art. 176 late-payment penalty (`t66 m3` fix): blocks `.outOfScope 2032` whenever `payDay > 2032-12-31`,
+    and answers `beforeCoverage 2025-01-01` for a due day before `2025-01-01`. -/
 def latePenaltyDueVerdict (principalBani : Bani) (dueDay payDay : Day) (art181Owed : Bool) : Verdict Rat :=
-  Core.Verdict.map (fun pd => latePenaltyDueRat principalBani dueDay pd art181Owed) (guardPayDayVerdict payDay)
+  Core.Verdict.map (fun pd => latePenaltyDueRat principalBani dueDay pd art181Owed) (guardAccrualVerdict dueDay payDay)
 
 theorem latePenaltyDueRat_zero_of_timely (principalBani : Bani) (dueDay payDay : Day)
     (art181Owed : Bool) (h : payDay ≤ dueDay) :
@@ -1138,9 +1142,10 @@ theorem standardLateCostForTranches_partial :
     standardLateCostForTranches due [⟨500000, due - 10⟩, ⟨500000, due⟩] = 0 := by
   decide +kernel
 
-/-- Range-guarded standard late-payment cost (`t66 m3` fix): blocks `.outOfScope 2032` whenever `payDay > 2032-12-31`. -/
+/-- Range-guarded standard late-payment cost (`t66 m3` fix): blocks `.outOfScope 2032` whenever `payDay > 2032-12-31`,
+    and answers `beforeCoverage 2025-01-01` for a due day before `2025-01-01`. -/
 def standardLateCostVerdict (principalBani : Bani) (dueDay payDay : Day) : Verdict Rat :=
-  Core.Verdict.map (fun pd => standardLateCostRat principalBani dueDay pd) (guardPayDayVerdict payDay)
+  Core.Verdict.map (fun pd => standardLateCostRat principalBani dueDay pd) (guardAccrualVerdict dueDay payDay)
 
 /-- Regression theorem for Opus C-8: non-positive principals (`principalBani ≤ 0`) produce `0`
     interest and `0` late-payment penalty (never negative accessories). -/
@@ -1211,25 +1216,26 @@ def d212StandardLateCostRat (principalBani : Bani) (incomeYear : Int) (filedByMa
     (payDay : Day) (holidays : List Day := roHolidays2025_2032) : Rat :=
   standardLateCostRat principalBani (d212InterestStartDay incomeYear filedByMay25 holidays) payDay
 
-/-- Range-guarded D212 Art. 174 + Art. 175(1)(d) interest (`t66 m3` fix): checks BOTH `payDay ≤ 2032-12-31`
-    (`.outOfScope 2032`) AND holiday-table coverage for the 25 May due date when `filedByMay25 = true`. -/
+/-- Range-guarded D212 Art. 174 + Art. 175(1)(d) interest (`t66 m3` fix): checks the start of accrual (the 25 May
+    due date when `filedByMay25 = true`, else 31 December of `incomeYear`) against the holiday table and coverage,
+    then `payDay ≤ 2032-12-31` (`.outOfScope 2032`). -/
 def d212InterestDueVerdict (principalBani : Bani) (incomeYear : Int) (filedByMay25 : Bool)
     (payDay : Day) (holidays : List Day := roHolidays2025_2032) : Verdict Rat :=
-  Core.Verdict.bind (guardPayDayVerdict payDay) fun pd =>
-    let startV : Verdict Day :=
-      if filedByMay25 then d212AnnualDueDateVerdict incomeYear holidays
-      else .value (ymd (incomeYear + 1) 1 1 - 1)
-    Core.Verdict.map (fun st => interestDueRat principalBani st pd) startV
+  let startV : Verdict Day :=
+    if filedByMay25 then d212AnnualDueDateVerdict incomeYear holidays
+    else .value (ymd (incomeYear + 1) 1 1 - 1)
+  Core.Verdict.bind startV fun st =>
+    Core.Verdict.map (fun pd => interestDueRat principalBani st pd) (guardAccrualVerdict st payDay)
 
-/-- Range-guarded D212 standard late-payment cost (`t66 m3` fix): checks BOTH `payDay ≤ 2032-12-31`
-    (`.outOfScope 2032`) AND holiday-table coverage for the 25 May due date when `filedByMay25 = true`. -/
+/-- Range-guarded D212 standard late-payment cost (`t66 m3` fix): checks the start of accrual against the holiday
+    table and coverage, as `d212InterestDueVerdict` does, then `payDay ≤ 2032-12-31` (`.outOfScope 2032`). -/
 def d212StandardLateCostVerdict (principalBani : Bani) (incomeYear : Int) (filedByMay25 : Bool)
     (payDay : Day) (holidays : List Day := roHolidays2025_2032) : Verdict Rat :=
-  Core.Verdict.bind (guardPayDayVerdict payDay) fun pd =>
-    let startV : Verdict Day :=
-      if filedByMay25 then d212AnnualDueDateVerdict incomeYear holidays
-      else .value (ymd (incomeYear + 1) 1 1 - 1)
-    Core.Verdict.map (fun st => standardLateCostRat principalBani st pd) startV
+  let startV : Verdict Day :=
+    if filedByMay25 then d212AnnualDueDateVerdict incomeYear holidays
+    else .value (ymd (incomeYear + 1) 1 1 - 1)
+  Core.Verdict.bind startV fun st =>
+    Core.Verdict.map (fun pd => standardLateCostRat principalBani st pd) (guardAccrualVerdict st payDay)
 
 /-- Universal Art. 175(1) lit. d) monotonicity: late D212 filing (`filedByMay25 = false`) always starts
     accrual strictly earlier than timely filing (`filedByMay25 = true`). -/
@@ -1330,10 +1336,11 @@ def nonDeclPenaltyDueRat (principalBani : Bani) (dueDay payDay : Day)
   | _ => est
 
 /-- Range-guarded CPF Art. 181 non-declaration penalty (`t66 m3` fix): blocks `.outOfScope 2032`
-    whenever `payDay > 2032-12-31`. -/
+    whenever `payDay > 2032-12-31`,
+    and answers `beforeCoverage 2025-01-01` for a due day before `2025-01-01`. -/
 def nonDeclPenaltyDueVerdict (principalBani : Bani) (dueDay payDay : Day)
     (regime : Art181Regime) : Verdict Rat :=
-  Core.Verdict.map (fun pd => nonDeclPenaltyDueRat principalBani dueDay pd regime) (guardPayDayVerdict payDay)
+  Core.Verdict.map (fun pd => nonDeclPenaltyDueRat principalBani dueDay pd regime) (guardAccrualVerdict dueDay payDay)
 
 /-- Stage 4 — OPANAF 727/2019 Annex 1 Ch. II point 11 whole-leu assessment rounding (50 bani inclusive rounded UP)
     applied to the established Art. 181 decision amount (returned in bani, multiple of 100). -/

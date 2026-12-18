@@ -1481,7 +1481,8 @@ class Compliance2026Input(FactInput):
     ] | None = None
     registration_date: date | None = None
     eval_date: date | None = None
-    reporting_year: int | None = Field(default=None, ge=2022, le=2032)
+    # OPANAF 1783/2021: the D406 obligation starts in 2022. Lean decides coverage and the holiday table.
+    reporting_year: int | None = Field(default=None, ge=2022)
     reporting_month: int | None = Field(default=None, ge=1, le=12)
     saft_violation: Literal["compliant", "non_filing", "incorrect_or_incomplete"] | None = None
     saft_frequency: Literal["monthly", "quarterly"] | None = None
