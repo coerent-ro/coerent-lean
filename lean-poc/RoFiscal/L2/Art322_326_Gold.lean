@@ -847,7 +847,9 @@ def evalArt324CashAccountingNotificationsAndRegister (scenario : Art324CashAccou
   | .ceilingBreachExitArt324_14 y m curTurn filed removal months notFiled lateEnd =>
       breachExit y m curTurn filed removal months notFiled lateEnd
   | .erroneousRegistrationCorrectionArt324_13 errRegDay remDay =>
-      if remDay < errRegDay then
+      -- `Art. 324(13)`: the effects start on the day written in the correction decision.
+      if remDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+      else if remDay < errRegDay then
         .blocked (.conflict 32413 32413)
       else
         .value {
@@ -856,7 +858,9 @@ def evalArt324CashAccountingNotificationsAndRegister (scenario : Art324CashAccou
           customerDeductionRule := .generalRuleArt297_1NoPaymentDeferral
         }
   | .erroneousDeregistrationReinstatementArt324_15 errRemDay reinDay =>
-      if reinDay < errRemDay then
+      -- `Art. 324(15)`: the effects start on the day written in the correction decision.
+      if reinDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+      else if reinDay < errRemDay then
         .blocked (.conflict 32415 32415)
       else
         .value {
@@ -935,18 +939,21 @@ private def bookEntry (mode : Art326SettlementMode) (year month : Nat) (vat perm
         netD300ImpactLei := some (vat - ded)
         d300StatutoryDeadlineDay := some stat, d300EffectiveDeadlineDay := some eff }
 
-/-- The year whose law governs a payment: the period or event, or the import's chargeability. An occasional
-    operation of a non-established person carries no day. -/
-private def art326PaymentYear : Art326PaymentScenario → Option Nat
-  | .returnPaymentArt326_1 y _ _ _ | .reverseChargeOrIcaArt326_2 _ y _ _ _ => some y
-  | .importSettlementArt326_3_and_5 _ _ _ chargeDay _ _ _ _ => chargeDay.map fun d => (RoFiscal.Core.dayToYmd d).1.toNat
-  | .occasionalNonEstablishedArt326_6 _ _ _ _ _ _ _ => none
+/-- The years whose law governs a payment: the period or event, the import's chargeability, and for a
+    deferred import the D300 period that records it (`Art. 326(5)`). An occasional operation of a
+    non-established person carries no day. -/
+private def art326PaymentYears : Art326PaymentScenario → List Nat
+  | .returnPaymentArt326_1 y _ _ _ | .reverseChargeOrIcaArt326_2 _ y _ _ _ => [y]
+  | .importSettlementArt326_3_and_5 _ deferOpt _ chargeDay d300Y _ _ _ =>
+      chargeDay.toList.map (fun d => (RoFiscal.Core.dayToYmd d).1.toNat) ++
+        (if deferOpt == some true then d300Y.toList else [])
+  | .occasionalNonEstablishedArt326_6 _ _ _ _ _ _ _ => []
 
 /-- Art. 326(1)-(3), (5)-(6) with HG points 91 and 106. The ordinary payment scenario
     assumes a confirmed Art. 323/324 return with a next-month 25th deadline. -/
 def evalArt326VatPaymentAndImportSettlement (scenario : Art326PaymentScenario) :
     Verdict Art326PaymentResult :=
-  if (art326PaymentYear scenario).any (fun y => ymd (y : Int) 12 31 < holidayTableMinDay) then
+  if (art326PaymentYears scenario).any (fun y => ymd (y : Int) 12 31 < holidayTableMinDay) then
     .blocked (.beforeCoverage holidayTableMinDay) else
   match scenario with
   | .returnPaymentArt326_1 y m vatLei beforeVehReg =>
@@ -1147,6 +1154,23 @@ theorem art326_payment_and_occasional_verified :
          r1.settlementMode == .anafOccasionalPaymentDecisionArt326_6 && r1.mustSendDecisionCopyWithInvoiceHG91_4 == true &&
          r2.settlementMode == .outsideArt326_6Decision
      | _, _ => false) = true := by
+  decide +kernel
+
+/-- A correction decision of 2024 under `Art. 324(13)` or `(15)` and a deferred import recorded in the D300 of
+    December 2024 are before coverage. A correction decision of 2025 for a registration of 2024 answers. -/
+example :
+    (match evalArt324CashAccountingNotificationsAndRegister
+        (.erroneousRegistrationCorrectionArt324_13 (ymd 2024 2 1) (ymd 2024 5 1)),
+      evalArt324CashAccountingNotificationsAndRegister
+        (.erroneousDeregistrationReinstatementArt324_15 (ymd 2024 2 1) (ymd 2024 5 1)),
+      evalArt326VatPaymentAndImportSettlement
+        (.importSettlementArt326_3_and_5 false (some true) false none (some 2024) (some 12) 1900 (some 1000)),
+      evalArt324CashAccountingNotificationsAndRegister
+        (.erroneousRegistrationCorrectionArt324_13 (ymd 2024 11 1) (ymd 2025 2 1)) with
+     | .blocked (.beforeCoverage d1), .blocked (.beforeCoverage d2), .blocked (.beforeCoverage d3), .value r =>
+         d1 == ymd 2025 1 1 && d2 == ymd 2025 1 1 && d3 == ymd 2025 1 1 &&
+         r.registerEffectiveOrCorrectionDay == some (ymd 2025 2 1)
+     | _, _, _, _ => false) = true := by
   decide +kernel
 
 end RoFiscal.L2.Art322_326_Gold
