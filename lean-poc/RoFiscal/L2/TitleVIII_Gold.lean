@@ -699,6 +699,9 @@ def SmallProducerProfile.mkStrict (independent separatePremises noProductLicence
 
 /-- Alcohol product classification with statutory ABV validation (`Arts. 349–353` — remediates **D6** & **F11**). -/
 inductive AlcoholProduct where
+  /-- Beer by its degrees Plato as written on the sales label (`HG 1/2016 pct. 5(1)(a)`). From 1 January 2031
+      the degree counts every ingredient, including those added after fermentation (`Art. 343(12)`, added by
+      `OG nr. 4/2022 art. I pct. 24` with `art. III alin. (5)`); the excise formula stays the same. -/
   | beer (platoDegrees : Rat)
   | stillWine
   | sparklingWine
