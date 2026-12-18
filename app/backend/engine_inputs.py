@@ -421,10 +421,13 @@ def dated_before_parameter(name: str, day: date | None) -> bool:
 
 
 def banks_luxury_dated_before_coverage(mode: Any, fiscal_year: Any, tax_year: Any) -> bool:
-    """A bank turnover tax year, or a luxury building or car tax year, that ends before the first stored rate."""
+    """A bank turnover tax year, or a luxury building or car tax year, that ends before the first stored rate. An ICAS
+    fiscal year, a calendar year, that ends before the first day the stored profit tax law covers."""
     if mode == "bank_turnover_art46_1":
         return isinstance(fiscal_year, int) and dated_before_parameter(
             "creditInstitutionTurnoverTaxRate", date(fiscal_year, 12, 31))
+    if mode == "icas_oil_gas_art46_2":
+        return isinstance(fiscal_year, int) and dated_before_parameter("standardProfitTaxRate", date(fiscal_year, 12, 31))
     if mode in ("luxury_building_art500_1", "luxury_car_art500_1"):
         return isinstance(tax_year, int) and dated_before_parameter("highValueGoodsTaxRate", date(tax_year, 12, 31))
     return False

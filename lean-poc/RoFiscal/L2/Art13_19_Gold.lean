@@ -1111,7 +1111,7 @@ theorem imca_scope_reads_the_stored_rate :
   decide +kernel
 
 /-- `Art. 19(3)`: a correction made in 2024 is before coverage, whatever the other facts say, while one made in
-    2026 of a 2024 error is adjusted in the error year with a rectifying return. -/
+    2026 of a 2023 error is adjusted in the error year with a rectifying return. -/
 theorem art19_correction_follows_coverage :
     let f (correction : Nat) : Art19FiscalResultFacts := {
       checkKind := .accountingErrorCorrectionArt19_3
