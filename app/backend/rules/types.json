@@ -36,7 +36,7 @@
     "RoFiscal.L2.Art13_19_Gold.evalArt15SpecialNonprofitRulesAndArt18NightVenues": {"args": [["f", "RoFiscal.L2.Art13_19_Gold.Art15_18Facts"]], "out": "RoFiscal.L2.Art13_19_Gold.Art15_18Result"},
     "RoFiscal.L2.Art13_19_Gold.evalArt18s1AnreExclusionAndAssetRetention": {"args": [["f", "RoFiscal.L2.Art13_19_Gold.Art18s1SpecialFacts"]], "out": "RoFiscal.L2.Art13_19_Gold.Art18s1SpecialResult"},
     "RoFiscal.L2.Art13_19_Gold.evalArt18s1Imca2026RateScopeCreditsAndGroup": {"args": [["f", "RoFiscal.L2.Art13_19_Gold.Art18s1ImcaFacts"]], "out": "RoFiscal.Core.Verdict[RoFiscal.L2.Art13_19_Gold.Art18s1ImcaResult]"},
-    "RoFiscal.L2.Art13_19_Gold.evalArt19FiscalResultErrorsInventoryRegisterAndFvoci": {"args": [["f", "RoFiscal.L2.Art13_19_Gold.Art19FiscalResultFacts"]], "out": "RoFiscal.L2.Art13_19_Gold.Art19FiscalResultOutput"},
+    "RoFiscal.L2.Art13_19_Gold.evalArt19FiscalResultErrorsInventoryRegisterAndFvoci": {"args": [["f", "RoFiscal.L2.Art13_19_Gold.Art19FiscalResultFacts"]], "out": "RoFiscal.Core.Verdict[RoFiscal.L2.Art13_19_Gold.Art19FiscalResultOutput]"},
     "RoFiscal.L2.Art143_Gold.evalArt143SicknessCas": {"args": [["f", "RoFiscal.L2.Art143_Gold.Art143SicknessFacts"]], "out": "RoFiscal.L2.Art143_Gold.Art143SicknessResult"},
     "RoFiscal.L2.Art143_Gold.evalArt143UnemploymentCas": {"args": [["f", "RoFiscal.L2.Art143_Gold.Art143UnemploymentFacts"]], "out": "RoFiscal.L2.Art143_Gold.Art143UnemploymentResult"},
     "RoFiscal.L2.Art146_Gold.evalArt146CasDutyAndDeadline": {"args": [["f", "RoFiscal.L2.Art146_Gold.Art146DutyFacts"]], "out": "RoFiscal.Core.Verdict[RoFiscal.L2.Art146_Gold.Art146DutyResult]"},

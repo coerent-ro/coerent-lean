@@ -539,13 +539,15 @@ def bankTaxNominalDeadlineForFY (fy : FiscalYear) (q : Quarter) : Day :=
     (`CPF Art. 155(2)` Dec 25 -> Dec 21 pullback + `CPFBridge.nextWorkingDayVerdict`). -/
 def bankTaxEffectiveDeadline (year : Nat) (q : Quarter)
     (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
-  centralBudgetEffectiveDeadline (bankTaxNominalDeadline year q) holidays
+  if (fyQuarterBounds (calendarFY year) q).2 < bankWindowStart then .blocked (.beforeCoverage bankWindowStart)
+  else centralBudgetEffectiveDeadline (bankTaxNominalDeadline year q) holidays
 
 /-- Effective bank turnover tax deadline for any calendar or modified FY
     (`CPF Art. 155(2)` Dec 25 -> Dec 21 pullback + `CPFBridge.nextWorkingDayVerdict`). -/
 def bankTaxEffectiveDeadlineForFY (fy : FiscalYear) (q : Quarter)
     (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
-  centralBudgetEffectiveDeadline (bankTaxNominalDeadlineForFY fy q) holidays
+  if (fyQuarterBounds fy q).2 < bankWindowStart then .blocked (.beforeCoverage bankWindowStart)
+  else centralBudgetEffectiveDeadline (bankTaxNominalDeadlineForFY fy q) holidays
 
 /-- End-to-end single-period `Art. 46^1` evaluator. A reference day before `bankWindowStart` is before
     coverage, whatever the other facts say. -/
@@ -1111,6 +1113,7 @@ def calendarAnnualCitReturnDay (year : Nat) : Day :=
       for modified FY blocks with `.missing [.transitionalAct 4202]` when `annualCitReturnDay = none`. -/
 def icasNominalDeadlineVerdict (regime : IcasRegime) (fy : FiscalYear) (q : Quarter)
     (annualCitReturnDay : Option Day := none) : Verdict Day :=
+  if (fyQuarterBounds fy q).2 < icasFirstCoveredDay then .blocked (.beforeCoverage icasFirstCoveredDay) else
   match regime with
   | .priorArt18_sup3_OG3 => .blocked (.missing [.historicalText 1803 0])
   | .foreignWithoutPE =>
@@ -1130,6 +1133,7 @@ def icasNominalDeadlineVerdict (regime : IcasRegime) (fy : FiscalYear) (q : Quar
 def icasEffectiveDeadline (regime : IcasRegime) (fy : FiscalYear) (q : Quarter)
     (annualCitReturnDay : Option Day := none)
     (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
+  if (fyQuarterBounds fy q).2 < icasFirstCoveredDay then .blocked (.beforeCoverage icasFirstCoveredDay) else
   match icasNominalDeadlineVerdict regime fy q annualCitReturnDay with
   | .value d => centralBudgetEffectiveDeadline d holidays
   | .blocked b => .blocked b
@@ -1817,6 +1821,19 @@ theorem bank_and_icas_before_2025_are_before_coverage (st : IcasEntityStatus) (p
   refine ⟨by decide +kernel, by decide +kernel, ?_⟩
   unfold evalIcasCumulativeTax evalIcasLiability icasTemporalApplicability calendarFY
   simp [Core.Verdict.bind, icasFirstCoveredDay]
+
+/-- A bank or ICAS quarter that ends before 1 January 2025 has no deadline the stored law sets: the fourth
+    quarter of 2024 is before coverage, while the first quarter of 2025 and a 2025 quarter of a modified fiscal
+    year that began in 2024 have their deadlines. -/
+theorem bank_and_icas_deadlines_start_with_coverage :
+    let mod24 := modifiedFY 2024 7 1 2025 7 1
+    bankTaxEffectiveDeadline 2024 .q4 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    bankTaxEffectiveDeadlineForFY mod24 .q2 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    bankTaxEffectiveDeadlineForFY mod24 .q3 = .value (ymd 2025 4 25) ∧
+    icasEffectiveDeadline .general (calendarFY 2024) .q4 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    icasNominalDeadlineVerdict .general mod24 .q2 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    icasNominalDeadlineVerdict .general mod24 .q3 none = .value (ymd 2025 4 25) := by
+  decide +kernel
 
 /-- Within any fiscal year `fy` (including modified FYs ending in `2027`), EVERY day `d ≥ 2027-01-01`
     inside `fy` waits for the act that would set the `Art. 46^1(1)` rate, while days outside `fy` block with

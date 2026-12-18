@@ -414,6 +414,22 @@ def micro_dated_before_coverage(day: date | None) -> bool:
     )
 
 
+def dated_before_parameter(name: str, day: date | None) -> bool:
+    """The day is earlier than the first value of a dated parameter. Lean blocks such a query before it reads
+    any fact, so no fact is asked for it."""
+    return day is not None and day < date.fromisoformat(_dated_parameters()[name]["steps"][0]["from"])
+
+
+def banks_luxury_dated_before_coverage(mode: Any, fiscal_year: Any, tax_year: Any) -> bool:
+    """A bank turnover tax year, or a luxury building or car tax year, that ends before the first stored rate."""
+    if mode == "bank_turnover_art46_1":
+        return isinstance(fiscal_year, int) and dated_before_parameter(
+            "creditInstitutionTurnoverTaxRate", date(fiscal_year, 12, 31))
+    if mode in ("luxury_building_art500_1", "luxury_car_art500_1"):
+        return isinstance(tax_year, int) and dated_before_parameter("highValueGoodsTaxRate", date(tax_year, 12, 31))
+    return False
+
+
 def vat_dated_before_coverage(day: date | None) -> bool:
     """The VAT query is dated before the first stored VAT rate, the first day of Title VII. Lean blocks it before
     it reads any fact, so no fact is asked for it."""
@@ -3769,12 +3785,17 @@ class BanksIcasLuxuryInput(FactInput):
     @staticmethod
     def conditional_facts(get):
         mode = get("mode")
+        if banks_luxury_dated_before_coverage(mode, get("fiscal_year"), get("tax_year")):
+            return []
         if mode == "bank_turnover_art46_1":
             return ["fiscal_year", "quarter", "bank_entity_kind", "fee_commission_income_lei", "other_turnover_net_lei"]
         if mode == "icas_oil_gas_art46_2":
             return ["fiscal_year", "quarter", "icas_entity_status", "principal_caen", "active_caen", "additional_active_caens",
                     "anre_status", "para1_3_sales", "vs_lei", "indicator_i_lei", "indicator_a_lei"]
         if mode == "luxury_building_art500_1":
+            # Art. 500^1 (1) a): only individuals owe the building tax, so a legal person's other facts are not asked.
+            if get("owner_kind") == "legal_person":
+                return ["tax_year", "owner_kind"]
             return ["tax_year", "owner_kind", "located_in_romania", "is_residential", "owned_on_dec31_prior_year",
                     "share_num", "share_den", "notice_valid"]
         return ["tax_year", "owner_kind", "registered_in_romania"]
@@ -3833,12 +3854,20 @@ class BanksIcasLuxuryInput(FactInput):
     def _val_tribool(cls, v: Any) -> bool | None:
         return _coerce_tribool(v)
 
+    @property
+    def dated_before_coverage(self) -> bool:
+        return banks_luxury_dated_before_coverage(self.mode, self.fiscal_year, self.tax_year)
+
     @model_validator(mode="after")
     def _check_share(self) -> "BanksIcasLuxuryInput":
         if self.mode.startswith("luxury_"):
             self.reject_fields("fiscal_year", "quarter")
         else:
             self.reject_fields("tax_year")
+        if self.dated_before_coverage:
+            return self  # Lean answers a year before coverage before it reads any other fact.
+        if self.mode == "luxury_building_art500_1" and self.owner_kind == "legal_person":
+            return self  # Lean answers zero for a legal person before it reads the building facts.
         if self.mode == "bank_turnover_art46_1":
             if self.ref_date:
                 end = {"q1": (3, 31), "q2": (6, 30), "q3": (9, 30), "q4": (12, 31)}[self.quarter]

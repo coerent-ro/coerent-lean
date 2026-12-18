@@ -521,6 +521,9 @@ def anyElapsedSpanOverlap (evalDate : CDate) (spans : List DateSpan) : Bool :=
     | h :: t => t.any (dayIntervalOverlaps h) || go t
   go clipped
 
+/-- The first day the stored profit tax law covers: the first stored profit tax rate. -/
+def profitTaxCoveredFrom : Day := Parameters.Profit.standardProfitTaxRate.earliest.first
+
 /-- Evaluate `Art. 8(3),(4),(8)` total construction-site duration with exact Gregorian dates,
     chronological & overlap/duplicate validation, and strict-inequality open-question boundary
     (**D1**, **D2**, **U8**): exact 6-month anniversary equality (or missing-day clamped month-end)
@@ -545,7 +548,8 @@ def evalConstructionPE (c : ConstructionProject) : Verdict Bool :=
     checks invalid dates, pre-base links, and duplicate spans first, then not-yet-started (`evalDate < main.first`),
     then overlaps on nonempty elapsed spans only, and shares `compareArt8SixMonthBoundary` with `Art8_Gold`. -/
 def evalConstructionPEAsOf (evalDate : CDate) (c : ConstructionProject) : Verdict Bool :=
-  if !evalDate.valid then .blocked (.conflict 800 300)
+  if evalDate.day < profitTaxCoveredFrom then .blocked (.beforeCoverage profitTaxCoveredFrom)
+  else if !evalDate.valid then .blocked (.conflict 800 300)
   else if c.excludedByArt8_4 then .value false
   else if !c.main.ok || c.linked.any (fun s => !s.ok) then .blocked (.conflict 800 300)
   else if c.linked.any (fun s => decide (s.first.day < c.main.first.day)) then .blocked (.conflict 800 300)
@@ -638,7 +642,8 @@ deriving DecidableEq, Repr
 
 /-- Evaluate `Art. 8(5)-(6)` dependent-agent PE, validating `evalDate` before applying the 2027 gate (**U8**). -/
 def evalAgentPE (evalDate : CDate) (a : PeAgentFacts) : Verdict PeOutcome :=
-  if !evalDate.valid then .blocked (.conflict 800 500)
+  if evalDate.day < profitTaxCoveredFrom then .blocked (.beforeCoverage profitTaxCoveredFrom)
+  else if !evalDate.valid then .blocked (.conflict 800 500)
   else if !a.actsInRomaniaForNonresident then .value .noPe
   else
     let litA := agentLitAMet evalDate a
@@ -673,7 +678,8 @@ def isConflictVerdict {α : Type} : Verdict α → Bool
     - An independently conclusive construction-site or dependent-agent PE is never masked by an
       unresolved fixed-place combination! -/
 def evalPeStatus (inp : PeInput) : Verdict PeOutcome :=
-  if !inp.evalDate.valid then .blocked (.conflict 800 100)
+  if inp.evalDate.day < profitTaxCoveredFrom then .blocked (.beforeCoverage profitTaxCoveredFrom)
+  else if !inp.evalDate.valid then .blocked (.conflict 800 100)
   else
     let fpV : Verdict Bool := evalFixedPlacePE inp.fixedPlace
     let siteV : Verdict Bool :=
@@ -1673,7 +1679,8 @@ deriving DecidableEq, Repr
 def evalArt40_sup6_Dni (role : HybridDniRole) (amount : Rat) (paymentDate : CDate)
     (excluded4a bankLossAbsorbing isImportedMismatch otherStateAdjusted : Bool) :
     Verdict (Rat × Rat) :=
-  if !paymentDate.valid then .blocked (.conflict 4006 500)
+  if paymentDate.day < profitTaxCoveredFrom then .blocked (.beforeCoverage profitTaxCoveredFrom)
+  else if !paymentDate.valid then .blocked (.conflict 4006 500)
   else
     let amt := RatUtil.clampNonneg amount
     let bankExcluded := bankLossAbsorbing && decide (paymentDate.day ≤ ymd 2022 12 31)
@@ -1965,7 +1972,7 @@ deriving DecidableEq, Repr
     - `Art. 16(5^1)(a)` reversion & `Art. 16(5^2)` pre-micro modified-FY periods route explicitly to **25 March**;
     - Continuing `2026+` (or `2021..2025` OUG 153/2020): 25th of 6th month after FY close (`25 June` calendar);
     - Continuing pre-2026 non-OUG-153: 25th of 3rd month after FY close (`25 March` calendar). -/
-def evalD101Deadline (fyFirst fyLast : CDate) (appliesOug153 isExitTaxOnly : Bool)
+private def d101Deadline (fyFirst fyLast : CDate) (appliesOug153 isExitTaxOnly : Bool)
     (ending : CitYearEnding) : Verdict D101Outcome :=
   if !fyFirst.valid || !fyLast.valid || fyLast.day < fyFirst.day then
     .blocked (.conflict 4200 100)
@@ -1990,6 +1997,17 @@ def evalD101Deadline (fyFirst fyLast : CDate) (appliesOug153 isExitTaxOnly : Boo
           (appliesOug153 && decide (2021 ≤ fyFirst.y ∧ fyFirst.y ≤ 2025))
         let offset : Nat := if sixMonthRule then 6 else 3
         .value (.dueOnDate (CDate.dayOfMonthAfter fyLast.y fyLast.m offset 25))
+
+/-- The annual D101 deadline of `d101Deadline`, from the first day the stored profit tax law covers. -/
+def evalD101Deadline (fyFirst fyLast : CDate) (appliesOug153 isExitTaxOnly : Bool)
+    (ending : CitYearEnding) : Verdict D101Outcome :=
+  Core.Verdict.bind (d101Deadline fyFirst fyLast appliesOug153 isExitTaxOnly ending) fun outcome =>
+    -- A return due before the first stored profit tax rate is before coverage. A 2024 year whose return is due
+    -- in 2025 is covered.
+    let coveredFrom := Parameters.Profit.standardProfitTaxRate.earliest.first
+    match outcome with
+    | .dueOnDate d => if d.day < coveredFrom then .blocked (.beforeCoverage coveredFrom) else .value outcome
+    | _ => .value outcome
 
 /-- `Art. 42(4^1)` & `Art. 56(2^3)` excess redirected sponsorship clawback. -/
 def redirectedSponsorshipExcess (redirected allowedAfterRectification : Rat) : Rat :=
@@ -2266,12 +2284,17 @@ deriving DecidableEq, Repr
 /-- Authoritative `Art. 55(1)-(5)` & `OUG 8/2026 Art. 10(4)` microenterprise notice deadline (**U8**, **U16**):
     distinguishes `Art. 55(4)` (`2023-03-31`) from `(3)/(5)` (`y+1-03-31`), `(1)` CPF, and `OUG 8/2026 Art. 10(4)`
     re-notification for notices filed between `2026-01-01` and `2026-02-25`! -/
-def evalMicroNoticeDue : MicroNoticeTrigger → Verdict MicroNoticeOutcome
+def evalMicroNoticeDue (a : MicroNoticeTrigger) : Verdict MicroNoticeOutcome :=
+  let coveredFrom := Parameters.Companies.microenterpriseRevenueCeiling.earliest.first
+  -- A notice due before the first stored microenterprise text is before coverage.
+  let dueOn (d : CDate) : Verdict MicroNoticeOutcome :=
+    if d.day < coveredFrom then .blocked (.beforeCoverage coveredFrom) else .value (.fixedDate d)
+  match a with
   | .newlyIncorporatedOrArt52MidYearExit => .value .perFiscalProcedureCodeArt55_1
-  | .entryOption y => .value (.fixedDate ⟨y, 3, 31⟩)
-  | .midYearArt47_1_dOrEBreach y => .value (.fixedDate ⟨y + 1, 3, 31⟩)
-  | .year2023Art47_1_Transition => .value (.fixedDate ⟨2023, 3, 31⟩)
-  | .art47FailureOrOptOutExit y => .value (.fixedDate ⟨y + 1, 3, 31⟩)
+  | .entryOption y => dueOn ⟨y, 3, 31⟩
+  | .midYearArt47_1_dOrEBreach y => dueOn ⟨y + 1, 3, 31⟩
+  | .year2023Art47_1_Transition => dueOn ⟨2023, 3, 31⟩
+  | .art47FailureOrOptOutExit y => dueOn ⟨y + 1, 3, 31⟩
   | .early2026NoticeBeforeOug8 dt =>
       if !dt.valid then .blocked (.conflict 5500 200)
       else if ymd 2026 1 1 ≤ dt.day && dt.day ≤ ymd 2026 2 25 then
@@ -2505,11 +2528,11 @@ theorem gold_art8s7_control_irrelevant (inp : PeInput) (b : Bool) :
 theorem gold_D1_art8s4_construction_excluded (main : DateSpan) (linked : List DateSpan) :
     evalConstructionPE { main := main, linked := linked, excludedByArt8_4 := true } = .value false := rfl
 
-/-- Universal `Legea 213/2026` temporal gate theorem (**D3**, **U7**, **U8**): for any valid date `d`,
+/-- Universal `Legea 213/2026` temporal gate theorem (**D3**, **U7**, **U8**): for any valid covered date `d`,
     a dependent agent playing the principal role without formal signing authority creates NO PE
     before `2027-01-01` and ALWAYS creates `dependentAgentPrincipalRolePe2027` from `2027-01-01` onward. -/
 theorem gold_D3_legea213_temporal_gate (d : CDate) (hd : d.valid = true)
-    (sc : AgentContractScope) (hsc : sc ≠ .none) :
+    (hcov : profitTaxCoveredFrom ≤ d.day) (sc : AgentContractScope) (hsc : sc ≠ .none) :
     let ag : PeAgentFacts :=
       { actsInRomaniaForNonresident := true
         hasIndependentStatus := some false
@@ -2528,16 +2551,16 @@ theorem gold_D3_legea213_temporal_gate (d : CDate) (hd : d.valid = true)
   constructor
   · intro hlt
     have hnotle : ¬ (legea213EffDate.day ≤ d.day) := Int.not_le.mpr hlt
-    simp [evalAgentPE, agentLitAMet, hd, hnotle]
+    simp [evalAgentPE, agentLitAMet, hd, hnotle, hcov]
   · intro hge
     cases sc with
     | none => contradiction
     | inNameOfNonResident =>
-        simp [evalAgentPE, agentLitAMet, evalAgentIndependent, Core.Verdict.bind, hd, hge]
+        simp [evalAgentPE, agentLitAMet, evalAgentIndependent, Core.Verdict.bind, hd, hge, hcov]
     | transferOrRightOfUseProperty =>
-        simp [evalAgentPE, agentLitAMet, evalAgentIndependent, Core.Verdict.bind, hd, hge]
+        simp [evalAgentPE, agentLitAMet, evalAgentIndependent, Core.Verdict.bind, hd, hge, hcov]
     | provisionOfServices =>
-        simp [evalAgentPE, agentLitAMet, evalAgentIndependent, Core.Verdict.bind, hd, hge]
+        simp [evalAgentPE, agentLitAMet, evalAgentIndependent, Core.Verdict.bind, hd, hge, hcov]
 
 /-- Universal `Art. 15(3)` & `Art. 17`–`18` conservation, pool-split, and floor theorem (**D5**, **B3**, **U21**):
     - `exemptOtherIncome + taxableOtherIncome = otherIncome`;
@@ -2965,6 +2988,8 @@ theorem gold_adjudications_D7_to_D12 :
       .value 14400 ∧
     -- D12: Art. 42(5) exit tax excluded + FY2025 25 Mar vs FY2026 25 Jun
     evalD101Deadline ⟨2025, 1, 1⟩ ⟨2025, 12, 31⟩ false false .continuing = .value (.dueOnDate ⟨2026, 3, 25⟩) ∧
+    evalD101Deadline ⟨2024, 1, 1⟩ ⟨2024, 12, 31⟩ false false .continuing = .value (.dueOnDate ⟨2025, 3, 25⟩) ∧
+    evalD101Deadline ⟨2023, 1, 1⟩ ⟨2023, 12, 31⟩ false false .continuing = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false false .continuing = .value (.dueOnDate ⟨2027, 6, 25⟩) ∧
     evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false true .continuing = .value .excludedExitTaxArt40_sup3 := by
   decide +kernel
@@ -3159,7 +3184,9 @@ theorem gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed :
     evalArt45_1_InstalmentExpense (some ⟨2005, 5, 1⟩) 100 20 100 = .blocked (.outOfScope 4501) ∧
     evalArt45_1_InstalmentExpense (some ⟨2005, 4, 30⟩) 100 20 100 = .value 20 ∧
     -- U16: Art. 55(4) 2023 transition -> 2023-03-31; (1) CPF; OUG 8 Art. 10(4) early-2026 re-notification
-    evalMicroNoticeDue .year2023Art47_1_Transition = .value (.fixedDate ⟨2023, 3, 31⟩) ∧
+    evalMicroNoticeDue .year2023Art47_1_Transition = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalMicroNoticeDue (.midYearArt47_1_dOrEBreach 2024) = .value (.fixedDate ⟨2025, 3, 31⟩) ∧
+    evalMicroNoticeDue (.entryOption 2024) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalMicroNoticeDue .newlyIncorporatedOrArt52MidYearExit = .value .perFiscalProcedureCodeArt55_1 ∧
     evalMicroNoticeDue (.early2026NoticeBeforeOug8 ⟨2026, 1, 20⟩) =
       .value (.renotificationRequiredOug8Art10_4 ⟨2026, 3, 31⟩) ∧
@@ -3350,5 +3377,15 @@ theorem gold_audit_merged_v2_art40_negative_loss_closed :
     evalForeignPeLoss ⟨false, false, false⟩ 2023 1000 [⟨2020, 300⟩, ⟨2022, 200⟩] =
       .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   repeat (first | constructor | decide +kernel)
+
+/-- A permanent establishment as of a day in 2024, and a hybrid payment made in 2024, are before coverage,
+    whatever the other facts say; a notice or a return due in 2025 for a 2024 event is covered. -/
+theorem profit_tax_dates_before_coverage :
+    evalAgentPE ⟨2024, 6, 1⟩ ⟨true, some false, none, none, none, true, false, false, .provisionOfServices, false, false⟩ =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalPeStatus ⟨⟨2024, 6, 1⟩, false, .businessPlace, none, none, false⟩ = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt40_sup6_Dni .payer 100 ⟨2024, 12, 31⟩ false false true false = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt40_sup6_Dni .payer 100 ⟨2025, 1, 1⟩ false false true false = .value (100, 0) := by
+  decide +kernel
 
 end RoFiscal.L2.CitResidual_Gold

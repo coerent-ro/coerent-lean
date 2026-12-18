@@ -9,6 +9,7 @@ import RoFiscal.Generated.CF.T02
 import RoFiscal.L1.Resolve
 import RoFiscal.Parameters.Companies
 import RoFiscal.Parameters.ExchangeRates
+import RoFiscal.Parameters.Profit
 
 namespace RoFiscal.L2.Art13_19_Gold
 
@@ -835,7 +836,7 @@ private def art19Result (st : Art19Outcome) : Art19FiscalResultOutput :=
     - `(6)`: Applies the opposite adjustment in the transaction period using original tax treatment.
     - `(8)`: Recycles IFRS FVOCI credit reserve as revenue-like item and debit reserve as expense-like item upon
       disposal ONLY when Art. 23(i) participation exemption is NOT met at the sale/assignment date. -/
-def evalArt19FiscalResultErrorsInventoryRegisterAndFvoci (f : Art19FiscalResultFacts) : Art19FiscalResultOutput :=
+private def art19Outcome (f : Art19FiscalResultFacts) : Art19FiscalResultOutput :=
   let invalid := art19Result .invalidInput
   let need := art19Result .needsEvidence
   let done := art19Result .computedOrRecognized
@@ -925,6 +926,21 @@ def evalArt19FiscalResultErrorsInventoryRegisterAndFvoci (f : Art19FiscalResultF
               | none, some dr => { done with fiscalResultOrRecycledAdjustmentLei := .determined (-dr) }
               | some cr, none => { done with fiscalResultOrRecycledAdjustmentLei := .determined cr }
       | _, _ => need
+
+/-- `Art. 19(3)` and `(6)`: a correction made "în anul în care se efectuează corectarea" before the first stored
+    profit tax rate, or a transfer pricing adjustment of a transaction year before it, is before coverage, whatever
+    the other facts say. Every other case is `art19Outcome`. -/
+def evalArt19FiscalResultErrorsInventoryRegisterAndFvoci (f : Art19FiscalResultFacts) :
+    Verdict Art19FiscalResultOutput :=
+  let coveredFrom := Parameters.Profit.standardProfitTaxRate.earliest.first
+  let year : Option Nat :=
+    match f.checkKind with
+    | .accountingErrorCorrectionArt19_3 => f.correctionYear
+    | .affiliateCorrespondingAdjustmentArt19_6 => f.transactionFiscalYear
+    | _ => none
+  match year with
+  | some y => if ymd y 1 1 < coveredFrom then .blocked (.beforeCoverage coveredFrom) else .value (art19Outcome f)
+  | none => .value (art19Outcome f)
 
 /-!
 ## 8. Universal Kernel-Checked Proofs & Concrete Regressions
@@ -1042,7 +1058,7 @@ theorem art13_19_concrete_regressions :
       theftJudicialProofHeldIfStolen := none
     }
     -- 6. Art. 19(3)(a): retained earnings error -> adjust error year 2024 + file CPF rectifying return
-    let err19 := evalArt19FiscalResultErrorsInventoryRegisterAndFvoci {
+    let err19 := art19Outcome {
       checkKind := .accountingErrorCorrectionArt19_3
       ytdAccountingRevenuesLei := none, ytdAccountingExpensesLei := none
       ytdNonTaxableRevenuesLei := none, ytdFiscalDeductionsLei := none
@@ -1092,6 +1108,29 @@ theorem imca_scope_reads_the_stored_rate :
       .value (.determined 1000000) ∧
     (evalArt18s1Imca2026RateScopeCreditsAndGroup (f none)).map (·.grossImcaBeforeCreditsLei) =
       .value (.determined 1000000) := by
+  decide +kernel
+
+/-- `Art. 19(3)`: a correction made in 2024 is before coverage, whatever the other facts say, while one made in
+    2026 of a 2024 error is adjusted in the error year with a rectifying return. -/
+theorem art19_correction_follows_coverage :
+    let f (correction : Nat) : Art19FiscalResultFacts := {
+      checkKind := .accountingErrorCorrectionArt19_3
+      ytdAccountingRevenuesLei := none, ytdAccountingExpensesLei := none
+      ytdNonTaxableRevenuesLei := none, ytdFiscalDeductionsLei := none
+      ytdNonDeductibleExpensesLei := none, ytdRevenueLikeItemsLei := none
+      ytdExpenseLikeItemsLei := none, ytdRecoveredPriorLossLei := none
+      recordedInFiscalEvidenceRegisterArt19_7 := none
+      errorChannelArt19_3 := some .retainedEarningsArt19_3_a
+      errorYear := some 2023, correctionYear := some correction
+      inventoryMethodArt19_4 := none, performsIntlServicesUnderRatifiedConventionArt19_5 := none
+      appliesIfrsWithIrrevocableFvociOptionArt19_8 := none
+      participationSaleOrAssignmentOccurredArt19_8 := none
+      art23LitIExemptionMetAtSaleDateArt19_8 := none
+      fvociCreditReserveBalanceLei := none, fvociDebitReserveBalanceLei := none }
+    (evalArt19FiscalResultErrorsInventoryRegisterAndFvoci (f 2024)).map (·.status) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt19FiscalResultErrorsInventoryRegisterAndFvoci (f 2026)).map (·.applicableAdjustmentYearArt19_3) =
+      .value (some 2023) := by
   decide +kernel
 
 end RoFiscal.L2.Art13_19_Gold
