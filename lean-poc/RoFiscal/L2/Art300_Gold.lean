@@ -838,12 +838,13 @@ theorem art300_8_ceil_bounds (num den : Nat) (hPos : 0 < den) (hLe : num ≤ den
     1. `Art. 300(9)-(10)` effective `CPF 75 / 155(2)` dates: Sun Jan 25 2026 -> Mon Jan 26 timely;
        Feb 2026 Q1 -> Mon Apr 27 timely; Nov 2026 monthly -> Mon Dec 21 (Dec 22 late); Jan 2 2025 notice rejected;
        missing prior rate with unchanged mix returns `.missingRequiredInputs` (no silent fallback);
-    2. `Art. 300(15)` HG 79(16) machine (`40,000` in 2016, `30%`): 2017 `+1,600`, 2018 `0` (suppressed `-800`),
-       2019 `0` (suppressed `-400`), 2020 `+3,200`; 2023 `-999.99` suppressed vs `-1,000.00` due; 2024 `-999.99` due;
-       HG 79(20) cash-VAT paid basis (`36,000` of `48,000`, 40%->60%) = `+1,440`;
+    2. `Art. 300(15)`: the HG 79(16) machine years 2017 to 2020 and the de minimis years 2023 and 2024 are before
+       coverage; HG 79(20) cash-VAT paid basis in 2026 (`36,000` of `48,000`, 40%->60%) = `+1,440`, and a zero
+       paid basis gives no adjustment;
     3. `Art. 300(5)` & `HG 79(15) Ex. 4`: 6M building (`priorDeducted = 6M`, 60%) -> `deductibleNow = 0`, `-120,000/yr`;
-       `62.5%` fractional split works; current waiver does NOT erase Art. 305 adjustment; provisional mixed investment
-       (`40k` on `100k`, 30% final) regularizes to `-10k`;
+       `62.5%` fractional split works; current waiver does NOT erase Art. 305 adjustment; first-use events of 2024 and
+       an adjustment year of 2016 are before coverage; provisional mixed investment (`40k` on `100k`, 30% final)
+       regularizes to `-10k`;
     4. `Art. 300(13)-(14)`: deferral without `definitiveProRataPct`; cancellation before first sales blocked;
        `1,200` provisional on `1,000` VAT rejected;
     5. `Art. 287` credits preserve `Art. 300(7)` exclusion (`60/100` + `-10` discount on excluded machine = `60%`)
@@ -901,7 +902,7 @@ theorem art300_review_counterexamples_verified :
       .value ⟨.adjustmentDueLastPeriodD300, 5, some 144000, true⟩) ∧
     (evalArt300CapitalGoodAnnualAdjustment ⟨false, 2025, 2026, 4800000, some 0, 40, 60⟩ =
       .value ⟨.zeroBasisNoAdjustment, 5, some 0, false⟩) ∧
-    -- 3. Art. 300(5) HG 79(15) Ex. 4 (deductibleNow = 0, event-date OUG 78/2024 timing, pre-2017 guard, timeline required)
+    -- 3. Art. 300(5) HG 79(15) Ex. 4 (deductibleNow = 0); first-use events of 2024 and a 2016 adjustment are before coverage
     (evalArt300MixedAndInvestment {
         mode := .mixedInvestmentFirstUseArt305, inputVatBani := 600000000,
         waiveDeductionOptOutArt300_20 := true, priorDeductedInvestmentVatBani := some 600000000,
