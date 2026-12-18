@@ -1455,11 +1455,12 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani :
     cea aferentă perioadei de până la luna în care survine decesul". The wording of 1 August 2025 adds
     only the dependants of `Art. 182^1`, so both wordings prorate the options this rule computes. -/
 def evalArt180To183OptionalCassAndDeathCessation (f : Art180To183Facts) : Verdict Art180To183Result :=
+  if f.optionFilingDay < art182Law141EffDay && f.category == .dependantInsuredArt182_1 then
+    .blocked (.beforeCoverage art182Law141EffDay)
+  else
   (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr f.jan1MinWageBani (ymd (f.optionYear : Int) 1 1)).bind
     fun mw =>
-      if f.optionFilingDay < art182Law141EffDay && f.category == .dependantInsuredArt182_1 then
-        .blocked (.beforeCoverage art182Law141EffDay)
-      else if f.optionFilingDay < art182Law141EffDay && f.category == .earnsIncomeWithoutCassLitD then
+      if f.optionFilingDay < art182Law141EffDay && f.category == .earnsIncomeWithoutCassLitD then
         .blocked (.missing [.historicalText 180 1])
       else .value (evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage mw f)
 
@@ -1474,6 +1475,9 @@ theorem optional_cass_chosen_before_august_2025 :
       .value (.calculated, some (243000 : Rat), none, none, some (ymd 2026 5 25)) ∧
     evalArt180To183OptionalCassAndDeathCessation
       ⟨.dependantInsuredArt182_1, 2025, ymd 2025 3 15, none, none, none, none, none, some false, none, none⟩ =
+      .blocked (.beforeCoverage (ymd 2025 8 1)) ∧
+    evalArt180To183OptionalCassAndDeathCessation
+      ⟨.dependantInsuredArt182_1, 2024, ymd 2024 12 31, none, none, none, none, none, some false, none, none⟩ =
       .blocked (.beforeCoverage (ymd 2025 8 1)) ∧
     evalArt180To183OptionalCassAndDeathCessation
       ⟨.earnsIncomeWithoutCassLitD, 2025, ymd 2025 3 15, none, none, none, none, none, some false, none, none⟩ =

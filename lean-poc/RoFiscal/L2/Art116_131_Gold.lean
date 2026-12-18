@@ -1072,6 +1072,11 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
     else
       .value (false, grossSum, dedSum, knownCassDedSum, preCassSum - knownCassDedSum)
 
+/-- The year a foreign dividend was distributed, and none for other income. -/
+private def distributedYearOf : Art130ForeignIncomeKind → Option Nat
+  | .foreignDividends _ distributedYear _ => some distributedYear
+  | _ => none
+
 /-- Public Gold catalog evaluator for `Fiscal Code Art. 130(1), (2), (2^1), (2^2), (3), (3^1), (4)`.
     - Enforces `Art. 130(1)` worldwide liability for Romanian residents (`Art. 59(1)(a),(2),(2^1)`).
     - Extends domestic non-taxable/exempt parity (`Art. 130(3)`), distinguishing genuinely non-reportable
@@ -1084,10 +1089,15 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
       the schedule `dividendTaxRate`, and post-`Art. 119` direct capital gains at the rate of
       the income year, read from the schedule `annualCapitalGainTaxRate`) and integrates
       treaty relief with the `Art. 122(3)` May 25 D212 deadline (`Art. 130(4)`).
-    - An income year before 2025 is blocked with `beforeCoverage`, and so is a year before a schedule starts. -/
+    - An income year before 2025 is blocked with `beforeCoverage`, and so is a year before a schedule starts.
+      A dividend distributed before the first day of `dividendTaxRate` is blocked with that day before the
+      residence status is read (`OUG 156/2024 Art. LXV alin. (4)`). -/
 def evalArt130ForeignIncomeTax (inp : Art130ForeignIncomeInput) : Verdict Art130ForeignIncomeResult :=
+  let firstDividendDay := RoFiscal.Parameters.Income.dividendTaxRate.earliest.first
   if inp.incomeYear < firstCoveredIncomeYear then
     .blocked (.beforeCoverage firstCoveredDay)
+  else if (distributedYearOf inp.incomeKind).any (fun year => decide (ymd year 1 1 < firstDividendDay)) then
+    .blocked (.beforeCoverage firstDividendDay)
   else
   match inp.residenceStatus with
   | .nonResidentNotWorldwideTaxable =>
@@ -2111,6 +2121,10 @@ theorem foreign_dividends_read_the_rate_of_their_distribution :
       | _ => none
     dividends 2024 2024 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     dividends 2026 2024 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt130ForeignIncomeTax {
+        incomeYear := 2026, residenceStatus := .nonResidentNotWorldwideTaxable
+        incomeKind := .foreignDividends 1000000 2024 none, treatyRelief := .noTreatyOrUnqualified } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     dividends 2026 2027 none = .blocked (.conflict 9707 9707) ∧
     rateAndTax 2025 2025 none = some (10, 100000) ∧
     rateAndTax 2026 2025 none = some (10, 100000) ∧

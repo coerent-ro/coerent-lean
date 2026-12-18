@@ -2719,14 +2719,18 @@ def evalArt182_sup1_DependantCassAtJanuaryWage (filingDay : Day) (jan1MinWageBan
 /-- `Art. 182^1` dependant CASS
     with the minimum wage in force on 1 January of the year of the filing day (`Art. 135^1(3)`), read from
     the wage schedule.
-    A wage the user gives counts only for a year whose wage is not published. A year before the
-    schedule starts is blocked with `beforeCoverage`. -/
+    A wage the user gives counts only for a year whose wage is not published. A filing day before
+    1 August 2025 is blocked with `beforeCoverage` and that day before the wage is read
+    (`Legea 141/2025 Art. VII alin. (1) lit. g)`). -/
 def evalArt182_sup1_DependantCass (filingDay : Day) (jan1MinWageBani : Option Nat)
     (payerEarnsQualifyingArt155IncomeWithCass : Bool) (dependantCount : Nat) :
     Verdict Art182_sup1_DependantCassResult :=
-  (D212_Gold.januaryMinWageBani (Core.dayToYmd filingDay).1.toNat jan1MinWageBani).bind fun wage =>
-    evalArt182_sup1_DependantCassAtJanuaryWage filingDay wage
-      payerEarnsQualifyingArt155IncomeWithCass dependantCount
+  if filingDay < art182_sup1_effDay then
+    .blocked (.beforeCoverage art182_sup1_effDay)
+  else
+    (D212_Gold.januaryMinWageBani (Core.dayToYmd filingDay).1.toNat jan1MinWageBani).bind fun wage =>
+      evalArt182_sup1_DependantCassAtJanuaryWage filingDay wage
+        payerEarnsQualifyingArt155IncomeWithCass dependantCount
 
 inductive CrossBorderEuActivity where
   | salaryRoAndSalaryEu
@@ -3291,7 +3295,7 @@ theorem january_wage_rules_read_the_schedule :
       casWithheldByPayersBani := 0, casPaidAlreadyBani := 0 } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     Core.Verdict.map (·.totalCassDueExactBani) (evalArt182_sup1_DependantCass (ymd 2027 3 1) none true 1) =
       .value 259500 ∧
-    evalArt182_sup1_DependantCass (ymd 2024 6 1) none true 1 = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+    evalArt182_sup1_DependantCass (ymd 2024 6 1) none true 1 = .blocked (.beforeCoverage (ymd 2025 8 1)) := by
   repeat' apply And.intro
   all_goals decide +kernel
 

@@ -1050,13 +1050,30 @@ def evalArt220_6_7RetroactiveCamAndRectifyingD112 (f : Art220_6RetroFacts) : Ver
     venitului". Those paragraphs answer 2024, and the paragraphs on income of 2025 answer that an
     earlier year is outside them. The pension paragraph `(4)` says nothing of a year before 2025, whose
     contribution rules are not stored, so there an income year before 2025 is blocked with
-    `beforeCoverage`. -/
+    `beforeCoverage`. The payment deadline of an election answers options of 2024 ("au optat ... în
+    cursul anului 2024", paragraph (2)) and options exercised "până la data de 31 iulie 2025 inclusiv"
+    (paragraph (3)), so an election year before 2024 is blocked with `beforeCoverage` from 1 January 2024
+    before the election day is asked. -/
 def evalArt220_8TransitionalRegimeAndDeadlines (f : Art220_8Facts) : Verdict Art220_8Result :=
   match f.scenario with
   | .pensionIncomeCassExemptionFrom2028Art220_8_4 =>
       if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
       else .value (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f)
+  | .optionalCassArt180ElectionDeadlineArt220_8_3 =>
+      if f.incomeYear < 2024 then .blocked (.beforeCoverage (ymd 2024 1 1))
+      else .value (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f)
   | _ => .value (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f)
+
+/-- The payment deadline of an election of 2023 is before coverage from 1 January 2024, whether or not
+    the election day is given: `Art. 220^8(2)-(3)` answer elections of 2024 and of 2025 only. -/
+theorem election_deadline_before_2024_is_before_coverage :
+    evalArt220_8TransitionalRegimeAndDeadlines
+      ⟨.optionalCassArt180ElectionDeadlineArt220_8_3, none, 2023, none, none, none, none, none⟩ =
+      .blocked (.beforeCoverage (ymd 2024 1 1)) ∧
+    evalArt220_8TransitionalRegimeAndDeadlines
+      ⟨.optionalCassArt180ElectionDeadlineArt220_8_3, some (ymd 2023 5 2), 2023, none, none, none, none, none⟩ =
+      .blocked (.beforeCoverage (ymd 2024 1 1)) := by
+  constructor <;> simp [evalArt220_8TransitionalRegimeAndDeadlines]
 
 /-- An income year before 2025 is before coverage for the cross-border duties and for the CAM duty. -/
 theorem art219_220s8_rules_block_income_before_coverage :

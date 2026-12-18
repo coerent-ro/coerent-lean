@@ -835,6 +835,9 @@ def evalLeaf (year : GoldTaxYear) (mw : Nat) (inp : D212GoldInput)
 
 /-- Master Gold D212 Annual Engine returning `Verdict D212GoldResult`:
     1. Income year before the first stored law text -> `.blocked (.beforeCoverage coveredFrom)`.
+    1a. A dividend distributed before 2025 without `explicitWithheldBani` -> `.blocked (.beforeCoverage d)`,
+        with `d` the first day of the schedule `dividendTaxRate` (1 January 2025): no earlier rate is
+        stored. This comes before every other blocker and question of the rule.
     2. Positive non-bank FX loan interest -> `.blocked (.unresolvedRef 680514)` (`Art. 68(5)(n)`).
     3. Conflicting full-year own-system exemption with `pensionStartMonth` -> `.blocked (.conflict 1501 1513)`.
     4. Invalid `pensionStartMonth` (`< 1`, `> 12`, or `pensionBani == 0`) or orphan
@@ -849,9 +852,6 @@ def evalLeaf (year : GoldTaxYear) (mw : Nat) (inp : D212GoldInput)
     9. `sameYearOptionalCassPaidBani` exceeding `6 MW × 10%` (`Art. 180(2)`) -> `.blocked (.conflict 1802 1749)`.
     10. Chronologically impossible dividend (`distributedYear > incomeYear`) -> `.blocked (.conflict 9707 9707)`.
     11. Dividend `explicitWithheldBani > grossBani` -> `.blocked (.conflict 9707 9708)`.
-    11a. A dividend distributed before 2025 without `explicitWithheldBani` -> `.blocked (.beforeCoverage d)`,
-        with `d` the first day of the schedule `dividendTaxRate` (1 January 2025): no earlier rate is
-        stored. This comes before every question the rule asks.
     12. Unknown dividend payment status (`paidInIncomeYear = none ∧ grossBani > 0`) -> `.blocked (.missing [.dividendPaidStatus])`.
     15. Disputed `Art. 68(4)(j)` expense -> `.ask (.businessPurpose id)` + `.collapse`.
     16. Exact 50.00-ban tie on `taxExact` -> `.ask .roundingScopeArt66` + `.collapse`.
@@ -864,7 +864,9 @@ def evalD212GoldAtJanuaryWage (incomeYear : Nat) (mw : Nat)
         match inp.fxLoanInterestBani with
         | some amt => decide (amt > 0)
         | none => false
-      if fxBlocked then
+      if hasHistoricalPre2025DividendMissingEvidence inp.dividends then
+        .blocked (.beforeCoverage RoFiscal.Parameters.Income.dividendTaxRate.earliest.first)
+      else if fxBlocked then
         .blocked (.unresolvedRef refIdArt68_5_n_Art27_7_b)
       else if inp.casExemptPensionerOrOwnSystem && inp.pensionStartMonth.isSome then
         .blocked (.conflict 1501 1513)
@@ -886,8 +888,6 @@ def evalD212GoldAtJanuaryWage (incomeYear : Nat) (mw : Nat)
         .blocked (.conflict 9707 9707)
       else if hasExcessiveDividendWithholding inp.dividends then
         .blocked (.conflict 9707 9708)
-      else if hasHistoricalPre2025DividendMissingEvidence inp.dividends then
-        .blocked (.beforeCoverage RoFiscal.Parameters.Income.dividendTaxRate.earliest.first)
       else if isMissingPensionStartMonth inp then
         .blocked (.missing [.historicalText 151 3])
       else if isMissingPrePensionCasIncome mw inp then
@@ -1287,15 +1287,17 @@ theorem incomeYear_beforeCoverage_blocks (mwSched : GoldMinWageSchedule) (inp : 
       .beforeCoverage (ymd 2025 1 1) := by decide +kernel
   simp [evalD212Gold, januaryMinWageBani, Schedule.evalOr, Schedule.eval, hon, Verdict.bind]
 
-/-- Positive non-bank FX loan interest (`Art. 68(5)(n) -> repealed Art. 27(7)(b)`) blocks with `.unresolvedRef 680514`. -/
+/-- Positive non-bank FX loan interest (`Art. 68(5)(n) -> repealed Art. 27(7)(b)`) blocks with `.unresolvedRef 680514`
+    once no dividend is before coverage. -/
 theorem gold_fx_loan_blocks_l1_gap (y : GoldTaxYear) (mwSched : GoldMinWageSchedule)
-    (inp : D212GoldInput) (amt : Nat) (hamt : amt > 0) :
+    (inp : D212GoldInput) (amt : Nat) (hamt : amt > 0)
+    (hdiv : hasHistoricalPre2025DividendMissingEvidence inp.dividends = false) :
     evalD212Gold y.toNat mwSched { inp with fxLoanInterestBani := some amt } =
     .blocked (.unresolvedRef refIdArt68_5_n_Art27_7_b) := by
   have h2025 := januaryMinWageBani_stored 2025 (some (d212MinWageBani mwSched)) 405000 (by decide +kernel)
   have h2026 := januaryMinWageBani_stored 2026 (some (d212MinWageBani mwSched)) 405000 (by decide +kernel)
   cases y <;> simp [evalD212Gold, evalD212GoldAtJanuaryWage, GoldTaxYear.toNat, h2025, h2026,
-    ruleSetForIncomeYear_sixtyWages, ruleSetForIncomeYear_seventyTwoWages, Verdict.bind, hamt]
+    ruleSetForIncomeYear_sixtyWages, ruleSetForIncomeYear_seventyTwoWages, Verdict.bind, hamt, hdiv]
 
 /-- Unknown dividend payment status (`paidInIncomeYear = none ∧ grossBani > 0`) blocks with `.missing [.dividendPaidStatus]`. -/
 theorem gold_unknown_dividend_payment_blocks :
@@ -2987,6 +2989,16 @@ theorem filing_asks_for_disability_days_after_coverage :
      | _ => false) = true := by
   repeat' apply And.intro
   all_goals decide +kernel
+
+/-- A 2025 return with PFA receipts and a 2024 dividend without withholding evidence is before
+    coverage before the disability days are asked, and before the blocker of non-bank FX interest. -/
+theorem filing_tests_dividend_coverage_first :
+    let dividend2024 : DividendDistribution := { grossBani := 1000000, distributedYear := 2024 }
+    let receipts : D212GoldInput := { pfaGrossBani := 4000000, dividends := [dividend2024] }
+    evalD212GoldFiling 2025 none receipts false none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalD212Gold 2025 goldMw4050 { receipts with fxLoanInterestBani := some 10000 } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  constructor <;> decide +kernel
 
 /-- Net rent of 25,000 lei earned in 2027, with 4,050 lei given as the wage: the six wages of
     `Art. 170(2)` are 6 × 4,325 = 25,950 lei of `HG 146/2026`, so no CASS is due. -/
