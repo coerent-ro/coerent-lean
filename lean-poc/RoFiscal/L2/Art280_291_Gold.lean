@@ -433,9 +433,9 @@ def evalArt280_281ChargeableEventAndRegime
     (isRateChangeOnly : Bool)
     (fiscalPeriod : Art280FiscalPeriod) : Verdict Art280_281Outcome :=
   Core.Verdict.bind (resolveArt281Event supplyKind earlyInvoiceDay) fun (evOpt, icaChargeOpt, isIca, isIcsArt283, appliesSpecial, crossInvOpt) =>
-    -- `Art. 282(1)-(2)`: the chargeable event, an earlier invoice or an advance makes the tax chargeable,
-    -- and the law of that day governs.
-    if (evOpt.toList ++ earlyInvoiceDay.toList ++ advancePaymentDay.toList).any (· < firstCoveredDay) then
+    -- `Art. 282(1)-(2)`: the chargeable event or an earlier invoice makes the tax chargeable, and the law
+    -- of that day governs. An advance governs only under `Art. 282(2)(b)`, which is tested where it applies.
+    if (evOpt.toList ++ earlyInvoiceDay.toList).any (· < firstCoveredDay) then
       .blocked (.beforeCoverage firstCoveredDay)
     else if transitionFromSmeExemption && (regimeChangedBeforeSupply == some false || isRateChangeOnly) then
       .blocked (.conflict 280104 280104)
@@ -590,6 +590,8 @@ def evalArt280_281ChargeableEventAndRegime
               | some invD, some advD =>
                   if invD ≤ advD then (invD, .earlyInvoiceArt282_2a, true)
                   else (advD, .advancePaymentArt282_2b, true)
+            -- An advance received before the event makes the tax chargeable that day, and the law of that day governs.
+            if accrualChargeDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay) else
             -- Art. 280(4) & (5): initial regime reference day
             let initRegimeDay : Day := accrualChargeDay
             -- Art. 280(6) & (7): regime regularization decision
@@ -2780,6 +2782,24 @@ example :
         .standardGoodsOrServices (-1) false with
       | .blocked (.beforeCoverage d1), .blocked (.beforeCoverage d2) => d1 == ymd 2025 1 1 && d2 == ymd 2025 1 1
       | _, _ => false) = true := by
+  decide +kernel
+
+/-- An advance of 2024 governs only where it makes the tax chargeable. The exempt intra-community supply of
+    January 2025 is chargeable on 15 February 2025 (`Art. 283(1)-(2)`), a receipt that is no payment of the price
+    leaves the supply day, and a payment of the price before the supply blocks before coverage. -/
+example :
+    (let supply := fun (advanceIsPrice : Option Bool) =>
+       evalArt280_281ChargeableEventAndRegime (.tangibleGoodsArt281_6 (ymd 2025 1 10) none false false)
+         none none (some (ymd 2024 12 20)) advanceIsPrice none false none false none false (some false)
+         false false .monthly
+     match evalArt280_281ChargeableEventAndRegime
+         (.continuousExemptIntraEuGoodsArt281_11 (some false) (some true) (some true) 2025 1 none none)
+         none none (some (ymd 2024 12 31)) none none false none false none false none false false .monthly,
+       supply (some false), supply (some true) with
+     | .value ics, .value receipt, .blocked (.beforeCoverage d) =>
+       ics.taxChargeabilityDay == some (ymd 2025 2 15) &&
+       receipt.taxChargeabilityDay == some (ymd 2025 1 10) && d == ymd 2025 1 1
+     | _, _, _ => false) = true := by
   decide +kernel
 
 end RoFiscal.L2.Art280_291_Gold

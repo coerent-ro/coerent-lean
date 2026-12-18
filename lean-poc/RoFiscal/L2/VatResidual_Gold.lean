@@ -2089,18 +2089,6 @@ def invoiceRecognized319 (domesticB2B complies120 electronic accepted authenticI
     (!electronic || accepted || complies120) &&
     authenticIntactLegible && taxInLei
 
-/-- Fiscal period (`Art. 322(1)-(9)` + `HG 1/2016 pct. 103`). -/
-def annualFiscalPeriod322 (dec31Rate : BnrRate) (priorTurnoverBani : Nat) (anyICA : Bool) :
-    VatPeriodFrequency :=
-  if anyICA || priorTurnoverBani > eur100kInBani dec31Rate then .monthly else .quarterly
-
-def midYearRegPeriod322 (dec31Rate : BnrRate) (netBani activeMonths : Nat)
-    (priorICA byAuthority : Bool) : Verdict VatPeriodFrequency :=
-  if activeMonths == 0 || activeMonths > 12 then .blocked (.outOfScope 322)
-  else if byAuthority || priorICA || netBani * 12 > eur100kInBani dec31Rate * activeMonths
-  then .value .monthly
-  else .value .quarterly
-
 def specialFiscalPeriod322 (ordinary : VatPeriodFrequency) (annual stateReserves approved : Bool)
     (requestDate : Date) (activeMonths : Nat) : VatPeriodFrequency :=
   if stateReserves then .annual

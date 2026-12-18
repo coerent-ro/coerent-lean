@@ -488,7 +488,9 @@ private def checkArt299DocsDetailed (f : ExerciseAndDocs299_301Facts) : Docs299O
     - Separates missing D300 reporting (correctable under `HG pct. 69(8)-(9)`) from missing substantive documents. -/
 def evalArt299And301ExerciseAndFormalities (f : ExerciseAndDocs299_301Facts) :
     Verdict ExerciseAndDocs299_301Result :=
-  if f.entitlementDay < firstCoveredDay || f.returnFilingDay < firstCoveredDay then
+  -- `Art. 301(2)`: the right is exercised through a return, so the law of the filing day governs. A right that
+  -- arose earlier comes in as `substantiveEntitlementArt297To300` and is not decided here.
+  if f.returnFilingDay < firstCoveredDay then
     .blocked (.beforeCoverage firstCoveredDay)
   else
     let docsOutcome := checkArt299DocsDetailed f
@@ -2055,10 +2057,12 @@ theorem art302_305_refund_year_and_capped_sale :
     4. `Art. 302(1)(b)` special-scheme non-EU claimant waived from fiscal rep & reciprocity (`HG pct. 74(5)`), and 4-month remainder EUR 100 eligible;
     5. `Art. 303(12)` `Art. 294(1)(k)` EU institutions denied vs `(l)` qualifying other international bodies allowed, and `Art. 303(8)` pre-notice day does not restore;
     6. `Art. 304(1)` positive `+100.25` error is permitted (`adjustmentRequired = false`, `adjustmentPermitted = true`);
-    7. `Art. 305(4)-(7)` stateful SME entry (`-8,000`) + taxable re-entry (`+6,000`) = `-2,000`, and duplicate cessation rejected as conflict;
-    8. Former `Art. 305(9)` `1,000 lei` threshold: `4,000` asset on `2024-06-30` -> `0`, on `2024-07-01` -> `-800`, `5,000` asset on `2024-06-30` -> `-1,000`;
-    9. `Art. 305(3)(d)` modernization starts in first-use year (`2025`, not `2020`) and `exigibilityYear = 2047 > 2020` conflicts;
-    10. `Art. 306(1)-(2)` positive gain `trFalseFalse0` -> `+1,200`, `trFalseFalse2400` -> `0`, and cash-VAT paid `400` at 25% -> `-100`. -/
+    7. `Art. 305(4)-(7)` successive events: four sequences with an event in 2024 (SME entry and exit, an exempt sale with an
+       `Art. 287` credit, same-day opposite transitions, duplicate cessation) are before coverage;
+    8. Former `Art. 305(9)` `1,000 lei` threshold: its three events of 30 June and 1 July 2024 are before coverage;
+    9. `Art. 305(3)(b)` constructed immovable starts in its reception year and `Art. 305(3)(d)` modernization starts in its
+       first-use year (`2025`, not `2020`);
+    10. `Art. 306(1)-(2)` transitional assets with an event of 15 March 2017 are before coverage. -/
 theorem art297_306_statutory_boundaries_verified :
     let d2026 := ymd 2026 6 15
     -- 1a. Art. 297(6) ordinary pre-reg consumed preparatory service passes without remaining stock
@@ -2105,7 +2109,7 @@ theorem art297_306_statutory_boundaries_verified :
         isCorrectiveInvoiceFromSupplierArt301_2 := some true,
         correctiveInvoiceReceivedDay := some (ymd 2025 3 21)
       } = .value ⟨.exercisableSamePeriodOrWithinPrescriptionArt301_1_2, some true, some false, some true, some (ymd 2026 3 23), some false⟩) ∧
-    -- 3. Art. 301(2)+(3) post-prescription corrective invoice (2019 -> 2026): a right that arose in 2019 is before coverage
+    -- 3. Art. 301(2)+(3) post-prescription corrective invoice (2019 -> 2026) DENIED when HG 71(3) notice is false
     (evalArt299And301ExerciseAndFormalities {
         route := .domesticStandardOrCashVatArt299_1a,
         entitlementDay := ymd 2019 6 1, formalitiesMetDay := some (ymd 2026 2 1),
@@ -2115,7 +2119,7 @@ theorem art297_306_statutory_boundaries_verified :
         isCorrectiveInvoiceFromSupplierArt301_2 := some true,
         correctiveInvoiceReceivedDay := some (ymd 2026 2 1),
         hg71_3RegisteredMailNotificationAndCopiesSent := some false
-      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
+      } = .value ⟨.deniedMissingOver3YearsHG71_3NotificationArt301_3, some true, some true, some false, some (ymd 2027 2 1), some false⟩) ∧
     -- 4. Art. 302(1)(b) non-EU Art. 314/315^2 special-scheme claimant with fiscalRep=false & 4-month remainder EUR 100 PASSES;
     --    premature Sep-Dec 2025 claim filed 2025-02-15 is DENIED; 10-year fraud bar is DENIED
     (evalArt302NonRegisteredAndCrossBorderRefund {
@@ -2170,9 +2174,8 @@ theorem art297_306_statutory_boundaries_verified :
         isAnnualProRataRegularizationHG78_5b := some true,
         initiallyDeductedVatBani := some 100000, revisedAllowableVatBani := some 110000
       } = .value ⟨.governedByArt300AnnualProRataRegularization, none, none, none⟩) ∧
-    -- 7a. Art. 305(4)-(7) successive events: a sequence with an event before 2025 is before coverage;
-    --     Art. 287 -5,000 credit + 2025 exempt sale = -8,000 lei (in both list orders!),
-    --     and same-day opposite transitions / annualInSme / duplicate cessation / wrongStart conflict!
+    -- 7a. Art. 305(4)-(7) successive events: a sequence with an event before 2025 is before coverage, whether it is
+    --     SME entry and exit, an Art. 287 credit with a 2025 exempt sale, or same-day opposite transitions
     (evalArt305And306CapitalAndTransitionalAdjustment {
         mode := .capitalGoodSuccessiveEventsArt305_4To7,
         selfSupplyRulesApply := some false, adjustmentPeriodYears := some 5,
@@ -2203,7 +2206,7 @@ theorem art297_306_statutory_boundaries_verified :
           { eventDay := ymd 2024 9 1, kind := .lumpSumPositiveSmeExitArt305_5c }
         ]
       } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
-    -- 7b. Art. 305(4)-(7) duplicate cessation rejected as conflict
+    -- 7b. Art. 305(4)-(7) duplicate cessation with a first cessation in 2024 is before coverage
     (evalArt305And306CapitalAndTransitionalAdjustment {
         mode := .capitalGoodSuccessiveEventsArt305_4To7,
         selfSupplyRulesApply := some false, adjustmentPeriodYears := some 5,
@@ -2255,7 +2258,7 @@ theorem art297_306_statutory_boundaries_verified :
         exigibilityYear := some 2025, maintainsCapitalGoodsRegisterAndDocsArt305_8 := some true
       } = .value ⟨.capitalGoodQualifiedRegisterCompliantArt305, some true, some .ownerDirect,
                   some 20, some 2025, some 2044, some 2025, some 2049, some false, none⟩) ∧
-    -- 10. Art. 306(1)-(2) partial gain (25% -> 50% -> +300), full gain (+1,200), sale+stateFavor conflict, and trConsumed short-circuit
+    -- 10. Art. 306(1)-(2) partial gain, full gain and consumed value, each with an event of 2017, are before coverage
     (evalArt305And306CapitalAndTransitionalAdjustment {
         mode := .transitionalUnamortizedAssetArt306_1_2,
         transitionalAcquisitionDay := some (ymd 2015 12 31),
