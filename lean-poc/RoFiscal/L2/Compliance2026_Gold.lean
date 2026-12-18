@@ -240,12 +240,12 @@ def addWorkingDays (d : Day) (n : Nat) (holidays : List Day) : Day :=
   | k + 1 => addWorkingDays (nextWorkingDay (d + 1) holidays) k holidays
 
 /-- Range-guarded working-day addition over `roHolidays2025_2032` (`[2025-01-01, 2032-12-31]`):
-    blocks with `.missing [.historicalText 139 1]` whenever `d` or the computed deadline exits 2025-2032. -/
+    a start before `2025-01-01` answers `beforeCoverage 2025-01-01`; a start or computed deadline after
+    `2032-12-31` blocks with `.missing [.historicalText 139 1]`. -/
 def addWorkingDaysVerdict (d : Day) (n : Nat) : Verdict Day :=
   let res := addWorkingDays d n roHolidays2025_2032
-  if d < holidayTableMinDay || holidayTableMaxDay < d ||
-     res < holidayTableMinDay || holidayTableMaxDay < res then
-    .blocked (.missing [.historicalText 139 1])
+  if d < holidayTableMinDay || holidayTableMaxDay < d || holidayTableMaxDay < res then
+    .blocked (holidayTableBlocker (d < holidayTableMinDay))
   else
     .value res
 
@@ -1205,7 +1205,7 @@ def saftOrdinaryDeadlineRaw (p : SaftReportingPeriod) : Day :=
 
 /-- Effective ordinary D406 filing deadline (`Anexa nr. 4` pct. 1 & 4 + `CPF Art. 75` + `CPC Art. 181(2)`):
     rolls the raw month-end calendar deadline off weekends and Romanian public holidays via
-    `CPFBridge.nextWorkingDayVerdict` (blocking on `.missing [.historicalText 139 1]` outside `2025-2032`). -/
+    `CPFBridge.nextWorkingDayVerdict` (before `2025-01-01` it answers `beforeCoverage`, after `2032-12-31` it blocks). -/
 def saftOrdinaryDeadline (p : SaftReportingPeriod) : Verdict Day :=
   nextWorkingDayVerdict (saftOrdinaryDeadlineRaw p)
 
@@ -1499,23 +1499,22 @@ theorem addWorkingDays_mono : ∀ (n : Nat) (d1 d2 : Day) (holidays : List Day),
         (nextWorkingDay (d2 + 1) holidays) holidays
         (nextWorkingDay_mono (d1 + 1) (d2 + 1) holidays (by grind))
 
-/-- Universal range guard: `addWorkingDaysVerdict` blocks for any date outside `[2025-01-01, 2032-12-31]`. -/
-theorem addWorkingDaysVerdict_blocked_outside (d : Day) (n : Nat)
-    (h : d < holidayTableMinDay ∨ holidayTableMaxDay < d) :
-    addWorkingDaysVerdict d n = .blocked (.missing [.historicalText 139 1]) := by
-  unfold addWorkingDaysVerdict
-  rcases h with h1 | h2
-  · simp [h1]
-  · simp [h2]
+/-- Universal lower guard: a start before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
+theorem addWorkingDaysVerdict_before_coverage (d : Day) (n : Nat) (h : d < holidayTableMinDay) :
+    addWorkingDaysVerdict d n = .blocked (.beforeCoverage holidayTableMinDay) := by
+  unfold addWorkingDaysVerdict holidayTableBlocker
+  simp [h]
 
 /-- Universal range guard: spilling past `2032-12-31` blocks even if `d ≤ 2032-12-31`. -/
 theorem addWorkingDaysVerdict_blocked_overflow_2032 (d : Day) (n : Nat)
-    (h : holidayTableMaxDay < d + (n : Int)) :
+    (hd : holidayTableMinDay ≤ d) (h : holidayTableMaxDay < d + (n : Int)) :
     addWorkingDaysVerdict d n = .blocked (.missing [.historicalText 139 1]) := by
   unfold addWorkingDaysVerdict
   have hge := addWorkingDays_ge n d roHolidays2025_2032
   have hover : holidayTableMaxDay < addWorkingDays d n roHolidays2025_2032 := by grind
-  simp [hover]
+  have hmin : ¬ d < holidayTableMinDay := Int.not_lt.mpr hd
+  unfold holidayTableBlocker
+  simp [hover, hmin]
 
 /-- Universal 5-working-day vs 5-calendar-day invariant (`OUG 89/2025` eff. `2026-01-01`):
     whenever a RO e-Factura deadline resolves to `res`, it is NEVER earlier than `min issued cap + 5` calendar days. -/
@@ -2184,7 +2183,7 @@ theorem gold_audit_opus_B1_B2_M1_M2_closed :
         ymd 2026 7 1, some (ymd 2026 6 2), some (ymd 2026 6 10), false, false⟩ = .value { minLei := 1000, maxLei := 5000 } ∧
     -- B2 (grace roll & calendar bounds): 2025-11-30 (Sun, Sf. Andrei) -> 2025-12-01 (Ziua Nationala) -> 2025-12-02
     saftGraceEnd may2025 (.month may2025) = .value (some (ymd 2025 12 2)) ∧
-    saftOrdinaryDeadline (.month ⟨2024, 11, by decide⟩) = .blocked (.missing [.historicalText 139 1]) ∧
+    saftOrdinaryDeadline (.month ⟨2024, 11, by decide⟩) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     saftOrdinaryDeadline (.month ⟨2032, 12, by decide⟩) = .blocked (.missing [.historicalText 139 1]) ∧
     -- M1 (OG 6/2026 Art. IX eff. 2026-02-02, no caller Bool flag):
     evalEFacturaScope { baseInvoice .b2bEstablished (ymd 2026 1 30) with supplierId := .cnp } =

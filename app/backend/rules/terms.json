@@ -158414,6 +158414,16 @@
     "Persoana fizică nerezidentă: chirii/vânzări imobiliare sau titluri de valoare (Art. 223 alin. 2 lit. g)",
     "plain"
   ],
+  "RoFiscal.L2.Art223_230_Gold.Art223IncomeScenario.exclIndividualCeiAccountArt223_2_g": [
+    "Non-resident individual income from a CEI savings and investment account (Art. 223(2)(g))",
+    "Persoana fizică nerezidentă: venituri din conturile de economii și de investiții CEI (Art. 223 alin. 2 lit. g)",
+    "plain"
+  ],
+  "RoFiscal.L2.Art223_230_Gold.Art223IncomeScenario.exclIndividualCeiAccountArt223_2_g.incomeDay": [
+    "Date the income from the CEI account is realized",
+    "Data realizării venitului din contul CEI",
+    ""
+  ],
   "RoFiscal.L2.Art223_230_Gold.Art223IncomeScenario.exclPeAttributableArt223_2_a": [
     "Income attributable to a Romanian PE (Art. 223(2)(a))",
     "Venituri atribuibile unui sediu permanent din România (Art. 223 alin. 2 lit. a)",
@@ -158572,6 +158582,11 @@
   "RoFiscal.L2.Art223_230_Gold.Art223RoutingStatus.incompatibleBeneficiaryForScenario": [
     "Beneficiary type is incompatible with the selected Art. 223 scenario",
     "Tipul beneficiarului este incompatibil cu scenariul Art. 223 selectat",
+    "plain"
+  ],
+  "RoFiscal.L2.Art223_230_Gold.Art223RoutingStatus.ceiAccountsNotYetInForce": [
+    "CEI accounts apply to income realized from 1 January 2027 (Legea nr. 202/2026 art. 20)",
+    "Conturile CEI se aplică veniturilor realizate începând cu 1 ianuarie 2027 (Legea nr. 202/2026 art. 20)",
     "plain"
   ],
   "RoFiscal.L2.Art223_230_Gold.Art223RoutingStatus.needsFiduciaryNature": [

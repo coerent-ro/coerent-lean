@@ -324,11 +324,12 @@ def addWorkingDays (d : Day) (workingDays : Nat) (holidays : List Day) : Day :=
   | 0 => d
   | n + 1 => addWorkingDays (nextWorkingDay (d + 1) holidays) n holidays
 
-/-- Holiday-table-guarded `Verdict` variant of `addWorkingDays` (`[2025-01-01, 2032-12-31]`). -/
+/-- Holiday-table-guarded `Verdict` variant of `addWorkingDays` (`[2025-01-01, 2032-12-31]`): a start before
+    `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
 def addWorkingDaysVerdict (d : Day) (workingDays : Nat) : Verdict Day :=
   let r := addWorkingDays d workingDays roHolidays2025_2032
   if d < holidayTableMinDay || holidayTableMaxDay < r then
-    .blocked (.missing [.historicalText 139 1])
+    .blocked (holidayTableBlocker (d < holidayTableMinDay))
   else
     .value r
 

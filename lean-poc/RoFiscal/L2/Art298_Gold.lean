@@ -787,7 +787,7 @@ theorem art298_review_counterexamples_verified :
     -- 3b. Item D (bool-ny24-3): 2023-01-02 correction -> 2024-01-03 blocks on both routes (never silent false!):
     --     the vehicle route on the 2022 chargeability before coverage, `canClaimDeduction301` on the holiday table
     (canClaimDeduction301 true ⟨2022, 6, 15⟩ (some (ymd 2023 1 2)) ⟨2024, 1, 3⟩
-      (ymd 2023 12 31) (some ⟨2023, 1, 2⟩) false = .blocked (.missing [.historicalText 139 1])) ∧
+      (ymd 2023 12 31) (some ⟨2023, 1, 2⟩) false = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
         taxpayerRegisteredArt316 := true, vatExigibleDate := ⟨2022, 6, 15⟩,

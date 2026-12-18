@@ -438,7 +438,8 @@ theorem prevWorkingDay_working_eq (d : Day) (holidays : List Day)
   rw [hf]
   simp [prevWorkingDayAux, h]
 
-/-- Earliest calendar day covered by `roHolidays2025_2032` (`2025-01-01`). -/
+/-- Earliest calendar day covered by `roHolidays2025_2032` (`2025-01-01`), also the first day the corpus
+    holds dated law text for. An earlier day answers `beforeCoverage` with this day. -/
 def holidayTableMinDay : Day := ymd 2025 1 1
 
 /-- Latest calendar day covered by `roHolidays2025_2032` (`2032-12-31`).
@@ -446,23 +447,27 @@ def holidayTableMinDay : Day := ymd 2025 1 1
     without a verified post-2032 Romanian statutory holiday table (Codul muncii Art. 139 alin. (1)). -/
 def holidayTableMaxDay : Day := ymd 2032 12 31
 
-/-- Range-guarded forward-roll helper (Opus C-7r): blocks with `.missing [.historicalText 139 1]`
-    (Codul muncii Art. 139 alin. (1) public holiday calendar) whenever the input day or its
-    forward-rolled working day falls outside `[2025-01-01, 2032-12-31]`. -/
+/-- Why a day outside `[2025-01-01, 2032-12-31]` has no working-day answer: a day before the table answers
+    `beforeCoverage 2025-01-01`; a day after it blocks with `.missing [.historicalText 139 1]`
+    (Codul muncii Art. 139 alin. (1) public holiday calendar). -/
+def holidayTableBlocker (beforeTable : Bool) : Blocker :=
+  if beforeTable then .beforeCoverage holidayTableMinDay else .missing [.historicalText 139 1]
+
+/-- Range-guarded forward-roll helper (Opus C-7r): blocks with `holidayTableBlocker` whenever the input day
+    or its forward-rolled working day falls outside `[2025-01-01, 2032-12-31]`. -/
 def nextWorkingDayVerdict (d : Day) (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
   let rolled := nextWorkingDay d holidays
   if d < holidayTableMinDay || holidayTableMaxDay < d || holidayTableMaxDay < rolled then
-    .blocked (.missing [.historicalText 139 1])
+    .blocked (holidayTableBlocker (d < holidayTableMinDay))
   else
     .value rolled
 
-/-- Range-guarded backward-roll helper (CPF Art. 155(2) + Opus C-7r): blocks with
-    `.missing [.historicalText 139 1]` whenever the input day or its backward-rolled working day
-    falls outside `[2025-01-01, 2032-12-31]`. -/
+/-- Range-guarded backward-roll helper (CPF Art. 155(2) + Opus C-7r): blocks with `holidayTableBlocker`
+    whenever the input day or its backward-rolled working day falls outside `[2025-01-01, 2032-12-31]`. -/
 def prevWorkingDayVerdict (d : Day) (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
   let rolled := prevWorkingDay d holidays
   if d < holidayTableMinDay || holidayTableMaxDay < d || rolled < holidayTableMinDay then
-    .blocked (.missing [.historicalText 139 1])
+    .blocked (holidayTableBlocker (d < holidayTableMinDay || rolled < holidayTableMinDay))
   else
     .value rolled
 
@@ -471,15 +476,17 @@ def prevWorkingDayVerdict (d : Day) (holidays : List Day := roHolidays2025_2032)
 theorem nextWorkingDayVerdict_blocked_past_2032 (d : Day) (holidays : List Day := roHolidays2025_2032)
     (h : holidayTableMaxDay < d) :
     nextWorkingDayVerdict d holidays = .blocked (.missing [.historicalText 139 1]) := by
-  unfold nextWorkingDayVerdict
-  simp [h]
+  have hlt : holidayTableMinDay < holidayTableMaxDay := by decide +kernel
+  have hmin : ¬ d < holidayTableMinDay := fun h' => Int.lt_irrefl d (Int.lt_trans h' (Int.lt_trans hlt h))
+  unfold nextWorkingDayVerdict holidayTableBlocker
+  simp [h, hmin]
 
-/-- Universal C-7r lower-bound guard: any date strictly before `2025-01-01` is blocked rather than
-    silently rolled against an empty pre-2025 holiday table. -/
-theorem nextWorkingDayVerdict_blocked_before_2025 (d : Day) (holidays : List Day := roHolidays2025_2032)
+/-- Universal lower-bound guard: any date strictly before `2025-01-01` answers `beforeCoverage 2025-01-01`
+    rather than being rolled against a holiday table the corpus does not date. -/
+theorem nextWorkingDayVerdict_before_coverage (d : Day) (holidays : List Day := roHolidays2025_2032)
     (h : d < holidayTableMinDay) :
-    nextWorkingDayVerdict d holidays = .blocked (.missing [.historicalText 139 1]) := by
-  unfold nextWorkingDayVerdict
+    nextWorkingDayVerdict d holidays = .blocked (.beforeCoverage holidayTableMinDay) := by
+  unfold nextWorkingDayVerdict holidayTableBlocker
   simp [h]
 
 /-- Statutory D100 filing & payment regime selector (CPF Arts. 154-155, CF Arts. 41(1), 41(8), 56(1), OUG 153/2020 Arts. I(13), VI).
