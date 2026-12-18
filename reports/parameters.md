@@ -639,6 +639,20 @@ No value is published from 2028-01-01. / Nicio valoare publicată începând cu 
 
 From 2025-01-01: The stored amendment notes of art. 489 before 2025 change only alin. (1), on 24 December 2020, so alin. (2) keeps the wording it had before that day. / De la 2025-01-01: Notele de modificare stocate ale art. 489 dinainte de 2025 modifică doar alin. (1), la 24 decembrie 2020, deci alin. (2) păstrează formularea pe care o avea înainte de acea zi.
 
+## Nonresidents
+
+### Withholding tax rate of art. 224 alin. (4) lit. b) on dividends paid to a nonresident, by the day of distribution, or 1 January of the year of the interim statements they are distributed on / Cota impozitului reținut la sursă potrivit art. 224 alin. (4) lit. b) pe dividendele plătite unui nerezident, după data distribuirii sau 1 ianuarie a anului situațiilor financiare interimare pe baza cărora se distribuie
+
+`nonresidentDividendTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2024-01-01 | 8 % | OUG nr. 156/2024 | art. LXV alin. (5) | `oug_156_2024` |
+| 2025-01-01 | 10 % | OUG nr. 156/2024 | art. LXIV pct. 15, art. LXV alin. (4), art. 224 alin. (4) lit. b); Legea nr. 141/2025 art. VII alin. (2) | `oug_156_2024`, `legea_141_2025` |
+| 2026-01-01 | 16 % | Legea nr. 141/2025 | art. II pct. 41, art. VII alin. (1) lit. h), art. 224 alin. (4) lit. b) | `fiscal_code_official`, `legea_141_2025` |
+
+From 2024-01-01: Only dividends distributed on interim statements of 2024 reach this rate. Dividends distributed before 1 January 2025 are before coverage. / De la 2024-01-01: Numai dividendele distribuite pe baza situațiilor financiare interimare din 2024 primesc această cotă. Dividendele distribuite înainte de 1 ianuarie 2025 sunt înainte de acoperire.
+
 ## Payroll
 
 ### Gross national minimum wage, per month / Salariul de bază minim brut pe țară garantat în plată, lunar

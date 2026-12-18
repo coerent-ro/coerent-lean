@@ -1,10 +1,54 @@
 # ABOUTME: Exercises the entire calculation export without the hosted application.
 # ABOUTME: Checks field identity, bilingual metadata, statutory defaults and public references.
+import typing
 import unittest
+
+from pydantic import BaseModel
 
 from app.backend.engine_inputs import ENGINE_INPUT_MODELS
 from app.backend.model_inputs import model_input_schema
+from app.backend.rules.arguments import model_for
+from app.backend.rules.contract import NAMES, words
+from app.backend.schema_common import Calendar, calendar_of
 from scripts.export_model_inputs import model_inputs
+
+# Whole-number inputs whose name holds "year" and that are not calendar years: ages, durations, counts and months
+# within a year, and the place of a year within a period. Engine inputs by key, catalog inputs by Lean field name.
+NOT_CALENDAR_YEARS = frozenset({
+    "antique_age_years", "duration_years", "employee_age_years", "grant_duration_years", "group_commitment_years",
+    "holder_age_years", "longest_yearly_stay_days", "tax_year_days", "useful_life_years",
+    "activeDaysInYear", "activeLettingDaysInYear", "activeMonthsInRegYear", "adjustmentPeriodYears", "ageYears",
+    "antiqueAgeYears", "childAgeYears", "commitmentYears", "completedConsolidationYears",
+    "consecutiveUncultivatedYears", "consecutiveUnworkedYears", "councilReliefDurationYearsArt489_1_1",
+    "cumulatedDaysInYear", "durationFiscalYears", "electionDurationYears", "firstFilingMonthInCurrentYear",
+    "fiscalYearAfterAdmission", "fullMonthsInYear", "grantDurationYears", "holderAgeYears",
+    "incorporationMonthInYear", "maintenancesThisCalendarYear", "midYearArt150ExemptionMonth",
+    "midYearExemptionMonths", "offenceCountInCalendarYear", "offenceCountInYear", "operationsCountInCalendarYear",
+    "payerFiscalYearStartMonth", "periodYears", "priorYearOperatingMonthsCount", "renewalContinuationYears",
+    "resaleTransactionsInCalendarYear", "totalDaysInYear", "totalYearDays", "usefulLifeYears", "yearIndexInScope",
+    "years", "yearsHeldAfterConstitution", "yearsSinceLastRecalculation",
+})
+
+
+def whole_number_fields(model, seen=None):
+    """Every whole-number field of a model and of the records nested in it, as (key, field)."""
+    seen = set() if seen is None else seen
+    if model in seen:
+        return
+    seen.add(model)
+    for key, field in model.model_fields.items():
+        kinds = list(_kinds(field.annotation))
+        for kind in kinds:
+            if isinstance(kind, type) and issubclass(kind, BaseModel):
+                yield from whole_number_fields(kind, seen)
+        if int in kinds:
+            yield key, field
+
+
+def _kinds(annotation):
+    yield annotation
+    for arg in typing.get_args(annotation):
+        yield from _kinds(arg)
 
 
 class ModelInputTests(unittest.TestCase):
@@ -57,6 +101,24 @@ class ModelInputTests(unittest.TestCase):
         self.assertEqual([arg[0] for arg in rule["signature"]["args"]], ["s", "d"])
         self.assertEqual(rule["schema"]["properties"]["evalMinWage_s"]["x-confirmation-default"], "general")
         self.assertEqual(rule["positions"][-1]["unit"], "bani")
+
+    def test_every_whole_number_named_after_a_year_says_whether_it_is_one(self):
+        # The proof response marks an answer as projected from the years declared here, never from a key's spelling.
+        undeclared = []
+        for engine, model in ENGINE_INPUT_MODELS.items():
+            for key, field in whole_number_fields(model):
+                if "year" in key and calendar_of(field) is not Calendar.YEAR and key not in NOT_CALENDAR_YEARS:
+                    undeclared.append(f"{engine}: {key}")
+        for rule in NAMES:
+            positions = {position.key: position for position in words(rule)}
+            for key, field in whole_number_fields(model_for(rule)):
+                position = positions[key]
+                name = position.ref.rsplit(".", 1)[-1]
+                self.assertEqual(calendar_of(field) is Calendar.YEAR, position.unit == "year", key)
+                if "year" in name.lower() and position.unit == "plain" and name not in NOT_CALENDAR_YEARS:
+                    undeclared.append(f"{rule}: {position.ref}")
+        self.assertEqual(undeclared, [], "Declare each as a calendar year (CalendarYear, or unit \"year\" in "
+                         "terms.json) or list it in NOT_CALENDAR_YEARS")
 
 
 if __name__ == "__main__":
