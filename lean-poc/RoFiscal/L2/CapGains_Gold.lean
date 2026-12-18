@@ -655,6 +655,23 @@ theorem evalInterest_public_debt_exempt (f : InterestFacts)
   simp only [hnot, Bool.and_false, decide_false, Bool.false_eq_true, ↓reduceIte, hev, Verdict.bind,
     Art93Exemption.isExempt, Bool.true_or]
 
+/-- Interest paid and credited before `interestIncomeTaxRate` starts blocks with `.beforeCoverage`, whatever its
+    kind, amount, exemption and CEI facts. -/
+theorem evalInterest_before_coverage (f : InterestFacts)
+    (hpay : f.issuerPaymentDay < ymd 2025 1 1) (hcredit : f.accountCreditDay < ymd 2025 1 1) :
+    evalInterest f = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  have hfirst : RoFiscal.Parameters.Investment.interestIncomeTaxRate.earliest.first = ymd 2025 1 1 := by
+    decide +kernel
+  have hevent : interestTaxEventDay f < ymd 2025 1 1 := by
+    unfold interestTaxEventDay; cases f.kind <;> assumption
+  have hev := eval_before_coverage RoFiscal.Parameters.Investment.interestIncomeTaxRate
+    (interestTaxEventDay f) (by rw [hfirst]; exact hevent)
+  unfold evalInterest
+  rw [hfirst] at hev ⊢
+  by_cases hb : (f.kind == .foreignMarketRoCorpBond && decide (f.issuerPaymentDay < ymd 2025 1 1)) = true
+  · simp only [hb, ↓reduceIte]
+  · simp only [hb, Bool.false_eq_true, ↓reduceIte, hev, Verdict.bind]
+
 /-- Input facts for corporate liquidation / capital reduction (`Art. 94(11)` & `Art. 97(5)`). Zero defaults.
     `contributionOrFiscalValueBani = none` blocks unless `isPureContributionReturn = true`. -/
 structure LiquidationFacts where

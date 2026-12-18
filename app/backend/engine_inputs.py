@@ -441,6 +441,16 @@ def dated_value(name: str, day: date) -> str | None:
     return started[-1]["value"] if started else None
 
 
+def given_day(value: Any) -> date | None:
+    """A day stated as a date or an ISO string, None otherwise."""
+    if isinstance(value, date):
+        return value
+    try:
+        return date.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def one_turnover_currency(lei: Decimal | None, eur: Decimal | None) -> None:
     """A turnover is stated once, in lei or in euro."""
     if eur is None and lei is None:
@@ -2926,7 +2936,7 @@ class CapGainsCryptoPensionsInput(FactInput):
     def conditional_facts(get):
         mode = get("mode")
         if mode == "interest_income" and get("interest_exemption") == "public_debt":
-            return ("interest_exemption",)
+            return ("interest_exemption", "pay_date", "account_credit_date")
         if mode == "liquidation" and get("liquidation_kind") == "pure_contribution_return":
             return ("income_year", "liquidation_kind", "distribution_lei")
         if mode in ("survivor_pension", "multiple_pensions"):
@@ -2943,7 +2953,9 @@ class CapGainsCryptoPensionsInput(FactInput):
         needed = {
             "direct_capgains": ["income_year", "source_country", "gain_nature", "prior_loss_lei"],
             "crypto": ["income_year"],
-            "pension": ["pension_kind", "has_severe_disability"],
+            # Lean blocks a payment before the first pension rate before it reads the kind and the disability.
+            "pension": ["pension_kind", "has_severe_disability"]
+            if dated_value("pensionIncomeTaxRate", given_day(get("pay_date")) or date.max) else [],
             "agriculture": ["income_year", "plant_category", "animal_category", "disability_exempt_days", "tax_year_days"],
             "real_estate": ["transfer_kind", "procedure", "right_kind", "exemption", "is_suspensive_dismemberment"],
             "unidentified_art117": ["income_year"],
@@ -3061,7 +3073,8 @@ class CapGainsCryptoPensionsInput(FactInput):
         # Lean asks for the trades after it has tested the income year.
         elif self.crypto_txs is not None and (
                 not self.crypto_txs or (self.crypto_tx_count and len(self.crypto_txs) != self.crypto_tx_count)):
-            raise fact_missing("crypto_txs")
+            if self.income_year is None or dated_value("virtualCurrencyGainTaxRate", date(self.income_year, 1, 1)):
+                raise fact_missing("crypto_txs")
         public_pension = self.mode == "pension" and self.pension_kind == "public_monthly"
         if (public_pension or self.mode in ("survivor_pension", "multiple_pensions")) and self.pension_recipient_is_minor:
             if self.pension_cass_exempt is False:
@@ -3072,8 +3085,10 @@ class CapGainsCryptoPensionsInput(FactInput):
             self.pension_cass_exempt = True
         if self.mode in ("survivor_pension", "multiple_pensions"):
             self.reject_fields(*(self.model_fields_set - {"mode", *self.PERSONAL_INCOME_FIELDS[self.mode]}))
+            # Lean blocks a month before the first pension rate before it reads the shares.
+            covered = dated_value("pensionIncomeTaxRate", self.pension_month) is not None
             if self.mode == "survivor_pension":
-                if lei_to_bani(self.survivor_total_lei) % self.survivor_count:
+                if covered and lei_to_bani(self.survivor_total_lei) % self.survivor_count:
                     raise fact_conflict(
                         "The total cannot split equally to the ban. Enter your awarded gross share for one survivor.",
                         "Totalul nu se poate împărți egal la nivel de ban. Introdu suma brută care îți revine pentru un singur urmaș.",
@@ -3083,7 +3098,7 @@ class CapGainsCryptoPensionsInput(FactInput):
                 largest = max(self.pension_rights_lei)
             # Lean certifies every combination of omitted exemptions. A month before the first pension rate
             # blocks in Lean before it reads them.
-            if largest > 3000 and dated_value("pensionIncomeTaxRate", self.pension_month) is not None:
+            if largest > 3000 and covered:
                 missing = []
                 if self.has_severe_disability is None:
                     missing.append("has_severe_disability")
@@ -3133,9 +3148,17 @@ class CapGainsCryptoPensionsInput(FactInput):
             "gambling": self.pay_date,
         }.get(self.mode)
         event_year = event.year if event else self.income_year
-        if self.mode == "interest_income" and self.interest_exemption == "public_debt" and event_year is None:
+        if self.mode == "interest_income" and self.interest_exemption == "public_debt" and None in (
+                self.interest_kind, self.gross_interest_lei):
+            # Without the kind, Lean answers from the two days alone when both fall on the same side of coverage.
+            covered = {dated_value("interestIncomeTaxRate", day) is not None
+                       for day in (self.pay_date, self.account_credit_date)}
+            if len(covered) == 2:
+                raise fact_missing(*(key for key in ("interest_kind", "gross_interest_lei") if getattr(self, key) is None))
             return self
-        if self.mode == "broker_sale" and any(lot.lot_acquired_date > self.sale_date for lot in self.acquisition_lots or [self]):
+        # Lean blocks a sale before the first intermediary rate before it reads the lots.
+        if (self.mode == "broker_sale" and dated_value("intermediaryShortHoldingGainTaxRate", self.sale_date) is not None
+                and any(lot.lot_acquired_date > self.sale_date for lot in self.acquisition_lots or [self])):
             raise fact_conflict(
                 "Each lot must have been acquired on or before the sale date.",
                 "Fiecare lot trebuie să fie dobândit cel târziu la data vânzării.",
@@ -3156,16 +3179,18 @@ class CapGainsCryptoPensionsInput(FactInput):
             raise ValueError("A suspensive right must be a dismemberment.")
         if not self.is_suspensive_dismemberment:
             self.reject_fields("suspensive_recipient", "payer_keeps_accounts")
-        if self.mode == "real_estate":
+        # Lean blocks a transfer before the first art. 111 rate before it reads the other date.
+        if self.mode == "real_estate" and dated_value("propertyTransferLongHoldingTaxRate", self.transfer_date) is not None:
             if self.start_date > self.transfer_date:
                 raise ValueError("The transfer cannot precede acquisition or death.")
         if self.mode == "agriculture":
             self.reject_fields("has_severe_disability")
+            # Lean blocks a year before the first stored rate before it reads the days and the categories.
+            if dated_value("agricultureNormIncomeTaxRate", date(self.income_year, 1, 1)) is None:
+                return self
             if self.plant_for_own_livestock_fodder and not self.animal_count:
                 raise ValueError("Fodder for own livestock requires livestock.")
-            # Lean blocks a year before the first stored rate before it reads the days.
-            covered = dated_value("agricultureNormIncomeTaxRate", date(self.income_year, 1, 1)) is not None
-            if covered and self.tax_year_days != (366 if calendar.isleap(self.income_year) else 365):
+            if self.tax_year_days != (366 if calendar.isleap(self.income_year) else 365):
                 raise ValueError("tax_year_days must be the number of calendar days of the income year.")
             if self.disability_exempt_days > self.tax_year_days:
                 raise ValueError("The disability exempt days cannot exceed the days of the income year.")
