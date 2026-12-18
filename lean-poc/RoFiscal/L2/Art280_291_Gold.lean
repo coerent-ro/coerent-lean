@@ -2646,7 +2646,9 @@ theorem art280_291_kernel_regressions :
   decide +kernel
 
 /-- On a day before `2025-08-01` the rate comes from the item list in force then, never from the caller:
-    a standard supply of 1,000 lei net on 15 March 2025 bears 190 lei, a book 5%, a listed food 9%. -/
+    a standard supply of 1,000 lei net on 15 March 2025 bears 190 lei, a listed food that is not a dual-use
+    good 9%, a museum ticket 5%. A book is blocked on the missing wording of `HG nr. 1/2016` pct. 37 before
+    `2025-08-01`, and a high-sugar food on the cozonac dispute. -/
 theorem art291_earlier_item_list :
     (match evalArt291VatRateAndRegularization
         (.domesticAccrualArt291_4 .generalChargeableEventArt282_1 2025 3 15 none none none)

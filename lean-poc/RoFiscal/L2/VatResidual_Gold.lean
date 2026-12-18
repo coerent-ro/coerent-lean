@@ -1148,15 +1148,19 @@ def isReducedRate291 (d : Date) : RateItem291 → Bool
     alin. (2) lit. e) "produse utilizate pentru a completa sau înlocui alimentele", and bee feed under
     "hrana pentru albine", which the sugar exception also excludes. A high-sugar food with added sugar
     is blocked on `disputed 291108`: lit. e) pct. 3 keeps the `9%` rate for "cozonacul, biscuiții", and
-    the item does not say whether it is one of them. -/
+    the item does not say whether it is one of them. Where the answer turns on `HG nr. 1/2016` Titlul VII
+    pct. 37 or 38, whose wording before `HG nr. 602/2025` (in force `2025-08-01`) is not stored, the day is
+    blocked on the missing text, as in `Art280_291_Gold`: a listed food (the item does not say whether it
+    is a dual-use good), a publication that is not excluded, and a social home. -/
 private def earlierRateClass291 (d : Date) : RateItem291 → Verdict (Option Bool)
   | .standard => .value none
   | .food listed alcohol nc sugar baby _ total =>
       if !listed || alcohol || nc then .value none
       else if sugar && !decide (total < 10000) && !baby then .blocked (.disputed 291108)
-      else .value (some false)
+      else .blocked (.missing [.historicalText 291 100])
   | .listedChemical => .value (if d.year ≤ 2031 then some false else none)
-  | .publication excluded => .value (if excluded then none else some true)
+  | .publication excluded => if excluded then .value none else .blocked (.missing [.historicalText 291 100])
+  | .socialHomeForElderlyOrChildren => .blocked (.missing [.historicalText 291 100])
   | .culturalAdmission => .value (some true)
   | .listedFuel loose final decl =>
       .value (if d.year ≤ 2029 && (!loose || (final && decl)) then some true else none)
@@ -1834,11 +1838,13 @@ def isEligibleOutboundEuSme310_1 (supply : Day) (roSeat : Bool) (u : EuTurnoverY
     `og22EuSmeStartDay`, `OG nr. 22/2025` art. III alin. (6) lets a person whose EX code valid for Romania
     was communicated by 1 September 2025 apply it "în condițiile aplicabile persoanelor impozabile cu sediul
     activității economice în România": `Art. 310(1)` of that text, a turnover in Romania "inferioară
-    plafonului" of the day. The communication day itself is tested by `smeRegistrationEffective`. -/
+    plafonului" of the day, and `Art. 310(7)`, a previous calendar year that "nu depășește plafonul de
+    scutire prevăzut la alin. (1)". The communication day itself is tested by `smeRegistrationEffective`. -/
 def isEligibleInboundEuSme310_2 (supply : Day) (otherMemberSeat : Bool) (u : EuTurnoverYears)
     (priorRoBani currentRoBani : Nat) : Verdict Bool :=
   (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval supply).bind fun roCap =>
-    if supply < og22EuSmeStartDay then .value (otherMemberSeat && decide (currentRoBani < roCap))
+    if supply < og22EuSmeStartDay then
+      .value (otherMemberSeat && decide (priorRoBani ≤ roCap) && decide (currentRoBani < roCap))
     else (euSmeCeilingOn supply).map fun euCap =>
       otherMemberSeat && u.withinCeiling euCap && decide (priorRoBani ≤ roCap ∧ currentRoBani ≤ roCap)
 
@@ -2329,6 +2335,8 @@ theorem art310_2_inbound_ceilings_by_supply_day :
     isEligibleInboundEuSme310_2 (ymd 2027 3 1) true ⟨0, 0⟩ 39500001 0 = .value false ∧
     isEligibleInboundEuSme310_2 (ymd 2025 8 31) true ⟨20000000, 20000000⟩ 0 29999999 = .value true ∧
     isEligibleInboundEuSme310_2 (ymd 2025 8 31) true ⟨0, 0⟩ 0 30000000 = .value false ∧
+    isEligibleInboundEuSme310_2 (ymd 2025 8 31) true ⟨0, 0⟩ 30000000 0 = .value true ∧
+    isEligibleInboundEuSme310_2 (ymd 2025 8 31) true ⟨0, 0⟩ 40000000 0 = .value false ∧
     isEligibleInboundEuSme310_2 (ymd 2024 12 31) true ⟨0, 0⟩ 0 0 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     isEligibleOutboundEuSme310_1 (ymd 2025 8 31) true ⟨0, 0⟩ [(0, 1)] =
       .blocked (.missing [.historicalText 310 1, .transitionalAct 222025]) ∧
@@ -2502,11 +2510,16 @@ theorem hg_1_2016_ex64_to_103_oracles :
 theorem gold_audit_opus_bug1_and_minors_closed :
     -- BUG 1 + Minor 2: the item list in force until 2025-07-31, and invalid date blocked
     liveVatRate291 ⟨2025, 7, 31⟩ .standard = .value 19 ∧
-    liveVatRate291 ⟨2025, 7, 31⟩ (.food true false false false false false 0) = .value 9 ∧
-    liveVatRate291 ⟨2025, 7, 31⟩ (.food true false false false true false 0) = .value 9 ∧
+    liveVatRate291 ⟨2025, 7, 31⟩ (.food true false false false false false 0) =
+      .blocked (.missing [.historicalText 291 100]) ∧
+    liveVatRate291 ⟨2025, 7, 31⟩ (.food false false false false false false 0) = .value 19 ∧
     liveVatRate291 ⟨2025, 7, 31⟩ (.food true false false true false false 10000) =
       .blocked (.disputed 291108) ∧
-    liveVatRate291 ⟨2025, 3, 15⟩ (.publication false) = .value 5 ∧
+    liveVatRate291 ⟨2025, 3, 15⟩ (.publication false) = .blocked (.missing [.historicalText 291 100]) ∧
+    liveVatRate291 ⟨2025, 3, 15⟩ (.publication true) = .value 19 ∧
+    liveVatRate291 ⟨2025, 3, 15⟩ .socialHomeForElderlyOrChildren = .blocked (.missing [.historicalText 291 100]) ∧
+    liveVatRate291 ⟨2025, 3, 15⟩ .culturalAdmission = .value 5 ∧
+    liveVatRate291 ⟨2025, 3, 15⟩ .lodging = .value 9 ∧
     liveVatRate291 ⟨2025, 3, 15⟩ (.districtHeat true) = .value 5 ∧
     liveVatRate291 ⟨2025, 7, 31⟩ (.districtHeat true) = .value 19 ∧
     liveVatRate291 ⟨2025, 3, 15⟩ (.beeFeed 10001) = .value 9 ∧

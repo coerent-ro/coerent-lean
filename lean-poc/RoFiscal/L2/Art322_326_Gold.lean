@@ -6,6 +6,7 @@ import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Vat
+import RoFiscal.Parameters.ExchangeRates
 
 namespace RoFiscal.L2.Art322_326_Gold
 
@@ -188,14 +189,23 @@ def evalArt322VatFiscalPeriodAndDeclarations
   if let some blocker := yearOutsideCoverage assessedYear then
     .blocked blocker
   else
+    -- `HG pct. 103(2)`: the published rate of 31 December of the previous year decides. The rate the user
+    -- gives stands in only where the bank has not published one; without either, the schedule's blocker.
+    let published := RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate
+    let yearEnd : Day := ymd ((assessedYear : Int) - 1) 12 31
+    let rateOpt : Option Rat :=
+      match published.on yearEnd with
+      | .inForce ron4 _ => some ((ron4 : Rat) / 10000)
+      | _ => bnrRateDec31PriorYear
     -- An ICA under (2), (4) or (5) need not be taxable in Romania. Only (7) adds that test.
     let period (turnover : Rat) (months : Nat) (monthlyOverride : Option Bool) (icaId : Nat)
         (atRegistration annualDeclaration : Bool) (dereg : Option Bool)
         (priorActual : Option Rat) : Verdict Art322PeriodResult :=
-      let ceiling := bnrRateDec31PriorYear.map fun rate => ceilingEurArt322 * rate * months / 12
+      let ceiling := rateOpt.map fun rate => ceilingEurArt322 * rate * months / 12
       let within := ceiling.map fun limit => decide (turnover ≤ limit)
-      if bnrRateDec31PriorYear.any (· ≤ 0) then .blocked (.conflict 32202 32202)
-      else if monthlyOverride != some true && within.isNone then .blocked (.missing [.bnrFixingCloseFY])
+      if rateOpt.any (· ≤ 0) then .blocked (.conflict 32202 32202)
+      else if monthlyOverride != some true && within.isNone then
+        Core.Verdict.bind (published.eval yearEnd) fun _ => .blocked (.missing [.bnrFixingCloseFY])
       else if within == some true && monthlyOverride.isNone then .blocked (.disputed icaId)
       else
         let quarterly := within == some true && monthlyOverride == some false
@@ -1007,7 +1017,7 @@ theorem coverage_and_cash_ceiling_boundaries :
   decide +kernel
 
 /-- **R1 (`Art. 322(2)-(8)` & `CPF Art. 155(2)`)**:
-    - `322(2)` + `322(6)`: 400,000 lei turnover (< 100k EUR * 5 = 500k), no ICA, not deregistering -> quarterly, Jan 25 2026 Sun -> Jan 26 Mon!
+    - `322(2)` + `322(6)`: 400,000 lei turnover (< 100k EUR at the stored 5.0985 rate of 31 December 2025 = 509,850; the given 5 is not used), no ICA, not deregistering -> quarterly, Jan 25 2026 Sun -> Jan 26 Mon!
     - `322(6)` deregistration exception: requesting Art. 310 exemption waives Jan 25 filing!
     - `322(7)` + `(8)` Nov 2025 ICA (month 2 of Q4): distinct Oct-Nov 2-month period D300 due `2025-12-19` (`CPF 155(2)`!),
       monthly from Dec 2025 through end of 2026, 5-working-day notice due `2025-12-08` (Dec 1 National Day holiday!),
@@ -1016,7 +1026,7 @@ theorem art322_period_ica_switch_and_reversion_verified :
     (match evalArt322VatFiscalPeriodAndDeclarations 2026 (some 5)
         (.existingRegisteredAnnualArt322_2 ⟨400000, 0, 0, 0, 500000, 100000, 200000⟩ (some false) (some false)) with
      | .value r =>
-         r.frequency == .quarterly && r.relevantTurnoverLei == 400000 && r.applicableCeilingLei == some 500000 &&
+         r.frequency == .quarterly && r.relevantTurnoverLei == 400000 && r.applicableCeilingLei == some 509850 &&
          r.jan25DeclarationRequired == true && r.jan25EffectiveDeadlineDay == some (ymd 2026 1 26)
      | _ => false) = true ∧
     (match evalArt322VatFiscalPeriodAndDeclarations 2026 (some 5)
