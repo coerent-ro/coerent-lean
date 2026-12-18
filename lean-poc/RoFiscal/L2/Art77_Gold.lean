@@ -77,7 +77,6 @@ was last amended in 2018 before `Art. 77(10)` existed. Accordingly, whenever a t
 turning-18 birthday month is dispositive, Lean explicitly surfaces `.blocked (.disputed scopeIdArt77_10BirthdayMonth)`.
 -/
 
-private def scopeIdArt77Pre2023 : Nat := 77002023
 private def scopeIdArt77InvalidMonth : Nat := 77000012
 private def scopeIdArt77InvalidMinWage : Nat := 77030001
 private def scopeIdArt77InvalidSupportInterval : Nat := 77080001
@@ -420,8 +419,8 @@ private def selectLowestMinWageBani (ws : List Nat) : Verdict Nat :=
         | some lo => .value lo
 
 private def validatePayrollMonth (year month : Nat) : Verdict (Day × Day) :=
-  if year < 2023 then
-    .blocked (.outOfScope scopeIdArt77Pre2023)
+  if year < 2025 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
   else if month < 1 || 12 < month then
     .blocked (.outOfScope scopeIdArt77InvalidMonth)
   else
@@ -1024,8 +1023,8 @@ def evalArt77DependantEligibility (inp : Art77DependantCheckInput) : Verdict Art
 /-- Public catalog rule: determine fiscal-year support months and round partial support periods
     to whole months in the taxpayer's favor under `Art. 77(8)`. -/
 def evalArt77SupportPeriod (inp : Art77SupportPeriodInput) : Verdict Art77SupportPeriodOutcome :=
-  if inp.fiscalYear < 2023 then
-    .blocked (.outOfScope scopeIdArt77Pre2023)
+  if inp.fiscalYear < 2025 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
   else
     Core.Verdict.bind (validateSupportIntervals inp.intervals) fun _ =>
       let yInt : Int := (inp.fiscalYear : Int)

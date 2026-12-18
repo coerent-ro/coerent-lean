@@ -769,7 +769,9 @@ def evalArt278_1EuThresholdAndArt279CalafatVidinOverride (f : Art278_1And279Fact
       else if (roOpt == some false && (optOpt == some true || yrOpt.isSome)) ||
               (roOpt == some true && foreignOpt == some true) then
         .blocked (.conflict 278104 278104)
-      else if yrOpt.any (· < 2021) || supplyOpt.any (· < ymd 2021 7 1) then
+      else if supplyOpt.any (· < ymd 2025 1 1) then
+        .blocked (.beforeCoverage (ymd 2025 1 1))
+      else if yrOpt.any (· < 2021) then
         .blocked (.outOfScope 278101)
       else if yrOpt.any (fun y => supplyOpt.any (fun d =>
           d < ymd y 1 1 || (optOpt == some false && d < ymd (y + 2) 1 1))) then

@@ -86,7 +86,6 @@ theorem art99_134_citations_match_corpus :
 private def scopeIdArt113InvalidMonth : Nat := 1130001
 private def scopeIdArt115TimberZeroMembers : Nat := 1150001
 private def scopeIdArt117SourceIdentifiedOrNoAudit : Nat := 1170001
-private def scopeIdArt121Pre2021 : Nat := 1210001
 private def scopeIdArt121BonusOver10Pct : Nat := 1210002
 private def scopeIdArt123s1NotSalaryTax : Nat := 1231001
 private def scopeIdArt123s1BadMonthOrPeriod : Nat := 1231002
@@ -779,7 +778,6 @@ def evalArt121_124BonificatieCoOwnershipAndFinalization (inp : Art121_124Input) 
   let equal := basis == some .nonRentalSharesUnknown || basis == some .rentalJointUndivided
   let share := inp.knownCoOwnerShareBps
   if !active121 && !active124 then .blocked (.missing [.transitionalAct 1211240])
-  else if active121 && inp.incomeYear.any (· < 2021) then .blocked (.outOfScope scopeIdArt121Pre2021)
   else if active121 && (bonus.any (· > 1000) || inp.enactedBudgetLawBonusPct.any (fun pct =>
       bonus != some (pct * 100))) then
     .blocked (.conflict scopeIdArt121BonusOver10Pct 12101)
