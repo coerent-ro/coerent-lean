@@ -382,9 +382,9 @@ deriving DecidableEq, Repr
     (`223(1)(l)`); exclude international transport & ancillary services (`223(1)(k)`); classify fiduciary
     administration income by nature assigning settlor duties to the fiduciary (`223(3)`); and route
     foreign-payer Romanian artist/athlete income to Title II/IV self-assessment (`223(4)`). -/
-def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Art223RoutingResult :=
+def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art223RoutingResult :=
   let mk (st : Art223RoutingStatus) (reg : Art223TaxRegime) (obl : Art223ObligatedParty)
-      (roSrc : Option Bool := none) (liqG liqT penEx : Option Nat := none) : Art223RoutingResult := {
+      (roSrc : Option Bool := none) (liqG liqT penEx : Option Nat := none) : Verdict Art223RoutingResult := .value {
     status := st
     taxRegime := reg
     obligatedParty := obl
@@ -499,9 +499,11 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Art223Routi
         -- Art. 84^1(4) tenant, Art. 111 notary, Art. 97(8^1) broker or the taxpayer, according to the transaction.
         mk .routedTitleIV .titleIVIndividualIncomeTax .perTitleIVCollectionChannel (some true)
   | .exclIndividualCeiAccountArt223_2_g incomeDay =>
-      -- Legea nr. 202/2026 art. I pct. 18 adds "din conturile de economii și de investiții CEI" to
+      -- Legea nr. 202/2026 art. 19 pct. 18 adds "din conturile de economii și de investiții CEI" to
       -- art. 223 alin. (2) lit. g); its art. 20 applies it to income realized from 1 January 2027.
-      if f.beneficiary != .individual then
+      -- No dated text before 2025 is stored, so an earlier income day is before coverage for every beneficiary.
+      if incomeDay < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
+      else if f.beneficiary != .individual then
         mk .incompatibleBeneficiaryForScenario .unresolved .unresolved
       else if incomeDay < legea202_2026_effDay then
         mk .ceiAccountsNotYetInForce .unresolved .unresolved
@@ -535,18 +537,25 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Art223Routi
       | some .titleIVIndividualNature =>
           mk .routedFiduciaryByNatureArt223_3 .titleIVIndividualIncomeTax .fiduciaryForNonresidentSettlorArt223_3 (some true)
 
-/-- `Art. 223(2)(g)` as amended by `Legea nr. 202/2026` (art. I pct. 18, applied by art. 20 from 1 January 2027):
-    income of a nonresident individual from a CEI account goes to Title IV; before that day no CEI account exists. -/
+/-- `Art. 223(2)(g)` as amended by `Legea nr. 202/2026` (art. 19 pct. 18, applied by art. 20 from 1 January 2027):
+    income of a nonresident individual from a CEI account goes to Title IV; before that day no CEI account exists.
+    An income day before 2025 is before coverage, whoever the beneficiary. -/
 theorem art223_2_g_cei_account_income :
     let f : Art223RoutingFacts := ⟨.exclIndividualCeiAccountArt223_2_g (ymd 2027 1 1), .individual,
       none, none, none, none, none, none, none, none, none, none, none, none, none⟩
-    (evalArt223SourceRoutingAndLiquidation f).status = .routedTitleIV ∧
-    (evalArt223SourceRoutingAndLiquidation f).taxRegime = .titleIVIndividualIncomeTax ∧
-    (evalArt223SourceRoutingAndLiquidation
-      { f with scenario := .exclIndividualCeiAccountArt223_2_g (ymd 2026 12 31) }).status =
-      .ceiAccountsNotYetInForce ∧
-    (evalArt223SourceRoutingAndLiquidation { f with beneficiary := .legalPerson }).status =
-      .incompatibleBeneficiaryForScenario := by
+    Core.Verdict.map (·.status) (evalArt223SourceRoutingAndLiquidation f) = .value .routedTitleIV ∧
+    Core.Verdict.map (·.taxRegime) (evalArt223SourceRoutingAndLiquidation f) = .value .titleIVIndividualIncomeTax ∧
+    Core.Verdict.map (·.status) (evalArt223SourceRoutingAndLiquidation
+      { f with scenario := .exclIndividualCeiAccountArt223_2_g (ymd 2026 12 31) }) =
+      .value .ceiAccountsNotYetInForce ∧
+    Core.Verdict.map (·.status) (evalArt223SourceRoutingAndLiquidation { f with beneficiary := .legalPerson }) =
+      .value .incompatibleBeneficiaryForScenario ∧
+    evalArt223SourceRoutingAndLiquidation
+      { f with scenario := .exclIndividualCeiAccountArt223_2_g (ymd 2024 12 31) } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt223SourceRoutingAndLiquidation
+      { f with scenario := .exclIndividualCeiAccountArt223_2_g (ymd 2024 12 31), beneficiary := .legalPerson } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-!
@@ -1454,11 +1463,11 @@ theorem art223_230_core_examples :
     -- 9. Art. 230(3) & (5): broker sale Nov 2026, gain 50,000 lei, held 200 days (< 365 -> 6% = 3,000 lei), no DTT cert, 184 days in RO -> arrival questionnaire=true, D100 2026-12-21, Feb stmt 2027-03-01!
     let e230Brk := evalArt230BrokerResidenceAndTemplates
       ⟨2026, 11, false, some false, 15000000, 10000000, 200, 184, .individualArrivalDepartureQuestionnaireArt230_7⟩
-    eLiq.liquidationGrossExcessBani = some 8000000 ∧
-    eLiq.liquidationTaxableExcessOverFiscalValueBani = some 7000000 ∧
-    eFid.obligatedParty = .fiduciaryForNonresidentSettlorArt223_3 ∧
-    eArt4.status = .routedForeignPayerArtistOrAthleteArt223_4 ∧
-    eArt4.taxRegime = .titleIVIndividualIncomeTax ∧
+    Core.Verdict.map (·.liquidationGrossExcessBani) eLiq = .value (some 8000000) ∧
+    Core.Verdict.map (·.liquidationTaxableExcessOverFiscalValueBani) eLiq = .value (some 7000000) ∧
+    Core.Verdict.map (·.obligatedParty) eFid = .value .fiduciaryForNonresidentSettlorArt223_3 ∧
+    Core.Verdict.map (·.status) eArt4 = .value .routedForeignPayerArtistOrAthleteArt223_4 ∧
+    Core.Verdict.map (·.taxRegime) eArt4 = .value .titleIVIndividualIncomeTax ∧
     eGrossUp.grossBaseCurrencyExactMinor = some (1000000 : Rat) ∧
     eGrossUp.whtRonExactBani = some (500000 : Rat) ∧
     eGrossUp.isFinalTaxArt224_9 = some true ∧
@@ -1578,17 +1587,20 @@ theorem missing_evidence_is_never_resolved_by_default :
       validCertPresentedAtPayment := false, electsNetRegularizationTitleII := false }).status =
       .domesticArt224RateTreatyStateWithoutTimelyCertificate ∧
     -- Art. 223(1)(o), (2)(d), (2)(e), (2)(i).
-    (evalArt223SourceRoutingAndLiquidation liquidation).isRomanianSourceTaxable = some false ∧
-    (evalArt223SourceRoutingAndLiquidation { liquidation with isReturnOfCapitalContribution := none }).status =
-      .needsReturnOfContributionCheck ∧
-    (evalArt223SourceRoutingAndLiquidation { liquidation with
-      scenario := .exclIndividualDirectorRoArt223_2_e, beneficiary := .individual }).obligatedParty =
-      .romanianPayerOrPeWithholding ∧
-    (evalArt223SourceRoutingAndLiquidation { liquidation with
+    Core.Verdict.map (·.isRomanianSourceTaxable) (evalArt223SourceRoutingAndLiquidation liquidation) =
+      .value (some false) ∧
+    Core.Verdict.map (·.status)
+      (evalArt223SourceRoutingAndLiquidation { liquidation with isReturnOfCapitalContribution := none }) =
+      .value .needsReturnOfContributionCheck ∧
+    Core.Verdict.map (·.obligatedParty) (evalArt223SourceRoutingAndLiquidation { liquidation with
+      scenario := .exclIndividualDirectorRoArt223_2_e, beneficiary := .individual }) =
+      .value .romanianPayerOrPeWithholding ∧
+    Core.Verdict.map (·.obligatedParty) (evalArt223SourceRoutingAndLiquidation { liquidation with
       scenario := .exclIndividualEmploymentRoArt223_2_d, beneficiary := .individual,
-      payerIsRomanianResident := some false }).obligatedParty = .nonresidentTaxpayerSelfAssessment ∧
-    (evalArt223SourceRoutingAndLiquidation { liquidation with scenario := .exclGamblingRoArt223_2_i }).status =
-      .incompatibleBeneficiaryForScenario := by
+      payerIsRomanianResident := some false }) = .value .nonresidentTaxpayerSelfAssessment ∧
+    Core.Verdict.map (·.status)
+      (evalArt223SourceRoutingAndLiquidation { liquidation with scenario := .exclGamblingRoArt223_2_i }) =
+      .value .incompatibleBeneficiaryForScenario := by
   decide +kernel
 
 end RoFiscal.L2.Art223_230_Gold

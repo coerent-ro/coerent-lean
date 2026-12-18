@@ -504,22 +504,16 @@ def separateArt319DeliveryRequired (rel : EFacturaRelationship) (issued : Day)
       (decide (issued < eFacturaLegea88EffDay) || buyerRegistry != .optional)
   | _ => false
 
-/-- Why an anchor before `2026-01-01` has no e-Factura deadline: before `2025-01-01` it is before coverage; in 2025
-    the stored `OUG 120/2021` art. 10(7) text is the post-`OUG 89/2025` wording only. -/
-def eFacturaDeadlineTextBlocker (anchor : Day) : Blocker :=
-  if anchor < ymd 2025 1 1 then .beforeCoverage (ymd 2025 1 1) else .missing [.historicalText 10 7]
-
 /-- Authoritative RO e-Factura transmission deadline (`OUG 120/2021` Art. 10(7) & Art. 10^1(2^1), resolving Div 1):
-    - `min(issued, latestLegalIssue) < 2025-01-01`: answers `beforeCoverage 2025-01-01`.
-    - `min(issued, latestLegalIssue) < 2026-01-01`: blocks on `.missing [.historicalText 10 7]` (only the
-      post-`OUG 89/2025` 5-working-day text is pinned in the corpus; no unpinned pre-2026 calendar deadlines).
+    - `min(issued, latestLegalIssue) < 2026-01-01`: answers `beforeCoverage 2026-01-01`. The only stored wording of
+      art. 10(7) is the one `OUG 89/2025` art. X pct. 2 gives it, in force from 1 January 2026 (art. XIV alin. (1)).
     - `2026-01-01 ≤ min(issued, latestLegalIssue)` (`OUG 89/2025`): 5 Romanian working days from
       `min(issued, latestLegalIssue)` over `CPFBridge` 2025-2032 holidays (blocking whenever `issued` or
       the computed deadline falls outside 2025-2032). -/
 def evalEFacturaDeadline (issued latestLegalIssue : Day) : Verdict Day :=
   let anchor := min issued latestLegalIssue
   if anchor < eFacturaOug89EffDay then
-    .blocked (eFacturaDeadlineTextBlocker anchor)
+    .blocked (.beforeCoverage eFacturaOug89EffDay)
   else if holidayTableMaxDay < issued then
     .blocked (.missing [.historicalText 139 1])
   else
@@ -528,7 +522,7 @@ def evalEFacturaDeadline (issued latestLegalIssue : Day) : Verdict Day :=
 /-- Transmission period for invoices whose anchor falls in `anchorYear`, without claiming a particular invoice is in
     scope: 5 working days from `2026-01-01` (`OUG 89/2025`) on; an earlier year blocks as `evalEFacturaDeadline` does. -/
 def eFacturaTransmissionPeriod (anchorYear : Nat) : Verdict Nat :=
-  if ymd anchorYear 1 1 < eFacturaOug89EffDay then .blocked (eFacturaDeadlineTextBlocker (ymd anchorYear 1 1))
+  if ymd anchorYear 1 1 < eFacturaOug89EffDay then .blocked (.beforeCoverage eFacturaOug89EffDay)
   else .value eFacturaWorkingDaysDeadline
 
 /-- Mandatory RO e-Factura transmission deadline for a full invoice input (`none` for exempt/elective/B2G). -/
@@ -1004,11 +998,11 @@ deriving DecidableEq, Repr
       (`alin. (5)`/`(8)` 12-month window for the 2nd offence only; `alin. (6)`/`(7)` unlimited for 3rd/4th+;
       blocking `.outOfScope 131` on unsorted or future register chronology). -/
 def evalETransportSanction (inp : ETransportSanctionInput) : Verdict ETransportSanctionResult :=
-  if !eTransportRoleCompatible inp.offense inp.offender then
+  if inp.offenseDay < ymd 2025 1 1 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if !eTransportRoleCompatible inp.offense inp.offender then
     -- K3 (`OUG 41/2022` Art. 13^1(1)(a),(d),(2),(4)): reject incompatible (offenderRole, offense) pairing!
     .blocked (.conflict 1311 1314)
-  else if inp.offenseDay < ymd 2025 1 1 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
   else if inp.constitutesCrime then
     .value { sanctionSuspended := false, fineRangeLei := { minLei := 0, maxLei := 0 },
              confiscationPct := 0, confiscationExactBani := 0 }
@@ -1544,14 +1538,13 @@ theorem eFactura_2026_working_days_ge_calendar_days (issued cap res : Day)
         exact addWorkingDays_ge eFacturaWorkingDaysDeadline (min issued cap) roHolidays2025_2032
 
 /-- Universal pre-2026 RO e-Factura provenance guard (`OUG 120/2021` Art. 10(7), closing M2):
-    any anchor in 2025, before `2026-01-01` (`OUG 89/2025` effective date), blocks on
-    `.missing [.historicalText 10 7]` (only the post-`OUG 89/2025` 5-working-day text is pinned). -/
+    any anchor before `2026-01-01` (`OUG 89/2025` effective date) answers `beforeCoverage 2026-01-01`,
+    the first day the only stored wording governs. -/
 theorem eFactura_pre2026_deadline_blocked (issued cap : Day)
-    (hcov : ymd 2025 1 1 ≤ min issued cap) (hpre : min issued cap < eFacturaOug89EffDay) :
-    evalEFacturaDeadline issued cap = .blocked (.missing [.historicalText 10 7]) := by
-  have hcov' : ¬ min issued cap < ymd 2025 1 1 := Int.not_lt.mpr hcov
-  unfold evalEFacturaDeadline eFacturaDeadlineTextBlocker
-  simp [hpre, hcov']
+    (hpre : min issued cap < eFacturaOug89EffDay) :
+    evalEFacturaDeadline issued cap = .blocked (.beforeCoverage eFacturaOug89EffDay) := by
+  unfold evalEFacturaDeadline
+  simp [hpre]
 
 /-- Universal RO e-Factura guard: `Art. 6` classified contracts are ALWAYS `.outside`. -/
 theorem eFactura_classified_always_outside (i : EFacturaInvoiceInput)
@@ -1930,8 +1923,8 @@ private def baseInvoice (rel : EFacturaRelationship) (d : Day) : EFacturaInvoice
     caller flag (`M1`), `2026-06-01` elective, `Art. 10(1^1)` always mandatory). -/
 theorem gold_regressions_div01_div02 :
     -- Div 1: deadlines & guards
-    evalEFacturaDeadline (ymd 2024 6 20) (ymd 2024 6 20) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalEFacturaDeadline (ymd 2025 12 31) (ymd 2026 1 15) = .blocked (.missing [.historicalText 10 7]) ∧
+    evalEFacturaDeadline (ymd 2024 6 20) (ymd 2024 6 20) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalEFacturaDeadline (ymd 2025 12 31) (ymd 2026 1 15) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalEFacturaDeadline (ymd 2026 1 5) (ymd 2026 1 1) = .value (ymd 2026 1 13) ∧
     evalEFacturaDeadline (ymd 2026 4 6) (ymd 2026 4 15) = .value (ymd 2026 4 15) ∧
     evalEFacturaDeadline (ymd 2032 12 28) (ymd 2032 12 31) = .blocked (.missing [.historicalText 139 1]) ∧
@@ -2210,9 +2203,9 @@ theorem gold_audit_opus_B1_B2_M1_M2_closed :
     evalEFacturaScope { baseInvoice .b2bEstablished (ymd 2026 6 1) with
       supplierId := .cnp, seller := { ordinaryParty with registry := .optional } } = .elected ∧
     -- M2 (OUG 120/2021 Art. 10(7) pre-2026 unpinned deadline blocked; no Saturday 2025-03-08):
-    evalEFacturaDeadline (ymd 2025 3 3) (ymd 2025 3 3) = .blocked (.missing [.historicalText 10 7]) ∧
-    evalEFacturaDeadline (ymd 2025 12 31) (ymd 2026 1 15) = .blocked (.missing [.historicalText 10 7]) ∧
-    evalEFacturaDeadline (ymd 2026 1 5) (ymd 2025 12 31) = .blocked (.missing [.historicalText 10 7]) ∧
+    evalEFacturaDeadline (ymd 2025 3 3) (ymd 2025 3 3) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalEFacturaDeadline (ymd 2025 12 31) (ymd 2026 1 15) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    evalEFacturaDeadline (ymd 2026 1 5) (ymd 2025 12 31) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalEFacturaDeadline (ymd 2026 1 1) (ymd 2026 1 1) = .value (ymd 2026 1 13) ∧
     evalEFacturaDeadline (ymd 2026 4 8) (ymd 2026 4 15) = .value (ymd 2026 4 17) := by
   decide +kernel
@@ -2296,6 +2289,8 @@ theorem gold_audit_tier2_fgik_K1_to_K4_closed :
     -- K3 assertions:
     evalETransportSanction (tr .nonDeclarationArt9 .driver) = .blocked (.conflict 1311 1314) ∧
     evalETransportSanction (tr .driverDocumentsArt10_1 .legalPerson) = .blocked (.conflict 1311 1314) ∧
+    evalETransportSanction { tr .nonDeclarationArt9 .driver with offenseDay := ymd 2024 11 20 } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalETransportSanction (tr .nonDeclarationArt9 .naturalPerson) = .value ⟨false, ⟨10000, 50000⟩, 0, 0⟩ ∧
     evalETransportSanction (tr .driverDocumentsArt10_1 .driver) = .value ⟨false, ⟨5000, 10000⟩, 0, 0⟩ ∧
     -- K4 assertions:

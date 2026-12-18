@@ -53,7 +53,6 @@ def byOmae2412Sha256 : Nat := 0xad56fc50979c051fdeee7c04ddf7b96fc107f3650ea99238
 
 /-- Exact basis-point rate constants (`100 bps = 1%`, `10000 bps = 100%`). -/
 def bps0    : Nat := 0
-def bps800  : Nat := 800    -- 8% (2024 dividends)
 def bps1000 : Nat := 1000   -- 10% (2025 dividends; Art. 224(4)(c^1) EU/DTT individual)
 def bps1600 : Nat := 1600   -- 16% (2026 dividends; Art. 224(4)(d) standard WHT)
 def bps5000 : Nat := 5000   -- 50% (Art. 224(4)(c) non-EOI artificial anti-haven)
@@ -4070,34 +4069,10 @@ def DttIncomeCategory.toTitleVIKind : DttIncomeCategory → TitleVI_Gold.IncomeK
   | .royalties => .royaltiesResident
   | .commissions => .commissionsResident
 
-/-- Exact domestic dividend WHT rate in basis points (`800` / `1000` / `1600`), matching `TitleVI_Gold.dividendDomesticRate`. -/
+/-- Exact domestic dividend WHT rate in basis points (`800` / `1000` / `1600`), the rate of
+    `TitleVI_Gold.dividendDomesticRate` times 10,000. -/
 def dividendDomesticBps (dt : TitleVI_Gold.DividendTiming) : Verdict Nat :=
-  if dt.distributionDay < ymd 2025 1 1 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
-  else if dt.isInterimDistribution then
-    match dt.interimFYStartYear with
-    | none => .blocked (.missing [TitleVI_Gold.fkDividendTransitionalRule])
-    | some y =>
-        if y < 2024 then .blocked (.outOfScope 22401)
-        else if y == 2024 then .value bps800
-        else if y == 2025 then .value bps1000
-        else .value bps1600
-  else
-    let d2026 := ymd 2026 1 1
-    if !dt.payerFY.isModified then
-      if dt.distributionDay < d2026 then .value bps1000
-      else .value bps1600
-    else
-      if dt.payerFY.startYear ≥ 2026 then
-        .value bps1600
-      else
-        match dt.firstDayOfModifiedFYStarting2026 with
-        | some cutoff =>
-            if dt.distributionDay < cutoff then .value bps1000
-            else .value bps1600
-        | none =>
-            if dt.distributionDay < d2026 then .value bps1000
-            else .blocked (.missing [TitleVI_Gold.fkDividendTransitionalRule])
+  (TitleVI_Gold.dividendDomesticRate dt).map fun r => (r * 10000).floor.toNat
 
 /-- Exact kernel proof that `dividendDomesticBps` matches `TitleVI_Gold.dividendDomesticRate` on EVERY input. -/
 theorem dividendDomesticBps_equiv_TitleVI_Gold (dt : TitleVI_Gold.DividendTiming) :
@@ -4105,41 +4080,21 @@ theorem dividendDomesticBps_equiv_TitleVI_Gold (dt : TitleVI_Gold.DividendTiming
     | .value bps, .value r => bpsToRat bps = r
     | .blocked b1, .blocked b2 => b1 = b2
     | _, _ => False := by
-  unfold dividendDomesticBps TitleVI_Gold.dividendDomesticRate
-  by_cases hcov : dt.distributionDay < ymd 2025 1 1
-  · simp [hcov]
-  simp only [hcov, ↓reduceIte]
-  by_cases hi : dt.isInterimDistribution = true
-  · simp only [hi, ↓reduceIte]
-    cases hiy : dt.interimFYStartYear with
-    | none => rfl
-    | some y =>
-        by_cases h1 : y < 2024
-        · simp [h1]
-        · by_cases h2 : y == 2024
-          · simp [h1, h2]; decide +kernel
-          · by_cases h3 : y == 2025
-            · simp [h1, h2, h3]; decide +kernel
-            · simp [h1, h2, h3]; decide +kernel
-  · simp only [hi, Bool.false_eq_true, ↓reduceIte]
-    by_cases hmod : (!dt.payerFY.isModified) = true
-    · simp only [hmod, ↓reduceIte]
-      by_cases h26 : dt.distributionDay < ymd 2026 1 1
-      · simp [h26]; decide +kernel
-      · simp [h26]; decide +kernel
-    · simp only [hmod, Bool.false_eq_true, ↓reduceIte]
-      by_cases hsy : dt.payerFY.startYear ≥ 2026
-      · simp [hsy]; decide +kernel
-      · simp only [hsy, ↓reduceIte]
-        cases hcut : dt.firstDayOfModifiedFYStarting2026 with
-        | some cutoff =>
-            by_cases hdc : dt.distributionDay < cutoff
-            · simp [hdc]; decide +kernel
-            · simp [hdc]; decide +kernel
-        | none =>
-            by_cases h26 : dt.distributionDay < ymd 2026 1 1
-            · simp [h26]; decide +kernel
-            · simp [h26]
+  unfold dividendDomesticBps
+  cases h : TitleVI_Gold.dividendDomesticRate dt with
+  | value r =>
+      rcases TitleVI_Gold.dividendDomesticRate_value dt r h with rfl | rfl | rfl <;>
+        (show bpsToRat _ = _; decide +kernel)
+  | blocked b => rfl
+  | ask q yes no =>
+      exfalso
+      unfold TitleVI_Gold.dividendDomesticRate at h
+      dsimp only at h
+      repeat' split at h
+      all_goals first
+        | cases h
+        | (rw [TitleVI_Gold.nonresidentDividendRateOn_eq] at h; repeat' split at h
+           all_goals cases h)
 
 /-- Whether bilateral or MLI principal-purpose / treaty-avoidance anti-abuse testing applies to
     `cat` under `e` on `payDay` (V2 B4 & D6, V3 B2):

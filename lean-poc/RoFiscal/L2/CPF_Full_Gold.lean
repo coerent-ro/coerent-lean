@@ -299,14 +299,18 @@ def addMonthsClamped (c : CivilDate) (k : Int) : Day :=
 def cpcFreeDaysDeadline (commDay : Day) (freeDays : Nat) (holidays : List Day) : Day :=
   nextWorkingDay (commDay + (freeDays : Int) + 1) holidays
 
-/-- Holiday-table-guarded `Verdict` variant of `cpcFreeDaysDeadline` (`[2025-01-01, 2032-12-31]`). -/
+/-- Holiday-table-guarded `Verdict` variant of `cpcFreeDaysDeadline` (`[2025-01-01, 2032-12-31]`). The period runs
+    from the communication day, so a communication before `2025-01-01` answers `beforeCoverage 2025-01-01` even when
+    the deadline falls later. -/
 def cpcFreeDaysDeadlineVerdict (commDay : Day) (freeDays : Nat) : Verdict Day :=
-  nextWorkingDayVerdict (commDay + (freeDays : Int) + 1)
+  if commDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else nextWorkingDayVerdict (commDay + (freeDays : Int) + 1)
 
 /-- Holiday-table-guarded `Verdict` month-based deadline (`CPC Art. 181(1) pct. 3 & (2)`),
     rejecting invalid civil dates explicitly with `blockerInvalidCivilDate`. -/
 def cpcMonthsDeadlineVerdict (comm : CivilDate) (months : Nat) : Verdict Day :=
   if !comm.isValid then .blocked blockerInvalidCivilDate
+  else if comm.toDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else nextWorkingDayVerdict (addMonthsClamped comm (months : Int))
 
 /-- `CPF Art. 205(1)-(2)` calendar-day deadline (special rule for Title VII Ch. IV & IV^1 rescheduling):
@@ -314,9 +318,11 @@ def cpcMonthsDeadlineVerdict (comm : CivilDate) (months : Nat) : Verdict Day :=
 def cpfArt205CalendarDeadline (startDay : Day) (days : Nat) (holidays : List Day) : Day :=
   nextWorkingDay (startDay + (days : Int)) holidays
 
-/-- Holiday-table-guarded `Verdict` variant of `cpfArt205CalendarDeadline`. -/
+/-- Holiday-table-guarded `Verdict` variant of `cpfArt205CalendarDeadline`. A start day before `2025-01-01` answers
+    `beforeCoverage 2025-01-01` even when the deadline falls later. -/
 def cpfArt205CalendarDeadlineVerdict (startDay : Day) (days : Nat) : Verdict Day :=
-  nextWorkingDayVerdict (startDay + (days : Int))
+  if startDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else nextWorkingDayVerdict (startDay + (days : Int))
 
 /-- Structurally terminating working-day stepper: advances `workingDays` working days strictly after `d`. -/
 def addWorkingDays (d : Day) (workingDays : Nat) (holidays : List Day) : Day :=
@@ -4131,5 +4137,14 @@ theorem gold_audit_astra63_U01_to_U07_closed :
   dsimp only
   repeat' apply And.intro
   all_goals decide +kernel
+
+/-- Art. 276(5) measures the oral-hearing period "de la data înregistrării contestației": a registration on
+    15 December 2024 is before coverage although its deadline would fall in 2025. -/
+theorem deadline_governed_by_its_starting_event :
+    appealOralHearingDeadlineVerdict (ymd 2024 12 15) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    appealOralHearingDeadlineVerdict (ymd 2025 1 2) = .value (ymd 2025 2 3) ∧
+    cpfArt205CalendarDeadlineVerdict (ymd 2024 12 20) 30 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    cpcMonthsDeadlineVerdict ⟨2024, 12, 15⟩ 1 = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
 
 end RoFiscal.L2.CPF_Full_Gold
