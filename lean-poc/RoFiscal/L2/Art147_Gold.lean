@@ -459,13 +459,6 @@ structure Art147RectifyingResult where
   adjustedDueDay : Option Day
 deriving DecidableEq, Repr
 
-/-- A rectifying return follows the rules of its affected month. An affected month that starts before the
-    first stored CAS rate of `Art. 138 lit. a)` is answered with `beforeCoverage` and that rate's first day. -/
-def evalAffectedMonthsCovered (periods : List Art147AffectedPeriod) : Verdict Unit :=
-  periods.foldl (fun covered p =>
-    Core.Verdict.bind covered fun _ =>
-      Core.Verdict.map (fun _ => ()) (evalArt146CasRate p.refYear p.refMonth)) (.value ())
-
 /-- Deduplicate `(refYear, refMonth)` affected periods so multiple items in the same month produce
     exactly one rectifying D112 return for that month. -/
 private def dedupAffectedPeriods : List Art147AffectedPeriod → List Art147AffectedPeriod
@@ -477,8 +470,10 @@ private def dedupAffectedPeriods : List Art147AffectedPeriod → List Art147Affe
 
 /-- Art. 147(3), (3^1), (3^2): Determine rectifying D112 filing obligations (one rectifying declaration
     per distinct affected month), enforcing Art. 40 OUG 158/2005 for `(11)` and the 25th-of-following-month
-    deadline (payment vs enforceability). A trigger month or an affected month before the first stored CAS
-    rate of `Art. 138 lit. a)` is answered with `beforeCoverage`. -/
+    deadline (payment vs enforceability). A trigger month before the first stored CAS rate of
+    `Art. 138 lit. a)` is answered with `beforeCoverage`. The duty and its term follow the trigger month, and
+    `Art. 147(3^1)` covers sums "acordate pentru perioade anterioare", so an earlier affected month is
+    answered from the text in force in the trigger month. -/
 def evalArt147RectifyingReturns (f : Art147RectifyingFacts) : Verdict Art147RectifyingResult :=
   let noRes (st : Art147RectifyingStatus) (notApp : Bool := false) : Art147RectifyingResult := {
     status := st
@@ -531,7 +526,6 @@ def evalArt147RectifyingReturns (f : Art147RectifyingFacts) : Verdict Art147Rect
                   if !periodsOk then
                     .value (noRes .invalidFutureReferencePeriod)
                   else
-                    Core.Verdict.bind (evalAffectedMonthsCovered f.affectedPeriods) fun _ =>
                     .value <|
                     let distinct := dedupAffectedPeriods f.affectedPeriods
                     let adj := adjustedDue25 dueY dueM
@@ -1370,8 +1364,8 @@ theorem art147_19_missing_count_at_most_six (f : Art147ComplianceFacts) (c1 c2 :
 /-- The month before and the first month of the stored CAS rate.
     - The D112 duty for third-party employment income of December 2024 is before coverage. For January 2025
       the third-party income extension of `Art. 147(1^1)` applies.
-    - A rectifying return triggered in November 2025 for December 2024 is before coverage, and so is a
-      trigger of December 2024. For January 2025 it is due by 19 December 2025.
+    - A rectifying return triggered in December 2024 is before coverage. Triggered in November 2025 it is
+      due by 19 December 2025, for January 2025 and for December 2024 alike.
     - The quarterly regime of a tax year 2024 month is before coverage. A May 2025 startup files 2 returns.
     - A mid-quarter event of November 2024 is before coverage. For February 2025 it counts 1 earlier and
       1 accelerated return. -/
@@ -1388,7 +1382,8 @@ theorem art147_first_covered_month :
       ⟨true, .cessationOfInsuredStatus, year, month, .month1FullQuarter, true, false⟩
     duty 2024 12 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (duty 2025 1).map (·.thirdPartyIncomeExtensionApplied) = .value .yes ∧
-    rectifying 2025 11 2024 12 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (rectifying 2025 11 2024 12).map (fun r => (r.status, r.adjustedDueDay)) =
+      .value (.determined, some (ymd 2025 12 19)) ∧
     rectifying 2024 12 2024 11 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (rectifying 2025 11 2025 1).map (fun r => (r.status, r.adjustedDueDay)) =
       .value (.determined, some (ymd 2025 12 19)) ∧
@@ -1412,6 +1407,9 @@ theorem art147_core_examples :
     let eTpNonResElect := evalArt147FilingDutyAndDeadline
       ⟨.thirdPartyDirectByNonResidentPayer, .thirdPartyBenefit, .employmentContract,
        .foreignEuOrTreatyEmployer, some true, some false, some true, none, some true, 2026, 6⟩
+    -- Art. 147(3^2): a reclassification enforceable in November 2025 for January 2021 is due in December 2025
+    let eRect32Jan21 := evalArt147RectifyingReturns
+      ⟨.judicialWorkingConditionsReclassArt147_3_2, 2025, 11, none, some true, none, [⟨2021, 1⟩]⟩
     -- F3/F4/F5/F7: Incomplete 11-month series rejected; 12-month 35/12 passes;
     --              2020-07-01 rejected for 2026; May startup gets 2 declarations; failed return keeps mandatory monthly
     let hc11 : List Art147MonthlyHeadcount :=
@@ -1479,6 +1477,7 @@ theorem art147_core_examples :
     eCnasSickNov26.map (·.adjustedDueDay) = .value (some (ymd 2026 12 21)) ∧
     eTpNonResElect.map (·.liableFiler) = .value (.employerOrAssimilatedPayer) ∧
     eTpNonResElect.map (·.employerMustNotifyAgreementArt147_14) = .value (.yes) ∧
+    eRect32Jan21.map (fun r => (r.status, r.adjustedDueDay)) = .value (.determined, some (ymd 2025 12 19)) ∧
     eInc11.map (·.status) = .value (.incompletePriorYearMonthlyEmployeeCounts) ∧
     eInc11.map (·.effectiveCadence) = .value (.unresolved) ∧
     eQ35.map (·.effectiveCadence) = .value (.quarterly) ∧

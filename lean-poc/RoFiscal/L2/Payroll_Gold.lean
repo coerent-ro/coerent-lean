@@ -533,14 +533,6 @@ theorem jan1MinWageBani_eq (year : Nat) (hyear : year = 2025 ∨ year = 2026) :
     jan1MinWageBani year = some (mw2025GrossLei * 100) := by
   rcases hyear with rfl | rfl <;> decide +kernel
 
-/-- Under `OUG 156/2024 Art. LXIV pct. 7, 8, 10-13` & `Art. LXV(3)`, ALL sector PIT exemptions & CAS Pillar II
-    reductions (IT, construction, agri-food) are repealed from `2025-01-01`. -/
-def sectorPitExemptionActive (_s : PayrollSector) (d : Day) : Bool :=
-  decide (d < day2025Jan1)
-
-def sectorCasReductionActive (_s : PayrollSector) (d : Day) : Bool :=
-  decide (d < day2025Jan1)
-
 /-!
 ## 4. Non-Taxable Minimum-Wage Slice (`300 -> 200 lei`, `OUG 156/2024 Art. LXVI` & `OUG 89/2025 Art. III`)
 
@@ -985,12 +977,15 @@ def FringeBenefitItem.kind : FringeBenefitItem → FringeBenefitKind
   | .preferentialInterest .. => .preferentialInterest
   | .ceiDeductibleAccount .. => .ceiDeductibleAccount
 
-/-- Evaluate `(grossPaidBani, subCapAdmissibleRat)` for one `Art. 76(4^1)` benefit item. -/
+/-- Evaluate `(grossPaidBani, subCapAdmissibleRat)` for one `Art. 76(4^1)` benefit item. A day before the
+    first stored minimum wage is answered with `beforeWageCoverage`, as the payslip that calls it does. -/
 def evalFringeItem
     (d : Day)
     (lowestMW : Nat)
     (receivesMealVouchers receivesHolidayVouchers : Bool)
-    (bnrEurRon4 : Option Nat) : FringeBenefitItem → Verdict (Nat × Rat)
+    (bnrEurRon4 : Option Nat) (a : FringeBenefitItem) : Verdict (Nat × Rat) :=
+  if d < RoFiscal.Parameters.Payroll.minimumGrossWage.earliest.first then .blocked beforeWageCoverage else
+  match a with
   | .mobility paid days perDiemOpt =>
       if paid == 0 || days == 0 then .value (paid, 0)
       else
@@ -1984,14 +1979,6 @@ theorem salaryFilingCalendarBoundaries :
 ## 9. Universal Algebraic, Monotonicity & Conservation Theorems
 -/
 
-/-- Universal repeal theorem (`OUG 156/2024 Art. LXIV pct. 7, 8, 10-13` & `Art. LXV(3)`):
-    for EVERY sector and EVERY day `≥ 2025-01-01`, sector PIT & CAS reductions are inactive. -/
-theorem gold_sector_exemptions_repealed_from_2025 (s : PayrollSector) (d : Day) (hd : day2025Jan1 ≤ d) :
-    sectorPitExemptionActive s d = false ∧ sectorCasReductionActive s d = false := by
-  unfold sectorPitExemptionActive sectorCasReductionActive
-  have hnot : ¬(d < day2025Jan1) := Int.not_lt.mpr hd
-  simp [hnot]
-
 /-- Universal minimum-wage monotonicity: on every day of 2025 and 2026, every sector minimum wage is
     at least the general national minimum wage. -/
 theorem gold_sector_min_wage_ge_general (s : PayrollSector) (d : Day) (hd : day2025Jan1 ≤ d) :
@@ -2753,15 +2740,24 @@ theorem gold_audit_astra63_B4_G13_G14_M3_closed :
 ## 11. Payslips from January 2027 (`Legea 202/2026`, end of the `OUG 89/2025 Art. III` exempt amount)
 -/
 
+private theorem fringe_day_covered {d : Day} (hd : day2025Jan1 ≤ d) :
+    ¬ d < RoFiscal.Parameters.Payroll.minimumGrossWage.earliest.first :=
+  Int.not_lt.mpr hd
+
+private theorem day2025Jan1_le_of_2027 {d : Day} (hd : day2027Jan1 ≤ d) : day2025Jan1 ≤ d :=
+  Int.le_trans (by decide +kernel) hd
+
 /-- `Legea 202/2026 Art. 18, 19 pct. 4, 7` and `Art. 20`: CEI-D accounts start on `2027-01-01`. An employer
     contribution (`Art. 76(4^1) lit. k)`) or an employee contribution (`Art. 78(2) lit. a) pct. (vii)`) stated
-    for an earlier month is not computed. From that day the whole employer contribution is admissible within
-    the `33%` ceiling and the whole employee contribution is deducted, in the month of its payment. -/
+    for an earlier month is not computed (an employer contribution of a day before the first stored minimum
+    wage is before coverage). From that day the whole employer contribution is admissible within the `33%`
+    ceiling and the whole employee contribution is deducted, in the month of its payment. -/
 theorem cei_contributions_apply_from_start (d : Day) (lowestMW paid : Nat) (mv hv : Bool)
     (bnr : Option Nat) (hpaid : paid ≠ 0) :
     (d < day2027Jan1 →
-      evalFringeItem d lowestMW mv hv bnr (.ceiDeductibleAccount paid (some d) (some true) (some true)) =
-        .blocked (.outOfScope scopeIdCeiBeforeStart) ∧
+      (day2025Jan1 ≤ d →
+        evalFringeItem d lowestMW mv hv bnr (.ceiDeductibleAccount paid (some d) (some true) (some true)) =
+          .blocked (.outOfScope scopeIdCeiBeforeStart)) ∧
       evalArt78CeiDeduction d ⟨paid, some d, some true, some true, some 0⟩ =
         .blocked (.outOfScope scopeIdCeiBeforeStart)) ∧
     (day2027Jan1 ≤ d →
@@ -2769,11 +2765,12 @@ theorem cei_contributions_apply_from_start (d : Day) (lowestMW paid : Nat) (mv h
         .value (paid, (paid : Rat)) ∧
       evalArt78CeiDeduction d ⟨paid, some d, some true, some true, some 0⟩ = .value (paid : Rat)) := by
   have hne : (paid == 0) = false := by simpa using hpaid
-  refine ⟨fun hbefore => ?_, fun hfrom => ?_⟩
-  · simp [evalFringeItem, evalArt78CeiDeduction, hne, hbefore]
+  refine ⟨fun hbefore => ⟨fun hcov => ?_, ?_⟩, fun hfrom => ?_⟩
+  · simp [evalFringeItem, hne, hbefore, fringe_day_covered hcov]
+  · simp [evalArt78CeiDeduction, hne, hbefore]
   · have hnot : ¬ d < day2027Jan1 := Int.not_lt.mpr hfrom
     simp [evalFringeItem, evalArt78CeiDeduction, CeiContributionClaim.isRefused, evalCeiPaidInIncomeMonth,
-      evalCeiContributionMonth, Core.Verdict.bind, hne, hnot]
+      evalCeiContributionMonth, Core.Verdict.bind, hne, hnot, fringe_day_covered (day2025Jan1_le_of_2027 hfrom)]
 
 /-- A CEI-D claim that the law refuses is answered from the fact that refuses it, whatever the payment
     day, stated or not. An employee contribution with no supporting document, or of a holder who may no
@@ -2794,10 +2791,11 @@ theorem cei_refused_claim_needs_no_further_fact (d : Day) (lowestMW paid : Nat) 
         .value (paid, 0)) := by
   have hne : (paid == 0) = false := by simpa using hpaid
   have hnot : ¬ d < day2027Jan1 := Int.not_lt.mpr hfrom
+  have hcov := fringe_day_covered (day2025Jan1_le_of_2027 hfrom)
   refine ⟨fun c hc hrefused => ?_, fun conditionsMet mayContribute hfails => ?_, fun _ _ => ?_⟩
   · simp [evalArt78CeiDeduction, hc, hne, hnot, hrefused]
-  · rcases hfails with rfl | rfl <;> simp [evalFringeItem, hne, hnot]
-  · simp [evalFringeItem, FringeBenefitItem.atPlaceOfWork, hne, hnot]
+  · rcases hfails with rfl | rfl <;> simp [evalFringeItem, hne, hnot, hcov]
+  · simp [evalFringeItem, FringeBenefitItem.atPlaceOfWork, hne, hnot, hcov]
 
 private def fullTimePayslip (incomeMonthDay : Day) (contractBaseSalaryBani : Nat) : PayrollInput := {
   incomeMonthDay := incomeMonthDay

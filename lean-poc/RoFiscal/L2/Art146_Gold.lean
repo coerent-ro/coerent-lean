@@ -191,6 +191,15 @@ deriving DecidableEq, Repr
 def evalArt146CasRate (year month : Nat) : Verdict Rate :=
   RoFiscal.Parameters.Payroll.casEmployeeRate.eval (ymd year month 1)
 
+/-- Every stored step of the CAS rate of `Art. 138 lit. a)` equals `art146StandardCasRate`, the rate the
+    floor and top-up rules of this module compute with and `evalArt146ForeignManagementCas` reports as
+    `casRatePct = some 25`. A step with another rate makes this fail, and those rules then need the rate
+    of each month. -/
+theorem art146_cas_rate_steps_match_standard_rate :
+    RoFiscal.Parameters.Payroll.casEmployeeRate.steps.all
+      (fun step => step.value.toRat == art146StandardCasRate.toRat) = true := by
+  decide +kernel
+
 /-- Inputs for Art. 146(1), (2), (2^1)-(2^3), (3), (4), (8) CAS duty and deadline allocation.
     - `romanianSalaryNexusAndCasDue`: confirms Romanian salary/benefit nexus and actual Romanian CAS
       liability under Title V and applicable EU/treaty social security coordination;
@@ -1169,7 +1178,7 @@ def evalArt146ForeignManagementCas (f : Art146ForeignMgmtFacts) : Verdict Art146
   if !(f.roleQualifies && f.activityPerformedAbroad && f.payerNonResidentNoRoPe) then
     .value (noCalc .outsideArt146_12Scope none)
   else
-    Core.Verdict.bind (evalArt146CasRate f.incomeYear 1) fun _ =>
+    Core.Verdict.bind (evalArt146CasRate f.incomeYear 1) fun casRate =>
     .value <|
     match f.roSocialSecurityApplicable with
     | none => noCalc .needsSocialSecurityCoordination none
@@ -1186,7 +1195,7 @@ def evalArt146ForeignManagementCas (f : Art146ForeignMgmtFacts) : Verdict Art146
         match f.annualGrossRemunerationBani with
         | none => noCalc .needsAnnualGrossAmount (some 25)
         | some gross =>
-            let casExact : Rat := art146StandardCasRate.exactBani (gross : Bani)
+            let casExact : Rat := casRate.exactBani (gross : Bani)
             let nomDue : Day := ymd ((f.incomeYear + 1 : Nat) : Int) 5 25
             let adjDue : Option Day :=
               match RoFiscal.L3.CPFBridge.d212AnnualDueDateVerdict (f.incomeYear : Int) with

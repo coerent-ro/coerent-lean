@@ -13441,40 +13441,6 @@
     },
     "related": "evalSaftSectionDeadline"
   },
-  "sectorCasReductionActive": {
-    "en": {
-      "name": "OUG 156/2024 sector CAS reduction status",
-      "purpose": "Check sector CAS reduction status using the payroll date cutoff",
-      "evidence": "Payroll sector, payroll date",
-      "result": "Whether the sector CAS reduction is active at the payroll date",
-      "excludes": "Sector personal income tax exemption status"
-    },
-    "ro": {
-      "name": "OUG 156/2024 statutul reducerii sectoriale CAS",
-      "purpose": "Verifică statutul reducerii sectoriale CAS folosind data limita de salarizare",
-      "evidence": "Sector salarial, data salarizarii",
-      "result": "Dacă reducerea sectoriala CAS este activă la data salarizarii",
-      "excludes": "Statutul scutirii sectoriale de impozit pe venit"
-    },
-    "related": "sectorPitExemptionActive"
-  },
-  "sectorPitExemptionActive": {
-    "en": {
-      "name": "Sector income tax exemption OUG 156/2024",
-      "purpose": "Check the date cutoff for the payroll sector income tax exemption",
-      "evidence": "Payroll sector, payroll date",
-      "result": "Date-based sector income tax exemption status",
-      "excludes": "Sector CAS reduction status"
-    },
-    "ro": {
-      "name": "Scutire sectoriala de impozit OUG 156/2024",
-      "purpose": "Verifică data limita pentru aplicarea scutirii sectoriale de impozit pe venit salarial",
-      "evidence": "Sector salarial, data salarizarii",
-      "result": "Starea scutirii sectoriale de impozit pe venit în funcție de data",
-      "excludes": "Starea reducerii sectoriale CAS"
-    },
-    "related": "sectorCasReductionActive"
-  },
   "separateArt319DeliveryRequired": {
     "en": {
       "name": "Separate Art. 319 invoice delivery requirement",

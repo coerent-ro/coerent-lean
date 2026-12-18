@@ -795,8 +795,6 @@
     "RoFiscal.L2.Payroll_Gold.evalMinWage": {"args": [["s", "RoFiscal.L2.Payroll_Gold.PayrollSector"], ["d", "RoFiscal.Core.Day"]], "out": "RoFiscal.Core.Verdict[Nat]"},
     "RoFiscal.L2.Payroll_Gold.evalSingleGift": {"args": [["femaleEmployee", "Option[Bool]"], ["g", "RoFiscal.L2.Payroll_Gold.OccasionalGift"]], "out": "RoFiscal.Core.Verdict[Prod[Nat,Nat]]"},
     "RoFiscal.L2.Payroll_Gold.jan1MinWageBani": {"args": [["year", "Nat"]], "out": "Option[Nat]"},
-    "RoFiscal.L2.Payroll_Gold.sectorCasReductionActive": {"args": [["_s", "RoFiscal.L2.Payroll_Gold.PayrollSector"], ["d", "RoFiscal.Core.Day"]], "out": "Bool"},
-    "RoFiscal.L2.Payroll_Gold.sectorPitExemptionActive": {"args": [["_s", "RoFiscal.L2.Payroll_Gold.PayrollSector"], ["d", "RoFiscal.Core.Day"]], "out": "Bool"},
     "RoFiscal.L2.PitSscResidual_Gold.art118LossCarryForwardAllowed": {"args": [["isFinalTaxCategory", "Bool"], ["isAgricultureNorm", "Bool"]], "out": "Bool"},
     "RoFiscal.L2.PitSscResidual_Gold.art151SinglePayerWithholdsCas": {"args": [["incomeYear", "Nat"], ["estimatedFromSinglePayerBani", "Nat"], ["jan1MinWageBani", "Option[Nat]"], ["casObligatedOnContract", "Bool"]], "out": "RoFiscal.Core.Verdict[Bool]"},
     "RoFiscal.L2.PitSscResidual_Gold.art174_sup1_SinglePayerWithholdsCass": {"args": [["incomeYear", "Nat"], ["estimatedNetBani", "Nat"], ["jan1MinWageBani", "Option[Nat]"], ["isIpAndHasSalaryOrPension", "Bool"]], "out": "RoFiscal.Core.Verdict[Bool]"},
