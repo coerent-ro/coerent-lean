@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import calendar
 import json
 import re
 from dataclasses import dataclass
@@ -2751,6 +2752,10 @@ class CapGainsCryptoPensionsInput(FactInput):
     account_credit_date: date | None = Field(
         default=None, description="When the account received the interest. pay_date is the issuer's payment date.",
     )
+    cei_income_during_holding: bool | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "Income realized in a CEI account while it is held (Art. 93(1)(e)). Lean asks it only for bond interest, "
+        "a liquidation or a broker sale from 1 January 2027."
+    ))
     gross_prize_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     excluded_under_art108: bool | None = Field(
         default=None, description="True for excluded advertising materials, samples or discounts. False for cash prizes.",
@@ -2775,20 +2780,30 @@ class CapGainsCryptoPensionsInput(FactInput):
         default=None, min_length=2,
         description="Gross amounts of distinct monthly public pension rights held by the same person in the same month.",
     )
+    pension_non_contributory: bool | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "Whether the public pension has a non-contributory part. Lean asks it only for a pension taxed under "
+        "Art. 101(2) as worded until 12 March 2025."
+    ))
     PENSION_CASS_FIELDS: ClassVar = {"pension_cass_exempt", "pension_recipient_age"}
+    # Facts Lean asks for after it has tested the date. The form never requires them.
+    PENSION_LEAN_FIELDS: ClassVar = {"pension_non_contributory"}
+    CEI_MODES: ClassVar = {"interest_income", "liquidation", "broker_sale"}
     PERSONAL_INCOME_FIELDS: ClassVar = {
-        "liquidation": ("income_year", "liquidation_kind", "distribution_lei", "contribution_basis_lei"),
+        "liquidation": ("income_year", "liquidation_kind", "distribution_lei", "contribution_basis_lei",
+                        "cei_income_during_holding"),
         "survivor_pension": ("pension_month", "survivor_total_lei", "survivor_count", "has_severe_disability",
-                             "pension_cass_exempt", "pension_recipient_age"),
+                             "pension_cass_exempt", "pension_recipient_age", "pension_non_contributory"),
         "multiple_pensions": ("pension_month", "pension_rights_lei", "has_severe_disability",
-                              "pension_cass_exempt", "pension_recipient_age"),
-        "pension_arrears": ("pension_months", "pension_kind", "has_severe_disability"),
-        "interest_income": ("pay_date", "account_credit_date", "gross_interest_lei", "interest_kind", "interest_exemption"),
+                              "pension_cass_exempt", "pension_recipient_age", "pension_non_contributory"),
+        "pension_arrears": ("pension_months", "pension_kind", "has_severe_disability", "pension_non_contributory"),
+        "interest_income": ("pay_date", "account_credit_date", "gross_interest_lei", "interest_kind", "interest_exemption",
+                            "cei_income_during_holding"),
         "prize": ("income_year", "gross_prize_lei", "excluded_under_art108"),
     }
     PERSONAL_INCOME_ONLY: ClassVar = {
         "liquidation_kind", "distribution_lei", "contribution_basis_lei", "pension_months",
         "pension_month", "survivor_total_lei", "survivor_count", "pension_rights_lei", *PENSION_CASS_FIELDS,
+        *PENSION_LEAN_FIELDS,
         "gross_interest_lei", "gross_prize_lei", "account_credit_date", "interest_kind",
         "interest_exemption", "excluded_under_art108",
     }
@@ -2905,9 +2920,12 @@ class CapGainsCryptoPensionsInput(FactInput):
             return ("income_year", "liquidation_kind", "distribution_lei")
         if mode in ("survivor_pension", "multiple_pensions"):
             return tuple(k for k in CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS[mode]
-                         if k not in ("has_severe_disability", "pension_cass_exempt", "pension_recipient_age"))
+                         if k not in ("has_severe_disability", "pension_cass_exempt", "pension_recipient_age",
+                                      *CapGainsCryptoPensionsInput.PENSION_LEAN_FIELDS))
         if mode in CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS:
-            return CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS[mode]
+            return tuple(k for k in CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS[mode]
+                         if k not in (*CapGainsCryptoPensionsInput.PENSION_LEAN_FIELDS, "cei_income_during_holding",
+                                      "excluded_under_art108"))
         if mode == "broker_sale":
             lot_fields = BrokerAcquisitionLot.model_fields if get("acquisition_lots") is None else ()
             return ("sale_date", *lot_fields, "qty_sold", "gross_proceeds_lei", "sell_fee_lei", "is_public_debt_title")
@@ -2917,7 +2935,6 @@ class CapGainsCryptoPensionsInput(FactInput):
             "pension": ["pension_kind", "has_severe_disability"],
             "agriculture": ["income_year", "plant_category", "animal_category", "disability_exempt_days", "tax_year_days"],
             "real_estate": ["transfer_kind", "procedure", "right_kind", "exemption", "is_suspensive_dismemberment"],
-            "gambling": ["gambling_kind"],
             "unidentified_art117": ["income_year"],
         }.get(mode, [])
         if mode == "real_estate" and get("transfer_kind") == "inheritance":
@@ -3024,9 +3041,13 @@ class CapGainsCryptoPensionsInput(FactInput):
             self.reject_fields("acquisition_lots", *BrokerAcquisitionLot.model_fields)
         elif self.acquisition_lots is not None:
             self.reject_fields(*BrokerAcquisitionLot.model_fields)
+        if self.mode not in self.CEI_MODES:
+            self.reject_fields("cei_income_during_holding")
         if self.mode != "crypto":
             self.reject_fields("crypto_tx_count", "crypto_txs")
-        elif not self.crypto_txs or (self.crypto_tx_count and len(self.crypto_txs) != self.crypto_tx_count):
+        # Lean asks for the trades after it has tested the income year.
+        elif self.crypto_txs is not None and (
+                not self.crypto_txs or (self.crypto_tx_count and len(self.crypto_txs) != self.crypto_tx_count)):
             raise fact_missing("crypto_txs")
         public_pension = self.mode == "pension" and self.pension_kind == "public_monthly"
         if (public_pension or self.mode in ("survivor_pension", "multiple_pensions")) and self.pension_recipient_is_minor:
@@ -3047,12 +3068,14 @@ class CapGainsCryptoPensionsInput(FactInput):
                 largest = self.survivor_total_lei / self.survivor_count
             else:
                 largest = max(self.pension_rights_lei)
-            # Lean certifies every combination of omitted exemptions.
-            if largest > 3000:
+            # Lean certifies every combination of omitted exemptions. A month before the first pension rate
+            # blocks in Lean before it reads them.
+            if largest > 3000 and dated_value("pensionIncomeTaxRate", self.pension_month) is not None:
                 missing = []
                 if self.has_severe_disability is None:
                     missing.append("has_severe_disability")
-                if self.pension_month >= date(2025, 8, 1) and self.pension_cass_exempt is None:
+                # Pension CASS of Art. 157^6 runs from 1 August 2025 until 1 January 2028 (Legea 141/2025).
+                if date(2025, 8, 1) <= self.pension_month < date(2028, 1, 1) and self.pension_cass_exempt is None:
                     missing.append("pension_cass_exempt")
                 if missing:
                     raise fact_missing(*missing)
@@ -3076,7 +3099,7 @@ class CapGainsCryptoPensionsInput(FactInput):
             allowed = {"mode", "income_year", *self.PERSONAL_INCOME_FIELDS[self.mode]}
             self.reject_fields(*(self.model_fields_set - allowed))
         elif public_pension:
-            self.reject_fields(*(self.PERSONAL_INCOME_ONLY - self.PENSION_CASS_FIELDS))
+            self.reject_fields(*(self.PERSONAL_INCOME_ONLY - self.PENSION_CASS_FIELDS - self.PENSION_LEAN_FIELDS))
         else:
             self.reject_fields(*self.PERSONAL_INCOME_ONLY)
         required_by_mode: dict[str, tuple[str, ...]] = {
@@ -3127,7 +3150,9 @@ class CapGainsCryptoPensionsInput(FactInput):
             self.reject_fields("has_severe_disability")
             if self.plant_for_own_livestock_fodder and not self.animal_count:
                 raise ValueError("Fodder for own livestock requires livestock.")
-            if self.tax_year_days != (date(self.income_year + 1, 1, 1) - date(self.income_year, 1, 1)).days:
+            # Lean blocks a year before the first stored rate before it reads the days.
+            covered = dated_value("agricultureNormIncomeTaxRate", date(self.income_year, 1, 1)) is not None
+            if covered and self.tax_year_days != (366 if calendar.isleap(self.income_year) else 365):
                 raise ValueError("tax_year_days must be the number of calendar days of the income year.")
             if self.disability_exempt_days > self.tax_year_days:
                 raise ValueError("The disability exempt days cannot exceed the days of the income year.")

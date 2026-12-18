@@ -7731,6 +7731,14 @@
     "area_ceiling_convention_affects_outcome": {
       "en": "Started-square-meter ceiling convention changes the payable total",
       "ro": "Convenția rotunjirii în sus la metru pătrat modifica totalul de plată"
+    },
+    "pension_non_contributory": {
+      "en": "Pension with a non-contributory part",
+      "ro": "Pensie cu parte necontributivă"
+    },
+    "cei_income_during_holding": {
+      "en": "Income realized in a CEI account while it is held",
+      "ro": "Venit realizat în contul CEI pe perioada deținerii"
     }
   },
   "engines": {
@@ -15449,6 +15457,14 @@
     "reauthorization_2026": {
       "en": "What is the status of reauthorization from 31 March to 31 May 2026 under OUG 89/2025?",
       "ro": "Care este situația reautorizării din perioada 31 martie - 31 mai 2026 conform OUG 89/2025?"
+    },
+    "pension_non_contributory": {
+      "en": "Does this pension have a non-contributory part?",
+      "ro": "Are această pensie o parte necontributivă?"
+    },
+    "cei_income_during_holding": {
+      "en": "Is this income realized in a CEI account while the account is held?",
+      "ro": "Este acest venit realizat în contul CEI pe perioada deținerii acestuia?"
     }
   },
   "texts": {

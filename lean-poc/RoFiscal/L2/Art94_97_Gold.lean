@@ -136,11 +136,6 @@ theorem firstCoveredDay_is_first_rate_day :
     firstCoveredDay = RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate.earliest.first := by
   decide
 
-/-- `Art. 93(1)(e)`, in force from `legea202_2026_effDay` (`Legea nr. 202/2026 Art. 20`): the fact is asked only
-    for income realized from that day. `some true` is income realized in a CEI account while it is held. -/
-private def realizedInCeiAccount (incomeDay : Day) (ceiIncomeDuringHolding : Option Bool) : Option Bool :=
-  if incomeDay < legea202_2026_effDay then some false else ceiIncomeDuringHolding
-
 /-- Exact gain/loss subtraction on `Int` bani. -/
 def signedGainBani (proceeds basis : Int) : Int :=
   proceeds - basis

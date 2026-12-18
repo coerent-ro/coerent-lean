@@ -43,7 +43,7 @@ theorem pensionNonTaxableMonthlyAmount_wellFormed : pensionNonTaxableMonthlyAmou
 /-- Tax rate on the monthly taxable income from pensions, art. 101 alin. (2), by the pension month -/
 def pensionIncomeTaxRate : Schedule Rate :=
   { name := "pensionIncomeTaxRate"
-    earliest := { first := ymd 2025 3 13, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"OUG nr. 11/2025", "art. I pct. 1; Legea nr. 227/2015 art. 101 alin. (2)"⟩ }
+    earliest := { first := ymd 2025 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 101 alin. (2) lit. a); from 2025-03-13 art. 101 alin. (2) as amended by OUG nr. 11/2025 art. I pct. 1"⟩ }
     later := [] }
 
 theorem pensionIncomeTaxRate_wellFormed : pensionIncomeTaxRate.wellFormed = true := by decide +kernel
