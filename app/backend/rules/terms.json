@@ -33014,6 +33014,16 @@
     "Transfer de titluri de valoare sau alte instrumente financiare",
     "plain"
   ],
+  "RoFiscal.L2.CapGains_Gold.DividendFacts.ceiAdministratorInRomania": [
+    "CEI administrator resident in Romania or with a Romanian permanent establishment (Art. 130(3^2))",
+    "Administrator CEI rezident fiscal român sau cu sediu permanent în România (art. 130 alin. (3^2))",
+    "plain"
+  ],
+  "RoFiscal.L2.CapGains_Gold.DividendFacts.ceiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
   "RoFiscal.L2.CapGains_Gold.DividendFacts.distDay": [
     "Dividend distribution date",
     "Data distribuirii dividendelor",
@@ -33458,6 +33468,11 @@
     "Exact tax withheld by the broker",
     "Impozit exact reținut de intermediar",
     "bani"
+  ],
+  "RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding.ceiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
   ],
   "RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding.gainBani": [
     "Gain on the transaction",
@@ -108349,6 +108364,11 @@
     "Obligații entitate transfer aur de investiții art. 96^1 alin. (2) (fără reținere)",
     ""
   ],
+  "RoFiscal.L2.Art83_98_Gold.Art96s1TransactionItem.ceiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
+  ],
   "RoFiscal.L2.Art83_98_Gold.Art96s1TransactionItem.gainOrLossBani": [
     "Transaction gain or loss",
     "Câștigul sau pierderea pe tranzacție",
@@ -108378,6 +108398,16 @@
     "Transaction date",
     "Data tranzacției",
     ""
+  ],
+  "RoFiscal.L2.Art83_98_Gold.Art97s1BondInterestInput.ceiAdministratorInRomania": [
+    "CEI administrator resident in Romania or with a Romanian permanent establishment (Art. 130(3^2))",
+    "Administrator CEI rezident fiscal român sau cu sediu permanent în România (art. 130 alin. (3^2))",
+    "plain"
+  ],
+  "RoFiscal.L2.Art83_98_Gold.Art97s1BondInterestInput.ceiIncomeDuringHolding": [
+    "Income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Venituri realizate în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
+    "plain"
   ],
   "RoFiscal.L2.Art83_98_Gold.Art97s1BondInterestInput.incomeYear": [
     "Fiscal income year",
@@ -108482,6 +108512,11 @@
   "RoFiscal.L2.Art83_98_Gold.Art97s1Status.d212SelfAssessmentArt97s1": [
     "10% taxpayer D212 self-assessment under Art. 97^1",
     "Autoimpunere de 10% prin D212 potrivit art. 97^1",
+    ""
+  ],
+  "RoFiscal.L2.Art83_98_Gold.Art97s1Status.exemptCeiIncomeDuringHoldingArt93s1e": [
+    "Exempt: income realized in a CEI account while it is held (Art. 93(1)(e))",
+    "Scutit: venit realizat în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e))",
     ""
   ],
   "RoFiscal.L2.Art83_98_Gold.Art97s1Status.exemptPublicDebtArt93s1a": [

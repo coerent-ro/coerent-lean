@@ -1217,6 +1217,9 @@ structure Art96s1TransactionItem where
   sourceRegion : Art96s1SourceRegion
   heldDays : Nat
   gainOrLossBani : Int
+  /-- Whether the transaction is realized in a CEI account while it is held (`Art. 93(1)(e)`), asked for a gain
+      from 1 January 2027. -/
+  ceiIncomeDuringHolding : Option Bool := none
 deriving DecidableEq, Repr
 
 /-- Evaluation status for `evalArt96s1IntermediaryAndGoldObligations`. -/
@@ -1253,10 +1256,11 @@ structure Art96s1ObligationsResult where
 deriving DecidableEq, Repr
 
 /-- Tax withheld on one transaction: none on investment gold (`Art. 96^1(2)`), otherwise the
-    `Art. 97(8^1)` tax at the rate in force on the day of the transaction. -/
+    `Art. 97(8^1)` tax at the rate in force on the day of the transaction, none on a gain realized in a CEI
+    account while it is held. -/
 private def art96s1TxWithholdingTax (tx : Art96s1TransactionItem) : Verdict Rat :=
   if tx.instrumentKind == .investmentGoldArt96s1_2 then .value 0
-  else evalBrokerGainWithholding tx.txDay tx.heldDays tx.gainOrLossBani
+  else evalBrokerGainWithholding tx.txDay tx.heldDays tx.gainOrLossBani tx.ceiIncomeDuringHolding
 
 private def sumArt96s1Gains : List Art96s1TransactionItem → Nat
   | [] => 0
@@ -1538,15 +1542,19 @@ inductive Art97s1Status where
   | noInterestReceived
   | exemptPublicDebtArt93s1a
   | needsBondEligibilityEvidence
+  | exemptCeiIncomeDuringHoldingArt93s1e
 deriving DecidableEq, Repr
 
-/-- Input facts for `evalArt97s1ForeignMarketBondInterest`. -/
+/-- Input facts for `evalArt97s1ForeignMarketBondInterest`. The two CEI facts are asked for interest of an
+    income year from 2027 (`CapGains_Gold.ceiHoldingExempt`). -/
 structure Art97s1BondInterestInput where
   incomeYear : Nat
   issuerIsRomanianResidentCompany : Option Bool
   issuedOnCapitalMarketOutsideRomania : Option Bool
   isPublicDebtExemptArt93s1a : Bool
   payments : List Art97s1InterestPayment
+  ceiIncomeDuringHolding : Option Bool := none
+  ceiAdministratorInRomania : Option Bool := none
 deriving DecidableEq, Repr
 
 /-- Output of `evalArt97s1ForeignMarketBondInterest`. -/
@@ -1582,7 +1590,9 @@ private def sumPreReformBondInterest : List Art97s1InterestPayment → Nat
     - Splits payments around the `2025-08-01` Legea 141/2025 cutover (both payment and credit `≥ 2025-08-01`
       enter `Art. 97^1` 10% D212 self-assessment; earlier payments remain under `Art. 97(2)` payer withholding),
       computes exact & Art. 66 tax, and derives the `Art. 122` D212 filing/payment due day.
-    - An income year before the first step of `interestIncomeTaxRate` blocks with `.beforeCoverage` first. -/
+    - An income year before the first step of `interestIncomeTaxRate` blocks with `.beforeCoverage` first.
+    - From income of 2027, interest exempt under `CapGains_Gold.ceiHoldingExempt` (`Art. 93(1)(e)`,
+      `Art. 130(3^2)`) bears no tax and needs no D212 entry. -/
 def evalArt97s1ForeignMarketBondInterest (inp : Art97s1BondInterestInput) :
     Verdict Art97s1BondInterestResult :=
   let coveredFrom := RoFiscal.Parameters.Investment.interestIncomeTaxRate.earliest.first
@@ -1625,6 +1635,20 @@ def evalArt97s1ForeignMarketBondInterest (inp : Art97s1BondInterestInput) :
             requiresD212InclusionArt97s1_2 := some false
             d212FilingAndPaymentDueDay := none }
         else
+          Core.Verdict.bind (ceiHoldingExempt (ymd inp.incomeYear 1 1) inp.ceiIncomeDuringHolding
+              inp.ceiAdministratorInRomania) fun cei =>
+          if cei then
+            .value {
+              status := .exemptCeiIncomeDuringHoldingArt93s1e
+              d212QualifyingGrossInterestBani := some 0
+              preReformWithholdingGrossInterestBani := some preGross
+              taxRatePct := none
+              d212TaxExactBani := some 0
+              d212TaxArt66Bani := some 0
+              d212NetAfterTaxExactBani := some (d212Gross : Rat)
+              requiresD212InclusionArt97s1_2 := some false
+              d212FilingAndPaymentDueDay := none }
+          else
           Core.Verdict.bind (d212AnnualDueDateVerdict (inp.incomeYear : Int)) fun dueDay =>
             .value {
               status := if preGross == 0 then .d212SelfAssessmentArt97s1 else .mixedPreReformWithholdingAndD212
@@ -1721,13 +1745,13 @@ theorem art97s1_tax_plus_net_conservation (grossBani : Nat) :
 /-- Universal `Art. 96^1(1)` / `Art. 97(8^1)` holding-period boundary in 2026+:
     `≥ 365` days uses 3%, `< 365` days uses 6%, and non-positive gains bear 0 tax. -/
 theorem art96s1_2026_holding_rates_and_loss_zero (d : Day) (hd : day2026ReformStart ≤ d)
-    (held : Nat) (g : Int) :
+    (held : Nat) (g : Int) (cei : Option Bool) :
     ((evalBrokerWithholdingRate d held).map Rate.toRat =
       .value (if 365 ≤ held then rate3Pct.toRat else rate6Pct.toRat)) ∧
-    (g ≤ 0 → evalBrokerGainWithholding d held g = .value 0) := by
+    (g ≤ 0 → evalBrokerGainWithholding d held g cei = .value 0) := by
   have hnot : ¬(d < day2026ReformStart) := Int.not_lt.mpr hd
   have hcov : ymd 2025 1 1 ≤ d := Int.le_trans (by decide +kernel) hd
-  have h := gold_broker_2026_scaling_and_loss_zero d hcov held g
+  have h := gold_broker_2026_scaling_and_loss_zero d hcov held g cei
   refine ⟨?_, h.2⟩
   rw [h.1]
   simp only [hnot, ↓reduceIte]
@@ -2045,6 +2069,24 @@ theorem art91_93_cei_cases :
       = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2026 12 31) .dividends .unknownAdministrator .none .none)
       = evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2027 1 1) .dividends .unknownAdministrator .none .none) := by
+  decide +kernel
+
+/-- `Art. 93(1)(e)` with `Art. 130(3^2)` for bond interest of 2027 under `Art. 97^1`: `1,000 lei` realized in a
+    CEI account administered from Romania bear no tax and need no D212 entry, the same interest with a foreign
+    administrator without a Romanian permanent establishment bears `100 lei`, and the rule asks the CEI fact
+    when it is not given. -/
+theorem art97s1_cei_income_during_holding :
+    let bond (cei admin : Option Bool) : Art97s1BondInterestInput := {
+      incomeYear := 2027, issuerIsRomanianResidentCompany := some true
+      issuedOnCapitalMarketOutsideRomania := some true, isPublicDebtExemptArt93s1a := false
+      payments := [{ issuerPaymentDay := ymd 2027 6 10, accountCreditDay := ymd 2027 6 12, grossInterestBani := 100000 }]
+      ceiIncomeDuringHolding := cei, ceiAdministratorInRomania := admin }
+    (evalArt97s1ForeignMarketBondInterest (bond none none)).map (·.d212TaxExactBani) =
+      .blocked (.missing [fkCeiIncomeDuringHolding]) ∧
+    (evalArt97s1ForeignMarketBondInterest (bond (some true) (some true))).map (·.d212TaxExactBani) =
+      .value (some 0) ∧
+    (evalArt97s1ForeignMarketBondInterest (bond (some true) (some false))).map (·.d212TaxExactBani) =
+      .value (some 10000) := by
   decide +kernel
 
 end RoFiscal.L2.Art83_98_Gold
