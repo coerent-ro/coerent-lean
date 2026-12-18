@@ -487,6 +487,56 @@ No value is published from 2028-01-01. / Nicio valoare publicată începând cu 
 
 From 2023-01-01: Dividends paid before 1 January 2025 are before coverage. The rate counts for dividends paid from that day in a modified fiscal year that began earlier, and for interim dividends of 2024. / De la 2023-01-01: Dividendele plătite înainte de 1 ianuarie 2025 sunt înainte de acoperire. Cota contează pentru dividendele plătite de la această dată într-un an fiscal modificat început mai devreme și pentru dividendele interimare din 2024.
 
+### Pillar 2 substance-based income exclusion on eligible payroll costs, by the first day of the fiscal year / Excluderea profitului pentru activitățile cu substanță economică pe baza costurilor salariale eligibile (Pilonul 2), după prima zi a exercițiului financiar
+
+`sbiePayrollCarveOutRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2023-12-31 | 10 % | Legea nr. 431/2023 | art. 52 alin. (1) | `legea_431_2023_pillar2` |
+| 2024-12-31 | 9.8 % | Legea nr. 431/2023 | art. 52 alin. (1) | `legea_431_2023_pillar2` |
+| 2025-12-31 | 9.6 % | Legea nr. 431/2023 | art. 52 alin. (1) | `legea_431_2023_pillar2` |
+| 2026-12-31 | 9.4 % | Legea nr. 431/2023 | art. 52 alin. (1) | `legea_431_2023_pillar2` |
+| 2027-12-31 | 9.2 % | Legea nr. 431/2023 | art. 52 alin. (1) | `legea_431_2023_pillar2` |
+| 2028-12-31 | 9.0 % | Legea nr. 431/2023 | art. 52 alin. (1) | `legea_431_2023_pillar2` |
+| 2029-12-31 | 8.2 % | Legea nr. 431/2023 | art. 52 alin. (1) | `legea_431_2023_pillar2` |
+| 2030-12-31 | 7.4 % | Legea nr. 431/2023 | art. 52 alin. (1) | `legea_431_2023_pillar2` |
+| 2031-12-31 | 6.6 % | Legea nr. 431/2023 | art. 52 alin. (1) | `legea_431_2023_pillar2` |
+| 2032-12-31 | 5.8 % | Legea nr. 431/2023 | art. 52 alin. (1) | `legea_431_2023_pillar2` |
+| 2033-12-31 | 5 % | Legea nr. 431/2023 | art. 32 alin. (4) | `legea_431_2023_pillar2` |
+
+From 2033-12-31: Art. 52 replaces the 5% of art. 32 only for fiscal years that begin on 31 December of 2023 to 2032. It does not settle a fiscal year that begins on another day; the rule asks which reading applies. / De la 2033-12-31: Art. 52 înlocuiește valoarea de 5% de la art. 32 doar pentru exercițiile financiare care încep la 31 decembrie din anii 2023-2032. Nu lămurește un exercițiu financiar care începe în altă zi; regula întreabă ce lectură se aplică.
+
+### Pillar 2 substance-based income exclusion on eligible tangible assets, by the first day of the fiscal year / Excluderea profitului pentru activitățile cu substanță economică pe baza imobilizărilor corporale eligibile (Pilonul 2), după prima zi a exercițiului financiar
+
+`sbieTangibleAssetCarveOutRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2023-12-31 | 8 % | Legea nr. 431/2023 | art. 52 alin. (2) | `legea_431_2023_pillar2` |
+| 2024-12-31 | 7.8 % | Legea nr. 431/2023 | art. 52 alin. (2) | `legea_431_2023_pillar2` |
+| 2025-12-31 | 7.6 % | Legea nr. 431/2023 | art. 52 alin. (2) | `legea_431_2023_pillar2` |
+| 2026-12-31 | 7.4 % | Legea nr. 431/2023 | art. 52 alin. (2) | `legea_431_2023_pillar2` |
+| 2027-12-31 | 7.2 % | Legea nr. 431/2023 | art. 52 alin. (2) | `legea_431_2023_pillar2` |
+| 2028-12-31 | 7.0 % | Legea nr. 431/2023 | art. 52 alin. (2) | `legea_431_2023_pillar2` |
+| 2029-12-31 | 6.6 % | Legea nr. 431/2023 | art. 52 alin. (2) | `legea_431_2023_pillar2` |
+| 2030-12-31 | 6.2 % | Legea nr. 431/2023 | art. 52 alin. (2) | `legea_431_2023_pillar2` |
+| 2031-12-31 | 5.8 % | Legea nr. 431/2023 | art. 52 alin. (2) | `legea_431_2023_pillar2` |
+| 2032-12-31 | 5.4 % | Legea nr. 431/2023 | art. 52 alin. (2) | `legea_431_2023_pillar2` |
+| 2033-12-31 | 5 % | Legea nr. 431/2023 | art. 32 alin. (5) | `legea_431_2023_pillar2` |
+
+From 2033-12-31: Art. 52 replaces the 5% of art. 32 only for fiscal years that begin on 31 December of 2023 to 2032. It does not settle a fiscal year that begins on another day; the rule asks which reading applies. / De la 2033-12-31: Art. 52 înlocuiește valoarea de 5% de la art. 32 doar pentru exercițiile financiare care încep la 31 decembrie din anii 2023-2032. Nu lămurește un exercițiu financiar care începe în altă zi; regula întreabă ce lectură se aplică.
+
+### Simplified effective tax rate of the transitional CbCR safe harbour of Pillar 2, by the first day of the fiscal year / Cota efectivă de impozitare simplificată a regimului de protecție tranzitoriu CbCR (Pilonul 2), după prima zi a exercițiului financiar
+
+`cbcrSafeHarbourEffectiveTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2023-12-31 | 15 % | Legea nr. 431/2023 | art. 36 alin. (9) lit. a) | `legea_431_2023_pillar2` |
+| 2025-01-01 | 16 % | Legea nr. 431/2023 | art. 36 alin. (9) lit. b) | `legea_431_2023_pillar2` |
+| 2026-01-01 | 17 % | Legea nr. 431/2023 | art. 36 alin. (9) lit. c) | `legea_431_2023_pillar2` |
+
 ## Vat
 
 ### Standard VAT rate / Cota standard de TVA

@@ -55,6 +55,149 @@
            {"file": "law_texts/legea_141_2025.json", "quote": "se aplică veniturilor din dividende distribuite începând cu data de 1 ianuarie 2026, respectiv începând cu prima zi a anului fiscal modificat care începe în anul 2026"}
          ]}
       ]
+    },
+    {
+      "name": "sbiePayrollCarveOutRate",
+      "title": {"en": "Pillar 2 substance-based income exclusion on eligible payroll costs, by the first day of the fiscal year", "ro": "Excluderea profitului pentru activitățile cu substanță economică pe baza costurilor salariale eligibile (Pilonul 2), după prima zi a exercițiului financiar"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2023-12-31", "value": "10", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (1)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2023 10%"}
+         ]},
+        {"from": "2024-12-31", "value": "9.8", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (1)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2024 9,8%"}
+         ]},
+        {"from": "2025-12-31", "value": "9.6", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (1)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2025 9,6%"}
+         ]},
+        {"from": "2026-12-31", "value": "9.4", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (1)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2026 9,4%"}
+         ]},
+        {"from": "2027-12-31", "value": "9.2", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (1)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2027 9,2%"}
+         ]},
+        {"from": "2028-12-31", "value": "9.0", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (1)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2028 9,0%"}
+         ]},
+        {"from": "2029-12-31", "value": "8.2", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (1)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2029 8,2%"}
+         ]},
+        {"from": "2030-12-31", "value": "7.4", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (1)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2030 7,4%"}
+         ]},
+        {"from": "2031-12-31", "value": "6.6", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (1)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2031 6,6%"}
+         ]},
+        {"from": "2032-12-31", "value": "5.8", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (1)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2032 5,8%"}
+         ]},
+        {"from": "2033-12-31", "value": "5", "act": "Legea nr. 431/2023", "provision": "art. 32 alin. (4)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "este egală cu 5% din costurile salariale eligibile"}
+         ],
+         "note": {"en": "Art. 52 replaces the 5% of art. 32 only for fiscal years that begin on 31 December of 2023 to 2032. It does not settle a fiscal year that begins on another day; the rule asks which reading applies.", "ro": "Art. 52 înlocuiește valoarea de 5% de la art. 32 doar pentru exercițiile financiare care încep la 31 decembrie din anii 2023-2032. Nu lămurește un exercițiu financiar care începe în altă zi; regula întreabă ce lectură se aplică."}}
+      ]
+    },
+    {
+      "name": "sbieTangibleAssetCarveOutRate",
+      "title": {"en": "Pillar 2 substance-based income exclusion on eligible tangible assets, by the first day of the fiscal year", "ro": "Excluderea profitului pentru activitățile cu substanță economică pe baza imobilizărilor corporale eligibile (Pilonul 2), după prima zi a exercițiului financiar"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2023-12-31", "value": "8", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (2)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2023 8%"}
+         ]},
+        {"from": "2024-12-31", "value": "7.8", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (2)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2024 7,8%"}
+         ]},
+        {"from": "2025-12-31", "value": "7.6", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (2)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2025 7,6%"}
+         ]},
+        {"from": "2026-12-31", "value": "7.4", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (2)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2026 7,4%"}
+         ]},
+        {"from": "2027-12-31", "value": "7.2", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (2)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2027 7,2%"}
+         ]},
+        {"from": "2028-12-31", "value": "7.0", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (2)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2028 7,0%"}
+         ]},
+        {"from": "2029-12-31", "value": "6.6", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (2)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2029 6,6%"}
+         ]},
+        {"from": "2030-12-31", "value": "6.2", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (2)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2030 6,2%"}
+         ]},
+        {"from": "2031-12-31", "value": "5.8", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (2)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2031 5,8%"}
+         ]},
+        {"from": "2032-12-31", "value": "5.4", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (2)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2032 5,4%"}
+         ]},
+        {"from": "2033-12-31", "value": "5", "act": "Legea nr. 431/2023", "provision": "art. 32 alin. (5)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "este egală cu 5% din valoarea contabilă a imobilizărilor corporale eligibile"}
+         ],
+         "note": {"en": "Art. 52 replaces the 5% of art. 32 only for fiscal years that begin on 31 December of 2023 to 2032. It does not settle a fiscal year that begins on another day; the rule asks which reading applies.", "ro": "Art. 52 înlocuiește valoarea de 5% de la art. 32 doar pentru exercițiile financiare care încep la 31 decembrie din anii 2023-2032. Nu lămurește un exercițiu financiar care începe în altă zi; regula întreabă ce lectură se aplică."}}
+      ]
+    },
+    {
+      "name": "cbcrSafeHarbourEffectiveTaxRate",
+      "title": {"en": "Simplified effective tax rate of the transitional CbCR safe harbour of Pillar 2, by the first day of the fiscal year", "ro": "Cota efectivă de impozitare simplificată a regimului de protecție tranzitoriu CbCR (Pilonul 2), după prima zi a exercițiului financiar"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2023-12-31", "value": "15", "act": "Legea nr. 431/2023", "provision": "art. 36 alin. (9) lit. a)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "a) 15% pentru exercițiile financiare care încep înainte de 1 ianuarie 2025"}
+         ]},
+        {"from": "2025-01-01", "value": "16", "act": "Legea nr. 431/2023", "provision": "art. 36 alin. (9) lit. b)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "b) 16% pentru exercițiile financiare care încep în 2025"}
+         ]},
+        {"from": "2026-01-01", "value": "17", "act": "Legea nr. 431/2023", "provision": "art. 36 alin. (9) lit. c)",
+         "evidence": [
+           {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "c) 17% pentru exercițiile financiare care încep la sau după 1 ianuarie 2026"}
+         ]}
+      ]
     }
   ]
 }

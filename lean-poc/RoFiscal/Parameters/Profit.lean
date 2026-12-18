@@ -37,4 +37,53 @@ def companyDividendTaxRateByFiscalYear : Schedule Rate :=
 
 theorem companyDividendTaxRateByFiscalYear_wellFormed : companyDividendTaxRateByFiscalYear.wellFormed = true := by decide +kernel
 
+/-- Pillar 2 substance-based income exclusion on eligible payroll costs, by the first day of the fiscal year -/
+def sbiePayrollCarveOutRate : Schedule Rate :=
+  { name := "sbiePayrollCarveOutRate"
+    earliest := { first := ymd 2023 12 31, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (1)"⟩ }
+    later := [
+      { first := ymd 2024 12 31, value := { num := 49, den := 500, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (1)"⟩ },
+      { first := ymd 2025 12 31, value := { num := 12, den := 125, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (1)"⟩ },
+      { first := ymd 2026 12 31, value := { num := 47, den := 500, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (1)"⟩ },
+      { first := ymd 2027 12 31, value := { num := 23, den := 250, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (1)"⟩ },
+      { first := ymd 2028 12 31, value := { num := 9, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (1)"⟩ },
+      { first := ymd 2029 12 31, value := { num := 41, den := 500, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (1)"⟩ },
+      { first := ymd 2030 12 31, value := { num := 37, den := 500, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (1)"⟩ },
+      { first := ymd 2031 12 31, value := { num := 33, den := 500, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (1)"⟩ },
+      { first := ymd 2032 12 31, value := { num := 29, den := 500, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (1)"⟩ },
+      { first := ymd 2033 12 31, value := { num := 1, den := 20, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 32 alin. (4)"⟩ }
+    ] }
+
+theorem sbiePayrollCarveOutRate_wellFormed : sbiePayrollCarveOutRate.wellFormed = true := by decide +kernel
+
+/-- Pillar 2 substance-based income exclusion on eligible tangible assets, by the first day of the fiscal year -/
+def sbieTangibleAssetCarveOutRate : Schedule Rate :=
+  { name := "sbieTangibleAssetCarveOutRate"
+    earliest := { first := ymd 2023 12 31, value := { num := 2, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (2)"⟩ }
+    later := [
+      { first := ymd 2024 12 31, value := { num := 39, den := 500, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (2)"⟩ },
+      { first := ymd 2025 12 31, value := { num := 19, den := 250, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (2)"⟩ },
+      { first := ymd 2026 12 31, value := { num := 37, den := 500, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (2)"⟩ },
+      { first := ymd 2027 12 31, value := { num := 9, den := 125, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (2)"⟩ },
+      { first := ymd 2028 12 31, value := { num := 7, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (2)"⟩ },
+      { first := ymd 2029 12 31, value := { num := 33, den := 500, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (2)"⟩ },
+      { first := ymd 2030 12 31, value := { num := 31, den := 500, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (2)"⟩ },
+      { first := ymd 2031 12 31, value := { num := 29, den := 500, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (2)"⟩ },
+      { first := ymd 2032 12 31, value := { num := 27, den := 500, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (2)"⟩ },
+      { first := ymd 2033 12 31, value := { num := 1, den := 20, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 32 alin. (5)"⟩ }
+    ] }
+
+theorem sbieTangibleAssetCarveOutRate_wellFormed : sbieTangibleAssetCarveOutRate.wellFormed = true := by decide +kernel
+
+/-- Simplified effective tax rate of the transitional CbCR safe harbour of Pillar 2, by the first day of the fiscal year -/
+def cbcrSafeHarbourEffectiveTaxRate : Schedule Rate :=
+  { name := "cbcrSafeHarbourEffectiveTaxRate"
+    earliest := { first := ymd 2023 12 31, value := { num := 3, den := 20, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 36 alin. (9) lit. a)"⟩ }
+    later := [
+      { first := ymd 2025 1 1, value := { num := 4, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 36 alin. (9) lit. b)"⟩ },
+      { first := ymd 2026 1 1, value := { num := 17, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 36 alin. (9) lit. c)"⟩ }
+    ] }
+
+theorem cbcrSafeHarbourEffectiveTaxRate_wellFormed : cbcrSafeHarbourEffectiveTaxRate.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Profit
