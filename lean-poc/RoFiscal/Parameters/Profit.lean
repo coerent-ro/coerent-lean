@@ -26,4 +26,15 @@ def highValueGoodsTaxRate : Schedule Rate :=
 
 theorem highValueGoodsTaxRate_wellFormed : highValueGoodsTaxRate.wellFormed = true := by decide +kernel
 
+/-- Tax rate on dividends paid to a Romanian company, by the first day of the payer's fiscal year in which they are distributed, or of the year of the interim statements they are distributed on -/
+def companyDividendTaxRateByFiscalYear : Schedule Rate :=
+  { name := "companyDividendTaxRateByFiscalYear"
+    earliest := { first := ymd 2023 1 1, value := { num := 2, den := 25, den_pos := by decide }, source := ⟨"OG nr. 16/2022", "art. I pct. 3, art. IX lit. a), art. 43 alin. (2); OUG nr. 156/2024 art. LXV alin. (2) și (5)"⟩ }
+    later := [
+      { first := ymd 2025 1 1, value := { num := 1, den := 10, den_pos := by decide }, source := ⟨"OUG nr. 156/2024", "art. LXIV pct. 1, art. LXV alin. (2) și (4), art. 43 alin. (2); Legea nr. 141/2025 art. VII alin. (2)"⟩ },
+      { first := ymd 2026 1 1, value := { num := 4, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 141/2025", "art. II pct. 1, art. VII alin. (1) lit. a), art. 43 alin. (2)"⟩ }
+    ] }
+
+theorem companyDividendTaxRateByFiscalYear_wellFormed : companyDividendTaxRateByFiscalYear.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Profit

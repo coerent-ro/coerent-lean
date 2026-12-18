@@ -463,6 +463,18 @@ No value is published from 2028-01-01. / Nicio valoare publicată începând cu 
 | in force before 2025-01-01 / în vigoare înainte de 2025-01-01 | 0.3 % | Legea nr. 227/2015 | art. 500^2 | `fiscal_code_dated_articles`, `amendment_events` |
 | 2026-01-01 | 0.9 % | Legea nr. 239/2025 | art. XII pct. 51, art. 500^2 | `fiscal_code_official`, `amendment_events` |
 
+### Tax rate on dividends paid to a Romanian company, by the first day of the payer's fiscal year in which they are distributed, or of the year of the interim statements they are distributed on / Cota impozitului pe dividendele plătite unei persoane juridice române, după prima zi a anului fiscal al plătitorului în care se distribuie sau a anului situațiilor financiare interimare pe baza cărora se distribuie
+
+`companyDividendTaxRateByFiscalYear`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2023-01-01 | 8 % | OG nr. 16/2022 | art. I pct. 3, art. IX lit. a), art. 43 alin. (2); OUG nr. 156/2024 art. LXV alin. (2) și (5) | `og_16_2022`, `oug_156_2024` |
+| 2025-01-01 | 10 % | OUG nr. 156/2024 | art. LXIV pct. 1, art. LXV alin. (2) și (4), art. 43 alin. (2); Legea nr. 141/2025 art. VII alin. (2) | `oug_156_2024`, `legea_141_2025` |
+| 2026-01-01 | 16 % | Legea nr. 141/2025 | art. II pct. 1, art. VII alin. (1) lit. a), art. 43 alin. (2) | `fiscal_code_official`, `legea_141_2025` |
+
+From 2023-01-01: Dividends paid before 1 January 2025 are before coverage. The rate counts for dividends paid from that day in a modified fiscal year that began earlier, and for interim dividends of 2024. / De la 2023-01-01: Dividendele plătite înainte de 1 ianuarie 2025 sunt înainte de acoperire. Cota contează pentru dividendele plătite de la această dată într-un an fiscal modificat început mai devreme și pentru dividendele interimare din 2024.
+
 ## Vat
 
 ### Standard VAT rate / Cota standard de TVA

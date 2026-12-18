@@ -3,6 +3,7 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Parameters.Companies
+import RoFiscal.Parameters.Profit
 import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
@@ -1242,22 +1243,21 @@ private def checkApprovalFySpan
     | some .modifiedFyReversionOrChangeArt16_5_1 => if fits16_5_1 then .ok () else .error .invalidInput
 
 /-- Art. 43(2) domestic dividend WHT rate in percent, as `CitResidual_Gold.dividendWhtRatePct`: the rate
-    `companyDividendTaxRate` in force on 1 January of the start year of the approval fiscal year
-    (`OUG nr. 156/2024 art. LXV`, `Legea nr. 141/2025 art. VII alin. (1) lit. a)`), `none` before the stored
-    rates. An interim dividend regularized in the same or the next fiscal year keeps the rate of the year of its
-    interim statements: "8%" for 2024 (`OUG nr. 156/2024 art. LXV alin. (5)`) and the stored rate of a later
-    year, "10%" for 2025 (`Legea nr. 141/2025 art. VII alin. (2)`). -/
-private def dividendRateForApprovalFy (fyStartYear : Int) (interimReportingFyStartYear : Option Nat) : Option Rat :=
-  let lookupYr (yr : Int) : Option Rat :=
-    match Parameters.Companies.companyDividendTaxRate.on (ymd yr 1 1) with
+    `companyDividendTaxRateByFiscalYear` on the first day of the approval fiscal year (`OUG nr. 156/2024 art. LXV
+    alin. (2)`, `Legea nr. 141/2025 art. VII alin. (1) lit. a)`), `none` before the stored rates. An interim
+    dividend regularized in the same or the next fiscal year keeps the rate of the year of its interim statements
+    (`OUG nr. 156/2024 art. LXV alin. (5)`, `Legea nr. 141/2025 art. VII alin. (2)`). -/
+private def dividendRateForApprovalFy (fyFirst : Day) (interimReportingFyStartYear : Option Nat) : Option Rat :=
+  let lookup (day : Day) : Option Rat :=
+    match Parameters.Profit.companyDividendTaxRateByFiscalYear.on day with
     | .inForce r _ => some ((r.num * 100 / r.den : Nat) : Rat)
     | _ => none
-  (lookupYr fyStartYear).bind fun pct =>
+  let fyStartYear := (Core.dayToYmd fyFirst).1
+  (lookup fyFirst).bind fun pct =>
   match interimReportingFyStartYear with
   | some iy =>
       if fyStartYear < (iy : Int) || (iy : Int) + 1 < fyStartYear then none
-      else if iy == 2024 then some 8
-      else lookupYr (iy : Int)
+      else lookup (ymd iy 1 1)
   | none => some pct
 
 /-- Evaluates `Art. 43(1)-(5)` aligned with `CitResidual_Gold.evalDividendWht`:
@@ -1268,7 +1268,7 @@ private def dividendRateForApprovalFy (fyStartYear : Int) (interimReportingFySta
       `exemptAtApprovalFyCloseArt43_3` FIRST so non-exempt unpaid dividends lock in the approval-FY close
       liability (`closeDl` and approval-FY rate, NOT payment+1m / 2026 rate).
     - Strictly excludes private/voluntary pension funds (`43(5)`) from the `43(4)` corporate exemption.
-    The approval fiscal year is covered; `evalArt43DomesticCorporateDividendWht` answers an earlier one. -/
+    The payment day is covered; `evalArt43DomesticCorporateDividendWht` answers an earlier one. -/
 private def art43Outcome (f : Art43DividendFacts) : Art43DividendResult :=
   let mkErr (st : Art43DividendOutcome) : Art43DividendResult :=
     { status := st
@@ -1293,8 +1293,7 @@ private def art43Outcome (f : Art43DividendFacts) : Art43DividendResult :=
         | .paidDuringYearArt43_2 =>
             decide (f.referenceDay < fyFirst) ||
             (match f.approvalDay with | some appD => decide (f.referenceDay < appD) | none => false)
-      let (fyStartY, _, _) := Core.dayToYmd fyFirst
-      let rateOpt := dividendRateForApprovalFy fyStartY f.interimReportingFyStartYear
+      let rateOpt := dividendRateForApprovalFy fyFirst f.interimReportingFyStartYear
       if badApp || badRef || rateOpt.isNone then
         mkErr .invalidInput
       else match checkApprovalFySpan fyFirst fyLast f.approvalFyTransitionKindArt16_5 with
@@ -1429,13 +1428,13 @@ private def mkArt44_46Err (st : Art44_46Outcome) : Art44_46Result :=
   , treatedAsArt26_5ReserveArt46 := .notApplicable }
 
 
-/-- `Art. 43(1)-(5)`: an approval fiscal year that starts before the first stored rate of `companyDividendTaxRate`
-    is before coverage, whatever the other facts say. Every other case is `art43Outcome`. -/
+/-- `Art. 43(1)-(5)`: a payment day (or, for a dividend unpaid at the year end, the last day of the approval
+    fiscal year) before the first stored rate of `companyDividendTaxRate` is before coverage, whatever the other
+    facts say. A later payment from a fiscal year that began earlier is covered. Every other case is
+    `art43Outcome`. -/
 def evalArt43DomesticCorporateDividendWht (f : Art43DividendFacts) : Verdict Art43DividendResult :=
   let coveredFrom := Parameters.Companies.companyDividendTaxRate.earliest.first
-  match f.approvalFyFirstDay with
-  | some fyFirst => if fyFirst < coveredFrom then .blocked (.beforeCoverage coveredFrom) else .value (art43Outcome f)
-  | none => .value (art43Outcome f)
+  if f.referenceDay < coveredFrom then .blocked (.beforeCoverage coveredFrom) else .value (art43Outcome f)
 
 /-- Evaluates `Art. 44` (net exempt-period fiscal loss + subsequent `Art. 31(1),(7),(8)` recovery tracking
     BOTH prior-year recovery of this exempt loss AND shared-cap consumption by earlier vintages in a covered
@@ -1594,7 +1593,7 @@ theorem art43_5_pension_funds_never_exempt
     (hNoInt : f.interimReportingFyStartYear = none)
     (hEv : f.eventKind = .paidDuringYearArt43_2)
     (hRefGe : ¬ (f.referenceDay < fyFirst))
-    (hYr : (Core.dayToYmd fyFirst).1 ≥ 2026) :
+    (hYr : ymd 2026 1 1 ≤ fyFirst) :
     let r := art43Outcome f
     r.exemptionArt43_4Applies = .no ∧
     r.payerMustWithholdDeclareD100AndPay = .yes ∧
@@ -1605,15 +1604,12 @@ theorem art43_5_pension_funds_never_exempt
     | some p =>
         rw [hP] at hPctOk
         simp [hPctOk.1, hPctOk.2]
-  have hRate : dividendRateForApprovalFy (Core.dayToYmd fyFirst).1 none = some 16 := by
-    have h25 : ¬ ymd (Core.dayToYmd fyFirst).1 1 1 < ymd 2025 1 1 :=
-      Int.not_lt.mpr (Int.le_of_lt (ymd_jan1_lt (by omega)))
-    have h26 : ymd 2026 1 1 ≤ ymd (Core.dayToYmd fyFirst).1 1 1 := by
-      rcases Int.lt_or_eq_of_le hYr with h | h
-      · exact Int.le_of_lt (ymd_jan1_lt h)
-      · rw [← h]; exact Int.le_refl _
-    simp [dividendRateForApprovalFy, Schedule.on, Schedule.stepOn, Parameters.Companies.companyDividendTaxRate,
-      h25, h26]
+  have hRate : dividendRateForApprovalFy fyFirst none = some 16 := by
+    have h25 : ymd 2025 1 1 ≤ fyFirst := Int.le_trans (Int.le_of_lt (ymd_jan1_lt (by omega))) hYr
+    have h23 : ¬ fyFirst < ymd 2023 1 1 :=
+      Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (ymd_jan1_lt (by omega))) h25)
+    simp [dividendRateForApprovalFy, Schedule.on, Schedule.stepOn,
+      Parameters.Profit.companyDividendTaxRateByFiscalYear, h23, h25, hYr]
   simp [art43Outcome, checkApprovalFySpan, hRec, hGross, hBadPct,
     hFirst, hLast, hSpan, hNoTrans, hNoApp, hNoInt, hEv, hRefGe, hRate]
 
@@ -2042,21 +2038,30 @@ theorem expired_exempt_loss_needs_no_cap_facts :
       .value (.lossWindowExpiredUnderArt31, .determined 0) := by
   decide +kernel
 
-/-- `Art. 43(2)`: a dividend of a fiscal year that starts in 2024 is before coverage, and one of 2025 pays the
-    stored 10% of `companyDividendTaxRate`. -/
+/-- `Art. 43(2)`: a dividend paid in 2024 is before coverage, and one of a 2025 fiscal year pays the stored 10%.
+    A dividend paid on 20 February 2025 in a modified fiscal year that began on 1 July 2024 is covered and pays
+    8%, on 2024 interim statements (`OUG nr. 156/2024 art. LXV alin. (5)`) and otherwise (`art. LXV alin. (2)`):
+    8,000 lei on 100,000 lei. Interim statements of 2025 regularized in a fiscal year of 2026 keep 10%. -/
 theorem art43_dividend_rate_follows_the_stored_schedule :
-    let f (first last : Day) : Art43DividendFacts := {
+    let f (first last paid : Day) (interim : Option Nat) : Art43DividendFacts := {
       recipientKind := .privateOrVoluntaryPensionFundArt43_5, eventKind := .paidDuringYearArt43_2
-      grossDividendLei := 100000, referenceDay := last
-      approvalFyFirstDay := some first, approvalFyLastDay := some last, holdingPct := none
+      grossDividendLei := 100000, referenceDay := paid
+      approvalFyFirstDay := some first, approvalFyLastDay := some last
+      interimReportingFyStartYear := interim, holdingPct := none
       oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := none
       recipientQualifyingRoLegalFormArt43_4_a_ii := none
       recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := none
       payerQualifyingRoLegalFormArt43_4_b_i := none, payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := none }
-    (evalArt43DomesticCorporateDividendWht (f (ymd 2024 1 1) (ymd 2024 11 10))).map (·.status) =
-      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    (evalArt43DomesticCorporateDividendWht (f (ymd 2025 1 1) (ymd 2025 11 10))).map (·.applicableRatePct) =
-      .value (some 10) := by
+    let modified := fun interim => f (ymd 2024 7 1) (ymd 2025 6 30) (ymd 2025 2 20) interim
+    (evalArt43DomesticCorporateDividendWht (f (ymd 2024 1 1) (ymd 2024 12 31) (ymd 2024 11 10) none)).map
+      (·.status) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt43DomesticCorporateDividendWht (f (ymd 2025 1 1) (ymd 2025 12 31) (ymd 2025 11 10) none)).map
+      (·.applicableRatePct) = .value (some 10) ∧
+    (evalArt43DomesticCorporateDividendWht (modified (some 2024))).map
+      (fun r => (r.applicableRatePct, r.dividendTaxDueLei)) = .value (some 8, .determined 8000) ∧
+    (evalArt43DomesticCorporateDividendWht (modified none)).map (·.applicableRatePct) = .value (some 8) ∧
+    (evalArt43DomesticCorporateDividendWht (f (ymd 2026 1 1) (ymd 2026 12 31) (ymd 2026 3 10) (some 2025))).map
+      (·.applicableRatePct) = .value (some 10) := by
   decide +kernel
 
 end RoFiscal.L2.Art41_46_Gold

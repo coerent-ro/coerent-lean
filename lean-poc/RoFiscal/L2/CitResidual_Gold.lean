@@ -3,6 +3,7 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Parameters.Companies
+import RoFiscal.Parameters.Profit
 import RoFiscal.L2.TitleIIs1_Xs1_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Core.Money
@@ -2047,22 +2048,21 @@ inductive DividendOutcome where
 deriving DecidableEq, Repr
 
 /-- Domestic dividend WHT rate of `Art. 43(2)` in percent (**B2**):
-    - The rate `companyDividendTaxRate` in force on 1 January of `distributionFyStartYear`, the start year of the
-      calendar OR modified fiscal year of distribution (`OUG 156/2024 LXV(2)` & `Legea 141/2025 VII(1)(a)`);
+    - The rate `companyDividendTaxRateByFiscalYear` on 1 January of `distributionFyStartYear`, the start year of
+      the calendar OR modified fiscal year of distribution (`OUG 156/2024 LXV(2)` & `Legea 141/2025 VII(1)(a)`);
       a year before the stored rates is before coverage.
-    - An interim dividend keeps the rate of the year of its interim statements `interimReportingFyStartYear`:
-      "cota de impozit pe dividende este de 8%" for statements of 2024 (`OUG nr. 156/2024 art. LXV alin. (5)`),
-      and the stored rate of a later year, "10%" for 2025 (`Legea nr. 141/2025 art. VII alin. (2)`). -/
+    - An interim dividend keeps the rate of the year of its interim statements `interimReportingFyStartYear`
+      (`OUG nr. 156/2024 art. LXV alin. (5)`, `Legea nr. 141/2025 art. VII alin. (2)`).
+    The payment day decides coverage; `evalDividendWht` tests it. -/
 def dividendWhtRatePct (distributionFyStartYear : Nat)
     (interimReportingFyStartYear : Option Nat) : Verdict Nat :=
   let scheduledPct (y : Nat) : Verdict Nat :=
-    (Parameters.Companies.companyDividendTaxRate.eval (ymd y 1 1)).map fun r => r.num * 100 / r.den
+    (Parameters.Profit.companyDividendTaxRateByFiscalYear.eval (ymd y 1 1)).map fun r => r.num * 100 / r.den
   (scheduledPct distributionFyStartYear).bind fun pct =>
   match interimReportingFyStartYear with
   | none => .value pct
   | some iy =>
       if distributionFyStartYear < iy then .blocked (.outOfScope 4302)
-      else if iy == 2024 then .value 8
       else scheduledPct iy
 
 /-- `Art. 43(4)` exemption predicate for snapshot `snap` at reference date `ref`. -/
@@ -2140,12 +2140,16 @@ private def nominalDividendWht (inp : DividendInput) : Verdict DividendOutcome :
                               (Core.Verdict.bind n fun _ => .value (.taxDue pct tax closeDl))
 
 /-- CPF Arts. 75 and 155(2) govern the actual filing and payment deadline for both
-    paid dividends and dividends remaining unpaid at the fiscal year end. -/
+    paid dividends and dividends remaining unpaid at the fiscal year end. A payment day (or, unpaid, the last
+    day of the approval fiscal year) before the first stored rate of `companyDividendTaxRate` is before coverage,
+    whatever the other facts say; a later payment from a fiscal year that began earlier is covered. -/
 def evalDividendWht (inp : DividendInput) : Verdict DividendOutcome :=
+  let coveredFrom := Parameters.Companies.companyDividendTaxRate.earliest.first
   let adjust := fun (nominal : CDate) =>
     Core.Verdict.bind (TitleIIs1_Xs1_Gold.centralBudgetEffectiveDeadline nominal.day) fun day =>
       let (y, m, d) := TitleIIs1_Xs1_Gold.dayToYmd day
       .value (⟨y.toNat, m, d⟩ : CDate)
+  if (inp.paid.getD inp.approvalFyLastDay).day < coveredFrom then .blocked (.beforeCoverage coveredFrom) else
   Core.Verdict.bind (nominalDividendWht inp) fun outcome =>
     match outcome with
     | .taxDue rate amount date =>
@@ -3015,7 +3019,16 @@ theorem gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed :
     dividendWhtRatePct 2025 (some 2025) = .value 10 ∧
     dividendWhtRatePct 2026 (some 2025) = .value 10 ∧
     dividendWhtRatePct 2025 (some 2024) = .value 8 ∧
-    dividendWhtRatePct 2024 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    dividendWhtRatePct 2024 none = .value 8 ∧
+    dividendWhtRatePct 2022 none = .blocked (.beforeCoverage (ymd 2023 1 1)) ∧
+    -- A payment in 2024 is before coverage; one on 20 Feb 2025 from a modified FY that began on 1 Jul 2024 is
+    -- covered and keeps 8% (OUG 156/2024 LXV(2), (5)), on interim statements of 2024 or otherwise.
+    evalDividendWht ⟨1000, ⟨2024, 2, 2⟩, ⟨2024, 1, 1⟩, ⟨2024, 12, 31⟩, none, some ⟨2024, 2, 5⟩, none, some snap5⟩ =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalDividendWht ⟨100000, ⟨2025, 2, 10⟩, ⟨2024, 7, 1⟩, ⟨2025, 6, 30⟩, some 2024, some ⟨2025, 2, 20⟩, none,
+        some snap5⟩ = .value (.taxDue 8 8000 ⟨2025, 3, 25⟩) ∧
+    evalDividendWht ⟨100000, ⟨2025, 2, 10⟩, ⟨2024, 7, 1⟩, ⟨2025, 6, 30⟩, none, some ⟨2025, 2, 20⟩, none,
+        some snap5⟩ = .value (.taxDue 8 8000 ⟨2025, 3, 25⟩) ∧
     -- B3: 20,000 casino (0 profit -> 1,000 floor) + 80,000 ordinary (10,000 profit -> 1,600) = 2,600 (NOT 5,000!)
     evalNonprofitArt15 ⟨0, 100000, some 5, 20000, some 10000, some 0⟩ =
       .value ⟨75000, 0, 0, 0, 100000, 80000, 20000, 1600, 1000, 2600⟩ ∧
