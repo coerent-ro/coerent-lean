@@ -135,23 +135,6 @@
     },
     "related": "smallProducerExcessPaymentDeadline"
   },
-  "annualFiscalPeriod322": {
-    "en": {
-      "name": "Annual VAT period Art. 322",
-      "purpose": "Determine monthly or quarterly VAT reporting using prior-year turnover and acquisitions",
-      "evidence": "December 31 BNR EUR rate, prior-year turnover in lei, whether intra-Community acquisitions of goods occurred",
-      "result": "Monthly or quarterly VAT period",
-      "excludes": "VAT period for new registrants"
-    },
-    "ro": {
-      "name": "Perioada anuală TVA art. 322",
-      "purpose": "Determină raportarea TVA lunară sau trimestrială folosind cifra de afaceri anterioară și achizițiile",
-      "evidence": "Cursul BNR EUR la 31 decembrie, cifra de afaceri din anul anterior în lei, existenta achizițiilor intracomunitare de bunuri",
-      "result": "Perioada TVA lunară sau trimestrială",
-      "excludes": "Perioada TVA pentru persoane nou înregistrate"
-    },
-    "related": "evalFiscalPeriodNewRegistrant"
-  },
   "appealAutoSuspendsEnforcement": {
     "en": {
       "name": "Art. 278 automatic appeal suspension status",
@@ -12268,23 +12251,6 @@
       "56"
     ]
   },
-  "midYearRegPeriod322": {
-    "en": {
-      "name": "Art. 322 mid-year registration VAT period",
-      "purpose": "Determine monthly or quarterly VAT filing after registration during the year",
-      "evidence": "BNR rate on 31 December, active-month turnover in lei, active months, prior intra-Community acquisitions, authority-set monthly period",
-      "result": "Monthly or quarterly period, or blocked status",
-      "excludes": "VAT period switch after intra-Community acquisition"
-    },
-    "ro": {
-      "name": "Art. 322 perioada TVA la înregistrare intraanuala",
-      "purpose": "Stabilește perioada TVA lunară sau trimestrială după înregistrarea în cursul anului",
-      "evidence": "Curs BNR la 31 decembrie, cifra de afaceri din lunile active în lei, luni active, achiziții intracomunitare anterioare, perioada lunară impusă",
-      "result": "Perioada lunară sau trimestrială, ori calcul blocat",
-      "excludes": "Schimbarea perioadei TVA după achiziția intracomunitară"
-    },
-    "related": "icaMonthlySwitch322"
-  },
   "minLawfulAnnualSalaryBudget": {
     "en": {
       "name": "Minimum annual full-time employer payroll budget",
@@ -13745,7 +13711,7 @@
       "result": "Perioada fiscală TVA aplicabilă",
       "excludes": "Perioada TVA obișnuită lunară sau trimestrială"
     },
-    "related": "annualFiscalPeriod322"
+    "related": "evalFiscalPeriod"
   },
   "specialRegistration317": {
     "en": {

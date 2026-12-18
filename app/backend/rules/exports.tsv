@@ -976,7 +976,6 @@ RoFiscal.L2.VATSpecial_Gold.tomsCostRatioShare	catalog
 RoFiscal.L2.VATSpecial_Gold.unionOssRegistrationBindsThroughYear	catalog
 RoFiscal.L2.VATSpecial_Gold.vatRateMinValidDay	internal
 RoFiscal.L2.VATSpecial_Gold.vatSpecial_gold_cites	internal
-RoFiscal.L2.VatResidual_Gold.annualFiscalPeriod322	catalog
 RoFiscal.L2.VatResidual_Gold.basketVat291	catalog
 RoFiscal.L2.VatResidual_Gold.bridgeMaintenancePlace279	catalog
 RoFiscal.L2.VatResidual_Gold.bridgeTollPlace279	catalog
@@ -1042,7 +1041,6 @@ RoFiscal.L2.VatResidual_Gold.isNewBuilding292	catalog
 RoFiscal.L2.VatResidual_Gold.isTravelerExportExempt294	catalog
 RoFiscal.L2.VatResidual_Gold.lateSmeRegularization310	catalog
 RoFiscal.L2.VatResidual_Gold.meetsHgRefundThresholds302	catalog
-RoFiscal.L2.VatResidual_Gold.midYearRegPeriod322	catalog
 RoFiscal.L2.VatResidual_Gold.normalRegimeFromTxn310	catalog
 RoFiscal.L2.VatResidual_Gold.normeSnapshotSha	internal
 RoFiscal.L2.VatResidual_Gold.ownTransferDay270	catalog

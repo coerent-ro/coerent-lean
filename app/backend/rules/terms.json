@@ -64179,31 +64179,6 @@
     "Transfer de voucher în afara regulilor art. 273",
     "plain"
   ],
-  "RoFiscal.L2.VatResidual_Gold.annualFiscalPeriod322.answer": [
-    "VAT tax period",
-    "Perioada fiscală TVA",
-    "plain"
-  ],
-  "RoFiscal.L2.VatResidual_Gold.annualFiscalPeriod322.anyICA": [
-    "Any intra-Community acquisitions of goods",
-    "Există achiziții intracomunitare de bunuri",
-    "plain"
-  ],
-  "RoFiscal.L2.VatResidual_Gold.annualFiscalPeriod322.dec31Rate": [
-    "BNR EUR exchange rate on December 31",
-    "Cursul BNR al euro la 31 decembrie",
-    "ron4"
-  ],
-  "RoFiscal.L2.VatResidual_Gold.annualFiscalPeriod322.priorTurnoverBani": [
-    "Prior year turnover",
-    "Cifra de afaceri din anul anterior",
-    "bani"
-  ],
-  "RoFiscal.L2.VatResidual_Gold.annualFiscalPeriod322.title": [
-    "VAT tax period, monthly or quarterly, Art. 322",
-    "Perioada fiscală TVA, lunară sau trimestrială, art. 322",
-    "plain"
-  ],
   "RoFiscal.L2.VatResidual_Gold.basketVat291.answer": [
     "VAT on the basket",
     "TVA aferentă coșului",
@@ -66227,41 +66202,6 @@
   "RoFiscal.L2.VatResidual_Gold.meetsHgRefundThresholds302.title": [
     "VAT refund thresholds under HG 1/2016 pct. 72 and 74 for Art. 302",
     "Pragurile de rambursare a TVA conform HG 1/2016 pct. 72 și 74 pentru art. 302",
-    "plain"
-  ],
-  "RoFiscal.L2.VatResidual_Gold.midYearRegPeriod322.activeMonths": [
-    "Active months",
-    "Luni de activitate",
-    "plain"
-  ],
-  "RoFiscal.L2.VatResidual_Gold.midYearRegPeriod322.answer": [
-    "VAT tax period",
-    "Perioada fiscală de TVA",
-    "plain"
-  ],
-  "RoFiscal.L2.VatResidual_Gold.midYearRegPeriod322.byAuthority": [
-    "Monthly period set by the tax authority",
-    "Perioada lunară stabilită de autoritatea fiscală",
-    "plain"
-  ],
-  "RoFiscal.L2.VatResidual_Gold.midYearRegPeriod322.dec31Rate": [
-    "BNR exchange rate on 31 December",
-    "Cursul BNR la 31 decembrie",
-    "plain"
-  ],
-  "RoFiscal.L2.VatResidual_Gold.midYearRegPeriod322.netBani": [
-    "Turnover for the active months",
-    "Cifra de afaceri pentru lunile de activitate",
-    "bani"
-  ],
-  "RoFiscal.L2.VatResidual_Gold.midYearRegPeriod322.priorICA": [
-    "Intra-community acquisitions made previously",
-    "Achiziții intracomunitare efectuate anterior",
-    "plain"
-  ],
-  "RoFiscal.L2.VatResidual_Gold.midYearRegPeriod322.title": [
-    "VAT tax period after mid-year registration under Art. 322",
-    "Perioada fiscală de TVA după înregistrarea în cursul anului conform art. 322",
     "plain"
   ],
   "RoFiscal.L2.VatResidual_Gold.normalRegimeFromTxn310.answer": [
