@@ -633,7 +633,7 @@
           "evidence": [
             {
               "file": "law_texts/legea_141_2025.json",
-              "quote": "kg 591,25 620,00 634,00 9. Alte tutunuri"
+              "quote": "8. Tutun de fumat fin tăiat, destinat rulării în ţigarete kg 591,25 620,00 634,00"
             },
             {
               "file": "law_texts/legea_141_2025.json",
@@ -653,7 +653,7 @@
           "evidence": [
             {
               "file": "law_texts/legea_141_2025.json",
-              "quote": "kg 591,25 620,00 634,00 9. Alte tutunuri"
+              "quote": "8. Tutun de fumat fin tăiat, destinat rulării în ţigarete kg 591,25 620,00 634,00"
             },
             {
               "file": "fiscal_code_official.json",
@@ -1047,7 +1047,7 @@
           "evidence": [
             {
               "file": "law_texts/legea_141_2025.json",
-              "quote": "ardere kg 1.094,93 1.172,45 1.198,28 3 Produse"
+              "quote": "2 Produse care conţin tutun, destinate inhalării fără ardere kg 1.094,93 1.172,45 1.198,28"
             },
             {
               "file": "law_texts/legea_141_2025.json",
@@ -1067,7 +1067,7 @@
           "evidence": [
             {
               "file": "law_texts/legea_141_2025.json",
-              "quote": "ardere kg 1.094,93 1.172,45 1.198,28 3 Produse"
+              "quote": "2 Produse care conţin tutun, destinate inhalării fără ardere kg 1.094,93 1.172,45 1.198,28"
             },
             {
               "file": "fiscal_code_official.json",
@@ -1093,7 +1093,7 @@
           "evidence": [
             {
               "file": "law_texts/legea_141_2025.json",
-              "quote": "cu sau fără nicotină kg 1.094,93 1.172,45 1.198,28"
+              "quote": "3 Produse destinate inhalării fără ardere, care conţin înlocuitori de tutun, cu sau fără nicotină kg 1.094,93 1.172,45 1.198,28"
             },
             {
               "file": "law_texts/legea_141_2025.json",
@@ -1113,7 +1113,7 @@
           "evidence": [
             {
               "file": "law_texts/legea_141_2025.json",
-              "quote": "cu sau fără nicotină kg 1.094,93 1.172,45 1.198,28"
+              "quote": "3 Produse destinate inhalării fără ardere, care conţin înlocuitori de tutun, cu sau fără nicotină kg 1.094,93 1.172,45 1.198,28"
             },
             {
               "file": "fiscal_code_official.json",
@@ -1139,7 +1139,7 @@
           "evidence": [
             {
               "file": "law_texts/legea_141_2025.json",
-              "quote": "ml hl 40 44 48,4"
+              "quote": "nivelul total de zahăr este cuprins între 5 g - 8 g/100 ml hl 40 44 48,4"
             },
             {
               "file": "law_texts/legea_141_2025.json",
@@ -1159,7 +1159,7 @@
           "evidence": [
             {
               "file": "law_texts/legea_141_2025.json",
-              "quote": "ml hl 40 44 48,4"
+              "quote": "nivelul total de zahăr este cuprins între 5 g - 8 g/100 ml hl 40 44 48,4"
             },
             {
               "file": "fiscal_code_official.json",
@@ -1185,7 +1185,7 @@
           "evidence": [
             {
               "file": "law_texts/legea_141_2025.json",
-              "quote": "peste 8 g/100 ml hl 60 66 72,6"
+              "quote": "nivelul total de zahăr este peste 8 g/100 ml hl 60 66 72,6"
             },
             {
               "file": "law_texts/legea_141_2025.json",
@@ -1205,7 +1205,7 @@
           "evidence": [
             {
               "file": "law_texts/legea_141_2025.json",
-              "quote": "peste 8 g/100 ml hl 60 66 72,6"
+              "quote": "nivelul total de zahăr este peste 8 g/100 ml hl 60 66 72,6"
             },
             {
               "file": "fiscal_code_official.json",
@@ -1231,7 +1231,7 @@
           "evidence": [
             {
               "file": "law_texts/legea_141_2025.json",
-              "quote": "consumului pe cale orală kg 115 120,5 126"
+              "quote": "6 Produse cu nicotină, care nu conţin tutun, destinate consumului pe cale orală kg 115 120,5 126"
             },
             {
               "file": "law_texts/legea_141_2025.json",
@@ -1251,7 +1251,7 @@
           "evidence": [
             {
               "file": "law_texts/legea_141_2025.json",
-              "quote": "consumului pe cale orală kg 115 120,5 126"
+              "quote": "6 Produse cu nicotină, care nu conţin tutun, destinate consumului pe cale orală kg 115 120,5 126"
             },
             {
               "file": "fiscal_code_official.json",
