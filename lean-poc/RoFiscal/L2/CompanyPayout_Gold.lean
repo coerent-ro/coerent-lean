@@ -294,6 +294,10 @@ Explicit modelling notes:
 - `dividendPaymentYear` is the year the dividend is paid, whose January wage sets its CASS thresholds. `none`
   means the rate year. A 2025 interim distribution paid in 2027 keeps the `10%` of 2025 and owes CASS on the
   wage of 2027.
+- `otherBucketBIncomeBani` is the other `Art. 155(1)(c)-(h)` income of the fiscal year, which waives the PFA floor
+  (`Art. 174(7)(b)`, "în anul fiscal pentru care se depune declarația"). `paymentYearOtherBucketBIncomeBani` is that
+  income in the year the dividend is paid, which sets the dividend CASS (`Art. 170(2)`, "în anul de realizare a
+  veniturilor"). `none` means the fiscal year's amount.
 - `previousYearEndEurRon4` is the BNR euro rate of 31 December of the year before the fiscal year, with four
   decimals. It counts only for a fiscal year whose rate the bank has not published (`evalPreviousYearEndEurRon4`).
 - `monthlyFringeBenefitsBani` represents pre-validated admissible `Art. 76(4^1)` non-meal benefits
@@ -346,6 +350,7 @@ structure CompanyPayoutBudgetInput where
   sponsorshipNgoRegistered : Option Bool
   previousYearEndEurRon4 : Option Nat := none
   dividendPaymentYear : Option Nat := none
+  paymentYearOtherBucketBIncomeBani : Option Nat := none
 deriving DecidableEq, Repr
 
 /-- Explicit fact-carrying input for `target_net_payout` reverse-solver mode (every field supplied explicitly). -/
@@ -370,6 +375,7 @@ structure TargetNetPayoutInput where
   salarySliceEligible : Bool
   previousYearEndEurRon4 : Option Nat := none
   dividendPaymentYear : Option Nat := none
+  paymentYearOtherBucketBIncomeBani : Option Nat := none
 deriving DecidableEq, Repr
 
 /-- Exact Dividend Bucket B CASS cliff analysis (detects the 6 / 12 / 24 MW dividend paradox
@@ -1460,16 +1466,17 @@ def evalCompanyPayoutBudget (inp : CompanyPayoutBudgetInput) : Verdict CompanyPa
               else 0
             let turnoverBani : Nat := inp.accountingTurnoverBani.getD inp.annualRevenueBani
             let sponNgoReg : Bool := inp.sponsorshipNgoRegistered.getD false
+            let dividendYearOtherBani := inp.paymentYearOtherBucketBIncomeBani.getD inp.otherBucketBIncomeBani
             let (microRaw, microCliff) :=
               evalMicroSrlBudget y inp.dividendDistributionYear inp.minWageJan1Bani dividendMwBani microCapBani
                 inp.annualRevenueBani inp.annualDeductibleExpensesBani
-                inp.otherBucketBIncomeBani inp.linkedEnterpriseRevenueBani
+                dividendYearOtherBani inp.linkedEnterpriseRevenueBani
                 microTaxExact inp.eligibleBonus3Pct inp.microUseCimInsteadOfMandate inp.salarySliceEligible
                 capBase inp.investmentCassExempt inp.primaryJob
             let (profitRaw, profitCliff) :=
               evalProfitSrlBudget y inp.dividendDistributionYear dividendMwBani
                 inp.annualRevenueBani inp.annualDeductibleExpensesBani
-                inp.otherBucketBIncomeBani inp.reinvestedProfitBani inp.legalReserveAttributableBani
+                dividendYearOtherBani inp.reinvestedProfitBani inp.legalReserveAttributableBani
                 inp.sponsorshipBani turnoverBani sponNgoReg inp.eligibleBonus3Pct inp.investmentCassExempt
             let salaryRaw :=
               evalSalaryBudget (primaryJob := inp.primaryJob) y inp.minWageJan1Bani inp.workingDaysPerMonth inp.salarySliceEligible
@@ -1717,7 +1724,7 @@ def evalTargetNetPayout (inp : TargetNetPayoutInput) : Verdict TargetNetPayoutRe
       else
         let targetR : Rat := (inp.targetNetBani : Rat)
         let expenses : Rat := (inp.annualDeductibleExpensesBani : Rat)
-        let otherBR : Rat := (inp.otherBucketBIncomeBani : Rat)
+        let otherBR : Rat := (inp.paymentYearOtherBucketBIncomeBani.getD inp.otherBucketBIncomeBani : Rat)
         let divYear := inp.dividendDistributionYear
         let keep := dividendKeepFactor divYear
         let capBani := eurToBani microCeilingEur eurRon4
@@ -3137,6 +3144,31 @@ theorem dividend_cass_follows_the_wage_of_the_payment_year :
       res.profitSrl.personalCassRat == 1038000) = true ∧
     checkTargetValue { target2025 with dividendDistributionYear := 2025 } (fun res =>
       res.profitSrl.personalCassRat == 972000) = true := by
+  decide +kernel
+
+/-- The other income of the year the dividend is paid sets the dividend CASS (`Art. 170(2)`), and the other income
+    of the fiscal year decides the PFA floor (`Art. 174(7)(b)`). A 2025 profit of `10,000` lei paid as a 2025
+    dividend in 2027, with no other income in 2025 and `25,000` lei in 2027, owes `2,595` lei of dividend CASS: the
+    `7,560` lei of net dividend bring the 2027 total to `32,560` lei, above six 2027 wages (`25,950` lei). The PFA of
+    2025 keeps its floor of `2,430` lei. The same `25,000` lei given for both years waive the floor, and the PFA owes
+    `1,000` lei. A net target of `5,000` lei paid in 2027 on top of the same income owes `2,595` lei of CASS. -/
+theorem other_income_of_each_year_sets_its_own_cass :
+    let profit2025 : CompanyPayoutBudgetInput :=
+      { mkCleanBudget2026 1000000 0 with
+          taxYear := 2025, dividendDistributionYear := 2025
+          micro2025HasListedCaen := some false, dividendPaymentYear := some 2027 }
+    let target2025 : TargetNetPayoutInput :=
+      { mkCleanTarget2026 500000 0 with
+          taxYear := 2025, dividendDistributionYear := 2025
+          micro2025HasListedCaen := some false, dividendPaymentYear := some 2027 }
+    checkBudgetValue { profit2025 with paymentYearOtherBucketBIncomeBani := some 2500000 } (fun res =>
+      (res.profitSrl.personalCassRat == 259500) && (res.pfa.personalCassRat == 243000)) = true ∧
+    checkBudgetValue { profit2025 with otherBucketBIncomeBani := 2500000 } (fun res =>
+      (res.profitSrl.personalCassRat == 259500) && (res.pfa.personalCassRat == 100000)) = true ∧
+    checkBudgetValue profit2025 (fun res =>
+      (res.profitSrl.personalCassRat == 0) && (res.pfa.personalCassRat == 243000)) = true ∧
+    checkTargetValue { target2025 with paymentYearOtherBucketBIncomeBani := some 2500000 } (fun res =>
+      res.profitSrl.personalCassRat == 259500) = true := by
   decide +kernel
 
 end RoFiscal.L2.CompanyPayout_Gold

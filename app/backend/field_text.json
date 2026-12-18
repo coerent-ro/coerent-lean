@@ -4512,6 +4512,10 @@
       "en": "Other category B income (lei)",
       "ro": "Alte venituri din categoria B (lei)"
     },
+    "payment_year_other_bucket_b_income_lei": {
+      "en": "Other category B income in the dividend payment year (lei)",
+      "ro": "Alte venituri din categoria B în anul plății dividendelor (lei)"
+    },
     "other_economic_income_lei": {
       "en": "Other economic income (lei)",
       "ro": "Alte venituri economice (lei)"
@@ -14303,6 +14307,10 @@
     "other_bucket_b_income_lei": {
       "en": "How much other income do you have that counts toward the health contribution threshold, such as rent, interest, or copyright income (Art. 170(2))?",
       "ro": "Cât însumează celelalte venituri ale tale care se adună pentru stabilirea pragului CASS, de exemplu chiriile, dobânzile sau veniturile din drepturi de autor (art. 170 alin. (2))?"
+    },
+    "payment_year_other_bucket_b_income_lei": {
+      "en": "If the dividends are paid in a later year, how much of that other income do you have in the year of payment? It sets the health contribution on the dividends (Art. 170(2)).",
+      "ro": "Dacă dividendele se plătesc într-un an ulterior, cât însumează aceste alte venituri în anul plății? De ele depinde CASS pe dividende (art. 170 alin. (2))."
     },
     "other_eligible_micros_of_over25_shareholder": {
       "en": "In how many other companies eligible for the microenterprise tax regime does a shareholder directly or indirectly hold more than 25% of the capital or voting rights, if that shareholder also exceeds the same threshold in this company (Art. 47)?",
