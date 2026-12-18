@@ -294,6 +294,7 @@ def validateCouncilRateWithArt489 (code : Nat) (lo hi : Rat)
     the indexed maximum (`localFeeFirstCoveredYear`). -/
 def resolveIndexedBandRate (code : Nat) (baseLo baseHi : Rat) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat) : Verdict Rat :=
+  inLocalFeeYear ctx.fiscalYear <|
   if baseLo < 0 || baseHi < baseLo then .blocked (.conflict code 491)
   else Core.Verdict.bind (validateArt489Quota ctx.hclAdditionalQuotaRate ctx.fiscalYear) fun _ =>
     Core.Verdict.bind (resolveArt491Factor ctx) fun factor =>
@@ -314,6 +315,7 @@ def resolveIndexedCappedRate (code : Nat) (baseCap : Rat) (ctx : LocalTaxContext
     additional quota of up to `+100%`). -/
 def resolvePercentRateWithArt489 (code : Nat) (lo hi : Rat)
     (qOpt : Option Rat) (hclRateOpt : Option Rat) (fiscalYear : Nat := 2026) : Verdict Rat :=
+  inLocalFeeYear fiscalYear <|
   if lo < 0 || hi < lo then .blocked (.conflict code code)
   else Core.Verdict.bind (art489MaxQuotaForYear fiscalYear) fun maxQ =>
     Core.Verdict.bind (validateArt489Quota qOpt fiscalYear) fun qValidated =>
@@ -344,6 +346,7 @@ deriving DecidableEq, Repr
     local fee/tax (analytical unrounded value). -/
 def applyArt489SurchargeExact (baseTaxExact : Rat) (additionalQuotaRate : Rat)
     (fiscalYear : Nat := 2026) : Verdict Rat :=
+  inLocalFeeYear fiscalYear <|
   if baseTaxExact < 0 then .blocked (.conflict 489 489)
   else Core.Verdict.bind (art489MaxQuotaForYear fiscalYear) fun maxQ =>
     if additionalQuotaRate < 0 || maxQ < additionalQuotaRate then .blocked (.conflict 48902 48902)
@@ -354,6 +357,7 @@ def applyArt489SurchargeExact (baseTaxExact : Rat) (additionalQuotaRate : Rat)
     before applying `(1 + q)` and rounding half-up to whole lei, while preserving the exact analytical value! -/
 def applyArt489SurchargePayable (baseTaxExact : Rat) (additionalQuotaRate : Rat)
     (fiscalYear : Nat := 2026) : Verdict SurchargedClaimResult :=
+  inLocalFeeYear fiscalYear <|
   if baseTaxExact < 0 then .blocked (.conflict 489 489)
   else Core.Verdict.bind (art489MaxQuotaForYear fiscalYear) fun maxQ =>
     if additionalQuotaRate < 0 || maxQ < additionalQuotaRate then .blocked (.conflict 48902 48902)
@@ -806,7 +810,8 @@ def evalBuildingPermitRegularization (kind : BuildingPermitKind)
     (art457TaxableValueOpt : Option Rat := none)
     (relOpt : Option ChapterVRelief := none)
     (owner : BuildingOwnerType := .naturalPerson) : Verdict RegularizationResult :=
-  if initialPaidFeeLei < 0 then .blocked (.conflict 47407 47407)
+  if completionDay < ymd localFeeFirstCoveredYear 1 1 then .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1))
+  else if initialPaidFeeLei < 0 then .blocked (.conflict 47407 47407)
   else
     let anchorDay : Day := if completionDay ≤ permitExpiryDay then completionDay else permitExpiryDay
     Core.Verdict.bind (freeDaysDeadline anchorDay 15) fun declDue =>
@@ -829,7 +834,8 @@ def evalArt474_15DayInclusiveDeadline (eventDay : Day) : Verdict Day :=
 def evalUnstartedPermitRefundExact (initialPaidFeeLei : Rat) (permitExpiryDay requestDay : Day)
     (worksStarted : Option Bool := none) (extensionRequested : Option Bool := none)
     (nonCommencementCertified : Option Bool := none) : Verdict Rat :=
-  if initialPaidFeeLei < 0 || requestDay < permitExpiryDay then .blocked (.conflict 47407 141)
+  if permitExpiryDay < ymd localFeeFirstCoveredYear 1 1 then .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1))
+  else if initialPaidFeeLei < 0 || requestDay < permitExpiryDay then .blocked (.conflict 47407 141)
   else match worksStarted, extensionRequested, nonCommencementCertified with
   | some true, _, _ | _, some true, _ | _, _, some false => .value 0
   | none, _, _ | _, none, _ | _, _, none => .blocked (.disputed 14104)
@@ -886,7 +892,8 @@ def evalDrillingExcavationFee (affectedAreaSqm : Rat) (ctx : LocalTaxContext)
 def evalDrillingExcavationRegularization (initialPaidFeeLei actualAffectedAreaSqm : Rat)
     (completionDay : Day) (ctx : LocalTaxContext)
     (hclRateOpt : Option Rat := none) (rel : ChapterVRelief := .none) : Verdict RegularizationResult :=
-  if initialPaidFeeLei < 0 then .blocked (.conflict 47411 47411)
+  if completionDay < ymd localFeeFirstCoveredYear 1 1 then .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1))
+  else if initialPaidFeeLei < 0 then .blocked (.conflict 47411 47411)
   else Core.Verdict.bind (freeDaysDeadline completionDay 30) fun declDue =>
     Core.Verdict.bind (evalDrillingExcavationFeeExact actualAffectedAreaSqm ctx hclRateOpt rel) fun finalExact =>
       Core.Verdict.bind (evalDrillingExcavationFee actualAffectedAreaSqm ctx hclRateOpt rel) fun finalLei =>
@@ -1229,6 +1236,7 @@ deriving DecidableEq, Repr
 /-- Build `Art. 478(4)` whole-leu payment schedule for a taxpayer's aggregated `totalProratedExactLei`
     owed to one local budget in `fiscalYear` (`DIV-13`, `BUG 8`). -/
 def buildDisplayPaymentSchedule (fiscalYear : Nat) (totalProratedExactLei : Rat) : Verdict DisplayPaymentSchedule :=
+  inLocalFeeYear fiscalYear <|
   if totalProratedExactLei < 0 then .blocked (.conflict 47804 47804)
   else
     let taxLei : Int := roundHalfUpLei totalProratedExactLei
@@ -1570,7 +1578,7 @@ theorem gold_art491_post2016_blocks_without_indexation (code : Nat) (baseLo base
   have hcond1 : (decide (baseLo < 0) || decide (baseHi < baseLo)) = false := by
     simp [Rat.not_lt.mpr hlo, Rat.not_lt.mpr hhi]
   have hrange : ¬ (yr < localFeeFirstCoveredYear) := Nat.not_lt.mpr hyr
-  unfold resolveIndexedBandRate validateArt489Quota resolveArt491Factor
+  unfold resolveIndexedBandRate inLocalFeeYear validateArt489Quota resolveArt491Factor
   simp only [hcond1, hrange, art489MaxQuotaForYear_covered yr hyr, Bool.false_eq_true, ↓reduceIte,
     Core.Verdict.bind]
 
@@ -1601,17 +1609,17 @@ theorem gold_art491_fallback_and_art489_cap (code : Nat) (baseLo baseHi f q : Ra
     have hqCond : (decide (q < 0) || decide (1 < q)) = false := by
       simp [Rat.not_lt.mpr hq0, Rat.not_lt.mpr hq1]
     have h26lvl : (2026 == indexedLevelsToHundredthsYear) = false := by decide +kernel
-    unfold resolveIndexedBandRate validateArt489Quota resolveArt491Factor indexedLevel
+    unfold resolveIndexedBandRate inLocalFeeYear validateArt489Quota resolveArt491Factor indexedLevel
     simp only [hcond1, h26range, h26max, hqCond, hfn, h26lvl, Bool.false_eq_true, ↓reduceIte,
       Core.Verdict.bind]
   · intro hqGt
     have hqCond : (decide (q < 0) || decide (1 < q)) = true := by
       simp [hqGt]
-    unfold resolveIndexedBandRate validateArt489Quota
-    simp only [hcond1, h26max, hqCond, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
+    unfold resolveIndexedBandRate inLocalFeeYear validateArt489Quota
+    simp only [hcond1, h26range, h26max, hqCond, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
   · intro yr hyr
-    unfold resolveIndexedBandRate validateArt489Quota
-    simp only [hcond1, art489MaxQuotaForYear_before yr hyr, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
+    unfold resolveIndexedBandRate inLocalFeeYear
+    simp only [hyr, ↓reduceIte]
 
 /-- **G-U12 (`Art. 481(1)–(3)`)**: A valid pre-sale written charity deduction NEVER increases exact shows tax! -/
 theorem gold_art481_charity_deduction_reduces_tax (cat : ShowCategoryArt481) (rec char rate : Rat)
@@ -1630,7 +1638,7 @@ theorem gold_art481_charity_deduction_reduces_tax (cat : ShowCategoryArt481) (re
   have h26max : art489MaxQuotaForYear 2026 = .value 1 := by decide +kernel
   have h26cov : ¬ (2026 < localFeeFirstCoveredYear) := by decide +kernel
   constructor
-  · unfold evalShowTaxExact inLocalFeeYear resolvePercentRateWithArt489 validateArt489Quota
+  · unfold evalShowTaxExact resolvePercentRateWithArt489 inLocalFeeYear validateArt489Quota
     simp only [h26cov, hcond, h0m, h26max, hr0n, hrMax, Bool.false_eq_true, ↓reduceIte, Core.Verdict.bind]
     by_cases hcz : (char == 0) = true
     · have hceq : char = 0 := by simpa using hcz
