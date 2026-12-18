@@ -140,7 +140,7 @@ def _scalar(f: Position):
     if f.path == "evalAnnualD207Disclosure_incomeYear":
         return Annotated[int, Field(ge=2024, le=2031)]
     if f.path == "evalUnpaidDividendYearEnd_nextFYStart":
-        return Annotated[date, Field(ge=date(2025, 1, 1), le=date(2032, 12, 31))]
+        return Annotated[date, Field(le=date(2032, 12, 31))]
     if f.path in {"deliverySettlementVat_advDay", "regularizationDelta_advDay"}:
         return Annotated[date, Field(ge=date(2025, 1, 1))]
     if f.path == "evalNormDeVenitD212Verdict_ageReductionPct":
