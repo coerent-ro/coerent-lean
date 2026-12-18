@@ -277,4 +277,25 @@ def exciseCpiFactor : Schedule Rate :=
 
 theorem exciseCpiFactor_wellFormed : exciseCpiFactor.wellFormed = true := by decide +kernel
 
+/-- Specific excise on cigarettes, per 1,000 cigarettes -/
+def cigaretteSpecificExcise : Schedule Nat :=
+  { name := "cigaretteSpecificExcise"
+    earliest := { first := ymd 2025 8 1, value := 576360, source := ⟨"Legea nr. 141/2025", "art. V alin. (2)"⟩ }
+    later := [
+      { first := ymd 2026 4 1, value := 584025, source := ⟨"Ordinul ministrului finanțelor nr. 377/2026", "art. 1"⟩ }
+    ]
+    publishedBefore := some (ymd 2027 4 1) }
+
+theorem cigaretteSpecificExcise_wellFormed : cigaretteSpecificExcise.wellFormed = true := by decide +kernel
+
+/-- Excise on chewing tobacco and nasal tobacco, per kg -/
+def chewingAndNasalTobaccoExcise : Schedule Nat :=
+  { name := "chewingAndNasalTobaccoExcise"
+    earliest := { first := ymd 2025 12 15, value := 117245, source := ⟨"OUG nr. 68/2025", "art. I pct. 20 și art. V alin. (1), anexa nr. 2 nr. crt. 7"⟩ }
+    later := [
+      { first := ymd 2026 4 1, value := 119828, source := ⟨"Legea nr. 227/2015", "art. 442 alin. (1), anexa nr. 2 nr. crt. 7"⟩ }
+    ] }
+
+theorem chewingAndNasalTobaccoExcise_wellFormed : chewingAndNasalTobaccoExcise.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Excise

@@ -1829,6 +1829,10 @@ class Title8ExcisesInput(FactInput):
     rolls_per_pack: int | None = Field(default=None, gt=0, le=1000, description="The ordinary pack proposal uses 20 cigarettes unless otherwise stated.")
     roll_length_mm: int | None = Field(default=None, gt=0, le=1000, description="Tobacco roll alone, excluding the filter and mouthpiece. Never assume a length.")
     retail_price_per_pack_lei: Decimal | None = Field(default=None, gt=0, le=MAX_MONEY_LEI, decimal_places=2)
+    cigarette_specific_excise_per_1000_lei: Decimal | None = Field(
+        default=None, ge=0, le=MAX_MONEY_LEI, decimal_places=3,
+        description="Art. 343(5) specific excise per 1,000 cigarettes. Only for a day with no published order of the minister of finance.",
+    )
     tobacco_kind: Literal["cigars_and_cigarillos", "fine_cut", "other_smoking"] | None = None
     cigar_count: int | None = Field(default=None, gt=0, le=1000000000)
     quantity_litres: Decimal | None = Field(
@@ -1836,6 +1840,10 @@ class Title8ExcisesInput(FactInput):
         description="Fuel or beverage volume in litres as stated. For beverages use only one of quantity_litres and quantity_hl.",
     )
     measured_at_15c: bool | None = None
+    excise_cpi_factor: Decimal | None = Field(
+        default=None, gt=0, le=100, decimal_places=4,
+        description="Art. 342(1) consumer price factor of the year. Only where the factor of the year is not stored or not published.",
+    )
     quantity_tonnes: Decimal | None = Field(default=None, gt=0, le=10000000, decimal_places=4)
     quantity_mwh: Decimal | None = Field(default=None, gt=0, le=10000000, decimal_places=4)
     quantity_gj: Decimal | None = Field(default=None, gt=0, le=10000000, decimal_places=4)
@@ -2041,10 +2049,14 @@ class Title8ExcisesInput(FactInput):
     def _check_t8_product(self) -> "Title8ExcisesInput":
         if self.query_kind == "cigarette_excise":
             allowed = {"query_kind", "cigarette_packs", "rolls_per_pack", "roll_length_mm", *self.conditional_facts(vars(self).get)}
+            if self.tobacco_treatment == "standard_release":
+                allowed.add("cigarette_specific_excise_per_1000_lei")
             self.reject_fields(*(self.model_fields_set - allowed))
             return self
         if self.query_kind not in ("energy_excise_rate", "traveler_personal_limit"):
             allowed = {"query_kind", *self.conditional_facts(vars(self).get)}
+            if self.query_kind == "energy_excise":
+                allowed.add("excise_cpi_factor")
             if self.query_kind != "energy_excise" and "quantity_litres" in allowed and self.quantity_hl is not None:
                 if self.quantity_litres != 100 * self.quantity_hl:
                     raise fact_conflict("The litres and hectolitres describe different volumes.",

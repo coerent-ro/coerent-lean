@@ -339,6 +339,11 @@ def exciseLevelOn (level : Schedule Nat) (day : Day) : Verdict Rat :=
     annexes from 1 August 2025 (`Art. VII(1)`). The annexes in force before that day are not stored. -/
 def annexCoveredFrom : Day := beerExcise.earliest.first
 
+/-- First day of the stored Title VIII text: the corpus holds no law text before 1 January 2025. The release
+    rules (`Art. 340(1)–(12)`) and the exemptions (`Art. 342(1^5)–(1^6)`, `354(6)`, `394`, `397`, `398`, `399`)
+    were last amended before that day, so an answer that needs no annex level holds from it. -/
+def exciseTextCoveredFrom : Day := ymd 2025 1 1
+
 /-- INS CPI indexation evidence for `Art. 342(1), (3), (4)` (12-month price level up to September
     of the prior year vs Oct 2014–Sep 2015). -/
 structure CpiEvidence where
@@ -356,29 +361,41 @@ def ins2026 : CpiEvidence :=
   ⟨2025, roundHalfUpCents (100 * current / reference) / 100⟩
 
 /-- Typed statutory blockers. -/
-def blockerMissingSpecificExciseMFOrder : Blocker := .missing [.transitionalAct 34305]
 def blockerMissingRetailPriceDeclared   : Blocker := .missing [.transitionalAct 34308]
 def blockerMissing15CDensityConversion  : Blocker := .missing [.transitionalAct 34207]
 def blockerMissingDieselMarket          : Blocker := .missing [.transitionalAct 242026]
 def blockerMissingAnnex2Row7Rate        : Blocker := .missing [.historicalText 439 2]
 def blockerMissingPlattsPublication     : Blocker := .disputed 1622026
 def blockerProductNotInEffectBeforeDate : Blocker := .outOfScope 4390207
+/-- The law sets the factor of a covered year (`Art. 342(1)`), but the INS series it is computed from is not stored
+    (for 2025: October 2023 to September 2024). The data is missing, not the law. -/
+def blockerMissingCpiSeries : Blocker := .missing [.transitionalAct 342125]
 
 /-- `Art. 342(1), (3), (4)` CPI indexation of a positive Annex 1 unit rate in force on `d`:
     - Zero base stays `0`
     - A year whose factor is stored (`exciseCpiFactor`, the INS series for 2026) uses it; CPI evidence
       that contradicts it blocks with `.conflict 3421 3423`
-    - A year before the stored factors is before coverage
-    - A year whose factor is not published yet is a pending act, unless `cpiOpt` gives it:
+    - A day before the stored Title VIII text is before coverage
+    - A covered year before the stored factors (2025) needs the INS series that is not stored
+      (`blockerMissingCpiSeries`), and a year whose factor is not published yet is a pending act; in both,
+      `cpiOpt` gives the factor:
       - A comparison September other than that of the year before, or `factor ≤ 0`, blocks with `.conflict 3421 3423`
       - Deflation (`factor < 1`) keeps `base` unchanged (`Art. 342(3)`)
       - Inflation (`factor ≥ 1`) rounds `base * factor` half-up to 2 decimals (`Art. 342(4)`). -/
 def applyCpiIndexation (base : Rat) (cpiOpt : Option CpiEvidence) (d : CivilDate) : Verdict Rat :=
   let wrongYear (c : CpiEvidence) : Bool := c.comparisonSeptemberYear + 1 != d.year
+  let indexWith (c : CpiEvidence) : Verdict Rat :=
+    if wrongYear c || c.factor ≤ 0 then .blocked (.conflict 3421 3423)
+    else if c.factor < 1 then .value base
+    else .value (roundHalfUpCents (base * c.factor))
   if base < 0 then .blocked (.conflict 3424 3424)
   else if base == 0 then .value 0
   else match exciseCpiFactor.on d.serial with
-  | .beforeCoverage coveredFrom => .blocked (.beforeCoverage coveredFrom)
+  | .beforeCoverage _ =>
+      if d.serial < exciseTextCoveredFrom then .blocked (.beforeCoverage exciseTextCoveredFrom)
+      else match cpiOpt with
+      | none => .blocked blockerMissingCpiSeries
+      | some c => indexWith c
   | .inForce factor _ =>
       match cpiOpt with
       | none => .value (roundHalfUpCents (base * factor.toRat))
@@ -388,13 +405,7 @@ def applyCpiIndexation (base : Rat) (cpiOpt : Option CpiEvidence) (d : CivilDate
   | .pendingAct firstDayWithoutValue =>
       match cpiOpt with
       | none => .blocked (.pendingAct exciseCpiFactor.name firstDayWithoutValue)
-      | some c =>
-          if wrongYear c || c.factor ≤ 0 then
-            .blocked (.conflict 3421 3423)
-          else if c.factor < 1 then
-            .value base
-          else
-            .value (roundHalfUpCents (base * c.factor))
+      | some c => indexWith c
 
 /-!
 ## 3. Chargeable Event, Release for Consumption (`D16`), & CPF-Integrated Deadlines (`D7–D10`)
@@ -900,13 +911,19 @@ def householdTaxableLitres (d : CivilDate) (prod : AlcoholProduct) (lotLitres : 
           .value (RatUtil.clampNonneg (lotLitres - remaining))
 
 /-- Complete Gold alcohol excise computation in RON (remediates **D5, D6, D12, D13, D16**):
-    - Short-circuits to `0` for non-release/export (`Art. 340(9)`)
+    - A day before the stored Title VIII text is before coverage
+    - Short-circuits to `0` for non-release/export (`Art. 340(9)`) and for an exemption, from the stored text,
+      before any annex level is read; a taxable release before the stored annex is before coverage
+    - `Art. 342(21)` (sale of a small producer's still wine to a warehouse) holds from 15 December 2025
+      (`OUG 68/2025`), so before the stored annex that release is before coverage too
     - Enforces `Art. 340(4)`: `.misuseOfExemptProduct` NEVER receives `Art. 397` or household relief! -/
 def evalAlcoholExciseLei (d : CivilDate) (op : HarmonizedOperation) (prod : AlcoholProduct)
     (qtyHl : Rat) (spOpt : Option SmallProducerProfile := none)
     (ex397 : AlcoholExemptionArt397 := .none)
     (hh : HouseholdAllowanceClaim := .commercial) : Verdict Rat :=
-  if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom) else
+  if d.serial < exciseTextCoveredFrom then .blocked (.beforeCoverage exciseTextCoveredFrom) else
+  if d.serial < annexCoveredFrom && op == .smallWineProducerSaleToWarehouse then
+    .blocked (.beforeCoverage annexCoveredFrom) else
   Core.Verdict.bind (evalTaxableReleasedQty op qtyHl) fun releasedHl =>
     if releasedHl == 0 then .value 0
     else
@@ -921,6 +938,7 @@ def evalAlcoholExciseLei (d : CivilDate) (op : HarmonizedOperation) (prod : Alco
             else Core.Verdict.bind (householdTaxableLitres d prod (releasedHl * 100) hh) (fun taxL => .value (taxL / 100))
           Core.Verdict.bind effHlV fun effHl =>
             if effHl == 0 then .value 0
+            else if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom)
             else
               let rateV : Verdict Rat := match spOpt with
                 | none => standardAlcoholUnitRate d.serial prod
@@ -975,17 +993,26 @@ def cigaretteAdValoremRate (exigDay : Day) : Rat :=
 def cigaretteTotalExciseFloorPer1000 (exigDay : Day) : Verdict Rat :=
   exciseLevelOn cigaretteTotalExcise exigDay
 
-/-- Enacted MF specific excise orders under `Art. 343(5)` & `Art. 342(2)` April 1–March 31 cigarette cycle
-    (`Legea 141/2025 Art. V(2)` pinned in Batch A `ee46f1e5...` for `2025-08-01..2026-03-31`: `576.360`;
-    `OMF 377/2026` pinned in `BatchB.Provenance` via `omf377SpecificCigaretteMilliLei` for
-    `2026-04-01..2027-03-31`: `584.025` — remediates **D3**, **F5**, **BUG 2**):
-    bound strictly during enacted periods (contradictory overrides block `.conflict 3435 3435`), and
-    returns `none` for unpromulgated periods (`≥ 2027-04-01`, triggering `blockerMissingSpecificExciseMFOrder`). -/
+/-- Published specific excise per 1,000 cigarettes on `exigDay` (`Art. 343(5)`: set each year by an order of the
+    minister of finance), read from `cigaretteSpecificExcise` (`Legea 141/2025 Art. V(2)`: `576.360` for
+    `2025-08-01..2026-03-31`; `OMF 377/2026`: `584.025` from `2026-04-01`). `none` before the schedule and from
+    `2027-04-01`, where no order is published. -/
 def enactedSpecificExcisePer1000 (exigDay : Day) : Option Rat :=
-  if ymd 2025 8 1 ≤ exigDay && exigDay < ymd 2026 4 1 then some ((576360 : Rat) / 1000)
-  else if ymd 2026 4 1 ≤ exigDay && exigDay < ymd 2027 4 1 then
-    some ((omf377SpecificCigaretteMilliLei : Rat) / 1000)
-  else none
+  match cigaretteSpecificExcise.on exigDay with
+  | .inForce milliLei _ => some ((milliLei : Rat) / 1000)
+  | _ => none
+
+/-- Specific excise per 1,000 cigarettes on `exigDay`: the published order, which a contradictory `givenValue`
+    cannot replace (`.conflict 3435 3435`); where no order is published yet, the value the user gives, or the
+    pending act. -/
+def specificExcisePer1000 (exigDay : Day) (givenValue : Option Rat) : Verdict Rat :=
+  match cigaretteSpecificExcise.on exigDay, givenValue with
+  | .inForce milliLei _, none => .value ((milliLei : Rat) / 1000)
+  | .inForce milliLei _, some k =>
+      if k != (milliLei : Rat) / 1000 then .blocked (.conflict 3435 3435) else .value k
+  | .pendingAct firstDay, none => .blocked (.pendingAct cigaretteSpecificExcise.name firstDay)
+  | .pendingAct _, some k => if k < 0 then .blocked (.conflict 3435 3435) else .value k
+  | .beforeCoverage coveredFrom, _ => .blocked (.beforeCoverage coveredFrom)
 
 /-- WAP calibration formula (`Art. 343(5)`): `K1 = floor - adValoremRate * WAP`. -/
 def calibratedSpecificExcisePer1000 (exigDay : Day) (wapPer1000 : Rat) : Verdict Rat :=
@@ -1031,7 +1058,7 @@ structure CigaretteLot where
   rollsPerPack : Nat
   rollLengthMmExclFilter : Option Nat := none    -- Art. 354(7): never silently assumed 80 mm (F10)
   declaredRetailPricePerPack : Option Rat
-  specificPer1000Override : Option Rat := none   -- None -> uses enacted MF order for 2025/2026; blocks if unpromulgated
+  specificPer1000Override : Option Rat := none   -- None -> the published order; where none is published, a pending act
   isConfiscatedUnknownRsp : Bool                 -- HG 1/2016 pct. 5(9): required explicit attestation
   isNonTobaccoMedical : Bool                     -- Art. 354(6): required explicit attestation
   isScientificQualityTest : Bool                 -- Art. 398(1): required explicit attestation
@@ -1049,18 +1076,21 @@ def CigaretteLot.mkStrict (physicalPacks rollsPerPack : Nat)
    specificPer1000Override, isConfiscatedUnknownRsp, isNonTobaccoMedical, isScientificQualityTest⟩
 
 /-- Complete Gold cigarette excise assessment (remediates **D2, D3, D12, F10, BLOCKER 1, BLOCKER 2, BUG 2**):
+    - A day before the stored Title VIII text is before coverage. An unreleased or exempt lot (`Art. 354(6)`,
+      `Art. 398(1)`) owes `0` from it; a taxable lot before the stored annex is before coverage.
     - Prices specific, ad-valorem, and minimum floor strictly on chargeable packs `relQty` (`Art. 340(11^1)-(11^2)`).
     - Rejects contradictory `specificPer1000Override` during pinned enacted windows (`Legea 141/2025`, `OMF 377/2026`).
     - Reads the Annex 1 total excise floor in force (`cigaretteTotalExciseFloorPer1000`) on BOTH the
       confiscated unknown-RSP path AND the ordinary path; from `2027-04-01` no MF order sets the specific
-      excise, so the ordinary path needs it as `specificPer1000Override`. -/
+      excise, so the ordinary path is a pending act unless the user gives it as `specificPer1000Override`. -/
 def evalCigaretteExcise (d : CivilDate) (op : HarmonizedOperation) (lot : CigaretteLot) :
     Verdict CigaretteBreakdown :=
-  if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom) else
+  if d.serial < exciseTextCoveredFrom then .blocked (.beforeCoverage exciseTextCoveredFrom) else
   Core.Verdict.bind (evalTaxableReleasedQty op (lot.physicalPacks : Rat)) fun relQty =>
     if relQty == 0 then .value ⟨0, 0, 0, 0⟩
     else if !isMisuseOfRelief op && (lot.isNonTobaccoMedical || lot.isScientificQualityTest) then
       .value ⟨0, 0, 0, 0⟩
+    else if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom)
     else if lot.rollsPerPack == 0 then
       .blocked (.conflict 343 354)
     else match lot.rollLengthMmExclFilter with
@@ -1074,16 +1104,7 @@ def evalCigaretteExcise (d : CivilDate) (op : HarmonizedOperation) (lot : Cigare
         if lot.isConfiscatedUnknownRsp then
           .value ⟨0, 0, minimum, minimum⟩
         else
-          let k1V : Verdict Rat := match enactedSpecificExcisePer1000 d.serial, lot.specificPer1000Override with
-            | some enacted, none => .value enacted
-            | some enacted, some k =>
-                if k != enacted then .blocked (.conflict 3435 3435)
-                else .value enacted
-            | none, none => .blocked blockerMissingSpecificExciseMFOrder
-            | none, some k =>
-                if k < 0 then .blocked (.conflict 3435 3435)
-                else .value k
-          Core.Verdict.bind k1V fun k1 =>
+          Core.Verdict.bind (specificExcisePer1000 d.serial lot.specificPer1000Override) fun k1 =>
             match lot.declaredRetailPricePerPack with
             | none => .blocked blockerMissingRetailPriceDeclared
             | some pa =>
@@ -1109,7 +1130,7 @@ def otherTobaccoRate (exigDay : Day) : OtherTobaccoKind → Verdict Rat
 def evalOtherTobaccoExciseLei (d : CivilDate) (op : HarmonizedOperation)
     (kind : OtherTobaccoKind) (qty : Rat)
     (isNonTobaccoMedical : Bool := false) (isScientificTest : Bool := false) : Verdict Rat :=
-  if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom) else
+  if d.serial < exciseTextCoveredFrom then .blocked (.beforeCoverage exciseTextCoveredFrom) else
   match evalTaxableReleasedQty op qty with
   | .blocked b => .blocked b
   | .ask q y n => .ask q y n
@@ -1295,7 +1316,7 @@ def dieselEffectiveRate (d : CivilDate) (u : DieselUnit) (base : Rat) (market : 
 
 /-- Effective energy/electricity unit rate (remediates **D1**, **D4**, **F1**, **F3**):
     - A day before the stored annex is before coverage
-    - `cpiOpt` stands in only for a CPI factor that is not published (`applyCpiIndexation`)
+    - `cpiOpt` stands in only for a CPI factor that is not stored or not published (`applyCpiIndexation`)
     - `Legea 141/2025 Art. V(1)` freeze on rows **10–12** applies **STRICTLY in `2026`**; `2025-08-01..2025-12-31`
       rows 10–12 use the directly enacted `Legea 141/2025` `2025` column; all other rows and years are CPI-indexed
     - `market` defaults to `.unknown` so omitted diesel market blocks `.missing` during `OUG 24/2026` / `Legea 162/2026`! -/
@@ -1403,7 +1424,9 @@ def evalEnergyExemptArt399 (prod : EnergyProduct) (ex : EnergyExemptionArt399) :
       else .value (isElectricityProduct prod && decide (kw < 250))
 
 /-- Complete Gold energy & electricity excise computation (remediates **D1, D4, D12, D16**):
-    - Short-circuits to `0` for non-release/export (`Art. 340(9)`)
+    - A day before the stored Title VIII text is before coverage
+    - Short-circuits to `0` for non-release/export (`Art. 340(9)`) and for `Art. 394` / `Art. 399` relief before
+      any annex level is read; a taxable supply before the stored annex is before coverage
     - Enforces `Art. 340(4)`: `.misuseOfExemptProduct` NEVER receives `Art. 394` or `Art. 399` relief!
     - Product-scopes every `Art. 394` / `Art. 399` exemption
     - Enforces `+15°C` volume measurement (`Art. 342(7)`), CPI indexation on rows 13–18 (`D1`),
@@ -1413,7 +1436,7 @@ def evalEnergyExciseLei (d : CivilDate) (op : HarmonizedOperation)
     (ex394 : EnergyExceptionArt394 := .none) (ex399 : EnergyExemptionArt399 := .none)
     (cpiOpt : Option CpiEvidence := none)
     (market : DieselMarket := .unknown) : Verdict Rat :=
-  if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom) else
+  if d.serial < exciseTextCoveredFrom then .blocked (.beforeCoverage exciseTextCoveredFrom) else
   Core.Verdict.bind (evalTaxableReleasedQty op qty) fun relQty =>
     if relQty == 0 then .value 0
     else
@@ -1426,6 +1449,7 @@ def evalEnergyExciseLei (d : CivilDate) (op : HarmonizedOperation)
             if isMisuseOfRelief op then .value false else evalEnergyExemptArt399 prod ex399
           Core.Verdict.bind rel399V fun exm399 =>
             if exm399 then .value 0
+            else if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom)
             else if requires15CVolumeMeasurement prod && !measuredAt15C then
               .blocked blockerMissing15CDensityConversion
             else Core.Verdict.bind (energyEffectiveUnitRate d prod cpiOpt market) fun rate =>
@@ -1483,11 +1507,11 @@ def classifySugarDrinkBracket (hasAddedOpt : Option Bool) (totalSugarGPer100ml :
     - Grounded in `RoFiscal.BatchB.Provenance.title8AnnexPins` (`title8_anexa_2`) and `oug_68_2025`
     - A day before the stored annex (`annexCoveredFrom`) is before coverage; the level of the last column
       stays in force until an act changes it
-    - Chewing/nasal tobacco (`Art. 439(2)(g)`, Annex 2 Row 7) blocks pre-`2025-12-15` with
-      `blockerProductNotInEffectBeforeDate`, and from `2025-12-15` computes its own dedicated pinned
-      Row 7 rate (`annex2Row7Chewing2025Bani` = `1,172.45 lei/kg` for `2025-12-15..2026-03-31`,
-      `annex2Row7Chewing2026Bani` = `1,198.28 lei/kg` from `2026-04-01`, NOT reusing Row 2 heated
-      tobacco!), rejecting any contradictory `annex2Row7RateOpt` with `.conflict 439 442`. -/
+    - Chewing/nasal tobacco (`Art. 439(2)(g)`, Annex 2 Row 7) blocks before the first day of
+      `chewingAndNasalTobaccoExcise` (`2025-12-15`, `OUG 68/2025`) with `blockerProductNotInEffectBeforeDate`,
+      and from that day reads its own Row 7 schedule (`1,172.45 lei/kg` for `2025-12-15..2026-03-31`,
+      `1,198.28 lei/kg` from `2026-04-01`, NOT reusing Row 2 heated tobacco!), rejecting any contradictory
+      `annex2Row7RateOpt` with `.conflict 439 442`. -/
 def nonHarmonizedUnitRate (exigDay : Day) (prod : NonHarmonizedProduct)
     (annex2Row7RateOpt : Option Rat := none) : Verdict Rat :=
   if exigDay < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom) else
@@ -1499,16 +1523,14 @@ def nonHarmonizedUnitRate (exigDay : Day) (prod : NonHarmonizedProduct)
         | .bracket5to8g => exciseLevelOn sugarDrinkExcise5To8Grams exigDay
         | .bracketOver8g => exciseLevelOn sugarDrinkExciseOver8Grams exigDay
   | .chewingOrNasalTobaccoNC2403_99_10_00 =>
-      if exigDay < ymd 2025 12 15 then .blocked blockerProductNotInEffectBeforeDate
+      if exigDay < chewingAndNasalTobaccoExcise.earliest.first then .blocked blockerProductNotInEffectBeforeDate
       else
-        let pinnedRate : Rat :=
-          if exigDay < ymd 2026 4 1 then (annex2Row7Chewing2025Bani : Rat) / 100
-          else (annex2Row7Chewing2026Bani : Rat) / 100
-        match annex2Row7RateOpt with
-        | none => .value pinnedRate
-        | some r =>
-            if r != pinnedRate then .blocked (.conflict 439 442)
-            else .value pinnedRate
+        Core.Verdict.bind (exciseLevelOn chewingAndNasalTobaccoExcise exigDay) fun rate =>
+          match annex2Row7RateOpt with
+          | none => .value rate
+          | some r =>
+              if r != rate then .blocked (.conflict 439 442)
+              else .value rate
   | .nicotineOrNonNicotineLiquid => exciseLevelOn vapingLiquidExcise exigDay
   | .heatedTobaccoNC2404_11_00 => exciseLevelOn heatedTobaccoExcise exigDay
   | .tobaccoSubstituteInhalation => exciseLevelOn tobaccoSubstituteExcise exigDay
@@ -1961,8 +1983,11 @@ def isPermittedSuspensiveMovement (_orig : SuspensiveOrigin) (dest : SuspensiveD
 ## 9. Universal Algebraic & Structural Invariants (Gold Kernel Theorems)
 -/
 
-/-- **U1 (`Art. 343(6)`)**: Universal cigarette minimum floor lower bound: for EVERY date, physical packs,
-    rolls, length, specific rate, and retail price, `dueLei` is ALWAYS `≥ minimumLei` (100% Annex 1 floor)! -/
+/-- **U1 (`Art. 343(6)`)**: for every date, floor per 1,000, physical packs, rolls, length, specific rate and retail
+    price, the core formula `cigaretteExciseCore` never gives `dueLei` below `minimumLei`, the equivalent thousands
+    times the floor it is given. The theorem takes the floor as an argument: it does not prove that the floor is the
+    Annex 1 level in force, nor that the floor is positive. `evalCigaretteExcise` reads that level from
+    `cigaretteTotalExciseFloorPer1000` and writes the same `max` itself. -/
 theorem gold_cigarette_floor_lower_bound (d : Day) (floor : Rat) (packs rolls len : Nat) (k1 pa : Rat) :
     (cigaretteExciseCore d floor packs rolls len k1 pa).minimumLei ≤
       (cigaretteExciseCore d floor packs rolls len k1 pa).dueLei := by
@@ -1972,8 +1997,9 @@ theorem gold_cigarette_floor_lower_bound (d : Day) (floor : Rat) (packs rolls le
   · exact Rat.le_refl
   · grind
 
-/-- **U2 (`Art. 343(2),(4),(6)`)**: Universal cigarette monotonicity in declared retail selling price:
-    raising retail price `pa1 ≤ pa2` NEVER decreases excise due! -/
+/-- **U2 (`Art. 343(2),(4),(6)`)**: for every date, floor, lot and specific rate, raising the declared retail price
+    `pa1 ≤ pa2` never lowers `dueLei` of the core formula `cigaretteExciseCore`. Like U1, it is a property of the
+    formula for a floor it is given, not of the floor in force. -/
 theorem gold_cigarette_monotone_in_rsp (d : Day) (floor : Rat) (packs rolls len : Nat) (k1 pa1 pa2 : Rat)
     (h : pa1 ≤ pa2) :
     (cigaretteExciseCore d floor packs rolls len k1 pa1).dueLei ≤
@@ -1996,8 +2022,9 @@ theorem gold_cigarette_monotone_in_rsp (d : Day) (floor : Rat) (packs rolls len 
   split <;> split <;> grind
 
 /-- **U3 (`Art. 439(2)(d)–(e)` & Annex 2)**: in every column of the stored Annex 2 the level above 8 g/100 ml
-    is exactly `1.5×` the positive level of 5–8 g/100 ml, from the same first day, and on a covered day a drink
-    under 5 g/100 ml owes nothing while the two brackets read their own levels. -/
+    is exactly `1.5×` the positive level of 5–8 g/100 ml, from the same first day, and on four sample days
+    (1 August 2025, 31 March and 1 April 2026, 1 June 2027) a drink under 5 g/100 ml owes nothing while the two
+    brackets read their own levels. -/
 theorem gold_sugar_drink_1_5x_ratio_and_monotonicity :
     sugarDrinkExcise5To8Grams.steps.length = sugarDrinkExciseOver8Grams.steps.length ∧
     (sugarDrinkExcise5To8Grams.steps.zip sugarDrinkExciseOver8Grams.steps).all
@@ -2041,9 +2068,10 @@ theorem gold_sugar_drink_exempt_cases_zero (d : CivilDate) (hd : annexCoveredFro
       simp only [nonHarmonizedUnitRate, hdn, hbr, Core.Verdict.bind, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte,
         Rat.mul_zero]
 
-/-- **U5 (`Arts. 355–358`, Annex 1)**: commercial `≤` non-commercial energy/electricity ordering on the
-    Annex 1 base rates and on the 2026 CPI-indexed effective rates (`exciseCpiFactor`, equal to `ins2026 = 1.6202`;
-    remediates **F1**). -/
+/-- **U5 (`Arts. 355–358`, Annex 1)**: commercial `<` non-commercial for heating gas and half of it for coal and
+    electricity, on the Annex 1 base rates of three days (1 August 2025, 1 January 2026, 1 June 2027) and on the
+    effective rates of three days of 2026 indexed by `exciseCpiFactor` (equal to `ins2026 = 1.6202`; remediates
+    **F1**). -/
 theorem gold_energy_commercial_le_noncommercial :
     [annexCoveredFrom, ymd 2026 1 1, ymd 2027 6 1].all (fun day =>
       match annex1BaseEnergyRate day .naturalGasHeatingCommercialPerGJ,
@@ -2086,9 +2114,10 @@ theorem exciseCpiFactor_is_ins2026 :
   decide +kernel
 
 /-- **U7 (`Art. 340(9)` & `Art. 443(1)`)**: Universal export & intra-EU short-circuiting for ALL harmonized
-    and non-harmonized products on every day the stored annexes cover! -/
+    and non-harmonized products on every day the stored Title VIII text covers, including the days before the
+    stored annexes. -/
 theorem gold_export_and_eu_exemptions_universal
-    (d : CivilDate) (hd : annexCoveredFrom ≤ d.serial) (alc : AlcoholProduct) (en : EnergyProduct) (nh : NonHarmonizedProduct)
+    (d : CivilDate) (hd : exciseTextCoveredFrom ≤ d.serial) (alc : AlcoholProduct) (en : EnergyProduct) (nh : NonHarmonizedProduct)
     (qty : Rat) (hq : 0 ≤ qty) (sp : Option SmallProducerProfile) (ex397 : AlcoholExemptionArt397)
     (hh : HouseholdAllowanceClaim) (m15 : Bool) (ex394 : EnergyExceptionArt394) (ex399 : EnergyExemptionArt399)
     (cpi : Option CpiEvidence) (mkt : DieselMarket) (lot : CigaretteLot) :
@@ -2101,7 +2130,7 @@ theorem gold_export_and_eu_exemptions_universal
     evalNonHarmonizedExciseLei d .intraEUDeliveryToOtherMS nh qty 0 = .value 0 ∧
     evalNonHarmonizedExciseLei d .returnToSupplierOrMarketWithdraw nh qty 0 = .value 0 := by
   have hqn : ¬ (qty < 0) := Rat.not_lt.mpr hq
-  have hdn : ¬ (d.serial < annexCoveredFrom) := Int.not_lt.mpr hd
+  have hdn : ¬ (d.serial < exciseTextCoveredFrom) := Int.not_lt.mpr hd
   have hpnn : ¬ (((lot.physicalPacks : Rat)) < 0) :=
     Rat.not_lt.mpr (Rat.natCast_le_natCast.mpr (Nat.zero_le _))
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -2176,7 +2205,8 @@ theorem reg_D1_energy_cpi_indexation_rows_13_18_and_frozen_10_12 :
   decide +kernel
 
 /-- **REG-D2 & REG-D3**: Long cigarettes (`81 mm`, `eqv = 2`) do NOT double-count ad valorem (`HG 1/2016 pct. 5(1)(d)`),
-    and 2026 enacted `OMF 377/2026` defaults (`576.360` / `584.025`) work automatically while unpromulgated 2027 blocks! -/
+    and the published specific excise (`576.360` / `584.025`) applies automatically, while from 1 April 2027 the
+    unpublished order is a pending act. -/
 theorem reg_D2_D3_long_cigarette_no_adval_double_count_and_omf377_defaults :
     let d2027 : CivilDate := ⟨2027, 5, 1, by decide⟩
     evalCigaretteExcise gApr01 .exitFromSuspension ⟨50, 20, some 81, some 30, none, false, false, false⟩ =
@@ -2186,7 +2216,7 @@ theorem reg_D2_D3_long_cigarette_no_adval_double_count_and_omf377_defaults :
     evalCigaretteExcise gApr01 .exitFromSuspension ⟨50, 20, some 80, some 30, none, false, false, false⟩ =
       .value ⟨(584025 : Rat) / 1000, 150, (71897 : Rat) / 100, (734025 : Rat) / 1000⟩ ∧
     evalCigaretteExcise d2027 .exitFromSuspension ⟨50, 20, some 80, some 30, none, false, false, false⟩ =
-      .blocked blockerMissingSpecificExciseMFOrder := by
+      .blocked (.pendingAct "cigaretteSpecificExcise" (ymd 2027 4 1)) := by
   decide +kernel
 
 /-- **REG-D4**: `OUG 24/2026` diesel reduction applies strictly `2026-04-07 .. 2026-06-30` on `.domesticStandard`
@@ -2325,8 +2355,8 @@ private def g2027Feb01 : CivilDate := ⟨2027, 2, 1, by decide⟩
     - `2026-02-01` diesel uses the frozen 2026 rate (`2,804.29`)
     - `2027-02-01` diesel is no longer frozen and waits for the CPI factor of 2027 as a pending act
       (and blocks `.conflict` if stale `ins2026` is forced)
-    - Rows 13–18 (electricity) are before coverage in `2024` and `2025` (no stored CPI factor), compute `3.84`
-      in `2026`, and wait for the 2027 factor! -/
+    - Rows 13–18 (electricity) are before coverage in `2024`, need the INS series that is not stored in `2025`
+      (computing `4.74` from a given factor of `2`), compute `3.84` in `2026`, and wait for the 2027 factor! -/
 theorem reg_F1_date_gated_cpi_and_2026_only_freeze :
     isExemptFrom2026CpiIndexation g2025Sep01 .dieselPer1000L = false ∧
     isExemptFrom2026CpiIndexation g2026Feb01 .dieselPer1000L = true ∧
@@ -2338,9 +2368,9 @@ theorem reg_F1_date_gated_cpi_and_2026_only_freeze :
     energyEffectiveUnitRate g2027Feb01 .dieselPer1000L = .blocked (.pendingAct "exciseCpiFactor" (ymd 2027 1 1)) ∧
     energyEffectiveUnitRate g2027Feb01 .dieselPer1000L (some ins2026) = .blocked (.conflict 3421 3423) ∧
     energyEffectiveUnitRate g2024Jun01 .electricityCommercialPerMWh = .blocked (.beforeCoverage annexCoveredFrom) ∧
-    energyEffectiveUnitRate g2025Sep01 .electricityCommercialPerMWh = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
-    energyEffectiveUnitRate g2025Sep01 .electricityCommercialPerMWh (some ins2026) =
-      .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    energyEffectiveUnitRate g2025Sep01 .electricityCommercialPerMWh = .blocked blockerMissingCpiSeries ∧
+    energyEffectiveUnitRate g2025Sep01 .electricityCommercialPerMWh (some ins2026) = .blocked (.conflict 3421 3423) ∧
+    energyEffectiveUnitRate g2025Sep01 .electricityCommercialPerMWh (some ⟨2024, 2⟩) = .value ((474 : Rat) / 100) ∧
     energyEffectiveUnitRate g2026Feb01 .electricityCommercialPerMWh = .value ((384 : Rat) / 100) ∧
     energyEffectiveUnitRate g2027Feb01 .electricityCommercialPerMWh =
       .blocked (.pendingAct "exciseCpiFactor" (ymd 2027 1 1)) ∧
@@ -2369,8 +2399,15 @@ theorem reg_F3_diesel_crisis_market_omitted_blocks :
 
 /-- **REG-F4**: `Legea 141/2025 Art. VII(1)` puts the `2025` annex column in force strictly on `2025-08-01`;
     earlier dates are before coverage across alcohol, tobacco, and non-harmonized products, and the last
-    column stays in force in 2027. -/
+    column stays in force in 2027. Household beer (`Art. 342(1^5)`) and tobacco for scientific tests
+    (`Art. 398(1)`) owe `0` on 1 May 2025, from the stored text that needs no annex level, and 31 December 2024
+    is before the stored Title VIII text. -/
 theorem reg_F4_legea141_2025_08_01_effective_date :
+    evalAlcoholExciseLei g2025May01 .exitFromSuspension (.beer 10) 1 none .none (.homeBrewBeerWineFermented true) =
+      .value 0 ∧
+    evalOtherTobaccoExciseLei g2025May01 .exitFromSuspension .cigarsAndCigarillos 1 false true = .value 0 ∧
+    evalAlcoholExciseLei ⟨2024, 12, 31, by decide⟩ .exitFromSuspension (.beer 10) 1 none .none
+      (.homeBrewBeerWineFermented true) = .blocked (.beforeCoverage exciseTextCoveredFrom) ∧
     nonHarmonizedUnitRate g2025May01.serial .heatedTobaccoNC2404_11_00 = .blocked (.beforeCoverage annexCoveredFrom) ∧
     nonHarmonizedUnitRate g2025Jul31.serial .heatedTobaccoNC2404_11_00 = .blocked (.beforeCoverage annexCoveredFrom) ∧
     nonHarmonizedUnitRate g2025Aug01.serial .heatedTobaccoNC2404_11_00 = .value ((117245 : Rat) / 100) ∧
@@ -2389,9 +2426,9 @@ theorem reg_F4_legea141_2025_08_01_effective_date :
 
 /-- **REG-F6**: Chewing/nasal tobacco (`Art. 439(2)(g)`, Annex 2 Row 7, `OUG 68/2025` Art. I pct. 20 & Art. V(1)):
     - Blocks pre-`2025-12-15` dates (`2025-12-14`) with `blockerProductNotInEffectBeforeDate`
-    - Computes its own dedicated pinned Row 7 statutory rate (`annex2Row7Chewing2025Bani` = `1,172.45 lei/kg`
-      for `2025-12-15..2026-03-31`, `annex2Row7Chewing2026Bani` = `1,198.28 lei/kg` from `2026-04-01`,
-      NOT reusing Row 2 heated tobacco!)
+    - Reads its own Row 7 schedule `chewingAndNasalTobaccoExcise`, equal to the pinned `annex2Row7Chewing2025Bani`
+      (`1,172.45 lei/kg`) for `2025-12-15..2026-03-31` and `annex2Row7Chewing2026Bani` (`1,198.28 lei/kg`) from
+      `2026-04-01`, NOT reusing Row 2 heated tobacco!
     - Rejects contradictory caller overrides (`some 0`, `some 500`) with `.conflict 439 442` while
       accepting an explicit matching rate (`some 1198.28`)! -/
 theorem reg_F6_chewing_nasal_tobacco_pinned_row7 :
@@ -2691,7 +2728,7 @@ theorem reg_audit_astra_lane_e_bug1_bug2_domestic_brewery_and_omf377_april_cycle
     evalAlcoholExciseLei gMay01 .exitFromSuspension (.beer 10) 1 (some unknownBrewNone) = .blocked (.disputed 34217) ∧
     evalAlcoholExciseLei gMay01 .exitFromSuspension (.beer 10) 1 (some unknownBrewEuDocsTrue) = .value ((3210 : Rat) / 100) ∧
     -- BUG 2: OMF 377/2026 & 2026 Annex 1 floor carry through 2027-03-31 inclusive;
-    -- on 2027-04-01 the floor stays and only the ordinary path without a given specific excise blocks.
+    -- on 2027-04-01 the floor stays and only the ordinary path without a given specific excise waits for the order.
     evalCigaretteExcise d2027Jan02 .exitFromSuspension lot50 =
       .value ⟨(584025 : Rat) / 1000, 250, (71897 : Rat) / 100, (834025 : Rat) / 1000⟩ ∧
     evalCigaretteExcise d2027Mar31 .exitFromSuspension lot50 =
@@ -2699,7 +2736,7 @@ theorem reg_audit_astra_lane_e_bug1_bug2_domestic_brewery_and_omf377_april_cycle
     evalCigaretteExcise d2027Mar31 .exitFromSuspension lot50Confiscated =
       .value ⟨0, 0, (71897 : Rat) / 100, (71897 : Rat) / 100⟩ ∧
     evalCigaretteExcise d2027Apr01 .exitFromSuspension lot50 =
-      .blocked blockerMissingSpecificExciseMFOrder ∧
+      .blocked (.pendingAct "cigaretteSpecificExcise" (ymd 2027 4 1)) ∧
     evalCigaretteExcise d2027Apr01 .exitFromSuspension lot50ZeroOverride =
       .value ⟨0, 250, (71897 : Rat) / 100, (71897 : Rat) / 100⟩ ∧
     evalCigaretteExcise d2027Apr01 .exitFromSuspension lot50Confiscated =

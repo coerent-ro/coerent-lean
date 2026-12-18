@@ -357,6 +357,26 @@ From 2026-01-01: The factor is the stored INS consumer price index total of Octo
 
 No value is published from 2027-01-01. / Nicio valoare publicată începând cu 2027-01-01.
 
+### Specific excise on cigarettes, per 1,000 cigarettes / Acciza specifică la țigarete, pe 1.000 de țigarete
+
+`cigaretteSpecificExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 576.360 lei | Legea nr. 141/2025 | art. V alin. (2) | `legea_141_2025` |
+| 2026-04-01 | 584.025 lei | Ordinul ministrului finanțelor nr. 377/2026 | art. 1 | `omf_377_2026`, `fiscal_code_official` |
+
+No value is published from 2027-04-01. / Nicio valoare publicată începând cu 2027-04-01.
+
+### Excise on chewing tobacco and nasal tobacco, per kg / Acciza la tutunurile pentru mestecat și tutunurile pentru uz nazal, pe kg
+
+`chewingAndNasalTobaccoExcise`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-12-15 | 1172.45 lei | OUG nr. 68/2025 | art. I pct. 20 și art. V alin. (1), anexa nr. 2 nr. crt. 7 | `oug_68_2025` |
+| 2026-04-01 | 1198.28 lei | Legea nr. 227/2015 | art. 442 alin. (1), anexa nr. 2 nr. crt. 7 | `oug_68_2025`, `fiscal_code_official` |
+
 ## Income
 
 ### Tax rate on dividends, by the date of distribution / Cota impozitului pe dividende, după data distribuirii

@@ -1299,6 +1299,95 @@
           }
         }
       ]
+    },
+    {
+      "name": "cigaretteSpecificExcise",
+      "title": {
+        "en": "Specific excise on cigarettes, per 1,000 cigarettes",
+        "ro": "Acciza specifică la țigarete, pe 1.000 de țigarete"
+      },
+      "unit": "lei3",
+      "published_before": "2027-04-01",
+      "steps": [
+        {
+          "from": "2025-08-01",
+          "value": "576.360",
+          "act": "Legea nr. 141/2025",
+          "provision": "art. V alin. (2)",
+          "evidence": [
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "în perioada 1 august 2025 - 31 martie 2026 inclusiv, acciza specifică"
+            },
+            {
+              "file": "law_texts/legea_141_2025.json",
+              "quote": "pentru ţigarete este de 576,360 lei/1.000 de ţigarete"
+            }
+          ]
+        },
+        {
+          "from": "2026-04-01",
+          "value": "584.025",
+          "act": "Ordinul ministrului finanțelor nr. 377/2026",
+          "provision": "art. 1",
+          "evidence": [
+            {
+              "file": "law_texts/omf_377_2026.json",
+              "quote": "Nivelul accizei specifice la ţigarete începând cu 1 aprilie 2026 este de 584,025 lei/1.000 ţigarete"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Acciza specifică exprimată în lei/1.000 de țigarete se determină anual"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "se aprobă prin ordin al ministrului finanțelor"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "chewingAndNasalTobaccoExcise",
+      "title": {
+        "en": "Excise on chewing tobacco and nasal tobacco, per kg",
+        "ro": "Acciza la tutunurile pentru mestecat și tutunurile pentru uz nazal, pe kg"
+      },
+      "unit": "lei",
+      "steps": [
+        {
+          "from": "2025-12-15",
+          "value": "1172.45",
+          "act": "OUG nr. 68/2025",
+          "provision": "art. I pct. 20 și art. V alin. (1), anexa nr. 2 nr. crt. 7",
+          "evidence": [
+            {
+              "file": "law_texts/oug_68_2025.json",
+              "quote": "7 Tutunuri pentru mestecat şi tutunuri pentru uz nazal kg - 1.172,45 1.198,28"
+            },
+            {
+              "file": "law_texts/oug_68_2025.json",
+              "quote": "prevederile art. I intră în vigoare la data de 15 decembrie 2025"
+            }
+          ]
+        },
+        {
+          "from": "2026-04-01",
+          "value": "1198.28",
+          "act": "Legea nr. 227/2015",
+          "provision": "art. 442 alin. (1), anexa nr. 2 nr. crt. 7",
+          "evidence": [
+            {
+              "file": "law_texts/oug_68_2025.json",
+              "quote": "7 Tutunuri pentru mestecat şi tutunuri pentru uz nazal kg - 1.172,45 1.198,28"
+            },
+            {
+              "file": "fiscal_code_official.json",
+              "quote": "Nivelul accizelor aplicabil de la data de 1 aprilie a fiecărui an, pentru produsele prevăzute la art. 439 , este nivelul prevăzut în anexa nr. 2"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

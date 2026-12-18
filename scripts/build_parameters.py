@@ -25,8 +25,8 @@ words that date the value before that day.
 "note": {"en": ..., "ro": ...} on a step says what the stored texts do not settle about it, for example a
 period between two texts. The review sheet prints it under the table.
 "published_before" marks a value that an act publishes period by period: it is the first day without a
-published value. Units: lei (written to Lean in bani), eur, percent, count, rate4 (an exchange rate with
-four decimals) and date.
+published value. Units: lei (written to Lean in bani), lei3 (an amount in lei with three decimals, written
+to Lean in thousandths of a leu), eur, percent, count, rate4 (an exchange rate with four decimals) and date.
 
 "evidence" lists the stored law text behind a step: a file under data/processed and words quoted from
 one text field of it, which carry the value or the start date. Every step needs at least one entry. Every
@@ -52,9 +52,10 @@ LAW = ROOT / "data/processed"
 LEAN = ROOT / "lean-poc/RoFiscal"
 SHEET = ROOT / "reports/parameters.md"
 
-LEAN_TYPE = {"lei": "Nat", "eur": "Nat", "percent": "Rate", "count": "Nat", "rate4": "Nat", "date": "Day"}
+LEAN_TYPE = {"lei": "Nat", "lei3": "Nat", "eur": "Nat", "percent": "Rate", "count": "Nat", "rate4": "Nat", "date": "Day"}
 UNIT_TITLE = {
     "lei": "lei",
+    "lei3": "lei",
     "eur": "EUR",
     "percent": "%",
     "count": "",
@@ -75,7 +76,7 @@ def lean_value(unit: str, text: str) -> str:
     if unit == "percent":
         rate = Fraction(number) / 100
         return f"{{ num := {rate.numerator}, den := {rate.denominator}, den_pos := by decide }}"
-    scale = {"lei": 100, "rate4": 10000, "eur": 1, "count": 1}[unit]
+    scale = {"lei": 100, "lei3": 1000, "rate4": 10000, "eur": 1, "count": 1}[unit]
     scaled = number * scale
     if scaled != scaled.to_integral_value() or scaled < 0:
         raise ValueError(f"{text!r} is not a whole non-negative number of the smallest {unit} unit")

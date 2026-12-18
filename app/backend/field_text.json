@@ -7520,6 +7520,10 @@
       "en": "Declared retail price per pack (lei)",
       "ro": "Preț declarat de vânzare cu amănuntul pe pachet (lei)"
     },
+    "cigarette_specific_excise_per_1000_lei": {
+      "en": "Specific excise per 1,000 cigarettes (lei)",
+      "ro": "Acciza specifică la 1.000 de țigarete (lei)"
+    },
     "specific_excise_lei": {
       "en": "Specific excise (lei)",
       "ro": "Acciza specifică (lei)"
@@ -7547,6 +7551,10 @@
     "measured_at_15c": {
       "en": "Volume at 15 °C",
       "ro": "Volum măsurat la 15 °C"
+    },
+    "excise_cpi_factor": {
+      "en": "Consumer price factor of the year (Art. 342(1))",
+      "ro": "Factorul prețurilor de consum al anului (art. 342 alin. (1))"
     },
     "quantity_tonnes": {
       "en": "Fuel mass (tonnes)",
@@ -15326,6 +15334,10 @@
       "en": "What is the declared retail price in lei for one pack?",
       "ro": "Care este prețul declarat de vânzare cu amănuntul în lei pentru un pachet?"
     },
+    "cigarette_specific_excise_per_1000_lei": {
+      "en": "What specific excise in lei per 1,000 cigarettes does the order of the minister of finance set for this day?",
+      "ro": "Ce acciză specifică în lei la 1.000 de țigarete stabilește ordinul ministrului finanțelor pentru această zi?"
+    },
     "tobacco_kind": {
       "en": "What type of manufactured tobacco are you releasing?",
       "ro": "Ce tip de tutun prelucrat eliberezi pentru consum?"
@@ -15341,6 +15353,10 @@
     "measured_at_15c": {
       "en": "Is the volume measured or converted to 15 °C?",
       "ro": "Volumul este măsurat sau convertit la 15 °C?"
+    },
+    "excise_cpi_factor": {
+      "en": "What consumer price factor updates the excise levels of this year (Art. 342(1))?",
+      "ro": "Ce factor al prețurilor de consum actualizează nivelurile accizelor din acest an (art. 342 alin. (1))?"
     },
     "quantity_tonnes": {
       "en": "How many tonnes of LPG are supplied?",
