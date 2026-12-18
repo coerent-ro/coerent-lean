@@ -84,6 +84,18 @@ From 2026-01-01: The stored text sets no rate after 31 December 2026, names no a
 
 No value is published from 2027-01-01. / Nicio valoare publicată începând cu 2027-01-01.
 
+### Rate of the turnover tax on credit institutions with a market share below 0.2% of art. 46^1 alin. (1) lit. c), by the first day of the quarter / Cota impozitului pe cifra de afaceri al instituțiilor de credit cu o cotă de piață mai mică de 0,2% de la art. 46^1 alin. (1) lit. c), după prima zi a trimestrului
+
+`smallCreditInstitutionTurnoverTaxRate`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-07-01 | 2 % | Legea nr. 227/2015 | art. 46^1 alin. (1) lit. c) | `fiscal_code_official` |
+
+From 2025-07-01: Before 1 July 2025 every credit institution pays the rate of lit. a). The stored text sets no rate after 31 December 2026. / De la 2025-07-01: Înainte de 1 iulie 2025 toate instituțiile de credit plătesc cota de la lit. a). Textul stocat nu stabilește nicio cotă după 31 decembrie 2026.
+
+No value is published from 2027-01-01. / Nicio valoare publicată începând cu 2027-01-01.
+
 ## ExchangeRates
 
 ### BNR reference rate of the euro on the last banking day of a year, read on that year-end date / Cursul de referință BNR al euro din ultima zi bancară a anului, citit la data de sfârșit de an

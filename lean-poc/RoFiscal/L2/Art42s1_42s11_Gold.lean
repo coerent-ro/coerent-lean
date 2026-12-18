@@ -585,58 +585,62 @@ private def art42s5_42s7Outcome
     , notionalTaxTransmittedToResponsibleArt42s5_4_1 := .notApplicable
     , art22MemberReserveRequiredLei := .notApplicable
     , remainingStatutoryRecoveryYearsArt42s7_3 := remYrs }
+  -- A vintage past its horizon recovers nothing, and a zero cap or an unexpired loss of zero recovers zero, so
+  -- profit and earlier cap use are asked only when they can change the amount.
   let evalLoss (isPostDiss : Bool) : Art42s5_42s7ConsolidationResult :=
-    match f.positiveTaxableProfitBaseLei, f.recoveryYear with
-    | some prof, some recYr =>
-        if decide (prof < 0) || (isPostDiss && recYr < 2027) then
-          mkLossRes .invalidInput .notApplicable .notApplicable none
+    let expired := mkLossRes .nonCompliantRegisterOrExpiredLoss (.determined 0) (.determined 0) (some 0)
+    let pending := mkLossRes .needsEvidence .pendingEvidence .pendingEvidence none
+    let invalid := mkLossRes .invalidInput .notApplicable .notApplicable none
+    let badProfit : Bool := match f.positiveTaxableProfitBaseLei with | some prof => decide (prof < 0) | none => false
+    match f.recoveryYear with
+    | none => pending
+    | some recYr =>
+        if badProfit || (isPostDiss && recYr < 2027) then invalid
         else
-          let cap70 : Rat := prof * (70 : Rat) / 100
+          let cap70 : Option Rat := f.positiveTaxableProfitBaseLei.map fun prof => prof * (70 : Rat) / 100
           match f.lossVintagesFifo with
           | some vs =>
               -- F5: reject empty FIFO ledger as invalidInput (no empty-question needsEvidence dead-end)
-              if vs.isEmpty then mkLossRes .invalidInput .notApplicable .notApplicable none
+              if vs.isEmpty then invalid
+              else if vs.any (fun v => v.originYear < 2022 || recYr ≤ v.originYear || decide (v.availableLossLei < 0)) then
+                invalid
               else
-                let badV := vs.any (fun v => v.originYear < 2022 || recYr ≤ v.originYear || decide (v.availableLossLei < 0))
-                if badV then mkLossRes .invalidInput .notApplicable .notApplicable none
-                else
-                  let sorted := sortVintagesFifo vs
-                  match f.alreadyRecoveredUnder70PctCapThisPeriodLei with
-                  | none =>
-                      -- Art. 31(8): the 70% cap is shared within the period, so its earlier use is needed,
-                      -- unless every vintage is past its horizon and recovers nothing anyway.
-                      let (_, _, anyElig) := allocateFifoVintages recYr 0 sorted
-                      if anyElig then mkLossRes .needsEvidence .pendingEvidence .pendingEvidence none
-                      else mkLossRes .nonCompliantRegisterOrExpiredLoss (.determined 0) (.determined 0) (some 0)
-                  | some priorRec =>
-                  -- F5: validate prior same-period use against stated 70% cap (0 <= priorRec <= cap70)
-                  if decide (priorRec < 0) || decide (cap70 < priorRec) then
-                    mkLossRes .invalidInput .notApplicable .notApplicable none
-                  else
-                    let (totRec, totLeft, anyElig) := allocateFifoVintages recYr (RatUtil.clampNonneg (cap70 - priorRec)) sorted
-                    if !anyElig then
-                      mkLossRes .nonCompliantRegisterOrExpiredLoss (.determined 0) (.determined 0) (some 0)
+                let sorted := sortVintagesFifo vs
+                let (_, unexpiredLoss, anyElig) := allocateFifoVintages recYr 0 sorted
+                if !anyElig then expired
+                else match cap70, f.alreadyRecoveredUnder70PctCapThisPeriodLei with
+                | none, _ => pending
+                | some cap, none =>
+                    -- Art. 31(8): the 70% cap is shared within the period, so its earlier use is needed.
+                    if cap == 0 || unexpiredLoss == 0 then
+                      mkLossRes .computed (.determined 0) (.determined unexpiredLoss) none
+                    else pending
+                | some cap, some priorRec =>
+                    -- F5: validate prior same-period use against stated 70% cap (0 <= priorRec <= cap70)
+                    if decide (priorRec < 0) || decide (cap < priorRec) then invalid
                     else
+                      let (totRec, totLeft, _) := allocateFifoVintages recYr (RatUtil.clampNonneg (cap - priorRec)) sorted
                       mkLossRes .computed (.determined totRec) (.determined totLeft) none
           | none =>
-              match f.availableLossCarryForwardLei, f.lossOriginYear, f.alreadyRecoveredUnder70PctCapThisPeriodLei with
-              | some loss, some origYr, some priorRec =>
-                  if decide (loss < 0) || origYr < 2022 || recYr ≤ origYr then
-                    mkLossRes .invalidInput .notApplicable .notApplicable none
-                  else if decide (priorRec < 0) || decide (cap70 < priorRec) then
-                    mkLossRes .invalidInput .notApplicable .notApplicable none
+              match f.availableLossCarryForwardLei, f.lossOriginYear with
+              | some loss, some origYr =>
+                  if decide (loss < 0) || origYr < 2022 || recYr ≤ origYr then invalid
                   else
                     let maxSpan : Nat := if origYr < 2024 then 7 else 5
                     let elapsed : Nat := recYr - origYr
-                    if elapsed > maxSpan then
-                      mkLossRes .nonCompliantRegisterOrExpiredLoss (.determined 0) (.determined 0) (some 0)
+                    if elapsed > maxSpan then expired
                     else
-                      let remCap := RatUtil.clampNonneg (cap70 - priorRec)
-                      let recAmt := RatUtil.minRat loss remCap
-                      let remLoss := RatUtil.clampNonneg (loss - recAmt)
-                      mkLossRes .computed (.determined recAmt) (.determined remLoss) (some (maxSpan - elapsed))
-              | _, _, _ => mkLossRes .needsEvidence .pendingEvidence .pendingEvidence none
-    | _, _ => mkLossRes .needsEvidence .pendingEvidence .pendingEvidence none
+                      let recover (remCap : Rat) : Art42s5_42s7ConsolidationResult :=
+                        let recAmt := RatUtil.minRat loss remCap
+                        mkLossRes .computed (.determined recAmt) (.determined (RatUtil.clampNonneg (loss - recAmt)))
+                          (some (maxSpan - elapsed))
+                      match cap70, f.alreadyRecoveredUnder70PctCapThisPeriodLei with
+                      | some cap, some priorRec =>
+                          if decide (priorRec < 0) || decide (cap < priorRec) then invalid
+                          else recover (RatUtil.clampNonneg (cap - priorRec))
+                      | some cap, none => if cap == 0 || loss == 0 then recover 0 else pending
+                      | none, _ => pending
+              | _, _ => pending
   match f.operationKind with
   | .memberNotionalCitForReliefArt42s5_4_1 =>
       match f.ytdPeriodArt42s5_3, f.memberYtdTaxableProfitLei with
@@ -1756,6 +1760,37 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
     preCap2023 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     fifoEmpty.status = .invalidInput ∧
     scalarOver.status = .invalidInput := by
+  decide +kernel
+
+/-- `Art. 42^7(2^1)` and `(3)`: recovery is "70% din rezultatul fiscal consolidat pozitiv", within "limita celor 7
+    ani, respectiv 5 ani". With a zero result in 2027 a usable 50 lei vintage recovers nothing and stays whole,
+    without asking the earlier use of the cap. A vintage of 2022 in 2030 is past its seven years and recovers
+    nothing, without asking the result or the earlier use, in the ledger and in the single-loss form. -/
+theorem group_loss_recovery_asks_only_facts_that_change_it :
+    let base : Art42s5_42s7ConsolidationFacts := {
+      operationKind := .groupLoss70PctRecoveryAtPaymentDeadlineArt42s7_2_1
+      ytdPeriodArt42s5_3 := some .annualYtd, memberYtdTaxableProfitLei := none
+      groupDeductedArt22ReliefLei := none, memberTransmittedArt22ReliefLei := none
+      totalTransmittedArt22ReliefLei := none, fiscalRegisterRecordsAllMembersAndOwnAmountsArt42s5_5 := none
+      positiveTaxableProfitBaseLei := none, availableLossCarryForwardLei := none, lossOriginYear := none
+      recoveryYear := none, dissolvedAfterFiveYearPeriodArt42s7_3 := none }
+    let amounts := fun (f : Art42s5_42s7ConsolidationFacts) =>
+      (evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery f).map
+        (fun r => (r.status, r.computedAmountLei, r.remainingUnrecoveredEligibleLossLei))
+    amounts { base with
+      positiveTaxableProfitBaseLei := some 0, lossVintagesFifo := some [⟨2025, 50⟩], recoveryYear := some 2027 } =
+      .value (.computed, .determined 0, .determined 50) ∧
+    amounts { base with lossVintagesFifo := some [⟨2022, 50⟩], recoveryYear := some 2030 } =
+      .value (.nonCompliantRegisterOrExpiredLoss, .determined 0, .determined 0) ∧
+    amounts { base with
+      availableLossCarryForwardLei := some 50, lossOriginYear := some 2022, recoveryYear := some 2030 } =
+      .value (.nonCompliantRegisterOrExpiredLoss, .determined 0, .determined 0) ∧
+    amounts { base with
+      positiveTaxableProfitBaseLei := some 0, availableLossCarryForwardLei := some 50, lossOriginYear := some 2025
+      recoveryYear := some 2027 } = .value (.computed, .determined 0, .determined 50) ∧
+    amounts { base with
+      positiveTaxableProfitBaseLei := some 100, lossVintagesFifo := some [⟨2025, 50⟩], recoveryYear := some 2027 } =
+      .value (.needsEvidence, .pendingEvidence, .pendingEvidence) := by
   decide +kernel
 
 end RoFiscal.L2.Art42s1_42s11_Gold
