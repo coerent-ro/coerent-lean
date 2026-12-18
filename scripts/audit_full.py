@@ -1,5 +1,5 @@
-# ABOUTME: Phase 4 full-estate audit gate and 66-mutant statutory mutation harness for RoFiscal (Lean 4.36.0).
-# ABOUTME: Verifies zero proof escapes, leanchecker kernel replay, all exported theorem axioms, Batch A-D/HG111 data provenance, and 66/66 mutant kills.
+# ABOUTME: Phase 4 full-estate audit gate and 67-mutant statutory mutation harness for RoFiscal (Lean 4.36.0).
+# ABOUTME: Verifies zero proof escapes, leanchecker kernel replay, all exported theorem axioms, Batch A-D/HG111 data provenance, and 67/67 mutant kills.
 
 from __future__ import annotations
 
@@ -608,6 +608,25 @@ def build_combined_resolve_census13_source(resolve_src: str, census13_src: str) 
         + census13_body.strip()
         + "\n"
     )
+
+
+def build_parameter_with_dependent_source(parameter_src: str, dependent_src: str, parameter_module: str) -> str:
+    """Join a generated parameter module and one module that imports it into one scratch Lean file.
+
+    The dependent's import of the parameter module is dropped, so its theorems check against the parameter
+    text of the scratch file. Fails when another import of the dependent reaches the same module."""
+    imports: list[str] = []
+    bodies: list[str] = []
+    for src in (parameter_src, dependent_src):
+        body = []
+        for line in src.splitlines():
+            if line.startswith("import "):
+                if line.split()[1] != parameter_module and line not in imports:
+                    imports.append(line)
+            else:
+                body.append(line)
+        bodies.append("\n".join(body).strip())
+    return "\n".join(imports) + "\n\n" + "\n\n".join(bodies) + "\n"
 
 
 MUTANTS: list[dict[str, Any]] = [
@@ -1487,11 +1506,25 @@ MUTANTS: list[dict[str, Any]] = [
         "new": "def legea202_2026_effDay : Day := ymd 2026 1 1",
         "description": "Shift Legea 202/2026 CEI effective date from 2027-01-01 back to 2026-01-01 bypassing pre-2027 gate",
     },
+    {
+        "id": "M67",
+        "name": "M67_parameters_minimum_wage_from_july_2026",
+        "layer": "Parameters (generated schedule)",
+        "file": "RoFiscal/Parameters/Payroll.lean",
+        "dependent": "RoFiscal/L2/Payroll_Gold.lean",
+        "target_module": "RoFiscal.L2.Payroll_Gold",
+        "expected_failure": "generalMinWageBani_eq",
+        "mode": "parameter_with_dependent",
+        "old": "value := 432500",
+        "new": "value := 432600",
+        "description": "Raise the minimum wage in force from 1 July 2026, and so in 2027, from 4,325 to 4,326 lei in the generated parameter module",
+    },
 ]
 
 
-def run_mutation_suite(lean_files: list[Path]) -> dict[str, Any]:
+def run_mutation_suite(lean_files: list[Path], mutants: list[dict[str, Any]] = MUTANTS) -> dict[str, Any]:
     before_hashes = snapshot_lean_hashes(lean_files)
+    modes = {spec["mode"] for spec in mutants}
 
     results: list[dict[str, Any]] = []
     m2_control_ok = False
@@ -1502,39 +1535,52 @@ def run_mutation_suite(lean_files: list[Path]) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="rofiscal_mutants_") as tmpdir:
         tmp_path = Path(tmpdir)
 
+        def compiles(name: str, src: str) -> tuple[bool, float]:
+            path = tmp_path / f"{name}.lean"
+            path.write_text(src, encoding="utf-8")
+            started = time.monotonic()
+            proc = subprocess.run(
+                ["lake", "env", "lean", str(path)],
+                cwd=LEAN_DIR,
+                env=run_env(),
+                capture_output=True,
+                text=True,
+            )
+            return proc.returncode == 0, round(time.monotonic() - started, 3)
+
         # Positive control for the M2 combined Money+Rounding scratch harness (unmutated MUST pass!)
         money_orig = (LEAN_DIR / "RoFiscal/Core/Money.lean").read_text(encoding="utf-8")
         rounding_orig = (LEAN_DIR / "RoFiscal/L2/Rounding.lean").read_text(encoding="utf-8")
-        control_src = build_combined_money_rounding_source(money_orig, rounding_orig)
-        control_file = tmp_path / "M2_control_unmutated.lean"
-        control_file.write_text(control_src, encoding="utf-8")
-        tc0 = time.monotonic()
-        ctrl_proc = subprocess.run(
-            ["lake", "env", "lean", str(control_file)],
-            cwd=LEAN_DIR,
-            env=run_env(),
-            capture_output=True,
-            text=True,
-        )
-        m2_control_sec = round(time.monotonic() - tc0, 3)
-        m2_control_ok = ctrl_proc.returncode == 0
+        if "combined_money_rounding" in modes:
+            m2_control_ok, m2_control_sec = compiles(
+                "M2_control_unmutated", build_combined_money_rounding_source(money_orig, rounding_orig)
+            )
+        else:
+            m2_control_ok = True
 
         # Positive control for the M14 combined Resolve+Census13 scratch harness (unmutated MUST pass!)
         resolve_orig = (LEAN_DIR / "RoFiscal/L1/Resolve.lean").read_text(encoding="utf-8")
         census13_orig = (LEAN_DIR / "RoFiscal/L1/Census13.lean").read_text(encoding="utf-8")
-        m14_ctrl_src = build_combined_resolve_census13_source(resolve_orig, census13_orig)
-        m14_ctrl_file = tmp_path / "M14_control_unmutated.lean"
-        m14_ctrl_file.write_text(m14_ctrl_src, encoding="utf-8")
-        tc1 = time.monotonic()
-        m14_ctrl_proc = subprocess.run(
-            ["lake", "env", "lean", str(m14_ctrl_file)],
-            cwd=LEAN_DIR,
-            env=run_env(),
-            capture_output=True,
-            text=True,
-        )
-        m14_control_sec = round(time.monotonic() - tc1, 3)
-        m14_control_ok = m14_ctrl_proc.returncode == 0
+        if "combined_resolve_census13" in modes:
+            m14_control_ok, m14_control_sec = compiles(
+                "M14_control_unmutated", build_combined_resolve_census13_source(resolve_orig, census13_orig)
+            )
+        else:
+            m14_control_ok = True
+
+        # Positive control for every parameter and dependent pair: the unmutated join MUST pass.
+        def parameter_source(spec: dict[str, Any], parameter_src: str) -> str:
+            module = "RoFiscal." + spec["file"].removeprefix("RoFiscal/").removesuffix(".lean").replace("/", ".")
+            dependent_src = (LEAN_DIR / spec["dependent"]).read_text(encoding="utf-8")
+            return build_parameter_with_dependent_source(parameter_src, dependent_src, module)
+
+        parameter_controls: dict[str, bool] = {}
+        for spec in mutants:
+            if spec["mode"] == "parameter_with_dependent":
+                pair = f"{spec['file']} + {spec['dependent']}"
+                if pair not in parameter_controls:
+                    unmutated = (LEAN_DIR / spec["file"]).read_text(encoding="utf-8")
+                    parameter_controls[pair], _ = compiles(f"{spec['id']}_control_unmutated", parameter_source(spec, unmutated))
 
         def _run_one_mutant(spec: dict[str, Any]) -> dict[str, Any]:
             src_path = LEAN_DIR / spec["file"]
@@ -1563,6 +1609,8 @@ def run_mutation_suite(lean_files: list[Path]) -> dict[str, Any]:
                 run_src = build_combined_money_rounding_source(mutated_text, rounding_orig)
             elif spec["mode"] == "combined_resolve_census13":
                 run_src = build_combined_resolve_census13_source(mutated_text, census13_orig)
+            elif spec["mode"] == "parameter_with_dependent":
+                run_src = parameter_source(spec, mutated_text)
             else:
                 run_src = mutated_text
 
@@ -1624,7 +1672,7 @@ def run_mutation_suite(lean_files: list[Path]) -> dict[str, Any]:
 
         max_workers = max(1, min(6, os.cpu_count() or 4))
         with ThreadPoolExecutor(max_workers=max_workers) as pool:
-            results = list(pool.map(_run_one_mutant, MUTANTS))
+            results = list(pool.map(_run_one_mutant, mutants))
 
     after_hashes = snapshot_lean_hashes(lean_files)
     hashes_unchanged = before_hashes == after_hashes
@@ -1632,14 +1680,15 @@ def run_mutation_suite(lean_files: list[Path]) -> dict[str, Any]:
         k for k in sorted(set(before_hashes) | set(after_hashes)) if before_hashes.get(k) != after_hashes.get(k)
     ]
 
-    expected_total = len(MUTANTS)
+    expected_total = len(mutants)
     killed_count = sum(1 for r in results if r["killed"])
     expected_hit_count = sum(1 for r in results if r.get("expected_failure_hit"))
     all_killed = len(results) == expected_total and killed_count == expected_total
     all_expected_hit = len(results) == expected_total and expected_hit_count == expected_total
 
     return {
-        "passed": all_killed and all_expected_hit and m2_control_ok and m14_control_ok and hashes_unchanged,
+        "passed": all_killed and all_expected_hit and m2_control_ok and m14_control_ok
+        and all(parameter_controls.values()) and hashes_unchanged,
         "total_mutants": len(results),
         "killed_count": killed_count,
         "expected_failure_hit_count": expected_hit_count,
@@ -1649,6 +1698,7 @@ def run_mutation_suite(lean_files: list[Path]) -> dict[str, Any]:
         "m2_unmutated_control_seconds": m2_control_sec,
         "m14_unmutated_control_passed": m14_control_ok,
         "m14_unmutated_control_seconds": m14_control_sec,
+        "parameter_unmutated_controls_passed": parameter_controls,
         "source_files_sha256_unchanged": hashes_unchanged,
         "source_files_checked_count": len(after_hashes),
         "drifted_files": drifted_files,
@@ -1664,8 +1714,28 @@ def main() -> None:
         default=OUT_REPORT,
         help="Path to write full audit JSON report (default: reports/full_audit_report.json).",
     )
+    parser.add_argument(
+        "--mutant",
+        action="append",
+        default=[],
+        metavar="ID",
+        help="Run only the mutation suite for these mutant IDs, print each result and write no report.",
+    )
     args = parser.parse_args()
     out_report: Path = args.report_out.resolve()
+
+    if args.mutant:
+        chosen = [spec for spec in MUTANTS if spec["id"] in args.mutant]
+        if len(chosen) != len(set(args.mutant)):
+            parser.error(f"unknown mutant ID among {args.mutant}")
+        res = run_mutation_suite(lean_files(), chosen)
+        print(json.dumps({key: value for key, value in res.items() if key != "mutants"}, indent=2))
+        for m in res["mutants"]:
+            print(
+                f"{m['id']} killed={m['killed']} expected_hit={m['expected_failure_hit']} "
+                f"caught by: {', '.join(m.get('failing_theorems', [])) or '(compile error)'} | {m['first_error']}"
+            )
+        sys.exit(0 if res["passed"] else 1)
 
     started_at = datetime.now(timezone.utc).isoformat()
     t_total = time.monotonic()
