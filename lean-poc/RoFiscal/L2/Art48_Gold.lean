@@ -138,18 +138,17 @@ def oug8EntryWordingFirstYear : Nat := 2026
 
 /-- Whether the earlier wording of `Art. 48(2)` bars the entry: `some true` when the company has paid the
     microenterprise tax after 1 January 2023, or, under `Art. 48(2^2)`, from fiscal year 2024. From
-    `oug8EntryWordingFirstYear` the condition is gone. `none` while a fact it needs is unknown. -/
+    `oug8EntryWordingFirstYear` the condition is gone. Tax paid from fiscal year 2024 is also tax paid after
+    1 January 2023, so it bars the entry before the other two facts are known. `none` while a fact it needs is
+    unknown. -/
 private def priorMicroTaxBarsEntry (f : Art48AnnualEntryFacts) : Option Bool :=
   if oug8EntryWordingFirstYear ≤ f.requestedApplicationYear then some false
   else
-    match f.paidMicroTaxSinceOg16_2022 with
-    | some false => some false
-    | none => none
-    | some true =>
-        match f.hasArt48s2s2HorecaActivity with
-        | some false => some true
-        | none => none
-        | some true => f.paidMicroTaxSinceArt48s2s2Year
+    match f.paidMicroTaxSinceOg16_2022, f.hasArt48s2s2HorecaActivity with
+    | some false, _ => some false
+    | some true, some false => some true
+    | some true, some true => f.paidMicroTaxSinceArt48s2s2Year
+    | _, _ => if f.paidMicroTaxSinceArt48s2s2Year == some true then some true else none
 
 /-- `Art. 48(1)-(2)`, `Art. 47(3)`, `Art. 55(2)`, `OUG 8/2026 Art. 6 pct. 17`, `CPF Art. 75`, and `CPC Art. 181(2)`:
     - An application year before `annualEntryFirstCoveredYear` is before coverage. This is tested first.
@@ -276,7 +275,11 @@ theorem annual_entry_follows_the_stored_paragraph :
     evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, some true, some false, none, none, some true, some true, some true⟩ =
       .value ⟨.ineligiblePaidMicroTaxSinceOg16_2022, none, none, none, none⟩ ∧
     evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, some true, some false, none, none, some true, some true, none⟩ =
-      .value ⟨.needsEvidence, none, none, none, none⟩ := by
+      .value ⟨.needsEvidence, none, none, none, none⟩ ∧
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, some true, some false, none, none, none, some true, some true⟩ =
+      .value ⟨.ineligiblePaidMicroTaxSinceOg16_2022, none, none, none, none⟩ ∧
+    evalArt48AnnualEntryOption ⟨some true, some true, some false, 2024, 2025, none, some false, none, none, none, none, some true⟩ =
+      .value ⟨.ineligiblePaidMicroTaxSinceOg16_2022, none, none, none, none⟩ := by
   decide +kernel
 
 /-! ## 3. Voluntary Opt-Out Prohibition Mid-Year & Next-Year CIT Switch (`Art. 48(2^1)` & `Art. 55(5)`) -/
