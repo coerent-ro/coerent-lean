@@ -1033,7 +1033,7 @@ private def mkArt42Err (st : Art42Outcome) : Art42DeclarationRedirectionResult :
   , redirectionPermittedArt42_4 := .notApplicable
   , exitTaxIncludedInAnnualD101Art42_5 := .notApplicable }
 
-def evalArt42AnnualReturnSponsorshipAndRedirection (f : Art42DeclarationRedirectionFacts) : Art42DeclarationRedirectionResult :=
+private def art42Outcome (f : Art42DeclarationRedirectionFacts) : Art42DeclarationRedirectionResult :=
   let badNeg : Bool :=
     (match f.art25_4_iMaxAllowanceLei with | some v => decide (v < 0) | none => false) ||
     (match f.carriedForwardSponsorshipUsedLei with | some v => decide (v < 0) | none => false) ||
@@ -1154,6 +1154,19 @@ def evalArt42AnnualReturnSponsorshipAndRedirection (f : Art42DeclarationRedirect
           , maxRedirectableOrExcessDueLei := .notApplicable
           , redirectionPermittedArt42_4 := .notApplicable
           , exitTaxIncludedInAnnualD101Art42_5 := .no }
+
+/-- `Art. 42`: a return, redirection or rectification of a fiscal year whose latest D101 deadline, the 25th of the
+    sixth month after its end (`Art. 42(1)-(2)`, `Art. 45(21^4)`), falls before `art41CoveredFrom` is before coverage,
+    whatever the other facts say. A return due in 2025 for a 2024 fiscal year is covered. Every other case is
+    `art42Outcome`. -/
+def evalArt42AnnualReturnSponsorshipAndRedirection (f : Art42DeclarationRedirectionFacts) : Verdict Art42DeclarationRedirectionResult :=
+  match f.fiscalYearEndDay with
+  | some fyEnd =>
+      let (yr, m, _) := Core.dayToYmd fyEnd
+      let (dy, dm) := addMonthsYM yr m 6
+      if ymd dy dm 25 < art41CoveredFrom then .blocked (.beforeCoverage art41CoveredFrom)
+      else .value (art42Outcome f)
+  | none => .value (art42Outcome f)
 
 /-!
 ## 6. Domestic Corporate Dividend Withholding, Declaration & Exemption (`Arts. 43(1)-(5)`)
@@ -1647,8 +1660,8 @@ theorem art42_5_exit_tax_never_in_annual_d101
     (h6 : f.rectifiedCitDueLei = none)
     (h7 : f.redirectedAmountLei = none)
     (h8 : f.postRectificationMaxAllowanceLei = none) :
-    (evalArt42AnnualReturnSponsorshipAndRedirection f).exitTaxIncludedInAnnualD101Art42_5 = .no := by
-  simp [evalArt42AnnualReturnSponsorshipAndRedirection, art42D101Deadline, hChk, hPer, hNoEnd,
+    (art42Outcome f).exitTaxIncludedInAnnualD101Art42_5 = .no := by
+  simp [art42Outcome, art42D101Deadline, hChk, hPer, hNoEnd,
     hNoLiq, hNoNoLiq, h1, h2, h3, h4, h5, h6, h7, h8]
 
 /-- Art. 41(14)(a): when a Romanian company absorbs foreign companies only, its advance-payment base
@@ -1819,7 +1832,7 @@ theorem art41_46_concrete_regressions :
       cpiIndexAdjustmentPct := some 5
     }
     -- 4. Finding 6: D177Prior (50k - 10k - 15k = 25k ceiling, 20k already redirected -> 5k remaining!)
-    let d177Prior := evalArt42AnnualReturnSponsorshipAndRedirection {
+    let d177Prior := art42Outcome {
       checkKind := .sponsorshipRedirectionArt42_4, periodKind := .calendarYearContinuingArt42_1
       fiscalYearEndDay := some (ymd 2026 12 31)
       liquidationFsFilingDayArt41_16 := none, dissolutionNoLiqPeriodEndDayArt41_17 := none
@@ -1989,7 +2002,7 @@ theorem art41_46_concrete_regressions :
       quarterlyExitTaxItemsLei := [], isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := none
       runsRatifiedEuOrIntlLoanProjectArt41_19 := none, projectCompletionFiscalYearArt41_19 := none
     }
-    let modWithDiss := evalArt42AnnualReturnSponsorshipAndRedirection {
+    let modWithDiss := art42Outcome {
       checkKind := .annualD101DeadlineAndPaymentArt42_1_2
       periodKind := .modifiedFiscalYearContinuingArt42_2
       fiscalYearEndDay := some (ymd 2026 6 30)
@@ -2090,5 +2103,31 @@ theorem art41_tax_year_follows_coverage (f : Art41SystemSettlementFacts) (g : Ar
   have hc : art41CoveredFrom = ymd 2025 1 1 := by decide +kernel
   simp only [evalArt41SystemSettlementBudgetAndModifiedStub, evalArt41ReorganizationAdvanceBases, hf, hg, hc]
   exact ⟨rfl, rfl⟩
+
+/-- `Art. 42(1)`: the return of the calendar year 2023, due in 2024, is before coverage, and the return of 2024,
+    due on 25 June 2025, is covered. -/
+theorem art42_return_follows_its_deadline :
+    let f (fyEnd : Day) : Art42DeclarationRedirectionFacts := {
+      checkKind := .annualD101DeadlineAndPaymentArt42_1_2
+      periodKind := .calendarYearContinuingArt42_1
+      fiscalYearEndDay := some fyEnd
+      liquidationFsFilingDayArt41_16 := none
+      dissolutionNoLiqPeriodEndDayArt41_17 := none
+      incurredArt25_4_tOrSponsorshipOrPatronage := none
+      appliedArt25_4_iDeduction := none
+      art25_4_iMaxAllowanceLei := none
+      carriedForwardSponsorshipUsedLei := none
+      alreadyDeductedSponsorshipLei := none
+      isMemberOfCitFiscalGroup := none
+      isResponsibleEntityOfFiscalGroup := none
+      beneficiaryIsNonProfitOrCultUnit := none
+      beneficiaryInAnafRegistryAtPaymentDateArt25_4_1 := none
+      originalCitDueLei := none
+      rectifiedCitDueLei := none
+      redirectedAmountLei := none
+      postRectificationMaxAllowanceLei := none }
+    (evalArt42AnnualReturnSponsorshipAndRedirection (f (ymd 2023 12 31))).map (·.status) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt42AnnualReturnSponsorshipAndRedirection (f (ymd 2024 12 31))).map (·.status) = .value .needsEvidence := by
+  decide +kernel
 
 end RoFiscal.L2.Art41_46_Gold
