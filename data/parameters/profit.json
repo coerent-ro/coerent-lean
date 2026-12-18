@@ -65,12 +65,14 @@
          "evidence": [
            {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
            {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2023 10%"}
-         ]},
+         ],
+         "note": {"en": "This row starts before 1 January 2025, the first day the model covers. The law dates the row by the first day of the fiscal year, and the rule reads it for a fiscal year that began then.", "ro": "Acest rând începe înainte de 1 ianuarie 2025, prima zi acoperită de model. Legea datează rândul după prima zi a exercițiului financiar, iar regula îl citește pentru un exercițiu financiar început atunci."}},
         {"from": "2024-12-31", "value": "9.8", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (1)",
          "evidence": [
            {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
            {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2024 9,8%"}
-         ]},
+         ],
+         "note": {"en": "This row starts before 1 January 2025, the first day the model covers. The law dates the row by the first day of the fiscal year, and the rule reads it for a fiscal year that began then.", "ro": "Acest rând începe înainte de 1 ianuarie 2025, prima zi acoperită de model. Legea datează rândul după prima zi a exercițiului financiar, iar regula îl citește pentru un exercițiu financiar început atunci."}},
         {"from": "2025-12-31", "value": "9.6", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (1)",
          "evidence": [
            {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
@@ -127,12 +129,14 @@
          "evidence": [
            {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
            {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2023 8%"}
-         ]},
+         ],
+         "note": {"en": "This row starts before 1 January 2025, the first day the model covers. The law dates the row by the first day of the fiscal year, and the rule reads it for a fiscal year that began then.", "ro": "Acest rând începe înainte de 1 ianuarie 2025, prima zi acoperită de model. Legea datează rândul după prima zi a exercițiului financiar, iar regula îl citește pentru un exercițiu financiar început atunci."}},
         {"from": "2024-12-31", "value": "7.8", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (2)",
          "evidence": [
            {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
            {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "2024 7,8%"}
-         ]},
+         ],
+         "note": {"en": "This row starts before 1 January 2025, the first day the model covers. The law dates the row by the first day of the fiscal year, and the rule reads it for a fiscal year that began then.", "ro": "Acest rând începe înainte de 1 ianuarie 2025, prima zi acoperită de model. Legea datează rândul după prima zi a exercițiului financiar, iar regula îl citește pentru un exercițiu financiar început atunci."}},
         {"from": "2025-12-31", "value": "7.6", "act": "Legea nr. 431/2023", "provision": "art. 52 alin. (2)",
          "evidence": [
            {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "pentru fiecare exercițiu financiar care începe la data de 31 decembrie, din anii calendaristici următori, cu valorile stabilite în tabelul următor"},
@@ -188,7 +192,8 @@
         {"from": "2023-12-31", "value": "15", "act": "Legea nr. 431/2023", "provision": "art. 36 alin. (9) lit. a)",
          "evidence": [
            {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "a) 15% pentru exercițiile financiare care încep înainte de 1 ianuarie 2025"}
-         ]},
+         ],
+         "note": {"en": "This row starts before 1 January 2025, the first day the model covers. The law dates the row by the first day of the fiscal year, and the rule reads it for a fiscal year that began then.", "ro": "Acest rând începe înainte de 1 ianuarie 2025, prima zi acoperită de model. Legea datează rândul după prima zi a exercițiului financiar, iar regula îl citește pentru un exercițiu financiar început atunci."}},
         {"from": "2025-01-01", "value": "16", "act": "Legea nr. 431/2023", "provision": "art. 36 alin. (9) lit. b)",
          "evidence": [
            {"file": "law_texts/legea_431_2023_pillar2.json", "quote": "b) 16% pentru exercițiile financiare care încep în 2025"}
