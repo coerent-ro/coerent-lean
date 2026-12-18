@@ -1585,9 +1585,11 @@ class Title7VatOperationsInput(FactInput):
 
     @staticmethod
     def conditional_facts(get):
+        # Before coverage Lean answers from the governing date alone, so no other fact is asked.
+        day_field = "exigibility_date" if get("query_kind") == "domestic_reverse_charge" else "eval_date"
+        if vat_dated_before_coverage(_excise_date(get(day_field))):
+            return [day_field]
         if get("query_kind") == "service_place":
-            if vat_dated_before_coverage(_excise_date(get("eval_date"))):
-                return ["eval_date"]
             fields = ["eval_date", "service_kind", "supplier_territory", "customer_territory"]
             service = get("service_kind")
             if service in ("general", "consulting", "electronic"):
@@ -1680,10 +1682,11 @@ class Title7VatOperationsInput(FactInput):
 
     @model_validator(mode="after")
     def _check_t7_required(self) -> "Title7VatOperationsInput":
+        # Before coverage Lean answers from the governing date alone, so no other fact is checked.
+        day = self.exigibility_date if self.query_kind == "domestic_reverse_charge" else self.eval_date
+        if vat_dated_before_coverage(day):
+            return self
         if self.query_kind == "service_place":
-            # Before coverage Lean answers from the date alone, so the service facts are neither asked nor checked.
-            if vat_dated_before_coverage(self.eval_date):
-                return self
             allowed = {"query_kind", *self.conditional_facts(vars(self).get)}
             self.reject_fields(*(self.model_fields_set - allowed))
             if self.service_kind == "electronic" and self.supplier_territory == self.customer_territory == "other_eu":

@@ -87374,11 +87374,6 @@
     "Ultima zi a masurii temporare",
     "plain"
   ],
-  "RoFiscal.L2.Art321s2_331_Gold.ReverseChargeScopeStatus.beforeCoverage": [
-    "The law text that coerent holds starts on 1 January 2025",
-    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
-    "plain"
-  ],
   "RoFiscal.L2.Art321s2_331_Gold.ReverseChargeScopeStatus.invalidInput": [
     "The supplied facts contradict each other or are outside the accepted range",
     "Datele furnizate se contrazic sau sunt în afara limitelor acceptate",
@@ -167857,36 +167852,6 @@
   "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.Art291RateClass.secondReducedArt291_3": [
     "Reduced rate of Art. 291(3), repealed from 1 August 2025",
     "Cota redusă de la art. 291 alin. (3), abrogată de la 1 august 2025",
-    "plain"
-  ],
-  "RoFiscal.L2.Art321s2_331_Gold.PaymentRecordDutyStatus.beforeCoverage": [
-    "The law text that coerent holds starts on 1 January 2025",
-    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
-    "plain"
-  ],
-  "RoFiscal.L2.Art321s2_331_Gold.VatResponsibilityStatus.beforeCoverage": [
-    "The law text that coerent holds starts on 1 January 2025",
-    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
-    "plain"
-  ],
-  "RoFiscal.L2.Art321s2_331_Gold.AdjustmentDocumentStatus.beforeCoverage": [
-    "The law text that coerent holds starts on 1 January 2025",
-    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
-    "plain"
-  ],
-  "RoFiscal.L2.Art321s2_331_Gold.LaterCorrectionStatus.beforeCoverage": [
-    "The law text that coerent holds starts on 1 January 2025",
-    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
-    "plain"
-  ],
-  "RoFiscal.L2.Art321s2_331_Gold.EnergyTraderStatus.beforeCoverage": [
-    "The law text that coerent holds starts on 1 January 2025",
-    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
-    "plain"
-  ],
-  "RoFiscal.L2.Art321s2_331_Gold.QuarterlyThresholdStatus.beforeCoverage": [
-    "The law text that coerent holds starts on 1 January 2025",
-    "Textul de lege pe care îl deține coerent începe la 1 ianuarie 2025",
     "plain"
   ]
 }

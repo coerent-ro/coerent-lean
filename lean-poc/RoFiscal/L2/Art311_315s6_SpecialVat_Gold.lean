@@ -707,7 +707,8 @@ structure Art315_5Result where
     retailers (leaving underlying product VAT `none` rather than false `0.00 lei`), and Art. 315^5(7)
     mandatory elements (a)-(d) of the SGR administrator's year-end centralizing document with distinct
     positive, zero-balance, and negative-reduction statuses. The first chargeable event is 31 December
-    2025, after the 1 August 2025 change to the 21% standard rate (Art. 291). -/
+    2025, after the 1 August 2025 change to the 21% standard rate (Art. 291). The supplied rate must be the
+    standard rate in force on 31 December of the year, read from the Art. 291 schedule. -/
 def evalArt315_5And315_6SgrCommencementScopeAndCentralizer (f : Art315_5Facts) :
     Verdict Art315_5Result :=
   match f.track with
@@ -739,26 +740,28 @@ def evalArt315_5And315_6SgrCommencementScopeAndCentralizer (f : Art315_5Facts) :
       | some yr =>
           if ymd yr 12 31 < firstCoveredDay then
             .blocked (.beforeCoverage firstCoveredDay)
-          else if rateOpt.any (· != 21) then
-            .blocked (.outOfScope 31559)
           else
-            let elements := [ordOpt, chgOpt, diffOpt, dOpt]
-            let incomplete := elements.contains (some false)
-            match recOpt, retOpt, rateOpt with
-            | some recB, some retB, some rate =>
-                let grossDiff : Int := (recB : Int) - (retB : Int)
-                let vat := extractInsideVatBani grossDiff rate
-                let status :=
-                  if incomplete then Art315_5OutcomeStatus.sgrCentralizingDocumentIncompleteMissingMandatoryElementArt315_5_7
-                  else if elements.contains none then Art315_5OutcomeStatus.needsEvidence
-                  else if grossDiff < 0 then Art315_5OutcomeStatus.sgrCentralizingDocumentCompleteNegativeVatReductionArt315_5_7
-                  else if grossDiff == 0 then Art315_5OutcomeStatus.sgrCentralizingDocumentCompleteZeroBalanceArt315_5_7
-                  else Art315_5OutcomeStatus.sgrCentralizingDocumentCompletePositiveVatArt315_5_7
-                .value ⟨status, some (grossDiff - vat), some vat⟩
-            | _, _, _ =>
-                if incomplete then
-                  .value ⟨.sgrCentralizingDocumentIncompleteMissingMandatoryElementArt315_5_7, none, none⟩
-                else .value ⟨.needsEvidence, none, none⟩
+            (ratePctOn .standard (ymd yr 12 31) (.outOfScope 31559)).bind fun yearEndRate =>
+              if rateOpt.any (· != yearEndRate) then
+                .blocked (.outOfScope 31559)
+              else
+                let elements := [ordOpt, chgOpt, diffOpt, dOpt]
+                let incomplete := elements.contains (some false)
+                match recOpt, retOpt, rateOpt with
+                | some recB, some retB, some rate =>
+                    let grossDiff : Int := (recB : Int) - (retB : Int)
+                    let vat := extractInsideVatBani grossDiff rate
+                    let status :=
+                      if incomplete then Art315_5OutcomeStatus.sgrCentralizingDocumentIncompleteMissingMandatoryElementArt315_5_7
+                      else if elements.contains none then Art315_5OutcomeStatus.needsEvidence
+                      else if grossDiff < 0 then Art315_5OutcomeStatus.sgrCentralizingDocumentCompleteNegativeVatReductionArt315_5_7
+                      else if grossDiff == 0 then Art315_5OutcomeStatus.sgrCentralizingDocumentCompleteZeroBalanceArt315_5_7
+                      else Art315_5OutcomeStatus.sgrCentralizingDocumentCompletePositiveVatArt315_5_7
+                    .value ⟨status, some (grossDiff - vat), some vat⟩
+                | _, _, _ =>
+                    if incomplete then
+                      .value ⟨.sgrCentralizingDocumentIncompleteMissingMandatoryElementArt315_5_7, none, none⟩
+                    else .value ⟨.needsEvidence, none, none⟩
 
 /-!
 ## 6. Universal Lean Proofs & Kernel Regressions

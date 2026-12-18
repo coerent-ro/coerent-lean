@@ -393,13 +393,7 @@ private def pctFromTotals300 (num den : Int) : Option Nat :=
   if den ≤ 0 || num < 0 || den < num then none
   else ceilProRataPct300 num.toNat den.toNat
 
-/-- Evaluates `Art. 300(6)-(8),(19)` and `HG 1/2016 pct. 70(3)-(4)`:
-    - Filters rows by general VAT chargeability year (`Art. 300(8),(19)`), preserving the original `Art. 300(7)`
-      exclusion/dispute classification on signed `Art. 287` adjustments (`isArt287BaseAdjustment = true`);
-    - Enforces `Art. 300(7)(a)-(c)` exclusions using the 3-factor cumulative incidental test (`HG 70(4)`);
-    - Preserves `.disputedNonIncidentalCapitalRealEstate300_7aVs7c` whenever a non-incidental used real-estate
-      capital good is present in that year, EVEN when both readings numerically round to the same percentage! -/
-def evalArt300TurnoverExclusionsAndProRata (f : AnnualProRata300Facts) : AnnualProRata300Result :=
+private def annualProRata (f : AnnualProRata300Facts) : AnnualProRata300Result :=
   let (numExcl, denExcl, hasDisputed) := aggregateLines300 f.year f.lines f.publicFundingWithoutRightBani false
   let (numIncl, denIncl, _) := aggregateLines300 f.year f.lines f.publicFundingWithoutRightBani true
   let pctExcl := pctFromTotals300 numExcl denExcl
@@ -409,6 +403,17 @@ def evalArt300TurnoverExclusionsAndProRata (f : AnnualProRata300Facts) : AnnualP
   else match pctExcl with
     | none => ⟨.invalidNegativeOrZeroDenominator, none, none, pctIncl, f.filingYearEndAdjustmentReturn⟩
     | some p => ⟨.computedDefinitive, some p, some p, pctIncl, f.filingYearEndAdjustmentReturn⟩
+
+/-- Evaluates `Art. 300(6)-(8),(19)` and `HG 1/2016 pct. 70(3)-(4)`:
+    - Blocks a year that ends before coverage (`beforeCoverage`);
+    - Filters rows by general VAT chargeability year (`Art. 300(8),(19)`), preserving the original `Art. 300(7)`
+      exclusion/dispute classification on signed `Art. 287` adjustments (`isArt287BaseAdjustment = true`);
+    - Enforces `Art. 300(7)(a)-(c)` exclusions using the 3-factor cumulative incidental test (`HG 70(4)`);
+    - Preserves `.disputedNonIncidentalCapitalRealEstate300_7aVs7c` whenever a non-incidental used real-estate
+      capital good is present in that year, EVEN when both readings numerically round to the same percentage! -/
+def evalArt300TurnoverExclusionsAndProRata (f : AnnualProRata300Facts) : Verdict AnnualProRata300Result :=
+  if ymd f.year 12 31 < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else .value (annualProRata f)
 
 /-!
 ## 4. Provisional Pro Rata, Effective `CPF 75 / 155(2)` Deadlines & Notification Compliance (`Art. 300(9)-(10)`)
@@ -959,7 +964,7 @@ theorem art300_review_counterexamples_verified :
           { generalChargeDay := ymd 2026 4 10, amountInclPriceSubsidyBani := -1000, allowsDeduction := true,
             kind := .usedCapitalGoodNonRealEstate, isArt287BaseAdjustment := true }
         ]
-      } = ⟨.computedDefinitive, some 60, some 60, some 60, true⟩) ∧
+      } = .value ⟨.computedDefinitive, some 60, some 60, some 60, true⟩) ∧
     (evalArt300TurnoverExclusionsAndProRata {
         year := 2026,
         lines := [
@@ -969,7 +974,7 @@ theorem art300_review_counterexamples_verified :
           { generalChargeDay := ymd 2026 4 10, amountInclPriceSubsidyBani := -1000, allowsDeduction := false,
             kind := .usedCapitalGoodRealEstate, isArt287BaseAdjustment := true }
         ]
-      } = ⟨.disputedNonIncidentalCapitalRealEstate300_7aVs7c, none, some 60, some 32, true⟩) ∧
+      } = .value ⟨.disputedNonIncidentalCapitalRealEstate300_7aVs7c, none, some 60, some 32, true⟩) ∧
     -- 6. Art. 300(1)-(2) planned-only vs actual & contradiction rejection + Art. 300(18) extends=false on defect
     (evalArt300TaxpayerStatus {
         hasActualNonTaxableActivityArt269 := true, hasActualDeductibleTaxableOps := false,
@@ -991,6 +996,12 @@ theorem art300_review_counterexamples_verified :
         decisionDeductibleTurnoverBani := some 8000, decisionTotalTurnoverBani := some 10000,
         sectorDeductibleTurnoverBani := some 2000, sectorTotalTurnoverBani := some 10000
       } = ⟨.statutoryDefectCollisionArt300_17b, none, some 80, some 20, false, false⟩) := by
+  decide +kernel
+
+/-- A pro-rata year that ends before coverage is blocked before any line is read. -/
+example :
+    evalArt300TurnoverExclusionsAndProRata { year := 2024, lines := [] } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 end RoFiscal.L2.Art300_Gold
