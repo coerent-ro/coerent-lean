@@ -527,8 +527,9 @@ theorem inv07_capgains_pension_cass_3000_matches_payroll_and_d212 :
       ((450000 - 300000 : Int) : Rat) * RoFiscal.L2.Payroll_Gold.cassEmployeeRate.toRat ∧
     RoFiscal.L2.CapGains_Gold.pensionMonthlyCassExactBani (ymd 2026 1 15) 450000 =
       ((450000 - 300000 : Int) : Rat) * RoFiscal.L2.D212_Gold.goldCassRate.toRat ∧
-    RoFiscal.L2.CapGains_Gold.pensionMonthlyPitExactBani (ymd 2026 1 15) 450000 =
-      some (((450000 - 300000 - 15000 : Int) : Rat) * RoFiscal.L2.D212_Gold.goldIncomeTaxRate.toRat) := by
+    RoFiscal.L2.CapGains_Gold.pensionMonthlyPitExactBani (ymd 2026 1 15) 300000
+        RoFiscal.L2.D212_Gold.goldIncomeTaxRate 450000 =
+      ((450000 - 300000 - 15000 : Int) : Rat) * RoFiscal.L2.D212_Gold.goldIncomeTaxRate.toRat := by
   decide +kernel
 """,
     },
@@ -594,9 +595,9 @@ theorem inv10_capgains_art66_rounding_matches_core_and_l2_rounding :
     let f : RoFiscal.L2.CapGains_Gold.InterestFacts :=
       { issuerPaymentDay := ymd 2026 3 1, accountCreditDay := ymd 2026 3 1,
         kind := .sightOrTermDeposit, grossInterestBani := 1234500, exemption := .none }
-    (RoFiscal.L2.CapGains_Gold.evalInterest f).taxArt66RoundedBani =
-      roundArt66HalfDownRat (RoFiscal.L2.Rounding.incomeTaxRate.exactBani 1234500) ∧
-    (RoFiscal.L2.CapGains_Gold.evalInterest f).taxArt66RoundedBani = 123400 ∧
+    (RoFiscal.L2.CapGains_Gold.evalInterest f).map (·.taxArt66RoundedBani) =
+      .value (roundArt66HalfDownRat (RoFiscal.L2.Rounding.incomeTaxRate.exactBani 1234500)) ∧
+    (RoFiscal.L2.CapGains_Gold.evalInterest f).map (·.taxArt66RoundedBani) = .value 123400 ∧
     roundHalfUpRat (RoFiscal.L2.Rounding.incomeTaxRate.exactBani 1234500) = 123500 := by
   decide +kernel
 """,
@@ -607,10 +608,10 @@ theorem inv10_capgains_art66_rounding_matches_core_and_l2_rounding :
         "description": "Art. 97(8^1) broker WHT transitions cleanly 1%/3% -> 3%/6% at 2026-01-01 and Title IV 10% rate matches Payroll & D212.",
         "code": """
 theorem inv11_capgains_broker_2026_transition_and_titleIV_10pct_consistency :
-    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2025 12 31) 365 100000 = .value 1000 ∧
-    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2025 12 31) 364 100000 = .value 3000 ∧
-    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2026 1 1) 365 100000 = .value 3000 ∧
-    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2026 1 1) 364 100000 = .value 6000 ∧
+    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2025 12 31) 365 100000 none = .value 1000 ∧
+    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2025 12 31) 364 100000 none = .value 3000 ∧
+    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2026 1 1) 365 100000 none = .value 3000 ∧
+    RoFiscal.L2.CapGains_Gold.evalBrokerGainWithholding (ymd 2026 1 1) 364 100000 none = .value 6000 ∧
     RoFiscal.L2.CapGains_Gold.rate10Pct.toRat = RoFiscal.L2.D212_Gold.goldIncomeTaxRate.toRat ∧
     RoFiscal.L2.CapGains_Gold.rate10Pct.toRat = RoFiscal.L2.Payroll_Gold.pitSalaryRate.toRat := by
   decide +kernel
@@ -636,12 +637,12 @@ theorem inv12_profitdeep_cit_rate_matches_titleII_III :
     {
         "id": "inv13_profitdeep_eur_conversion_matches_batchA_and_titleII_III",
         "lanes": ["ProfitDeep_Gold", "TitleII_III_Gold", "BatchA.Provenance"],
-        "description": "ProfitDeep_Gold.eurToLei on pinned BNR 2025 close (5.0985) matches TitleII_III_Gold.eur50mInBani and BatchA 100k EUR micro cap.",
+        "description": "ProfitDeep_Gold.eurToLei on pinned BNR 2025 close (5.0985) matches the TitleII_III_Gold IMCA scope of EUR 50m for FY 2026, read from the exchange and companies parameters, and BatchA 100k EUR micro cap.",
         "code": """
 theorem inv13_profitdeep_eur_conversion_matches_batchA_and_titleII_III :
     let bnr : BnrRate := ⟨RoFiscal.BatchA.Provenance.bnr2025CloseEurRon4, by decide⟩
-    RoFiscal.L2.ProfitDeep_Gold.eurToLei 50000000 bnr * 100 =
-      (RoFiscal.L2.TitleII_III_Gold.eur50mInBani bnr : Rat) ∧
+    (RoFiscal.L2.TitleII_III_Gold.evalImcaScopeTurnoverBani (calendarFY 2026) none).map (·.map (fun b => (b : Rat))) =
+      .value (some (RoFiscal.L2.ProfitDeep_Gold.eurToLei 50000000 bnr * 100)) ∧
     RoFiscal.L2.ProfitDeep_Gold.eurToLei 100000 bnr = 509850 := by
   decide +kernel
 """,
@@ -743,9 +744,9 @@ theorem inv19_titleXs1_luxury_building_rate_and_art457_notice_gate :
     let bWithNotice := RoFiscal.L2.TitleIIs1_Xs1_Gold.soleOwnedBuilding .individual true true true 300000000 (some 300000000)
     RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBuildingSpecialTax 2026 bNoNotice =
       .blocked (.missing [.transitionalAct 50002]) ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBuildingSpecialTax 2025 bWithNotice = .value 150000 ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBuildingSpecialTax 2026 bWithNotice = .value 450000 ∧
-    RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBuildingSpecialTax 2023 bWithNotice = .blocked (.outOfScope 50002) := by
+    RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBuildingSpecialTax 2025 bWithNotice = .value (150000 : Rat) ∧
+    RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBuildingSpecialTax 2026 bWithNotice = .value (450000 : Rat) ∧
+    RoFiscal.L2.TitleIIs1_Xs1_Gold.evalBuildingSpecialTax 2023 bWithNotice = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 """,
     },
@@ -797,8 +798,8 @@ theorem inv22_titleVIII_ins2026_matches_batchB_provenance :
     RoFiscal.L2.TitleVIII_Gold.ins2026.factor =
       (RoFiscal.BatchB.Provenance.insCpi2026FactorBps : Rat) / 10000 ∧
     RoFiscal.L2.TitleVIII_Gold.ins2026.factor = (16202 : Rat) / 10000 ∧
-    RoFiscal.L2.TitleVIII_Gold.applyCpiIndexation 100 none 2025 = .value ((16202 : Rat) / 100) ∧
-    RoFiscal.L2.TitleVIII_Gold.applyCpiIndexation 100 (some ⟨2025, 1⟩) 2025 =
+    RoFiscal.L2.TitleVIII_Gold.applyCpiIndexation 100 none ⟨2026, 3, 1, by decide⟩ = .value ((16202 : Rat) / 100) ∧
+    RoFiscal.L2.TitleVIII_Gold.applyCpiIndexation 100 (some ⟨2025, 1⟩) ⟨2026, 3, 1, by decide⟩ =
       .blocked (.conflict 3421 3423) := by
   decide +kernel
 """,
@@ -853,7 +854,7 @@ theorem inv25_checks_tier1_full_estate_1223_cites_and_provenance_counts :
     RoFiscal.Checks.distinctActiveCiteKeysAll13.length = 670 ∧
     RoFiscal.Checks.distinctActiveCiteKeys.length = 139 ∧
     RoFiscal.BatchA.Provenance.batchAActPins.length = 14 ∧
-    RoFiscal.BatchA.Provenance.fxOfficialFeedPins.length = 3 ∧
+    RoFiscal.BatchA.Provenance.fxOfficialFeedPins.length = 4 ∧
     RoFiscal.BatchB.Provenance.batchBActPins.length = 19 ∧
     RoFiscal.BatchB.Provenance.title8AnnexPins.length = 2 ∧
     RoFiscal.BatchB.Provenance.batchBAllPinHexDigests.length = 43 ∧
@@ -985,15 +986,15 @@ theorem inv33_cit_intl_loss_recovery_70pct_matches_cit_residual :
     {
         "id": "inv34_dtt_domestic_dividend_wht_matches_titleVI",
         "lanes": ["DttCrossBorder_Gold", "TitleVI_Gold"],
-        "description": "DttCrossBorder_Gold domestic dividend WHT bps matches TitleVI_Gold across 2024 (8%), 2025 (10%), 2026 (16%), and 2025-interim (10%).",
+        "description": "DttCrossBorder_Gold domestic dividend WHT bps matches TitleVI_Gold across 2024 (before coverage), 2025 (10%), 2026 (16%), and 2025-interim (10%).",
         "code": """
 theorem inv34_dtt_domestic_dividend_wht_matches_titleVI :
     let dt24 : RoFiscal.L2.TitleVI_Gold.DividendTiming := { distributionDay := ymd 2024 6 1, payerFY := calendarFY 2024 }
     let dt25 : RoFiscal.L2.TitleVI_Gold.DividendTiming := { distributionDay := ymd 2025 6 1, payerFY := calendarFY 2025 }
     let dt26 : RoFiscal.L2.TitleVI_Gold.DividendTiming := { distributionDay := ymd 2026 6 1, payerFY := calendarFY 2026 }
     let dtInt : RoFiscal.L2.TitleVI_Gold.DividendTiming := { distributionDay := ymd 2026 2 10, isInterimDistribution := true, interimFYStartYear := some 2025 }
-    RoFiscal.L2.DttCrossBorder_Gold.dividendDomesticBps dt24 = .value 800 ∧
-    RoFiscal.L2.TitleVI_Gold.dividendDomesticRate dt24 = .value ((8 : Rat) / 100) ∧
+    RoFiscal.L2.DttCrossBorder_Gold.dividendDomesticBps dt24 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    RoFiscal.L2.TitleVI_Gold.dividendDomesticRate dt24 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     RoFiscal.L2.DttCrossBorder_Gold.dividendDomesticBps dt25 = .value 1000 ∧
     RoFiscal.L2.TitleVI_Gold.dividendDomesticRate dt25 = .value ((10 : Rat) / 100) ∧
     RoFiscal.L2.DttCrossBorder_Gold.dividendDomesticBps dt26 = .value 1600 ∧
@@ -1026,8 +1027,8 @@ theorem inv35_dtt_90_treaty_registry_matches_batchC_provenance :
         "code": """
 theorem inv36_dtt_dividend_rate_matches_cit_residual_and_capgains :
     RoFiscal.L2.DttCrossBorder_Gold.bps1600 = 1600 ∧
-    RoFiscal.L2.CitResidual_Gold.dividendWhtRatePct 2026 none = some 16 ∧
-    RoFiscal.L2.CitResidual_Gold.dividendWhtRatePct 2026 (some 2025) = some 10 ∧
+    RoFiscal.L2.CitResidual_Gold.dividendWhtRatePct 2026 none = .value 16 ∧
+    RoFiscal.L2.CitResidual_Gold.dividendWhtRatePct 2026 (some 2025) = .value 10 ∧
     (RoFiscal.L2.CapGains_Gold.evalDividendWithholdingRate
       { distDay := ymd 2026 3 1, grossDividendBani := 100000,
         is2024InterimProtected := false, is2025InterimProtected := false,
@@ -1318,11 +1319,13 @@ theorem inv52_checks_merged_estate_3009_and_fc_residual_775_verified :
     {
         "id": "inv53_pit_ssc_form230_weekend_roll_matches_cpfbridge",
         "lanes": ["PitSscResidual_Gold", "CPFBridge"],
-        "description": "Form 230 deadline rolls for 2024, 2029 and 2030 income. Filing on 26 May 2025 succeeds and on 27 May forfeits the option. The missing 2033 holiday calendar blocks the 2032 income case.",
+        "description": "Form 230 deadline rolls for 2024, 2025, 2029 and 2030 income. For 2025 income, filing on 25 May 2026 succeeds and on 26 May forfeits the option. The missing 2033 holiday calendar blocks the 2032 income case.",
         "code": """
 theorem inv53_pit_ssc_form230_weekend_roll_matches_cpfbridge :
     RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (RoFiscal.L2.PitSscResidual_Gold.d212DeadlineDay 2024) =
       .value (ymd 2025 5 26) ∧
+    RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (RoFiscal.L2.PitSscResidual_Gold.d212DeadlineDay 2025) =
+      .value (ymd 2026 5 25) ∧
     RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (RoFiscal.L2.PitSscResidual_Gold.d212DeadlineDay 2029) =
       .value (ymd 2030 5 27) ∧
     RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (RoFiscal.L2.PitSscResidual_Gold.d212DeadlineDay 2030) =
@@ -1332,14 +1335,14 @@ theorem inv53_pit_ssc_form230_weekend_roll_matches_cpfbridge :
         isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
         annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
         durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
-        filingDay := ymd 2025 5 26, incomeYear := 2024, form230FirstIncomeYear := some 2024
+        filingDay := ymd 2026 5 25, incomeYear := 2025, form230FirstIncomeYear := some 2025
         viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value 4200 ∧
     RoFiscal.Core.Verdict.map (·.forfeitedLateFiling)
       (RoFiscal.L2.PitSscResidual_Gold.evalArt123_sup1_Redirection {
         isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
         annualSalaryPitBani := 120000, coveredPeriodSalaryPitBani := none, requestedRateBps := some 350
         durationYears := 1, beneficiaryInAnafRegistryAtPayment := true, alreadyRedirectedSamePeriodSource := false
-        filingDay := ymd 2025 5 27, incomeYear := 2024, form230FirstIncomeYear := some 2024
+        filingDay := ymd 2026 5 26, incomeYear := 2025, form230FirstIncomeYear := some 2025
         viaEmployerWithholdingOption := false, hasWrittenEmployerAgreement := false }) = .value true ∧
     RoFiscal.L2.PitSscResidual_Gold.evalArt123_sup1_Redirection {
       isSalaryOrAssimilatedArt78_82 := true, beneficiaryType := .nonprofitOrReligiousUnit
@@ -1474,7 +1477,7 @@ theorem inv59_pit_ssc_cei_2027_gate_and_provenance_match_batchC_and_payroll :
       some RoFiscal.L2.PitSscResidual_Gold.legea202_2026_sha256 ∧
     RoFiscal.L2.PitSscResidual_Gold.ceiDEmployerCeilingRate.toRat = ((33 : Rat) / 100) ∧
     RoFiscal.L2.PitSscResidual_Gold.evalCeiWithdrawalInCassBase (ymd 2026 12 31) =
-      .blocked (.outOfScope RoFiscal.L2.PitSscResidual_Gold.BlockId.outOfScopeCeiPre2027) ∧
+      .blocked (.beforeCoverage (ymd 2027 1 1)) ∧
     RoFiscal.L2.PitSscResidual_Gold.evalCeiWithdrawalInCassBase (ymd 2027 1 1) = .value false ∧
     RoFiscal.L2.PitSscResidual_Gold.evalCeiContribution {
       evalDay := ymd 2027 1 1, accountType := .ceiD, contributor := .employerPrimaryJob
