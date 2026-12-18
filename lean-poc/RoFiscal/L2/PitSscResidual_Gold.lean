@@ -1579,20 +1579,23 @@ def factKeyArt85PlatformCommission : FactKey := .transitionalAct 8502003
     an order that is not stored, so the rule asks for `annualNormIncomeBani`. Receipts and commissions
     do not enter the 2025 tax. From 2026 the longest uninterrupted stay is at most 30 days
     (`.outOfScope 8303`), and the rule applies the 30% flat deduction and 10% final PIT to the receipts
-    net of the platform commission. -/
+    net of the platform commission. A known number of rooms outside the range answers `.outOfScope 8501`
+    before the operator status is asked. -/
 def evalArt85ShortTermRooms (f : Art85ShortTermFacts) : Verdict ShortTermAccommResult :=
   if f.incomeYear < firstCoveredIncomeYear then
     .blocked (.beforeCoverage firstCoveredDay)
+  else
+  (RoFiscal.Parameters.Income.touristRoomsRentalMaximum.eval (ymd f.incomeYear 1 1)).bind fun maxRooms =>
+  -- A known number of rooms outside the range excludes art. 85 whatever the operator status.
+  if f.roomsCount.any (fun rooms => rooms < 1 || maxRooms < rooms) then
+    .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange)
   else
   match f.isArt68_sup3_TourismOperator, f.roomsCount with
   | none, _ => .blocked (.missing [factKeyArt85TourismOperator])
   | some true, _ => .blocked (.outOfScope BlockId.outOfScopeArt68_sup3_OperatorInArt85)
   | some false, none => .blocked (.missing [factKeyArt85RoomsCount])
-  | some false, some rooms =>
-  (RoFiscal.Parameters.Income.touristRoomsRentalMaximum.eval (ymd f.incomeYear 1 1)).bind fun maxRooms =>
-  if rooms < 1 || maxRooms < rooms then
-    .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange)
-  else if ymd f.incomeYear 1 1 < law239WordingFirstDay then
+  | some false, some _ =>
+  if ymd f.incomeYear 1 1 < law239WordingFirstDay then
       match f.longestYearlyStayDays with
       | none => .blocked (.missing [factKeyArt83YearlyStayDays])
       | some days =>
@@ -1664,6 +1667,9 @@ theorem rooms_let_in_2025_follow_the_2025_wording :
       .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange) ∧
     evalArt85ShortTermRooms { incomeYear := 2024 } = .blocked (.beforeCoverage firstCoveredDay) ∧
     evalArt85ShortTermRooms { incomeYear := 2025 } = .blocked (.missing [factKeyArt85TourismOperator]) ∧
+    -- Eight rooms leave art. 85 in 2026 whatever the operator status, so the status is not asked.
+    evalArt85ShortTermRooms { incomeYear := 2026, roomsCount := some 8 } =
+      .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange) ∧
     Core.Verdict.map (·.finalAnnualPitExactBani) (evalArt85ShortTermRooms {
       incomeYear := 2025, isArt68_sup3_TourismOperator := some false, roomsCount := some 3,
       longestYearlyStayDays := some 10, annualNormIncomeBani := some 3000000 }) = .value 300000 ∧

@@ -2149,6 +2149,7 @@ class Title910LocalConstructionInput(FactInput):
         *REVALUATION_FIELDS, "company_building_use", "company_base_lei", "company_residential_lei",
         "company_agricultural_lei", "company_building_status", "valuation_notice_received", "valuation_notice_date",
     }
+    EXEMPTION_DOCUMENT_FIELDS: ClassVar = {"exemption_documents_issued_date", "exemption_documents_lodged_date"}
     company_building_use: Literal[
         "residential", "non_residential", "agricultural", "greenhouse_silo", "mixed", "mixed_greenhouse_silo",
     ] | None = Field(default=None, description=(
@@ -2206,6 +2207,10 @@ class Title910LocalConstructionInput(FactInput):
     other_vehicle_tax_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     hybrid_reduction_pct: Decimal | None = Field(default=None, ge=0, le=Decimal("30"))
     exempt_art469: bool | None = None
+    # From 2027 an exemption of Art. 456(1), 464(1) or 469(1) needs documents issued by 31 December of the prior
+    # year and lodged by the first payment term (Art. 456(1^1), 464(1^1), 469(1^1)). Lean asks for the days.
+    exemption_documents_issued_date: date | None = None
+    exemption_documents_lodged_date: date | None = None
     # Building instalments & shared Title IX advance payment (Arts. 462, 467, 472)
     annual_tax_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     pay_date: date | None = None
@@ -2324,7 +2329,8 @@ class Title910LocalConstructionInput(FactInput):
     def _val_exempt_469(cls, v: Any) -> bool | None:
         return _coerce_tribool(v)
 
-    @field_validator("pay_date", "entity_life_event_date", mode="before")
+    @field_validator("pay_date", "entity_life_event_date", "exemption_documents_issued_date",
+                     "exemption_documents_lodged_date", mode="before")
     @classmethod
     def _val_pay_date(cls, v: Any) -> Any:
         if v is None:
@@ -2340,8 +2346,8 @@ class Title910LocalConstructionInput(FactInput):
         if self.query_kind in ("company_building_2026", "company_revaluation_2026"):
             # The company confirms the applicable council rates. No city lookup enters Art. 460. The rates of the
             # floor year count from 2027 (Art. 460(10) as worded by OUG 52/2026).
-            keys = {"query_kind", "start_year", *self.COMPANY_FIELDS, "residential_rate_pct", "business_rate_pct",
-                    "prior_residential_rate_pct", "prior_business_rate_pct"}
+            keys = {"query_kind", "start_year", *self.COMPANY_FIELDS, *self.EXEMPTION_DOCUMENT_FIELDS,
+                    "residential_rate_pct", "business_rate_pct", "prior_residential_rate_pct", "prior_business_rate_pct"}
             if self.valuation_notice_date and self.valuation_notice_date.year >= self.start_year - 1:
                 keys.discard("valuation_notice_received")
             return {key: value for key, value in inputs.items() if key in keys and value is not None}
@@ -2372,8 +2378,8 @@ class Title910LocalConstructionInput(FactInput):
                                       "foreign_entity_with_ro_pe", "foreign_entity_without_ro_pe"):
                 allowed.add("taxpayer_kind")
             if self.query_kind == "company_building_2026":
-                allowed.update((*self.COMPANY_FIELDS, "residential_rate_pct", "business_rate_pct",
-                                "prior_residential_rate_pct", "prior_business_rate_pct"))
+                allowed.update((*self.COMPANY_FIELDS, *self.EXEMPTION_DOCUMENT_FIELDS, "residential_rate_pct",
+                                "business_rate_pct", "prior_residential_rate_pct", "prior_business_rate_pct"))
                 if self.company_building_use not in ("mixed", "mixed_greenhouse_silo"):
                     self.reject_fields("company_residential_lei", "company_agricultural_lei")
                 else:

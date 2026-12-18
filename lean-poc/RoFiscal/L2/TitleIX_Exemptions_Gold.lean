@@ -217,29 +217,6 @@ def inLocalReliefYear (taxYear : Nat) (result : Verdict Rat)
     (firstYear : Nat := TitleIX_X_Gold.firstCoveredTaxYear) : Verdict Rat :=
   if taxYear < firstYear then .blocked (.beforeCoverage (ymd firstYear 1 1)) else result
 
-/-- The first fiscal year of `Arts. 456(1^1), 464(1^1), 469(1^1)`, in force from 11 December 2026
-    (`OUG nr. 52/2026 art. I pct. 2, 8, 10, art. XV alin. (1)`): "se aplică, începând cu data de 1 ianuarie a
-    anului fiscal". -/
-def exemptionDocumentsFirstYear : Nat := 2027
-
-/-- A mandatory exemption of `Arts. 456(1), 464(1), 469(1)` in a fiscal year from `exemptionDocumentsFirstYear`
-    applies from 1 January to "persoanelor care dețin documente justificative emise până la data de 31 decembrie
-    a anului fiscal anterior și care sunt depuse ... până la primul termen de plată" (`Art. 456(1^1)`, and in the
-    same words `464(1^1)`, `469(1^1)`). The first term is 31 March (`Art. 462(1)`, "până la datele de 31 martie
-    și 30 septembrie"), moved to the next working day (`CPF Art. 75`, `CPC Art. 181(2)`). An unknown day is
-    `.disputed 45611`. The paragraphs do not say from when a later document counts, so that case is
-    `.outOfScope 45611`. -/
-def withExemptionDocuments (taxYear : Nat) (issuedDay lodgedDay : Option Day) (result : Verdict Rat) :
-    Verdict Rat :=
-  if taxYear < exemptionDocumentsFirstYear then result
-  else match issuedDay, lodgedDay with
-  | some issued, some lodged =>
-      Core.Verdict.bind (RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd taxYear 3 31)) fun firstTerm =>
-        if ymd ((taxYear : Int) - 1) 12 31 < issued || firstTerm < lodged || lodged < issued then
-          .blocked (.outOfScope 45611)
-        else result
-  | _, _ => .blocked (.disputed 45611)
-
 /-- Construct a missing-fact blocker keyed to a statutory article and paragraph (`DIV-01`). -/
 def blockerMissingFact (art para : Nat) : Blocker :=
   .missing [.historicalText art para]
@@ -814,10 +791,12 @@ inductive LandDiscretionary464_2 where
   | j_testamentaryFoundationLand (ownedByQualifyingFoundation : Option Bool)
   /-- `k)` Strictly `Legea 168/2020 art. 2 lit. c), f) și j)` — `lit. d, e` excluded (`DIV-17`)! -/
   | k_militaryPersonnelL168_2020Land (appurtenant ownedOrCoowned : Option Bool) (cat : Law168Category)
-  /-- Historical January 2026 accrual. From 11 December 2026 Art. 464(2)(m)
-      references Art. 456(2)(s) under OUG 52/2026 Art. I pt. 9. New decisions
-      need evidence about the restored facade and qualifying period. -/
-  | m_historicalMonumentBuiltArea (isBuiltUpFootprintOfMonument usedForEconomicActivity : Option Bool)
+  /-- Before `TitleIX_X_Gold.art464MonumentReferenceFirstYear` `(m)` refers to an `Art. 456(2)(t)` that does not
+      exist. From that year it refers to `Art. 456(2)(s)` (`OUG nr. 52/2026 art. I pct. 9`): a monument whose
+      "fațada stradală și/sau principală" was "renovată sau reabilitată", "pe o perioadă de 2 ani, începând cu data
+      de 1 ianuarie a anului următor celui în care au fost finalizate lucrările". -/
+  | m_historicalMonumentBuiltArea (isBuiltUpFootprintOfMonument usedForEconomicActivity facadeRenovated : Option Bool)
+      (worksFinishedYear : Option Nat)
 deriving DecidableEq, Repr
 
 /-- Evaluate `Art. 464(2)` discretionary land-tax reduction (`∈ [0, 1]`). -/
@@ -854,10 +833,15 @@ def evalLandDiscretionary464_2 (g : LocalCouncilGrant) (ground : LandDiscretiona
           Core.Verdict.bind ((Ev.ofBool catOk).and
                   ((Ev.ofOption 46400 200 app).and (Ev.ofOption 46400 200 own))).toVerdict
             fun b => .value (if b then 1 - red else 1)
-      | .m_historicalMonumentBuiltArea foot econ =>
+      | .m_historicalMonumentBuiltArea foot econ facade worksYear =>
+          let reference : Ev :=
+            if g.taxYear < TitleIX_X_Gold.art464MonumentReferenceFirstYear then .unresolvedRef 4562
+            else (Ev.ofOption 46400 200 facade).and
+              (match worksYear with
+                | none => .unknown 46400 200
+                | some year => Ev.ofBool (inTwoYearWindowAfter year g.taxYear))
           let ev : Ev :=
-            ((Ev.ofOption 46400 200 foot).and (Ev.ofOption 46400 200 econ).not).and
-              (.unresolvedRef 4562)
+            ((Ev.ofOption 46400 200 foot).and (Ev.ofOption 46400 200 econ).not).and reference
           Core.Verdict.bind ev.toVerdict fun b => .value (if b then 1 - red else 1)
 
 /-- Active mandatory vehicle-tax exemption grounds (`Art. 469(1)(a)–(f)`, 6 grounds). -/
@@ -1164,12 +1148,14 @@ def evalDisabilityPointInTime (assessDate : CivilDate) (who : DisabilityBenefici
             Core.Verdict.bind proofEv.toVerdict fun ok =>
               .value (if ok then 1 - share * rate else 1)
 
-/-- Annual fiscal-year `OUG 9/2026 Art. XIII` disability reduction with exact monthly proration
-    `(validThruMonth - filingMonth) / 12` (`DIV-06`), returning the **taxable multiplier** `∈ [0, 1]`. -/
+/-- Annual fiscal-year disability reduction with exact monthly proration `(validThruMonth - filingMonth) / 12`
+    (`DIV-06`), returning the **taxable multiplier** `∈ [0, 1]`. `Art. 456(2^8)` keeps its wording in the version
+    of 11 December 2026: the reduction applies "pe baza documentelor justificative valabile la data de 31 decembrie
+    a anului fiscal anterior și, respectiv, în funcție de luna în care acestea au fost depuse ... începând cu luna
+    următoare", so it holds for every fiscal year from `firstCoveredTaxYear`. -/
 def evalDisabilityAnnual (taxYear : Nat) (who : DisabilityBeneficiary)
     (asset : DisabilityReliefAsset) (timing : DisabilityAnnualTiming) : Verdict Rat :=
   if taxYear < TitleIX_X_Gold.firstCoveredTaxYear then .blocked (.beforeCoverage TitleIX_X_Gold.firstCoveredDay)
-  else if taxYear != 2026 then .blocked (.outOfScope taxYear)
   else
     Core.Verdict.bind (evalDisabilityAssetShare asset) fun share =>
       if share == 0 then .value 1
@@ -1260,21 +1246,33 @@ def foldRenovations457 (fiscalYear originalCompletionYear effYear : Nat) :
         foldRenovations457 fiscalYear originalCompletionYear effNext rs
 
 /-- Evaluate `Art. 457(6^1)–(6^2)` old-building taxable value multiplier (`DIV-08` resolution):
-    - A year before `firstCoveredTaxYear` is before coverage: `OUG 9/2026 Art. VII pct. 3` added the brackets
-      of `Art. 457(6^1)` in 2026, and the earlier wording is not stored.
+    - From `firstCoveredTaxYear` the brackets of `Art. 457(6^1)` (`OUG 9/2026 Art. VII pct. 3`): "cu 15%, pentru
+      clădirea care are o vechime cuprinsă între 50 de ani și 100 de ani inclusiv", "cu 25 %, pentru clădirea care
+      are o vechime de peste 100 de ani".
+    - In 2025 the brackets of `Art. 457(8)` of the consolidation of 1 January 2025
+      (`fiscal_code_dated_articles.json`): "cu 50%, pentru clădirea care are o vechime de peste 100 de ani", "cu 30%,
+      pentru clădirea care are o vechime cuprinsă între 50 de ani și 100 de ani inclusiv", "cu 10%, pentru clădirea
+      care are o vechime cuprinsă între 30 de ani și 50 de ani inclusiv", with the same major renovation rule in
+      `Art. 457(9)`. An earlier year is before coverage.
     - Supports `List MajorRenovation457` and strictly applies ONLY qualifying structural renovations
       accepted by 31 December before `fiscalYear` (`HG 1/2016 Titlul IX pct. 13`)
       whose completion value increased by `≥ 50%` (`2 * valueAtCompletion ≥ 3 * valueAtStart`). -/
 def evalAgedBuildingMultiplier457 (fiscalYear originalCompletionYear : Nat)
     (renovations : List MajorRenovation457) : Verdict Rat :=
-  if fiscalYear < TitleIX_X_Gold.firstCoveredTaxYear then .blocked (.beforeCoverage TitleIX_X_Gold.firstCoveredDay)
+  if fiscalYear < TitleIX_Rem_Gold.storedTextFirstYear then
+    .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
   else if originalCompletionYear == 0 || originalCompletionYear > fiscalYear then
     .blocked (.conflict 45761 45761)
   else
     Core.Verdict.bind (foldRenovations457 fiscalYear originalCompletionYear originalCompletionYear renovations)
       fun effYear =>
         let age := fiscalYear - effYear
-        if age > 100 then .value (3 / 4)
+        if fiscalYear < TitleIX_X_Gold.firstCoveredTaxYear then
+          if age > 100 then .value (1 / 2)
+          else if age ≥ 50 then .value (7 / 10)
+          else if age ≥ 30 then .value (9 / 10)
+          else .value 1
+        else if age > 100 then .value (3 / 4)
         else if age ≥ 50 then .value (85 / 100)
         else .value 1
 
@@ -1322,19 +1320,21 @@ def evalHP67HistoricalPrivateHealth (taxYear : Nat) (isPrivateHealthUnit : Optio
 
 /-- Unified temporal private-healthcare building evaluator (`DIV-09` resolution):
     - `2025`, the first year of the stored text: binding `ÎCCJ HP 67/2026` mandatory exemption for medical rooms.
-    - `2026`: family medicine cabinets retain mandatory `Art. 456(1)(f)`; other private healthcare
-      units move to discretionary `Art. 456(2)(n)` requiring HCL + state-aid compliance. -/
+    - From `firstCoveredTaxYear`: family medicine cabinets keep the mandatory `Art. 456(1)(f)`, from
+      `exemptionDocumentsFirstYear` with their `documents` (`withExemptionDocuments`); other private healthcare
+      units move to discretionary `Art. 456(2)(n)` requiring HCL + state-aid compliance. Both letters keep their
+      wording in the version of 11 December 2026. -/
 def evalPrivateHealthcareBuilding (taxYear : Nat) (isPrivateHealthUnit : Option Bool)
     (isFamilyMedicineCabinet : Option Bool) (nonMedicalEconArea : AreaCarveOut)
-    (stateAidCompliant : Option Bool) (councilGrant2026 : Option LocalCouncilGrant) : Verdict Rat :=
+    (stateAidCompliant : Option Bool) (councilGrant2026 : Option LocalCouncilGrant)
+    (documents : TitleIX_X_Gold.ExemptionDocuments := {}) : Verdict Rat :=
   if taxYear < TitleIX_Rem_Gold.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
-  else if 2026 < taxYear then .blocked (.outOfScope taxYear)
-  else if taxYear ≤ 2025 then
+  else if taxYear < TitleIX_X_Gold.firstCoveredTaxYear then
     evalHP67HistoricalPrivateHealth taxYear isPrivateHealthUnit nonMedicalEconArea
   else
     match Ev.ofOption 45600 100 isFamilyMedicineCabinet with
-    | .yes => evalCarveOutTaxableFraction nonMedicalEconArea
+    | .yes => TitleIX_X_Gold.withExemptionDocuments taxYear documents (evalCarveOutTaxableFraction nonMedicalEconArea)
     | .unknown a p => .blocked (blockerMissingFact a p)
     | .unresolvedRef id => .blocked (.unresolvedRef id)
     | .no =>
@@ -1795,7 +1795,7 @@ theorem vehicle_disability_ge_2000_short_circuits (date : CivilDate) (hYr : 2026
 /-- Universal invariant 6 (`DIV-08`): `Art. 457(6^1)` building-age multiplier always satisfies `3/4 ≤ m ≤ 1`. -/
 theorem art457_aged_multiplier_bounds (fy orig : Nat) (rens : List MajorRenovation457) (m : Rat)
     (h : evalAgedBuildingMultiplier457 fy orig rens = .value m) :
-    (3 / 4 : Rat) ≤ m ∧ m ≤ 1 := by
+    (1 / 2 : Rat) ≤ m ∧ m ≤ 1 := by
   unfold evalAgedBuildingMultiplier457 at h
   split at h
   · cases h
@@ -1807,10 +1807,18 @@ theorem art457_aged_multiplier_bounds (fy orig : Nat) (rens : List MajorRenovati
       | value eff =>
           simp only [hFold, Core.Verdict.bind] at h
           split at h
-          · injection h with hm; subst hm; decide +kernel
           · split at h
             · injection h with hm; subst hm; decide +kernel
+            · split at h
+              · injection h with hm; subst hm; decide +kernel
+              · split at h
+                · injection h with hm; subst hm; decide +kernel
+                · injection h with hm; subst hm; decide +kernel
+          · split at h
             · injection h with hm; subst hm; decide +kernel
+            · split at h
+              · injection h with hm; subst hm; decide +kernel
+              · injection h with hm; subst hm; decide +kernel
 
 /-- Universal invariant 7 (`DIV-14`): `Art. 493(3)–(5)` legal-person fines are strictly `4×` natural-person
     fines on `alin. (3)` & `(4)`, unchanged (`1×`) on `alin. (4^1)`, with `minLei ≤ maxLei` everywhere. -/
@@ -1926,9 +1934,9 @@ theorem reg_div01_to_div05 :
       .value 1 ∧
     -- DIV-02: Art. 464(2)(m) non-economic monument footprint blocks with unresolvedRef 4562; economic is taxable (1)
     evalLandDiscretionary464_2 (mkGoldGrant 2026 1 50 1000 false)
-      (.m_historicalMonumentBuiltArea (some true) (some false)) = .blocked (.unresolvedRef 4562) ∧
+      (.m_historicalMonumentBuiltArea (some true) (some false) none none) = .blocked (.unresolvedRef 4562) ∧
     evalLandDiscretionary464_2 (mkGoldGrant 2026 1 50 1000 false)
-      (.m_historicalMonumentBuiltArea (some true) (some true)) = .value 1 ∧
+      (.m_historicalMonumentBuiltArea (some true) (some true) none none) = .value 1 ∧
     -- DIV-03: spouse-only ownership (beneficiaryShare = 0, spouseShare = 1) -> full tax (1), NOT 50% off!
     evalDisabilityPointInTime dJan2026 (.person .severe)
       (.domicileBuilding (some true) { beneficiaryShare := 0, spouseShare := 1, thirdPartyShare := 0 })
@@ -1947,17 +1955,30 @@ theorem reg_div01_to_div05 :
     (evalBuildingDiscretionary456_2
       { mkGoldGrant 2027 (1 / 2) 50 1000 false with adoptionDate := some dDec2026, firstApplicableYear := 2027 }
       (.a_museumOrMemorialHouse (some true))).map (1000 * ·) = .value 500 ∧
+    -- Art. 464(2)(m) from 2027 refers to Art. 456(2)(s): a façade renovated in 2026 counts in 2027 and 2028.
+    evalLandDiscretionary464_2
+      { mkGoldGrant 2027 (1 / 2) 50 1000 false with adoptionDate := some dDec2026, firstApplicableYear := 2027 }
+      (.m_historicalMonumentBuiltArea (some true) (some false) (some true) (some 2026)) = .value (1 / 2) ∧
+    evalLandDiscretionary464_2
+      { mkGoldGrant 2027 (1 / 2) 50 1000 false with adoptionDate := some dDec2026, firstApplicableYear := 2027 }
+      (.m_historicalMonumentBuiltArea (some true) (some false) (some true) none) =
+      .blocked (blockerMissingFact 46400 200) ∧
     evalBuildingDiscretionary456_2 (mkGoldGrant 2025 1 50 1000 false)
       (.a_museumOrMemorialHouse (some true)) = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     inLocalReliefYear 2025 (evalVehicleMandatory469_1 (.c_historicVehicle (some true))) =
       .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     -- Art. 469(1^1) from 2027: documents of 31 December 2026 lodged on 31 March 2027 count from 1 January.
-    withExemptionDocuments 2027 (some (ymd 2026 12 31)) (some (ymd 2027 3 31))
+    TitleIX_X_Gold.withExemptionDocuments 2027 ⟨some (ymd 2026 12 31), some (ymd 2027 3 31)⟩
       (evalVehicleMandatory469_1 (.c_historicVehicle (some true))) = .value 0 ∧
-    withExemptionDocuments 2027 (some (ymd 2027 1 5)) (some (ymd 2027 3 1))
+    TitleIX_X_Gold.withExemptionDocuments 2027 ⟨some (ymd 2027 1 5), some (ymd 2027 3 1)⟩
       (evalVehicleMandatory469_1 (.c_historicVehicle (some true))) = .blocked (.outOfScope 45611) ∧
-    withExemptionDocuments 2027 none none (evalVehicleMandatory469_1 (.c_historicVehicle (some true))) =
+    TitleIX_X_Gold.withExemptionDocuments 2027 {} (evalVehicleMandatory469_1 (.c_historicVehicle (some true))) =
       .blocked (.disputed 45611) ∧
+    -- A vehicle known not to be historic is taxed in full, so its documents are not asked.
+    TitleIX_X_Gold.withExemptionDocuments 2027 {} (evalVehicleMandatory469_1 (.c_historicVehicle (some false))) =
+      .value 1 ∧
+    TitleIX_X_Gold.withExemptionDocuments 2027 {} (evalVehicleMandatory469_1 (.c_historicVehicle none)) =
+      .blocked (blockerMissingFact 46900 100) ∧
     evalGreenhouseSilo456_3 2027 .greenhouse ⟨100, 25⟩ = .value (1 / 4) ∧
     evalGreenhouseSilo456_3 2028 .greenhouse ⟨100, 25⟩ = .value (5 / 8) := by
   decide +kernel
@@ -1977,6 +1998,10 @@ theorem reg_div06_to_div11 :
     evalDisabilityAnnual 2026 (.person .severe)
       (.domicileBuilding (some true) { beneficiaryShare := 1, spouseShare := 0, thirdPartyShare := 0 })
       (.filedInYear 3 12) = .value (5 / 8) ∧
+    -- Art. 456(2^8) keeps its wording in 2027: documents valid on 31 December 2026 halve the tax.
+    evalDisabilityAnnual 2027 (.person .severe)
+      (.domicileBuilding (some true) { beneficiaryShare := 1, spouseShare := 0, thirdPartyShare := 0 })
+      .validOnPriorDec31 = .value (1 / 2) ∧
     -- DIV-07: Apuseni building ownership check + proportional 50/200 economic carve-out -> 5/8 taxable
     evalApuseniDeltaReduction .apuseniHG323
       (.domicileBuilding456_2_4 (some true) (some true) (some true) { totalArea := 200, excludedArea := 50 }) =
@@ -1984,8 +2009,13 @@ theorem reg_div06_to_div11 :
     evalApuseniDeltaReduction .apuseniHG323
       (.domicileBuilding456_2_4 (some false) (some true) (some true) { totalArea := 200, excludedArea := 0 }) =
       .value 1 ∧
-    -- DIV-08: Art. 457 pre-2026 blocked; June 2026 renovation does NOT reset FY 2026 age (still 3/4)
-    evalAgedBuildingMultiplier457 2025 1970 [] = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
+    -- DIV-08: Art. 457(8) of 2025 reduces a building of 55 years by 30%; 2024 is before coverage; June 2026
+    -- renovation does NOT reset FY 2026 age (still 3/4)
+    evalAgedBuildingMultiplier457 2025 1970 [] = .value (7 / 10) ∧
+    evalAgedBuildingMultiplier457 2025 1990 [] = .value (9 / 10) ∧
+    evalAgedBuildingMultiplier457 2025 1900 [] = .value (1 / 2) ∧
+    evalAgedTaxableValue457 2025 1970 100000 [] = .value 70000 ∧
+    evalAgedBuildingMultiplier457 2024 1970 [] = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalAgedBuildingMultiplier457 2026 1920
       [{ acceptanceDate := dJun2026, hasStructuralWorks := true, meetsStatutoryWorksDef := true
          valueAtStart := 100, valueAtCompletion := 200 }] = .value (3 / 4) ∧
@@ -2173,8 +2203,11 @@ theorem gold_audit_tier2_fgik_I1_I2_I4_and_BUG12_closed :
     -- I4: mismatched grant year is blocked even on an in-scope 2026 assessment.
     evalPrivateHealthcareBuilding 2026 (some true) (some false) ⟨100, 0⟩ (some true)
       (some { hcl2026 with grantDurationYears := 1, taxYear := 2027 }) = .blocked (.conflict 4564 4891) ∧
-    evalPrivateHealthcareBuilding 2027 (some true) (some false) ⟨100, 0⟩ (some true)
-      (some { hcl2026 with grantDurationYears := 1, taxYear := 2027 }) = .blocked (.outOfScope 2027) ∧
+    -- Art. 456(1)(f) continues in 2027, with the documents of Art. 456(1^1).
+    evalPrivateHealthcareBuilding 2027 (some true) (some true) ⟨100, 0⟩ (some true) none =
+      .blocked (.disputed 45611) ∧
+    evalPrivateHealthcareBuilding 2027 (some true) (some true) ⟨100, 0⟩ (some true) none
+      ⟨some (ymd 2026 12 31), some (ymd 2027 3 31)⟩ = .value 0 ∧
     evalPrivateHealthcareBuilding 2026 (some true) (some false) ⟨100, 0⟩ (some true)
       (some { hcl2026 with grantDurationYears := 1, taxYear := 2026 }) = .value 0 ∧
     -- BUG-12 (`OUG 9/2026 Art. VIII`, `CPF Art. 75`, `CPC Art. 181(1) pct. 2 & (2)`): rolls over to Monday 2026-03-16!

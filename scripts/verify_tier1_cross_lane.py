@@ -558,9 +558,9 @@ theorem inv08_capgains_dividend_rates_match_d212_and_titleVI :
       { distDay := ymd 2026 2 10, grossDividendBani := 1000000,
         is2024InterimProtected := false, is2025InterimProtected := true,
         paidByYearEnd := some true }).map Rate.toRat =
-      .value (RoFiscal.L2.D212_Gold.dividendRateForDistribution
+      (RoFiscal.L2.D212_Gold.dividendRateForDistribution
         { grossBani := 1000000, distributedYear := 2026,
-          distributingEntityFyStartYear := some 2025, isInterimDistribution := true }).toRat ∧
+          distributingEntityFyStartYear := some 2025, isInterimDistribution := true }).map Rate.toRat ∧
     RoFiscal.L2.TitleVI_Gold.dividendDomesticRate
       { distributionDay := ymd 2026 2 10, isInterimDistribution := true,
         interimFYStartYear := some 2025 } = .value ((10 : Rat) / 100) := by
@@ -578,9 +578,9 @@ theorem inv09_capgains_dividend_net_matches_l2_dividend_and_d212 :
           is2024InterimProtected := false, is2025InterimProtected := false,
           paidByYearEnd := some true } with
       | .value r =>
-          (some r.netExactBani == RoFiscal.L2.Dividend.dividendNetExactRat 2026 10000000) &&
-          (r.netExactBani == RoFiscal.L2.D212_Gold.DividendDistribution.netForCassExactBani
-            { grossBani := 10000000, distributedYear := 2026, paidInIncomeYear := some true })
+          (Verdict.value r.netExactBani == RoFiscal.L2.Dividend.dividendNetExactRat 2026 10000000) &&
+          (RoFiscal.L2.D212_Gold.DividendDistribution.netForCassExactBani
+            { grossBani := 10000000, distributedYear := 2026, paidInIncomeYear := some true } == .value r.netExactBani)
       | _ => false) = true := by
   decide +kernel
 """,

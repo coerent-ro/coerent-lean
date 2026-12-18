@@ -532,6 +532,43 @@ inductive FloorAreaInput where
   | usefulSqm (m2 : Rat)
 deriving DecidableEq, Repr
 
+/-- The first fiscal year of `Arts. 456(1^1), 464(1^1), 469(1^1)`, in force from 11 December 2026
+    (`OUG nr. 52/2026 art. I pct. 2, 8, 10, art. XV alin. (1)`): "se aplică, începând cu data de 1 ianuarie a
+    anului fiscal". -/
+def exemptionDocumentsFirstYear : Nat := 2027
+
+/-- The first fiscal year of `Art. 464(2)(m)` in the wording of `OUG nr. 52/2026 art. I pct. 9`, in force from
+    11 December 2026: the land under the monuments "prevăzute la art. 456 alin. (2) lit. s)". -/
+def art464MonumentReferenceFirstYear : Nat := 2027
+
+/-- The days on which the supporting documents of a mandatory exemption of `Arts. 456(1), 464(1), 469(1)` were
+    issued and lodged. `none` is a day nobody stated. -/
+structure ExemptionDocuments where
+  issued : Option Day := none
+  lodged : Option Day := none
+deriving DecidableEq, Repr
+
+/-- A mandatory exemption of `Arts. 456(1), 464(1), 469(1)` in a fiscal year from `exemptionDocumentsFirstYear`
+    applies from 1 January to "persoanelor care dețin documente justificative emise până la data de 31 decembrie
+    a anului fiscal anterior și care sunt depuse ... până la primul termen de plată" (`Art. 456(1^1)`, and in the
+    same words `464(1^1)`, `469(1^1)`). `result` is the taxable multiplier the exemption leaves, and it is decided
+    first: a multiplier of 1 grants nothing, so it needs no documents. The first term is 31 March (`Art. 462(1)`,
+    "până la datele de 31 martie și 30 septembrie"), moved to the next working day (`CPF Art. 75`,
+    `CPC Art. 181(2)`). An unknown day is `.disputed 45611`. The paragraphs do not say from when a later document
+    counts, so that case is `.outOfScope 45611`. -/
+def withExemptionDocuments (taxYear : Nat) (documents : ExemptionDocuments) (result : Verdict Rat) :
+    Verdict Rat :=
+  if taxYear < exemptionDocumentsFirstYear then result
+  else Core.Verdict.bind result fun mult =>
+    if mult == 1 then .value 1
+    else match documents.issued, documents.lodged with
+    | some issued, some lodged =>
+        Core.Verdict.bind (RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd taxYear 3 31)) fun firstTerm =>
+          if ymd ((taxYear : Int) - 1) 12 31 < issued || firstTerm < lodged || lodged < issued then
+            .blocked (.outOfScope 45611)
+          else .value mult
+    | _, _ => .blocked (.disputed 45611)
+
 /-- `Art. 456(1), (2^4)–(2^6), (3)` building tax reliefs active in 2026 (`D16`, `BL-03`, `BL-04`). -/
 inductive BuildingRelief456 where
   | none
@@ -638,12 +675,13 @@ def reliefMultiplier456 : BuildingRelief456 → Rat
 /-- Timing-aware `Art. 456(1), (2^4)–(2^8), (3)` taxable multiplier (`B6` closure):
     requires explicit `disabilityTiming` whenever `relief` is `.domicileSevereDisability` or
     `.domicileAccentuatedDisability` (blocking cleanly if omitted!). A greenhouse relief claimed for another
-    fiscal year than `taxYear` is blocked as `.conflict 456 456`: `Art. 456(3^1)` sets the reduction per year. -/
+    fiscal year than `taxYear` is blocked as `.conflict 456 456`: `Art. 456(3^1)` sets the reduction per year.
+    An exemption of `Art. 456(1)` reads its `documents` (`withExemptionDocuments`). -/
 def evalBuildingReliefMult456 (taxYear : Nat) (relief : BuildingRelief456)
-    (disabilityTiming : Option DisabilityTiming := none) : Verdict Rat :=
+    (disabilityTiming : Option DisabilityTiming := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
   match relief with
   | .none                          => .value 1
-  | .exemptArt456_1                => .value 0
+  | .exemptArt456_1                => withExemptionDocuments taxYear documents (.value 0)
   | .apuseniOrDanubeDeltaDomicile  => .value (1 / 2)
   | .domicileSevereDisability      => evalDisabilityTaxableMultiplier (1 / 2) disabilityTiming
   | .domicileAccentuatedDisability => evalDisabilityTaxableMultiplier (1 / 4) disabilityTiming
@@ -663,6 +701,7 @@ structure Building457Input where
   effectiveYear    : Nat
   relief           : BuildingRelief456 := .none
   disabilityTiming : Option DisabilityTiming := none
+  exemptionDocuments : ExemptionDocuments := {}
 deriving DecidableEq, Repr
 
 /-- Exact `Art. 457(2)–(6^1)` taxable base in lei for a fiscal year whose unit values are those of the Code
@@ -686,11 +725,11 @@ def evalResidentialBase457 (b : Building457Input) : Verdict Rat :=
     supplementary rate of the council for the year (`evalCouncilSupplement`). -/
 def evalBuildingTaxResPFFromBaseExact (base : Rat) (relief : BuildingRelief456) (c : CouncilRate)
     (refYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
-    (councilSupplement : Option Rate := none) : Verdict Rat :=
+    (councilSupplement : Option Rate := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
   if refYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else if base < 0 then .blocked (.conflict 457 457)
   else
-    Core.Verdict.bind (evalBuildingReliefMult456 refYear relief disabilityTiming) fun mult =>
+    Core.Verdict.bind (evalBuildingReliefMult456 refYear relief disabilityTiming documents) fun mult =>
       if mult == 0 then .value 0
       else Core.Verdict.bind (validateBuildingRate true true c refYear) fun r =>
         Core.Verdict.bind (evalCouncilSupplement refYear councilSupplement) fun supplement =>
@@ -700,16 +739,18 @@ def evalBuildingTaxResPFFromBaseExact (base : Rat) (relief : BuildingRelief456) 
     from an already computed `base ≥ 0`. -/
 def evalBuildingTaxResPFFromBase (base : Rat) (relief : BuildingRelief456) (c : CouncilRate)
     (refYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
-    (councilSupplement : Option Rate := none) : Verdict Rat :=
-  Core.Verdict.bind (evalBuildingTaxResPFFromBaseExact base relief c refYear disabilityTiming councilSupplement)
+    (councilSupplement : Option Rate := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
+  Core.Verdict.bind
+    (evalBuildingTaxResPFFromBaseExact base relief c refYear disabilityTiming councilSupplement documents)
     fun exact => .value (roundHalfUpLei exact : Rat)
 
 /-- Exact (pre-rounding) end-to-end `Art. 457` PF residential building tax from full `Building457Input`.
-    An exemption of `Art. 456(1)` owes nothing in a covered year, before any amount of the year is read. -/
+    An exemption of `Art. 456(1)` owes nothing in a covered year with its documents (`withExemptionDocuments`),
+    before any amount of the year is read. -/
 def evalBuildingTaxResPFExact (b : Building457Input) (c : CouncilRate)
     (councilSupplement : Option Rate := none) : Verdict Rat :=
   if b.refYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
-  else if b.relief == .exemptArt456_1 then .value 0
+  else if b.relief == .exemptArt456_1 then withExemptionDocuments b.refYear b.exemptionDocuments (.value 0)
   else Core.Verdict.bind (evalResidentialBase457 b) fun base =>
     evalBuildingTaxResPFFromBaseExact base b.relief c b.refYear b.disabilityTiming councilSupplement
 
@@ -757,12 +798,12 @@ def resolveIndividualBasis458 (refYear : Nat) : IndividualBasis458 → Verdict (
       if notification unknown, `.blocked (.disputed 4584)`. -/
 def evalBuildingTaxNonResPFExact (refYear : Nat) (basis : IndividualBasis458)
     (residentialFallback : Rat) (notice : Delivery) (c : CouncilRate)
-    (relief : BuildingRelief456 := .none) : Verdict Rat :=
+    (relief : BuildingRelief456 := .none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
   if refYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else
     let multV : Verdict Rat := match relief with
       | .none => .value 1
-      | .exemptArt456_1 => .value 0
+      | .exemptArt456_1 => withExemptionDocuments refYear documents (.value 0)
       | .greenhouseSilo fy => evalBuildingReliefMult456 refYear (.greenhouseSilo fy)
       | .apuseniOrDanubeDeltaDomicile | .domicileSevereDisability | .domicileAccentuatedDisability =>
           .blocked (.conflict 456 458)
@@ -784,8 +825,9 @@ def evalBuildingTaxNonResPFExact (refYear : Nat) (basis : IndividualBasis458)
 /-- Whole-leu rounded (`B1` fix!) `Art. 458(1)–(4)` PF non-residential building tax. -/
 def evalBuildingTaxNonResPF (refYear : Nat) (basis : IndividualBasis458)
     (residentialFallback : Rat) (notice : Delivery) (c : CouncilRate)
-    (relief : BuildingRelief456 := .none) : Verdict Rat :=
-  Core.Verdict.bind (evalBuildingTaxNonResPFExact refYear basis residentialFallback notice c relief) fun exact =>
+    (relief : BuildingRelief456 := .none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
+  Core.Verdict.bind (evalBuildingTaxNonResPFExact refYear basis residentialFallback notice c relief documents)
+    fun exact =>
     .value (roundHalfUpLei exact : Rat)
 
 /-- `Art. 459(1)–(3)` PF mixed-use building regime. -/
@@ -807,16 +849,16 @@ def evalBuildingTaxMixedPFExact (totalBase457 : Rat) (useCase : MixedUsePF)
     (homeRate businessRate : CouncilRate)
     (residentialRelief : BuildingRelief456 := .none) (refYear : Nat := 2026)
     (disabilityTiming : Option DisabilityTiming := none)
-    (councilSupplement : Option Rate := none) : Verdict Rat :=
+    (councilSupplement : Option Rate := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
   if refYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else if totalBase457 < 0 then .blocked (.conflict 459 457)
   else match useCase with
   | .unknown => .blocked (.disputed 459)
   | .fiscalDomicileNoEconomicActivity =>
       evalBuildingTaxResPFFromBaseExact totalBase457 residentialRelief homeRate refYear disabilityTiming
-        councilSupplement
+        councilSupplement documents
   | .nonresAreaUndeclared =>
-      Core.Verdict.bind (evalBuildingReliefMult456 refYear residentialRelief disabilityTiming) fun mult =>
+      Core.Verdict.bind (evalBuildingReliefMult456 refYear residentialRelief disabilityTiming documents) fun mult =>
         .value (totalBase457 * rateMixedUndeclPF * mult)
   | .declaredNonResBase n =>
       if n < 0 || totalBase457 < n then .blocked (.conflict 459 457)
@@ -824,7 +866,7 @@ def evalBuildingTaxMixedPFExact (totalBase457 : Rat) (useCase : MixedUsePF)
         let homeV :=
           if totalBase457 == n then .value (0 : Rat)
           else evalBuildingTaxResPFFromBaseExact (totalBase457 - n) residentialRelief homeRate refYear disabilityTiming
-            councilSupplement
+            councilSupplement documents
         Core.Verdict.bind homeV fun home =>
           if n == 0 then .value home
           else Core.Verdict.bind (validateBuildingRate false true businessRate refYear) fun rNr =>
@@ -835,9 +877,9 @@ def evalBuildingTaxMixedPF (totalBase457 : Rat) (useCase : MixedUsePF)
     (homeRate businessRate : CouncilRate)
     (residentialRelief : BuildingRelief456 := .none) (refYear : Nat := 2026)
     (disabilityTiming : Option DisabilityTiming := none)
-    (councilSupplement : Option Rate := none) : Verdict Rat :=
+    (councilSupplement : Option Rate := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
   Core.Verdict.bind (evalBuildingTaxMixedPFExact totalBase457 useCase homeRate businessRate residentialRelief refYear
-    disabilityTiming councilSupplement)
+    disabilityTiming councilSupplement documents)
     fun exact => .value (roundHalfUpLei exact : Rat)
 
 /-- Allocated `Art. 460(5)` PJ building taxable values as of prior Dec 31 (disjoint 3-way split, `D06`). -/
@@ -896,7 +938,8 @@ def residentialCompanyRateLastYear : Nat := 2027
 /-- Exact (pre-rounding) `Art. 460(1)–(8)` PJ building tax (`D05`, `D06`, `B2`, `BL-03` fixes):
     - Blocks a `refYear` before `TitleIX_Rem_Gold.storedTextFirstYear` as before coverage. `Art. 460(1)–(10)` were
       last amended on 25 July 2022 (`alin. (8), (9)`), so the stored wording governs 2025 too.
-    - An exemption of `Art. 456(1)` owes nothing in any covered year (`Art. 460(7^1)`).
+    - An exemption of `Art. 456(1)` owes nothing in any covered year (`Art. 460(7^1)`), from
+      `exemptionDocumentsFirstYear` with its `documents` (`withExemptionDocuments`).
     - A residential share after `residentialCompanyRateLastYear` is blocked as `.unresolvedRef 4601`: the
       stored text of that year holds no rate for it.
     - Applies `Art. 456(3)`, `(3^1)` greenhouse/silo relief (`greenhouseBuildingTaxReduction` on `b.agricultural`, while rooms
@@ -911,11 +954,12 @@ def residentialCompanyRateLastYear : Nat := 2027
       - Otherwise: normal `Art. 460(1)/(2)` rates! -/
 def evalBuildingTaxPJExact (refYear : Nat) (b : CorporateBasePJ) (status : UpdateStatusPJ)
     (notice : Delivery) (homeRate businessRate : CouncilRate)
-    (relief : BuildingRelief456 := .none) : Verdict Rat :=
+    (relief : BuildingRelief456 := .none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
   if refYear < TitleIX_Rem_Gold.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
   else if b.home < 0 || b.nonres < 0 || b.agricultural < 0 then .blocked (.conflict 460 460)
-  else if relief == .exemptArt456_1 || status == .exemptArt456_1 then .value 0
+  else if relief == .exemptArt456_1 || status == .exemptArt456_1 then
+    withExemptionDocuments refYear documents (.value 0)
   else if residentialCompanyRateLastYear < refYear && 0 < b.home then .blocked (.unresolvedRef 4601)
   else
     let agriMultV : Verdict (Option Rat) := match relief with
@@ -962,8 +1006,9 @@ def evalBuildingTaxPJExact (refYear : Nat) (b : CorporateBasePJ) (status : Updat
 /-- Whole-leu rounded (`B1` fix!) `Art. 460(1)–(8)` PJ building tax. -/
 def evalBuildingTaxPJ (refYear : Nat) (b : CorporateBasePJ) (status : UpdateStatusPJ)
     (notice : Delivery) (homeRate businessRate : CouncilRate)
-    (relief : BuildingRelief456 := .none) : Verdict Rat :=
-  Core.Verdict.bind (evalBuildingTaxPJExact refYear b status notice homeRate businessRate relief) fun exact =>
+    (relief : BuildingRelief456 := .none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
+  Core.Verdict.bind (evalBuildingTaxPJExact refYear b status notice homeRate businessRate relief documents)
+    fun exact =>
     .value (roundHalfUpLei exact : Rat)
 
 /-!
@@ -1135,7 +1180,7 @@ def evalLandReliefMult464 (landRelief : LandRelief464)
       the council for the year to a tax above zero (`evalCouncilSupplement`)
     - `roadsRailways` and `nonProductive` -> unconditional `0`
     - `landRelief : LandRelief464` (`Art. 464(1), (2^4)–(2^8)`, `BL-05` & `B6` fixes): `exemptArt464_1` short-circuits
-      to `0`; disability reliefs require explicit `disabilityTiming` (`OUG 9/2026` + `OUG 17/2026 Art. XVII`)
+      to `0`, from `exemptionDocumentsFirstYear` with its `documents` (`withExemptionDocuments`); disability reliefs require explicit `disabilityTiming` (`OUG 9/2026` + `OUG 17/2026 Art. XVII`)
     - `religiousNonEconomic : Option Bool` overlay (`Art. 465(7^1)`, `D09`): blocks `.disputed 46571`
       if unknown, returns `0` when `some true` across ANY category
     - `intravilanConstruction`: validates indexed `Art. 491(1)` cell (including `indexedLow ≥ statutoryBand.1` and
@@ -1148,12 +1193,15 @@ def evalLandTaxExact (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
     (extraCouncilLeiHa : Option Rat) (religiousNonEconomic : Option Bool)
     (landRelief : LandRelief464 := .none) (taxYear : Nat := 2026)
     (disabilityTiming : Option DisabilityTiming := none)
-    (councilSupplement : Option Rate := none) : Verdict Rat :=
+    (councilSupplement : Option Rate := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
   if taxYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else if hectares < 0 then .blocked (.conflict 4651 4651)
   else if cat == .roadsRailways || cat == .nonProductive then .value 0
   else
-    Core.Verdict.bind (evalLandReliefMult464 landRelief disabilityTiming) fun mult =>
+    let multV : Verdict Rat :=
+      if landRelief == .exemptArt464_1 then withExemptionDocuments taxYear documents (.value 0)
+      else evalLandReliefMult464 landRelief disabilityTiming
+    Core.Verdict.bind multV fun mult =>
       if mult == 0 then .value 0
       else
         Core.Verdict.bind (requireDisputedFact 46571 religiousNonEconomic) fun isRelig =>
@@ -1200,9 +1248,9 @@ def evalLandTax (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
     (extraCouncilLeiHa : Option Rat) (religiousNonEconomic : Option Bool)
     (landRelief : LandRelief464 := .none) (taxYear : Nat := 2026)
     (disabilityTiming : Option DisabilityTiming := none)
-    (councilSupplement : Option Rate := none) : Verdict Rat :=
+    (councilSupplement : Option Rate := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
   Core.Verdict.bind (evalLandTaxExact hectares z r cat regime extraCouncilLeiHa religiousNonEconomic landRelief taxYear
-    disabilityTiming councilSupplement)
+    disabilityTiming councilSupplement documents)
     fun exact => .value (roundHalfUpLei exact : Rat)
 
 /-!
@@ -1330,14 +1378,18 @@ def evalMotorVehicleTableTaxExact (kind : EngineClass) (ccOpt : Option Nat) (pro
 
 /-- Exact (pre-rounding) motor vehicle tax of a fiscal year: the table tax of `evalMotorVehicleTableTaxExact`
     plus the supplementary rate of the council for that year (`evalCouncilSupplement`). A year before
-    `firstCoveredTaxYear` is blocked as before coverage. A tax of zero needs no supplementary rate. -/
+    `firstCoveredTaxYear` is blocked as before coverage. A tax of zero needs no supplementary rate. An exemption of
+    `Art. 469(1)` owes nothing, from `exemptionDocumentsFirstYear` with its `documents` (`withExemptionDocuments`). -/
 def evalMotorVehicleTaxExact (kind : EngineClass) (ccOpt : Option Nat) (prop : Propulsion)
     (exempt469 : Option Bool) (disability : VehicleDisabilityRelief := .none)
     (taxYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
-    (councilSupplement : Option Rate := none) : Verdict Rat :=
+    (councilSupplement : Option Rate := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
   if taxYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else
-    Core.Verdict.bind (evalMotorVehicleTableTaxExact kind ccOpt prop exempt469 disability disabilityTiming) fun tax =>
+    let tableV : Verdict Rat :=
+      if exempt469 == some true then withExemptionDocuments taxYear documents (.value 0)
+      else evalMotorVehicleTableTaxExact kind ccOpt prop exempt469 disability disabilityTiming
+    Core.Verdict.bind tableV fun tax =>
       if tax == 0 then .value 0
       else Core.Verdict.bind (evalCouncilSupplement taxYear councilSupplement) fun supplement =>
         .value (applyCouncilSupplement tax supplement)
@@ -1346,9 +1398,9 @@ def evalMotorVehicleTaxExact (kind : EngineClass) (ccOpt : Option Nat) (prop : P
 def evalMotorVehicleTax (kind : EngineClass) (ccOpt : Option Nat) (prop : Propulsion)
     (exempt469 : Option Bool) (disability : VehicleDisabilityRelief := .none)
     (taxYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
-    (councilSupplement : Option Rate := none) : Verdict Rat :=
+    (councilSupplement : Option Rate := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
   Core.Verdict.bind (evalMotorVehicleTaxExact kind ccOpt prop exempt469 disability taxYear disabilityTiming
-    councilSupplement) fun exact =>
+    councilSupplement documents) fun exact =>
     .value (roundHalfUpLei exact : Rat)
 
 /-- Exact (pre-rounding) `Art. 470(4)` standalone sidecar tax: `50%` of the motorcycle's tax (`D14`). -/
@@ -2077,7 +2129,7 @@ theorem audit_B1_whole_leu_and_bonificatie_rounding :
     evalTitleIXInstalments 2026 (5050 / 100) none none =
       .value [Due.mk (ymd 2026 3 31) 26, Due.mk (ymd 2026 9 30) 25] ∧
     evalMotorVehicleTax .car (some 1800) (.combustion (some .euro6)) (some false) = .value 226 ∧
-    evalBuildingTaxResPF ⟨.typeA, true, .ordinary, .builtSqm 80, .zoneA, .rankI, 2026, 2000, .none, none⟩
+    evalBuildingTaxResPF ⟨.typeA, true, .ordinary, .builtSqm 80, .zoneA, .rankI, 2026, 2000, .none, none, {}⟩
       (fixedCouncilRate (1 / 1000)) = .value 535 := by
   decide +kernel
 
@@ -2123,7 +2175,7 @@ theorem tax_years_follow_the_stored_law :
     car 2027 (some inflation) = .value 242 ∧
     car 2027 (some ⟨5, 100, by decide⟩) = .blocked (.conflict 522026 2) ∧
     evalMotorVehicleTax .car none .electric (some false) .none 2027 none (some inflation) = .value 43 ∧
-    evalMotorVehicleTax .car none .electric (some true) .none 2027 = .value 0 ∧
+    evalMotorVehicleTax .car none .electric (some true) .none 2027 = .blocked (.disputed 45611) ∧
     home 2027 none = .blocked (.pendingAct "councilSupplementaryRate" (ymd 2027 1 1)) ∧
     home 2027 (some none0) = .value 696 ∧
     home 2027 (some inflation) = .value 747 ∧
@@ -2157,6 +2209,7 @@ theorem tax_years_follow_the_stored_law :
     nothing although the amounts or the rate of the year are not stored. -/
 theorem second_reading_cases :
     let inflation : Rate := ⟨73, 1000, by decide⟩
+    let docs : ExemptionDocuments := ⟨some (ymd 2027 12 31), some (ymd 2028 3 31)⟩
     evalBuildingTaxPJ 2025 ⟨0, 100000, 0⟩ .current .unknown noCouncilRate (fixedCouncilRate (100 / 10000)) = .value 1000 ∧
     evalOwnerAnnualTax 2025 (some ⟨ymd 2020 1 1, none⟩) (some 1) (.value 226) = .value 226 ∧
     evalOwnerAnnualTax 2025 (some ⟨ymd 2025 6 1, none⟩) (some 1) (.value 226) = .value 0 ∧
@@ -2165,9 +2218,36 @@ theorem second_reading_cases :
     -- 1.398 lei becomes 1.39, times 1.073 is 1.49
     evalBuildingTaxResPFFromBase 1398 .none ⟨some (10 / 10000), some (10 / 10000)⟩ 2027 none (some inflation) =
       .value 1 ∧
-    evalBuildingTaxPJ 2028 ⟨100000, 0, 0⟩ .current .unknown noCouncilRate noCouncilRate .exemptArt456_1 = .value 0 ∧
-    evalBuildingTaxPJ 2028 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate = .value 0 ∧
-    evalBuildingTaxResPF { sampleApt with refYear := 2028, relief := .exemptArt456_1 } noCouncilRate = .value 0 := by
+    evalBuildingTaxPJ 2028 ⟨100000, 0, 0⟩ .current .unknown noCouncilRate noCouncilRate .exemptArt456_1 docs = .value 0 ∧
+    evalBuildingTaxPJ 2028 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate .none docs = .value 0 ∧
+    evalBuildingTaxResPF
+      { sampleApt with refYear := 2028, relief := .exemptArt456_1, exemptionDocuments := docs } noCouncilRate =
+      .value 0 := by
+  decide +kernel
+
+/-- From 2027 an exemption of `Arts. 456(1), 464(1), 469(1)` asks for the days of its documents in every
+    calculator of this module, and 2026 needs none. -/
+theorem exemptions_ask_for_their_documents :
+    let docs : ExemptionDocuments := ⟨some (ymd 2026 12 31), some (ymd 2027 3 31)⟩
+    evalBuildingTaxPJ 2027 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate =
+      .blocked (.disputed 45611) ∧
+    evalBuildingTaxPJ 2027 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate .none docs = .value 0 ∧
+    evalBuildingTaxPJ 2027 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate .none
+      ⟨some (ymd 2027 1 5), some (ymd 2027 3 31)⟩ = .blocked (.outOfScope 45611) ∧
+    evalBuildingTaxPJ 2026 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate = .value 0 ∧
+    evalBuildingTaxResPF { sampleApt with refYear := 2027, relief := .exemptArt456_1 } noCouncilRate =
+      .blocked (.disputed 45611) ∧
+    evalBuildingTaxNonResPF 2027 .unknown 0 .unknown noCouncilRate .exemptArt456_1 =
+      .blocked (.disputed 45611) ∧
+    evalBuildingTaxMixedPF 100000 .fiscalDomicileNoEconomicActivity noCouncilRate noCouncilRate .exemptArt456_1 2027 =
+      .blocked (.disputed 45611) ∧
+    evalLandTax 1 .zoneA .rank0 .arable .extravilan none (some false) .exemptArt464_1 2027 =
+      .blocked (.disputed 45611) ∧
+    evalLandTax 1 .zoneA .rank0 .arable .extravilan none (some false) .exemptArt464_1 2027 none none docs =
+      .value 0 ∧
+    evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2027 = .blocked (.disputed 45611) ∧
+    evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2027 none none docs = .value 0 ∧
+    evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2026 = .value 0 := by
   decide +kernel
 
 /-- **B3 Closure (`Art. 470(7)` trailer tax 2026 indexation per `Art. 491(1)` + non-combination guard)**:
@@ -2210,7 +2290,7 @@ theorem audit_opus_bugs_closure :
     evalBuildingTaxNonResPF 2026 (.newBuild 2025 100000) 100000 .unknown noCouncilRate (.greenhouseSilo 2026) =
       .value 0 ∧
     -- BL-04 & BL-10: Apuseni/Danube Delta 50% domicile relief & mixed-use PF residential relief
-    evalBuildingTaxResPF ⟨.typeA, true, .ordinary, .builtSqm 80, .zoneA, .rankI, 2026, 2000, .apuseniOrDanubeDeltaDomicile, none⟩
+    evalBuildingTaxResPF ⟨.typeA, true, .ordinary, .builtSqm 80, .zoneA, .rankI, 2026, 2000, .apuseniOrDanubeDeltaDomicile, none, {}⟩
       (fixedCouncilRate (1 / 1000)) = .value 268 ∧
     evalBuildingTaxMixedPF 100000 (.declaredNonResBase 0) (fixedCouncilRate (10 / 10000)) noCouncilRate .domicileSevereDisability 2026 (some .fullYearPriorDec31) =
       .value 50 ∧

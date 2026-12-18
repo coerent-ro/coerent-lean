@@ -19,6 +19,21 @@
       ]
     },
     {
+      "name": "interimDividendTaxRate",
+      "title": {"en": "Tax rate on dividends distributed in the next year from interim statements, by the first day of the year in which the fiscal year of those statements began", "ro": "Cota impozitului pe dividendele distribuite în anul următor pe baza situațiilor financiare interimare, după prima zi a anului în care a început anul fiscal al acestor situații"},
+      "unit": "percent",
+      "steps": [
+        {"from": "2024-01-01", "value": "8", "act": "OUG nr. 156/2024", "provision": "art. LXV alin. (5)",
+         "evidence": [{"file": "law_texts/oug_156_2024.json", "quote": "În cazul dividendelor distribuite în baza situaţiilor financiare interimare întocmite în cursul anului 2024/anului fiscal modificat care începe în anul 2024, cota de impozit pe dividende este de 8%"}]},
+        {"from": "2025-01-01", "value": "10", "act": "Legea nr. 141/2025", "provision": "art. VII alin. (2)",
+         "evidence": [{"file": "law_texts/legea_141_2025.json", "quote": "În cazul dividendelor distribuite în baza situaţiilor financiare interimare întocmite în cursul anului 2025/anului fiscal modificat care începe în anul 2025, cota de impozit pe dividende este de 10%"}]},
+        {"from": "2026-01-01", "value": null, "act": "Legea nr. 141/2025", "provision": "art. VII alin. (2)",
+         "evidence": [{"file": "law_texts/legea_141_2025.json", "quote": "situaţiilor financiare anuale aferente exerciţiului financiar 2025/anului fiscal modificat care începe în anul 2025"}],
+         "note": {"en": "No stored act sets a separate rate for interim statements of a fiscal year that begins in 2026 or later, so their dividends take the rate of the distribution date.",
+                  "ro": "Niciun act stocat nu stabilește o cotă separată pentru situațiile interimare ale unui an fiscal care începe în 2026 sau mai târziu, deci dividendele lor au cota de la data distribuirii."}}
+      ]
+    },
+    {
       "name": "touristRoomsRentalMaximum",
       "title": {"en": "Most rooms in personal homes let to tourists whose income is rental income under art. 85, by income year", "ro": "Numărul maxim de camere din locuințe proprietate personală închiriate turiștilor al căror venit este venit din cedarea folosinței potrivit art. 85, după anul venitului"},
       "unit": "count",

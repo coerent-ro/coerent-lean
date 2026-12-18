@@ -18,6 +18,17 @@ def dividendTaxRate : Schedule Rate :=
 
 theorem dividendTaxRate_wellFormed : dividendTaxRate.wellFormed = true := by decide +kernel
 
+/-- Tax rate on dividends distributed in the next year from interim statements, by the first day of the year in which the fiscal year of those statements began -/
+def interimDividendTaxRate : Schedule (Option Rate) :=
+  { name := "interimDividendTaxRate"
+    earliest := { first := ymd 2024 1 1, value := some { num := 2, den := 25, den_pos := by decide }, source := ⟨"OUG nr. 156/2024", "art. LXV alin. (5)"⟩ }
+    later := [
+      { first := ymd 2025 1 1, value := some { num := 1, den := 10, den_pos := by decide }, source := ⟨"Legea nr. 141/2025", "art. VII alin. (2)"⟩ },
+      { first := ymd 2026 1 1, value := none, source := ⟨"Legea nr. 141/2025", "art. VII alin. (2)"⟩ }
+    ] }
+
+theorem interimDividendTaxRate_wellFormed : interimDividendTaxRate.wellFormed = true := by decide +kernel
+
 /-- Most rooms in personal homes let to tourists whose income is rental income under art. 85, by income year -/
 def touristRoomsRentalMaximum : Schedule Nat :=
   { name := "touristRoomsRentalMaximum"
