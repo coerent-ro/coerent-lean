@@ -8,6 +8,7 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Profit
 
 namespace RoFiscal.L2.Art33_40_Gold
 
@@ -1083,7 +1084,7 @@ private def art38MkTaxable (fiscalYear : Nat) (fiscalRes : Rat) : Art38ForeignDi
 /-- Evaluate `Art. 38(1)-(2)` and HG 1/2016 Titlul II pct. 38 taxability, fiscal result, 16% CIT,
     and Arts. 41–42 declaration and payment obligations (quarterly D100 under Art. 41 plus annual D101
     on March 25 for FY 2016–2020 and June 25 from FY 2021 onward). -/
-def evalArt38ForeignDirectSourceCit (inp : Art38ForeignDirectSourceInput) : Art38ForeignDirectSourceResult :=
+private def art38Outcome (inp : Art38ForeignDirectSourceInput) : Art38ForeignDirectSourceResult :=
   let badDep : Bool :=
     inp.sourceCategory == .realEstateSaleArt38_1a &&
     inp.accumulatedTaxDepreciationLei > inp.acquisitionOrImprovementCostLei
@@ -1307,7 +1308,7 @@ private def art39Exemption (inp : Art39DoubleTaxationInput) : Art39DoubleTaxatio
 /-- Evaluate `Art. 39(1)-(7)` double-taxation relief (treaty credit, EU/EEA Romanian PE credit
     with non-EU EEA information-exchange gate, exact Art. 39(6) proof & year matching, and
     Art. 39(7) foreign PE exemption method). -/
-def evalArt39DoubleTaxationRelief (inp : Art39DoubleTaxationInput) : Art39DoubleTaxationResult :=
+private def art39Outcome (inp : Art39DoubleTaxationInput) : Art39DoubleTaxationResult :=
   if inp.currentFiscalYear < 2016 || inp.foreignTaxPaidYear < 2016 ||
       inp.foreignTaxPaidLei < 0 || inp.totalRomanianCitBeforeCreditLei < 0 ||
       (inp.proofDocumentKind == some .foreignCompetentAuthorityCertificate &&
@@ -1527,6 +1528,21 @@ private def art40LossOutcome (inp : Art40ForeignPeLossInput) : Art40ForeignPeLos
             remainingCarryforwardSamePeLei := some remCarry
             remainingTargetPeTaxableProfitLei := some (inp.targetPeSameSourceTaxableProfitLei - used) }
 
+/-- The first day the stored profit tax law covers: the first stored profit tax rate. -/
+def art38_39CoveredFrom : Day := Parameters.Profit.standardProfitTaxRate.earliest.first
+
+/-- `Art. 38`: the profit tax of a fiscal year that starts before `art38_39CoveredFrom` is before coverage,
+    whatever the other facts say. Every other case is `art38Outcome`. -/
+def evalArt38ForeignDirectSourceCit (inp : Art38ForeignDirectSourceInput) : Verdict Art38ForeignDirectSourceResult :=
+  if ymd inp.fiscalYear 1 1 < art38_39CoveredFrom then .blocked (.beforeCoverage art38_39CoveredFrom)
+  else .value (art38Outcome inp)
+
+/-- `Art. 39`: a foreign tax credit or exemption against the profit tax of a fiscal year that starts before
+    `art38_39CoveredFrom` is before coverage, whatever the other facts say. Every other case is `art39Outcome`. -/
+def evalArt39DoubleTaxationRelief (inp : Art39DoubleTaxationInput) : Verdict Art39DoubleTaxationResult :=
+  if ymd inp.currentFiscalYear 1 1 < art38_39CoveredFrom then .blocked (.beforeCoverage art38_39CoveredFrom)
+  else .value (art39Outcome inp)
+
 /-- First fiscal year whose `Art. 40` and `Art. 31` wording the corpus holds. -/
 def art40FirstCoveredYear : Nat := 2025
 
@@ -1585,9 +1601,9 @@ theorem art39_5_non_eu_eea_no_exchange_denies_credit (inp : Art39DoubleTaxationI
        inp.foreignAuthorityDoesNotIssueCert == some true)) = false)
     (hKind : inp.taxpayerKind = .romanianPeOfNonEuEeaCompany)
     (hNoExch : inp.roHasInfoExchangeWithNonEuEeaResidenceState = some false) :
-    (evalArt39DoubleTaxationRelief inp).status = .deniedNonEuEeaNoInfoExchangeArt39_5 ∧
-    (evalArt39DoubleTaxationRelief inp).allowedForeignTaxCreditLei = some 0 := by
-  unfold evalArt39DoubleTaxationRelief
+    (art39Outcome inp).status = .deniedNonEuEeaNoInfoExchangeArt39_5 ∧
+    (art39Outcome inp).allowedForeignTaxCreditLei = some 0 := by
+  unfold art39Outcome
   simp [hValid, hKind, hNoExch, art39MkDenied]
 
 /-- Universal theorem (`Art. 39(6)`): Ordinary credit cap `min(paid, 16% * pos(base))` never exceeds
@@ -1758,7 +1774,7 @@ theorem art33_40_kernel_regressions :
       p.consolidatedFiscalResultLei = some 200000 ∧
       p.netCitPayableLei = some 32000) ∧
     -- 6. Art. 38(1)-(2) Romanian real estate sale (HG pct. 38(2)) + Art. 41 quarterly + June 25 D101 due date
-    (let s := evalArt38ForeignDirectSourceCit {
+    (let s := art38Outcome {
         fiscalYear := 2025
         sourceCategory := .realEstateSaleArt38_1a
         grossProceedsOrRevenueLei := 1000000
@@ -1776,7 +1792,7 @@ theorem art33_40_kernel_regressions :
       s.mustDeclareAndPayCitArt38_2 = some true ∧
       s.quarterlyD100ObligationAppliesArt41 = some true) ∧
     -- 7. Art. 39(1)-(7): HG pct. 39(6) Country X PE credit cap (80k -> 12,800)
-    (let cPe := evalArt39DoubleTaxationRelief {
+    (let cPe := art39Outcome {
         currentFiscalYear := 2025
         foreignTaxPaidYear := 2025
         taxpayerKind := .romanianLegalPersonOrArt35
@@ -1948,7 +1964,7 @@ theorem art33_40_neon7_crossval_regressions :
       singleYr.netCitPayableLei = some 17000 ∧
       badChoice.status = .invalidInputs) ∧
     -- F4: Art. 39(7) with noSupportingDocument does NOT reduce CIT; alreadyExcluded=true does NOT double-exempt; WHT exemption returns dedicated status
-    (let noCert := evalArt39DoubleTaxationRelief {
+    (let noCert := art39Outcome {
         currentFiscalYear := 2025
         foreignTaxPaidYear := 2025
         taxpayerKind := .romanianLegalPersonOrArt35
@@ -1965,7 +1981,7 @@ theorem art33_40_neon7_crossval_regressions :
         roRulesForeignTaxableBaseLei := 80000
         foreignTaxPaidLei := 30000
         totalRomanianCitBeforeCreditLei := 160000 };
-      let alreadyEx := evalArt39DoubleTaxationRelief {
+      let alreadyEx := art39Outcome {
         currentFiscalYear := 2025
         foreignTaxPaidYear := 2025
         taxpayerKind := .romanianLegalPersonOrArt35
@@ -1982,7 +1998,7 @@ theorem art33_40_neon7_crossval_regressions :
         roRulesForeignTaxableBaseLei := 80000
         foreignTaxPaidLei := 30000
         totalRomanianCitBeforeCreditLei := 147200 };
-      let whtEx := evalArt39DoubleTaxationRelief {
+      let whtEx := art39Outcome {
         currentFiscalYear := 2025
         foreignTaxPaidYear := 2025
         taxpayerKind := .romanianLegalPersonOrArt35
@@ -2030,7 +2046,7 @@ theorem art33_40_neon7_crossval_regressions :
       fut.status = .invalidInputsOrUnsortedVintages ∧
       pre24 = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     -- F6: Art. 38 pre-2021 uses March 25 & ignores depreciation on rental; Art. 35 short-circuits otherArticle & clears annex flags on POEM=false
-    (let y2020 := evalArt38ForeignDirectSourceCit {
+    (let y2020 := art38Outcome {
         fiscalYear := 2020
         sourceCategory := .realEstateRentalOrUseArt38_1a
         grossProceedsOrRevenueLei := 100000
@@ -2060,6 +2076,45 @@ theorem art33_40_neon7_crossval_regressions :
       a35Out.status = .notCoveredByArt35EntityOrArticle ∧
       a35No.status = .notCoveredByArt35EntityOrArticle ∧
       a35No.annex1FormRequired = some false) := by
+  decide +kernel
+
+/-- `Art. 38` and `Art. 39`: a fiscal year 2024 is before coverage, whatever the other facts say, and the same
+    facts in 2025 give the computed tax and credit. -/
+theorem art38_39_follow_coverage :
+    let sale (y : Nat) : Art38ForeignDirectSourceInput := {
+        fiscalYear := y
+        sourceCategory := .realEstateSaleArt38_1a
+        grossProceedsOrRevenueLei := 1000000
+        acquisitionOrImprovementCostLei := 700000
+        accumulatedTaxDepreciationLei := 100000
+        commissionsFeesOrRelatedExpensesLei := 50000
+        rentalSubjectToTitleVIWht := none
+        art23iExemptionConditionsMet := none
+        treatyResidenceCertificateProvided := none
+        romaniaHasDttWithResidenceState := none
+        dttGrantsRomaniaTaxingRight := none }
+    let credit (y : Nat) : Art39DoubleTaxationInput := {
+        currentFiscalYear := y
+        foreignTaxPaidYear := y
+        taxpayerKind := .romanianLegalPersonOrArt35
+        incomeChannel := .foreignPermanentEstablishmentProfit
+        treatyMethod := some .creditMethodUnderDtt
+        foreignStateMayTaxUnderDtt := some true
+        sourceStateIsOtherEuOrEeaState := none
+        incomeTaxedInBothRoAndSourceState := none
+        roHasInfoExchangeWithNonEuEeaResidenceState := none
+        proofDocumentKind := some .foreignCompetentAuthorityCertificate
+        foreignAuthorityDoesNotIssueCert := none
+        certificateReceivedAfterInitialD101Filing := false
+        foreignPeProfitAlreadyExcludedUnderArt23n := none
+        roRulesForeignTaxableBaseLei := 80000
+        foreignTaxPaidLei := 30000
+        totalRomanianCitBeforeCreditLei := 160000 }
+    (evalArt38ForeignDirectSourceCit (sale 2024)).map (·.citDue16Lei) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt38ForeignDirectSourceCit (sale 2025)).map (·.citDue16Lei) = .value (some 56000) ∧
+    (evalArt39DoubleTaxationRelief (credit 2024)).map (·.allowedForeignTaxCreditLei) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt39DoubleTaxationRelief (credit 2025)).map (·.allowedForeignTaxCreditLei) = .value (some 12800) := by
   decide +kernel
 
 end RoFiscal.L2.Art33_40_Gold
