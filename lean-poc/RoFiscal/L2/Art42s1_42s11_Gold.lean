@@ -610,7 +610,9 @@ private def art42s5_42s7Outcome
                 let (_, unexpiredLoss, anyElig) := allocateFifoVintages recYr 0 sorted
                 if !anyElig then expired
                 else match cap70, f.alreadyRecoveredUnder70PctCapThisPeriodLei with
-                | none, _ => pending
+                | none, _ =>
+                    -- No unexpired loss recovers nothing, whatever the result.
+                    if unexpiredLoss == 0 then mkLossRes .computed (.determined 0) (.determined 0) none else pending
                 | some cap, none =>
                     -- Art. 31(8): the 70% cap is shared within the period, so its earlier use is needed.
                     if cap == 0 || unexpiredLoss == 0 then
@@ -640,7 +642,7 @@ private def art42s5_42s7Outcome
                           if decide (priorRec < 0) || decide (cap < priorRec) then invalid
                           else recover (RatUtil.clampNonneg (cap - priorRec))
                       | some cap, none => if cap == 0 || loss == 0 then recover 0 else pending
-                      | none, _ => pending
+                      | none, _ => if loss == 0 then recover 0 else pending
               | _, _ => pending
   match f.operationKind with
   | .memberNotionalCitForReliefArt42s5_4_1 =>
@@ -1344,27 +1346,58 @@ private def art42GroupGate {α : Type} (day : Option Day) (outcome : α) : Verdi
   | some d => if d < art42GroupCoveredFrom then .blocked (.beforeCoverage art42GroupCoveredFrom) else .value outcome
   | none => .value outcome
 
-/-- `Art. 42^2`-`42^3`: an application filed before `art42GroupCoveredFrom` is before coverage, whatever the other
-    facts say. Every other case is `art42s2_42s3Outcome`. -/
+/-- `Art. 42^2`-`42^3`: an application filed before `art42GroupCoveredFrom`, or, without its day, one whose last day,
+    "cu cel puțin 60 de zile înainte de începerea perioadei" (`Art. 42^3(1)`), is before it, is before coverage,
+    whatever the other facts say. Every other case is `art42s2_42s3Outcome`. -/
 def evalArt42s2_42s3FormationRenewalAndContinuousEligibility
     (f : Art42s2_42s3EligibilityFacts) : Verdict Art42s2_42s3EligibilityResult :=
-  art42GroupGate f.applicationFiledDay (art42s2_42s3Outcome f)
+  art42GroupGate (f.applicationFiledDay <|> f.targetConsolidationStartDay.map (· - 60)) (art42s2_42s3Outcome f)
 
 /-- `Art. 42^4`: a member change whose generating event, or, without one, whose notification, is before
-    `art42GroupCoveredFrom` is before coverage, whatever the other facts say. Every other case is `art42s4Outcome`. -/
+    `art42GroupCoveredFrom` is before coverage, whatever the other facts say. An admission without either is dated on
+    its last notice day, "cu cel puțin 60 de zile înainte de începerea anului fiscal" (`Art. 42^4(4) a)`). Every other
+    case is `art42s4Outcome`. -/
 def evalArt42s4MemberEntryExitReorgAndNotifications (f : Art42s4MemberChangeFacts) : Verdict Art42s4MemberChangeResult :=
-  art42GroupGate (f.generatingEventDay <|> f.notificationFiledDay) (art42s4Outcome f)
+  let admissionNoticeDue : Option Day :=
+    if f.changeEventKind == .newMemberAdmissionArt42s4_1 then f.targetNextFiscalYearStartDay.map (· - 60) else none
+  art42GroupGate (f.generatingEventDay <|> f.notificationFiledDay <|> admissionNoticeDue) (art42s4Outcome f)
 
-/-- `Art. 42^6`, `42^9`, `42^10`: the obligations of a tax year that starts before `art42GroupCoveredFrom` are before
-    coverage, except the consolidated annual return, which is before coverage when its latest deadline, 25 June of the
-    next year (`Art. 42^9(4)`, `Art. 45(21^4)`), is. Every other case is `art42s6_9_10Outcome`. -/
+/-- The day the obligation `f` asks about falls due, before `CPF Art. 155` moves it to a working day. The fiscal
+    year ends in December of the tax year, or in the month a modified year states, or at the latest in November of
+    the next year when that month is not given. A quarter falls due on the 25th of the month after it
+    (`Art. 42^9(1)`), the fourth advance on the 25th of the last month (`Art. 41(8)`), and the annual return, the
+    annual finalization and a fourth advance that is settled with them on the 25th of the sixth month after the year
+    ends, from 2026 (`Art. 45(21^4)`) or under `OUG 153/2020`, or of the third month otherwise (`Art. 42^9(3)-(4)`,
+    `Art. 42`). Where the quarter or the advance basis is not given, the latest of these days. The transfer pricing
+    file and joint liability belong to the tax year and are dated on its first day. -/
+private def art42s6_9_10DueDay (f : Art42s6_9_10ComplianceFacts) : Day :=
+  let y : Int := f.taxYear
+  let (endY, endM) : Int × Nat :=
+    match f.fiscalYearPeriodKind, f.modifiedFiscalYearEndDay with
+    | _, some endD => let (ey, em, _) := Core.dayToYmd endD; (ey, em)
+    | some .modifiedFiscalYearArt16_5, none => (y + 1, 11)
+    | _, none => (y, 12)
+  let monthsAfterEnd (k : Int) : Day := let (dy, dm) := addMonthsYM endY endM k; ymd dy dm 25
+  let annual : Day :=
+    monthsAfterEnd (if 2026 ≤ f.taxYear || f.usesOug153June25AnnualDeadline != some false then 6 else 3)
+  let settledWithAnnual : Bool :=
+    f.priorYearAggregatedMembersCitLei.all (· == 0) && f.art41ZeroPriorCitBasis != some .art41_11_expiredExemptionBase
+  match f.checkKind, f.quarterArt42s9 with
+  | .transferPricingFilePresentationArt42s6, _ | .jointLiabilityAndFiscalControlArt42s10, _ => ymd y 1 1
+  | .consolidatedAnnualAndSponsorshipReturnsArt42s9_4_5, _ => annual
+  | _, some .q1 => monthsAfterEnd (-8)
+  | _, some .q2 => monthsAfterEnd (-5)
+  | _, some .q3 => monthsAfterEnd (-2)
+  | .annualAdvancesQuarterlyArt42s9_3, some .q4AdvanceDec25Art41_8 => if settledWithAnnual then annual else monthsAfterEnd 0
+  | .quarterlySystemDeadlinesArt42s9_1_2, some .q4AdvanceDec25Art41_8 => monthsAfterEnd 0
+  | _, _ => annual
+
+/-- `Art. 42^6`, `42^9`, `42^10`: an obligation that falls due before `art42GroupCoveredFrom` (`art42s6_9_10DueDay`)
+    is before coverage, whatever the other facts say. An annual return or finalization due in 2025 for a fiscal year
+    that ended in 2024 is covered. Every other case is `art42s6_9_10Outcome`. -/
 def evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability
     (f : Art42s6_9_10ComplianceFacts) : Verdict Art42s6_9_10ComplianceResult :=
-  let operative : Day :=
-    match f.checkKind with
-    | .consolidatedAnnualAndSponsorshipReturnsArt42s9_4_5 => ymd (f.taxYear + 1) 6 25
-    | _ => ymd f.taxYear 1 1
-  art42GroupGate (some operative) (art42s6_9_10Outcome f)
+  art42GroupGate (some (art42s6_9_10DueDay f)) (art42s6_9_10Outcome f)
 
 /-!
 ## 8. Universal Kernel-Checked Proofs & Concrete Regressions
@@ -1796,7 +1829,8 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
 /-- `Art. 42^7(2^1)` and `(3)`: recovery is "70% din rezultatul fiscal consolidat pozitiv", within "limita celor 7
     ani, respectiv 5 ani". With a zero result in 2027 a usable 50 lei vintage recovers nothing and stays whole,
     without asking the earlier use of the cap. A vintage of 2022 in 2030 is past its seven years and recovers
-    nothing, without asking the result or the earlier use, in the ledger and in the single-loss form. -/
+    nothing, without asking the result or the earlier use, in the ledger and in the single-loss form. A loss of zero
+    recovers nothing without asking the result. -/
 theorem group_loss_recovery_asks_only_facts_that_change_it :
     let base : Art42s5_42s7ConsolidationFacts := {
       operationKind := .groupLoss70PctRecoveryAtPaymentDeadlineArt42s7_2_1
@@ -1821,24 +1855,74 @@ theorem group_loss_recovery_asks_only_facts_that_change_it :
       recoveryYear := some 2027 } = .value (.computed, .determined 0, .determined 50) ∧
     amounts { base with
       positiveTaxableProfitBaseLei := some 100, lossVintagesFifo := some [⟨2025, 50⟩], recoveryYear := some 2027 } =
-      .value (.needsEvidence, .pendingEvidence, .pendingEvidence) := by
+      .value (.needsEvidence, .pendingEvidence, .pendingEvidence) ∧
+    amounts { base with availableLossCarryForwardLei := some 0, lossOriginYear := some 2025, recoveryYear := some 2027 } =
+      .value (.computed, .determined 0, .determined 0) ∧
+    amounts { base with lossVintagesFifo := some [⟨2025, 0⟩], recoveryYear := some 2027 } =
+      .value (.computed, .determined 0, .determined 0) := by
   decide +kernel
 
-/-- A group application filed in 2024 and the 2024 group advances are before coverage; the 2024 consolidated
-    return, due in 2025, is not. -/
-theorem group_dates_follow_coverage (f : Art42s2_42s3EligibilityFacts) (c : Art42s6_9_10ComplianceFacts)
-    (hf : f.applicationFiledDay = some (ymd 2024 10 25)) (hc : c.taxYear = 2024)
-    (hk : c.checkKind = .annualAdvancesQuarterlyArt42s9_3) :
-    evalArt42s2_42s3FormationRenewalAndContinuousEligibility f = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability c = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability { c with checkKind := .consolidatedAnnualAndSponsorshipReturnsArt42s9_4_5 } =
-      .value (art42s6_9_10Outcome { c with checkKind := .consolidatedAnnualAndSponsorshipReturnsArt42s9_4_5 }) := by
+/-- A group application filed in 2024 is before coverage. -/
+theorem group_dates_follow_coverage (f : Art42s2_42s3EligibilityFacts)
+    (hf : f.applicationFiledDay = some (ymd 2024 10 25)) :
+    evalArt42s2_42s3FormationRenewalAndContinuousEligibility f = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   have hcov : art42GroupCoveredFrom = ymd 2025 1 1 := by decide +kernel
   have h1 : ymd 2024 10 25 < ymd 2025 1 1 := by decide +kernel
-  have h2 : ymd ((2024 : Nat) : Int) 1 1 < ymd 2025 1 1 := by decide +kernel
-  have h3 : ¬ (ymd (((2024 : Nat) : Int) + 1) 6 25 < ymd 2025 1 1) := by decide +kernel
-  simp only [evalArt42s2_42s3FormationRenewalAndContinuousEligibility,
-    evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability, art42GroupGate, hf, hc, hk, hcov]
-  simp only [h1, h2, h3, ↓reduceIte, and_self]
+  simp [evalArt42s2_42s3FormationRenewalAndContinuousEligibility, art42GroupGate, hf, hcov, h1, HOrElse.hOrElse,
+    OrElse.orElse, Option.orElse]
+
+/-- An admission to the group for the fiscal year that starts on 1 January 2024, without its notice or event day, was
+    to be notified by 2 November 2023 and is before coverage; one for 2026 asks its notice day. -/
+theorem group_admission_without_its_day_follows_coverage :
+    let admission : Art42s4MemberChangeFacts := {
+      changeEventKind := .newMemberAdmissionArt42s4_1, meetsHoldingAndArt42s3_2Conditions := some true
+      amendmentApplicationSignedByAllLegalReps := some true, targetNextFiscalYearStartDay := some (ymd 2024 1 1)
+      generatingEventDay := none, notificationFiledDay := none }
+    (evalArt42s4MemberEntryExitReorgAndNotifications admission).map (·.status) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt42s4MemberEntryExitReorgAndNotifications { admission with
+      targetNextFiscalYearStartDay := some (ymd 2026 1 1) }).map (·.status) = .value .needsEvidence := by
+  decide +kernel
+
+/-- The group obligations follow their own due day: the first advance of 2024 is before coverage, while the
+    finalization of 2024 and the consolidated return of a modified year that ends on 30 November 2024, both due in
+    2025, are covered. That return of a year ending on 31 January 2024, due on 25 July 2024, is not. -/
+theorem group_obligations_follow_their_due_day :
+    let advance : Art42s6_9_10ComplianceFacts := {
+      checkKind := .annualAdvancesQuarterlyArt42s9_3, taxYear := 2024, quarterArt42s9 := some .q1
+      usesOug153June25AnnualDeadline := some true, priorYearAggregatedMembersCitLei := some 400000
+      cpiIndexAdjustmentPct := some 5, allMemberIndividualD101AttachedArt42s9_4 := some true
+      hasMemberSponsorshipsPatronageOrScholarshipsArt42s9_5 := some false
+      tpFileCoversBothIntraGroupAndExternalAffiliatesArt42s6 := none, tpFilePresentedByResponsibleEntityArt42s6 := none
+      taxDebtRelatesToMembershipPeriodArt42s10 := none, memberSubmitsToCompetentFiscalControlArt42s10 := none }
+    let finalization := { advance with
+      quarterArt42s9 := some .q4AnnualFinalization, priorYearAggregatedMembersCitLei := some 0
+      art41ZeroPriorCitBasis := some .art41_7_or_10_accountingProfitAdvances }
+    let modifiedReturn := { advance with
+      checkKind := .consolidatedAnnualAndSponsorshipReturnsArt42s9_4_5, taxYear := 2023
+      fiscalYearPeriodKind := some .modifiedFiscalYearArt16_5, modifiedFiscalYearEndDay := some (ymd 2024 11 30) }
+    let status := fun c => (evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability c).map (·.status)
+    status advance = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    status finalization = .value .compliantOrDetermined ∧
+    status modifiedReturn = .value .compliantOrDetermined ∧
+    status { modifiedReturn with modifiedFiscalYearEndDay := some (ymd 2024 1 31) } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
+
+/-- The group gates change nothing for a covered day: an application, a member change and a group obligation dated on
+    or after `art42GroupCoveredFrom` get what `art42s2_42s3Outcome`, `art42s4Outcome` and `art42s6_9_10Outcome`
+    answer, joint liability included, so every theorem about those outcomes holds for the public rules over covered
+    days. -/
+theorem group_covered_days_keep_their_outcome (f : Art42s2_42s3EligibilityFacts) (m : Art42s4MemberChangeFacts)
+    (c : Art42s6_9_10ComplianceFacts) (d e : Day)
+    (hf : f.applicationFiledDay = some d) (hd : art42GroupCoveredFrom ≤ d)
+    (hm : m.generatingEventDay = some e) (he : art42GroupCoveredFrom ≤ e)
+    (hc : art42GroupCoveredFrom ≤ art42s6_9_10DueDay c) :
+    evalArt42s2_42s3FormationRenewalAndContinuousEligibility f = .value (art42s2_42s3Outcome f) ∧
+    evalArt42s4MemberEntryExitReorgAndNotifications m = .value (art42s4Outcome m) ∧
+    evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability c = .value (art42s6_9_10Outcome c) := by
+  simp [evalArt42s2_42s3FormationRenewalAndContinuousEligibility, evalArt42s4MemberEntryExitReorgAndNotifications,
+    evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability, art42GroupGate, hf, hm, HOrElse.hOrElse, OrElse.orElse, Option.orElse,
+    Int.not_lt.mpr hd, Int.not_lt.mpr he, Int.not_lt.mpr hc]
 
 end RoFiscal.L2.Art42s1_42s11_Gold
