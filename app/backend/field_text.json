@@ -14242,6 +14242,10 @@
       "en": "What is the total of non-taxable revenue?",
       "ro": "Cât însumează veniturile neimpozabile?"
     },
+    "contribution_basis_lei": {
+      "en": "What is the contribution to the share capital, or the fiscal value of the shares, in lei?",
+      "ro": "Care este aportul la capitalul social sau valoarea fiscală a titlurilor, în lei?"
+    },
     "notary_grid_min_lei": {
       "en": "What is the minimum value in the notarial valuation grid, in lei?",
       "ro": "Care este valoarea minimă din grila notarială, în lei?"
