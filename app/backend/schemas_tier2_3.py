@@ -2438,6 +2438,8 @@ class PitSscResidualCeiInput(FactInput):
     annual_norm_income_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     # Art. 83(3) as worded in 2025: the days one tourist stayed in the calendar year, all stays together.
     longest_yearly_stay_days: int | None = Field(default=None, ge=0, le=366)
+    # Art. 83(5) as worded in 2025: rooms that passed five in an earlier fiscal year leave the norm of Art. 85.
+    room_limit_passed_earlier: bool | None = None
 
     @field_validator("other_33pct_benefits_lei", "platform_commission_lei", mode="before")
     @classmethod
@@ -2509,6 +2511,7 @@ class PitSscResidualCeiInput(FactInput):
         "is_definitive_transitional_loss",
         "same_source_eligible",
         "is_art68_3_tourism_operator",
+        "room_limit_passed_earlier",
         mode="before",
     )
     @classmethod

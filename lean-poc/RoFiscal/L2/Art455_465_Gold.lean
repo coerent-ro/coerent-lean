@@ -461,6 +461,9 @@ structure Art456BuildingExemptionFacts where
   finalReceptionPending : Option Bool
   beneficiaryPlusSpouseShareFraction : Option Rat
   beneficiaryOwnsPositiveShare : Option Bool
+  /-- From 2027, the days the documents of a domicile exemption of `Art. 456(1)(o),(p)` were issued and lodged
+      (`Art. 456(1^1)`). -/
+  exemptionDocuments : RoFiscal.L2.TitleIX_X_Gold.ExemptionDocuments := {}
 deriving DecidableEq, Repr
 
 structure Art456BuildingExemptionResult where
@@ -531,85 +534,117 @@ theorem greenhouse_half_reduction_starts_with_the_stored_step :
       domicile exemption on beneficiary + spouse share while excluding third-party shares.
     - A year before `firstCoveredTaxYear` is before coverage: `Legea nr. 239/2025 art. XII` and
       `OUG nr. 89/2025 art. VI` rewrote `Art. 456(1)-(5)` from 1 January 2026 ("În anul 2026, clădirile care sunt
-      utilizate ca sere"), and their earlier wording is not stored. -/
+      utilizate ca sere"), and their earlier wording is not stored.
+    - From 2027 a domicile exemption of `Art. 456(1)(o),(p)` that lowers the tax asks for the days its documents
+      were issued and lodged (`Art. 456(1^1)`, `withExemptionDocuments`). -/
 def evalArt456BuildingExemptionsAndGreenhouse2027 (f : Art456BuildingExemptionFacts) :
     Verdict Art456BuildingExemptionResult :=
   if f.taxYear < firstCoveredTaxYear then .blocked (.beforeCoverage (ymd firstCoveredTaxYear 1 1)) else
-  .value <|
-  let badQual : Bool :=
-    match f.qualifyingAreaOrOwnershipFraction with
-    | some q => decide (q ≤ 0) || decide (1 < q)
-    | none => false
-  let badSpouse : Bool :=
-    match f.beneficiaryPlusSpouseShareFraction with
-    | some s => decide (s ≤ 0) || decide (1 < s)
-    | none => false
-  let badRed : Bool :=
-    match f.councilReductionRatePct with
-    | some r => decide (r ≤ 0) || decide (100 < r)
-    | none => false
-  if badQual || badSpouse || badRed ||
-      (f.optionalGround == some .historicMonumentUnderRenovationOr2Yr_r && badRenovationDates f) then
-    { status := .invalidInput, taxableMultiplier := .notApplicable, effectiveFromYear := .notApplicable }
-  else match f.route with
-  | .greenhouseSiloArt456_3 =>
+  let result : Art456BuildingExemptionResult :=
+    let badQual : Bool :=
       match f.qualifyingAreaOrOwnershipFraction with
-      | none =>
-          { status := .needsEvidence, taxableMultiplier := .pendingEvidence
-          , effectiveFromYear := .determined
-              (if f.taxYear < greenhouseHalfReductionFirstYear then firstCoveredTaxYear else greenhouseHalfReductionFirstYear) }
-      | some qualFrac =>
-          if f.taxYear < greenhouseHalfReductionFirstYear then
-            { status := if qualFrac == 1 then .fullExemptionOnQualifyingShare else .reductionAppliedOnQualifyingShare
-            , taxableMultiplier := .determined (1 - qualFrac)
-            , effectiveFromYear := .determined firstCoveredTaxYear }
-          else
-            { status := .reductionAppliedOnQualifyingShare
-            , taxableMultiplier := .determined (1 - qualFrac / 2)
-            , effectiveFromYear := .determined greenhouseHalfReductionFirstYear }
-  | .persecutedOrVeteranDomicileArt456_1_op_5 =>
-      match f.beneficiaryOwnsPositiveShare, f.beneficiaryPlusSpouseShareFraction with
-      | some false, _ =>
-          { status := .reliefNotApplicableOrDenied, taxableMultiplier := .determined 1, effectiveFromYear := .notApplicable }
-      | some true, some share =>
-          { status := if share == 1 then .fullExemptionOnQualifyingShare else .reductionAppliedOnQualifyingShare
-          , taxableMultiplier := .determined (1 - share)
-          , effectiveFromYear := .determined f.taxYear }
-      | _, _ =>
-          { status := .needsEvidence, taxableMultiplier := .pendingEvidence, effectiveFromYear := .pendingEvidence }
-  | .optionalLocalCouncilArt456_2 =>
-      match f.optionalGround, f.councilResolutionAdopted with
-      | _, some false =>
-          { status := .reliefNotApplicableOrDenied, taxableMultiplier := .determined 1, effectiveFromYear := .notApplicable }
-      | some gr, some true =>
-          match f.councilResolutionYear, f.supportingDocsFiledTimely, f.priorYearTaxPaidTimely, f.councilReductionRatePct, f.qualifyingAreaOrOwnershipFraction with
-          | some resYr, some docsOk, some paidOk, some redPct, some qualFrac =>
-              let first := resYr + 1
-              let denied : Art456BuildingExemptionResult := ⟨.reliefNotApplicableOrDenied, .determined 1, .notApplicable⟩
-              let missing : Art456BuildingExemptionResult := ⟨.needsEvidence, .pendingEvidence, .pendingEvidence⟩
-              let window :=
-                if gr == .historicMonumentUnderRenovationOr2Yr_r then monumentWindow456 f first
-                else if groundHas2YrWindow456 gr then
-                  f.eventOrReceptionYear.map fun ev =>
-                    (decide (ev + 1 ≤ f.taxYear ∧ f.taxYear ≤ ev + 2), max first (ev + 1))
-                else some (true, first)
-              -- A council grant can last at most two fiscal years (Art. 489^1(1)).
-              if !docsOk || !paidOk || f.taxYear < first || f.taxYear > first + 1 ||
-                  (groundNeedsStateAid456 gr && f.stateAidCompliantIfRequired == some false) then denied
-              else match window with
-              | none => missing
-              | some (false, _) => denied
-              | some (true, effYr) =>
-                  if groundNeedsStateAid456 gr && f.stateAidCompliantIfRequired.isNone then missing
-                  else
-                    let mult : Rat := 1 - qualFrac * (redPct / 100)
-                    { status := if mult == 0 then .fullExemptionOnQualifyingShare else .reductionAppliedOnQualifyingShare
-                    , taxableMultiplier := .determined mult
-                    , effectiveFromYear := .determined effYr }
-          | _, _, _, _, _ =>
-              { status := .needsEvidence, taxableMultiplier := .pendingEvidence, effectiveFromYear := .pendingEvidence }
-      | _, _ =>
-          { status := .needsEvidence, taxableMultiplier := .pendingEvidence, effectiveFromYear := .pendingEvidence }
+      | some q => decide (q ≤ 0) || decide (1 < q)
+      | none => false
+    let badSpouse : Bool :=
+      match f.beneficiaryPlusSpouseShareFraction with
+      | some s => decide (s ≤ 0) || decide (1 < s)
+      | none => false
+    let badRed : Bool :=
+      match f.councilReductionRatePct with
+      | some r => decide (r ≤ 0) || decide (100 < r)
+      | none => false
+    if badQual || badSpouse || badRed ||
+        (f.optionalGround == some .historicMonumentUnderRenovationOr2Yr_r && badRenovationDates f) then
+      { status := .invalidInput, taxableMultiplier := .notApplicable, effectiveFromYear := .notApplicable }
+    else match f.route with
+    | .greenhouseSiloArt456_3 =>
+        match f.qualifyingAreaOrOwnershipFraction with
+        | none =>
+            { status := .needsEvidence, taxableMultiplier := .pendingEvidence
+            , effectiveFromYear := .determined
+                (if f.taxYear < greenhouseHalfReductionFirstYear then firstCoveredTaxYear else greenhouseHalfReductionFirstYear) }
+        | some qualFrac =>
+            if f.taxYear < greenhouseHalfReductionFirstYear then
+              { status := if qualFrac == 1 then .fullExemptionOnQualifyingShare else .reductionAppliedOnQualifyingShare
+              , taxableMultiplier := .determined (1 - qualFrac)
+              , effectiveFromYear := .determined firstCoveredTaxYear }
+            else
+              { status := .reductionAppliedOnQualifyingShare
+              , taxableMultiplier := .determined (1 - qualFrac / 2)
+              , effectiveFromYear := .determined greenhouseHalfReductionFirstYear }
+    | .persecutedOrVeteranDomicileArt456_1_op_5 =>
+        match f.beneficiaryOwnsPositiveShare, f.beneficiaryPlusSpouseShareFraction with
+        | some false, _ =>
+            { status := .reliefNotApplicableOrDenied, taxableMultiplier := .determined 1, effectiveFromYear := .notApplicable }
+        | some true, some share =>
+            { status := if share == 1 then .fullExemptionOnQualifyingShare else .reductionAppliedOnQualifyingShare
+            , taxableMultiplier := .determined (1 - share)
+            , effectiveFromYear := .determined f.taxYear }
+        | _, _ =>
+            { status := .needsEvidence, taxableMultiplier := .pendingEvidence, effectiveFromYear := .pendingEvidence }
+    | .optionalLocalCouncilArt456_2 =>
+        match f.optionalGround, f.councilResolutionAdopted with
+        | _, some false =>
+            { status := .reliefNotApplicableOrDenied, taxableMultiplier := .determined 1, effectiveFromYear := .notApplicable }
+        | some gr, some true =>
+            match f.councilResolutionYear, f.supportingDocsFiledTimely, f.priorYearTaxPaidTimely, f.councilReductionRatePct, f.qualifyingAreaOrOwnershipFraction with
+            | some resYr, some docsOk, some paidOk, some redPct, some qualFrac =>
+                let first := resYr + 1
+                let denied : Art456BuildingExemptionResult := ⟨.reliefNotApplicableOrDenied, .determined 1, .notApplicable⟩
+                let missing : Art456BuildingExemptionResult := ⟨.needsEvidence, .pendingEvidence, .pendingEvidence⟩
+                let window :=
+                  if gr == .historicMonumentUnderRenovationOr2Yr_r then monumentWindow456 f first
+                  else if groundHas2YrWindow456 gr then
+                    f.eventOrReceptionYear.map fun ev =>
+                      (decide (ev + 1 ≤ f.taxYear ∧ f.taxYear ≤ ev + 2), max first (ev + 1))
+                  else some (true, first)
+                -- A council grant can last at most two fiscal years (Art. 489^1(1)).
+                if !docsOk || !paidOk || f.taxYear < first || f.taxYear > first + 1 ||
+                    (groundNeedsStateAid456 gr && f.stateAidCompliantIfRequired == some false) then denied
+                else match window with
+                | none => missing
+                | some (false, _) => denied
+                | some (true, effYr) =>
+                    if groundNeedsStateAid456 gr && f.stateAidCompliantIfRequired.isNone then missing
+                    else
+                      let mult : Rat := 1 - qualFrac * (redPct / 100)
+                      { status := if mult == 0 then .fullExemptionOnQualifyingShare else .reductionAppliedOnQualifyingShare
+                      , taxableMultiplier := .determined mult
+                      , effectiveFromYear := .determined effYr }
+            | _, _, _, _, _ =>
+                { status := .needsEvidence, taxableMultiplier := .pendingEvidence, effectiveFromYear := .pendingEvidence }
+        | _, _ =>
+            { status := .needsEvidence, taxableMultiplier := .pendingEvidence, effectiveFromYear := .pendingEvidence }
+  if f.route == .persecutedOrVeteranDomicileArt456_1_op_5 then
+    match result.taxableMultiplier with
+    | .determined m =>
+        (RoFiscal.L2.TitleIX_X_Gold.withExemptionDocuments f.taxYear f.exemptionDocuments (.value m)).map fun _ => result
+    | _ => .value result
+  else .value result
+
+/-- `Art. 456(1^1)` from 2027: a veteran's domicile owned with the spouse is exempt only with documents issued
+    by 31 December 2026 and lodged by the first payment term. Without their days the rule asks for them, and a
+    beneficiary without a share needs no documents. In 2026 no documents are asked. -/
+theorem art456_domicile_exemption_asks_for_its_documents_from_2027 :
+    let domicile (year : Nat) (owns : Bool) (documents : RoFiscal.L2.TitleIX_X_Gold.ExemptionDocuments) :
+        Art456BuildingExemptionFacts :=
+      { route := .persecutedOrVeteranDomicileArt456_1_op_5, taxYear := year, qualifyingAreaOrOwnershipFraction := none,
+        optionalGround := none, councilResolutionAdopted := none, councilResolutionYear := none,
+        councilReductionRatePct := none, supportingDocsFiledTimely := none, priorYearTaxPaidTimely := none,
+        stateAidCompliantIfRequired := none, eventOrReceptionYear := none, renovationAssessmentDay := none,
+        renovationPermitDay := none, finalReceptionDay := none, finalReceptionPending := none,
+        beneficiaryPlusSpouseShareFraction := some 1, beneficiaryOwnsPositiveShare := some owns,
+        exemptionDocuments := documents }
+    (evalArt456BuildingExemptionsAndGreenhouse2027 (domicile 2027 true {})).map (·.taxableMultiplier) =
+      .blocked (.disputed 45611) ∧
+    (evalArt456BuildingExemptionsAndGreenhouse2027
+        (domicile 2027 true ⟨some (ymd 2026 12 31), some (ymd 2027 3 31)⟩)).map (·.taxableMultiplier) =
+      .value (.determined 0) ∧
+    (evalArt456BuildingExemptionsAndGreenhouse2027 (domicile 2027 false {})).map (·.taxableMultiplier) =
+      .value (.determined 1) ∧
+    (evalArt456BuildingExemptionsAndGreenhouse2027 (domicile 2026 true {})).map (·.taxableMultiplier) =
+      .value (.determined 0) := by
+  decide +kernel
 
 /-!
 ## 6. Individual Non-Residential & Mixed-Use Buildings (`Arts. 458(1), (4)` & `Art. 459(1)`)

@@ -101509,6 +101509,11 @@
     "Plată primită din străinătate (irelevanta conform art. 67^1)",
     "plain"
   ],
+  "RoFiscal.L2.Art58_72s1_Gold.Art67_67s1Input.roomLimitPassedEarlier": [
+    "Rooms let to tourists passed five in an earlier fiscal year (Art. 83(5), 2025)",
+    "Camerele închiriate turiștilor au depășit numărul de 5 într-un an fiscal anterior (art. 83 alin. (5), 2025)",
+    "plain"
+  ],
   "RoFiscal.L2.Art58_72s1_Gold.evalArt67_67s1IndependentDefAndSource.answer": [
     "Independent activity classification and source result",
     "Rezultat încadrare și sursă activități independente",
@@ -129187,6 +129192,11 @@
   "RoFiscal.L2.Art455_465_Gold.Art456BuildingExemptionFacts.beneficiaryOwnsPositiveShare": [
     "Beneficiary personally owns a positive share",
     "Beneficiarul deține personal o cota pozitivă de proprietate",
+    "plain"
+  ],
+  "RoFiscal.L2.Art455_465_Gold.Art456BuildingExemptionFacts.exemptionDocuments": [
+    "Days the supporting documents of the domicile exemption were issued and lodged (from 2027)",
+    "Zilele în care documentele justificative ale scutirii pentru domiciliu au fost emise și depuse (din 2027)",
     "plain"
   ],
   "RoFiscal.L2.Art455_465_Gold.Art456BuildingExemptionFacts.beneficiaryPlusSpouseShareFraction": [

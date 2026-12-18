@@ -76,33 +76,24 @@ theorem art133_citations_match_corpus :
 ## 2. Typed Blocker Identifiers, Statutory Cutover Dates & Exact Helpers
 -/
 
-private def scopeIdArt133InvalidPartnerBps : Nat := 1330002
 private def scopeIdArt133BadLossVintageYear : Nat := 1330003
 private def scopeIdArt133InvalidRealOptionYear : Nat := 1330004
 private def scopeIdArt133InvalidAnrpDeductedExceedsCost : Nat := 1330005
 private def scopeIdArt133InterestBeforeConstitution : Nat := 1330006
 private def scopeIdArt133SecuritiesOutsideTransition : Nat := 1330007
 private def scopeIdArt133SaleBeforeAcquisition : Nat := 1330008
-private def scopeIdArt133LeaseObligationBefore2023 : Nat := 1330010
 private def scopeIdArt133TouristYearNot2025 : Nat := 1330011
-private def scopeIdArt133DismembermentBeforeQ4_2024 : Nat := 1330012
 private def missingLeaseRegistrationBefore2025 : Nat := 13329001
 private def missingPayerAccountingDuty : Nat := 13332001
 
 private def day2012Jan1 : Day := ymd 2012 1 1
 private def day2016Jan1 : Day := ymd 2016 1 1
 private def day2018Jan1 : Day := ymd 2018 1 1
-private def day2018Jul15 : Day := ymd 2018 7 15
-private def day2018Dec15 : Day := ymd 2018 12 15
-private def day2019Mar15 : Day := ymd 2019 3 15
 private def day2021Jan1 : Day := ymd 2021 1 1
-private def day2021Apr15 : Day := ymd 2021 4 15
 private def day2023Jan1 : Day := ymd 2023 1 1
 private def day2023Jul1 : Day := ymd 2023 7 1
 private def day2023Dec31 : Day := ymd 2023 12 31
-private def day2024Oct1 : Day := ymd 2024 10 1
 private def day2025Jan1 : Day := ymd 2025 1 1
-private def day2025Apr25 : Day := ymd 2025 4 25
 private def day2026Jan1 : Day := ymd 2026 1 1
 
 private def rate5Pct : Rate := ⟨5, 100, by decide⟩
@@ -175,9 +166,18 @@ private def commencement (day cutover : Day) (before : Art133LegacyOutcome) :
     - `(8)` taxes dividends distributed from `2016-01-01` at `5%`. `OG 16/2022` replaces the rate for
       dividends distributed after `2023-01-01`, which fall outside the paragraph.
     - `(11)` taxes interest recorded or paid from `2018-01-01` at `10%` when the deposit, instrument or
-      loan predates that day. -/
+      loan predates that day.
+    An income year, day or interest event before 2025 is before coverage: the stored text dates these
+    rules, but the model answers no year before 2025. -/
 def evalArt133Legacy2015_2018Commencement (inp : Art133LegacyScenario) :
     Verdict Art133Legacy2015_2018Result :=
+  let governingDay : Day := match inp with
+    | .fiscalYear2015Obligations_1 year | .fiscalYear2017Obligations_9 year
+    | .salaryOrPensionFromJan2018_12 year => ymd year 1 1
+    | .titleIV2016Commencement_3 day | .titleIV2018Commencement_10 day | .nonDepreciableAssetArt68_4k_4 day
+    | .fixedAssetArt68_4e_5 day | .lossCarryforwardArt118_3_5_6 day | .dividend5PctFrom2016_8 day _
+    | .pre2018DepositOrLoanInterest10Pct_11 _ day _ => day
+  if governingDay < day2025Jan1 then .blocked (.beforeCoverage day2025Jan1) else
   match inp with
   | .fiscalYear2015Obligations_1 year =>
       legacyOutcome (if year == 2015 then .governedByPriorLawInForceAtRealization
@@ -261,83 +261,14 @@ structure Art133Filing2017_2018Result where
   netSourceTaxAfterDttReliefExactBani : Option Rat
 deriving DecidableEq, Repr
 
-private def blankFiling : Art133Filing2017_2018Result :=
-  { statutoryD212DeadlineDay := none
-    filedWithinJuly15_2018Deadline := none
-    anafIssuesAssessmentDecisionArt133s13 := none
-    bonusA5PctElectronicStatus := none
-    bonusA5PctElectronicExactBani := none
-    bonusA5PctGrantedByAnafArt133s15c := none
-    bonusB5PctAdvancePaymentStatus := none
-    bonusB5PctAdvancePaymentExactBani := none
-    bothBonusesCumulativeArt133s16 := none
-    totalBonificationExactBani := none
-    netAnnualTaxAfterBonusesExactBani := none
-    sourceTaxableBaseAfterCarriedLossBani := none
-    netSourceTaxAfterDttReliefExactBani := none }
-
-private def paidBy (deadline : Day) : Option Art133FullPayment → Option Bool
-  | none => none
-  | some .notPaidInFull => some false
-  | some (.paidInFullOn day) => some (decide (day ≤ deadline))
-
-/-- One failed condition denies the bonus, even when another condition is still unknown. -/
-private def bonusStatus (conditions : List (Option Bool)) : Art133BonusStatus :=
-  if conditions.any (· == some false) then .denied
-  else if conditions.any (· == none) then .needsEvidence
-  else .granted
-
-private def bonusAmount (status : Art133BonusStatus) (taxBani : Nat) : Option Rat :=
-  match status with
-  | .granted => some ((taxBani : Rat) * rate5Pct.toRat)
-  | .denied => some 0
-  | .needsEvidence => none
-
-/-- Public Gold catalog evaluator for `Fiscal Code Art. 133(13),(14),(15),(16),(18),(19)`.
-    - `(13)`: `2018-07-15` D212 deadline for 2017 income and the ANAF assessment. The tax itself follows
-      the law in force when the income was realised, which is not stored, so the tax fields stay empty.
-    - `(14)`: `2018-07-15` deadline for the 2018 return and the estimated-tax calculation.
-    - `(15)(a)`: `5%` of 2018 annual tax for electronic filing by `2018-07-15` and full payment by
-      `2019-03-15`. `(15)(c)`: ANAF grants it when only the Art. 120 return was due.
-    - `(15)(b)`: `5%` of declared estimated tax paid in full by `2018-12-15`. `(16)`: both bonuses add up.
-    - `(18)-(19)`: 2018 tax per source "potrivit prevederilor în vigoare în anul fiscal 2018". That law
-      is not stored, so the branch is before coverage. -/
+/-- Public Gold catalog evaluator for `Fiscal Code Art. 133(13),(14),(15),(16),(18),(19)`: the 2017 and
+    2018 returns, the 5% bonuses for 2018 tax and the 2018 tax per source. Every branch concerns income
+    of 2017 or 2018, so every branch is before coverage. -/
 def evalArt133Filing2017_2018AndBonuses (inp : Art133FilingScenario) :
     Verdict Art133Filing2017_2018Result :=
   match inp with
-  | .year2017FilingAndAnafAssessment_13 filingDay _ _ _ =>
-      .value { blankFiling with
-        statutoryD212DeadlineDay := some day2018Jul15
-        filedWithinJuly15_2018Deadline := some (decide (filingDay ≤ day2018Jul15))
-        anafIssuesAssessmentDecisionArt133s13 := some true }
-  | .year2018SelfDeterminationWithLossAndDtt_18_19 .. =>
-      .blocked (.beforeCoverage (ymd 2025 1 1))
-  | .year2018FilingEstimatedAndBonuses_14_16 filingDay electronic annualTax annualPayment
-      estimatedTax estimatedPayment onlyArt120 =>
-      let onTime := decide (filingDay ≤ day2018Jul15)
-      let statusA := bonusStatus [electronic, some onTime, paidBy day2019Mar15 annualPayment]
-      let statusB := bonusStatus [paidBy day2018Dec15 estimatedPayment]
-      let amountA := bonusAmount statusA annualTax
-      let amountB := bonusAmount statusB estimatedTax
-      let total : Option Rat := match amountA, amountB with
-        | some a, some b => some (a + b)
-        | _, _ => none
-      .value { blankFiling with
-        statutoryD212DeadlineDay := some day2018Jul15
-        filedWithinJuly15_2018Deadline := some onTime
-        bonusA5PctElectronicStatus := some statusA
-        bonusA5PctElectronicExactBani := amountA
-        bonusA5PctGrantedByAnafArt133s15c :=
-          if statusA == .needsEvidence then none else some (statusA == .granted && onlyArt120)
-        bonusB5PctAdvancePaymentStatus := some statusB
-        bonusB5PctAdvancePaymentExactBani := amountB
-        bothBonusesCumulativeArt133s16 :=
-          if statusA == .denied || statusB == .denied then some false
-          else if statusA == .granted && statusB == .granted then some true
-          else none
-        totalBonificationExactBani := total
-        netAnnualTaxAfterBonusesExactBani :=
-          total.map fun t => (annualTax : Rat) - RatUtil.minRat t (annualTax : Rat) }
+  | .year2017FilingAndAnafAssessment_13 .. | .year2018FilingEstimatedAndBonuses_14_16 ..
+  | .year2018SelfDeterminationWithLossAndDtt_18_19 .. => .blocked (.beforeCoverage day2025Jan1)
 
 /-!
 ## 5. Art. 133(15^2)-(15^7),(20),(21) — 2020–2022 Transitional Rules
@@ -388,9 +319,17 @@ private def transitionRule (applies : Bool) : Art133Transition2020_2022Result :=
       tax. The rest stays subject to the rules in force in 2020.
     - `(15^7)`: association returns filed in 2021 and the notice to members are due by `2021-04-15`.
     - `(20)`: `Art. 68^2` / `Art. 114(2)(k^1),(l)` from `2021-01-01`, without costs deducted before 2021.
-    - `(21)`: 2022 income norms for fewer than 5 tourist rooms let in 2021 under the real system. -/
+    - `(21)`: 2022 income norms for fewer than 5 tourist rooms let in 2021 under the real system.
+    A day or filing year before 2025, and every case of `(21)`, is before coverage. -/
 def evalArt133Transition2020_2022 (inp : Art133TransitionScenario) :
     Verdict Art133Transition2020_2022Result :=
+  let governingDay : Day := match inp with
+    | .art68s7_1OperationsFrom2021_15s2 day _ | .touristRooms2021Commencement_15s3_15s4 day
+    | .art92AndPre2021DerivativeLosses_15s5 day | .cashRegister2020TaxCredit_15s6 day _ _
+    | .anrpAndReceivable2021Costs_20 day _ _ => day
+    | .association2021ReturnAndNoticeDeadline_15s7 year => ymd year 1 1
+    | .touristRooms2022MandatoryNorms_21 _ _ => ymd 2022 1 1
+  if governingDay < day2025Jan1 then .blocked (.beforeCoverage day2025Jan1) else
   match inp with
   | .art68s7_1OperationsFrom2021_15s2 day ongoing =>
       let ok := !ongoing && decide (day2021Jan1 ≤ day)
@@ -403,19 +342,8 @@ def evalArt133Transition2020_2022 (inp : Art133TransitionScenario) :
       .value { transitionRule true with
         priorLawPreserved := some (!ok)
         pre2021DerivativeLossDefinitive := some (!ok) }
-  | .cashRegister2020TaxCredit_15s6 day tax cost =>
-      if (Core.dayToYmd day).1 == 2020 then
-        let used := Nat.min cost tax
-        .value { transitionRule true with
-          deductibleCashRegisterCredit2020Bani := some used
-          undeductedCashRegisterCost2020Bani := some (cost - used) }
-      else .value (transitionRule false)
-  | .association2021ReturnAndNoticeDeadline_15s7 year =>
-      if year == 2021 then
-        .value { transitionRule true with
-          specialDeadlineDay := some day2021Apr15
-          designatedAssociateMustNotifyMembersBySameDay := some true }
-      else .value (transitionRule false)
+  | .cashRegister2020TaxCredit_15s6 .. => .value (transitionRule false)
+  | .association2021ReturnAndNoticeDeadline_15s7 _ => .value (transitionRule false)
   | .anrpAndReceivable2021Costs_20 day total deducted =>
       if total < deducted then
         .blocked (.conflict scopeIdArt133InvalidAnrpDeductedExceedsCost 13320)
@@ -424,9 +352,7 @@ def evalArt133Transition2020_2022 (inp : Art133TransitionScenario) :
         .value { transitionRule ok with
           priorLawPreserved := some (!ok)
           remainingEligibleAnrpCostFrom2021Bani := if ok then some (total - deducted) else none }
-  | .touristRooms2022MandatoryNorms_21 rooms usedReal =>
-      let mustNorm := usedReal && 0 < rooms && rooms < 5
-      .value { transitionRule mustNorm with mandatoryIncomeNormsIn2022Art133s21 := some mustNorm }
+  | .touristRooms2022MandatoryNorms_21 .. => .blocked (.beforeCoverage day2025Jan1)
 
 /-!
 ## 6. Art. 133(22),(24),(25),(27),(28) — 2022–2024 Securities Reform, Rental/Multi-Vintage Losses, 2023 Cash Registers & 2023 3.5% Redirection
@@ -542,9 +468,16 @@ private def offsetLosses (year : Nat) : Rat → List Art133s27Vintage → LossYe
     - `(25)`: the 2023 register cost is shared by participation and the member's own carried sums are added in
       full. The part above 2023 annual tax becomes a real-system expense from 2024.
     - `(27)`: from 2024, pre-2024 (7-year) and later (5-year) losses share one `70%` cap, oldest first.
-    - `(28)`: the listed `3.5%` redirections survive only for 2023 income. -/
+    - `(28)`: the listed `3.5%` redirections survive only for 2023 income.
+    An income year or sale before 2025, and every case of `(25)`, is before coverage. -/
 def evalArt133SecuritiesAndLosses2022_2024 (inp : Art133SecLossScenario) :
     Verdict Art133SecLoss2022_2024Result :=
+  let governingDay : Day := match inp with
+    | .securitiesResultThrough2022_22ac year _ _ | .pre2024RentalAnd2023LossExtinction_24 year _ _
+    | .multiVintage70PctSharedCap_27 year _ _ | .redirection3_5Pct2023LegacyCategories_28 year _ _ => ymd year 1 1
+    | .intermediatedGainOnPre2023Acquisition_22b _ sold _ => sold
+    | .cashRegister2023CreditTo2024Expense_25 .. => ymd 2023 1 1
+  if governingDay < day2025Jan1 then .blocked (.beforeCoverage day2025Jan1) else
   match inp with
   | .securitiesResultThrough2022_22ac year intermediated result =>
       if 2022 < year || (!intermediated && year != 2022) then
@@ -573,21 +506,9 @@ def evalArt133SecuritiesAndLosses2022_2024 (inp : Art133SecLossScenario) :
         lossExtinguishedDefinitive := some (decide (0 < total))
         lossCanCarryForward := some false
         definitiveLossExactBani := some (total : Rat) }
-  | .cashRegister2023CreditTo2024Expense_25 cost shareBps ownCarried tax =>
-      if shareBps == 0 || 10000 < shareBps then
-        .blocked (.conflict scopeIdArt133InvalidPartnerBps 13325)
-      else
-        let share : Rat := (cost : Rat) * (shareBps : Rat) / 10000
-        let available : Rat := share + (ownCarried : Rat)
-        let used : Rat := RatUtil.minRat available (tax : Rat)
-        .value { blankSecLoss with
-          cashRegisterPartnerShareBani := some share
-          cashRegisterCreditUsed2023ExactBani := some used
-          cashRegisterExpenseConverted2024ExactBani := some (available - used) }
+  | .cashRegister2023CreditTo2024Expense_25 .. => .blocked (.beforeCoverage day2025Jan1)
   | .multiVintage70PctSharedCap_27 year net vintages =>
-      if year < 2025 then
-        .blocked (.beforeCoverage (ymd 2025 1 1))
-      else if vintages.any (fun v => decide (year ≤ v.originYear)) then
+      if vintages.any (fun v => decide (year ≤ v.originYear)) then
         .blocked (.conflict scopeIdArt133BadLossVintageYear 13327)
       else
         let cap : Rat := (net : Rat) * rate70Pct.toRat
@@ -650,15 +571,19 @@ private def blankLeaseOption : Art133LeaseOptionResult :=
     - `(30)`: applies from 2025 income (`OUG 128/2024 Art. II(2)`: "se aplică începând cu veniturile aferente
       anului 2025"), so an earlier evaluated year is before coverage. A pre-2025 option renews every 2 years
       unless the taxpayer reverts in the first year after a period ends, through the D212 for that year.
-      That filing deadline is returned whenever reversion is possible. -/
+      That filing deadline is returned whenever reversion is possible.
+    A registration obligation, transfer or evaluated year before 2025 is before coverage. -/
 def evalArt133LeasesNotariesAndRealOption2023_2025 (inp : Art133LeaseOptionScenario) :
     Verdict Art133LeaseOptionResult :=
+  let governingDay : Day := match inp with
+    | .leaseOngoing2023_90DayDeadline_23 _ day | .notaryH2_2023Reporting_26 day => day
+    | .leaseCoOwnerExemptionPre2025_29 .. => day2025Jan1
+    | .pre2025RealSystemOptionRenewalAndExit_30 _ year _ => ymd year 1 1
+  if governingDay < day2025Jan1 then .blocked (.beforeCoverage day2025Jan1) else
   match inp with
   | .leaseOngoing2023_90DayDeadline_23 ongoing day =>
       if !ongoing then
         .value { blankLeaseOption with special90DayTermAppliesArt133s23 := some false }
-      else if day < day2023Jan1 then
-        .blocked (.outOfScope scopeIdArt133LeaseObligationBefore2023)
       else
         .value { blankLeaseOption with
           special90DayTermAppliesArt133s23 := some true
@@ -674,9 +599,7 @@ def evalArt133LeasesNotariesAndRealOption2023_2025 (inp : Art133LeaseOptionScena
           .value { blankLeaseOption with
             exemptFromCoOwnerHolderDesignationArt133s29 := some (ongoing && registered == some true) }
   | .pre2025RealSystemOptionRenewalAndExit_30 start year requestsReversion =>
-      if year < 2025 then
-        .blocked (.beforeCoverage (ymd 2025 1 1))
-      else if 2025 ≤ start then
+      if 2025 ≤ start then
         .blocked (.conflict scopeIdArt133InvalidRealOptionYear 13330)
       else
         let elapsed : Nat := year - start
@@ -740,17 +663,17 @@ private def tourist2025Loss (year lossBani : Nat) : Verdict Art133DismemberTouri
     - `(32)`: a payer that keeps accounts withholds under `Art. 111(6^4)-(6^7)` only for income paid from
       `2025-01-01` (`OUG 138/2024 Art. VII(2)`).
     - `(34)`: 2025 independent tourist letting keeps the 2025 rules. Carried and 2025 losses are definitive.
-    - `(35)`: personal-home tourist rooms keep the 2025 rules. The 2025 loss is definitive. -/
+    - `(35)`: personal-home tourist rooms keep the 2025 rules. The 2025 loss is definitive.
+    Income received or a loss year before 2025 is before coverage, so the Q4 2024 receipts of `(33)` are. -/
 def evalArt133DismembermentAndTourist2024_2026 (inp : Art133DismemberTouristScenario) :
     Verdict Art133DismemberTouristResult :=
+  let governingDay : Day := match inp with
+    | .suspensiveDismembermentReceipt_31_33 day _ => day
+    | .independentTouristLetting2025LossExtinction_34 year _ _ | .personalHomeTouristRooms2025LossExtinction_35 year _ =>
+        ymd year 1 1
+  if governingDay < day2025Jan1 then .blocked (.beforeCoverage day2025Jan1) else
   match inp with
-  | .suspensiveDismembermentReceipt_31_33 day payerKeepsAccounts =>
-      if day < day2024Oct1 then
-        .blocked (.outOfScope scopeIdArt133DismembermentBeforeQ4_2024)
-      else if day < day2025Jan1 then
-        Core.Verdict.bind (nextWorkingDayVerdict day2025Apr25) fun due =>
-          .value (dismembermentDuty true false (some due))
-      else
+  | .suspensiveDismembermentReceipt_31_33 _ payerKeepsAccounts =>
         match payerKeepsAccounts with
         | none => .blocked (.missing [.transitionalAct missingPayerAccountingDuty])
         | some payer => .value (dismembermentDuty (!payer) payer none)
@@ -817,49 +740,31 @@ private def legacy? (s : Art133LegacyScenario) : Option (Art133LegacyOutcome × 
   | .value r => some (r.outcome, r.computedTaxArt66Bani)
   | _ => none
 
-/-- Paragraph scopes of `Art. 133(1)-(12)`: years outside `(1)`/`(9)`, both ends of the `5%` dividend
-    window, and deposits constituted after the 2018 cutover. -/
+/-- Paragraph scopes of `Art. 133(1)-(12)` from 2025: a dividend of 2016 and interest of 2018 are before
+    coverage, a 2025 dividend falls outside the `5%` window, and 2025 interest on a 2017 deposit takes the
+    `10%` of `(11)`. -/
 theorem art133_legacy_regressions :
-    legacy? (.fiscalYear2015Obligations_1 2014) = some (.outsideTransitionalParagraph, none) ∧
-    legacy? (.fiscalYear2015Obligations_1 2015) = some (.governedByPriorLawInForceAtRealization, none) ∧
-    legacy? (.fiscalYear2017Obligations_9 2016) = some (.outsideTransitionalParagraph, none) ∧
-    legacy? (.fixedAssetArt68_4e_5 (ymd 2011 12 31)) = some (.excludedPreCutoverAssetOrLoss, none) ∧
-    legacy? (.fixedAssetArt68_4e_5 (ymd 2012 1 1)) = some (.governedByNewTransitionalProvision, none) ∧
-    legacy? (.dividend5PctFrom2016_8 (ymd 2015 12 31) 1000000) =
-      some (.governedByPriorLawInForceAtRealization, none) ∧
-    legacy? (.dividend5PctFrom2016_8 (ymd 2016 1 1) 1000000) =
-      some (.governedByNewTransitionalProvision, some 50000) ∧
-    legacy? (.dividend5PctFrom2016_8 (ymd 2023 1 2) 1000000) = some (.outsideTransitionalParagraph, none) ∧
-    legacy? (.pre2018DepositOrLoanInterest10Pct_11 (ymd 2017 12 31) (ymd 2018 1 1) 400000) =
+    evalArt133Legacy2015_2018Commencement (.dividend5PctFrom2016_8 (ymd 2016 1 1) 1000000) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt133Legacy2015_2018Commencement (.pre2018DepositOrLoanInterest10Pct_11 (ymd 2017 12 31) (ymd 2018 1 1) 400000) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt133Legacy2015_2018Commencement (.fiscalYear2015Obligations_1 2015) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    legacy? (.fiscalYear2015Obligations_1 2025) = some (.outsideTransitionalParagraph, none) ∧
+    legacy? (.fixedAssetArt68_4e_5 (ymd 2025 3 1)) = some (.governedByNewTransitionalProvision, none) ∧
+    legacy? (.dividend5PctFrom2016_8 (ymd 2025 6 2) 1000000) = some (.outsideTransitionalParagraph, none) ∧
+    legacy? (.pre2018DepositOrLoanInterest10Pct_11 (ymd 2017 12 31) (ymd 2025 6 2) 400000) =
       some (.governedByNewTransitionalProvision, some 40000) ∧
-    legacy? (.pre2018DepositOrLoanInterest10Pct_11 (ymd 2018 1 1) (ymd 2018 6 1) 400000) =
+    legacy? (.pre2018DepositOrLoanInterest10Pct_11 (ymd 2018 1 1) (ymd 2025 6 2) 400000) =
       some (.outsideTransitionalParagraph, none) := by
   decide +kernel
 
-private def filing? (s : Art133FilingScenario) (p : Art133Filing2017_2018Result → Bool) : Bool :=
-  match evalArt133Filing2017_2018AndBonuses s with
-  | .value r => p r
-  | _ => false
-
-/-- `Art. 133(13)-(19)`: the 2017 deadline without a tax amount, the 2018 per-source tax before coverage,
-    cumulative bonuses, and a bonus that stays determined when a fact about the other one is unknown. -/
+/-- `Art. 133(13)-(19)` concern income of 2017 and 2018, which is before coverage. -/
 theorem art133_filing_regressions :
-    filing? (.year2017FilingAndAnafAssessment_13 (ymd 2018 7 15) 1000000 200000 28000) (fun r =>
-      r.filedWithinJuly15_2018Deadline == some true && r.sourceTaxableBaseAfterCarriedLossBani == none &&
-      r.netSourceTaxAfterDttReliefExactBani == none) = true ∧
-    evalArt133Filing2017_2018AndBonuses (.year2018SelfDeterminationWithLossAndDtt_18_19 1000000 200000 30000) =
+    evalArt133Filing2017_2018AndBonuses (.year2017FilingAndAnafAssessment_13 (ymd 2018 7 15) 1000000 200000 28000) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    filing? (.year2018FilingEstimatedAndBonuses_14_16 (ymd 2018 7 15) (some true) 1000000
-        (some (.paidInFullOn (ymd 2019 3 15))) 1000000 (some (.paidInFullOn (ymd 2018 12 15))) true) (fun r =>
-      r.bothBonusesCumulativeArt133s16 == some true && r.bonusA5PctGrantedByAnafArt133s15c == some true &&
-      r.totalBonificationExactBani == some 100000 && r.netAnnualTaxAfterBonusesExactBani == some 900000) = true ∧
-    filing? (.year2018FilingEstimatedAndBonuses_14_16 (ymd 2018 7 16) none 1000000
-        none 1000000 (some (.paidInFullOn (ymd 2018 12 10))) false) (fun r =>
-      r.bonusA5PctElectronicStatus == some .denied && r.totalBonificationExactBani == some 50000) = true ∧
-    filing? (.year2018FilingEstimatedAndBonuses_14_16 (ymd 2018 7 10) none 1000000
-        (some (.paidInFullOn (ymd 2019 3 10))) 1000000 (some (.paidInFullOn (ymd 2018 12 16))) false) (fun r =>
-      r.bonusA5PctElectronicStatus == some .needsEvidence &&
-      r.bonusB5PctAdvancePaymentStatus == some .denied && r.totalBonificationExactBani == none) = true := by
+    evalArt133Filing2017_2018AndBonuses (.year2018SelfDeterminationWithLossAndDtt_18_19 1000000 200000 30000) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 private def transition? (s : Art133TransitionScenario) (p : Art133Transition2020_2022Result → Bool) : Bool :=
@@ -867,21 +772,17 @@ private def transition? (s : Art133TransitionScenario) (p : Art133Transition2020
   | .value r => p r
   | _ => false
 
-/-- `Art. 133(15^2)-(15^7),(20),(21)` boundaries. -/
+/-- `Art. 133(15^2)-(15^7),(20),(21)`: days before 2025 and the 2022 norms of `(21)` are before coverage,
+    and the rules that start in 2021 apply to an operation or income of 2025. -/
 theorem art133_transition_regressions :
-    transition? (.art68s7_1OperationsFrom2021_15s2 (ymd 2021 2 1) true) (fun r => !r.transitionalRuleApplies) = true ∧
-    transition? (.art92AndPre2021DerivativeLosses_15s5 (ymd 2020 12 31)) (fun r =>
-      r.pre2021DerivativeLossDefinitive == some true) = true ∧
-    transition? (.cashRegister2020TaxCredit_15s6 (ymd 2020 12 31) 100000 150000) (fun r =>
-      r.deductibleCashRegisterCredit2020Bani == some 100000 &&
-      r.undeductedCashRegisterCost2020Bani == some 50000) = true ∧
-    transition? (.cashRegister2020TaxCredit_15s6 (ymd 2021 1 1) 100000 150000) (fun r =>
-      !r.transitionalRuleApplies && r.deductibleCashRegisterCredit2020Bani == none) = true ∧
-    transition? (.association2021ReturnAndNoticeDeadline_15s7 2022) (fun r => r.specialDeadlineDay == none) = true ∧
-    transition? (.touristRooms2022MandatoryNorms_21 4 true) (fun r =>
-      r.mandatoryIncomeNormsIn2022Art133s21 == some true) = true ∧
-    transition? (.touristRooms2022MandatoryNorms_21 5 true) (fun r =>
-      r.mandatoryIncomeNormsIn2022Art133s21 == some false) = true := by
+    evalArt133Transition2020_2022 (.cashRegister2020TaxCredit_15s6 (ymd 2020 12 31) 100000 150000) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt133Transition2020_2022 (.touristRooms2022MandatoryNorms_21 4 true) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    transition? (.art68s7_1OperationsFrom2021_15s2 (ymd 2025 2 1) true) (fun r => !r.transitionalRuleApplies) = true ∧
+    transition? (.art92AndPre2021DerivativeLosses_15s5 (ymd 2025 2 1)) (fun r =>
+      r.pre2021DerivativeLossDefinitive == some false) = true ∧
+    transition? (.association2021ReturnAndNoticeDeadline_15s7 2025) (fun r => r.specialDeadlineDay == none) = true := by
   decide +kernel
 
 private def secLoss? (s : Art133SecLossScenario) (p : Art133SecLoss2022_2024Result → Bool) : Bool :=
@@ -889,20 +790,20 @@ private def secLoss? (s : Art133SecLossScenario) (p : Art133SecLoss2022_2024Resu
   | .value r => p r
   | _ => false
 
-/-- `Art. 133(22),(24),(25),(27),(28)`: the 365-day boundary, a member's carried register sums kept whole,
-    and a 2019 loss whose last offset year is 2026. -/
+/-- `Art. 133(22),(24),(25),(27),(28)`: results and sales before 2025 before coverage, a 2025 sale of a
+    position acquired before 2023 at `1%` (held more than 365 days by then), a position acquired in 2024
+    outside the paragraph, and a 2019 loss whose last offset year is 2026. -/
 theorem art133_securities_and_loss_regressions :
-    secLoss? (.securitiesResultThrough2022_22ac 2021 true (-500)) (fun r =>
-      r.lossExtinguishedDefinitive == some true && r.lossCanCarryForward == some false) = true ∧
-    secLoss? (.securitiesResultThrough2022_22ac 2022 false (-500)) (fun r =>
-      r.lossExtinguishedDefinitive == some false && r.lossCanCarryForward == some true) = true ∧
-    secLoss? (.intermediatedGainOnPre2023Acquisition_22b (ymd 2022 6 1) (ymd 2023 5 31) 1000000) (fun r =>
-      r.brokerWithholdingTaxExactBani == some 30000) = true ∧
-    secLoss? (.intermediatedGainOnPre2023Acquisition_22b (ymd 2022 6 1) (ymd 2023 6 1) 1000000) (fun r =>
+    evalArt133SecuritiesAndLosses2022_2024 (.securitiesResultThrough2022_22ac 2022 false (-500)) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt133SecuritiesAndLosses2022_2024 (.intermediatedGainOnPre2023Acquisition_22b (ymd 2022 6 1) (ymd 2023 6 1) 1000000) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt133SecuritiesAndLosses2022_2024 (.cashRegister2023CreditTo2024Expense_25 400000 5000 100000 120000) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt133SecuritiesAndLosses2022_2024 (.intermediatedGainOnPre2023Acquisition_22b (ymd 2024 6 1) (ymd 2025 5 31) 1000000) =
+      .blocked (.outOfScope scopeIdArt133SecuritiesOutsideTransition) ∧
+    secLoss? (.intermediatedGainOnPre2023Acquisition_22b (ymd 2022 6 1) (ymd 2025 6 1) 1000000) (fun r =>
       r.brokerWithholdingTaxExactBani == some 10000) = true ∧
-    secLoss? (.cashRegister2023CreditTo2024Expense_25 400000 5000 100000 120000) (fun r =>
-      r.cashRegisterPartnerShareBani == some 200000 && r.cashRegisterCreditUsed2023ExactBani == some 120000 &&
-      r.cashRegisterExpenseConverted2024ExactBani == some 180000) = true ∧
     secLoss? (.multiVintage70PctSharedCap_27 2026 1000000
         [⟨2024, 400000⟩, ⟨2018, 200000⟩, ⟨2019, 500000⟩]) (fun r =>
       r.shared70PctCapExactBani == some 700000 && r.totalPriorLossOffsetAppliedExactBani == some 700000 &&
@@ -919,12 +820,17 @@ private def leaseOption? (s : Art133LeaseOptionScenario) (p : Art133LeaseOptionR
   | .value r => p r
   | _ => false
 
-/-- `Art. 133(23),(29),(30)`: day 90, no registration question for a lease that had ended, and the
-    initial period of an option not reported as a renewal. An option evaluated for 2024 is before
-    coverage before its years are compared. -/
+/-- `Art. 133(23),(26),(29),(30)`: day 90 of a 2025 obligation, a 2023 obligation or transfer before
+    coverage, no registration question for a lease that had ended, and the initial period of an option
+    not reported as a renewal. An option evaluated for 2024 is before coverage before its years are
+    compared. -/
 theorem art133_lease_and_option_regressions :
-    leaseOption? (.leaseOngoing2023_90DayDeadline_23 true (ymd 2023 1 1)) (fun r =>
-      r.special90DayRegistrationNominalDay == some (ymd 2023 4 1)) = true ∧
+    leaseOption? (.leaseOngoing2023_90DayDeadline_23 true (ymd 2025 1 1)) (fun r =>
+      r.special90DayRegistrationNominalDay == some (ymd 2025 4 1)) = true ∧
+    evalArt133LeasesNotariesAndRealOption2023_2025 (.leaseOngoing2023_90DayDeadline_23 true (ymd 2023 1 1)) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt133LeasesNotariesAndRealOption2023_2025 (.notaryH2_2023Reporting_26 (ymd 2023 9 1)) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     leaseOption? (.leaseCoOwnerExemptionPre2025_29 false none) (fun r =>
       r.exemptFromCoOwnerHolderDesignationArt133s29 == some false) = true ∧
     leaseOption? (.pre2025RealSystemOptionRenewalAndExit_30 2024 2025 true) (fun r =>
@@ -943,17 +849,19 @@ private def dismember? (s : Art133DismemberTouristScenario) (p : Art133Dismember
   | .value r => p r
   | _ => false
 
-/-- `Art. 133(31)-(35)`: payer withholding starts on `2025-01-01`, not on `2024-12-05`. -/
+/-- `Art. 133(31)-(35)`: income received in Q4 2024 is before coverage, and payer withholding starts on
+    `2025-01-01`. -/
 theorem art133_dismemberment_and_tourist_regressions :
-    dismember? (.suspensiveDismembermentReceipt_31_33 (ymd 2024 12 20) (some true)) (fun r =>
-      r.payerWithholdsArt111_6s4To6s7 == some false && r.beneficiaryDeclaresAndPaysArt111_6s1To6s3 == some true &&
-      r.specialQ4_2024DeclarationAndPaymentDueDay == some (ymd 2025 4 25)) = true ∧
+    evalArt133DismembermentAndTourist2024_2026 (.suspensiveDismembermentReceipt_31_33 (ymd 2024 12 20) (some true)) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     dismember? (.suspensiveDismembermentReceipt_31_33 (ymd 2025 1 1) (some true)) (fun r =>
       r.payerWithholdsArt111_6s4To6s7 == some true && r.beneficiaryDeclaresAndPaysArt111_6s1To6s3 == some false &&
       r.specialQ4_2024DeclarationAndPaymentDueDay == none) = true ∧
     dismember? (.independentTouristLetting2025LossExtinction_34 2025 300000 200000) (fun r =>
       r.totalDefinitiveExtinguishedLossBani == some 500000 && r.lossCanCarryForwardTo2026 == some false) = true ∧
     evalArt133DismembermentAndTourist2024_2026 (.personalHomeTouristRooms2025LossExtinction_35 2024 200000) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt133DismembermentAndTourist2024_2026 (.personalHomeTouristRooms2025LossExtinction_35 2026 200000) =
       .blocked (.outOfScope scopeIdArt133TouristYearNot2025) := by
   decide +kernel
 
