@@ -18,7 +18,6 @@ open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L2.Art146_Gold
 open RoFiscal.L2.TitleVI_Gold (civilYmdOfDay DividendTiming dividendDomesticRate validateDividendTimingForPayment)
-open RoFiscal.L2.PitSscResidual_Gold (legea202_2026_effDay)
 
 /-!
 ## 1. Pinned Statutory Corpus Citations (All 27 Active Paragraphs of Arts. 223, 224, 225, 230 in `T07`)
@@ -506,7 +505,7 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art
       if incomeDay < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
       else if f.beneficiary != .individual then
         mk .incompatibleBeneficiaryForScenario .unresolved .unresolved
-      else if incomeDay < legea202_2026_effDay then
+      else if incomeDay < RoFiscal.Parameters.Income.ceiDWithdrawalTaxRate.earliest.first then
         mk .ceiAccountsNotYetInForce .unresolved .unresolved
       else
         mk .routedTitleIV .titleIVIndividualIncomeTax .perTitleIVCollectionChannel (some true)

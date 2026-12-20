@@ -11,13 +11,11 @@ import RoFiscal.Generated.CF.T06
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Investment
-import RoFiscal.L2.PitSscResidual_Gold
 
 namespace RoFiscal.L2.CapGains_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.PitSscResidual_Gold (legea202_2026_effDay)
 
 /-!
 # Canonical Gold Engine — Lane B (`CapGains_Gold`)
@@ -541,10 +539,10 @@ inductive InterestKind where
   | foreignMarketRoCorpBond       -- Art. 97^1 (eff. 2025-08-01): RO PJ bonds on foreign capital markets
 deriving DecidableEq, Repr
 
-/-- `Art. 93(1)(e)`, in force from `legea202_2026_effDay` (`Legea nr. 202/2026 Art. 20`): the fact is asked only
-    for income realized from that day. `some true` is income realized in a CEI account while it is held. -/
+/-- `Art. 93(1)(e)`, in force from `ceiDWithdrawalTaxRate.earliest.first` (`Legea nr. 202/2026 Art. 20`):
+    the fact is asked only for income realized from that day. `some true` is income realized in a CEI account while it is held. -/
 def realizedInCeiAccount (incomeDay : Day) (ceiIncomeDuringHolding : Option Bool) : Option Bool :=
-  if incomeDay < legea202_2026_effDay then some false else ceiIncomeDuringHolding
+  if incomeDay < RoFiscal.Parameters.Income.ceiDWithdrawalTaxRate.earliest.first then some false else ceiIncomeDuringHolding
 
 /-- The fact whether income is realized in a CEI account while it is held (`Art. 93(1)(e)`). -/
 def fkCeiIncomeDuringHolding : FactKey := .transitionalAct 93010501
