@@ -29,6 +29,15 @@ protected def dayToYmd (z : Day) : Int × Nat × Nat :=
   let year : Int := y + (if m ≤ 2 then 1 else 0)
   (year, m.toNat, dom.toNat)
 
+/-- Calendar year of a civil `Day`. -/
+def yearOfDay (z : Day) : Int := (RoFiscal.Core.dayToYmd z).1
+
+/-- Calendar month (`1..12`) of a civil `Day`. -/
+def monthOfDay (z : Day) : Nat := (RoFiscal.Core.dayToYmd z).2.1
+
+/-- Day of month (`1..31`) of a civil `Day`. -/
+def dayOfMonth (z : Day) : Nat := (RoFiscal.Core.dayToYmd z).2.2
+
 def isLeapYear (y : Int) : Bool :=
   (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)
 
@@ -142,6 +151,312 @@ theorem ymd_jan1_lt {a b : Int} (h : a < b) : ymd a 1 1 < ymd b 1 1 := by
   unfold ymd
   simp
   omega
+
+theorem ymd_jan1_le {a b : Int} (h : a ≤ b) : ymd a 1 1 ≤ ymd b 1 1 := by
+  rcases Int.lt_or_eq_of_le h with hlt | rfl
+  · exact Int.le_of_lt (ymd_jan1_lt hlt)
+  · exact Int.le_refl _
+
+theorem ymd_dec31_add_one (y : Int) : ymd y 12 31 + 1 = ymd (y + 1) 1 1 := by
+  unfold ymd
+  simp only [Day]
+  simp
+  omega
+
+theorem validDate_iff (y : Int) (m d : Nat) :
+    validDate y m d = true ↔ 1 ≤ m ∧ m ≤ 12 ∧ 1 ≤ d ∧ d ≤ daysInMonth y m := by
+  unfold validDate
+  simp only [Bool.and_eq_true, decide_eq_true_eq, and_assoc]
+
+theorem daysInMonth_bounds (y : Int) {m : Nat} (hm1 : 1 ≤ m) (hm2 : m ≤ 12) :
+    28 ≤ daysInMonth y m ∧ daysInMonth y m ≤ 31 := by
+  match m with
+  | 1 | 3 | 5 | 7 | 8 | 10 | 12 => simp [daysInMonth]
+  | 4 | 6 | 9 | 11 => simp [daysInMonth]
+  | 2 => unfold daysInMonth; cases isLeapYear y <;> decide
+  | 0 | _ + 13 => omega
+
+theorem validDate_jan1 (y : Int) : validDate y 1 1 = true := by
+  simp [validDate, daysInMonth]
+
+theorem validDate_dec31 (y : Int) : validDate y 12 31 = true := by
+  simp [validDate, daysInMonth]
+
+theorem validDate_monthEnd (y : Int) {m : Nat} (hm1 : 1 ≤ m) (hm2 : m ≤ 12) :
+    validDate y m (daysInMonth y m) = true := by
+  rw [validDate_iff]
+  have h := daysInMonth_bounds y hm1 hm2
+  omega
+
+theorem monthOfDay_bounds (z : Day) : 1 ≤ monthOfDay z ∧ monthOfDay z ≤ 12 := by
+  have h := (validDate_iff _ _ _).mp (validDate_dayToYmd z)
+  exact ⟨h.1, h.2.1⟩
+
+theorem dayOfMonth_bounds (z : Day) :
+    1 ≤ dayOfMonth z ∧ dayOfMonth z ≤ daysInMonth (yearOfDay z) (monthOfDay z) := by
+  have h := (validDate_iff _ _ _).mp (validDate_dayToYmd z)
+  exact ⟨h.2.2.1, h.2.2.2⟩
+
+private theorem ymd_mar1_eq_febEnd_add_one (y : Int) :
+    ymd y 3 1 = ymd y 2 (if isLeapYear y then 29 else 28) + 1 := by
+  unfold ymd isLeapYear
+  simp only [Day, show (3 : Nat) > 2 by decide, show ¬((3 : Nat) ≤ 2) by decide,
+    show (2 : Nat) ≤ 2 by decide, show ¬((2 : Nat) > 2) by decide, ite_true, ite_false]
+  let q : Int := (y - 1) / 400
+  let r : Int := (y - 1) - q * 400
+  have hr : 0 ≤ r ∧ r < 400 := by omega
+  by_cases hr399 : r = 399
+  · have hy400 : y = (q + 1) * 400 := by omega
+    have hleap : ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0) = true := by
+      simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne]
+      omega
+    rw [hleap]
+    simp only [ite_true]
+    omega
+  · have hq : y / 400 = q := by omega
+    have hr1 : y - q * 400 = r + 1 := by omega
+    by_cases hleap : ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0) = true
+    · rw [hleap]
+      simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne] at hleap
+      simp only [ite_true]
+      omega
+    · have hfalse : ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0) = false :=
+        Bool.eq_false_iff.mpr hleap
+      rw [hfalse]
+      simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne] at hleap
+      simp only [Bool.false_eq_true, ite_false]
+      omega
+
+private theorem monthOffset_step {m₁ m₂ : Nat} (h1 : 3 ≤ m₁) (h2 : m₁ < m₂) (h3 : m₂ ≤ 12) (y : Int) :
+    (153 * ((m₁ : Int) + -3) + 2) / 5 + (daysInMonth y m₁ : Int) - 1 <
+    (153 * ((m₂ : Int) + -3) + 2) / 5 := by
+  match m₁ with
+  | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 =>
+    simp [daysInMonth]
+    omega
+  | 0 | 1 | 2 | _ + 12 => omega
+
+private theorem ymd_lt_same_year {y : Int} {m₁ d₁ m₂ d₂ : Nat}
+    (h₁ : validDate y m₁ d₁ = true) (h₂ : validDate y m₂ d₂ = true)
+    (hlt : m₁ < m₂ ∨ (m₁ = m₂ ∧ d₁ < d₂)) :
+    ymd y m₁ d₁ < ymd y m₂ d₂ := by
+  rw [validDate_iff] at h₁ h₂
+  rcases h₁ with ⟨hm1a, hm1b, hd1a, hd1b⟩
+  rcases h₂ with ⟨hm2a, hm2b, hd2a, hd2b⟩
+  have hmar := ymd_mar1_eq_febEnd_add_one y
+  by_cases hle1 : m₁ ≤ 2
+  · by_cases hle2 : m₂ ≤ 2
+    · unfold ymd
+      simp only [Day, hle1, hle2, show ¬(m₁ > 2) by omega, show ¬(m₂ > 2) by omega, ite_true, ite_false]
+      rcases hlt with hm | ⟨rfl, hd⟩
+      · have hm1 : m₁ = 1 := by omega
+        have hm2 : m₂ = 2 := by omega
+        subst hm1; subst hm2
+        simp [daysInMonth] at hd1b
+        omega
+      · omega
+    · have h1_le_feb : ymd y m₁ d₁ ≤ ymd y 2 (if isLeapYear y then 29 else 28) := by
+        have hm1cases : m₁ = 1 ∨ m₁ = 2 := by omega
+        rcases hm1cases with rfl | rfl
+        · unfold ymd
+          simp only [Day, show (1 : Nat) ≤ 2 by decide, show ¬((1 : Nat) > 2) by decide,
+            show (2 : Nat) ≤ 2 by decide, show ¬((2 : Nat) > 2) by decide, ite_true, ite_false]
+          simp [daysInMonth] at hd1b
+          cases isLeapYear y <;> simp <;> omega
+        · unfold ymd
+          simp only [Day, show (2 : Nat) ≤ 2 by decide, show ¬((2 : Nat) > 2) by decide,
+            ite_true, ite_false]
+          cases hleap : isLeapYear y <;> simp [daysInMonth, hleap] at hd1b ⊢ <;> omega
+      have hmar_le_2 : ymd y 3 1 ≤ ymd y m₂ d₂ := by
+        unfold ymd
+        simp only [Day, show ¬((3 : Nat) ≤ 2) by decide, show (3 : Nat) > 2 by decide,
+          show ¬(m₂ ≤ 2) by omega, show m₂ > 2 by omega, ite_true, ite_false]
+        omega
+      simp only [Day] at hmar h1_le_feb hmar_le_2 ⊢
+      omega
+  · have hgt2 : ¬(m₂ ≤ 2) := by omega
+    unfold ymd
+    simp only [Day, hle1, hgt2, show m₁ > 2 by omega, show m₂ > 2 by omega, ite_true, ite_false]
+    rcases hlt with hm | ⟨rfl, hd⟩
+    · have hstep := monthOffset_step (by omega) hm hm2b y
+      omega
+    · omega
+
+private theorem ymd_in_year_bounds {y : Int} {m d : Nat} (hv : validDate y m d = true) :
+    ymd y 1 1 ≤ ymd y m d ∧ ymd y m d ≤ ymd y 12 31 := by
+  have h := (validDate_iff y m d).mp hv
+  constructor
+  · by_cases h1 : m = 1 ∧ d = 1
+    · rcases h1 with ⟨rfl, rfl⟩; exact Int.le_refl _
+    · exact Int.le_of_lt (ymd_lt_same_year (validDate_jan1 y) hv (by omega))
+  · by_cases h2 : m = 12 ∧ d = 31
+    · rcases h2 with ⟨rfl, rfl⟩; exact Int.le_refl _
+    · have hd31 : m = 12 → d ≤ 31 := by
+        intro hm; subst hm; simpa [daysInMonth] using h.2.2.2
+      exact Int.le_of_lt (ymd_lt_same_year hv (validDate_dec31 y) (by omega))
+
+/-- `ymd` is strictly monotone in lexicographic `(year, month, day)` order on valid Gregorian dates. -/
+theorem ymd_lt_of_valid {y₁ y₂ : Int} {m₁ d₁ m₂ d₂ : Nat}
+    (h₁ : validDate y₁ m₁ d₁ = true) (h₂ : validDate y₂ m₂ d₂ = true)
+    (hlt : y₁ < y₂ ∨ (y₁ = y₂ ∧ (m₁ < m₂ ∨ (m₁ = m₂ ∧ d₁ < d₂)))) :
+    ymd y₁ m₁ d₁ < ymd y₂ m₂ d₂ := by
+  rcases hlt with hy | ⟨rfl, hmd⟩
+  · have hb1 := (ymd_in_year_bounds h₁).2
+    have hb2 := (ymd_in_year_bounds h₂).1
+    have hstep := ymd_dec31_add_one y₁
+    have hjan := ymd_jan1_le (show y₁ + 1 ≤ y₂ by omega)
+    simp only [Day] at hb1 hb2 hstep hjan ⊢
+    omega
+  · exact ymd_lt_same_year h₁ h₂ hmd
+
+/-- `ymd` is injective on valid Gregorian dates. -/
+theorem ymd_injective {y₁ y₂ : Int} {m₁ d₁ m₂ d₂ : Nat}
+    (h₁ : validDate y₁ m₁ d₁ = true) (h₂ : validDate y₂ m₂ d₂ = true)
+    (heq : ymd y₁ m₁ d₁ = ymd y₂ m₂ d₂) :
+    y₁ = y₂ ∧ m₁ = m₂ ∧ d₁ = d₂ := by
+  have hlt12 : ¬(y₁ < y₂ ∨ (y₁ = y₂ ∧ (m₁ < m₂ ∨ (m₁ = m₂ ∧ d₁ < d₂)))) := by
+    intro h
+    have := ymd_lt_of_valid h₁ h₂ h
+    simp only [Day] at heq this
+    omega
+  have hlt21 : ¬(y₂ < y₁ ∨ (y₂ = y₁ ∧ (m₂ < m₁ ∨ (m₂ = m₁ ∧ d₂ < d₁)))) := by
+    intro h
+    have := ymd_lt_of_valid h₂ h₁ h
+    simp only [Day] at heq this
+    omega
+  omega
+
+/-- Every valid Gregorian date round-trips through `ymd` and `RoFiscal.Core.dayToYmd`. -/
+theorem dayToYmd_ymd {y : Int} {m d : Nat} (hv : validDate y m d = true) :
+    RoFiscal.Core.dayToYmd (ymd y m d) = (y, m, d) := by
+  have heq : ymd (RoFiscal.Core.dayToYmd (ymd y m d)).1
+      (RoFiscal.Core.dayToYmd (ymd y m d)).2.1
+      (RoFiscal.Core.dayToYmd (ymd y m d)).2.2 = ymd y m d :=
+    ymd_dayToYmd (ymd y m d)
+  have hvalid : validDate (RoFiscal.Core.dayToYmd (ymd y m d)).1
+      (RoFiscal.Core.dayToYmd (ymd y m d)).2.1
+      (RoFiscal.Core.dayToYmd (ymd y m d)).2.2 = true :=
+    validDate_dayToYmd (ymd y m d)
+  rcases ymd_injective hvalid hv heq with ⟨hy, hm, hd⟩
+  cases h : RoFiscal.Core.dayToYmd (ymd y m d) with
+  | mk y' md' =>
+    cases md' with
+    | mk m' d' =>
+      rw [h] at hy hm hd
+      simp only at hy hm hd
+      rw [hy, hm, hd]
+
+theorem yearOfDay_ymd {y : Int} {m d : Nat} (hv : validDate y m d = true) :
+    yearOfDay (ymd y m d) = y := by
+  simp [yearOfDay, dayToYmd_ymd hv]
+
+theorem monthOfDay_ymd {y : Int} {m d : Nat} (hv : validDate y m d = true) :
+    monthOfDay (ymd y m d) = m := by
+  simp [monthOfDay, dayToYmd_ymd hv]
+
+theorem dayOfMonth_ymd {y : Int} {m d : Nat} (hv : validDate y m d = true) :
+    dayOfMonth (ymd y m d) = d := by
+  simp [dayOfMonth, dayToYmd_ymd hv]
+
+theorem ymd_jan1_le_iff (y : Int) (z : Day) :
+    ymd y 1 1 ≤ z ↔ y ≤ yearOfDay z := by
+  have hz : ymd (yearOfDay z) (monthOfDay z) (dayOfMonth z) = z := ymd_dayToYmd z
+  have hv : validDate (yearOfDay z) (monthOfDay z) (dayOfMonth z) = true := validDate_dayToYmd z
+  have hbounds := ymd_in_year_bounds hv
+  constructor
+  · intro hle
+    by_cases hlt : yearOfDay z < y
+    · have hltDay := ymd_lt_of_valid hv (validDate_jan1 y) (Or.inl hlt)
+      simp only [Day] at hz hle hltDay
+      omega
+    · omega
+  · intro hy
+    have hjan := ymd_jan1_le hy
+    simp only [Day] at hz hbounds hjan ⊢
+    omega
+
+theorem lt_ymd_jan1_iff (z : Day) (y : Int) :
+    z < ymd y 1 1 ↔ yearOfDay z < y := by
+  have h := ymd_jan1_le_iff y z
+  simp only [Day] at h ⊢
+  omega
+
+theorem yearOfDay_eq_iff (z : Day) (y : Int) :
+    yearOfDay z = y ↔ ymd y 1 1 ≤ z ∧ z ≤ ymd y 12 31 := by
+  have hge := ymd_jan1_le_iff y z
+  have hlt := lt_ymd_jan1_iff z (y + 1)
+  have hstep := ymd_dec31_add_one y
+  simp only [Day] at hge hlt hstep ⊢
+  omega
+
+theorem yearOfDay_mono {a b : Day} (h : a ≤ b) : yearOfDay a ≤ yearOfDay b := by
+  have ha := (ymd_jan1_le_iff (yearOfDay a) a).mpr (Int.le_refl _)
+  exact (ymd_jan1_le_iff (yearOfDay a) b).mp (Int.le_trans ha h)
+
+/-- For civil days on or after `0000-03-01` (`-719468 ≤ z`), the negative-era branch and `Nat`
+    intermediate arithmetic agree identically with `RoFiscal.Core.dayToYmd`. -/
+theorem dayToYmd_nonneg_era_equiv (z : Day) (hz : -719468 ≤ z) :
+    let z' : Int := z + 719468
+    let era : Int := (if z' ≥ 0 then z' else z' - 146096) / 146097
+    let doe : Nat := (z' - era * 146097).toNat
+    let yoe : Nat := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+    let y : Int := (yoe : Int) + era * 400
+    let doy : Nat := doe - (365 * yoe + yoe / 4 - yoe / 100)
+    let mp : Nat := (5 * doy + 2) / 153
+    let d : Nat := doy - (153 * mp + 2) / 5 + 1
+    let m : Nat := if mp < 10 then mp + 3 else mp - 9
+    let yFinal : Int := if m ≤ 2 then y + 1 else y
+    (yFinal, m, d) = RoFiscal.Core.dayToYmd z := by
+  extract_lets z' eraN doeN yoeN yN doyN mpN dN mN yFinal
+  unfold RoFiscal.Core.dayToYmd
+  extract_lets eraI doeI yoeI yI doyI mpI domI mI yearI
+  simp only [Day] at hz
+  have hera : eraN = eraI := by
+    change ((if z' ≥ 0 then z' else z' - 146096) / 146097) = z' / 146097
+    have hz' : z' ≥ 0 := by omega
+    simp [hz']
+  have hdoeBounds : 0 ≤ doeI ∧ doeI < 146097 := by omega
+  have hdoeEq : (doeN : Int) = doeI := by
+    have hdoeDef : doeN = (z' - eraI * 146097).toNat := by
+      change (z' - eraN * 146097).toNat = (z' - eraI * 146097).toNat
+      rw [hera]
+    omega
+  clear_value eraN doeN eraI doeI
+  have hyoeEq : (yoeN : Int) = yoeI := by omega
+  have hyoeBounds : 0 ≤ yoeI ∧ yoeI ≤ 399 := by omega
+  have hdoyBounds : 0 ≤ doyI ∧ doyI < 366 := by
+    have h4 : yoeI / 4 ≤ doeI / 1460 ∧ doeI / 1460 ≤ yoeI / 4 + 1 := by omega
+    have h100 : yoeI / 100 = doeI / 36524 - doeI / 146096 := by
+      have h : 25 * (yoeI / 100) ≤ yoeI / 4 := by omega
+      by_cases hlast : doeI = 146096 <;> omega
+    omega
+  clear_value yoeN yoeI
+  have h4eq : ((yoeN / 4 : Nat) : Int) = yoeI / 4 := by omega
+  have h100eq : ((yoeN / 100 : Nat) : Int) = yoeI / 100 := by omega
+  have hdoyEq : (doyN : Int) = doyI := by omega
+  clear_value doyN doyI
+  have hmpEq : (mpN : Int) = mpI := by omega
+  have hdomEq : (dN : Int) = domI := by omega
+  have hmEq : (mN : Int) = mI := by
+    by_cases h10 : mpN < 10
+    · have h10I : mpI < 10 := by omega
+      change ((if mpN < 10 then mpN + 3 else mpN - 9 : Nat) : Int) =
+        mpI + (if mpI < 10 then 3 else -9)
+      simp only [h10, h10I, ite_true]
+      omega
+    · have h10I : ¬(mpI < 10) := by omega
+      change ((if mpN < 10 then mpN + 3 else mpN - 9 : Nat) : Int) =
+        mpI + (if mpI < 10 then 3 else -9)
+      simp only [h10, h10I, ite_false]
+      omega
+  have hyEq : yN = yI := by omega
+  refine Prod.ext ?_ (Prod.ext ?_ ?_)
+  · change yFinal = yearI
+    omega
+  · change mN = mI.toNat
+    omega
+  · change dN = domI.toNat
+    omega
 
 /-- Half-open validity window `[first, stop)`. `stop = none` denotes open-ended validity. -/
 structure Window where
