@@ -1,14 +1,14 @@
 -- ABOUTME: Implements Fiscal Code Arts. 414^11 through 414^18 (Title VIII certified consignor registration, issuance, data-change obligations, non-transferability, and revocation).
 -- ABOUTME: Incorporates HG 1/2016 Title VIII pct. 136^6-136^10 and pct. 137(17), CPF Art. 75 (2025-2032 holiday guard), CPF Art. 47(8)-(10) service, and universal Lean kernel proofs.
 
-import RoFiscal.L2.TitleVIII_Gold
+import RoFiscal.Generated.CF.T09
+import RoFiscal.L1.Resolve
 import RoFiscal.L2.CPF_Full_Gold
 
 namespace RoFiscal.L2.Art414s11_414s18_Gold
 
 open RoFiscal.Core
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.TitleVIII_Gold
 open RoFiscal.L2.CPF_Full_Gold (cpcFreeDaysDeadlineVerdict)
 open RoFiscal.Corpus
 

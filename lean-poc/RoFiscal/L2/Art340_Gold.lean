@@ -7,7 +7,6 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T09
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleVIII_Gold
 
 namespace RoFiscal.L2.Art340_Gold
 

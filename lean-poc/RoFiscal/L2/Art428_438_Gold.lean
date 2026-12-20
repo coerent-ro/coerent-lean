@@ -8,7 +8,6 @@ namespace RoFiscal.L2.Art428_438_Gold
 open RoFiscal.Core
 open RoFiscal.L1
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.TitleVIII_Gold
 open RoFiscal.L2.Compliance2026_Gold
 open RoFiscal.L2.Art420_427_Gold
 

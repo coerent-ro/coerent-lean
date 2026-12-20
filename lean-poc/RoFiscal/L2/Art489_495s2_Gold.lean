@@ -5,14 +5,12 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Generated.CF.T10
-import RoFiscal.L2.TitleVIII_Gold
 import RoFiscal.L2.Compliance2026_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art489_495s2_Gold
 
 open RoFiscal.Core
-open RoFiscal.L2.TitleVIII_Gold
 open RoFiscal.L2.Compliance2026_Gold (addWorkingDaysVerdict)
 open RoFiscal.L3.CPFBridge
 

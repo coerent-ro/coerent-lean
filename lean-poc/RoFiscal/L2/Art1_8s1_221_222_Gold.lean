@@ -1,14 +1,12 @@
 -- ABOUTME: Implements Fiscal Code Title I General Provisions (Arts. 1, 2, 4, 5, 6, 7 pct. 36 (1)-(2), 8^1(1)-(4),(6)) and Title VI Non-Resident Tax Scope (Arts. 221, 222).
 -- ABOUTME: Covers tax/contribution catalogue, treaty priority, legislative amendment 6-month/Jan 1/15-day rules, norm competence & Art. 5(5) nullity, royalty definition/exclusions, POEM procedures, Title VI gross-base scope, and universal Lean kernel proofs.
 
-import RoFiscal.L2.TitleVIII_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art1_8s1_221_222_Gold
 
 open RoFiscal.Core
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.TitleVIII_Gold
 
 /-- A statutory date that is fixed, does not arise on the selected path, or still needs facts. -/
 inductive Art4And8_1DateStatus where

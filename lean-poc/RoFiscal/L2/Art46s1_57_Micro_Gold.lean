@@ -2,7 +2,6 @@
 -- ABOUTME: Enforces exact Rat arithmetic, period-accurate 2024-2026+ rules (OUG 115/2023, OUG 8/2026, Law 141/2025), CPF Arts. 75/88/155(2) and CPC Art. 181 clocks, separate account 709, and verified Lean invariants.
 
 import RoFiscal.Core.Dated
-import RoFiscal.L2.TitleVIII_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Companies
 import RoFiscal.Parameters.ExchangeRates
@@ -11,7 +10,6 @@ namespace RoFiscal.L2.Art46s1_57_Micro_Gold
 
 open RoFiscal.Core
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.TitleVIII_Gold
 
 /-- The first fiscal year whose text of these articles is stored. An earlier fiscal year is blocked with
     `beforeCoverage`. -/
