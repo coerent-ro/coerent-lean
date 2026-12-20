@@ -1,7 +1,7 @@
 {
-  "generated_at_utc": "2026-12-20T20:30:13.564847+00:00",
-  "git_head": "e69a88533c06cf00adcacedaa4b48781c9871e75",
-  "total_duration_seconds": 2.212,
+  "generated_at_utc": "2026-12-20T21:18:23.308072+00:00",
+  "git_head": "92a2570e43d7ca1e9c867291bd72f368ba6e26d4",
+  "total_duration_seconds": 2.458,
   "overall_passed": true,
   "summary": {
     "checks_passed": 3,
@@ -1101,7 +1101,7 @@
   "check_3_cross_lane_invariants": {
     "passed": true,
     "exit_code": 0,
-    "duration_seconds": 1.088,
+    "duration_seconds": 1.293,
     "total_invariants": 60,
     "passed_count": 60,
     "failed_count": 0,
