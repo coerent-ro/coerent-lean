@@ -8,7 +8,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T10
 import RoFiscal.Generated.CF.T11
 import RoFiscal.Parameters.LocalTaxes
-import RoFiscal.L2.TitleIX_Rem_Gold
+import RoFiscal.L2.Art489_495s2_Gold
 
 namespace RoFiscal.L2.TitleIX_X_Gold
 
