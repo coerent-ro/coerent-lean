@@ -1113,7 +1113,7 @@ RoFiscal.L2.Payroll_Gold.clauseMealVoucherExceedsDaysWorked	RoFiscal.L2.Payroll_
 RoFiscal.L2.Payroll_Gold.clauseSecuritiesPaymentAfterIncomeMonth	RoFiscal.L2.Payroll_Gold.evalSecuritiesDeduction	RoFiscal.L2.Art78_82_Gold.evalArt78MonthlyTax
 RoFiscal.L2.Payroll_Gold.compatiblePostedSocialLei	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.countEligibleDependants	RoFiscal.L2.Payroll_Gold.evalPersonalDeduction	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
-RoFiscal.L2.Payroll_Gold.day2025Jan1	RoFiscal.L2.Art60_Gold.evalArt60RdInnovationExemptionOnCoveredDay	RoFiscal.L2.Art60_Gold.evalArt60RdInnovationExemption
+RoFiscal.L2.Payroll_Gold.day2025Jan1	RoFiscal.L2.Art76_Gold.art76FirstCoveredDay	RoFiscal.L2.Art76_Gold.evalArt76BenefitMonthAttribution
 RoFiscal.L2.Payroll_Gold.day2026Jan1	RoFiscal.L2.Payroll_Gold.sliceWindowParams	RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll
 RoFiscal.L2.Payroll_Gold.day2026Mar1	RoFiscal.L2.Payroll_Gold.evalOug8PensionAllowance	RoFiscal.L2.Payroll_Gold.evalFringeItem
 RoFiscal.L2.Payroll_Gold.day2027Jan1	RoFiscal.L2.Payroll_Gold.evalFringeItem	RoFiscal.L2.Payroll_Gold.evalFringeItem
