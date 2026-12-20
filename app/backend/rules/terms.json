@@ -159732,7 +159732,7 @@
   "RoFiscal.L2.Art223_230_Gold.DividendStatementsBasis.interimStatements.year": [
     "Year the fiscal year of the interim statements starts",
     "Anul în care începe anul fiscal al situațiilor interimare",
-    "plain"
+    "year"
   ],
   "RoFiscal.L2.Art223_230_Gold.NonResidentBeneficiaryKind.individual": [
     "Non-resident individual",
