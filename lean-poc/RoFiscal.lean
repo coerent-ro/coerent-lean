@@ -3,6 +3,7 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.List
 import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Core.Dated

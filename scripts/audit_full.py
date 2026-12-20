@@ -610,18 +610,24 @@ def build_combined_resolve_census13_source(resolve_src: str, census13_src: str) 
     )
 
 
-def build_parameter_with_dependent_source(parameter_src: str, dependent_src: str, parameter_module: str) -> str:
-    """Join a generated parameter module and one module that imports it into one scratch Lean file.
+def build_parameter_with_dependent_source(
+    parameter_src: str,
+    dependent_src: str,
+    parameter_module: str,
+    extra_dependents: list[tuple[str, str]] = (),
+) -> str:
+    """Join a generated parameter module and dependent modules that import it into one scratch Lean file.
 
-    The dependent's import of the parameter module is dropped, so its theorems check against the parameter
-    text of the scratch file. Fails when another import of the dependent reaches the same module."""
+    Imports of the parameter module and any joined intermediate modules are dropped, so the theorems check
+    against the parameter text of the scratch file without colliding with compiled transitive imports."""
+    joined_modules = {parameter_module, *(mod for mod, _ in extra_dependents)}
     imports: list[str] = []
     bodies: list[str] = []
-    for src in (parameter_src, dependent_src):
+    for src in (parameter_src, *(src for _, src in extra_dependents), dependent_src):
         body = []
         for line in src.splitlines():
             if line.startswith("import "):
-                if line.split()[1] != parameter_module and line not in imports:
+                if line.split()[1] not in joined_modules and line not in imports:
                     imports.append(line)
             else:
                 body.append(line)
@@ -1516,6 +1522,7 @@ MUTANTS: list[dict[str, Any]] = [
         "name": "M67_parameters_minimum_wage_from_july_2026",
         "layer": "Parameters (generated schedule)",
         "file": "RoFiscal/Parameters/Payroll.lean",
+        "extra_dependents": ["RoFiscal/L2/Art135_150_Cas_Gold.lean"],
         "dependent": "RoFiscal/L2/Payroll_Gold.lean",
         "target_module": "RoFiscal.L2.Payroll_Gold",
         "expected_failure": "generalMinWageBani_eq",
@@ -1574,10 +1581,17 @@ def run_mutation_suite(lean_files: list[Path], mutants: list[dict[str, Any]] = M
             m14_control_ok = True
 
         # Positive control for every parameter and dependent pair: the unmutated join MUST pass.
+        def _module_name(rel_path: str) -> str:
+            return "RoFiscal." + rel_path.removeprefix("RoFiscal/").removesuffix(".lean").replace("/", ".")
+
         def parameter_source(spec: dict[str, Any], parameter_src: str) -> str:
-            module = "RoFiscal." + spec["file"].removeprefix("RoFiscal/").removesuffix(".lean").replace("/", ".")
+            module = _module_name(spec["file"])
+            extras = [
+                (_module_name(rel), (LEAN_DIR / rel).read_text(encoding="utf-8"))
+                for rel in spec.get("extra_dependents", [])
+            ]
             dependent_src = (LEAN_DIR / spec["dependent"]).read_text(encoding="utf-8")
-            return build_parameter_with_dependent_source(parameter_src, dependent_src, module)
+            return build_parameter_with_dependent_source(parameter_src, dependent_src, module, extras)
 
         parameter_controls: dict[str, bool] = {}
         for spec in mutants:
