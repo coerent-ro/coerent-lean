@@ -8,7 +8,6 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.L1.Resolve
 import RoFiscal.Generated.CF.T03
-import RoFiscal.L2.TitleIIs1_Xs1_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art46s2_Gold
@@ -16,7 +15,6 @@ namespace RoFiscal.L2.Art46s2_Gold
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L1
-open RoFiscal.L2.TitleIIs1_Xs1_Gold
 open RoFiscal.L3.CPFBridge
 
 /-! ## 1. Provenance Pinning for All 28 Active Paragraphs of Article 46^2 -/
@@ -66,8 +64,8 @@ private def credibleDay46 (d : Day) : Bool :=
   decide (ymd 1990 1 1 ≤ d ∧ d ≤ ymd 2100 12 31)
 
 private def isMonthEndDay46 (d : Day) : Bool :=
-  let (_, m1, _) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd d
-  let (_, m2, _) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd (d + 1)
+  let (_, m1, _) := Core.dayToYmd d
+  let (_, m2, _) := Core.dayToYmd (d + 1)
   m1 != m2
 
 private def calendarQuarterEnd46 (y : Nat) (q : Nat) : Option Day :=
@@ -79,7 +77,7 @@ private def calendarQuarterEnd46 (y : Nat) (q : Nat) : Option Day :=
   | _ => none
 
 private def dayOf25thAfterMonths46 (closeDay : Day) (monthsAhead : Nat) : Day :=
-  let (cy, cm, _) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd closeDay
+  let (cy, cm, _) := Core.dayToYmd closeDay
   let totalMonths := (cm - 1) + monthsAhead
   let ny := cy + (totalMonths / 12 : Nat)
   let nm := (totalMonths % 12) + 1
@@ -96,8 +94,8 @@ private def freeDaysRolled46 (anchor : Day) (n : Nat) : Option Day :=
   | _ => none
 
 private def quarterStart46 (isModified : Bool) (fyStart qEnd : Day) : Day :=
-  let (sy, sm, _) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd fyStart
-  let (ey, em, _) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd qEnd
+  let (sy, sm, _) := Core.dayToYmd fyStart
+  let (ey, em, _) := Core.dayToYmd qEnd
   let nominalStart : Day :=
     if !isModified then
       let qStartMonth : Nat := ((em - 1) / 3) * 3 + 1
@@ -113,6 +111,20 @@ private def quarterStart46 (isModified : Bool) (fyStart qEnd : Day) : Day :=
 
 private def incompatibleWithExclusiveElecGasAnre46 (c : Nat) : Bool :=
   c == 610 || c == 620 || c == 910 || c == 1920 || c == 4671 || c == 4681 || c == 4730
+
+/-- Exact 10 qualifying oil & gas 4-digit CAEN codes (`Art. 46^2(1^2) lit. a)-i)`). -/
+def icasQualifyingCaenCodes : List Nat :=
+  [610, 620, 910, 1920, 3522, 3523, 4671, 4681, 4730, 4950]
+
+/-- Subset of `(1^2)` CAEN codes eligible for `Art. 46^2(1^3)` ancillary fuel/lubricant exemption. -/
+def icasAncillaryExemptionCaenCodes : List Nat :=
+  [4671, 4681, 4730]
+
+def isIcasQualifyingCaen (code : Nat) : Bool :=
+  icasQualifyingCaenCodes.contains code
+
+def isIcasAncillaryCaen (code : Nat) : Bool :=
+  icasAncillaryExemptionCaenCodes.contains code
 
 /-! ## 2. Scope, Territorial Nexus, ANRE Exclusive Exemption & Sunset (`Art. 46^2(1)`, `(1^1)`, `(1^5)`, `(9)`, `(10)`, `Law 290/2024` & `OG 3/2025 Arts. III–IV`) -/
 
@@ -182,8 +194,8 @@ deriving DecidableEq, Repr
       foreign entities (`Art. 46^2(1^1)`), and labels active scope results as preliminary (subject to
       `Art. 46^2(1^3)` ancillary-product checks). -/
 def evalArt46s2ScopeAndTemporalRegime (f : Art46s2ScopeFacts) : Art46s2ScopeResult :=
-  let (sy, _, _) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd f.fyStartDay
-  let (ey, _, _) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd f.fyCloseDay
+  let (sy, _, _) := Core.dayToYmd f.fyStartDay
+  let (ey, _, _) := Core.dayToYmd f.fyCloseDay
   let calOk : Bool :=
     if !f.isModifiedFiscalYear then
       sy == ey
@@ -301,10 +313,10 @@ theorem art46s2_10_mod_fy_ending_2028_jan1_outside_sunset (f : Art46s2ScopeFacts
   have hlt2 : ¬ ymd 2028 1 1 < ymd 2025 1 1 := by decide
   have hlt3 : ymd 2027 12 31 < ymd 2028 1 1 := by decide
   have hSpan : ymd 2028 1 1 - ymd 2027 1 2 < 731 := by decide
-  have hy : (RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd (ymd 2028 1 1)).1 ≤
-      (RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd (ymd 2027 1 2)).1 + 2 := by decide
-  have hNotCal : ¬ (ymd 2027 1 2 = ymd (RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd (ymd 2027 1 2)).1 1 1 ∧
-      ymd 2028 1 1 = ymd (RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd (ymd 2027 1 2)).1 12 31) := by decide
+  have hy : (Core.dayToYmd (ymd 2028 1 1)).1 ≤
+      (Core.dayToYmd (ymd 2027 1 2)).1 + 2 := by decide
+  have hNotCal : ¬ (ymd 2027 1 2 = ymd (Core.dayToYmd (ymd 2027 1 2)).1 1 1 ∧
+      ymd 2028 1 1 = ymd (Core.dayToYmd (ymd 2027 1 2)).1 12 31) := by decide
   simp [hMod, hStart, hClose, hQ, hCess, hExcl, hc1, hc2, hlt1, hlt2, hlt3, hSpan, hy, hNotCal]
 
 theorem art46s2_og3_2024_start_mod_fy_never_enters_art46s2 (f : Art46s2ScopeFacts) (was18s3 : Bool)
@@ -326,8 +338,8 @@ theorem art46s2_og3_2024_start_mod_fy_never_enters_art46s2 (f : Art46s2ScopeFact
   have h4 : ¬ ymd 2025 3 31 < ymd 2025 1 1 := by decide
   have h5 : ¬ ymd 2027 12 31 < ymd 2025 6 30 := by decide
   have h6 : ymd 2025 6 30 - ymd 2024 7 1 < 731 := by decide
-  have hSy : (RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd (ymd 2024 7 1)).1 = 2024 := by decide
-  have hEy : (RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd (ymd 2025 6 30)).1 = 2025 := by decide
+  have hSy : (Core.dayToYmd (ymd 2024 7 1)).1 = 2024 := by decide
+  have hEy : (Core.dayToYmd (ymd 2025 6 30)).1 = 2025 := by decide
   have hNotCal : ¬ (ymd 2024 7 1 = ymd 2024 1 1 ∧ ymd 2025 6 30 = ymd 2024 12 31) := by decide
   cases was18s3 <;>
     simp [hMod, hStart, hClose, hQ, hCess, hExcl, hOg, hc1, hc2, hc3, h1, h2, h3, h4, h5, h6, hSy, hEy, hNotCal]
@@ -697,7 +709,7 @@ deriving DecidableEq, Repr
     - Rejects impossible `ordinaryContinuingYear` modified FYs whose Q4 closes in `fyStartYear`
       (e.g. `fyStartYear = 2026, quarterEndDay = 2026-06-30`) or on `31 December`. -/
 def evalArt46s2DeadlinesAndFiling (f : Art46s2DeadlineFacts) : Art46s2DeadlineResult :=
-  let (qy, qm, qd) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd f.quarterEndDay
+  let (qy, qm, qd) := Core.dayToYmd f.quarterEndDay
   let finish (raw : Day) : Art46s2DeadlineResult :=
     match rollCentralBudget46 raw with
     | some eff => ⟨.deadlineCalculated, some raw, some eff, some true⟩
@@ -723,7 +735,7 @@ def evalArt46s2DeadlinesAndFiling (f : Art46s2DeadlineFacts) : Art46s2DeadlineRe
     match f.fyCloseDay with
     | none => false
     | some cd =>
-        let (cy, _, _) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd cd
+        let (cy, _, _) := Core.dayToYmd cd
         !credibleDay46 cd || cd < f.quarterEndDay ||
         (if isClosingQuarter then cd != f.quarterEndDay else false) ||
         (if !f.isModifiedFiscalYear then cy != f.fyStartYear
@@ -840,7 +852,7 @@ private def checkStandaloneTemporalScope46 (eventYear : Nat)
   let badClose : Bool := match fyCloseDayOpt with
     | none => false
     | some cd =>
-        let (cy, _, _) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd cd
+        let (cy, _, _) := Core.dayToYmd cd
         !credibleDay46 cd || cy < eventYear ||
         (match fyStartOpt with
          | none => false
@@ -855,7 +867,7 @@ private def checkStandaloneTemporalScope46 (eventYear : Nat)
           (match fyStartOpt with | none => false | some y => y != eventYear) ||
           (match fyCloseDayOpt with
            | none => false
-           | some cd => (RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd cd).1 != eventYear)
+           | some cd => (Core.dayToYmd cd).1 != eventYear)
         if badCal then (true, none)
         else if eventYear ≤ 2026 then (false, some true)
         else (false, some false) -- calendar 2027 is outside Art. 46^2(10)!
@@ -887,8 +899,8 @@ theorem art46s2_standalone_gate_2024_start_always_outside (eventYear : Nat)
     (hClose : match closeOpt with
       | none => True
       | some cd => credibleDay46 cd = true ∧
-          (eventYear : Int) ≤ (RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd cd).1 ∧
-          (RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd cd).1 ≤ 2026) :
+          (eventYear : Int) ≤ (Core.dayToYmd cd).1 ∧
+          (Core.dayToYmd cd).1 ≤ 2026) :
     checkStandaloneTemporalScope46 eventYear isModOpt (some 2024) closeOpt = (false, some false) := by
   cases closeOpt with
   | none =>
@@ -902,8 +914,8 @@ theorem art46s2_standalone_gate_2024_start_always_outside (eventYear : Nat)
       rcases hClose with ⟨hCred, hGe, hLe⟩
       unfold checkStandaloneTemporalScope46
       rcases hEv with rfl | rfl
-      · have hNotLtEv : ¬ (RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd cd).1 < (2025 : Int) := Int.not_lt.mpr hGe
-        have hNotLt24 : ¬ (RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd cd).1 < (2024 : Int) :=
+      · have hNotLtEv : ¬ (Core.dayToYmd cd).1 < (2025 : Int) := Int.not_lt.mpr hGe
+        have hNotLt24 : ¬ (Core.dayToYmd cd).1 < (2024 : Int) :=
           Int.not_lt.mpr (Int.le_trans (by decide) hGe)
         have hCred24 : credibleYear46 2024 = true := by decide
         cases isModOpt with
@@ -913,8 +925,8 @@ theorem art46s2_standalone_gate_2024_start_always_outside (eventYear : Nat)
             cases b
             · contradiction
             · simp [hCred, hCred24, hNotLtEv, hNotLt24, hLe]
-      · have hNotLtEv : ¬ (RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd cd).1 < (2026 : Int) := Int.not_lt.mpr hGe
-        have hNotLt24 : ¬ (RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd cd).1 < (2024 : Int) :=
+      · have hNotLtEv : ¬ (Core.dayToYmd cd).1 < (2026 : Int) := Int.not_lt.mpr hGe
+        have hNotLt24 : ¬ (Core.dayToYmd cd).1 < (2024 : Int) :=
           Int.not_lt.mpr (Int.le_trans (by decide) hGe)
         have hCred24 : credibleYear46 2024 = true := by decide
         cases isModOpt with
@@ -951,7 +963,7 @@ def evalArt46s2RetentionClawback (f : Art46s2RetentionFacts) : Art46s2RetentionR
   let badQuarterInModFy : Bool :=
     match f.isModifiedFiscalYear, f.originalDeductionFyStartYear, f.originalDeductionFyCloseDay with
     | some true, some fyS, some cd =>
-        let (cy, cm, _) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd cd
+        let (cy, cm, _) := Core.dayToYmd cd
         let maxFyMonths : Int := (cy - (fyS : Int)) * 12 + (cm : Int)
         decide (maxFyMonths < minQuarterStartMonth)
     | _, _, _ => false
@@ -959,7 +971,7 @@ def evalArt46s2RetentionClawback (f : Art46s2RetentionFacts) : Art46s2RetentionR
     match f.originalDeductionQuarterEndDay with
     | none => false
     | some qEnd =>
-        let (qy, qm, _) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd qEnd
+        let (qy, qm, _) := Core.dayToYmd qEnd
         let badYr : Bool := qy != (f.originalDeductionYear : Int)
         let badClose : Bool :=
           match f.originalDeductionFyCloseDay with
@@ -978,7 +990,7 @@ def evalArt46s2RetentionClawback (f : Art46s2RetentionFacts) : Art46s2RetentionR
   let needsQuarterEndDay : Bool :=
     match f.isModifiedFiscalYear, f.originalDeductionFyStartYear, f.originalDeductionFyCloseDay, f.originalDeductionQuarterEndDay with
     | some true, some fyS, some cd, none =>
-        let (cy, cm, _) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd cd
+        let (cy, cm, _) := Core.dayToYmd cd
         let minCalStartMonth : Nat := 3 * (f.originalDeductionQuarter - 1) + 1
         decide (fyS < cy) && decide (cy == f.originalDeductionYear) && decide (cm < minCalStartMonth)
     | _, _, _, _ => false
@@ -1477,7 +1489,7 @@ def evalArt46s2NonResidentRepGuaranteeAndSanctions (c : Art46s2NonResidentScenar
         -- OG 3/2025 Art. 46^2(16)-(22) entered into force on 3 February 2025; fresh 2028+ registrations are post-sunset!
         ⟨.outsideArt46s2TemporalScope, none, none, none, none, none, none, none, none⟩
       else
-        let (ry, _, _) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd regD
+        let (ry, _, _) := Core.dayToYmd regD
         let effectiveEventYear : Nat := if ry < 2025 then 2025 else ry.toNat
         let (badScope, inScopeOpt) := checkStandaloneTemporalScope46 effectiveEventYear isModOpt fyStartOpt fyCloseOpt
         if badScope then
@@ -1541,7 +1553,7 @@ def evalArt46s2NonResidentRepGuaranteeAndSanctions (c : Art46s2NonResidentScenar
                                                   none, none, none, none, none⟩
                                             | some .confirmedByRomanianCreditInstitution => evalStage2ValidFullCover constD dueD reqLei
   | .stage3_executionReplenishmentAndSanctions qEnd evalD isModOpt fyStartOpt fyCloseOpt unpaidLei payOpt execBeforeEvalOpt initOk initCuredOpt bnrOrig priorBalOpt remLei commOpt replOpt =>
-      let (qy, qm, _) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd qEnd
+      let (qy, qm, _) := Core.dayToYmd qEnd
       let badPay : Bool :=
         match payOpt with
         | none => false
@@ -1618,7 +1630,7 @@ theorem art46s2_og3_artII_1_direct_clock_feb_19 (assessD : Day)
   have hDue : freeDaysRolled46 (ymd 2025 2 3) 15 = some (ymd 2025 2 19) := by decide +kernel
   have hRegCred : credibleDay46 (ymd 2025 1 6) = true := by decide
   have hNot2028 : ¬ ymd 2027 12 31 < ymd 2025 1 6 := by decide
-  have hY : (RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd (ymd 2025 1 6)).1 = 2025 := by decide
+  have hY : (Core.dayToYmd (ymd 2025 1 6)).1 = 2025 := by decide
   simp [hCred, hNotBeforeReg, hNotBeforeFeb3, hDue, hRegCred, hNot2028, hY]
   split <;> rfl
 
@@ -1645,7 +1657,7 @@ theorem art46s2_stage2_late_full_cover_both_annex_art2_notices (constD assessD :
     simp [Int.le_trans (Int.le_trans h1 hLateLe) hLe, hCredA]
   have hDue : freeDaysRolled46 (ymd 2026 3 2) 15 = some (ymd 2026 3 18) := by decide +kernel
   have hRegCred : credibleDay46 (ymd 2026 3 2) = true := by decide
-  have hY : (RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd (ymd 2026 3 2)).1 = 2026 := by decide
+  have hY : (Core.dayToYmd (ymd 2026 3 2)).1 = 2026 := by decide
   have hNotLe : ¬ constD ≤ ymd 2026 3 18 := Int.not_le.mpr hLate
   have hNotLtA : ¬ assessD < constD := Int.not_lt.mpr hLe
   have hNotLtR1 : ¬ constD < ymd 2026 3 2 := Int.not_lt.mpr (Int.le_trans h2 hLateLe)

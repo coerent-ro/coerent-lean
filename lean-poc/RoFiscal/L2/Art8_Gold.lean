@@ -5,13 +5,102 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T01
-import RoFiscal.L2.CitResidual_Gold
+
+namespace RoFiscal.L2.CitResidual_Gold
+
+open RoFiscal.Core
+
+/-- A civil Gregorian date `(year, month, day)`. -/
+structure CDate where
+  y : Nat
+  m : Nat
+  d : Nat
+deriving DecidableEq, Repr
+
+namespace CDate
+
+/-- True iff `(y, m, d)` is a valid Gregorian calendar date. -/
+def valid (c : CDate) : Bool := validDate (c.y : Int) c.m c.d
+
+/-- Canonical day number since `1970-01-01`. -/
+def day (c : CDate) : Day := ymd (c.y : Int) c.m c.d
+
+/-- `(year, month)` shifted forward by `k` calendar months. -/
+def shiftMonth (y m k : Nat) : Nat × Nat :=
+  let idx := y * 12 + (m - 1) + k
+  (idx / 12, idx % 12 + 1)
+
+/-- Same day-of-month `k` months later, or `none` if that month lacks day `c.d`. -/
+def addMonths (c : CDate) (k : Nat) : Option CDate :=
+  let ym := shiftMonth c.y c.m k
+  if c.d ≤ daysInMonth (ym.1 : Int) ym.2 then some ⟨ym.1, ym.2, c.d⟩ else none
+
+/-- Tight civil-law anniversary bracket `(lower, upper)` `k` months after a valid date `c`:
+    when the target month has day `c.d`, `lower = upper = exact`; otherwise (e.g. `31 Aug + 6m`)
+    `lower` is the last day of the target month (`28 Feb`) and `upper` is the 1st of the next
+    month (`1 Mar`), bounding any month-end ambiguity strictly to the 1-day seam. -/
+def addMonthsBounds (c : CDate) (k : Nat) : CDate × CDate :=
+  let ym := shiftMonth c.y c.m k
+  let dim := daysInMonth (ym.1 : Int) ym.2
+  if c.d ≤ dim then
+    let exact : CDate := ⟨ym.1, ym.2, c.d⟩
+    (exact, exact)
+  else
+    let nextYm := shiftMonth ym.1 ym.2 1
+    (⟨ym.1, ym.2, dim⟩, ⟨nextYm.1, nextYm.2, 1⟩)
+
+/-- Same month & day `k` years later, or `none` for 29 Feb into a non-leap year. -/
+def addYearsExactOpt (c : CDate) (k : Nat) : Option CDate :=
+  if c.d ≤ daysInMonth ((c.y + k : Nat) : Int) c.m then some ⟨c.y + k, c.m, c.d⟩ else none
+
+/-- Tight civil-law anniversary bracket `(lower, upper)` `k` years after a valid date `c`:
+    for `29 Feb` into a non-leap year, `lower = 28 Feb` and `upper = 1 Mar`. -/
+def addYearsBounds (c : CDate) (k : Nat) : CDate × CDate :=
+  let ty := c.y + k
+  let dim := daysInMonth (ty : Int) c.m
+  if c.d ≤ dim then
+    let exact : CDate := ⟨ty, c.m, c.d⟩
+    (exact, exact)
+  else
+    let nextYm := shiftMonth ty c.m 1
+    (⟨ty, c.m, dim⟩, ⟨nextYm.1, nextYm.2, 1⟩)
+
+/-- Day `dd` of the month `k` months after `(y, m)`. -/
+def dayOfMonthAfter (y m k dd : Nat) : CDate :=
+  let ym := shiftMonth y m k
+  ⟨ym.1, ym.2, dd⟩
+
+end CDate
+
+/-- Inclusive civil-date span `[first, last]` for `Art. 8(3),(8)` construction/assembly sites. -/
+structure DateSpan where
+  first : CDate
+  last : CDate
+deriving DecidableEq, Repr
+
+def DateSpan.ok (s : DateSpan) : Bool :=
+  s.first.valid && s.last.valid && decide (s.first.day ≤ s.last.day)
+
+def DateSpan.days (s : DateSpan) : Int :=
+  s.last.day - s.first.day + 1
+
+/-- Elapsed inclusive days of span `s` on or before `evalDate` (`0` if `s` starts after `evalDate`). -/
+def DateSpan.elapsedDaysAsOf (s : DateSpan) (evalDate : CDate) : Int :=
+  if evalDate.day < s.first.day then 0
+  else (if s.last.day ≤ evalDate.day then s.last.day else evalDate.day) - s.first.day + 1
+
+/-- Clip inclusive span `s` to its elapsed prefix on or before `evalDate`, returning `none` if wholly future. -/
+def DateSpan.clipAsOf (s : DateSpan) (evalDate : CDate) : Option (Day × Day) :=
+  if evalDate.day < s.first.day then none
+  else some (s.first.day, if s.last.day ≤ evalDate.day then s.last.day else evalDate.day)
+
+end RoFiscal.L2.CitResidual_Gold
 
 namespace RoFiscal.L2.Art8_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.CitResidual_Gold
+open RoFiscal.L2.CitResidual_Gold (CDate DateSpan)
 
 /-!
 ## 1. Legislative Freshness Pinning (Fiscal Code Art. 8(1)-(9), 10 Dec 2026 Snapshot)
@@ -85,10 +174,13 @@ inductive Art8FairSaleCheck where
   | invalidDate
 deriving DecidableEq, Repr
 
+/-- Effective date of `Legea 213/2026` Art. I (`Art. II`: 1 January of the year following entry into force). -/
+def legea213EffDate : CDate := ⟨2027, 1, 1⟩
+
 /-- Evaluate Art. 8(4) lit. d): goods belonging to the nonresident displayed at a non-permanent or
     occasional fair or exhibition sold no later than 1 month after the fair ended
     (`saleDate <= fairEnd + 1 month`), bounding month-end ambiguity when the target month lacks the
-    corresponding day (matching `CitResidual_Gold`). -/
+    corresponding day. -/
 def checkFairSaleOneMonth (fairEndOpt fairSaleOpt : Option CDate) : Art8FairSaleCheck :=
   match fairEndOpt, fairSaleOpt with
   | some fairEnd, some fairSale =>
@@ -406,20 +498,61 @@ structure Art8ConstructionResult where
   targetMonthLacksStartDay : Option Bool
 deriving DecidableEq, Repr
 
+/-- Shared Art. 8(3) six-month boundary classification for a valid start date `start` and effective end day `effEnd`.
+    Compares against the CPC Art. 181(1) pct. 3 clamped anniversary (`addMonthsBounds 6 |>.1`):
+    - `effEnd < clamped`: strictly below 6 months (`belowSixMonths`);
+    - `effEnd = clamped`: disputed boundary (`atExactAnniversary` or `atMissingTargetDayMonthEnd`);
+    - `clamped < effEnd`: strictly exceeds 6 months (`exceedsSixMonths`, including clamped + 1 such as
+      2026-03-01 for 2025-08-31, 2028-03-01 for 2027-08-31, and 2026-10-01 for 2026-03-31). -/
+inductive Art8SixMonthBoundaryCmp where
+  | belowSixMonths
+  | atExactAnniversary
+  | atMissingTargetDayMonthEnd
+  | exceedsSixMonths
+deriving DecidableEq, Repr
+
+/-- Compute `(clampedAnniversary, targetMonthLacksStartDay)` for `Art. 8(3)` 6-month construction threshold. -/
+def art8SixMonthBoundaryInfo (start : CDate) : CDate × Bool :=
+  let bounds := start.addMonthsBounds 6
+  (bounds.1, decide (bounds.1 != bounds.2))
+
+/-- Shared construction-site 6-month comparison for `Art. 8(3)` construction/assembly sites. -/
+def compareArt8SixMonthBoundary (start : CDate) (effEnd : Day) : Art8SixMonthBoundaryCmp :=
+  let (clamped, lacksDay) := art8SixMonthBoundaryInfo start
+  if clamped.day < effEnd then .exceedsSixMonths
+  else if effEnd < clamped.day then .belowSixMonths
+  else if lacksDay then .atMissingTargetDayMonthEnd
+  else .atExactAnniversary
+
 /-- Compute the CPC Art. 181(1) pct. 3 six-month anniversary date (`anniv`) and whether the target month
-    lacked the corresponding day of `start`, delegating to the shared `CitResidual_Gold` helper. -/
+    lacked the corresponding day of `start`. -/
 def sixMonthAnniversaryInfo (start : CDate) : CDate × Bool :=
   art8SixMonthBoundaryInfo start
 
-private def art8SpanDuplicate (a b : DateSpan) : Bool :=
+/-- True iff two date spans have identical start and end days. -/
+def art8SpanDuplicate (a b : DateSpan) : Bool :=
   a.first.day == b.first.day && a.last.day == b.last.day
 
-private def art8SpanOverlaps (a b : DateSpan) : Bool :=
+/-- True iff two inclusive date spans share at least one calendar day. -/
+def art8SpanOverlaps (a b : DateSpan) : Bool :=
   a.first.day ≤ b.last.day && b.first.day ≤ a.last.day
 
-private def art8AnySpanPair (p : DateSpan → DateSpan → Bool) : List DateSpan → Bool
+/-- True iff any pair of spans in `xs` satisfies `p`. -/
+def art8AnySpanPair (p : DateSpan → DateSpan → Bool) : List DateSpan → Bool
   | [] => false
   | h :: t => t.any (p h) || art8AnySpanPair p t
+
+/-- True iff two inclusive day intervals share at least one calendar day. -/
+private def art8DayIntervalOverlaps (a b : Day × Day) : Bool :=
+  a.1 ≤ b.2 && b.1 ≤ a.2
+
+/-- True iff any pair of nonempty elapsed spans clipped to `evalDate` overlaps. -/
+def anyElapsedSpanOverlap (evalDate : CDate) (spans : List DateSpan) : Bool :=
+  let clipped : List (Day × Day) := spans.filterMap (fun s => s.clipAsOf evalDate)
+  let rec go : List (Day × Day) → Bool
+    | [] => false
+    | h :: t => t.any (art8DayIntervalOverlaps h) || go t
+  go clipped
 
 private def mkConstructionResult (tk : Art8TaxpayerKind) (st : Art8ConstructionStatus)
     (ex : Option Bool) (totOpt linkOpt : Option Nat) (bndOpt : Option CDate)
@@ -993,7 +1126,7 @@ theorem art8_2027_no_negotiation_never_infers_ro_exercise (f : Art8AgentFacts)
     | none => simp
     | some b => cases b <;> simp
 
-/-- Kernel-verified regressions for EVERY finding (Changes 1–7) across `Art8_Gold` and `CitResidual_Gold`. -/
+/-- Kernel-verified regressions for EVERY finding (Changes 1-7) in `Art8_Gold`. -/
 theorem art8_review_regressions_and_examples :
     let mkC (tk : Art8TaxpayerKind) (s e : CDate) (links : List DateSpan) (asOf : Option CDate := none) :=
       evalArt8ConstructionSitePe {
@@ -1001,14 +1134,11 @@ theorem art8_review_regressions_and_examples :
         startDateEvidence := .contractStartDate, mainStartDate := some s, mainEndDate := some e,
         linkedContracts := links, asOfDate := asOf
       }
-    -- Change 1: Start 2026-01-15, end Jul 14/15/16 -> BOTH Art8_Gold AND CitResidual_Gold agree!
-    -- Jul 15 is disputed on ALL public routes (incl. legacy evalConstructionPE & evalPeExists)!
+    -- Change 1: Start 2026-01-15, end Jul 14/15/16 -> Jul 15 is disputed boundary.
     (mkC .legalEntity ⟨2026, 1, 15⟩ ⟨2026, 7, 14⟩ []).peExists = some false ∧
     (mkC .legalEntity ⟨2026, 1, 15⟩ ⟨2026, 7, 15⟩ []).status = .disputedSixMonthAnniversaryBoundary ∧
     (mkC .legalEntity ⟨2026, 1, 15⟩ ⟨2026, 7, 15⟩ []).peExists = none ∧
     (mkC .legalEntity ⟨2026, 1, 15⟩ ⟨2026, 7, 16⟩ []).peExists = some true ∧
-    evalConstructionPE ⟨⟨⟨2026, 1, 15⟩, ⟨2026, 7, 15⟩⟩, [], false⟩ = .blocked (.disputed 80301) ∧
-    evalConstructionPEAsOf ⟨2026, 7, 15⟩ ⟨⟨⟨2026, 1, 15⟩, ⟨2026, 7, 14⟩⟩, [⟨⟨2026, 7, 15⟩, ⟨2026, 7, 15⟩⟩], false⟩ = .blocked (.disputed 80301) ∧
     -- Change 2: PreBase, Duplicate, Overlap, DoubleLink all caught!
     (mkC .legalEntity ⟨2026, 10, 1⟩ ⟨2026, 10, 15⟩ [⟨⟨2026, 1, 1⟩, ⟨2026, 8, 31⟩⟩] (some ⟨2026, 9, 1⟩)).status = .invalidLinkedBeforeMainContractStart ∧
     (mkC .legalEntity ⟨2026, 1, 1⟩ ⟨2026, 4, 15⟩ [⟨⟨2026, 1, 1⟩, ⟨2026, 4, 15⟩⟩]).status = .invalidDuplicateContractSpans ∧
@@ -1094,29 +1224,19 @@ theorem art8_review_regressions_and_examples :
       maintainsStockInRomania := some false,
       deliversFromStockInRomaniaOnBehalfOfNonresident := some false
     }).status = .noPeLimitedToArt8s4LitAF ∧
-    -- Final review F1: Missing-target-day anniversary +1 parity between Art8_Gold and CitResidual_Gold
+    -- Final review F1: Missing-target-day anniversary +1 boundaries
     -- (2025-08-31..2026-03-01, 2027-08-31..2028-03-01, 2026-03-31..2026-10-01, clipped as-of & linked)
     (mkC .legalEntity ⟨2025, 8, 31⟩ ⟨2026, 2, 27⟩ []).peExists = some false ∧
-    evalConstructionPE ⟨⟨⟨2025, 8, 31⟩, ⟨2026, 2, 27⟩⟩, [], false⟩ = .value false ∧
     (mkC .legalEntity ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ []).status = .disputedMissingTargetDayMonthEndBoundary ∧
-    evalConstructionPE ⟨⟨⟨2025, 8, 31⟩, ⟨2026, 2, 28⟩⟩, [], false⟩ = .blocked (.disputed 80301) ∧
     (mkC .legalEntity ⟨2025, 8, 31⟩ ⟨2026, 3, 1⟩ []).peExists = some true ∧
-    evalConstructionPE ⟨⟨⟨2025, 8, 31⟩, ⟨2026, 3, 1⟩⟩, [], false⟩ = .value true ∧
     (mkC .legalEntity ⟨2027, 8, 31⟩ ⟨2028, 3, 1⟩ []).peExists = some true ∧
-    evalConstructionPE ⟨⟨⟨2027, 8, 31⟩, ⟨2028, 3, 1⟩⟩, [], false⟩ = .value true ∧
     (mkC .legalEntity ⟨2026, 3, 31⟩ ⟨2026, 10, 1⟩ []).peExists = some true ∧
-    evalConstructionPE ⟨⟨⟨2026, 3, 31⟩, ⟨2026, 10, 1⟩⟩, [], false⟩ = .value true ∧
     (mkC .legalEntity ⟨2025, 8, 31⟩ ⟨2026, 6, 17⟩ [] (some ⟨2026, 3, 1⟩)).peExists = some true ∧
-    evalConstructionPEAsOf ⟨2026, 3, 1⟩ ⟨⟨⟨2025, 8, 31⟩, ⟨2026, 6, 17⟩⟩, [], false⟩ = .value true ∧
     (mkC .legalEntity ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ [⟨⟨2026, 3, 1⟩, ⟨2026, 3, 1⟩⟩]).peExists = some true ∧
-    evalConstructionPE ⟨⟨⟨2025, 8, 31⟩, ⟨2026, 2, 28⟩⟩, [⟨⟨2026, 3, 1⟩, ⟨2026, 3, 1⟩⟩], false⟩ = .value true ∧
     -- Final review F2: Future-only overlaps do NOT displace determinate as-of answers; elapsed & full overlaps still defer!
     (mkC .legalEntity ⟨2026, 1, 1⟩ ⟨2026, 7, 2⟩ [⟨⟨2026, 8, 1⟩, ⟨2026, 8, 10⟩⟩, ⟨⟨2026, 8, 4⟩, ⟨2026, 8, 11⟩⟩] (some ⟨2026, 7, 2⟩)).peExists = some true ∧
-    evalConstructionPEAsOf ⟨2026, 7, 2⟩ ⟨⟨⟨2026, 1, 1⟩, ⟨2026, 7, 2⟩⟩, [⟨⟨2026, 8, 1⟩, ⟨2026, 8, 10⟩⟩, ⟨⟨2026, 8, 4⟩, ⟨2026, 8, 11⟩⟩], false⟩ = .value true ∧
     (mkC .legalEntity ⟨2026, 7, 1⟩ ⟨2027, 3, 30⟩ [⟨⟨2026, 7, 10⟩, ⟨2026, 7, 15⟩⟩] (some ⟨2026, 5, 1⟩)).status = .noPeNotYetStartedAsOfDate ∧
-    evalConstructionPEAsOf ⟨2026, 5, 1⟩ ⟨⟨⟨2026, 7, 1⟩, ⟨2027, 3, 30⟩⟩, [⟨⟨2026, 7, 10⟩, ⟨2026, 7, 15⟩⟩], false⟩ = .value false ∧
     (mkC .legalEntity ⟨2026, 1, 1⟩ ⟨2026, 7, 2⟩ [⟨⟨2026, 7, 1⟩, ⟨2026, 7, 10⟩⟩] (some ⟨2026, 7, 2⟩)).status = .unresolvedOverlappingContractSpans ∧
-    evalConstructionPEAsOf ⟨2026, 7, 2⟩ ⟨⟨⟨2026, 1, 1⟩, ⟨2026, 7, 2⟩⟩, [⟨⟨2026, 7, 1⟩, ⟨2026, 7, 10⟩⟩], false⟩ = .blocked (.disputed 80301) ∧
     -- Final review scope note (Change 4): two fair-sale members in combinationMembers cannot silently reuse one date pair!
     (evalArt8PremisesAndReorgPe {
       taxpayerKind := .legalEntity, premisesKind := .office,
