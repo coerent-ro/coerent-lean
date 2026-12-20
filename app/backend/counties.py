@@ -13,9 +13,17 @@ DIRECTORY = Path(__file__).resolve().parents[2] / "data/processed/county_norms_2
 
 
 @lru_cache(maxsize=1)
+def _manifest() -> dict[str, Any]:
+    return json.loads((DIRECTORY / "index.json").read_text(encoding="utf-8"))
+
+
+def county_norms_year() -> int:
+    return int(_manifest()["year"])
+
+
+@lru_cache(maxsize=1)
 def county_directory() -> dict[str, dict]:
-    manifest = json.loads((DIRECTORY / "index.json").read_text(encoding="utf-8"))
-    schedules = manifest["schedules"]
+    schedules = {code: dict(info) for code, info in _manifest()["schedules"].items()}
     for code, info in schedules.items():
         info["ids"] = [code, *(f"{code}.page_{i}" for i in range(1, info["pages"] + 1))]
     return schedules

@@ -33,8 +33,8 @@
       "ro": "Revenire la normă declarată la termen prin D212"
     },
     "norm_activities": {
-      "en": "Activities in 2026",
-      "ro": "Activități în 2026"
+      "en": "Activities for the income year",
+      "ro": "Activități în anul de venit"
     },
     "norm_county": {
       "en": "County of activity",
@@ -61,16 +61,16 @@
       "ro": "Pagina din PDF-ul ANAF pentru județ în 2026"
     },
     "norm_schedule_checked": {
-      "en": "County row and adjustment factors checked against the 2026 schedule",
-      "ro": "Poziția din tabel și coeficienții verificați în normele pentru 2026"
+      "en": "County row and adjustment factors checked against the ANAF schedule",
+      "ro": "Poziția din tabel și coeficienții verificați în normele ANAF"
     },
     "published_norm_lei": {
       "en": "Published annual norm before adjustments (lei)",
       "ro": "Norma anuală publicată înainte de ajustări (lei)"
     },
     "norm_active_days": {
-      "en": "Active days in 2026",
-      "ro": "Zile de activitate în 2026"
+      "en": "Active days in the income year",
+      "ro": "Zile de activitate în anul de venit"
     },
     "norm_multiplier": {
       "en": "Combined adjustment multiplier",
@@ -10460,8 +10460,8 @@
         "ro": "Regimul marjei pentru bunuri second-hand (art. 312)"
       },
       "income_norm_art69": {
-        "en": "County income norms and income tax for 2026",
-        "ro": "Normele județene de venit și impozitul pentru 2026"
+        "en": "County income norms and income tax (Art. 69)",
+        "ro": "Normele județene de venit și impozitul pe venit (art. 69)"
       },
       "short_term_rooms_art85": {
         "en": "Short-term room rental (Art. 85)",
@@ -12703,8 +12703,8 @@
   },
   "questions": {
     "norm_prior_bnr_avg": {
-      "en": "What annual average EUR/RON rate did the BNR publish for 2025?",
-      "ro": "Care este cursul mediu anual EUR/RON publicat de BNR pentru 2025? Folosește media anuală."
+      "en": "What annual average EUR/RON rate did the BNR publish for the prior year?",
+      "ro": "Care este cursul mediu anual EUR/RON publicat de BNR pentru anul anterior? Folosește media anuală."
     },
     "norm_schedule_page": {
       "en": "Which page of the 2026 ANAF county PDF contains your activity?",
@@ -12715,16 +12715,16 @@
       "ro": "Care este suma anuală din tabel pentru activitatea și localitatea ta înainte de ajustări?"
     },
     "norm_active_days": {
-      "en": "For how many calendar days did you carry out this activity in 2026?",
-      "ro": "Câte zile calendaristice ai desfășurat această activitate în 2026?"
+      "en": "For how many calendar days did you carry out this activity in the income year?",
+      "ro": "Câte zile calendaristice ai desfășurat această activitate în anul de venit?"
     },
     "norm_activities": {
-      "en": "Which activities do you carry out, and where? Use one row per activity in the 2026 ANAF county schedule.",
-      "ro": "Ce activități desfășori și unde? Completează câte un rând pentru fiecare activitate din tabelul județean ANAF pentru 2026."
+      "en": "Which activities do you carry out, and where? Use one row per activity in the ANAF county schedule.",
+      "ro": "Ce activități desfășori și unde? Completează câte un rând pentru fiecare activitate din tabelul județean ANAF."
     },
     "norm_schedule_checked": {
-      "en": "Did you check the activity, locality, published amount and local adjustments in the 2026 ANAF schedule?",
-      "ro": "Ai verificat activitatea, localitatea, suma publicată și ajustările locale în tabelul ANAF pentru 2026?"
+      "en": "Did you check the activity, locality, published amount and local adjustments in the ANAF schedule?",
+      "ro": "Ai verificat activitatea, localitatea, suma publicată și ajustările locale în tabelul ANAF?"
     },
     "norm_multiplier": {
       "en": "What is the final multiplier for this activity? Enter 1 for no adjustment or 0.8 for a 20% reduction.",
