@@ -7,7 +7,7 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T06
 import RoFiscal.L3.CPFBridge
-import RoFiscal.L2.Payroll_Gold
+import RoFiscal.Parameters.Payroll
 
 namespace RoFiscal.L2.Art135_150_Cas_Gold
 
@@ -217,6 +217,23 @@ deriving DecidableEq, Repr
 def isBeforeWageCoverage (year : Nat) : Bool :=
   decide (ymd year 1 1 < RoFiscal.Parameters.Payroll.minimumGrossWage.earliest.first)
 
+/-- Blocker for a year whose 1 January lies before the first stored national minimum wage. -/
+def beforeWageCoverage : Blocker :=
+  .beforeCoverage RoFiscal.Parameters.Payroll.minimumGrossWage.earliest.first
+
+/-- Annual 1 January national gross minimum wage in bani (`Art. 135^1(3)`), read from the dated
+    wage schedule. Returns `none` before the schedule starts. -/
+def jan1MinWageBani (year : Nat) : Option Nat :=
+  match RoFiscal.Parameters.Payroll.minimumGrossWage.on (ymd year 1 1) with
+  | .inForce wage _ => some wage
+  | _ => none
+
+/-- On 1 January of both 2025 and 2026 the wage in force is the `4,050 lei` (`405,000 bani`) of
+    `HG nr. 1506/2024`. -/
+theorem jan1MinWageBani_eq (year : Nat) (hyear : year = 2025 ∨ year = 2026) :
+    jan1MinWageBani year = some 405000 := by
+  rcases hyear with rfl | rfl <;> decide +kernel
+
 /-- A tax year whose 1 January lies before the first stored CAS rate of `Art. 138 lit. a)` has no stored
     rate: the answer is `beforeCoverage` with that rate's first day. -/
 def evalCasYearCovered (year : Nat) : Verdict Unit :=
@@ -289,7 +306,7 @@ def evalArt135TitleVScopeAndMinWage (f : Art135ScopeFacts) : Verdict Art135Scope
   if f.contributionKind == .nonTitleVContributionOrTax then
     .value (mk .outsideTitleVScope)
   else if isBeforeWageCoverage f.taxYear then
-    .blocked RoFiscal.L2.Payroll_Gold.beforeWageCoverage
+    .blocked beforeWageCoverage
   else
     .value <|
     match f.purpose with
@@ -331,7 +348,7 @@ def evalArt135TitleVScopeAndMinWage (f : Art135ScopeFacts) : Verdict Art135Scope
     | .annualJan1Art174CassIndependent
     | .annualJan1Art174_1CassOtherIncome =>
         -- Jan 1 HG minimum wage of the tax year, from the dated wage schedule (`4,050 lei` for 2025 & 2026).
-        match RoFiscal.L2.Payroll_Gold.jan1MinWageBani f.taxYear with
+        match jan1MinWageBani f.taxYear with
         | some mw =>
             if f.approvedByGovernmentDecisionHg == some false ||
                 f.suppliedJan1HgMinWageBani.any (· != mw) then
@@ -1351,7 +1368,7 @@ def evalArt148_150AnnualCasBaseAndExemptions (f : Art148_150Facts) : Verdict Art
     adjustedD212OptionDeadline := adjD
   }
   if isBeforeWageCoverage f.incomeYear then
-    .blocked RoFiscal.L2.Payroll_Gold.beforeWageCoverage
+    .blocked beforeWageCoverage
   else
     .value <|
   if f.isPensionerArt150_1 then
@@ -1392,7 +1409,7 @@ def evalArt148_150AnnualCasBaseAndExemptions (f : Art148_150Facts) : Verdict Art
           mk .voluntaryOptionIneligibleZeroOrExemptIncomeArt148_4 .no e150_2Out none (some 0)
         else
           let mwOpt : Option Nat :=
-            match RoFiscal.L2.Payroll_Gold.jan1MinWageBani f.incomeYear with
+            match jan1MinWageBani f.incomeYear with
             | some w => some w
             | none => f.suppliedJan1HgMinWageBani
           match mwOpt with
@@ -1500,10 +1517,10 @@ theorem art135_1_3_jan1_2025_2026_ignores_midyear (c : Art135ContributionKind)
       ⟨c, .annualJan1Art148CasThresholds, y, none, none, wages, none, sup, .notApplicableDomestic, none⟩).map
         (·.selectedMinWageBani)
       = .value (if sup.any (· != 405000) then none else some 405000) := by
-  have hjan := RoFiscal.L2.Payroll_Gold.jan1MinWageBani_eq y hy
+  have hjan := jan1MinWageBani_eq y hy
   have hcov : isBeforeWageCoverage y = false := by rcases hy with rfl | rfl <;> decide +kernel
   rcases hy with rfl | rfl <;> cases c <;>
-    simp_all [evalArt135TitleVScopeAndMinWage, RoFiscal.BatchA.Provenance.mw2025GrossLei, Core.Verdict.map] <;>
+    simp_all [evalArt135TitleVScopeAndMinWage, Core.Verdict.map] <;>
     split <;> rfl
 
 /-- Universal Art. 137(2) invariant: Art. 60 PIT exemption NEVER waives CAS on salary income once

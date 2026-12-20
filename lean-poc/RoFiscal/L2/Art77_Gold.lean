@@ -3,18 +3,15 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.List
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
-import RoFiscal.L2.Payroll_Gold
-import RoFiscal.L2.PitSscResidual_Gold
 
 namespace RoFiscal.L2.Art77_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.Payroll_Gold
-open RoFiscal.L2.PitSscResidual_Gold
 
 /-!
 ## 1. Provenance Citations (23 Active Title IV `T05` Statutory Nodes)
@@ -76,6 +73,10 @@ basic personal deductions (`deducerea personală de bază`), and `HG nr. 1/2016 
 was last amended in 2018 before `Art. 77(10)` existed. Accordingly, whenever a turning-26 or
 turning-18 birthday month is dispositive, Lean explicitly surfaces `.blocked (.disputed scopeIdArt77_10BirthdayMonth)`.
 -/
+
+def scopeIdArt77FractionalGrossGap : Nat := 77040001
+def scopeIdDuplicateChildId : Nat := 77100200
+def scopeIdDuplicateDependantId : Nat := 77050100
 
 private def scopeIdArt77InvalidMonth : Nat := 77000012
 private def scopeIdArt77InvalidMinWage : Nat := 77030001
@@ -1008,6 +1009,85 @@ private def evalYouthSupplementary
         .blocked (.disputed scopeIdArt77_10BirthdayMonth)
       else
         .value (false, 0, 0)
+
+/-- Explicit 41-row statutory percentage table from `Art. 77(4)` in basis points (`0..4+` dependants). -/
+def art77TableRowsBps : List (Nat × Nat × Nat × Nat × Nat) := [
+  (2000, 2500, 3000, 3500, 4500), -- Row  0: <= MW
+  (1950, 2450, 2950, 3450, 4450), -- Row  1: MW +    1 .. MW +   50
+  (1900, 2400, 2900, 3400, 4400), -- Row  2: MW +   51 .. MW +  100
+  (1850, 2350, 2850, 3350, 4350), -- Row  3: MW +  101 .. MW +  150
+  (1800, 2300, 2800, 3300, 4300), -- Row  4: MW +  151 .. MW +  200
+  (1750, 2250, 2750, 3250, 4250), -- Row  5: MW +  201 .. MW +  250
+  (1700, 2200, 2700, 3200, 4200), -- Row  6: MW +  251 .. MW +  300
+  (1650, 2150, 2650, 3150, 4150), -- Row  7: MW +  301 .. MW +  350
+  (1600, 2100, 2600, 3100, 4100), -- Row  8: MW +  351 .. MW +  400
+  (1550, 2050, 2550, 3050, 4050), -- Row  9: MW +  401 .. MW +  450
+  (1500, 2000, 2500, 3000, 4000), -- Row 10: MW +  451 .. MW +  500
+  (1450, 1950, 2450, 2950, 3950), -- Row 11: MW +  501 .. MW +  550
+  (1400, 1900, 2400, 2900, 3900), -- Row 12: MW +  551 .. MW +  600
+  (1350, 1850, 2350, 2850, 3850), -- Row 13: MW +  601 .. MW +  650
+  (1300, 1800, 2300, 2800, 3800), -- Row 14: MW +  651 .. MW +  700
+  (1250, 1750, 2250, 2750, 3750), -- Row 15: MW +  701 .. MW +  750
+  (1200, 1700, 2200, 2700, 3700), -- Row 16: MW +  751 .. MW +  800
+  (1150, 1650, 2150, 2650, 3650), -- Row 17: MW +  801 .. MW +  850
+  (1100, 1600, 2100, 2600, 3600), -- Row 18: MW +  851 .. MW +  900
+  (1050, 1550, 2050, 2550, 3550), -- Row 19: MW +  901 .. MW +  950
+  (1000, 1500, 2000, 2500, 3500), -- Row 20: MW +  951 .. MW + 1000
+  ( 950, 1450, 1950, 2450, 3450), -- Row 21: MW + 1001 .. MW + 1050
+  ( 900, 1400, 1900, 2400, 3400), -- Row 22: MW + 1051 .. MW + 1100
+  ( 850, 1350, 1850, 2350, 3350), -- Row 23: MW + 1101 .. MW + 1150
+  ( 800, 1300, 1800, 2300, 3300), -- Row 24: MW + 1151 .. MW + 1200
+  ( 750, 1250, 1750, 2250, 3250), -- Row 25: MW + 1201 .. MW + 1250
+  ( 700, 1200, 1700, 2200, 3200), -- Row 26: MW + 1251 .. MW + 1300
+  ( 650, 1150, 1650, 2150, 3150), -- Row 27: MW + 1301 .. MW + 1350
+  ( 600, 1100, 1600, 2100, 3100), -- Row 28: MW + 1351 .. MW + 1400
+  ( 550, 1050, 1550, 2050, 3050), -- Row 29: MW + 1401 .. MW + 1450
+  ( 500, 1000, 1500, 2000, 3000), -- Row 30: MW + 1451 .. MW + 1500
+  ( 450,  950, 1450, 1950, 2950), -- Row 31: MW + 1501 .. MW + 1550
+  ( 400,  900, 1400, 1900, 2900), -- Row 32: MW + 1551 .. MW + 1600
+  ( 350,  850, 1350, 1850, 2850), -- Row 33: MW + 1601 .. MW + 1650
+  ( 300,  800, 1300, 1800, 2800), -- Row 34: MW + 1651 .. MW + 1700
+  ( 250,  750, 1250, 1750, 2750), -- Row 35: MW + 1701 .. MW + 1750
+  ( 200,  700, 1200, 1700, 2700), -- Row 36: MW + 1751 .. MW + 1800
+  ( 150,  650, 1150, 1650, 2650), -- Row 37: MW + 1801 .. MW + 1850
+  ( 100,  600, 1100, 1600, 2600), -- Row 38: MW + 1851 .. MW + 1900
+  (  50,  550, 1050, 1550, 2550), -- Row 39: MW + 1901 .. MW + 1950
+  (   0,  500, 1000, 1500, 2500)  -- Row 40: MW + 1951 .. MW + 2000
+]
+
+def art77TableLookupBps (bracket dependants : Nat) : Nat :=
+  match art77TableRowsBps[bracket]? with
+  | none => 0
+  | some (c0, c1, c2, c3, c4) =>
+      match dependants with
+      | 0 => c0
+      | 1 => c1
+      | 2 => c2
+      | 3 => c3
+      | _ => c4
+
+def art77BasePctBps : Nat → Nat
+  | 0 => 2000
+  | 1 => 2500
+  | 2 => 3000
+  | 3 => 3500
+  | _ => 4500
+
+def art77FormulaBps (bracket dependants : Nat) : Nat :=
+  if bracket ≤ 40 then art77BasePctBps dependants - 50 * bracket else 0
+
+/-- Resolve `Art. 77(4)` bracket `0..40` (or `none` above `MW + 2,000 lei`).
+    Blocks on `.disputed scopeIdArt77FractionalGrossGap` if `grossExactBani` lies strictly in the unprinted
+    `(MW + 50k, MW + 50k + 1)` fractional-leu gap. -/
+def art77DeductionBracket (mwBani : Nat) (grossExactBani : Rat) : Verdict (Option Nat) :=
+  let excess : Rat := grossExactBani - (mwBani : Rat)
+  if excess ≤ 0 then .value (some 0)
+  else if excess > 200000 then .value none
+  else
+    let row : Nat := (excess / 5000).ceil.toNat
+    if excess < (((row - 1) * 5000 + 100 : Nat) : Rat) then
+      .blocked (.disputed scopeIdArt77FractionalGrossGap)
+    else .value (some row)
 
 /-!
 ## 5. Public Catalog Entrypoints
