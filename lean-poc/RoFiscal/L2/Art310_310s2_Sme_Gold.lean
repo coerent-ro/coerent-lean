@@ -139,24 +139,11 @@ theorem legacy_sme_ceiling_is_the_scheduled_ceiling (d : Day)
   simp [RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling, legacySmeCeiling300kBani, Verdict.map,
     h1, h3]
 
-private def isLeapYearInt (y : Int) : Bool :=
-  (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
-
-private def daysInMonthInt (y : Int) (m : Nat) : Nat :=
-  match m with
-  | 1 | 3 | 5 | 7 | 8 | 10 | 12 => 31
-  | 4 | 6 | 9 | 11 => 30
-  | 2 => if isLeapYearInt y then 29 else 28
-  | _ => 0
-
-private def validYMD (y : Int) (m d : Nat) : Bool :=
-  1 ≤ m && m ≤ 12 && 1 ≤ d && d ≤ daysInMonthInt y m
-
 private def nextMonthYM (y : Int) (m : Nat) : Int × Nat :=
   if m == 12 then (y + 1, 1) else (y, m + 1)
 
 private def lastDayOfMonth (y : Int) (m : Nat) : Day :=
-  ymd y m (daysInMonthInt y m)
+  ymd y m (daysInMonth y m)
 
 private def quarterOfMonth (m : Nat) : Nat :=
   if m ≤ 3 then 1 else if m ≤ 6 then 2 else if m ≤ 9 then 3 else 4
@@ -506,7 +493,7 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
             art317EffectiveDay := none
           }
   | .deregistrationToSmeArt310_7_and_9 priorBani curBani period reqY reqM reqD commYOpt commMOpt commDOpt art317Opt cohortOpt =>
-      if !validYMD reqY reqM reqD then
+      if !validDate reqY reqM reqD then
         .blocked (.conflict 310103 310103)
       else
         let reqDay := ymd reqY reqM reqD
@@ -588,7 +575,7 @@ def evalArt310LateRegistrationDeregistrationAndReentry (sc : Art310LifecycleScen
                               art317EffectiveDay := none
                             }
                         | some cy, some cm, some cd =>
-                            if !validYMD cy cm cd then .blocked (.conflict 310103 310103)
+                            if !validDate cy cm cd then .blocked (.conflict 310103 310103)
                             else
                               let commDay := ymd cy cm cd
                               if commDay < reqDay then .blocked (.conflict 310103 310103)
@@ -1103,7 +1090,7 @@ def evalArt310_1OutboundEuSmeScheme (sc : Art310_1Scenario) : Verdict Art310_1Ou
                 removesExSuffixImmediately := false
               }
   | .updateCessationBreachAndDeactivationArt310_1_8_16_17 trig ey em ed contOtherMs qToBreachOpt =>
-      if !validYMD ey em ed then .blocked (.conflict 310114 310114)
+      if !validDate ey em ed then .blocked (.conflict 310114 310114)
       else
         let evDay := ymd ey em ed
         if evDay < og22EffectiveDay then .blocked (beforeOg22Blocker evDay)
@@ -1229,7 +1216,7 @@ private def art310_2CessationDateCheck (cessationEvent : Art310_2CessationEvent)
         .blocked (.conflict 310207 310207)
       else .value (some (if euDay ≤ roDay then euDay else roDay))
   | .voluntaryNoticeToEstablishmentMsArt310_2_3c ny nm nd =>
-      if !validYMD ny nm nd then .blocked (.conflict 310202 310202)
+      if !validDate ny nm nd then .blocked (.conflict 310202 310202)
       else
         let nday := ymd ny nm nd
         if nday < og22EffectiveDay then .blocked (beforeOg22Blocker nday) else .value (some nday)

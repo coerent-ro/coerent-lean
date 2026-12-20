@@ -109,16 +109,6 @@ private def atadArt31LossCapRate : Rat := 70 / 100
 private def atadCpf197StandardDailyRate : Rat := 2 / 10000
 private def atadCpf197PreferentialDailyRate : Rat := 15 / 100000
 
-private def isLeapYear (y : Int) : Bool :=
-  (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)
-
-private def daysInMonth (y : Int) (m : Nat) : Nat :=
-  match m with
-  | 1 | 3 | 5 | 7 | 8 | 10 | 12 => 31
-  | 4 | 6 | 9 | 11 => 30
-  | 2 => if isLeapYear y then 29 else 28
-  | _ => 0
-
 /-- Validated calendar date helper (`year`, `month`, `day`). -/
 structure AtadDate where
   year : Int
@@ -127,9 +117,7 @@ structure AtadDate where
 deriving DecidableEq, Repr
 
 private def AtadDate.valid (d : AtadDate) : Bool :=
-  d.year ≥ 1900 && d.year ≤ 2100 &&
-  d.month ≥ 1 && d.month ≤ 12 &&
-  d.day ≥ 1 && d.day ≤ daysInMonth d.year d.month
+  d.year ≥ 1900 && d.year ≤ 2100 && validDate d.year d.month d.day
 
 private def AtadDate.toDay (d : AtadDate) : Day :=
   ymd d.year d.month d.day

@@ -91,19 +91,6 @@ theorem art280_291_source_pins_verified :
 
 /-! ## 2. Shared Calendar, CPF Arts. 75 & 155(2) Deadline & Exact Arithmetic Helpers -/
 
-private def isLeapYearInt (y : Int) : Bool :=
-  (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
-
-private def daysInMonthInt (y : Int) (m : Nat) : Nat :=
-  match m with
-  | 1 | 3 | 5 | 7 | 8 | 10 | 12 => 31
-  | 4 | 6 | 9 | 11 => 30
-  | 2 => if isLeapYearInt y then 29 else 28
-  | _ => 0
-
-private def validYMD (y : Int) (m d : Nat) : Bool :=
-  1 ≤ m && m ≤ 12 && 1 ≤ d && d ≤ daysInMonthInt y m
-
 private def nextMonthYM (y : Int) (m : Nat) : Int × Nat :=
   if m == 12 then (y + 1, 1) else (y, m + 1)
 
@@ -119,11 +106,11 @@ private def firstDayOfNextQuarter (y : Int) (m : Nat) : Day :=
   firstDayOfNextMonth y qm
 
 private def lastDayOfMonth (y : Int) (m : Nat) : Day :=
-  ymd y m (daysInMonthInt y m)
+  ymd y m (daysInMonth y m)
 
 private def addOneYearClamped (y : Int) (m d : Nat) : Day :=
   let ny := y + 1
-  let maxD := daysInMonthInt ny m
+  let maxD := daysInMonth ny m
   ymd ny m (min d maxD)
 
 /-- Maps a 25 December statutory date within 2025–2032 to 21 December per `CPF Art. 155(2)`. -/
@@ -354,7 +341,7 @@ private def resolveArt281Event (kind : Art281SupplyKind) (earlyInvoiceDay : Opti
               if acc < rep then .blocked (.conflict 281103 281103)
               else .value (some acc, none, false, false, true, none)
   | .continuousSuppliesArt281_8 sy sm sd payOpt invOpt =>
-      if !validYMD sy sm sd then .blocked (.conflict 281104 281104)
+      if !validDate sy sm sd then .blocked (.conflict 281104 281104)
       else
         let startDay := ymd sy sm sd
         let capDay := addOneYearClamped sy sm sd
@@ -401,7 +388,7 @@ private def resolveArt281Event (kind : Art281SupplyKind) (earlyInvoiceDay : Opti
       | some false => .value (none, none, false, false, false, none)
       | some true => .value (some comp, none, false, false, true, none)
   | .intraCommunityAcquisitionArt284_1_2 ey em ed invOpt =>
-      if !validYMD ey em ed then .blocked (.conflict 284101 284101)
+      if !validDate ey em ed then .blocked (.conflict 284101 284101)
       else
         let ev := ymd ey em ed
         let (ny, nm) := nextMonthYM ey em
@@ -857,7 +844,7 @@ private def firstDayOfFollowingPeriod (y : Int) (m : Nat) (period : Art280Fiscal
 def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verdict Art282Outcome :=
   match sc with
   | .eligibilityAndExitArt282_3_to_5 ey em ed kind estRo reg316 grouped priorBani curValidCodeBani period firstYrOpt crossYOpt crossMOpt noticeDayOpt electBy20Opt atRegOpt =>
-      if !validYMD ey em ed then .blocked (.conflict 282103 282103)
+      if !validDate ey em ed then .blocked (.conflict 282103 282103)
       else if ymd ey em ed < RoFiscal.Parameters.Vat.cashAccountingVatCeiling.earliest.first then
         .blocked (.beforeCoverage RoFiscal.Parameters.Vat.cashAccountingVatCeiling.earliest.first)
       else if period == .specialReturnD301Art324_1 then .blocked (.conflict 282103 282103)
@@ -1159,7 +1146,7 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
         }
   | .adjustmentEventArt282_9_10 evKind ey em ed isTotalOpt usesCash origRegDay origPct origFxOpt deferredBani redBani =>
       -- `Art. 282(9)`: the tax of an adjustment is chargeable on the day of the event.
-      if !validYMD ey em ed then .blocked (.conflict 282107 282107)
+      if !validDate ey em ed then .blocked (.conflict 282107 282107)
       else if ymd ey em ed < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
       else if deferredBani < 0 || redBani < 0 then
         .blocked (.conflict 282107 282107)
@@ -1651,7 +1638,7 @@ def evalArt286_289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict 
                         requiresFixedAssetNormsProcedure := false
                       }
   | .baseAdjustmentArt287 evKind ay am ad ryOpt rmOpt rdOpt pre2019UnclosedOpt affOpt claimBani commOpt judOpt priorAdjBani subCollBani abandJudOpt bankOrPlanOpt collIncVatOpt origVatPctOpt =>
-      if !validYMD ay am ad then .blocked (.conflict 287101 287101)
+      if !validDate ay am ad then .blocked (.conflict 287101 287101)
       else if ymd ay am ad < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
       else if priorAdjBani < 0 || subCollBani < 0 then
         .blocked (.conflict 287101 287101)
@@ -1688,7 +1675,7 @@ def evalArt286_289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict 
               | some true =>
                   match ryOpt, rmOpt, rdOpt with
                   | some ry, some rm, some rd =>
-                      if !validYMD ry rm rd then .blocked (.conflict 287101 287101)
+                      if !validDate ry rm rd then .blocked (.conflict 287101 287101)
                       else
                         let jDay := ymd ry rm rd
                         let opened := decide (jDay ≤ adjDay)
@@ -1718,7 +1705,7 @@ def evalArt286_289TaxableBaseAndAdjustments (sc : Art286_289Scenario) : Verdict 
             if claimBani == 0 then .blocked (.conflict 287101 287101)
             else match ryOpt, rmOpt, rdOpt with
             | some ry, some rm, some rd =>
-                if !validYMD ry rm rd then .blocked (.conflict 287101 287101)
+                if !validDate ry rm rd then .blocked (.conflict 287101 287101)
                 else
                   -- CPC Art. 181(1)(3): 12 months from Feb 29 ends on Feb 28 of next year;
                   -- CPF Art. 75 / CPC Art. 181(2): if end date is non-working, rolls to next working day!
@@ -2124,7 +2111,7 @@ private def earlierRateClassArt291 (year : Int) (month : Nat) : Art291ItemCatego
     - from `2025-08-01` (`Legea nr. 141/2025` art. II pct. 42) the reduced rate of alin. (2) for a listed
       item and the standard rate otherwise. -/
 private def resolveRateOnYMD (y : Int) (m d : Nat) (cat : Art291ItemCategory) : Verdict (Day × Nat) :=
-  if !validYMD y m d then .blocked (.conflict 291101 291101)
+  if !validDate y m d then .blocked (.conflict 291101 291101)
   else
     let day := ymd y m d
     if day < RoFiscal.Parameters.Vat.standardVatRate.earliest.first then
@@ -2178,7 +2165,7 @@ def evalArt291VatRateAndRegularization
     (itemCategory : Art291ItemCategory)
     (amountRon : Rat)
     (amountIncludesVatHg36 : Bool) : Verdict Art291Outcome :=
-  if (art291RouteDays route).any (fun (y, m, d) => validYMD y m d && ymd y m d < firstCoveredDay) then
+  if (art291RouteDays route).any (fun (y, m, d) => validDate y m d && ymd y m d < firstCoveredDay) then
     .blocked (.beforeCoverage firstCoveredDay)
   else if amountRon < 0 then .blocked (.conflict 291103 291103)
   else match route with
