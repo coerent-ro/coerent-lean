@@ -130,10 +130,10 @@ def evalArt315s1EligibilityAndDualActivity (f : Art315s1EligibilityFacts) :
     Verdict Art315s1EligibilityResult :=
   if !f.evalDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
+  else if f.evalDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if match f.notificationDate with | some nd => !nd.valid | none => false then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if f.evalDate.y < 2017 then
-    .blocked (.missing [.historicalText 31501 2])
   else
     -- Reject contradictory fact combinations before certifying any eligibility result.
     let conflictOtherTurnover : Bool :=
@@ -346,8 +346,8 @@ def evalArt315s1CompensationInvoiceAndBuyer (f : Art315s1TransactionFacts) :
     Verdict Art315s1TransactionResult :=
   if !f.supplyDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if f.supplyDate.y < 2017 then
-    .blocked (.missing [.historicalText 31501 2])
+  else if f.supplyDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if f.priceIncludesNonDeductibleInputVat then
     .value (emptyTransactionResult .invalidBaseIncludesNonDeductibleInputVat)
   else
@@ -623,8 +623,8 @@ private def emptyCrossBorderResult (st : Art315s1CrossBorderStatus) : Art315s1Cr
 
 def evalArt315s1IcaThresholdOptionAndCrossBorder (f : Art315s1CrossBorderFacts) :
     Verdict Art315s1CrossBorderResult :=
-  if f.evalYear < 2017 then
-    .blocked (.missing [.historicalText 31501 2])
+  if f.evalYear < (firstCoveredYear : Int) then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     let priorBreach : Option Bool := f.priorYearIcaBani.map (fun v => decide (farmerIcaThresholdRoBani < v))
     let currentBreach : Option Bool := f.currentYearIcaBani.map (fun v => decide (farmerIcaThresholdRoBani < v))
@@ -938,26 +938,25 @@ private def optDateValid : Option CivilDate → Bool
   | none => true
   | some d => d.valid
 
-private def optDatePre2017 : Option CivilDate → Bool
+private def optDateBeforeCoverage : Option CivilDate → Bool
   | none => false
-  | some d => decide (d.y < 2017)
+  | some d => d.valid && decide (d.day < vatRateMinValidDay)
 
 def evalArt315s1ExitReentryAndDeregistration (f : Art315s1TransitionFacts) :
     Verdict Art315s1TransitionResult :=
-  if !(optDateValid f.art316EffectiveOrDeemedDate &&
+  if optDateBeforeCoverage f.art316EffectiveOrDeemedDate ||
+     optDateBeforeCoverage f.voluntaryExitNotificationDate ||
+     optDateBeforeCoverage f.rejoinCheckDate ||
+     optDateBeforeCoverage f.deregistrationRequestDate ||
+     optDateBeforeCoverage f.cancellationDecisionCommunicationDate then
+    .blocked (.beforeCoverage vatRateMinValidDay)
+  else if !(optDateValid f.art316EffectiveOrDeemedDate &&
        optDateValid f.voluntaryExitNotificationDate &&
        optDateValid f.priorOptNormalArt316RegistrationDate &&
        optDateValid f.rejoinCheckDate &&
        optDateValid f.deregistrationRequestDate &&
        optDateValid f.cancellationDecisionCommunicationDate) then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if optDatePre2017 f.art316EffectiveOrDeemedDate ||
-          optDatePre2017 f.voluntaryExitNotificationDate ||
-          optDatePre2017 f.priorOptNormalArt316RegistrationDate ||
-          optDatePre2017 f.rejoinCheckDate ||
-          optDatePre2017 f.deregistrationRequestDate ||
-          optDatePre2017 f.cancellationDecisionCommunicationDate then
-    .blocked (.missing [.historicalText 31501 2])
   else
     match f.transitionKind with
     | .art316RegistrationFromDualActivityArt315_1_14 =>
@@ -1107,12 +1106,12 @@ def evalArt315s1ExitReentryAndDeregistration (f : Art315s1TransitionFacts) :
 -/
 
 /-- **Open Question Dual-Reading Theorem (`Art. 315^1(9)`, `Directive 2006/112 Art. 3(2)`, `HG pct. 87^1(7)-(8)`)**:
-    For any valid year `≥ 2017` and any asymmetric single-year threshold breach (one year `> 34,000 lei`, the other
+    For any covered year `≥ 2025` and any asymmetric single-year threshold breach (one year `> 34,000 lei`, the other
     `≤ 34,000 lei`) with no voluntary option, `evalArt315s1IcaThresholdOptionAndCrossBorder` preserves the open
     statutory conflict: it withholds unconditional `icaTaxableInRomania = none` and surfaces BOTH competing readings
     (`readingLiteralDisjunctiveArt315_1_9Taxable = some false` vs `readingDirectiveAndHg87_1Taxable = some true`). -/
 theorem art315s1_9_open_question_asymmetric_totals_expose_both_readings
-    (y : Int) (hy : 2017 ≤ y) (priorVal currVal : Nat)
+    (y : Int) (hy : 2025 ≤ y) (priorVal currVal : Nat)
     (hAsym : (farmerIcaThresholdRoBani < priorVal ∧ currVal ≤ farmerIcaThresholdRoBani) ∨
              (priorVal ≤ farmerIcaThresholdRoBani ∧ farmerIcaThresholdRoBani < currVal)) :
     ∃ r, evalArt315s1IcaThresholdOptionAndCrossBorder
@@ -1127,7 +1126,7 @@ theorem art315s1_9_open_question_asymmetric_totals_expose_both_readings
       r.icaTaxableInRomania = none ∧
       r.readingLiteralDisjunctiveArt315_1_9Taxable = some false ∧
       r.readingDirectiveAndHg87_1Taxable = some true := by
-  have hyNotLt : ¬ (y < 2017) := by omega
+  have hyNotLt : ¬ (y < (firstCoveredYear : Int)) := by simp [firstCoveredYear]; omega
   rcases hAsym with ⟨hP, hC⟩ | ⟨hP, hC⟩
   · have hCNot : ¬ (farmerIcaThresholdRoBani < currVal) := by omega
     unfold evalArt315s1IcaThresholdOptionAndCrossBorder
@@ -1164,7 +1163,8 @@ theorem art315s1_4c_agri_turnover_excluded_from_art310
     simp [this]
   unfold evalArt315s1EligibilityAndDualActivity
   simp [CivilDate.valid, hVal, FarmerLegalForm.isEligibleArt315_1, art310Ceiling395kEffectiveDay,
-        CivilDate.day, ymd, hNotGt, hNe, farmerFlatRatePct]
+        CivilDate.day, ymd, hNotGt, hNe, farmerFlatRatePct, vatRateMinValidDay,
+        RoFiscal.Parameters.Vat.standardVatRate]
 
 /-- **Universal `HG pct. 87^1(15)` Supply-Day Buyer-Recovery Gate Invariant**:
     Whenever a farmer is NOT enrolled in the public ANAF Register of Farmers on the supply date,
@@ -1189,17 +1189,18 @@ theorem art315s1_17_18_requires_register_enrolment_on_supply_day
   have hVal : validDate 2026 6 10 = true := by decide
   unfold evalArt315s1CompensationInvoiceAndBuyer buyerQualifiesForCompensation315_1_3
     evalBuyerSeparateRecordsArt315_1_6
+  have hCov : ¬ (({ y := 2026, m := 6, d := 10 } : CivilDate).day < vatRateMinValidDay) := by decide +kernel
   cases invListed with
-  | none => simp [CivilDate.valid, hVal, farmerFlatRatePct]
-  | some b => cases b <;> simp [CivilDate.valid, hVal, farmerFlatRatePct]
+  | none => simp [CivilDate.valid, hVal, hCov, farmerFlatRatePct]
+  | some b => cases b <;> simp [CivilDate.valid, hVal, hCov, farmerFlatRatePct]
 
 /-- **Universal `Art. 315^1(15)` Re-Entry Consistency with `VATSpecial_Gold.evalFarmerMayRejoin`**:
-    On standalone 2-year re-entry checks for any valid post-2017 registration date and `rc ≥ regD`,
+    On standalone 2-year re-entry checks on any covered check day `rc ≥ regD`,
     `evalArt315s1ExitReentryAndDeregistration` matches `VATSpecial_Gold.evalFarmerMayRejoin` exactly
     (including blocking with `termFrom29February` on the 29-Feb leap-day seam). -/
 theorem art315s1_15_rejoin_consistent_with_vatspecial
     (regD rc : CivilDate) (hRegV : regD.valid = true) (hRcV : rc.valid = true)
-    (hRegY : 2017 ≤ regD.y) (hRcY : 2017 ≤ rc.y) (hOrd : regD.day ≤ rc.day) :
+    (hRc : ¬ rc.day < vatRateMinValidDay) (hOrd : regD.day ≤ rc.day) :
     evalArt315s1ExitReentryAndDeregistration
       { transitionKind := .voluntaryExitToNormalRegimeArt315_1_15
         priorOptNormalArt316RegistrationDate := some regD
@@ -1207,11 +1208,9 @@ theorem art315s1_15_rejoin_consistent_with_vatspecial
     Core.Verdict.bind (evalFarmerMayRejoin regD rc) (fun mayRejoin =>
       .value ⟨.reentryLockInCheckOnlyEvaluated, none, none, none, none, some regD.day,
               none, none, some mayRejoin, none, none, none, none⟩) := by
-  have hRegNotPre : ¬ (regD.y < 2017) := by omega
-  have hRcNotPre : ¬ (rc.y < 2017) := by omega
   have hNotLt : ¬ (rc.day < regD.day) := Int.not_lt.mpr hOrd
-  unfold evalArt315s1ExitReentryAndDeregistration optDateValid optDatePre2017
-  simp [hRegV, hRcV, hRegNotPre, hRcNotPre, hNotLt]
+  unfold evalArt315s1ExitReentryAndDeregistration optDateValid optDateBeforeCoverage
+  simp [hRegV, hRcV, hRc, hNotLt]
 
 /-- **Statutory Boundary Verification (`Art. 315^1(1)-(18)`, `HG pct. 87^1`, `CPF 75 / 155(2)`, `OG 22/2025`)**:
     Verifies exact `34,000 lei` ICA boundary vs asymmetric single-year dispute vs both-over taxable,

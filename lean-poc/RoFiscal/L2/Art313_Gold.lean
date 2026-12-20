@@ -10,8 +10,6 @@ namespace RoFiscal.L2.Art313_Gold
 
 open RoFiscal.Core RoFiscal.L2.VATSpecial_Gold
 
-private def art313CodeInForceDay : Day := ymd 2016 1 1
-
 /-- Exact Gregorian calendar year of a civil `Day` (Howard Hinnant's inverse of `ymd`). -/
 private def dayToYear313 (d : Day) : Int :=
   let z : Int := d + 719468
@@ -299,14 +297,14 @@ structure GoldExemption313Result where
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 313(3)(a)-(b)` across all eight statutory transaction forms:
-    - Blocks pre-2016 dates (`< 2016-01-01`, `.historicalText 313 3`);
+    - Blocks a day before `2025-01-01` as before coverage;
     - Rejects impossible asset facts (e.g. purity > 1000‰, future mint year > operation year, zero market value)
       and impossible `effectiveTaxationOptionApplies = some true` on ICAs or imports;
     - Gates `confersOwnershipOrClaimOverInvestmentGold` strictly to loans/swaps/futures/forwards and
       `actsInNameAndOnBehalfOfPrincipal` strictly to disclosed-agency intermediation (no spurious cross-operation conflicts). -/
 def evalArt313ExemptionScope (f : GoldExemption313Facts) : Verdict GoldExemption313Result :=
-  if f.operationDay < art313CodeInForceDay then
-    .blocked (.missing [.historicalText 313 3])
+  if f.operationDay < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     let q := evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))
     let optionOnIcaOrImport : Bool :=
@@ -599,8 +597,8 @@ private def resolveSupplierOptedMechanism313 (f : OptionNotice313Facts) : Option
     - Never marks an existing election revocable merely because a separate service is for a different principal;
     - Scopes `supplierCashVatOutputExcludedArt282_6` strictly to `Art. 282(6)(a)-(c)` supplier output exigibility. -/
 def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice313Result :=
-  if f.operationDay < art313CodeInForceDay then
-    .blocked (.missing [.historicalText 313 7])
+  if f.operationDay < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     let q := evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))
     let isIntermediary := f.partyRole == .intermediaryDisclosedAgentArt313_6
@@ -843,8 +841,8 @@ private def applyExercise301 (reg316 : Bool) (st : SpecificDeductionStatus313)
     - Separates substantive entitlement (`Art. 313(8)-(9)`) from current return exercise (`Art. 301(1)`) and leaves
       current `Art. 301(1)` exercise undetermined when merely referring to general `Art. 297` rules. -/
 def evalArt313SpecificDeduction (f : SpecificDeduction313Facts) : Verdict SpecificDeduction313Result :=
-  if f.acquisitionDay < art313CodeInForceDay then
-    .blocked (.missing [.historicalText 313 8])
+  if f.acquisitionDay < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if f.taxpayerRegisteredArt316 && f.isTaxablePerson == some false then
     .value ⟨.conflictingDeductionFacts, none, none, none⟩
   else if !f.taxpayerRegisteredArt316 && f.isTaxablePerson == some false then
@@ -1022,7 +1020,7 @@ deriving DecidableEq, Repr
 
 /-- Evaluates all `Art. 313(10)` obligations without conflating expiry of the 5-year minimum period with proof of
     past compliance:
-    - Blocks pre-2016 operation years (`< 2016`, `.historicalText 313 10`);
+    - Blocks operation years before coverage (`.beforeCoverage`);
     - Computes exact retention endpoint `operationYear + 5` (matching `VATSpecial_Gold.goldRecordsKeptThroughYear`);
     - After expiry (`checkYear > operationYear + 5`), still fails if transaction records or customer ID docs were
       never kept or records were disposed of prematurely (`≤ operationYear + 5`), and withholds `compliant = some true`
@@ -1030,8 +1028,8 @@ deriving DecidableEq, Repr
     - Without `checkYear`, never certifies premature disposal from `recordsStillRetained = some false` alone without
       establishing `checkYear`, `disposalYear`, or `retainedThroughMinimumEndYear`. -/
 def evalArt313RecordKeeping (f : RecordKeeping313Facts) : Verdict RecordKeeping313Result :=
-  if f.operationYear < 2016 then
-    .blocked (.missing [.historicalText 313 10])
+  if f.operationYear < firstCoveredYear then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else if !f.isTaxablePersonTradingInvestmentGold then
     .value ⟨.notSubjectNotTradingInvestmentGold, false, none, none, none⟩
   else
@@ -1187,7 +1185,7 @@ theorem art313_1b_coin_qualification_and_non_numismatic_consistent
     confer or transfer a right of ownership or claim (`some false`), `Art. 313(3)(a)` exemption does NOT apply,
     regardless of `actsInNameAndOnBehalfOfPrincipal`. -/
 theorem art313_3a_derivatives_require_ownership_or_claim (f : GoldExemption313Facts)
-    (hDate : ¬ f.operationDay < art313CodeInForceDay)
+    (hDate : ¬ f.operationDay < vatRateMinValidDay)
     (hPlace : f.placeInRomania = some true)
     (hKind : f.operationKind = .goldLoanOrSwap ∨ f.operationKind = .goldFuturesOrForward)
     (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (dayToYear313 f.operationDay))).isInvestmentGold = some true)
@@ -1211,7 +1209,7 @@ theorem art313_3a_derivatives_require_ownership_or_claim (f : GoldExemption313Fa
     certifies `reverseChargeArt331_2h`, `supplierCashVatOutputExcludedArt282_6 = some .excludedArt282_6aReverseCharge`,
     and `optionIrrevocable = some true`. -/
 theorem art313_4_opted_domestic_art316_triggers_reverse_charge (f : OptionNotice313Facts) (nd : Day)
-    (hDate : ¬ f.operationDay < art313CodeInForceDay)
+    (hDate : ¬ f.operationDay < vatRateMinValidDay)
     (hPlace : f.placeInRomania = some true)
     (hRole : f.partyRole = .supplierProducerOrTransformerArt313_4)
     (hBasis : f.principalOptionBasis = .notApplicableSupplierRole)
@@ -1245,12 +1243,12 @@ theorem art313_4_opted_domestic_art316_triggers_reverse_charge (f : OptionNotice
           hNotLt, hNeEq, hContentA, hContentB, hNotExport, hSup316, hBuy316]
 
 /-- **Universal `Art. 313(9)` Independence from `Art. 313(8)` Exempt-Output Condition Across All Linked Categories**:
-    For any post-2015 non-overhead acquisition by a registered `Art. 316` producer/transformer with a confirmed
+    For any covered non-overhead acquisition by a registered `Art. 316` producer/transformer with a confirmed
     production or transformation link, `evalArt313SpecificDeduction` ALWAYS grants `Art. 313(9)` deduction regardless
     of `purchaseCategory` (`8(a)`, `8(b)`, `8(c)`, or `(9)`) and regardless of `downstreamSupplyExemptArt313`,
     preserving a single recovery (`generalArt297RulesApplyInstead = some false`). -/
 theorem art313_9_producer_entitlement_independent_of_downstream_exempt
-    (d : Day) (hDate : ¬ d < art313CodeInForceDay) (cat : SpecificInputCategory313)
+    (d : Day) (hDate : ¬ d < vatRateMinValidDay) (cat : SpecificInputCategory313)
     (hCat : cat ≠ .generalOverheadOrOtherInput) (downExempt : Option Bool) :
     evalArt313SpecificDeduction {
       acquisitionDay := d,
@@ -1264,10 +1262,10 @@ theorem art313_9_producer_entitlement_independent_of_downstream_exempt
   cases cat <;> simp_all
 
 /-- **Universal `Art. 313(10)` Retention Endpoint Consistency Theorem**:
-    For every post-2015 investment-gold trader, `evalArt313RecordKeeping` returns `retainThroughYear =
+    For every covered investment-gold trader, `evalArt313RecordKeeping` returns `retainThroughYear =
     some (VATSpecial_Gold.goldRecordsKeptThroughYear f.operationYear)`. -/
 theorem art313_10_retention_matches_vatspecial (f : RecordKeeping313Facts)
-    (hYear : ¬ f.operationYear < 2016)
+    (hYear : ¬ f.operationYear < firstCoveredYear)
     (hTrader : f.isTaxablePersonTradingInvestmentGold = true) :
     ∃ r, evalArt313RecordKeeping f = .value r ∧
       r.retainThroughYear = some (goldRecordsKeptThroughYear f.operationYear) := by
@@ -1561,15 +1559,19 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       downstreamSupplyExemptArt313 := some false, isProducerOrTransformer := false,
       purchaseCategory := .generalOverheadOrOtherInput
     } = .value ⟨.governedByGeneralDeductionArt297TaxedOutput, some false, some true, none⟩) ∧
-    -- Item 5: 2032 omitted facts -> unverified (NOT compliant); 2020 not retained without year -> missing (NOT premature)
+    -- Item 5: 2032 omitted facts -> unverified (NOT compliant); 2025 not retained without year -> missing (NOT premature)
     (evalArt313RecordKeeping {
       isTaxablePersonTradingInvestmentGold := true, operationYear := 2026,
       checkYear := some 2032
     } = .value ⟨.retentionPeriodExpiredPastComplianceUnverified, true, some 2031, some false, none⟩) ∧
     (evalArt313RecordKeeping {
-      isTaxablePersonTradingInvestmentGold := true, operationYear := 2020,
+      isTaxablePersonTradingInvestmentGold := true, operationYear := 2025,
       recordsStillRetained := some false
-    } = .value ⟨.missingRecordKeepingEvidence, true, some 2025, none, none⟩) ∧
+    } = .value ⟨.missingRecordKeepingEvidence, true, some 2030, none, none⟩) ∧
+    (evalArt313RecordKeeping {
+      isTaxablePersonTradingInvestmentGold := true, operationYear := 2024,
+      recordsStillRetained := some false
+    } = .blocked (.beforeCoverage vatRateMinValidDay)) ∧
     -- Opus P1-1 & P2-2: unregistered supplier withholds mechanism until SME/establishment known; Art. 307(6), Art. 310(10)(b), disputed Art. 282(6)(c)
     (evalArt313OptionAndNotice {
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,

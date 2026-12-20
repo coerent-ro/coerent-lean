@@ -101,7 +101,6 @@ def factKeyArt105FodderMethodology : FactKey := .transitionalAct 10505001
 def factKeyArt107CoopReductionPct  : FactKey := .transitionalAct 10709001
 
 def scopeIdArt100IneligibleBeneficiary  : Nat := 1000201
-def scopeIdArt101Pre2018Pension         : Nat := 1010101
 def scopeIdArt101NonFinalJudgment       : Nat := 1010601
 
 def clauseIdArt100EmptyFunds            : Nat := 1000202
@@ -222,22 +221,33 @@ private structure PensionTaxes where
   cass : Rat := 0
   cassDue : Bani := 0
   taxable : Rat := 0
+  pit : Rat := 0
   pitDue : Bani := 0
 
 private def PensionTaxes.add (a b : PensionTaxes) : PensionTaxes :=
-  ⟨a.cass + b.cass, a.cassDue + b.cassDue, a.taxable + b.taxable, a.pitDue + b.pitDue⟩
+  ⟨a.cass + b.cass, a.cassDue + b.cassDue, a.taxable + b.taxable, a.pit + b.pit, a.pitDue + b.pitDue⟩
 
 private def PensionTaxes.due (t : PensionTaxes) : Bool := t.pitDue > 0 || t.cassDue > 0
 
-private def pensionTaxes (disability : Bool) (preCass cass : Rat) (cassDue : Bani) : PensionTaxes :=
+private def pensionTaxes (disability : Bool) (rate : Rate) (preCass cass : Rat) (cassDue : Bani) :
+    PensionTaxes :=
   let taxable := if disability then 0 else RatUtil.clampNonneg (preCass - (cassDue : Rat))
-  ⟨cass, cassDue, taxable, roundArt66HalfDownRat (taxable / 10)⟩
+  let pit := taxable * rate.toRat
+  ⟨cass, cassDue, taxable, pit, roundArt66HalfDownRat pit⟩
 
-private def monthlyTaxes (d : Day) (gross preCass : Rat) (disability exempt : Bool) : PensionTaxes :=
+private def monthlyTaxes (d : Day) (rate : Rate) (gross preCass : Rat) (disability exempt : Bool) :
+    PensionTaxes :=
   let cass := if !exempt && pensionCassAppliesOn d then
       RatUtil.clampNonneg (gross - (pensionThresholdBani : Rat)) / 10
     else 0
-  pensionTaxes disability preCass cass (roundArt66HalfDownRat cass)
+  pensionTaxes disability rate preCass cass (roundArt66HalfDownRat cass)
+
+/-- The non-taxable amount of `Art. 100(1)` in bani and the rate of `Art. 101(2)` in force on `d`, read
+    from `pensionNonTaxableMonthlyAmount` and `pensionIncomeTaxRate`. Every caller has tested `d`
+    against `pensionCoveredFrom` first. -/
+private def pensionTermsOn (d : Day) : Int × Rate :=
+  ((RoFiscal.Parameters.Investment.pensionNonTaxableMonthlyAmount.stepOn d).value,
+    (RoFiscal.Parameters.Investment.pensionIncomeTaxRate.stepOn d).value)
 
 private def inPaymentCalendar (d : Day) : Bool :=
   holidayTableMinDay ≤ d && d ≤ holidayTableMaxDay
@@ -268,11 +278,13 @@ private def fundInstalments (fp : Art100FundPayoutPlan) : Verdict (List Art100Mo
 
 private def addFundPayment (inp : Art100PrivatePensionInput) (acc : FundTotals)
     (i : Art100MonthlyInstalment) : Verdict FundTotals :=
-  if !inPaymentCalendar i.payDay then .blocked (.missing [.historicalText 139 1])
+  if i.payDay < pensionCoveredFrom then .blocked (.beforeCoverage pensionCoveredFrom)
+  else if !inPaymentCalendar i.payDay then .blocked (.missing [.historicalText 139 1])
   else
     let gain := i.grossInstalmentBani - i.allocatedNetContributionsBani
-    let preCass := RatUtil.clampNonneg ((gain : Rat) - (pensionThresholdBani : Rat))
-    let t := monthlyTaxes i.payDay (i.grossInstalmentBani : Rat) preCass
+    let (allowance, rate) := pensionTermsOn i.payDay
+    let preCass := RatUtil.clampNonneg ((gain : Rat) - (allowance : Rat))
+    let t := monthlyTaxes i.payDay rate (i.grossInstalmentBani : Rat) preCass
       inp.hasSevereOrPronouncedDisability inp.cassExemptArt154
     Core.Verdict.bind (if t.due then monthlyRemittanceVerdict i.payDay else .value none) fun due =>
     .value {
@@ -285,9 +297,15 @@ private def addFundPayment (inp : Art100PrivatePensionInput) (acc : FundTotals)
     }
 
 /-- Art. 100(2)-(5) uses the administrator's allocation for each instalment, even for
-    partial schedules. Each fund and instalment has its own allowance and withholding. -/
+    partial schedules. Each fund and instalment has its own allowance and withholding. A payout day before
+    `pensionCoveredFrom` blocks with `.beforeCoverage` before any other fact. -/
 def evalArt100PrivatePensionFund (inp : Art100PrivatePensionInput) : Verdict Art100PrivatePensionResult :=
-  if inp.beneficiaryKind == .ineligibleNonParticipantOrHeir then
+  let payDays := inp.fundPlans.flatMap fun fp =>
+    match fp.schedule with
+    | .lumpSum d _ => [d]
+    | .monthlyInstalments rows => rows.map (·.payDay)
+  if payDays.any (· < pensionCoveredFrom) then .blocked (.beforeCoverage pensionCoveredFrom)
+  else if inp.beneficiaryKind == .ineligibleNonParticipantOrHeir then
     .blocked (.outOfScope scopeIdArt100IneligibleBeneficiary)
   else if inp.fundPlans.isEmpty then
     .blocked (.conflict clauseIdArt100EmptyFunds clauseIdArt100EmptyFunds)
@@ -318,7 +336,7 @@ def evalArt100PrivatePensionFund (inp : Art100PrivatePensionInput) : Verdict Art
       totalCassPayableBani := a.taxes.cassDue
       totalCassDeductedForPitExactBani := a.deducted
       totalTaxableBaseExactBani := a.taxes.taxable
-      totalPitExactBani := a.taxes.taxable / 10
+      totalPitExactBani := a.taxes.pit
       totalPitArt66Bani := a.taxes.pitDue
       totalNetPayoutExactBani := (a.gross : Rat) - (a.taxes.cassDue : Rat) - (a.taxes.pitDue : Rat)
       paymentDestination := if a.taxes.due then .stateBudget else .noneZeroTaxPayable
@@ -366,6 +384,9 @@ structure Art101PensionTaxInput where
   paymentDay : Day
   mode : Art101PensionMode
   taxWithheldAtPaymentDay : Option Bool
+  /-- Whether the pension has a non-contributory part, asked only for a pension taxed under the wording of
+      `Art. 101(2)` before `pensionFlatRateFrom`. -/
+  nonContributoryPart : Option Bool := none
 deriving DecidableEq, Repr
 
 structure Art101PensionTaxResult where
@@ -396,21 +417,50 @@ private def checkMonths (paymentDay : Day) (months : List (Int × Nat)) : Verdic
     .blocked (.conflict clauseIdArt101DuplicateMonth clauseIdArt101DuplicateMonth)
   else if months.any (fun p => p.1 > y || (p.1 == y && p.2 > m)) then
     .blocked (.conflict clauseIdArt101ArrearsAfterPayment clauseIdArt101ArrearsAfterPayment)
-  else if months.any (fun p => p.1 < 2018) then .blocked (.outOfScope scopeIdArt101Pre2018Pension)
   else .value ()
 
+/-- `Art. 101(4)` taxes each month "în conformitate cu reglementările legale în vigoare în luna pentru
+    care se acordă drepturile", and `Art. 168(7^2)` takes the CASS of a court award at "cotele de
+    contribuții în vigoare în acele perioade", so a month that starts before `pensionCoveredFrom` has no
+    stored rule. -/
+private def monthsCovered (months : List (Int × Nat)) : Verdict Unit :=
+  if months.any (fun p => decide (ymd p.1 p.2 1 < pensionCoveredFrom)) then
+    .blocked (.beforeCoverage pensionCoveredFrom)
+  else .value ()
+
+/-- The monthly pension that `Art. 101(2)` taxes after CASS, `0` for a disability, as
+    `CapGains_Gold.pensionRegimeFor` reads it. -/
+private def taxedMonth (disability : Bool) (gross : Rat) (t : PensionTaxes) : Rat :=
+  if disability then 0 else gross - (t.cassDue : Rat)
+
+/-- One pension month at the non-taxable amount and the rate in force in that month. -/
 private def pensionMonth (d : Day) (gross : Rat) (disability exempt : Bool) : PensionTaxes :=
-  let threshold := (pensionNonTaxableThresholdBaniOpt d).getD pensionThresholdBani
-  monthlyTaxes d gross (gross - (threshold : Rat)) disability exempt
+  let (allowance, rate) := pensionTermsOn d
+  monthlyTaxes d rate gross (gross - (allowance : Rat)) disability exempt
+
+/-- The day whose law taxes an arrears month: the payment day when the arrears are taxed by the law of the
+    payment day, else the first day of the month. -/
+private def arrearsLawDay (paymentLawDay : Option Day) (e : Art101ArrearsMonthEntry) : Day :=
+  paymentLawDay.getD (ymd e.entitlementYear e.entitlementMonth 1)
 
 -- Recalculate the original entitlement, subtracting what was already due, including rounding.
-private def arrearsTaxes (entries : List Art101ArrearsMonthEntry) (disability : Bool) : PensionTaxes :=
+private def arrearsTaxes (paymentLawDay : Option Day) (entries : List Art101ArrearsMonthEntry)
+    (disability : Bool) : PensionTaxes :=
   entries.foldl (fun acc e =>
-    let d := ymd e.entitlementYear e.entitlementMonth 1
+    let d := arrearsLawDay paymentLawDay e
     let before := pensionMonth d e.previouslyPaidGrossBani disability e.cassExemptArt154
     let after := pensionMonth d ((e.previouslyPaidGrossBani : Rat) + e.arrearsGrossBani) disability e.cassExemptArt154
     acc.add ⟨after.cass - before.cass, after.cassDue - before.cassDue,
-      after.taxable - before.taxable, after.pitDue - before.pitDue⟩) {}
+      after.taxable - before.taxable, after.pit - before.pit, after.pitDue - before.pitDue⟩) {}
+
+/-- The regime of `Art. 101(2)` for each arrears month on its law day, read from the whole pension of the month. -/
+private def arrearsRegime (paymentLawDay : Option Day) (entries : List Art101ArrearsMonthEntry)
+    (disability : Bool) (nonContributoryPart : Option Bool) : Verdict Unit :=
+  entries.foldl (fun v e => Core.Verdict.bind v fun _ =>
+    let d := arrearsLawDay paymentLawDay e
+    let month : Rat := (e.previouslyPaidGrossBani : Rat) + e.arrearsGrossBani
+    pensionRegimeFor d (taxedMonth disability month (pensionMonth d month disability e.cassExemptArt154))
+      nonContributoryPart) (.value ())
 
 private def withholdingTiming (due : Bool) (withheld : Option Bool) : Art100_110WithholdingTiming :=
   if !due then .notApplicableNoWithholding
@@ -419,8 +469,11 @@ private def withholdingTiming (due : Bool) (withheld : Option Bool) : Art100_110
     | some false => .nonCompliantNotWithheldAtPayment
     | none => .unverifiedPaymentTiming
 
+/-- The result of a pension payment whose days have passed the coverage tests. A payment day outside the
+    stored holiday calendar blocks here. -/
 private def pensionResult (inp : Art101PensionTaxInput) (anchor : Day) (separate paymentLaw : Bool)
     (units gross : Nat) (t : PensionTaxes) : Verdict Art101PensionTaxResult :=
+  if !inPaymentCalendar inp.paymentDay then .blocked (.missing [.historicalText 139 1]) else
   Core.Verdict.bind (if t.due then monthlyRemittanceVerdict anchor else .value none) fun due =>
   .value {
     payerObligedToCalculateWithholdPay := t.due
@@ -431,7 +484,7 @@ private def pensionResult (inp : Art101PensionTaxInput) (anchor : Day) (separate
     totalCassExactBani := t.cass
     totalCassPayableBani := t.cassDue
     totalTaxableBaseExactBani := t.taxable
-    totalPitExactBani := t.taxable / 10
+    totalPitExactBani := t.pit
     totalPitArt66Bani := t.pitDue
     totalNetPayoutBani := (gross : Int) - t.cassDue - t.pitDue
     taxIsFinalArt101_1_6 := t.pitDue > 0 && inp.taxWithheldAtPaymentDay == some true
@@ -441,49 +494,83 @@ private def pensionResult (inp : Art101PensionTaxInput) (anchor : Day) (separate
   }
 
 /-- Arts. 101(1)-(6) and 168(7^2),(10). Ordinary remittance follows the entitlement
-    month. Arrears and court awards are remitted by reference to the payment month. -/
+    month. Arrears and court awards are remitted by reference to the payment month.
+    - A payment day or a month before `pensionCoveredFrom` blocks with `.beforeCoverage`, before any question.
+    - A monthly or survivor pension takes the regime of `Art. 101(2)` on the payment day (`Art. 101(1)`: "la
+      data efectuării plății pensiei"). A non-monthly pension takes it on the first day of each month.
+    - Arrears paid before `pensionFlatRateFrom` are taxed by the law of the payment day (`Art. 101(5)` as
+      stored for `2025-01-01`: "în vigoare la data plății"), so their months need not be covered. Arrears paid
+      later take the law of each month, on its first day (`Art. 101(4)`, `CapGains_Gold.pensionArrearsLawDay`).
+    - A court award pays income tax by the rules "în vigoare la data plății veniturilor respective"
+      (`Art. 101(6)`), at the non-taxable amount and the rate of the payment day, and CASS by the rates of its
+      months. `Art. 168(7^2)` takes those rates only for amounts "aferente unor perioade în care se datorează"
+      CASS, so only a month without a CASS exemption has to be covered.
+    - The regime is asked unless the pension owes no income tax under both allowances named before
+      `pensionFlatRateFrom` (`CapGains_Gold.pensionRegimeFor`). -/
 def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxInput) :
     Verdict Art101PensionTaxResult :=
-  if !inPaymentCalendar inp.paymentDay then .blocked (.missing [.historicalText 139 1])
+  if inp.paymentDay < pensionCoveredFrom then .blocked (.beforeCoverage pensionCoveredFrom)
   else
-    let checkArrears := fun (rows : List Art101ArrearsMonthEntry) =>
-      checkMonths inp.paymentDay (rows.map fun e => ((e.entitlementYear : Int), e.entitlementMonth))
+    let nc := inp.nonContributoryPart
     let checkEntitlement := fun (d : Day) =>
       let (y, m, _) := Core.dayToYmd d
+      Core.Verdict.bind (monthsCovered [(y, m)]) fun _ =>
       checkMonths inp.paymentDay [(y, m)]
     match inp.mode with
     | .monthlyRegular gross d dis exempt =>
         Core.Verdict.bind (checkEntitlement d) fun _ =>
-        pensionResult inp d false false 1 gross (pensionMonth d gross dis exempt)
+        let taxes := pensionMonth d gross dis exempt
+        Core.Verdict.bind (pensionRegimeFor inp.paymentDay (taxedMonth dis gross taxes) nc) fun _ =>
+        pensionResult inp d false false 1 gross taxes
     | .nonMonthlyPeriodic total months =>
-        Core.Verdict.bind (checkMonths inp.paymentDay (months.map fun x => ((x.year : Int), x.month))) fun _ =>
+        let ms := months.map fun x => ((x.year : Int), x.month)
+        Core.Verdict.bind (monthsCovered ms) fun _ =>
+        Core.Verdict.bind (checkMonths inp.paymentDay ms) fun _ =>
         let part := (total : Rat) / (months.length : Rat)
-        let taxes := months.foldl (fun (t : PensionTaxes) m =>
-          t.add (pensionMonth (ymd m.year m.month 1) part m.hasSevereOrPronouncedDisability m.cassExemptArt154)) {}
+        let monthTaxes := fun (m : Art101YearMonth) =>
+          pensionMonth (ymd m.year m.month 1) part m.hasSevereOrPronouncedDisability m.cassExemptArt154
+        let taxes := months.foldl (fun (t : PensionTaxes) m => t.add (monthTaxes m)) {}
+        Core.Verdict.bind (months.foldl (fun v m => Core.Verdict.bind v fun _ =>
+          pensionRegimeFor (ymd m.year m.month 1) (taxedMonth m.hasSevereOrPronouncedDisability part (monthTaxes m))
+            nc) (.value ())) fun _ =>
         let lastMonth := (months.map fun m => ymd m.year m.month 1).max?.getD inp.paymentDay
         pensionResult inp lastMonth false false months.length total taxes
     | .retroactiveArrearsNonJudicial rows dis =>
-        Core.Verdict.bind (checkArrears rows) fun _ =>
-        pensionResult inp inp.paymentDay true false rows.length (rows.map (·.arrearsGrossBani)).sum
-          (arrearsTaxes rows dis)
+        let months := rows.map fun e => ((e.entitlementYear : Int), e.entitlementMonth)
+        let paymentLawDay := if inp.paymentDay < pensionFlatRateFrom then some inp.paymentDay else none
+        Core.Verdict.bind (if paymentLawDay.isSome then .value () else monthsCovered months) fun _ =>
+        Core.Verdict.bind (checkMonths inp.paymentDay months) fun _ =>
+        Core.Verdict.bind (arrearsRegime paymentLawDay rows dis nc) fun _ =>
+        pensionResult inp inp.paymentDay true paymentLawDay.isSome rows.length (rows.map (·.arrearsGrossBani)).sum
+          (arrearsTaxes paymentLawDay rows dis)
     | .survivorPensionIndividualized shares d =>
+        Core.Verdict.bind (checkEntitlement d) fun _ =>
         if shares.isEmpty then
           .blocked (.conflict clauseIdArt101EmptySurvivors clauseIdArt101EmptySurvivors)
         else
-          Core.Verdict.bind (checkEntitlement d) fun _ =>
-          let taxes := shares.foldl (fun (t : PensionTaxes) s =>
-            t.add (pensionMonth d s.grossShareBani s.hasSevereOrPronouncedDisability s.cassExemptArt154)) {}
+          let shareTaxes := fun (s : Art101Survivor) =>
+            pensionMonth d s.grossShareBani s.hasSevereOrPronouncedDisability s.cassExemptArt154
+          let taxes := shares.foldl (fun (t : PensionTaxes) s => t.add (shareTaxes s)) {}
+          let largestTaxedShare := shares.foldl (fun m s =>
+            max m (taxedMonth s.hasSevereOrPronouncedDisability s.grossShareBani (shareTaxes s))) 0
+          Core.Verdict.bind (pensionRegimeFor inp.paymentDay largestTaxedShare nc) fun _ =>
           pensionResult inp d false false shares.length (shares.map (·.grossShareBani)).sum taxes
     | .courtAwardedPension final rows interest inflation dis =>
+        let months := rows.map fun e => ((e.entitlementYear : Int), e.entitlementMonth)
+        let cassMonths := (rows.filter (!·.cassExemptArt154)).map fun e =>
+          ((e.entitlementYear : Int), e.entitlementMonth)
+        Core.Verdict.bind (monthsCovered cassMonths) fun _ =>
         if !final then .blocked (.outOfScope scopeIdArt101NonFinalJudgment)
         else
-          Core.Verdict.bind (checkArrears rows) fun _ =>
+          Core.Verdict.bind (checkMonths inp.paymentDay months) fun _ =>
           -- Art. 168(7^2) uses the underlying pension periods. Art. 101(6) adds the
           -- separately awarded accessories once and applies payment-date PIT.
-          let c := arrearsTaxes rows false
+          let c := arrearsTaxes none rows false
           let gross := (rows.map (·.arrearsGrossBani)).sum + interest + inflation
-          pensionResult inp inp.paymentDay true true 1 gross
-            (pensionTaxes dis ((gross : Rat) - (pensionThresholdBani : Rat)) c.cass c.cassDue)
+          let (allowance, rate) := pensionTermsOn inp.paymentDay
+          let taxes := pensionTaxes dis rate ((gross : Rat) - (allowance : Rat)) c.cass c.cassDue
+          Core.Verdict.bind (pensionRegimeFor inp.paymentDay (taxedMonth dis gross taxes) nc) fun _ =>
+          pensionResult inp inp.paymentDay true true 1 gross taxes
 
 /-!
 ## 5. Entrypoint 3 — `evalArt105NonTaxableAgriIncome` (`Arts. 105(1), (3)-(5)`, `Art. 107(4)`)
@@ -780,9 +867,13 @@ private def validateAgri (inp : Art106_107AgriInput) (days : Nat) : Verdict Nat 
         else .value p
 
 /-- Art. 106 and Art. 107 for agricultural sources taxed by norms. HG 1/2016
-    points 29-31 apply one cap per association and calculate PIT per member. -/
+    points 29-31 apply one cap per association and calculate PIT per member. The rate is
+    `agricultureNormIncomeTaxRate` for the income year (`Art. 107(1)`), tested before any other fact: a year
+    before the schedule starts blocks with `.beforeCoverage`. -/
 def evalArt106_107AgriNormCalamityAndFiling (inp : Art106_107AgriInput) :
     Verdict Art106_107AgriResult :=
+  Core.Verdict.bind (RoFiscal.Parameters.Investment.agricultureNormIncomeTaxRate.eval (ymd inp.incomeYear 1 1))
+    fun rate =>
   let days := if isLeapYear inp.incomeYear then 366 else 365
   let countyCnt := distinctNatCount (inp.sources.map (·.countyId))
   let multiCounty := decide (1 < countyCnt)
@@ -796,7 +887,7 @@ def evalArt106_107AgriNormCalamityAndFiling (inp : Art106_107AgriInput) :
     else [afterCal - coopRed]
   let taxable := shares.zipWith (fun amount exempt =>
     amount * ((days - exempt : Nat) : Rat) / (days : Rat)) inp.disabilityExemptDays
-  let taxes := taxable.map fun amount => roundArt66HalfDownRat (amount / 10)
+  let taxes := taxable.map fun amount => roundArt66HalfDownRat (amount * rate.toRat)
   let pitArt66 := taxes.sum
   let d212DueV : Verdict (Option Day) :=
     if !ag.exceeded then .value none
@@ -832,7 +923,7 @@ def evalArt106_107AgriNormCalamityAndFiling (inp : Art106_107AgriInput) :
     cooperativeReductionExactBani := coopRed
     hgCooperativeMethodologyAppliesArt107_9 := inp.hasCooperativeExemptionLaw566_2004
     taxableNormIncomeExactBani := taxable.sum
-    annualPit10PctExactBani := taxable.sum / 10
+    annualPit10PctExactBani := taxable.sum * rate.toRat
     annualPitArt66Bani := pitArt66
     d212FilingRequired := ag.exceeded
     d212AndPaymentDueDay := d212DueOpt
@@ -873,6 +964,10 @@ structure Art110WithholdingResult where
   remittanceDueDayArt110_6 : Option Day
 deriving DecidableEq, Repr
 
+/-- The first day of the stored text of `Art. 110`, the consolidation of `2025-01-01`, which is also the first
+    step of the gambling barem. -/
+def art110CoveredFrom : Day := RoFiscal.Parameters.Investment.gamblingFirstBracketTaxRate.earliest.first
+
 /-- Public `Ask RoFiscal` entrypoint: complete `Art. 110(1)-(6)` prize & gambling withholding
     evaluator enforcing the `Art. 110(2^1)` platform-to-bank transfer trigger for online gaming,
     `Art. 110(3)` organizer/payer statutory obligation to calculate, withhold, and remit,
@@ -880,7 +975,8 @@ deriving DecidableEq, Repr
     remittance by the 25th of the following month (`CPF Arts. 75 & 155(2)`). -/
 def evalArt110PrizeAndGamblingWithholding (inp : Art110WithholdingInput) :
     Verdict Art110WithholdingResult :=
-  if !inPaymentCalendar inp.paymentOrTransferDay then .blocked (.missing [.historicalText 139 1])
+  if inp.paymentOrTransferDay < art110CoveredFrom then .blocked (.beforeCoverage art110CoveredFrom)
+  else if !inPaymentCalendar inp.paymentOrTransferDay then .blocked (.missing [.historicalText 139 1])
   else
     match inp.payout with
     | .gamblingOnlineOug77 gross false =>
@@ -899,21 +995,23 @@ def evalArt110PrizeAndGamblingWithholding (inp : Art110WithholdingInput) :
           remittanceDueDayArt110_6 := none
         }
     | other =>
-        let (gross, taxExact, tax66, sep4b) : Nat × Rat × Bani × Bool :=
+        let taxed : Verdict (Nat × Rat × Bani × Bool) :=
           match other with
           | .prize excl g =>
-              let pr := evalPrize { isArt108_2ExcludedMaterialOrDiscount := excl, grossPrizeBani := (g : Int) }
-              (g, pr.taxExactBani, pr.taxArt66RoundedBani, false)
+              (evalPrize (Core.dayToYmd inp.paymentOrTransferDay).1.toNat
+                  { isArt108_2ExcludedMaterialOrDiscount := some excl, grossPrizeBani := (g : Int) }).map
+                fun pr => (g, pr.taxExactBani, pr.taxArt66RoundedBani, false)
           | .gamblingGeneralLandBased g =>
-              let gr := evalGambling { payDay := inp.paymentOrTransferDay, kind := .general, grossPayoutBani := (g : Int) }
-              (g, gr.taxExactBani, gr.taxArt66RoundedBani, false)
+              (evalGambling { payDay := inp.paymentOrTransferDay, kind := some .general, grossPayoutBani := (g : Int) }).map
+                fun gr => (g, gr.taxExactBani, gr.taxArt66RoundedBani, false)
           | .gamblingOnlineOug77 g true =>
-              let gr := evalGambling { payDay := inp.paymentOrTransferDay, kind := .onlineWithdrawal, grossPayoutBani := (g : Int) }
-              (g, gr.taxExactBani, gr.taxArt66RoundedBani, false)
+              (evalGambling { payDay := inp.paymentOrTransferDay, kind := some .onlineWithdrawal, grossPayoutBani := (g : Int) }).map
+                fun gr => (g, gr.taxExactBani, gr.taxArt66RoundedBani, false)
           | .gamblingCasinoPokerSlotScratch g =>
-              let gr := evalGambling { payDay := inp.paymentOrTransferDay, kind := .casinoPokerSlotScratch, grossPayoutBani := (g : Int) }
-              (g, gr.taxExactBani, gr.taxArt66RoundedBani, decide ((g : Int) > gamblingBracket2Bani))
-          | .gamblingOnlineOug77 g false => (g, 0, 0, false)
+              (evalGambling { payDay := inp.paymentOrTransferDay, kind := some .casinoPokerSlotScratch, grossPayoutBani := (g : Int) }).map
+                fun gr => (g, gr.taxExactBani, gr.taxArt66RoundedBani, decide ((g : Int) > gamblingBracket2Bani))
+          | .gamblingOnlineOug77 g false => .value (g, 0, 0, false)
+        Core.Verdict.bind taxed fun (gross, taxExact, tax66, sep4b) =>
         let hasTax : Bool := tax66 > 0
         let timing := withholdingTiming hasTax inp.taxWithheldAtPaymentOrTransfer
         let dueV : Verdict (Option Day) :=
@@ -972,6 +1070,7 @@ theorem art106_8_norm_agri_exempt_from_register_and_accounting
   obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
   obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
   obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
+  obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
   injection h with hEq
   rw [← hEq]
   exact ⟨rfl, rfl, rfl⟩
@@ -984,6 +1083,8 @@ theorem art110_3_trigger_iff_organizer_duty
   unfold evalArt110PrizeAndGamblingWithholding at h
   split at h
   · contradiction
+  split at h
+  · contradiction
   cases hp : inp.payout with
   | gamblingOnlineOug77 gross trans =>
       cases trans with
@@ -992,25 +1093,29 @@ theorem art110_3_trigger_iff_organizer_duty
           injection h with hEq; rw [← hEq]
       | true =>
           simp only [hp] at h
+          obtain ⟨⟨_, _, _, _⟩, _, h⟩ := bindVerdict_eq_value h
           obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
           injection h with hEq; rw [← hEq]
   | prize excl g =>
       simp only [hp] at h
+      obtain ⟨⟨_, _, _, _⟩, _, h⟩ := bindVerdict_eq_value h
       obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
       injection h with hEq; rw [← hEq]
   | gamblingGeneralLandBased g =>
       simp only [hp] at h
+      obtain ⟨⟨_, _, _, _⟩, _, h⟩ := bindVerdict_eq_value h
       obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
       injection h with hEq; rw [← hEq]
   | gamblingCasinoPokerSlotScratch g =>
       simp only [hp] at h
+      obtain ⟨⟨_, _, _, _⟩, _, h⟩ := bindVerdict_eq_value h
       obtain ⟨_, _, h⟩ := bindVerdict_eq_value h
       injection h with hEq; rw [← hEq]
 
 /-- Universal `Art. 110(2^1)` online wallet invariant: funds not yet transferred from the gaming
     platform account to a bank or similar account never trigger withholding. -/
 theorem art110_2s1_online_wallet_untransferred_no_withholding
-    (d : Day) (g : Nat) (tw : Option Bool) (hd : inPaymentCalendar d = true) :
+    (d : Day) (g : Nat) (tw : Option Bool) (hcov : art110CoveredFrom ≤ d) (hd : inPaymentCalendar d = true) :
     (evalArt110PrizeAndGamblingWithholding {
       paymentOrTransferDay := d
       payout := .gamblingOnlineOug77 g false
@@ -1027,7 +1132,7 @@ theorem art110_2s1_online_wallet_untransferred_no_withholding
       withholdingTimingStatus := .notApplicableNoWithholding
       paymentDestinationArt110_6 := .noneNotYetTriggered
       remittanceDueDayArt110_6 := none
-    } := by simp [evalArt110PrizeAndGamblingWithholding, hd]
+    } := by simp [evalArt110PrizeAndGamblingWithholding, Int.not_lt.mpr hcov, hd]
 
 /-!
 ## 9. Kernel-Verified Concrete Statutory Boundary Regressions (`decide +kernel`)
@@ -1099,7 +1204,7 @@ theorem art100_110_gold_regressions :
     -- 3. Art. 101(6): Court-awarded pension + interest + inflation (5,000 + 500 + 500 = 6,000) taxed under Nov 2025 payment-date law -> Dec 19, 2025
     evalArt101PensionTaxAndSpecialPayments {
       paymentDay := ymd 2025 11 10
-      mode := .courtAwardedPension true [⟨2024, 12, 500000, 0, false⟩] 50000 50000 false
+      mode := .courtAwardedPension true [⟨2025, 4, 500000, 0, false⟩] 50000 50000 false
       taxWithheldAtPaymentDay := some true
     } = .value {
       payerObligedToCalculateWithholdPay := true
@@ -1147,6 +1252,68 @@ theorem art100_110_gold_regressions :
       paymentDestinationArt110_6 := .stateBudget
       remittanceDueDayArt110_6 := some (ymd 2025 12 19)
     } := by
+  decide +kernel
+
+/-- `Art. 101(4)` and `Art. 168(7^2)` take a month by its own rules: arrears for a month before
+    `pensionCoveredFrom` block, also when they are paid in a covered month, and so does a court award for
+    such a month when CASS may be due for it. A court award for a month with a CASS exemption pays income tax
+    by the law of the payment day: `(5,000 + 500 + 500 - 3,000) * 10% = 300 lei`. Arrears paid from
+    `pensionFlatRateFrom` for a month of February 2025 take the wording of `Art. 101(2)` before that day.
+    Arrears paid before it take the law of the payment day: `1,000 lei` for December 2024 paid on
+    `2025-01-20` owe no tax and the result says the payment day's law applies, and March 2025 rights paid on
+    `2025-03-10` need the answer about a non-contributory part, unless a disability leaves no tax. -/
+theorem art101_months_before_coverage_block :
+    evalArt101PensionTaxAndSpecialPayments {
+      paymentDay := ymd 2025 11 10
+      mode := .courtAwardedPension true [⟨2024, 12, 500000, 0, false⟩] 50000 50000 false
+      taxWithheldAtPaymentDay := some true } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (match evalArt101PensionTaxAndSpecialPayments {
+      paymentDay := ymd 2025 11 10
+      mode := .courtAwardedPension true [⟨2024, 12, 500000, 0, true⟩] 50000 50000 false
+      taxWithheldAtPaymentDay := some true } with
+     | .value r => r.totalPitExactBani == 30000 && r.totalCassExactBani == 0
+     | _ => false) = true ∧
+    evalArt101PensionTaxAndSpecialPayments {
+      paymentDay := ymd 2025 11 10
+      mode := .retroactiveArrearsNonJudicial [⟨2024, 12, 100000, 400000, false⟩] false
+      taxWithheldAtPaymentDay := some true } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt101PensionTaxAndSpecialPayments {
+      paymentDay := ymd 2025 11 10
+      mode := .retroactiveArrearsNonJudicial [⟨2025, 2, 100000, 400000, false⟩] false
+      taxWithheldAtPaymentDay := some true } = .blocked (.missing [fkPensionNonContributoryPart]) ∧
+    (match evalArt101PensionTaxAndSpecialPayments {
+      paymentDay := ymd 2025 11 10
+      mode := .retroactiveArrearsNonJudicial [⟨2025, 2, 100000, 400000, false⟩] false
+      taxWithheldAtPaymentDay := some true
+      nonContributoryPart := some false } with
+     | .value r => r.totalPitExactBani == 10000
+     | _ => false) = true ∧
+    (match evalArt101PensionTaxAndSpecialPayments {
+      paymentDay := ymd 2025 3 20
+      mode := .monthlyRegular 400000 (ymd 2025 3 20) false false
+      taxWithheldAtPaymentDay := some true } with
+     | .value r => r.totalPitExactBani == 10000 && r.totalCassExactBani == 0
+     | _ => false) = true ∧
+    (match evalArt101PensionTaxAndSpecialPayments {
+      paymentDay := ymd 2025 1 20
+      mode := .retroactiveArrearsNonJudicial [⟨2024, 12, 100000, 0, true⟩] false
+      taxWithheldAtPaymentDay := some true } with
+     | .value r => r.totalPitExactBani == 0 && r.totalCassExactBani == 0 && r.usesPaymentDateLaw
+     | _ => false) = true ∧
+    evalArt101PensionTaxAndSpecialPayments {
+      paymentDay := ymd 2025 3 10
+      mode := .retroactiveArrearsNonJudicial [⟨2025, 3, 400000, 0, false⟩] false
+      taxWithheldAtPaymentDay := some true } = .blocked (.missing [fkPensionNonContributoryPart]) ∧
+    evalArt101PensionTaxAndSpecialPayments {
+      paymentDay := ymd 2025 3 10
+      mode := .monthlyRegular 400000 (ymd 2025 3 1) false false
+      taxWithheldAtPaymentDay := some true } = .blocked (.missing [fkPensionNonContributoryPart]) ∧
+    (match evalArt101PensionTaxAndSpecialPayments {
+      paymentDay := ymd 2025 3 10
+      mode := .monthlyRegular 400000 (ymd 2025 3 1) true false
+      taxWithheldAtPaymentDay := some true } with
+     | .value r => r.totalPitExactBani == 0
+     | _ => false) = true := by
   decide +kernel
 
 end RoFiscal.L2.Art100_110_Gold

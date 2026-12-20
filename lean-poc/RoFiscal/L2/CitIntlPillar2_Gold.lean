@@ -5,6 +5,8 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Core.RatUtil
+import RoFiscal.Core.Dated
+import RoFiscal.Parameters.Profit
 import RoFiscal.Corpus.Model
 import RoFiscal.BatchC.Provenance
 import RoFiscal.Generated.CF.T01
@@ -400,10 +402,16 @@ private def drawLossesFifo (cap : Rat) : List LossVintage → LossRecovery
         closing := if take < l.amount then { l with amount := l.amount - take } :: rest.closing
                    else rest.closing }
 
+/-- First recovery year whose `Art. 31` wording the corpus holds. An earlier recovery year is answered with
+    `beforeCoverage`. -/
+def lossRecoveryFirstCoveredYear : Nat := 2025
+
 /-- Recover prior tax losses in chronological FIFO order (`Art. 31(1),(7),(8)`),
-    capped at exact `70%` of positive taxable profit. -/
+    capped at exact `70%` of positive taxable profit. A recovery year before
+    `lossRecoveryFirstCoveredYear` is before coverage. -/
 def recoverLosses (currentYear : Nat) (profit : Rat) (opening : List LossVintage) : Verdict LossRecovery :=
-  if currentYear < 2024 then .blocked (.outOfScope 3101)
+  if currentYear < lossRecoveryFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd lossRecoveryFirstCoveredYear 1 1))
   else if opening.any (fun l => l.amount < 0 || l.originYear ≥ currentYear) then
     .blocked (.conflict 3101 3107)
   else
@@ -1388,20 +1396,29 @@ def evalPillar2Scope (isRomanianConstituent isMneOrLargeDomestic : Bool)
   else
     .value (decide (2 ≤ (preceding4FYs.filter (fun y => decide (y.consolidatedRevenueEur ≥ pillar2ScopeThresholdEur y))).length))
 
-/-- Verbatim `Art. 52(1)-(2)` & `Art. 32(4)-(5)` SBIE rates in basis points `(payrollBps, tangibleAssetsBps)`. -/
-def sbieTransitionalRatesBps (year : Nat) : Nat × Nat :=
-  match year with
-  | 2023 => (1000, 800)
-  | 2024 => (980, 780)
-  | 2025 => (960, 760)
-  | 2026 => (940, 740)
-  | 2027 => (920, 720)
-  | 2028 => (900, 700)
-  | 2029 => (820, 660)
-  | 2030 => (740, 620)
-  | 2031 => (660, 580)
-  | 2032 => (580, 540)
-  | _ => (500, 500)
+/-- The SBIE rates of `Art. 52(1)-(2)` and `Art. 32(4)-(5)` as one schedule of `(payroll, tangible assets)` rates.
+    The two tables have the same rows (`sbie_tables_share_their_rows`). -/
+private def sbieRates : Schedule (Rate × Rate) :=
+  let payroll := Parameters.Profit.sbiePayrollCarveOutRate
+  let tangible := Parameters.Profit.sbieTangibleAssetCarveOutRate
+  let pair (p t : Step Rate) : Step (Rate × Rate) := { first := p.first, value := (p.value, t.value), source := p.source }
+  { name := payroll.name, earliest := pair payroll.earliest tangible.earliest
+    later := List.zipWith pair payroll.later tangible.later }
+
+theorem sbie_tables_share_their_rows :
+    Parameters.Profit.sbiePayrollCarveOutRate.steps.map (·.first) =
+      Parameters.Profit.sbieTangibleAssetCarveOutRate.steps.map (·.first) := by
+  decide +kernel
+
+/-- A rate in basis points. -/
+private def rateBps (r : Rate) : Nat := r.num * 10000 / r.den
+
+/-- SBIE rates in basis points `(payrollBps, tangibleAssetsBps)` of the fiscal year that begins on 31 December of
+    `year`: the row of that year in `Art. 52(1)-(2)` for 2023 to 2032, and the 5% of `Art. 32(4)-(5)` after. A year
+    before the first row is before coverage: the law applies to fiscal years "care încep de la data de 31
+    decembrie 2023" (`Art. 57`). -/
+def sbieTransitionalRatesBps (year : Nat) : Verdict (Nat × Nat) :=
+  (sbieRates.eval (ymd year 12 31)).map fun rates => (rateBps rates.1, rateBps rates.2)
 
 /-- Explicit statutory reading selector for `Art. 52(1)-(2)`'s `"care începe la data de 31 decembrie"`
     wording on non-Dec-31 FY starts in `2024..2033`:
@@ -1429,12 +1446,12 @@ def evalSbieRates (fyStart : CivilDate) (reading : Option Art52DateReading) : Ve
   if !fyStart.valid || fyStart.serial < pillar2IirQdmttStartDay then
     .blocked (.outOfScope 5701)
   else if (fyStart.month == 12 && fyStart.day == 31) || fyStart.year > 2033 then
-    .value (sbieTransitionalRatesBps fyStart.year)
+    sbieTransitionalRatesBps fyStart.year
   else match reading with
     | none => .blocked (.disputed 5201)
     | some .literalDecember31 => .value (500, 500)
-    | some .anchoredDec31OnOrAfter => .value (sbieTransitionalRatesBps (fyStart.year - 1))
-    | some .annualRowByStartYear => .value (sbieTransitionalRatesBps fyStart.year)
+    | some .anchoredDec31OnOrAfter => sbieTransitionalRatesBps (fyStart.year - 1)
+    | some .annualRowByStartYear => sbieTransitionalRatesBps fyStart.year
 
 /-- Eligible payroll and opening/closing tangible assets carrying values (`Art. 32(4)-(6)`). -/
 structure SubstanceInputs where
@@ -1571,11 +1588,10 @@ def evalPillar2DeMinimis (elected ordinaryNonInvestmentNonStateless : Bool)
     .value (decide ((activeYears.map (·.revenueEur)).sum < (pillar2DeMinimisRevEur : Rat) * n) &&
       decide ((activeYears.map (·.incomeOrLossEur)).sum < (pillar2DeMinimisProfitEur : Rat) * n))
 
-/-- `Art. 36(9)` Transitional CbCR Safe Harbour simplified ETR hurdle (`15%`, `16%`, `17%`). -/
-def cbcrSimplifiedEtrHurdle (fyStartYear : Nat) : Rat :=
-  if fyStartYear < 2025 then (15 : Rat) / 100
-  else if fyStartYear == 2025 then (16 : Rat) / 100
-  else (17 : Rat) / 100
+/-- `Art. 36(9)` Transitional CbCR Safe Harbour simplified ETR hurdle of a fiscal year that begins in
+    `fyStartYear`, read from `cbcrSafeHarbourEffectiveTaxRate`. A year before its first row is before coverage. -/
+def cbcrSimplifiedEtrHurdle (fyStartYear : Nat) : Verdict Rat :=
+  (Parameters.Profit.cbcrSafeHarbourEffectiveTaxRate.eval (ymd fyStartYear 12 31)).map (·.toRat)
 
 /-- Inputs for `Art. 36(1)-(13),(20)` Transitional CbCR Safe Harbour (zero struct defaults!). -/
 structure CbcrSafeHarbourInput where
@@ -1615,7 +1631,7 @@ def evalTransitionalCbcrSafeHarbour (f : CbcrSafeHarbourInput) : Verdict Bool :=
     Core.Verdict.bind (requireHistoricalFact 36 20 f.isTransparentUpeWithNonQualifyingOwnerArt36_20) fun barredArt36_20 =>
       if barredArt36_20 then .value false
       else
-        let hurdle := cbcrSimplifiedEtrHurdle f.fyStart.year
+        Core.Verdict.bind (cbcrSimplifiedEtrHurdle f.fyStart.year) fun hurdle =>
         if (f.totalRevenueEur < (pillar2DeMinimisRevEur : Rat) &&
             f.adjustedPbtEur < (pillar2DeMinimisProfitEur : Rat)) ||
             (f.adjustedPbtEur > 0 && f.simplifiedCoveredTaxesEur ≥ f.adjustedPbtEur * hurdle) then
@@ -2275,13 +2291,32 @@ theorem evalTransferPricing_corresponding_zero_sum (inp : TpInput) (out : TpOutc
               exact ⟨rfl, rfl⟩
 
 /-- Universal Pillar 2 SBIE schedule floor & ordering (`Art. 52` & `Art. 32(4)-(5)`):
-    for ALL years `y : Nat`, both rates are `≥ 500` bps (`5.0%`) and `tangibleBps ≤ payrollBps`. -/
-theorem pillar2_sbie_ge_500bps_and_ordered (y : Nat) :
-    500 ≤ (sbieTransitionalRatesBps y).1 ∧
-    500 ≤ (sbieTransitionalRatesBps y).2 ∧
-    (sbieTransitionalRatesBps y).2 ≤ (sbieTransitionalRatesBps y).1 := by
-  unfold sbieTransitionalRatesBps
-  split <;> omega
+    for ALL years `y : Nat` with rates, both rates are `≥ 500` bps (`5.0%`) and `tangibleBps ≤ payrollBps`. -/
+theorem pillar2_sbie_ge_500bps_and_ordered (y : Nat) (bps : Nat × Nat)
+    (h : sbieTransitionalRatesBps y = .value bps) :
+    500 ≤ bps.1 ∧ 500 ≤ bps.2 ∧ bps.2 ≤ bps.1 := by
+  have hrows : sbieRates.steps.all (fun step =>
+      decide (500 ≤ rateBps step.value.1 ∧ 500 ≤ rateBps step.value.2 ∧ rateBps step.value.2 ≤ rateBps step.value.1)) =
+      true := by
+    decide +kernel
+  have hstep := List.all_eq_true.mp hrows _ (Schedule.stepOn_mem sbieRates (ymd y 12 31))
+  have hopen : sbieRates.publishedBefore = none := by decide +kernel
+  unfold sbieTransitionalRatesBps Schedule.eval Schedule.on at h
+  by_cases hbefore : ymd y 12 31 < sbieRates.earliest.first
+  · simp [hbefore, Core.Verdict.map] at h
+  · simp only [hbefore, hopen, Option.any_none, ↓reduceIte, Bool.false_eq_true, Core.Verdict.map] at h
+    injection h with h
+    subst h
+    simpa using hstep
+
+/-- A fiscal year that begins before 31 December 2023 has no SBIE row and no CbCR hurdle: both answer before
+    coverage instead of reading the first row. The first rows are those of 2023. -/
+theorem pillar2_tables_answer_before_coverage :
+    sbieTransitionalRatesBps 2022 = .blocked (.beforeCoverage (ymd 2023 12 31)) ∧
+    cbcrSimplifiedEtrHurdle 2022 = .blocked (.beforeCoverage (ymd 2023 12 31)) ∧
+    sbieTransitionalRatesBps 2023 = .value (1000, 800) ∧
+    cbcrSimplifiedEtrHurdle 2023 = .value (15 / 100) := by
+  decide +kernel
 
 /-- Universal Pillar 2 monotonicity: higher SBIE never increases excess profit (`Art. 31(4)`). -/
 theorem pillar2_more_sbie_less_excess (net sbie1 sbie2 : Rat) (h : sbie1 ≤ sbie2) :

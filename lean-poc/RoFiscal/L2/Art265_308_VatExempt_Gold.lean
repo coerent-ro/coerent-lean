@@ -229,7 +229,8 @@ structure Art272_274_283Result where
 /-- Evaluates Art. 272 (barter), Art. 274 (VAT import), and Art. 283(1)-(2) + HG Titlul VII pct. 27(1):
     - Gates Art. 283 strictly on `isExemptIcsUnderArt294_2 = true` (routing non-exempt supplies to
       standard Art. 282 chargeability where advance payments apply);
-    - Validates `2016 ≤ chargeableEventYear ≤ 9999` and `1 ≤ chargeableEventMonth ≤ 12`;
+    - Validates `1 ≤ chargeableEventMonth ≤ 12`; an event year or an invoice before 1 January 2025 is before
+      the first day the corpus holds law text for;
     - Uses `Option Day` (returning `none` on barter/import tracks so no bogus "Undetermined" date appears);
     - Distinguishes an issued invoice/advance invoice (`Art. 283(1)` / `HG pct. 27(1)`) from an
       uninvoiced advance payment (`Art. 283(2)` excludes `Art. 282(2)(b)`). -/
@@ -258,10 +259,8 @@ def evalArt272_274And283BarterImportAndIcsChargeability (f : Art272_274_283Facts
   | .exemptIcsChargeabilityArt283_1_2 exemptIcsOpt evYr evMo invOpt _advNoInvOpt issuedOpt =>
       if evMo < 1 || evMo > 12 then
         .blocked (.conflict 28301 28301)
-      else if evYr < 2016 then
-        .blocked (.outOfScope 28301)
-      else if evYr > 9999 then
-        .blocked (.outOfScope 28302)
+      else if evYr < 2025 then
+        .blocked (.beforeCoverage (ymd 2025 1 1))
       else
         match exemptIcsOpt with
         | none => .value ⟨.needsEvidence, none⟩
@@ -272,8 +271,7 @@ def evalArt272_274And283BarterImportAndIcsChargeability (f : Art272_274_283Facts
             let day15 := ymd nextYr nextMo 15
             match invOpt with
             | some invDay =>
-                if invDay < ymd 2016 1 1 then .blocked (.outOfScope 28301)
-                else if invDay ≥ ymd 10000 1 1 then .blocked (.outOfScope 28302)
+                if invDay < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
                 else if issuedOpt.any (fun issued => issued != decide (invDay ≤ day15)) then
                   .blocked (.conflict 28303 28303)
                 else if invDay ≤ day15 then
@@ -281,8 +279,7 @@ def evalArt272_274And283BarterImportAndIcsChargeability (f : Art272_274_283Facts
                 else
                   .value ⟨.icsChargeableOn15thOfFollowingMonthUninvoicedAdvanceIgnoredArt283_1_2, some day15⟩
             | none =>
-                if evYr == 9999 && evMo == 12 then .blocked (.outOfScope 28302)
-                else match issuedOpt with
+                match issuedOpt with
                 | none | some true => .value ⟨.needsEvidence, none⟩
                 | some false =>
                     .value ⟨.icsChargeableOn15thOfFollowingMonthUninvoicedAdvanceIgnoredArt283_1_2, some day15⟩
@@ -687,10 +684,8 @@ def evalArt294_1DiplomaticVehicleArt295CustomsAndArt308FiscalRep (f : Art294_1_2
           | some acqDay, some dispDay =>
               if dispDay < acqDay then
                 .blocked (.conflict 294101 294101)
-              else if acqDay < ymd 2016 1 1 ∨ dispDay < ymd 2018 6 25 then
-                .blocked (.outOfScope 294103)
-              else if acqDay ≥ ymd 9998 1 1 then
-                .blocked (.outOfScope 294104)
+              else if dispDay < ymd 2025 1 1 then
+                .blocked (.beforeCoverage (ymd 2025 1 1))
               else
                 let twoYrEnd := twoYearAnniversaryDay acqDay
                 if dispDay ≥ twoYrEnd then
@@ -765,17 +760,16 @@ theorem art266_3_excluded_vessel_or_aircraft_never_new
       .value ⟨.notNewMeansOfTransportArt266_3⟩ := by
   constructor <;> rfl
 
-/-- **U2 (`Art. 283(2)`)**: For an exempt intra-Community supply (`2016 ≤ yr ≤ 9999`) with no invoice issued
+/-- **U2 (`Art. 283(2)`)**: For an exempt intra-Community supply (`2025 ≤ yr`) with no invoice issued
     before the 15th of the following month, an uninvoiced advance payment (`adv : Bool`) never
     accelerates chargeability ahead of the 15th of the following month. -/
-theorem art283_2_advance_payment_never_triggers_ics_chargeability (yr : Nat) (hyr : yr ≥ 2016) (hmax : yr ≤ 9999) (adv : Bool) :
+theorem art283_2_advance_payment_never_triggers_ics_chargeability (yr : Nat) (hyr : yr ≥ 2025) (adv : Bool) :
     evalArt272_274And283BarterImportAndIcsChargeability
       ⟨.exemptIcsChargeabilityArt283_1_2 (some true) yr 5 none (some adv) (some false)⟩ =
       .value ⟨.icsChargeableOn15thOfFollowingMonthUninvoicedAdvanceIgnoredArt283_1_2,
               some (ymd (yr : Int) 6 15)⟩ := by
-  have hge : ¬ yr < 2016 := by omega
-  have hlt : ¬ yr > 9999 := by omega
-  simp [evalArt272_274And283BarterImportAndIcsChargeability, hge, hlt]
+  have hge : ¬ yr < 2025 := by omega
+  simp [evalArt272_274And283BarterImportAndIcsChargeability, hge]
 
 /-- **U3 (`Art. 292^1`)**: Any supply of goods to a deemed-supplier electronic interface under
     Art. 270(16) is universally VAT exempt under Art. 292^1. -/
@@ -805,13 +799,12 @@ theorem art294_5_c_dental_prostheses_routed_to_art292_1_b :
     anniversary universally incurs zero VAT repayment. -/
 theorem art294_1_held_at_least_two_years_no_repayment
     (acqDay dispDay : Day) (hge : dispDay ≥ twoYearAnniversaryDay acqDay)
-    (hstart : ¬ acqDay < ymd 2016 1 1) (hlaw : ¬ dispDay < ymd 2018 6 25)
-    (hend : ¬ acqDay ≥ ymd 9998 1 1)
+    (hcov : ¬ dispDay < ymd 2025 1 1)
     (hord : ¬ dispDay < acqDay) (dk : Option Art294_1DisposalKind) (vat : Option Nat) :
     evalArt294_1DiplomaticVehicleArt295CustomsAndArt308FiscalRep
       ⟨.diplomaticVehicleDisposalArt294_1_1_2 (some true) (some acqDay) (some dispDay) dk vat⟩ =
       .value ⟨.noRepaymentHeldAtLeastTwoYearsArt294_1_1, some 0, some (twoYearAnniversaryDay acqDay)⟩ := by
-  simp [evalArt294_1DiplomaticVehicleArt295CustomsAndArt308FiscalRep, hord, hge, hstart, hlaw, hend]
+  simp [evalArt294_1DiplomaticVehicleArt295CustomsAndArt308FiscalRep, hord, hge, hcov]
 
 /-- **U7 (`Art. 308(2)`)**: Contradictory EU-outside-Romania and non-EU establishment flags are
     universally rejected with a conflict regardless of `repOpt`. -/

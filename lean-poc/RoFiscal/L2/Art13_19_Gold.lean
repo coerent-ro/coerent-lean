@@ -7,6 +7,9 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
 import RoFiscal.L1.Resolve
+import RoFiscal.Parameters.Companies
+import RoFiscal.Parameters.ExchangeRates
+import RoFiscal.Parameters.Profit
 
 namespace RoFiscal.L2.Art13_19_Gold
 
@@ -398,7 +401,6 @@ inductive Art18s1Outcome where
   | ordinaryCitOrAdvanceExceedsImca
   | outsideImcaTurnoverBelow50MEurOrArt15
   | imcaRepealedAfterSunsetArt18s1_17
-  | beforeImcaCommencement
   | excludedFromImcaUnderAnreArt18s1_14
   | missingGroupCommunicationArt18s1_8
   | advanceComparisonImcaHigher
@@ -598,22 +600,44 @@ private def inScopeImca (f : Art18s1ImcaFacts) (prior rate : Rat) : Art18s1ImcaR
   if vt < 0 || vs < 0 || i < 0 || a < 0 then return invalid
   return settle (imcaFloor rate vt vs i a) []
 
+/-- First fiscal year whose `Art. 18^1` wording the corpus holds. An earlier fiscal year is answered with
+    `beforeCoverage`. -/
+def imcaFirstCoveredYear : Nat := 2025
+
 /-- Art. 18^1(1),(8),(13)-(17). Check the period and threshold before any member reports.
-    The closing exchange rate and prior turnover concern the entire preceding financial year. -/
-def evalArt18s1Imca2026RateScopeCreditsAndGroup (f : Art18s1ImcaFacts) : Art18s1ImcaResult :=
-  if f.fiscalYearEndYear != f.fiscalYearStartYear + (if f.isModifiedFiscalYear then 1 else 0) then
-    { status := .invalidInput }
-  else if f.fiscalYearStartYear > 2026 then outsideImca .imcaRepealedAfterSunsetArt18s1_17
-  else if f.fiscalYearStartYear < 2024 then outsideImca .beforeImcaCommencement
-  else if f.isArt15ExcludedEntity then outsideImca .outsideImcaTurnoverBelow50MEurOrArt15
-  else match f.priorYearTurnoverVtMinusVsLei, f.priorFyClosingEurRate with
-  | some prior, some fx =>
-      if prior < 0 || fx ≤ 0 then { status := .invalidInput }
-      else if prior ≤ 50000000 * fx then outsideImca .outsideImcaTurnoverBelow50MEurOrArt15
-      else inScopeImca f prior (if f.fiscalYearStartYear == 2026 then 1 / 2 else 1)
-  | _, _ =>
-      { status := .needsEvidence, grossImcaBeforeCreditsLei := .pendingEvidence
-        comparisonTaxOrAdvancesLei := .pendingEvidence, netTaxDueAfterImcaCreditsLei := .pendingEvidence }
+    The closing exchange rate and prior turnover concern the entire preceding financial year.
+    A fiscal year before `imcaFirstCoveredYear` is before coverage, whatever the other facts say. The rate
+    (`minimumTurnoverTaxRate`, in percent here) and the euro scope amount (`minimumTurnoverTaxScopeTurnover`)
+    are those in force on 1 January of the start year: 1% for 2025 and 0.5% for 2026 (`Art. 18^1(16)`).
+    The exchange rate is the one "valabil la închiderea exercițiului financiar în care s-au înregistrat
+    veniturile" (`Art. 18^1(1)`): for a calendar fiscal year the stored BNR rate of the day before it starts,
+    which a given rate never replaces; for a modified fiscal year the rate the caller gives. -/
+def evalArt18s1Imca2026RateScopeCreditsAndGroup (f : Art18s1ImcaFacts) : Verdict Art18s1ImcaResult :=
+  if f.fiscalYearStartYear < imcaFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd imcaFirstCoveredYear 1 1))
+  else if f.fiscalYearEndYear != f.fiscalYearStartYear + (if f.isModifiedFiscalYear then 1 else 0) then
+    .value { status := .invalidInput }
+  else if f.fiscalYearStartYear > 2026 then .value (outsideImca .imcaRepealedAfterSunsetArt18s1_17)
+  else if f.isArt15ExcludedEntity then .value (outsideImca .outsideImcaTurnoverBelow50MEurOrArt15)
+  else
+    let firstDay := ymd f.fiscalYearStartYear 1 1
+    match Parameters.Companies.minimumTurnoverTaxRate.on firstDay,
+      Parameters.Companies.minimumTurnoverTaxScopeTurnover.on firstDay with
+    | .inForce (some rate) _, .inForce (some scopeEur) _ =>
+        let closingFx : Verdict (Option Rat) :=
+          if f.isModifiedFiscalYear then .value f.priorFyClosingEurRate
+          else (Parameters.ExchangeRates.bnrYearEndEurRate.eval (firstDay - 1)).map
+            fun (ron4 : Nat) => some ((ron4 : Rat) / 10000)
+        closingFx.bind fun fx? =>
+        match f.priorYearTurnoverVtMinusVsLei, fx? with
+        | some prior, some fx =>
+            if prior < 0 || fx ≤ 0 then .value { status := .invalidInput }
+            else if prior ≤ (scopeEur : Rat) * fx then .value (outsideImca .outsideImcaTurnoverBelow50MEurOrArt15)
+            else .value (inScopeImca f prior (rate.toRat * 100))
+        | _, _ =>
+            .value { status := .needsEvidence, grossImcaBeforeCreditsLei := .pendingEvidence
+                     comparisonTaxOrAdvancesLei := .pendingEvidence, netTaxDueAfterImcaCreditsLei := .pendingEvidence }
+    | _, _ => .value (outsideImca .imcaRepealedAfterSunsetArt18s1_17)
 
 /-!
 ## 6. IMCA OMFP Asset Eligibility, ANRE >95% Energy Exclusion & I/A Asset Retention (`Arts. 18^1(12), (14), (15)`)
@@ -812,7 +836,7 @@ private def art19Result (st : Art19Outcome) : Art19FiscalResultOutput :=
     - `(6)`: Applies the opposite adjustment in the transaction period using original tax treatment.
     - `(8)`: Recycles IFRS FVOCI credit reserve as revenue-like item and debit reserve as expense-like item upon
       disposal ONLY when Art. 23(i) participation exemption is NOT met at the sale/assignment date. -/
-def evalArt19FiscalResultErrorsInventoryRegisterAndFvoci (f : Art19FiscalResultFacts) : Art19FiscalResultOutput :=
+private def art19Outcome (f : Art19FiscalResultFacts) : Art19FiscalResultOutput :=
   let invalid := art19Result .invalidInput
   let need := art19Result .needsEvidence
   let done := art19Result .computedOrRecognized
@@ -903,6 +927,21 @@ def evalArt19FiscalResultErrorsInventoryRegisterAndFvoci (f : Art19FiscalResultF
               | some cr, none => { done with fiscalResultOrRecycledAdjustmentLei := .determined cr }
       | _, _ => need
 
+/-- `Art. 19(3)` and `(6)`: a correction made "în anul în care se efectuează corectarea" before the first stored
+    profit tax rate, or a transfer pricing adjustment of a transaction year before it, is before coverage, whatever
+    the other facts say. Every other case is `art19Outcome`. -/
+def evalArt19FiscalResultErrorsInventoryRegisterAndFvoci (f : Art19FiscalResultFacts) :
+    Verdict Art19FiscalResultOutput :=
+  let coveredFrom := Parameters.Profit.standardProfitTaxRate.earliest.first
+  let year : Option Nat :=
+    match f.checkKind with
+    | .accountingErrorCorrectionArt19_3 => f.correctionYear
+    | .affiliateCorrespondingAdjustmentArt19_6 => f.transactionFiscalYear
+    | _ => none
+  match year with
+  | some y => if ymd y 1 1 < coveredFrom then .blocked (.beforeCoverage coveredFrom) else .value (art19Outcome f)
+  | none => .value (art19Outcome f)
+
 /-!
 ## 8. Universal Kernel-Checked Proofs & Concrete Regressions
 -/
@@ -912,8 +951,17 @@ theorem art18s1_17_repealed_after_sunset
     (f : Art18s1ImcaFacts)
     (hEq : f.fiscalYearEndYear = f.fiscalYearStartYear + (if f.isModifiedFiscalYear then 1 else 0))
     (hGt : f.fiscalYearStartYear > 2026) :
-    (evalArt18s1Imca2026RateScopeCreditsAndGroup f).status = .imcaRepealedAfterSunsetArt18s1_17 := by
-  simp [evalArt18s1Imca2026RateScopeCreditsAndGroup, hEq, hGt, outsideImca]
+    evalArt18s1Imca2026RateScopeCreditsAndGroup f = .value (outsideImca .imcaRepealedAfterSunsetArt18s1_17) := by
+  have hCovered : ¬ f.fiscalYearStartYear < imcaFirstCoveredYear := by unfold imcaFirstCoveredYear; omega
+  simp [evalArt18s1Imca2026RateScopeCreditsAndGroup, hCovered, hEq, hGt]
+
+/-- A fiscal year that starts before 2025 is before coverage, whatever the other facts say. -/
+theorem art18s1_before_2025_is_before_coverage (f : Art18s1ImcaFacts) (hBefore : f.fiscalYearStartYear < 2025) :
+    evalArt18s1Imca2026RateScopeCreditsAndGroup f = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  have h : f.fiscalYearStartYear < imcaFirstCoveredYear := hBefore
+  unfold evalArt18s1Imca2026RateScopeCreditsAndGroup
+  simp only [h, ↓reduceIte]
+  rfl
 
 /-- Art. 15(5) blocks the specific entity exemption regardless of unrelated amounts. -/
 theorem art15_5_state_aid_noncompliance_blocks_art15
@@ -966,7 +1014,7 @@ theorem art13_19_concrete_regressions :
       art18ActivityTaxableProfitLei := some 100000
     }
     -- 3. Art. 18^1(16)+(11^1): Modified FY 2026-2027 uses 0.5% rate; base 400M -> 2M IMCA; R&D 5M -> 400k credit -> 1.6M net
-    let imca26 := evalArt18s1Imca2026RateScopeCreditsAndGroup {
+    let imca26 := match evalArt18s1Imca2026RateScopeCreditsAndGroup {
       isModifiedFiscalYear := true, fiscalYearStartYear := 2026, fiscalYearEndYear := 2027
       isArt15ExcludedEntity := false, isFiscalGroup := false
       regulatedOrLicensedByAnreArt18s1_14 := some false
@@ -986,7 +1034,9 @@ theorem art13_19_concrete_regressions :
       beneficiaryInAnafRegistryAtContractDateArt18s1_11 := none
       eligibleRdProjectExpensesArt20Lei := some 5000000
       allGroupMembersCommunicatedIndividualImcaArt18s1_8 := none
-    }
+    } with
+      | .value r => r
+      | _ => { status := .invalidInput }
     -- 4. Art. 18^1(14): ANRE operator 96M / 100M = 96% (> 95%) -> excluded from IMCA
     let anre := evalArt18s1AnreExclusionAndAssetRetention {
       checkKind := .anreEnergyExclusionArt18s1_14
@@ -1008,7 +1058,7 @@ theorem art13_19_concrete_regressions :
       theftJudicialProofHeldIfStolen := none
     }
     -- 6. Art. 19(3)(a): retained earnings error -> adjust error year 2024 + file CPF rectifying return
-    let err19 := evalArt19FiscalResultErrorsInventoryRegisterAndFvoci {
+    let err19 := art19Outcome {
       checkKind := .accountingErrorCorrectionArt19_3
       ytdAccountingRevenuesLei := none, ytdAccountingExpensesLei := none
       ytdNonTaxableRevenuesLei := none, ytdFiscalDeductionsLei := none
@@ -1036,6 +1086,51 @@ theorem art13_19_concrete_regressions :
     ret.imcaRecalculationAndRectifyingReturnRequired = .yes ∧
     err19.applicableAdjustmentYearArt19_3 = some 2024 ∧
     err19.cpfRectifyingReturnRequiredArt19_3_a = .yes := by
+  decide +kernel
+
+/-- `Art. 18^1(1)`: for a calendar fiscal year the scope reads the stored BNR rate of 31 December of the year
+    before (4.9741 lei for 2025), and a given rate does not replace it. A FY2025 taxpayer with a previous
+    turnover of 250,000,000 lei is above the 248,705,000 lei scope, with or without a given rate of 5. -/
+theorem imca_scope_reads_the_stored_rate :
+    let f (fx : Option Rat) : Art18s1ImcaFacts := {
+      isModifiedFiscalYear := false, fiscalYearStartYear := 2025, fiscalYearEndYear := 2025
+      isArt15ExcludedEntity := false, isFiscalGroup := false, paymentMode := .quarterlySystemArt18s1_1_8_a
+      priorYearTurnoverVtMinusVsLei := some 250000000, priorFyClosingEurRate := fx
+      regulatedOrLicensedByAnreArt18s1_14 := some false
+      allGroupMembersCommunicatedIndividualImcaArt18s1_8 := none
+      ytdVtLei := some 100000000, ytdVsTotalLei := some 0, ytdILei := some 0, ytdALei := some 0
+      grossOrdinaryCitBeforeCreditsLei := some 0, comparisonSponsorshipAndPatronageLeiArt18s1_5 := some 0
+      comparisonSpecialLawDeductionsLeiArt18s1_5 := some 0, cumulativeAdvancesPaidQ1ToQ3LeiArt18s1_6 := none
+      oug153ReductionLeiArt18s1_9 := some 0, accountingTurnoverForImcaSponsorshipLei := some 0
+      imcaSponsorshipOrPatronageAmountLei := some 0, sponsorshipBeneficiaryIsNonProfitOrCult := none
+      beneficiaryInAnafRegistryAtContractDateArt18s1_11 := none, eligibleRdProjectExpensesArt20Lei := some 0 }
+    (evalArt18s1Imca2026RateScopeCreditsAndGroup (f (some 5))).map (·.grossImcaBeforeCreditsLei) =
+      .value (.determined 1000000) ∧
+    (evalArt18s1Imca2026RateScopeCreditsAndGroup (f none)).map (·.grossImcaBeforeCreditsLei) =
+      .value (.determined 1000000) := by
+  decide +kernel
+
+/-- `Art. 19(3)`: a correction made in 2024 is before coverage, whatever the other facts say, while one made in
+    2026 of a 2023 error is adjusted in the error year with a rectifying return. -/
+theorem art19_correction_follows_coverage :
+    let f (correction : Nat) : Art19FiscalResultFacts := {
+      checkKind := .accountingErrorCorrectionArt19_3
+      ytdAccountingRevenuesLei := none, ytdAccountingExpensesLei := none
+      ytdNonTaxableRevenuesLei := none, ytdFiscalDeductionsLei := none
+      ytdNonDeductibleExpensesLei := none, ytdRevenueLikeItemsLei := none
+      ytdExpenseLikeItemsLei := none, ytdRecoveredPriorLossLei := none
+      recordedInFiscalEvidenceRegisterArt19_7 := none
+      errorChannelArt19_3 := some .retainedEarningsArt19_3_a
+      errorYear := some 2023, correctionYear := some correction
+      inventoryMethodArt19_4 := none, performsIntlServicesUnderRatifiedConventionArt19_5 := none
+      appliesIfrsWithIrrevocableFvociOptionArt19_8 := none
+      participationSaleOrAssignmentOccurredArt19_8 := none
+      art23LitIExemptionMetAtSaleDateArt19_8 := none
+      fvociCreditReserveBalanceLei := none, fvociDebitReserveBalanceLei := none }
+    (evalArt19FiscalResultErrorsInventoryRegisterAndFvoci (f 2024)).map (·.status) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt19FiscalResultErrorsInventoryRegisterAndFvoci (f 2026)).map (·.applicableAdjustmentYearArt19_3) =
+      .value (some 2023) := by
   decide +kernel
 
 end RoFiscal.L2.Art13_19_Gold

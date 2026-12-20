@@ -1,0 +1,192 @@
+{
+  "module": "Payroll",
+  "parameters": [
+    {
+      "name": "minimumGrossWage",
+      "title": {
+        "en": "Gross national minimum wage, per month",
+        "ro": "Salariul de bază minim brut pe țară garantat în plată, lunar"
+      },
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "4050", "act": "HG nr. 1506/2024", "provision": "art. 1",
+         "evidence": [{"file": "law_texts/hg_1506_2024.json", "quote": "Începând cu data de 1 ianuarie 2025, salariul de bază minim brut pe ţară garantat în plată se stabileşte în bani, fără a include sporuri şi alte adaosuri, la suma de 4.050 lei lunar"}]},
+        {"from": "2026-07-01", "value": "4325", "act": "HG nr. 146/2026", "provision": "art. 1",
+         "evidence": [
+           {"file": "law_texts/hg_146_2026.json", "quote": "Începând cu data de 1 iulie 2026, salariul de bază minim brut pe ţară garantat în plată"},
+           {"file": "law_texts/hg_146_2026.json", "quote": "se stabileşte în bani, fără a include sporuri şi alte adaosuri, la suma de 4.325 lei lunar"}
+         ]}
+      ]
+    },
+    {
+      "name": "constructionMinimumGrossWage",
+      "title": {
+        "en": "Gross minimum wage in construction, per month",
+        "ro": "Salariul de bază minim brut în domeniul construcțiilor, lunar"
+      },
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "4582", "act": "OUG nr. 156/2024", "provision": "art. LXIX alin. (1)",
+         "evidence": [{"file": "law_texts/oug_156_2024.json", "quote": "începând cu data de 1 ianuarie 2025, pentru sectorul construcţii, salariul de bază minim brut pe ţară garantat în plată se stabileşte în bani, fără a include indemnizaţiile, sporurile şi alte adaosuri, la suma de 4.582 lei lunar"}]}
+      ]
+    },
+    {
+      "name": "agriFoodMinimumGrossWage",
+      "title": {
+        "en": "Gross minimum wage in agriculture and the food industry, per month",
+        "ro": "Salariul de bază minim brut în sectorul agricol și în industria alimentară, lunar"
+      },
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "4050", "act": "OUG nr. 156/2024", "provision": "art. LXX alin. (1)",
+         "evidence": [{"file": "law_texts/oug_156_2024.json", "quote": "începând cu data de 1 ianuarie 2025, pentru sectorul agricol şi industria alimentară, salariul de bază minim brut pe ţară garantat în plată va fi de 4.050 lei lunar"}]}
+      ]
+    },
+    {
+      "name": "minimumWageExemptAmount",
+      "title": {
+        "en": "Part of a minimum-wage salary that carries no income tax and no social contributions, per month",
+        "ro": "Suma din salariul minim pentru care nu se datorează impozit pe venit și contribuții sociale, lunar"
+      },
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "300", "act": "OUG nr. 156/2024", "provision": "art. LXVI alin. (1)",
+         "evidence": [
+           {"file": "law_texts/oug_156_2024.json", "quote": "nu se datorează impozit pe venit şi nu se cuprinde în baza lunară de calcul al contribuţiilor sociale obligatorii suma de 300 lei/lună, reprezentând venituri din salarii şi asimilate salariilor"},
+           {"file": "law_texts/oug_156_2024.json", "quote": "(6) Prevederile prezentului articol se aplică veniturilor aferente lunilor ianuarie - decembrie 2025 inclusiv."}
+         ]},
+        {"from": "2026-01-01", "value": "300", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1)",
+         "evidence": [{"file": "law_texts/oug_89_2025.json", "quote": "pentru suma de 300 lei/lună din veniturile din salarii şi asimilate salariilor aferente perioadei 1 ianuarie - 30 iunie 2026"}]},
+        {"from": "2026-07-01", "value": "200", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1)",
+         "evidence": [{"file": "law_texts/oug_89_2025.json", "quote": "respectiv pentru suma de 200 lei/lună, din veniturile din salarii şi asimilate salariilor aferente perioadei 1 iulie - 31 decembrie 2026, nu se datorează impozit pe venit şi contribuţii sociale obligatorii"}]},
+        {"from": "2027-01-01", "value": null, "act": "OUG nr. 89/2025", "provision": "art. III alin. (6)",
+         "evidence": [{"file": "law_texts/oug_89_2025.json", "quote": "Prevederile prezentului articol se aplică veniturilor aferente lunilor ianuarie - decembrie 2026 inclusiv."}]}
+      ]
+    },
+    {
+      "name": "minimumWageExemptAmountGrossLimit",
+      "title": {
+        "en": "Highest gross monthly salary that still qualifies for the exempt amount",
+        "ro": "Nivelul maxim al salariului brut lunar pentru care se aplică suma scutită"
+      },
+      "unit": "lei",
+      "steps": [
+        {"from": "2025-01-01", "value": "4300", "act": "OUG nr. 156/2024", "provision": "art. LXVI alin. (1) lit. b)",
+         "evidence": [
+           {"file": "law_texts/oug_156_2024.json", "quote": "în baza aceluiaşi contract individual de muncă, pentru aceeaşi lună, nu depăşeşte nivelul de 4.300 lei inclusiv."},
+           {"file": "law_texts/oug_156_2024.json", "quote": "(6) Prevederile prezentului articol se aplică veniturilor aferente lunilor ianuarie - decembrie 2025 inclusiv."}
+         ]},
+        {"from": "2026-01-01", "value": "4300", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1) lit. b)",
+         "evidence": [{"file": "law_texts/oug_89_2025.json", "quote": "nu depăşeşte nivelul de 4.300 lei inclusiv în perioada cuprinsă între 1 ianuarie 2026 - 30 iunie 2026"}]},
+        {"from": "2026-07-01", "value": "4600", "act": "OUG nr. 89/2025", "provision": "art. III alin. (1) lit. b)",
+         "evidence": [{"file": "law_texts/oug_89_2025.json", "quote": "respectiv nivelul de 4.600 lei inclusiv în perioada cuprinsă între 1 iulie 2026 - 31 decembrie 2026"}]},
+        {"from": "2027-01-01", "value": null, "act": "OUG nr. 89/2025", "provision": "art. III alin. (6)",
+         "evidence": [{"file": "law_texts/oug_89_2025.json", "quote": "Prevederile prezentului articol se aplică veniturilor aferente lunilor ianuarie - decembrie 2026 inclusiv."}]}
+      ]
+    },
+    {
+      "name": "mealVoucherMaximumValue",
+      "title": {
+        "en": "Highest face value of one meal voucher",
+        "ro": "Valoarea nominală maximă a unui tichet de masă"
+      },
+      "unit": "lei",
+      "steps": [
+        {"from": "2024-10-01", "value": "40.04", "act": "Ordinul nr. 4679/2024", "provision": "art. 1",
+         "evidence": [
+           {"file": "law_texts/omf_4679_2024.json", "quote": "Pentru semestrul II al anului 2024, începând cu luna octombrie 2024, valoarea nominală a unui tichet de masă"},
+           {"file": "law_texts/omf_4679_2024.json", "quote": "nu poate depăşi cuantumul de 40,04 lei"}
+         ]},
+        {"from": "2025-04-01", "value": "40.18", "act": "Ordinul nr. 484/280/2025", "provision": "art. 1",
+         "evidence": [
+           {"file": "law_texts/omf_484_280_2025.json", "quote": "Pentru semestrul I al anului 2025, începând cu luna aprilie 2025, valoarea nominală a unui tichet de masă"},
+           {"file": "law_texts/omf_484_280_2025.json", "quote": "nu poate depăși cuantumul de 40,18 lei"}
+         ]},
+        {"from": "2025-11-01", "value": "45", "act": "Legea nr. 201/2025", "provision": "art. I pct. 1, art. II alin. (1)",
+         "evidence": [
+           {"file": "law_texts/legea_201_2025.json", "quote": "Valoarea nominală a unui tichet de masă nu poate depăși suma de 45 lei."},
+           {"file": "law_texts/legea_201_2025.json", "quote": "Prevederile art. I pct. 1 se aplică începând cu drepturile aferente lunii noiembrie 2025."}
+         ]},
+        {"from": "2026-10-01", "value": "45", "act": "Ordinul nr. 1254/1188/2026", "provision": "art. 1",
+         "evidence": [
+           {"file": "law_texts/omf_1254_1188_2026.json", "quote": "Pentru semestrul II al anului 2026, începând cu luna octombrie 2026, valoarea nominală a unui tichet de masă"},
+           {"file": "law_texts/omf_1254_1188_2026.json", "quote": "nu poate depăşi cuantumul de 45 lei"},
+           {"file": "law_texts/legea_165_2018.json", "quote": "Valoarea nominală a unui tichet de masă nu poate depăși suma de 45 lei."},
+           {"file": "law_texts/legea_165_2018.json", "quote": "valoarea nominală a biletului de valoare rămâne nemodificată"}
+         ]}
+      ]
+    },
+    {
+      "name": "casEmployeeRate",
+      "title": {
+        "en": "Pension contribution (CAS) owed by the employee",
+        "ro": "Contribuția de asigurări sociale (CAS) datorată de angajat"
+      },
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "25", "act": "Codul fiscal", "provision": "art. 138 lit. a)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "a) 25% datorată de către persoanele fizice care au calitatea de angajați sau pentru care există obligația plății contribuției de asigurări sociale, potrivit prezentei legi"}, {"file": "amendment_events.jsonl", "quote": "(la 01-01-2018, Articolul 138 din Sectiunea a 2-a , Capitolul II , Titlul V a fost modificat de Punctul 42, Articolul I din ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017"}]}
+      ]
+    },
+    {
+      "name": "casEmployerArduousConditionsRate",
+      "title": {
+        "en": "Pension contribution (CAS) owed by the employer for arduous working conditions",
+        "ro": "Contribuția de asigurări sociale (CAS) datorată de angajator pentru condiții deosebite de muncă"
+      },
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "4", "act": "Codul fiscal", "provision": "art. 138 lit. b)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "b) 4% datorată în cazul condițiilor deosebite de muncă, astfel cum sunt prevăzute în Legea nr. 263/2010 privind sistemul unitar de pensii publice, cu modificările și completările ulterioare, de către persoanele fizice și juridice care au calitatea de angajatori sau sunt asimilate acestora"}, {"file": "amendment_events.jsonl", "quote": "(la 01-01-2018, Articolul 138 din Sectiunea a 2-a , Capitolul II , Titlul V a fost modificat de Punctul 42, Articolul I din ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017"}]}
+      ]
+    },
+    {
+      "name": "casEmployerSpecialConditionsRate",
+      "title": {
+        "en": "Pension contribution (CAS) owed by the employer for special working conditions",
+        "ro": "Contribuția de asigurări sociale (CAS) datorată de angajator pentru condiții speciale de muncă"
+      },
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "8", "act": "Codul fiscal", "provision": "art. 138 lit. c)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "c) 8% datorată în cazul condițiilor speciale de muncă, astfel cum sunt prevăzute în Legea nr. 263/2010, de către persoanele fizice și juridice care au calitatea de angajatori sau sunt asimilate acestora"}, {"file": "amendment_events.jsonl", "quote": "(la 01-01-2018, Articolul 138 din Sectiunea a 2-a , Capitolul II , Titlul V a fost modificat de Punctul 42, Articolul I din ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017"}]}
+      ]
+    },
+    {
+      "name": "cassEmployeeRate",
+      "title": {
+        "en": "Health contribution (CASS) owed by the employee",
+        "ro": "Contribuția de asigurări sociale de sănătate (CASS) datorată de angajat"
+      },
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "10", "act": "Codul fiscal", "provision": "art. 156",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "Cota de contribuție de asigurări sociale de sănătate este de 10% și se datorează de către persoanele fizice care au calitatea de angajați"}, {"file": "amendment_events.jsonl", "quote": "(la 01-01-2018, Articolul 156 din Sectiunea a 2-a , Capitolul III , Titlul V a fost modificat de Punctul 69, Articolul I din ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017"}]}
+      ]
+    },
+    {
+      "name": "camRate",
+      "title": {
+        "en": "Work insurance contribution (CAM) owed by the employer",
+        "ro": "Contribuția asiguratorie pentru muncă (CAM) datorată de angajator"
+      },
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "2.25", "act": "Codul fiscal", "provision": "art. 220^3 alin. (1)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "(1) Cota contribuției asiguratorii pentru muncă este de 2,25%."}, {"file": "amendment_events.jsonl", "quote": "(la 29-12-2018, Articolul 220^3 din Capitolul IX , Titlul V a fost modificat de Punctul 20, Articolul 66, Capitolul III din ORDONANȚA DE URGENȚĂ nr. 114 din 28 decembrie 2018"}]}
+      ]
+    },
+    {
+      "name": "salaryIncomeTaxRate",
+      "title": {
+        "en": "Income tax on salaries",
+        "ro": "Impozitul pe veniturile din salarii"
+      },
+      "unit": "percent",
+      "steps": [
+        {"from": "2025-01-01", "in_force_before_coverage": true, "value": "10", "act": "Codul fiscal", "provision": "art. 78 alin. (2)",
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "a) la locul unde se află funcția de bază, prin aplicarea cotei de 10% asupra bazei de calcul determinată ca diferență între venitul net din salarii"}, {"file": "amendment_events.jsonl", "quote": "(la 01-01-2018, Partea introductivă a literei a) din Alineatul (2) , Articolul 78 , Capitolul III , Titlul IV a fost modificată de Punctul 23, Articolul I din ORDONANȚA DE URGENȚĂ nr. 79 din 8 noiembrie 2017"}]}
+      ]
+    }
+  ]
+}

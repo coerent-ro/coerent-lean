@@ -11,6 +11,7 @@ import RoFiscal.Generated.CF.T06
 import RoFiscal.BatchA.Provenance
 import RoFiscal.BatchB.Provenance
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Payroll
 
 namespace RoFiscal.L2.Payroll_Gold
 
@@ -319,13 +320,12 @@ def listUnique {α : Type} [DecidableEq α] : List α → Bool
   | [] => true
   | x :: xs => !(xs.contains x) && listUnique xs
 
-/-- Statutory date anchors for 2025–2027 Romanian payroll. -/
+/-- Statutory date anchors for Romanian payroll from 2025. -/
 def day2025Jan1 : Day := ymd 2025 1 1
 def day2026Jan1 : Day := ymd 2026 1 1
 def day2026Mar1 : Day := ymd 2026 3 1
 def day2026Jul1 : Day := ymd 2026 7 1
 def day2027Jan1 : Day := ymd 2027 1 1
-def day2027Apr1 : Day := ymd 2027 4 1
 
 /-- Statutory payroll contribution and tax rates (`Art. 64(1)`, `Art. 78(2)`, `Art. 138`, `Art. 156`, `Art. 220^3(1)`). -/
 def pitSalaryRate : Rate := { num := 10, den := 100, den_pos := by omega }
@@ -340,7 +340,6 @@ def unionDuesCapRate : Rate := { num := 1, den := 100, den_pos := by omega }
 
 /-! ### Typed `Blocker` Scope & Missing-Fact Keys (Zero Fact-Asserting Defaults!) -/
 
-def scopeIdPre2025Payroll : Nat := 76002025
 def scopeIdInvalidWorkingTime : Nat := 14605600
 def scopeIdContractBelowMinWage : Nat := 16400100
 def scopeIdUnlawfulMealVoucherNominal : Nat := 16501400
@@ -355,8 +354,11 @@ def scopeIdInvalidExchangeRate : Nat := 78020002
 def scopeIdInvalidSecuritiesClaim : Nat := 78020600
 def scopeIdInvalidPostedSocial : Nat := 14600500
 def scopeIdInvalidMonth : Nat := 80010000
+def scopeIdCeiBeforeStart : Nat := 2022026
+def scopeIdCeiPaidInAnotherMonth : Nat := 76130100
 def clauseMealVoucherExceedsDaysWorked : Nat := 165012
 def clauseSecuritiesPaymentAfterIncomeMonth : Nat := 780206
+def clauseCeiFormerEmployerDeductionAbovePaid : Nat := 780207
 
 def factKeyBaseSalaryNotReduced : FactKey := .transitionalAct 15606602
 def factKeyHousingConditions : FactKey := .transitionalAct 76040103
@@ -373,6 +375,22 @@ def factKeyFemaleEmployee : FactKey := .transitionalAct 76040002
 def factKeyPublicPerDiem : FactKey := .transitionalAct 76040101
 def factKeyAnnualAvgGrossSalary : FactKey := .transitionalAct 76040104
 def factKeyOug8PaymentDay : FactKey := .transitionalAct 820261010
+def factKeyCeiEmployerTerms : FactKey := .transitionalAct 76040111
+def factKeyCeiContributionDocumentation : FactKey := .transitionalAct 78020701
+def factKeyCeiHolderMayContribute : FactKey := .transitionalAct 2020502
+def factKeyCeiFormerEmployerDeduction : FactKey := .transitionalAct 78020702
+def factKeyCeiEmployerPaymentDay : FactKey := .transitionalAct 76130101
+def factKeyCeiEmployeePaymentDay : FactKey := .transitionalAct 78020703
+
+/-- Why a payroll month has no result when the wage tables hold no wage for it: the month is before the
+    first day the stored minimum wage acts cover. It is the blocker `Schedule.eval` gives for the wage
+    itself (`evalMinWage_general_eq_eval`). The sector wage tables start on the same day. -/
+def beforeWageCoverage : Blocker :=
+  .beforeCoverage RoFiscal.Parameters.Payroll.minimumGrossWage.earliest.first
+
+/-- The same for a day before the first stored meal voucher value. -/
+def beforeMealVoucherCoverage : Blocker :=
+  .beforeCoverage RoFiscal.Parameters.Payroll.mealVoucherMaximumValue.earliest.first
 
 /-!
 ## 3. National & Sector Minimum Wages, Employment Kinds, and Repeal of Sector Exemptions
@@ -422,45 +440,98 @@ def employerCasRate : WorkingConditions → Rate
   | .deosebite => casEmployerDeosebiteRate
   | .speciale => casEmployerSpecialeRate
 
-/-- General national gross minimum wage in bani (`HG 1506/2024`: `4,050 lei`; `HG 146/2026`: `4,325 lei`). -/
-def generalMinWageBani (d : Day) : Option Nat :=
-  if d < day2025Jan1 then none
-  else if d < day2026Jul1 then some (mw2025GrossLei * 100)
-  else if d < day2027Jan1 then some (mw2026Jul1GrossLei * 100)
-  else none
+/-- A dated payroll amount in bani on a day, or `none` before its table starts. The last value of a
+    table stays in force until a later act changes it. -/
+def scheduledBani (schedule : Schedule Nat) (d : Day) : Option Nat :=
+  match schedule.on d with
+  | .inForce amount _ => some amount
+  | _ => none
 
-/-- Sector statutory gross minimum wage in bani (`OUG 156/2024 Art. LXIX-LXX` & `HG 1506/2024` / `HG 146/2026`). -/
+private theorem day_before {d a b : Int} (h : d < a) (hab : a ≤ b) : ¬ b ≤ d := by omega
+
+private theorem day_from {d a b : Int} (h : ¬ d < b) (hab : a ≤ b) : a ≤ d := by omega
+
+/-- General national gross minimum wage in bani on a day, read from its dated schedule. -/
+def generalMinWageBani (d : Day) : Option Nat :=
+  scheduledBani RoFiscal.Parameters.Payroll.minimumGrossWage d
+
+/-- The schedule gives the wages pinned from `HG 1506/2024` and `HG 146/2026`, and nothing before 2025. -/
+theorem generalMinWageBani_eq (d : Day) :
+    generalMinWageBani d =
+      if d < day2025Jan1 then none
+      else if d < day2026Jul1 then some (mw2025GrossLei * 100)
+      else some (mw2026Jul1GrossLei * 100) := by
+  unfold generalMinWageBani scheduledBani Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Payroll.minimumGrossWage, List.foldl, day2025Jan1, day2026Jul1,
+    Option.any_none, Bool.false_eq_true, ite_false, mw2025GrossLei, mw2026Jul1GrossLei]
+  by_cases h1 : d < ymd 2025 1 1
+  · simp [h1]
+  · by_cases h2 : d < ymd 2026 7 1
+    · have h3 : ¬ ymd 2026 7 1 ≤ d := Int.not_le.mpr h2
+      simp [h1, h2, h3]
+    · have h3 : ymd 2026 7 1 ≤ d := Int.not_lt.mp h2
+      simp [h1, h2, h3]
+
+/-- Sector statutory gross minimum wage in bani (`OUG 156/2024 Art. LXIX-LXX` & `HG 1506/2024` / `HG 146/2026`):
+    the higher of the sector wage and the general wage, each read from its dated schedule. -/
 def sectorMinWageBani (s : PayrollSector) (d : Day) : Option Nat :=
   match generalMinWageBani d with
   | none => none
   | some genMW =>
       match s with
       | .general | .it => some genMW
-      | .construction => some (max constructionMinWage2025Bani genMW)
-      | .agriFood => some (max agriFoodMinWage2025Bani genMW)
+      | .construction =>
+          (scheduledBani RoFiscal.Parameters.Payroll.constructionMinimumGrossWage d).map (max · genMW)
+      | .agriFood =>
+          (scheduledBani RoFiscal.Parameters.Payroll.agriFoodMinimumGrossWage d).map (max · genMW)
+
+/-- A wage table with one value, in force from `2025-01-01`. -/
+private theorem scheduledBani_single (schedule : Schedule Nat) (d : Day)
+    (hfirst : schedule.earliest.first = day2025Jan1) (hlater : schedule.later = [])
+    (hopen : schedule.publishedBefore = none) (hd : ¬ d < day2025Jan1) :
+    scheduledBani schedule d = some schedule.earliest.value := by
+  unfold scheduledBani Schedule.on Schedule.stepOn
+  simp [hfirst, hlater, hopen, hd]
+
+/-- The sector schedules give the wages pinned from `OUG 156/2024 Art. LXIX-LXX`. -/
+theorem sectorMinWageBani_eq (s : PayrollSector) (d : Day) :
+    sectorMinWageBani s d =
+      match generalMinWageBani d with
+      | none => none
+      | some genMW =>
+          match s with
+          | .general | .it => some genMW
+          | .construction => some (max constructionMinWage2025Bani genMW)
+          | .agriFood => some (max agriFoodMinWage2025Bani genMW) := by
+  unfold sectorMinWageBani
+  by_cases hd : d < day2025Jan1
+  · have hgen : generalMinWageBani d = none := by rw [generalMinWageBani_eq]; simp [hd]
+    simp [hgen]
+  · have hcon := scheduledBani_single RoFiscal.Parameters.Payroll.constructionMinimumGrossWage d rfl rfl rfl hd
+    have hagr := scheduledBani_single RoFiscal.Parameters.Payroll.agriFoodMinimumGrossWage d rfl rfl rfl hd
+    cases generalMinWageBani d with
+    | none => rfl
+    | some genMW => cases s <;> simp [hcon, hagr] <;> rfl
 
 /-- Public `Ask RoFiscal` entrypoint: resolve sector minimum wage in bani on day `d`. -/
 def evalMinWage (s : PayrollSector) (d : Day) : Verdict Nat :=
   match sectorMinWageBani s d with
-  | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+  | none => .blocked beforeWageCoverage
   | some mw => .value mw
 
 /-- Lowest active national minimum wage in force during the month (`Art. 77(3)`, `Art. 76(4^1) lit. c)`, `Art. 135^1(2)`). -/
 def lowestActiveMinWageBani (d : Day) : Option Nat :=
   generalMinWageBani d
 
-/-- Annual Jan-1 national minimum wage selector (`Art. 135^1(3)`): `4,050 lei` for both full 2025 and full 2026. -/
+/-- Annual Jan-1 national minimum wage selector (`Art. 135^1(3)`): the general wage in force on 1 January
+    of the income year. -/
 def jan1MinWageBani (year : Nat) : Option Nat :=
-  if year == 2025 || year == 2026 then some (mw2025GrossLei * 100)
-  else none
+  generalMinWageBani (ymd year 1 1)
 
-/-- Under `OUG 156/2024 Art. LXIV pct. 7, 8, 10-13` & `Art. LXV(3)`, ALL sector PIT exemptions & CAS Pillar II
-    reductions (IT, construction, agri-food) are repealed from `2025-01-01`. -/
-def sectorPitExemptionActive (_s : PayrollSector) (d : Day) : Bool :=
-  decide (d < day2025Jan1)
-
-def sectorCasReductionActive (_s : PayrollSector) (d : Day) : Bool :=
-  decide (d < day2025Jan1)
+/-- On 1 January of both 2025 and 2026 the wage in force is the `4,050 lei` of `HG 1506/2024`. -/
+theorem jan1MinWageBani_eq (year : Nat) (hyear : year = 2025 ∨ year = 2026) :
+    jan1MinWageBani year = some (mw2025GrossLei * 100) := by
+  rcases hyear with rfl | rfl <;> decide +kernel
 
 /-!
 ## 4. Non-Taxable Minimum-Wage Slice (`300 -> 200 lei`, `OUG 156/2024 Art. LXVI` & `OUG 89/2025 Art. III`)
@@ -480,28 +551,62 @@ structure SliceWindowParams where
   allowsNormativeActSectorMW : Bool
 deriving DecidableEq, Repr
 
+/-- The exempt amount and its gross limit on a day, read from their dated schedules, or `none` on a day
+    the law holds no exempt amount: before the first stored act, and from `2027-01-01`, because
+    `OUG 89/2025 Art. III(6)` applies the article to income up to December 2026 only. The floor of
+    `Art. 146(5^6)` drops by the same amount (`OUG 156/2024 Art. LXVI(5)`, `OUG 89/2025 Art. III(5)`).
+    `OUG 156/2024 Art. LXVI(1) lit. a)` requires a wage set by Government decision; from `2026-01-01`
+    `OUG 89/2025 Art. III(1) lit. a)` accepts a wage set by any normative act. -/
 def sliceWindowParams (d : Day) : Option SliceWindowParams :=
-  if d < day2025Jan1 then none
-  else if d < day2026Jan1 then
-    some { maxSliceBani := oug156NonTaxableSlice2025Bani
-           grossCapBani := oug156GrossCap2025Bani
-           floorReductionBani := oug156NonTaxableSlice2025Bani
-           allowsNormativeActSectorMW := false }
-  else if d < day2026Jul1 then
-    some { maxSliceBani := oug89NonTaxableSliceH1_2026Bani
-           grossCapBani := oug89GrossCapH1_2026Bani
-           floorReductionBani := oug89NonTaxableSliceH1_2026Bani
-           allowsNormativeActSectorMW := true }
-  else if d < day2027Jan1 then
-    some { maxSliceBani := oug89NonTaxableSliceH2_2026Bani
-           grossCapBani := oug89GrossCapH2_2026Bani
-           floorReductionBani := oug89NonTaxableSliceH2_2026Bani
-           allowsNormativeActSectorMW := true }
-  else
-    some { maxSliceBani := 0
-           grossCapBani := 0
-           floorReductionBani := 0
-           allowsNormativeActSectorMW := true }
+  match RoFiscal.Parameters.Payroll.minimumWageExemptAmount.on d,
+        RoFiscal.Parameters.Payroll.minimumWageExemptAmountGrossLimit.on d with
+  | .inForce (some exemptAmount) _, .inForce (some grossLimit) _ =>
+      some { maxSliceBani := exemptAmount
+             grossCapBani := grossLimit
+             floorReductionBani := exemptAmount
+             allowsNormativeActSectorMW := decide (day2026Jan1 ≤ d) }
+  | _, _ => none
+
+/-- The schedules give the amounts pinned from `OUG 156/2024 Art. LXVI` and `OUG 89/2025 Art. III`,
+    and hold no exempt amount from `2027-01-01`. -/
+theorem sliceWindowParams_eq (d : Day) :
+    sliceWindowParams d =
+      if d < day2025Jan1 then none
+      else if d < day2026Jan1 then
+        some { maxSliceBani := oug156NonTaxableSlice2025Bani
+               grossCapBani := oug156GrossCap2025Bani
+               floorReductionBani := oug156NonTaxableSlice2025Bani
+               allowsNormativeActSectorMW := false }
+      else if d < day2026Jul1 then
+        some { maxSliceBani := oug89NonTaxableSliceH1_2026Bani
+               grossCapBani := oug89GrossCapH1_2026Bani
+               floorReductionBani := oug89NonTaxableSliceH1_2026Bani
+               allowsNormativeActSectorMW := true }
+      else if d < day2027Jan1 then
+        some { maxSliceBani := oug89NonTaxableSliceH2_2026Bani
+               grossCapBani := oug89GrossCapH2_2026Bani
+               floorReductionBani := oug89NonTaxableSliceH2_2026Bani
+               allowsNormativeActSectorMW := true }
+      else none := by
+  unfold sliceWindowParams Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Payroll.minimumWageExemptAmount,
+    RoFiscal.Parameters.Payroll.minimumWageExemptAmountGrossLimit, List.foldl, day2025Jan1, day2026Jan1,
+    day2026Jul1, day2027Jan1, Option.any_none, Bool.false_eq_true, ite_false,
+    oug156NonTaxableSlice2025Bani, oug156GrossCap2025Bani, oug89NonTaxableSliceH1_2026Bani,
+    oug89GrossCapH1_2026Bani, oug89NonTaxableSliceH2_2026Bani, oug89GrossCapH2_2026Bani]
+  by_cases h0 : d < ymd 2025 1 1
+  · simp [h0]
+  · by_cases h1 : d < ymd 2026 1 1
+    · simp [h0, h1, day_before h1 (Int.le_refl _),
+        day_before h1 (by decide : ymd 2026 1 1 ≤ ymd 2026 7 1),
+        day_before h1 (by decide : ymd 2026 1 1 ≤ ymd 2027 1 1)]
+    · by_cases h2 : d < ymd 2026 7 1
+      · simp [h0, h1, h2, day_from h1 (Int.le_refl _), day_before h2 (Int.le_refl _),
+          day_before h2 (by decide : ymd 2026 7 1 ≤ ymd 2027 1 1)]
+      · by_cases h3 : d < ymd 2027 1 1
+        · simp [h0, h1, h2, h3, day_from h1 (Int.le_refl _), day_from h2 (Int.le_refl _),
+            day_before h3 (Int.le_refl _)]
+        · simp [h0, h1, h2, h3, day_from h3 (Int.le_refl _)]
 
 def sliceRequiredBaseBani (s : PayrollSector) (d : Day) : Option Nat :=
   match sliceWindowParams d with
@@ -546,33 +651,59 @@ deriving DecidableEq, Repr
 /-- Public `Ask RoFiscal` entrypoint: evaluate exact `300 -> 200 lei` non-taxable minimum-wage slice (in bani). -/
 def evalNonTaxableSlice (inp : SliceInput) : Verdict Rat :=
   Core.Verdict.bind inp.workingTime.resolvedFraction fun frac =>
-    match sliceWindowParams inp.incomeMonthDay, sliceRequiredBaseBani inp.sector inp.incomeMonthDay with
-    | none, _ | _, none => .blocked (.outOfScope scopeIdPre2025Payroll)
-    | some params, some reqBase =>
-        if params.maxSliceBani == 0 then .value 0
-        else if !inp.employment.isFullTime || !inp.isBaseFunction then .value 0
-        else if inp.contractBaseSalaryBani != reqBase then .value 0
-        else if inp.sliceTestGrossRat > (params.grossCapBani : Rat) then .value 0
-        else
-          match inp.baseSalaryNotReduced with
-          | some false => .value 0
-          | none => .blocked (.missing [factKeyBaseSalaryNotReduced])
-          | some true =>
-              let rawSlice : Rat := (params.maxSliceBani : Rat) * frac
-              .value (RatUtil.clampNonneg (RatUtil.minRat inp.sliceTestGrossRat rawSlice))
+    match generalMinWageBani inp.incomeMonthDay with
+    | none => .blocked beforeWageCoverage
+    | some _ =>
+        match sliceWindowParams inp.incomeMonthDay, sliceRequiredBaseBani inp.sector inp.incomeMonthDay with
+        -- The law holds no exempt amount in the month (`OUG 89/2025 Art. III(6)`: none after December 2026).
+        | none, _ => .value 0
+        | some _, none => .blocked beforeWageCoverage
+        | some params, some reqBase =>
+            if !inp.employment.isFullTime || !inp.isBaseFunction then .value 0
+            else if inp.contractBaseSalaryBani != reqBase then .value 0
+            else if inp.sliceTestGrossRat > (params.grossCapBani : Rat) then .value 0
+            else
+              match inp.baseSalaryNotReduced with
+              | some false => .value 0
+              | none => .blocked (.missing [factKeyBaseSalaryNotReduced])
+              | some true =>
+                  let rawSlice : Rat := (params.maxSliceBani : Rat) * frac
+                  .value (RatUtil.clampNonneg (RatUtil.minRat inp.sliceTestGrossRat rawSlice))
 
 /-!
 ## 5. Meal Vouchers (`Legea 165/2018 Art. 14`), Occasional Gifts (`Art. 76(4) lit. a)`), and `33%` Fringe Benefits (`Art. 76(4^1)-(4^2)`)
 -/
 
-/-- Statutory maximum nominal value of one meal voucher (in bani) on day `d`. -/
+/-- Statutory maximum nominal value of one meal voucher (in bani) on day `d`, read from its dated
+    schedule. The `45 lei` of `Legea 165/2018 Art. 14` stays in force until an indexation order changes it. -/
 def mealVoucherMaxNominalBani (d : Day) : Option Nat :=
-  if d < mealVoucherCapOmf4679StartDay then none
-  else if d < mealVoucherCapOmf484StartDay then some mealVoucherCapOmf4679Bani      -- 40.04 RON
-  else if d < mealVoucherCapLegea201StartDay then some mealVoucherCapOmf484Bani     -- 40.18 RON
-  else if d < mealVoucherCapOmf1254StartDay then some mealVoucherCapLegea201Bani    -- 45.00 RON
-  else if d < day2027Apr1 then some mealVoucherCapOmf1254Bani                       -- 45.00 RON
-  else none
+  scheduledBani RoFiscal.Parameters.Payroll.mealVoucherMaximumValue d
+
+/-- The schedule gives the values pinned from the indexation orders and `Legea 201/2025`. -/
+theorem mealVoucherMaxNominalBani_eq (d : Day) :
+    mealVoucherMaxNominalBani d =
+      if d < mealVoucherCapOmf4679StartDay then none
+      else if d < mealVoucherCapOmf484StartDay then some mealVoucherCapOmf4679Bani
+      else if d < mealVoucherCapLegea201StartDay then some mealVoucherCapOmf484Bani
+      else if d < mealVoucherCapOmf1254StartDay then some mealVoucherCapLegea201Bani
+      else some mealVoucherCapOmf1254Bani := by
+  unfold mealVoucherMaxNominalBani scheduledBani Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Payroll.mealVoucherMaximumValue, List.foldl, mealVoucherCapOmf4679StartDay,
+    mealVoucherCapOmf484StartDay, mealVoucherCapLegea201StartDay, mealVoucherCapOmf1254StartDay,
+    mealVoucherCapOmf4679Bani, mealVoucherCapOmf484Bani, mealVoucherCapLegea201Bani,
+    mealVoucherCapOmf1254Bani, Option.any_none, Bool.false_eq_true, ite_false]
+  by_cases h0 : d < ymd 2024 10 1
+  · simp [h0]
+  · by_cases h1 : d < ymd 2025 4 1
+    · simp [h0, h1, day_before h1 (Int.le_refl _),
+        day_before h1 (by decide : ymd 2025 4 1 ≤ ymd 2025 11 1),
+        day_before h1 (by decide : ymd 2025 4 1 ≤ ymd 2026 10 1)]
+    · by_cases h2 : d < ymd 2025 11 1
+      · simp [h0, h1, h2, day_from h1 (Int.le_refl _), day_before h2 (Int.le_refl _),
+          day_before h2 (by decide : ymd 2025 11 1 ≤ ymd 2026 10 1)]
+      · by_cases h3 : d < ymd 2026 10 1
+        · simp [h0, h1, h2, h3, day_from h2 (Int.le_refl _), day_before h3 (Int.le_refl _)]
+        · simp [h0, h1, h2, h3, day_from h3 (Int.le_refl _)]
 
 /-- Canonical statutory validation of granted meal vouchers (`DIV-06`: `Legea 165/2018 Art. 14` prohibits
     nominal value `> cap`; lawful vouchers enter `CASS + PIT` and are exempt from `CAS + CAM`). -/
@@ -580,7 +711,7 @@ def evalLawfulMealVouchers (d : Day) (vouchersBani : List Nat) : Verdict Nat :=
   if vouchersBani.isEmpty then .value 0
   else
     match mealVoucherMaxNominalBani d with
-    | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+    | none => .blocked beforeMealVoucherCoverage
     | some cap =>
         if vouchersBani.all (fun v => v ≤ cap) then .value vouchersBani.sum
         else .blocked (.outOfScope scopeIdUnlawfulMealVoucherNominal)
@@ -610,7 +741,7 @@ def evalMealVoucherExcessAudit (d : Day) (numVouchers nominalPerVoucherBani : Na
     .value { totalNominalBani := 0, withinCapBani := 0, excessOverCapBani := 0, exceedsStatutoryCap := false }
   else
     match mealVoucherMaxNominalBani d with
-    | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+    | none => .blocked beforeMealVoucherCoverage
     | some cap =>
         let capped := min nominalPerVoucherBani cap
         let total := numVouchers * nominalPerVoucherBani
@@ -772,6 +903,30 @@ structure EarlyEducationClaim where
   documentedSingleParentAndEmployer : Option Bool
 deriving DecidableEq, Repr
 
+/-- The calendar year and month of a day. -/
+private def yearMonthOf (d : Day) : Int × Nat :=
+  ((Core.dayToYmd d).1, (Core.dayToYmd d).2.1)
+
+/-- The month a CEI-D contribution counts in: the month it was paid. `Art. 76(13^1)` says so for the
+    employer's contribution and `Art. 78(2) lit. a) pct. (vii)` for the employee's. CEI accounts start
+    on `2027-01-01` (`Legea 202/2026 Art. 18, 20`), so an earlier payment has no such month. -/
+def evalCeiContributionMonth (paymentDay : Day) : Verdict (Int × Nat) :=
+  if paymentDay < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
+  else .value (yearMonthOf paymentDay)
+
+/-- A CEI-D contribution stated on the payslip of an income month must have been paid in that month.
+    A contribution paid in another month belongs on that month's payslip, and one with no payment day
+    is not computed. `paymentDayKey` names the missing day of the employer's or the employee's contribution.
+    Both callers refuse an income month before `2027-01-01` before they ask for the payment day. -/
+private def evalCeiPaidInIncomeMonth (incomeMonthDay : Day) (paymentDayKey : FactKey) (paymentDay : Option Day) :
+    Verdict Unit :=
+  match paymentDay with
+  | none => .blocked (.missing [paymentDayKey])
+  | some day =>
+      Core.Verdict.bind (evalCeiContributionMonth day) fun paidIn =>
+        if paidIn = yearMonthOf incomeMonthDay then .value ()
+        else .blocked (.outOfScope scopeIdCeiPaidInAnotherMonth)
+
 /-- Employer-ordered `Art. 76(4^1)` benefit categories (`DIV-12`, `DIV-13`, `DIV-14` + explicit repealed `teleworkIndemnity`). -/
 inductive FringeBenefitKind where
   | mobility
@@ -785,6 +940,7 @@ inductive FringeBenefitKind where
   | sport
   | earlyEducation
   | preferentialInterest
+  | ceiDeductibleAccount
 deriving DecidableEq, Repr
 
 inductive FringeBenefitItem where
@@ -799,6 +955,12 @@ inductive FringeBenefitItem where
   | sport (claim : AnnualEurClaim)
   | earlyEducation (children : List EarlyEducationClaim)
   | preferentialInterest (differenceBani : Nat)
+  /-- `Art. 76(4^1) lit. k)`: employer contributions to CEI-D accounts, paid at the base function under the
+      employment contract or the internal regulation, while the employee may still contribute
+      (`Legea 202/2026 Art. 5(2)`: no pension rights opened and under 65). Starts on `2027-01-01`.
+      `Art. 76(13^1)`: the contribution is income of the month of `paymentDay`. -/
+  | ceiDeductibleAccount (paidBani : Nat) (paymentDay : Option Day) (conditionsMet : Option Bool)
+      (holderMayContribute : Option Bool)
 deriving DecidableEq, Repr
 
 def FringeBenefitItem.kind : FringeBenefitItem → FringeBenefitKind
@@ -813,13 +975,17 @@ def FringeBenefitItem.kind : FringeBenefitItem → FringeBenefitKind
   | .sport .. => .sport
   | .earlyEducation .. => .earlyEducation
   | .preferentialInterest .. => .preferentialInterest
+  | .ceiDeductibleAccount .. => .ceiDeductibleAccount
 
-/-- Evaluate `(grossPaidBani, subCapAdmissibleRat)` for one `Art. 76(4^1)` benefit item. -/
+/-- Evaluate `(grossPaidBani, subCapAdmissibleRat)` for one `Art. 76(4^1)` benefit item. A day before the
+    first stored minimum wage is answered with `beforeWageCoverage`, as the payslip that calls it does. -/
 def evalFringeItem
     (d : Day)
     (lowestMW : Nat)
     (receivesMealVouchers receivesHolidayVouchers : Bool)
-    (bnrEurRon4 : Option Nat) : FringeBenefitItem → Verdict (Nat × Rat)
+    (bnrEurRon4 : Option Nat) (a : FringeBenefitItem) : Verdict (Nat × Rat) :=
+  if d < RoFiscal.Parameters.Payroll.minimumGrossWage.earliest.first then .blocked beforeWageCoverage else
+  match a with
   | .mobility paid days perDiemOpt =>
       if paid == 0 || days == 0 then .value (paid, 0)
       else
@@ -833,7 +999,7 @@ def evalFringeItem
       if receivesMealVouchers || daily.isEmpty then .value (gross, 0)
       else
         match mealVoucherMaxNominalBani d with
-        | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+        | none => .blocked beforeMealVoucherCoverage
         | some cap =>
             let admissibleNat := (daily.map (min cap)).sum
             .value (gross, (admissibleNat : Rat))
@@ -887,6 +1053,29 @@ def evalFringeItem
         go children 0 0
   | .preferentialInterest diff =>
       .value (diff, (diff : Rat))
+  | .ceiDeductibleAccount paid payDayOpt condOpt mayOpt =>
+      -- `Legea 202/2026 Art. 18, 20`: CEI accounts and lit. k) start on 2027-01-01. Lit. k) sets no limit
+      -- of its own. `Art. 76(13^1)` makes a contribution "în condițiile alin. (4^1) lit. k)" income of the
+      -- month of payment, so a contribution known to fail those conditions is taxed in full and its
+      -- payment day is not asked.
+      if paid == 0 then .value (0, 0)
+      else if d < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
+      else if mayOpt == some false || condOpt == some false then .value (paid, 0)
+      else
+        Core.Verdict.bind (evalCeiPaidInIncomeMonth d factKeyCeiEmployerPaymentDay payDayOpt) fun _ =>
+          match mayOpt, condOpt with
+          | some false, _ | _, some false => .value (paid, 0)
+          | none, _ => .blocked (.missing [factKeyCeiHolderMayContribute])
+          | some true, none => .blocked (.missing [factKeyCeiEmployerTerms])
+          | some true, some true => .value (paid, (paid : Rat))
+
+/-- The benefit as the payslip of one place of work sees it. `Art. 76(4^1) lit. k)` and
+    `Art. 142 lit. aa^1) pct. 11` exempt an employer CEI-D contribution only "la locul unde se află funcția
+    de bază", so away from the base function its conditions are not met, whatever the item states. -/
+def FringeBenefitItem.atPlaceOfWork (isBaseFunction : Bool) : FringeBenefitItem → FringeBenefitItem
+  | .ceiDeductibleAccount paid payDay conditionsMet mayContribute =>
+      .ceiDeductibleAccount paid payDay (if isBaseFunction then conditionsMet else some false) mayContribute
+  | item => item
 
 structure AllocatedFringeItem where
   kind : FringeBenefitKind
@@ -913,7 +1102,7 @@ def evalFringeBenefits33Cap
     (bnrEurRon4 : Option Nat)
     (ordered : List FringeBenefitItem) : Verdict Fringe33Result :=
   match lowestActiveMinWageBani d with
-  | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+  | none => .blocked beforeWageCoverage
   | some lowestMW =>
       if !listUnique (ordered.map FringeBenefitItem.kind) then
         .blocked (.outOfScope scopeIdDuplicateBenefitKind)
@@ -950,7 +1139,7 @@ Adjudicated resolutions (`DIV-01`, `DIV-02`, `DIV-03`, `DIV-04`):
 - Applies ONLY to `EmploymentKind.isCIM` (`fullTimeCIM | partTimeCIM`), NOT `raport de serviciu` (`DIV-03`).
 - `Art. 146(5^7)` age boundaries: student `< 26`, apprentice `< 18` (`DIV-01`).
 - `Art. 146(5^7) lit. e)` multiple-CIM cumulative base threshold: `partTimeFloorRefBaseBani d` (`3,750 lei` in
-  2025–H1 2026, `4,125 lei` in H2 2026, `outside scope` from `2027-01-01`) per `OUG 156/2024 Art. LXVI(5)`
+  2025–H1 2026, `4,125 lei` in H2 2026, the full minimum wage from `2027-01-01`) per `OUG 156/2024 Art. LXVI(5)`
   & `OUG 89/2025 Art. III(5)` (`DIV-02`).
 - Unknown `partTimeFloorStatus = none` blocks when `isCIM && belowFloor`; claiming `lit. a), c), d), e)` without
   `Art. 146(5^8)` documentary proof blocks with `factKeyPartTimeFloorEvidence`; `lit. b)` apprentice `< 18`
@@ -974,11 +1163,13 @@ structure PartTimeFloorFacts where
   evidencedMultipleCims : Option Bool := none
 deriving DecidableEq, Repr
 
-/-- Monthly full-month reduced floor reference base (`3,750` in 2025–H1 2026, `4,125` in H2 2026, `outside scope` from 2027). -/
+/-- Monthly full-month floor reference base: the minimum wage less the exempt amount while the law holds one
+    (`3,750` in 2025–H1 2026, `4,125` in H2 2026), and the full minimum wage from 2027. -/
 def partTimeFloorRefBaseBani (d : Day) : Option Nat :=
   match lowestActiveMinWageBani d, sliceWindowParams d with
   | some mw, some p => some (mw - p.floorReductionBani)
-  | _, _ => none
+  | some mw, none => some mw
+  | none, _ => none
 
 /-- Prorated monthly floor reference base (exact `Rat` in bani). -/
 def partTimeProratedFloorBase (d : Day) (w : WorkingTime) : Verdict Rat :=
@@ -986,7 +1177,7 @@ def partTimeProratedFloorBase (d : Day) (w : WorkingTime) : Verdict Rat :=
     .blocked (.outOfScope scopeIdInvalidWorkingTime)
   else
     match partTimeFloorRefBaseBani d with
-    | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+    | none => .blocked beforeWageCoverage
     | some refBase =>
         .value (((refBase * w.activeWorkingDays : Nat) : Rat) / (w.totalWorkingDays : Rat))
 
@@ -1005,7 +1196,7 @@ deriving DecidableEq, Repr
     - returns `.value false` ONLY when every statutory ground is explicitly ruled out! -/
 def evalPartTimeFloorExempt (d : Day) (f : PartTimeFloorFacts) : Verdict Bool :=
   match partTimeFloorRefBaseBani d with
-  | none => .blocked (.outOfScope scopeIdPre2025Payroll)
+  | none => .blocked beforeWageCoverage
   | some refBase =>
       let gStudent : FloorGroundOutcome :=
         if !(f.employeeAgeYears < 26) then .ruledOut
@@ -1304,7 +1495,55 @@ def evalSecuritiesDeduction
           { s.debitClaim with paidBani := s.debitClaim.paidBani - s.transactionFeesBani }
         evalAnnualEurAllowance 400 bnrEurRon4 netClaim
 
-/-- All employee-paid `Art. 78(2) lit. a) pct. (ii)-(vi)` deductions at `funcția de bază`. -/
+/-- Employee-paid contributions to CEI-D accounts (`Art. 78(2) lit. a) pct. (vii)`), deducted in the month
+    of payment on documents from the account administrators. -/
+structure CeiContributionClaim where
+  paidBani : Nat
+  /-- The day the contribution was paid. It is deducted from the income of that month. -/
+  paymentDay : Option Day
+  qualifyingDocumentation : Option Bool
+  /-- `Legea 202/2026 Art. 5(2)`: contributions stop when pension rights open or at age 65. -/
+  holderMayContribute : Option Bool
+  /-- Pct. (vii), last sentence: the amount a former employer already deducted for the same month, as its
+      documents state, for an employee who moved during the month. `some 0` when no former employer
+      deducted anything for the month. -/
+  deductedByFormerEmployerBani : Option Nat
+deriving DecidableEq, Repr
+
+/-- A claim the law refuses whatever its other facts: the account administrator's supporting document is
+    known to be absent (`Art. 78(2) lit. a) pct. (vii)`: "pe baza documentelor justificative"), or the
+    holder may no longer contribute (`Legea 202/2026 Art. 5(2)`). -/
+def CeiContributionClaim.isRefused (c : CeiContributionClaim) : Bool :=
+  c.holderMayContribute == some false || c.qualifyingDocumentation == some false
+
+/-- Evaluate the `Art. 78(2) lit. a) pct. (vii)` deduction of CEI-D contributions paid in the income month.
+    CEI accounts and the deduction start on `2027-01-01` (`Legea 202/2026 Art. 18, 20`).
+    A refused claim deducts nothing, and no further fact is asked for it.
+    A contribution paid in another month is refused: it is deducted from the income of that month.
+    The provision sets no yearly limit. The deduction is the part of the contribution that a former
+    employer has not already deducted for the same month. A former employer cannot have deducted more
+    than the employee paid, so such facts contradict each other. -/
+def evalArt78CeiDeduction (incomeMonthDay : Day) (c : CeiContributionClaim) : Verdict Rat :=
+  if c.paidBani == 0 then .value 0
+  else if incomeMonthDay < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
+  else if c.isRefused then .value 0
+  else
+    Core.Verdict.bind (evalCeiPaidInIncomeMonth incomeMonthDay factKeyCeiEmployeePaymentDay c.paymentDay) fun _ =>
+      match c.holderMayContribute, c.qualifyingDocumentation with
+      | none, _ => .blocked (.missing [factKeyCeiHolderMayContribute])
+      | some false, _ => .value 0
+      | some true, none => .blocked (.missing [factKeyCeiContributionDocumentation])
+      | some true, some false => .value 0
+      | some true, some true =>
+          match c.deductedByFormerEmployerBani with
+          | none => .blocked (.missing [factKeyCeiFormerEmployerDeduction])
+          | some deducted =>
+              if deducted > c.paidBani then
+                .blocked (.conflict clauseCeiFormerEmployerDeductionAbovePaid
+                  clauseCeiFormerEmployerDeductionAbovePaid)
+              else .value ((c.paidBani - deducted : Nat) : Rat)
+
+/-- All employee-paid `Art. 78(2) lit. a) pct. (ii)-(vii)` deductions at `funcția de bază`. -/
 structure EmployeeArt78Input where
   unionDuesPaidBani : Nat := 0
   voluntaryPension : AnnualEurClaim := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
@@ -1315,11 +1554,15 @@ structure EmployeeArt78Input where
   privateHealth : AnnualEurClaim := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
   sports : AnnualEurClaim := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
   securities : Option SecuritiesAcquisition := none
+  ceiDeductibleAccount : CeiContributionClaim :=
+    { paidBani := 0, paymentDay := none, qualifyingDocumentation := none, holderMayContribute := none,
+      deductedByFormerEmployerBani := none }
 deriving DecidableEq, Repr
 
-/-- Public `Ask RoFiscal` entrypoint: evaluate total deductible employee-paid `Art. 78(2)(a)(ii)-(vi)`
+/-- Public `Ask RoFiscal` entrypoint: evaluate total deductible employee-paid `Art. 78(2)(a)(ii)-(vii)`
     deductions (exact `Rat` in bani). Caps union dues at `1% * gross` (`Legea 367/2022 Art. 25`),
     enforces `OUG 8/2026 Art. 10(8),(10)` payment-date gate (`≥ 2026-03-01`) on occupational pension & PEPP,
+    deducts CEI-D contributions paid from `2027-01-01` (`Legea 202/2026 Art. 18, 20`),
     and returns `0` outside `funcția de bază` (`Art. 78(2)(b)`). -/
 def evalEmployeeArt78
     (incomeMonthDay : Day)
@@ -1341,7 +1584,8 @@ def evalEmployeeArt78
       | none => .value 0
       | some s => evalSecuritiesDeduction incomeMonthDay bnrEurRon4 s
     Core.Verdict.bind secVerdict fun secDed =>
-      .value (unionDed + volPen + health + sport + occPen + peppDed + secDed)
+    Core.Verdict.bind (evalArt78CeiDeduction incomeMonthDay e.ceiDeductibleAccount) fun ceiDed =>
+      .value (unionDed + volPen + health + sport + occPen + peppDed + secDed + ceiDed)
 
 /-!
 ## 8. Unified Gold Monthly Payroll Engine (`evalMonthlyPayroll`) & Filing Regime (`Arts. 80–82, 147(4)`)
@@ -1434,10 +1678,10 @@ structure PayrollAssessment where
   totalEmployerCostBani : Bani
 deriving DecidableEq, Repr
 
-/-- Public `Ask RoFiscal` entrypoint: unified 2025–2026 Romanian monthly payroll Gold evaluator. -/
+/-- Public `Ask RoFiscal` entrypoint: unified Romanian monthly payroll evaluator for months from January 2025. -/
 def evalMonthlyPayroll (inp : PayrollInput) : Verdict PayrollAssessment :=
   match lowestActiveMinWageBani inp.incomeMonthDay, sectorMinWageBani inp.sector inp.incomeMonthDay with
-  | none, _ | _, none => .blocked (.outOfScope scopeIdPre2025Payroll)
+  | none, _ | _, none => .blocked beforeWageCoverage
   | some lowestMW, some secMW =>
       -- 1. Codul muncii Art. 164 / OUG 156/2024 full-time minimum-wage floor guard (DIV-17)
       if inp.employment.isFullTime && inp.contractBaseSalaryBani < secMW then
@@ -1463,7 +1707,8 @@ def evalMonthlyPayroll (inp : PayrollInput) : Verdict PayrollAssessment :=
         let hasMealVouchers := inp.receivesMealVouchers || mvTotal > 0
         let hasHolidayVouchers := inp.receivesHolidayVouchers || inp.holidayVouchersWithinCapBani > 0
         Core.Verdict.bind (evalFringeBenefits33Cap inp.incomeMonthDay inp.contractBaseSalaryBani
-          hasMealVouchers hasHolidayVouchers inp.bnrEurRon4 inp.fringeBenefits33) fun fr33 =>
+          hasMealVouchers hasHolidayVouchers inp.bnrEurRon4
+          (inp.fringeBenefits33.map (FringeBenefitItem.atPlaceOfWork inp.isBaseFunction))) fun fr33 =>
         -- 5. Non-taxable 300/200 slice (OUG 156/2024 Art. LXVI & OUG 89/2025 Art. III, DIV-05, B4)
         let grossCashRat : Rat :=
           earnedBaseRat + ((inp.cashBonusesAndSporuriBani + inp.publicFoodAllowanceBani : Nat) : Rat)
@@ -1734,24 +1979,16 @@ theorem salaryFilingCalendarBoundaries :
 ## 9. Universal Algebraic, Monotonicity & Conservation Theorems
 -/
 
-/-- Universal repeal theorem (`OUG 156/2024 Art. LXIV pct. 7, 8, 10-13` & `Art. LXV(3)`):
-    for EVERY sector and EVERY day `≥ 2025-01-01`, sector PIT & CAS reductions are inactive. -/
-theorem gold_sector_exemptions_repealed_from_2025 (s : PayrollSector) (d : Day) (hd : day2025Jan1 ≤ d) :
-    sectorPitExemptionActive s d = false ∧ sectorCasReductionActive s d = false := by
-  unfold sectorPitExemptionActive sectorCasReductionActive
-  have hnot : ¬(d < day2025Jan1) := Int.not_lt.mpr hd
-  simp [hnot]
-
 /-- Universal minimum-wage monotonicity: on every day of 2025 and 2026, every sector minimum wage is
     at least the general national minimum wage. -/
-theorem gold_sector_min_wage_ge_general (s : PayrollSector) (d : Day) (hd : day2025Jan1 ≤ d) (hu : d < day2027Jan1) :
+theorem gold_sector_min_wage_ge_general (s : PayrollSector) (d : Day) (hd : day2025Jan1 ≤ d) :
     ∃ genMW secMW,
       generalMinWageBani d = some genMW ∧
       sectorMinWageBani s d = some secMW ∧
       genMW ≤ secMW := by
-  unfold sectorMinWageBani generalMinWageBani
+  rw [sectorMinWageBani_eq, generalMinWageBani_eq]
   have hnot : ¬(d < day2025Jan1) := Int.not_lt.mpr hd
-  simp only [hnot, hu, ↓reduceIte]
+  simp only [hnot, ↓reduceIte]
   split
   · cases s <;> exact ⟨405000, _, rfl, rfl, by decide⟩
   · cases s <;> exact ⟨432500, _, rfl, rfl, by decide⟩
@@ -1842,9 +2079,12 @@ theorem gold_cap33_step_conservation (remCap adm gross : Rat) :
       | inr h2 => exact absurd h2 h
     exact ⟨hle, Rat.le_refl, by grind⟩
 
-/-- Universal disqualifier short-circuiting for the `300/200` slice (`DIV-05`): even with
+/-- Disqualifier short-circuiting for the `300/200` slice (`DIV-05`): even with
     `baseSalaryNotReduced = none` (unknown anti-abuse history), a part-time employee OR an employee
-    outside `funcția de bază` unconditionally resolves to `.value 0`! -/
+    outside `funcția de bază` resolves to `.value 0`. The statement assumes a day from `2025-01-01`
+    to `2026-12-31`, a positive number of working days, active days within them, and no stated
+    fraction at the minimum wage. Working time is validated first, so malformed working-time facts
+    still block. -/
 theorem gold_slice_disqualifier_short_circuits
     (d : Day) (s : PayrollSector) (baseBani : Nat) (grossRat : Rat) (w : WorkingTime)
     (hd1 : day2025Jan1 ≤ d) (hd2 : d < day2027Jan1)
@@ -1866,7 +2106,7 @@ theorem gold_slice_disqualifier_short_circuits
     simp [h0, hgt, hfrac]
   have hnot1 : ¬(d < day2025Jan1) := Int.not_lt.mpr hd1
   have hparams : ∃ p, sliceWindowParams d = some p ∧ 0 < p.maxSliceBani := by
-    unfold sliceWindowParams
+    rw [sliceWindowParams_eq]
     simp only [hnot1, ↓reduceIte]
     by_cases h26 : d < day2026Jan1
     · simp only [h26, ↓reduceIte]; exact ⟨_, rfl, by decide⟩
@@ -1879,32 +2119,35 @@ theorem gold_slice_disqualifier_short_circuits
     rw [hp]
     dsimp only
     have hgen : ∃ g, generalMinWageBani d = some g := by
-      unfold generalMinWageBani
-      simp only [hnot1, hd2, ↓reduceIte]
+      rw [generalMinWageBani_eq]
+      simp only [hnot1, ↓reduceIte]
       split <;> exact ⟨_, rfl⟩
     rcases hgen with ⟨g, hg⟩
     split
-    · unfold sectorMinWageBani
-      rw [hg]
+    · rw [sectorMinWageBani_eq, hg]
       cases s <;> exact ⟨_, rfl⟩
     · exact ⟨g, hg⟩
-  rcases hparams with ⟨p, hp, hpos⟩
+  have hgen : ∃ g, generalMinWageBani d = some g := by
+    rw [generalMinWageBani_eq]
+    simp only [hnot1, ↓reduceIte]
+    split <;> exact ⟨_, rfl⟩
+  rcases hparams with ⟨p, hp, _⟩
   rcases hreq with ⟨r, hr⟩
-  have hne0 : (p.maxSliceBani == 0) = false := by
-    cases hpm : p.maxSliceBani with | zero => omega | succ _ => rfl
+  rcases hgen with ⟨g, hg⟩
   unfold evalNonTaxableSlice Core.Verdict.bind
-  simp [hwf, hp, hr, hne0, EmploymentKind.isFullTime]
+  simp [hwf, hg, hp, hr, EmploymentKind.isFullTime]
 
 /-- Universal part-time floor reference trajectory (`OUG 156/2024 Art. LXVI(5)` + `OUG 89/2025 Art. III(5)`):
-    `3,750 lei` (2025–H1 2026) -> `4,125 lei` (H2 2026) -> `outside scope` (2027 sunset). -/
+    `3,750 lei` (2025–H1 2026) -> `4,125 lei` (H2 2026) -> `4,325 lei` from 2027, when no exempt amount is left. -/
 theorem gold_part_time_floor_ref_trajectory (d : Day) :
     (day2025Jan1 ≤ d ∧ d < day2026Jul1 → partTimeFloorRefBaseBani d = some 375000) ∧
     (day2026Jul1 ≤ d ∧ d < day2027Jan1 → partTimeFloorRefBaseBani d = some 412500) ∧
-    (day2027Jan1 ≤ d → partTimeFloorRefBaseBani d = none) := by
+    (day2027Jan1 ≤ d → partTimeFloorRefBaseBani d = some 432500) := by
   refine ⟨?_, ?_, ?_⟩
   · intro ⟨h1, h2⟩
     have hn1 : ¬(d < day2025Jan1) := Int.not_lt.mpr h1
-    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani generalMinWageBani sliceWindowParams
+    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani
+    rw [sliceWindowParams_eq, generalMinWageBani_eq]
     simp only [hn1, h2, ↓reduceIte]
     by_cases h26 : d < day2026Jan1
     · simp only [h26, ↓reduceIte]; decide
@@ -1913,7 +2156,8 @@ theorem gold_part_time_floor_ref_trajectory (d : Day) :
     have hn1 : ¬(d < day2025Jan1) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : day2025Jan1 < day2026Jul1)) h1)
     have hn26 : ¬(d < day2026Jan1) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : day2026Jan1 < day2026Jul1)) h1)
     have hn26j : ¬(d < day2026Jul1) := Int.not_lt.mpr h1
-    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani generalMinWageBani sliceWindowParams
+    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani
+    rw [sliceWindowParams_eq, generalMinWageBani_eq]
     simp only [hn1, hn26, hn26j, h2, ↓reduceIte]
     decide
   · intro h1
@@ -1921,8 +2165,10 @@ theorem gold_part_time_floor_ref_trajectory (d : Day) :
     have hn26 : ¬(d < day2026Jan1) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : day2026Jan1 < day2027Jan1)) h1)
     have hn26j : ¬(d < day2026Jul1) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : day2026Jul1 < day2027Jan1)) h1)
     have hn27 : ¬(d < day2027Jan1) := Int.not_lt.mpr h1
-    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani generalMinWageBani sliceWindowParams
+    unfold partTimeFloorRefBaseBani lowestActiveMinWageBani
+    rw [sliceWindowParams_eq, generalMinWageBani_eq]
     simp only [hn1, hn26, hn26j, hn27, ↓reduceIte]
+    decide
 
 /-- Universal personal-deduction zeroing outside `funcția de bază`, for permanent mission abroad
     (`Art. 77(14)`), and for non-residents outside `Art. 59(1)(a)/(2)/(2^1)` (`Art. 77(1)`). -/
@@ -1956,21 +2202,39 @@ theorem gold_art77_bracket_none_above_ceiling (mwBani : Nat) (grossExactBani : R
   have h2 : grossExactBani - (mwBani : Rat) > 200000 := by grind
   simp [h1, h2]
 
-/-- Universal pre-2025 out-of-scope blocking theorem: for EVERY day before `2025-01-01`,
-    `evalMinWage` and `evalMonthlyPayroll` block with `.outOfScope scopeIdPre2025Payroll`. -/
-theorem gold_pre2025_out_of_scope (s : PayrollSector) (inp : PayrollInput)
+/-- A payroll month before the first stored minimum wage is before coverage: for every sector and every
+    payslip `evalMinWage` and `evalMonthlyPayroll` block with the first covered day, `2025-01-01`
+    (`HG 1506/2024 Art. 1`). No year decides the scope. -/
+theorem payroll_month_before_coverage (s : PayrollSector) (inp : PayrollInput)
     (hd : inp.incomeMonthDay < day2025Jan1) :
-    evalMinWage s inp.incomeMonthDay = .blocked (.outOfScope scopeIdPre2025Payroll) ∧
-    evalMonthlyPayroll inp = .blocked (.outOfScope scopeIdPre2025Payroll) := by
+    evalMinWage s inp.incomeMonthDay = .blocked (.beforeCoverage day2025Jan1) ∧
+    evalMonthlyPayroll inp = .blocked (.beforeCoverage day2025Jan1) := by
   have hgen : generalMinWageBani inp.incomeMonthDay = none := by
-    unfold generalMinWageBani; simp [hd]
+    rw [generalMinWageBani_eq]; simp [hd]
   have hsec : sectorMinWageBani s inp.incomeMonthDay = none := by
     unfold sectorMinWageBani; simp [hgen]
   have hlow : lowestActiveMinWageBani inp.incomeMonthDay = none := by
     unfold lowestActiveMinWageBani; exact hgen
   refine ⟨?_, ?_⟩
-  · unfold evalMinWage; simp [hsec]
-  · unfold evalMonthlyPayroll; simp [hlow]
+  · unfold evalMinWage; simp [hsec]; rfl
+  · unfold evalMonthlyPayroll; simp [hlow]; rfl
+
+/-- For the general sector `evalMinWage` is the lookup of the wage schedule itself: the wage in force, or
+    the before-coverage blocker with the first covered day. -/
+theorem evalMinWage_general_eq_eval (d : Day) :
+    evalMinWage .general d = RoFiscal.Parameters.Payroll.minimumGrossWage.eval d := by
+  by_cases hd : d < RoFiscal.Parameters.Payroll.minimumGrossWage.earliest.first
+  · have hgen : generalMinWageBani d = none := by
+      unfold generalMinWageBani scheduledBani Schedule.on; simp [hd]
+    rw [Core.eval_before_coverage _ _ hd]
+    simp [evalMinWage, sectorMinWageBani, hgen, beforeWageCoverage]
+  · have hfirst := Int.not_lt.mp hd
+    have hgen : generalMinWageBani d =
+        some (RoFiscal.Parameters.Payroll.minimumGrossWage.stepOn d).value := by
+      unfold generalMinWageBani scheduledBani
+      rw [Core.on_covered _ _ hfirst rfl]
+    rw [Core.eval_covered _ _ hfirst (fun stop hstop => nomatch hstop)]
+    simp [evalMinWage, sectorMinWageBani, hgen]
 
 /-- Universal `Art. 66` half-down vs half-up tie exactness on payroll PIT & youth deduction (`607.50 -> 607`,
     `648.75 -> 649`, `162.50 -> 162` vs `162.501 -> 163`). -/
@@ -2075,7 +2339,8 @@ theorem gold_official_mw_payslips_2025_and_h2_2026 :
 /-- **Regression DIV-01, DIV-02, DIV-03, DIV-04 (`Art. 146(5^6)-(5^9)` & `Art. 168(6^1)` Part-Time Floor)**:
     - `DIV-01`: Student age `25` exempt (`< 26`), age `26` NOT exempt; apprentice age `17` exempt (`< 18`), age `18` NOT exempt.
     - `DIV-02`: 2 CIMs cumulating `3,750 lei` in Jun 2026 (and `4,125 lei` in Jul 2026) ARE exempt (`reducedFloor`!);
-      `3,749.99 lei` is NOT exempt; Jan 2027 remains outside the verified payroll period.
+      `3,749.99 lei` is NOT exempt; in Jan 2027 the reference is the full minimum wage of `4,325 lei`, so `4,125 lei`
+      is NOT exempt and `4,325 lei` is.
     - `DIV-03`: Low-pay `partTimePublicService` (`1,500 lei`) incurs `0` employer floor top-up (CIM-only rule!),
       while `partTimeCIM` (`1,500 lei`) incurs employer top-up (`563` CAS + `225` CASS).
     - `DIV-04`: Missing `partTimeFloorStatus = none` blocks with `factKeyPartTimeFloorStatus`; unevidenced student
@@ -2108,7 +2373,12 @@ theorem gold_reg_div01_to_div04_part_time_floor :
       { (noPartTimeExemptions 35) with
         cimContractCount := some 2
         cumulativeCimBaseBani := some 412500
-        evidencedMultipleCims := some true } = .blocked (.outOfScope scopeIdPre2025Payroll) ∧
+        evidencedMultipleCims := some true } = .value false ∧
+    evalPartTimeFloorExempt (ymd 2027 1 15)
+      { (noPartTimeExemptions 35) with
+        cimContractCount := some 2
+        cumulativeCimBaseBani := some 432500
+        evidencedMultipleCims := some true } = .value true ∧
     -- DIV-03: public service vs CIM floor
     holdsOnValue (evalMonthlyPayroll { mwInput2025 with
       incomeMonthDay := ymd 2026 6 15
@@ -2464,6 +2734,219 @@ theorem gold_audit_astra63_B4_G13_G14_M3_closed :
     evalSecuritiesDeduction (ymd 2026 3 1) (some 50000)
       ⟨⟨100000, some 0, some true⟩, 0, ymd 2026 12 1, true, some true, some true⟩ =
       .blocked (.conflict clauseSecuritiesPaymentAfterIncomeMonth clauseSecuritiesPaymentAfterIncomeMonth) := by
+  decide +kernel
+
+/-!
+## 11. Payslips from January 2027 (`Legea 202/2026`, end of the `OUG 89/2025 Art. III` exempt amount)
+-/
+
+private theorem fringe_day_covered {d : Day} (hd : day2025Jan1 ≤ d) :
+    ¬ d < RoFiscal.Parameters.Payroll.minimumGrossWage.earliest.first :=
+  Int.not_lt.mpr hd
+
+private theorem day2025Jan1_le_of_2027 {d : Day} (hd : day2027Jan1 ≤ d) : day2025Jan1 ≤ d :=
+  Int.le_trans (by decide +kernel) hd
+
+/-- `Legea 202/2026 Art. 18, 19 pct. 4, 7` and `Art. 20`: CEI-D accounts start on `2027-01-01`. An employer
+    contribution (`Art. 76(4^1) lit. k)`) or an employee contribution (`Art. 78(2) lit. a) pct. (vii)`) stated
+    for an earlier month is not computed (an employer contribution of a day before the first stored minimum
+    wage is before coverage). From that day the whole employer contribution is admissible within the `33%`
+    ceiling and the whole employee contribution is deducted, in the month of its payment. -/
+theorem cei_contributions_apply_from_start (d : Day) (lowestMW paid : Nat) (mv hv : Bool)
+    (bnr : Option Nat) (hpaid : paid ≠ 0) :
+    (d < day2027Jan1 →
+      (day2025Jan1 ≤ d →
+        evalFringeItem d lowestMW mv hv bnr (.ceiDeductibleAccount paid (some d) (some true) (some true)) =
+          .blocked (.outOfScope scopeIdCeiBeforeStart)) ∧
+      evalArt78CeiDeduction d ⟨paid, some d, some true, some true, some 0⟩ =
+        .blocked (.outOfScope scopeIdCeiBeforeStart)) ∧
+    (day2027Jan1 ≤ d →
+      evalFringeItem d lowestMW mv hv bnr (.ceiDeductibleAccount paid (some d) (some true) (some true)) =
+        .value (paid, (paid : Rat)) ∧
+      evalArt78CeiDeduction d ⟨paid, some d, some true, some true, some 0⟩ = .value (paid : Rat)) := by
+  have hne : (paid == 0) = false := by simpa using hpaid
+  refine ⟨fun hbefore => ⟨fun hcov => ?_, ?_⟩, fun hfrom => ?_⟩
+  · simp [evalFringeItem, hne, hbefore, fringe_day_covered hcov]
+  · simp [evalArt78CeiDeduction, hne, hbefore]
+  · have hnot : ¬ d < day2027Jan1 := Int.not_lt.mpr hfrom
+    simp [evalFringeItem, evalArt78CeiDeduction, CeiContributionClaim.isRefused, evalCeiPaidInIncomeMonth,
+      evalCeiContributionMonth, Core.Verdict.bind, hne, hnot, fringe_day_covered (day2025Jan1_le_of_2027 hfrom)]
+
+/-- A CEI-D claim that the law refuses is answered from the fact that refuses it, whatever the payment
+    day, stated or not. An employee contribution with no supporting document, or of a holder who may no
+    longer contribute, deducts nothing (`Art. 78(2) lit. a) pct. (vii)`, `Legea 202/2026 Art. 5(2)`).
+    An employer contribution that fails `Art. 76(4^1) lit. k)` is taxed in full: `Art. 76(13^1)` sets the
+    month of payment only for contributions "în condițiile alin. (4^1) lit. k)". Away from the base
+    function the employer contribution fails those conditions whatever the item states. -/
+theorem cei_refused_claim_needs_no_further_fact (d : Day) (lowestMW paid : Nat) (mv hv : Bool)
+    (bnr : Option Nat) (payDay : Option Day) (hpaid : paid ≠ 0) (hfrom : day2027Jan1 ≤ d) :
+    (∀ c : CeiContributionClaim, c.paidBani = paid → c.isRefused = true →
+      evalArt78CeiDeduction d c = .value 0) ∧
+    (∀ conditionsMet mayContribute : Option Bool, conditionsMet = some false ∨ mayContribute = some false →
+      evalFringeItem d lowestMW mv hv bnr (.ceiDeductibleAccount paid payDay conditionsMet mayContribute) =
+        .value (paid, 0)) ∧
+    (∀ conditionsMet mayContribute : Option Bool,
+      evalFringeItem d lowestMW mv hv bnr
+        ((FringeBenefitItem.ceiDeductibleAccount paid payDay conditionsMet mayContribute).atPlaceOfWork false) =
+        .value (paid, 0)) := by
+  have hne : (paid == 0) = false := by simpa using hpaid
+  have hnot : ¬ d < day2027Jan1 := Int.not_lt.mpr hfrom
+  have hcov := fringe_day_covered (day2025Jan1_le_of_2027 hfrom)
+  refine ⟨fun c hc hrefused => ?_, fun conditionsMet mayContribute hfails => ?_, fun _ _ => ?_⟩
+  · simp [evalArt78CeiDeduction, hc, hne, hnot, hrefused]
+  · rcases hfails with rfl | rfl <;> simp [evalFringeItem, hne, hnot, hcov]
+  · simp [evalFringeItem, FringeBenefitItem.atPlaceOfWork, hne, hnot, hcov]
+
+private def fullTimePayslip (incomeMonthDay : Day) (contractBaseSalaryBani : Nat) : PayrollInput := {
+  incomeMonthDay := incomeMonthDay
+  sector := .general
+  employment := .fullTimeCIM
+  workingConditions := .normal
+  isBaseFunction := true
+  contractBaseSalaryBani := contractBaseSalaryBani
+  baseSalaryNotReduced := some true
+  workingTime := { totalWorkingDays := 21, activeWorkingDays := 21 }
+  receivesMealVouchers := false
+  receivesHolidayVouchers := false
+  personal := stdPersonal 30
+  pitExemption := .none
+  exemptFromCasArt141 := false
+}
+
+/-- **January 2027 payslips under the law in force**:
+    - `4,325 lei` minimum wage: no exempt amount is left (`OUG 89/2025 Art. III(6)`), CAS `1,081`
+      (exact `1,081.25`), CASS `433` (exact `432.50`), basic deduction `865` (`20%` of `4,325`), PIT `195`,
+      **Net `2,616 lei`**. The same salary in December 2026 keeps the `200 lei` exempt amount, **Net `2,699 lei`**.
+    - `8,000 lei`: CAS `2,000`, CASS `800`, no deduction above `6,325 lei`, PIT `520`, **Net `4,680 lei`**.
+    - `8,000 lei` with a `1,000 lei` employer CEI-D contribution and `500 lei` paid by the employee: the employer
+      contribution stays outside every base within the `33%` ceiling of `2,640 lei`, and the employee
+      contribution lowers the tax base to `4,700 lei`, PIT `470`. The same amounts stated for December 2026
+      are not computed, because CEI accounts start on `2027-01-01`.
+    - Of a `500 lei` employee contribution a former employer already deducted `300 lei` for the same month:
+      `200 lei` is deducted, PIT `500`. A former employer that deducted `500.01 lei` contradicts the `500 lei`
+      paid, and an unstated amount is not computed (`Art. 78(2) lit. a) pct. (vii)`, last sentence).
+    - A contribution counts in the month it was paid (`Art. 76(13^1)`, `Art. 78(2) lit. a) pct. (vii)`): the
+      February 2027 payslip refuses an employer contribution paid on 31 January and an employee contribution
+      paid on 1 March, the January 2027 payslip refuses one paid in December 2026, and a contribution
+      with no payment day is not computed.
+    - On a payslip that is not the base function the `1,000 lei` employer contribution is fully taxable
+      and enters every base, whatever its stated conditions, and the employee contribution is not deducted
+      (`Art. 76(4^1) lit. k)`, `Art. 142 lit. aa^1) pct. 11`, `Art. 78(2) lit. b)`).
+    - A `3,000 lei` employer CEI-D contribution is exempt up to `2,640 lei` and taxable for `360 lei`.
+    - For an employee who may no longer contribute (`Legea 202/2026 Art. 5(2)`) the employer amount is
+      fully taxable and the employee amount is not deducted.
+    - An employer contribution with no confirmation of the employment terms is not computed.
+    - A contribution that the law refuses needs no payment day: the employer contribution on a payslip
+      that is not the base function is taxed, PIT `585`, and the employee contribution with no supporting
+      document is not deducted, PIT `520`. -/
+theorem payslips_after_exempt_amount_ends :
+    holdsOnValue (evalMonthlyPayroll (fullTimePayslip (ymd 2027 1 1) 432500)) (fun r =>
+      r.nonTaxableSliceExactBani == 0 &&
+      r.casEmployeeExactRat == 108125 &&
+      r.casEmployeeBani == 108100 &&
+      r.cassEmployeeExactRat == 43250 &&
+      r.cassEmployeeBani == 43300 &&
+      r.basicPersonalDeductionBani == 86500 &&
+      r.pitTaxableBaseExactBani == 194600 &&
+      r.pitDueBani == 19500 &&
+      r.employeeNetCashBani == 261600) = true ∧
+    holdsOnValue (evalMonthlyPayroll (fullTimePayslip (ymd 2026 12 1) 432500)) (fun r =>
+      r.nonTaxableSliceExactBani == 20000 &&
+      r.employeeNetCashBani == 269900) = true ∧
+    holdsOnValue (evalMonthlyPayroll (fullTimePayslip (ymd 2027 1 1) 800000)) (fun r =>
+      r.casEmployeeBani == 200000 &&
+      r.cassEmployeeBani == 80000 &&
+      r.basicPersonalDeductionBani == 0 &&
+      r.pitDueBani == 52000 &&
+      r.employeeNetCashBani == 468000) = true ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 (some (ymd 2027 1 15)) (some true) (some true)]
+      empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some (ymd 2027 1 15), some true, some true, some 0⟩ } }) (fun r =>
+      r.fringe33ExemptExactBani == 100000 &&
+      r.fringe33TaxableExactBani == 0 &&
+      r.casBaseExactBani == 800000 &&
+      r.cassBaseExactBani == 800000 &&
+      r.camBaseExactBani == 800000 &&
+      r.employeeArt78DeductionsExactBani == 50000 &&
+      r.pitTaxableBaseExactBani == 470000 &&
+      r.pitDueBani == 47000) = true ∧
+    evalMonthlyPayroll { fullTimePayslip (ymd 2026 12 1) 800000 with
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 (some (ymd 2026 12 15)) (some true) (some true)] } =
+      .blocked (.outOfScope scopeIdCeiBeforeStart) ∧
+    evalMonthlyPayroll { fullTimePayslip (ymd 2026 12 1) 800000 with
+      empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some (ymd 2026 12 15), some true, some true, some 0⟩ } } =
+      .blocked (.outOfScope scopeIdCeiBeforeStart) ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      fringeBenefits33 := [.ceiDeductibleAccount 300000 (some (ymd 2027 1 15)) (some true) (some true)] }) (fun r =>
+      r.fringe33ExemptExactBani == 264000 &&
+      r.fringe33TaxableExactBani == 36000 &&
+      r.casBaseExactBani == 836000) = true ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 (some (ymd 2027 1 15)) (some true) (some false)]
+      empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some (ymd 2027 1 15), some true, some false, some 0⟩ } }) (fun r =>
+      r.fringe33ExemptExactBani == 0 &&
+      r.fringe33TaxableExactBani == 100000 &&
+      r.casBaseExactBani == 900000 &&
+      r.employeeArt78DeductionsExactBani == 0 &&
+      r.pitDueBani == 58500) = true ∧
+    evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 (some (ymd 2027 1 15)) none (some true)] } =
+      .blocked (.missing [factKeyCeiEmployerTerms]) ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some (ymd 2027 1 15), some true, some true, some 30000⟩ } }) (fun r =>
+      r.employeeArt78DeductionsExactBani == 20000 &&
+      r.pitTaxableBaseExactBani == 500000 &&
+      r.pitDueBani == 50000) = true ∧
+    evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some (ymd 2027 1 15), some true, some true, some 50001⟩ } } =
+      .blocked (.conflict clauseCeiFormerEmployerDeductionAbovePaid
+        clauseCeiFormerEmployerDeductionAbovePaid) ∧
+    evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      empArt78Deductions := { ceiDeductibleAccount := ⟨50000, some (ymd 2027 1 15), some true, some true, none⟩ } } =
+      .blocked (.missing [factKeyCeiFormerEmployerDeduction]) ∧
+    evalMonthlyPayroll { fullTimePayslip (ymd 2027 2 1) 800000 with
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 (some (ymd 2027 1 31)) (some true) (some true)] } =
+      .blocked (.outOfScope scopeIdCeiPaidInAnotherMonth) ∧
+    evalMonthlyPayroll { fullTimePayslip (ymd 2027 2 1) 800000 with
+      empArt78Deductions :=
+        { ceiDeductibleAccount := ⟨50000, some (ymd 2027 3 1), some true, some true, some 0⟩ } } =
+      .blocked (.outOfScope scopeIdCeiPaidInAnotherMonth) ∧
+    evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      empArt78Deductions :=
+        { ceiDeductibleAccount := ⟨50000, some (ymd 2026 12 31), some true, some true, some 0⟩ } } =
+      .blocked (.outOfScope scopeIdCeiBeforeStart) ∧
+    evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 none (some true) (some true)] } =
+      .blocked (.missing [factKeyCeiEmployerPaymentDay]) ∧
+    evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      empArt78Deductions := { ceiDeductibleAccount := ⟨50000, none, some true, some true, some 0⟩ } } =
+      .blocked (.missing [factKeyCeiEmployeePaymentDay]) ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      isBaseFunction := false
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 (some (ymd 2027 1 15)) (some true) (some true)]
+      empArt78Deductions :=
+        { ceiDeductibleAccount := ⟨50000, some (ymd 2027 1 15), some true, some true, some 0⟩ } }) (fun r =>
+      r.fringe33ExemptExactBani == 0 &&
+      r.fringe33TaxableExactBani == 100000 &&
+      r.casBaseExactBani == 900000 &&
+      r.cassBaseExactBani == 900000 &&
+      r.camBaseExactBani == 900000 &&
+      r.employeeArt78DeductionsExactBani == 0 &&
+      r.pitDueBani == 58500) = true ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      isBaseFunction := false
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 (some (ymd 2027 1 15)) none none] }) (fun r =>
+      r.fringe33ExemptExactBani == 0 &&
+      r.fringe33TaxableExactBani == 100000) = true ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      isBaseFunction := false
+      fringeBenefits33 := [.ceiDeductibleAccount 100000 none (some true) (some true)] }) (fun r =>
+      r.fringe33TaxableExactBani == 100000 &&
+      r.pitDueBani == 58500) = true ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 800000 with
+      empArt78Deductions := { ceiDeductibleAccount := ⟨50000, none, some false, none, none⟩ } }) (fun r =>
+      r.employeeArt78DeductionsExactBani == 0 &&
+      r.pitDueBani == 52000) = true := by
   decide +kernel
 
 end RoFiscal.L2.Payroll_Gold

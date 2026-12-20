@@ -65,6 +65,9 @@ theorem art116_131_gold_cites_verified :
 
 /-! ## 2. Shared Blocker IDs and Helpers -/
 
+/-- A rate of a parameter schedule as a whole number of percent, for the result field that shows it. -/
+private def wholePercent (rate : Rate) : Nat := rate.num * 100 / rate.den
+
 def factKeyArt116K1DocNet : FactKey := .transitionalAct 11601001
 def factKeyArt116StaggeredTotalClaim : FactKey := .transitionalAct 11603001
 def factKeyArt125RelativesProof : FactKey := .transitionalAct 12503001
@@ -73,10 +76,7 @@ def factKeyArt130ForeignPensionCassApplicability : FactKey := .transitionalAct 1
 def factKeyArt131BnrAnnualAvgFx : FactKey := .transitionalAct 13106001
 def factKeyArt131ProofPeriodMatch : FactKey := .transitionalAct 13101001
 
-def scopeArt116Pre2018 : Nat := 1160201
 def scopeArt116ExcessAdvance : Nat := 1160302
-def scopeArt125Pre2025Micro : Nat := 1250901
-def scopeArt130Pre2024 : Nat := 1300201
 def scopeArt131ZeroTaxExemptionTreatyOverride : Nat := 1310201
 def scopeArt131CrossYearReconciliation : Nat := 1310401
 
@@ -211,13 +211,14 @@ private def maxDefensibleAnrpAdvanceBani : List Art116ClaimOperation → Nat
       clarifying omitted total claim entitlement rather than rejecting without a prompt.
     - Regularizes `lit. k^1)` against compatible actual advance tax withheld (`Art. 115(1^2),(2^1)` / `Art. 123(8)`),
       bounding claimed advances by the sum of defensible `Art. 115(1^2)` per-payment Art. 66-rounded amounts (zero receipts contribute 0).
-    - Delegates `lit. m)` crypto to `CapGains_Gold.evalCryptoAnnual` (`10%` pre-2026 / `16%` 2026+, `< 200 / ≤ 600` lei cliff).
+    - Computes `lit. m)` crypto with `CapGains_Gold.cryptoAnnualAtRate` at the rate of the schedule `virtualCurrencyGainTaxRate`
+      for the income year (`10%` for 2025, `16%` from 2026, `< 200 / ≤ 600` lei cliff).
     - Reports Art. 66 rounded net settlement (`netTaxPayableOrRefundArt66Bani`) separately from the exact intermediate,
       establishes state-budget payment by CPF Art. 75 adjusted May 25 (`Art. 116(5)`), and scopes `Art. 116(7)` register &
       accounting exemptions strictly to `Art. 116(1)` taxpayers (leaving `Art. 116(1^1)` bookkeeping basis outside `116(7)`). -/
 def evalArt116OtherSourceD212 (inp : Art116OtherSourceInput) : Verdict Art116OtherSourceResult :=
-  if inp.incomeYear < 2018 then
-    .blocked (.outOfScope scopeArt116Pre2018)
+  if inp.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
   else
     match inp.kind with
     | .art115FinalWithholdingExcluded =>
@@ -359,8 +360,9 @@ def evalArt116OtherSourceD212 (inp : Art116OtherSourceInput) : Verdict Art116Oth
                 d212FilingAndPaymentDueDay := dueOpt
               }
     | .litMVirtualCurrencyArt116_2s1 txs =>
-        let cr := evalCryptoAnnual inp.incomeYear txs
-        let ratePct : Nat := if inp.incomeYear < 2026 then 10 else 16
+        Core.Verdict.bind (RoFiscal.Parameters.Income.virtualCurrencyGainTaxRate.eval (ymd (inp.incomeYear : Int) 1 1)) fun rate =>
+        let cr := cryptoAnnualAtRate rate txs
+        let ratePct : Nat := wholePercent rate
         let hasTaxable : Bool := 0 < cr.taxableBaseBani
         let dueV : Verdict (Option Day) :=
           if hasTaxable then Core.Verdict.bind (d212AnnualDueDateVerdict (inp.incomeYear : Int)) (fun d => .value (some d))
@@ -477,6 +479,7 @@ private def absorbArt119Sorted (incomeYear : Nat) :
       for pre-2024 transitional vintages under `Art. 133(27)`), 70% annual offset cap (`Art. 119(2),(4)`), and strict
       `(countryId, nature, sourceId)` isolation for foreign buckets (`Art. 119(4)`). -/
 def evalArt119AnnualNetCapGain (inp : Art119AnnualNetGainInput) : Verdict Art119AnnualNetGainResult :=
+  Core.Verdict.bind (RoFiscal.Parameters.Income.annualCapitalGainTaxRate.eval (ymd (inp.incomeYear : Int) 1 1)) fun rate =>
   if inp.priorLosses.any (fun v => decide (inp.incomeYear ≤ v.lossYear)) then
     .blocked (.conflict clauseIdArt119MalformedVintage clauseIdArt119MalformedVintage)
   else
@@ -497,8 +500,7 @@ def evalArt119AnnualNetCapGain (inp : Art119AnnualNetGainInput) : Verdict Art119
     let active := sortArt119Vintages (validPersonal.filter (fun v =>
       decide (inp.incomeYear ≤ v.lossYear + art119HorizonForYear v.lossYear)))
     let avail : Rat := active.foldl (fun acc v => acc + (v.remainingLossBani : Rat)) 0
-    let rate := directCapGainsTaxRate inp.incomeYear
-    let ratePct : Nat := if inp.incomeYear < 2026 then 10 else 16
+    let ratePct : Nat := wholePercent rate
     if inp.annualNetGainOrLossBani ≤ 0 then
       let (_, survActive, expAtYearEnd, hasSurvPre2024) := absorbArt119Sorted inp.incomeYear 0 active
       let newLoss : Rat := if inp.annualNetGainOrLossBani < 0 then ((-inp.annualNetGainOrLossBani : Int) : Rat) else 0
@@ -655,6 +657,9 @@ deriving DecidableEq, Repr
       `Art. 107(5)` agricultural income-norm associations (2025 -> `2026-03-02`), while preserving D204 exemption for
       corporate-withheld (`Art. 125(8)-(9)`) and flat-expense IP (`Art. 125(10)`) associations. -/
 def evalArt125AssociationRegime (inp : Art125AssociationInput) : Verdict Art125AssociationResult :=
+  if inp.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else
   match inp.scope with
   | .excludedPensionFundArt125_1a | .excludedCollectiveInvestmentBodyArt125_1b | .excludedArt69IncomeNormOnlyArt125_1c =>
       .value {
@@ -716,7 +721,7 @@ def evalArt125AssociationRegime (inp : Art125AssociationInput) : Verdict Art125A
             match activeScope with
             | .withTitleIIIMicroLegalPersonArt125_9 =>
                 if inp.incomeYear < 2025 then
-                  .blocked (.outOfScope scopeArt125Pre2025Micro)
+                  .blocked (.beforeCoverage (ymd 2025 1 1))
                 else if 2026 ≤ inp.incomeYear then
                   .value ((1 : Rat) / 100)
                 else
@@ -911,7 +916,13 @@ inductive Art130ForeignIncomeKind where
   | independentActivityRealSystemArt68 (grossRonBani : Nat) (deductibleExpensesRonBani : Nat)
   | rentalGrossArt84 (grossRonBani : Nat)
   | intellectualPropertyStandardArt70 (grossRonBani : Nat)
-  | foreignDividends (grossRonBani : Nat)
+  /-- Dividends from abroad, the year the paying company distributed them and, for a distribution
+      made on interim financial statements, the year in which the company's fiscal year began.
+      `Legea 141/2025 Art. VII alin. (1) lit. c)` applies the rate of `Art. 97(7)` by the date of
+      distribution. For interim statements of "anului fiscal modificat care începe în anul 2025" the
+      rate "este de 10%" (`Art. VII alin. (2)`), and of the one that begins in 2024 "este de 8%"
+      (`OUG 156/2024 Art. LXV alin. (5)`), as for dividends paid in Romania. -/
+  | foreignDividends (grossRonBani : Nat) (distributedYear : Nat) (interimFiscalYearStart : Option Nat)
   | foreignInterest (grossRonBani : Nat)
   | foreignDirectCapitalGain (netGainRonBani : Nat)
   | otherForeignTaxableGross10Pct (grossRonBani : Nat)
@@ -957,10 +968,11 @@ private def isPensionCassMonth (incomeYear month : Nat) : Bool :=
   (incomeYear == 2025 && 8 ≤ month && month ≤ 12) ||
   ((incomeYear == 2026 || incomeYear == 2027) && 1 ≤ month && month ≤ 12)
 
-/-- Monthly `Art. 100(1)` non-taxable pension allowance in `(incomeYear, month)` (Law 244/2024
-    raised 2,000 lei -> 3,000 lei starting Oct 1, 2024). -/
+/-- Monthly `Art. 100(1)` non-taxable pension allowance in force in a month of `incomeYear`, read from the
+    schedule `pensionNonTaxableMonthlyAmount`. `evalArt130ForeignIncomeTax` tests the income year for coverage
+    first. -/
 private def monthlyPensionAllowanceBani (incomeYear month : Nat) : Rat :=
-  if incomeYear == 2024 && month ≤ 9 then (200000 : Rat) else (300000 : Rat)
+  ((RoFiscal.Parameters.Investment.pensionNonTaxableMonthlyAmount.stepOn (ymd incomeYear month 1)).value : Rat)
 
 /-- Exact schedule calculation for standard foreign pensions (`Art. 130(2^1)`, `HG 1/2016 IV pct. 45(3)`,
     `Art. 153(2)`, `Art. 155(1)`, `Art. 157^6`):
@@ -1060,6 +1072,11 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
     else
       .value (false, grossSum, dedSum, knownCassDedSum, preCassSum - knownCassDedSum)
 
+/-- The year a foreign dividend was distributed, and none for other income. -/
+private def distributedYearOf : Art130ForeignIncomeKind → Option Nat
+  | .foreignDividends _ distributedYear _ => some distributedYear
+  | _ => none
+
 /-- Public Gold catalog evaluator for `Fiscal Code Art. 130(1), (2), (2^1), (2^2), (3), (3^1), (4)`.
     - Enforces `Art. 130(1)` worldwide liability for Romanian residents (`Art. 59(1)(a),(2),(2^1)`).
     - Extends domestic non-taxable/exempt parity (`Art. 130(3)`), distinguishing genuinely non-reportable
@@ -1068,9 +1085,20 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
       and preserves reportable real-system fiscal losses (`Art. 118(7)`, `Art. 122(1),(4)`) on D212.
     - Computes exact per-month `Art. 100` allowances & `Art. 157^6` CASS (Aug 2025 – Dec 2027) for
       foreign standard (`Art. 130(2^1)`) and comparable private (`Art. 130(2^2)`) pensions without annual averaging.
-    - Applies category-specific Romanian rates (including `8%/10%/16%` dividends and `10%/16%` post-`Art. 119`
-      direct capital gains) and integrates treaty relief with the `Art. 122(3)` May 25 D212 deadline (`Art. 130(4)`). -/
+    - Applies category-specific Romanian rates (dividends at the rate of their year of distribution, read from
+      the schedule `dividendTaxRate`, and post-`Art. 119` direct capital gains at the rate of
+      the income year, read from the schedule `annualCapitalGainTaxRate`) and integrates
+      treaty relief with the `Art. 122(3)` May 25 D212 deadline (`Art. 130(4)`).
+    - An income year before 2025 is blocked with `beforeCoverage`, and so is a year before a schedule starts.
+      A dividend distributed before the first day of `dividendTaxRate` is blocked with that day before the
+      residence status is read (`OUG 156/2024 Art. LXV alin. (4)`). -/
 def evalArt130ForeignIncomeTax (inp : Art130ForeignIncomeInput) : Verdict Art130ForeignIncomeResult :=
+  let firstDividendDay := RoFiscal.Parameters.Income.dividendTaxRate.earliest.first
+  if inp.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if (distributedYearOf inp.incomeKind).any (fun year => decide (ymd year 1 1 < firstDividendDay)) then
+    .blocked (.beforeCoverage firstDividendDay)
+  else
   match inp.residenceStatus with
   | .nonResidentNotWorldwideTaxable =>
       .value {
@@ -1122,9 +1150,6 @@ def evalArt130ForeignIncomeTax (inp : Art130ForeignIncomeInput) : Verdict Art130
             paymentDestination := .noneNoTaxDue
           }
       | otherKind =>
-          if inp.incomeYear < 2024 then
-            .blocked (.outOfScope scopeArt130Pre2024)
-          else
             let baseV : Verdict (Bool × Bool × Rat × Rat × Rat × Rat × Rat × Nat) :=
               -- (replacedNorm, fellBackGrossPension, gross, deds, loss, cass, taxable, ratePct)
               match otherKind with
@@ -1154,14 +1179,18 @@ def evalArt130ForeignIncomeTax (inp : Art130ForeignIncomeInput) : Verdict Art130
               | .intellectualPropertyStandardArt70 gross =>
                   let ded : Rat := (gross : Rat) * ((40 : Rat) / 100)
                   .value (false, false, (gross : Rat), ded, 0, 0, (gross : Rat) - ded, 10)
-              | .foreignDividends gross =>
-                  let rPct : Nat := if inp.incomeYear == 2024 then 8 else if inp.incomeYear == 2025 then 10 else 16
-                  .value (false, false, (gross : Rat), 0, 0, 0, (gross : Rat), rPct)
+              | .foreignDividends gross distributedYear interimStart =>
+                  Core.Verdict.bind (D212_Gold.statutoryDividendRatePctFor {
+                      grossBani := gross, distributedYear := distributedYear
+                      isInterimDistribution := interimStart.isSome
+                      distributingEntityFyStartYear := interimStart }) fun ratePct =>
+                  if inp.incomeYear < distributedYear then .blocked (.conflict 9707 9707)
+                  else .value (false, false, (gross : Rat), 0, 0, 0, (gross : Rat), ratePct)
               | .foreignInterest gross =>
                   .value (false, false, (gross : Rat), 0, 0, 0, (gross : Rat), 10)
               | .foreignDirectCapitalGain netGain =>
-                  let rPct : Nat := if inp.incomeYear < 2026 then 10 else 16
-                  .value (false, false, (netGain : Rat), 0, 0, 0, (netGain : Rat), rPct)
+                  Core.Verdict.bind (RoFiscal.Parameters.Income.annualCapitalGainTaxRate.eval (ymd (inp.incomeYear : Int) 1 1)) fun rate =>
+                  .value (false, false, (netGain : Rat), 0, 0, 0, (netGain : Rat), wholePercent rate)
               | .otherForeignTaxableGross10Pct gross =>
                   .value (false, false, (gross : Rat), 0, 0, 0, (gross : Rat), 10)
               | .domesticParityNonTaxableOrExemptArt130_3 gross _ =>
@@ -1463,7 +1492,9 @@ private def mapArt131Items (incomeYear : Nat) : List Art131ForeignItemInput → 
     - Applies per-`(country, incomeKind, source)` isolation (`HG 1/2016 IV pct. 46(1),(3),(6)`) and per-item `Art. 66`
       1-leu rounding, credit cap at Romanian tax, mandatory D212 declaration (`Art. 131(2)`), and CPF Art. 75 adjusted May 25 deadline. -/
 def evalArt131ForeignTaxReliefAndFx (inp : Art131PortfolioInput) : Verdict Art131PortfolioResult :=
-  if !inp.isRomanianTaxResidentArt131_1 then
+  if inp.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if !inp.isRomanianTaxResidentArt131_1 then
     .value {
       art131AppliesToRomanianResident := false
       evaluatedItemsCount := 0
@@ -1567,6 +1598,7 @@ theorem art116_7_other_source_d212_exempt_from_register_and_accounting
     | litMVirtualCurrencyArt116_2s1 txs =>
         rw [hk] at h; dsimp only at h
         rcases bindVerdict_eq_value h with ⟨_, _, h⟩
+        rcases bindVerdict_eq_value h with ⟨_, _, h⟩
         cases h; simp
 
 /-- T2 (`Art. 125(2)-(3)`): Partner contributions are never treated as association income, and
@@ -1579,6 +1611,9 @@ theorem art125_2_partner_contributions_never_association_income
     (res.art125Applies = true → inp.hasRestrictedLegalCapacityMember = true →
       res.restrictedLegalCapacityMemberPermitted = some true) := by
   unfold evalArt125AssociationRegime at h
+  by_cases hcov : inp.incomeYear < firstCoveredIncomeYear
+  · simp [hcov] at h
+  simp only [hcov, ↓reduceIte] at h
   cases hs : inp.scope with
   | excludedPensionFundArt125_1a => rw [hs] at h; cases h; simp
   | excludedCollectiveInvestmentBodyArt125_1b => rw [hs] at h; cases h; simp
@@ -1664,7 +1699,7 @@ theorem art125_2_partner_contributions_never_association_income
 /-- T3 (`Art. 130(3)`): Non-reportable domestic-parity non-taxable/exempt foreign income yields
     zero Romanian tax and no D212 filing requirement for Romanian residents. -/
 theorem art130_3_domestic_parity_exempt_yields_zero_tax
-    (year gross : Nat) (relief : Art130TreatyRelief) :
+    (year gross : Nat) (relief : Art130TreatyRelief) (hyear : 2025 ≤ year) :
     evalArt130ForeignIncomeTax {
       incomeYear := year
       residenceStatus := .romanianDomicileArt59_1a
@@ -1689,6 +1724,10 @@ theorem art130_3_domestic_parity_exempt_yields_zero_tax
       d212FilingAndPaymentDueDay := none
       paymentDestination := .noneNoTaxDue
     } := by
+  have hcov : ¬ (year < firstCoveredIncomeYear) := by unfold firstCoveredIncomeYear; omega
+  unfold evalArt130ForeignIncomeTax
+  dsimp only
+  simp only [hcov, ↓reduceIte]
   rfl
 
 /-- T4 (`Art. 131(1)-(4)`): Per-item foreign tax relief conservation (`credit + exempted + net = roTaxBeforeRelief`). -/
@@ -1831,7 +1870,7 @@ theorem art116_131_gold_regressions :
     -- 4. Art. 130(2^1) F5 + Opus P1-1, P2-1, P2-2 & P3-2:
     --    uneven 2025 (7x4,000 + 5x6,400 -> CASS 1,700, PIT 2,230),
     --    pen2026 (Jan 1,000 + Feb 7,000 -> annual PIT base 1,600, PIT 160),
-    --    Reg2024v0 (Sep 1,000 + Oct 5,000 -> PIT 100),
+    --    a 2024 pension schedule is blocked before coverage,
     --    P1-1 zero-payment months invariance (8,000 Jan + 0 Feb -> STILL 450 on standard & undocumented private!),
     --    P2-2 partial-year foreign health cover (Jan-Jun false + Jul-Dec true on 12x5,000 -> CASS 1,200, PIT 2,280),
     --    full-year false (0 CASS, 2,400 PIT), omitted affected month blocks on 13002001,
@@ -1871,7 +1910,7 @@ theorem art116_131_gold_regressions :
          r.taxableBaseRonExactBani == 160000 &&
          r.netRoTaxPayableArt66Bani == 16000
      | _ => false) = true ∧
-    (match evalArt130ForeignIncomeTax {
+    evalArt130ForeignIncomeTax {
        incomeYear := 2024
        residenceStatus := .romanianDomicileArt59_1a
        incomeKind := .standardForeignPensionArt130_2s1 [
@@ -1879,12 +1918,7 @@ theorem art116_131_gold_regressions :
          { month := 10, grossPaymentRonBani := 500000 }
        ]
        treatyRelief := .noTreatyOrUnqualified
-     } with
-     | .value r =>
-         r.deductionsAndAllowancesExactBani == 500000 &&
-         r.taxableBaseRonExactBani == 100000 &&
-         r.netRoTaxPayableArt66Bani == 10000
-     | _ => false) = true ∧
+     } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- P1-1: adding zero-payment months does NOT lower PIT (8,000 Jan + 0 Feb = 450, same as 8,000 Jan alone)
     (match evalArt130ForeignIncomeTax {
        incomeYear := 2026
@@ -2062,6 +2096,42 @@ theorem art116_131_gold_regressions :
          r.totalExemptedRoTaxExactBani == 0 &&
          r.totalNetRoTaxPayableArt66Bani == 170000
      | _ => false) = true := by
+  decide +kernel
+
+/-- Foreign dividends carry the rate of the schedule `dividendTaxRate` for the year the paying company
+    distributed them (`Legea 141/2025 Art. VII alin. (1) lit. c)`: the 16% applies to dividends
+    "distribuite începând cu data de 1 ianuarie 2026"). A dividend distributed in 2025 and received in
+    2026 owes 10%, one distributed in 2026 owes 16%, one distributed in 2027 the last published rate.
+    An income year or a distribution before 2025 is before coverage, and a distribution after the
+    income year is a conflict. An interim distribution of 2026 from a fiscal year that began in 2025
+    owes 10%, and one of 2025 from a fiscal year that began in 2024 owes 8%. A rule that reads the rate
+    of the income year, or ignores the interim fiscal year, makes this false. -/
+theorem foreign_dividends_read_the_rate_of_their_distribution :
+    let dividends (year distributed : Nat) (interimStart : Option Nat) :
+        Verdict Art130ForeignIncomeResult :=
+      evalArt130ForeignIncomeTax {
+        incomeYear := year
+        residenceStatus := .romanianDomicileArt59_1a
+        incomeKind := .foreignDividends 1000000 distributed interimStart
+        treatyRelief := .noTreatyOrUnqualified
+      }
+    let rateAndTax (year distributed : Nat) (interimStart : Option Nat) : Option (Nat × Bani) :=
+      match dividends year distributed interimStart with
+      | .value r => some (r.appliedTaxRatePct, r.netRoTaxPayableArt66Bani)
+      | _ => none
+    dividends 2024 2024 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    dividends 2026 2024 none = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt130ForeignIncomeTax {
+        incomeYear := 2026, residenceStatus := .nonResidentNotWorldwideTaxable
+        incomeKind := .foreignDividends 1000000 2024 none, treatyRelief := .noTreatyOrUnqualified } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    dividends 2026 2027 none = .blocked (.conflict 9707 9707) ∧
+    rateAndTax 2025 2025 none = some (10, 100000) ∧
+    rateAndTax 2026 2025 none = some (10, 100000) ∧
+    rateAndTax 2026 2026 none = some (16, 160000) ∧
+    rateAndTax 2027 2027 none = some (16, 160000) ∧
+    rateAndTax 2026 2026 (some 2025) = some (10, 100000) ∧
+    rateAndTax 2025 2025 (some 2024) = some (8, 80000) := by
   decide +kernel
 
 end RoFiscal.L2.Art116_131_Gold

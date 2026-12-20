@@ -516,11 +516,12 @@ RoFiscal.L2.CapGains_Gold.cryptoSaleFromNetGain	internal
 RoFiscal.L2.CapGains_Gold.dayArt101_1Repealed	catalog
 RoFiscal.L2.CapGains_Gold.evalAgriNorm	adapter reference
 RoFiscal.L2.CapGains_Gold.evalBrokerSale	adapter reference
-RoFiscal.L2.CapGains_Gold.evalCryptoAnnual	adapter reference
+RoFiscal.L2.CapGains_Gold.evalCryptoAnnualInForce	adapter reference
 RoFiscal.L2.CapGains_Gold.evalDirectCapGainsBucket	adapter reference
 RoFiscal.L2.CapGains_Gold.evalGambling	adapter reference
 RoFiscal.L2.CapGains_Gold.evalInterest	adapter reference
 RoFiscal.L2.CapGains_Gold.evalLiquidation	adapter reference
+RoFiscal.L2.CapGains_Gold.evalMonthlyPension	adapter reference
 RoFiscal.L2.CapGains_Gold.evalPensionArrears	adapter reference
 RoFiscal.L2.CapGains_Gold.evalPrivatePensionPayoutTax	adapter reference
 RoFiscal.L2.CapGains_Gold.evalPrize	adapter reference
@@ -591,7 +592,6 @@ RoFiscal.L2.CitResidual_Gold.citSystemChangeNoticeDue	catalog
 RoFiscal.L2.CitResidual_Gold.triggersImcaRecapture	catalog
 RoFiscal.L2.CitResidual_Gold.uniqueCiteKeys	internal
 RoFiscal.L2.CitResidual_Gold.verifyLaneLCite	internal
-RoFiscal.L2.CompanyPayout_Gold.PayoutTaxYear.toNat	internal
 RoFiscal.L2.CompanyPayout_Gold.companyPayout_cites_T02	internal
 RoFiscal.L2.CompanyPayout_Gold.companyPayout_cites_T04	internal
 RoFiscal.L2.CompanyPayout_Gold.companyPayout_cites_T05	internal
@@ -612,7 +612,7 @@ RoFiscal.L2.Compliance2026_Gold.eTransportUitUsableOn	catalog
 RoFiscal.L2.Compliance2026_Gold.evalSaftSectionDeadline	catalog
 RoFiscal.L2.Compliance2026_Gold.evalEFacturaDeadline	catalog
 RoFiscal.L2.Compliance2026_Gold.evalEFacturaOffSystemFineBani	adapter reference
-RoFiscal.L2.Compliance2026_Gold.evalETransportSanction	adapter reference
+RoFiscal.L2.Compliance2026_Gold.evalETransportDeclaration	adapter reference
 RoFiscal.L2.Compliance2026_Gold.evalSaftRequiredOn	adapter reference
 RoFiscal.L2.Compliance2026_Gold.evalSaftSanction	adapter reference
 RoFiscal.L2.Compliance2026_Gold.nonprofitRegistrationDuty	catalog
@@ -626,9 +626,11 @@ RoFiscal.L2.D212_Gold.GoldTaxYear.toNat	internal
 RoFiscal.L2.D212_Gold.GoldTaxYear.toSpecB	internal
 RoFiscal.L2.D212_Gold.GoldTaxYear.toSpecA	internal
 RoFiscal.L2.D212_Gold.evalFiling	internal
+RoFiscal.L2.D212_Gold.factKeyPfaDisabilityExemptDays	internal
 RoFiscal.L2.D212_Gold.computePfaNetAfterLoss	catalog
 RoFiscal.L2.D212_Gold.dividendBandNeedsEvidence	adapter reference
 RoFiscal.L2.D212_Gold.dividendRateForDistributedYear	catalog
+RoFiscal.L2.D212_Gold.evalD212Gold	adapter reference
 RoFiscal.L2.D212_Gold.evalD212GoldFiling	adapter reference
 RoFiscal.L2.D212_Gold.extractArt66Branch	internal
 RoFiscal.L2.D212_Gold.goldIncomeTaxRate	catalog
@@ -676,6 +678,7 @@ RoFiscal.L2.DttCrossBorder_Gold.whtDueMinor	adapter reference
 RoFiscal.L2.Payroll_Gold.art77FormulaBps	catalog
 RoFiscal.L2.Payroll_Gold.artRepealedInTree	internal
 RoFiscal.L2.Payroll_Gold.citeMatchesPayrollTrees	internal
+RoFiscal.L2.Payroll_Gold.day2026Jul1	internal
 RoFiscal.L2.Payroll_Gold.evalFringeItem	catalog
 RoFiscal.L2.Payroll_Gold.evalMonthlyPayroll	adapter reference
 RoFiscal.L2.Payroll_Gold.evalSingleGift	catalog
@@ -686,8 +689,6 @@ RoFiscal.L2.Payroll_Gold.payroll_cites	internal
 RoFiscal.L2.Payroll_Gold.payroll_t05_cites	internal
 RoFiscal.L2.Payroll_Gold.payroll_t06_cites	internal
 RoFiscal.L2.Payroll_Gold.salaryFilingWithDeadline	adapter reference
-RoFiscal.L2.Payroll_Gold.sectorCasReductionActive	catalog
-RoFiscal.L2.Payroll_Gold.sectorPitExemptionActive	catalog
 RoFiscal.L2.PitSscResidual_Gold.allArt62Letters	internal
 RoFiscal.L2.PitSscResidual_Gold.art118LossCarryForwardAllowed	catalog
 RoFiscal.L2.PitSscResidual_Gold.art151SinglePayerWithholdsCas	catalog
@@ -845,6 +846,8 @@ RoFiscal.L2.TitleIX_Exemptions_Gold.evalPermitMandatory476_1	adapter reference
 RoFiscal.L2.TitleIX_Exemptions_Gold.evalSpecialTaxDiscretionary485_1	adapter reference
 RoFiscal.L2.TitleIX_Exemptions_Gold.evalVehicleMandatory469_1	adapter reference
 RoFiscal.L2.TitleIX_Exemptions_Gold.inLocalReliefYear	adapter reference
+RoFiscal.L2.TitleIX_X_Gold.withExemptionDocuments	adapter reference
+RoFiscal.L2.TitleIX_X_Gold.exemptionDocumentsFirstYear	internal
 RoFiscal.L2.TitleIX_Exemptions_Gold.mayRecordAndSanction493	catalog
 RoFiscal.L2.TitleIX_Exemptions_Gold.nominalFineBand493	catalog
 RoFiscal.L2.TitleIX_Exemptions_Gold.oug26_2026PublicationDay	catalog
@@ -875,6 +878,7 @@ RoFiscal.L2.TitleIX_Rem_Gold.evalUrbanismCertificateFee	adapter reference
 RoFiscal.L2.TitleIX_Rem_Gold.evalUrbanismCertificateFeeExact	adapter reference
 RoFiscal.L2.TitleIX_Rem_Gold.feeDueBeforeIssue	catalog
 RoFiscal.L2.TitleIX_Rem_Gold.inLocalFeeYear	adapter reference
+RoFiscal.L2.TitleIX_Rem_Gold.localFeeFirstCoveredYear	internal
 RoFiscal.L2.TitleIX_Rem_Gold.titleIX_rem_gold_cites	internal
 RoFiscal.L2.TitleIX_Rem_Gold.urbanismBudgetAllocation	catalog
 RoFiscal.L2.TitleIX_X_Gold.applyArt489Surcharge	catalog
@@ -916,11 +920,11 @@ RoFiscal.L2.TitleVII_Gold.SmeTxn.counted	internal
 RoFiscal.L2.TitleVII_Gold.accrualExigibilityDay	catalog
 RoFiscal.L2.TitleVII_Gold.addRatToVerdict	internal
 RoFiscal.L2.TitleVII_Gold.art268IcaThresholdEurCents	catalog
-RoFiscal.L2.TitleVII_Gold.art331Oug52EffectiveDay	catalog
 RoFiscal.L2.TitleVII_Gold.art331Oug52PortalSha256	internal
 RoFiscal.L2.TitleVII_Gold.buyerDeductionDeferredUntilPayment	catalog
 RoFiscal.L2.TitleVII_Gold.cashAccountingAppliesToOp	catalog
 RoFiscal.L2.TitleVII_Gold.cashAccountingPartialVat	catalog
+RoFiscal.L2.TitleVII_Gold.cashCapPreMar2026Bani	internal
 RoFiscal.L2.TitleVII_Gold.civilYearOfDay	internal
 RoFiscal.L2.TitleVII_Gold.evalCashAccountingEligible	adapter reference
 RoFiscal.L2.TitleVII_Gold.evalServicePlaceOfSupply	adapter reference
@@ -968,8 +972,8 @@ RoFiscal.L2.VATSpecial_Gold.ossRecordsKeptThroughYear	catalog
 RoFiscal.L2.VATSpecial_Gold.remainingAdjustmentYears	catalog
 RoFiscal.L2.VATSpecial_Gold.tomsCostRatioShare	catalog
 RoFiscal.L2.VATSpecial_Gold.unionOssRegistrationBindsThroughYear	catalog
+RoFiscal.L2.VATSpecial_Gold.vatRateMinValidDay	internal
 RoFiscal.L2.VATSpecial_Gold.vatSpecial_gold_cites	internal
-RoFiscal.L2.VatResidual_Gold.annualFiscalPeriod322	catalog
 RoFiscal.L2.VatResidual_Gold.basketVat291	catalog
 RoFiscal.L2.VatResidual_Gold.bridgeMaintenancePlace279	catalog
 RoFiscal.L2.VatResidual_Gold.bridgeTollPlace279	catalog
@@ -1035,7 +1039,6 @@ RoFiscal.L2.VatResidual_Gold.isNewBuilding292	catalog
 RoFiscal.L2.VatResidual_Gold.isTravelerExportExempt294	catalog
 RoFiscal.L2.VatResidual_Gold.lateSmeRegularization310	catalog
 RoFiscal.L2.VatResidual_Gold.meetsHgRefundThresholds302	catalog
-RoFiscal.L2.VatResidual_Gold.midYearRegPeriod322	catalog
 RoFiscal.L2.VatResidual_Gold.normalRegimeFromTxn310	catalog
 RoFiscal.L2.VatResidual_Gold.normeSnapshotSha	internal
 RoFiscal.L2.VatResidual_Gold.ownTransferDay270	catalog
@@ -1541,3 +1544,4 @@ RoFiscal.L2.Art133_Gold.evalArt133LeasesNotariesAndRealOption2023_2025	catalog
 RoFiscal.L2.Art133_Gold.evalArt133Legacy2015_2018Commencement	catalog
 RoFiscal.L2.Art133_Gold.evalArt133SecuritiesAndLosses2022_2024	catalog
 RoFiscal.L2.Art133_Gold.evalArt133Transition2020_2022	catalog
+RoFiscal.L2.CapGains_Gold.rate16Pct	internal

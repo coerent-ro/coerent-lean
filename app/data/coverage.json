@@ -558,6 +558,7 @@
       "shared": true,
       "modules": [
         "RoFiscal.Core.",
+        "RoFiscal.Parameters",
         "RoFiscal.Checks",
         "RoFiscal.Batch",
         "RoFiscal.Oracles.",
@@ -570,8 +571,8 @@
         "en": "The shared foundation"
       },
       "detail": {
-        "ro": "Sumele în lei și rotunjirea lor, calculul datelor, amprentele surselor oficiale, comparația cu exemplele ANAF și verificările care leagă domeniile între ele.",
-        "en": "Amounts in lei and their rounding, date arithmetic, fingerprints of the official sources, the comparison with ANAF's worked examples and the checks that tie the areas together."
+        "ro": "Sumele în lei și rotunjirea lor, calculul datelor, valorile legale cu data de la care se aplică și actul care le-a stabilit, amprentele surselor oficiale, comparația cu exemplele ANAF și verificările care leagă domeniile între ele.",
+        "en": "Amounts in lei and their rounding, date arithmetic, the legal values with the day each applies from and the act that set it, fingerprints of the official sources, the comparison with ANAF's worked examples and the checks that tie the areas together."
       },
       "law": {
         "ro": "Legea 227/2015 și actele legate de ea",

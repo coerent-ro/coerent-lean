@@ -65,7 +65,8 @@ structure Art440And441Result where
 /-- `Art. 440, 441` & `HG 1/2016 pct. 165(3)`: Determines the chargeable event (production,
     intra-EU acquisition, or import into EU territory) and exact exigibility date (receipt in
     Romania under Art. 441(a), release for free circulation under Art. 441(b), or domestic sale
-    under Art. 441(c)), excluding restaurant/catering service of sugary drinks under pct. 165(3). -/
+    under Art. 441(c)), excluding restaurant/catering service of sugary drinks under pct. 165(3). A receipt,
+    release or sale day before 1 January 2025 is before coverage. -/
 def evalArt440And441NonHarmonizedTaxableEventAndExigibility (f : Art440And441Facts) :
     Verdict Art440And441Result :=
   match f.channel with
@@ -77,20 +78,17 @@ def evalArt440And441NonHarmonizedTaxableEventAndExigibility (f : Art440And441Fac
       .value ⟨.taxableEventOnProductionArt440, .notYetExigibleProducedNotSoldInRomania⟩
   | .intraEuAcquisitionInRomania receiptOpt =>
       match receiptOpt with
-      | some d => if d < ymd 2016 1 1 then .blocked (.outOfScope 44001)
+      | some d => if d < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
                   else .value ⟨.taxableEventOnIntraEuAcquisitionArt440, .exigibleOnReceiptInRomaniaArt441_a d⟩
       | none => .value ⟨.taxableEventOnIntraEuAcquisitionArt440, .exigibleArt441_aNeedsReceiptDate⟩
   | .importIntoEuTerritory relOpt =>
       match relOpt with
-      | some d => if d < ymd 2016 1 1 then .blocked (.outOfScope 44001)
+      | some d => if d < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
                   else .value ⟨.taxableEventOnImportArt440, .exigibleOnReleaseForFreeCirculationArt441_b d⟩
       | none => .value ⟨.taxableEventOnImportArt440, .exigibleArt441_bNeedsImportReleaseDate⟩
   | .domesticProductionAndSaleInRomania sugaryOpt cateringOpt saleOpt =>
-      if saleOpt.any (fun d => decide (d < ymd 2016 1 1)) ||
-          (sugaryOpt == some true && saleOpt.any (fun d => decide (d < ymd 2024 1 1))) then
-        .blocked (.outOfScope 44001)
-      else if sugaryOpt.isNone && saleOpt.any (fun d => decide (d < ymd 2024 1 1)) then
-        .value ⟨.needsEvidence, .needsEvidence⟩
+      if saleOpt.any (fun d => decide (d < ymd 2025 1 1)) then
+        .blocked (.beforeCoverage (ymd 2025 1 1))
       else match sugaryOpt, cateringOpt with
       | some false, _ | _, some false =>
           -- HG VIII pct. 165(3) catering exclusion applies ONLY to Art. 439(2)(d)-(e) sugary drinks.
@@ -858,21 +856,17 @@ def evalArt452ExciseCriminalOffences (f : Art452CriminalFacts) : Verdict Art452C
     is universally excluded from Art. 440 production and Art. 441 domestic-sale exigibility, while
     non-sugary Art. 439 products (heated tobacco, e-liquids, pouches, etc.) are never excluded. -/
 theorem pct165_3_restaurant_catering_excluded_art440_441 (saleOpt : Option Day)
-    (current : saleOpt.any (fun d => decide (d < ymd 2024 1 1)) = false) :
+    (current : saleOpt.any (fun d => decide (d < ymd 2025 1 1)) = false) :
     evalArt440And441NonHarmonizedTaxableEventAndExigibility
       ⟨.domesticProductionAndSaleInRomania (some true) (some true) saleOpt⟩ =
       .value ⟨.excludedRestaurantOrCateringServicePct165_3, .notExigibleExcludedOrOutsideArt440⟩ := by
   cases saleOpt with
   | none => rfl
   | some d =>
-      have hd : ¬d < ymd 2016 1 1 := by
-        have h : ¬d < ymd 2024 1 1 := by simpa using current
-        have earlier : ymd 2016 1 1 < ymd 2024 1 1 := by decide +kernel
-        exact fun prior => h (Int.lt_trans prior earlier)
-      simp [evalArt440And441NonHarmonizedTaxableEventAndExigibility, hd, show ¬d < ymd 2024 1 1 by simpa using current]
+      simp [evalArt440And441NonHarmonizedTaxableEventAndExigibility, show ¬d < ymd 2025 1 1 by simpa using current]
 
 theorem pct165_3_catering_never_excludes_non_sugary_products (cateringOpt : Option Bool) (saleDay : Day)
-    (current : ¬saleDay < ymd 2016 1 1) :
+    (current : ¬saleDay < ymd 2025 1 1) :
     evalArt440And441NonHarmonizedTaxableEventAndExigibility
       ⟨.domesticProductionAndSaleInRomania (some false) cateringOpt (some saleDay)⟩ =
       .value ⟨.taxableEventOnProductionArt440, .exigibleOnDomesticSaleArt441_c saleDay⟩ := by

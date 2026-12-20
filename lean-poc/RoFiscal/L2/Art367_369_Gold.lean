@@ -13,7 +13,7 @@ namespace RoFiscal.L2.Art367_369_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.TitleVIII_Gold (standardAlcoholUnitRate alcoholEnergyScheduleYear)
+open RoFiscal.L2.TitleVIII_Gold (standardAlcoholUnitRate)
 open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict)
 
 /-!
@@ -775,15 +775,12 @@ private def excessCeilingFor : Art367SmallProducerExcessKind → Rat
   | .smallIndependentIntermediateArt367_7 => 250
   | .smallDistilleryArt367_8 => 10
 
-/-- Article 353(8) assesses at 31 December. Only the two year-end rates
-    covered by the pinned post-August 2025 schedule are available. -/
+/-- Article 353(8) assesses at 31 December, at the Annex 1 ethyl alcohol level in force that day.
+    A year that ends before the stored annex has no rate. -/
 private def distilleryRate (year : Nat) : Option Rat :=
-  if year != 2025 && year != 2026 then none
-  else
-    let schedule := alcoholEnergyScheduleYear (ymd year 12 31)
-    match standardAlcoholUnitRate schedule (.ethylAlcohol 100) with
-    | .value rate => some rate
-    | _ => none
+  match standardAlcoholUnitRate (ymd year 12 31) (.ethylAlcohol 100) with
+  | .value rate => some rate
+  | _ => none
 
 /-- Art. 342(1^2) uses product hl over 12 consecutive operating months, with
     wine averaged over three August-July years under HG 4(3) and 5(1^1). Art. 353(2)
@@ -824,7 +821,7 @@ def evalArt367SmallProducerExcessObligations (f : Art367SmallProducerExcessFacts
       let rate := f.distilleryProductionYear.bind distilleryRate
       let rateConflict := rate.any (fun r => f.standardEthylAlcoholExcisePerHlLei.any (· != r))
       let badYear := f.distilleryProductionYear.any (fun y =>
-        y < 2022 || y > 9999 || f.excessDiscoveryDay.any (· < ymd y 1 1))
+        y < 2022 || f.excessDiscoveryDay.any (· < ymd y 1 1))
       if f.excessDiscoveryDay.any (fun d => f.notificationSubmittedDay.any (· < d)) ||
           (distillery && (badYear || (f.declarationBreachedArt353_6 == some true && rateConflict))) then base
       else

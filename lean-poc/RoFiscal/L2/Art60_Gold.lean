@@ -67,14 +67,12 @@ private def scopeIdArt60MidSuccessionDisabilityTiming : Nat := 60010512
 private def scopeIdArt60PreLaw104Inheritance : Nat := 60012020
 private def scopeIdArt60PreOug138SuspensiveReceipt : Nat := 60012024
 private def scopeIdArt60InvalidInheritanceChronology : Nat := 60010111
-private def scopeIdArt60Pre2023Proration : Nat := 60012023
 private def scopeIdArt60InvalidDisabilityPeriod : Nat := 60011225
 private def scopeIdArt60ZeroActiveDaysWithIncome : Nat := 60011226
 private def scopeIdArt60AlreadyAdjustedNorm : Nat := 60011227
 private def scopeIdArt60HistoricalRepealedSector : Nat := 60020250
 private def scopeIdArt60PreRdOrder2017 : Nat := 60032017
 private def scopeIdArt60RdTaxableExceedsGross : Nat := 60030001
-private def scopeIdArt60Pre2021Prosumer : Nat := 60062021
 private def scopeIdArt60DuplicateProsumerSite : Nat := 60060100
 private def scopeIdArt60ZeroPowerWithSales : Nat := 60060001
 
@@ -369,7 +367,7 @@ private def inputSalesTotalBani : List ProsumerSiteSpec → Nat
 ## 5. Public Catalog Entrypoints
 -/
 
-/-- Public catalog rule: evaluate `Art. 60 pct. 1 lit. a), a^1), b), c), d), e)` and
+/-- Core of `evalArt60DisabilityExemption` for a covered day: evaluate `Art. 60 pct. 1 lit. a), a^1), b), c), d), e)` and
     `HG 1/2016 Titlul IV pct. 1` disability income-tax exemption (strictly on the disability ground).
     - Conditions payer paperwork (`60010002`) on a legal Romanian withholding obligation across
       `(a)`, `(a^1)`, `(b)`, `(c)`, supporting self-declared foreign salaries (`Art. 82`) and
@@ -378,7 +376,7 @@ private def inputSalesTotalBani : List ProsumerSiteSpec → Nat
     - Separates `Art. 111(3)` succession transfers (blocking mid-succession disability timing
       disputes when `deathDay < classDay ≤ closeDay`) from `Art. 111(6^3)` post-death suspensive
       receipts (blocking on open question `60010511`). -/
-def evalArt60DisabilityExemption (inp : Art60DisabilityInput) : Verdict Art60DisabilityOutcome :=
+def evalArt60DisabilityExemptionOnCoveredDay (inp : Art60DisabilityInput) : Verdict Art60DisabilityOutcome :=
   match inp.incomeCategory with
   | .agricultureForestryPiscicultureArt60_1d true =>
       .value {
@@ -546,13 +544,19 @@ def evalArt60DisabilityExemption (inp : Art60DisabilityInput) : Verdict Art60Dis
                       alreadyNonTaxableUnderArt105 := false
                     }
 
+/-- Public rule of `evalArt60DisabilityExemptionOnCoveredDay`. Income realised before 1 January 2025,
+    the first day of the stored law text, is blocked with `beforeCoverage`. -/
+def evalArt60DisabilityExemption (inp : Art60DisabilityInput) : Verdict Art60DisabilityOutcome :=
+  if inp.incomeRealizationDay < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  else evalArt60DisabilityExemptionOnCoveredDay inp
+
 /-- Public catalog rule: prorate annual D212 pre-relief taxable base (`Art. 118` / post-CAS/CASS)
     for severe or pronounced disability across eligible `Art. 60 pct. 1 lit. a), a^1), d)` categories
     under `Art. 122(5)`, intersected strictly with active income-generating periods.
     Leaves tax figures `none` on ineligible categories rather than fabricating a 10% rate. -/
 def evalArt60DisabilityAnnualProration (inp : Art60AnnualProrationInput) : Verdict Art60AnnualProrationOutcome :=
-  if inp.fiscalYear < 2023 then
-    .blocked (.outOfScope scopeIdArt60Pre2023Proration)
+  if inp.fiscalYear < 2025 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
   else if !inp.disabilityIntervals.all validateDisabilityPeriod then
     .blocked (.conflict scopeIdArt60InvalidDisabilityPeriod 1225)
   else
@@ -640,11 +644,11 @@ def evalArt60DisabilityAnnualProration (inp : Art60AnnualProrationInput) : Verdi
                   pitDueArt66Bani := some (roundArt66HalfDownRat pitExact)
                 }
 
-/-- Public catalog rule: evaluate `Art. 60 pct. 3 lit. a)-c)` R&D and innovation salary gross-cap
+/-- Core of `evalArt60RdInnovationExemption` for a covered month: evaluate `Art. 60 pct. 3 lit. a)-c)` R&D and innovation salary gross-cap
     exemption (effective from `2017-09-15` under `Legea 136/2017` + `OMFP 2326/2855/2017`) and
     enforce repeal of sector exemptions `Art. 60 pct. 2, 4, 5, 7` without requiring R&D fields.
     Computes unrounded per-project PIT share ONLY when an evidenced taxable-base allocation is supplied. -/
-def evalArt60RdInnovationExemption (inp : Art60RdSectorInput) : Verdict Art60RdSectorOutcome :=
+def evalArt60RdInnovationExemptionOnCoveredDay (inp : Art60RdSectorInput) : Verdict Art60RdSectorOutcome :=
   let mkDeniedNoPit (st : Art60RdSectorStatus) : Art60RdSectorOutcome := {
     status := st
     exemptGrossBani := none
@@ -752,6 +756,12 @@ def evalArt60RdInnovationExemption (inp : Art60RdSectorInput) : Verdict Art60RdS
                             perProjectUnroundedPitExactBani := pitOpt
                           }
 
+/-- Public rule of `evalArt60RdInnovationExemptionOnCoveredDay`. A month before January 2025, the
+    first month of the stored law text, is blocked with `beforeCoverage`. -/
+def evalArt60RdInnovationExemption (inp : Art60RdSectorInput) : Verdict Art60RdSectorOutcome :=
+  if inp.incomeMonthDay < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  else evalArt60RdInnovationExemptionOnCoveredDay inp
+
 private def prosumerFold (formElig : Bool) (sites : List ProsumerSiteSpec)
     (init : Nat × Nat × Nat × Nat) : Nat × Nat × Nat × Nat :=
   match sites with
@@ -769,8 +779,8 @@ private def prosumerFold (formElig : Bool) (sites : List ProsumerSiteSpec)
     Rejects `0 kW` plants with positive electricity sales as inconsistent. Sales outside `Art. 60 pct. 6`
     must be evaluated separately against `Energy Law 123/2012 Art. 73^1`. -/
 def evalArt60ProsumerExemption (inp : Art60ProsumerInput) : Verdict Art60ProsumerOutcome :=
-  if inp.fiscalYear < 2021 then
-    .blocked (.outOfScope scopeIdArt60Pre2021Prosumer)
+  if inp.fiscalYear < 2025 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
   else if !listUnique (inp.consumptionSites.map (·.siteId)) then
     .blocked (.outOfScope scopeIdArt60DuplicateProsumerSite)
   else if inp.consumptionSites.any (fun s => s.electricitySalesIncomeBani > 0 && s.installedPowerHundredthsKw == 0) then
@@ -794,9 +804,9 @@ def evalArt60ProsumerExemption (inp : Art60ProsumerInput) : Verdict Art60Prosume
 /-- Universal `Art. 60 pct. 1` flag-status agreement: `exemptUnderArt60Pct1 = true` if and only if
     `status = .exemptArt60Pct1` (never conflating `Art. 105` non-taxable relief with disability entitlement). -/
 theorem art60_1_exempt_flag_iff_status (inp : Art60DisabilityInput) (out : Art60DisabilityOutcome)
-    (h : evalArt60DisabilityExemption inp = .value out) :
+    (h : evalArt60DisabilityExemptionOnCoveredDay inp = .value out) :
     out.exemptUnderArt60Pct1 = true ↔ out.status = .exemptArt60Pct1 := by
-  unfold evalArt60DisabilityExemption at h
+  unfold evalArt60DisabilityExemptionOnCoveredDay at h
   cases hcat : inp.incomeCategory with
   | agricultureForestryPiscicultureArt60_1d b =>
       cases b
@@ -820,7 +830,7 @@ theorem art60_1_exempt_flag_iff_status (inp : Art60DisabilityInput) (out : Art60
     exemption (both `status ≠ .exemptArt60Pct1` and `exemptUnderArt60Pct1 = false`). -/
 theorem art60_1_non_qualifying_grade_never_exempt_art60 (inp : Art60DisabilityInput) (out : Art60DisabilityOutcome)
     (hgrade : inp.disabilityGrade = .moderateOrMild ∨ inp.disabilityGrade = .none)
-    (h : evalArt60DisabilityExemption inp = .value out) :
+    (h : evalArt60DisabilityExemptionOnCoveredDay inp = .value out) :
     out.status ≠ .exemptArt60Pct1 ∧ out.exemptUnderArt60Pct1 = false := by
   have hiff := art60_1_exempt_flag_iff_status inp out h
   have hst : out.status ≠ .exemptArt60Pct1 := by
@@ -828,7 +838,7 @@ theorem art60_1_non_qualifying_grade_never_exempt_art60 (inp : Art60DisabilityIn
       rcases hgrade with h1 | h2
       · simp [h1, isQualifyingDisability]
       · simp [h2, isQualifyingDisability]
-    unfold evalArt60DisabilityExemption at h
+    unfold evalArt60DisabilityExemptionOnCoveredDay at h
     cases hcat : inp.incomeCategory with
     | agricultureForestryPiscicultureArt60_1d b =>
         cases b
@@ -864,12 +874,12 @@ theorem art60_1_non_qualifying_grade_never_exempt_art60 (inp : Art60DisabilityIn
     (`some ex`, `some nex`), `ex + nex = p.projectGrossSalaryBani` and `ex ≤ p.remainingProjectPersonnelBudgetBani`. -/
 theorem art60_3_rd_budget_cap_and_conservation
     (monthDay : Day) (p : Art60RdProjectFacts) (out : Art60RdSectorOutcome) (ex nex : Nat)
-    (h : evalArt60RdInnovationExemption { incomeMonthDay := monthDay, claim := .rdInnovationArt60_3 p } = .value out)
+    (h : evalArt60RdInnovationExemptionOnCoveredDay { incomeMonthDay := monthDay, claim := .rdInnovationArt60_3 p } = .value out)
     (hex : out.exemptGrossBani = some ex)
     (hnex : out.nonExemptExcessGrossBani = some nex) :
     ex + nex = p.projectGrossSalaryBani ∧
     ex ≤ p.remainingProjectPersonnelBudgetBani := by
-  unfold evalArt60RdInnovationExemption at h
+  unfold evalArt60RdInnovationExemptionOnCoveredDay at h
   dsimp only at h
   by_cases hdate : monthDay < day2017Sep15
   · simp [hdate] at h
@@ -946,7 +956,7 @@ theorem art60_6_prosumer_invariants (inp : Art60ProsumerInput) (out : Art60Prosu
     intersection, `Art. 60 pct. 1 lit. e)` effective date & open questions, and `Art. 60 pct. 6` zero-power check. -/
 theorem art60_gold_regressions :
     -- 1. OPEN QUESTION: disabled heir + post-death suspensive receipt (Art. 111(6^3)) blocks as disputed 60010511
-    evalArt60DisabilityExemption {
+    evalArt60DisabilityExemptionOnCoveredDay {
       disabilityGrade := .severe
       classificationDate := some (ymd 2024 1 10)
       incomeRealizationDay := ymd 2026 5 15
@@ -955,7 +965,7 @@ theorem art60_gold_regressions :
       disabilityCertHeldAtDomicile := some true
     } = .blocked (.disputed scopeIdArt60SuspensiveInheritancePriority) ∧
     -- 2. Mid-succession classification (between death and closing) blocks on mid-succession dispute 60010512
-    evalArt60DisabilityExemption {
+    evalArt60DisabilityExemptionOnCoveredDay {
       disabilityGrade := .severe
       classificationDate := some (ymd 2025 1 1)
       incomeRealizationDay := ymd 2026 5 15
@@ -964,7 +974,7 @@ theorem art60_gold_regressions :
       disabilityCertHeldAtDomicile := some true
     } = .blocked (.disputed scopeIdArt60MidSuccessionDisabilityTiming) ∧
     -- 3. Pre-Law 104/2020 inheritance on 2020-07-08 -> out of scope
-    evalArt60DisabilityExemption {
+    evalArt60DisabilityExemptionOnCoveredDay {
       disabilityGrade := .severe
       classificationDate := some (ymd 2019 1 1)
       incomeRealizationDay := ymd 2020 7 8
@@ -973,7 +983,7 @@ theorem art60_gold_regressions :
       disabilityCertHeldAtDomicile := some true
     } = .blocked (.outOfScope scopeIdArt60PreLaw104Inheritance) ∧
     -- 4. Foreign self-declared salary (Art. 82, no RO withholding obligation) exempt with domicile cert only
-    evalArt60DisabilityExemption {
+    evalArt60DisabilityExemptionOnCoveredDay {
       disabilityGrade := .severe
       classificationDate := some (ymd 2026 7 1)
       incomeRealizationDay := ymd 2026 7 1
@@ -1025,7 +1035,7 @@ theorem art60_gold_regressions :
       pitDueArt66Bani := some 0
     } ∧
     -- 7. SimpleIT: repealed IT exemption needs zero R&D fields and does NOT fabricate PIT!
-    evalArt60RdInnovationExemption {
+    evalArt60RdInnovationExemptionOnCoveredDay {
       incomeMonthDay := ymd 2026 5 15
       claim := .repealedItSoftwareArt60_2
     } = .value {
@@ -1050,7 +1060,7 @@ theorem art60_gold_regressions :
     Art. 105 separation, annual proration non-fabrication/validation, and OUG 138/2024 Dec 5 date gate. -/
 theorem art60_gold_final5_regressions :
     -- 1. Art. 105 agricultural income sets exemptUnderArt60Pct1 := false and alreadyNonTaxableUnderArt105 := true
-    evalArt60DisabilityExemption {
+    evalArt60DisabilityExemptionOnCoveredDay {
       disabilityGrade := .none
       classificationDate := none
       incomeRealizationDay := ymd 2026 5 15
@@ -1064,7 +1074,7 @@ theorem art60_gold_final5_regressions :
       alreadyNonTaxableUnderArt105 := true
     } ∧
     -- 2. OldSusp (2022-05-01) and HeirBefore138 (2024-12-01) block on pre-OUG 138/2024 (60012024), NOT 60010511
-    evalArt60DisabilityExemption {
+    evalArt60DisabilityExemptionOnCoveredDay {
       disabilityGrade := .severe
       classificationDate := some (ymd 2021 1 1)
       incomeRealizationDay := ymd 2022 5 1
@@ -1072,7 +1082,7 @@ theorem art60_gold_final5_regressions :
       disabilityCertSubmittedToPayer := none
       disabilityCertHeldAtDomicile := some true
     } = .blocked (.outOfScope scopeIdArt60PreOug138SuspensiveReceipt) ∧
-    evalArt60DisabilityExemption {
+    evalArt60DisabilityExemptionOnCoveredDay {
       disabilityGrade := .severe
       classificationDate := some (ymd 2021 1 1)
       incomeRealizationDay := ymd 2024 12 1
@@ -1081,7 +1091,7 @@ theorem art60_gold_final5_regressions :
       disabilityCertHeldAtDomicile := some true
     } = .blocked (.outOfScope scopeIdArt60PreOug138SuspensiveReceipt) ∧
     -- 3. HeirFrom138 (2024-12-05) stays disputed on 60010511
-    evalArt60DisabilityExemption {
+    evalArt60DisabilityExemptionOnCoveredDay {
       disabilityGrade := .severe
       classificationDate := some (ymd 2021 1 1)
       incomeRealizationDay := ymd 2024 12 5
@@ -1118,7 +1128,7 @@ theorem art60_gold_final5_regressions :
       preReliefTaxableBaseBani := 1000000
     } = .blocked (.conflict scopeIdArt60InvalidDisabilityPeriod 1225) ∧
     -- 5. Under2017 uses 16% (728 lei on 4,550 taxable) and ZeroAbove / NonExOver / NoMatchFull block
-    evalArt60RdInnovationExemption {
+    evalArt60RdInnovationExemptionOnCoveredDay {
       incomeMonthDay := ymd 2017 11 15
       claim := .rdInnovationArt60_3 {
         isSalaryOrAssimilatedArt76_1_3 := true, workPerformedInRomania := true
@@ -1136,7 +1146,7 @@ theorem art60_gold_final5_regressions :
       perProjectNonExemptTaxableBaseBani := some 455000
       perProjectUnroundedPitExactBani := some 72800
     } ∧
-    evalArt60RdInnovationExemption {
+    evalArt60RdInnovationExemptionOnCoveredDay {
       incomeMonthDay := ymd 2026 5 15
       claim := .rdInnovationArt60_3 {
         isSalaryOrAssimilatedArt76_1_3 := true, workPerformedInRomania := true
@@ -1149,7 +1159,7 @@ theorem art60_gold_final5_regressions :
       }
     } = .blocked (.conflict scopeIdArt60RdTaxableExceedsGross 6003) ∧
     -- 6. Zero/1-ban/2-ban adjacent budgets + NoBaseZero + PremiseTeam2 + valid zero-budget denials
-    evalArt60RdInnovationExemption {
+    evalArt60RdInnovationExemptionOnCoveredDay {
       incomeMonthDay := ymd 2026 5 1
       claim := .rdInnovationArt60_3 {
         isSalaryOrAssimilatedArt76_1_3 := true, workPerformedInRomania := true
@@ -1161,7 +1171,7 @@ theorem art60_gold_final5_regressions :
         projectTaxableBaseBani := some 650000, evidencedExemptTaxableBaseBani := some 2
       }
     } = .blocked (.conflict scopeIdArt60RdTaxableExceedsGross 6003) ∧
-    evalArt60RdInnovationExemption {
+    evalArt60RdInnovationExemptionOnCoveredDay {
       incomeMonthDay := ymd 2026 5 1
       claim := .rdInnovationArt60_3 {
         isSalaryOrAssimilatedArt76_1_3 := true, workPerformedInRomania := true
@@ -1173,7 +1183,7 @@ theorem art60_gold_final5_regressions :
         projectTaxableBaseBani := some 650000, evidencedExemptTaxableBaseBani := some 650000
       }
     } = .blocked (.conflict scopeIdArt60RdTaxableExceedsGross 6003) ∧
-    evalArt60RdInnovationExemption {
+    evalArt60RdInnovationExemptionOnCoveredDay {
       incomeMonthDay := ymd 2026 5 1
       claim := .rdInnovationArt60_3 {
         isSalaryOrAssimilatedArt76_1_3 := true, workPerformedInRomania := true
@@ -1185,7 +1195,7 @@ theorem art60_gold_final5_regressions :
         projectTaxableBaseBani := none, evidencedExemptTaxableBaseBani := some 100
       }
     } = .blocked (.conflict scopeIdArt60RdTaxableExceedsGross 6003) ∧
-    evalArt60RdInnovationExemption {
+    evalArt60RdInnovationExemptionOnCoveredDay {
       incomeMonthDay := ymd 2026 5 1
       claim := .rdInnovationArt60_3 {
         isSalaryOrAssimilatedArt76_1_3 := true, workPerformedInRomania := true
@@ -1197,7 +1207,7 @@ theorem art60_gold_final5_regressions :
         projectTaxableBaseBani := some 650000, evidencedExemptTaxableBaseBani := some 2
       }
     } = .blocked (.conflict scopeIdArt60RdTaxableExceedsGross 6003) ∧
-    evalArt60RdInnovationExemption {
+    evalArt60RdInnovationExemptionOnCoveredDay {
       incomeMonthDay := ymd 2026 5 1
       claim := .rdInnovationArt60_3 {
         isSalaryOrAssimilatedArt76_1_3 := true, workPerformedInRomania := true
@@ -1209,7 +1219,7 @@ theorem art60_gold_final5_regressions :
         projectTaxableBaseBani := some 650000, evidencedExemptTaxableBaseBani := some 2
       }
     } = .blocked (.conflict scopeIdArt60RdTaxableExceedsGross 6003) ∧
-    evalArt60RdInnovationExemption {
+    evalArt60RdInnovationExemptionOnCoveredDay {
       incomeMonthDay := ymd 2026 5 1
       claim := .rdInnovationArt60_3 {
         isSalaryOrAssimilatedArt76_1_3 := true, workPerformedInRomania := true
@@ -1227,7 +1237,7 @@ theorem art60_gold_final5_regressions :
       perProjectNonExemptTaxableBaseBani := some 649998
       perProjectUnroundedPitExactBani := some ((649998 : Rat) / 10)
     } ∧
-    evalArt60RdInnovationExemption {
+    evalArt60RdInnovationExemptionOnCoveredDay {
       incomeMonthDay := ymd 2026 5 1
       claim := .rdInnovationArt60_3 {
         isSalaryOrAssimilatedArt76_1_3 := true, workPerformedInRomania := true
@@ -1245,7 +1255,7 @@ theorem art60_gold_final5_regressions :
       perProjectNonExemptTaxableBaseBani := some 650000
       perProjectUnroundedPitExactBani := some 65000
     } ∧
-    evalArt60RdInnovationExemption {
+    evalArt60RdInnovationExemptionOnCoveredDay {
       incomeMonthDay := ymd 2026 5 1
       claim := .rdInnovationArt60_3 {
         isSalaryOrAssimilatedArt76_1_3 := true, workPerformedInRomania := true
@@ -1264,5 +1274,13 @@ theorem art60_gold_final5_regressions :
       perProjectUnroundedPitExactBani := some 65000
     } := by
   decide +kernel
+
+/-- Income realised, or an R&D month, before 1 January 2025 is before coverage. -/
+theorem art60_public_rules_before_2025_are_before_coverage
+    (dis : Art60DisabilityInput) (hdis : dis.incomeRealizationDay < ymd 2025 1 1)
+    (rd : Art60RdSectorInput) (hrd : rd.incomeMonthDay < ymd 2025 1 1) :
+    evalArt60DisabilityExemption dis = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalArt60RdInnovationExemption rd = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  exact ⟨by simp [evalArt60DisabilityExemption, hdis], by simp [evalArt60RdInnovationExemption, hrd]⟩
 
 end RoFiscal.L2.Art60_Gold

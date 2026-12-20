@@ -40,6 +40,13 @@ private def art499Cites : List Art499SourceCite := [
     textSha := 0xbf27ef2bc5e41d1bb89b7b47b6e4c030cfc74f0733e7915f321344d0f92a3bc6 }
 ]
 
+/-- First fiscal year whose Title X wording the corpus holds: the stored title starts with fiscal year 2025
+    (`Art. 498(4)`, `OUG nr. 156/2024 Art. LXIV pct. 17`). An earlier year is answered with `beforeCoverage`. -/
+def constructionTaxFirstCoveredYear : Nat := 2025
+
+/-- The answer for a fiscal year before `constructionTaxFirstCoveredYear`. -/
+def constructionTaxBeforeCoverage : Blocker := .beforeCoverage (ymd constructionTaxFirstCoveredYear 1 1)
+
 /-- Statutory 10% early-payment bonificatie rate (`Art. 499(4^1)`, OUG 21/2025). -/
 def rateArt499Bonificatie : Rat := 1 / 10
 
@@ -403,7 +410,8 @@ private def validateLifecycleInWindow (fyStart fyEnd : Day) (lifecycle : Art499E
 
 /-- Evaluates whether a taxpayer qualifies for a standard 12-month `Art. 16(5)` modified fiscal year
     under `Art. 499(2^1)` for a fiscal year starting in 2025 or 2026:
-    - Pre-2025 is out of scope (`Art. 498(4)` / OUG 156/2024: Title X applies starting FY 2025).
+    - A year before `constructionTaxFirstCoveredYear` is before coverage (`Art. 498(4)` / OUG 156/2024: the
+      stored Title X applies starting FY 2025).
     - Starting 2027+ is out of scope (`outOfScope 4962027`): OUG 89/2025 Art. I pct. 52 repeals Title X
       starting calendar year 2027 or a modified fiscal year beginning in 2027 (while preserving 2026-start
       obligations whose deadlines fall in 2027).
@@ -419,8 +427,8 @@ def evalArt499ModifiedFyEligibility
     (fiscalYearMode : Art499FiscalYearMode)
     (lifecycle : Art499EntityLifecycle) :
     Verdict Art499ModifiedFyResult :=
-  if startYear < 2025 then
-    .blocked (.outOfScope 4984)
+  if startYear < constructionTaxFirstCoveredYear then
+    .blocked constructionTaxBeforeCoverage
   else if startYear ≥ 2027 then
     .blocked (.outOfScope 4962027)
   else
@@ -576,8 +584,8 @@ def evalArt499EarlyPaymentBonificatie
     (earlySettlement : Art499EarlySettlementInput)
     (preObservationPolicy : Art499PreObservationPolicy) :
     Verdict Art499BonificatieResult :=
-  if startYear < 2025 then
-    .blocked (.outOfScope 4984)
+  if startYear < constructionTaxFirstCoveredYear then
+    .blocked constructionTaxBeforeCoverage
   else if startYear ≥ 2027 then
     .blocked (.outOfScope 4962027)
   else if startMonth < 1 || 12 < startMonth then
@@ -825,8 +833,8 @@ def evalArt499ConstructionTaxSchedule
     (earlySettlement : Art499EarlySettlementInput)
     (preObservationPolicy : Art499PreObservationPolicy) :
     Verdict Art499ScheduleResult :=
-  if startYear < 2025 then
-    .blocked (.outOfScope 4984)
+  if startYear < constructionTaxFirstCoveredYear then
+    .blocked constructionTaxBeforeCoverage
   else if startYear ≥ 2027 then
     .blocked (.outOfScope 4962027)
   else

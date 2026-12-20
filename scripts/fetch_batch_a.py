@@ -10,12 +10,15 @@ import datetime as dt
 import hashlib
 import io
 import json
+import os
 import re
+import shutil
 import subprocess
 import unicodedata
 import xml.etree.ElementTree as ET
 from decimal import Decimal
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 from bs4 import BeautifulSoup, Tag
@@ -238,8 +241,131 @@ def decimal_to_ron4(val: Decimal) -> int:
     return int(scaled)
 
 
-def collect_fx_feeds(reuse_raw: bool) -> dict[str, Any]:
-    """Part 1: Fetch, archive, hash, and verify official ECB and BNR primary FX feeds."""
+def parse_bnr_annual_eur_xml(meta: dict[str, Any], year: int, last_business_day: str) -> dict[str, Any]:
+    """Read the euro reference rate of the last business day from one of the bank's annual XML files.
+
+    Adds the text digest to `meta` and returns the fields of the feed record that come from the file."""
+    xml_bytes = Path(meta["raw_path"]).read_bytes()
+    meta["text_sha256"] = sha256_text(normalize_v1(xml_bytes.decode("utf-8")))
+    root = ET.fromstring(xml_bytes)
+    ns_bnr = {"b": "http://www.bnr.ro/xsd"}
+    publisher_el = root.find(".//b:Header/b:Publisher", ns_bnr)
+    pub_date_el = root.find(".//b:Header/b:PublishingDate", ns_bnr)
+    publisher = publisher_el.text.strip() if (publisher_el is not None and publisher_el.text) else ""
+    publishing_date = pub_date_el.text.strip() if (pub_date_el is not None and pub_date_el.text) else ""
+    require(
+        publisher == "National Bank of Romania",
+        f"Unexpected BNR XML Publisher: {publisher!r}",
+    )
+
+    def eur_of(cube: ET.Element) -> str:
+        return next(
+            (r.text.strip() for r in cube.findall("b:Rate", ns_bnr) if r.attrib.get("currency") == "EUR" and r.text),
+            "",
+        )
+
+    cubes = root.findall(".//b:Body/b:Cube", ns_bnr)
+    require(len(cubes) >= 240, f"Unexpectedly few business days in BNR {year} XML: {len(cubes)}")
+    last_date = cubes[-1].attrib.get("date", "")
+    require(last_date == last_business_day, f"Expected last BNR {year} date {last_business_day}, got {last_date!r}")
+    eur_rate_text = eur_of(cubes[-1])
+    return {
+        "publisher": publisher,
+        "publishing_date": publishing_date,
+        "xml_namespace": "http://www.bnr.ro/xsd",
+        f"total_{year}_business_days": len(cubes),
+        "first_business_day": cubes[0].attrib.get("date", ""),
+        "last_business_day": last_date,
+        "currency": "EUR",
+        "rate_str": eur_rate_text,
+        "ron4": decimal_to_ron4(Decimal(eur_rate_text)),
+        "last_5_business_days_eur": [{"date": c.attrib.get("date", ""), "eur": eur_of(c)} for c in cubes[-5:]],
+    }
+
+
+def fetch_raw_file(url: str, name: str, staging: Path, reuse_raw: bool) -> dict[str, Any]:
+    """Fetch one raw file into `staging`, or read the archived copy under RAW_DIR when `reuse_raw` finds one.
+
+    Nothing under RAW_DIR changes here: a run archives its files only after every download and check passed."""
+    archived = RAW_DIR / name
+    if reuse_raw and archived.exists() and archived.stat().st_size > 0:
+        return fetch_url(url, archived, reuse_raw=True)
+    return fetch_url(url, staging / name)
+
+
+def stage_raw_files(metas: list[dict[str, Any]], staging: Path) -> list[tuple[Path, Path]]:
+    """Record every raw path relative to the repository, under RAW_DIR, and list the fetched files that go there."""
+    raw_files = []
+    for meta in metas:
+        path = Path(meta["raw_path"])
+        if path.parent == staging:
+            raw_files.append((path, RAW_DIR / path.name))
+            path = RAW_DIR / path.name
+        meta["raw_path"] = str(path.relative_to(ROOT))
+    return raw_files
+
+
+def json_text(data: dict[str, Any]) -> str:
+    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+
+def publish_files(raw_files: list[tuple[Path, Path]], texts: dict[Path, str]) -> None:
+    """Write every raw and processed file to a temporary file in its own folder, then rename them all.
+
+    A failure while writing removes the temporary files and leaves every stored file as it was. The renames run only
+    once every file is written. Each stored file first gets a second name in its folder, so a failed rename puts back
+    the files already replaced and removes the ones it added: a failed run leaves the set as it was."""
+    pending: list[tuple[Path, Path]] = []
+    stored: dict[Path, Path] = {}
+    replaced: list[Path] = []
+    try:
+        for source, dest in raw_files:
+            pending.append((dest.with_name(f".{dest.name}.tmp"), dest))
+            shutil.copyfile(source, pending[-1][0])
+        for dest, text in texts.items():
+            pending.append((dest.with_name(f".{dest.name}.tmp"), dest))
+            pending[-1][0].write_text(text, encoding="utf-8")
+        for _, dest in pending:
+            if dest.exists():
+                stored[dest] = dest.with_name(f".{dest.name}.stored")
+                stored[dest].unlink(missing_ok=True)
+                os.link(dest, stored[dest])
+        for tmp, dest in pending:
+            os.replace(tmp, dest)
+            replaced.append(dest)
+    except BaseException:
+        for dest in replaced:
+            if dest in stored:
+                os.replace(stored.pop(dest), dest)
+            else:
+                dest.unlink()
+        for tmp, _ in pending:
+            tmp.unlink(missing_ok=True)
+        for copy in stored.values():
+            copy.unlink(missing_ok=True)
+        raise
+    for copy in stored.values():
+        copy.unlink()
+
+
+def add_bnr_year_end_feed(year: int, reuse_raw: bool) -> dict[str, Any]:
+    """Fetch the bank's annual XML of one year and add its year-end euro rate to the stored feeds.
+
+    The other feeds keep the record of their own fetch."""
+    url = f"https://curs.bnr.ro/files/xml/years/nbrfxrates{year}.xml"
+    fx_data = json.loads(OUT_FX.read_text(encoding="utf-8"))
+    with TemporaryDirectory() as tmp:
+        staging = Path(tmp)
+        meta = fetch_raw_file(url, f"bnr_nbrfxrates{year}.xml", staging, reuse_raw)
+        feed = {**parse_bnr_annual_eur_xml(meta, year, f"{year}-12-31"), "source": meta}
+        raw_files = stage_raw_files([meta], staging)
+        fx_data["feeds"][f"bnr_{year}_annual_eur_xml"] = feed
+        publish_files(raw_files, {OUT_FX: json_text(fx_data)})
+    return feed
+
+
+def collect_fx_feeds(reuse_raw: bool, staging: Path) -> dict[str, Any]:
+    """Part 1: Fetch into `staging`, hash, and verify official ECB and BNR primary FX feeds."""
     ecb_csv_url = (
         "https://data-api.ecb.europa.eu/service/data/EXR/D.RON.EUR.SP00.A"
         "?startPeriod=2018-01-17&endPeriod=2018-01-19&format=csvdata"
@@ -250,9 +376,9 @@ def collect_fx_feeds(reuse_raw: bool) -> dict[str, Any]:
     )
     bnr_2025_url = "https://curs.bnr.ro/files/xml/years/nbrfxrates2025.xml"
 
-    ecb_csv_meta = fetch_url(ecb_csv_url, RAW_DIR / "ecb_2018_01_18.csv", reuse_raw=reuse_raw)
-    ecb_xml_meta = fetch_url(ecb_xml_url, RAW_DIR / "ecb_2018_01_18.xml", reuse_raw=reuse_raw)
-    bnr_meta = fetch_url(bnr_2025_url, RAW_DIR / "bnr_nbrfxrates2025.xml", reuse_raw=reuse_raw)
+    ecb_csv_meta = fetch_raw_file(ecb_csv_url, "ecb_2018_01_18.csv", staging, reuse_raw)
+    ecb_xml_meta = fetch_raw_file(ecb_xml_url, "ecb_2018_01_18.xml", staging, reuse_raw)
+    bnr_meta = fetch_raw_file(bnr_2025_url, "bnr_nbrfxrates2025.xml", staging, reuse_raw)
 
     # Parse ECB CSV
     ecb_csv_text = Path(ecb_csv_meta["raw_path"]).read_text(encoding="utf-8")
@@ -305,35 +431,11 @@ def collect_fx_feeds(reuse_raw: bool) -> dict[str, Any]:
         f"Art. 310 arithmetic mismatch: 85000*rate={eur_85k_ron}, headroom={art310_headroom_ron}",
     )
 
-    # Parse BNR 2025 official annual XML
-    bnr_xml_bytes = Path(bnr_meta["raw_path"]).read_bytes()
-    bnr_meta["text_sha256"] = sha256_text(normalize_v1(bnr_xml_bytes.decode("utf-8")))
-    bnr_root = ET.fromstring(bnr_xml_bytes)
-    ns_bnr = {"b": "http://www.bnr.ro/xsd"}
-    publisher_el = bnr_root.find(".//b:Header/b:Publisher", ns_bnr)
-    pub_date_el = bnr_root.find(".//b:Header/b:PublishingDate", ns_bnr)
-    publisher = publisher_el.text.strip() if (publisher_el is not None and publisher_el.text) else ""
-    publishing_date = pub_date_el.text.strip() if (pub_date_el is not None and pub_date_el.text) else ""
+    bnr_2025 = parse_bnr_annual_eur_xml(bnr_meta, 2025, "2025-12-31")
+    bnr_eur_rate = Decimal(bnr_2025["rate_str"])
     require(
-        publisher == "National Bank of Romania",
-        f"Unexpected BNR XML Publisher: {publisher!r}",
-    )
-
-    cubes = bnr_root.findall(".//b:Body/b:Cube", ns_bnr)
-    require(len(cubes) >= 240, f"Unexpectedly few business days in BNR 2025 XML: {len(cubes)}")
-    last_cube = cubes[-1]
-    last_date = last_cube.attrib.get("date", "")
-    eur_rate_text = ""
-    for rate_el in last_cube.findall("b:Rate", ns_bnr):
-        if rate_el.attrib.get("currency") == "EUR":
-            eur_rate_text = (rate_el.text or "").strip()
-            break
-    require(last_date == "2025-12-31", f"Expected last BNR 2025 date 2025-12-31, got {last_date!r}")
-    bnr_eur_rate = Decimal(eur_rate_text)
-    bnr_eur_ron4 = decimal_to_ron4(bnr_eur_rate)
-    require(
-        bnr_eur_rate == Decimal("5.0985") and bnr_eur_ron4 == 50985,
-        f"BNR 2025-12-31 EUR mismatch: got {bnr_eur_rate} (ron4={bnr_eur_ron4}), expected 5.0985 (50985)",
+        bnr_eur_rate == Decimal("5.0985") and bnr_2025["ron4"] == 50985,
+        f"BNR 2025-12-31 EUR mismatch: got {bnr_eur_rate} (ron4={bnr_2025['ron4']}), expected 5.0985 (50985)",
     )
     eur_100k_ron = Decimal("100000") * bnr_eur_rate
     require(
@@ -371,25 +473,7 @@ def collect_fx_feeds(reuse_raw: bool) -> dict[str, Any]:
                 },
             },
             "bnr_2025_annual_eur_xml": {
-                "publisher": publisher,
-                "publishing_date": publishing_date,
-                "xml_namespace": "http://www.bnr.ro/xsd",
-                "total_2025_business_days": len(cubes),
-                "first_business_day": cubes[0].attrib.get("date", ""),
-                "last_business_day": last_date,
-                "currency": "EUR",
-                "rate_str": eur_rate_text,
-                "ron4": bnr_eur_ron4,
-                "last_5_business_days_eur": [
-                    {
-                        "date": c.attrib.get("date", ""),
-                        "eur": next(
-                            (r.text.strip() for r in c.findall("b:Rate", ns_bnr) if r.attrib.get("currency") == "EUR" and r.text),
-                            "",
-                        ),
-                    }
-                    for c in cubes[-5:]
-                ],
+                **bnr_2025,
                 "verified_calculations": {
                     "eur_100000_to_ron": f"{eur_100k_ron:.2f}",
                     "legal_basis": "Fiscal Code Art. 47(1)(c) microenterprise EUR 100,000 FY2026 threshold at 2025-12-31 BNR closing rate (5.0985 -> 509,850.00 RON)",
@@ -399,6 +483,23 @@ def collect_fx_feeds(reuse_raw: bool) -> dict[str, Any]:
             },
         },
     }
+
+
+def fx_feed_sources(fx_data: dict[str, Any]) -> list[dict[str, Any]]:
+    """The fetch records of the feeds `collect_fx_feeds` rebuilds."""
+    ecb = fx_data["feeds"]["ecb_2018_01_18_ron_eur"]["sources"]
+    return [ecb["csv"], ecb["sdmx_xml"], fx_data["feeds"]["bnr_2025_annual_eur_xml"]["source"]]
+
+
+def merge_stored_fx_feeds(fx_data: dict[str, Any]) -> dict[str, Any]:
+    """Add every stored feed to the rebuilt ECB feed and 2025 BNR feed.
+
+    A stored feed this run does not rebuild, such as a year-end rate added with --bnr-year-end, keeps the
+    record of its own fetch."""
+    if OUT_FX.exists():
+        for name, feed in json.loads(OUT_FX.read_text(encoding="utf-8"))["feeds"].items():
+            fx_data["feeds"].setdefault(name, feed)
+    return fx_data
 
 
 def make_act_record(
@@ -439,15 +540,16 @@ def make_act_record(
     return record
 
 
-def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
-    """Part 2: Fetch, archive, hash, and parse all 14 Batch A standalone Romanian acts."""
+def collect_batch_a_acts(reuse_raw: bool, staging: Path) -> dict[str, Any]:
+    """Part 2: Fetch into `staging`, hash, and parse all 14 Batch A standalone Romanian acts."""
     acts: list[dict[str, Any]] = []
 
     # 1. OUG nr. 153/2020
-    m1 = fetch_url(
+    m1 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_153_2020.pdf",
-        RAW_DIR / "oug_153_2020.pdf",
-        reuse_raw=reuse_raw,
+        "oug_153_2020.pdf",
+        staging,
+        reuse_raw,
     )
     txt1_raw, pages1 = extract_pdf_text(Path(m1["raw_path"]))
     txt1 = normalize_v1(txt1_raw)
@@ -483,10 +585,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 2. OUG nr. 156/2024
-    m2 = fetch_url(
+    m2 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_156_2024.pdf",
-        RAW_DIR / "oug_156_2024.pdf",
-        reuse_raw=reuse_raw,
+        "oug_156_2024.pdf",
+        staging,
+        reuse_raw,
     )
     txt2_raw, pages2 = extract_pdf_text(Path(m2["raw_path"]))
     txt2 = normalize_v1(txt2_raw)
@@ -518,10 +621,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 3. Legea nr. 141/2025
-    m3 = fetch_url(
+    m3 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/L_141_2025.pdf",
-        RAW_DIR / "legea_141_2025.pdf",
-        reuse_raw=reuse_raw,
+        "legea_141_2025.pdf",
+        staging,
+        reuse_raw,
     )
     txt3_raw, pages3 = extract_pdf_text(Path(m3["raw_path"]))
     txt3 = normalize_v1(txt3_raw)
@@ -571,10 +675,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 4. OUG nr. 8/2026
-    m4 = fetch_url(
+    m4 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_8_2026.pdf",
-        RAW_DIR / "oug_8_2026.pdf",
-        reuse_raw=reuse_raw,
+        "oug_8_2026.pdf",
+        staging,
+        reuse_raw,
     )
     txt4_raw, pages4 = extract_pdf_text(Path(m4["raw_path"]))
     txt4 = normalize_v1(txt4_raw)
@@ -622,10 +727,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 5. Legea nr. 161/2026
-    m5 = fetch_url(
+    m5 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/L_161_2026.pdf",
-        RAW_DIR / "legea_161_2026.pdf",
-        reuse_raw=reuse_raw,
+        "legea_161_2026.pdf",
+        staging,
+        reuse_raw,
     )
     txt5_raw, pages5 = extract_pdf_text(Path(m5["raw_path"]))
     txt5 = normalize_v1(txt5_raw)
@@ -671,10 +777,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 6. OG nr. 3/2025
-    m6 = fetch_url(
+    m6 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/O_3_2025.pdf",
-        RAW_DIR / "og_3_2025.pdf",
-        reuse_raw=reuse_raw,
+        "og_3_2025.pdf",
+        staging,
+        reuse_raw,
     )
     txt6_raw, pages6 = extract_pdf_text(Path(m6["raw_path"]))
     txt6 = normalize_v1(txt6_raw)
@@ -703,10 +810,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 7. HG nr. 1506/2024
-    m7 = fetch_url(
+    m7 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/HG_1506_2024.pdf",
-        RAW_DIR / "hg_1506_2024.pdf",
-        reuse_raw=reuse_raw,
+        "hg_1506_2024.pdf",
+        staging,
+        reuse_raw,
     )
     txt7_raw, pages7 = extract_pdf_text(Path(m7["raw_path"]))
     txt7 = normalize_v1(txt7_raw)
@@ -733,10 +841,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 8. HG nr. 146/2026
-    m8 = fetch_url(
+    m8 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/HG_146_2026.pdf",
-        RAW_DIR / "hg_146_2026.pdf",
-        reuse_raw=reuse_raw,
+        "hg_146_2026.pdf",
+        staging,
+        reuse_raw,
     )
     txt8_raw, pages8 = extract_pdf_text(Path(m8["raw_path"]))
     txt8 = normalize_v1(txt8_raw)
@@ -763,10 +872,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 9. HG nr. 1393/2024
-    m9 = fetch_url(
+    m9 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/H_1393_2024.pdf",
-        RAW_DIR / "hg_1393_2024.pdf",
-        reuse_raw=reuse_raw,
+        "hg_1393_2024.pdf",
+        staging,
+        reuse_raw,
     )
     txt9_raw, pages9 = extract_pdf_text(Path(m9["raw_path"]))
     txt9 = normalize_v1(txt9_raw)
@@ -797,10 +907,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 10. OPANAF nr. 727/2019
-    m10 = fetch_url(
+    m10 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/OPANAF_727_2019.pdf",
-        RAW_DIR / "opanaf_727_2019.pdf",
-        reuse_raw=reuse_raw,
+        "opanaf_727_2019.pdf",
+        staging,
+        reuse_raw,
     )
     txt10_raw, pages10 = extract_pdf_text(Path(m10["raw_path"]))
     txt10 = normalize_v1(txt10_raw)
@@ -837,10 +948,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 11. Codul de procedură civilă (Legea nr. 134/2010)
-    m11 = fetch_url(
+    m11 = fetch_raw_file(
         "https://legislatie.just.ro/Public/DetaliiDocument/140271",
-        RAW_DIR / "cpc_legea_134_2010_140271.html",
-        reuse_raw=reuse_raw,
+        "cpc_legea_134_2010_140271.html",
+        staging,
+        reuse_raw,
     )
     cpc_bytes = Path(m11["raw_path"]).read_bytes()
     cpc_art181 = extract_portal_article(cpc_bytes, "181")
@@ -877,10 +989,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 12. Codul muncii (Legea nr. 53/2003)
-    m12 = fetch_url(
+    m12 = fetch_raw_file(
         "https://legislatie.just.ro/Public/DetaliiDocument/128647",
-        RAW_DIR / "codul_muncii_legea_53_2003_128647.html",
-        reuse_raw=reuse_raw,
+        "codul_muncii_legea_53_2003_128647.html",
+        staging,
+        reuse_raw,
     )
     cm_bytes = Path(m12["raw_path"]).read_bytes()
     cm_art139 = extract_portal_article(cm_bytes, "139")
@@ -943,10 +1056,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 13. Legea nr. 239/2025
-    m13 = fetch_url(
+    m13 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/L_239_2025.pdf",
-        RAW_DIR / "L_239_2025.pdf",
-        reuse_raw=reuse_raw,
+        "L_239_2025.pdf",
+        staging,
+        reuse_raw,
     )
     txt13_raw, pages13 = extract_pdf_text(Path(m13["raw_path"]))
     txt13 = normalize_v1(txt13_raw)
@@ -998,10 +1112,11 @@ def collect_batch_a_acts(reuse_raw: bool) -> dict[str, Any]:
     )
 
     # 14. OUG nr. 89/2025
-    m14 = fetch_url(
+    m14 = fetch_raw_file(
         "https://static.anaf.ro/static/10/Anaf/legislatie/OUG_89_2025.pdf",
-        RAW_DIR / "OUG_89_2025.pdf",
-        reuse_raw=reuse_raw,
+        "OUG_89_2025.pdf",
+        staging,
+        reuse_raw,
     )
     txt14_raw, pages14 = extract_pdf_text(Path(m14["raw_path"]))
     txt14 = normalize_v1(txt14_raw)
@@ -1064,15 +1179,35 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Fetch, archive, hash, and parse Batch A standalone acts and official FX feeds.")
     parser.add_argument("--reuse-raw", action="store_true", help="Reuse already downloaded raw files in data/raw/batch_a if present.")
     parser.add_argument("--acts-only", action="store_true", help="Only fetch/regenerate Batch A standalone acts (leave fx_official_feeds.json untouched).")
+    parser.add_argument("--bnr-year-end", type=int, metavar="YEAR", help="Only add the BNR year-end euro rate of YEAR to fx_official_feeds.json.")
     args = parser.parse_args()
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     OUT_ACTS.parent.mkdir(parents=True, exist_ok=True)
 
-    if not args.acts_only:
-        fx_data = collect_fx_feeds(reuse_raw=args.reuse_raw)
-        OUT_FX.write_text(json.dumps(fx_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if args.bnr_year_end is not None:
+        feed = add_bnr_year_end_feed(args.bnr_year_end, reuse_raw=args.reuse_raw)
+        print(
+            f"BNR {args.bnr_year_end}: HTTP {feed['source']['http_status']} | {feed['source']['bytes']} B | "
+            f"raw={feed['source']['raw_sha256']} | {feed['last_business_day']} EUR={feed['rate_str']} (ron4={feed['ron4']})"
+        )
+        return
 
+    # Nothing is written, raw or processed, unless every download and check of the run passed and the stored
+    # feeds were read.
+    with TemporaryDirectory() as tmp:
+        staging = Path(tmp)
+        fx_data = None if args.acts_only else collect_fx_feeds(reuse_raw=args.reuse_raw, staging=staging)
+        acts_data = collect_batch_a_acts(reuse_raw=args.reuse_raw, staging=staging)
+        fetched = [act["source"] for act in acts_data["acts"]]
+        raw_files = stage_raw_files(fetched + (fx_feed_sources(fx_data) if fx_data else []), staging)
+        texts = {OUT_ACTS: json_text(acts_data)}
+        if fx_data is not None:
+            fx_data = merge_stored_fx_feeds(fx_data)
+            texts[OUT_FX] = json_text(fx_data)
+        publish_files(raw_files, texts)
+
+    if fx_data is not None:
         # Print verification summary table
         print("=== OFFICIAL FX FEEDS ===")
         ecb = fx_data["feeds"]["ecb_2018_01_18_ron_eur"]
@@ -1092,9 +1227,6 @@ def main() -> None:
             f"100k EUR={bnr['verified_calculations']['eur_100000_to_ron']} RON ({bnr['total_2025_business_days']} days)"
         )
         print(f"Wrote {OUT_FX} ({OUT_FX.stat().st_size} bytes)")
-
-    acts_data = collect_batch_a_acts(reuse_raw=args.reuse_raw)
-    OUT_ACTS.write_text(json.dumps(acts_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print("\n=== BATCH A STANDALONE ACTS (14) ===")
     for a in acts_data["acts"]:

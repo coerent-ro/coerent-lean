@@ -135,23 +135,6 @@
     },
     "related": "smallProducerExcessPaymentDeadline"
   },
-  "annualFiscalPeriod322": {
-    "en": {
-      "name": "Annual VAT period Art. 322",
-      "purpose": "Determine monthly or quarterly VAT reporting using prior-year turnover and acquisitions",
-      "evidence": "December 31 BNR EUR rate, prior-year turnover in lei, whether intra-Community acquisitions of goods occurred",
-      "result": "Monthly or quarterly VAT period",
-      "excludes": "VAT period for new registrants"
-    },
-    "ro": {
-      "name": "Perioada anuală TVA art. 322",
-      "purpose": "Determină raportarea TVA lunară sau trimestrială folosind cifra de afaceri anterioară și achizițiile",
-      "evidence": "Cursul BNR EUR la 31 decembrie, cifra de afaceri din anul anterior în lei, existenta achizițiilor intracomunitare de bunuri",
-      "result": "Perioada TVA lunară sau trimestrială",
-      "excludes": "Perioada TVA pentru persoane nou înregistrate"
-    },
-    "related": "evalFiscalPeriodNewRegistrant"
-  },
   "appealAutoSuspendsEnforcement": {
     "en": {
       "name": "Art. 278 automatic appeal suspension status",
@@ -559,23 +542,6 @@
       "excludes": "Regimul special TVA la import pentru trimiteri cu valoare redusă"
     },
     "related": "evalImportVatDeferral"
-  },
-  "art331Oug52EffectiveDay": {
-    "en": {
-      "name": "Art. 331 OUG 52 amendment effective date",
-      "purpose": "Retrieve the fixed effective date of the OUG 52 reverse charge amendment",
-      "evidence": "None",
-      "result": "Effective date of the reverse charge amendment",
-      "excludes": "Domestic reverse charge applicability assessment"
-    },
-    "ro": {
-      "name": "Art. 331 data aplicării modificării OUG 52",
-      "purpose": "Obține data fixa a aplicării modificării taxării inverse prin OUG 52",
-      "evidence": "Niciuna",
-      "result": "Data aplicării modificării taxării inverse",
-      "excludes": "Evaluarea aplicabilitatii taxării inverse interne"
-    },
-    "related": "title7_vat_operations.domestic_reverse_charge"
   },
   "art40_sup2_CeilingRemaining": {
     "en": {
@@ -3037,17 +3003,17 @@
   "evalArt146FloorAndExemptions": {
     "en": {
       "name": "Art. 146(5^6)-(5^8) dated CAS minimum-base floor, exemptions, and proof duties",
-      "purpose": "Compute the dated 2025-2026 prorated CAS minimum-base floor and employer top-up on CIM contracts with an Art. 141 CAS exemption gate, OUG 156/2024 and OUG 89/2025 floor reductions, D112 rounding alignment, Art. 146(5^7) exemptions including the open birthday-month question, and Art. 146(5^8) proof and ministerial-order flags",
-      "evidence": "CIM contract flag, Art. 141 CAS exemption flag, reference year and month (2025-2026), working days, actual monthly CAS base, claimed exemption ground, age-limit timing, pension exception flag, cumulative CIM base, and supporting documents confirmation",
+      "purpose": "Compute the dated (from 2025) prorated CAS minimum-base floor and employer top-up on CIM contracts with an Art. 141 CAS exemption gate, OUG 156/2024 and OUG 89/2025 floor reductions, D112 rounding alignment, Art. 146(5^7) exemptions including the open birthday-month question, and Art. 146(5^8) proof and ministerial-order flags",
+      "evidence": "CIM contract flag, Art. 141 CAS exemption flag, reference year and month (from 2025), working days, actual monthly CAS base, claimed exemption ground, age-limit timing, pension exception flag, cumulative CIM base, and supporting documents confirmation",
       "result": "Floor status (including explicit open birthday-month status), statutory minimum wage and reduction, prorated floor base, employee CAS, exact and D112-rounded employer top-up, and documentary or ministerial-order procedure flags",
-      "excludes": "Periods outside 2025-2026, OMF 1855/2022 declaration filing deadlines and fallback procedure, and full net-salary payroll calculation"
+      "excludes": "Periods before 2025 (before coverage), OMF 1855/2022 declaration filing deadlines and fallback procedure, and full net-salary payroll calculation"
     },
     "ro": {
-      "name": "Art. 146(5^6)-(5^8) baza minimă CAS pe perioade 2025-2026, excepții și documente justificative",
-      "purpose": "Calculează baza minimă proportionala CAS și diferenta angajatorului pentru contracte CIM în 2025-2026 cu filtrul scutirii art. 141, reducerile OUG 156/2024 și OUG 89/2025, rotunjire D112, excepțiile art. 146(5^7) inclusiv întrebarea deschisă din luna împlinirii varstei limita și indicatorii art. 146(5^8)",
-      "evidence": "Indicator contract CIM, indicator scutire CAS art. 141, anul și luna de referință (2025-2026), zile lucrătoare, baza lunară efectivă CAS, temei de exceptare, încadrare varsta limita, excepție pensie, baza cumulată CIM și confirmarea documentelor justificative",
+      "name": "Art. 146(5^6)-(5^8) baza minimă CAS din 2025, excepții și documente justificative",
+      "purpose": "Calculează baza minimă proportionala CAS și diferenta angajatorului pentru contracte CIM din 2025 cu filtrul scutirii art. 141, reducerile OUG 156/2024 și OUG 89/2025, rotunjire D112, excepțiile art. 146(5^7) inclusiv întrebarea deschisă din luna împlinirii varstei limita și indicatorii art. 146(5^8)",
+      "evidence": "Indicator contract CIM, indicator scutire CAS art. 141, anul și luna de referință (din 2025), zile lucrătoare, baza lunară efectivă CAS, temei de exceptare, încadrare varsta limita, excepție pensie, baza cumulată CIM și confirmarea documentelor justificative",
       "result": "Statut baza minimă (inclusiv statut deschis pentru luna împlinirii varstei), salariul minim și reducerea legală, baza proportionala, CAS angajat, diferenta angajatorului exactă și rotunjita D112 și indicatorii de documente sau ordin ministerial",
-      "excludes": "Perioade în afara 2025-2026, termenele și procedura de declarație din OMF 1855/2022 și calculul complet al salariului net"
+      "excludes": "Perioade anterioare anului 2025 (înainte de acoperire), termenele și procedura de declarație din OMF 1855/2022 și calculul complet al salariului net"
     },
     "articles": [
       "146",
@@ -3281,15 +3247,15 @@
   "evalArt168FloorAndExemptions": {
     "en": {
       "name": "Art. 168(6^1) CIM minimum-base 10% CASS floor, exemptions, and OMF 1855/2022 non-filing fallback",
-      "purpose": "Apply Art. 146(5^6)-(5^9) mutatis mutandis to 10% CASS on 2025-2026 CIM contracts under Art. 168(6^1), including Art. 154 CASS-exemption gating, OUG 156/2024 and OUG 89/2025 reduced floors (3,750 / 4,125 lei), D112 employer top-up rounding aligned with Payroll_Gold, OMF 1855/2022 Art. 2(5) and (7) fallback applying the floor upon established non-filing of the multiple-CIM declaration versus pending declaration, consistent pending status for unsubmitted a/c/d proof, and explicit open birthday-month statuses for ages 18 and 26 preserving known employee CASS",
-      "evidence": "CIM contract flag, Art. 154 CASS exemption flag, income year and month (2025-2026), total and active working days, actual monthly CASS base, floor exemption ground, age-limit timing, special/non-integrated pension status, cumulative CIM base, and supporting proof / OMF 1855/2022 declaration status",
+      "purpose": "Apply Art. 146(5^6)-(5^9) mutatis mutandis to 10% CASS on CIM contracts from 2025 under Art. 168(6^1), including Art. 154 CASS-exemption gating, OUG 156/2024 and OUG 89/2025 reduced floors (3,750 / 4,125 lei), D112 employer top-up rounding aligned with Payroll_Gold, OMF 1855/2022 Art. 2(5) and (7) fallback applying the floor upon established non-filing of the multiple-CIM declaration versus pending declaration, consistent pending status for unsubmitted a/c/d proof, and explicit open birthday-month statuses for ages 18 and 26 preserving known employee CASS",
+      "evidence": "CIM contract flag, Art. 154 CASS exemption flag, income year and month (from 2025), total and active working days, actual monthly CASS base, floor exemption ground, age-limit timing, special/non-integrated pension status, cumulative CIM base, and supporting proof / OMF 1855/2022 declaration status",
       "result": "Floor status (including OMF 1855/2022 non-filing fallback and open birthday-month status), employer document request and ministerial-order flags, statutory minimum wage and reduction, prorated floor base, minimum CASS floor, actual employee CASS, and exact plus D112-rounded employer CASS top-up",
       "excludes": "Pre-2025 and post-2026 floor periods, legal resolution of the open age-18/26 birthday-month statutory question, and administration of OMF 1855/2022 declaration forms"
     },
     "ro": {
       "name": "Art. 168 alin. (6^1) prag minim CASS 10% CIM, excepții și regula OMF 1855/2022 la nedepunere",
-      "purpose": "Aplică art. 146 alin. (5^6)-(5^9) în mod corespunzător pentru CASS 10% pe CIM în 2025-2026 conform art. 168 alin. (6^1), incluzând scutirea art. 154, plafoanele reduse OUG 156/2024 și OUG 89/2025 (3.750 / 4.125 lei), rotunjirea D112 aliniata la Payroll_Gold, aplicarea pragului potrivit OMF 1855/2022 art. 2 alin. (5) și (7) în caz de nedepunere constatată a declarației pentru contracte multiple față de declarație în asteptare, stare consecventa de asteptare pentru dovezi a/c/d nedepuse și păstrarea ambelor cazuri deschise de luna împlinirii varstei de 18 și 26 ani cu CASS cunoscută a salariatului",
-      "evidence": "Indicator CIM, scutire CASS art. 154, anul și luna (2025-2026), zile lucrătoare totale și lucrate, baza lunară efectivă CASS, motiv de exceptare, încadrare varsta, pensie specială/neintegrata, baza cumulată CIM și starea dovezilor/declarației OMF 1855/2022",
+      "purpose": "Aplică art. 146 alin. (5^6)-(5^9) în mod corespunzător pentru CASS 10% pe CIM din 2025 conform art. 168 alin. (6^1), incluzând scutirea art. 154, plafoanele reduse OUG 156/2024 și OUG 89/2025 (3.750 / 4.125 lei), rotunjirea D112 aliniata la Payroll_Gold, aplicarea pragului potrivit OMF 1855/2022 art. 2 alin. (5) și (7) în caz de nedepunere constatată a declarației pentru contracte multiple față de declarație în asteptare, stare consecventa de asteptare pentru dovezi a/c/d nedepuse și păstrarea ambelor cazuri deschise de luna împlinirii varstei de 18 și 26 ani cu CASS cunoscută a salariatului",
+      "evidence": "Indicator CIM, scutire CASS art. 154, anul și luna (din 2025), zile lucrătoare totale și lucrate, baza lunară efectivă CASS, motiv de exceptare, încadrare varsta, pensie specială/neintegrata, baza cumulată CIM și starea dovezilor/declarației OMF 1855/2022",
       "result": "Status prag (inclusiv regula OMF 1855/2022 de nedepunere și luna varstei deschisă), obligație solicitare documente și ordin de ministru, salariu minim și reducere, baza proratata, CASS minim, CASS efectiv al salariatului și diferenta suportată de angajator (exact și rotunjit D112)",
       "excludes": "Perioadele anterioare 2025 și ulterioare 2026, rezolvarea legislativa a intrebarii deschise privind luna împlinirii varstei de 18/26 ani și administrarea formularelor OMF 1855/2022"
     },
@@ -3378,14 +3344,14 @@
       "name": "Art. 168(1^1)-(1^2) suspension-from-office 10% CASS",
       "purpose": "Determine whether legal-entity employers owe 10% CASS on the full national gross minimum wage (Art. 157^1) during lawful suspension from office under an employment contract, public service relation, or statutory special status from June 2020 onward (OUG 69/2020 Art. I pct. 6), enforcing the Art. 168(1^2) decisive negative veto whenever salary or salary-assimilated income was realized in the month (even if suspension status is unknown) and computing the 25th-of-following-month due date",
       "evidence": "Whether employer is a legal entity, employment relationship kind, whether lawfully suspended from office, whether salary or salary-assimilated income was realized in the month, and reference income year and month",
-      "result": "Status, Art. 168(1^2) applicability flag (omitted before June 2020), 10% CASS rate (only from June 2020 when applicable), full monthly minimum-wage base (2025-2026), exact and rounded CASS due, and nominal and working-day-adjusted 25th due dates",
+      "result": "Status, Art. 168(1^2) applicability flag (omitted before June 2020), 10% CASS rate (only from June 2020 when applicable), full monthly minimum-wage base (from 2025), exact and rounded CASS due, and nominal and working-day-adjusted 25th due dates",
       "excludes": "Pre-June 2020 periods prior to OUG 69/2020 commencement, historical 2020-2024 minimum wage schedules not tabulated in the engine, and factual legal verification of suspension validity or salary-assimilated income classification"
     },
     "ro": {
       "name": "Art. 168 alin. (1^1)-(1^2) CASS 10% pe perioada suspendării din funcție",
       "purpose": "Stabilește dacă persoanele juridice angajatoare datorează CASS 10% la salariul minim brut pe țară (art. 157^1) pe perioada suspendării legale din funcție din contract individual de muncă, raport de serviciu sau statut special începând din iunie 2020 (OUG 69/2020 art. I pct. 6), aplicand regula negativă decisiva art. 168 alin. (1^2) ori de câte ori au fost realizate venituri din salarii sau asimilate salariilor în luna (chiar dacă suspendarea este neconfirmata) și determinand scadență 25 a lunii următoare",
       "evidence": "Calitatea de persoana juridică a angajatorului, tipul raportului de muncă/serviciu, confirmarea suspendării legale, realizarea de venituri din salarii sau asimilate salariilor în luna respectiva, anul și luna de referință",
-      "result": "Status, aplicabilitatea art. 168 alin. (1^2) (omisa înainte de iunie 2020), cota CASS 10% (doar din iunie 2020 când se aplică), baza lunară la salariul minim (2025-2026), CASS exact și rotunjit și scadentele nominală și ajustată",
+      "result": "Status, aplicabilitatea art. 168 alin. (1^2) (omisa înainte de iunie 2020), cota CASS 10% (doar din iunie 2020 când se aplică), baza lunară la salariul minim (din 2025), CASS exact și rotunjit și scadentele nominală și ajustată",
       "excludes": "Perioadele anterioare lunii iunie 2020 (înainte de OUG 69/2020), valorile istorice ale salariului minim din 2020-2024 netabelate și calificarea juridică a suspendării sau a veniturilor asimilate salariilor"
     },
     "related": "evalArt168CassDutyAndDeadline",
@@ -3532,14 +3498,14 @@
   "evalArt174BucketACass": {
     "en": {
       "name": "Art. 174 Business and Sports CASS",
-      "purpose": "Calculate business and sports CASS for income years 2026 onward",
+      "purpose": "Calculate business and sports CASS for income years 2025 onward",
       "evidence": "Year, income lei, January wage lei, withholding, prepayments, floor exceptions, options",
       "result": "Annual CASS, D212 balance, sports adjustments lei",
       "excludes": "CASS on rent, investments and intellectual property"
     },
     "ro": {
       "name": "Art. 174 CASS activități independente și sportive",
-      "purpose": "Calculează CASS pentru activități independente și sportive din anul 2026 înainte",
+      "purpose": "Calculează CASS pentru activități independente și sportive din anul 2025 înainte",
       "evidence": "An, venituri lei, salariu ianuarie lei, retineri, avansuri, excepții minim, opțiuni",
       "result": "CASS anuală, sold D212, ajustări sportive lei",
       "excludes": "CASS pentru chirii, investiții și proprietate intelectuală"
@@ -6025,33 +5991,33 @@
     "en": {
       "name": "Art. 48(2) next-year microenterprise entry option and 2026 FS cure",
       "purpose": "Enforce entry into the optional microenterprise regime strictly starting with the fiscal year following Art. 47(1) compliance, screen Art. 47(3) excluded sectors, apply the inclusive 31 March 2026 financial-statement cure, and compute the working-day Art. 55(2) ordinary notice deadline",
-      "evidence": "Romanian legal person flag, affirmative election flag, Art. 47(3) excluded-sector flag, conditions-met year, requested application year, Art. 47(1) compliance flag, financial statement obligation and timely or actual filing date",
+      "evidence": "Romanian legal person flag, affirmative election flag, Art. 47(3) excluded-sector flag, conditions-met year, requested application year, Art. 47(1) compliance flag, financial statement obligation and timely or actual filing date, and for 2025 whether the company has paid the microenterprise tax after 1 January 2023",
       "result": "Entry status, application fiscal year, regime start date, statutory 31 March and effective working-day ordinary Art. 55(2) notice deadlines",
-      "excludes": "Evaluating individual Art. 47(1) linked-entity turnover graphs, OUG 8/2026 Art. 10(4) transitional re-declaration deadlines, or pre-2026 historical entry rules"
+      "excludes": "Evaluating individual Art. 47(1) linked-entity turnover graphs, OUG 8/2026 Art. 10(4) transitional re-declaration deadlines, or an application year before 2025, which is before the covered period"
     },
     "ro": {
       "name": "Art. 48(2) intrarea din anul fiscal următor și derogarea situațiilor financiare 2026",
       "purpose": "Impune aplicarea regimului opțional de microîntreprindere strict din anul fiscal următor îndeplinirii condițiilor art. 47 alin. (1), verifică excluderile art. 47 alin. (3), aplică derogarea de depunere până la 31 martie 2026 inclusiv și calculează termenul obișnuit în zi lucrătoare art. 55 alin. (2)",
-      "evidence": "Statut persoana juridică română, opțiune expresa, sector exclus art. 47 alin. (3), anul îndeplinirii condițiilor, anul solicitat, îndeplinirea condițiilor art. 47 alin. (1), obligația și data depunerii situațiilor financiare",
+      "evidence": "Statut persoana juridică română, opțiune expresa, sector exclus art. 47 alin. (3), anul îndeplinirii condițiilor, anul solicitat, îndeplinirea condițiilor art. 47 alin. (1), obligația și data depunerii situațiilor financiare, iar pentru 2025 dacă societatea a plătit impozit pe veniturile microîntreprinderilor după 1 ianuarie 2023",
       "result": "Statutul intrării, anul fiscal de aplicare, data începerii, termenul legal 31 martie și termenul efectiv în zi lucrătoare art. 55 alin. (2)",
-      "excludes": "Evaluarea grafului întreprinderilor legate art. 47 alin. (1^1), termenul distinct de redeclarare tranzitorie OUG 8/2026 art. 10 alin. (4) sau regulile istorice anterioare anului 2026"
+      "excludes": "Evaluarea grafului întreprinderilor legate art. 47 alin. (1^1), termenul distinct de redeclarare tranzitorie OUG 8/2026 art. 10 alin. (4) sau un an de aplicare anterior lui 2025, aflat înaintea perioadei acoperite"
     },
     "related": "evalArt48VoluntaryOptOut"
   },
   "evalArt48EmploymentSuspensionAndMedicalLeave": {
     "en": {
-      "name": "Art. 48(3^1) suspension, Art. 48(3^3) medical leave and Art. 52(3) CIT exit",
-      "purpose": "Test the first-suspension (<30 days) and 2026+ cumulative annual medical-leave (<=30 days) staffing exceptions and evaluate a supplied Art. 52(3) 30-day qualifying replacement confirmation or next-quarter corporate profit tax transition",
-      "evidence": "Fiscal year, other active employee flag, Art. 51(4) contract qualification, absence kind, duration days (1-366), first-suspension flag, supplied 30-day qualifying replacement confirmation and event year/quarter",
+      "name": "Art. 48(3^1) suspension, Art. 48(3^3) medical leave and Art. 52 CIT exit",
+      "purpose": "Test, for an absence that starts from 2025, the first-suspension (<30 days) staffing exception, and from 25 February 2026 the cumulative annual medical-leave (<=30 days) exception with a supplied Art. 52(3) 30-day qualifying replacement confirmation or next-quarter corporate profit tax transition. Before 25 February 2026 a medical leave is a suspension and a failed test leaves the regime in the quarter of the event under Art. 52(2)",
+      "evidence": "First day of the absence, other active employee flag, Art. 51(4) contract qualification, absence kind, duration days (1-366), first-suspension flag, supplied 30-day qualifying replacement confirmation and event year/quarter",
       "result": "Absence outcome, exception satisfied flag (omitted when another active employee already meets Art. 47(1)(g)), CIT switch flag and exact CIT start year and quarter",
-      "excludes": "Evaluating labor-law validity of suspension, medical certificates, replacement contract duration/date independently, or pre-2026 exit rules"
+      "excludes": "Evaluating labor-law validity of suspension, medical certificates, replacement contract duration/date independently, or an absence that starts before 2025, which is before the covered period"
     },
     "ro": {
-      "name": "Art. 48(3^1) suspendare, art. 48(3^3) concediu medical și ieșire art. 52(3)",
-      "purpose": "Verifică excepțiile privind prima suspendare (<30 zile) și concediul medical cumulat anual din 2026 (<=30 zile) și aplică confirmarea furnizată privind înlocuirea în 30 de zile sau trecerea la impozit pe profit din trimestrul următor conform art. 52 alin. (3)",
-      "evidence": "Anul fiscal, alt salariat activ eligibil, calificarea contractului art. 51 alin. (4), tipul absentei, durata în zile (1-366), prima suspendare, confirmarea furnizată a inlocuitorului eligibil în 30 zile și anul/trimestrul",
+      "name": "Art. 48(3^1) suspendare, art. 48(3^3) concediu medical și ieșire art. 52",
+      "purpose": "Verifică, pentru o absență care începe din 2025, excepția privind prima suspendare (<30 zile), iar de la 25 februarie 2026 și excepția concediului medical cumulat anual (<=30 zile), cu confirmarea furnizată privind înlocuirea în 30 de zile sau trecerea la impozit pe profit din trimestrul următor conform art. 52 alin. (3). Înainte de 25 februarie 2026 concediul medical este o suspendare, iar la neîndeplinire se iese din regim în trimestrul evenimentului conform art. 52 alin. (2)",
+      "evidence": "Prima zi a absenței, alt salariat activ eligibil, calificarea contractului art. 51 alin. (4), tipul absentei, durata în zile (1-366), prima suspendare, confirmarea furnizată a inlocuitorului eligibil în 30 zile și anul/trimestrul",
       "result": "Rezultatul absentei, îndeplinirea exceptiei (omisa dacă există alt salariat activ), trecerea la impozit pe profit și anul/trimestrul de început",
-      "excludes": "Verificarea externa a legalitatii suspendării, a certificatelor medicale, a duratei/datei contractului înlocuitor sau a regulilor anterioare lui 2026"
+      "excludes": "Verificarea externa a legalitatii suspendării, a certificatelor medicale, a duratei/datei contractului înlocuitor sau o absență care începe înainte de 2025, aflată înaintea perioadei acoperite"
     },
     "related": "evalArt48NewEntityStartupWindow"
   },
@@ -6061,14 +6027,14 @@
       "purpose": "Evaluate the historical Art. 48(2^2) prior-microenterprise rule for the 8 Rev. 2 hospitality CAEN codes active through 31 December 2023 plus Art. 54(4) Rev. 3 codes 5611, 5612, 5622 starting FY 2025 (distinguishing 2025 re-entry from continuation and reflecting OUG 8/2026 repeal from FY 2026)",
       "evidence": "Hospitality CAEN code (Rev. 2 or 2025+ Rev. 3), pre-2024 activity confirmation, target fiscal year, 2024 microenterprise status and whether seeking 2025 re-entry after prior exit",
       "result": "Applicability status and whether the prior-microenterprise condition is satisfied",
-      "excludes": "Verifying actual CAEN activity in accounting or ONRC records and other Art. 47(1) conditions"
+      "excludes": "Verifying actual CAEN activity in accounting or ONRC records, other Art. 47(1) conditions and target years before 2025, for which no wording is stored"
     },
     "ro": {
       "name": "Art. 48(2^2) și art. 54(4) restrictia istorică pentru coduri CAEN de ospitalitate",
       "purpose": "Evaluează regula istorică art. 48 alin. (2^2) pentru cele 8 coduri CAEN Rev. 2 de ospitalitate desfășurate până la 31 decembrie 2023 plus codurile CAEN Rev. 3 (5611, 5612, 5622) din art. 54 alin. (4) din 2025 (distingand revenirea de continuarea în 2025 și abrogarea din 2026 prin OUG 8/2026)",
       "evidence": "Codul CAEN de ospitalitate (Rev. 2 sau Rev. 3 din 2025), confirmarea activității până la 31 decembrie 2023, anul vizat, statutul micro din 2024 și dacă se solicita revenirea în 2025 după o ieșire anterioară",
       "result": "Statutul aplicabilitatii și îndeplinirea condiției privind impozitarea micro anterioară",
-      "excludes": "Verificarea efectivă a activității CAEN în contabilitate/ONRC și a celorlalte condiții art. 47 alin. (1)"
+      "excludes": "Verificarea efectivă a activității CAEN în contabilitate/ONRC, a celorlalte condiții art. 47 alin. (1) și a anilor vizați anteriori lui 2025, pentru care nu este stocată nicio redactare"
     },
     "related": "evalArt48AnnualEntryOption"
   },
@@ -6078,48 +6044,48 @@
       "purpose": "Verify registration-day conditions (d) and (h), compute the nominal elapsed staffing deadline (D+30 or D+90 without CPC Art. 181 rollover) and post-OUG 8/2026 next-quarter CIT exit directly from dates, defer subsequent employee loss to Art. 52(3), and expose both competing readings for 26 Jan-24 Feb 2026 pending-window registrations",
       "evidence": "Romanian legal person, election, excluded sector, state/UAT capital and sole-micro designation at registration, registration date, assessment date, optional first hire date, ongoing employee flag and explicit confirmation of no hire",
       "result": "Startup status, unambiguous nominal window/deadline/CIT start quarter (for 90-day OUG 8/2026 exits), or both competing 30-day and 90-day readings when transitional dispute applies",
-      "excludes": "Verifying ONRC registration records, Art. 51(4) contract validity, CPC Art. 181 rollover of staffing windows, or historical pre-OUG 8/2026 Art. 52(2) exit quarters"
+      "excludes": "Verifying ONRC registration records, Art. 51(4) contract validity, CPC Art. 181 rollover of staffing windows, historical pre-OUG 8/2026 Art. 52(2) exit quarters, or registrations before 2025, for which no wording is stored"
     },
     "ro": {
       "name": "Art. 48(3) termenul de angajare la înființare și disputa 30 vs 90 de zile",
       "purpose": "Verifică condițiile lit. d) și h) la înregistrare, calculează termenul nominal de angajare (D+30 sau D+90 fără prorogare art. 181 CPC) și ieșirea post-OUG 8/2026 la impozit pe profit în trimestrul următor, trimite pierderea ulterioară a salariatului la art. 52 alin. (3) și expune ambele interpretari pentru 26 ian-24 feb 2026",
       "evidence": "Persoana juridică română, opțiune, sector exclus, capital stat/UAT și desemnare la înregistrare, data înregistrării, data evaluării, data primei angajari, salariat la evaluare și confirmarea explicita a lipsei angajarii",
       "result": "Statutul, termenul nominal și trimestrul de trecere la profit (pentru iesirile de 90 zile OUG 8/2026), ori ambele variante 30 și 90 de zile în disputa tranzitorie",
-      "excludes": "Verificarea externa a inregistrarilor ONRC, a validitatii contractului art. 51 alin. (4), prorogarea art. 181 CPC sau trimestrul istoric pre-OUG 8/2026 al art. 52 alin. (2)"
+      "excludes": "Verificarea externa a inregistrarilor ONRC, a validitatii contractului art. 51 alin. (4), prorogarea art. 181 CPC, trimestrul istoric pre-OUG 8/2026 al art. 52 alin. (2) sau înregistrările anterioare lui 2025, pentru care nu este stocată nicio redactare"
     },
     "related": "evalArt48EmploymentSuspensionAndMedicalLeave"
   },
   "evalArt48TemporaryInactivityAndResumption": {
     "en": {
       "name": "Art. 48(2^3) temporary inactivity and Art. 48(3^2) 30-day resumption window",
-      "purpose": "Preserve existing microenterprise status during ONRC-registered temporary inactivity (derogating from Art. 47(1) including state/UAT capital and flagging contradictory active excluded business) and verify 2024+ resumption conditions (d), (h) at resumption, (i), and the nominal 30-day staffing window (D+30 without CPC Art. 181 rollover)",
+      "purpose": "Preserve existing microenterprise status during ONRC-registered temporary inactivity (derogating from Art. 47(1) including state/UAT capital and flagging contradictory active excluded business) and verify, for a resumption from 2025, the conditions (d), (h) at resumption, (i), and the nominal 30-day staffing window (D+30 without CPC Art. 181 rollover)",
       "evidence": "Phase, existing micro and ONRC inactivity flags, Romanian legal person, excluded activity flag, and on resumption: state/UAT capital, mention/assessment/hire dates, existing employee or confirmed no-hire flag, designation at resumption and financial statement filing",
       "result": "Inactivity or resumption status, nominal 30-day resumption deadline and CIT switch flag (leaving non-codified 30-day resumption exit quarter unset)",
-      "excludes": "Verifying ONRC inactivity or resumption mentions, underlying employment contracts, pre-2024 resumption rules, or non-codified resumption exit quarter timing"
+      "excludes": "Verifying ONRC inactivity or resumption mentions, underlying employment contracts, a resumption before 2025, which is before the covered period, or non-codified resumption exit quarter timing"
     },
     "ro": {
       "name": "Art. 48(2^3) inactivitate temporară și art. 48(3^2) termen 30 zile la reluare",
-      "purpose": "Menține regimul micro pe durata inactivitatii temporare înscrise la ONRC (cu derogare de la art. 47 alin. (1) inclusiv capital stat/UAT și semnalarea contradictiei unei activități excluse active) și verifică la reluare din 2024 lit. d), h) la reluare, i) și termenul nominal de 30 de zile (D+30 fără prorogare art. 181 CPC)",
+      "purpose": "Menține regimul micro pe durata inactivitatii temporare înscrise la ONRC (cu derogare de la art. 47 alin. (1) inclusiv capital stat/UAT și semnalarea contradictiei unei activități excluse active) și verifică, la o reluare din 2025, lit. d), h) la reluare, i) și termenul nominal de 30 de zile (D+30 fără prorogare art. 181 CPC)",
       "evidence": "Etapa, micro existenta și inactivitate ONRC, persoana juridică română, activitate exclusă, iar la reluare: capital stat/UAT, datele mențiunii/evaluării/angajarii, salariat preexistent sau confirmare lipsa angajare, desemnarea la reluare și situațiile financiare",
       "result": "Statutul în inactivitate sau reluare, termenul nominal de 30 de zile și trecerea la impozit pe profit (lăsând necertificat trimestrul necodificat al ieșirii la reluare)",
-      "excludes": "Verificarea externa a mentiunilor ONRC, a contractelor de muncă, a regulilor de reluare anterioare lui 2024 sau a trimestrului necodificat de trecere la profit"
+      "excludes": "Verificarea externa a mentiunilor ONRC, a contractelor de muncă, a unei reluări anterioare lui 2025, aflată înaintea perioadei acoperite, sau a trimestrului necodificat de trecere la profit"
     },
     "related": "evalArt48NewEntityStartupWindow"
   },
   "evalArt48VoluntaryOptOut": {
     "en": {
       "name": "Art. 48(2^1) mid-year voluntary opt-out bar and next-year CIT switch",
-      "purpose": "Enforce the Art. 48(2^1) prohibition on voluntary mid-year switching to corporate profit tax for FY 2023+ (routing Art. 52 mandatory exits separately and deferring pre-2023 years), permit voluntary opt-out from the next fiscal year, and compute the working-day Art. 55(5) 31 March notice deadline",
-      "evidence": "Current microenterprise flag, mandatory Art. 52 mid-year exit trigger flag, current micro tax year (>=2023), requested profit tax start year and voluntary mid-year switch request flag",
+      "purpose": "Enforce the Art. 48(2^1) prohibition on voluntary mid-year switching to corporate profit tax from FY 2025, the first year of the stored wording (routing Art. 52 mandatory exits separately), permit voluntary opt-out from the next fiscal year, and compute the working-day Art. 55(5) 31 March notice deadline",
+      "evidence": "Current microenterprise flag, mandatory Art. 52 mid-year exit trigger flag, current micro tax year (from 2025), requested profit tax start year and voluntary mid-year switch request flag",
       "result": "Opt-out status, mid-year switch permission flag, earliest allowed CIT start date, statutory 31 March and effective working-day notice deadlines",
-      "excludes": "Evaluating Art. 52 mandatory quarterly exit triggers, pre-2023 historical rules, or filing D700 procedural forms externally"
+      "excludes": "Evaluating Art. 52 mandatory quarterly exit triggers, micro tax years before 2025, for which no wording is stored, or filing D700 procedural forms externally"
     },
     "ro": {
       "name": "Art. 48(2^1) interdictia ieșirii voluntare în cursul anului și trecerea la profit",
-      "purpose": "Aplică din 2023 interdictia art. 48 alin. (2^1) privind trecerea voluntară la impozit pe profit în cursul anului (separand iesirile obligatorii art. 52 și anii anteriori lui 2023), permite opțiunea din anul următor și calculează termenul în zi lucrătoare art. 55 alin. (5) din 31 martie",
-      "evidence": "Statut micro actual, existenta cauzei obligatorii art. 52, anul fiscal curent micro (>=2023), anul solicitat pentru profit și solicitarea trecerii în cursul anului",
+      "purpose": "Aplică din 2025, primul an al redactării stocate, interdictia art. 48 alin. (2^1) privind trecerea voluntară la impozit pe profit în cursul anului (separand iesirile obligatorii art. 52), permite opțiunea din anul următor și calculează termenul în zi lucrătoare art. 55 alin. (5) din 31 martie",
+      "evidence": "Statut micro actual, existenta cauzei obligatorii art. 52, anul fiscal curent micro (din 2025), anul solicitat pentru profit și solicitarea trecerii în cursul anului",
       "result": "Statutul opțiunii, permisiunea trecerii în cursul anului, prima data permisă pentru impozit pe profit și termenele 31 martie",
-      "excludes": "Evaluarea cauzelor obligatorii trimestriale art. 52, a regulilor anterioare lui 2023 sau depunerea efectivă a formularului D700"
+      "excludes": "Evaluarea cauzelor obligatorii trimestriale art. 52, a anilor fiscali micro anteriori lui 2025, pentru care nu este stocată nicio redactare, sau depunerea efectivă a formularului D700"
     },
     "related": "evalArt48AnnualEntryOption"
   },
@@ -6672,14 +6638,14 @@
       "purpose": "Calculate net income, 10% tax and who withholds or files for rent known in lei, per month or year. Adds landlord costs, including repairs, that the tenant paid in addition to rent",
       "evidence": "Rental arrangement, contractual rent in lei, landlord costs or repairs paid by tenant",
       "result": "Net rent, tax in lei, filing status",
-      "excludes": "For individual tenants, rent in foreign currency or in kind, uncollected rent, co-owners' shares, repairs credited against rent and the D212 date (use evalArt84OrdinaryRentalAnnual). For company payers under Art. 84^1, in-kind rent, deposits, withholding schedules and other foreign-currency rent (use evalArt84s1LegalEntityRental) or ordinary EUR-linked rent paid in lei in 2025-2026 (use evalArt84_sup1_CompanyEur). Annual CASS"
+      "excludes": "For individual tenants, rent in foreign currency or in kind, uncollected rent, co-owners' shares, repairs credited against rent and the D212 date (use evalArt84OrdinaryRentalAnnual). For company payers under Art. 84^1, in-kind rent, deposits, withholding schedules and other foreign-currency rent (use evalArt84s1LegalEntityRental) or ordinary EUR-linked rent paid in lei from 2025 (use evalArt84_sup1_CompanyEur). Annual CASS"
     },
     "ro": {
       "name": "Art. 84 și 84^1 chirie obișnuită în lei",
       "purpose": "Calculează venitul net, impozitul de 10% și cine reține sau declară pentru o chirie cunoscută în lei, lunară sau anuală. Adaugă cheltuielile proprietarului, inclusiv reparațiile, plătite de chiriaș în plus față de chirie",
       "evidence": "Tipul închirierii, chiria contractuală în lei, cheltuielile sau reparațiile proprietarului plătite de chiriaș",
       "result": "Chirie netă, impozit în lei, obligație declarativă",
-      "excludes": "Pentru chiriași persoane fizice, chiria în valută sau în natură, chiria neîncasată, cotele coproprietarilor, reparațiile compensate cu chiria și termenul D212 (folosește evalArt84OrdinaryRentalAnnual). Pentru firme plătitoare conform art. 84^1, chiria în natură, garanțiile, calendarul reținerilor și alte chirii în valută (folosește evalArt84s1LegalEntityRental) sau chiria obișnuită legată de EUR și plătită în lei în 2025-2026 (folosește evalArt84_sup1_CompanyEur). CASS anuală"
+      "excludes": "Pentru chiriași persoane fizice, chiria în valută sau în natură, chiria neîncasată, cotele coproprietarilor, reparațiile compensate cu chiria și termenul D212 (folosește evalArt84OrdinaryRentalAnnual). Pentru firme plătitoare conform art. 84^1, chiria în natură, garanțiile, calendarul reținerilor și alte chirii în valută (folosește evalArt84s1LegalEntityRental) sau chiria obișnuită legată de EUR și plătită în lei din 2025 (folosește evalArt84_sup1_CompanyEur). CASS anuală"
     },
     "related": "evalArt84OrdinaryRentalAnnual"
   },
@@ -8523,15 +8489,15 @@
   "evalLeaseRegistration": {
     "en": {
       "name": "Art. 83 C168 lease registration",
-      "purpose": "Determine registration duty and deadline for personal leases or amendments in 2026",
-      "evidence": "Lease type, registration role, contract or amendment date in 2026",
+      "purpose": "Determine registration duty and deadline for personal leases or amendments from 2025",
+      "evidence": "Lease type, registration role, contract or amendment date",
       "result": "Registration status and applicable C168 deadline",
       "excludes": "Rental income tax and annual CASS"
     },
     "ro": {
       "name": "Art. 83 înregistrarea locatiunii prin C168",
-      "purpose": "Determină obligația și termenul înregistrării locatiunilor personale sau modificărilor din 2026",
-      "evidence": "Tipul locatiunii, rolul la înregistrare, data contractului sau modificării din 2026",
+      "purpose": "Determină obligația și termenul înregistrării locatiunilor personale sau modificărilor începând cu 2025",
+      "evidence": "Tipul locatiunii, rolul la înregistrare, data contractului sau modificării",
       "result": "Statutul înregistrării și termenul C168 aplicabil",
       "excludes": "Impozitul pe chirii și CASS anuală"
     },
@@ -9215,14 +9181,14 @@
   "evalPrivateHealthcareBuilding": {
     "en": {
       "name": "Private healthcare building relief HP 67/2026",
-      "purpose": "Calculate taxable healthcare building shares for 2023–2026 under year-specific relief rules",
+      "purpose": "Calculate taxable healthcare building shares from 2025 under year-specific relief rules (an earlier year is before coverage)",
       "evidence": "Tax year, healthcare status, family practice, areas m2, aid compliance, council grant",
       "result": "Taxable share of healthcare building",
       "excludes": "General building tax exemption assessment"
     },
     "ro": {
       "name": "Facilitate clădiri medicale private HP 67/2026",
-      "purpose": "Calculează cotele impozabile ale clădirilor medicale pentru 2023–2026 conform regulilor anuale",
+      "purpose": "Calculează cotele impozabile ale clădirilor medicale din 2025 conform regulilor anuale (un an anterior este înainte de acoperire)",
       "evidence": "An fiscal, statut medical, medicină familie, suprafețe m2, conformitate ajutor, facilitate locală",
       "result": "Cota impozabilă a clădirii medicale",
       "excludes": "Evaluarea generală a scutirii impozitului pe clădiri"
@@ -12285,23 +12251,6 @@
       "56"
     ]
   },
-  "midYearRegPeriod322": {
-    "en": {
-      "name": "Art. 322 mid-year registration VAT period",
-      "purpose": "Determine monthly or quarterly VAT filing after registration during the year",
-      "evidence": "BNR rate on 31 December, active-month turnover in lei, active months, prior intra-Community acquisitions, authority-set monthly period",
-      "result": "Monthly or quarterly period, or blocked status",
-      "excludes": "VAT period switch after intra-Community acquisition"
-    },
-    "ro": {
-      "name": "Art. 322 perioada TVA la înregistrare intraanuala",
-      "purpose": "Stabilește perioada TVA lunară sau trimestrială după înregistrarea în cursul anului",
-      "evidence": "Curs BNR la 31 decembrie, cifra de afaceri din lunile active în lei, luni active, achiziții intracomunitare anterioare, perioada lunară impusă",
-      "result": "Perioada lunară sau trimestrială, ori calcul blocat",
-      "excludes": "Schimbarea perioadei TVA după achiziția intracomunitară"
-    },
-    "related": "icaMonthlySwitch322"
-  },
   "minLawfulAnnualSalaryBudget": {
     "en": {
       "name": "Minimum annual full-time employer payroll budget",
@@ -13492,40 +13441,6 @@
     },
     "related": "evalSaftSectionDeadline"
   },
-  "sectorCasReductionActive": {
-    "en": {
-      "name": "OUG 156/2024 sector CAS reduction status",
-      "purpose": "Check sector CAS reduction status using the payroll date cutoff",
-      "evidence": "Payroll sector, payroll date",
-      "result": "Whether the sector CAS reduction is active at the payroll date",
-      "excludes": "Sector personal income tax exemption status"
-    },
-    "ro": {
-      "name": "OUG 156/2024 statutul reducerii sectoriale CAS",
-      "purpose": "Verifică statutul reducerii sectoriale CAS folosind data limita de salarizare",
-      "evidence": "Sector salarial, data salarizarii",
-      "result": "Dacă reducerea sectoriala CAS este activă la data salarizarii",
-      "excludes": "Statutul scutirii sectoriale de impozit pe venit"
-    },
-    "related": "sectorPitExemptionActive"
-  },
-  "sectorPitExemptionActive": {
-    "en": {
-      "name": "Sector income tax exemption OUG 156/2024",
-      "purpose": "Check the date cutoff for the payroll sector income tax exemption",
-      "evidence": "Payroll sector, payroll date",
-      "result": "Date-based sector income tax exemption status",
-      "excludes": "Sector CAS reduction status"
-    },
-    "ro": {
-      "name": "Scutire sectoriala de impozit OUG 156/2024",
-      "purpose": "Verifică data limita pentru aplicarea scutirii sectoriale de impozit pe venit salarial",
-      "evidence": "Sector salarial, data salarizarii",
-      "result": "Starea scutirii sectoriale de impozit pe venit în funcție de data",
-      "excludes": "Starea reducerii sectoriale CAS"
-    },
-    "related": "sectorCasReductionActive"
-  },
   "separateArt319DeliveryRequired": {
     "en": {
       "name": "Separate Art. 319 invoice delivery requirement",
@@ -13762,7 +13677,7 @@
       "result": "Perioada fiscală TVA aplicabilă",
       "excludes": "Perioada TVA obișnuită lunară sau trimestrială"
     },
-    "related": "annualFiscalPeriod322"
+    "related": "evalFiscalPeriod"
   },
   "specialRegistration317": {
     "en": {
@@ -15465,17 +15380,17 @@
   "evalArt170AnnualCassBaseComposition": {
     "en": {
       "name": "Art. 170(1), (4), (5) annual CASS base composition, Art. 118 loss exclusion, and Art. 93/105 exclusions",
-      "purpose": "Compose both Bucket A (Art. 170(1), 2026+ 72-minimum-wage ceiling) by summing strictly positive independent activity sources while excluding Art. 118 annual fiscal losses, and Bucket B (Art. 170(4)-(5)) by aggregating itemized letters a)-f) (excluding Art. 154(1)(h^1) salaried/pensioner IP, pre-2018 distributed dividends, and Art. 93/105 non-taxable investment and agriculture income) into the 0/6/12/24 minimum-wage CASS band and exact 10% annual CASS",
-      "evidence": "Tax year (>= 2026 for Bucket A 72-MW ceiling; >= 2024 for Bucket B alone when independent sources are empty), 1 January statutory minimum gross wage, itemized independent activity source results (positive or Art. 118 losses), itemized Art. 170(4)(a)-(f) non-salary net/paid amounts, salary/pension status for IP exemption, pre-2018 dividends, and Art. 93/105 non-taxable income totals",
-      "result": "Bucket A positive sum, excluded Art. 118 losses, 72-MW capped base and cap indicator; Bucket B qualifying cumulated total, excluded Art. 93/105, pre-2018 dividends, and IP amounts, resulting 0/6/12/24 MW band, annual base, and exact 10% CASS",
-      "excludes": "Pre-2026 Bucket A 60-MW historical ceiling calculations, D212 withholding credits and Art. 174 6-MW minimum floor top-ups (handled by Art174_Gold), and classification of underlying receipts under Arts. 68-125"
+      "purpose": "Compose both Bucket A (Art. 170(1), ceiling of the year: 60 minimum wages for 2025, 72 from 2026) by summing strictly positive independent activity sources while excluding Art. 118 annual fiscal losses, and Bucket B (Art. 170(4)-(5)) by aggregating itemized letters a)-f) (excluding Art. 154(1)(h^1) salaried/pensioner IP, pre-2018 distributed dividends, and Art. 93/105 non-taxable investment and agriculture income) into the 0/6/12/24 minimum-wage CASS band and exact 10% annual CASS",
+      "evidence": "Tax year (2025 or later), 1 January statutory minimum gross wage, itemized independent activity source results (positive or Art. 118 losses), itemized Art. 170(4)(a)-(f) non-salary net/paid amounts, salary/pension status for IP exemption, pre-2018 dividends, and Art. 93/105 non-taxable income totals",
+      "result": "Bucket A positive sum, excluded Art. 118 losses, capped base and cap indicator; Bucket B qualifying cumulated total, excluded Art. 93/105, pre-2018 dividends, and IP amounts, resulting 0/6/12/24 MW band, annual base, and exact 10% CASS",
+      "excludes": "Tax years before 2025, D212 withholding credits and Art. 174 6-MW minimum floor top-ups (handled by Art174_Gold), and classification of underlying receipts under Arts. 68-125"
     },
     "ro": {
       "name": "Art. 170 alin. (1), (4), (5) compunerea bazei anuale CASS, excluderea pierderilor art. 118 și a veniturilor art. 93/105",
-      "purpose": "Compune atât baza pentru activități independente (art. 170 alin. (1), plafon de 72 salarii minime din 2026) prin însumarea surselor strict pozitive cu excluderea pierderilor fiscale anuale art. 118, cât și baza cumulată din categoriile c)-h) (art. 170 alin. (4)-(5)) din elementele defalcate lit. a)-f) (excluzând DPI pentru salariați/pensionari art. 154 alin. (1) lit. h^1), dividendele distribuite înainte de 2018 și veniturile neimpozabile art. 93 și art. 105) în plafoanele de 0/6/12/24 salarii minime și CASS anuală exactă de 10%",
-      "evidence": "Anul fiscal (>= 2026 pentru plafonul de 72 salarii minime activități independente; >= 2024 pentru categoriile c)-h) când lista surselor independente este goala), salariul minim brut la 1 ianuarie, rezultatele pe surse de activități independente (pozitive sau pierderi art. 118), sumele defalcate pe lit. a)-f) din art. 170 alin. (4), statutul salariu/pensie pentru DPI, dividendele pre-2018 și veniturile neimpozabile art. 93/105",
-      "result": "Suma surselor pozitive independente, pierderile art. 118 excluse, baza plafonata la 72 salarii minime și indicatorul de plafon; totalul eligibil c)-h), sumele excluse art. 93/105, dividende pre-2018 și DPI, plafonul 0/6/12/24 salarii minime, baza anuală și CASS exactă de 10%",
-      "excludes": "Plafonul istoric de 60 salarii minime anterior anului 2026, creditele de reținere la sursă și diferenta până la 6 salarii minime art. 174 (acoperite de Art174_Gold) și încadrarea contabilă pe art. 68-125"
+      "purpose": "Compune atât baza pentru activități independente (art. 170 alin. (1), plafonul anului: 60 de salarii minime pentru 2025, 72 din 2026) prin însumarea surselor strict pozitive cu excluderea pierderilor fiscale anuale art. 118, cât și baza cumulată din categoriile c)-h) (art. 170 alin. (4)-(5)) din elementele defalcate lit. a)-f) (excluzând DPI pentru salariați/pensionari art. 154 alin. (1) lit. h^1), dividendele distribuite înainte de 2018 și veniturile neimpozabile art. 93 și art. 105) în plafoanele de 0/6/12/24 salarii minime și CASS anuală exactă de 10%",
+      "evidence": "Anul fiscal (2025 sau ulterior), salariul minim brut la 1 ianuarie, rezultatele pe surse de activități independente (pozitive sau pierderi art. 118), sumele defalcate pe lit. a)-f) din art. 170 alin. (4), statutul salariu/pensie pentru DPI, dividendele pre-2018 și veniturile neimpozabile art. 93/105",
+      "result": "Suma surselor pozitive independente, pierderile art. 118 excluse, baza plafonată și indicatorul de plafon; totalul eligibil c)-h), sumele excluse art. 93/105, dividende pre-2018 și DPI, plafonul 0/6/12/24 salarii minime, baza anuală și CASS exactă de 10%",
+      "excludes": "Anii fiscali anteriori anului 2025, creditele de reținere la sursă și diferenta până la 6 salarii minime art. 174 (acoperite de Art174_Gold) și încadrarea contabilă pe art. 68-125"
     },
     "articles": [
       "170",
@@ -15560,17 +15475,17 @@
   "evalArt123AnnualTaxAndPayment": {
     "en": {
       "evidence": "Income year (2025 or later under OUG 128/2024), single aggregated Art. 118(2)(b) independent-activity taxable total (D212 Sec. 4) and Art. 118(2^1)(b) IP taxable total (D212 Sec. 5) in exact lei, separate Art. 118 agriculture units and Art. 119 capital-gain units in exact lei, per-contract non-withheld rental net units (excluding Art. 84/84^1 final-withholding leases), per-subsection short-term room-letting net units (2026+) and Art. 72^1 flat-rate IP net units, Art. 114(2)(k^1) ANRP taxable income, and advance tax withheld under Art. 68^2 and Art. 114(2)(k^1)",
-      "excludes": "Pre-2025 historical annual PIT and 3.5% redirection rules, pre-2026 Art. 119 annual capital-gains rate, pre-2026 Art. 85 short-term room regime, final-withholding rentals under Art. 84 or Art. 84^1, and CPF refund execution steps under Law 207/2015",
+      "excludes": "Pre-2025 historical annual PIT and 3.5% redirection rules, pre-2026 Art. 85 short-term room regime, final-withholding rentals under Art. 84 or Art. 84^1, and CPF refund execution steps under Law 207/2015",
       "name": "Art. 123(1)-(2), (7)-(8) annual income tax settlement, state-budget payment, and advance credits",
-      "purpose": "Establish taxpayer self-assessed annual income tax in prior-year D212 starting income year 2025 (OPANAF 2736/2025 Instr. 5.2, sections 4-5 & Instr. 56.1) with independent per-subsection Art. 66 1-leu rounding on exact rational lei bases: 10% on the single Art. 118(2)(b) independent total, single Art. 118(2^1)(b) IP total, and each Art. 118 agriculture unit (Art. 123(1)), 16% on each Art. 119 capital-gain unit from 2026 (Art. 123(1^2)), 10% per contract/subsection on non-withheld personal rentals, short-term personal room letting (from 2026 under Art. 85), and Art. 72^1 flat-rate IP (Art. 123(2)), plus 10% on Art. 114(2)(k^1) ANRP income (Art. 116(2)(b)); sum total tax on Row 1 and both eligible Art. 68^2 and Art. 114(2)(k^1) advance withholdings on Row 2 to compute one mutually exclusive D212 settlement balance (net payable to the state budget vs CPF refund under Art. 123(8)); determine the Art. 122(3) 25 May payment deadline (Art. 123(7)); and confirm that 3.5% D212 redirection is repealed",
+      "purpose": "Establish taxpayer self-assessed annual income tax in prior-year D212 starting income year 2025 (OPANAF 2736/2025 Instr. 5.2, sections 4-5 & Instr. 56.1) with independent per-subsection Art. 66 1-leu rounding on exact rational lei bases: 10% on the single Art. 118(2)(b) independent total, single Art. 118(2^1)(b) IP total, and each Art. 118 agriculture unit (Art. 123(1)), 10% for income of 2025 and 16% from income of 2026 on each Art. 119 capital-gain unit (Art. 123(1^2)), 10% per contract/subsection on non-withheld personal rentals, short-term personal room letting (from 2026 under Art. 85), and Art. 72^1 flat-rate IP (Art. 123(2)), plus 10% on Art. 114(2)(k^1) ANRP income (Art. 116(2)(b)); sum total tax on Row 1 and both eligible Art. 68^2 and Art. 114(2)(k^1) advance withholdings on Row 2 to compute one mutually exclusive D212 settlement balance (net payable to the state budget vs CPF refund under Art. 123(8)); determine the Art. 122(3) 25 May payment deadline (Art. 123(7)); and confirm that 3.5% D212 redirection is repealed",
       "result": "Per-regime exact taxes, Art. 66 per-subsection rounded gross annual tax (Row 1), total eligible advance withholding credits (Row 2), mutually exclusive net tax payable to the state budget (Row 3) or excess refundable under CPF (Row 4), payment destination and adjusted 25 May due date, and confirmation that 3.5% D212 redirection is unavailable"
     },
     "related": "evalArt118AnnualTaxableIncome",
     "ro": {
       "evidence": "Anul realizării veniturilor (2025 sau ulterior conform OUG nr. 128/2024), totalul impozabil unic art. 118 alin. (2) lit. b) pentru activități independente (secțiunea 4 D212) și totalul impozabil unic art. 118 alin. (2^1) lit. b) pentru DPI (secțiunea 5 D212) în lei exacti, bazele distincte art. 118 din agricultură și câștigurile distincte art. 119 în lei exacti, veniturile nete pe fiecare contract de închiriere fără reținere finală art. 84/84^1, subsectiunile pentru camere pe termen scurt (din 2026) și DPI art. 72^1, baza impozabilă ANRP art. 114 alin. (2) lit. k^1 și plățile anticipate reținute conform art. 68^2 și art. 114 alin. (2) lit. k^1",
-      "excludes": "Regulile istorice pre-2025 privind impozitul anual și redirecționarea de 3,5%, cota pre-2026 pentru câștigurile anuale art. 119, regimul pre-2026 art. 85 pentru camere pe termen scurt, chiriile cu reținere finală art. 84 sau art. 84^1 și procedura administrativă de restituire din Legea nr. 207/2015",
+      "excludes": "Regulile istorice pre-2025 privind impozitul anual și redirecționarea de 3,5%, regimul pre-2026 art. 85 pentru camere pe termen scurt, chiriile cu reținere finală art. 84 sau art. 84^1 și procedura administrativă de restituire din Legea nr. 207/2015",
       "name": "Stabilirea impozitului anual, plată la bugetul de stat și plăți anticipate (art. 123 alin. (1)-(2), (7)-(8))",
-      "purpose": "Stabilește impozitul anual autodeclarat de contribuabil în D212 pentru anul anterior începând cu anul 2025 (OPANAF 2736/2025 instr. 5.2, secțiunile 4-5 și instr. 56.1) cu rotunjire art. 66 independentă pe fiecare subsectiune D212 din baze exacte în lei: 10% pe totalul unic art. 118 alin. (2) lit. b) activități independente, totalul unic art. 118 alin. (2^1) lit. b) DPI și fiecare baza agricolă art. 118 (art. 123 alin. (1)), 16% pe fiecare câștig net art. 119 din 2026 (art. 123 alin. (1^2)), 10% pe fiecare contract/subsectiune de chirii fără reținere finală, camere pe termen scurt (din 2026 art. 85) și DPI art. 72^1 (art. 123 alin. (2)), precum și 10% pe veniturile ANRP art. 114 alin. (2) lit. k^1 (art. 116 alin. (2) lit. b)); însumează impozitul pe rândul 1 și plățile anticipate eligibile art. 68^2 și art. 114 alin. (2) lit. k^1 pe rândul 2 într-un singur sold anual reciproc exclusiv (de plată la bugetul de stat sau de restituit conform CPF potrivit art. 123 alin. (8)); stabilește termenul de 25 mai din art. 122 alin. (3) (art. 123 alin. (7)) și confirma abrogarea redirectionarii de 3,5% prin D212",
+      "purpose": "Stabilește impozitul anual autodeclarat de contribuabil în D212 pentru anul anterior începând cu anul 2025 (OPANAF 2736/2025 instr. 5.2, secțiunile 4-5 și instr. 56.1) cu rotunjire art. 66 independentă pe fiecare subsectiune D212 din baze exacte în lei: 10% pe totalul unic art. 118 alin. (2) lit. b) activități independente, totalul unic art. 118 alin. (2^1) lit. b) DPI și fiecare baza agricolă art. 118 (art. 123 alin. (1)), 10% pentru veniturile anului 2025 și 16% începând cu veniturile anului 2026 pe fiecare câștig net art. 119 (art. 123 alin. (1^2)), 10% pe fiecare contract/subsectiune de chirii fără reținere finală, camere pe termen scurt (din 2026 art. 85) și DPI art. 72^1 (art. 123 alin. (2)), precum și 10% pe veniturile ANRP art. 114 alin. (2) lit. k^1 (art. 116 alin. (2) lit. b)); însumează impozitul pe rândul 1 și plățile anticipate eligibile art. 68^2 și art. 114 alin. (2) lit. k^1 pe rândul 2 într-un singur sold anual reciproc exclusiv (de plată la bugetul de stat sau de restituit conform CPF potrivit art. 123 alin. (8)); stabilește termenul de 25 mai din art. 122 alin. (3) (art. 123 alin. (7)) și confirma abrogarea redirectionarii de 3,5% prin D212",
       "result": "Impozitele exacte pe regimuri, impozitul anual brut rotunjit pe subsecțiuni conform art. 66 (rândul 1), totalul plăților anticipate eligibile (rândul 2), impozitul net de plată la bugetul de stat (rândul 3) sau diferenta de restituit CPF (rândul 4) reciproc exclusive, destinația și termenul legal ajustat de 25 mai, precum și confirmarea indisponibilitatii redirectionarii de 3,5% prin D212"
     }
   },
@@ -15969,16 +15884,16 @@
     "en": {
       "name": "Art. 151(1)-(4), (12)-(13) self-employed and IP annual CAS self-assessment",
       "purpose": "Compute annual 25% CAS on net/norm independent activities, gross sports contracts (Art. 148(3)), and net IP within Romanian CAS scope, enforcing Art. 150(1)/(2) source-specific exemptions (salary exempts IP only), Art. 151(2) non-proration, typed mid-year Art. 151(3) transitions with attribution validation, Art. 151(4) non-refundability narrowed strictly to advances below 12 MW, voluntary opt-ins, and Art. 150 exemptions, D212 payer-settlement alignment (Instruction 45), independent Art. 151(12) tax-claim title, and May 25 deadlines",
-      "evidence": "Income year (2025-2026), activity lifecycle, separate independent activity, gross sports-contract, and net IP income, Art. 150(1) and Art. 150(2) exemption flags, optional Art. 151(3) mid-year exemption month, ground, and pre-exemption income, voluntary opt-in flag, chosen annual base, withheld CAS, full-settlement confirmation, and advance payments",
+      "evidence": "Income year (from 2025), activity lifecycle, separate independent activity, gross sports-contract, and net IP income, Art. 150(1) and Art. 150(2) exemption flags, optional Art. 151(3) mid-year exemption month, ground, and pre-exemption income, voluntary opt-in flag, chosen annual base, withheld CAS, full-settlement confirmation, and advance payments",
       "result": "Applicable 25% rate (omitted when exempt or unresolved), counted income, applicable floor, exact and rounded annual CAS and remaining D212 payable, non-refundability flag, tax-claim title and early-payment flags, and May 25 due dates",
-      "excludes": "Income years outside 2025-2026, independent verification of Art. 150 pensioner or own-system status, underlying Art. 68/69/72 net income computation, and electronic D212 submission"
+      "excludes": "Income years before 2025 (before coverage), independent verification of Art. 150 pensioner or own-system status, underlying Art. 68/69/72 net income computation, and electronic D212 submission"
     },
     "ro": {
       "name": "Art. 151 alin. (1)-(4), (12)-(13) calculul anual CAS pentru activități independente și drepturi de autor",
       "purpose": "Calculează CAS anuală de 25% pentru activități independente net/norma, contracte sportive brut (art. 148 alin. (3)) și drepturi de autor net în sfera CAS din România, aplicand excepțiile specifice sursei art. 150 alin. (1)/(2) (salariul scutește doar drepturile de autor), neproportionalizarea art. 151 alin. (2), tranzitiile tipizate art. 151 alin. (3) cu validarea atribuirii, nerestituirea art. 151 alin. (4) limitată la plăți sub 12 salarii minime, opțiuni voluntare și exceptări art. 150, alinierea D212 (Instructiunea 45), titlul de creanta art. 151 alin. (12) și termenul 25 mai",
-      "evidence": "Anul de venit (2025-2026), situația activității, venituri separate din activități independente, contracte sportive brut și drepturi de autor net, indicatori scutire art. 150(1) și (2), luna, temeiul și venitul anterior exceptarii art. 151(3), opțiune voluntară, baza aleasă, CAS reținut, confirmarea stingerii integrale și plăți anticipate",
+      "evidence": "Anul de venit (din 2025), situația activității, venituri separate din activități independente, contracte sportive brut și drepturi de autor net, indicatori scutire art. 150(1) și (2), luna, temeiul și venitul anterior exceptarii art. 151(3), opțiune voluntară, baza aleasă, CAS reținut, confirmarea stingerii integrale și plăți anticipate",
       "result": "Cota aplicabilă de 25% (omisa când este scutit sau nedeterminat), venitul luat în calcul, plafonul minim, CAS anuală și diferenta D212 exacte și rotunjite, indicatori nerestituire, titlu de creanta și plată anticipată și termenele de 25 mai",
-      "excludes": "Ani de venit în afara 2025-2026, verificarea independentă a calității de pensionar sau sistem propriu art. 150, calculul venitului net conform art. 68/69/72 și depunerea electronică D212"
+      "excludes": "Ani de venit anteriori anului 2025 (înainte de acoperire), verificarea independentă a calității de pensionar sau sistem propriu art. 150, calculul venitului net conform art. 68/69/72 și depunerea electronică D212"
     },
     "articles": [
       "151",
@@ -15992,16 +15907,16 @@
     "en": {
       "name": "Art. 151(5)-(8), (10) IP and sports contract CAS source withholding and D112 deadline",
       "purpose": "Aggregate Art. 72(2) IP (net) and Art. 68^1(2) sports-contract (gross) payers by payerId, prove BOTH halves of Art. 151(10) (each source estimate < 12 MW AND realized cumulative total >= 12 MW), preserve statutory payer withholding duties on contractual noncompliance, reject conflicting sole-payer designations, qualify multi-payer Art. 151(7) prospectively unless designated-payer 12 MW realization is confirmed, refer excess prior YTD withholding, bind actual withholding events to the nominal 25th D112/payment deadline (with CPF Art. 75/155(2) adjustment), and suppress above-cap rounded instalment figures",
-      "evidence": "Income year (2025-2026), withholding month, source kind (Art. 72(2) IP or Art. 68^1(2) sports), Art. 150 exemption status, payer estimates list, designated payer ID for multi-payer cases, contractual clause confirmation, contractual chosen base, prior YTD withheld CAS, and agreed instalment",
-      "result": "Withholding vs D212 filing obligation (preserving prospective qualification on unconfirmed Art. 151(7) realization across early returns), distinct payers count, selected payer, applicable floor, annual CAS target, capped instalment CAS (exact and non-exceeding whole-leu), remaining annual cap, and D112 (projected when prospective) or D212 due dates for 2025-2026 income years (2025-2032 holiday calendar helper)",
-      "excludes": "Contract drafting or validity review, income years outside 2025-2026, electronic D112 XML filing, and year-end 24-minimum-wage reconciliation across unrelated sources"
+      "evidence": "Income year (from 2025), withholding month, source kind (Art. 72(2) IP or Art. 68^1(2) sports), Art. 150 exemption status, payer estimates list, designated payer ID for multi-payer cases, contractual clause confirmation, contractual chosen base, prior YTD withheld CAS, and agreed instalment",
+      "result": "Withholding vs D212 filing obligation (preserving prospective qualification on unconfirmed Art. 151(7) realization across early returns), distinct payers count, selected payer, applicable floor, annual CAS target, capped instalment CAS (exact and non-exceeding whole-leu), remaining annual cap, and D112 (projected when prospective) or D212 due dates for income years from 2025 (2025-2032 holiday calendar helper)",
+      "excludes": "Contract drafting or validity review, income years before 2025 (before coverage), electronic D112 XML filing, and year-end 24-minimum-wage reconciliation across unrelated sources"
     },
     "ro": {
       "name": "Art. 151 alin. (5)-(8), (10) reținerea la sursă CAS și termenul D112 pentru drepturi de autor și sportivi",
       "purpose": "Grupeaza plătitorii art. 72 alin. (2) drepturi de autor (net) și art. 68^1 alin. (2) contracte sportive (brut) după identificator, dovedește ambele condiții ale art. 151 alin. (10) (estimare sub 12 salarii minime pe fiecare sursă ȘI cumul realizat cel puțin 12 salarii minime), păstrează obligațiile legale ale plătitorului în caz de neconformitate contractuală, respinge desemnarile contradictorii, califică prospectiv art. 151 alin. (7) fără confirmarea realizării la plătitorul desemnat, trimite la corecție retinerile în plus, leaga retinerile efective de termenul nominal de 25 D112/plată (cu ajustare CPF art. 75/155(2)) și omite rotunjirile peste plafon",
-      "evidence": "Anul de venit (2025-2026), luna reținerii, tipul venitului (art. 72(2) sau art. 68^1(2)), statut scutire art. 150, lista estimarilor pe plătitori, identificator plătitor desemnat, confirmarea clauzei contractuale, baza aleasă în contract, CAS reținut anterior în an și transa convenita",
-      "result": "Obligația de reținere sau depunere D212 (pastrand calificarea prospectiva pe art. 151 alin. (7) neconfirmat în toate ramurile), număr plătitori distincti, plătitor selectat, plafon aplicabil, tinta anuală CAS, rata plafonata (exact și leu întreg fără depasire), plafon rămas și termene D112 (proiectate când regimul este prospectiv) sau D212 pentru anii 2025-2026 (calendar 2025-2032)",
-      "excludes": "Redactarea sau validarea juridică a contractului, ani de venit în afara 2025-2026, transmiterea electronică D112 și regularizarea anuală la 24 salarii minime din alte surse"
+      "evidence": "Anul de venit (din 2025), luna reținerii, tipul venitului (art. 72(2) sau art. 68^1(2)), statut scutire art. 150, lista estimarilor pe plătitori, identificator plătitor desemnat, confirmarea clauzei contractuale, baza aleasă în contract, CAS reținut anterior în an și transa convenita",
+      "result": "Obligația de reținere sau depunere D212 (pastrand calificarea prospectiva pe art. 151 alin. (7) neconfirmat în toate ramurile), număr plătitori distincti, plătitor selectat, plafon aplicabil, tinta anuală CAS, rata plafonata (exact și leu întreg fără depasire), plafon rămas și termene D112 (proiectate când regimul este prospectiv) sau D212 pentru anii de venit din 2025 (calendar 2025-2032)",
+      "excludes": "Redactarea sau validarea juridică a contractului, ani de venit anteriori anului 2025 (înainte de acoperire), transmiterea electronică D112 și regularizarea anuală la 24 salarii minime din alte surse"
     },
     "articles": [
       "151",
@@ -16014,16 +15929,16 @@
     "en": {
       "name": "Art. 151(9)-(11) multi-source annual CAS reconciliation and withholding statement",
       "purpose": "Reconcile realized independent, gross sports-contract, and net IP income within Romanian CAS scope (preserving Art. 150(2) employee exemption on IP only), distinguish Art. 151(10) (both halves proved) from general Art. 151(1) and payer noncompliance, validate withholding base and credit consistency (referring under-collection or excess while preserving lawful Art. 151(9) partial credit), preserve known D212 deadlines when chosen base is missing, and trigger Art. 151(11) payer statements on qualifying payer + request + any Art. 122 D212 obligation",
-      "evidence": "Income year (2025-2026), Art. 150(1) exemption flag, realized independent-activity income, realized IP/sports income by payer, source-withholding flag, withheld base, total CAS withheld by payer, chosen reconciliation base, and statement-request flag",
+      "evidence": "Income year (from 2025), Art. 150(1) exemption flag, realized independent-activity income, realized IP/sports income by payer, source-withholding flag, withheld base, total CAS withheld by payer, chosen reconciliation base, and statement-request flag",
       "result": "Reconciliation status, D212 filing duty, Art. 151(11) payer statement duty, total cumulative realized income, applicable annual floor, total annual CAS, credited withheld CAS, exact and rounded additional D212 payable, and May 25 due dates",
-      "excludes": "Income years outside 2025-2026, Art. 151(3) mid-year exemption proration, verification of underlying income statements, and electronic D212 filing"
+      "excludes": "Income years before 2025 (before coverage), Art. 151(3) mid-year exemption proration, verification of underlying income statements, and electronic D212 filing"
     },
     "ro": {
       "name": "Art. 151 alin. (9)-(11) regularizarea anuală CAS din surse multiple și informarea plătitorului",
       "purpose": "Regularizează veniturile realizate din activități independente, contracte sportive brut și drepturi de autor net în sfera CAS din România (pastrand scutirea salariatului art. 150 alin. (2) doar pe drepturi de autor), separa art. 151 alin. (10) (ambele condiții dovedite) de art. 151 alin. (1) și neconformarea plătitorului, valideaza baza și creditul reținut (trimitand la corecție subretinerile sau excesele și pastrand creditul parțial legal în alin. (9)), păstrează termenele D212 când lipsește venitul ales și activeaza informarea art. 151 alin. (11) pentru plătitor eligibil + solicitare + orice obligație D212 art. 122",
-      "evidence": "Anul de venit (2025-2026), indicator scutire art. 150(1), venit realizat activități independente, venituri realizate drepturi de autor/sportivi pe plătitori, indicator reținere la sursă, baza reținută, CAS reținut de plătitor, baza aleasă pentru regularizare și indicator solicitare informare",
+      "evidence": "Anul de venit (din 2025), indicator scutire art. 150(1), venit realizat activități independente, venituri realizate drepturi de autor/sportivi pe plătitori, indicator reținere la sursă, baza reținută, CAS reținut de plătitor, baza aleasă pentru regularizare și indicator solicitare informare",
       "result": "Statut regularizare, obligația D212, obligația de informare a plătitorului art. 151(11), total venituri cumulate, plafon anual aplicabil, CAS anuală totală, CAS reținut creditat, diferenta exactă și rotunjita de plată prin D212 și termenele de 25 mai",
-      "excludes": "Ani de venit în afara 2025-2026, fractionarea la exceptarea din cursul anului art. 151(3), verificarea documentelor primare și depunerea electronică D212"
+      "excludes": "Ani de venit anteriori anului 2025 (înainte de acoperire), fractionarea la exceptarea din cursul anului art. 151(3), verificarea documentelor primare și depunerea electronică D212"
     },
     "articles": [
       "151",
@@ -16162,7 +16077,7 @@
       "evidence": "Income year and other-source category details (gross cash and in-kind lei amounts, per-operation claim cash/in-kind receipts, prior and current documented payments, staggered instalment flag and total entitlement, documented net flag and defensible Art. 115(1^2) advance tax withheld for ANRP lit. k^1), or virtual currency transactions)",
       "excludes": "External audit of supporting expense vouchers or in-kind market valuations, Art. 115(1) payer withholding calculations, independent bookkeeping basis for Art. 116(1^1) claimants, Art. 116(3^1) implementing norms, pre-2018 16% periods, and filing years outside the verified 2025-2032 holiday calendar",
       "name": "Art. 116(1)-(7) other-source D212 tax, claim operations, in-kind receipts and virtual currency",
-      "purpose": "Determine D212 filing eligibility and annual income tax for non-withheld other-source income (Art. 116(1),(2)(a)), assigned ANRP claims finalized on documented net base against compatible advance tax withheld (Art. 116(1^1)), claim/receivable operations with cash plus in-kind lei equivalents and prior/current-year documented payments per operation (Art. 116(2)(b),(3)), proportional cost allocation across staggered instalments for both lit. k^1) and lit. l) (Art. 116(3^2)), virtual currency gains at 10% pre-2026 or 16% from 2026 with the 200/600 lei cliff (Art. 116(2^1)), state-budget 25 May payment based on Art. 66 rounded settlement (Art. 116(5)), and Fiscal Record Register and accounting exemptions strictly for Art. 116(1) taxpayers (Art. 116(7))",
+      "purpose": "Determine D212 filing eligibility and annual income tax for non-withheld other-source income (Art. 116(1),(2)(a)), assigned ANRP claims finalized on documented net base against compatible advance tax withheld (Art. 116(1^1)), claim/receivable operations with cash plus in-kind lei equivalents and prior/current-year documented payments per operation (Art. 116(2)(b),(3)), proportional cost allocation across staggered instalments for both lit. k^1) and lit. l) (Art. 116(3^2)), virtual currency gains at 10% for 2025 or 16% from 2026 with the 200/600 lei cliff (Art. 116(2^1)), state-budget 25 May payment based on Art. 66 rounded settlement (Art. 116(5)), and Fiscal Record Register and accounting exemptions strictly for Art. 116(1) taxpayers (Art. 116(7))",
       "result": "Art. 116(1) and (1^1) coverage, D212 filing duty, Art. 116(7) register and accounting exemptions for Art. 116(1) taxpayers, total gross revenues, allocated documented expenses, taxable base, applied rate, exact and Art. 66 rounded annual PIT, advance withheld, Art. 66 rounded net settlement payable or refund (plus exact intermediate), payment destination, and CPF Art. 75 adjusted 25 May deadline"
     },
     "related": "capgains_crypto_pensions.crypto",
@@ -16170,7 +16085,7 @@
       "evidence": "Anul realizării venitului și detaliile categoriei din alte surse (încasări în bani și echivalent în lei în natura, operațiuni de creanțe cu plăți documentate anterioare/curente, încasare esalonata și valoare totală creanta, confirmare baza netă documentata și impozit anticipat compatibil reținut pentru ANRP lit. k^1) sau tranzacțiile cu moneda virtuală)",
       "excludes": "Verificarea externa a documentelor justificative sau a evaluarilor în natura, calculele de reținere la sursă din art. 115 alin. (1), regimul contabil al contribuabililor art. 116 alin. (1^1), normele art. 116 alin. (3^1), perioadele pre-2018 și anii în afara calendarului legal verificat 2025-2032",
       "name": "Impozit alte surse prin D212: creanțe, venituri în natura și moneda virtuală (art. 116 alin. (1)-(7))",
-      "purpose": "Determină obligația D212 și impozitul anual pentru veniturile din alte surse fără reținere finală (art. 116 alin. (1),(2) lit. a)), creanțele ANRP cesionate cu definitivare pe baza netă documentata raportată la impozitul anticipat compatibil reținut (art. 116 alin. (1^1)), operațiunile de creanțe cu sume încasate, echivalent în lei în natura și plăți documentate din ani anteriori și curent pe fiecare operațiune (art. 116 alin. (2) lit. b),(3)), alocarea proportionala a cheltuielilor la încasări eșalonate pentru lit. k^1) și l) (art. 116 alin. (3^2)), câștigurile din moneda virtuală cu 10% până în 2025 sau 16% din 2026 și pragul 200/600 lei (art. 116 alin. (2^1)), plată la bugetul de stat până la 25 mai pe baza regularizării rotunjite art. 66 (art. 116 alin. (5)) și scutirea de registru fiscal și contabilitate strict pentru contribuabilii art. 116 alin. (1) (art. 116 alin. (7))",
+      "purpose": "Determină obligația D212 și impozitul anual pentru veniturile din alte surse fără reținere finală (art. 116 alin. (1),(2) lit. a)), creanțele ANRP cesionate cu definitivare pe baza netă documentata raportată la impozitul anticipat compatibil reținut (art. 116 alin. (1^1)), operațiunile de creanțe cu sume încasate, echivalent în lei în natura și plăți documentate din ani anteriori și curent pe fiecare operațiune (art. 116 alin. (2) lit. b),(3)), alocarea proportionala a cheltuielilor la încasări eșalonate pentru lit. k^1) și l) (art. 116 alin. (3^2)), câștigurile din moneda virtuală cu 10% pentru 2025 sau 16% din 2026 și pragul 200/600 lei (art. 116 alin. (2^1)), plată la bugetul de stat până la 25 mai pe baza regularizării rotunjite art. 66 (art. 116 alin. (5)) și scutirea de registru fiscal și contabilitate strict pentru contribuabilii art. 116 alin. (1) (art. 116 alin. (7))",
       "result": "Încadrarea art. 116 alin. (1) și (1^1), obligația depunerii D212, scutirile art. 116 alin. (7) pentru contribuabilii art. 116 alin. (1), venituri brute, cheltuieli documentate alocate, baza impozabilă, cota aplicată, impozit anual exact și rotunjit art. 66, impozit anticipat reținut, diferenta de regularizat rotunjita art. 66 (și intermediarul exact), destinația plății și termenul de 25 mai ajustat CPF art. 75"
     }
   },
@@ -16180,7 +16095,7 @@
       "excludes": "Per-transaction Art. 94/96 broker cost-basis calculation, foreign tax credit relief under Art. 131, external verification of prior D212 filings, and filing years outside the verified 2025-2032 holiday calendar",
       "name": "Art. 119(1)-(4) annual net taxable capital gain and 70% 5-year loss carry-forward",
       "purpose": "Calculate annual net taxable capital gain and D212 tax across securities transfers, derivatives, other financial instruments, and investment gold (Art. 119(1)), enforcing prior D212 loss establishment (Art. 119(2)), personal non-transferability (Art. 119(3)(b)), chronological oldest-first absorption up to the 70% annual cap over 5 consecutive years (7 years transitional for pre-2024 losses under Art. 133(27)), expiry of uncompensated losses into definitive taxpayer loss (Art. 119(3)(c)), and strict per-country, per-nature, and per-source isolation for foreign losses (Art. 119(4))",
-      "result": "Foreign bucket flag, surviving carry-forward horizon, 70% annual offset cap, eligible prior loss available, loss offset applied, excluded non-D212 and transferred losses, definitive expired losses, remaining active carry-forward, taxable annual net gain, applied rate (10% pre-2026 / 16% 2026+), exact and Art. 66 rounded annual PIT, and CPF Art. 75 adjusted D212 deadline"
+      "result": "Foreign bucket flag, surviving carry-forward horizon, 70% annual offset cap, eligible prior loss available, loss offset applied, excluded non-D212 and transferred losses, definitive expired losses, remaining active carry-forward, taxable annual net gain, applied rate (10% for 2025 / 16% from 2026), exact and Art. 66 rounded annual PIT, and CPF Art. 75 adjusted D212 deadline"
     },
     "related": "evalArt123AnnualTaxAndPayment",
     "ro": {
@@ -16188,7 +16103,7 @@
       "excludes": "Calculul pe tranzacții al câștigului conform art. 94/96, creditul fiscal extern art. 131, verificarea externa a declarațiilor D212 anterioare și anii în afara calendarului legal verificat 2025-2032",
       "name": "Câștig net anual impozabil și reportarea pierderilor de 70% pe 5 ani (art. 119 alin. (1)-(4))",
       "purpose": "Calculează câștigul net anual impozabil și impozitul D212 pentru titluri de valoare, instrumente derivate, alte instrumente financiare și aur de investiții (art. 119 alin. (1)), verificand stabilirea pierderilor anterioare prin D212 (art. 119 alin. (2)), caracterul personal și netransmisibil (art. 119 alin. (3) lit. b)), compensarea cronologica în limita plafonului de 70% pe 5 ani consecutivi (7 ani tranzitoriu pentru pierderi pre-2024 art. 133 alin. (27)), expirarea în pierdere definitivă (art. 119 alin. (3) lit. c)) și izolarea pe țară, natura și sursă pentru pierderile externe (art. 119 alin. (4))",
-      "result": "Indicator cos extern, orizont de reportare al soldului activ, plafon anual 70%, pierdere eligibilă disponibilă, pierdere compensată, pierderi excluse (fără D212 sau transferate), pierderi expirate definitive, sold activ reportat, câștig net anual impozabil, cota aplicată (10% până în 2025 / 16% din 2026), impozit anual exact și rotunjit art. 66 și termenul D212 ajustat CPF art. 75"
+      "result": "Indicator cos extern, orizont de reportare al soldului activ, plafon anual 70%, pierdere eligibilă disponibilă, pierdere compensată, pierderi excluse (fără D212 sau transferate), pierderi expirate definitive, sold activ reportat, câștig net anual impozabil, cota aplicată (10% pentru 2025 / 16% din 2026), impozit anual exact și rotunjit art. 66 și termenul D212 ajustat CPF art. 75"
     }
   },
   "evalArt125AssociationRegime": {
@@ -16817,14 +16732,14 @@
     "en": {
       "name": "Arts. 135, 135^1 & 135^2 Title V mandatory scope, minimum-wage selectors, and foreign-income routing",
       "purpose": "Classify Art. 2(2) CAS, CASS, and CAM as mandatory Title V social contributions (Art. 135), validate normative-act approval for national minimum wages (Art. 135^1(1)), select the lowest concurrent minimum wage across Arts. 145, 146, and 157^1 unless law provides otherwise (Art. 135^1(2)), select the 1 January Government Decision minimum wage across Arts. 148, 151, 170, 174, and 174^1 ignoring mid-year changes (Art. 135^1(3)), and route foreign-source income to its category rules under EU/bilateral coordination (Art. 135^2)",
-      "evidence": "Contribution kind, selection purpose, tax year (>= 2016), normative-act or HG approval confirmation, concurrent minimum wages or verified 1 January HG wage (built-in 4,050 lei for 2025-2026), optional statutory override, foreign income nature, and EU/bilateral coordination status",
+      "evidence": "Contribution kind, selection purpose, tax year (a year before 2025 is before coverage), normative-act or HG approval confirmation, concurrent minimum wages or verified 1 January HG wage (the stored minimum wage schedule from 2025), optional statutory override, foreign income nature, and EU/bilateral coordination status",
       "result": "Mandatory Title V status, selected minimum wage, statutory override and 1 January mid-year-invariance flags, and category-specific foreign-income routing",
       "excludes": "Official publication verification of future Government Decisions beyond 2026, substantive EU A1 certificate issuance, and bilateral social security treaty text interpretation"
     },
     "ro": {
       "name": "Art. 135, 135^1 și 135^2 sfera obligatorie Titlul V, selecția salariului minim și venituri din străinătate",
       "purpose": "Clasifica CAS, CASS și CAM de la art. 2 alin. (2) drept contribuții sociale obligatorii în Titlul V (art. 135), valideaza aprobarea prin act normativ a salariului minim (art. 135^1 alin. (1)), selecteaza cea mai mică valoare simultana pentru art. 145, 146 și 157^1 dacă legea nu prevede altfel (art. 135^1 alin. (2)), selecteaza salariul minim prin HG de la 1 ianuarie pentru art. 148, 151, 170, 174 și 174^1 indiferent de modificările din an (art. 135^1 alin. (3)) și indruma veniturile din străinătate către regulile categoriei sub coordonare UE/acorduri bilaterale (art. 135^2)",
-      "evidence": "Tipul contribuției, scopul selectiei, anul fiscal (>= 2016), confirmarea aprobării prin act normativ sau HG, salariile minime simultane sau salariul minim HG de la 1 ianuarie (4.050 lei integrat pentru 2025-2026), derogarea legală opțională, natura venitului extern și coordonarea UE/bilaterala",
+      "evidence": "Tipul contribuției, scopul selectiei, anul fiscal (un an anterior anului 2025 este înainte de acoperire), confirmarea aprobării prin act normativ sau HG, salariile minime simultane sau salariul minim HG de la 1 ianuarie (din calendarul salariului minim stocat începând cu 2025), derogarea legală opțională, natura venitului extern și coordonarea UE/bilaterala",
       "result": "Caracterul obligatoriu în Titlul V, salariul minim selectat, indicatorii de derogare și invarianta la 1 ianuarie și regula aplicabilă veniturilor din străinătate",
       "excludes": "Verificarea publicării hotărârilor de Guvern ulterioare anului 2026, emiterea certificatelor A1 și interpretarea acordurilor bilaterale de securitate socială"
     },
@@ -16950,14 +16865,14 @@
     "en": {
       "name": "Arts. 148(1), (3), (4) & 150(1)-(2) multi-source annual CAS base, voluntary D212 option timeliness, and specific exemptions",
       "purpose": "Evaluate Art. 150(1) pensioner and own-system exemptions (verifying absence of compulsory public pension obligation), preserve Art. 150(2) salary exemption strictly on intellectual property (never independent or sports income), aggregate all four Art. 148(3) components (real-system net, annual income norms, gross sports contracts, and net IP), apply Art. 135^1(3) 1 January minimum wage 12/24-wage thresholds and minimum base floors, and verify Art. 148(4) voluntary option timeliness against the Art. 122(3) D212 deadline",
-      "evidence": "Income year (>= 2016), verified 1 January HG minimum wage (built-in 4,050 lei for 2025-2026), pensioner and own-system status plus absence of compulsory public pension obligation confirmation, salary status, real-system independent net, annual norm, gross sports-contract income, net IP income, voluntary option flag, D212 filing date, and chosen annual CAS base. Use income realized in the completed year under Art. 148, even where HG 1/2016, Title V point 7 still refers to estimates.",
+      "evidence": "Income year (a year before 2025 is before coverage), verified 1 January HG minimum wage (the stored minimum wage schedule from 2025), pensioner and own-system status plus absence of compulsory public pension obligation confirmation, salary status, real-system independent net, annual norm, gross sports-contract income, net IP income, voluntary option flag, D212 filing date, and chosen annual CAS base. Use income realized in the completed year under Art. 148, even where HG 1/2016, Title V point 7 still refers to estimates.",
       "result": "Art. 150(1) and Art. 150(2) exemption outcomes, cumulated Art. 148(3) income, 12 and 24 minimum-wage thresholds, minimum required base, exact and rounded 25% CAS due, and nominal/adjusted Art. 122(3) D212 deadlines",
       "excludes": "Mid-year exemption proration and payer withholding reconciliation (handled by evalArt151AnnualSelfAssessment and evalArt151MultiSourceReconciliation), verification of own-system statutes, and actual D212 submission"
     },
     "ro": {
       "name": "Art. 148 alin. (1), (3), (4) și art. 150 alin. (1)-(2) baza anuală cumulată CAS, termenul opțiunii voluntare și excepții",
       "purpose": "Evaluează excepțiile art. 150 alin. (1) pentru pensionari și sisteme proprii (verificand absența obligației de asigurare în sistemul public de pensii), aplică excepția art. 150 alin. (2) pentru salariați strict pe DPI (niciodata pe activități independente sau contracte sportive), cumulează toate cele patru componente art. 148 alin. (3) (venit net real, norme de venit, venit brut sportiv și venit net DPI), aplică plafoanele de 12/24 salarii minime de la 1 ianuarie art. 135^1 alin. (3) și verifică exercitarea în termen a opțiunii voluntare art. 148 alin. (4) prin D212 până la termenul art. 122 alin. (3)",
-      "evidence": "Anul de venit (>= 2016), salariul minim prin HG la 1 ianuarie (4.050 lei integrat pentru 2025-2026), statutul de pensionar/sistem propriu și confirmarea absentei obligației în sistemul public, calitatea de salariat, venitul net real, norma anuală, venitul brut sportiv, venitul net DPI, opțiunea voluntară, data depunerii D212 și baza anuală aleasă. Folosește venitul realizat în anul încheiat conform art. 148, chiar dacă HG 1/2016, Titlul V pct. 7 se referă încă la estimari.",
+      "evidence": "Anul de venit (un an anterior anului 2025 este înainte de acoperire), salariul minim prin HG la 1 ianuarie (din calendarul salariului minim stocat începând cu 2025), statutul de pensionar/sistem propriu și confirmarea absentei obligației în sistemul public, calitatea de salariat, venitul net real, norma anuală, venitul brut sportiv, venitul net DPI, opțiunea voluntară, data depunerii D212 și baza anuală aleasă. Folosește venitul realizat în anul încheiat conform art. 148, chiar dacă HG 1/2016, Titlul V pct. 7 se referă încă la estimari.",
       "result": "Aplicarea exceptiilor art. 150 alin. (1) și (2), venitul cumulat art. 148 alin. (3), plafoanele de 12 și 24 salarii minime, baza minimă obligatorie, CAS de 25% exact și rotunjit și termenele D212 art. 122 alin. (3) nominal și ajustat",
       "excludes": "Proratarea pe fracțiune de an și reconcilierea retinerilor la sursă (acoperite de evalArt151AnnualSelfAssessment și evalArt151MultiSourceReconciliation), verificarea statutelor sistemelor proprii și depunerea efectivă a D212"
     },
@@ -17000,14 +16915,14 @@
     "en": {
       "name": "Barter exchange, VAT import classification, and exempt ICS chargeability",
       "purpose": "Treats each taxable participant in a barter transaction as making a separate paid supply (Art. 272), classifies VAT imports under Art. 274(a) (outside free circulation) or Art. 274(b) (free circulation from EU-customs third territories), and computes the exact Art. 283(1)-(2) chargeability date strictly for Art. 294(2) exempt intra-Community supplies (invoice or advance-invoice date per HG pct. 27(1), or 15th of following month while ignoring uninvoiced advances).",
-      "evidence": "Barter and taxable-person facts, EU entry and circulation status, or exemption under Art. 294(2), event month and year from 2016, and the invoice or self-invoice date. If none was issued by the following 15th, confirm that separately from any advance.",
+      "evidence": "Barter and taxable-person facts, EU entry and circulation status, or exemption under Art. 294(2), event month and year (an event or invoice before 1 January 2025 is before coverage), and the invoice or self-invoice date. If none was issued by the following 15th, confirm that separately from any advance.",
       "result": "Barter or import classification, or exact exempt ICS VAT chargeability date.",
       "excludes": "Does not value barter consideration under Art. 286, verify customs declaration release records, or compute standard Art. 282 chargeability for non-exempt supplies."
     },
     "ro": {
       "name": "Schimb de bunuri/servicii, clasificarea importului și exigibilitatea livrării intracomunitare scutite",
       "purpose": "Tratează fiecare persoana impozabilă dintr-un schimb ca efectuand o livrare/prestare cu plată separată (Art. 272), clasifica importurile TVA conform Art. 274(a)-(b) și calculează data exactă a exigibilității strict pentru LIC scutite Art. 294(2) conform Art. 283(1)-(2) (data facturii/facturii de avans conform HG pct. 27(1) sau a 15-a zi a lunii următoare, ignorand avansurile nefacturate).",
-      "evidence": "Date despre schimb și persoana impozabilă, intrarea și liberă circulație în UE sau scutirea de la art. 294 alin. (2), luna și anul din 2016 și data facturii sau autofacturii. Confirma separat de avans dacă nu a fost emisă până la 15 inclusiv a lunii următoare.",
+      "evidence": "Date despre schimb și persoana impozabilă, intrarea și liberă circulație în UE sau scutirea de la art. 294 alin. (2), luna și anul (un eveniment sau o factură dinainte de 1 ianuarie 2025 este înainte de acoperire) și data facturii sau autofacturii. Confirma separat de avans dacă nu a fost emisă până la 15 inclusiv a lunii următoare.",
       "result": "Încadrarea schimbului sau importului ori data exactă a exigibilității LIC scutite.",
       "excludes": "Nu evaluează baza impozabilă a schimbului conform Art. 286, nu verifică declarațiile vamale și nu calculează exigibilitatea generală Art. 282 pentru operațiuni nescutite."
     },
@@ -17091,14 +17006,14 @@
     "en": {
       "name": "Diplomatic vehicle 2-year clawback, customs/RO VAT warehouse exemptions, and ICA fiscal representation",
       "purpose": "Evaluates Art. 294^1(1)-(2) diplomatic/consular exempt vehicle disposal within the exact 2-year calendar period from original acquisition/import (repayment, export/destruction/judicial-theft exceptions, and carrying over the original 2-year lock-in expiry date to qualifying Art. 294(1)(j)-(l) transferees), checks Art. 295(1)(a)-(e) customs regimes, offshore platform uses, Romanian-located VAT warehouses including imports under (e), ongoing regime conditions under (b)-(c), and internal transit, and determines Art. 308(2) optional EU vs mandatory non-EU ICA fiscal representation.",
-      "evidence": "Exempt purchase or import from 2016, disposal from 25 June 2018 and relieved VAT. For Art. 295 confirm the operation, customs or warehouse classification and retention for existing regimes only. For a taxable ICA confirm taxable-person establishment flags and representative appointment.",
+      "evidence": "Exempt purchase or import date, disposal date (a disposal before 1 January 2025 is before coverage) and relieved VAT. For Art. 295 confirm the operation, customs or warehouse classification and retention for existing regimes only. For a taxable ICA confirm taxable-person establishment flags and representative appointment.",
       "result": "Repayment/carryover status, repayable relieved VAT, original 2-year lock-in expiry date, Art. 295(1) exemption, or Art. 308(2) fiscal representative liability.",
       "excludes": "Preserves supported Art. 308(1) unchanged and keeps Art. 295(2) ministerial order delegation unimplemented; does not distinguish excise vs non-excise warehouse authorizations or verify ANAF fiscal-representative approval or judicial theft reports."
     },
     "ro": {
       "name": "Vehicule diplomatice (termen 2 ani), scutiri vamale/antrepozit TVA în România și reprezentant fiscal AIC",
       "purpose": "Evaluează Art. 294^1(1)-(2) la înstrăinarea în mai puțin de 2 ani calendaristici de la data inițială a achiziției/importului scutit (plată TVA, excepții export/furt/distrugere și preluarea datei inițiale de expirare de către noul proprietar scutit Art. 294(1)(j)-(l)), verifică scutirile Art. 295(1)(a)-(e) (regimuri vamale, platforme maritime, antrepozit TVA în România inclusiv importuri lit. e), menținerea în regim lit. b)-c) și tranzit intern) și determină reprezentarea fiscală opțională UE / obligatorie non-UE conform Art. 308(2).",
-      "evidence": "Achiziție sau import scutit din 2016, înstrăinare din 25 iunie 2018 și TVA scutită. Pentru art. 295 confirma operațiunea, regimul vamal sau încadrarea antrepozitului și menținerea numai pentru regimuri existente. Pentru AIC taxabilă confirma stabilirea persoanei impozabile și desemnarea reprezentantului.",
+      "evidence": "Data achiziției sau a importului scutit, data înstrăinării (o înstrăinare dinainte de 1 ianuarie 2025 este înainte de acoperire) și TVA scutită. Pentru art. 295 confirma operațiunea, regimul vamal sau încadrarea antrepozitului și menținerea numai pentru regimuri existente. Pentru AIC taxabilă confirma stabilirea persoanei impozabile și desemnarea reprezentantului.",
       "result": "Obligația de plată sau preluare a termenului de 2 ani, TVA de plată, data expirării termenului, scutirea Art. 295(1) sau răspunderea reprezentantului fiscal Art. 308(2).",
       "excludes": "Păstrează neschimbat Art. 308(1) sustinut și menține neimplementata delegarea Art. 295(2); nu verifică autorizațiile de antrepozit accize/non-accize, aprobarile ANAF sau actele judiciare."
     },
@@ -17251,17 +17166,17 @@
   "evalArt46_1BankTurnoverDeclarationAndH1Rectification": {
     "en": {
       "name": "Credit institution turnover tax — quarterly filing and H1 2025 rectification",
-      "purpose": "Determines the quarterly declaration and payment deadline for 2025–2026 calendar fiscal years (25th of the following month for Q1–Q3; 25 March of the following year for Q4, CPF Arts. 75 & 155(2) adjusted; modified-year bank schedules rejected per Law 82/1991 Art. 27(3)-(4)), flags negative eleven-component turnover for statutory verification, and evaluates Art. 46^1(4^2) H1 2025 2% rectifications using both original H1 turnover and signed H2 delta (deferring negative/zero-crossing bases for statutory verification).",
-      "evidence": "Fiscal year (2025–2026), quarter, signed eleven-component turnover (Art. 46^1(2)), or H2 2025 4% rate applicability, operation booking date, original H1 2025 turnover, and signed H1 2025 turnover adjustment (Art. 46^1(4^2)).",
+      "purpose": "Determines the quarterly declaration and payment deadline for calendar fiscal years from 2025 (25th of the following month for Q1–Q3; 25 March of the following year for Q4, CPF Arts. 75 & 155(2) adjusted; modified-year bank schedules rejected per Law 82/1991 Art. 27(3)-(4)), flags negative eleven-component turnover for statutory verification, and evaluates Art. 46^1(4^2) H1 2025 2% rectifications using both original H1 turnover and signed H2 delta (deferring negative/zero-crossing bases for statutory verification). Art. 46^1(1) sets rates up to 31 December 2026: a quarter from 2027 needs the rate to be given.",
+      "evidence": "Fiscal year, quarter, signed eleven-component turnover (Art. 46^1(2)), or H2 2025 4% rate applicability, operation booking date, original H1 2025 turnover, and signed H1 2025 turnover adjustment (Art. 46^1(4^2)).",
       "result": "Outcome status, signed turnover or adjustment base, exact H1 2025 rectified tax delta at 2%, and CPF Arts. 75 & 155(2) adjusted deadline.",
-      "excludes": "Does not compute the 11 accounting ledger lines from IFRS trial balances, cover years outside 2025–2026 enacted under Art. 46^1(1), or issue the ANAF President declaration form under Art. 46^1(5); outside 2025–2032 legal holidays are not adjusted."
+      "excludes": "Does not compute the 11 accounting ledger lines from IFRS trial balances, answer a quarter from 2027, for which the stored text sets no rate and names no act that sets one, or issue the ANAF President declaration form under Art. 46^1(5); outside 2025–2032 legal holidays are not adjusted."
     },
     "ro": {
       "name": "Impozit suplimentar bancar — declarare trimestrială și rectificare S1 2025",
-      "purpose": "Determină termenul trimestrial de declarare și plată pentru anii fiscali calendaristici 2025–2026 (25 a lunii următoare pentru T1–T3; 25 martie anul următor pentru T4, ajustat CPF Art. 75 și 155(2); anii fiscali modificati ai instituțiilor de credit sunt respinsi conform Legii 82/1991 Art. 27(3)-(4)), semnaleaza cifra de afaceri negativă și evaluează rectificarea S1 2025 la 2% (Art. 46^1(4^2)) pe baza cifrei inițiale S1 și a ajustării cu semn (amanand bazele negative sau care trec prin zero).",
-      "evidence": "Anul fiscal (2025–2026), trimestrul, cifra de afaceri netă cu semn din cele 11 componente (Art. 46^1(2)) sau aplicarea cotei de 4% în S2 2025, data operațiunii, baza inițială S1 2025 și ajustarea cu semn aferentă S1 2025 (Art. 46^1(4^2)).",
+      "purpose": "Determină termenul trimestrial de declarare și plată pentru anii fiscali calendaristici începând cu 2025 (25 a lunii următoare pentru T1–T3; 25 martie anul următor pentru T4, ajustat CPF Art. 75 și 155(2); anii fiscali modificati ai instituțiilor de credit sunt respinsi conform Legii 82/1991 Art. 27(3)-(4)), semnaleaza cifra de afaceri negativă și evaluează rectificarea S1 2025 la 2% (Art. 46^1(4^2)) pe baza cifrei inițiale S1 și a ajustării cu semn (amanand bazele negative sau care trec prin zero). Art. 46^1(1) stabilește cote până la 31 decembrie 2026: pentru un trimestru din 2027 cota trebuie indicată.",
+      "evidence": "Anul fiscal, trimestrul, cifra de afaceri netă cu semn din cele 11 componente (Art. 46^1(2)) sau aplicarea cotei de 4% în S2 2025, data operațiunii, baza inițială S1 2025 și ajustarea cu semn aferentă S1 2025 (Art. 46^1(4^2)).",
       "result": "Starea determinării, cifra de afaceri sau baza de ajustare cu semn, diferenta exactă de impozit S1 2025 la 2% și termenul ajustat CPF Art. 75 și 155(2).",
-      "excludes": "Nu extrage cele 11 componente din balanta IFRS, nu acoperă ani în afara 2025–2026 stabiliți la Art. 46^1(1) și nu substituie ordinul președintelui ANAF privind formularul declarației (Art. 46^1(5)); în afara intervalului 2025–2032 sarbatorile legale nu sunt ajustate."
+      "excludes": "Nu extrage cele 11 componente din balanta IFRS, nu răspunde pentru un trimestru din 2027, pentru care textul stocat nu stabilește o cotă și nu numește un act care să o stabilească, și nu substituie ordinul președintelui ANAF privind formularul declarației (Art. 46^1(5)); în afara intervalului 2025–2032 sarbatorile legale nu sunt ajustate."
     },
     "related": "evalBankTurnoverTax",
     "articles": [
@@ -17275,18 +17190,18 @@
   },
   "evalArt47And50MicroFiscalYearAndEligibilityRules": {
     "en": {
-      "name": "Microenterprise fiscal year, single-entity designation, and 2024–2026 transitional checks",
-      "purpose": "Determines validated full or shortened microenterprise fiscal year dates per HG Titlul III pct. 3 (registration at Trade Register/court/authority; new-entity registration, last general-meeting resolution/agreed date, or liquidation statements at the registry; Art. 50(1)-(2)), checks shareholder over-25% single-microenterprise designation by 31 March subject to Art. 47(1) (Art. 47(1)(h), (4)), verifies the Art. 54^1 2024 financial-statements rule with Sunday 31 March 2024 rolled to Monday 1 April 2024 under CPF Art. 75 / CPC Art. 181(2), tests aggregated own plus linked prior-year EUR cap bases by year (FY 2025: 250,000 EUR using Art. 53 taxable revenue elements incl. taxable fixed-asset/land sales under OUG 31/2024 & OUG 115/2023, consultancy waived; FY 2026+: 100,000 EUR using pure accounting turnover under applicable accounting regulations and Art. 47(1^1)(d) linked individual-enterprise income under OUG 8/2026, without adding repeated asset/land transfers outside accounting turnover) (Arts. 47(1^1), 54(1), 54(3)), and checks CAEN 5611/5612/5622 eligibility from 2025 (Art. 54(4)).",
-      "evidence": "Calendar year and optional in-year incorporation or cessation dates, shareholder designation facts, Law 82/1991 filing obligation and 2024 filing date, own and linked prior year-end EUR cap bases (Art. 53 taxable revenues for FY 2025 vs pure accounting turnover / Art. 47(1^1)(d) income for FY 2026+ under OUG 8/2026), or CAEN Rev. 3 code.",
-      "result": "Eligibility or fiscal year status, start and end dates under Art. 50, or transitional statutory deadline under Art. 54^1.",
-      "excludes": "Does not reconstruct linked-enterprise ownership graphs from Trade Register records, verify unrelated Art. 47(1) entry conditions, or substitute the ANAF verification order under Art. 54(2)."
+      "name": "Microenterprise fiscal year, single-entity designation, and 2025–2026 transitional checks",
+      "purpose": "Determines validated full or shortened microenterprise fiscal year dates per HG Titlul III pct. 3 (registration at Trade Register/court/authority; new-entity registration, last general-meeting resolution/agreed date, or liquidation statements at the registry; Art. 50(1)-(2)), checks shareholder over-25% single-microenterprise designation by 31 March subject to Art. 47(1) (Art. 47(1)(h), (4)), tests aggregated own plus linked prior-year EUR cap bases by year (FY 2025: 250,000 EUR using Art. 53 taxable revenue elements incl. taxable fixed-asset/land sales under OUG 31/2024 & OUG 115/2023, consultancy waived; FY 2026+: 100,000 EUR using pure accounting turnover under applicable accounting regulations and Art. 47(1^1)(d) linked individual-enterprise income under OUG 8/2026, without adding repeated asset/land transfers outside accounting turnover) (Arts. 47(1^1), 54(1), 54(3)), and checks CAEN 5611/5612/5622 eligibility from 2025 (Art. 54(4)). The financial-statements rule of Art. 54^1 decides fiscal year 2024 only, a year before the covered period.",
+      "evidence": "Calendar year and optional in-year incorporation or cessation dates, shareholder designation facts, own and linked prior year-end EUR cap bases (Art. 53 taxable revenues for FY 2025 vs pure accounting turnover / Art. 47(1^1)(d) income for FY 2026+ under OUG 8/2026), or CAEN Rev. 3 code.",
+      "result": "Eligibility or fiscal year status, and start and end dates under Art. 50.",
+      "excludes": "Does not reconstruct linked-enterprise ownership graphs from Trade Register records, verify unrelated Art. 47(1) entry conditions, or substitute the ANAF verification order under Art. 54(2). A year before 2025 is before the covered period."
     },
     "ro": {
-      "name": "Anul fiscal micro, desemnarea entității unice și regulile tranzitorii 2024–2026",
-      "purpose": "Determină limitele validate ale anului fiscal integral sau redus conform HG Titlul III pct. 3 (înregistrare la Registrul Comerțului/instanță/autoritate; înregistrarea noii societăți, hotărârea ultimei adunări generale/data convenita sau situațiile de lichidare la registru; Art. 50(1)-(2)), verifică desemnarea unicei microîntreprinderi până la 31 martie (Art. 47(1)(h), (4)), termenul Art. 54^1 prelungit de la duminica 31 martie 2024 la luni 1 aprilie 2024 conform CPF Art. 75 / CPC Art. 181(2), plafonul după an (2025: 250.000 EUR pe baza de venituri impozabile Art. 53 incl. vânzări impozabile de active/terenuri conform OUG 31/2024 și OUG 115/2023, fără condiția consultantei; 2026+: 100.000 EUR pe cifra de afaceri contabilă și veniturile Art. 47(1^1)(d) conform OUG 8/2026, fără adăugarea transferurilor de active/terenuri în afara cifrei de afaceri) (Art. 47(1^1), 54(1), 54(3)) și extinderea CAEN 5611/5612/5622 din 2025 (Art. 54(4)).",
-      "evidence": "Anul calendaristic și datele de înființare sau încetare din acel an, desemnarea asociatului cu peste 25%, obligația legală și data depunerii situațiilor financiare 2024, bazele proprii și ale întreprinderilor legate la finalul anului precedent în EUR (venituri Art. 53 pentru 2025 vs cifra de afaceri contabilă / venituri Art. 47(1^1)(d) OUG 8/2026 pentru 2026+) sau codul CAEN Rev. 3.",
-      "result": "Statutul de eligibilitate sau al anului fiscal, datele de început și sfarsit conform Art. 50 sau termenul legal tranzitoriu Art. 54^1.",
-      "excludes": "Nu reconstituie graful întreprinderilor legate din Registrul Comerțului, nu verifică celelalte condiții Art. 47(1) și nu substituie ordinul ANAF de verificare conform Art. 54(2)."
+      "name": "Anul fiscal micro, desemnarea entității unice și regulile tranzitorii 2025–2026",
+      "purpose": "Determină limitele validate ale anului fiscal integral sau redus conform HG Titlul III pct. 3 (înregistrare la Registrul Comerțului/instanță/autoritate; înregistrarea noii societăți, hotărârea ultimei adunări generale/data convenita sau situațiile de lichidare la registru; Art. 50(1)-(2)), verifică desemnarea unicei microîntreprinderi până la 31 martie (Art. 47(1)(h), (4)), plafonul după an (2025: 250.000 EUR pe baza de venituri impozabile Art. 53 incl. vânzări impozabile de active/terenuri conform OUG 31/2024 și OUG 115/2023, fără condiția consultantei; 2026+: 100.000 EUR pe cifra de afaceri contabilă și veniturile Art. 47(1^1)(d) conform OUG 8/2026, fără adăugarea transferurilor de active/terenuri în afara cifrei de afaceri) (Art. 47(1^1), 54(1), 54(3)) și extinderea CAEN 5611/5612/5622 din 2025 (Art. 54(4)). Regula Art. 54^1 privind situațiile financiare privește numai anul fiscal 2024, un an dinaintea perioadei acoperite.",
+      "evidence": "Anul calendaristic și datele de înființare sau încetare din acel an, desemnarea asociatului cu peste 25%, bazele proprii și ale întreprinderilor legate la finalul anului precedent în EUR (venituri Art. 53 pentru 2025 vs cifra de afaceri contabilă / venituri Art. 47(1^1)(d) OUG 8/2026 pentru 2026+) sau codul CAEN Rev. 3.",
+      "result": "Statutul de eligibilitate sau al anului fiscal, și datele de început și sfarsit conform Art. 50.",
+      "excludes": "Nu reconstituie graful întreprinderilor legate din Registrul Comerțului, nu verifică celelalte condiții Art. 47(1) și nu substituie ordinul ANAF de verificare conform Art. 54(2). Un an anterior lui 2025 este înaintea perioadei acoperite."
     },
     "related": "microEligible2025",
     "articles": [
@@ -17334,14 +17249,14 @@
   "evalArt49And53MicroTaxBaseAndTransitionFx": {
     "en": {
       "name": "Microenterprise taxable base, Art. 51(1) rate, and Q4 / CIT-transition foreign exchange rules",
-      "purpose": "Applies Art. 53(1)(a)-(p) and (2) for FY 2024–2099 separating account 709 post-invoice discounts granted (Art. 53(1)(j)) from ordinary current-period Class 7 exclusions so signed intermediate bases reconcile with account 609 and recaptured reserves before zero-clamping, with validated Art. 51(1) rates (flat 1% from FY 2026; 1% or 3% in FY 2024–2025 subject to verified 60,000 EUR and CAEN activity preconditions), and determines Art. 53(2)(b) treatment of cumulative favorable foreign exchange differences for staying-micro quarters and Q1 vs Q2–Q4 Art. 52 exits (pre-2024 historical years blocked as out of scope).",
+      "purpose": "Applies Art. 53(1)(a)-(p) and (2) from FY 2025 with no end year separating account 709 post-invoice discounts granted (Art. 53(1)(j)) from ordinary current-period Class 7 exclusions so signed intermediate bases reconcile with account 609 and recaptured reserves before zero-clamping, with validated Art. 51(1) rates (flat 1% from FY 2026; 1% or 3% in FY 2025 subject to verified 60,000 EUR and CAEN activity preconditions), and determines Art. 53(2)(b) treatment of cumulative favorable foreign exchange differences for staying-micro quarters and Q1 vs Q2–Q4 Art. 52 exits (a fiscal year before 2025 is before coverage).",
       "evidence": "Fiscal year, foreign exchange quarter or exit context, accounting revenues, ordinary Art. 53(1) exclusions, account 709 discounts granted, account 609 discounts received, Art. 53(2)(c)-(d) recaptured reserves, cumulative foreign exchange gains and losses, and applicable statutory rate.",
       "result": "Art. 53(2)(b) foreign exchange treatment status, favorable net foreign exchange difference, microenterprise taxable base, and exact tax due.",
       "excludes": "Does not classify individual trial-balance accounts into Art. 53(1)(a)-(p) sub-paragraphs or audit multi-currency ledger revaluations."
     },
     "ro": {
       "name": "Baza impozabilă micro, cota Art. 51(1) și diferențele de curs în T4 sau la ieșire",
-      "purpose": "Aplică Art. 53(1)(a)-(p) și (2) pentru anii fiscali 2024–2099 separand contul 709 reduceri comerciale acordate (Art. 53(1)(j)) de excluderile curente din clasa 7 astfel încât baza intermediară cu semn se cumulează cu contul 609 și rezervele înainte de plafonarea la zero, cu validarea cotelor Art. 51(1) (cota unică 1% din 2026; 1% sau 3% în 2024–2025 sub rezerva preconditiilor de 60.000 EUR și CAEN), și stabilește tratamentul Art. 53(2)(b) al diferențelor favorabile de curs atât la menținerea regimului micro cât și la ieșirea în T1 sau T2–T4 (anii anteriori 2024 fiind blocati în afara domeniului).",
+      "purpose": "Aplică Art. 53(1)(a)-(p) și (2) începând cu anul fiscal 2025, fără an final, separand contul 709 reduceri comerciale acordate (Art. 53(1)(j)) de excluderile curente din clasa 7 astfel încât baza intermediară cu semn se cumulează cu contul 609 și rezervele înainte de plafonarea la zero, cu validarea cotelor Art. 51(1) (cota unică 1% din 2026; 1% sau 3% în 2025 sub rezerva preconditiilor de 60.000 EUR și CAEN), și stabilește tratamentul Art. 53(2)(b) al diferențelor favorabile de curs atât la menținerea regimului micro cât și la ieșirea în T1 sau T2–T4 (un an fiscal anterior anului 2025 fiind înainte de acoperire).",
       "evidence": "Anul fiscal, contextul trimestrial sau de ieșire pentru diferențele de curs, veniturile contabile, excluderile curente Art. 53(1), contul 709 reduceri acordate, contul 609 reduceri primite, rezervele reluate Art. 53(2)(c)-(d), veniturile/cheltuielile cumulate de curs și cota aplicabilă.",
       "result": "Tratamentul diferențelor de curs conform Art. 53(2)(b), diferenta favorabilă netă, baza impozabilă și impozitul micro exact de plată.",
       "excludes": "Nu încadrează conturile individuale din balanta pe literele Art. 53(1)(a)-(p) și nu auditeaza reevaluările valutare contabile."
@@ -17357,15 +17272,15 @@
   "evalArt56MicroFilingPaymentRedirectionAndTransitional": {
     "en": {
       "name": "Microenterprise filing deadlines, OUG 153 Q4, liquidation, D107, redirection excess, and 2023 cutoff",
-      "purpose": "Determines quarterly D100 declaration and state-budget payment deadlines (25th of the month following each quarter, or 25 June next year for Q4 of FY 2021–2025 under OUG 153/2020 Art. I(13), CPF Art. 75 adjusted), same-calendar-year liquidation deadlines to the competent tax authority (Art. 56(3)), dissolution without liquidation deadlines (Art. 56(4)), vintage-accurate microenterprise D107 informative return obligations for FY 2018–2023 covering Law 32/1994 sponsorships/carryforward (from 1 April 2018 to 2023, until 31 March 2019 only for accredited social-service providers), dual vocational-education pupil scholarships under Law 1/2011 added mid-year from 23 November 2020 by Law 262/2020 (FY 2020 deferred when alone, FY 2021–2023 covered; excludes Law 376/2004 private scholarships), Art. 56(2^2) goods/financial funds/services for UNICEF and other qualifying international organizations (11 March 2022–2023), and the former Art. 56(1^4)(b) exemption, in force from 2019, for Q1 switches to Title II profit tax under Art. 52 or the 2019–2022 Art. 48(3^1) option (separate Title II Art. 42(3) duty excluded) before OUG 115/2023 repeal (Art. 56(1^3)), downward-rectification excess redirection liability (Art. 56(2^3)), and the 2023 transitional redirection and carryforward cutoff (Art. 56(2^4)-(2^5)).",
-      "evidence": "Filing track, fiscal year and quarter, OUG 153 applicability for Q4 2021–2025, liquidation start/close/financial statements dates or taxable period end date, sponsorships/carryforward, Law 1/2011 dual vocational-education pupil scholarships, UNICEF/international-organization goods/funds/services, and Q1 profit-tax switch flags by vintage, or downward rectification and redirection amounts.",
+      "purpose": "Determines quarterly D100 declaration and state-budget payment deadlines (25th of the month following each quarter, or 25 June next year for Q4 of FY 2025 under OUG 153/2020 Art. I(13), CPF Art. 75 adjusted), same-calendar-year liquidation deadlines to the competent tax authority (Art. 56(3)), dissolution without liquidation deadlines (Art. 56(4)), that the D107 informative return of Art. 56(1^3) does not apply from fiscal year 2025, its predicate paragraphs being repealed from 1 January 2024 by OUG 115/2023, downward-rectification excess redirection liability (Art. 56(2^3)), and the cutoff of Art. 56(2^5), which refuses a carryforward after fiscal year 2023. A fiscal year before 2025 is before the covered period.",
+      "evidence": "Filing track, fiscal year and quarter, OUG 153 applicability for Q4 2025, liquidation start/close/financial statements dates or taxable period end date, a 2023 redirection or a carryforward claim, or downward rectification and redirection amounts.",
       "result": "Compliance outcome status, statutory deadline (CPF Art. 75 adjusted), and any excess redirected amount payable to the state budget.",
       "excludes": "Does not generate D100, D107, or D177 XML filings or verify individual NGO registration in the ANAF Registry of Religious and Nonprofit Entities; outside 2025–2032 legal holidays are not adjusted."
     },
     "ro": {
       "name": "Termene de declarare micro, OUG 153 T4, lichidare, D107, diferenta de redirecționare și limita 2023",
-      "purpose": "Determină termenele de declarare D100 și plată la bugetul de stat (25 a lunii următoare fiecărui trimestru sau 25 iunie anul următor pentru T4 2021–2025 conform OUG 153/2020 Art. I(13), ajustate CPF Art. 75), termenele pentru lichidare în același an calendaristic la organul fiscal competent (Art. 56(3)), dizolvare fără lichidare (Art. 56(4)), obligația D107 microîntreprinderi pe ani fiscali 2018–2023 acoperind sponsorizarile/reportarile Legea 32/1994 (de la 1 aprilie 2018 până în 2023, iar până la 31 martie 2019 doar pentru furnizori de servicii sociale acreditați), bursele pentru elevii din invatamantul profesional și tehnic dual Legea 1/2011 introduse de la 23 noiembrie 2020 prin Legea 262/2020 (2020 amânat când apare singular, 2021–2023 acoperite; exclude bursele private Legea 376/2004), bunurile/fondurile/serviciile Art. 56(2^2) către UNICEF și alte organizații internaționale (11 martie 2022–2023) și scutirea fostului Art. 56(1^4)(b), în vigoare din 2019, la trecerea la impozit pe profit în T1 conform Art. 52 sau prin opțiunea Art. 48(3^1) din 2019–2022 (obligația separată din Titlul II fiind exclusă) înainte de abrogarea OUG 115/2023 (Art. 56(1^3)), diferenta de redirecționare după rectificarea în minus (Art. 56(2^3)) și regulile tranzitorii 2023 / încetarea reportarii după 2023 (Art. 56(2^4)-(2^5)).",
-      "evidence": "Scenariul Art. 56, anul fiscal și trimestrul, aplicarea OUG 153 pentru T4 2021–2025, datele de începere/închidere/depunere situații de lichidare la organul fiscal competent sau data încheierii perioadei impozabile, indicatorii privind sponsorizarile/reportarile, bursele pentru învățământ profesional și tehnic dual (Legea 1/2011), bunurile/fondurile/serviciile către UNICEF/organizații internaționale și trecerea la impozit pe profit în T1 ori sumele redirecționate și plafonul revizuit.",
+      "purpose": "Determină termenele de declarare D100 și plată la bugetul de stat (25 a lunii următoare fiecărui trimestru sau 25 iunie anul următor pentru T4 2025 conform OUG 153/2020 Art. I(13), ajustate CPF Art. 75), termenele pentru lichidare în același an calendaristic la organul fiscal competent (Art. 56(3)), dizolvare fără lichidare (Art. 56(4)), faptul că declarația informativă D107 de la Art. 56(1^3) nu se mai aplică din anul fiscal 2025, alineatele pe care se sprijinea fiind abrogate de la 1 ianuarie 2024 prin OUG 115/2023, diferenta de redirecționare după rectificarea în minus (Art. 56(2^3)) și limita de la Art. 56(2^5), care refuză o reportare după anul fiscal 2023. Un an fiscal anterior lui 2025 este înaintea perioadei acoperite.",
+      "evidence": "Scenariul Art. 56, anul fiscal și trimestrul, aplicarea OUG 153 pentru T4 2025, datele de începere/închidere/depunere situații de lichidare la organul fiscal competent sau data încheierii perioadei impozabile, o redirecționare din 2023 sau o reportare solicitată ori sumele redirecționate și plafonul revizuit.",
       "result": "Starea conformarii, termenul legal de declarare și plată (ajustat CPF Art. 75) și eventuala diferenta redirecționată în plus de plată la bugetul de stat.",
       "excludes": "Nu generează fisiere XML D100, D107 sau D177 și nu verifică înscrierea beneficiarilor în Registrul entităților/unităților de cult ANAF; în afara intervalului 2025–2032 sarbatorile legale nu sunt ajustate."
     },
@@ -17386,14 +17301,14 @@
   "evalArt57MicroDepreciationAndDividendWhtApplicability": {
     "en": {
       "name": "Microenterprise fiscal depreciation register and domestic corporate dividend tax",
-      "purpose": "Checks the Art. 57(1) requirement for microenterprises holding depreciable fixed assets or depreciable intangibles (Art. 28, incl. Art. 28(9)) to maintain fiscal depreciation records, and applies Art. 57(2) and Art. 43 corporate dividend withholding tax rates by distribution year (8% on 2023–2024 distributions, 10% on 2025 distributions even if paid in 2026 per Law 141/2025 Art. VII, 16% on 2026+ distributions), distinguishing Art. 43(5) private/voluntary pension funds from corporate payees meeting all cumulative Art. 43(4)(a)-(b) holding, legal-form, and tax preconditions.",
+      "purpose": "Checks the Art. 57(1) requirement for microenterprises holding depreciable fixed assets or depreciable intangibles (Art. 28, incl. Art. 28(9)) to maintain fiscal depreciation records, and applies Art. 57(2) and Art. 43 corporate dividend withholding tax rates by distribution year (a distribution year before 2025 is before coverage, 10% on 2025 distributions even if paid in 2026 per Law 141/2025 Art. VII, 16% on 2026+ distributions), distinguishing Art. 43(5) private/voluntary pension funds from corporate payees meeting all cumulative Art. 43(4)(a)-(b) holding, legal-form, and tax preconditions.",
       "evidence": "Depreciable tangible/intangible asset holding and Art. 28 register maintenance flags, or dividend distribution year, Romanian payee status, Art. 43(5) pension fund status, verified cumulative Art. 43(4)(a)-(b) conditions, and gross dividend amount.",
       "result": "Compliance outcome under Art. 57(1) or Art. 57(2) and Art. 43, applicable dividend withholding tax rate, and exact withholding tax due.",
       "excludes": "Does not compute individual asset depreciation schedules under Art. 28, Art. 43(3) unpaid year-end payment dates, or cross-border dividend withholding tax under Title VI."
     },
     "ro": {
       "name": "Evidenta amortizării fiscale și impozitul pe dividende corporative interne (Art. 57)",
-      "purpose": "Verifică obligația Art. 57(1) a microîntreprinderilor care dețin mijloace fixe sau imobilizări necorporale amortizabile (Art. 28, inclusiv Art. 28(9)) de a tine evidenta amortizării fiscale și aplică Art. 57(2) și cotele Art. 43 după anul distribuirii (8% pentru 2023–2024, 10% pentru distribuirile din 2025 chiar plătite în 2026 conform Legii 141/2025 Art. VII, 16% din 2026+), separand fondurile de pensii Art. 43(5) de beneficiarii care îndeplinesc cumulativ toate condițiile Art. 43(4)(a)-(b).",
+      "purpose": "Verifică obligația Art. 57(1) a microîntreprinderilor care dețin mijloace fixe sau imobilizări necorporale amortizabile (Art. 28, inclusiv Art. 28(9)) de a tine evidenta amortizării fiscale și aplică Art. 57(2) și cotele Art. 43 după anul distribuirii (un an al distribuirii anterior anului 2025 este înainte de acoperire, 10% pentru distribuirile din 2025 chiar plătite în 2026 conform Legii 141/2025 Art. VII, 16% din 2026+), separand fondurile de pensii Art. 43(5) de beneficiarii care îndeplinesc cumulativ toate condițiile Art. 43(4)(a)-(b).",
       "evidence": "Deținerea activelor corporale/necorporale amortizabile și ținerea evidenței Art. 28 sau anul distribuirii dividendelor, calitatea beneficiarului, statutul de fond de pensii Art. 43(5), îndeplinirea cumulativa a condițiilor Art. 43(4)(a)-(b) și dividendul brut.",
       "result": "Rezultatul conformarii conform Art. 57(1) sau Art. 57(2) și Art. 43, cota aplicabilă și impozitul exact de reținut.",
       "excludes": "Nu calculează fise individuale de amortizare conform Art. 28, termenele Art. 43(3) pentru dividende neplătite și nici impozitul pe dividende transfrontaliere din Titlul VI."
@@ -17460,18 +17375,18 @@
       "7"
     ],
     "en": {
-      "evidence": "Investment income category, security issuer residence or derivative intermediary and account status, claimed Art. 93(1) or Art. 93(2) event, and first-trade or initial entitled holder/heir evidence where required",
+      "evidence": "Date of the income or operation, investment income category, security issuer residence or derivative intermediary and account status, claimed Art. 93(1) or Art. 93(2) event, and first-trade or initial entitled holder/heir evidence where required, and the status of the CEI account administrator for a CEI account",
       "excludes": "Numerical tax calculation on taxable dividends, interest, broker withholding, or annual capital gains, and treaty relief",
       "name": "Arts. 91-93 investment income scope, Romanian source & non-taxable events",
-      "purpose": "Classify all five Art. 91 investment income categories, determine Romanian-source status under Art. 92 for securities (issuer tax residence) and financial derivatives (qualifying Romanian resident or PE intermediary where the account is opened), and evaluate every Art. 93(1)(a)-(d) and Art. 93(2)(a)-(m) exemption with statutory entitlement checks",
+      "purpose": "Classify the Art. 91 investment income categories, including from 1 January 2027 the sums withdrawn from CEI savings and investment accounts (Law 202/2026), determine Romanian-source status under Art. 92 for securities (issuer tax residence), financial derivatives (qualifying Romanian resident or PE intermediary where the account is opened) and CEI accounts (the account administrator), and evaluate every Art. 93(1)(a)-(e) and Art. 93(2)(a)-(n) exemption with statutory entitlement checks",
       "result": "Classification status, Art. 91 investment-income flag, Art. 92 Romanian-source determination, Art. 93 non-taxable status, and applicable statutory exemption code"
     },
     "related": "evalArt96_98AnnualDirectPortfolio",
     "ro": {
-      "evidence": "Categoria venitului din investiții, rezidenta emitentului sau statutul intermediarului și contului pentru derivate, scutirea invocată art. 93 alin. (1) sau (2) și dovezile privind prima tranzacționare sau calitatea de titular inițial/moștenitor",
+      "evidence": "Data venitului sau a operațiunii, categoria venitului din investiții, rezidenta emitentului sau statutul intermediarului și contului pentru derivate, scutirea invocată art. 93 alin. (1) sau (2) și dovezile privind prima tranzacționare sau calitatea de titular inițial/moștenitor, iar pentru un cont CEI statutul administratorului de conturi",
       "excludes": "Calculul numeric al impozitului pentru dividende, dobânzi, reținerea prin broker sau câștigul net anual și creditul fiscal extern",
       "name": "Art. 91-93 încadrare venituri din investiții, sursă România și operațiuni neimpozabile",
-      "purpose": "Clasifica toate cele cinci categorii de venituri din investiții prevăzute la art. 91, stabilește sursă din România potrivit art. 92 pentru titluri de valoare (rezidenta emitentului) și derivate (intermediar rezident sau cu sediu permanent unde este deschis contul) și evaluează fiecare scutire din art. 93 alin. (1) lit. a)-d) și alin. (2) lit. a)-m) cu verificarea condițiilor de indreptatire",
+      "purpose": "Clasifica categoriile de venituri din investiții prevăzute la art. 91, inclusiv, de la 1 ianuarie 2027, sumele retrase din conturile de economii și de investiții CEI (Legea 202/2026), stabilește sursă din România potrivit art. 92 pentru titluri de valoare (rezidenta emitentului), derivate (intermediar rezident sau cu sediu permanent unde este deschis contul) și conturi CEI (administratorul contului) și evaluează fiecare scutire din art. 93 alin. (1) lit. a)-e) și alin. (2) lit. a)-n) cu verificarea condițiilor de indreptatire",
       "result": "Starea încadrării, indicatorul de venit din investiții art. 91, sursă din România art. 92, caracterul neimpozabil art. 93 și codul scutirii aplicabile"
     }
   },
@@ -19799,14 +19714,14 @@
       "purpose": "Find the Fiscal Code table amount for rigid heavy freight vehicles with 2, 3 or 4 axles (Art. 470(5)) and for vehicle combinations (Art. 470(6)) by authorized mass and driving-axle suspension, and compute the annual tax of a year from 2018 to 2026 from the row amount that the council approved after the euro indexation, with any Art. 489 percentage, in whole lei",
       "evidence": "Axle configuration, maximum authorized mass in tonnes, suspension type or no document for it, document for the mass (Art. 470(9)), and for a yearly amount the tax year, the council-approved row amount and any additional percentage",
       "result": "Calculation status, table amount before indexation, annual tax for the tax year and document check",
-      "excludes": "The euro indexation calculation itself (Art. 491(2)-(3)), tax years outside 2018-2026 and RAR certification of the suspension"
+      "excludes": "The euro indexation calculation itself (Art. 491(2)-(3)), tax years before 2025 (before coverage) and RAR certification of the suspension"
     },
     "ro": {
       "name": "Art. 470 alin. (5), (6), (9) tabele impozit vehicule grele de marfă și combinatii (>= 12 tone)",
       "purpose": "Găsește suma din tabelul Codului fiscal pentru autovehiculele de marfă cu 2, 3 sau 4 axe (art. 470 alin. (5)) și pentru combinatiile de vehicule (art. 470 alin. (6)) după masa autorizată și suspensia axelor motoare și calculează impozitul anual pentru un an între 2018 și 2026 din suma randului aprobată de consiliu după indexarea la euro, cu cota aditionala art. 489, în lei întregi",
       "evidence": "Configuratia axelor, masa totală maximă autorizată în tone, tipul suspensiei sau lipsa documentului pentru această, documentul pentru masa (art. 470 alin. (9)), iar pentru suma anuală anul fiscal, suma randului aprobată de consiliu și eventuala cota aditionala",
       "result": "Statusul calculului, suma din tabel înainte de indexare, impozitul anual pentru anul fiscal și verificarea documentului",
-      "excludes": "Calculul indexarii la euro (art. 491 alin. (2)-(3)), anii fiscali în afara intervalului 2018-2026 și certificarea RAR a suspensiei"
+      "excludes": "Calculul indexarii la euro (art. 491 alin. (2)-(3)), anii fiscali anteriori anului 2025 (înainte de acoperire) și certificarea RAR a suspensiei"
     },
     "related": "evalArt470WatercraftAndDocBasisTax",
     "articles": [
@@ -19819,14 +19734,14 @@
       "purpose": "Find the Fiscal Code table amount for the 8 watercraft rows of Art. 470(8) and compute the annual tax of a year from 2016 to 2026 with the cumulative indexation of Art. 491(1) and any Art. 489 percentage, in whole lei. The council amount for a sport or leisure vessel is tested against the indexed ceiling",
       "evidence": "Watercraft category, power, deadweight or loading capacity with its document for rows 6-8, and for a yearly amount the tax year, the cumulative indexation factor, the council decision on indexation, the council amount for a sport vessel and any additional percentage",
       "result": "Calculation status, table amount before indexation, annual tax for the tax year and document check",
-      "excludes": "The inflation figures behind the factor, tax years outside 2016-2026 and technical surveys of the naval authority"
+      "excludes": "The inflation figures behind the factor, tax years before 2025 (before coverage) and technical surveys of the naval authority"
     },
     "ro": {
       "name": "Art. 470 alin. (8), (9) impozitul pe mijloacele de transport pe apă și baza documentara",
       "purpose": "Găsește suma din tabelul Codului fiscal pentru cele 8 poziții de mijloace de transport pe apă din art. 470 alin. (8) și calculează impozitul anual pentru un an între 2016 și 2026 cu indexarea cumulată din art. 491 alin. (1) și eventuala cota aditionala art. 489, în lei întregi. Suma adoptată de consiliu pentru o nava de sport sau agrement se verifică față de plafonul indexat",
       "evidence": "Categoria, puterea, tonajul sau capacitatea de încărcare cu documentul lor pentru pozițiile 6-8, iar pentru suma anuală anul fiscal, factorul cumulat de indexare, hotărârea de indexare, suma adoptată pentru nava de sport și eventuala cota aditionala",
       "result": "Statusul calculului, suma din tabel înainte de indexare, impozitul anual pentru anul fiscal și verificarea documentului",
-      "excludes": "Datele de inflație din spatele factorului, anii fiscali în afara intervalului 2016-2026 și inspectiile tehnice ale autorității navale"
+      "excludes": "Datele de inflație din spatele factorului, anii fiscali anteriori anului 2025 (înainte de acoperire) și inspectiile tehnice ale autorității navale"
     },
     "related": "evalArt470HeavyFreightAndCombinationsTax",
     "articles": [
@@ -19839,14 +19754,14 @@
       "purpose": "Check payment before issue (Art. 473), compute the 1% building-permit fee and the deadlines of Art. 474(7), the drilling or excavation fee and its difference after the actual area (Art. 474(10)-(11)), test the annual HORECA fee for CAEN 561, 563 and 932 against the indexed ceiling with the competent council, mayor and local budget (Art. 475(3)-(5)), and compute the fee left after an Art. 476 exemption or council reduction. Fees are whole lei",
       "evidence": "Check kind and its facts: payment before issue, works value without VAT and with installations, completion, permit expiry, filing and communication dates; tax year, cumulative indexation factor, council indexation decision, areas and tariff; CAEN group, HORECA fee, deciding authority, mayor and conditions; or Art. 476 document, ground, qualification and, for council relief, decision, percentage, fee before relief, Art. 489^1 conditions and culture directorate opinion",
       "result": "Status, fee in whole lei, difference after the actual area, indexed legal ceiling, deadline and its obligation, HORECA local budget and confirmed authority",
-      "excludes": "The fees of Art. 474(1)-(5), (8)-(9), (12)-(16) and Art. 475(1)-(2), an Art. 489 percentage on the 1% fee, the recalculated fee after the final works value, years outside 2016-2026 for indexed amounts, and technical approvals"
+      "excludes": "The fees of Art. 474(1)-(5), (8)-(9), (12)-(16) and Art. 475(1)-(2), an Art. 489 percentage on the 1% fee, the recalculated fee after the final works value, years before 2025 (before coverage), and technical approvals"
     },
     "ro": {
       "name": "Art. 473-476 autorizații 1%, foraje/excavări, guvernanta HORECA și scutiri autorizații",
       "purpose": "Verifică plată înainte de eliberare (art. 473), calculează taxa de 1% pentru autorizația de construire și termenele din art. 474 alin. (7), taxa pentru foraje sau excavări și diferenta după suprafața efectivă (art. 474 alin. (10)-(11)), verifică taxa anuală HORECA pentru CAEN 561, 563 și 932 față de plafonul indexat cu consiliul, primarul și bugetul local competente (art. 475 alin. (3)-(5)) și calculează taxa rămasă după o scutire sau reducere locală art. 476. Taxele sunt în lei întregi",
       "evidence": "Tipul verificării și datele ei: plată înainte de eliberare, valoarea lucrărilor fără TVA și cu instalații, datele finalizării, expirării autorizației, depunerii și comunicării; anul fiscal, factorul cumulat de indexare, hotărârea de indexare, suprafețele și tariful; grupa CAEN, taxa HORECA, autoritatea, primarul și condițiile; ori documentul, temeiul și încadrarea art. 476, iar pentru facilitatea locală hotărârea, procentul, taxa înainte de reducere, condițiile art. 489^1 și avizul direcției de cultura",
       "result": "Statusul, taxa în lei întregi, diferenta după suprafața efectivă, plafonul legal indexat, termenul și obligația lui, bugetul local HORECA și autoritatea confirmată",
-      "excludes": "Taxele din art. 474 alin. (1)-(5), (8)-(9), (12)-(16) și art. 475 alin. (1)-(2), cota aditionala art. 489 la taxa de 1%, taxa recalculată după valoarea finală a lucrărilor, anii în afara intervalului 2016-2026 pentru sumele indexate și avizele tehnice"
+      "excludes": "Taxele din art. 474 alin. (1)-(5), (8)-(9), (12)-(16) și art. 475 alin. (1)-(2), cota aditionala art. 489 la taxa de 1%, taxa recalculată după valoarea finală a lucrărilor, anii anteriori anului 2025 (înainte de acoperire) și avizele tehnice"
     },
     "related": "evalArt453_454TitleIXDefinitionsAndScope",
     "articles": [
@@ -22562,17 +22477,17 @@
   "evalArt174IndependentCassAndReconciliation": {
     "en": {
       "name": "Art. 174 independent activities and sports annual CASS, waivers, and excess recapture",
-      "purpose": "Calculate 10% annual CASS for 2026 independent activities and sports contracts under Art. 170(1) and Art. 174(1)-(4), (6)-(12), including the 72-minimum-wage cap, loss or zero-income exemption, exclusive-sports D212 exemption, 6-wage floor top-up and Art. 174(7)-(8) waivers, the amount owed beyond a same-year Art. 180 contribution, sports over-72-wage recalculation with 10% income tax recapture, and CPF Art. 167/168 offset or refund",
-      "evidence": "Income year (2026), non-sports net income or fiscal loss, sports contract gross income and withholding status, same-year Art. 180 option, salary/Bucket B/pension and prior-year Art. 154(1)/Art. 180 waivers, prepayments, and fiscal debts for offset",
-      "result": "Status, capped base, regular CASS, 6-wage floor top-up, total annual CASS, D212 filing duty or Art. 174(4) exemption, CASS withheld above the amount due, excess over the 72-wage cap, 10% PIT recapture, Art. 167 offset, Art. 168 refund, and May 25 due date",
-      "excludes": "Pre-2026 60-minimum-wage cap text (not in 2026-12-10 corpus), sports monthly D112 withholding, Art. 182 instalments of the Art. 180 contribution, refunds of withholding at or below the 72-wage cap, and Bucket B Art. 174^1 CASS"
+      "purpose": "Calculate 10% annual CASS on independent activities and sports contracts from income year 2025 under Art. 170(1) and Art. 174(1)-(4), (6)-(12), including the cap of the year (60 minimum wages for 2025, 72 from 2026), loss or zero-income exemption, exclusive-sports D212 exemption, 6-wage floor top-up and Art. 174(7)-(8) waivers, the amount owed beyond a same-year Art. 180 contribution, sports over-cap recalculation with 10% income tax recapture, and CPF Art. 167/168 offset or refund",
+      "evidence": "Income year (2025 or later), non-sports net income or fiscal loss, sports contract gross income and withholding status, same-year Art. 180 option, salary/Bucket B/pension and prior-year Art. 154(1)/Art. 180 waivers, prepayments, and fiscal debts for offset",
+      "result": "Status, capped base, regular CASS, 6-wage floor top-up, total annual CASS, D212 filing duty or Art. 174(4) exemption, CASS withheld above the amount due, excess over the cap, 10% PIT recapture, Art. 167 offset, Art. 168 refund, and May 25 due date",
+      "excludes": "Income years before 2025, sports monthly D112 withholding, Art. 182 instalments of the Art. 180 contribution, refunds of withholding at or below the cap, and Bucket B Art. 174^1 CASS"
     },
     "ro": {
       "name": "Art. 174 CASS anual activități independente și sportive, excepții și regularizare plafon",
-      "purpose": "Calculează CASS anual de 10% pentru 2026 la activități independente și contracte sportive conform Art. 170 alin. (1) și Art. 174 alin. (1)-(4), (6)-(12), incluzând plafonul de 72 salarii minime, pierderea fiscală, scutirea D212 pentru venituri exclusiv sportive, diferenta până la 6 salarii și excepțiile Art. 174 alin. (7)-(8), diferenta peste contribuția Art. 180 din același an, recalcularea peste 72 salarii cu impozit 10% și compensarea sau restituirea conform CPF Art. 167/168",
-      "evidence": "An fiscal (2026), venit net sau pierdere non-sportivă, venit brut sportiv și retineri, opțiune Art. 180 în același an, salarii/venituri c)-h)/pensii și excepții Art. 154 alin. (1)/Art. 180 din anul precedent, plăți anticipate și obligații restante",
-      "result": "Status, baza plafonata, CASS regulat, diferenta 6 salarii, total CASS anual, obligație D212 sau scutire Art. 174 alin. (4), CASS reținut peste suma datorată, excedent peste 72 salarii, impozit 10%, compensare Art. 167, restituire Art. 168 și scadență 25 mai",
-      "excludes": "Plafonul anterior de 60 salarii minime pre-2026, reținerea lunară D112 pentru contracte sportive, transele Art. 182 pentru contribuția Art. 180, restituirea retinerilor până la plafonul de 72 salarii și CASS Art. 174^1"
+      "purpose": "Calculează CASS anual de 10% la activități independente și contracte sportive, începând cu veniturile anului 2025, conform Art. 170 alin. (1) și Art. 174 alin. (1)-(4), (6)-(12), incluzând plafonul anului (60 de salarii minime pentru 2025, 72 din 2026), pierderea fiscală, scutirea D212 pentru venituri exclusiv sportive, diferenta până la 6 salarii și excepțiile Art. 174 alin. (7)-(8), diferenta peste contribuția Art. 180 din același an, recalcularea peste plafon cu impozit 10% și compensarea sau restituirea conform CPF Art. 167/168",
+      "evidence": "An fiscal (2025 sau ulterior), venit net sau pierdere non-sportivă, venit brut sportiv și retineri, opțiune Art. 180 în același an, salarii/venituri c)-h)/pensii și excepții Art. 154 alin. (1)/Art. 180 din anul precedent, plăți anticipate și obligații restante",
+      "result": "Status, baza plafonata, CASS regulat, diferenta 6 salarii, total CASS anual, obligație D212 sau scutire Art. 174 alin. (4), CASS reținut peste suma datorată, excedent peste plafon, impozit 10%, compensare Art. 167, restituire Art. 168 și scadență 25 mai",
+      "excludes": "Anii de venit anteriori anului 2025, reținerea lunară D112 pentru contracte sportive, transele Art. 182 pentru contribuția Art. 180, restituirea retinerilor până la plafon și CASS Art. 174^1"
     },
     "related": "evalArt174SportsWithholdingD112AndFebStatement",
     "articles": [
@@ -22588,17 +22503,17 @@
   "evalArt174SportsWithholdingD112AndFebStatement": {
     "en": {
       "name": "Art. 174(5), (13) sports contract CASS withholding, D112 deadline, and February statement",
-      "purpose": "Compute sports payer 10% CASS withholding at payment up to the 2026 72-minimum-wage annual cap and 10% final income tax on gross minus CASS, bind the D112 and payment deadline to the 25th of the following month (including Dec 21 rule), and compute the Art. 174(13) end-of-February withholding statement deadline",
-      "evidence": "Income year (2026), withholding month, Art. 68^1(2) payer bookkeeping status, payee entity check, Art. 153(2) CASS applicability, sports CASS base this payer already withheld on this year, and current gross payment",
-      "result": "Status, CASS base and 10% withheld, remaining 72-wage cap, 10% PIT withheld, nominal and adjusted D112 deadlines, and end-of-February statement deadline",
-      "excludes": "Annual multi-source sports reconciliation above 72 wages or pre-2026 60-wage caps"
+      "purpose": "Compute sports payer 10% CASS withholding at payment up to the annual cap of the year (60 minimum wages for 2025, 72 from 2026) and 10% final income tax on gross minus CASS, bind the D112 and payment deadline to the 25th of the following month (including Dec 21 rule), and compute the Art. 174(13) end-of-February withholding statement deadline",
+      "evidence": "Income year (2025 or later), withholding month, Art. 68^1(2) payer bookkeeping status, payee entity check, Art. 153(2) CASS applicability, sports CASS base this payer already withheld on this year, and current gross payment",
+      "result": "Status, CASS base and 10% withheld, remaining annual cap, 10% PIT withheld, nominal and adjusted D112 deadlines, and end-of-February statement deadline",
+      "excludes": "Annual multi-source sports reconciliation above the cap and income years before 2025"
     },
     "ro": {
       "name": "Art. 174 alin. (5), (13) reținere CASS contracte sportive, termen D112 și document februarie",
-      "purpose": "Calculează reținerea la sursă de 10% CASS la plată contractelor sportive în limita plafonului de 72 salarii minime din 2026 și impozitul final de 10% pe brut minus CASS, stabilește scadență D112 și a plății la 25 ale lunii următoare (inclusiv regula 21 decembrie) și termenul de final de februarie pentru documentul Art. 174 alin. (13)",
-      "evidence": "An fiscal (2026), luna reținerii, obligația contabilă a plătitorului Art. 68^1 alin. (2), statutul beneficiarului, aplicabilitatea CASS Art. 153 alin. (2), baza pentru care acest plătitor a reținut deja în acest an și plată brută curentă",
-      "result": "Status, baza și CASS 10% reținut, plafon rămas din 72 salarii, impozit 10% reținut, scadență nominală și ajustată D112 și termenul documentului de la final de februarie",
-      "excludes": "Regularizarea anuală multisursa peste 72 salarii și plafoanele pre-2026 de 60 salarii"
+      "purpose": "Calculează reținerea la sursă de 10% CASS la plată contractelor sportive în limita plafonului anual (60 de salarii minime pentru 2025, 72 din 2026) și impozitul final de 10% pe brut minus CASS, stabilește scadență D112 și a plății la 25 ale lunii următoare (inclusiv regula 21 decembrie) și termenul de final de februarie pentru documentul Art. 174 alin. (13)",
+      "evidence": "An fiscal (2025 sau ulterior), luna reținerii, obligația contabilă a plătitorului Art. 68^1 alin. (2), statutul beneficiarului, aplicabilitatea CASS Art. 153 alin. (2), baza pentru care acest plătitor a reținut deja în acest an și plată brută curentă",
+      "result": "Status, baza și CASS 10% reținut, plafon anual rămas, impozit 10% reținut, scadență nominală și ajustată D112 și termenul documentului de la final de februarie",
+      "excludes": "Regularizarea anuală din mai multe surse peste plafon și anii de venit anteriori anului 2025"
     },
     "related": "evalArt174IndependentCassAndReconciliation",
     "articles": [
@@ -22613,14 +22528,14 @@
     "en": {
       "name": "Art. 174^1(3)-(5), (8) non-salary CASS source withholding and D112 deadline",
       "purpose": "Pool IP, agricultural lease, and legal-entity association estimates by payer, exclude salaried or pensioner IP under Art. 154(1)(h^1), apply single-payer or contractually designated multi-payer CASS withholding capped at the Art. 170(3) band (6, 12, or 24 minimum wages), bind D112 to the 25th of the month after an actual withholding (including Dec 21 rule), and route all-payers-below-6-wage cumulative cases to Art. 174^1(8) D212 filing",
-      "evidence": "Income year (2025-2026), withholding month, Art. 154(1)(h^1) salary or pension status for IP, estimated net income rows with payer and income category, designated payer ID, contractual withholding clause, CASS already withheld, and agreed instalment",
+      "evidence": "Income year (from 2025), withholding month, Art. 154(1)(h^1) salary or pension status for IP, estimated net income rows with payer and income category, designated payer ID, contractual withholding clause, CASS already withheld, and agreed instalment",
       "result": "Status, payer withholding duty, selected payer, applicable 6/12/24-wage band, instalment CASS to withhold, remaining cap, nominal/adjusted D112 due dates, and D212 due date when no payer withholds",
       "excludes": "Year-end reconciliation on realized income, which decides the final D212 duty, and other non-withholding (c)-(h) income such as dividends or rent"
     },
     "ro": {
       "name": "Art. 174^1 alin. (3)-(5), (8) reținere la sursă CASS alte venituri și termen D112",
       "purpose": "Cumulează pe plătitor estimarile din drepturi de autor, arenda și asocieri, exclude drepturile de autor ale salariaților sau pensionarilor conform Art. 154 alin. (1) lit. h^1), aplică reținerea CASS de la plătitorul unic sau desemnat în limita plafonului Art. 170 alin. (3) (6, 12 sau 24 salarii minime), stabilește termenul D112 la 25 ale lunii următoare unei retineri efective (inclusiv regula 21 decembrie) și redirectioneaza cazurile cu fiecare plătitor sub 6 salarii spre D212 conform Art. 174^1 alin. (8)",
-      "evidence": "An fiscal (2025-2026), luna reținerii, statut salariat sau pensionar pentru drepturi de autor, randuri cu venit net estimat, plătitor și categorie, ID plătitor desemnat, clauza contractuală, CASS deja reținut și transa convenita",
+      "evidence": "An fiscal (din 2025), luna reținerii, statut salariat sau pensionar pentru drepturi de autor, randuri cu venit net estimat, plătitor și categorie, ID plătitor desemnat, clauza contractuală, CASS deja reținut și transa convenita",
       "result": "Status, obligația de reținere a plătitorului, plătitor selectat, plafon 6/12/24 salarii, transa CASS de reținut, plafon rămas, scadente nominale/ajustate D112 și scadență D212 când niciun plătitor nu reține",
       "excludes": "Regularizarea anuală pe venitul realizat, care decide obligația finală D212, și veniturile fără reținere la sursă precum dividendele sau chiriile"
     },
@@ -22638,14 +22553,14 @@
     "en": {
       "name": "Art. 174^1 non-salary CASS annual reconciliation, D212 exemption, and Art. 180 credit",
       "purpose": "Pool realized Art. 155(1)(c)-(h) income (excluding Art. 154(1)(h^1) salaried or pensioner IP), determine the 0/6/12/24-minimum-wage Art. 170(3) band, resolve Art. 174^1(2) and (8) D212 filing, Art. 174^1(6) higher-band top-up, Art. 174^1(7) non-standardized payer statement duty on request, Art. 174^1(9) same-band exact-withholding D212 exemption, and Art. 174^1(10)-(11) the same-year Art. 180 contribution without double use against Art. 174(9), and refer impossible, excessive, or incomplete payer withholding for correction",
-      "evidence": "Income year (2025-2026), IP/arenda/association payer rows, salary or pension status for IP, other (c)-(h) net income, withholding flag and band, payer estimates when nothing was withheld, CASS withheld, same-year Art. 180 option and prior Bucket A credit flag, direct prepayments, and statement request",
+      "evidence": "Income year (from 2025), IP/arenda/association payer rows, salary or pension status for IP, other (c)-(h) net income, withholding flag and band, payer estimates when nothing was withheld, CASS withheld, same-year Art. 180 option and prior Bucket A credit flag, direct prepayments, and statement request",
       "result": "Status, D212 filing duty or Art. 174^1(9) exemption, Art. 174^1(7) non-standardized statement duty, total counted income, band multiplier, annual CASS, CASS withheld above the amount due, Art. 180(2) contribution owed separately, additional D212 payable, and May 25 due date",
       "excludes": "Independent activities Bucket A CASS under Art. 174 monthly D112 withholding remittances, Art. 182 instalments, and the refund procedure for excess withholding"
     },
     "ro": {
       "name": "Art. 174^1 regularizare anuală CASS alte venituri, scutire D212 și credit Art. 180",
       "purpose": "Cumulează veniturile realizate Art. 155 alin. (1) lit. c)-h) (excluzând drepturile de autor ale salariaților sau pensionarilor), determină plafonul Art. 170 alin. (3) de 0/6/12/24 salarii minime, stabilește depunerea D212 conform Art. 174^1 alin. (2) și (8), diferenta alin. (6), eliberarea documentului netipizat la cerere alin. (7), scutirea D212 la același plafon și reținere exactă alin. (9) și contribuția Art. 180 alin. (10)-(11) fără dublă folosire cu Art. 174 alin. (9) și semnaleaza pentru corectare retinerile imposibile, excesive sau incomplete",
-      "evidence": "An fiscal (2025-2026), venituri drepturi de autor/arenda/asocieri pe plătitor, statut salariat/pensionar, alte venituri c)-h), reținere la sursă și plafon reținut, estimarile plătitorilor când nu s-a reținut, CASS reținut, opțiune Art. 180 și credit Art. 174 alin. (9), plăți anticipate și solicitare document",
+      "evidence": "An fiscal (din 2025), venituri drepturi de autor/arenda/asocieri pe plătitor, statut salariat/pensionar, alte venituri c)-h), reținere la sursă și plafon reținut, estimarile plătitorilor când nu s-a reținut, CASS reținut, opțiune Art. 180 și credit Art. 174 alin. (9), plăți anticipate și solicitare document",
       "result": "Status, obligație D212 sau scutire Art. 174^1 alin. (9), obligație document netipizat Art. 174^1 alin. (7), venit cumulat, plafon, CASS anual, CASS reținut peste suma datorată, contribuția Art. 180 alin. (2) datorată separat, diferenta D212 de plată și scadență 25 mai",
       "excludes": "CASS pentru activități independente Art. 174 retinerile lunare prin D112, transele Art. 182 și procedura de restituire a retinerilor în plus"
     },
@@ -22837,14 +22752,14 @@
       "purpose": "Calculate monthly pension withholding, split non-monthly payments, and tax each survivor separately. Recalculate arrears against pension already paid in each entitlement month. For court awards use the original periods for CASS on pension differences and payment-date law for separate income tax on the award including interest and inflation.",
       "evidence": "Payment and entitlement dates, withholding status, gross amounts, disability and Art. 154 CASS exemptions by recipient, amounts already paid per month for arrears, and court finality and separate accessories for judgments",
       "result": "Rounded income tax and CASS, taxable base, net pension, withholding status and remittance deadline for the entitlement month or last covered month, or the payment month for arrears and court awards",
-      "excludes": "Checking legal entitlement, changes of disability during arrears, rights before 2018 and payments or deadlines outside the verified 2025-2032 calendar"
+      "excludes": "Checking legal entitlement, changes of disability during arrears, payments and pension months before 13 March 2025, when the stored Art. 101(2) still taxed pensions by contributory and non-contributory parts, and payments or deadlines outside the verified 2025-2032 calendar"
     },
     "ro": {
       "name": "Impozit pensii: plăți lunare, nelunare, restante, urmaș și hotărâri judecătorești (art. 101 alin. (1)-(6))",
       "purpose": "Calculează reținerea lunară la pensii, împarte plățile nelunare și impozitează fiecare urmaș separat. Recalculează restantele tinand cont de pensia deja plătită în fiecare luna de drept. Pentru hotărâri judecătorești aplică regimul lunilor de drept pentru CASS la diferențele de pensie și legea de la data plății pentru impozitul separat care include dobanda și actualizarea cu inflatia.",
       "evidence": "Data plății și lunile de drept, reținerea la plată, sumele brute, handicapul și scutirea de CASS conform art. 154 pe beneficiar, sumele deja plătite pe luna pentru restante și, pentru hotărâri judecătorești, caracterul definitiv și accesoriile distincte",
       "result": "Impozit și CASS rotunjite, baza impozabilă, pensia netă, reținerea și termenul de virare raportat la luna de drept sau ultima luna acoperită, respectiv la luna plății pentru restante și hotărâri judecătorești",
-      "excludes": "Verificarea dreptului legal, schimbari ale încadrării în grad de handicap în perioada restantelor, drepturi anterioare anului 2018 și plăți sau termene în afara calendarului verificat 2025-2032"
+      "excludes": "Verificarea dreptului legal, schimbari ale încadrării în grad de handicap în perioada restantelor, plăți și luni de pensie anterioare datei de 13 martie 2025, când art. 101 alin. (2) stocat impozita pensiile după partea contributivă și cea necontributivă, și plăți sau termene în afara calendarului verificat 2025-2032"
     },
     "related": "evalArt100PrivatePensionFund"
   },
@@ -22902,17 +22817,17 @@
   "evalArt68s1SportsContract": {
     "en": {
       "evidence": "Payment date and gross amount, valid Law 69/2000 contract, sports CASS base at this payer earlier in the year, 1 January minimum wage, payer bookkeeping duty, payee form, CASS applicability and withholding timing",
-      "excludes": "Legal validity of a sports contract under Law 69/2000, pre-2026 Art. 174(5) historical CASS caps when CASS applies, D212 self-assessment calculation for non-bookkeeping payers, and Title V CAS determination",
+      "excludes": "Legal validity of a sports contract under Law 69/2000, payments before 2025, D212 self-assessment calculation for non-bookkeeping payers, and Title V CAS determination",
       "name": "Art. 68^1(1)-(6) sports-activity contract withholding and obligations",
-      "purpose": "Determine who must withhold tax on sports payments. For individuals, deduct CASS rounded under Art. 66 after the 72-minimum-wage cap and compute 10% final income tax. Check withholding at payment and calculate the deadline for confirmed withholding, including the December adjustment under CPF Art. 155(2). Apply the association and entity exception and the individual record exemptions.",
+      "purpose": "Determine who must withhold tax on sports payments. For individuals, deduct CASS rounded under Art. 66 after the cap of the year (60 minimum wages for 2025, 72 from 2026) and compute 10% final income tax. Check withholding at payment and calculate the deadline for confirmed withholding, including the December adjustment under CPF Art. 155(2). Apply the association and entity exception and the individual record exemptions.",
       "result": "Withholding and D212 income reporting duties, per-associate taxation, CASS base and amount, taxable base, exact and rounded income tax, withholding status and deadline, register and accounting exemptions"
     },
     "related": "evalArt72IpWithholding",
     "ro": {
       "evidence": "Data și suma brută a plății, contract valabil conform Legii nr. 69/2000, baza CASS cumulată anterior la acest plătitor în anul plății, salariul minim la 1 ianuarie, obligația contabilă a plătitorului, forma beneficiarului, aplicabilitatea CASS și momentul reținerii",
-      "excludes": "Verificarea juridică a contractului conform Legii nr. 69/2000, plafoanele istorice CASS pre-2026 când CASS se aplică, calculul D212 pentru plătitori fără evidenta contabilă și determinarea CAS din Titlul V",
+      "excludes": "Verificarea juridică a contractului conform Legii nr. 69/2000, plățile anterioare anului 2025, calculul D212 pentru plătitori fără evidenta contabilă și determinarea CAS din Titlul V",
       "name": "Impozit și obligații contract de activitate sportivă (art. 68^1 alin. (1)-(6))",
-      "purpose": "Stabilește obligația de reținere pentru contractele sportive. Pentru persoanele fizice, scade CASS plafonata la 72 de salarii minime și rotunjita conform art. 66, apoi calculează impozitul final de 10%. Verifică reținerea la plată și stabilește termenul pentru reținerea confirmată, inclusiv ajustarea din decembrie conform art. 155 alin. (2) CPF. Aplică excepția pentru asocieri și entități și scutirile de evidenta pentru persoanele fizice.",
+      "purpose": "Stabilește obligația de reținere pentru contractele sportive. Pentru persoanele fizice, scade CASS plafonată la plafonul anului (60 de salarii minime pentru 2025, 72 din 2026) și rotunjită conform art. 66, apoi calculează impozitul final de 10%. Verifică reținerea la plată și stabilește termenul pentru reținerea confirmată, inclusiv ajustarea din decembrie conform art. 155 alin. (2) CPF. Aplică excepția pentru asocieri și entități și scutirile de evidenta pentru persoanele fizice.",
       "result": "Obligații de reținere și declarare a venitului prin D212, impozitare pe asociat, baza și suma CASS, baza impozabilă, impozit exact și rotunjit, starea și termenul reținerii, exceptări de la registru și contabilitate"
     }
   },
@@ -23113,14 +23028,14 @@
     "en": {
       "name": "Art. 97(1)-(4) & (8) interest withholding, lending payouts & regularization",
       "purpose": "Calculate final withholding tax and remittance deadlines for sight deposits and collective housing savings, term deposits, savings-instrument redemptions, immediate civil-contract loan interest, issuer interest or dividends paid during securities lending before return, and Art. 97(4) discovery-date interest-tax differences and regularization start month",
-      "evidence": "Public debt status, event, gross amount and dates of credit, redemption or payment. For loaned securities give the lending period, evidence of payment before return and the dividend approval date. For corrections give discovery date, original and revised bases, prior withholding and who calculated it",
+      "evidence": "Public debt status, event, gross amount and dates of credit, redemption or payment. For loaned securities give the lending period, evidence of payment before return and the dividend approval date. For corrections give discovery date, original and revised bases, prior withholding and who calculated it. From 1 January 2027, for a redeemed savings instrument, whether the income is realized in a CEI account while it is held (Art. 93(1)(e)).",
       "result": "Trigger, rate, exact and rounded final tax, net payout and payment deadline for withholding. For Art. 97(4) the payer gets the signed adjustment and the month and year it starts, without a separate remittance deadline",
       "excludes": "Foreign-market Romanian corporate bonds under Art. 97^1, ordinary corporate dividends outside lending (Art. 97(7)) and annual CASS"
     },
     "ro": {
       "name": "Art. 97 alin. (1)-(4) și (8) impozit pe dobânzi, valori împrumutate și regularizare",
       "purpose": "Calculează impozitul final reținut la sursă și termenele de plată pentru depozite la vedere și economisire-creditare locativa, depozite la termen, rascumparare instrumente de economisire, dobânzi pe contracte civile la momentul plății, dobânzi sau dividende pe valori mobiliare împrumutate și diferențele din regularizarea dobânzilor la data constatării conform art. 97 alin. (4)",
-      "evidence": "Regimul datoriei publice, evenimentul, suma brută și data înregistrării, răscumpărării sau plății. Pentru valori împrumutate indica perioada, dovada plății înainte de restituire și data aprobării dividendului. Pentru corectii indica data constatării, bazele inițială și revizuita, reținerea anterioară și cine a calculat-o",
+      "evidence": "Regimul datoriei publice, evenimentul, suma brută și data înregistrării, răscumpărării sau plății. Pentru valori împrumutate indica perioada, dovada plății înainte de restituire și data aprobării dividendului. Pentru corectii indica data constatării, bazele inițială și revizuita, reținerea anterioară și cine a calculat-o. Din 1 ianuarie 2027, pentru un instrument de economisire răscumpărat, dacă venitul este realizat în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e)).",
       "result": "Momentul reținerii, cota, impozitul final exact și rotunjit, suma netă și scadență. Pentru art. 97 alin. (4) se determină diferenta cu semn și luna și anul din care plătitorul o regularizează, fără o scadență separată",
       "excludes": "Obligațiunile pe piețe externe conform art. 97^1, dividendele obișnuite din afara împrumutului (art. 97 alin. (7)) și CASS anuală"
     },
@@ -23134,14 +23049,14 @@
     "en": {
       "name": "Art. 97(5) and (7) withholding on dividends, liquidation and capital reduction",
       "purpose": "Calculate dividend and fund distributions at the rate on distribution (8% in 2024, 10% in 2025, 16% from 2026, with interim protection). Use payment or the January 25 deadline for amounts unpaid at year-end. Calculate 10% on taxable liquidation or capital reduction excess. The legal representative remits liquidation tax by final filing at ONRC",
-      "evidence": "Event, approval and payment dates or year-end payment status, interim protection, distribution amount, date of capital reduction payout or ONRC filing, contributed capital for liquidation and fiscal value for capital reduction. For liquidation use fair value net of debts (HG IV point 23)",
+      "evidence": "Event, approval and payment dates or year-end payment status, interim protection, distribution amount, date of capital reduction payout or ONRC filing, contributed capital for liquidation and fiscal value for capital reduction. For liquidation use fair value net of debts (HG IV point 23). From 1 January 2027, whether a dividend or fund distribution is paid in a CEI account while it is held (Art. 93(1)(e)).",
       "result": "Status, responsible payer role, taxable base, applicable rate, exact and Art. 66 rounded final tax, net distribution and exact remittance deadline",
       "excludes": "Dividends paid during securities lending (Art. 97(8)), cross-border treaty reductions and annual CASS"
     },
     "ro": {
       "name": "Art. 97 alin. (5) și (7) impozitul pe dividende, lichidare și reducerea capitalului social",
       "purpose": "Calculează impozitul pe dividende și distribuiri OPC la cota distribuirii (8% în 2024, 10% în 2025, 16% din 2026, cu protecția dividendelor interimare). Termenul depinde de plată sau este 25 ianuarie pentru sumele neplătite la sfârșitul anului. Aplică 10% excedentului impozabil din lichidare sau reducerea capitalului. Reprezentantul legal virează impozitul din lichidare până la depunerea situației finale la ONRC",
-      "evidence": "Evenimentul, datele aprobării și plății sau starea plății la sfarsit de an, protecția interimara, suma distribuită, data plății din reducerea capitalului sau a depunerii la ONRC, aportul pentru lichidare și valoarea fiscală pentru reducere. La lichidare se folosește valoarea justă după scăderea datoriilor (HG titlul IV pct. 23)",
+      "evidence": "Evenimentul, datele aprobării și plății sau starea plății la sfarsit de an, protecția interimara, suma distribuită, data plății din reducerea capitalului sau a depunerii la ONRC, aportul pentru lichidare și valoarea fiscală pentru reducere. La lichidare se folosește valoarea justă după scăderea datoriilor (HG titlul IV pct. 23). Din 1 ianuarie 2027, dacă dividendul sau distribuirea OPC este plătită în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e)).",
       "result": "Starea calculului, plătitorul responsabil, baza impozabilă, cota aplicabilă, impozitul final exact și rotunjit conform art. 66, distribuirea netă și scadență exactă de plată",
       "excludes": "Dividendele plătite în perioada împrumutului de valori mobiliare (art. 97 alin. (8)), reducerile prin convenții de evitare a dublei impuneri și CASS anuală"
     },
@@ -23154,15 +23069,15 @@
   "evalArt97BrokerWithholding": {
     "en": {
       "name": "Art. 97(8^1)-(8^5) multi-symbol broker WAC/FIFO & derivative withholding",
-      "purpose": "Verify the Art. 96^1(1) intermediary and apply final withholding per securities sale or individual derivative operation. Use weighted average cost and FIFO by symbol for securities. Apply 1%/3% in 2023-2025 or 3%/6% from 2026 for holdings of at least 365 days or shorter, respectively. Losses are definitive. Adjusted deadlines require the 2025-2032 calendar",
-      "evidence": "Intermediary category, investment gold status, sale data and open lots with remaining cost including fees, or a single derivative closing or settlement with its FIFO opening date and receipts and expenses excluding principal",
+      "purpose": "Verify the Art. 96^1(1) intermediary and apply final withholding per securities sale or individual derivative operation. Use weighted average cost and FIFO by symbol for securities. Apply the stored rates of the day of the transfer: 1%/3% in 2025 or 3%/6% from 2026 for holdings of at least 365 days or shorter, respectively. A transfer before 2025 is before the covered period. Losses are definitive. Adjusted deadlines require the 2025-2032 calendar",
+      "evidence": "Intermediary category, investment gold status, sale data and open lots with remaining cost including fees, or a single derivative closing or settlement with its FIFO opening date and receipts and expenses excluding principal. From 1 January 2027, whether a securities sale is realized in a CEI account while it is held (Art. 93(1)(e)).",
       "result": "Withholding or definitive-loss outcome, matched-symbol WAC pool, allocated fiscal cost, realized gain/loss, long/short-term split and rates, exact and Art. 66 rounded final tax, definitive loss with no carryforward/offset flag, monthly remittance deadline and annual Form 205 deadline",
       "excludes": "Transactions without a qualifying intermediary (including foreign brokers without a qualifying Romanian permanent establishment), investment gold, matching multiple derivative positions and annual CASS"
     },
     "ro": {
       "name": "Art. 97 alin. (8^1)-(8^5) reținere broker pe simbol (PMP/FIFO) și derivate",
-      "purpose": "Verifică intermediarul conform art. 96^1 alin. (1) și calculează impozitul final pe fiecare vânzare de titluri sau operațiune cu derivate. Pentru titluri aplică prețul mediu ponderat și FIFO pe simbol. Cotele sunt 1%/3% în 2023-2025 sau 3%/6% din 2026 pentru detineri de cel puțin 365 de zile, respectiv mai scurte. Pierderile sunt definitive. Termenele ajustate necesită calendarul 2025-2032",
-      "evidence": "Categoria intermediarului, statutul aurului de investiții, datele vânzării și loturile deținute cu costul rămas inclusiv comisioanele, sau o singura închidere ori decontare de derivat cu data deschiderii conform FIFO și încasările și cheltuielile fără principal",
+      "purpose": "Verifică intermediarul conform art. 96^1 alin. (1) și calculează impozitul final pe fiecare vânzare de titluri sau operațiune cu derivate. Pentru titluri aplică prețul mediu ponderat și FIFO pe simbol. Cotele sunt cele stocate pentru ziua transferului: 1%/3% în 2025 sau 3%/6% din 2026 pentru detineri de cel puțin 365 de zile, respectiv mai scurte. Un transfer anterior lui 2025 este înaintea perioadei acoperite. Pierderile sunt definitive. Termenele ajustate necesită calendarul 2025-2032",
+      "evidence": "Categoria intermediarului, statutul aurului de investiții, datele vânzării și loturile deținute cu costul rămas inclusiv comisioanele, sau o singura închidere ori decontare de derivat cu data deschiderii conform FIFO și încasările și cheltuielile fără principal. Din 1 ianuarie 2027, dacă vânzarea de titluri este realizată în contul CEI pe perioada deținerii acestuia (art. 93 alin. (1) lit. e)).",
       "result": "Rezultatul reținerii sau al pierderii definitive, stocul PMP al simbolului, costul fiscal alocat, câștigul/pierderea realizată, împărțirea pe termen lung/scurt și cotele, impozitul final exact și rotunjit conform art. 66, pierderea definitivă fără reportare/compensare, scadență lunară și termenul formularului 205",
       "excludes": "Tranzacții fără intermediar eligibil (inclusiv brokeri străini fără sediu permanent eligibil în România), aur de investiții, asocierea mai multor poziții pe derivate și CASS anuală"
     },
@@ -23293,14 +23208,14 @@
     "en": {
       "name": "Art. 76(4^1) and (4^2) employer-ordered 33% monthly fringe ceiling",
       "purpose": "Allocate an employer-ordered sequence of Art. 76(4^1) benefits (including repeated categories without sub-cap double-dipping) against individual statutory sub-caps and the 33% monthly ceiling of base salary",
-      "evidence": "Payroll month date (2025-2026), contractual base salary in lei, meal and holiday voucher flags, BNR EUR/RON rate and ordered list of benefit items, with each meal or mobility day listed only once",
+      "evidence": "Payroll month date (from 2025), contractual base salary in lei, meal and holiday voucher flags, BNR EUR/RON rate and ordered list of benefit items, with each meal or mobility day listed only once",
       "result": "Per-item breakdown in employer order, 33% monthly cap, total paid, total non-taxable and total taxable benefit amounts",
       "excludes": "Statutory qualification of providers (CAEN/ASF) and multi-month attribution under Art. 76(8)-(13)"
     },
     "ro": {
       "name": "Art. 76 alin. (4^1) și (4^2) plafonul lunar de 33% în ordinea angajatorului",
       "purpose": "Alocă lista ordonata de angajator a beneficiilor art. 76 alin. (4^1) (inclusiv categorii repetate fără dublarea subplafoanelor) în limitele individuale și în plafonul lunar de 33% din salariul de baza",
-      "evidence": "Data din luna de salarizare (2025-2026), salariul de baza în lei, indicatorii pentru tichete de masa și vouchere de vacanță, cursul BNR EUR/RON și lista ordonata de beneficii, cu fiecare zi de hrana sau mobilitate trecuta o singura data",
+      "evidence": "Data din luna de salarizare (din 2025), salariul de baza în lei, indicatorii pentru tichete de masa și vouchere de vacanță, cursul BNR EUR/RON și lista ordonata de beneficii, cu fiecare zi de hrana sau mobilitate trecuta o singura data",
       "result": "Detalierea pe fiecare pozitie în ordinea angajatorului, plafonul lunar de 33%, total plătit, total neimpozabil și total impozabil",
       "excludes": "Autorizarea legală a furnizorilor (CAEN/ASF) și atribuirea pe mai multe luni conform art. 76 alin. (8)-(13)"
     },

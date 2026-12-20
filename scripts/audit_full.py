@@ -1,5 +1,5 @@
-# ABOUTME: Phase 4 full-estate audit gate and 66-mutant statutory mutation harness for RoFiscal (Lean 4.36.0).
-# ABOUTME: Verifies zero proof escapes, leanchecker kernel replay, all exported theorem axioms, Batch A-D/HG111 data provenance, and 66/66 mutant kills.
+# ABOUTME: Phase 4 full-estate audit gate and 67-mutant statutory mutation harness for RoFiscal (Lean 4.36.0).
+# ABOUTME: Verifies zero proof escapes, leanchecker kernel replay, all exported theorem axioms, Batch A-D/HG111 data provenance, and 67/67 mutant kills.
 
 from __future__ import annotations
 
@@ -610,6 +610,25 @@ def build_combined_resolve_census13_source(resolve_src: str, census13_src: str) 
     )
 
 
+def build_parameter_with_dependent_source(parameter_src: str, dependent_src: str, parameter_module: str) -> str:
+    """Join a generated parameter module and one module that imports it into one scratch Lean file.
+
+    The dependent's import of the parameter module is dropped, so its theorems check against the parameter
+    text of the scratch file. Fails when another import of the dependent reaches the same module."""
+    imports: list[str] = []
+    bodies: list[str] = []
+    for src in (parameter_src, dependent_src):
+        body = []
+        for line in src.splitlines():
+            if line.startswith("import "):
+                if line.split()[1] != parameter_module and line not in imports:
+                    imports.append(line)
+            else:
+                body.append(line)
+        bodies.append("\n".join(body).strip())
+    return "\n".join(imports) + "\n\n" + "\n\n".join(bodies) + "\n"
+
+
 MUTANTS: list[dict[str, Any]] = [
     {
         "id": "M1",
@@ -852,13 +871,14 @@ MUTANTS: list[dict[str, Any]] = [
         "id": "M15",
         "name": "M15_vat_v6_pre2025_lower_bound_bypass",
         "layer": "L3 EU VAT Bridge",
-        "file": "RoFiscal/L3/VATDirectiveBridge.lean",
+        "file": "RoFiscal/Parameters/Vat.lean",
+        "dependent": "RoFiscal/L3/VATDirectiveBridge.lean",
         "target_module": "RoFiscal.L3.VATDirectiveBridge",
         "expected_failure": "vat_reg_v6_2016_06_01_rejected",
-        "mode": "single_file",
-        "old": "if d < vatRateMinValidDay then none",
-        "new": "if false then none",
-        "description": "Bypass pre-2025 lower bound in vatRateOn (kills vatRateOn_pre2025_none & vat_reg_v6_2016_06_01_rejected)",
+        "mode": "parameter_with_dependent",
+        "old": '    earliest := { first := ymd 2025 1 1, value := { num := 19, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 291 alin. (1) lit. b)"⟩ }',
+        "new": '    earliest := { first := ymd 2016 1 1, value := { num := 19, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 291 alin. (1) lit. b)"⟩ }',
+        "description": "Bypass pre-2025 lower bound of standardVatRate in Parameters/Vat.lean (kills vatRateOn_pre2025_none & vat_reg_v6_2016_06_01_rejected)",
     },
     {
         "id": "M16",
@@ -951,11 +971,11 @@ MUTANTS: list[dict[str, Any]] = [
         "mode": "single_file",
         "old": (
             "  else if !meetsPreAug2025Criteria then\n"
-            "    .value 21"
+            "    vatRatePctOn .standard deliveryDay"
         ),
         "new": (
             "  else if false then\n"
-            "    .value 21"
+            "    vatRatePctOn .standard deliveryDay"
         ),
         "description": "Allow non-qualifying luxury homes with pre-Aug-2025 contracts into transitional 9% blocks (re-introducing BLOCKER-L3-04)",
     },
@@ -967,8 +987,8 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.L2.TitleVI_Gold",
         "expected_failure": "reg_D11_D12_D15_regularization_fx_unpaid_and_repOffice",
         "mode": "single_file",
-        "old": "  RoFiscal.L3.CPFBridge.nextWorkingDay (eventDate.serial + 31) holidays",
-        "new": "  RoFiscal.L3.CPFBridge.nextWorkingDay (eventDate.serial + 30) holidays",
+        "old": "  else RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (eventDate.serial + 31)",
+        "new": "  else RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (eventDate.serial + 30)",
         "description": "Drop CPC Art. 181(1) pct. 2 free-day rule on Art. 237 30-day representative-office deadline",
     },
     {
@@ -1083,25 +1103,27 @@ MUTANTS: list[dict[str, Any]] = [
         "id": "M33",
         "name": "M33_title2s1_art46_1_bank_4pct_rate_revert",
         "layer": "L2 Tier 1 Lane D Title II^1 & X^1 Gold",
-        "file": "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+        "file": "RoFiscal/Parameters/Companies.lean",
+        "dependent": "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
         "target_module": "RoFiscal.L2.TitleIIs1_Xs1_Gold",
         "expected_failure": "audit_regression_B1_bank_q3_2025_split_base_and_prior_tax",
-        "mode": "single_file",
-        "old": "def bankRate4Pct : Rate := { num := 4, den := 100, den_pos := by omega }",
-        "new": "def bankRate4Pct : Rate := { num := 2, den := 100, den_pos := by omega }",
-        "description": "Revert Art. 46^1 H2 2025 & 2026 4% bank turnover tax rate back to 2%",
+        "mode": "parameter_with_dependent",
+        "old": '      { first := ymd 2025 7 1, value := { num := 1, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 46^1 alin. (1) lit. a)"⟩ },',
+        "new": '      { first := ymd 2025 7 1, value := { num := 1, den := 50, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 46^1 alin. (1) lit. a)"⟩ },',
+        "description": "Revert Art. 46^1 H2 2025 4% bank turnover tax rate back to 2% in Parameters/Companies.lean",
     },
     {
         "id": "M34",
         "name": "M34_title10s1_art500_2_luxury_09pct_rate_revert",
         "layer": "L2 Tier 1 Lane D Title II^1 & X^1 Gold",
-        "file": "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+        "file": "RoFiscal/Parameters/Profit.lean",
+        "dependent": "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
         "target_module": "RoFiscal.L2.TitleIIs1_Xs1_Gold",
         "expected_failure": "titleXs1_rate_tripled_2026",
-        "mode": "single_file",
-        "old": "def titleXs1Rate2026Plus : Rate := { num := 9, den := 1000, den_pos := by omega }",
-        "new": "def titleXs1Rate2026Plus : Rate := { num := 3, den := 1000, den_pos := by omega }",
-        "description": "Revert Legea 239/2025 Art. 500^2 0.9% high-value homes/cars rate back to 2025 0.3%",
+        "mode": "parameter_with_dependent",
+        "old": '      { first := ymd 2026 1 1, value := { num := 9, den := 1000, den_pos := by decide }, source := ⟨"Legea nr. 239/2025", "art. XII pct. 51, art. 500^2"⟩ }',
+        "new": '      { first := ymd 2026 1 1, value := { num := 3, den := 1000, den_pos := by decide }, source := ⟨"Legea nr. 239/2025", "art. XII pct. 51, art. 500^2"⟩ }',
+        "description": "Revert Legea 239/2025 Art. 500^2 0.9% high-value homes/cars rate back to 2025 0.3% in Parameters/Profit.lean",
     },
     {
         "id": "M35",
@@ -1111,9 +1133,9 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.L2.TitleVIII_Gold",
         "expected_failure": "reg_audit_astra_lane_e_blocker1_pinned_periods_and_mf_diesel",
         "mode": "single_file",
-        "old": "  else if expectedSepYear == 2025 then",
-        "new": "  else if false then",
-        "description": "Bypass cryptographically pinned BatchB INS 2026 CPI (1.6202) enforcement in Title VIII applyCpiIndexation",
+        "old": "          if wrongYear c || c.factor != factor.toRat then .blocked (.conflict 3421 3423)",
+        "new": "          if false then .blocked (.conflict 3421 3423)",
+        "description": "Bypass pinned INS 2026 CPI conflict enforcement in Title VIII applyCpiIndexation",
     },
     {
         "id": "M36",
@@ -1131,13 +1153,14 @@ MUTANTS: list[dict[str, Any]] = [
         "id": "M37",
         "name": "M37_vat_special_law141_2025_08_01_start_shift",
         "layer": "L2 Tier 2 Lane F VAT Special Gold",
-        "file": "RoFiscal/L2/VATSpecial_Gold.lean",
+        "file": "RoFiscal/Parameters/Vat.lean",
+        "dependent": "RoFiscal/L2/VATSpecial_Gold.lean",
         "target_module": "RoFiscal.L2.VATSpecial_Gold",
         "expected_failure": "gold_div01_rate_window_2025_transition",
-        "mode": "single_file",
-        "old": "def vatLaw141StartDay : Day := ymd 2025 8 1",
-        "new": "def vatLaw141StartDay : Day := ymd 2025 9 1",
-        "description": "Shift Legea 141/2025 21%/11% VAT rate transition from 2025-08-01 to 2025-09-01",
+        "mode": "parameter_with_dependent",
+        "old": '      { first := ymd 2025 8 1, value := { num := 21, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 141/2025", "art. II pct. 42"⟩ }',
+        "new": '      { first := ymd 2025 9 1, value := { num := 21, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 141/2025", "art. II pct. 42"⟩ }',
+        "description": "Shift Legea 141/2025 21% standard VAT rate transition from 2025-08-01 to 2025-09-01 in Parameters/Vat.lean",
     },
     {
         "id": "M38",
@@ -1160,8 +1183,8 @@ MUTANTS: list[dict[str, Any]] = [
         "expected_failure": "gold_audit_tier2_fgik_F1_to_F7_closed",
         "mode": "single_file",
         "old": "def art305DeMinimisRepealDay : Day := ymd 2024 7 1",
-        "new": "def art305DeMinimisRepealDay : Day := ymd 2025 1 1",
-        "description": "Delay Art. 305(9) 1,000 lei de minimis repeal date from 2024-07-01 to 2025-01-01",
+        "new": "def art305DeMinimisRepealDay : Day := ymd 2026 8 1",
+        "description": "Delay Art. 305(9) 1,000 lei de minimis repeal date from 2024-07-01 to 2026-08-01 (suppressing covered 2026-07-01 adjustment)",
     },
     {
         "id": "M40",
@@ -1191,13 +1214,14 @@ MUTANTS: list[dict[str, Any]] = [
         "id": "M42",
         "name": "M42_cit_intl_pillar2_sbie_2026_rate_shift",
         "layer": "L2 Tier 2 Lane G CIT Intl & Pillar 2 Gold",
-        "file": "RoFiscal/L2/CitIntlPillar2_Gold.lean",
+        "file": "RoFiscal/Parameters/Profit.lean",
+        "dependent": "RoFiscal/L2/CitIntlPillar2_Gold.lean",
         "target_module": "RoFiscal.L2.CitIntlPillar2_Gold",
         "expected_failure": "gold_reg_div11_to_div17_pillar2",
-        "mode": "single_file",
-        "old": "| 2026 => (940, 740)",
-        "new": "| 2026 => (900, 700)",
-        "description": "Alter Legea 431/2023 Art. 52 SBIE 2026 transitional payroll/assets rates from (9.4%, 7.4%) to (9.0%, 7.0%)",
+        "mode": "parameter_with_dependent",
+        "old": '      { first := ymd 2026 12 31, value := { num := 47, den := 500, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (1)"⟩ },',
+        "new": '      { first := ymd 2026 12 31, value := { num := 9, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (1)"⟩ },',
+        "description": "Alter Legea 431/2023 Art. 52 SBIE 2026 transitional payroll rate from 9.4% to 9.0% in Parameters/Profit.lean",
     },
     {
         "id": "M43",
@@ -1253,7 +1277,7 @@ MUTANTS: list[dict[str, Any]] = [
         "layer": "L2 Tier 2 Lane I Title IX Exemptions Gold",
         "file": "RoFiscal/L2/TitleIX_Exemptions_Gold.lean",
         "target_module": "RoFiscal.L2.TitleIX_Exemptions_Gold",
-        "expected_failure": "art457_aged_multiplier_bounds",
+        "expected_failure": "reg_div06_to_div11",
         "mode": "single_file",
         "old": "if age > 100 then .value (3 / 4)",
         "new": "if age > 100 then .value (7 / 10)",
@@ -1487,11 +1511,25 @@ MUTANTS: list[dict[str, Any]] = [
         "new": "def legea202_2026_effDay : Day := ymd 2026 1 1",
         "description": "Shift Legea 202/2026 CEI effective date from 2027-01-01 back to 2026-01-01 bypassing pre-2027 gate",
     },
+    {
+        "id": "M67",
+        "name": "M67_parameters_minimum_wage_from_july_2026",
+        "layer": "Parameters (generated schedule)",
+        "file": "RoFiscal/Parameters/Payroll.lean",
+        "dependent": "RoFiscal/L2/Payroll_Gold.lean",
+        "target_module": "RoFiscal.L2.Payroll_Gold",
+        "expected_failure": "generalMinWageBani_eq",
+        "mode": "parameter_with_dependent",
+        "old": "value := 432500",
+        "new": "value := 432600",
+        "description": "Raise the minimum wage in force from 1 July 2026, and so in 2027, from 4,325 to 4,326 lei in the generated parameter module",
+    },
 ]
 
 
-def run_mutation_suite(lean_files: list[Path]) -> dict[str, Any]:
+def run_mutation_suite(lean_files: list[Path], mutants: list[dict[str, Any]] = MUTANTS) -> dict[str, Any]:
     before_hashes = snapshot_lean_hashes(lean_files)
+    modes = {spec["mode"] for spec in mutants}
 
     results: list[dict[str, Any]] = []
     m2_control_ok = False
@@ -1502,39 +1540,52 @@ def run_mutation_suite(lean_files: list[Path]) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="rofiscal_mutants_") as tmpdir:
         tmp_path = Path(tmpdir)
 
+        def compiles(name: str, src: str) -> tuple[bool, float]:
+            path = tmp_path / f"{name}.lean"
+            path.write_text(src, encoding="utf-8")
+            started = time.monotonic()
+            proc = subprocess.run(
+                ["lake", "env", "lean", str(path)],
+                cwd=LEAN_DIR,
+                env=run_env(),
+                capture_output=True,
+                text=True,
+            )
+            return proc.returncode == 0, round(time.monotonic() - started, 3)
+
         # Positive control for the M2 combined Money+Rounding scratch harness (unmutated MUST pass!)
         money_orig = (LEAN_DIR / "RoFiscal/Core/Money.lean").read_text(encoding="utf-8")
         rounding_orig = (LEAN_DIR / "RoFiscal/L2/Rounding.lean").read_text(encoding="utf-8")
-        control_src = build_combined_money_rounding_source(money_orig, rounding_orig)
-        control_file = tmp_path / "M2_control_unmutated.lean"
-        control_file.write_text(control_src, encoding="utf-8")
-        tc0 = time.monotonic()
-        ctrl_proc = subprocess.run(
-            ["lake", "env", "lean", str(control_file)],
-            cwd=LEAN_DIR,
-            env=run_env(),
-            capture_output=True,
-            text=True,
-        )
-        m2_control_sec = round(time.monotonic() - tc0, 3)
-        m2_control_ok = ctrl_proc.returncode == 0
+        if "combined_money_rounding" in modes:
+            m2_control_ok, m2_control_sec = compiles(
+                "M2_control_unmutated", build_combined_money_rounding_source(money_orig, rounding_orig)
+            )
+        else:
+            m2_control_ok = True
 
         # Positive control for the M14 combined Resolve+Census13 scratch harness (unmutated MUST pass!)
         resolve_orig = (LEAN_DIR / "RoFiscal/L1/Resolve.lean").read_text(encoding="utf-8")
         census13_orig = (LEAN_DIR / "RoFiscal/L1/Census13.lean").read_text(encoding="utf-8")
-        m14_ctrl_src = build_combined_resolve_census13_source(resolve_orig, census13_orig)
-        m14_ctrl_file = tmp_path / "M14_control_unmutated.lean"
-        m14_ctrl_file.write_text(m14_ctrl_src, encoding="utf-8")
-        tc1 = time.monotonic()
-        m14_ctrl_proc = subprocess.run(
-            ["lake", "env", "lean", str(m14_ctrl_file)],
-            cwd=LEAN_DIR,
-            env=run_env(),
-            capture_output=True,
-            text=True,
-        )
-        m14_control_sec = round(time.monotonic() - tc1, 3)
-        m14_control_ok = m14_ctrl_proc.returncode == 0
+        if "combined_resolve_census13" in modes:
+            m14_control_ok, m14_control_sec = compiles(
+                "M14_control_unmutated", build_combined_resolve_census13_source(resolve_orig, census13_orig)
+            )
+        else:
+            m14_control_ok = True
+
+        # Positive control for every parameter and dependent pair: the unmutated join MUST pass.
+        def parameter_source(spec: dict[str, Any], parameter_src: str) -> str:
+            module = "RoFiscal." + spec["file"].removeprefix("RoFiscal/").removesuffix(".lean").replace("/", ".")
+            dependent_src = (LEAN_DIR / spec["dependent"]).read_text(encoding="utf-8")
+            return build_parameter_with_dependent_source(parameter_src, dependent_src, module)
+
+        parameter_controls: dict[str, bool] = {}
+        for spec in mutants:
+            if spec["mode"] == "parameter_with_dependent":
+                pair = f"{spec['file']} + {spec['dependent']}"
+                if pair not in parameter_controls:
+                    unmutated = (LEAN_DIR / spec["file"]).read_text(encoding="utf-8")
+                    parameter_controls[pair], _ = compiles(f"{spec['id']}_control_unmutated", parameter_source(spec, unmutated))
 
         def _run_one_mutant(spec: dict[str, Any]) -> dict[str, Any]:
             src_path = LEAN_DIR / spec["file"]
@@ -1563,6 +1614,8 @@ def run_mutation_suite(lean_files: list[Path]) -> dict[str, Any]:
                 run_src = build_combined_money_rounding_source(mutated_text, rounding_orig)
             elif spec["mode"] == "combined_resolve_census13":
                 run_src = build_combined_resolve_census13_source(mutated_text, census13_orig)
+            elif spec["mode"] == "parameter_with_dependent":
+                run_src = parameter_source(spec, mutated_text)
             else:
                 run_src = mutated_text
 
@@ -1591,7 +1644,7 @@ def run_mutation_suite(lean_files: list[Path]) -> dict[str, Any]:
                 m_ln = line_num_re.search(el)
                 if m_ln:
                     err_ln = int(m_ln.group(1))
-                    for back in range(err_ln - 1, max(-1, err_ln - 200), -1):
+                    for back in range(err_ln - 1, max(-1, err_ln - 500), -1):
                         if back < len(mut_lines):
                             mt = re.match(
                                 r"^\s*(?:private\s+|protected\s+)?theorem\s+([A-Za-z0-9_.']+)",
@@ -1624,7 +1677,7 @@ def run_mutation_suite(lean_files: list[Path]) -> dict[str, Any]:
 
         max_workers = max(1, min(6, os.cpu_count() or 4))
         with ThreadPoolExecutor(max_workers=max_workers) as pool:
-            results = list(pool.map(_run_one_mutant, MUTANTS))
+            results = list(pool.map(_run_one_mutant, mutants))
 
     after_hashes = snapshot_lean_hashes(lean_files)
     hashes_unchanged = before_hashes == after_hashes
@@ -1632,14 +1685,15 @@ def run_mutation_suite(lean_files: list[Path]) -> dict[str, Any]:
         k for k in sorted(set(before_hashes) | set(after_hashes)) if before_hashes.get(k) != after_hashes.get(k)
     ]
 
-    expected_total = len(MUTANTS)
+    expected_total = len(mutants)
     killed_count = sum(1 for r in results if r["killed"])
     expected_hit_count = sum(1 for r in results if r.get("expected_failure_hit"))
     all_killed = len(results) == expected_total and killed_count == expected_total
     all_expected_hit = len(results) == expected_total and expected_hit_count == expected_total
 
     return {
-        "passed": all_killed and all_expected_hit and m2_control_ok and m14_control_ok and hashes_unchanged,
+        "passed": all_killed and all_expected_hit and m2_control_ok and m14_control_ok
+        and all(parameter_controls.values()) and hashes_unchanged,
         "total_mutants": len(results),
         "killed_count": killed_count,
         "expected_failure_hit_count": expected_hit_count,
@@ -1649,6 +1703,7 @@ def run_mutation_suite(lean_files: list[Path]) -> dict[str, Any]:
         "m2_unmutated_control_seconds": m2_control_sec,
         "m14_unmutated_control_passed": m14_control_ok,
         "m14_unmutated_control_seconds": m14_control_sec,
+        "parameter_unmutated_controls_passed": parameter_controls,
         "source_files_sha256_unchanged": hashes_unchanged,
         "source_files_checked_count": len(after_hashes),
         "drifted_files": drifted_files,
@@ -1664,8 +1719,28 @@ def main() -> None:
         default=OUT_REPORT,
         help="Path to write full audit JSON report (default: reports/full_audit_report.json).",
     )
+    parser.add_argument(
+        "--mutant",
+        action="append",
+        default=[],
+        metavar="ID",
+        help="Run only the mutation suite for these mutant IDs, print each result and write no report.",
+    )
     args = parser.parse_args()
     out_report: Path = args.report_out.resolve()
+
+    if args.mutant:
+        chosen = [spec for spec in MUTANTS if spec["id"] in args.mutant]
+        if len(chosen) != len(set(args.mutant)):
+            parser.error(f"unknown mutant ID among {args.mutant}")
+        res = run_mutation_suite(lean_files(), chosen)
+        print(json.dumps({key: value for key, value in res.items() if key != "mutants"}, indent=2))
+        for m in res["mutants"]:
+            print(
+                f"{m['id']} killed={m['killed']} expected_hit={m['expected_failure_hit']} "
+                f"caught by: {', '.join(m.get('failing_theorems', [])) or '(compile error)'} | {m['first_error']}"
+            )
+        sys.exit(0 if res["passed"] else 1)
 
     started_at = datetime.now(timezone.utc).isoformat()
     t_total = time.monotonic()

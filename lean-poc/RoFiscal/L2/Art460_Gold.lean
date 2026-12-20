@@ -99,11 +99,14 @@ private def checkAppraisalQualification (authorized compliant : Option Bool) : V
 private def checkAppraisalAsOf (refDay asOfDay : Day) : Verdict Unit :=
   if asOfDay != refDay then .blocked (.conflict 46005 46006) else .value ()
 
-/-- Select and validate the FY 2026 corporate building taxable value as of 31 December 2025
-    under `Art. 460(5)(a)–(f)`, `Art. 460(11)`, and `HG 1/2016 Titlul IX pct. 38, 39 & 53`:
-    - Scoped strictly to `refYear == 2026` (2026 snapshot law; rejects pre-2026 anachronisms).
+/-- Select and validate the corporate building taxable value of fiscal year `refYear` as of 31 December of the
+    year before under `Art. 460(5)(a)–(f)`, `Art. 460(11)`, and `HG 1/2016 Titlul IX pct. 38, 39 & 53`:
+    - `Art. 460(5)` was last amended on 24 December 2020 and keeps its wording in the version of 1 January
+      2028, so every year from `TitleIX_Rem_Gold.storedTextFirstYear` is covered. `Art. 460(11)` exists from
+      25 February 2026 (`OUG nr. 7/2026 art. V`), so a 2025 assessment cannot use it (`.conflict 46011 2025`).
     - Validates `distinct ≤ total` when both figures appear in an ownership transfer act (`letter d`).
-    - Enforces `valuationAsOfDay == 2025-12-31` (`HG pct. 39(1)`) on appraisal reports (`b`, `e`, override).
+    - Enforces `valuationAsOfDay` on 31 December of the year before (`HG pct. 39(1)`) on appraisal reports
+      (`b`, `e`, override).
     - Applies `HG pct. 38` priority when a valid timely attached appraisal report coexists with a
       recent acquisition deed (`d`), recent construction (`c`), or prior fiscal record (`a`). -/
 def evalArt460TaxableValue
@@ -111,10 +114,10 @@ def evalArt460TaxableValue
     (source : Art460ValuationSource)
     (timelyAttachedAppraisalOpt : Option Art460TimelyAppraisalOverride := none) :
     Verdict Art460TaxableValueResult :=
-  if refYear != 2026 then
-    .blocked (.outOfScope refYear)
+  if refYear < TitleIX_Rem_Gold.storedTextFirstYear then
+    .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
   else
-    let refDay : Day := ymd 2025 12 31
+    let refDay : Day := ymd ((refYear : Int) - 1) 12 31
     let primaryV : Verdict Art460TaxableValueResult :=
       match source with
       | .fiscalRecordsArt460_5_a v =>
@@ -126,7 +129,7 @@ def evalArt460TaxableValue
               Core.Verdict.bind (checkPositiveVal 46005 v) fun val =>
                 .value ⟨refDay, .letterB_appraisalReport, val⟩
       | .newBuildingPriorYearArt460_5_c v completionYear =>
-          if completionYear != 2025 then
+          if completionYear + 1 != refYear then
             .blocked (.conflict 46005 46005)
           else
             Core.Verdict.bind (checkPositiveVal 46005 v) fun val =>
@@ -165,6 +168,7 @@ def evalArt460TaxableValue
           | some false, _ => .blocked (.disputed 46005)
           | none, _ | _, none => .blocked (.disputed 46005)
       | .permittedWorksArt460_11 annexOpt projectOpt =>
+          if refYear < 2026 then .blocked (.conflict 46011 2025) else
           match annexOpt, projectOpt with
           | none, none => .blocked (.disputed 46011)
           | some a, none =>
@@ -276,24 +280,40 @@ private def reportWaivedValidity : Art460SubmittedReport → Art460ReportValidit
   | .noReportSubmitted => .noReport
   | .reportSubmitted _ _ _ _ _ => .waivedNotAssessed
 
-/-- Evaluate the FY 2026 `Art. 460(6)` 5-year valuation update obligation, `Art. 460(7)` owner final-bankruptcy
-    waiver, `Art. 460(7^1)` `Art. 456(1)` exemption waiver, prior-year late-report carry-in, and `HG pct. 39`
-    requirements on newly filed reports (`valuationAsOfDay == 2025-12-31`, `filedDay ∈ [2026-01-01, 2026-12-31]`,
-    attached to local fiscal declaration, authorized appraiser, compliant with valuation standards). -/
+/-- Evaluate the `Art. 460(6)` 5-year valuation update obligation of fiscal year `refYear`, `Art. 460(7)` owner
+    final-bankruptcy waiver, `Art. 460(7^1)` `Art. 456(1)` exemption waiver, prior-year late-report carry-in, and
+    `HG pct. 39` requirements on newly filed reports (value as of 31 December of the year before, filed within
+    `refYear`, attached to local fiscal declaration, authorized appraiser, compliant with valuation standards).
+    `Art. 460(6)–(7^1)` were last amended on 24 December 2020 and keep their wording in the version of
+    1 January 2028, so every year from `TitleIX_Rem_Gold.storedTextFirstYear` is covered.
+    From `exemptionDocumentsFirstYear` = 2027 (`Art. 456(1^1)`, `OUG nr. 52/2026 art. I pct. 2`), the
+    `Art. 460(7^1)` exemption waiver checks `withExemptionDocuments` before waiving the 5-year update, while
+    preserving the independent `Art. 460(7)` final-bankruptcy waiver. -/
 def evalArt460RevaluationObligation
     (refYear : Nat)
     (bankruptcy : Art460BankruptcyStatus)
     (exemption : Art460BuildingExemptionKind)
     (priorValuation : Art460PriorValuationHistory)
-    (submittedReport : Art460SubmittedReport) : Verdict Art460RevaluationResult :=
-  if refYear != 2026 then
-    .blocked (.outOfScope refYear)
+    (submittedReport : Art460SubmittedReport)
+    (documents : ExemptionDocuments := {}) : Verdict Art460RevaluationResult :=
+  if refYear < TitleIX_Rem_Gold.storedTextFirstYear then
+    .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
   else
-    Core.Verdict.bind (nextWorkingDayVerdict (ymd 2026 3 31)) fun due1 =>
+    let y : Int := refYear
+    Core.Verdict.bind (nextWorkingDayVerdict (ymd y 3 31)) fun due1 =>
       match exemption, bankruptcy with
+      | .exemptArt456_1, .finalBankruptcyJudgmentOfOwner =>
+          match withExemptionDocuments refYear documents (.value 0) with
+          | .value _ =>
+              .value ⟨false, .exemptArt456_1, .exemptBuildingArt456_1Art460_7_1, due1,
+                reportWaivedValidity submittedReport, none⟩
+          | _ =>
+              .value ⟨false, .finalBankruptcy, .finalBankruptcyArt460_7, due1,
+                reportWaivedValidity submittedReport, none⟩
       | .exemptArt456_1, _ =>
-          .value ⟨false, .exemptArt456_1, .exemptBuildingArt456_1Art460_7_1, due1,
-            reportWaivedValidity submittedReport, none⟩
+          Core.Verdict.bind (withExemptionDocuments refYear documents (.value 0)) fun _ =>
+            .value ⟨false, .exemptArt456_1, .exemptBuildingArt456_1Art460_7_1, due1,
+              reportWaivedValidity submittedReport, none⟩
       | _, .finalBankruptcyJudgmentOfOwner =>
           .value ⟨false, .finalBankruptcy, .finalBankruptcyArt460_7, due1,
             reportWaivedValidity submittedReport, none⟩
@@ -305,14 +325,17 @@ def evalArt460RevaluationObligation
           let priorOptV : Verdict (Option Bool) :=
             match priorValuation with
             | .effectiveInYear old =>
-                if old ≥ 2026 then .blocked (.conflict 4606 4606)
-                else .value (some (inPriorFiveYears 2026 old))
+                if old ≥ refYear then .blocked (.conflict 4606 4606)
+                else .value (some (inPriorFiveYears refYear old))
             | .priorYearLateReportEffectiveThisYear priorAsOf priorFiled =>
-                -- Valid 2025 late report (as-of 2024-12-31, filed after 2025-03-31 within 2025) takes effect 2026-01-01!
-                if priorAsOf != ymd 2024 12 31 || priorFiled ≤ ymd 2025 3 31 || ymd 2025 12 31 < priorFiled then
-                  .blocked (.conflict 4606 4606)
-                else
-                  .value (some true)
+                -- A valid late report of the year before (value as of 31 December two years before, filed after
+                -- the first payment term of that year, 31 March moved to the next working day) takes effect on
+                -- 1 January of `refYear`.
+                Core.Verdict.bind (nextWorkingDayVerdict (ymd (y - 1) 3 31)) fun priorDue =>
+                  if priorAsOf != ymd (y - 2) 12 31 || priorFiled ≤ priorDue || ymd (y - 1) 12 31 < priorFiled then
+                    .blocked (.conflict 4606 4606)
+                  else
+                    .value (some true)
             | .noValuationInLastFiveYears => .value (some false)
             | .unknown => .value none
           Core.Verdict.bind priorOptV fun priorCurrentOpt =>
@@ -325,8 +348,8 @@ def evalArt460RevaluationObligation
                 Core.Verdict.bind requirePriorStatus fun priorStatus =>
                   .value ⟨true, priorStatus, .noneApplies, due1, .noReport, none⟩
             | .reportSubmitted asOfDay filedDay attachedOpt authOpt stdOpt =>
-                -- HG pct. 39(2): filing date of a 2026 report must fall inside calendar year 2026.
-                if filedDay < ymd 2026 1 1 || ymd 2026 12 31 < filedDay then
+                -- HG pct. 39(2): the report of `refYear` is filed within that calendar year.
+                if filedDay < ymd y 1 1 || ymd y 12 31 < filedDay then
                   .blocked (.conflict 4606 4606)
                 else if attachedOpt == some false || authOpt == some false || stdOpt == some false then
                   Core.Verdict.bind requirePriorStatus fun priorStatus =>
@@ -334,18 +357,18 @@ def evalArt460RevaluationObligation
                 else
                   match attachedOpt, authOpt, stdOpt with
                   | some true, some true, some true =>
-                      -- HG pct. 39(1): new report filed in 2026 MUST reflect value as of 2025-12-31!
-                      if asOfDay != ymd 2025 12 31 then
+                      -- HG pct. 39(1): the new report reflects the value as of 31 December of the year before.
+                      if asOfDay != ymd (y - 1) 12 31 then
                         Core.Verdict.bind requirePriorStatus fun priorStatus =>
                           .value ⟨true, priorStatus, .noneApplies, due1, .invalidValuationAsOfDate, none⟩
                       else if filedDay ≤ due1 then
-                        -- Compliant authorized attached 2025-12-31 report filed by 2026-03-31 establishes
-                        -- current status immediately even when prior history is unknown (matches evalRevaluationStatusPJ)!
-                        .value ⟨true, .current, .noneApplies, due1, .validTimelyForRefYear, some (ymd 2026 1 1)⟩
+                        -- A compliant report filed by the first term establishes current status immediately even
+                        -- when prior history is unknown (matches evalRevaluationStatusPJ).
+                        .value ⟨true, .current, .noneApplies, due1, .validTimelyForRefYear, some (ymd y 1 1)⟩
                       else
-                        -- Art. 460(6) sent. 2: valid report filed after 31 March 2026 takes effect 1 January 2027!
+                        -- Art. 460(6) sent. 2: a report filed after the first term takes effect on 1 January next.
                         Core.Verdict.bind requirePriorStatus fun priorStatus =>
-                          .value ⟨true, priorStatus, .noneApplies, due1, .validLateEffectiveNextYear, some (ymd 2027 1 1)⟩
+                          .value ⟨true, priorStatus, .noneApplies, due1, .validLateEffectiveNextYear, some (ymd (y + 1) 1 1)⟩
                   | _, _, _ => .blocked (.disputed 4606)
 
 /-!
@@ -462,6 +485,8 @@ deriving DecidableEq, Repr
     before channel/SPV enrollment, competent-authority service on owner, revaluation-report purpose,
     and applicability to THIS assessment). -/
 def evalArt460NoticeValidTimely (refYear : Nat) (n : Art460NoticeFacts) : Verdict Bool :=
+  if refYear < TitleIX_Rem_Gold.storedTextFirstYear then
+    .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1)) else
   let cutoff : Day := ymd ((refYear : Int) - 1) 10 31
   let lateDate : Bool := match n.communicatedDay with | some d => cutoff < d | none => false
   if n.channel == .noneSent ||
@@ -562,10 +587,15 @@ private def resolveAgriBase (b : CorporateBasePJ) (elig : Art460AgriEligibility)
             -- Norme pct. 42: non-exclusive agricultural use does not qualify for 0.4%; taxed as ordinary non-res.
             .value ⟨b.home, b.nonres + b.agricultural, 0⟩
 
-/-- Full 2026 corporate building tax assessment under `Art. 460(1)–(4), (6)–(8)` & `HG 1/2016 pct. 11(n), 41–42, 47`:
-    - Checks `Art. 456(1)` full exemption and `Art. 456(3)` qualifying greenhouse/silo exemption BEFORE
-      `HG pct. 41–42` CAEN 011–016 reclassification (so exempt Art. 456(1) never blocks on `46003` and
-      a 2026 qualifying silo under CAEN 521 stays exempt while only other economic rooms remain taxable).
+/-- Corporate building tax of fiscal year `refYear` under `Art. 460(1)–(4), (6)–(8)` & `HG 1/2016 pct. 11(n), 41–42, 47`:
+    - Every year from `TitleIX_Rem_Gold.storedTextFirstYear`: the rates keep the wording of `Art. 460(1)–(3)`,
+      the rate floor of `Art. 460(10)` applies from `companyRateFloorFirstDay`, and a residential share after
+      `residentialCompanyRateLastYear` is blocked as `.unresolvedRef 4601`.
+    - Checks `Art. 456(1)` full exemption (requiring supporting documents issued by 31 December of the prior
+      year and lodged by the first payment term from `exemptionDocumentsFirstYear` = 2027 under
+      `Art. 456(1^1)`, `OUG nr. 52/2026 art. I pct. 2`) and `Art. 456(3)/(3^1)` qualifying greenhouse/silo
+      exemption BEFORE `HG pct. 41–42` CAEN 011–016 reclassification (so exempt Art. 456(1) never blocks on
+      `46003` and a 2026 qualifying silo under CAEN 521 stays exempt while only other economic rooms remain taxable).
     - Uses shared `TitleIX_X_Gold.sumOrdinaryComponentsArt460` (`HG pct. 11 lit. n)(ii)–(iii)` two-decimal
       truncation per ordinary component before `Art. 460(4)` addition and final `roundHalfUpLei`), while
       preserving exact audit values separately and keeping timely notified `5%` as a single aggregate levy.
@@ -579,15 +609,19 @@ def evalArt460CorporateTax
     (status : UpdateStatusPJ)
     (notice : Art460NoticeFacts)
     (homeRate businessRate : CouncilRate)
-    (relief : BuildingRelief456 := .none) : Verdict Art460CorporateTaxResult :=
-  if refYear != 2026 then .blocked (.outOfScope refYear)
+    (relief : BuildingRelief456 := .none)
+    (documents : ExemptionDocuments := {}) : Verdict Art460CorporateTaxResult :=
+  if refYear < TitleIX_Rem_Gold.storedTextFirstYear then
+    .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
   else
     Core.Verdict.bind (allocateCorporateBase baseSpec) fun rawBase =>
-      -- Step 1: Check Art. 456(1) exemption & Art. 456(3) greenhouse/silo relief BEFORE CAEN 011-016 check!
+      -- Step 1: Check Art. 456(1) exemption (with Art. 456(1^1) documents from 2027) & Art. 456(3)/(3^1)
+      -- greenhouse/silo relief BEFORE CAEN 011-016 check!
       let reliefV : Verdict (Option Rat) := match relief with
         | .none => .value (some 1)
-        | .exemptArt456_1 => .value none
-        | .greenhouseSilo fy => Core.Verdict.bind (evalBuildingReliefMult456 (.greenhouseSilo fy)) fun m => .value (some m)
+        | .exemptArt456_1 =>
+            Core.Verdict.bind (withExemptionDocuments refYear documents (.value 0)) fun _ => .value none
+        | .greenhouseSilo fy => Core.Verdict.bind (evalBuildingReliefMult456 refYear (.greenhouseSilo fy)) fun m => .value (some m)
         | .apuseniOrDanubeDeltaDomicile | .domicileSevereDisability | .domicileAccentuatedDisability =>
             .blocked (.conflict 456 460)
       Core.Verdict.bind reliefV fun agriMultOpt =>
@@ -595,8 +629,10 @@ def evalArt460CorporateTax
         | none, _ =>
             .value ⟨rawBase.home, rawBase.nonres, 0, none, .exemptZero, .determined 0 0 0 0 0⟩
         | _, .exemptArt456_1 =>
-            .value ⟨rawBase.home, rawBase.nonres, rawBase.agricultural, none, .exemptZero, .determined 0 0 0 0 0⟩
+            Core.Verdict.bind (withExemptionDocuments refYear documents (.value 0)) fun _ =>
+              .value ⟨rawBase.home, rawBase.nonres, rawBase.agricultural, none, .exemptZero, .determined 0 0 0 0 0⟩
         | some agriMult, _ =>
+            if residentialCompanyRateLastYear < refYear && 0 < rawBase.home then .blocked (.unresolvedRef 4601) else
             let postReliefBase : CorporateBasePJ := ⟨rawBase.home, rawBase.nonres, rawBase.agricultural * agriMult⟩
             Core.Verdict.bind (resolveAgriBase postReliefBase agriculturalEligibility) fun b =>
               if b.home == 0 && b.nonres == 0 && b.agricultural == 0 then
@@ -608,11 +644,11 @@ def evalArt460CorporateTax
               | .current | .finalBankruptcy =>
                   let hV :=
                     if b.home == 0 then .value (0 : Rat)
-                    else Core.Verdict.bind (validateBuildingRate true false homeRate) fun r => .value (b.home * r)
+                    else Core.Verdict.bind (validateBuildingRate true false homeRate refYear) fun r => .value (b.home * r)
                   Core.Verdict.bind hV fun hTax =>
                     let nV :=
                       if b.nonres == 0 then .value (0 : Rat)
-                      else Core.Verdict.bind (validateBuildingRate false false businessRate) fun r => .value (b.nonres * r)
+                      else Core.Verdict.bind (validateBuildingRate false false businessRate refYear) fun r => .value (b.nonres * r)
                     Core.Verdict.bind nV fun nTax =>
                       let aTax := b.agricultural * rateAgriPJ
                       let totExact := hTax + nTax + aTax
@@ -631,15 +667,15 @@ def evalArt460CorporateTax
                     else
                       let hV :=
                         if b.home == 0 then .value (0 : Rat)
-                        else Core.Verdict.bind (validateBuildingRate true false homeRate) fun r => .value (b.home * r)
+                        else Core.Verdict.bind (validateBuildingRate true false homeRate refYear) fun r => .value (b.home * r)
                       Core.Verdict.bind hV fun hTax =>
                         let nV :=
                           if b.nonres == 0 then .value (0 : Rat)
-                          else Core.Verdict.bind (validateBuildingRate false false businessRate) fun r => .value (b.nonres * r)
+                          else Core.Verdict.bind (validateBuildingRate false false businessRate refYear) fun r => .value (b.nonres * r)
                         Core.Verdict.bind nV fun nTax =>
                           if b.agricultural > 0 then
                             -- Validate businessRate explicitly so missing/invalid rates NEVER silently hide literal reading!
-                            Core.Verdict.bind (validateBuildingRate false false businessRate) fun rNonRes =>
+                            Core.Verdict.bind (validateBuildingRate false false businessRate refYear) fun rNonRes =>
                               let teleoAgri := b.agricultural * rateAgriPJ
                               let teleoCalc := sumOrdinaryComponentsArt460 hTax nTax teleoAgri
                               let litAgri := b.agricultural * rNonRes
@@ -696,7 +732,9 @@ structure Art460OwnerDifferenceResult where
   ownerTaxDifferenceLei : Int
 deriving DecidableEq, Repr
 
-private def checkRateForOwnerDiff (residential : Bool) (c : CouncilRate) :
+/-- A holder rate within its band and, from `companyRateFloorFirstDay`, not under the rate of the floor year
+    (`Art. 460(10)` in the wording of `OUG nr. 52/2026 art. I`). A missing floor-year rate is a missing rate. -/
+private def checkRateForOwnerDiff (residential : Bool) (c : CouncilRate) (refYear : Nat) :
     Except Art460HolderRateIssue Rat :=
   let lo := if residential then rateResMin else rateNonResMin
   let hi := if residential then rateResMax else rateNonResMax
@@ -704,7 +742,10 @@ private def checkRateForOwnerDiff (residential : Bool) (c : CouncilRate) :
   | none => .error .missingCouncilRate
   | some r =>
       if r < lo || hi < r then .error .invalidOutOfBandCouncilRate
-      else .ok r
+      else if ymd refYear 1 1 < companyRateFloorFirstDay then .ok r
+      else match c.prior2025Rate with
+        | none => .error .missingCouncilRate
+        | some old => if old < 0 || r < old then .error .invalidOutOfBandCouncilRate else .ok r
 
 private def unresolvedForKind (k : Art460ChargeOrTaxKind) (issue : Art460HolderRateIssue) :
     Art460HolderChargeOutcome :=
@@ -719,6 +760,10 @@ private def unresolvedForKind (k : Art460ChargeOrTaxKind) (issue : Art460HolderR
       independently per `HG 1/2016 pct. 11 lit. n)(i)`.
     - When the owner was validly notified per `Art. 460(8)` (assessment-scoped SPV/post by 31 Oct 2025):
       allocates `penExact - ordExact` to the building owner.
+    - Every year from `TitleIX_Rem_Gold.storedTextFirstYear`; the holder rate meets the floor of `Art. 460(10)`
+      from `companyRateFloorFirstDay`, and a residential share after `residentialCompanyRateLastYear` is blocked.
+    - From `exemptionDocumentsFirstYear` = 2027 (`Art. 456(1^1)`, `OUG nr. 52/2026 art. I pct. 2`), an
+      `Art. 456(1)` exemption (via `relief` or `status`) checks `withExemptionDocuments` before clearing tax/charge.
     - When NOT validly notified (or for private `impozit`, or current/bankruptcy status): certifies
       `ownerDifferenceApplies = false` and `ownerTaxDifferenceLei = 0` without blocking even when a holder
       rate is missing or out of band, while surfacing both `Art. 460(8)` agricultural readings (for both
@@ -730,25 +775,34 @@ def evalArt460OwnerTaxDifference
     (status : UpdateStatusPJ)
     (notice : Art460NoticeFacts)
     (homeRate businessRate : CouncilRate)
-    (relief : BuildingRelief456 := .none) : Verdict Art460OwnerDifferenceResult :=
-  if refYear != 2026 then .blocked (.outOfScope refYear)
+    (relief : BuildingRelief456 := .none)
+    (documents : ExemptionDocuments := {}) : Verdict Art460OwnerDifferenceResult :=
+  if refYear < TitleIX_Rem_Gold.storedTextFirstYear then
+    .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
   else if b.home < 0 || b.nonres < 0 || b.agricultural < 0 then .blocked (.conflict 460 460)
   else
     let agriMultV : Verdict (Option Rat) := match relief with
       | .none => .value (some 1)
-      | .exemptArt456_1 => .value none
-      | .greenhouseSilo fy => Core.Verdict.bind (evalBuildingReliefMult456 (.greenhouseSilo fy)) fun m => .value (some m)
+      | .exemptArt456_1 =>
+          Core.Verdict.bind (withExemptionDocuments refYear documents (.value 0)) fun _ => .value none
+      | .greenhouseSilo fy => Core.Verdict.bind (evalBuildingReliefMult456 refYear (.greenhouseSilo fy)) fun m => .value (some m)
       | .apuseniOrDanubeDeltaDomicile | .domicileSevereDisability | .domicileAccentuatedDisability =>
           .blocked (.conflict 456 460)
     Core.Verdict.bind agriMultV fun agriMultOpt =>
       match agriMultOpt, status with
-      | none, _ | _, .exemptArt456_1 =>
+      | none, _ =>
           match obligationKind with
           | .buildingTaxImpozit => .value ⟨false, .notApplicableImpozit, some 0, some 0, 0, 0⟩
           | .buildingChargeTaxaStateOrUatDomain => .value ⟨false, .determined 0 0, some 0, some 0, 0, 0⟩
+      | _, .exemptArt456_1 =>
+          Core.Verdict.bind (withExemptionDocuments refYear documents (.value 0)) fun _ =>
+            match obligationKind with
+            | .buildingTaxImpozit => .value ⟨false, .notApplicableImpozit, some 0, some 0, 0, 0⟩
+            | .buildingChargeTaxaStateOrUatDomain => .value ⟨false, .determined 0 0, some 0, some 0, 0, 0⟩
       | some agriMult, _ =>
           let effAgri := b.agricultural * agriMult
-          if b.home == 0 && b.nonres == 0 && effAgri == 0 then
+          if residentialCompanyRateLastYear < refYear && 0 < b.home then .blocked (.unresolvedRef 4601)
+          else if b.home == 0 && b.nonres == 0 && effAgri == 0 then
             match obligationKind with
             | .buildingTaxImpozit => .value ⟨false, .notApplicableImpozit, some 0, some 0, 0, 0⟩
             | .buildingChargeTaxaStateOrUatDomain => .value ⟨false, .determined 0 0, some 0, some 0, 0, 0⟩
@@ -758,10 +812,10 @@ def evalArt460OwnerTaxDifference
           | .current | .finalBankruptcy =>
               let hRes : Except Art460HolderRateIssue Rat :=
                 if b.home == 0 then .ok 0
-                else (checkRateForOwnerDiff true homeRate).map (fun r => b.home * r)
+                else (checkRateForOwnerDiff true homeRate refYear).map (fun r => b.home * r)
               let nRes : Except Art460HolderRateIssue Rat :=
                 if b.nonres == 0 then .ok 0
-                else (checkRateForOwnerDiff false businessRate).map (fun r => b.nonres * r)
+                else (checkRateForOwnerDiff false businessRate refYear).map (fun r => b.nonres * r)
               match hRes, nRes with
               | .error issue, _ | _, .error issue =>
                   .value ⟨false, unresolvedForKind obligationKind issue, none, none, 0, 0⟩
@@ -785,11 +839,11 @@ def evalArt460OwnerTaxDifference
                   | .buildingChargeTaxaStateOrUatDomain =>
                       let hV :=
                         if b.home == 0 then .value (0 : Rat)
-                        else Core.Verdict.bind (validateBuildingRate true false homeRate) fun r => .value (b.home * r)
+                        else Core.Verdict.bind (validateBuildingRate true false homeRate refYear) fun r => .value (b.home * r)
                       Core.Verdict.bind hV fun hTax =>
                         let nV :=
                           if b.nonres == 0 then .value (0 : Rat)
-                          else Core.Verdict.bind (validateBuildingRate false false businessRate) fun r => .value (b.nonres * r)
+                          else Core.Verdict.bind (validateBuildingRate false false businessRate refYear) fun r => .value (b.nonres * r)
                         Core.Verdict.bind nV fun nTax =>
                           let ordExact := hTax + nTax + effAgri * rateAgriPJ
                           let ordCalc := sumOrdinaryComponentsArt460 hTax nTax (effAgri * rateAgriPJ)
@@ -801,17 +855,17 @@ def evalArt460OwnerTaxDifference
                 else
                   let hRes : Except Art460HolderRateIssue Rat :=
                     if b.home == 0 then .ok 0
-                    else (checkRateForOwnerDiff true homeRate).map (fun r => b.home * r)
+                    else (checkRateForOwnerDiff true homeRate refYear).map (fun r => b.home * r)
                   let nRes : Except Art460HolderRateIssue Rat :=
                     if b.nonres == 0 then .ok 0
-                    else (checkRateForOwnerDiff false businessRate).map (fun r => b.nonres * r)
+                    else (checkRateForOwnerDiff false businessRate refYear).map (fun r => b.nonres * r)
                   match hRes, nRes with
                   | .error issue, _ | _, .error issue =>
                       .value ⟨false, unresolvedForKind obligationKind issue, none, none, 0, 0⟩
                   | .ok hTax, .ok nTax =>
                       if effAgri > 0 then
                         -- Zero owner increment is undisputed under Art. 460(9) even if businessRate is missing/invalid!
-                        match checkRateForOwnerDiff false businessRate with
+                        match checkRateForOwnerDiff false businessRate refYear with
                         | .error issue =>
                             .value ⟨false, unresolvedForKind obligationKind issue, none, none, 0, 0⟩
                         | .ok rNonRes =>
@@ -866,7 +920,13 @@ theorem art460_5_and_11_valuation_sources :
       (some ⟨250000, ymd 2025 12 31, some true, some true, some true⟩) =
       .blocked (.conflict 46005 46005) ∧
     evalArt460TaxableValue 2019 (.permittedWorksArt460_11 (some 420000) none) =
-      .blocked (.outOfScope 2019) := by
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    -- 2025 and 2027 take the value as of 31 December of the year before; Art. 460(11) exists from 2026
+    evalArt460TaxableValue 2025 (.fiscalRecordsArt460_5_a 500000) =
+      .value ⟨ymd 2024 12 31, .letterA_fiscalRecords, 500000⟩ ∧
+    evalArt460TaxableValue 2025 (.permittedWorksArt460_11 (some 420000) none) = .blocked (.conflict 46011 2025) ∧
+    evalArt460TaxableValue 2027 (.newBuildingPriorYearArt460_5_c 400000 2026) =
+      .value ⟨ymd 2026 12 31, .letterC_newConstructionPriorYear, 400000⟩ := by
   decide +kernel
 
 /-- **T2 (`Art. 460(6), (7), (7^1)` & `HG pct. 39`)**:
@@ -875,7 +935,7 @@ theorem art460_5_and_11_valuation_sources :
     - Future prior year 2027 blocks `.conflict 4606 4606` even with a timely 2025 report!
     - Valid prior-year late report carry-in (`2024-12-31` filed `2025-04-01`) makes 2026 `.current`!
     - Waiver with a submitted report returns `.waivedNotAssessed` (NEVER `.noReport`!)
-    - 2024 historical year blocks `.outOfScope 2024`! -/
+    - 2024 is before the stored text and blocks `.beforeCoverage`! -/
 theorem art460_6_7_7_1_revaluation_and_waivers :
     -- 2021 appraisal filed 2026-03-31 -> invalidValuationAsOfDate, stays stale!
     evalArt460RevaluationObligation 2026 .none .none (.effectiveInYear 2020)
@@ -897,13 +957,24 @@ theorem art460_6_7_7_1_revaluation_and_waivers :
     evalArt460RevaluationObligation 2026 .none .none
       (.priorYearLateReportEffectiveThisYear (ymd 2024 12 31) (ymd 2025 4 1)) .noReportSubmitted =
       .value ⟨true, .current, .noneApplies, ymd 2026 3 31, .noReport, none⟩ ∧
+    -- 31 March 2029 is a Saturday: a report filed on Monday 2 April 2029 was timely, so it is no late carry-in
+    evalArt460RevaluationObligation 2030 .none .none
+      (.priorYearLateReportEffectiveThisYear (ymd 2028 12 31) (ymd 2029 4 2)) .noReportSubmitted =
+      .blocked (.conflict 4606 4606) ∧
+    evalArt460RevaluationObligation 2030 .none .none
+      (.priorYearLateReportEffectiveThisYear (ymd 2028 12 31) (ymd 2029 4 3)) .noReportSubmitted =
+      .value ⟨true, .current, .noneApplies, ymd 2030 4 1, .noReport, none⟩ ∧
     -- Waiver with a submitted report -> waivedNotAssessed (never noReport)!
     evalArt460RevaluationObligation 2026 .finalBankruptcyJudgmentOfOwner .none .unknown
       (.reportSubmitted (ymd 2025 12 31) (ymd 2026 3 31) (some true) (some true) (some true)) =
       .value ⟨false, .finalBankruptcy, .finalBankruptcyArt460_7, ymd 2026 3 31, .waivedNotAssessed, none⟩ ∧
-    -- Pre-2026 year -> outOfScope!
+    -- A year before the corpus is before coverage
     evalArt460RevaluationObligation 2024 .none .none .noValuationInLastFiveYears .noReportSubmitted =
-      .blocked (.outOfScope 2024) := by
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    -- 2027: a report as of 31 December 2026 filed by 31 March 2027 is current from 1 January 2027
+    evalArt460RevaluationObligation 2027 .none .none .unknown
+      (.reportSubmitted (ymd 2026 12 31) (ymd 2027 3 31) (some true) (some true) (some true)) =
+      .value ⟨true, .current, .noneApplies, ymd 2027 3 31, .validTimelyForRefYear, some (ymd 2027 1 1)⟩ := by
   decide +kernel
 
 /-- **T3 (`Art. 460(8)` notice applicability, `HG pct. 11(n)` rounding, `Art. 456(1)/(3)` precedence,
@@ -924,6 +995,7 @@ theorem art460_notice_rounding_exemptions_and_agri_dispute :
     evalArt460NoticeValidTimely 2026 lateUnknownEnrNotice = .value false ∧
     evalArt460NoticeValidTimely 2026 lateUnknownChNotice = .value false ∧
     evalArt460NoticeValidTimely 2026 valid2026Notice = .value true ∧
+    evalArt460NoticeValidTimely 2024 valid2026Notice = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- 2. Shared HG pct. 11(n)(ii)-(iii) two-decimal truncation per ordinary component across BOTH routes:
     --    100,499*0.1% (100.49) + 10,000.10*1% (100.00) = 200.49 -> 200;
     --    100,499*0.1% (100.49) + 10,001*0.2% (20.00) = 120.49 -> 120;
@@ -1000,6 +1072,70 @@ theorem art460_7_and_7_1_waive_update_obligation
     evalArt460RevaluationObligation 2026 .none .exemptArt456_1 prior rep =
       .value ⟨false, .exemptArt456_1, .exemptBuildingArt456_1Art460_7_1, ymd 2026 3 31, reportWaivedValidity rep, none⟩ := by
   have hdue : nextWorkingDayVerdict (ymd 2026 3 31) = .value (ymd 2026 3 31) := by decide +kernel
-  simp [evalArt460RevaluationObligation, hdue, Core.Verdict.bind]
+  have hdocs : withExemptionDocuments 2026 {} (.value 0) = .value 0 := by decide +kernel
+  simp [evalArt460RevaluationObligation, hdue, hdocs, Core.Verdict.bind, TitleIX_Rem_Gold.storedTextFirstYear]
+
+/-- **T7 (`Art. 456(1^1)` via `OUG nr. 52/2026 art. I pct. 2`)**: From 2027, an `Art. 456(1)` exemption
+    in BOTH `evalArt460CorporateTax` and `evalArt460OwnerTaxDifference` (whether entered via `relief` or
+    `status`) asks for supporting-document dates (`.disputed 45611`), approves timely documents issued by
+    31 December 2026 and lodged by 31 March 2027, and refuses late documents (`.outOfScope 45611`).
+    In 2026 no documents are required. -/
+theorem art460_exemption_documents_from_2027 :
+    let nrR : CouncilRate := ⟨some (100 / 10000), some (100 / 10000)⟩
+    let noNotice : Art460NoticeFacts := ⟨none, .noneSent, none, none, none, none⟩
+    let timely2027 : ExemptionDocuments := ⟨some (ymd 2026 12 31), some (ymd 2027 3 31)⟩
+    let lateIssued2027 : ExemptionDocuments := ⟨some (ymd 2027 1 5), some (ymd 2027 3 31)⟩
+    let lateLodged2027 : ExemptionDocuments := ⟨some (ymd 2026 12 31), some (ymd 2027 4 1)⟩
+    -- evalArt460CorporateTax: relief = .exemptArt456_1
+    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriUse .current noNotice nrR nrR .exemptArt456_1 =
+      .blocked (.disputed 45611) ∧
+    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriUse .current noNotice nrR nrR .exemptArt456_1 timely2027 =
+      .value ⟨0, 500000, 0, none, .exemptZero, .determined 0 0 0 0 0⟩ ∧
+    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriUse .current noNotice nrR nrR .exemptArt456_1 lateIssued2027 =
+      .blocked (.outOfScope 45611) ∧
+    -- evalArt460CorporateTax: status = .exemptArt456_1
+    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriUse .exemptArt456_1 noNotice nrR nrR .none =
+      .blocked (.disputed 45611) ∧
+    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriUse .exemptArt456_1 noNotice nrR nrR .none timely2027 =
+      .value ⟨0, 500000, 0, none, .exemptZero, .determined 0 0 0 0 0⟩ ∧
+    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriUse .exemptArt456_1 noNotice nrR nrR .none lateLodged2027 =
+      .blocked (.outOfScope 45611) ∧
+    -- evalArt460CorporateTax: 2026 needs no documents
+    evalArt460CorporateTax 2026 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriUse .exemptArt456_1 noNotice nrR nrR .none =
+      .value ⟨0, 500000, 0, none, .exemptZero, .determined 0 0 0 0 0⟩ ∧
+    -- evalArt460OwnerTaxDifference: relief = .exemptArt456_1
+    evalArt460OwnerTaxDifference 2027 .buildingChargeTaxaStateOrUatDomain ⟨0, 500000, 0⟩ .current noNotice nrR nrR .exemptArt456_1 =
+      .blocked (.disputed 45611) ∧
+    evalArt460OwnerTaxDifference 2027 .buildingChargeTaxaStateOrUatDomain ⟨0, 500000, 0⟩ .current noNotice nrR nrR .exemptArt456_1 timely2027 =
+      .value ⟨false, .determined 0 0, some 0, some 0, 0, 0⟩ ∧
+    evalArt460OwnerTaxDifference 2027 .buildingChargeTaxaStateOrUatDomain ⟨0, 500000, 0⟩ .current noNotice nrR nrR .exemptArt456_1 lateIssued2027 =
+      .blocked (.outOfScope 45611) ∧
+    -- evalArt460OwnerTaxDifference: status = .exemptArt456_1
+    evalArt460OwnerTaxDifference 2027 .buildingTaxImpozit ⟨0, 500000, 0⟩ .exemptArt456_1 noNotice nrR nrR .none =
+      .blocked (.disputed 45611) ∧
+    evalArt460OwnerTaxDifference 2027 .buildingTaxImpozit ⟨0, 500000, 0⟩ .exemptArt456_1 noNotice nrR nrR .none timely2027 =
+      .value ⟨false, .notApplicableImpozit, some 0, some 0, 0, 0⟩ ∧
+    evalArt460OwnerTaxDifference 2027 .buildingTaxImpozit ⟨0, 500000, 0⟩ .exemptArt456_1 noNotice nrR nrR .none lateLodged2027 =
+      .blocked (.outOfScope 45611) ∧
+    -- evalArt460OwnerTaxDifference: 2026 needs no documents
+    evalArt460OwnerTaxDifference 2026 .buildingTaxImpozit ⟨0, 500000, 0⟩ .exemptArt456_1 noNotice nrR nrR .none =
+      .value ⟨false, .notApplicableImpozit, some 0, some 0, 0, 0⟩ ∧
+    -- evalArt460RevaluationObligation: Art. 460(7^1) exemption waiver checks documents from 2027,
+    -- while preserving the independent Art. 460(7) final-bankruptcy waiver
+    evalArt460RevaluationObligation 2027 .none .exemptArt456_1 .noValuationInLastFiveYears .noReportSubmitted =
+      .blocked (.disputed 45611) ∧
+    evalArt460RevaluationObligation 2027 .none .exemptArt456_1 .noValuationInLastFiveYears .noReportSubmitted timely2027 =
+      .value ⟨false, .exemptArt456_1, .exemptBuildingArt456_1Art460_7_1, ymd 2027 3 31, .noReport, none⟩ ∧
+    evalArt460RevaluationObligation 2027 .none .exemptArt456_1 .noValuationInLastFiveYears .noReportSubmitted lateIssued2027 =
+      .blocked (.outOfScope 45611) ∧
+    evalArt460RevaluationObligation 2027 .none .exemptArt456_1 .noValuationInLastFiveYears .noReportSubmitted lateLodged2027 =
+      .blocked (.outOfScope 45611) ∧
+    evalArt460RevaluationObligation 2027 .finalBankruptcyJudgmentOfOwner .none .noValuationInLastFiveYears .noReportSubmitted =
+      .value ⟨false, .finalBankruptcy, .finalBankruptcyArt460_7, ymd 2027 3 31, .noReport, none⟩ ∧
+    evalArt460RevaluationObligation 2027 .finalBankruptcyJudgmentOfOwner .exemptArt456_1 .noValuationInLastFiveYears .noReportSubmitted =
+      .value ⟨false, .finalBankruptcy, .finalBankruptcyArt460_7, ymd 2027 3 31, .noReport, none⟩ ∧
+    evalArt460RevaluationObligation 2026 .none .exemptArt456_1 .noValuationInLastFiveYears .noReportSubmitted =
+      .value ⟨false, .exemptArt456_1, .exemptBuildingArt456_1Art460_7_1, ymd 2026 3 31, .noReport, none⟩ := by
+  decide +kernel
 
 end RoFiscal.L2.Art460_Gold

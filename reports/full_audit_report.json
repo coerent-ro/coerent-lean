@@ -1,13 +1,13 @@
 {
   "audit_version": "phase4_full_audit_v1",
-  "timestamp_utc": "2026-12-17T08:34:47.311332+00:00",
+  "timestamp_utc": "2026-12-20T21:18:47.810667+00:00",
   "toolchain": "leanprover/lean4:v4.36.0",
-  "total_duration_seconds": 407.267,
+  "total_duration_seconds": 208.97,
   "all_passed": true,
   "gates": {
     "1_forbidden_token_scan": {
       "passed": true,
-      "files_scanned_count": 184,
+      "files_scanned_count": 196,
       "files_scanned": [
         "Main.lean",
         "RoFiscal/BatchA/Provenance.lean",
@@ -15,6 +15,7 @@
         "RoFiscal/BatchC/Provenance.lean",
         "RoFiscal/BatchD/Provenance.lean",
         "RoFiscal/Checks.lean",
+        "RoFiscal/Core/Dated.lean",
         "RoFiscal/Core/Money.lean",
         "RoFiscal/Core/RatUtil.lean",
         "RoFiscal/Core/Time.lean",
@@ -191,6 +192,17 @@
         "RoFiscal/L3/VATDirectiveBridge_SpecB_Opus.lean",
         "RoFiscal/Oracles/ANAF.lean",
         "RoFiscal/Oracles/HG111Examples.lean",
+        "RoFiscal/Parameters/Companies.lean",
+        "RoFiscal/Parameters/ExchangeRates.lean",
+        "RoFiscal/Parameters/Excise.lean",
+        "RoFiscal/Parameters/Income.lean",
+        "RoFiscal/Parameters/Investment.lean",
+        "RoFiscal/Parameters/LocalTaxes.lean",
+        "RoFiscal/Parameters/Nonresidents.lean",
+        "RoFiscal/Parameters/Payroll.lean",
+        "RoFiscal/Parameters/Profit.lean",
+        "RoFiscal/Parameters/Vat.lean",
+        "RoFiscal/Parameters.lean",
         "RoFiscal/Registry/FcResidualPins.lean",
         "RoFiscal.lean"
       ],
@@ -212,28 +224,28 @@
       "passed": true,
       "lake_build": {
         "exit_code": 0,
-        "duration_seconds": 0.479,
+        "duration_seconds": 0.157,
         "stdout_tail": [
-          "Build completed successfully (555 jobs)."
+          "Build completed successfully (591 jobs)."
         ],
         "stderr_tail": []
       },
       "leanchecker_RoFiscal": {
         "exit_code": 0,
-        "duration_seconds": 115.249,
+        "duration_seconds": 52.875,
         "stdout_tail": [],
         "stderr_tail": []
       }
     },
     "3_exported_theorems_and_axioms": {
       "passed": true,
-      "duration_seconds": 1.635,
+      "duration_seconds": 0.499,
       "lean_exit_code": 0,
       "stderr": "",
-      "total_exported_theorems": 2546,
-      "total_private_theorems": 189,
-      "total_declared_theorems": 2735,
-      "verified_via_print_axioms": 2546,
+      "total_exported_theorems": 2822,
+      "total_private_theorems": 195,
+      "total_declared_theorems": 3017,
+      "verified_via_print_axioms": 2822,
       "duplicate_qualified_names": [],
       "missing_from_output": [],
       "unexpected_in_output": [],
@@ -249,13 +261,13 @@
         "propext"
       ],
       "axiom_usage_counts": {
-        "Classical.choice": 1643,
-        "Quot.sound": 1787,
-        "propext": 2096
+        "Classical.choice": 1752,
+        "Quot.sound": 1914,
+        "propext": 2259
       },
-      "zero_axiom_theorem_count": 450,
+      "zero_axiom_theorem_count": 563,
       "disallowed_axioms_found": {},
-      "module_count_with_theorems": 165,
+      "module_count_with_theorems": 176,
       "per_module_breakdown": {
         "RoFiscal/BatchA/Provenance.lean": {
           "exported_count": 6,
@@ -353,6 +365,30 @@
             "RoFiscal.Checks.active_leaf_nodes_100pct_fresh_corpus13"
           ]
         },
+        "RoFiscal/Core/Dated.lean": {
+          "exported_count": 14,
+          "private_count": 0,
+          "total_count": 14,
+          "distinct_axioms": [
+            "propext"
+          ],
+          "exported_theorems": [
+            "RoFiscal.Core.Schedule.stepOn_mem",
+            "RoFiscal.Core.sample_wellFormed",
+            "RoFiscal.Core.on_changes_on_first_day",
+            "RoFiscal.Core.on_keeps_last_value",
+            "RoFiscal.Core.on_before_coverage",
+            "RoFiscal.Core.on_pending_act",
+            "RoFiscal.Core.on_covered",
+            "RoFiscal.Core.eval_before_coverage",
+            "RoFiscal.Core.eval_pending",
+            "RoFiscal.Core.eval_covered",
+            "RoFiscal.Core.evalOr_none",
+            "RoFiscal.Core.evalOr_pending",
+            "RoFiscal.Core.evalOr_not_pending",
+            "RoFiscal.Core.eval_sample"
+          ]
+        },
         "RoFiscal/Core/Money.lean": {
           "exported_count": 2,
           "private_count": 0,
@@ -394,9 +430,9 @@
           ]
         },
         "RoFiscal/Core/Time.lean": {
-          "exported_count": 14,
+          "exported_count": 15,
           "private_count": 1,
-          "total_count": 15,
+          "total_count": 16,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -415,6 +451,7 @@
             "RoFiscal.Core.validDate_dayToYmd",
             "RoFiscal.Core.ymd_neg_year_no_phantom_feb29",
             "RoFiscal.Core.ymd_nonneg_era_equiv",
+            "RoFiscal.Core.ymd_jan1_lt",
             "RoFiscal.Core.adjacent_unique",
             "RoFiscal.Core.adjacent_disjoint"
           ]
@@ -559,9 +596,9 @@
           ]
         },
         "RoFiscal/L2/Art100_110_Gold.lean": {
-          "exported_count": 6,
+          "exported_count": 7,
           "private_count": 1,
-          "total_count": 7,
+          "total_count": 8,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -573,7 +610,8 @@
             "RoFiscal.L2.Art100_110_Gold.art106_8_norm_agri_exempt_from_register_and_accounting",
             "RoFiscal.L2.Art100_110_Gold.art110_3_trigger_iff_organizer_duty",
             "RoFiscal.L2.Art100_110_Gold.art110_2s1_online_wallet_untransferred_no_withholding",
-            "RoFiscal.L2.Art100_110_Gold.art100_110_gold_regressions"
+            "RoFiscal.L2.Art100_110_Gold.art100_110_gold_regressions",
+            "RoFiscal.L2.Art100_110_Gold.art101_months_before_coverage_block"
           ]
         },
         "RoFiscal/L2/Art111_Gold.lean": {
@@ -591,9 +629,9 @@
           ]
         },
         "RoFiscal/L2/Art116_131_Gold.lean": {
-          "exported_count": 6,
+          "exported_count": 7,
           "private_count": 1,
-          "total_count": 7,
+          "total_count": 8,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -605,7 +643,8 @@
             "RoFiscal.L2.Art116_131_Gold.art125_2_partner_contributions_never_association_income",
             "RoFiscal.L2.Art116_131_Gold.art130_3_domestic_parity_exempt_yields_zero_tax",
             "RoFiscal.L2.Art116_131_Gold.art131_4_item_relief_conserves_ro_tax",
-            "RoFiscal.L2.Art116_131_Gold.art116_131_gold_regressions"
+            "RoFiscal.L2.Art116_131_Gold.art116_131_gold_regressions",
+            "RoFiscal.L2.Art116_131_Gold.foreign_dividends_read_the_rate_of_their_distribution"
           ]
         },
         "RoFiscal/L2/Art118_123_Gold.lean": {
@@ -652,9 +691,9 @@
           ]
         },
         "RoFiscal/L2/Art135_150_Cas_Gold.lean": {
-          "exported_count": 13,
+          "exported_count": 14,
           "private_count": 2,
-          "total_count": 15,
+          "total_count": 16,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -663,6 +702,7 @@
           "exported_theorems": [
             "RoFiscal.L2.Art135_150_Cas_Gold.art135_150_cas_cites_fresh",
             "RoFiscal.L2.Art135_150_Cas_Gold.art135_150_cas_cites_mutation_detected",
+            "RoFiscal.L2.Art135_150_Cas_Gold.art135_cas_rate_steps_match_standard_rate",
             "RoFiscal.L2.Art135_150_Cas_Gold.listMinNat_le_all",
             "RoFiscal.L2.Art135_150_Cas_Gold.art135_1_3_jan1_2025_2026_ignores_midyear",
             "RoFiscal.L2.Art135_150_Cas_Gold.art137_2_preserves_salary_cas_under_art60",
@@ -677,9 +717,9 @@
           ]
         },
         "RoFiscal/L2/Art13_19_Gold.lean": {
-          "exported_count": 7,
+          "exported_count": 10,
           "private_count": 0,
-          "total_count": 7,
+          "total_count": 10,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -690,9 +730,12 @@
             "RoFiscal.L2.Art13_19_Gold.art13_19_cites_fresh",
             "RoFiscal.L2.Art13_19_Gold.art13_19_cites_catch_mutation",
             "RoFiscal.L2.Art13_19_Gold.art18s1_17_repealed_after_sunset",
+            "RoFiscal.L2.Art13_19_Gold.art18s1_before_2025_is_before_coverage",
             "RoFiscal.L2.Art13_19_Gold.art15_5_state_aid_noncompliance_blocks_art15",
             "RoFiscal.L2.Art13_19_Gold.art18_tax_at_least_five_pct_of_revenues",
-            "RoFiscal.L2.Art13_19_Gold.art13_19_concrete_regressions"
+            "RoFiscal.L2.Art13_19_Gold.art13_19_concrete_regressions",
+            "RoFiscal.L2.Art13_19_Gold.imca_scope_reads_the_stored_rate",
+            "RoFiscal.L2.Art13_19_Gold.art19_correction_follows_coverage"
           ]
         },
         "RoFiscal/L2/Art143_Gold.lean": {
@@ -720,9 +763,9 @@
           ]
         },
         "RoFiscal/L2/Art146_Gold.lean": {
-          "exported_count": 9,
+          "exported_count": 12,
           "private_count": 0,
-          "total_count": 9,
+          "total_count": 12,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -731,10 +774,13 @@
           "exported_theorems": [
             "RoFiscal.L2.Art146_Gold.art146_gold_cites_fresh",
             "RoFiscal.L2.Art146_Gold.art146_gold_cites_catches_single_bit_mutation",
+            "RoFiscal.L2.Art146_Gold.art146_cas_rate_steps_match_standard_rate",
+            "RoFiscal.L2.Art146_Gold.evalStatutoryFloorParams_eq",
+            "RoFiscal.L2.Art146_Gold.evalStatutoryFloorParams_before_coverage",
             "RoFiscal.L2.Art146_Gold.art146_6_split_same_source_equals_merged",
             "RoFiscal.L2.Art146_Gold.art146_2_2_rejects_ineligible_employer_election",
             "RoFiscal.L2.Art146_Gold.art146_floor_art141_exempt_zero_topup",
-            "RoFiscal.L2.Art146_Gold.art146_12_pre2021_rejected_and_no_false_zero_rate",
+            "RoFiscal.L2.Art146_Gold.art146_first_covered_month",
             "RoFiscal.L2.Art146_Gold.art146_review_counterexample_regressions",
             "RoFiscal.L2.Art146_Gold.art146_rereview_counterexample_regressions",
             "RoFiscal.L2.Art146_Gold.art146_approval_pass_regressions"
@@ -754,17 +800,17 @@
             "RoFiscal.L2.Art147_Gold.art147_gold_cites_mutation_detected",
             "RoFiscal.L2.Art147_Gold.art147_11_month2_cessation_bundles_all_four_quarters",
             "RoFiscal.L2.Art147_Gold.art147_11_overlapping_month2_cessation_no_double_count",
-            "RoFiscal.L2.Art147_Gold.art147_3_2_pre_2021_triggers_rejected",
             "RoFiscal.L2.Art147_Gold.art147_13_14_agreement_notice_survives_salary_and_third_party",
             "RoFiscal.L2.Art147_Gold.art147_19_missing_count_at_most_six",
+            "RoFiscal.L2.Art147_Gold.art147_first_covered_month",
             "RoFiscal.L2.Art147_Gold.art147_core_examples",
             "RoFiscal.L2.Art147_Gold.art147_gold_option_timing_regressions"
           ]
         },
         "RoFiscal/L2/Art151_Gold.lean": {
-          "exported_count": 20,
+          "exported_count": 23,
           "private_count": 0,
-          "total_count": 20,
+          "total_count": 23,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -773,6 +819,8 @@
           "exported_theorems": [
             "RoFiscal.L2.Art151_Gold.art151_gold_cites_fresh",
             "RoFiscal.L2.Art151_Gold.art151_gold_cites_mutation_detected",
+            "RoFiscal.L2.Art151_Gold.jan1MinWageBaniForYear_eq",
+            "RoFiscal.L2.Art151_Gold.jan1MinWageBaniForYear_bounds",
             "RoFiscal.L2.Art151_Gold.art151_full_year_art150_1_exempt_zero_cas",
             "RoFiscal.L2.Art151_Gold.art151_split_same_payer_equals_merged",
             "RoFiscal.L2.Art151_Gold.art151_reconciliation_conservation",
@@ -790,13 +838,14 @@
             "RoFiscal.L2.Art151_Gold.art151_opus_final_p2_and_mutation_regressions",
             "RoFiscal.L2.Art151_Gold.art151_astra2_final_3items_regressions",
             "RoFiscal.L2.Art151_Gold.art151_failed_designation_minimum_base",
-            "RoFiscal.L2.Art151_Gold.art151_low_estimates_minimum_base"
+            "RoFiscal.L2.Art151_Gold.art151_low_estimates_minimum_base",
+            "RoFiscal.L2.Art151_Gold.art151_rules_block_income_before_coverage"
           ]
         },
         "RoFiscal/L2/Art153_183_Cass_Gold.lean": {
-          "exported_count": 11,
+          "exported_count": 15,
           "private_count": 0,
-          "total_count": 11,
+          "total_count": 15,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -805,15 +854,19 @@
           "exported_theorems": [
             "RoFiscal.L2.Art153_183_Cass_Gold.art153_183_cites_fresh",
             "RoFiscal.L2.Art153_183_Cass_Gold.art153_183_cites_mutation_detected",
+            "RoFiscal.L2.Art153_183_Cass_Gold.optional_cass_chosen_before_august_2025",
+            "RoFiscal.L2.Art153_183_Cass_Gold.death_before_august_2025_prorates_under_its_wording",
             "RoFiscal.L2.Art153_183_Cass_Gold.art153_2_complete_foreign_insurance_excludes_ro_citizen",
             "RoFiscal.L2.Art153_183_Cass_Gold.art154_1_a_student_owes_cass_on_salary_indep_agri",
             "RoFiscal.L2.Art153_183_Cass_Gold.art170_5_art93_105_excluded_from_threshold",
+            "RoFiscal.L2.Art153_183_Cass_Gold.annual_cass_rules_read_the_schedules",
             "RoFiscal.L2.Art153_183_Cass_Gold.art180_5_and_art182_no_recalc_and_tranches_conserved",
             "RoFiscal.L2.Art153_183_Cass_Gold.art153_183_core_examples",
             "RoFiscal.L2.Art153_183_Cass_Gold.art182_183_death_proration_conservation",
             "RoFiscal.L2.Art153_183_Cass_Gold.art153_183_crossval_audit_regressions",
             "RoFiscal.L2.Art153_183_Cass_Gold.art153_183_astra2_8groups_regressions",
-            "RoFiscal.L2.Art153_183_Cass_Gold.art153_183_astra2_final_5items_regressions"
+            "RoFiscal.L2.Art153_183_Cass_Gold.art153_183_astra2_final_5items_regressions",
+            "RoFiscal.L2.Art153_183_Cass_Gold.monthly_cass_scope_blocks_a_year_before_coverage"
           ]
         },
         "RoFiscal/L2/Art157_220s5_CassCam_Gold.lean": {
@@ -855,10 +908,10 @@
           "exported_theorems": [
             "RoFiscal.L2.Art168_Gold.art168_gold_cites_fresh",
             "RoFiscal.L2.Art168_Gold.art168_gold_cites_mutation_detected",
-            "RoFiscal.L2.Art168_Gold.art168_1_1_pre_june_2020_never_applies",
+            "RoFiscal.L2.Art168_Gold.art168_cass_rate_steps_match_standard_rate",
             "RoFiscal.L2.Art168_Gold.art168_1_2_salary_income_disables_suspension_cass",
+            "RoFiscal.L2.Art168_Gold.art168_first_covered_month",
             "RoFiscal.L2.Art168_Gold.art168_5_split_same_pension_right_equals_merged",
-            "RoFiscal.L2.Art168_Gold.art168_11_pre2021_rejected_no_false_zero",
             "RoFiscal.L2.Art168_Gold.art168_core_examples"
           ]
         },
@@ -879,9 +932,9 @@
           ]
         },
         "RoFiscal/L2/Art174_Gold.lean": {
-          "exported_count": 12,
+          "exported_count": 15,
           "private_count": 0,
-          "total_count": 12,
+          "total_count": 15,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -890,7 +943,8 @@
           "exported_theorems": [
             "RoFiscal.L2.Art174_Gold.art174_gold_cites_fresh",
             "RoFiscal.L2.Art174_Gold.art174_gold_cites_mutation_detected",
-            "RoFiscal.L2.Art174_Gold.art174_bucket_a_cap_le_72mw",
+            "RoFiscal.L2.Art174_Gold.jan1MinWageBaniForYear_eq",
+            "RoFiscal.L2.Art174_Gold.art174_capped_base_le_cap",
             "RoFiscal.L2.Art174_Gold.art174_12_offset_refund_conservation",
             "RoFiscal.L2.Art174_Gold.art174_1_split_same_payer_equals_merged",
             "RoFiscal.L2.Art174_Gold.art174_1_12_same_rules_for_both_regimes",
@@ -899,7 +953,9 @@
             "RoFiscal.L2.Art174_Gold.art174_independent_and_sports_examples",
             "RoFiscal.L2.Art174_Gold.art174_1_withholding_examples",
             "RoFiscal.L2.Art174_Gold.art174_1_reconciliation_examples",
-            "RoFiscal.L2.Art174_Gold.art174_payment_framework_examples"
+            "RoFiscal.L2.Art174_Gold.art174_payment_framework_examples",
+            "RoFiscal.L2.Art174_Gold.sports_month_without_payment_asks_nothing",
+            "RoFiscal.L2.Art174_Gold.art174_rules_block_income_before_coverage"
           ]
         },
         "RoFiscal/L2/Art1_8s1_221_222_Gold.lean": {
@@ -958,9 +1014,9 @@
           ]
         },
         "RoFiscal/L2/Art219_220s8_Gold.lean": {
-          "exported_count": 12,
+          "exported_count": 15,
           "private_count": 0,
-          "total_count": 12,
+          "total_count": 15,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -978,13 +1034,16 @@
             "RoFiscal.L2.Art219_220s8_Gold.art220_8_4_pension_exempt_from_2028",
             "RoFiscal.L2.Art219_220s8_Gold.art220_8_contradictory_event_date_refused",
             "RoFiscal.L2.Art219_220s8_Gold.art219_220s8_core_examples",
-            "RoFiscal.L2.Art219_220s8_Gold.art219_220s8_boundary_examples"
+            "RoFiscal.L2.Art219_220s8_Gold.art219_220s8_boundary_examples",
+            "RoFiscal.L2.Art219_220s8_Gold.election_deadline_before_2024_is_before_coverage",
+            "RoFiscal.L2.Art219_220s8_Gold.art219_220s8_rules_block_income_before_coverage",
+            "RoFiscal.L2.Art219_220s8_Gold.retroactive_cam_blocks_a_reference_month_before_coverage"
           ]
         },
         "RoFiscal/L2/Art223_230_Gold.lean": {
-          "exported_count": 11,
+          "exported_count": 12,
           "private_count": 0,
-          "total_count": 11,
+          "total_count": 12,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -993,6 +1052,7 @@
           "exported_theorems": [
             "RoFiscal.L2.Art223_230_Gold.art223_230_gold_cites_fresh",
             "RoFiscal.L2.Art223_230_Gold.art223_230_gold_cites_mutation_detected",
+            "RoFiscal.L2.Art223_230_Gold.art223_2_g_cei_account_income",
             "RoFiscal.L2.Art223_230_Gold.art224_grossup_net_conservation",
             "RoFiscal.L2.Art223_230_Gold.art230_1_most_favorable_le_domestic",
             "RoFiscal.L2.Art223_230_Gold.art224_4_c_50pct_antiabuse_precedence",
@@ -1193,9 +1253,9 @@
           ]
         },
         "RoFiscal/L2/Art280_291_Gold.lean": {
-          "exported_count": 12,
+          "exported_count": 13,
           "private_count": 0,
-          "total_count": 12,
+          "total_count": 13,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -1211,6 +1271,7 @@
             "RoFiscal.L2.Art280_291_Gold.art291_7_import_matches_domestic_rate",
             "RoFiscal.L2.Art280_291_Gold.art291_8_ica_never_regularizes_rate",
             "RoFiscal.L2.Art280_291_Gold.art280_291_kernel_regressions",
+            "RoFiscal.L2.Art280_291_Gold.art291_earlier_item_list",
             "RoFiscal.L2.Art280_291_Gold.art280_284_invoice_and_advance_dates",
             "RoFiscal.L2.Art280_291_Gold.art282_registration_notice",
             "RoFiscal.L2.Art280_291_Gold.art287_291_scope_boundaries"
@@ -1303,9 +1364,9 @@
           ]
         },
         "RoFiscal/L2/Art310_310s2_Sme_Gold.lean": {
-          "exported_count": 8,
+          "exported_count": 10,
           "private_count": 0,
-          "total_count": 8,
+          "total_count": 10,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -1313,6 +1374,8 @@
           ],
           "exported_theorems": [
             "RoFiscal.L2.Art310_310s2_Sme_Gold.art310_310s2_source_pins_verified",
+            "RoFiscal.L2.Art310_310s2_Sme_Gold.sme_ceilings_are_the_scheduled_ceilings",
+            "RoFiscal.L2.Art310_310s2_Sme_Gold.legacy_sme_ceiling_is_the_scheduled_ceiling",
             "RoFiscal.L2.Art310_310s2_Sme_Gold.art310_1_and_10_new_vehicle_and_restrictions",
             "RoFiscal.L2.Art310_310s2_Sme_Gold.art310_2_excluded_revenues_invariant",
             "RoFiscal.L2.Art310_310s2_Sme_Gold.art310_6s1_6s2_regularization_conservation",
@@ -1339,7 +1402,7 @@
             "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.art312_ineligible_channel_never_applies_margin_or_art312_7",
             "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.art312_normal_option_direct_import_links_deduction_to_output_chargeability",
             "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.art315_4_whole_leu_rounding_half_up_exact",
-            "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.art315_6_before_2025_always_pre_commencement",
+            "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.art315_6_before_coverage_is_blocked",
             "RoFiscal.L2.Art311_315s6_SpecialVat_Gold.art315_5_chain_exclusion_never_emits_zero_vat"
           ]
         },
@@ -1481,9 +1544,9 @@
           ]
         },
         "RoFiscal/L2/Art321s2_331_Gold.lean": {
-          "exported_count": 29,
+          "exported_count": 31,
           "private_count": 1,
-          "total_count": 30,
+          "total_count": 32,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -1491,6 +1554,7 @@
           ],
           "exported_theorems": [
             "RoFiscal.L2.Art321s2_331_Gold.art321s2_331_pins_verified",
+            "RoFiscal.L2.Art321s2_331_Gold.coverage_starts_on_the_first_of_january",
             "RoFiscal.L2.Art321s2_331_Gold.threshold_is_strictly_above_25",
             "RoFiscal.L2.Art321s2_331_Gold.reverse_charge_agrees_with_reviewed_rule",
             "RoFiscal.L2.Art321s2_331_Gold.reverse_charge_needs_matching_code",
@@ -1513,6 +1577,7 @@
             "RoFiscal.L2.Art321s2_331_Gold.later_correction_never_covers_future_operation",
             "RoFiscal.L2.Art321s2_331_Gold.increase_only_under_letters_d_and_f",
             "RoFiscal.L2.Art321s2_331_Gold.temporary_letters_end_with_2030",
+            "RoFiscal.L2.Art321s2_331_Gold.temporary_letters_report_the_end_day_of_their_day",
             "RoFiscal.L2.Art321s2_331_Gold.reverse_charge_scope_examples",
             "RoFiscal.L2.Art321s2_331_Gold.nomenclature_code_examples",
             "RoFiscal.L2.Art321s2_331_Gold.energy_market_route_examples",
@@ -1522,9 +1587,9 @@
           ]
         },
         "RoFiscal/L2/Art322_326_Gold.lean": {
-          "exported_count": 6,
+          "exported_count": 7,
           "private_count": 0,
-          "total_count": 6,
+          "total_count": 7,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -1534,6 +1599,7 @@
             "RoFiscal.L2.Art322_326_Gold.art326_book_entry_conservation",
             "RoFiscal.L2.Art322_326_Gold.art322_january_registration_full_ceiling",
             "RoFiscal.L2.Art322_326_Gold.art322_full_year_annualization_identity",
+            "RoFiscal.L2.Art322_326_Gold.coverage_and_cash_ceiling_boundaries",
             "RoFiscal.L2.Art322_326_Gold.art322_period_ica_switch_and_reversion_verified",
             "RoFiscal.L2.Art322_326_Gold.art324_filings_and_cash_accounting_verified",
             "RoFiscal.L2.Art322_326_Gold.art326_payment_and_occasional_verified"
@@ -1596,9 +1662,9 @@
           ]
         },
         "RoFiscal/L2/Art335s1_344_Gold.lean": {
-          "exported_count": 10,
+          "exported_count": 11,
           "private_count": 0,
-          "total_count": 10,
+          "total_count": 11,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -1614,13 +1680,14 @@
             "RoFiscal.L2.Art335s1_344_Gold.art335s1_and_337_monaco_and_canary_and_non_union",
             "RoFiscal.L2.Art335s1_344_Gold.art341_2_joint_debtors_full_recovery",
             "RoFiscal.L2.Art335s1_344_Gold.art342s1_two_stage_2024_fuel_indexation",
-            "RoFiscal.L2.Art335s1_344_Gold.art343_wap_and_retail_price_controls"
+            "RoFiscal.L2.Art335s1_344_Gold.art343_wap_and_retail_price_controls",
+            "RoFiscal.L2.Art335s1_344_Gold.art343_attested_floor_before_stored_annex_is_before_coverage"
           ]
         },
         "RoFiscal/L2/Art33_40_Gold.lean": {
-          "exported_count": 9,
+          "exported_count": 11,
           "private_count": 0,
-          "total_count": 9,
+          "total_count": 11,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -1635,7 +1702,9 @@
             "RoFiscal.L2.Art33_40_Gold.art39_6_credit_cap_bounds",
             "RoFiscal.L2.Art33_40_Gold.art40_fifo_conservation",
             "RoFiscal.L2.Art33_40_Gold.art33_40_kernel_regressions",
-            "RoFiscal.L2.Art33_40_Gold.art33_40_neon7_crossval_regressions"
+            "RoFiscal.L2.Art33_40_Gold.art33_40_neon7_crossval_regressions",
+            "RoFiscal.L2.Art33_40_Gold.art38_39_follow_coverage",
+            "RoFiscal.L2.Art33_40_Gold.art38_39_covered_years_keep_their_outcome"
           ]
         },
         "RoFiscal/L2/Art340_Gold.lean": {
@@ -2165,9 +2234,9 @@
           ]
         },
         "RoFiscal/L2/Art41_46_Gold.lean": {
-          "exported_count": 7,
+          "exported_count": 14,
           "private_count": 0,
-          "total_count": 7,
+          "total_count": 14,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2180,7 +2249,14 @@
             "RoFiscal.L2.Art41_46_Gold.art43_5_pension_funds_never_exempt",
             "RoFiscal.L2.Art41_46_Gold.art42_5_exit_tax_never_in_annual_d101",
             "RoFiscal.L2.Art41_46_Gold.art41_14_a_foreign_transferor_cit_excluded",
-            "RoFiscal.L2.Art41_46_Gold.art41_46_concrete_regressions"
+            "RoFiscal.L2.Art41_46_Gold.art41_46_concrete_regressions",
+            "RoFiscal.L2.Art41_46_Gold.expired_exempt_loss_needs_no_cap_facts",
+            "RoFiscal.L2.Art41_46_Gold.art43_dividend_rate_follows_the_stored_schedule",
+            "RoFiscal.L2.Art41_46_Gold.art41_tax_year_follows_coverage",
+            "RoFiscal.L2.Art41_46_Gold.art42_return_follows_its_deadline",
+            "RoFiscal.L2.Art41_46_Gold.art43_fiscal_year_before_the_stored_rate",
+            "RoFiscal.L2.Art41_46_Gold.art43_tax_due_at_the_year_end_follows_coverage",
+            "RoFiscal.L2.Art41_46_Gold.art41_42_covered_days_keep_their_outcome"
           ]
         },
         "RoFiscal/L2/Art420_427_Gold.lean": {
@@ -2226,9 +2302,9 @@
           ]
         },
         "RoFiscal/L2/Art42s1_42s11_Gold.lean": {
-          "exported_count": 8,
+          "exported_count": 13,
           "private_count": 0,
-          "total_count": 8,
+          "total_count": 13,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2242,7 +2318,12 @@
             "RoFiscal.L2.Art42s1_42s11_Gold.art42s8_3_4_dissolution_or_reorg_exempt_and_inspected",
             "RoFiscal.L2.Art42s1_42s11_Gold.art42s10_outside_membership_period_no_joint_liability",
             "RoFiscal.L2.Art42s1_42s11_Gold.art42s1_42s11_concrete_regressions",
-            "RoFiscal.L2.Art42s1_42s11_Gold.art42s1_42s11_final_f1_f4_f5_regressions"
+            "RoFiscal.L2.Art42s1_42s11_Gold.art42s1_42s11_final_f1_f4_f5_regressions",
+            "RoFiscal.L2.Art42s1_42s11_Gold.group_loss_recovery_asks_only_facts_that_change_it",
+            "RoFiscal.L2.Art42s1_42s11_Gold.group_dates_follow_coverage",
+            "RoFiscal.L2.Art42s1_42s11_Gold.group_admission_without_its_day_follows_coverage",
+            "RoFiscal.L2.Art42s1_42s11_Gold.group_obligations_follow_their_due_day",
+            "RoFiscal.L2.Art42s1_42s11_Gold.group_covered_days_keep_their_outcome"
           ]
         },
         "RoFiscal/L2/Art435_Gold.lean": {
@@ -2359,16 +2440,16 @@
             "RoFiscal.L2.Art453_476_Gold.art453_b_possible_wind_turbine_stays_open",
             "RoFiscal.L2.Art453_476_Gold.art468_unregistered_owes_no_vehicle_tax",
             "RoFiscal.L2.Art453_476_Gold.art469_disability_ge_2000cmc_never_qualifies",
-            "RoFiscal.L2.Art453_476_Gold.art469_before_2026_never_certified",
+            "RoFiscal.L2.Art453_476_Gold.art469_before_first_covered_year_is_before_coverage",
             "RoFiscal.L2.Art453_476_Gold.art472_whole_lei_payment_regressions",
             "RoFiscal.L2.Art453_476_Gold.art470_table_and_indexation_regressions",
             "RoFiscal.L2.Art453_476_Gold.art474_476_fee_and_deadline_regressions"
           ]
         },
         "RoFiscal/L2/Art455_465_Gold.lean": {
-          "exported_count": 7,
+          "exported_count": 9,
           "private_count": 0,
-          "total_count": 7,
+          "total_count": 9,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2378,8 +2459,10 @@
             "RoFiscal.L2.Art455_465_Gold.art455_465_cites_count",
             "RoFiscal.L2.Art455_465_Gold.art455_465_cites_fresh",
             "RoFiscal.L2.Art455_465_Gold.art455_465_cites_catch_mutation",
+            "RoFiscal.L2.Art455_465_Gold.greenhouse_half_reduction_starts_with_the_stored_step",
+            "RoFiscal.L2.Art455_465_Gold.art456_domicile_exemption_asks_for_its_documents_from_2027",
             "RoFiscal.L2.Art455_465_Gold.art455_463_outside_romania_never_liable",
-            "RoFiscal.L2.Art455_465_Gold.art456_3_greenhouse_2027_onward_50pct_reduction",
+            "RoFiscal.L2.Art455_465_Gold.art456_greenhouse_half_reduction_from_its_first_year",
             "RoFiscal.L2.Art455_465_Gold.art465_6_natural_person_stays_intravilan",
             "RoFiscal.L2.Art455_465_Gold.art455_465_concrete_regressions"
           ]
@@ -2421,9 +2504,9 @@
           ]
         },
         "RoFiscal/L2/Art460_Gold.lean": {
-          "exported_count": 7,
+          "exported_count": 8,
           "private_count": 0,
-          "total_count": 7,
+          "total_count": 8,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2436,7 +2519,8 @@
             "RoFiscal.L2.Art460_Gold.art460_notice_rounding_exemptions_and_agri_dispute",
             "RoFiscal.L2.Art460_Gold.art460_9_per_claim_rounding_and_unnotified_agri",
             "RoFiscal.L2.Art460_Gold.art460_10_every_bucharest_sector_requires_cgmb",
-            "RoFiscal.L2.Art460_Gold.art460_7_and_7_1_waive_update_obligation"
+            "RoFiscal.L2.Art460_Gold.art460_7_and_7_1_waive_update_obligation",
+            "RoFiscal.L2.Art460_Gold.art460_exemption_documents_from_2027"
           ]
         },
         "RoFiscal/L2/Art461_462_Gold.lean": {
@@ -2515,15 +2599,16 @@
           ]
         },
         "RoFiscal/L2/Art46s1_57_Micro_Gold.lean": {
-          "exported_count": 9,
+          "exported_count": 13,
           "private_count": 0,
-          "total_count": 9,
+          "total_count": 13,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
             "propext"
           ],
           "exported_theorems": [
+            "RoFiscal.L2.Art46s1_57_Micro_Gold.firstCoveredDay_is_first_ceiling_day",
             "RoFiscal.L2.Art46s1_57_Micro_Gold.art50_1_full_calendar_year",
             "RoFiscal.L2.Art46s1_57_Micro_Gold.art52_4_gambling_exits_same_quarter",
             "RoFiscal.L2.Art46s1_57_Micro_Gold.art53_2_b_q1_exit_excludes_fx",
@@ -2532,7 +2617,10 @@
             "RoFiscal.L2.Art46s1_57_Micro_Gold.art54_4_caen_food_service_from_2025",
             "RoFiscal.L2.Art46s1_57_Micro_Gold.art51_1_rejects_repealed_3pct_from_2026",
             "RoFiscal.L2.Art46s1_57_Micro_Gold.art46_1_4_2_exact_rat_delta_nonneg_bases",
-            "RoFiscal.L2.Art46s1_57_Micro_Gold.art46s1_57_regressions"
+            "RoFiscal.L2.Art46s1_57_Micro_Gold.art46s1_57_regressions",
+            "RoFiscal.L2.Art46s1_57_Micro_Gold.previous_year_end_rate_follows_the_bank",
+            "RoFiscal.L2.Art46s1_57_Micro_Gold.year_tests_follow_the_stored_law",
+            "RoFiscal.L2.Art46s1_57_Micro_Gold.coverage_comes_before_every_answer"
           ]
         },
         "RoFiscal/L2/Art46s2_Gold.lean": {
@@ -2644,9 +2732,9 @@
           ]
         },
         "RoFiscal/L2/Art48_Gold.lean": {
-          "exported_count": 7,
+          "exported_count": 12,
           "private_count": 0,
-          "total_count": 7,
+          "total_count": 12,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2655,11 +2743,16 @@
           "exported_theorems": [
             "RoFiscal.L2.Art48_Gold.art48_gold_cites_fresh",
             "RoFiscal.L2.Art48_Gold.art48_2_same_year_entry_always_rejected",
+            "RoFiscal.L2.Art48_Gold.annual_entry_follows_the_stored_paragraph",
             "RoFiscal.L2.Art48_Gold.art48_2s1_mid_year_voluntary_switch_always_prohibited",
             "RoFiscal.L2.Art48_Gold.art48_2s3_inactivity_derogates_from_state_capital",
             "RoFiscal.L2.Art48_Gold.art48_3_post_oug8_always_90_days",
             "RoFiscal.L2.Art48_Gold.art48_3s1_day30_suspension_fails_while_art48_3s3_day30_medical_passes",
-            "RoFiscal.L2.Art48_Gold.art48_worked_examples"
+            "RoFiscal.L2.Art48_Gold.resumption_and_absence_follow_the_stored_paragraphs",
+            "RoFiscal.L2.Art48_Gold.medical_leave_exception_starts_on_the_day_of_oug8",
+            "RoFiscal.L2.Art48_Gold.art48_worked_examples",
+            "RoFiscal.L2.Art48_Gold.opt_out_horeca_and_startup_test_coverage_first",
+            "RoFiscal.L2.Art48_Gold.missed_startup_window_of_2025_exits_in_the_same_quarter"
           ]
         },
         "RoFiscal/L2/Art496_503_Gold.lean": {
@@ -2706,9 +2799,9 @@
           ]
         },
         "RoFiscal/L2/Art58_72s1_Gold.lean": {
-          "exported_count": 8,
+          "exported_count": 10,
           "private_count": 0,
-          "total_count": 8,
+          "total_count": 10,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2716,19 +2809,21 @@
           ],
           "exported_theorems": [
             "RoFiscal.L2.Art58_72s1_Gold.art58_72s1_gold_cites_verified",
+            "RoFiscal.L2.Art58_72s1_Gold.art67_income_of_2025_follows_its_wording",
             "RoFiscal.L2.Art58_72s1_Gold.art66_round_exact_multiple_of_100",
             "RoFiscal.L2.Art58_72s1_Gold.art67s1_ro_independent_source_invariant_to_foreign_payment",
             "RoFiscal.L2.Art58_72s1_Gold.art71_ip_ro_source_iff_ro_payer_or_ro_pe",
             "RoFiscal.L2.Art58_72s1_Gold.art72s1_3_4_ip_register_and_filing_rules",
             "RoFiscal.L2.Art58_72s1_Gold.art58_72s1_gold_regressions",
             "RoFiscal.L2.Art58_72s1_Gold.art59_treaty_and_departure",
-            "RoFiscal.L2.Art58_72s1_Gold.art64_gambling_and_monthly_rounding"
+            "RoFiscal.L2.Art58_72s1_Gold.art64_gambling_and_monthly_rounding",
+            "RoFiscal.L2.Art58_72s1_Gold.title_iv_rules_before_2025_are_before_coverage"
           ]
         },
         "RoFiscal/L2/Art60_Gold.lean": {
-          "exported_count": 9,
+          "exported_count": 10,
           "private_count": 1,
-          "total_count": 10,
+          "total_count": 11,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2743,7 +2838,8 @@
             "RoFiscal.L2.Art60_Gold.art60_3_rd_budget_cap_and_conservation",
             "RoFiscal.L2.Art60_Gold.art60_6_prosumer_invariants",
             "RoFiscal.L2.Art60_Gold.art60_gold_regressions",
-            "RoFiscal.L2.Art60_Gold.art60_gold_final5_regressions"
+            "RoFiscal.L2.Art60_Gold.art60_gold_final5_regressions",
+            "RoFiscal.L2.Art60_Gold.art60_public_rules_before_2025_are_before_coverage"
           ]
         },
         "RoFiscal/L2/Art68_Gold.lean": {
@@ -2787,9 +2883,9 @@
           ]
         },
         "RoFiscal/L2/Art76_Gold.lean": {
-          "exported_count": 4,
+          "exported_count": 5,
           "private_count": 3,
-          "total_count": 7,
+          "total_count": 8,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2799,7 +2895,8 @@
             "RoFiscal.L2.Art76_Gold.art76_gold_cites_count",
             "RoFiscal.L2.Art76_Gold.art76_gold_cites_fresh",
             "RoFiscal.L2.Art76_Gold.art76_fringe_order_universal_conservation",
-            "RoFiscal.L2.Art76_Gold.art76_gold_kernel_regressions"
+            "RoFiscal.L2.Art76_Gold.art76_gold_kernel_regressions",
+            "RoFiscal.L2.Art76_Gold.art76_first_covered_month"
           ]
         },
         "RoFiscal/L2/Art77_Gold.lean": {
@@ -2825,9 +2922,9 @@
           ]
         },
         "RoFiscal/L2/Art78_82_Gold.lean": {
-          "exported_count": 12,
+          "exported_count": 17,
           "private_count": 0,
-          "total_count": 12,
+          "total_count": 17,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2835,9 +2932,12 @@
           ],
           "exported_theorems": [
             "RoFiscal.L2.Art78_82_Gold.art78_82_gold_cites_verified",
+            "RoFiscal.L2.Art78_82_Gold.evalSalaryTaxRate_eq",
+            "RoFiscal.L2.Art78_82_Gold.salary_tax_rate_steps_start_on_1_january",
             "RoFiscal.L2.Art78_82_Gold.art78_excess_contributions_blocked",
             "RoFiscal.L2.Art78_82_Gold.art78_intermediate_withholding_conservation",
             "RoFiscal.L2.Art78_82_Gold.art78_secondary_ignores_main_deductions",
+            "RoFiscal.L2.Art78_82_Gold.art78_before_coverage",
             "RoFiscal.L2.Art78_82_Gold.art78_third_party_nonresident_employer_routes_art82",
             "RoFiscal.L2.Art78_82_Gold.art80_avg_employees_strict_lt_three",
             "RoFiscal.L2.Art78_82_Gold.art80_public_institution_always_monthly",
@@ -2845,13 +2945,15 @@
             "RoFiscal.L2.Art78_82_Gold.art82_3_no_overrun_no_retro_deadline",
             "RoFiscal.L2.Art78_82_Gold.art78_annual_credit_regression",
             "RoFiscal.L2.Art78_82_Gold.art82_period_credit_regression",
+            "RoFiscal.L2.Art78_82_Gold.art78_cei_deduction_regression",
+            "RoFiscal.L2.Art78_82_Gold.art78_82_first_covered_month",
             "RoFiscal.L2.Art78_82_Gold.art78_82_gold_regressions"
           ]
         },
         "RoFiscal/L2/Art83_98_Gold.lean": {
-          "exported_count": 10,
+          "exported_count": 16,
           "private_count": 1,
-          "total_count": 11,
+          "total_count": 17,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2867,7 +2969,13 @@
             "RoFiscal.L2.Art83_98_Gold.art83_98_kernel_regressions",
             "RoFiscal.L2.Art83_98_Gold.art83_nested_stay_and_registration",
             "RoFiscal.L2.Art83_98_Gold.annual_base_and_tax_boundaries",
-            "RoFiscal.L2.Art83_98_Gold.art96s1_loss_only_reporting"
+            "RoFiscal.L2.Art83_98_Gold.art96s1_loss_only_reporting",
+            "RoFiscal.L2.Art83_98_Gold.art96s1_cei_income_during_holding",
+            "RoFiscal.L2.Art83_98_Gold.art83_before_coverage",
+            "RoFiscal.L2.Art83_98_Gold.art91_93_before_coverage",
+            "RoFiscal.L2.Art83_98_Gold.art91_93_cei_blocked_before_start",
+            "RoFiscal.L2.Art83_98_Gold.art91_93_cei_cases",
+            "RoFiscal.L2.Art83_98_Gold.art97s1_cei_income_during_holding"
           ]
         },
         "RoFiscal/L2/Art84_Gold.lean": {
@@ -2915,9 +3023,9 @@
           ]
         },
         "RoFiscal/L2/Art94_97_Gold.lean": {
-          "exported_count": 10,
+          "exported_count": 17,
           "private_count": 0,
-          "total_count": 10,
+          "total_count": 17,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2925,6 +3033,7 @@
           ],
           "exported_theorems": [
             "RoFiscal.L2.Art94_97_Gold.art94_97_gold_cites_fresh",
+            "RoFiscal.L2.Art94_97_Gold.firstCoveredDay_is_first_rate_day",
             "RoFiscal.L2.Art94_97_Gold.gain_add_basis_eq_proceeds",
             "RoFiscal.L2.Art94_97_Gold.withholding_net_add_tax_eq_gross",
             "RoFiscal.L2.Art94_97_Gold.wac_sold_cost_add_remaining_eq_pool",
@@ -2933,13 +3042,19 @@
             "RoFiscal.L2.Art94_97_Gold.holdingRateForDay_boundary_values",
             "RoFiscal.L2.Art94_97_Gold.sop_free_grant_zero_basis",
             "RoFiscal.L2.Art94_97_Gold.borrowed_dividend_distribution_and_payment",
-            "RoFiscal.L2.Art94_97_Gold.art94_97_comprehensive_regressions"
+            "RoFiscal.L2.Art94_97_Gold.art94_97_comprehensive_regressions",
+            "RoFiscal.L2.Art94_97_Gold.intermediary_withholding_follows_the_stored_rates",
+            "RoFiscal.L2.Art94_97_Gold.coverage_comes_before_every_answer",
+            "RoFiscal.L2.Art94_97_Gold.no_amount_without_its_day",
+            "RoFiscal.L2.Art94_97_Gold.cei_account_income_is_not_taxed_from_2027",
+            "RoFiscal.L2.Art94_97_Gold.cei_account_reaches_liquidation_and_capital_reduction",
+            "RoFiscal.L2.Art94_97_Gold.cei_status_answers_first_and_reaches_securities_lending"
           ]
         },
         "RoFiscal/L2/Art99_134_Gold.lean": {
-          "exported_count": 8,
+          "exported_count": 9,
           "private_count": 0,
-          "total_count": 8,
+          "total_count": 9,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2947,6 +3062,7 @@
           ],
           "exported_theorems": [
             "RoFiscal.L2.Art99_134_Gold.art99_134_citations_match_corpus",
+            "RoFiscal.L2.Art99_134_Gold.art117_before_coverage",
             "RoFiscal.L2.Art99_134_Gold.art115_withholding_net_conservation",
             "RoFiscal.L2.Art99_134_Gold.art117_70pct_nonneg",
             "RoFiscal.L2.Art99_134_Gold.art121_bonification_bounded_10pct",
@@ -3040,9 +3156,9 @@
           ]
         },
         "RoFiscal/L2/CPF_Full_Gold.lean": {
-          "exported_count": 38,
+          "exported_count": 39,
           "private_count": 32,
-          "total_count": 70,
+          "total_count": 71,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3086,13 +3202,14 @@
             "RoFiscal.L2.CPF_Full_Gold.gold_audit_astra_R01_to_R13_closed",
             "RoFiscal.L2.CPF_Full_Gold.gold_audit_astra_S01_to_S05_closed",
             "RoFiscal.L2.CPF_Full_Gold.gold_audit_astra_T01_to_T05_closed",
-            "RoFiscal.L2.CPF_Full_Gold.gold_audit_astra63_U01_to_U07_closed"
+            "RoFiscal.L2.CPF_Full_Gold.gold_audit_astra63_U01_to_U07_closed",
+            "RoFiscal.L2.CPF_Full_Gold.deadline_governed_by_its_starting_event"
           ]
         },
         "RoFiscal/L2/CapGains_Gold.lean": {
-          "exported_count": 54,
-          "private_count": 21,
-          "total_count": 75,
+          "exported_count": 67,
+          "private_count": 22,
+          "total_count": 89,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3106,10 +3223,17 @@
             "RoFiscal.L2.CapGains_Gold.capGains_gold_titleV_cites_fresh",
             "RoFiscal.L2.CapGains_Gold.capGains_gold_cites_single_bit_mutation_rejected",
             "RoFiscal.L2.CapGains_Gold.capGains_gold_repealed_sentinels",
+            "RoFiscal.L2.CapGains_Gold.evalInterest_public_debt_exempt",
+            "RoFiscal.L2.CapGains_Gold.evalInterest_before_coverage",
+            "RoFiscal.L2.CapGains_Gold.brokerWithholdingRate_scheduled",
+            "RoFiscal.L2.CapGains_Gold.evalDirectCapGainsTaxRate_scheduled",
+            "RoFiscal.L2.CapGains_Gold.pensionRegimeVerdict_flat",
             "RoFiscal.L2.CapGains_Gold.pensionCassExemptMinor",
             "RoFiscal.L2.CapGains_Gold.pensionCassExemptionAtMajority",
             "RoFiscal.L2.CapGains_Gold.survivor_split_boundary",
+            "RoFiscal.L2.CapGains_Gold.RealEstateTransferMode.hasValidTransferDate_of_hasValidDates",
             "RoFiscal.L2.CapGains_Gold.cryptoSaleFromNetGain_equiv",
+            "RoFiscal.L2.CapGains_Gold.evalCryptoGainsTaxRate_scheduled",
             "RoFiscal.L2.CapGains_Gold.gold_broker_sale_conserves_cost_and_qty",
             "RoFiscal.L2.CapGains_Gold.gold_broker_oversell_always_blocks",
             "RoFiscal.L2.CapGains_Gold.gold_broker_future_lot_always_blocks",
@@ -3117,17 +3241,22 @@
             "RoFiscal.L2.CapGains_Gold.absorbGoldArt119Losses_conserves_and_bounds",
             "RoFiscal.L2.CapGains_Gold.gold_art119_future_vintage_always_blocks",
             "RoFiscal.L2.CapGains_Gold.gold_pension_closed_form_universal",
-            "RoFiscal.L2.CapGains_Gold.gold_pension_pre2018_blocked_universal",
+            "RoFiscal.L2.CapGains_Gold.gold_pension_rules_on_covered_days",
+            "RoFiscal.L2.CapGains_Gold.gold_pension_before_coverage_universal",
             "RoFiscal.L2.CapGains_Gold.gold_private_pension_cass_clamp_universal",
-            "RoFiscal.L2.CapGains_Gold.gold_gambling_continuity_and_casino_invariance",
-            "RoFiscal.L2.CapGains_Gold.gold_gambling_post2025_monotone",
+            "RoFiscal.L2.CapGains_Gold.gold_gambling_casino_invariance",
+            "RoFiscal.L2.CapGains_Gold.gold_gambling_barem_continuity",
+            "RoFiscal.L2.CapGains_Gold.evalGamblingBarem_from_august",
+            "RoFiscal.L2.CapGains_Gold.gold_gambling_monotone",
             "RoFiscal.L2.CapGains_Gold.gold_real_estate_budget_split_conserved",
             "RoFiscal.L2.CapGains_Gold.gold_real_estate_exempt_short_circuits",
             "RoFiscal.L2.CapGains_Gold.gold_crypto_bounds_and_2026_scaling",
             "RoFiscal.L2.CapGains_Gold.gold_anrp_regularization_conservation",
+            "RoFiscal.L2.CapGains_Gold.evalUnidentifiedSource_covered",
             "RoFiscal.L2.CapGains_Gold.gold_art117_unidentified_universal",
             "RoFiscal.L2.CapGains_Gold.gold_art105_limits_and_timber_boundary",
             "RoFiscal.L2.CapGains_Gold.gold_reg_div01_rat_art66_exact",
+            "RoFiscal.L2.CapGains_Gold.gold_cei_income_during_holding",
             "RoFiscal.L2.CapGains_Gold.gold_reg_div02_dividends_and_art93",
             "RoFiscal.L2.CapGains_Gold.gold_reg_div03_liquidation_contribution",
             "RoFiscal.L2.CapGains_Gold.gold_reg_div04_broker_oversell_blocked",
@@ -3138,6 +3267,7 @@
             "RoFiscal.L2.CapGains_Gold.gold_reg_div09_agri_fodder_and_exact_rat",
             "RoFiscal.L2.CapGains_Gold.gold_reg_div10_prizes_promo_exclusion",
             "RoFiscal.L2.CapGains_Gold.gold_reg_div11_art111_leap_year_anniversary",
+            "RoFiscal.L2.CapGains_Gold.transferTaxRateArt111_before_coverage",
             "RoFiscal.L2.CapGains_Gold.gold_reg_div12_art111_grid_20_80_and_dare_in_plata",
             "RoFiscal.L2.CapGains_Gold.gold_reg_div13_other_sources_and_anrp",
             "RoFiscal.L2.CapGains_Gold.gold_crypto_cliff_2026_verified",
@@ -3150,15 +3280,15 @@
             "RoFiscal.L2.CapGains_Gold.gold_audit_D5_to_D9",
             "RoFiscal.L2.CapGains_Gold.gold_audit_D10_to_D12",
             "RoFiscal.L2.CapGains_Gold.gold_audit_v2_B3_B5_D5D7_D6_D12_closed",
-            "RoFiscal.L2.CapGains_Gold.gold_reg_pension_arrears_sep2024_vs_oct2024",
+            "RoFiscal.L2.CapGains_Gold.gold_reg_pension_coverage_boundaries",
             "RoFiscal.L2.CapGains_Gold.gold_mutant_M30_successor_family_gift_300bani",
             "RoFiscal.L2.CapGains_Gold.gold_audit_astra63_B1_G05_M1_closed"
           ]
         },
         "RoFiscal/L2/CitIntlPillar2_Gold.lean": {
-          "exported_count": 26,
+          "exported_count": 28,
           "private_count": 10,
-          "total_count": 36,
+          "total_count": 38,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3170,6 +3300,7 @@
             "RoFiscal.L2.CitIntlPillar2_Gold.citIntlPillar2_gold_cites_rejects_single_bit_mutation",
             "RoFiscal.L2.CitIntlPillar2_Gold.citIntlPillar2_pillar2_provenance_verified",
             "RoFiscal.L2.CitIntlPillar2_Gold.evalFiscalGroupWithImcaFloor_settlement_invariant",
+            "RoFiscal.L2.CitIntlPillar2_Gold.sbie_tables_share_their_rows",
             "RoFiscal.L2.CitIntlPillar2_Gold.recoverLosses_cap70_and_nonneg",
             "RoFiscal.L2.CitIntlPillar2_Gold.correctiveDifference_reconciles",
             "RoFiscal.L2.CitIntlPillar2_Gold.allocateGroupArt22Relief_conserves_sum",
@@ -3179,6 +3310,7 @@
             "RoFiscal.L2.CitIntlPillar2_Gold.evalArt22RetentionRecapture_zero_on_exceptions",
             "RoFiscal.L2.CitIntlPillar2_Gold.evalTransferPricing_corresponding_zero_sum",
             "RoFiscal.L2.CitIntlPillar2_Gold.pillar2_sbie_ge_500bps_and_ordered",
+            "RoFiscal.L2.CitIntlPillar2_Gold.pillar2_tables_answer_before_coverage",
             "RoFiscal.L2.CitIntlPillar2_Gold.pillar2_more_sbie_less_excess",
             "RoFiscal.L2.CitIntlPillar2_Gold.pillar2_higher_etr_lower_topup_pct",
             "RoFiscal.L2.CitIntlPillar2_Gold.pillar2_settleChargeWaterfall_conservation",
@@ -3194,9 +3326,9 @@
           ]
         },
         "RoFiscal/L2/CitResidual_Gold.lean": {
-          "exported_count": 29,
+          "exported_count": 30,
           "private_count": 0,
-          "total_count": 29,
+          "total_count": 30,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3231,13 +3363,14 @@
             "RoFiscal.L2.CitResidual_Gold.gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed",
             "RoFiscal.L2.CitResidual_Gold.gold_recheck_astra63_V01_to_V11_closed",
             "RoFiscal.L2.CitResidual_Gold.gold_audit_merged_bug2_bug3_art31_closed",
-            "RoFiscal.L2.CitResidual_Gold.gold_audit_merged_v2_art40_negative_loss_closed"
+            "RoFiscal.L2.CitResidual_Gold.gold_audit_merged_v2_art40_negative_loss_closed",
+            "RoFiscal.L2.CitResidual_Gold.profit_tax_dates_before_coverage"
           ]
         },
         "RoFiscal/L2/CompanyPayout_Gold.lean": {
-          "exported_count": 23,
+          "exported_count": 29,
           "private_count": 13,
-          "total_count": 36,
+          "total_count": 42,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3248,6 +3381,10 @@
             "RoFiscal.L2.CompanyPayout_Gold.companyPayout_gold_cites_fresh",
             "RoFiscal.L2.CompanyPayout_Gold.companyPayout_gold_cites_catches_mutation",
             "RoFiscal.L2.CompanyPayout_Gold.companyPayout_gold_companion_acts_pinned",
+            "RoFiscal.L2.CompanyPayout_Gold.payout_year_values_from_schedules",
+            "RoFiscal.L2.CompanyPayout_Gold.minLawfulAnnualSalaryBudget_by_year",
+            "RoFiscal.L2.CompanyPayout_Gold.minLawfulAnnualSalaryBudget_keeps_the_stored_wage",
+            "RoFiscal.L2.CompanyPayout_Gold.payout_year_values_outside_the_published_years",
             "RoFiscal.L2.CompanyPayout_Gold.bucketBIncrementalCass_nonneg_and_zero_at_cap",
             "RoFiscal.L2.CompanyPayout_Gold.solveNetDividendForTarget_exact",
             "RoFiscal.L2.CompanyPayout_Gold.solveNetDividendForTarget_minimal",
@@ -3266,7 +3403,9 @@
             "RoFiscal.L2.CompanyPayout_Gold.micro_cap_2026_100k_eur_and_2025_250k_eur_and_linked",
             "RoFiscal.L2.CompanyPayout_Gold.profit_srl_art22_reinvested_sponsorship_and_3pct_bonus",
             "RoFiscal.L2.CompanyPayout_Gold.salary_fringe_33pct_and_meal_vouchers_conservation",
-            "RoFiscal.L2.CompanyPayout_Gold.guard_and_block_theorems"
+            "RoFiscal.L2.CompanyPayout_Gold.guard_and_block_theorems",
+            "RoFiscal.L2.CompanyPayout_Gold.dividend_cass_follows_the_wage_of_the_payment_year",
+            "RoFiscal.L2.CompanyPayout_Gold.other_income_of_each_year_sets_its_own_cass"
           ]
         },
         "RoFiscal/L2/Compliance2026_Gold.lean": {
@@ -3284,7 +3423,7 @@
             "RoFiscal.L2.Compliance2026_Gold.nextWorkingDay_mono",
             "RoFiscal.L2.Compliance2026_Gold.addWorkingDays_ge",
             "RoFiscal.L2.Compliance2026_Gold.addWorkingDays_mono",
-            "RoFiscal.L2.Compliance2026_Gold.addWorkingDaysVerdict_blocked_outside",
+            "RoFiscal.L2.Compliance2026_Gold.addWorkingDaysVerdict_before_coverage",
             "RoFiscal.L2.Compliance2026_Gold.addWorkingDaysVerdict_blocked_overflow_2032",
             "RoFiscal.L2.Compliance2026_Gold.eFactura_2026_working_days_ge_calendar_days",
             "RoFiscal.L2.Compliance2026_Gold.eFactura_pre2026_deadline_blocked",
@@ -3357,15 +3496,30 @@
           ]
         },
         "RoFiscal/L2/D212_Gold.lean": {
-          "exported_count": 27,
+          "exported_count": 46,
           "private_count": 9,
-          "total_count": 36,
+          "total_count": 55,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
             "propext"
           ],
           "exported_theorems": [
+            "RoFiscal.L2.D212_Gold.healthContributionCeiling_eval",
+            "RoFiscal.L2.D212_Gold.ruleSetForIncomeYear_ceiling",
+            "RoFiscal.L2.D212_Gold.ruleSetForIncomeYear_beforeCoverage",
+            "RoFiscal.L2.D212_Gold.ruleSetForIncomeYear_sixtyWages",
+            "RoFiscal.L2.D212_Gold.ruleSetForIncomeYear_seventyTwoWages",
+            "RoFiscal.L2.D212_Gold.ruleSetForIncomeYear_afterLastStep",
+            "RoFiscal.L2.D212_Gold.dividendTaxRate_eval",
+            "RoFiscal.L2.D212_Gold.dividendRateForDistributedYear_2025",
+            "RoFiscal.L2.D212_Gold.dividendRateForDistributedYear_2026",
+            "RoFiscal.L2.D212_Gold.statutoryDividendRatePctFor_scheduled",
+            "RoFiscal.L2.D212_Gold.statutoryDividendRatePctFor_interim",
+            "RoFiscal.L2.D212_Gold.dividendRateForDistributedYear_before_coverage",
+            "RoFiscal.L2.D212_Gold.withholding_keeps_dividend_coverage",
+            "RoFiscal.L2.D212_Gold.januaryMinWageBani_eq",
+            "RoFiscal.L2.D212_Gold.januaryMinWageBani_stored",
             "RoFiscal.L2.D212_Gold.gold_bug1_nonsalaried_pfa_plus_ip_cas",
             "RoFiscal.L2.D212_Gold.gold_bug2_div_distributed_2025_paid_2026",
             "RoFiscal.L2.D212_Gold.gold_bug3_pensioner_art150_1_cas_zero",
@@ -3377,7 +3531,7 @@
             "RoFiscal.L2.D212_Gold.gold_reg_art154_1_h1_salaried_ip_cass_exempt",
             "RoFiscal.L2.D212_Gold.gold_reg_pre2025_dividend_requires_withheld",
             "RoFiscal.L2.D212_Gold.gold_ignores_midyear_mw",
-            "RoFiscal.L2.D212_Gold.gold_unknown_year_blocks",
+            "RoFiscal.L2.D212_Gold.incomeYear_beforeCoverage_blocks",
             "RoFiscal.L2.D212_Gold.gold_fx_loan_blocks_l1_gap",
             "RoFiscal.L2.D212_Gold.gold_unknown_dividend_payment_blocks",
             "RoFiscal.L2.D212_Gold.gold_verdict_open_texture_branches",
@@ -3392,7 +3546,11 @@
             "RoFiscal.L2.D212_Gold.gold_reg_final_b2_f1_gross_bound_and_orphan_prepension",
             "RoFiscal.L2.D212_Gold.gold_reg_final_d2_f2_art180_instalment_and_pfa_loss_continuity",
             "RoFiscal.L2.D212_Gold.gold_reg_final_v2_astra_b2_multinet_and_d2_zero_cash_option",
-            "RoFiscal.L2.D212_Gold.gold_audit_astra63_G03_G04_G05_G06_closed"
+            "RoFiscal.L2.D212_Gold.gold_audit_astra63_G03_G04_G05_G06_closed",
+            "RoFiscal.L2.D212_Gold.d212_rules_read_the_stored_wage",
+            "RoFiscal.L2.D212_Gold.filing_asks_for_disability_days_after_coverage",
+            "RoFiscal.L2.D212_Gold.filing_tests_dividend_coverage_first",
+            "RoFiscal.L2.D212_Gold.rent_of_2027_reads_the_wage_of_2027"
           ]
         },
         "RoFiscal/L2/D212_SpecA.lean": {
@@ -3550,16 +3708,18 @@
           ]
         },
         "RoFiscal/L2/LocalProperty.lean": {
-          "exported_count": 2,
+          "exported_count": 4,
           "private_count": 0,
-          "total_count": 2,
+          "total_count": 4,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
             "propext"
           ],
           "exported_theorems": [
+            "RoFiscal.L2.LocalProperty.stored_decisions_cover_2026",
             "RoFiscal.L2.LocalProperty.unknown_municipality_blocks",
+            "RoFiscal.L2.LocalProperty.other_years_have_no_stored_decision",
             "RoFiscal.L2.LocalProperty.separate_rounding_example"
           ]
         },
@@ -3610,9 +3770,9 @@
           ]
         },
         "RoFiscal/L2/Payroll_Gold.lean": {
-          "exported_count": 29,
-          "private_count": 0,
-          "total_count": 29,
+          "exported_count": 37,
+          "private_count": 5,
+          "total_count": 42,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3624,8 +3784,12 @@
             "RoFiscal.L2.Payroll_Gold.payroll_gold_cites_catches_single_bit_mutation",
             "RoFiscal.L2.Payroll_Gold.payroll_gold_repealed_sentinels",
             "RoFiscal.L2.Payroll_Gold.payroll_gold_external_acts_pinned",
+            "RoFiscal.L2.Payroll_Gold.generalMinWageBani_eq",
+            "RoFiscal.L2.Payroll_Gold.sectorMinWageBani_eq",
+            "RoFiscal.L2.Payroll_Gold.jan1MinWageBani_eq",
+            "RoFiscal.L2.Payroll_Gold.sliceWindowParams_eq",
+            "RoFiscal.L2.Payroll_Gold.mealVoucherMaxNominalBani_eq",
             "RoFiscal.L2.Payroll_Gold.salaryFilingCalendarBoundaries",
-            "RoFiscal.L2.Payroll_Gold.gold_sector_exemptions_repealed_from_2025",
             "RoFiscal.L2.Payroll_Gold.gold_sector_min_wage_ge_general",
             "RoFiscal.L2.Payroll_Gold.gold_art77_table_eq_formula_all_205_cells",
             "RoFiscal.L2.Payroll_Gold.gold_art77_monotone_in_dependants",
@@ -3637,7 +3801,8 @@
             "RoFiscal.L2.Payroll_Gold.gold_personal_deduction_zero_invariants",
             "RoFiscal.L2.Payroll_Gold.gold_art78_zero_outside_base_function",
             "RoFiscal.L2.Payroll_Gold.gold_art77_bracket_none_above_ceiling",
-            "RoFiscal.L2.Payroll_Gold.gold_pre2025_out_of_scope",
+            "RoFiscal.L2.Payroll_Gold.payroll_month_before_coverage",
+            "RoFiscal.L2.Payroll_Gold.evalMinWage_general_eq_eval",
             "RoFiscal.L2.Payroll_Gold.gold_art66_payroll_rounding_exactness",
             "RoFiscal.L2.Payroll_Gold.gold_official_mw_payslips_2025_and_h2_2026",
             "RoFiscal.L2.Payroll_Gold.gold_reg_div01_to_div04_part_time_floor",
@@ -3647,13 +3812,16 @@
             "RoFiscal.L2.Payroll_Gold.gold_reg_div12_to_div15_fringe33_and_gifts",
             "RoFiscal.L2.Payroll_Gold.gold_reg_div16_and_div17_rounding_residency_and_filing",
             "RoFiscal.L2.Payroll_Gold.gold_audit_opus_B1_BUG1_BUG2_closed",
-            "RoFiscal.L2.Payroll_Gold.gold_audit_astra63_B4_G13_G14_M3_closed"
+            "RoFiscal.L2.Payroll_Gold.gold_audit_astra63_B4_G13_G14_M3_closed",
+            "RoFiscal.L2.Payroll_Gold.cei_contributions_apply_from_start",
+            "RoFiscal.L2.Payroll_Gold.cei_refused_claim_needs_no_further_fact",
+            "RoFiscal.L2.Payroll_Gold.payslips_after_exempt_amount_ends"
           ]
         },
         "RoFiscal/L2/PitSscResidual_Gold.lean": {
-          "exported_count": 25,
+          "exported_count": 29,
           "private_count": 3,
-          "total_count": 28,
+          "total_count": 32,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3667,6 +3835,7 @@
             "RoFiscal.L2.PitSscResidual_Gold.art68_purchase_full_iff",
             "RoFiscal.L2.PitSscResidual_Gold.art68_purchase_share_iff",
             "RoFiscal.L2.PitSscResidual_Gold.company_rent_cass_at_six_wages",
+            "RoFiscal.L2.PitSscResidual_Gold.rooms_let_in_2025_follow_the_2025_wording",
             "RoFiscal.L2.PitSscResidual_Gold.applyRateRat_nat_nonneg",
             "RoFiscal.L2.PitSscResidual_Gold.gold_art62_catalogue_29_distinct",
             "RoFiscal.L2.PitSscResidual_Gold.gold_art59_non_dtt_three_year_tail",
@@ -3677,6 +3846,8 @@
             "RoFiscal.L2.PitSscResidual_Gold.gold_art68_2_anrp_accounting_identities",
             "RoFiscal.L2.PitSscResidual_Gold.gold_art131_ftc_bounded_and_nonneg",
             "RoFiscal.L2.PitSscResidual_Gold.gold_art174_cap_and_historical_gate",
+            "RoFiscal.L2.PitSscResidual_Gold.art174_bucket_a_public_rule_uses_the_cap_of_the_year",
+            "RoFiscal.L2.PitSscResidual_Gold.january_wage_rules_read_the_schedule",
             "RoFiscal.L2.PitSscResidual_Gold.gold_art182_1_tranches_sum_to_total",
             "RoFiscal.L2.PitSscResidual_Gold.gold_cei_strictly_blocked_before_2027",
             "RoFiscal.L2.PitSscResidual_Gold.gold_flat_deduction_identities",
@@ -3684,7 +3855,8 @@
             "RoFiscal.L2.PitSscResidual_Gold.gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed",
             "RoFiscal.L2.PitSscResidual_Gold.gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed",
             "RoFiscal.L2.PitSscResidual_Gold.gold_audit_astra63_v3_B1_and_D1_to_D4_closed",
-            "RoFiscal.L2.PitSscResidual_Gold.gold_audit_astra63_v4_form230_closed"
+            "RoFiscal.L2.PitSscResidual_Gold.gold_audit_astra63_v4_form230_closed",
+            "RoFiscal.L2.PitSscResidual_Gold.public_rules_before_2025_are_before_coverage"
           ]
         },
         "RoFiscal/L2/ProcSanctions_Gold.lean": {
@@ -3778,9 +3950,9 @@
           ]
         },
         "RoFiscal/L2/TitleII_III_Gold.lean": {
-          "exported_count": 65,
+          "exported_count": 67,
           "private_count": 1,
-          "total_count": 66,
+          "total_count": 68,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3794,6 +3966,7 @@
             "RoFiscal.L2.TitleII_III_Gold.ratMin_nonneg",
             "RoFiscal.L2.TitleII_III_Gold.ratNonNeg_nonneg",
             "RoFiscal.L2.TitleII_III_Gold.goldVerdict_collapse_same",
+            "RoFiscal.L2.TitleII_III_Gold.profitTaxRate_is_scheduled",
             "RoFiscal.L2.TitleII_III_Gold.gold_reg5a_modified_fy_2026_to_2027_12_31",
             "RoFiscal.L2.TitleII_III_Gold.gold_reg5b_modified_fy_2027_stub_none",
             "RoFiscal.L2.TitleII_III_Gold.gold_reg5c_imca_rate_schedule",
@@ -3816,7 +3989,7 @@
             "RoFiscal.L2.TitleII_III_Gold.gold_reg8a_art20_1_credit_not_in_2025",
             "RoFiscal.L2.TitleII_III_Gold.gold_reg8b_art20_1_credit_not_on_q2_advances",
             "RoFiscal.L2.TitleII_III_Gold.gold_reg8c_group_loss_override_and_instalments",
-            "RoFiscal.L2.TitleII_III_Gold.gold_reg8d_micro_annual_blocks_2025",
+            "RoFiscal.L2.TitleII_III_Gold.annual_entry_follows_the_stored_law",
             "RoFiscal.L2.TitleII_III_Gold.gold_reg9a_astra_q2_ordinary_no_art20_1_credit",
             "RoFiscal.L2.TitleII_III_Gold.gold_reg9b_opus_q1_ordinary_no_art20_1_credit",
             "RoFiscal.L2.TitleII_III_Gold.gold_reg9c_conflicting_duplicate_entity_ids_blocked",
@@ -3826,7 +3999,7 @@
             "RoFiscal.L2.TitleII_III_Gold.gold_reg_g11_sponsorship_cap_hg1393_pct4_1_b",
             "RoFiscal.L2.TitleII_III_Gold.gold_reg_g12_comparator_term_mismatch_blocked",
             "RoFiscal.L2.TitleII_III_Gold.gold_reg_g15_liquidation_2027_no_imca",
-            "RoFiscal.L2.TitleII_III_Gold.gold_reg_g17_fy2023_blocked",
+            "RoFiscal.L2.TitleII_III_Gold.gold_reg_g17_fy2024_before_coverage",
             "RoFiscal.L2.TitleII_III_Gold.gold_reg_g19_current_year_loss_carried",
             "RoFiscal.L2.TitleII_III_Gold.gold_reg_g21_transitive_chain_610k_ineligible",
             "RoFiscal.L2.TitleII_III_Gold.gold_reg_g22_split_measure_and_pfa_blocked",
@@ -3851,13 +4024,14 @@
             "RoFiscal.L2.TitleII_III_Gold.gold_reg_final_f6_legacy_cumulative_advances_q4_blocked",
             "RoFiscal.L2.TitleII_III_Gold.gold_reg_mixed_group_bank_imca_5000lei",
             "RoFiscal.L2.TitleII_III_Gold.gold_reg_mixed_group_anre_bank_override_parity",
-            "RoFiscal.L2.TitleII_III_Gold.gold_audit_astra63_G01_G02_closed"
+            "RoFiscal.L2.TitleII_III_Gold.gold_audit_astra63_G01_G02_closed",
+            "RoFiscal.L2.TitleII_III_Gold.quarterly_advance_without_imca_is_the_scheduled_advance"
           ]
         },
         "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean": {
-          "exported_count": 69,
+          "exported_count": 70,
           "private_count": 3,
-          "total_count": 72,
+          "total_count": 73,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3877,12 +4051,15 @@
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.ratNonNeg_mono",
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.rate_toRat_nonneg",
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.rat_mul_le_mul_of_nonneg_left",
+            "RoFiscal.L2.TitleIIs1_Xs1_Gold.titleXs1_coverage_starts_with_the_rate_schedule",
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.formalNoticeIndependentOfDelivery",
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.bankTurnoverTax_nonneg",
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.bankTurnoverTax_mono",
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.bankRate_2025H1_always_2pct",
-            "RoFiscal.L2.TitleIIs1_Xs1_Gold.bankRate_sunset_2027_blocked",
-            "RoFiscal.L2.TitleIIs1_Xs1_Gold.bankRate_fy_2027_day_blocked",
+            "RoFiscal.L2.TitleIIs1_Xs1_Gold.bankRate_from_2027_waits_for_an_act",
+            "RoFiscal.L2.TitleIIs1_Xs1_Gold.bank_and_icas_before_2025_are_before_coverage",
+            "RoFiscal.L2.TitleIIs1_Xs1_Gold.bank_and_icas_deadlines_start_with_coverage",
+            "RoFiscal.L2.TitleIIs1_Xs1_Gold.bankRate_fy_2027_day_waits_for_an_act",
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.quarterly_telescopes",
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.bankTax_2025_split_savings",
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.icasCumulativeTax_nonneg",
@@ -3896,8 +4073,6 @@
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.fiscal_group_individual_isolation",
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.art45_23_redirect_exact",
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.titleXs1_rate_tripled_2026",
-            "RoFiscal.L2.TitleIIs1_Xs1_Gold.buildingSpecialTax_sole_owner_policies_agree",
-            "RoFiscal.L2.TitleIIs1_Xs1_Gold.buildingSpecialTax_perOwner_le_proRata",
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.buildingSpecialTax_sole_tripled_2026_vs_2025",
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.carSpecialTax_tripled_2026_vs_2025",
             "RoFiscal.L2.TitleIIs1_Xs1_Gold.titleXs1_excess_nonneg_and_mono",
@@ -3971,9 +4146,9 @@
           ]
         },
         "RoFiscal/L2/TitleIX_Rem_Gold.lean": {
-          "exported_count": 24,
+          "exported_count": 27,
           "private_count": 0,
-          "total_count": 24,
+          "total_count": 27,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3983,6 +4158,8 @@
             "RoFiscal.L2.TitleIX_Rem_Gold.titleIX_rem_gold_cites_count",
             "RoFiscal.L2.TitleIX_Rem_Gold.titleIX_rem_gold_cites_fresh",
             "RoFiscal.L2.TitleIX_Rem_Gold.titleIX_rem_gold_cites_catches_single_bit_mutation",
+            "RoFiscal.L2.TitleIX_Rem_Gold.art489MaxQuotaForYear_covered",
+            "RoFiscal.L2.TitleIX_Rem_Gold.art489MaxQuotaForYear_before",
             "RoFiscal.L2.TitleIX_Rem_Gold.gold_roundHalfUpLei_nonneg_and_int",
             "RoFiscal.L2.TitleIX_Rem_Gold.gold_art473_fee_always_before_issue",
             "RoFiscal.L2.TitleIX_Rem_Gold.gold_urbanism_rural_is_half_of_urban_exact",
@@ -4003,13 +4180,14 @@
             "RoFiscal.L2.TitleIX_Rem_Gold.reg_audit_astra_lane_e_bug6_bug7_bug8_reg_trunc_and_display_agg",
             "RoFiscal.L2.TitleIX_Rem_Gold.reg_audit_astra_lane_e_bug9_bug10_versioned_art489_491_and_gt1000",
             "RoFiscal.L2.TitleIX_Rem_Gold.reg_audit_astra_lane_e_recheck_bugs3_4_5",
-            "RoFiscal.L2.TitleIX_Rem_Gold.audit_G16_permit_owner_contradiction_and_explicit_relief"
+            "RoFiscal.L2.TitleIX_Rem_Gold.audit_G16_permit_owner_contradiction_and_explicit_relief",
+            "RoFiscal.L2.TitleIX_Rem_Gold.fees_test_coverage_first"
           ]
         },
         "RoFiscal/L2/TitleIX_X_Gold.lean": {
-          "exported_count": 25,
+          "exported_count": 30,
           "private_count": 0,
-          "total_count": 25,
+          "total_count": 30,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -4020,7 +4198,10 @@
             "RoFiscal.L2.TitleIX_X_Gold.titleIX_X_gold_cites_fresh",
             "RoFiscal.L2.TitleIX_X_Gold.titleIX_X_gold_cites_catches_mutation",
             "RoFiscal.L2.TitleIX_X_Gold.titleIX_X_gold_repealed_sentinels",
+            "RoFiscal.L2.TitleIX_X_Gold.dated_values_start_on_first_covered_day",
+            "RoFiscal.L2.TitleIX_X_Gold.first_covered_year_keeps_code_amounts",
             "RoFiscal.L2.TitleIX_X_Gold.zoneCoeff457_bounds",
+            "RoFiscal.L2.TitleIX_X_Gold.reliefMultiplier456_keeps_greenhouse_coverage",
             "RoFiscal.L2.TitleIX_X_Gold.ageMultiplier457_bounds",
             "RoFiscal.L2.TitleIX_X_Gold.residentialBase457_nonneg",
             "RoFiscal.L2.TitleIX_X_Gold.art460_5pct_penalty_strictly_exceeds_normal",
@@ -4037,16 +4218,18 @@
             "RoFiscal.L2.TitleIX_X_Gold.reg_D10_to_D16_vehicle_and_relief_fixes",
             "RoFiscal.L2.TitleIX_X_Gold.reg_D17_to_D18_titleX_fixes",
             "RoFiscal.L2.TitleIX_X_Gold.audit_B1_whole_leu_and_bonificatie_rounding",
-            "RoFiscal.L2.TitleIX_X_Gold.audit_B2_tax_year_2026_guards",
+            "RoFiscal.L2.TitleIX_X_Gold.tax_years_follow_the_stored_law",
+            "RoFiscal.L2.TitleIX_X_Gold.second_reading_cases",
+            "RoFiscal.L2.TitleIX_X_Gold.exemptions_ask_for_their_documents",
             "RoFiscal.L2.TitleIX_X_Gold.audit_B3_trailer_indexation_and_combination_guard",
             "RoFiscal.L2.TitleIX_X_Gold.audit_opus_bugs_closure",
             "RoFiscal.L2.TitleIX_X_Gold.audit_B6_I3_midyear_disability_timing_proration"
           ]
         },
         "RoFiscal/L2/TitleVIII_Gold.lean": {
-          "exported_count": 36,
+          "exported_count": 37,
           "private_count": 0,
-          "total_count": 36,
+          "total_count": 37,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -4062,6 +4245,7 @@
             "RoFiscal.L2.TitleVIII_Gold.gold_sugar_drink_exempt_cases_zero",
             "RoFiscal.L2.TitleVIII_Gold.gold_energy_commercial_le_noncommercial",
             "RoFiscal.L2.TitleVIII_Gold.gold_alcohol_small_producer_strict_benefit",
+            "RoFiscal.L2.TitleVIII_Gold.exciseCpiFactor_is_ins2026",
             "RoFiscal.L2.TitleVIII_Gold.gold_export_and_eu_exemptions_universal",
             "RoFiscal.L2.TitleVIII_Gold.gold_art400_5_cumulative_refund_never_exceeds_paid",
             "RoFiscal.L2.TitleVIII_Gold.gold_guarantee_floor_and_art401_movement_gate",
@@ -4092,9 +4276,9 @@
           ]
         },
         "RoFiscal/L2/TitleVII_Gold.lean": {
-          "exported_count": 61,
+          "exported_count": 66,
           "private_count": 0,
-          "total_count": 61,
+          "total_count": 66,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -4106,6 +4290,7 @@
             "RoFiscal.L2.TitleVII_Gold.titleVII_gold_cites_fresh_catches_mutation",
             "RoFiscal.L2.TitleVII_Gold.gold_art278_general_b2b_b2c",
             "RoFiscal.L2.TitleVII_Gold.gold_art278_4_overrides",
+            "RoFiscal.L2.TitleVII_Gold.cash_caps_are_the_scheduled_ceiling",
             "RoFiscal.L2.TitleVII_Gold.gold_art282_8_partial_payments_additive",
             "RoFiscal.L2.TitleVII_Gold.gold_art282_8_exact_suta_marita_recovery",
             "RoFiscal.L2.TitleVII_Gold.gold_art297_buyer_deferral_carveouts",
@@ -4120,13 +4305,17 @@
             "RoFiscal.L2.TitleVII_Gold.gold_art300_8_proRata_exact_ceiling",
             "RoFiscal.L2.TitleVII_Gold.gold_art305_remaining_and_lump_sum",
             "RoFiscal.L2.TitleVII_Gold.gold_art305_4_c_sale_vat_cap",
+            "RoFiscal.L2.TitleVII_Gold.art331_sunset_has_no_gap",
             "RoFiscal.L2.TitleVII_Gold.gold_art331_7_electronics_22500_iff",
+            "RoFiscal.L2.TitleVII_Gold.sme_ceilings_are_the_scheduled_ceiling",
+            "RoFiscal.L2.TitleVII_Gold.gold_vat_registration_before_og22_boundaries",
+            "RoFiscal.L2.TitleVII_Gold.fiscal_period_zero_turnover_needs_no_fixing",
             "RoFiscal.L2.TitleVII_Gold.gold_iccj_ril_6_2026_carryforward_never_prescribes",
             "RoFiscal.L2.TitleVII_Gold.gold_d300_reverse_charge_neutral",
             "RoFiscal.L2.TitleVII_Gold.gold_d300_accounting_partition",
             "RoFiscal.L2.TitleVII_Gold.gold_art322_prior_ica_short_circuits_bnr",
             "RoFiscal.L2.TitleVII_Gold.reg_div01_cash_accounting_pre2026_and_oug8_safe_harbor",
-            "RoFiscal.L2.TitleVII_Gold.reg_div02_cash_accounting_current_cap_and_2027_dispute",
+            "RoFiscal.L2.TitleVII_Gold.reg_div02_cash_accounting_current_cap_and_2027_prior_year_cap",
             "RoFiscal.L2.TitleVII_Gold.reg_div03_oss_eu_opt_in_and_vehicle_hire",
             "RoFiscal.L2.TitleVII_Gold.reg_div04_art287_bad_debt_and_insolvency",
             "RoFiscal.L2.TitleVII_Gold.reg_div05_art291_reclassified_and_repealed_block",
@@ -4165,9 +4354,9 @@
           ]
         },
         "RoFiscal/L2/TitleVI_Gold.lean": {
-          "exported_count": 49,
+          "exported_count": 52,
           "private_count": 4,
-          "total_count": 53,
+          "total_count": 56,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -4179,6 +4368,8 @@
             "RoFiscal.L2.TitleVI_Gold.titleVI_gold_cites_catches_mutation",
             "RoFiscal.L2.TitleVI_Gold.titleVI_gold_repealed_sentinels",
             "RoFiscal.L2.TitleVI_Gold.ratMin_lt_one_of_left",
+            "RoFiscal.L2.TitleVI_Gold.nonresidentDividendRateOn_eq",
+            "RoFiscal.L2.TitleVI_Gold.dividendDomesticRate_value",
             "RoFiscal.L2.TitleVI_Gold.grossUp_gross_eq_net_div_one_minus_rate",
             "RoFiscal.L2.TitleVI_Gold.grossUp_tax_over_total_eq_rate",
             "RoFiscal.L2.TitleVI_Gold.grossUp_strictly_exceeds_naive",
@@ -4216,6 +4407,7 @@
             "RoFiscal.L2.TitleVI_Gold.reg_T6_02_cpf_deadlines_dec21_and_working_day_roll",
             "RoFiscal.L2.TitleVI_Gold.reg_T6_03_art225_art226_statutory_treaty_rate_with_grossUp",
             "RoFiscal.L2.TitleVI_Gold.reg_T6_04_default_dividend_timing_tracks_paymentDate",
+            "RoFiscal.L2.TitleVI_Gold.routed_payment_before_coverage_first",
             "RoFiscal.L2.TitleVI_Gold.reg_T6_05_strict_constructors_block_and_ask",
             "RoFiscal.L2.TitleVI_Gold.reg_T6_06_negative_interest_short_circuits_antiHaven_50pct",
             "RoFiscal.L2.TitleVI_Gold.reg_T6_07_gambling_exemption_kind_guard",
@@ -4226,9 +4418,9 @@
           ]
         },
         "RoFiscal/L2/VATSpecial_Gold.lean": {
-          "exported_count": 32,
+          "exported_count": 36,
           "private_count": 4,
-          "total_count": 36,
+          "total_count": 40,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -4238,6 +4430,9 @@
             "RoFiscal.L2.VATSpecial_Gold.vatSpecial_gold_cites_count",
             "RoFiscal.L2.VATSpecial_Gold.vatSpecial_gold_cites_fresh",
             "RoFiscal.L2.VATSpecial_Gold.vatSpecial_gold_cites_catches_mutation",
+            "RoFiscal.L2.VATSpecial_Gold.firstCoveredYear_starts_coverage",
+            "RoFiscal.L2.VATSpecial_Gold.evalStandardVatRatePct_eq",
+            "RoFiscal.L2.VATSpecial_Gold.evalReducedVatRatePct_eq",
             "RoFiscal.L2.VATSpecial_Gold.computeSplitMargin_partition",
             "RoFiscal.L2.VATSpecial_Gold.computeSplitMargin_fixed_point",
             "RoFiscal.L2.VATSpecial_Gold.computeSplitMargin_nonneg",
@@ -4248,6 +4443,7 @@
             "RoFiscal.L2.VATSpecial_Gold.gold_coin_zero_market_value_excluded",
             "RoFiscal.L2.VATSpecial_Gold.gold_b2c_always_exempt",
             "RoFiscal.L2.VATSpecial_Gold.gold_outside_ro_always_out_of_scope",
+            "RoFiscal.L2.VATSpecial_Gold.nil_return_periods_before_coverage",
             "RoFiscal.L2.VATSpecial_Gold.gold_farmer_buyer_deduction_requires_all_three",
             "RoFiscal.L2.VATSpecial_Gold.gold_importDeferral_excludes_ioss",
             "RoFiscal.L2.VATSpecial_Gold.gold_vatGroup_foreign_member_short_circuits",
@@ -4270,9 +4466,9 @@
           ]
         },
         "RoFiscal/L2/VatResidual_Gold.lean": {
-          "exported_count": 25,
+          "exported_count": 26,
           "private_count": 0,
-          "total_count": 25,
+          "total_count": 26,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -4294,7 +4490,7 @@
             "RoFiscal.L2.VatResidual_Gold.art285_defense_import_adds_30_days",
             "RoFiscal.L2.VatResidual_Gold.art292_option_to_tax_disables_exemption",
             "RoFiscal.L2.VatResidual_Gold.art304_judicial_theft_safe_harbor",
-            "RoFiscal.L2.VatResidual_Gold.art310_2_inbound_requires_all_four_ceilings",
+            "RoFiscal.L2.VatResidual_Gold.art310_2_inbound_ceilings_by_supply_day",
             "RoFiscal.L2.VatResidual_Gold.art325_2_blocks_without_opanaf_day",
             "RoFiscal.L2.VatResidual_Gold.gold_adjudicated_boundaries",
             "RoFiscal.L2.VatResidual_Gold.hg_1_2016_ex38_40_43",
@@ -4303,7 +4499,8 @@
             "RoFiscal.L2.VatResidual_Gold.hg_1_2016_ex60_63_discount_and_fx_regularization",
             "RoFiscal.L2.VatResidual_Gold.hg_1_2016_ex64_to_103_oracles",
             "RoFiscal.L2.VatResidual_Gold.gold_audit_opus_bug1_and_minors_closed",
-            "RoFiscal.L2.VatResidual_Gold.gold_audit_merged_bug4_bug5_bug6_closed"
+            "RoFiscal.L2.VatResidual_Gold.gold_audit_merged_bug4_bug5_bug6_closed",
+            "RoFiscal.L2.VatResidual_Gold.cash_entry_previous_year_ceiling_is_stored"
           ]
         },
         "RoFiscal/L2/Z3Witnesses.lean": {
@@ -4330,9 +4527,9 @@
           ]
         },
         "RoFiscal/L3/CPFBridge.lean": {
-          "exported_count": 121,
+          "exported_count": 123,
           "private_count": 8,
-          "total_count": 129,
+          "total_count": 131,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -4364,7 +4561,7 @@
             "RoFiscal.L3.CPFBridge.prevWorkingDay_le",
             "RoFiscal.L3.CPFBridge.prevWorkingDay_working_eq",
             "RoFiscal.L3.CPFBridge.nextWorkingDayVerdict_blocked_past_2032",
-            "RoFiscal.L3.CPFBridge.nextWorkingDayVerdict_blocked_before_2025",
+            "RoFiscal.L3.CPFBridge.nextWorkingDayVerdict_before_coverage",
             "RoFiscal.L3.CPFBridge.d100_micro_oug153_2025_Q4_due",
             "RoFiscal.L3.CPFBridge.d100_profitAdvance_2025_Q4_due",
             "RoFiscal.L3.CPFBridge.d100_profitAdvance_2026_Q4_due",
@@ -4428,6 +4625,7 @@
             "RoFiscal.L3.CPFBridge.art181_exact_50lei_established",
             "RoFiscal.L3.CPFBridge.art181_opanaf_727_2019_half_up_50_50_to_51",
             "RoFiscal.L3.CPFBridge.cpf_reg_bug_l3_01_payable_decision_reduced75_rounding",
+            "RoFiscal.L3.CPFBridge.nonDeclDecisionBani_coverage",
             "RoFiscal.L3.CPFBridge.art176_art181_mutually_exclusive",
             "RoFiscal.L3.CPFBridge.art176_not_suppressed_by_relianceExempt",
             "RoFiscal.L3.CPFBridge.art176_not_suppressed_by_omittedFromReport",
@@ -4459,6 +4657,7 @@
             "RoFiscal.L3.CPFBridge.cpf_reg_c7r_post2032_blocked",
             "RoFiscal.L3.CPFBridge.cpf_reg_l3_03_criminal_roll_guard_and_valid_date",
             "RoFiscal.L3.CPFBridge.cpf_reg_b1_m3_bug11_public_map_paydate_and_art2534",
+            "RoFiscal.L3.CPFBridge.accrual_starts_the_day_after_the_due_day",
             "RoFiscal.L3.CPFBridge.cpf_reg_v2_interruption_preserves_running_suspension_tail"
           ]
         },
@@ -4505,9 +4704,9 @@
           ]
         },
         "RoFiscal/L3/VATDirectiveBridge.lean": {
-          "exported_count": 46,
+          "exported_count": 51,
           "private_count": 1,
-          "total_count": 47,
+          "total_count": 52,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -4538,8 +4737,11 @@
             "RoFiscal.L3.VATDirectiveBridge.ro_cross_border_sme_rejects_prior_union_over_one_cent",
             "RoFiscal.L3.VATDirectiveBridge.ro_cross_border_sme_rejects_missing_ex_identifier",
             "RoFiscal.L3.VATDirectiveBridge.ro_cross_border_sme_exact_boundary_and_one_unit_over",
+            "RoFiscal.L3.VATDirectiveBridge.cross_border_sme_ceilings_are_the_scheduled_ceilings",
             "RoFiscal.L3.VATDirectiveBridge.cross_border_sme_verdict_sep1_2025_boundary",
             "RoFiscal.L3.VATDirectiveBridge.vat_transition_window_boundary",
+            "RoFiscal.L3.VATDirectiveBridge.vatRateOnVerdict_eq",
+            "RoFiscal.L3.VATDirectiveBridge.vatRateOn_eq",
             "RoFiscal.L3.VATDirectiveBridge.vatRateOn_pre2025_none",
             "RoFiscal.L3.VATDirectiveBridge.vat_reg_v6_2016_06_01_rejected",
             "RoFiscal.L3.VATDirectiveBridge.vat_reg_v6_2023_06_01_housing_rejected",
@@ -4551,8 +4753,10 @@
             "RoFiscal.L3.VATDirectiveBridge.transition_zero_penny_drift",
             "RoFiscal.L3.VATDirectiveBridge.split_advance_plus_settlement_eq_total_final",
             "RoFiscal.L3.VATDirectiveBridge.regularization_delta_zero_same_regime",
+            "RoFiscal.L3.VATDirectiveBridge.evalResidentialHousingRate_eq",
             "RoFiscal.L3.VATDirectiveBridge.residential_housing_transitional_blocked",
             "RoFiscal.L3.VATDirectiveBridge.vat_reg_v1_legea_161_2026_extension",
+            "RoFiscal.L3.VATDirectiveBridge.evalResidentialHousingRateForBuyer_eq",
             "RoFiscal.L3.VATDirectiveBridge.vat_reg_opus_bug1_bug2_m7_verified",
             "RoFiscal.L3.VATDirectiveBridge.legea161_artII_refund_window_verified",
             "RoFiscal.L3.VATDirectiveBridge.vat_reg_v7_municipal_window_and_gap_verified",
@@ -4725,6 +4929,180 @@
             "RoFiscal.Oracles.HG111Examples.hg_official_defect_60_predates_fiscal_code"
           ]
         },
+        "RoFiscal/Parameters/Companies.lean": {
+          "exported_count": 9,
+          "private_count": 0,
+          "total_count": 9,
+          "distinct_axioms": [],
+          "exported_theorems": [
+            "RoFiscal.Parameters.Companies.microenterpriseRevenueCeiling_wellFormed",
+            "RoFiscal.Parameters.Companies.microenterpriseExitRevenueCeiling_wellFormed",
+            "RoFiscal.Parameters.Companies.microenterpriseHigherTaxRate_wellFormed",
+            "RoFiscal.Parameters.Companies.microenterpriseLowerRateRevenueLimit_wellFormed",
+            "RoFiscal.Parameters.Companies.companyDividendTaxRate_wellFormed",
+            "RoFiscal.Parameters.Companies.minimumTurnoverTaxRate_wellFormed",
+            "RoFiscal.Parameters.Companies.minimumTurnoverTaxScopeTurnover_wellFormed",
+            "RoFiscal.Parameters.Companies.creditInstitutionTurnoverTaxRate_wellFormed",
+            "RoFiscal.Parameters.Companies.smallCreditInstitutionTurnoverTaxRate_wellFormed"
+          ]
+        },
+        "RoFiscal/Parameters/ExchangeRates.lean": {
+          "exported_count": 1,
+          "private_count": 0,
+          "total_count": 1,
+          "distinct_axioms": [],
+          "exported_theorems": [
+            "RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate_wellFormed"
+          ]
+        },
+        "RoFiscal/Parameters/Excise.lean": {
+          "exported_count": 29,
+          "private_count": 0,
+          "total_count": 29,
+          "distinct_axioms": [],
+          "exported_theorems": [
+            "RoFiscal.Parameters.Excise.beerExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.smallBreweryBeerExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.stillWineExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.sparklingWineExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.stillFermentedBeverageExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.ciderAndMeadExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.sparklingFermentedBeverageExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.intermediateProductExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.ethylAlcoholExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.smallDistilleryAlcoholExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.cigaretteTotalExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.cigarExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.fineCutTobaccoExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.otherSmokingTobaccoExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.leadedPetrolExcisePerTonne_wellFormed",
+            "RoFiscal.Parameters.Excise.leadedPetrolExcisePer1000Litres_wellFormed",
+            "RoFiscal.Parameters.Excise.unleadedPetrolExcisePerTonne_wellFormed",
+            "RoFiscal.Parameters.Excise.unleadedPetrolExcisePer1000Litres_wellFormed",
+            "RoFiscal.Parameters.Excise.dieselExcisePerTonne_wellFormed",
+            "RoFiscal.Parameters.Excise.dieselExcisePer1000Litres_wellFormed",
+            "RoFiscal.Parameters.Excise.vapingLiquidExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.heatedTobaccoExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.tobaccoSubstituteExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.sugarDrinkExcise5To8Grams_wellFormed",
+            "RoFiscal.Parameters.Excise.sugarDrinkExciseOver8Grams_wellFormed",
+            "RoFiscal.Parameters.Excise.nicotinePouchExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.exciseCpiFactor_wellFormed",
+            "RoFiscal.Parameters.Excise.cigaretteSpecificExcise_wellFormed",
+            "RoFiscal.Parameters.Excise.chewingAndNasalTobaccoExcise_wellFormed"
+          ]
+        },
+        "RoFiscal/Parameters/Income.lean": {
+          "exported_count": 10,
+          "private_count": 0,
+          "total_count": 10,
+          "distinct_axioms": [],
+          "exported_theorems": [
+            "RoFiscal.Parameters.Income.dividendTaxRate_wellFormed",
+            "RoFiscal.Parameters.Income.interimDividendTaxRate_wellFormed",
+            "RoFiscal.Parameters.Income.touristRoomsRentalMaximum_wellFormed",
+            "RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages_wellFormed",
+            "RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate_wellFormed",
+            "RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate_wellFormed",
+            "RoFiscal.Parameters.Income.annualCapitalGainTaxRate_wellFormed",
+            "RoFiscal.Parameters.Income.virtualCurrencyGainTaxRate_wellFormed",
+            "RoFiscal.Parameters.Income.participantPersonalBenefitTaxRate_wellFormed",
+            "RoFiscal.Parameters.Income.ceiDWithdrawalTaxRate_wellFormed"
+          ]
+        },
+        "RoFiscal/Parameters/Investment.lean": {
+          "exported_count": 14,
+          "private_count": 0,
+          "total_count": 14,
+          "distinct_axioms": [],
+          "exported_theorems": [
+            "RoFiscal.Parameters.Investment.otherSourceIncomeTaxRate_wellFormed",
+            "RoFiscal.Parameters.Investment.propertyTransferShortHoldingTaxRate_wellFormed",
+            "RoFiscal.Parameters.Investment.propertyTransferLongHoldingTaxRate_wellFormed",
+            "RoFiscal.Parameters.Investment.pensionNonTaxableMonthlyAmount_wellFormed",
+            "RoFiscal.Parameters.Investment.pensionIncomeTaxRate_wellFormed",
+            "RoFiscal.Parameters.Investment.gamblingFirstBracketTaxRate_wellFormed",
+            "RoFiscal.Parameters.Investment.gamblingSecondBracketBaseAmount_wellFormed",
+            "RoFiscal.Parameters.Investment.gamblingThirdBracketBaseAmount_wellFormed",
+            "RoFiscal.Parameters.Investment.interestIncomeTaxRate_wellFormed",
+            "RoFiscal.Parameters.Investment.prizeIncomeTaxRate_wellFormed",
+            "RoFiscal.Parameters.Investment.prizeNonTaxableAmount_wellFormed",
+            "RoFiscal.Parameters.Investment.liquidationIncomeTaxRate_wellFormed",
+            "RoFiscal.Parameters.Investment.unidentifiedSourceIncomeTaxRate_wellFormed",
+            "RoFiscal.Parameters.Investment.agricultureNormIncomeTaxRate_wellFormed"
+          ]
+        },
+        "RoFiscal/Parameters/LocalTaxes.lean": {
+          "exported_count": 5,
+          "private_count": 0,
+          "total_count": 5,
+          "distinct_axioms": [],
+          "exported_theorems": [
+            "RoFiscal.Parameters.LocalTaxes.councilSupplementaryRate_wellFormed",
+            "RoFiscal.Parameters.LocalTaxes.localTaxInflationRate_wellFormed",
+            "RoFiscal.Parameters.LocalTaxes.buildingRateFloorYear_wellFormed",
+            "RoFiscal.Parameters.LocalTaxes.greenhouseBuildingTaxReduction_wellFormed",
+            "RoFiscal.Parameters.LocalTaxes.localAdditionalQuotaCap_wellFormed"
+          ]
+        },
+        "RoFiscal/Parameters/Nonresidents.lean": {
+          "exported_count": 1,
+          "private_count": 0,
+          "total_count": 1,
+          "distinct_axioms": [],
+          "exported_theorems": [
+            "RoFiscal.Parameters.Nonresidents.nonresidentDividendTaxRate_wellFormed"
+          ]
+        },
+        "RoFiscal/Parameters/Payroll.lean": {
+          "exported_count": 12,
+          "private_count": 0,
+          "total_count": 12,
+          "distinct_axioms": [],
+          "exported_theorems": [
+            "RoFiscal.Parameters.Payroll.minimumGrossWage_wellFormed",
+            "RoFiscal.Parameters.Payroll.constructionMinimumGrossWage_wellFormed",
+            "RoFiscal.Parameters.Payroll.agriFoodMinimumGrossWage_wellFormed",
+            "RoFiscal.Parameters.Payroll.minimumWageExemptAmount_wellFormed",
+            "RoFiscal.Parameters.Payroll.minimumWageExemptAmountGrossLimit_wellFormed",
+            "RoFiscal.Parameters.Payroll.mealVoucherMaximumValue_wellFormed",
+            "RoFiscal.Parameters.Payroll.casEmployeeRate_wellFormed",
+            "RoFiscal.Parameters.Payroll.casEmployerArduousConditionsRate_wellFormed",
+            "RoFiscal.Parameters.Payroll.casEmployerSpecialConditionsRate_wellFormed",
+            "RoFiscal.Parameters.Payroll.cassEmployeeRate_wellFormed",
+            "RoFiscal.Parameters.Payroll.camRate_wellFormed",
+            "RoFiscal.Parameters.Payroll.salaryIncomeTaxRate_wellFormed"
+          ]
+        },
+        "RoFiscal/Parameters/Profit.lean": {
+          "exported_count": 6,
+          "private_count": 0,
+          "total_count": 6,
+          "distinct_axioms": [],
+          "exported_theorems": [
+            "RoFiscal.Parameters.Profit.standardProfitTaxRate_wellFormed",
+            "RoFiscal.Parameters.Profit.highValueGoodsTaxRate_wellFormed",
+            "RoFiscal.Parameters.Profit.companyDividendTaxRateByFiscalYear_wellFormed",
+            "RoFiscal.Parameters.Profit.sbiePayrollCarveOutRate_wellFormed",
+            "RoFiscal.Parameters.Profit.sbieTangibleAssetCarveOutRate_wellFormed",
+            "RoFiscal.Parameters.Profit.cbcrSafeHarbourEffectiveTaxRate_wellFormed"
+          ]
+        },
+        "RoFiscal/Parameters/Vat.lean": {
+          "exported_count": 7,
+          "private_count": 0,
+          "total_count": 7,
+          "distinct_axioms": [],
+          "exported_theorems": [
+            "RoFiscal.Parameters.Vat.standardVatRate_wellFormed",
+            "RoFiscal.Parameters.Vat.reducedVatRate_wellFormed",
+            "RoFiscal.Parameters.Vat.secondReducedVatRate_wellFormed",
+            "RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling_wellFormed",
+            "RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling_wellFormed",
+            "RoFiscal.Parameters.Vat.cashAccountingVatCeiling_wellFormed",
+            "RoFiscal.Parameters.Vat.reverseChargeArt331TemporaryEndDay_wellFormed"
+          ]
+        },
         "RoFiscal/Registry/FcResidualPins.lean": {
           "exported_count": 28,
           "private_count": 6,
@@ -4772,7 +5150,7 @@
       "verify_roundtrip": {
         "passed": true,
         "exit_code": 0,
-        "duration_seconds": 0.879,
+        "duration_seconds": 0.656,
         "output_lines": [
           "Manifest OK: 645 articles, 3017 paragraph DOM nodes (3015 distinct keys), snapshot=2026-12-10, raw_sha256=d61055e7bd9d2efb...",
           "ROUND-TRIP PASSED: 645/645 articles (and 3017/3017 paragraphs, lookup_2026=3017/3017 mismatches=0, eliminated=1, Art.45(24) lookup_2026=brokenEliminatedPara) matched bit-for-bit with zero drift!"
@@ -4782,7 +5160,7 @@
       "verify_triage_quotes": {
         "passed": true,
         "exit_code": 0,
-        "duration_seconds": 0.11,
+        "duration_seconds": 0.059,
         "headline": [
           "Total records:       82 (expected 82)",
           "Verbatim quotes OK:  82 / 82 (after normalize_v1)",
@@ -4794,7 +5172,7 @@
       "legislative_ci_simulate_oug": {
         "passed": true,
         "exit_code": 0,
-        "duration_seconds": 0.813,
+        "duration_seconds": 0.528,
         "summary": {
           "total_lean_pins_scanned": 3312,
           "total_root_cite_entries_scanned": 3283,
@@ -4830,7 +5208,7 @@
       "legislative_ci_verify_local": {
         "passed": true,
         "exit_code": 0,
-        "duration_seconds": 113.352,
+        "duration_seconds": 56.604,
         "step_passed": {
           "manifest_byte_span_sha256_and_legal_status": true,
           "oug52_provenance": true,
@@ -4906,17 +5284,25 @@
     },
     "5_statutory_mutation_suite": {
       "passed": true,
-      "total_mutants": 66,
-      "killed_count": 66,
-      "expected_failure_hit_count": 66,
+      "total_mutants": 67,
+      "killed_count": 67,
+      "expected_failure_hit_count": 67,
       "all_mutants_killed": true,
       "all_expected_failures_hit": true,
       "m2_unmutated_control_passed": true,
-      "m2_unmutated_control_seconds": 0.739,
+      "m2_unmutated_control_seconds": 0.467,
       "m14_unmutated_control_passed": true,
-      "m14_unmutated_control_seconds": 18.71,
+      "m14_unmutated_control_seconds": 10.698,
+      "parameter_unmutated_controls_passed": {
+        "RoFiscal/Parameters/Vat.lean + RoFiscal/L3/VATDirectiveBridge.lean": true,
+        "RoFiscal/Parameters/Companies.lean + RoFiscal/L2/TitleIIs1_Xs1_Gold.lean": true,
+        "RoFiscal/Parameters/Profit.lean + RoFiscal/L2/TitleIIs1_Xs1_Gold.lean": true,
+        "RoFiscal/Parameters/Vat.lean + RoFiscal/L2/VATSpecial_Gold.lean": true,
+        "RoFiscal/Parameters/Profit.lean + RoFiscal/L2/CitIntlPillar2_Gold.lean": true,
+        "RoFiscal/Parameters/Payroll.lean + RoFiscal/L2/Payroll_Gold.lean": true
+      },
       "source_files_sha256_unchanged": true,
-      "source_files_checked_count": 184,
+      "source_files_checked_count": 196,
       "drifted_files": [],
       "mutants": [
         {
@@ -4931,12 +5317,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 45.522,
+          "duration_seconds": 13.88,
           "error_count": 1,
           "failing_theorems": [
             "citations_fresh"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M1_checks_sha256_citation_drift.lean:155:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M1_checks_sha256_citation_drift.lean:155:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M2",
@@ -4950,13 +5336,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 0.97,
+          "duration_seconds": 0.498,
           "error_count": 2,
           "failing_theorems": [
             "d212_trap_vector_and_exact_rat_regressions",
             "art66_negative_symmetry_and_loss_zero"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M2_l2_rounding_art66_half_down_to_half_up.lean:144:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M2_l2_rounding_art66_half_down_to_half_up.lean:144:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M3",
@@ -4970,12 +5356,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 0.837,
+          "duration_seconds": 0.48,
           "error_count": 1,
           "failing_theorems": [
             "dividend_net_not_gross"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M3_l2_dividend_16pct_to_10pct_rate_bug.lean:84:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M3_l2_dividend_16pct_to_10pct_rate_bug.lean:77:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M4",
@@ -4989,13 +5375,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 0.789,
+          "duration_seconds": 0.404,
           "error_count": 3,
           "failing_theorems": [
             "boundary_consistent",
             "micro_boundary_witnesses"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M4_l2_micro_lt_to_le_boundary_gap.lean:33:2: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M4_l2_micro_lt_to_le_boundary_gap.lean:33:2: error: unsolved goals"
         },
         {
           "id": "M5",
@@ -5009,12 +5395,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 6.157,
+          "duration_seconds": 3.164,
           "error_count": 1,
           "failing_theorems": [
             "gold_reg1_no_rd_double_deduction"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M5_l2_title2_3_gold_rd_double_deduction.lean:981:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M5_l2_title2_3_gold_rd_double_deduction.lean:1058:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M6",
@@ -5028,14 +5414,14 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 9.445,
+          "duration_seconds": 4.425,
           "error_count": 3,
           "failing_theorems": [
             "gold_bug4_salaried_ip_art150_2_cas_exempt",
             "gold_reg_art154_1_h1_salaried_ip_cass_exempt",
             "gold_reg_art151_4_nonrefundable_cas_no_cross_netting"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M6_l2_d212_gold_salaried_ip_art150_2_regression.lean:940:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M6_l2_d212_gold_salaried_ip_art150_2_regression.lean:1096:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M7",
@@ -5049,13 +5435,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 10.811,
+          "duration_seconds": 4.791,
           "error_count": 4,
           "failing_theorems": [
             "gold_bug5_loss_plus_ip_zero_tax",
             "gold_loss_never_taxed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M7_l2_d212_gold_negative_share_loss_bug.lean:972:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M7_l2_d212_gold_negative_share_loss_bug.lean:1128:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M8",
@@ -5069,7 +5455,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 28.746,
+          "duration_seconds": 9.77,
           "error_count": 9,
           "failing_theorems": [
             "nonDeclPenaltyDueRat_nonneg",
@@ -5082,7 +5468,7 @@
             "cpf_reg_bug_l3_01_payable_decision_reduced75_rounding",
             "art176_art181_mutually_exclusive"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M8_l3_cpf_art181_threshold_order_regression.lean:1368:12: error: (deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M8_l3_cpf_art181_threshold_order_regression.lean:1397:12: error: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached"
         },
         {
           "id": "M9",
@@ -5096,14 +5482,14 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 1.543,
+          "duration_seconds": 0.675,
           "error_count": 3,
           "failing_theorems": [
             "checkNormRef_ok_implies_active_article",
             "certified_6_missing_para_defects_verified",
             "unnumbered_article_para_ref_detected"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M9_l3_norme_unnumbered_article_para_bypass.lean:125:22: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M9_l3_norme_unnumbered_article_para_bypass.lean:125:22: error: unsolved goals"
         },
         {
           "id": "M10",
@@ -5117,7 +5503,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 13.833,
+          "duration_seconds": 4.235,
           "error_count": 7,
           "failing_theorems": [
             "ro_sme_threshold_iff_fx_ge_46471",
@@ -5127,7 +5513,7 @@
             "ro_sme_illustrative_bnr_sensitivity_witnesses",
             "ro_cross_border_sme_satisfies_art284_2"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M10_l3_vat_art284_sme_threshold_396000.lean:315:2: error: omega could not prove the goal:"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M10_l3_vat_art284_sme_threshold_396000.lean:316:2: error: omega could not prove the goal:"
         },
         {
           "id": "M11",
@@ -5141,14 +5527,14 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 7.579,
+          "duration_seconds": 2.833,
           "error_count": 3,
           "failing_theorems": [
             "art20_1CreditEligible_false_on_interim",
             "gold_reg9a_astra_q2_ordinary_no_art20_1_credit",
             "gold_reg9b_opus_q1_ordinary_no_art20_1_credit"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M11_title2_3_art20_1_interim_bypass.lean:651:64: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M11_title2_3_art20_1_interim_bypass.lean:689:64: error: unsolved goals"
         },
         {
           "id": "M12",
@@ -5162,7 +5548,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 8.808,
+          "duration_seconds": 2.875,
           "error_count": 7,
           "failing_theorems": [
             "accepted_suspension_expiry_ge_end",
@@ -5173,7 +5559,7 @@
             "cpf_reg_c23_fy2020_anniversary_day_events",
             "cpf_reg_astra_overlap_suspensions_union"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M12_cpf_art111_2_suspension_clip_bug.lean:2040:2: error: `simp` made no progress"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M12_cpf_art111_2_suspension_clip_bug.lean:2079:2: error: `simp` made no progress"
         },
         {
           "id": "M13",
@@ -5187,13 +5573,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 9.71,
+          "duration_seconds": 2.955,
           "error_count": 2,
           "failing_theorems": [
             "d212InterestStartDay_late_lt_timely",
             "cpf_reg_c4_late_d212_art175_1_d_jan1_interest"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M13_cpf_art175_1_d_late_d212_jan1_bypass.lean:1236:27: error: Application type mismatch: The argument"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M13_cpf_art175_1_d_late_d212_jan1_bypass.lean:1260:27: error: Application type mismatch: The argument"
         },
         {
           "id": "M14",
@@ -5207,34 +5593,33 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 33.416,
+          "duration_seconds": 11.43,
           "error_count": 2,
           "failing_theorems": [
             "art45_24_eliminated_in_corpus13_and_cf",
             "lookupLiteral_never_operative_of_coincident_elim"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M14_l1_art45_24_eliminated_returns_ok.lean:991:111: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M14_l1_art45_24_eliminated_returns_ok.lean:991:111: error: unsolved goals"
         },
         {
           "id": "M15",
           "name": "M15_vat_v6_pre2025_lower_bound_bypass",
           "layer": "L3 EU VAT Bridge",
-          "file": "RoFiscal/L3/VATDirectiveBridge.lean",
+          "file": "RoFiscal/Parameters/Vat.lean",
           "target_module": "RoFiscal.L3.VATDirectiveBridge",
           "expected_failure": "vat_reg_v6_2016_06_01_rejected",
           "expected_failure_hit": true,
-          "description": "Bypass pre-2025 lower bound in vatRateOn (kills vatRateOn_pre2025_none & vat_reg_v6_2016_06_01_rejected)",
+          "description": "Bypass pre-2025 lower bound of standardVatRate in Parameters/Vat.lean (kills vatRateOn_pre2025_none & vat_reg_v6_2016_06_01_rejected)",
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 13.81,
-          "error_count": 3,
+          "duration_seconds": 4.28,
+          "error_count": 4,
           "failing_theorems": [
-            "vatRateOn_pre2025_none",
-            "vat_reg_v6_2016_06_01_rejected",
-            "vat_reg_v6_2023_06_01_housing_rejected"
+            "vatRateOnVerdict_eq",
+            "vat_reg_v6_2016_06_01_rejected"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M15_vat_v6_pre2025_lower_bound_bypass.lean:580:30: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M15_vat_v6_pre2025_lower_bound_bypass.lean:703:2: error: unsolved goals"
         },
         {
           "id": "M16",
@@ -5248,7 +5633,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 5.237,
+          "duration_seconds": 2.633,
           "error_count": 5,
           "failing_theorems": [
             "accepted_suspension_expiry_ge_end",
@@ -5257,7 +5642,7 @@
             "cpf_reg_c24_rolled_suspension_active_throughout",
             "cpf_reg_c23_fy2020_anniversary_day_events"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M16_cpf_c23_rolled_final_day_event_bypass.lean:2039:2: error: `simp` made no progress"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M16_cpf_c23_rolled_final_day_event_bypass.lean:2078:2: error: `simp` made no progress"
         },
         {
           "id": "M17",
@@ -5271,7 +5656,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 12.392,
+          "duration_seconds": 4.452,
           "error_count": 4,
           "failing_theorems": [
             "vat_reg_opus_bug1_bug2_m7_verified",
@@ -5279,7 +5664,7 @@
             "vat_reg_v7_municipal_window_and_gap_verified",
             "legea161_municipality_window_gap_disjoint"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M17_vat_v7_municipal_window_gap_bypass.lean:1023:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M17_vat_v7_municipal_window_gap_bypass.lean:1163:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M18",
@@ -5293,12 +5678,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 6.227,
+          "duration_seconds": 2.856,
           "error_count": 1,
           "failing_theorems": [
             "gold_reg_g7_astra5_mixed_group_rd_54lei"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M18_title2_3_g7_mixed_group_rd_bypass.lean:2448:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M18_title2_3_g7_mixed_group_rd_bypass.lean:2679:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M19",
@@ -5312,12 +5697,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 5.906,
+          "duration_seconds": 3.086,
           "error_count": 1,
           "failing_theorems": [
             "gold_reg_hg1393_example3_q1_q2_q3_exact"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M19_title2_hg1393_ex3_q2_advance_offset_bug.lean:3325:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M19_title2_hg1393_ex3_q2_advance_offset_bug.lean:3560:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M20",
@@ -5331,12 +5716,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 9.598,
+          "duration_seconds": 4.239,
           "error_count": 1,
           "failing_theorems": [
             "gold_reg_art151_4_nonrefundable_cas_no_cross_netting"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M20_d212_art151_4_cas_refund_cross_budget_bug.lean:2212:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M20_d212_art151_4_cas_refund_cross_budget_bug.lean:2378:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M21",
@@ -5350,13 +5735,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 4.46,
+          "duration_seconds": 2.815,
           "error_count": 2,
           "failing_theorems": [
             "d101_modified_fy_june2026_close",
             "cpf_reg_c1_modified_fy_june_close_art155_2"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M21_cpf_art155_2_june_close_dec21_bypass.lean:840:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M21_cpf_art155_2_june_close_dec21_bypass.lean:847:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M22",
@@ -5370,12 +5755,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 11.093,
-          "error_count": 1,
+          "duration_seconds": 4.32,
+          "error_count": 2,
           "failing_theorems": [
+            "evalResidentialHousingRate_eq",
             "vat_reg_l3_04_luxury_21_first_purchase_and_chrono"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M22_vat_luxury_home_21pct_shortcircuit_bypass.lean:1105:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M22_vat_luxury_home_21pct_shortcircuit_bypass.lean:952:2: error: unsolved goals"
         },
         {
           "id": "M23",
@@ -5389,12 +5775,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 7.484,
+          "duration_seconds": 3.368,
           "error_count": 1,
           "failing_theorems": [
             "reg_D11_D12_D15_regularization_fx_unpaid_and_repOffice"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M23_title6_rep_office_cpc_free_days_bypass.lean:2192:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M23_title6_rep_office_cpc_free_days_bypass.lean:2249:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M24",
@@ -5408,14 +5794,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 8.577,
-          "error_count": 3,
+          "duration_seconds": 3.818,
+          "error_count": 2,
           "failing_theorems": [
-            "reg_div01_cash_accounting_pre2026_and_oug8_safe_harbor",
-            "reg_div02_cash_accounting_current_cap_and_2027_dispute",
+            "cash_caps_are_the_scheduled_ceiling",
             "reg_final_recheck_01_protected_jan_feb_crossing_and_conflict"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M24_title7_cash_accounting_mar2026_cap_bypass.lean:2957:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M24_title7_cash_accounting_mar2026_cap_bypass.lean:556:2: error: unsolved goals"
         },
         {
           "id": "M25",
@@ -5429,13 +5814,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 11.207,
+          "duration_seconds": 4.623,
           "error_count": 2,
           "failing_theorems": [
             "reg_D14_D15_D16_stamps_refills_remission_and_partial_loss",
             "reg_F7_traveler_heated_tobacco_conjunction"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M25_title8_traveler_heated_tobacco_disjunction_bug.lean:2408:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M25_title8_traveler_heated_tobacco_disjunction_bug.lean:2330:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M26",
@@ -5449,13 +5834,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 4.603,
+          "duration_seconds": 2.076,
           "error_count": 2,
           "failing_theorems": [
             "bonificatieLei_bounds",
             "audit_B1_whole_leu_and_bonificatie_rounding"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M26_title9_bonificatie_10pct_cap_bypass.lean:1625:4: error: Tactic `split` failed: Could not split an `if` or `match` expression in the goal"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M26_title9_bonificatie_10pct_cap_bypass.lean:1834:4: error: Tactic `split` failed: Could not split an `if` or `match` expression in the goal"
         },
         {
           "id": "M27",
@@ -5469,14 +5854,14 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 6.421,
+          "duration_seconds": 2.877,
           "error_count": 3,
           "failing_theorems": [
             "gold_reg_div12_to_div15_fringe33_and_gifts",
             "gold_audit_opus_B1_BUG1_BUG2_closed",
             "gold_audit_astra63_B4_G13_G14_M3_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M27_payroll_art76_4_a_gift_cap_stale_150_revert.lean:2279:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M27_payroll_art76_4_a_gift_cap_stale_150_revert.lean:2549:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M28",
@@ -5490,13 +5875,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 6.159,
+          "duration_seconds": 3.037,
           "error_count": 2,
           "failing_theorems": [
             "gold_reg_div09_to_div11_art78_and_oug8",
             "gold_audit_opus_B1_BUG1_BUG2_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M28_payroll_oug8_2026_payment_date_gate_bypass.lean:2239:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M28_payroll_oug8_2026_payment_date_gate_bypass.lean:2509:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M29",
@@ -5510,13 +5895,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 7.752,
+          "duration_seconds": 3.759,
           "error_count": 2,
           "failing_theorems": [
             "gold_audit_D5_to_D9",
             "gold_audit_v2_B3_B5_D5D7_D6_D12_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M29_capgains_art107_full_year_disability_d212_waiver.lean:3633:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M29_capgains_art107_full_year_disability_d212_waiver.lean:4224:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M30",
@@ -5530,14 +5915,14 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 7.589,
+          "duration_seconds": 3.799,
           "error_count": 4,
           "failing_theorems": [
             "gold_real_estate_budget_split_conserved",
             "gold_audit_v2_B3_B5_D5D7_D6_D12_closed",
             "gold_mutant_M30_successor_family_gift_300bani"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M30_capgains_art111_6_3_successor_family_gift_exempt_bug.lean:2978:6: error: `simp` made no progress"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M30_capgains_art111_6_3_successor_family_gift_exempt_bug.lean:3408:8: error: `simp` made no progress"
         },
         {
           "id": "M31",
@@ -5551,14 +5936,14 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 5.764,
+          "duration_seconds": 2.596,
           "error_count": 3,
           "failing_theorems": [
             "oug8_2026_threshold_gold_transition",
             "gold_audit_opus_B1_B2_G1_G4_closed",
             "gold_mutant_M31_fy2026_5000_boundary"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M31_profit_deep_oug8_art28_5000lei_threshold_revert.lean:821:56: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M31_profit_deep_oug8_art28_5000lei_threshold_revert.lean:821:56: error: unsolved goals"
         },
         {
           "id": "M32",
@@ -5572,7 +5957,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 5.53,
+          "duration_seconds": 2.538,
           "error_count": 6,
           "failing_theorems": [
             "atadGold_conservation_and_split_invariance",
@@ -5580,21 +5965,21 @@
             "gold_regression_D10_to_D16",
             "gold_mutant_M32_atad_unaffiliated_eur1m_cap"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M32_profit_deep_atad_art40_2_eur1m_cap_600k_drop.lean:1504:12: error: `simp` made no progress"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M32_profit_deep_atad_art40_2_eur1m_cap_600k_drop.lean:1504:12: error: `simp` made no progress"
         },
         {
           "id": "M33",
           "name": "M33_title2s1_art46_1_bank_4pct_rate_revert",
           "layer": "L2 Tier 1 Lane D Title II^1 & X^1 Gold",
-          "file": "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "file": "RoFiscal/Parameters/Companies.lean",
           "target_module": "RoFiscal.L2.TitleIIs1_Xs1_Gold",
           "expected_failure": "audit_regression_B1_bank_q3_2025_split_base_and_prior_tax",
           "expected_failure_hit": true,
-          "description": "Revert Art. 46^1 H2 2025 & 2026 4% bank turnover tax rate back to 2%",
+          "description": "Revert Art. 46^1 H2 2025 4% bank turnover tax rate back to 2% in Parameters/Companies.lean",
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 5.567,
+          "duration_seconds": 2.849,
           "error_count": 7,
           "failing_theorems": [
             "bankTax_2025_split_savings",
@@ -5605,21 +5990,21 @@
             "audit_regression_v2_B1_B2_D2_D7_bankQ4_closed",
             "audit_regression_v3_bank_cross_year_market_share_switch"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M33_title2s1_art46_1_bank_4pct_rate_revert.lean:1828:2: error: `grind` failed"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M33_title2s1_art46_1_bank_4pct_rate_revert.lean:1965:79: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M34",
           "name": "M34_title10s1_art500_2_luxury_09pct_rate_revert",
           "layer": "L2 Tier 1 Lane D Title II^1 & X^1 Gold",
-          "file": "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+          "file": "RoFiscal/Parameters/Profit.lean",
           "target_module": "RoFiscal.L2.TitleIIs1_Xs1_Gold",
           "expected_failure": "titleXs1_rate_tripled_2026",
           "expected_failure_hit": true,
-          "description": "Revert Legea 239/2025 Art. 500^2 0.9% high-value homes/cars rate back to 2025 0.3%",
+          "description": "Revert Legea 239/2025 Art. 500^2 0.9% high-value homes/cars rate back to 2025 0.3% in Parameters/Profit.lean",
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 5.756,
+          "duration_seconds": 2.897,
           "error_count": 6,
           "failing_theorems": [
             "titleXs1_rate_tripled_2026",
@@ -5629,7 +6014,7 @@
             "audit_regression_D8_building_communicated_notice_value",
             "audit_G15_defective_local_tax_notification_rejected"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M34_title10s1_art500_2_luxury_09pct_rate_revert.lean:1938:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M34_title10s1_art500_2_luxury_09pct_rate_revert.lean:2069:69: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M35",
@@ -5639,16 +6024,16 @@
           "target_module": "RoFiscal.L2.TitleVIII_Gold",
           "expected_failure": "reg_audit_astra_lane_e_blocker1_pinned_periods_and_mf_diesel",
           "expected_failure_hit": true,
-          "description": "Bypass cryptographically pinned BatchB INS 2026 CPI (1.6202) enforcement in Title VIII applyCpiIndexation",
+          "description": "Bypass pinned INS 2026 CPI conflict enforcement in Title VIII applyCpiIndexation",
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 11.099,
+          "duration_seconds": 4.305,
           "error_count": 1,
           "failing_theorems": [
             "reg_audit_astra_lane_e_blocker1_pinned_periods_and_mf_diesel"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M35_title8_batchb_ins2026_cpi_enforcement_bypass.lean:2737:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M35_title8_batchb_ins2026_cpi_enforcement_bypass.lean:2674:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M36",
@@ -5662,33 +6047,34 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 4.184,
+          "duration_seconds": 1.979,
           "error_count": 3,
           "failing_theorems": [
             "gold_reg_end_to_end_scenarios",
             "reg_audit_astra_lane_e_blocker3_cpf_free_days",
             "reg_audit_astra_lane_e_bug6_bug7_bug8_reg_trunc_and_display_agg"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M36_title9_rem_cpc181_free_days_deadline_bypass.lean:1743:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M36_title9_rem_cpc181_free_days_deadline_bypass.lean:1803:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M37",
           "name": "M37_vat_special_law141_2025_08_01_start_shift",
           "layer": "L2 Tier 2 Lane F VAT Special Gold",
-          "file": "RoFiscal/L2/VATSpecial_Gold.lean",
+          "file": "RoFiscal/Parameters/Vat.lean",
           "target_module": "RoFiscal.L2.VATSpecial_Gold",
           "expected_failure": "gold_div01_rate_window_2025_transition",
           "expected_failure_hit": true,
-          "description": "Shift Legea 141/2025 21%/11% VAT rate transition from 2025-08-01 to 2025-09-01",
+          "description": "Shift Legea 141/2025 21% standard VAT rate transition from 2025-08-01 to 2025-09-01 in Parameters/Vat.lean",
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 21.029,
-          "error_count": 1,
+          "duration_seconds": 8.054,
+          "error_count": 3,
           "failing_theorems": [
+            "evalStandardVatRatePct_eq",
             "gold_div01_rate_window_2025_transition"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M37_vat_special_law141_2025_08_01_start_shift.lean:2384:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M37_vat_special_law141_2025_08_01_start_shift.lean:463:4: error: unsolved goals"
         },
         {
           "id": "M38",
@@ -5702,12 +6088,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 21.132,
+          "duration_seconds": 8.31,
           "error_count": 2,
           "failing_theorems": [
-            "gold_div07_and_div08_gold_coin_notice_date_raw325_and_intermediary_conflict"
+            "gold_div07_and_div08_gold_coin_notice_date_raw325_and_intermediary_conflict",
+            "gold_audit_astra_B1_to_B6_and_D1_to_D11_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M38_vat_special_art331_raw_gold_purity_325_raise.lean:2457:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M38_vat_special_art331_raw_gold_purity_325_raise.lean:2508:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M39",
@@ -5717,16 +6104,17 @@
           "target_module": "RoFiscal.L2.VATSpecial_Gold",
           "expected_failure": "gold_audit_tier2_fgik_F1_to_F7_closed",
           "expected_failure_hit": true,
-          "description": "Delay Art. 305(9) 1,000 lei de minimis repeal date from 2024-07-01 to 2025-01-01",
+          "description": "Delay Art. 305(9) 1,000 lei de minimis repeal date from 2024-07-01 to 2026-08-01 (suppressing covered 2026-07-01 adjustment)",
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 21.379,
-          "error_count": 1,
+          "duration_seconds": 8.526,
+          "error_count": 2,
           "failing_theorems": [
+            "gold_div11_and_div12_art305_art300_15_prorata_and_expired_cap",
             "gold_audit_tier2_fgik_F1_to_F7_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M39_vat_special_art305_deminimis_repeal_day_shift.lean:3006:66: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M39_vat_special_art305_deminimis_repeal_day_shift.lean:2587:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M40",
@@ -5740,7 +6128,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 9.932,
+          "duration_seconds": 4.634,
           "error_count": 4,
           "failing_theorems": [
             "gold_reg_div05_to_div07_pe_and_ftc",
@@ -5748,7 +6136,7 @@
             "gold_audit_opus_Bug1_Bug2_Bug3_closed",
             "gold_audit_tier2_fgik_G2_to_G9_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M40_cit_intl_art17_16pct_rate_drop.lean:2478:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M40_cit_intl_art17_16pct_rate_drop.lean:2513:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M41",
@@ -5762,32 +6150,32 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 17.285,
+          "duration_seconds": 7.015,
           "error_count": 2,
           "failing_theorems": [
             "recoverLosses_cap70_and_nonneg",
             "gold_reg_div01_to_div04_fiscal_group"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M41_cit_intl_art31_loss_recovery_70pct_cap_drop.lean:1994:6: error: Type mismatch"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M41_cit_intl_art31_loss_recovery_70pct_cap_drop.lean:2010:6: error: Type mismatch"
         },
         {
           "id": "M42",
           "name": "M42_cit_intl_pillar2_sbie_2026_rate_shift",
           "layer": "L2 Tier 2 Lane G CIT Intl & Pillar 2 Gold",
-          "file": "RoFiscal/L2/CitIntlPillar2_Gold.lean",
+          "file": "RoFiscal/Parameters/Profit.lean",
           "target_module": "RoFiscal.L2.CitIntlPillar2_Gold",
           "expected_failure": "gold_reg_div11_to_div17_pillar2",
           "expected_failure_hit": true,
-          "description": "Alter Legea 431/2023 Art. 52 SBIE 2026 transitional payroll/assets rates from (9.4%, 7.4%) to (9.0%, 7.0%)",
+          "description": "Alter Legea 431/2023 Art. 52 SBIE 2026 transitional payroll rate from 9.4% to 9.0% in Parameters/Profit.lean",
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 11.265,
+          "duration_seconds": 5.003,
           "error_count": 1,
           "failing_theorems": [
             "gold_reg_div11_to_div17_pillar2"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M42_cit_intl_pillar2_sbie_2026_rate_shift.lean:2554:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M42_cit_intl_pillar2_sbie_2026_rate_shift.lean:2677:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M43",
@@ -5801,12 +6189,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 22.034,
+          "duration_seconds": 8.864,
           "error_count": 1,
           "failing_theorems": [
             "dttRegistry_suspended_exact_iso2_and_dates"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M43_dtt_russia_suspension_date_shift.lean:3959:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M43_dtt_russia_suspension_date_shift.lean:3960:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M44",
@@ -5820,7 +6208,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 21.357,
+          "duration_seconds": 8.769,
           "error_count": 18,
           "failing_theorems": [
             "laneH_gold_provenance_verified",
@@ -5832,7 +6220,7 @@
             "gold_audit_astra63_v4_B1_to_B3_and_D1_to_D6_closed",
             "gold_audit_astra63_v5_B1_B2_D1_D2_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M44_dtt_eu883_posting_24m_cap_drop.lean:151:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M44_dtt_eu883_posting_24m_cap_drop.lean:150:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M45",
@@ -5846,13 +6234,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 20.905,
+          "duration_seconds": 8.912,
           "error_count": 3,
           "failing_theorems": [
             "laneH_gold_provenance_verified",
             "eu883_multistate_unanimous_25pct_residence"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M45_dtt_eu987_substantial_activity_25pct_raise.lean:151:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M45_dtt_eu987_substantial_activity_25pct_raise.lean:150:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M46",
@@ -5866,13 +6254,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 7.529,
+          "duration_seconds": 2.949,
           "error_count": 2,
           "failing_theorems": [
             "vehicle_disability_ge_2000_short_circuits",
             "reg_div01_to_div05"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M46_title9_ex_vehicle_disability_2000cmc_raise.lean:1748:13: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M46_title9_ex_vehicle_disability_2000cmc_raise.lean:1787:13: error: unsolved goals"
         },
         {
           "id": "M47",
@@ -5880,19 +6268,18 @@
           "layer": "L2 Tier 2 Lane I Title IX Exemptions Gold",
           "file": "RoFiscal/L2/TitleIX_Exemptions_Gold.lean",
           "target_module": "RoFiscal.L2.TitleIX_Exemptions_Gold",
-          "expected_failure": "art457_aged_multiplier_bounds",
+          "expected_failure": "reg_div06_to_div11",
           "expected_failure_hit": true,
           "description": "Alter Art. 457(6^1) >100-year aged building taxable-value multiplier from 0.75 (3/4) to 0.70 (7/10)",
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 7.256,
-          "error_count": 2,
+          "duration_seconds": 3.001,
+          "error_count": 1,
           "failing_theorems": [
-            "art457_aged_multiplier_bounds",
             "reg_div06_to_div11"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M47_title9_ex_art457_aged_building_over100_mult.lean:1774:43: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M47_title9_ex_art457_aged_building_over100_mult.lean:2050:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M48",
@@ -5906,12 +6293,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 6.936,
+          "duration_seconds": 3.048,
           "error_count": 1,
           "failing_theorems": [
             "reg_div06_to_div11"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M48_title9_ex_art470_electric_40lei_zeroed.lean:1961:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M48_title9_ex_art470_electric_40lei_zeroed.lean:2050:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M49",
@@ -5925,12 +6312,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 16.026,
+          "duration_seconds": 6.948,
           "error_count": 2,
           "failing_theorems": [
             "art197_preferential_rate_is_three_quarters_and_strictly_cheaper"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M49_cpf_full_art197_preferential_interest_rate_raise.lean:2398:8: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M49_cpf_full_art197_preferential_interest_rate_raise.lean:2429:8: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern"
         },
         {
           "id": "M50",
@@ -5944,13 +6331,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 14.639,
+          "duration_seconds": 6.91,
           "error_count": 3,
           "failing_theorems": [
             "art209_1_simplified_grant_bounded",
             "reg_div11_12_simplified_rescheduling"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M50_cpf_full_art209_1_simplified_12m_cap_raise.lean:2541:16: error: omega could not prove the goal:"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M50_cpf_full_art209_1_simplified_12m_cap_raise.lean:2573:16: error: omega could not prove the goal:"
         },
         {
           "id": "M51",
@@ -5964,14 +6351,14 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 14.743,
+          "duration_seconds": 7.044,
           "error_count": 3,
           "failing_theorems": [
             "art126_limits_match_provenance",
             "art270_1_standard_deadline_ge_comm_plus_46",
             "reg_div13_14_15_16_execution_and_appeals"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M51_cpf_full_art270_1_appeal_45d_deadline_drop.lean:2329:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M51_cpf_full_art270_1_appeal_45d_deadline_drop.lean:2360:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M52",
@@ -5985,13 +6372,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 25.259,
+          "duration_seconds": 9.922,
           "error_count": 2,
           "failing_theorems": [
             "eTransport_threshold_iff",
             "gold_regressions_div08_to_div11"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M52_compliance_etransport_500kg_threshold_shift.lean:1589:67: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M52_compliance_etransport_500kg_threshold_shift.lean:1637:67: error: unsolved goals"
         },
         {
           "id": "M53",
@@ -6005,12 +6392,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 25.095,
+          "duration_seconds": 9.863,
           "error_count": 1,
           "failing_theorems": [
             "eTransport_uit_validity_5_or_15_and_expiry_exclusive"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M53_compliance_etransport_uit_5d_validity_shift.lean:1624:2: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M53_compliance_etransport_uit_5d_validity_shift.lean:1672:2: error: unsolved goals"
         },
         {
           "id": "M54",
@@ -6024,12 +6411,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 24.788,
+          "duration_seconds": 9.838,
           "error_count": 2,
           "failing_theorems": [
             "saft_stocuri_30_day_floor_iff"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M54_compliance_saft_stocuri_30d_notice_floor_drop.lean:1884:2: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M54_compliance_saft_stocuri_30d_notice_floor_drop.lean:1941:2: error: unsolved goals"
         },
         {
           "id": "M55",
@@ -6043,12 +6430,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 21.887,
+          "duration_seconds": 8.603,
           "error_count": 1,
           "failing_theorems": [
             "gold_adjudicated_boundaries"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M55_vat_residual_art270_protocol_gift_100lei_raise.lean:2311:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M55_vat_residual_art270_protocol_gift_100lei_raise.lean:2395:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M56",
@@ -6062,12 +6449,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 21.979,
+          "duration_seconds": 8.572,
           "error_count": 1,
           "failing_theorems": [
             "gold_adjudicated_boundaries"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M56_vat_residual_art303_refund_floor_5000lei_raise.lean:2311:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M56_vat_residual_art303_refund_floor_5000lei_raise.lean:2395:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M57",
@@ -6081,12 +6468,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 22.109,
+          "duration_seconds": 8.478,
           "error_count": 1,
           "failing_theorems": [
             "gold_adjudicated_boundaries"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M57_vat_residual_art310_ro_sme_395k_revert.lean:2311:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M57_vat_residual_art310_ro_sme_395k_revert.lean:2395:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M58",
@@ -6100,12 +6487,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 12.008,
+          "duration_seconds": 4.871,
           "error_count": 1,
           "failing_theorems": [
             "gold_reg_cpf_d2_to_d9"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M58_proc_sanctions_cpf_art174_interest_rate_raise.lean:2621:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M58_proc_sanctions_cpf_art174_interest_rate_raise.lean:2621:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M59",
@@ -6119,12 +6506,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 12.158,
+          "duration_seconds": 4.923,
           "error_count": 1,
           "failing_theorems": [
             "gold_reg_cpf_d2_to_d9"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M59_proc_sanctions_cpf_art181_nondecl_rate_raise.lean:2621:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M59_proc_sanctions_cpf_art181_nondecl_rate_raise.lean:2621:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M60",
@@ -6138,12 +6525,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 12.471,
+          "duration_seconds": 5.095,
           "error_count": 1,
           "failing_theorems": [
             "gold_reg_batchD_d15_to_d18"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M60_proc_sanctions_legea448_art78_disability_quota_5pct.lean:2721:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M60_proc_sanctions_legea448_art78_disability_quota_5pct.lean:2721:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M61",
@@ -6157,13 +6544,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 13.392,
+          "duration_seconds": 5.865,
           "error_count": 2,
           "failing_theorems": [
             "gold_adjudications_D7_to_D12",
             "gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M61_cit_residual_art17_cit_16pct_drop.lean:2954:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M61_cit_residual_art17_cit_16pct_drop.lean:3021:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M62",
@@ -6177,13 +6564,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 12.96,
+          "duration_seconds": 5.625,
           "error_count": 2,
           "failing_theorems": [
             "gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed",
             "gold_recheck_astra63_V01_to_V11_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M62_cit_residual_oug107_bonificatie_3pct_raise.lean:3168:39: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M62_cit_residual_oug107_bonificatie_3pct_raise.lean:3248:39: error: unsolved goals"
         },
         {
           "id": "M63",
@@ -6197,13 +6584,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 13.647,
+          "duration_seconds": 6.228,
           "error_count": 2,
           "failing_theorems": [
             "gold_adjudications_D1_to_D6",
             "gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M63_cit_residual_art18_special_5pct_floor_raise.lean:2920:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M63_cit_residual_art18_special_5pct_floor_raise.lean:2978:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M64",
@@ -6217,12 +6604,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 20.564,
+          "duration_seconds": 9.128,
           "error_count": 2,
           "failing_theorems": [
             "gold_audit_astra63_v3_B1_and_D1_to_D4_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M64_pit_ssc_art110_4_b_special_game_exemption_drop.lean:3869:12: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M64_pit_ssc_art110_4_b_special_game_exemption_drop.lean:4306:12: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M65",
@@ -6236,12 +6623,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 18.062,
+          "duration_seconds": 8.826,
           "error_count": 3,
           "failing_theorems": [
-            "gold_all_13_divergences_resolved"
+            "gold_all_13_divergences_resolved",
+            "gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M65_pit_ssc_art118_5_loss_carryforward_70pct_drop.lean:3184:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M65_pit_ssc_art118_5_loss_carryforward_70pct_drop.lean:3615:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M66",
@@ -6255,12 +6643,36 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 17.922,
+          "duration_seconds": 8.811,
           "error_count": 4,
           "failing_theorems": [
             "gold_cei_strictly_blocked_before_2027"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_5xpyij4g/M66_pit_ssc_legea202_2026_cei_2027_gate_bypass.lean:3008:2: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M66_pit_ssc_legea202_2026_cei_2027_gate_bypass.lean:3432:2: error: unsolved goals"
+        },
+        {
+          "id": "M67",
+          "name": "M67_parameters_minimum_wage_from_july_2026",
+          "layer": "Parameters (generated schedule)",
+          "file": "RoFiscal/Parameters/Payroll.lean",
+          "target_module": "RoFiscal.L2.Payroll_Gold",
+          "expected_failure": "generalMinWageBani_eq",
+          "expected_failure_hit": true,
+          "description": "Raise the minimum wage in force from 1 July 2026, and so in 2027, from 4,325 to 4,326 lei in the generated parameter module",
+          "pattern_occurrences": 1,
+          "killed": true,
+          "exit_code": 1,
+          "duration_seconds": 2.793,
+          "error_count": 6,
+          "failing_theorems": [
+            "generalMinWageBani_eq",
+            "gold_official_mw_payslips_2025_and_h2_2026",
+            "gold_reg_div01_to_div04_part_time_floor",
+            "gold_reg_div05_and_div06_slice_and_meal_vouchers",
+            "gold_audit_astra63_B4_G13_G14_M3_closed",
+            "payslips_after_exempt_amount_ends"
+          ],
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_qxz506fi/M67_parameters_minimum_wage_from_july_2026.lean:593:4: error: unsolved goals"
         }
       ]
     }

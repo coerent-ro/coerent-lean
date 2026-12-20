@@ -167,11 +167,6 @@ inductive Art147DutyStatus where
   | determinedNominalOnlyOutsideCalendarRange
   | outsideArt147ScopeNoRomanianContributionsDue
   | outsideThirdPartyScopeUnrelatedBenefit
-  | beforeFiscalCode2016EffectiveDate
-  | beforeArt147_1_1EffectiveDate
-  | beforeArt146_2_2EmployerElectionOct2021
-  | historicalJanFeb2021DirectRoPayerRequiresReview
-  | beforeThirdPartyIncomeExtension2024
   | needsRomanianNexusCheck
   | needsForeignEmployerPresenceCheck
   | needsAgreementConfirmation
@@ -218,10 +213,9 @@ deriving DecidableEq, Repr
     vs payment incidence (separating budget-borne unemployment/sending-unit CAS from withheld sickness CAS),
     individual payment duty, independent Art. 147(14) agreement notice, electronic e-Romania channel, and
     the monthly 25th deadline (with CPF Art. 75 and Art. 155(2) Dec 21 rollback within 2025-2032).
-    Enforces Law 227/2015 entry into force (Jan 2016), Law 296/2020 Art. I pct. 109 & Art. VII(1)(c)
-    (Jan 2021 for Art. 147(1^1)), and OUG 115/2023 Art. LIII pct. 98, 100 & Art. LVII(2) (Jan 2024 for
-    non-benefit third-party income). For Art. 80(2) quarterly employers, check regime rule first. -/
-def evalArt147FilingDutyAndDeadline (f : Art147FilingDutyFacts) : Art147FilingDutyResult :=
+    A month before the first stored CAS rate of `Art. 138 lit. a)` is answered with `beforeCoverage`.
+    For Art. 80(2) quarterly employers, check regime rule first. -/
+def evalArt147FilingDutyAndDeadline (f : Art147FilingDutyFacts) : Verdict Art147FilingDutyResult :=
   let agreementNotice : Art147TriOutcome :=
     if f.arrangement == .missionConsulateOrRoRepOffice ||
        f.employerResidency != .foreignEuOrTreatyEmployer then .notApplicable
@@ -233,8 +227,7 @@ def evalArt147FilingDutyAndDeadline (f : Art147FilingDutyFacts) : Art147FilingDu
       | _, _ => .unresolved
   let tpExtOutcome : Art147TriOutcome :=
     if !f.arrangement.isThirdParty then .notApplicable
-    else if f.thirdPartyItem == .thirdPartyEmploymentIncome then
-      if f.incomeYear ≥ 2024 then .yes else .notApplicable
+    else if f.thirdPartyItem == .thirdPartyEmploymentIncome then .yes
     else .no
   let notAppRes (st : Art147DutyStatus) : Art147FilingDutyResult := {
     status := st
@@ -286,12 +279,10 @@ def evalArt147FilingDutyAndDeadline (f : Art147FilingDutyFacts) : Art147FilingDu
       adjustedDueDay := adj
     }
   match nominalDue25 f.incomeYear f.incomeMonth false with
-  | none => unresRes .invalidReferenceMonth
+  | none => .value (unresRes .invalidReferenceMonth)
   | some (mY, mM, mNom) =>
-      -- Law 227/2015 entered into force on 1 January 2016.
-      if f.incomeYear < 2016 then
-        unresRes .beforeFiscalCode2016EffectiveDate .notApplicable .notApplicable
-      else
+      Core.Verdict.bind (evalArt146CasRate f.incomeYear f.incomeMonth) fun _ =>
+      .value <|
         let incompatibleItemRel : Bool :=
           if f.arrangement.isThirdParty then
             f.thirdPartyItem == .notThirdParty || f.thirdPartyRelationship == .notApplicableDirectPay
@@ -317,14 +308,6 @@ def evalArt147FilingDutyAndDeadline (f : Art147FilingDutyFacts) : Art147FilingDu
           (f.missionElectsSocialContributions.isSome && f.arrangement != .missionConsulateOrRoRepOffice)
         if incompatibleItemRel || incompatibleResidency || incompatibleElection then
           unresRes .incompatibleArrangementInputs
-        else if f.arrangement.isThirdParty && f.incomeYear < 2021 then
-          -- Law 296/2020 Art. I pct. 109 & Art. VII(1)(c): Art. 147(1^1) applies from January 2021 income.
-          unresRes .beforeArt147_1_1EffectiveDate agreementNotice .notApplicable
-        else if f.arrangement.isThirdParty &&
-                f.thirdPartyItem == .thirdPartyEmploymentIncome &&
-                f.incomeYear < 2024 then
-          -- OUG 115/2023 Art. LIII pct. 98, 100 & Art. LVII(2): non-benefit third-party income extension applies from January 2024.
-          unresRes .beforeThirdPartyIncomeExtension2024 agreementNotice .notApplicable
         else if f.arrangement.isThirdParty && f.thirdPartyRelationship == .unrelatedNoQualifyingBasis then
           notAppRes .outsideThirdPartyScopeUnrelatedBenefit
         else
@@ -376,15 +359,10 @@ def evalArt147FilingDutyAndDeadline (f : Art147FilingDutyFacts) : Art147FilingDu
                   -- Art. 147(1^1) -> Art. 146(2^1)(a): Romanian resident employer files D112.
                   okDue .employerOrAssimilatedPayer .yes .yes .no .notApplicable .notApplicable mY mM mNom
               | .thirdPartyDirectByRoPayer =>
-                  -- Art. 147(1^1) -> Art. 146(2^1)(b): OUG 13/2021 Art. I pct. 8 & Art. V(1)(a) introduced the
-                  -- direct Romanian payer exception for foreign EU/treaty employers lacking RO presence starting
-                  -- March 2021 income; earlier Jan-Feb 2021 income under original Law 296/2020 text is referred!
-                  let ym : Nat := f.incomeYear * 12 + f.incomeMonth
+                  -- Art. 147(1^1) -> Art. 146(2^1)(b): the direct Romanian payer exception for foreign
+                  -- EU/treaty employers lacking RO presence.
                   if f.employerResidency == .foreignEuOrTreatyEmployer &&
                      f.thirdPartyRelationship == .employmentContract then
-                    if ym < 2021 * 12 + 3 then
-                      unresRes .historicalJanFeb2021DirectRoPayerRequiresReview agreementNotice tpExtOutcome
-                    else
                       match f.foreignEmployerHasRoPresence with
                       | none => unresRes .needsForeignEmployerPresenceCheck .unresolved tpExtOutcome
                       | some true =>
@@ -399,18 +377,8 @@ def evalArt147FilingDutyAndDeadline (f : Art147FilingDutyFacts) : Art147FilingDu
                   else
                     okDue .romanianResidentThirdPartyPayer .yes .yes .no agreementNotice .notApplicable mY mM mNom
               | .thirdPartyDirectByNonResidentPayer =>
-                  -- Art. 147(1^1) -> Art. 146(2^1)(c) & (2^2): OG 8/2021 Art. I pct. 29-30 & Art. III(1)(c)
-                  -- introduced the Art. 146(2^2) employer election starting October 2021 income (ym >= 2021*12+10)!
-                  -- Before October 2021, reject purported elections, keep the ordinary individual route without
-                  -- prompting for the unavailable election, and preserve the independent Art. 147(14) notice!
-                  let ym : Nat := f.incomeYear * 12 + f.incomeMonth
-                  if ym < 2021 * 12 + 10 then
-                    match f.employerElectsThirdPartyD112 with
-                    | some true =>
-                        unresRes .beforeArt146_2_2EmployerElectionOct2021 agreementNotice tpExtOutcome
-                    | _ =>
-                        okDue .individualEmployee .no .no .yes agreementNotice .notApplicable mY mM mNom
-                  else
+                  -- Art. 147(1^1) -> Art. 146(2^1)(c) & (2^2): the employer election, with the independent
+                  -- Art. 147(14) notice preserved.
                     let eligible : Bool :=
                       f.employerResidency == .romanianResidentEmployer ||
                       f.employerResidency == .foreignEuOrTreatyEmployer
@@ -457,14 +425,6 @@ inductive Art147RectifyingStatus where
   | outsideOug158Art40Term
   | needsQualifyingBasisConfirmation
   | needsOug158Art40Confirmation
-  | needsOug84Dec2016PaymentDay
-  | beforeFiscalCode2016EffectiveDate
-  | beforeArt147_3_1EffectiveDate
-  | beforeArt147_3_2EffectiveDate
-  | beforeLaw296Art147_3WordingEffectiveDate
-  | unresolvedLaw296TransitionPeriod
-  | historicalArt147_3WordingRequiresSeparateReview
-  | historicalPre2016ReferencePeriodRequiresReview
   | invalidTriggerMonth
   | invalidAffectedPeriods
   | invalidFutureReferencePeriod
@@ -477,7 +437,7 @@ structure Art147AffectedPeriod where
 deriving DecidableEq, Repr
 
 /-- Inputs for `evalArt147RectifyingReturns` (`Art. 147(3), (3^1), (3^2)`).
-    `triggerDay` is optional and only required for December 2016 `(3^1)` payments (OUG 84/2016 effective 6 Dec 2016). -/
+    `triggerDay` is optional. Where it is given it must be a calendar day of the trigger month. -/
 structure Art147RectifyingFacts where
   kind : Art147RectifyingKind
   triggerYear : Nat
@@ -509,15 +469,12 @@ private def dedupAffectedPeriods : List Art147AffectedPeriod → List Art147Affe
       else h :: rest
 
 /-- Art. 147(3), (3^1), (3^2): Determine rectifying D112 filing obligations (one rectifying declaration
-    per distinct affected month), enforcing:
-    - Law 227/2015 entry into force (`triggerYear ≥ 2016`);
-    - OUG 84/2016 Art. I pct. 17 & Art. VII(1) effective `6 December 2016` for `(3^1)`;
-    - Law 296/2020 Art. I pct. 111 & Art. VII(1)(c) per-reference-month `refYear ≥ 2021` for `(3^2)`
-      (referring mixed pre-2021 and 2021+ sets, aligned with `Art146_Gold`);
-    - Law 296/2020 Art. I pct. 110 & Art. VII(1)(c) effective Jan 2021 for `(3)` first-instance orders
-      and referral of older pre-2021 `(3)` facts needing prior statutory wording;
-    - Art. 40 OUG 158/2005 for `(11)` and the 25th-of-following-month deadline (payment vs enforceability). -/
-def evalArt147RectifyingReturns (f : Art147RectifyingFacts) : Art147RectifyingResult :=
+    per distinct affected month), enforcing Art. 40 OUG 158/2005 for `(11)` and the 25th-of-following-month
+    deadline (payment vs enforceability). A trigger month before the first stored CAS rate of
+    `Art. 138 lit. a)` is answered with `beforeCoverage`. The duty and its term follow the trigger month, and
+    `Art. 147(3^1)` covers sums "acordate pentru perioade anterioare", so an earlier affected month is
+    answered from the text in force in the trigger month. -/
+def evalArt147RectifyingReturns (f : Art147RectifyingFacts) : Verdict Art147RectifyingResult :=
   let noRes (st : Art147RectifyingStatus) (notApp : Bool := false) : Art147RectifyingResult := {
     status := st
     requiresRectifyingD112PerAffectedMonth := if notApp then .notApplicable else .unresolved
@@ -532,40 +489,15 @@ def evalArt147RectifyingReturns (f : Art147RectifyingFacts) : Art147RectifyingRe
     | none => false
     | some d => !validDate (f.triggerYear : Int) f.triggerMonth d
   match nominalDue25 f.triggerYear f.triggerMonth false with
-  | none => noRes .invalidTriggerMonth
+  | none => .value (noRes .invalidTriggerMonth)
   | some (dueY, dueM, nomDay) =>
       if triggerDayInvalid then
-        noRes .invalidTriggerMonth
-      -- Law 227/2015 entered into force on 1 January 2016.
-      else if f.triggerYear < 2016 then
-        noRes .beforeFiscalCode2016EffectiveDate
-      -- Law 296/2020 Art. I pct. 111 & Art. VII(1)(c): Art. 147(3^2) applies from income attributable
-      -- to January 2021 (`refYear ≥ 2021`). Triggers before 2021 cannot have strictly prior 2021+ months.
-      else if f.kind == .judicialWorkingConditionsReclassArt147_3_2 && f.triggerYear < 2021 then
-        noRes .beforeArt147_3_2EffectiveDate
-      -- Law 296/2020 Art. I pct. 110 & Art. VII(1)(c): first-instance enforceable orders added to (3) from Jan 2021.
-      else if f.kind == .judicialSalaryOrReinstatementFirstInstanceArt147_3 && f.triggerYear < 2021 then
-        noRes .beforeLaw296Art147_3WordingEffectiveDate
-      -- Older pre-2021 Art. 147(3) facts require the prior statutory wording rather than the pinned 2026 text.
-      else if (f.kind == .judicialSalaryOrReinstatementFinalArt147_3 ||
-               f.kind == .cumulativeUnemploymentArt146_10 ||
-               f.kind == .cumulativeSicknessArt146_11) && f.triggerYear < 2021 then
-        noRes .historicalArt147_3WordingRequiresSeparateReview
-      -- OUG 84/2016 Art. I pct. 17 & Art. VII(1): Art. 147(3^1) took effect on 6 December 2016.
-      else if f.kind == .statutorySalaryArrearsArt147_3_1 &&
-              f.triggerYear == 2016 && f.triggerMonth < 12 then
-        noRes .beforeArt147_3_1EffectiveDate
-      else if f.kind == .statutorySalaryArrearsArt147_3_1 &&
-              f.triggerYear == 2016 && f.triggerMonth == 12 && f.triggerDay.isNone then
-        noRes .needsOug84Dec2016PaymentDay
-      else if f.kind == .statutorySalaryArrearsArt147_3_1 &&
-              f.triggerYear == 2016 && f.triggerMonth == 12 &&
-              (match f.triggerDay with | some d => d < 6 | none => false) then
-        noRes .beforeArt147_3_1EffectiveDate
+        .value (noRes .invalidTriggerMonth)
       else
+        Core.Verdict.bind (evalArt146CasRate f.triggerYear f.triggerMonth) fun _ =>
         match f.qualifyingLegalBasisConfirmed with
-        | none => noRes .needsQualifyingBasisConfirmation
-        | some false => noRes .outsideRectifyingScope true
+        | none => .value (noRes .needsQualifyingBasisConfirmation)
+        | some false => .value (noRes .outsideRectifyingScope true)
         | some true =>
             let art40Gate : Option (Art147RectifyingStatus × Bool) :=
               if f.kind != .cumulativeSicknessArt146_11 then none
@@ -575,13 +507,13 @@ def evalArt147RectifyingReturns (f : Art147RectifyingFacts) : Art147RectifyingRe
                 | some false => some (.outsideOug158Art40Term, true)
                 | some true => none
             match art40Gate with
-            | some (st, notApp) => noRes st notApp
+            | some (st, notApp) => .value (noRes st notApp)
             | none =>
                 let validShape : Bool :=
                   !f.affectedPeriods.isEmpty &&
                   f.affectedPeriods.all (fun p => 1 ≤ p.refMonth && p.refMonth ≤ 12 && p.refYear ≥ 1990)
                 if !validShape then
-                  noRes .invalidAffectedPeriods
+                  .value (noRes .invalidAffectedPeriods)
                 else
                   let strictlyPrior : Bool :=
                     f.kind == .statutorySalaryArrearsArt147_3_1 ||
@@ -592,32 +524,9 @@ def evalArt147RectifyingReturns (f : Art147RectifyingFacts) : Art147RectifyingRe
                       let refYm := p.refYear * 12 + p.refMonth
                       if strictlyPrior then refYm < trigYm else refYm ≤ trigYm
                   if !periodsOk then
-                    noRes .invalidFutureReferencePeriod
-                  -- Per-income-month Law 296/2020 VII(1)(c) gate for (3^2) (aligned with Art146_Gold):
-                  else if f.kind == .judicialWorkingConditionsReclassArt147_3_2 &&
-                          f.affectedPeriods.all (fun p => p.refYear < 2021) then
-                    noRes .beforeArt147_3_2EffectiveDate
-                  else if f.kind == .judicialWorkingConditionsReclassArt147_3_2 &&
-                          f.affectedPeriods.any (fun p => p.refYear < 2021) then
-                    noRes .unresolvedLaw296TransitionPeriod
-                  -- Per-income-month Law 296/2020 VII(1)(c) gate for (3) first-instance orders:
-                  else if f.kind == .judicialSalaryOrReinstatementFirstInstanceArt147_3 &&
-                          f.affectedPeriods.all (fun p => p.refYear < 2021) then
-                    noRes .beforeLaw296Art147_3WordingEffectiveDate
-                  else if f.kind == .judicialSalaryOrReinstatementFirstInstanceArt147_3 &&
-                          f.affectedPeriods.any (fun p => p.refYear < 2021) then
-                    noRes .unresolvedLaw296TransitionPeriod
-                  -- Older pre-2021 reference periods on other (3) routes require prior statutory wording:
-                  else if (f.kind == .judicialSalaryOrReinstatementFinalArt147_3 ||
-                           f.kind == .cumulativeUnemploymentArt146_10 ||
-                           f.kind == .cumulativeSicknessArt146_11) &&
-                          f.affectedPeriods.any (fun p => p.refYear < 2021) then
-                    noRes .historicalArt147_3WordingRequiresSeparateReview
-                  -- Pre-2016 reference periods on (3^1) precede Law 227/2015:
-                  else if f.kind == .statutorySalaryArrearsArt147_3_1 &&
-                          f.affectedPeriods.any (fun p => p.refYear < 2016) then
-                    noRes .historicalPre2016ReferencePeriodRequiresReview
+                    .value (noRes .invalidFutureReferencePeriod)
                   else
+                    .value <|
                     let distinct := dedupAffectedPeriods f.affectedPeriods
                     let adj := adjustedDue25 dueY dueM
                     let st : Art147RectifyingStatus :=
@@ -671,7 +580,6 @@ inductive Art147RegimeStatus where
   | returnToQuarterlyFailedMandatoryMonthly
   | returnOptionNotApplicableNoPriorMonthlyOption
   | outsideArt80_2_dNoCimEmployees
-  | beforeFiscalCode2016EffectiveDate
   | outsideCalendarRangeOptionTimelinessUnresolved
   | optionFiledOutsideTargetElectionYear
   | optionFiledBeforeIncorporationMonth
@@ -749,7 +657,7 @@ private def hasDuplicateHeadcountMonth : List Art147MonthlyHeadcount → Bool
       holiday calendar is unavailable after Jan 31, and prescribes paper ONLY for `(8)` under Art. 147(16);
     - Establishes `hadPriorMonthlyOptionArt147_8` for Art. 147(9) and continuing-elector vs default-quarterly
       cases, and preserves known mandatory monthly cadence when a return option fails eligibility. -/
-def evalArt147QuarterlyRegimeAndOptions (f : Art147RegimeFacts) : Art147RegimeResult :=
+def evalArt147QuarterlyRegimeAndOptions (f : Art147RegimeFacts) : Verdict Art147RegimeResult :=
   let noRes (st : Art147RegimeStatus)
       (qual : Art147TriOutcome := .unresolved)
       (avgOpt : Option Rat := none)
@@ -813,10 +721,11 @@ def evalArt147QuarterlyRegimeAndOptions (f : Art147RegimeFacts) : Art147RegimeRe
               adjustedD112DueDay := adj
             }
   if f.referenceMonth < 1 || f.referenceMonth > 12 then
-    noRes .invalidReferenceMonth
-  else if f.taxYear < 2016 then
-    noRes .beforeFiscalCode2016EffectiveDate
-  else if !f.isNewlyIncorporatedInYear && f.incorporationMonthInYear.isSome then
+    .value (noRes .invalidReferenceMonth)
+  else
+    Core.Verdict.bind (evalArt146CasRate f.taxYear f.referenceMonth) fun _ =>
+    .value <|
+  if !f.isNewlyIncorporatedInYear && f.incorporationMonthInYear.isSome then
     noRes .incompatibleOptionInputs
   else if f.isNewlyIncorporatedInYear && f.hadPriorMonthlyOptionArt147_8 == some true then
     noRes .incompatibleOptionInputs
@@ -1071,7 +980,6 @@ inductive Art147QuarterEventStatus where
   | noEventNormalQuarterlyFiling
   | noEventNominalOnlyOutsideCalendarRange
   | notQuarterlyFilerArt147_11NotApplicable
-  | beforeFiscalCode2016EffectiveDate
   | invalidQuarterScheduleInputs
   | invalidEventMonth
 deriving DecidableEq, Repr
@@ -1110,10 +1018,11 @@ deriving DecidableEq, Repr
 
 /-- Art. 147(11) & (5): Compute exact non-overlapping month-by-month D112 counts and deadlines for
     quarterly Art. 80(2) employers when medical leave or cessation of insured status occurs mid-quarter.
-    Enforces Law 227/2015 entry into force (`≥ 2016`), mid-quarter startup first applicable month,
+    Answers an event month before the first stored CAS rate with `beforeCoverage`, and enforces the
+    mid-quarter startup first applicable month,
     retention of earlier accelerated deadlines on overlapping events, and OPANAF 605/2026 distinction
     between second-month cessation bundling vs second-month medical leave alone. -/
-def evalArt147QuarterlyMidQuarterEvent (f : Art147QuarterEventFacts) : Art147QuarterEventResult :=
+def evalArt147QuarterlyMidQuarterEvent (f : Art147QuarterEventFacts) : Verdict Art147QuarterEventResult :=
   let noRes (st : Art147QuarterEventStatus) (notApp : Bool := false) : Art147QuarterEventResult := {
     status := st
     quarterNumber := none
@@ -1128,14 +1037,13 @@ def evalArt147QuarterlyMidQuarterEvent (f : Art147QuarterEventFacts) : Art147Qua
     quarterEndAdjustedDueDay := none
   }
   if !f.isQuarterlyArt80_2Filer then
-    noRes .notQuarterlyFilerArt147_11NotApplicable true
+    .value (noRes .notQuarterlyFilerArt147_11NotApplicable true)
   else
     match nominalDue25 f.eventYear f.eventMonth false, nominalDue25 f.eventYear f.eventMonth true with
-    | none, _ | _, none => noRes .invalidEventMonth
+    | none, _ | _, none => .value (noRes .invalidEventMonth)
     | some (accY, accM, accNom), some (qY, qM, qNom) =>
-        if f.eventYear < 2016 then
-          noRes .beforeFiscalCode2016EffectiveDate
-        else
+        Core.Verdict.bind (evalArt146CasRate f.eventYear f.eventMonth) fun _ =>
+        .value <|
           let qNum : Nat := (f.eventMonth - 1) / 3 + 1
           let pos : Nat := (f.eventMonth - 1) % 3 + 1
           let firstPos : Nat := f.firstApplicableMonthInQuarter.toNat
@@ -1360,101 +1268,82 @@ def evalArt147RecordContentAndCompliance (f : Art147ComplianceFacts) : Art147Com
 ## 8. Universal Invariants & Kernel-Verified Regression Examples
 -/
 
-/-- Art. 147(11) universal invariant: for ANY year `y ≥ 2016` and ALL FOUR second quarter months
+/-- Art. 147(11) universal invariant: for ANY covered year and ALL FOUR second quarter months
     (`m ∈ {2, 5, 8, 11}`), cessation of insured status in a full quarter with no earlier month-1 event
     ALWAYS bundles months 1 and 2 (`2` accelerated, `1` remaining, `0` earlier, `bundling = .yes`). -/
-theorem art147_11_month2_cessation_bundles_all_four_quarters (y : Nat) (hy : y ≥ 2016) :
+theorem art147_11_month2_cessation_bundles_all_four_quarters (y : Nat) (rate : Rate)
+    (hcov : ∀ m ∈ [2, 5, 8, 11], evalArt146CasRate y m = .value rate) :
     ∀ m ∈ [2, 5, 8, 11],
-      let r := evalArt147QuarterlyMidQuarterEvent
-        ⟨true, .cessationOfInsuredStatus, y, m, .month1FullQuarter, false, false⟩
-      r.secondMonthCessationBundlingApplied = .yes ∧
-      r.alreadyDueEarlierReturnsCount = some 0 ∧
-      r.acceleratedReturnsCount = some 2 ∧
-      r.remainingQuarterReturnsCount = some 1 := by
+      (evalArt147QuarterlyMidQuarterEvent
+        ⟨true, .cessationOfInsuredStatus, y, m, .month1FullQuarter, false, false⟩).map
+        (fun r => (r.secondMonthCessationBundlingApplied, r.alreadyDueEarlierReturnsCount,
+          r.acceleratedReturnsCount, r.remainingQuarterReturnsCount)) =
+      .value (.yes, some 0, some 2, some 1) := by
   intro m hm
-  have hy1 : ¬ (y < 2016) := by omega
+  have hrate := hcov m hm
   rcases List.mem_cons.mp hm with rfl | hm
-  · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hy1]
+  · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hrate,
+      Core.Verdict.bind, Core.Verdict.map]
   · rcases List.mem_cons.mp hm with rfl | hm
-    · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hy1]
+    · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hrate,
+        Core.Verdict.bind, Core.Verdict.map]
     · rcases List.mem_cons.mp hm with rfl | hm
-      · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hy1]
+      · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hrate,
+          Core.Verdict.bind, Core.Verdict.map]
       · rcases List.mem_cons.mp hm with rfl | hm
-        · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hy1]
+        · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hrate,
+            Core.Verdict.bind, Core.Verdict.map]
         · cases hm
 
 /-- Art. 147(11) overlapping-event conservation: when month 1 already had an accelerated deadline
     (`month1AlreadyAcceleratedOrFiled = true`), second-month cessation in ANY quarter (`m ∈ {2, 5, 8, 11}`)
-    for ANY `y ≥ 2016` NEVER double-counts month 1 (`1` earlier + `1` accelerated + `1` remaining = `3`). -/
-theorem art147_11_overlapping_month2_cessation_no_double_count (y : Nat) (hy : y ≥ 2016) :
+    of ANY covered year NEVER double-counts month 1 (`1` earlier + `1` accelerated + `1` remaining = `3`). -/
+theorem art147_11_overlapping_month2_cessation_no_double_count (y : Nat) (rate : Rate)
+    (hcov : ∀ m ∈ [2, 5, 8, 11], evalArt146CasRate y m = .value rate) :
     ∀ m ∈ [2, 5, 8, 11],
-      let r := evalArt147QuarterlyMidQuarterEvent
-        ⟨true, .cessationOfInsuredStatus, y, m, .month1FullQuarter, true, false⟩
-      r.secondMonthCessationBundlingApplied = .no ∧
-      r.alreadyDueEarlierReturnsCount = some 1 ∧
-      r.acceleratedReturnsCount = some 1 ∧
-      r.remainingQuarterReturnsCount = some 1 := by
+      (evalArt147QuarterlyMidQuarterEvent
+        ⟨true, .cessationOfInsuredStatus, y, m, .month1FullQuarter, true, false⟩).map
+        (fun r => (r.secondMonthCessationBundlingApplied, r.alreadyDueEarlierReturnsCount,
+          r.acceleratedReturnsCount, r.remainingQuarterReturnsCount)) =
+      .value (.no, some 1, some 1, some 1) := by
   intro m hm
-  have hy1 : ¬ (y < 2016) := by omega
+  have hrate := hcov m hm
   rcases List.mem_cons.mp hm with rfl | hm
-  · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hy1]
+  · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hrate,
+      Core.Verdict.bind, Core.Verdict.map]
   · rcases List.mem_cons.mp hm with rfl | hm
-    · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hy1]
+    · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hrate,
+        Core.Verdict.bind, Core.Verdict.map]
     · rcases List.mem_cons.mp hm with rfl | hm
-      · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hy1]
+      · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hrate,
+          Core.Verdict.bind, Core.Verdict.map]
       · rcases List.mem_cons.mp hm with rfl | hm
-        · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hy1]
+        · simp [evalArt147QuarterlyMidQuarterEvent, nominalDue25, Art147QuarterFirstApplicableMonth.toNat, hrate,
+            Core.Verdict.bind, Core.Verdict.map]
         · cases hm
 
-/-- Art. 147(3^2) universal invariant: for ANY valid trigger in `2016..2020` with any calendar-valid
-    (or omitted) `triggerDay`, `judicialWorkingConditionsReclassArt147_3_2` ALWAYS returns `beforeArt147_3_2EffectiveDate`. -/
-theorem art147_3_2_pre_2021_triggers_rejected (f : Art147RectifyingFacts)
-    (hk : f.kind = .judicialWorkingConditionsReclassArt147_3_2)
-    (hm : 1 ≤ f.triggerMonth ∧ f.triggerMonth ≤ 12)
-    (hd : match f.triggerDay with | none => True | some d => validDate (f.triggerYear : Int) f.triggerMonth d = true)
-    (hyLo : 2016 ≤ f.triggerYear)
-    (hyHi : f.triggerYear < 2021) :
-    (evalArt147RectifyingReturns f).status = .beforeArt147_3_2EffectiveDate := by
-  have hm1 : ¬ (f.triggerMonth < 1) := by omega
-  have hm2 : ¬ (f.triggerMonth > 12) := by omega
-  have hy1 : ¬ (f.triggerYear < 2016) := by omega
-  cases hday : f.triggerDay with
-  | none =>
-      simp [evalArt147RectifyingReturns, nominalDue25, hm1, hm2, hday, hy1, hk, hyHi]
-  | some d =>
-      rw [hday] at hd
-      simp [evalArt147RectifyingReturns, nominalDue25, hm1, hm2, hday, hd, hy1, hk, hyHi]
-
-/-- Art. 147(13)-(14) universal invariant:
-    - For ANY `y ≥ 2016`, `1 ≤ m ≤ 12`, direct salary under a coordinated foreign employer lacking RO presence
-      with a confirmed `(13)` agreement ALWAYS triggers `liableFiler = .individualEmployee` and
-      `employerMustNotifyAgreementArt147_14 = .yes`;
-    - For ANY `y ≥ 2021`, `1 ≤ m ≤ 12` (covering BOTH pre-Oct 2021 and Oct 2021+ OG 8/2021 windows),
-      direct nonresident third-party routing ALWAYS preserves `employerMustNotifyAgreementArt147_14 = .yes`
+/-- Art. 147(13)-(14) universal invariant, for ANY covered month:
+    - direct salary under a coordinated foreign employer lacking RO presence with a confirmed `(13)` agreement
+      ALWAYS triggers `liableFiler = .individualEmployee` and `employerMustNotifyAgreementArt147_14 = .yes`;
+    - direct nonresident third-party routing ALWAYS preserves `employerMustNotifyAgreementArt147_14 = .yes`
       regardless of `employerElectsThirdPartyD112`! -/
 theorem art147_13_14_agreement_notice_survives_salary_and_third_party
-    (ySal yTp m : Nat) (hySal : ySal ≥ 2016) (hyTp : yTp ≥ 2021) (hm : 1 ≤ m ∧ m ≤ 12) (elec : Bool) :
-    let rSal := evalArt147FilingDutyAndDeadline
+    (ySal yTp m : Nat) (rate : Rate) (hSal : evalArt146CasRate ySal m = .value rate)
+    (hTp : evalArt146CasRate yTp m = .value rate) (hm : 1 ≤ m ∧ m ≤ 12) (elec : Bool) :
+    (evalArt147FilingDutyAndDeadline
       ⟨.foreignEmployerEuOrTreaty, .notThirdParty, .notApplicableDirectPay,
-       .foreignEuOrTreatyEmployer, some true, some false, some true, none, none, ySal, m⟩
-    let rTp := evalArt147FilingDutyAndDeadline
+       .foreignEuOrTreatyEmployer, some true, some false, some true, none, none, ySal, m⟩).map
+      (fun r => (r.liableFiler, r.employerMustNotifyAgreementArt147_14)) = .value (.individualEmployee, .yes) ∧
+    (evalArt147FilingDutyAndDeadline
       ⟨.thirdPartyDirectByNonResidentPayer, .thirdPartyBenefit, .employmentContract,
-       .foreignEuOrTreatyEmployer, some true, some false, some true, none, some elec, yTp, m⟩
-    rSal.liableFiler = .individualEmployee ∧
-    rSal.employerMustNotifyAgreementArt147_14 = .yes ∧
-    rTp.employerMustNotifyAgreementArt147_14 = .yes := by
+       .foreignEuOrTreatyEmployer, some true, some false, some true, none, some elec, yTp, m⟩).map
+      (·.employerMustNotifyAgreementArt147_14) = .value .yes := by
   have hm1 : ¬ (m < 1) := by omega
   have hm2 : ¬ (m > 12) := by omega
-  have hySal16 : ¬ (ySal < 2016) := by omega
-  have hyTp16 : ¬ (yTp < 2016) := by omega
-  have hyTp21 : ¬ (yTp < 2021) := by omega
-  by_cases hoct : yTp * 12 + m < 2021 * 12 + 10
-  · cases elec <;>
-      simp [evalArt147FilingDutyAndDeadline, Art147FilingArrangement.isThirdParty,
-            Art147FilingArrangement.isInstitution, nominalDue25, hm1, hm2, hySal16, hyTp16, hyTp21, hoct]
-  · cases elec <;>
-      simp [evalArt147FilingDutyAndDeadline, Art147FilingArrangement.isThirdParty,
-            Art147FilingArrangement.isInstitution, nominalDue25, hm1, hm2, hySal16, hyTp16, hyTp21, hoct]
+  cases elec <;>
+    simp [evalArt147FilingDutyAndDeadline, Art147FilingArrangement.isThirdParty,
+          Art147FilingArrangement.isInstitution, nominalDue25, hm1, hm2, hSal, hTp, Core.Verdict.bind,
+          Core.Verdict.map]
 
 /-- Art. 147(19) universal invariant: `missingMandatoryD112ContentCount` is at most 6 and is
     definitionally independent of `hasEmployerCifRecord` (Art. 147(18)). -/
@@ -1472,24 +1361,42 @@ theorem art147_19_missing_count_at_most_six (f : Art147ComplianceFacts) (c1 c2 :
     cases f.hasIncomeBenefitsAllowancesLitF <;> decide
   · rfl
 
+/-- The month before and the first month of the stored CAS rate.
+    - The D112 duty for third-party employment income of December 2024 is before coverage. For January 2025
+      the third-party income extension of `Art. 147(1^1)` applies.
+    - A rectifying return triggered in December 2024 is before coverage. Triggered in November 2025 it is
+      due by 19 December 2025, for January 2025 and for December 2024 alike.
+    - The quarterly regime of a tax year 2024 month is before coverage. A May 2025 startup files 2 returns.
+    - A mid-quarter event of November 2024 is before coverage. For February 2025 it counts 1 earlier and
+      1 accelerated return. -/
+theorem art147_first_covered_month :
+    let duty (year month : Nat) := evalArt147FilingDutyAndDeadline
+      ⟨.thirdPartyViaRoEmployer, .thirdPartyEmploymentIncome, .employmentContract,
+       .romanianResidentEmployer, some true, none, none, none, none, year, month⟩
+    let rectifying (trigYear trigMonth refYear refMonth : Nat) := evalArt147RectifyingReturns
+      ⟨.judicialWorkingConditionsReclassArt147_3_2, trigYear, trigMonth, none, some true, none, [⟨refYear, refMonth⟩]⟩
+    let regime (year : Nat) := evalArt147QuarterlyRegimeAndOptions
+      ⟨.microenterpriseArt80_2_c, year, 5, true, some 5, none, none, [], none, none,
+       some true, some 299, none, none, false, none, false, none⟩
+    let event (year month : Nat) := evalArt147QuarterlyMidQuarterEvent
+      ⟨true, .cessationOfInsuredStatus, year, month, .month1FullQuarter, true, false⟩
+    duty 2024 12 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (duty 2025 1).map (·.thirdPartyIncomeExtensionApplied) = .value .yes ∧
+    (rectifying 2025 11 2024 12).map (fun r => (r.status, r.adjustedDueDay)) =
+      .value (.determined, some (ymd 2025 12 19)) ∧
+    rectifying 2024 12 2024 11 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (rectifying 2025 11 2025 1).map (fun r => (r.status, r.adjustedDueDay)) =
+      .value (.determined, some (ymd 2025 12 19)) ∧
+    regime 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (regime 2025).map (·.declarationsPerFilingCycle) = .value (some 2) ∧
+    event 2024 11 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (event 2025 2).map (fun r => (r.alreadyDueEarlierReturnsCount, r.acceleratedReturnsCount)) =
+      .value (some 1, some 1) := by
+  decide +kernel
+
+set_option synthInstance.maxSize 1024 in
 /-- Kernel-verified concrete regression suite covering all F1-F7 counterexamples across all five Art. 147 evaluators. -/
 theorem art147_core_examples :
-    -- F1: Pre-2016 Fiscal Code rejected; Dec 2020 (1^1) & Dec 2023 non-benefit income rejected; Jan 2021 & Jan 2024 controls pass
-    let ePre2016Sal := evalArt147FilingDutyAndDeadline
-      ⟨.domesticOrAssimilatedEmployer, .notThirdParty, .notApplicableDirectPay,
-       .romanianResidentEmployer, some true, none, none, none, none, 2015, 2⟩
-    let eDec20Tp := evalArt147FilingDutyAndDeadline
-      ⟨.thirdPartyViaRoEmployer, .thirdPartyBenefit, .employmentContract,
-       .romanianResidentEmployer, some true, none, none, none, none, 2020, 12⟩
-    let eJan21Tp := evalArt147FilingDutyAndDeadline
-      ⟨.thirdPartyViaRoEmployer, .thirdPartyBenefit, .employmentContract,
-       .romanianResidentEmployer, some true, none, none, none, none, 2021, 1⟩
-    let eDec23Inc := evalArt147FilingDutyAndDeadline
-      ⟨.thirdPartyViaRoEmployer, .thirdPartyEmploymentIncome, .employmentContract,
-       .romanianResidentEmployer, some true, none, none, none, none, 2023, 12⟩
-    let eJan24Inc := evalArt147FilingDutyAndDeadline
-      ⟨.thirdPartyViaRoEmployer, .thirdPartyEmploymentIncome, .employmentContract,
-       .romanianResidentEmployer, some true, none, none, none, none, 2024, 1⟩
     -- F2: Art. 136(d)-(f) institutional withholding parity with Art146_Gold + Art. 147(14) surviving third-party election
     let eUnempNov26 := evalArt147FilingDutyAndDeadline
       ⟨.art136dUnemploymentBudget, .notThirdParty, .notApplicableDirectPay,
@@ -1500,19 +1407,10 @@ theorem art147_core_examples :
     let eTpNonResElect := evalArt147FilingDutyAndDeadline
       ⟨.thirdPartyDirectByNonResidentPayer, .thirdPartyBenefit, .employmentContract,
        .foreignEuOrTreatyEmployer, some true, some false, some true, none, some true, 2026, 6⟩
-    -- F1: Rectifying (3^2) per-income-month >= 2021-01 (Dec 2020 alone rejected, mixed Dec 2020 + Jan 2021 referred, Jan 2021 passes)
-    --     and (3^1) OUG 84/2016 Dec 6, 2016 day gate
-    let eRect32Dec20 := evalArt147RectifyingReturns
-      ⟨.judicialWorkingConditionsReclassArt147_3_2, 2025, 11, none, some true, none, [⟨2020, 12⟩]⟩
-    let eRect32Mixed := evalArt147RectifyingReturns
-      ⟨.judicialWorkingConditionsReclassArt147_3_2, 2025, 11, none, some true, none, [⟨2020, 12⟩, ⟨2021, 1⟩]⟩
+    -- Art. 147(3^2): a reclassification enforceable in November 2025 for January 2021 is due in December 2025
     let eRect32Jan21 := evalArt147RectifyingReturns
       ⟨.judicialWorkingConditionsReclassArt147_3_2, 2025, 11, none, some true, none, [⟨2021, 1⟩]⟩
-    let eRect31Dec5 := evalArt147RectifyingReturns
-      ⟨.statutorySalaryArrearsArt147_3_1, 2016, 12, some 5, some true, none, [⟨2016, 10⟩]⟩
-    let eRect31Dec6 := evalArt147RectifyingReturns
-      ⟨.statutorySalaryArrearsArt147_3_1, 2016, 12, some 6, some true, none, [⟨2016, 10⟩]⟩
-    -- F3/F4/F5/F7: Incomplete 11-month series rejected; 12-month 35/12 passes; Monday 2021-02-01 withheld;
+    -- F3/F4/F5/F7: Incomplete 11-month series rejected; 12-month 35/12 passes;
     --              2020-07-01 rejected for 2026; May startup gets 2 declarations; failed return keeps mandatory monthly
     let hc11 : List Art147MonthlyHeadcount :=
       [⟨1,2⟩, ⟨2,3⟩, ⟨3,3⟩, ⟨4,3⟩, ⟨5,3⟩, ⟨6,3⟩, ⟨7,3⟩, ⟨8,3⟩, ⟨9,3⟩, ⟨10,3⟩, ⟨11,3⟩]
@@ -1527,9 +1425,6 @@ theorem art147_core_examples :
     let eM36Ret := evalArt147QuarterlyRegimeAndOptions
       ⟨.profitTaxCompanyArt80_2_b, 2026, 4, false, none, none, none, hc36, some true, some 10000000,
        none, none, none, some true, false, none, true, some true⟩
-    let eOpt2021Mon := evalArt147QuarterlyRegimeAndOptions
-      ⟨.microenterpriseArt80_2_c, 2021, 4, false, none, none, none, hc35, none, none,
-       none, none, none, some false, true, some (ymd 2021 2 1), false, none⟩
     let eOptStale2020 := evalArt147QuarterlyRegimeAndOptions
       ⟨.microenterpriseArt80_2_c, 2026, 4, false, none, none, none, hc35, none, none,
        none, none, none, some false, true, some (ymd 2020 7 1), false, none⟩
@@ -1539,28 +1434,10 @@ theorem art147_core_examples :
     let eMicroMissEmp := evalArt147QuarterlyRegimeAndOptions
       ⟨.microenterpriseArt80_2_c, 2026, 5, true, some 5, none, none, [], none, none,
        some true, none, none, none, false, none, false, none⟩
-    -- F5: Pre-2016 event rejected; overlapping Jan leave + Feb cessation gives 1 earlier + 1 accel + 1 rem
-    let eEv2012 := evalArt147QuarterlyMidQuarterEvent
-      ⟨true, .medicalLeaveAllowance, 2012, 2, .month1FullQuarter, false, false⟩
+    -- F5: overlapping Jan leave + Feb cessation gives 1 earlier + 1 accel + 1 rem
     let eFebAfterJan := evalArt147QuarterlyMidQuarterEvent
       ⟨true, .cessationOfInsuredStatus, 2026, 2, .month1FullQuarter, true, false⟩
     -- Final review regressions (F1-F7 + date/schedule validation):
-    -- 1. OG 8/2021 Oct 2021 gate on (1^1)/(2^2) + OUG 13/2021 Mar 2021 direct RO payer gate
-    let eSep21ElecTrue := evalArt147FilingDutyAndDeadline
-      ⟨.thirdPartyDirectByNonResidentPayer, .thirdPartyBenefit, .employmentContract,
-       .romanianResidentEmployer, some true, none, none, none, some true, 2021, 9⟩
-    let eSep21ElecNone := evalArt147FilingDutyAndDeadline
-      ⟨.thirdPartyDirectByNonResidentPayer, .thirdPartyBenefit, .employmentContract,
-       .foreignEuOrTreatyEmployer, some true, some false, some true, none, none, 2021, 9⟩
-    let eOct21ElecNone := evalArt147FilingDutyAndDeadline
-      ⟨.thirdPartyDirectByNonResidentPayer, .thirdPartyBenefit, .employmentContract,
-       .romanianResidentEmployer, some true, none, none, none, none, 2021, 10⟩
-    let eFeb21DirectRo := evalArt147FilingDutyAndDeadline
-      ⟨.thirdPartyDirectByRoPayer, .thirdPartyBenefit, .employmentContract,
-       .foreignEuOrTreatyEmployer, some true, some false, some true, none, none, 2021, 2⟩
-    let eMar21DirectRo := evalArt147FilingDutyAndDeadline
-      ⟨.thirdPartyDirectByRoPayer, .thirdPartyBenefit, .employmentContract,
-       .foreignEuOrTreatyEmployer, some true, some false, some true, none, none, 2021, 3⟩
     -- 2. Late (8) preserves prior active monthly (Dec 21) / asks when prior missing; startup Jan 30 & next-year Jan 2 rejected
     let eLatePriorMon := evalArt147QuarterlyRegimeAndOptions
       ⟨.profitTaxCompanyArt80_2_b, 2026, 11, false, none, none, none, hc35, some true, some 10000000,
@@ -1593,76 +1470,48 @@ theorem art147_core_examples :
       ⟨.employerOrAssimilatedPayer, true, some false, true, true, true, true, true, true, some true⟩
     let eCompInd := evalArt147RecordContentAndCompliance
       ⟨.individualFilerArt147_1_12_13, true, none, true, true, true, true, true, true, some true⟩
-    ePre2016Sal.status = .beforeFiscalCode2016EffectiveDate ∧
-    eDec20Tp.status = .beforeArt147_1_1EffectiveDate ∧
-    eJan21Tp.status = .determinedNominalOnlyOutsideCalendarRange ∧
-    eJan21Tp.thirdPartyIncomeExtensionApplied = .no ∧
-    eDec23Inc.status = .beforeThirdPartyIncomeExtension2024 ∧
-    eJan24Inc.thirdPartyIncomeExtensionApplied = .yes ∧
-    eUnempNov26.payerWithholdsContributions = .no ∧
-    eUnempNov26.payerPaysContributions = .yes ∧
-    eUnempNov26.adjustedDueDay = some (ymd 2026 12 21) ∧
-    eCnasSickNov26.payerWithholdsContributions = .yes ∧
-    eCnasSickNov26.adjustedDueDay = some (ymd 2026 12 21) ∧
-    eTpNonResElect.liableFiler = .employerOrAssimilatedPayer ∧
-    eTpNonResElect.employerMustNotifyAgreementArt147_14 = .yes ∧
-    eRect32Dec20.status = .beforeArt147_3_2EffectiveDate ∧
-    eRect32Mixed.status = .unresolvedLaw296TransitionPeriod ∧
-    eRect32Jan21.status = .determined ∧
-    eRect32Jan21.adjustedDueDay = some (ymd 2025 12 19) ∧
-    eRect31Dec5.status = .beforeArt147_3_1EffectiveDate ∧
-    eRect31Dec6.status = .determinedNominalOnlyOutsideCalendarRange ∧
-    eInc11.status = .incompletePriorYearMonthlyEmployeeCounts ∧
-    eInc11.effectiveCadence = .unresolved ∧
-    eQ35.effectiveCadence = .quarterly ∧
-    eM36Ret.status = .returnToQuarterlyFailedMandatoryMonthly ∧
-    eM36Ret.effectiveCadence = .monthly ∧
-    eOpt2021Mon.status = .outsideCalendarRangeOptionTimelinessUnresolved ∧
-    eOpt2021Mon.effectiveCadence = .unresolved ∧
-    eOptStale2020.status = .optionFiledOutsideTargetElectionYear ∧
-    eStartupMay.declarationsPerFilingCycle = some 2 ∧
-    eMicroMissEmp.status = .needsStartupEmployeeEstimate ∧
-    eEv2012.status = .beforeFiscalCode2016EffectiveDate ∧
-    eFebAfterJan.alreadyDueEarlierReturnsCount = some 1 ∧
-    eFebAfterJan.acceleratedReturnsCount = some 1 ∧
-    eFebAfterJan.remainingQuarterReturnsCount = some 1 ∧
+    eUnempNov26.map (·.payerWithholdsContributions) = .value (.no) ∧
+    eUnempNov26.map (·.payerPaysContributions) = .value (.yes) ∧
+    eUnempNov26.map (·.adjustedDueDay) = .value (some (ymd 2026 12 21)) ∧
+    eCnasSickNov26.map (·.payerWithholdsContributions) = .value (.yes) ∧
+    eCnasSickNov26.map (·.adjustedDueDay) = .value (some (ymd 2026 12 21)) ∧
+    eTpNonResElect.map (·.liableFiler) = .value (.employerOrAssimilatedPayer) ∧
+    eTpNonResElect.map (·.employerMustNotifyAgreementArt147_14) = .value (.yes) ∧
+    eRect32Jan21.map (fun r => (r.status, r.adjustedDueDay)) = .value (.determined, some (ymd 2025 12 19)) ∧
+    eInc11.map (·.status) = .value (.incompletePriorYearMonthlyEmployeeCounts) ∧
+    eInc11.map (·.effectiveCadence) = .value (.unresolved) ∧
+    eQ35.map (·.effectiveCadence) = .value (.quarterly) ∧
+    eM36Ret.map (·.status) = .value (.returnToQuarterlyFailedMandatoryMonthly) ∧
+    eM36Ret.map (·.effectiveCadence) = .value (.monthly) ∧
+    eOptStale2020.map (·.status) = .value (.optionFiledOutsideTargetElectionYear) ∧
+    eStartupMay.map (·.declarationsPerFilingCycle) = .value (some 2) ∧
+    eMicroMissEmp.map (·.status) = .value (.needsStartupEmployeeEstimate) ∧
+    eFebAfterJan.map (·.alreadyDueEarlierReturnsCount) = .value (some 1) ∧
+    eFebAfterJan.map (·.acceleratedReturnsCount) = .value (some 1) ∧
+    eFebAfterJan.map (·.remainingQuarterReturnsCount) = .value (some 1) ∧
     eCompNoCif.status = .missingEmployerCifRecordArt147_18 ∧
     eCompNoCif.d112MinimumContentComplete = true ∧
     eCompNoCif.missingMandatoryD112ContentCount = 0 ∧
     eCompInd.status = .checklistComplete ∧
     eCompInd.employerCifRecordStatusArt147_18 = .notApplicable ∧
-    eSep21ElecTrue.status = .beforeArt146_2_2EmployerElectionOct2021 ∧
-    eSep21ElecNone.liableFiler = .individualEmployee ∧
-    eSep21ElecNone.employerMustNotifyAgreementArt147_14 = .yes ∧
-    eOct21ElecNone.status = .needsEmployerElectionConfirmation ∧
-    eFeb21DirectRo.status = .historicalJanFeb2021DirectRoPayerRequiresReview ∧
-    eMar21DirectRo.liableFiler = .individualEmployee ∧
-    eLatePriorMon.status = .lateOptionRetainsContinuingMonthlyElection ∧
-    eLatePriorMon.effectiveCadence = .monthly ∧
-    eLatePriorMon.adjustedD112DueDay = some (ymd 2026 12 21) ∧
-    eLatePriorMiss.status = .needsPriorMonthlyOptionStatus ∧
-    eStartupPreIncOpt.status = .optionFiledBeforeIncorporationMonth ∧
-    eNextYearOpt.status = .optionFiledOutsideTargetElectionYear ∧
-    eMean3NoFs.status = .returnToQuarterlyFailedMandatoryMonthly ∧
-    eMean3NoFs.effectiveCadence = .monthly ∧
-    eMean3NoFs.adjustedD112DueDay = some (ymd 2026 12 21) ∧
-    eRevOverNoHc.effectiveCadence = .monthly ∧
-    eRevOverNoHc.adjustedD112DueDay = some (ymd 2026 12 21) ∧
-    eFeb31Bad.status = .invalidTriggerMonth ∧
-    eJanNoEvFutFeb.status = .invalidQuarterScheduleInputs := by
+    eLatePriorMon.map (·.status) = .value (.lateOptionRetainsContinuingMonthlyElection) ∧
+    eLatePriorMon.map (·.effectiveCadence) = .value (.monthly) ∧
+    eLatePriorMon.map (·.adjustedD112DueDay) = .value (some (ymd 2026 12 21)) ∧
+    eLatePriorMiss.map (·.status) = .value (.needsPriorMonthlyOptionStatus) ∧
+    eStartupPreIncOpt.map (·.status) = .value (.optionFiledBeforeIncorporationMonth) ∧
+    eNextYearOpt.map (·.status) = .value (.optionFiledOutsideTargetElectionYear) ∧
+    eMean3NoFs.map (·.status) = .value (.returnToQuarterlyFailedMandatoryMonthly) ∧
+    eMean3NoFs.map (·.effectiveCadence) = .value (.monthly) ∧
+    eMean3NoFs.map (·.adjustedD112DueDay) = .value (some (ymd 2026 12 21)) ∧
+    eRevOverNoHc.map (·.effectiveCadence) = .value (.monthly) ∧
+    eRevOverNoHc.map (·.adjustedD112DueDay) = .value (some (ymd 2026 12 21)) ∧
+    eFeb31Bad.map (·.status) = .value (.invalidTriggerMonth) ∧
+    eJanNoEvFutFeb.map (·.status) = .value (.invalidQuarterScheduleInputs) := by
   decide +kernel
 
-/-- Kernel regressions for Art. 147(8) out-of-calendar continuing monthly elections (2021-02-01)
-    and startup option effective start months bounded to incorporation month (2026 & 2027). -/
+/-- Kernel regressions for Art. 147(8) startup option effective start months bounded to the incorporation
+    month (2026 & 2027). -/
 theorem art147_gold_option_timing_regressions :
-    let hc35 : List Art147MonthlyHeadcount :=
-      [⟨1, 2⟩, ⟨2, 3⟩, ⟨3, 3⟩, ⟨4, 3⟩, ⟨5, 3⟩, ⟨6, 3⟩, ⟨7, 3⟩, ⟨8, 3⟩, ⟨9, 3⟩, ⟨10, 3⟩, ⟨11, 3⟩, ⟨12, 3⟩]
-    let ePriorMon2021Feb1 := evalArt147QuarterlyRegimeAndOptions
-      ⟨.profitTaxCompanyArt80_2_b, 2021, 1, false, none, none, some 12, hc35,
-       some true, some 10000000, none, none, none, some true, true, some (ymd 2021 2 1), false, none⟩
-    let ePriorFalse2021Feb1 := evalArt147QuarterlyRegimeAndOptions
-      ⟨.profitTaxCompanyArt80_2_b, 2021, 1, false, none, none, some 12, hc35,
-       some true, some 10000000, none, none, none, some false, true, some (ymd 2021 2 1), false, none⟩
     let eStartupFeb26Timely := evalArt147QuarterlyRegimeAndOptions
       ⟨.profitTaxCompanyArt80_2_b, 2026, 2, true, some 2, none, none, [],
        none, none, some true, some 299, some 10000000, none, true, some (ymd 2026 2 2), false, none⟩
@@ -1672,22 +1521,17 @@ theorem art147_gold_option_timing_regressions :
     let eStartupFeb26Late := evalArt147QuarterlyRegimeAndOptions
       ⟨.profitTaxCompanyArt80_2_b, 2026, 2, true, some 2, none, none, [],
        none, none, some true, some 299, some 10000000, none, true, some (ymd 2026 2 3), false, none⟩
-    ePriorMon2021Feb1.status = .continuingPriorMonthlyOptionTimelinessUnresolved ∧
-    ePriorMon2021Feb1.effectiveCadence = .monthly ∧
-    ePriorMon2021Feb1.adjustedOptionDeadline = none ∧
-    ePriorFalse2021Feb1.status = .outsideCalendarRangeOptionTimelinessUnresolved ∧
-    ePriorFalse2021Feb1.effectiveCadence = .unresolved ∧
-    eStartupFeb26Timely.status = .determined ∧
-    eStartupFeb26Timely.effectiveCadence = .monthly ∧
-    eStartupFeb26Timely.optionEffectiveFromMonth = some 2 ∧
-    eStartupFeb26Timely.adjustedD112DueDay = some (ymd 2026 3 25) ∧
-    eStartupFeb27Timely.status = .determined ∧
-    eStartupFeb27Timely.effectiveCadence = .monthly ∧
-    eStartupFeb27Timely.optionEffectiveFromMonth = some 2 ∧
-    eStartupFeb27Timely.adjustedD112DueDay = some (ymd 2027 3 25) ∧
-    eStartupFeb26Late.status = .optionFiledAfterJan31DeadlineRemainsQuarterly ∧
-    eStartupFeb26Late.effectiveCadence = .quarterly ∧
-    eStartupFeb26Late.optionEffectiveFromMonth = none := by
+    eStartupFeb26Timely.map (·.status) = .value (.determined) ∧
+    eStartupFeb26Timely.map (·.effectiveCadence) = .value (.monthly) ∧
+    eStartupFeb26Timely.map (·.optionEffectiveFromMonth) = .value (some 2) ∧
+    eStartupFeb26Timely.map (·.adjustedD112DueDay) = .value (some (ymd 2026 3 25)) ∧
+    eStartupFeb27Timely.map (·.status) = .value (.determined) ∧
+    eStartupFeb27Timely.map (·.effectiveCadence) = .value (.monthly) ∧
+    eStartupFeb27Timely.map (·.optionEffectiveFromMonth) = .value (some 2) ∧
+    eStartupFeb27Timely.map (·.adjustedD112DueDay) = .value (some (ymd 2027 3 25)) ∧
+    eStartupFeb26Late.map (·.status) = .value (.optionFiledAfterJan31DeadlineRemainsQuarterly) ∧
+    eStartupFeb26Late.map (·.effectiveCadence) = .value (.quarterly) ∧
+    eStartupFeb26Late.map (·.optionEffectiveFromMonth) = .value (none) := by
   decide +kernel
 
 end RoFiscal.L2.Art147_Gold

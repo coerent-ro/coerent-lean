@@ -197,7 +197,9 @@ def evalArt466LandOwnershipAndEventLiability
     (fiscalYear : Nat)
     (landTerritory : LocalTaxTerritory466_471)
     (scenario : Art466LiabilityScenario) : Verdict Art466OwnershipLiabilityResult :=
-  if fiscalYear < 2025 || 2032 < fiscalYear then
+  if (fiscalYear : Int) < instalmentsFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
+  else if 2032 < fiscalYear then
     .blocked (.outOfScope fiscalYear)
   else
     let fy : Int := (fiscalYear : Int)
@@ -484,7 +486,9 @@ def evalArt471VehicleAnnualLiability
     (fiscalYear : Nat)
     (taxpayerDomicileOrSeatTerritory : LocalTaxTerritory466_471)
     (scenario : Art471LiabilityScenario) : Verdict Art471AnnualLiabilityResult :=
-  if fiscalYear < 2025 || 2032 < fiscalYear then
+  if (fiscalYear : Int) < instalmentsFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
+  else if 2032 < fiscalYear then
     .blocked (.outOfScope fiscalYear)
   else
     let fy : Int := (fiscalYear : Int)
@@ -759,7 +763,7 @@ theorem art471_leasing_lessee_attribution
     evalArt471VehicleAnnualLiability fy terr (.financialLeasingArt471_6_a cDay none) =
       .value ⟨fy, routeBudget466_471 terr, true, .financialLeasingLessee, none, none,
         some (ymd ((civilFromDays cDay).1 + 1) 1 1), true⟩ := by
-  have hNotLo : ¬ (fy < 2025) := by omega
+  have hNotLo : ¬ ((fy : Int) < instalmentsFirstCoveredYear) := by unfold instalmentsFirstCoveredYear; omega
   have hNotHi : ¬ (2032 < fy) := by omega
   have hLater : (civilFromDays cDay).1 < (fy : Int) := by omega
   unfold evalArt471VehicleAnnualLiability

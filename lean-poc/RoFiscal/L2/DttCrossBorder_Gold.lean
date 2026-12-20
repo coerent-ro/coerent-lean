@@ -53,7 +53,6 @@ def byOmae2412Sha256 : Nat := 0xad56fc50979c051fdeee7c04ddf7b96fc107f3650ea99238
 
 /-- Exact basis-point rate constants (`100 bps = 1%`, `10000 bps = 100%`). -/
 def bps0    : Nat := 0
-def bps800  : Nat := 800    -- 8% (2024 dividends)
 def bps1000 : Nat := 1000   -- 10% (2025 dividends; Art. 224(4)(c^1) EU/DTT individual)
 def bps1600 : Nat := 1600   -- 16% (2026 dividends; Art. 224(4)(d) standard WHT)
 def bps5000 : Nat := 5000   -- 50% (Art. 224(4)(c) non-EOI artificial anti-haven)
@@ -3896,10 +3895,12 @@ def businessProfitsExemption (pe : ConsultingPe) (certificate : Bool)
 
 /-- Arts. 223(1)(i), 223(2)(a), 224, 230. Initial Romanian withholding on an ordinary
     gross RON consultancy fee from a Romanian resident to a foreign company. A valid
-    treaty in the registry establishes neither the character nor the entitlement. -/
+    treaty in the registry establishes neither the character nor the entitlement. A payment before
+    `2025-01-01` answers `beforeCoverage 2025-01-01`; later payments take the text in force. -/
 def evalConsultingTreaty (f : ConsultingTreatyFacts) : Verdict TitleVI_Gold.TitleVIGoldResult :=
-  if !(f.paymentDate.year == 2025 || f.paymentDate.year == 2026) ||
-      !f.ordinaryConsultancy || !f.antiAbusePassed || f.businessProfits == .otherArticle then
+  if f.paymentDate.serial < ymd 2025 1 1 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if !f.ordinaryConsultancy || !f.antiAbusePassed || f.businessProfits == .otherArticle then
     .blocked (.outOfScope 223109)
   else
     match findDtt f.iso2 with
@@ -4068,38 +4069,10 @@ def DttIncomeCategory.toTitleVIKind : DttIncomeCategory → TitleVI_Gold.IncomeK
   | .royalties => .royaltiesResident
   | .commissions => .commissionsResident
 
-/-- Exact domestic dividend WHT rate in basis points (`800` / `1000` / `1600`), matching `TitleVI_Gold.dividendDomesticRate`. -/
+/-- Exact domestic dividend WHT rate in basis points (`800` / `1000` / `1600`), the rate of
+    `TitleVI_Gold.dividendDomesticRate` times 10,000. -/
 def dividendDomesticBps (dt : TitleVI_Gold.DividendTiming) : Verdict Nat :=
-  if dt.isInterimDistribution then
-    match dt.interimFYStartYear with
-    | none => .blocked (.missing [TitleVI_Gold.fkDividendTransitionalRule])
-    | some y =>
-        if y < 2024 then .blocked (.outOfScope 22401)
-        else if y == 2024 then .value bps800
-        else if y == 2025 then .value bps1000
-        else .value bps1600
-  else
-    let d2024 := ymd 2024 1 1
-    let d2025 := ymd 2025 1 1
-    let d2026 := ymd 2026 1 1
-    if dt.distributionDay < d2024 then
-      .blocked (.outOfScope 22401)
-    else if dt.distributionDay < d2025 then
-      .value bps800
-    else if !dt.payerFY.isModified then
-      if dt.distributionDay < d2026 then .value bps1000
-      else .value bps1600
-    else
-      if dt.payerFY.startYear ≥ 2026 then
-        .value bps1600
-      else
-        match dt.firstDayOfModifiedFYStarting2026 with
-        | some cutoff =>
-            if dt.distributionDay < cutoff then .value bps1000
-            else .value bps1600
-        | none =>
-            if dt.distributionDay < d2026 then .value bps1000
-            else .blocked (.missing [TitleVI_Gold.fkDividendTransitionalRule])
+  (TitleVI_Gold.dividendDomesticRate dt).map fun r => (r * 10000).floor.toNat
 
 /-- Exact kernel proof that `dividendDomesticBps` matches `TitleVI_Gold.dividendDomesticRate` on EVERY input. -/
 theorem dividendDomesticBps_equiv_TitleVI_Gold (dt : TitleVI_Gold.DividendTiming) :
@@ -4107,42 +4080,21 @@ theorem dividendDomesticBps_equiv_TitleVI_Gold (dt : TitleVI_Gold.DividendTiming
     | .value bps, .value r => bpsToRat bps = r
     | .blocked b1, .blocked b2 => b1 = b2
     | _, _ => False := by
-  unfold dividendDomesticBps TitleVI_Gold.dividendDomesticRate
-  by_cases hi : dt.isInterimDistribution = true
-  · simp only [hi, ↓reduceIte]
-    cases hiy : dt.interimFYStartYear with
-    | none => rfl
-    | some y =>
-        by_cases h1 : y < 2024
-        · simp [h1]
-        · by_cases h2 : y == 2024
-          · simp [h1, h2]; decide +kernel
-          · by_cases h3 : y == 2025
-            · simp [h1, h2, h3]; decide +kernel
-            · simp [h1, h2, h3]; decide +kernel
-  · simp only [hi, Bool.false_eq_true, ↓reduceIte]
-    by_cases h24 : dt.distributionDay < ymd 2024 1 1
-    · simp [h24]
-    · by_cases h25 : dt.distributionDay < ymd 2025 1 1
-      · simp [h24, h25]; decide +kernel
-      · by_cases hmod : (!dt.payerFY.isModified) = true
-        · simp only [h24, h25, hmod, ↓reduceIte]
-          by_cases h26 : dt.distributionDay < ymd 2026 1 1
-          · simp [h26]; decide +kernel
-          · simp [h26]; decide +kernel
-        · simp only [h24, h25, hmod, Bool.false_eq_true, ↓reduceIte]
-          by_cases hsy : dt.payerFY.startYear ≥ 2026
-          · simp [hsy]; decide +kernel
-          · simp only [hsy, ↓reduceIte]
-            cases hcut : dt.firstDayOfModifiedFYStarting2026 with
-            | some cutoff =>
-                by_cases hdc : dt.distributionDay < cutoff
-                · simp [hdc]; decide +kernel
-                · simp [hdc]; decide +kernel
-            | none =>
-                by_cases h26 : dt.distributionDay < ymd 2026 1 1
-                · simp [h26]; decide +kernel
-                · simp [h26]
+  unfold dividendDomesticBps
+  cases h : TitleVI_Gold.dividendDomesticRate dt with
+  | value r =>
+      rcases TitleVI_Gold.dividendDomesticRate_value dt r h with rfl | rfl | rfl <;>
+        (show bpsToRat _ = _; decide +kernel)
+  | blocked b => rfl
+  | ask q yes no =>
+      exfalso
+      unfold TitleVI_Gold.dividendDomesticRate at h
+      dsimp only at h
+      repeat' split at h
+      all_goals first
+        | cases h
+        | (rw [TitleVI_Gold.nonresidentDividendRateOn_eq] at h; repeat' split at h
+           all_goals cases h)
 
 /-- Whether bilateral or MLI principal-purpose / treaty-avoidance anti-abuse testing applies to
     `cat` under `e` on `payDay` (V2 B4 & D6, V3 B2):
@@ -4908,9 +4860,12 @@ def whtDueMinor (req : DttWhtRequest) (r : DttWhtResult) : Rat :=
     let armRate := if armAmount == 0 then 0 else armTax / armAmount
     TitleVI_Gold.grossUpTax armAmount armRate + TitleVI_Gold.grossUpTax excess excessRate
 
-/-- Master Lane H Gold Effective WHT Evaluator (Engine #21 WHT half). -/
+/-- Master Lane H Gold Effective WHT Evaluator (Engine #21 WHT half).
+    A review date or payment date before `2025-01-01` answers `beforeCoverage 2025-01-01` first. -/
 def evalEffectiveWht (req : DttWhtRequest) : Verdict DttWhtResult :=
-  if req.asOfDay < req.paymentDate.serial then
+  if req.asOfDay < ymd 2025 1 1 || req.paymentDate.serial < ymd 2025 1 1 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if req.asOfDay < req.paymentDate.serial then
     .blocked (.conflict 2302 2245)
   else
     let peGate : Verdict Unit :=
@@ -5268,26 +5223,28 @@ theorem effectiveWht_le_domestic_universal (req : DttWhtRequest) (res : DttWhtRe
     unfold evalEffectiveWht
     split
     · trivial
-    · apply bindVerdict_leaves
-      intro _
-      dsimp only
-      split
-      · exact evalNormalEffectiveWht_leaves_le_domestic _ _ _ _ _
-      · cases req.paymentAccountHasEOI with
-        | none => trivial
-        | some eoi =>
-            cases eoi with
-            | true => exact evalNormalEffectiveWht_leaves_le_domestic _ _ _ _ _
-            | false =>
-                cases req.isArtificialTxn with
-                | none =>
-                    apply collapse_leaves
-                    exact ⟨mkWhtResult_le_domestic (Nat.le_refl _) _ _ _,
-                           evalNormalEffectiveWht_leaves_le_domestic _ _ _ _ _⟩
-                | some art =>
-                    cases art with
-                    | true => exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
-                    | false => exact evalNormalEffectiveWht_leaves_le_domestic _ _ _ _ _
+    · split
+      · trivial
+      · apply bindVerdict_leaves
+        intro _
+        dsimp only
+        split
+        · exact evalNormalEffectiveWht_leaves_le_domestic _ _ _ _ _
+        · cases req.paymentAccountHasEOI with
+          | none => trivial
+          | some eoi =>
+              cases eoi with
+              | true => exact evalNormalEffectiveWht_leaves_le_domestic _ _ _ _ _
+              | false =>
+                  cases req.isArtificialTxn with
+                  | none =>
+                      apply collapse_leaves
+                      exact ⟨mkWhtResult_le_domestic (Nat.le_refl _) _ _ _,
+                             evalNormalEffectiveWht_leaves_le_domestic _ _ _ _ _⟩
+                  | some art =>
+                      cases art with
+                      | true => exact mkWhtResult_le_domestic (Nat.le_refl _) _ _ _
+                      | false => exact evalNormalEffectiveWht_leaves_le_domestic _ _ _ _ _
   rw [h] at hleaves
   exact hleaves
 
@@ -6017,8 +5974,10 @@ def evalPostedSelfEmployedWithRegime (c : PostedSelfEmployedCase) (revisedArt12 
 /-- Master Gold EU Regulation 883/2004 (`Arts. 11–13, 16, 87b(4), 91(2)`) & Implementing Regulation 987/2009
     (`Arts. 14, 97(2)`) evaluator, enforcing `Art. 87b(4)` posting-start-day continuity (V2 B1),
     pre-2028 self-employed posting without replacement bar (V2 B2), `Decision A2` short prior affiliation
-    (V2 D1) and repeat-posting cooling-off (V2 D2), and `Art. 87b(4)` non-Art. 12 transitional preservation! -/
+    (V2 D1) and repeat-posting cooling-off (V2 D2), and `Art. 87b(4)` non-Art. 12 transitional preservation!
+    An `activityDay` before `2025-01-01` answers `beforeCoverage 2025-01-01` first. -/
 def evalEu883Coordination (sc : Eu883Scenario) (activityDay : Day) : Verdict Eu883Determination :=
+  if activityDay < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
   let revised2028 : Bool := decide (eu2028DeferredDay ≤ activityDay)
   let art13MaxM : Option Nat := if revised2028 then some euArt13MaxValidityMonths else none
   match sc with
@@ -6281,11 +6240,13 @@ def mkRoExemptObligations (st : CoordMemberState) (basis : Eu883LegalBasis)
     4. Otherwise -> evaluates `evalEu883Coordination sc asOfDay`:
        - `applicableState = .RO` -> RO contributions due (+ Art. 21 mandate if foreign employer).
        - `applicableState ≠ .RO` and `physicalWorkInRomania = true` -> blocks `.missing [fkA1Certificate]`.
-       - `applicableState ≠ .RO` and `physicalWorkInRomania = false` -> RO exempt! -/
+       - `applicableState ≠ .RO` and `physicalWorkInRomania = false` -> RO exempt!
+    An `asOfDay` before `2025-01-01` answers `beforeCoverage 2025-01-01` before any evidence is read. -/
 def evalRoSocialSecurityLinkage (sc : Eu883Scenario) (a1 : A1Evidence)
     (institutionalDetermination : Option InstitutionalDetermination)
     (physicalWorkInRomania : Bool) (employerOutsideRomania : Bool) (asOfDay : Day) :
     Verdict RoSocialObligations :=
+  if asOfDay < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
   match a1 with
   | .unknown => .blocked (.missing [fkA1Certificate])
   | _ =>
@@ -6338,8 +6299,12 @@ deriving DecidableEq, Repr
 /-- Master Ask RoFiscal Engine #21 (`dtt_and_eu_a1`) evaluator combining the 90-country DTT WHT
     engine and the EU Reg. 883/2004 + 987/2009 A1 social-security linkage engine.
     Enforces a single consistent assessment date (`wr.asOfDay == req.asOfDay`, blocking `.conflict 2302 98719`
-    if the nested WHT review date disagrees with the outer request review date, V4 date contract). -/
+    if the nested WHT review date disagrees with the outer request review date, V4 date contract).
+    A review date or WHT payment date before `2025-01-01` answers `beforeCoverage 2025-01-01` first. -/
 def evalDttAndEuA1 (req : DttAndEuA1Request) : Verdict DttAndEuA1Result :=
+  if req.asOfDay < ymd 2025 1 1 || req.whtRequest.any (·.paymentDate.serial < ymd 2025 1 1) then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else
   let whtV : Verdict (Option DttWhtResult) :=
     match req.whtRequest with
     | none => .value none
@@ -6375,23 +6340,28 @@ theorem eu883_single_legislation_unique (sc : Eu883Scenario) (activityDay : Day)
   rw [heq]
 
 /-- `Art. 11(3)(a)` Lex Loci Laboris: single-state employed or self-employed activity in `st` (without Art. 16)
-    is unconditionally subject to `st` on any `activityDay`. -/
-theorem eu883_lex_loci_laboris (st : CoordMemberState) (activityDay : Day) :
+    is unconditionally subject to `st` on any covered `activityDay`. -/
+theorem eu883_lex_loci_laboris (st : CoordMemberState) (activityDay : Day)
+    (hcov : ymd 2025 1 1 ≤ activityDay) :
     evalEu883Coordination (.singleState (.employed st) none) activityDay =
       .value ⟨st, .art11_3_a_lexLociLaboris, .employed, false, none⟩ ∧
     evalEu883Coordination (.singleState (.selfEmployed st) none) activityDay =
       .value ⟨st, .art11_3_a_lexLociLaboris, .selfEmployed, false, none⟩ := by
-  exact ⟨rfl, rfl⟩
+  have hn : ¬(activityDay < ymd 2025 1 1) := Int.not_lt.mpr hcov
+  exact ⟨by simp [evalEu883Coordination, hn, evalArt16Override, Core.Verdict.bind],
+         by simp [evalEu883Coordination, hn, evalArt16Override, Core.Verdict.bind]⟩
 
 /-- `Art. 12(1)` Same-State Posting Guard: posting with `homeState = hostState` (and no Art. 16)
-    ALWAYS blocks `.outOfScope 88312` on any `activityDay`! -/
+    ALWAYS blocks `.outOfScope 88312` on any covered `activityDay`! -/
 theorem eu883_posting_same_state_out_of_scope (c : PostedEmployedCase) (activityDay : Day)
-    (hNoArt16 : c.art16Derogation = none) (hSame : c.homeState = c.hostState) :
+    (hNoArt16 : c.art16Derogation = none) (hSame : c.homeState = c.hostState)
+    (hcov : ymd 2025 1 1 ≤ activityDay) :
     evalEu883Coordination (.postedEmployed c) activityDay = .blocked (.outOfScope 88312) := by
+  have hn : ¬(activityDay < ymd 2025 1 1) := Int.not_lt.mpr hcov
   unfold evalEu883Coordination
   dsimp only
   rw [hNoArt16, hSame]
-  simp [evalArt16Override, Core.Verdict.bind]
+  simp [hn, evalArt16Override, Core.Verdict.bind]
 
 private theorem evalPostedEmployedWithRegime_within_24m (home host : CoordMemberState) (hNe : home ≠ host)
     (startDay : Option Day) (months : Nat) (hDur : months ≤ 24) (recruited : Bool)
@@ -6439,7 +6409,8 @@ theorem eu883_posting_within_24m_retains_home (home host : CoordMemberState) (hN
     (priorOpt : Option Nat) (shortApp : Option Bool)
     (hPrior : recruited = true → ∃ m, priorOpt = some m ∧ 3 ≤ m) (activityDay : Day)
     (hStarted : startDay ≤ activityDay)
-    (hWithinElapsed : activityDay < postingMax24mExpiryDay startDay) :
+    (hWithinElapsed : activityDay < postingMax24mExpiryDay startDay)
+    (hcov : ymd 2025 1 1 ≤ activityDay) :
     evalEu883Coordination (.postedEmployed
       { homeState := home
         hostState := host
@@ -6459,17 +6430,19 @@ theorem eu883_posting_within_24m_retains_home (home host : CoordMemberState) (hN
     evalPostedEmployedWithRegime_within_24m home host hNe (some startDay) months hDur recruited priorOpt shortApp hPrior b
   have hNotLt : ¬(activityDay < startDay) := Int.not_lt.mpr hStarted
   have hNotExp : ¬(postingMax24mExpiryDay startDay ≤ activityDay) := Int.not_le.mpr hWithinElapsed
+  have hn : ¬(activityDay < ymd 2025 1 1) := Int.not_lt.mpr hcov
   unfold evalEu883Coordination
   dsimp only
-  simp only [evalArt16Override, Core.Verdict.bind, hNeB, Bool.false_eq_true, ↓reduceIte]
+  simp only [hn, ↓reduceIte, evalArt16Override, Core.Verdict.bind, hNeB, Bool.false_eq_true]
   cases decide (eu2028DeferredDay ≤ activityDay) <;> simp [hNotLt, hNotExp, hReg]
 
 /-- `Art. 12(1)` Posting exceeding `24` months without `Art. 16(1)` derogation ALWAYS falls back to
-    host-state `lex loci laboris` (for `homeState ≠ hostState`, any `activityDay` once started). -/
+    host-state `lex loci laboris` (for `homeState ≠ hostState`, any covered `activityDay` once started). -/
 theorem eu883_posting_over_24m_falls_back_to_host (c : PostedEmployedCase) (activityDay : Day)
     (hNoArt16 : c.art16Derogation = none) (hNe : c.homeState ≠ c.hostState)
     (hOver : 24 < c.anticipatedMonths)
-    (hStarted : ∀ sd, c.postingStartDay = some sd → sd ≤ activityDay) :
+    (hStarted : ∀ sd, c.postingStartDay = some sd → sd ≤ activityDay)
+    (hcov : ymd 2025 1 1 ≤ activityDay) :
     evalEu883Coordination (.postedEmployed c) activityDay =
       .value ⟨c.hostState, .art11_3_a_lexLociLaboris, .employed, false, none⟩ := by
   have hNeB : (c.homeState == c.hostState) = false := by simp [hNe]
@@ -6479,10 +6452,11 @@ theorem eu883_posting_over_24m_falls_back_to_host (c : PostedEmployedCase) (acti
     intro b
     unfold evalPostedEmployedWithRegime
     simp [hNeB, h1]
+  have hn : ¬(activityDay < ymd 2025 1 1) := Int.not_lt.mpr hcov
   unfold evalEu883Coordination
   dsimp only
   rw [hNoArt16]
-  simp only [evalArt16Override, Core.Verdict.bind, hNeB, Bool.false_eq_true, ↓reduceIte]
+  simp only [hn, ↓reduceIte, evalArt16Override, Core.Verdict.bind, hNeB, Bool.false_eq_true]
   cases hsd : c.postingStartDay with
   | none =>
       cases decide (eu2028DeferredDay ≤ activityDay) <;> simp [hReg]
@@ -6496,7 +6470,8 @@ theorem eu883_posting_over_24m_falls_back_to_host (c : PostedEmployedCase) (acti
 theorem eu883_posting_replacement_disqualified (c : PostedEmployedCase) (activityDay : Day)
     (hNoArt16 : c.art16Derogation = none) (hNe : c.homeState ≠ c.hostState)
     (hRep : c.replacementStatus = .replacingCompletedOrRegular)
-    (hStarted : ∀ sd, c.postingStartDay = some sd → sd ≤ activityDay) :
+    (hStarted : ∀ sd, c.postingStartDay = some sd → sd ≤ activityDay)
+    (hcov : ymd 2025 1 1 ≤ activityDay) :
     evalEu883Coordination (.postedEmployed c) activityDay =
       .value ⟨c.hostState, .art11_3_a_lexLociLaboris, .employed, false, none⟩ := by
   have hNeB : (c.homeState == c.hostState) = false := by simp [hNe]
@@ -6515,10 +6490,11 @@ theorem eu883_posting_replacement_disqualified (c : PostedEmployedCase) (activit
         · by_cases h4 : c.coolingOffSatisfied == some false
           · simp [h1, h2, h3, h4]
           · simp [h1, h2, h3, h4]
+  have hn : ¬(activityDay < ymd 2025 1 1) := Int.not_lt.mpr hcov
   unfold evalEu883Coordination
   dsimp only
   rw [hNoArt16]
-  simp only [evalArt16Override, Core.Verdict.bind, hNeB, Bool.false_eq_true, ↓reduceIte]
+  simp only [hn, ↓reduceIte, evalArt16Override, Core.Verdict.bind, hNeB, Bool.false_eq_true]
   cases hsd : c.postingStartDay with
   | none =>
       cases decide (eu2028DeferredDay ≤ activityDay) <;> simp [hReg]
@@ -6533,13 +6509,15 @@ theorem eu883_art16_overrides_posting_cap (c : PostedEmployedCase) (ex : Art16Ex
     (activityDay : Day)
     (hArt16 : c.art16Derogation = some ex)
     (hSigned : ex.signedByBothAuthorities = some true)
-    (hWithin : ex.requestedMonths ≤ ex.agreedMaxMonths) :
+    (hWithin : ex.requestedMonths ≤ ex.agreedMaxMonths)
+    (hcov : ymd 2025 1 1 ≤ activityDay) :
     evalEu883Coordination (.postedEmployed c) activityDay =
       .value ⟨ex.agreedState, .art16_1_mutualAgreement, .employed, true, some ex.agreedMaxMonths⟩ := by
+  have hn : ¬(activityDay < ymd 2025 1 1) := Int.not_lt.mpr hcov
   unfold evalEu883Coordination
   dsimp only
   rw [hArt16]
-  simp [evalArt16Override, hSigned, hWithin, Core.Verdict.bind]
+  simp [hn, evalArt16Override, hSigned, hWithin, Core.Verdict.bind]
 
 /-- `Art. 13(1)(a)` + `Art. 14(8)` Unanimous Substantial (`≥ 25%`) Activity in Residence State
     (when no overriding negative overall assessment or Art. 87b preservation applies):
@@ -6547,7 +6525,7 @@ theorem eu883_art16_overrides_posting_cap (c : PostedEmployedCase) (ex : Art16Ex
 theorem eu883_multistate_unanimous_25pct_residence (resSt otherSt : CoordMemberState)
     (hNe : resSt ≠ otherSt) (resWt resRem otherWt otherRem : Nat)
     (hWt : 2500 ≤ resWt) (hRem : 2500 ≤ resRem) (seats : EmployerSeatConfig)
-    (activityDay : Day) :
+    (activityDay : Day) (hcov : ymd 2025 1 1 ≤ activityDay) :
     evalEu883Coordination (.multiStateEmployed
       { residenceState := some resSt
         activitySlices := [⟨resSt, [resWt, resRem], resWt, some false⟩,
@@ -6568,9 +6546,10 @@ theorem eu883_multistate_unanimous_25pct_residence (resSt otherSt : CoordMemberS
        ⟨otherSt, [otherWt, otherRem], otherWt, some false⟩] =
       .value [⟨resSt, [resWt, resRem], resWt, some false⟩,
               ⟨otherSt, [otherWt, otherRem], otherWt, some false⟩] := rfl
+  have hn : ¬(activityDay < ymd 2025 1 1) := Int.not_lt.mpr hcov
   unfold evalEu883Coordination
   dsimp only
-  simp only [evalArt16Override, Core.Verdict.bind, hDrop]
+  simp only [hn, ↓reduceIte, evalArt16Override, Core.Verdict.bind, hDrop]
   unfold evalMultiStateEmployedNonMarginal evalSubstantialInState aggregateCriteriaInState applyArt87bPreservationVerdict applyArt87bPreservation
   simp [distinctStates, addCriteriaLists, hNe, hNeB', hWtB, hRemB, euArt13MaxValidityMonths, Core.Verdict.bind]
 
@@ -6578,7 +6557,8 @@ theorem eu883_multistate_unanimous_25pct_residence (resSt otherSt : CoordMemberS
     (with `overallSubstantialInResidence = none`, `art87bPreservation = none`): applicable legislation is ALWAYS `seat`! -/
 theorem eu883_multistate_below_25pct_single_employer_seat (resSt otherSt seat : CoordMemberState)
     (hNe : resSt ≠ otherSt) (resWt resRem otherWt otherRem : Nat)
-    (hLtWt : resWt < 2500) (hLtRem : resRem < 2500) (activityDay : Day) :
+    (hLtWt : resWt < 2500) (hLtRem : resRem < 2500) (activityDay : Day)
+    (hcov : ymd 2025 1 1 ≤ activityDay) :
     evalEu883Coordination (.multiStateEmployed
       { residenceState := some resSt
         activitySlices := [⟨resSt, [resWt, resRem], resWt, some false⟩,
@@ -6600,9 +6580,10 @@ theorem eu883_multistate_below_25pct_single_employer_seat (resSt otherSt seat : 
        ⟨otherSt, [otherWt, otherRem], otherWt, some false⟩] =
       .value [⟨resSt, [resWt, resRem], resWt, some false⟩,
               ⟨otherSt, [otherWt, otherRem], otherWt, some false⟩] := rfl
+  have hn : ¬(activityDay < ymd 2025 1 1) := Int.not_lt.mpr hcov
   unfold evalEu883Coordination
   dsimp only
-  simp only [evalArt16Override, Core.Verdict.bind, hDrop]
+  simp only [hn, ↓reduceIte, evalArt16Override, Core.Verdict.bind, hDrop]
   unfold evalMultiStateEmployedNonMarginal evalSubstantialInState aggregateCriteriaInState applyArt87bPreservationVerdict applyArt87bPreservation
   simp [distinctStates, addCriteriaLists, hNe, hNeB', hNotWt, hLtWtB, hLtRemB, euArt13MaxValidityMonths, Core.Verdict.bind]
 
@@ -6610,7 +6591,8 @@ theorem eu883_multistate_below_25pct_single_employer_seat (resSt otherSt seat : 
     ALWAYS takes priority over any self-employed activity elsewhere (without Art. 87b preservation)! -/
 theorem eu883_employed_priority_over_self_employed (empSt : CoordMemberState)
     (res : Option CoordMemberState) (seats : EmployerSeatConfig)
-    (seCase : MultiStateSelfEmployedCase) (activityDay : Day) :
+    (seCase : MultiStateSelfEmployedCase) (activityDay : Day)
+    (hcov : ymd 2025 1 1 ≤ activityDay) :
     evalEu883Coordination (.mixedEmployedAndSelfEmployed
       { employedCase :=
           { residenceState := res
@@ -6624,8 +6606,9 @@ theorem eu883_employed_priority_over_self_employed (empSt : CoordMemberState)
         art87bPreservation := none }) activityDay =
       .value ⟨empSt, .art13_3_employedPriorityOverSelfEmployed, .employed, true,
         if decide (eu2028DeferredDay ≤ activityDay) then some 24 else none⟩ := by
+  have hn : ¬(activityDay < ymd 2025 1 1) := Int.not_lt.mpr hcov
   unfold evalEu883Coordination evalArt16Override evalMultiStateEmployedNonMarginal applyArt87bPreservationVerdict applyArt87bPreservation
-  simp [dropMarginal, distinctStates, Core.Verdict.bind, euArt13MaxValidityMonths]
+  simp [hn, dropMarginal, distinctStates, Core.Verdict.bind, euArt13MaxValidityMonths]
 
 /-- UNIVERSAL `Reg. 987/2009 Art. 5(1)` BINDING A1 SUPREMACY THEOREM:
     - Any valid, unwithdrawn foreign A1 (`st ≠ .RO`) covering `asOfDay` ALWAYS exempts Romanian
@@ -6635,7 +6618,8 @@ theorem eu883_employed_priority_over_self_employed (empSt : CoordMemberState)
 theorem ro_social_binding_a1_supremacy_universal (sc : Eu883Scenario)
     (instDet : Option InstitutionalDetermination) (physRo empOutRo : Bool)
     (asOfDay validFrom : Day) (validUntil : Option Day) (st : CoordMemberState)
-    (hFrom : validFrom ≤ asOfDay) (hUntil : ∀ u, validUntil = some u → asOfDay ≤ u) :
+    (hFrom : validFrom ≤ asOfDay) (hUntil : ∀ u, validUntil = some u → asOfDay ≤ u)
+    (hcov : ymd 2025 1 1 ≤ asOfDay) :
     (st ≠ .RO →
       evalRoSocialSecurityLinkage sc (.issued st validFrom validUntil false) instDet physRo empOutRo asOfDay =
         .value (mkRoExemptObligations st .art5_bindingA1Certificate true true none)) ∧
@@ -6650,10 +6634,10 @@ theorem ro_social_binding_a1_supremacy_universal (sc : Eu883Scenario)
   constructor
   · intro hne
     have hneB : (st == .RO) = false := by simp [hne]
-    simp [evalRoSocialSecurityLinkage, hv, hneB]
+    simp [evalRoSocialSecurityLinkage, hv, hneB, Int.not_lt.mpr hcov]
   · intro heq
     subst heq
-    simp [evalRoSocialSecurityLinkage, hv]
+    simp [evalRoSocialSecurityLinkage, hv, Int.not_lt.mpr hcov]
 
 private theorem ro_social_exclusivity_of_no_a1 (sc : Eu883Scenario)
     (instDet : Option InstitutionalDetermination) (physRo empOutRo : Bool) (asOfDay : Day)
@@ -6728,6 +6712,8 @@ theorem ro_social_exclusivity_universal (sc : Eu883Scenario) (a1 : A1Evidence)
       o.foreignEmployerArt21MandateOrRegRequired = false) ∧
     (o.roCasApplicable = true → o.applicableState = .RO) := by
   unfold evalRoSocialSecurityLinkage at h
+  split at h
+  · simp at h
   cases a1 with
   | unknown => simp at h
   | noneIssued =>
@@ -6866,7 +6852,7 @@ theorem gold_regressions_div01_to_div06 :
     evalEffectiveWht { mkWhtReq "DE" .royalties d2026 cert2026 none with hasRomanianPE := true, effectivelyConnectedToRomanianPE := some true } =
       .blocked (.outOfScope 2232) ∧
     evalEffectiveWht (mkWhtReq "RU" .royalties dRuPre cert2024 none) =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.dttCapApplied "RU") 10000) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalEffectiveWht (mkWhtReq "RU" .royalties d2026 cert2026 none) =
       .value (mkWhtResult bps1600 bps1600 none (.domesticFallbackTreatySuspended "RU") 10000) ∧
     evalEffectiveWht { mkWhtReq "FI" .royalties d2026 cert2026 (some true) with qualifiesReducedRoyalty := none } =
@@ -7132,9 +7118,9 @@ theorem gold_audit_astra_B1_to_B5_and_D1_to_D10_closed :
     evalEffectiveWht (mkWhtReq "GB" .royalties d2025Dec31 cert2025 (some true)) =
       .blocked (.missing [fkHistoricalPredecessorTreaty]) ∧
     evalEffectiveWht (mkWhtReq "CH" .interest d2012Dec31 cert2012 none) =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.dttCapApplied "CH") 10000) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalEffectiveWht (mkWhtReq "CH" .interest d2013Jan01 cert2013 none) =
-      .value (mkWhtResult 500 bps1600 (some 500) (.dttCapApplied "CH") 10000) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- === D7 ===
     evalEu883Coordination (.multiStateEmployed
       ⟨some .RO, [⟨.RO, [2400, 2400], 2400, some false⟩, ⟨.DE, [7600, 7600], 7600, some false⟩],
@@ -7365,7 +7351,7 @@ theorem gold_audit_astra_v2_B1_to_B4_and_D1_to_D7_closed :
       .blocked (.missing [fkHistoricalPredecessorTreaty]) ∧
     -- === V2 D6 ===
     evalEffectiveWht (mkWhtReq "FR" .royalties d2015Jun01 cert2015 none) =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.dttCapApplied "FR") 10000) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalEffectiveWht (mkWhtReq "FR" .royalties d2026 cert2026 none) =
       .blocked (.missing [fkMliPptAssessment]) ∧
     -- === V2 D7 ===
@@ -7477,7 +7463,7 @@ theorem gold_audit_astra_v3_B1_to_B3_and_D1_to_D5_closed :
       .blocked (.conflict 2592 1206) ∧
     -- === V3 B2: Per-partner MLI WHT effective dates (AM 2025, AZ 2026, ME 2027) ===
     evalEffectiveWht (mkWhtReq "AM" .royalties d2024Dec31 cert2024 none) =
-      .value (mkWhtResult 1000 bps1600 (some 1000) (.dttCapApplied "AM") 10000) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalEffectiveWht (mkWhtReq "AM" .royalties d2025Jan01 cert2025Jan1 none) =
       .blocked (.missing [fkMliPptAssessment]) ∧
     evalEffectiveWht (mkWhtReq "AM" .royalties d2025Jan01 cert2025Jan1 (some false)) =
@@ -7518,7 +7504,7 @@ theorem gold_audit_astra_v3_B1_to_B3_and_D1_to_D5_closed :
      | none => false) = true ∧
     evalEffectiveWht { mkWhtReq "AM" .dividends d2024Dec31 cert2024 none with
         holdingLeg := some ⟨25, 100, by omega, d2024Dec31⟩ } =
-      .value (mkWhtResult 500 bps800 (some 500) (.dttCapApplied "AM") 10000) ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalEffectiveWht { mkWhtReq "AM" .dividends d2025Jun01 cert2025Jan15 (some true) with
         holdingLeg := some ⟨25, 100, by omega, d2025Jun01⟩ } =
       .value (mkWhtResult 1000 bps1000 (some 1000) (.domesticMoreFavorableThanDtt "AM") 10000) ∧

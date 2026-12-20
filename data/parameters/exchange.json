@@ -1,0 +1,23 @@
+{
+  "module": "ExchangeRates",
+  "parameters": [
+    {
+      "name": "bnrYearEndEurRate",
+      "title": {"en": "BNR reference rate of the euro on the last banking day of a year, read on that year-end date", "ro": "Cursul de referință BNR al euro din ultima zi bancară a anului, citit la data de sfârșit de an"},
+      "unit": "rate4",
+      "published_before": "2026-12-31",
+      "steps": [
+        {"from": "2024-12-31", "value": "4.9741", "act": "Banca Națională a României", "provision": "cursul de referință EUR din 31.12.2024",
+         "evidence": [
+           {"file": "fx_official_feeds.json", "quote": "4.9741"},
+           {"file": "fx_official_feeds.json", "quote": "https://curs.bnr.ro/files/xml/years/nbrfxrates2024.xml"}
+         ]},
+        {"from": "2025-12-31", "value": "5.0985", "act": "Banca Națională a României", "provision": "cursul de referință EUR din 31.12.2025",
+         "evidence": [
+           {"file": "fx_official_feeds.json", "quote": "5.0985"},
+           {"file": "batch_c_acts.json", "quote": "BNR 2025 Annual FX XML Verification (2025-12-31 close = 5.0985, unchanged)"}
+         ]}
+      ]
+    }
+  ]
+}

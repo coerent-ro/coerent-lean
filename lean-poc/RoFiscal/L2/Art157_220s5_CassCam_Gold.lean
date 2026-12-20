@@ -2,6 +2,7 @@
 -- ABOUTME: Incorporates HG 1/2016 Title V pct. 11, 30, 31, exact 2.5x/3-salary travel ceilings, the 30-free-day Art. 217 registration term (CPF Art. 75, CPC Art. 181), CAM Art. 60 & Art. 220^5 exclusions, and kernel proofs.
 
 import RoFiscal.L2.TitleIX_Rem_Gold
+import RoFiscal.Parameters.Payroll
 
 namespace RoFiscal.L2.Art157_220s5_CassCam_Gold
 
@@ -248,10 +249,14 @@ structure Art169And182_1Result where
 /-- First day on which Art. 182^1 (Law 141/2025) is in force. -/
 def art182_1InForceFrom : Day := ymd 2025 8 1
 
+/-- First day of the stored CASS rate of `Art. 156`. A dependant CASS option filed before it is before coverage. -/
+def art182_1FirstCoveredDay : Day := RoFiscal.Parameters.Payroll.cassEmployeeRate.earliest.first
+
 /-- `Art. 169^1, 169^2, 182^1(1),(3),(4)` & `CPF Art. 75`: Single Return (D212) duty for foreign management pay and foreign
     pensions subject to CASS, and the filing requirements of the dependant CASS option. The option needs a payer who owes
     CASS on Art. 155(1) income, a D212 filed on or after 1 August 2025 and the CASS shown in it. Only such an option has
-    a 75% instalment, due by 25 May of the next year and moved to a working day. -/
+    a 75% instalment, due by 25 May of the next year and moved to a working day. An option filed before the first
+    stored CASS rate is answered with `beforeCoverage`. -/
 def evalArt169_1To182_1CassDeclarationsAndDependantOption (f : Art169And182_1Facts) :
     Verdict Art169And182_1Result :=
   let d212Duty (income coordination : Option Bool) (duty : Art169And182_1Outcome) : Verdict Art169And182_1Result :=
@@ -268,7 +273,9 @@ def evalArt169_1To182_1CassDeclarationsAndDependantOption (f : Art169And182_1Fac
   | .art169_2ForeignPensionSubjectToCassD212 income coordination =>
       d212Duty income coordination .mandatoryArt122SingleReturnFilingArt169_2
   | .art182_1_3DependantCassOptionD212 payer d212 disclosed filingDay =>
-      if payer == some false then
+      if filingDay.any (fun d => decide (d < art182_1FirstCoveredDay)) then
+        .blocked (.beforeCoverage art182_1FirstCoveredDay)
+      else if payer == some false then
         .value ⟨.payerNotEligibleWithoutCassIncomeArt182_1_1, .notApplicable⟩
       else if d212 == some false || disclosed == some false then
         .value ⟨.invalidDependantOptionMissingD212OrDisclosureArt182_1_3, .notApplicable⟩
@@ -506,8 +513,10 @@ theorem art169_1_foreign_board_d212_mandatory :
       .value ⟨.mandatoryArt122SingleReturnFilingArt169_1, .notApplicable⟩ := by
   rfl
 
-/-- `Art. 182^1(1),(3)`: an option from an ineligible payer, or not filed through D212, never has an instalment date. -/
-theorem art182_1_failed_option_has_no_instalment (d212 disclosed payer : Option Bool) (day : Option Day) :
+/-- `Art. 182^1(1),(3)`: an option from an ineligible payer, or not filed through D212, never has an instalment date,
+    for every filing day inside coverage. -/
+theorem art182_1_failed_option_has_no_instalment (d212 disclosed payer : Option Bool) (day : Option Day)
+    (hday : day.any (fun d => decide (d < art182_1FirstCoveredDay)) = false) :
     evalArt169_1To182_1CassDeclarationsAndDependantOption
       ⟨.art182_1_3DependantCassOptionD212 (some false) d212 disclosed day⟩ =
       .value ⟨.payerNotEligibleWithoutCassIncomeArt182_1_1, .notApplicable⟩ ∧
@@ -515,11 +524,11 @@ theorem art182_1_failed_option_has_no_instalment (d212 disclosed payer : Option 
       evalArt169_1To182_1CassDeclarationsAndDependantOption
         ⟨.art182_1_3DependantCassOptionD212 payer (some false) disclosed day⟩ =
         .value ⟨.invalidDependantOptionMissingD212OrDisclosureArt182_1_3, .notApplicable⟩) := by
-  refine ⟨rfl, fun h => ?_⟩
+  refine ⟨by simp [evalArt169_1To182_1CassDeclarationsAndDependantOption, hday], fun h => ?_⟩
   rcases payer with _ | _ | _
-  · rfl
+  · simp [evalArt169_1To182_1CassDeclarationsAndDependantOption, hday]
   · exact absurd rfl h
-  · rfl
+  · simp [evalArt169_1To182_1CassDeclarationsAndDependantOption, hday]
 
 /-- `Art. 217`: the registration term for Art. 216(3)-(4) is 30 free days from entering the category, for every date. -/
 theorem art217_registration_term_is_thirty_free_days (entry : Day) (income : Option Nat) :
@@ -621,12 +630,15 @@ private def dependantOption (payer : Option Bool) (filed : Option Day) : Verdict
   evalArt169_1To182_1CassDeclarationsAndDependantOption
     ⟨.art182_1_3DependantCassOptionD212 payer (some true) (some true) filed⟩
 
-/-- `Art. 182^1`: the option exists from 1 August 2025; 25 May 2031 is a Sunday, so that instalment moves to Monday. -/
+/-- `Art. 182^1`: an option filed on 31 December 2024 is before coverage; the option exists from 1 August 2025;
+    25 May 2031 is a Sunday, so that instalment moves to Monday. -/
 theorem art182_1_dependant_option_regressions :
-    [dependantOption (some true) (some (ymd 2025 7 31)), dependantOption (some true) (some (ymd 2025 8 1)),
+    [dependantOption (some true) (some (ymd 2024 12 31)), dependantOption (some true) (some (ymd 2025 1 1)),
+     dependantOption (some true) (some (ymd 2025 7 31)), dependantOption (some true) (some (ymd 2025 8 1)),
      dependantOption (some true) (some (ymd 2026 12 31)), dependantOption (some true) (some (ymd 2030 3 1)),
      dependantOption (some true) none, dependantOption none (some (ymd 2026 3 1))] =
-    [.value ⟨.optionNotInForceBeforeAugust2025, .notApplicable⟩,
+    [.blocked (.beforeCoverage (ymd 2025 1 1)), .value ⟨.optionNotInForceBeforeAugust2025, .notApplicable⟩,
+     .value ⟨.optionNotInForceBeforeAugust2025, .notApplicable⟩,
      .value ⟨.validDependantCassOptionFiledViaD212Art182_1_3, .dueOnDay (ymd 2026 5 25)⟩,
      .value ⟨.validDependantCassOptionFiledViaD212Art182_1_3, .dueOnDay (ymd 2027 5 25)⟩,
      .value ⟨.validDependantCassOptionFiledViaD212Art182_1_3, .dueOnDay (ymd 2031 5 26)⟩,

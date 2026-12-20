@@ -151,7 +151,7 @@ def batchAActPins : List BatchAActPin := [
 ]
 
 /-!
-## 3. Pinned Official FX Feed Archives (3 Feeds)
+## 3. Pinned Official FX Feed Archives (4 Feeds)
 -/
 
 def fxOfficialFeedPins : List FxFeedPin := [
@@ -181,7 +181,16 @@ def fxOfficialFeedPins : List FxFeedPin := [
     rawSha256 := 0xafbdbadbc54a0d99ee8867d0ca9afd4d3dfd1e8a626b083a1b7d483becb26c23
     textSha256 := 0xcc517d08522b7c7515fac4f0b187929349f17253ad4bdc1576c8c072031352a3
     rateRon4 := 50985
-    rateDay := ymd 2025 12 31 }
+    rateDay := ymd 2025 12 31 },
+  { feedId := "bnr_2024_annual_eur_xml"
+    label := "BNR 2024 Annual FX XML (2024-12-31 EUR close)"
+    relRawPath := "data/raw/batch_a/bnr_nbrfxrates2024.xml"
+    rawSha256Hex := "c4397e7f9c31390e449061844ad9f6a03c88bc35e6e88d4f7873760de5ecf2b4"
+    textSha256Hex := "148935f34f6d35b2501e320774bbf7277e45d0af2109662592f67bf72ed643ad"
+    rawSha256 := 0xc4397e7f9c31390e449061844ad9f6a03c88bc35e6e88d4f7873760de5ecf2b4
+    textSha256 := 0x148935f34f6d35b2501e320774bbf7277e45d0af2109662592f67bf72ed643ad
+    rateRon4 := 49741
+    rateDay := ymd 2024 12 31 }
 ]
 
 /-!
@@ -259,8 +268,8 @@ def findFxFeedPin (id : String) : Option FxFeedPin :=
 theorem batchAActPins_count : batchAActPins.length = 14 := by
   decide +kernel
 
-/-- All 3 official ECB/BNR FX feed archives are pinned. -/
-theorem fxOfficialFeedPins_count : fxOfficialFeedPins.length = 3 := by
+/-- All 4 official ECB/BNR FX feed archives are pinned. -/
+theorem fxOfficialFeedPins_count : fxOfficialFeedPins.length = 4 := by
   decide +kernel
 
 /-- Every Batch A act pin has 64-character hex digests, nonzero 256-bit `Nat` digests, and unique `actId`s. -/

@@ -300,9 +300,9 @@ deriving DecidableEq, Repr
 /-- Evaluates Art. 445(a)-(d) obligations (registration, remittance responsibility, April 30 annual return,
     and Art. 445(d) separate invoice disclosure for producer-sellers under Art. 319) together with
     Art. 447(1) monthly 25th payment deadlines adjusted by CPF Arts. 75 and 155(2) over 2025-2032.
-    The Fiscal Code has applied since 1 January 2016 (Art. 501), so earlier dates are out of scope. -/
+    A chargeability date before 1 January 2025 is before coverage. -/
 def evalArt445And447ObligationsAndDeadlines (f : Art445And447Facts) : Verdict Art445And447Result :=
-  if f.chargeabilityDate.year < 2016 then .blocked (.outOfScope 44501) else
+  if f.chargeabilityDate.year < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1)) else
   match f.operationRole with
   | .unknownOperation =>
       .value {
@@ -1124,7 +1124,7 @@ theorem art439_restaurant_catering_excluded (ing : Art439AddedSugarIngredient)
 
 /-- Art. 445(d) separate excise invoice disclosure is NEVER required for intra-EU acquirers or importers
     (only for operators that both produce and sell Art. 439 products in Romania). -/
-theorem art445_d_not_required_for_intra_eu_acquirer (d : CivilDate) (h : ¬ d.year < 2016) (inv : Art439TriState) :
+theorem art445_d_not_required_for_intra_eu_acquirer (d : CivilDate) (h : ¬ d.year < 2025) (inv : Art439TriState) :
     Core.Verdict.map (·.invoiceDisclosureArt445_d) (evalArt445And447ObligationsAndDeadlines
       { operationRole := .intraEUAcquisitionInRomaniaArt441_a
         chargeabilityDate := d

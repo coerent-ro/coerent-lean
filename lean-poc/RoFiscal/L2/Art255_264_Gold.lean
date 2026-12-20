@@ -784,8 +784,8 @@ def evalArt255AttestationNoticeAndRefund
     (f : Art255ProcedureInput) : Art255ProcedureResult :=
   match f.procedureStage with
   | .attestationAtPaymentArt255_11_12 =>
-      -- Art. 501 and the four-digit civil dates supported by the proof interface.
-      if f.paymentDay.any (· < ymd 2016 1 1) || f.attestationIssueDay.any (· ≥ ymd 9999 1 1) then
+      -- Art. 501: the Fiscal Code applies from 1 January 2016.
+      if f.paymentDay.any (· < ymd 2016 1 1) then
         invalidProcedureDates
       else
       let validThroughOpt : Option Day := f.attestationIssueDay.map (fun d => addCalendarYears d 1)
@@ -869,7 +869,7 @@ def evalArt255AttestationNoticeAndRefund
       -- CPF Art. 219(1): 5 years starting 1 January of (entitlementYear + 1) -> ends 31 Dec (entitlementYear + 5)
       -- Compare each supplied date even when another step is undocumented.
       let badEntYear := f.entitlementYear.any fun ey =>
-        decide (ey < 2016 ∨ ey > 9999) ||
+        decide (ey < 2016) ||
         f.asOfDay.any (fun d => decide ((civilFromDays d).1 < (ey : Int))) ||
         f.paymentDay.any (fun d => decide ((civilFromDays d).1 > (ey : Int)))
       let paymentOutOfOrder := f.paymentDay.any fun pay =>

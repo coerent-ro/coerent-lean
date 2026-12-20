@@ -3,14 +3,43 @@
 
 from __future__ import annotations
 
+import typing
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from enum import Enum
+from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic.fields import FieldInfo
 from pydantic_core import PydanticCustomError
 
 MAX_MONEY_LEI = Decimal("10000000000")  # 10 billion lei upper bound
 MAX_FX_RATE = Decimal("50.0000")
+
+
+class Calendar(Enum):
+    """What an input that is not a `date` says about time. The proof response reads it to tell whether an answer is
+    for a time after the law snapshot."""
+
+    YEAR = "a whole number that is a calendar year"
+    MONTH = "text YYYY-MM that names a calendar month"
+    DAY = "text YYYY-MM-DD that names a day"
+
+
+CalendarYear = Annotated[int, Calendar.YEAR]
+DayText = Annotated[str, Calendar.DAY]
+
+
+def calendar_of(field: FieldInfo) -> Calendar | None:
+    """The calendar unit a model field declares, on the field or inside an optional, a list or a union."""
+
+    def declared(annotation: Any) -> Calendar | None:
+        if typing.get_origin(annotation) is Annotated:
+            _, *metadata = typing.get_args(annotation)
+            found = next((item for item in metadata if isinstance(item, Calendar)), None)
+            return found or declared(typing.get_args(annotation)[0])
+        return next(filter(None, map(declared, typing.get_args(annotation))), None)
+
+    return next((item for item in field.metadata if isinstance(item, Calendar)), None) or declared(field.annotation)
 
 
 def fact_conflict(en: str, ro: str) -> PydanticCustomError:

@@ -426,10 +426,11 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
              flag != allSameMaxYear
            else false
      latestDateMismatch || singleYearFlagMismatch)
-  if !f.vatExigibleDate.valid || !f.returnFilingDate.valid || corrInvalid || payDateInvalid || trancheDateInvalid then
+  -- `Art. 298` is tested on the day the tax becomes chargeable, before any other date or fact.
+  if f.vatExigibleDate.valid && f.vatExigibleDate.serial < firstCoveredDay then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else if !f.vatExigibleDate.valid || !f.returnFilingDate.valid || corrInvalid || payDateInvalid || trancheDateInvalid then
     .value ⟨.invalidDates, capRes.status, cashDeferred, none, none, none⟩
-  else if f.vatExigibleDate.serial < codeInForceDay || f.returnFilingDate.serial < codeInForceDay then
-    .blocked (.missing [.historicalText 298 1])
   else if f.allocation == .mixedUseProRata &&
           (match f.proRataPct with | some p => decide (100 < p) | none => false) then
     .value ⟨.invalidProRataPct, capRes.status, cashDeferred, none, none, none⟩
@@ -783,15 +784,16 @@ theorem art298_review_counterexamples_verified :
       (ymd 2026 12 31) (some ⟨2026, 7, 17⟩) false = .value true) ∧
     (canClaimDeduction301 true exDate (some (ymd 2026 7 17)) ⟨2027, 7, 20⟩
       (ymd 2026 12 31) (some ⟨2026, 7, 17⟩) false = .value false) ∧
-    -- 3b. Item D (bool-ny24-3): 2023-01-02 correction -> 2024-01-03 blocks identically on BOTH routes (never silent false!)
+    -- 3b. Item D (bool-ny24-3): 2023-01-02 correction -> 2024-01-03 blocks on both routes (never silent false!):
+    --     the vehicle route on the 2022 chargeability before coverage, `canClaimDeduction301` on the holiday table
     (canClaimDeduction301 true ⟨2022, 6, 15⟩ (some (ymd 2023 1 2)) ⟨2024, 1, 3⟩
-      (ymd 2023 12 31) (some ⟨2023, 1, 2⟩) false = .blocked (.missing [.historicalText 139 1])) ∧
+      (ymd 2023 12 31) (some ⟨2023, 1, 2⟩) false = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
         taxpayerRegisteredArt316 := true, vatExigibleDate := ⟨2022, 6, 15⟩,
         formalitiesMetDay := some (ymd 2023 1 2), returnFilingDate := ⟨2024, 1, 3⟩,
         prescriptionEndDay := ymd 2023 12 31, correctionInvoiceReceived := some ⟨2023, 1, 2⟩
-      } = .blocked (.missing [.historicalText 139 1])) ∧
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     -- 3c. Confirmed first payment in Jan 2030 passes without HG 71(3) notification!
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
@@ -852,13 +854,13 @@ theorem art298_review_counterexamples_verified :
      evalAgentFleetVehicleInputVat (ymd 2026 6 15)
        [(none, { c1 with agentAlreadyHasExemptVehicle := some false }), (none, c2Claim)] =
        .blocked (.missing [fkArt298AgentSingleVehicle])) ∧
-    -- 6a. Pre-2016 (Art. 501), import evidence (Art. 299(1)(c)-(d)), Art. 300(5), Art. 297(8) fraud, HG 67(12)
+    -- 6a. Before coverage, import evidence (Art. 299(1)(c)-(d)), Art. 300(5), Art. 297(8) fraud, HG 67(12)
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
         taxpayerRegisteredArt316 := true, vatExigibleDate := ⟨2015, 1, 15⟩,
         formalitiesMetDay := some (ymd 2015 1 15), returnFilingDate := ⟨2015, 1, 31⟩,
         prescriptionEndDay := ymd 2020 12 31
-      } = .blocked (.missing [.historicalText 298 1])) ∧
+      } = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
         taxpayerRegisteredArt316 := true, acquisitionKind := .importOfGoods,

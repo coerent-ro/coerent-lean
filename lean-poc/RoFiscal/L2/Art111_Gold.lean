@@ -20,24 +20,18 @@ open RoFiscal.L3.CPFBridge
 
 private def scopeIdArt111PrematureJudicialDate : Nat := 11102801
 private def scopeIdArt111AppBeforeCnarnn : Nat := 11102802
-private def scopeIdArt111PreLegea104_2020 : Nat := 111032020
 private def scopeIdArt111_3DisabilityMidSuccession : Nat := 11103060
 private def scopeIdArt111IncompatibleSuspensiveOp : Nat := 11106101
 private def scopeIdArt111InvalidShare : Nat := 11104101
 private def scopeIdArt111InvalidTaxRate : Nat := 11101001
 private def scopeIdArt111InvalidMarketStudy : Nat := 11105001
 private def scopeIdArt111AssessmentBeforeTransfer : Nat := 11106001
-private def scopeIdArt111SuspensivePreOug138 : Nat := 11106124
 private def scopeIdArt111InvalidWithholdingDate : Nat := 11106601
 private def scopeIdArt111LateWithholdingAfterPayment : Nat := 11106602
 private def scopeIdArt111InvalidSupplementDebt : Nat := 11103002
 
 private def factKeyArt111SupplementDebtAllocation : FactKey := .transitionalAct 11103001
 
-private def day2024Dec5 : Day := ymd 2024 12 5
-private def day2025Jan1 : Day := ymd 2025 1 1
-private def day2025Apr25 : Day := ymd 2025 4 25
-private def dateLegea104_2020Eff : CalDate := { year := 2020, month := 7, day := 9 }
 
 /-!
 ## Internal calendar & rational helpers
@@ -168,8 +162,13 @@ private def evalAppChecklist (a b c d : Option Bool) : Option Bool :=
     notarial CNARNN certificate coverage date & no-prior-acts evidence (`(2^4)-(2^5)`) and same-day RNNEADP
     transmission (`(2^6)`), judicial 30-day CNARNN transmission deadline (`(2^7)`), judicial 90-day forfeiture
     deadline with filing-time certificate attachment and chronological consistency (`(2^8)`), and the
-    4-element mandatory application checklist (`(2^9)`). -/
+    4-element mandatory application checklist (`(2^9)`). An authentication or communication day before
+    `art111CoveredFrom` blocks with `.beforeCoverage` before any other fact. -/
 def evalArt111DareInPlata (f : Art111DareInPlataInput) : Verdict Art111DareInPlataResult :=
+  let eventDay := match f.channel with
+    | .notarial authDay _ _ _ _ => authDay
+    | .judicial commDay _ _ _ _ _ _ _ _ _ => commDay
+  if eventDay < art111CoveredFrom then .blocked (.beforeCoverage art111CoveredFrom) else
   let checkChronologyAndDeadlines : Verdict (Option Day × Option Day) :=
     match f.channel with
     | .notarial authDay _ _ _ _ =>
@@ -376,7 +375,7 @@ private def netRealEstateEstateRat (reGross otherGross liab : Nat) : Rat :=
     RatUtil.clampNonneg ((reGross : Rat) - propLiab)
 
 /-- `Art. 111(3)`, `Art. 60 pct. 1(e)`, `Legea nr. 170/2026 Art. III`, `CPF Art. 75`, `HG 1/2016 pct. 1 & pct. 33(3)`:
-    - Constrains scope to closings on or after `2020-07-09` (`Legea nr. 104/2020`).
+    - Blocks a closing before `art111CoveredFrom` with `.beforeCoverage`.
     - Uses shared `CapGains_Gold.successionWithinTwoYearsVerdict` for 2-year deadline rollover from weekends/holidays.
     - Applies `Legea 170/2026 Art. III` independently (`deathDate + 2y ∈ [2026-07-14, 2026-09-30]`, `finalization ≤ 2026-09-30`).
     - For `Art. 60 pct. 1(e)` disability after 2 years: exempts when `dClass ≤ deathDate` (covering both death and closing),
@@ -385,12 +384,12 @@ private def netRealEstateEstateRat (reGross otherGross liab : Nat) : Rat :=
     - Integrates the `Art. 111(4)-(4^1)` market-study floor before proportional liability allocation and prevents
       re-deducting already-absorbed initial-succession liabilities on late supplements. -/
 def evalArt111SuccessionTax (f : Art111SuccessionInput) : Verdict Art111SuccessionResult :=
-  if !validCalDate f.deathDate || !validCalDate f.finalizationDate ||
+  if validCalDate f.finalizationDate && calDateToDay f.finalizationDate < art111CoveredFrom then
+    .blocked (.beforeCoverage art111CoveredFrom)
+  else if !validCalDate f.deathDate || !validCalDate f.finalizationDate ||
      !calDateLe f.deathDate f.finalizationDate ||
      f.heirShare.num == 0 || f.heirShare.den < f.heirShare.num then
     .value (openSuccessionResult .invalidDatesOrShare none)
-  else if !calDateLe dateLegea104_2020Eff f.finalizationDate then
-    .blocked (.outOfScope scopeIdArt111PreLegea104_2020)
   else
     let overAbsorbedSupplement : Bool :=
       match f.kind with
@@ -665,8 +664,12 @@ deriving DecidableEq, Repr
     - Judicial: 30 clear days for court notice + 60 clear days from assessment communication (`commDay ≥ finalJudgmentDay`).
     - Foreclosure: 10 clear days from transfer for taxpayer declaration (`HG IV.33(5)`), followed by enforcement-body
       request to ANAF, plus separate 60 clear days from assessment communication (`commDay ≥ transferDay`).
-    - Other procedure: 10 clear days from transfer + 60 clear days from assessment communication (`commDay ≥ transferDay`). -/
+    - Other procedure: 10 clear days from transfer + 60 clear days from assessment communication (`commDay ≥ transferDay`).
+    - A collection, judgment or transfer day before `art111CoveredFrom` blocks with `.beforeCoverage`. -/
 def evalArt111OrdinaryDeadlines (proc : Art111OrdinaryProcedure) : Verdict Art111OrdinaryDeadlinesResult :=
+  let eventDay := match proc with
+    | .notarial d _ | .judicial d _ | .foreclosure d _ | .otherProcedure d _ => d
+  if eventDay < art111CoveredFrom then .blocked (.beforeCoverage art111CoveredFrom) else
   let compute60Day (eventDay : Day) (commOpt : Option Day) : Verdict (Option Day) :=
     match commOpt with
     | none => .value none
@@ -740,9 +743,8 @@ inductive Art111SuspensivePathway where
   | heirOrSuccessorArt111_6s3 (transferActDay : Day)
 deriving DecidableEq, Repr
 
-/-- Collection mode under `Art. 111(6^1)-(6^7)` and `Art. 133(33)` Q4 2024 transition. -/
+/-- Collection mode under `Art. 111(6^1)-(6^7)`. -/
 inductive Art111SuspensiveStatus where
-  | transitionalQ4_2024IndividualDueApr25_2025
   | payerWithholdingFinalTaxArt111_6s4To6s7
   | payerWithholdingRequiredNotWithheld
   | payerWithholdingRequiredNeedsEvidence
@@ -792,19 +794,25 @@ private def openSuspensiveResult (st : Art111SuspensiveStatus) : Art111Suspensiv
     stateBudgetShareExactBani := none
     uatBudgetShareExactBani := none }
 
-/-- `Art. 111(6^1)-(6^7)`, `Art. 111(7^1)`, `Art. 133(31)-(33)`, `OUG 138/2024 Art. VII` & `CPF Art. 155(2)`:
-    - Blocks receipts before `2024-12-05` (`OUG 138/2024` entry into force).
-    - Checks BOTH subsequent determination (`incomeDeterminedAfterAct`) and subsequent receipt (supporting
-      confirmed same-day later-in-the-day receipts via `sameDayReceiptAfterAct`) for `(6^1)-(6^2)`.
-    - Applies the Q4 2024 transition (`2024-12-05 .. 2024-12-31`, `Art. 133(33)` & `OUG 138/2024 Art. VII`):
-      individual declaration and payment due **`2025-04-25`** regardless of whether the payer keeps accounts
-      (withholding under `(6^4)-(6^7)` starts `2025-01-01`).
-    - From `2025-01-01`: distinguishes statutory withholding duty from actual withholding compliance and date,
-      and applies `CPF Art. 155(2)` December 21 / preceding working day for November withholdings. -/
-def evalArt111SuspensiveTransfer (f : Art111SuspensiveInput) : Verdict Art111SuspensiveResult :=
-  if f.receiptOrPaymentDay < day2024Dec5 then
-    .blocked (.outOfScope scopeIdArt111SuspensivePreOug138)
-  else
+/-- The rate of a suspensive receipt, read from the dated schedules of `Art. 111(1)`.
+    - `Art. 111(6^1)`, notarial act: the rate of `alin. (1)` "utilizată la data autentificării actului
+      notarial", by the holding period on the authentication day. An authentication day before the
+      schedules start blocks with `.beforeCoverage`.
+    - `Art. 111(6^2)-(6^3)`, court decision, other procedure or successor: the rate of `alin. (1) lit. a)`
+      on the day of the receipt. A receipt before the schedule starts blocks with `.beforeCoverage`. -/
+private def suspensiveReceiptRate (pathway : Art111SuspensivePathway) (receiptDay : Day) : Verdict Rate :=
+  match pathway with
+  | .originalTransferorNotarial acqDay authDay =>
+      if withinYearsInclusive (dayToCalDate acqDay) (dayToCalDate authDay) 3 then
+        RoFiscal.Parameters.Investment.propertyTransferShortHoldingTaxRate.eval authDay
+      else
+        RoFiscal.Parameters.Investment.propertyTransferLongHoldingTaxRate.eval authDay
+  | .originalTransferorJudicialOrOther _ _ | .heirOrSuccessorArt111_6s3 _ =>
+      RoFiscal.Parameters.Investment.propertyTransferShortHoldingTaxRate.eval receiptDay
+
+/-- The duties of a suspensive receipt on or after `2024-12-05`, at the rate `suspensiveReceiptRate` gives. -/
+private def suspensiveTransferAtRate (f : Art111SuspensiveInput) (pathwayRate : Rate) :
+    Verdict Art111SuspensiveResult :=
     let checkSubsequent (actDay : Day) (requireDet : Bool) : Except Art111SuspensiveStatus Unit :=
       if f.receiptOrPaymentDay < actDay then
         .error .notSubsequentReceiptOutsideArt111_6s1
@@ -832,9 +840,7 @@ def evalArt111SuspensiveTransfer (f : Art111SuspensiveInput) : Verdict Art111Sus
           else match checkSubsequent authDay true with
             | .error e => .error e
             | .ok () =>
-                let r := if withinYearsInclusive (dayToCalDate acqDay) (dayToCalDate authDay) 3
-                         then rate3Pct else rate1Pct
-                .ok r
+                .ok pathwayRate
       | .originalTransferorJudicialOrOther actDay finalOpt =>
           match finalOpt with
           | some false => .error .judgmentNotFinalOrInvalidDates
@@ -842,34 +848,16 @@ def evalArt111SuspensiveTransfer (f : Art111SuspensiveInput) : Verdict Art111Sus
           | some true =>
               match checkSubsequent actDay true with
               | .error e => .error e
-              | .ok () => .ok rate3Pct
+              | .ok () => .ok pathwayRate
       | .heirOrSuccessorArt111_6s3 actDay =>
           match checkSubsequent actDay false with
           | .error e => .error e
-          | .ok () => .ok rate3Pct
+          | .ok () => .ok pathwayRate
     match resolveRate with
     | .error st => .value (openSuspensiveResult st)
     | .ok r =>
         let tax : Rat := (f.amountReceivedBani : Rat) * r.toRat
         let rounded := roundArt66HalfDownRat tax
-        -- Q4 2024 transitional window (2024-12-05 .. 2024-12-31): Art. 133(33) & OUG 138/2024 Art. VII
-        -- Individual Form 217 declaration & payment due 2025-04-25 for ALL payers (withholding starts 2025-01-01).
-        if f.receiptOrPaymentDay < day2025Jan1 then
-          Core.Verdict.bind (nextWorkingDayVerdict day2025Apr25) fun due =>
-            .value {
-              status := .transitionalQ4_2024IndividualDueApr25_2025
-              rateRat := some r.toRat
-              taxExactBani := some tax
-              taxArt66RoundedBani := some rounded
-              isFinalTax := some false
-              payerWithholdingRequired := some false
-              withholdingPerformedAtPayment := none
-              beneficiaryMustFileSpecialDeclaration := some true
-              filingAndPaymentDeadlineDay := some due
-              stateBudgetShareExactBani := some tax
-              uatBudgetShareExactBani := some 0
-            }
-        else
           match f.payerObligatedToKeepAccounts with
           | none => .value (openSuspensiveResult .needsEvidence)
           | some false =>
@@ -953,15 +941,33 @@ def evalArt111SuspensiveTransfer (f : Art111SuspensiveInput) : Verdict Art111Sus
                       uatBudgetShareExactBani := some 0
                     }
 
+/-- `Art. 111(6^1)-(6^7)`, `Art. 111(7^1)` & `CPF Art. 155(2)`:
+    - Blocks a receipt before the rate schedules of `Art. 111(1)` start with `.beforeCoverage`, before any
+      other fact: `Art. 111(6^1)` calculates the tax "la momentul încasării venitului", and the stored text
+      starts on `2025-01-01`. That also leaves out the `Art. 133(33)` declaration of receipts of
+      `2024-12-05` to `2024-12-31`, whose rate is not stored.
+    - Reads the rate before any other fact (`suspensiveReceiptRate`): a notarial act authenticated before
+      the rate schedules start blocks with `.beforeCoverage`.
+    - Checks BOTH subsequent determination (`incomeDeterminedAfterAct`) and subsequent receipt (supporting
+      confirmed same-day later-in-the-day receipts via `sameDayReceiptAfterAct`) for `(6^1)-(6^2)`.
+    - From `2025-01-01`: distinguishes statutory withholding duty from actual withholding compliance and date,
+      and applies `CPF Art. 155(2)` December 21 / preceding working day for November withholdings. -/
+def evalArt111SuspensiveTransfer (f : Art111SuspensiveInput) : Verdict Art111SuspensiveResult :=
+  let coveredFrom := RoFiscal.Parameters.Investment.propertyTransferShortHoldingTaxRate.earliest.first
+  if f.receiptOrPaymentDay < coveredFrom then
+    .blocked (.beforeCoverage coveredFrom)
+  else
+    Core.Verdict.bind (suspensiveReceiptRate f.pathway f.receiptOrPaymentDay) (suspensiveTransferAtRate f)
+
 /-!
 ## 6. Kernel-verified theorems & adversarial counterexample regressions
 -/
 
 /-- Regression suite for `astra-1` review items (0)-(6):
     - Weekend/leap-day rollover on 2-year succession closing (`2024-02-07` -> `2026-02-09`; `2024-02-29` -> `2026-03-02`).
-    - Focused `Art. 111(3)` mid-succession disability open question blocks, pre-`Legea 104/2020` blocks, floor & supplement debt.
+    - Focused `Art. 111(3)` mid-succession disability open question blocks, before-coverage blocks, floor & supplement debt.
     - `CPF Art. 155(2)` November remittance -> `2026-12-21` and `2025-12-19` on BOTH notarial and suspensive withholding.
-    - `OUG 138/2024` Q4 2024 transition (`2024-12-20`) -> individual due `2025-04-25`, pre-Dec 5 blocked.
+    - A receipt of `2024-12-20` blocks before coverage, as does one before `2024-12-05`.
     - Foreclosure 10-day declaration (`2026-02-02` -> `2026-02-13`) and impossible assessment chronology blocked.
     - Judicial *dare in plata* early filing / `TimeTravel` blocked, `taxExempt = none` on `needsEvidence`.
     - Market floor rejects `BadSusp`, `BadShare`, `BadRate`, and unauthorized study. -/
@@ -998,7 +1004,7 @@ theorem art111_astra_review_regressions :
       realEstateGrossBani := 20000000, realEstateMarketStudyFloorBani := some 20000000
       otherEstateAssetsGrossBani := 0, estateLiabilitiesBani := 0, heirShare := fullShare
     } = .blocked (.disputed scopeIdArt111_3DisabilityMidSuccession) ∧
-    -- 4. Pre-Legea 104/2020 closing (2019) -> blocked outOfScope!
+    -- 4. A closing of 2019 is before coverage.
     evalArt111SuccessionTax {
       deathDate := ⟨2016, 1, 10⟩, finalizationDate := ⟨2019, 5, 15⟩
       kind := .ordinarySuccession
@@ -1006,7 +1012,7 @@ theorem art111_astra_review_regressions :
       hasDisabilityProofDocuments := some true
       realEstateGrossBani := 20000000, realEstateMarketStudyFloorBani := some 20000000
       otherEstateAssetsGrossBani := 0, estateLiabilitiesBani := 0, heirShare := fullShare
-    } = .blocked (.outOfScope scopeIdArt111PreLegea104_2020) ∧
+    } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- 5. CPF Art. 155(2): Nov 5, 2026 notary -> Dec 21, 2026; Nov 5, 2025 notary -> Dec 19, 2025!
     (match evalArt111OrdinaryDeadlines (.notarial (ymd 2026 11 5) (some true)) with
     | .value r => r.notaryRemittanceDeadlineDay == some (ymd 2026 12 21)
@@ -1014,9 +1020,11 @@ theorem art111_astra_review_regressions :
     (match evalArt111OrdinaryDeadlines (.notarial (ymd 2025 11 5) (some true)) with
     | .value r => r.notaryRemittanceDeadlineDay == some (ymd 2025 12 19)
     | _ => false) = true ∧
-    -- 6. OUG 138/2024 Q4 2024 transition + XLater conflict + XFalseLater outOfScope + NoPayer optional fields!
-    (match evalArt111SuspensiveTransfer {
-      pathway := .originalTransferorNotarial (ymd 2023 1 1) (ymd 2024 11 1)
+    -- 6. A receipt of December 2024 after a court decision reads the rate schedule, which starts on
+    -- 1 January 2025, so it blocks before any other fact. XLater conflict, XFalseLater outOfScope and
+    -- NoPayer optional fields follow.
+    evalArt111SuspensiveTransfer {
+      pathway := .originalTransferorJudicialOrOther (ymd 2024 11 1) (some true)
       receiptOrPaymentDay := ymd 2024 12 20
       incomeDeterminedAfterAct := some true
       sameDayReceiptAfterAct := none
@@ -1024,12 +1032,43 @@ theorem art111_astra_review_regressions :
       payerObligatedToKeepAccounts := some true
       taxActuallyWithheldAtPayment := some false
       actualWithholdingDay := none
+    } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    -- 6'. A receipt of 20 December 2024 for a notarial act of 2 January 2025 blocks before coverage, before
+    -- the test that the receipt follows the act.
+    evalArt111SuspensiveTransfer {
+      pathway := .originalTransferorNotarial (ymd 2023 1 1) (ymd 2025 1 2)
+      receiptOrPaymentDay := ymd 2024 12 20
+      incomeDeterminedAfterAct := some true
+      sameDayReceiptAfterAct := none
+      amountReceivedBani := 1000000
+      payerObligatedToKeepAccounts := some true
+      taxActuallyWithheldAtPayment := none
+      actualWithholdingDay := none
+    } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    -- 6a. Art. 111(6^1): the rate is the one used on the authentication day. A notarial act of 2024 has
+    -- no stored rate, also when the money arrives in a covered year and before any other fact is asked.
+    evalArt111SuspensiveTransfer {
+      pathway := .originalTransferorNotarial (ymd 2023 1 1) (ymd 2024 11 1)
+      receiptOrPaymentDay := ymd 2026 3 20
+      incomeDeterminedAfterAct := none
+      sameDayReceiptAfterAct := none
+      amountReceivedBani := 1000000
+      payerObligatedToKeepAccounts := none
+      taxActuallyWithheldAtPayment := none
+      actualWithholdingDay := none
+    } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    -- 6a'. Held more than 3 years on the authentication day: 1%, whatever the day of the receipt.
+    (match evalArt111SuspensiveTransfer {
+      pathway := .originalTransferorNotarial (ymd 2021 5 1) (ymd 2025 6 2)
+      receiptOrPaymentDay := ymd 2026 3 20
+      incomeDeterminedAfterAct := some true
+      sameDayReceiptAfterAct := none
+      amountReceivedBani := 1000000
+      payerObligatedToKeepAccounts := some false
+      taxActuallyWithheldAtPayment := none
+      actualWithholdingDay := none
     } with
-    | .value r =>
-        r.status == .transitionalQ4_2024IndividualDueApr25_2025 &&
-        r.beneficiaryMustFileSpecialDeclaration == some true &&
-        r.filingAndPaymentDeadlineDay == some (ymd 2025 4 25) &&
-        r.payerWithholdingRequired == some false
+    | .value r => r.rateRat == some rate1Pct.toRat && r.taxArt66RoundedBani == some 10000
     | _ => false) = true ∧
     -- 6b. XLater: withheldAtPayment=true with Dec 1 != Nov 20 blocks conflict; XFalseLater blocks outOfScope!
     evalArt111SuspensiveTransfer {

@@ -9,6 +9,7 @@ import RoFiscal.Generated.CF.T11
 import RoFiscal.Generated.CF.T12
 import RoFiscal.Generated.CF.T13
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Profit
 
 namespace RoFiscal.L2.Art496_503_Gold
 
@@ -80,22 +81,19 @@ def rateTitleXOwnNet : Rat := 5 / 1000
 /-- `Art. 498(1)(b)` rate: `0.25%` on public/private state/UAT domain contractual construction value. -/
 def rateTitleXPublicDomainContract : Rat := 25 / 10000
 
-/-- `Art. 500^2` rate for 2025 (`0.3%`, matching `TitleIIs1_Xs1_Gold.titleXs1Rate2025` / pre-2026 `Legea 239/2025`). -/
-def rateTitleX1Special2025 : Rat := 3 / 1000
+/-- First year whose Title X and Title X^1 wording the corpus holds. The rules compare the year number with
+    it, so a statement about every later year needs no calendar arithmetic. -/
+def titleXFirstCoveredYear : Nat := 2025
 
-/-- `Art. 500^2` rate from 2026 onward (`0.9%`, pinned 10 Dec 2026 snapshot / `Legea 239/2025 Art. XII pct. 51`). -/
-def rateTitleX1Special2026 : Rat := 9 / 1000
+/-- The answer for a year before `titleXFirstCoveredYear`. -/
+def titleXBeforeCoverage : Blocker := .beforeCoverage (ymd titleXFirstCoveredYear 1 1)
 
-/-- Provenance-honest year-indexed Title X^1 rate selector (`Art. 500^2`, aligned with `TitleIIs1_Xs1_Gold.titleXs1RateForYear`):
-    - `< 2024`: `.blocked (.outOfScope 50002)`
-    - `2024`: `.blocked (.missing [.historicalText 50002 0])`
-    - `2025`: `.value 0.3%`
-    - `≥ 2026`: `.value 0.9%`. -/
+/-- Title X^1 rate of a tax year (`Art. 500^2`), read from the schedule `highValueGoodsTaxRate` on 1 January
+    of that year: `0.3%` for 2025 and `0.9%` from 2026 (`Legea nr. 239/2025 Art. XII pct. 51`). A tax year
+    before the schedule starts is blocked with `beforeCoverage`. -/
 private def titleX1RateForYear (taxYear : Nat) : Verdict Rat :=
-  if taxYear < 2024 then .blocked (.outOfScope 50002)
-  else if taxYear == 2024 then .blocked (.missing [.historicalText 50002 0])
-  else if taxYear == 2025 then .value rateTitleX1Special2025
-  else .value rateTitleX1Special2026
+  Core.Verdict.bind (Parameters.Profit.highValueGoodsTaxRate.eval (ymd taxYear 1 1)) fun rate =>
+    .value rate.toRat
 
 /-- `Art. 500^1(1)(a)` & `Art. 500^2(a)` residential building threshold: `2,500,000 lei`. -/
 def thresholdBuildingTitleX1Lei : Rat := 2500000
@@ -340,7 +338,8 @@ structure Art498AssessmentResult where
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 498(1)-(4)` and `HG Titlul X pct. 2(1)-(2)`:
-    - Checks `Art. 498(4)` commencement (`startYear ≥ 2025`), `OUG 89/2025` 2027 repeal (`startYear ≥ 2027`),
+    - A year before `titleXFirstCoveredYear` is before coverage: the stored Title X starts with fiscal year 2025
+      (`Art. 498(4)`, `OUG nr. 156/2024 Art. LXIV pct. 17`). Checks the `OUG 89/2025` 2027 repeal (`startYear ≥ 2027`),
       and requires `Art. 16(5)` modified-FY confirmation when `startMonth > 1`.
     - Computes `0.5%` on own-patrimony net book value: gross minus accumulated depreciation minus the net
       accounting value of Title IX-taxed/exempt buildings (`bookValueOfTitleIXTaxedOrExemptBuildingsHG2_2Lei -
@@ -354,8 +353,8 @@ deriving DecidableEq, Repr
     - Certifies Title II CIT expense deductibility under `Art. 498(3)`. -/
 def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498AssessmentInput) :
     Verdict Art498AssessmentResult :=
-  if inp.startYear < 2025 then
-    .blocked (.outOfScope 4984)
+  if inp.startYear < titleXFirstCoveredYear then
+    .blocked titleXBeforeCoverage
   else if inp.startYear ≥ 2027 then
     .blocked (.outOfScope 4962027)
   else if inp.startMonth < 1 || 12 < inp.startMonth then
@@ -528,7 +527,7 @@ structure Art500SpecialTaxResult where
   formAndInterAuthorityProcedureByAnafPresidentOrderArt500_3_5 : Bool
 deriving DecidableEq, Repr
 
-/-- Evaluates `Arts. 500^1–500^3` (`0.3%` in 2025, `0.9%` from 2026 under `Legea 239/2025`, taxable 2024 deferred):
+/-- Evaluates `Arts. 500^1–500^3` (`0.3%` in 2025, `0.9%` from 2026 under `Legea 239/2025`, a tax year before 2025 is before coverage):
     - Checks contradictions and known notice failures BEFORE shortcuts or missing-evidence prompts.
     - For residential buildings (`> 2,500,000 lei`): verifies all 5 mandatory notice elements AND `CPF Art. 47`
       communication, preserves statutory Form 216 (`OPANAF 3738/2024` instr. 10.1.4 / `OPANAF 917/2026` III.1.B rows 3-4)
@@ -546,8 +545,8 @@ def evalArt500SpecialHighValueAssetTax (scenario : Art500SpecialTaxScenario) :
         match coOwn with
         | .proRataBuildingExcess pct | .perOwnerShareThreshold pct => pct ≤ 0 || 100 < pct
         | _ => false
-      if taxYear < 2024 then
-        .blocked (.outOfScope 50002)
+      if taxYear < titleXFirstCoveredYear then
+        .blocked titleXBeforeCoverage
       else if badCoOwnShare then
         .blocked (.conflict 50001 50001)
       else if !isNat || !isResRo then
@@ -603,8 +602,8 @@ def evalArt500SpecialHighValueAssetTax (scenario : Art500SpecialTaxScenario) :
                             formAndInterAuthorityProcedureByAnafPresidentOrderArt500_3_5 := true
                           }
   | .passengerCarArt500_1_b taxYear isPerson isRegRo acqLei handoverYear isLegalPerson =>
-      if taxYear < 2024 then
-        .blocked (.outOfScope 50002)
+      if taxYear < titleXFirstCoveredYear then
+        .blocked titleXBeforeCoverage
       else if acqLei < 0 || (!isPerson && isLegalPerson) then
         .blocked (.conflict 50001 50001)
       else if !isPerson || !isRegRo || acqLei ≤ thresholdCarTitleX1Lei ||
@@ -743,10 +742,11 @@ theorem art501_default_entry_into_force_2016 (d : Day) :
       .value ⟨some (ymd 2016 1 1), some (decide (ymd 2016 1 1 ≤ d)), none, .notApplicable⟩ := by
   rfl
 
-/-- **U4 (`Art. 500^2`)**: Universally, for every tax year `≥ 2024`, every non-negative building value `v ≤ 2,500,000 lei`
-    (sole owner) and every non-negative passenger-car value `c ≤ 375,000 lei`, Title X^1 certifies zero tax and non-taxability. -/
+/-- **U4 (`Art. 500^2`)**: Universally, for every covered tax year, every non-negative building value `v ≤ 2,500,000 lei`
+    (sole owner) and every non-negative passenger-car value `c ≤ 375,000 lei`, Title X^1 certifies zero tax and non-taxability.
+    The year is compared with `titleXFirstCoveredYear`, not with a day of the rate schedule. -/
 theorem art500_2_below_or_at_threshold_zero_tax
-    (taxYear : Nat) (hYr : 2024 ≤ taxYear)
+    (taxYear : Nat) (hYr : titleXFirstCoveredYear ≤ taxYear)
     (v : Rat) (hv0 : ¬ (v < 0)) (hvMax : v ≤ thresholdBuildingTitleX1Lei)
     (elem5 cpf47 : Option Bool)
     (c : Rat) (hc0 : ¬ (c < 0)) (hcMax : c ≤ thresholdCarTitleX1Lei)
@@ -757,7 +757,7 @@ theorem art500_2_below_or_at_threshold_zero_tax
     evalArt500SpecialHighValueAssetTax
       (.passengerCarArt500_1_b taxYear true true c handoverYear isLegal) =
       .value ⟨false, 0, 0, 0, none, none, false, none, none, false, none, none, .notApplicableZeroTax, true, true⟩ := by
-  have hYrNotLt : ¬ (taxYear < 2024) := Nat.not_lt.mpr hYr
+  have hYrNotLt : ¬ (taxYear < titleXFirstCoveredYear) := Nat.not_lt.mpr hYr
   constructor
   · simp [evalArt500SpecialHighValueAssetTax, hYrNotLt, hv0, hvMax]
   · simp [evalArt500SpecialHighValueAssetTax, hYrNotLt, hc0, hcMax]
@@ -906,7 +906,7 @@ theorem art496_498_title_x_verified :
 /-- **R2 (Title X^1 `Arts. 500^1–500^3` & Title XI `Arts. 501–502`)**:
     Covers `ProNormal` (3M @ 50% -> 2,250), `PerNormal` (3M @ 50% -> statutory 2,250 + Sep 30 + ANAF office, hypothetical 0),
     6M @ 50% (statutory 15,750, hypothetical 4,500), `ContradictPerson`, `PartialBadCpf`, `PartialBadNotice`,
-    2025 `0.3%` vs 2026 `0.9%`, 2024 historicalText, and Title XI `Ref0/1/2` & `Art. 502(1^1)`. -/
+    2025 `0.3%` vs 2026 `0.9%`, 2024 before coverage, and Title XI `Ref0/1/2` & `Art. 502(1^1)`. -/
 theorem art500_502_title_x1_and_xi_verified :
     (match evalArt500SpecialHighValueAssetTax
         (.residentialBuildingArt500_1_a 2026 true true (some 3000000) (some true) (some true) (.proRataBuildingExcess 50)),
@@ -936,15 +936,20 @@ theorem art500_502_title_x1_and_xi_verified :
          rPerNormal.hypotheticalShareFirstExcessBaseLei == some 0 && rPerNormal.hypotheticalShareFirstTaxLei == some 0 &&
          rPer6M.taxable == true && rPer6M.excessBaseLei == 1750000 && rPer6M.specialTaxDueLei == 15750 &&
          rPer6M.hypotheticalShareFirstExcessBaseLei == some 500000 && rPer6M.hypotheticalShareFirstTaxLei == some 4500 &&
-         rb25.rateApplied == rateTitleX1Special2025 && rb25.specialTaxDueLei == 1500 &&
+         rb25.rateApplied == 3 / 1000 && rb25.specialTaxDueLei == 1500 &&
          rc26.taxable == true && rc26.specialTaxDueLei == 900 &&
          rc26.competentFilingOfficeArt500_3_2 == .centralTaxAuthorityAtDomicileArt500_3_2_b &&
-         rc25.taxable == true && rc25.rateApplied == rateTitleX1Special2025 && rc25.specialTaxDueLei == 300 &&
+         rc25.taxable == true && rc25.rateApplied == 3 / 1000 && rc25.specialTaxDueLei == 300 &&
          rc25.competentFilingOfficeArt500_3_2 == .centralTaxAuthorityAtRegisteredOfficeArt500_3_2_b
      | _, _, _, _, _, _, _, _, _ => false) = true ∧
     (evalArt500SpecialHighValueAssetTax
         (.residentialBuildingArt500_1_a 2026 true true (some 3000000) (some true) (some true) .coOwnedUnresolvedPolicy)
       = .blocked (.disputed 50002)) ∧
+    (evalArt500SpecialHighValueAssetTax
+        (.residentialBuildingArt500_1_a 2024 false true (some 3000000) (some true) (some true) .soleOwner)
+      = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
+    (evalArt500SpecialHighValueAssetTax (.passengerCarArt500_1_b 2024 true true 475000 2022 true)
+      = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (match evalArt501_502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law56_2020CovidMedicalStaffArt4_1_d_502_1_1_a (ymd 2025 12 31)),
       evalArt501_502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law56_2020CovidMedicalStaffArt4_1_d_502_1_1_a (ymd 2026 1 1)) with
      | .value rBefore, .value rOn =>

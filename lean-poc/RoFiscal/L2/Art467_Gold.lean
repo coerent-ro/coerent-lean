@@ -208,7 +208,9 @@ def evalArt467LandTaxSchedule
     (allOwnedPlotsInTargetBudgetIncluded : Option Bool)
     (plots : List LandTaxPlotInput)
     (bonificatie : LandBonificatieContext) : Verdict Art467LandTaxScheduleResult :=
-  if fiscalYear < 2025 || 2032 < fiscalYear then
+  if (fiscalYear : Int) < instalmentsFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
+  else if 2032 < fiscalYear then
     .blocked (.outOfScope fiscalYear)
   else
     Core.Verdict.bind (validateBonificatieContext bonificatie) fun () =>
@@ -514,7 +516,9 @@ def evalArt467LandFeeContractSchedule
     (repeatedShortIntervalsUnderOneMonth : Option Bool := none)
     (monthlyHourAllocations : Option (List LandFeeMonthlyHours) := none) :
     Verdict Art467LandFeeContractResult :=
-  if fiscalYear < 2025 || 2032 < fiscalYear then
+  if (fiscalYear : Int) < instalmentsFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
+  else if 2032 < fiscalYear then
     .blocked (.outOfScope fiscalYear)
   else if annualEquivalentLandFeeLei < 0 then
     .blocked (.conflict 46701 46705)

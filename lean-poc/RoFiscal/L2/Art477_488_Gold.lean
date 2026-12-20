@@ -673,7 +673,8 @@ deriving DecidableEq, Repr
     Code fiduciary contract. The trustee owes them from 1 January of the year after the contract, for each year in
     which the asset was in the fiduciary estate on 31 December of the preceding year (`HG IX pct. 14(1)(c)`,
     `65(1)(c)`, `94(d)`). Before the contract, and once the asset has left the estate, the ordinary rules apply.
-    The Code applies from 2016. A contract lasts at most 33 years (Civil Code `Art. 779(b)`). -/
+    A tax year before 2025 is before coverage. The Civil Code fiduciary contract exists from 2011, and a contract
+    lasts at most 33 years (Civil Code `Art. 779(b)`). -/
 def evalArt488FiduciaryLocalTaxAllocation
     (validCivilCodeFiduciaryContract : Option Bool)
     (contractConclusionYear : Nat)
@@ -682,7 +683,8 @@ def evalArt488FiduciaryLocalTaxAllocation
     (assetRegisteredTerritory : LandTerritory) : Verdict Art488FiduciaryResult :=
   let budget := routeBudget assetRegisteredTerritory
   let startDay : Day := ymd ((contractConclusionYear + 1 : Nat) : Int) 1 1
-  if queryTaxYear < 2016 || contractConclusionYear < 2011 then .blocked (.outOfScope 488)
+  if queryTaxYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if contractConclusionYear < 2011 then .blocked (.outOfScope 488)
   else match validCivilCodeFiduciaryContract with
     | none => .blocked (.disputed 48801)
     | some false => .value ⟨false, .ordinaryNonFiduciaryRules, none, budget⟩
@@ -716,7 +718,7 @@ theorem art484_4_bucharest_tourism_routes_to_municipality_budget (s : BucharestS
 /-- U2: Under `Art. 488`, with a valid contract of `cYear` and the asset in the estate on 31 December of the
     preceding year, the trustee owes in `qYear` exactly when `qYear` is after `cYear`. -/
 theorem art488_trustee_owes_after_contract_year
-    (cYear qYear : Nat) (hc : ¬ cYear < 2011) (hq : ¬ qYear < 2016) (h33 : ¬ cYear + 33 < qYear - 1)
+    (cYear qYear : Nat) (hc : ¬ cYear < 2011) (hq : ¬ qYear < 2025) (h33 : ¬ cYear + 33 < qYear - 1)
     (t : LandTerritory) :
     (match evalArt488FiduciaryLocalTaxAllocation (some true) cYear qYear (some true) t with
      | .value r => r.trusteeOwesInQueryYear
@@ -735,11 +737,12 @@ theorem art488_asset_outside_estate_never_trustee (cYear qYear : Nat) (v : Optio
      | .value r => r.trusteeOwesInQueryYear
      | _ => false) = false := by
   unfold evalArt488FiduciaryLocalTaxAllocation
-  by_cases h0 : qYear < 2016 ∨ cYear < 2011
-  · simp [h0]
-  · have h0' : ¬ (qYear < 2016) ∧ ¬ (cYear < 2011) := by omega
-    rcases v with _ | _ | _ <;> simp [h0'.1, h0'.2]
-    by_cases h1 : qYear < cYear <;> by_cases h2 : qYear = cYear <;> simp [h1, h2]
+  by_cases hq : qYear < 2025
+  · simp [hq]
+  · by_cases hc : cYear < 2011
+    · simp [hq, hc]
+    · rcases v with _ | _ | _ <;> simp [hq, hc]
+      by_cases h1 : qYear < cYear <;> by_cases h2 : qYear = cYear <;> simp [h1, h2]
 
 /-- U4: Under `Art. 486(4)`, an indexed base `b` of at least 500 lei and an increase `inc` of 0% to 50% give a
     gross fee of `b * (1 + inc / 100)`. -/
@@ -973,13 +976,13 @@ private def fid (valid : Option Bool) (c q : Nat) (inEstate : Option Bool) : Opt
 set_option synthInstance.maxSize 1024 in
 /-- K7: `Art. 488` years before, during and after the fiduciary contract. -/
 theorem art488_kernel_verified :
-    [fid (some true) 2026 2020 none, fid (some true) 2025 2025 none, fid (some true) 2025 2026 none,
+    [fid (some true) 2027 2026 none, fid (some true) 2025 2025 none, fid (some true) 2025 2026 none,
      fid (some true) 2025 2026 (some true), fid (some true) 2025 2026 (some false),
-     fid (some true) 2012 2015 (some true), fid (some true) 2012 2016 (some true),
+     fid (some true) 2012 2024 (some true), fid (some true) 2010 2026 (some true), fid (some true) 2012 2025 (some true),
      fid (some true) 2020 2054 (some true), fid (some true) 2020 2055 (some true), fid none 2025 2026 (some true)] =
     [.inl (some (false, .ordinaryNonFiduciaryRules)), .inl (some (false, .settlorConstituitorConclusionYear)),
      .inr (.disputed 48802), .inl (some (true, .trusteeFiduciarArt488)),
-     .inl (some (false, .ordinaryNonFiduciaryRules)), .inr (.outOfScope 488),
+     .inl (some (false, .ordinaryNonFiduciaryRules)), .inr (.beforeCoverage (ymd 2025 1 1)), .inr (.outOfScope 488),
      .inl (some (true, .trusteeFiduciarArt488)), .inl (some (true, .trusteeFiduciarArt488)),
      .inr (.conflict 48802 48802), .inr (.disputed 48801)] := by
   decide +kernel

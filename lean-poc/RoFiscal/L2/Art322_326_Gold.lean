@@ -5,6 +5,8 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Vat
+import RoFiscal.Parameters.ExchangeRates
 
 namespace RoFiscal.L2.Art322_326_Gold
 
@@ -21,23 +23,23 @@ private def ceilingEurArt322 : Rat := 100000
 /-- 300,000 lei statutory ceiling for annual Art. 324(4)-(5) notifications (strict `< 300,000 lei`, pinned 10 Dec 2026 text). -/
 private def ceilingLeiArt324Annual : Rat := 300000
 
-/-- Cash-accounting ceiling under pinned `Art. 282(3)` (10 Dec 2026 snapshot):
-    - Prior to 1 March 2026: `4,500,000 lei`
-    - 1 March 2026 – 31 December 2026: `5,000,000 lei` (`Art. 282(3)(a)`)
-    - Starting 1 January 2027: `5,500,000 lei` (`Art. 282(3)(b)`). -/
+/-- Cash-accounting ceiling of `Art. 282(3)` in lei on a day, read from its dated schedule:
+    `4,500,000 lei` before 1 March 2026, `5,000,000 lei` until 31 December 2026 (`Art. 282(3)(a)`),
+    `5,500,000 lei` from 1 January 2027 (`Art. 282(3)(b)`). The callers block a day before coverage. -/
 private def cashAccountingCeilingForDay (d : Day) : Rat :=
-  if d < ymd 2026 3 1 then 4500000
-  else if d < ymd 2027 1 1 then 5000000
-  else 5500000
+  ((RoFiscal.Parameters.Vat.cashAccountingVatCeiling.stepOn d).value : Rat) / 100
 
 /-- Prior calendar year's cash-accounting ceiling (`Art. 282(3)` / `Art. 324(12)`):
-    - Year ≤ 2025: `4,500,000 lei`
-    - Year 2026: `5,000,000 lei`
-    - Year ≥ 2027: `5,500,000 lei`. -/
+    the scheduled ceiling on the last day of that year. -/
 private def cashAccountingCeilingForYear (year : Nat) : Rat :=
-  if year ≤ 2025 then 4500000
-  else if year == 2026 then 5000000
-  else 5500000
+  cashAccountingCeilingForDay (ymd (year : Int) 12 31)
+
+/-- Why a year outside the stored years has no answer: before coverage before the first stored day, and
+    the blocker of the working-day calendar after its last year. `none` for a covered year. -/
+private def yearOutsideCoverage (year : Nat) : Option Blocker :=
+  if ymd (year : Int) 12 31 < holidayTableMinDay then some (.beforeCoverage holidayTableMinDay)
+  else if holidayTableMaxDay < ymd (year : Int) 1 1 then some (.missing [.historicalText 139 1])
+  else none
 
 /-! ## 2. Calendar & CPF Arts. 75 / 155(2) Deadline Helpers -/
 
@@ -184,17 +186,26 @@ def evalArt322VatFiscalPeriodAndDeclarations
     (bnrRateDec31PriorYear : Option Rat)
     (scenario : Art322PeriodScenario) :
     Verdict Art322PeriodResult :=
-  if assessedYear < 2025 || 2032 < assessedYear then
-    .blocked (.missing [.historicalText 139 1])
+  if let some blocker := yearOutsideCoverage assessedYear then
+    .blocked blocker
   else
+    -- `HG pct. 103(2)`: the published rate of 31 December of the previous year decides. The rate the user
+    -- gives stands in only where the bank has not published one; without either, the schedule's blocker.
+    let published := RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate
+    let yearEnd : Day := ymd ((assessedYear : Int) - 1) 12 31
+    let rateOpt : Option Rat :=
+      match published.on yearEnd with
+      | .inForce ron4 _ => some ((ron4 : Rat) / 10000)
+      | _ => bnrRateDec31PriorYear
     -- An ICA under (2), (4) or (5) need not be taxable in Romania. Only (7) adds that test.
     let period (turnover : Rat) (months : Nat) (monthlyOverride : Option Bool) (icaId : Nat)
         (atRegistration annualDeclaration : Bool) (dereg : Option Bool)
         (priorActual : Option Rat) : Verdict Art322PeriodResult :=
-      let ceiling := bnrRateDec31PriorYear.map fun rate => ceilingEurArt322 * rate * months / 12
+      let ceiling := rateOpt.map fun rate => ceilingEurArt322 * rate * months / 12
       let within := ceiling.map fun limit => decide (turnover ≤ limit)
-      if bnrRateDec31PriorYear.any (· ≤ 0) then .blocked (.conflict 32202 32202)
-      else if monthlyOverride != some true && within.isNone then .blocked (.missing [.bnrFixingCloseFY])
+      if rateOpt.any (· ≤ 0) then .blocked (.conflict 32202 32202)
+      else if monthlyOverride != some true && within.isNone then
+        Core.Verdict.bind (published.eval yearEnd) fun _ => .blocked (.missing [.bnrFixingCloseFY])
       else if within == some true && monthlyOverride.isNone then .blocked (.disputed icaId)
       else
         let quarterly := within == some true && monthlyOverride == some false
@@ -285,10 +296,10 @@ def evalArt322IcaMonthlySwitchAndReversion
     (icaTaxableInRomania : Option Bool)
     (reversionEvidence : Option Art322ReversionEvidence) :
     Verdict Art322IcaSwitchResult :=
-  if chargeMonth < 1 || 12 < chargeMonth then
+  if let some blocker := yearOutsideCoverage chargeYear then
+    .blocked blocker
+  else if chargeMonth < 1 || 12 < chargeMonth then
     .blocked (.conflict 32207 32207)
-  else if chargeYear < 2025 || 2032 < chargeYear then
-    .blocked (.missing [.historicalText 139 1])
   else
     match currentPeriod with
     | .monthly =>
@@ -466,10 +477,22 @@ private def noFiling : Verdict Art324FilingResult :=
 private def suspendedFiling : Verdict Art324FilingResult :=
   .value ⟨false, .suspendedAnnualNotificationOug115ArtLXII, .notApplicable, none, none, false, false⟩
 
+/-- The year whose law governs a filing: the year of the operation, of the event or of the chargeability,
+    and for the annual notifications the year they are filed, the one after the reference year. -/
+private def art324FilingYear : Art324FilingScenario → Nat
+  | .specialReturnD301Art324_1_2 _ _ y _ _ _ | .nonRegisteringAssetTransferArt324_8 _ _ y _ _
+  | .postCancellationAdjustmentArt324_9 _ y _ _ | .cancelledCodeCollectedVatArt324_10 _ y _ _ _ _
+  | .post316_11_gCashAccountingCollectedVatArt324_11 _ _ y _ _ => y
+  | .annualBelow300kNotificationArt324_4_5 refYear _ _ _ _ | .internationalRoadTransportArt324_6 refYear _ _ =>
+      refYear + 1
+  | .specialImportDeclarationArt324_7 _ _ chargeDay => (RoFiscal.Core.dayToYmd chargeDay).1.toNat
+
 /-- Evaluates `Art. 324(1)-(2)` and `Art. 324(4)-(11)` + `HG pct. 104(2)-(5)` filing triggers and deadlines
     with `CPF Art. 75` and `CPF Art. 155(2)` (25 December -> 21 December / preceding working day). -/
 def evalArt324SpecialReturnAndEventFilings (scenario : Art324FilingScenario) :
     Verdict Art324FilingResult :=
+  if ymd (art324FilingYear scenario : Int) 12 31 < holidayTableMinDay then
+    .blocked (.beforeCoverage holidayTableMinDay) else
   match scenario with
   | .specialReturnD301Art324_1_2 reg316Opt chargeable y m cat vehicleReg =>
       -- Art. 324(2) distinguishes actual registration from a duty to register.
@@ -679,9 +702,9 @@ private def excludedEntry (cap : Rat) : Art324CashAccountingResult :=
 private def optInAfterRegistration (y m : Nat) (prior : Option Rat) (current : Rat)
     (filed publication : Option Day) (periodMonths : Option Nat) (newRegistrant : Bool) :
     Verdict Art324CashAccountingResult :=
-  if m < 1 || 12 < m || current < 0 || prior.any (· < 0) || (newRegistrant && m == 1) then
+  if let some blocker := yearOutsideCoverage y then .blocked blocker
+  else if m < 1 || 12 < m || current < 0 || prior.any (· < 0) || (newRegistrant && m == 1) then
     .blocked (.conflict 32412 32412)
-  else if y < 2025 || 2032 < y then .blocked (.missing [.historicalText 139 1])
   else
     let start := ymd (y : Int) m 1
     let (py, pm) := prevMonthYM y m
@@ -729,8 +752,8 @@ private def optInAfterRegistration (y m : Nat) (prior : Option Rat) (current : R
 private def breachExit (y m : Nat) (turnover : Rat) (filed removal : Option Day)
     (followingMonths : Option Nat) (notFiled : Option Bool) (latePeriodEnd : Option Day) :
     Verdict Art324CashAccountingResult :=
-  if m < 1 || 12 < m || turnover < 0 then .blocked (.conflict 32414 32414)
-  else if y < 2025 || 2032 < y then .blocked (.missing [.historicalText 139 1])
+  if let some blocker := yearOutsideCoverage y then .blocked blocker
+  else if m < 1 || 12 < m || turnover < 0 then .blocked (.conflict 32414 32414)
   else
     let periodEnd := ymd (y : Int) m (daysInMonth y m)
     let cap := cashAccountingCeilingForDay periodEnd
@@ -739,7 +762,7 @@ private def breachExit (y m : Nat) (turnover : Rat) (filed removal : Option Day)
       supplierRegime := .cashAccountingArt282_3_8
       customerDeductionRule := .paymentDeferralArt297_2FromEffectiveDay }
     -- OUG 8/2026 Art. 9 protects both months from removal. Only February waives notice.
-    let protectedBand := y == 2026 && m ≤ 2 && turnover ≤ 5000000
+    let protectedBand := y == 2026 && m ≤ 2 && turnover ≤ cashAccountingCeilingForDay (ymd 2026 3 1)
     if turnover ≤ cap || (protectedBand && m == 2) then .value continuing
     else
       let (ny, nm) := addMonthsYM y m 1
@@ -788,8 +811,8 @@ def evalArt324CashAccountingNotificationsAndRegister (scenario : Art324CashAccou
     Verdict Art324CashAccountingResult :=
   match scenario with
   | .optInExistingTaxpayerArt324_12 y m appliedPrior priorTurn curTurn filed pub months =>
-      if m < 1 || 12 < m || priorTurn < 0 || curTurn < 0 then .blocked (.conflict 32412 32412)
-      else if y < 2025 || 2032 < y then .blocked (.missing [.historicalText 139 1])
+      if let some blocker := yearOutsideCoverage y then .blocked blocker
+      else if m < 1 || 12 < m || priorTurn < 0 || curTurn < 0 then .blocked (.conflict 32412 32412)
       else if appliedPrior then
         let priorCap := cashAccountingCeilingForYear (y - 1)
         if priorTurn > priorCap then .value (excludedEntry priorCap)
@@ -801,8 +824,8 @@ def evalArt324CashAccountingNotificationsAndRegister (scenario : Art324CashAccou
       else optInAfterRegistration y m (some priorTurn) curTurn filed pub months false
   | .optInNewRegistrantAtRegistrationArt324_12 regDay filed pub prior =>
       let cap := cashAccountingCeilingForDay regDay
-      if regDay < holidayTableMinDay || holidayTableMaxDay < regDay then
-        .blocked (.missing [.historicalText 139 1])
+      if regDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+      else if holidayTableMaxDay < regDay then .blocked (.missing [.historicalText 139 1])
       else if prior.any (· < 0) || pub.any (· < regDay) then .blocked (.conflict 32417 32417)
       else if !filed then
         .value { (excludedEntry cap) with
@@ -824,7 +847,9 @@ def evalArt324CashAccountingNotificationsAndRegister (scenario : Art324CashAccou
   | .ceilingBreachExitArt324_14 y m curTurn filed removal months notFiled lateEnd =>
       breachExit y m curTurn filed removal months notFiled lateEnd
   | .erroneousRegistrationCorrectionArt324_13 errRegDay remDay =>
-      if remDay < errRegDay then
+      -- `Art. 324(13)`: the effects start on the day written in the correction decision.
+      if remDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+      else if remDay < errRegDay then
         .blocked (.conflict 32413 32413)
       else
         .value {
@@ -833,7 +858,9 @@ def evalArt324CashAccountingNotificationsAndRegister (scenario : Art324CashAccou
           customerDeductionRule := .generalRuleArt297_1NoPaymentDeferral
         }
   | .erroneousDeregistrationReinstatementArt324_15 errRemDay reinDay =>
-      if reinDay < errRemDay then
+      -- `Art. 324(15)`: the effects start on the day written in the correction decision.
+      if reinDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+      else if reinDay < errRemDay then
         .blocked (.conflict 32415 32415)
       else
         .value {
@@ -912,10 +939,22 @@ private def bookEntry (mode : Art326SettlementMode) (year month : Nat) (vat perm
         netD300ImpactLei := some (vat - ded)
         d300StatutoryDeadlineDay := some stat, d300EffectiveDeadlineDay := some eff }
 
+/-- The years whose law governs a payment: the period or event, the import's chargeability, and for a
+    deferred import the D300 period that records it (`Art. 326(5)`). An occasional operation of a
+    non-established person carries no day. -/
+private def art326PaymentYears : Art326PaymentScenario → List Nat
+  | .returnPaymentArt326_1 y _ _ _ | .reverseChargeOrIcaArt326_2 _ y _ _ _ => [y]
+  | .importSettlementArt326_3_and_5 _ deferOpt _ chargeDay d300Y _ _ _ =>
+      chargeDay.toList.map (fun d => (RoFiscal.Core.dayToYmd d).1.toNat) ++
+        (if deferOpt == some true then d300Y.toList else [])
+  | .occasionalNonEstablishedArt326_6 _ _ _ _ _ _ _ => []
+
 /-- Art. 326(1)-(3), (5)-(6) with HG points 91 and 106. The ordinary payment scenario
     assumes a confirmed Art. 323/324 return with a next-month 25th deadline. -/
 def evalArt326VatPaymentAndImportSettlement (scenario : Art326PaymentScenario) :
     Verdict Art326PaymentResult :=
+  if (art326PaymentYears scenario).any (fun y => ymd (y : Int) 12 31 < holidayTableMinDay) then
+    .blocked (.beforeCoverage holidayTableMinDay) else
   match scenario with
   | .returnPaymentArt326_1 y m vatLei beforeVehReg =>
       if vatLei < 0 || m < 1 || 12 < m then .blocked (.conflict 32601 32601)
@@ -989,8 +1028,24 @@ theorem art322_full_year_annualization_identity (t : Rat) :
   have h : (12 : Rat) * (12 : Rat)⁻¹ = 1 := by decide +kernel
   rw [h, Rat.mul_one]
 
+/-- A year before the first stored day is before coverage, a year after the working-day calendar keeps
+    that calendar's blocker, and the ceilings of `Art. 282(3)` change on 1 March 2026 and 1 January 2027. -/
+theorem coverage_and_cash_ceiling_boundaries :
+    yearOutsideCoverage 2024 = some (.beforeCoverage (ymd 2025 1 1)) ∧
+    yearOutsideCoverage 2025 = none ∧
+    yearOutsideCoverage 2032 = none ∧
+    yearOutsideCoverage 2033 = some (.missing [.historicalText 139 1]) ∧
+    cashAccountingCeilingForDay (ymd 2026 2 28) = 4500000 ∧
+    cashAccountingCeilingForDay (ymd 2026 3 1) = 5000000 ∧
+    cashAccountingCeilingForDay (ymd 2026 12 31) = 5000000 ∧
+    cashAccountingCeilingForDay (ymd 2027 1 1) = 5500000 ∧
+    cashAccountingCeilingForYear 2025 = 4500000 ∧
+    cashAccountingCeilingForYear 2026 = 5000000 ∧
+    cashAccountingCeilingForYear 2027 = 5500000 := by
+  decide +kernel
+
 /-- **R1 (`Art. 322(2)-(8)` & `CPF Art. 155(2)`)**:
-    - `322(2)` + `322(6)`: 400,000 lei turnover (< 100k EUR * 5 = 500k), no ICA, not deregistering -> quarterly, Jan 25 2026 Sun -> Jan 26 Mon!
+    - `322(2)` + `322(6)`: 400,000 lei turnover (< 100k EUR at the stored 5.0985 rate of 31 December 2025 = 509,850; the given 5 is not used), no ICA, not deregistering -> quarterly, Jan 25 2026 Sun -> Jan 26 Mon!
     - `322(6)` deregistration exception: requesting Art. 310 exemption waives Jan 25 filing!
     - `322(7)` + `(8)` Nov 2025 ICA (month 2 of Q4): distinct Oct-Nov 2-month period D300 due `2025-12-19` (`CPF 155(2)`!),
       monthly from Dec 2025 through end of 2026, 5-working-day notice due `2025-12-08` (Dec 1 National Day holiday!),
@@ -999,7 +1054,7 @@ theorem art322_period_ica_switch_and_reversion_verified :
     (match evalArt322VatFiscalPeriodAndDeclarations 2026 (some 5)
         (.existingRegisteredAnnualArt322_2 ⟨400000, 0, 0, 0, 500000, 100000, 200000⟩ (some false) (some false)) with
      | .value r =>
-         r.frequency == .quarterly && r.relevantTurnoverLei == 400000 && r.applicableCeilingLei == some 500000 &&
+         r.frequency == .quarterly && r.relevantTurnoverLei == 400000 && r.applicableCeilingLei == some 509850 &&
          r.jan25DeclarationRequired == true && r.jan25EffectiveDeadlineDay == some (ymd 2026 1 26)
      | _ => false) = true ∧
     (match evalArt322VatFiscalPeriodAndDeclarations 2026 (some 5)
@@ -1099,6 +1154,23 @@ theorem art326_payment_and_occasional_verified :
          r1.settlementMode == .anafOccasionalPaymentDecisionArt326_6 && r1.mustSendDecisionCopyWithInvoiceHG91_4 == true &&
          r2.settlementMode == .outsideArt326_6Decision
      | _, _ => false) = true := by
+  decide +kernel
+
+/-- A correction decision of 2024 under `Art. 324(13)` or `(15)` and a deferred import recorded in the D300 of
+    December 2024 are before coverage. A correction decision of 2025 for a registration of 2024 answers. -/
+example :
+    (match evalArt324CashAccountingNotificationsAndRegister
+        (.erroneousRegistrationCorrectionArt324_13 (ymd 2024 2 1) (ymd 2024 5 1)),
+      evalArt324CashAccountingNotificationsAndRegister
+        (.erroneousDeregistrationReinstatementArt324_15 (ymd 2024 2 1) (ymd 2024 5 1)),
+      evalArt326VatPaymentAndImportSettlement
+        (.importSettlementArt326_3_and_5 false (some true) false none (some 2024) (some 12) 1900 (some 1000)),
+      evalArt324CashAccountingNotificationsAndRegister
+        (.erroneousRegistrationCorrectionArt324_13 (ymd 2024 11 1) (ymd 2025 2 1)) with
+     | .blocked (.beforeCoverage d1), .blocked (.beforeCoverage d2), .blocked (.beforeCoverage d3), .value r =>
+         d1 == ymd 2025 1 1 && d2 == ymd 2025 1 1 && d3 == ymd 2025 1 1 &&
+         r.registerEffectiveOrCorrectionDay == some (ymd 2025 2 1)
+     | _, _, _, _ => false) = true := by
   decide +kernel
 
 end RoFiscal.L2.Art322_326_Gold

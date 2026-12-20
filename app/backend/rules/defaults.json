@@ -10,6 +10,7 @@
   "RoFiscal.L2.CitResidual_Gold.PoemResidenceInput.txnId": 1,
   "RoFiscal.L2.Dividend.evalDividendCassBase.mw": 4050,
   "RoFiscal.L2.DttCrossBorder_Gold.DttWhtRequest.txnId": 1,
+  "RoFiscal.L2.Payroll_Gold.CeiContributionClaim.paidBani": 0,
   "RoFiscal.L2.Payroll_Gold.OccasionalGift.previouslyExemptBani": 0,
   "RoFiscal.L2.Payroll_Gold.evalMinWage.s": "general",
   "RoFiscal.L2.PitSscResidual_Gold.Art68RealInput.ceiDContributionsBani": 0,

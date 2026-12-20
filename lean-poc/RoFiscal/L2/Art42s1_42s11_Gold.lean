@@ -8,6 +8,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
 import RoFiscal.L1.Resolve
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Profit
 
 namespace RoFiscal.L2.Art42s1_42s11_Gold
 
@@ -208,7 +209,7 @@ deriving DecidableEq, Repr
     - Renewal requires a completed 5-year cycle (`completedFiveYearCycleBeforeRenewalArt42s3_5 = true`
       and `startYr ≥ 2027`), next-FY 60-day filing chronology, and reports declared continuation
       separately in `renewalContinuationEndYearArt42s3_5` (NOT `fiveYearLockInEndYear`). -/
-def evalArt42s2_42s3FormationRenewalAndContinuousEligibility
+private def art42s2_42s3Outcome
     (f : Art42s2_42s3EligibilityFacts) : Art42s2_42s3EligibilityResult :=
   let badPct : Bool :=
     match f.directOrIndirectHoldingOrVotingPct with
@@ -401,7 +402,7 @@ deriving DecidableEq, Repr
       notified within **15 days** from the generating event (`42^4(4)(b)`).
     - `(3)` reorganization (BOTH entry AND exit): takes effect **during the fiscal year**,
       notified within **15 days** from the generating event (`42^4(4)(b)`). -/
-def evalArt42s4MemberEntryExitReorgAndNotifications (f : Art42s4MemberChangeFacts) : Art42s4MemberChangeResult :=
+private def art42s4Outcome (f : Art42s4MemberChangeFacts) : Art42s4MemberChangeResult :=
   match f.changeEventKind with
   | .newMemberAdmissionArt42s4_1 =>
       match f.meetsHoldingAndArt42s3_2Conditions, f.amendmentApplicationSignedByAllLegalReps, f.targetNextFiscalYearStartDay with
@@ -507,7 +508,6 @@ deriving DecidableEq, Repr
 inductive Art42s5_42s7Outcome where
   | computed
   | nonCompliantRegisterOrExpiredLoss
-  | notApplicablePre2024BeforeOug115Cap
   | needsEvidence
   | invalidInput
 deriving DecidableEq, Repr
@@ -573,8 +573,9 @@ deriving DecidableEq, Repr
       independently of fiscal-register compliance (distinguished from final `Art. 22(5)` booking).
     - `42^7(2^1)` & `(3)`: enforces earliest `2022` group loss origin (`Art. 45(6)`), earliest `2027`
       post-5-year dissolution recovery, and a single shared `70%` FIFO cap across multi-vintage ledgers
-      (or remaining cap after `alreadyRecoveredUnder70PctCapThisPeriodLei` for single-vintage calls). -/
-def evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery
+      (or remaining cap after `alreadyRecoveredUnder70PctCapThisPeriodLei` for single-vintage calls),
+      in a covered recovery year. -/
+private def art42s5_42s7Outcome
     (f : Art42s5_42s7ConsolidationFacts) : Art42s5_42s7ConsolidationResult :=
   let mkLossRes (st : Art42s5_42s7Outcome) (recOut remOut : Art42GroupAmountOutcome) (remYrs : Option Nat) :
       Art42s5_42s7ConsolidationResult :=
@@ -585,57 +586,64 @@ def evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery
     , notionalTaxTransmittedToResponsibleArt42s5_4_1 := .notApplicable
     , art22MemberReserveRequiredLei := .notApplicable
     , remainingStatutoryRecoveryYearsArt42s7_3 := remYrs }
+  -- A vintage past its horizon recovers nothing, and a zero cap or an unexpired loss of zero recovers zero, so
+  -- profit and earlier cap use are asked only when they can change the amount.
   let evalLoss (isPostDiss : Bool) : Art42s5_42s7ConsolidationResult :=
-    match f.positiveTaxableProfitBaseLei, f.recoveryYear with
-    | some prof, some recYr =>
-        if decide (prof < 0) || (isPostDiss && recYr < 2027) then
-          mkLossRes .invalidInput .notApplicable .notApplicable none
+    let expired := mkLossRes .nonCompliantRegisterOrExpiredLoss (.determined 0) (.determined 0) (some 0)
+    let pending := mkLossRes .needsEvidence .pendingEvidence .pendingEvidence none
+    let invalid := mkLossRes .invalidInput .notApplicable .notApplicable none
+    let badProfit : Bool := match f.positiveTaxableProfitBaseLei with | some prof => decide (prof < 0) | none => false
+    match f.recoveryYear with
+    | none => pending
+    | some recYr =>
+        if badProfit || (isPostDiss && recYr < 2027) then invalid
         else
-          let cap70 : Rat := prof * (70 : Rat) / 100
+          let cap70 : Option Rat := f.positiveTaxableProfitBaseLei.map fun prof => prof * (70 : Rat) / 100
           match f.lossVintagesFifo with
           | some vs =>
               -- F5: reject empty FIFO ledger as invalidInput (no empty-question needsEvidence dead-end)
-              if vs.isEmpty then mkLossRes .invalidInput .notApplicable .notApplicable none
+              if vs.isEmpty then invalid
+              else if vs.any (fun v => v.originYear < 2022 || recYr ≤ v.originYear || decide (v.availableLossLei < 0)) then
+                invalid
               else
-                let badV := vs.any (fun v => v.originYear < 2022 || recYr ≤ v.originYear || decide (v.availableLossLei < 0))
-                if badV then mkLossRes .invalidInput .notApplicable .notApplicable none
-                else if recYr < 2024 then
-                  -- F5: OUG 115/2023 Art. LIII pct. 25-26 & Art. LVII(1) introduced the 70% cap from 2024
-                  mkLossRes .notApplicablePre2024BeforeOug115Cap .notApplicable .notApplicable none
-                else
-                  let priorRec := f.alreadyRecoveredUnder70PctCapThisPeriodLei.getD 0
-                  -- F5: validate prior same-period use against stated 70% cap (0 <= priorRec <= cap70)
-                  if decide (priorRec < 0) || decide (cap70 < priorRec) then
-                    mkLossRes .invalidInput .notApplicable .notApplicable none
-                  else
-                    let sorted := sortVintagesFifo vs
-                    let (totRec, totLeft, anyElig) := allocateFifoVintages recYr (RatUtil.clampNonneg (cap70 - priorRec)) sorted
-                    if !anyElig then
-                      mkLossRes .nonCompliantRegisterOrExpiredLoss (.determined 0) (.determined 0) (some 0)
+                let sorted := sortVintagesFifo vs
+                let (_, unexpiredLoss, anyElig) := allocateFifoVintages recYr 0 sorted
+                if !anyElig then expired
+                else match cap70, f.alreadyRecoveredUnder70PctCapThisPeriodLei with
+                | none, _ =>
+                    -- No unexpired loss recovers nothing, whatever the result.
+                    if unexpiredLoss == 0 then mkLossRes .computed (.determined 0) (.determined 0) none else pending
+                | some cap, none =>
+                    -- Art. 31(8): the 70% cap is shared within the period, so its earlier use is needed.
+                    if cap == 0 || unexpiredLoss == 0 then
+                      mkLossRes .computed (.determined 0) (.determined unexpiredLoss) none
+                    else pending
+                | some cap, some priorRec =>
+                    -- F5: validate prior same-period use against stated 70% cap (0 <= priorRec <= cap70)
+                    if decide (priorRec < 0) || decide (cap < priorRec) then invalid
                     else
+                      let (totRec, totLeft, _) := allocateFifoVintages recYr (RatUtil.clampNonneg (cap - priorRec)) sorted
                       mkLossRes .computed (.determined totRec) (.determined totLeft) none
           | none =>
-              match f.availableLossCarryForwardLei, f.lossOriginYear, f.alreadyRecoveredUnder70PctCapThisPeriodLei with
-              | some loss, some origYr, some priorRec =>
-                  if decide (loss < 0) || origYr < 2022 || recYr ≤ origYr then
-                    mkLossRes .invalidInput .notApplicable .notApplicable none
-                  else if recYr < 2024 then
-                    -- F5: OUG 115/2023 Art. LIII pct. 25-26 & Art. LVII(1) introduced the 70% cap from 2024
-                    mkLossRes .notApplicablePre2024BeforeOug115Cap .notApplicable .notApplicable none
-                  else if decide (priorRec < 0) || decide (cap70 < priorRec) then
-                    mkLossRes .invalidInput .notApplicable .notApplicable none
+              match f.availableLossCarryForwardLei, f.lossOriginYear with
+              | some loss, some origYr =>
+                  if decide (loss < 0) || origYr < 2022 || recYr ≤ origYr then invalid
                   else
                     let maxSpan : Nat := if origYr < 2024 then 7 else 5
                     let elapsed : Nat := recYr - origYr
-                    if elapsed > maxSpan then
-                      mkLossRes .nonCompliantRegisterOrExpiredLoss (.determined 0) (.determined 0) (some 0)
+                    if elapsed > maxSpan then expired
                     else
-                      let remCap := RatUtil.clampNonneg (cap70 - priorRec)
-                      let recAmt := RatUtil.minRat loss remCap
-                      let remLoss := RatUtil.clampNonneg (loss - recAmt)
-                      mkLossRes .computed (.determined recAmt) (.determined remLoss) (some (maxSpan - elapsed))
-              | _, _, _ => mkLossRes .needsEvidence .pendingEvidence .pendingEvidence none
-    | _, _ => mkLossRes .needsEvidence .pendingEvidence .pendingEvidence none
+                      let recover (remCap : Rat) : Art42s5_42s7ConsolidationResult :=
+                        let recAmt := RatUtil.minRat loss remCap
+                        mkLossRes .computed (.determined recAmt) (.determined (RatUtil.clampNonneg (loss - recAmt)))
+                          (some (maxSpan - elapsed))
+                      match cap70, f.alreadyRecoveredUnder70PctCapThisPeriodLei with
+                      | some cap, some priorRec =>
+                          if decide (priorRec < 0) || decide (cap < priorRec) then invalid
+                          else recover (RatUtil.clampNonneg (cap - priorRec))
+                      | some cap, none => if cap == 0 || loss == 0 then recover 0 else pending
+                      | none, _ => if loss == 0 then recover 0 else pending
+              | _, _ => pending
   match f.operationKind with
   | .memberNotionalCitForReliefArt42s5_4_1 =>
       match f.ytdPeriodArt42s5_3, f.memberYtdTaxableProfitLei with
@@ -710,6 +718,21 @@ def evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery
       | some false => mkLossRes .nonCompliantRegisterOrExpiredLoss (.determined 0) (.determined 0) (some 0)
       | none => mkLossRes .needsEvidence .pendingEvidence .pendingEvidence none
       | some true => evalLoss true
+
+/-- First recovery year whose `Art. 31` and `Art. 42^7` wording the corpus holds. -/
+def art42s7FirstCoveredRecoveryYear : Nat := 2025
+
+/-- `Art. 42^5` and `Art. 42^7`: a group loss recovery year before `art42s7FirstCoveredRecoveryYear` is before
+    coverage, whatever the other facts say. Every other case is `art42s5_42s7Outcome`. -/
+def evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery
+    (f : Art42s5_42s7ConsolidationFacts) : Verdict Art42s5_42s7ConsolidationResult :=
+  match f.operationKind, f.recoveryYear with
+  | .groupLoss70PctRecoveryAtPaymentDeadlineArt42s7_2_1, some y
+  | .postDissolutionLossRecoveryByResponsibleArt42s7_3, some y =>
+      if y < art42s7FirstCoveredRecoveryYear then
+        .blocked (.beforeCoverage (ymd art42s7FirstCoveredRecoveryYear 1 1))
+      else .value (art42s5_42s7Outcome f)
+  | _, _ => .value (art42s5_42s7Outcome f)
 
 /-!
 ## 6. Early Member Exit, Group Dissolution, Recalculation & Safe-Harbor Exceptions (`Art. 42^8(1)-(5)`)
@@ -1047,7 +1070,7 @@ deriving DecidableEq, Repr
       accounting profit** (0 if ≤ 0) BEFORE requesting prior CIT or CPI.
     - Gates `specialPeriodDissolutionOrLiquidationArt41_16_17` across quarterly, advance, and annual checks.
     - `Art. 42^10` reports `memberJointlyAndSeverallyLiableArt42s10` independently of `memberFiscalControlCompliantArt42s10`. -/
-def evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability
+private def art42s6_9_10Outcome
     (f : Art42s6_9_10ComplianceFacts) : Art42s6_9_10ComplianceResult :=
   let mkR (st : Art42s6_9_10Outcome) (dl : Art42GroupDateOutcome := .notApplicable)
       (adv : Art42GroupAmountOutcome := .notApplicable) (spon : Art42GroupBoolOutcome := .notApplicable)
@@ -1315,6 +1338,70 @@ def evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability
         | _, _ =>
             mkR .needsEvidence .notApplicable .notApplicable .notApplicable liabOut ctrlOut
 
+/-- The first day the stored profit tax law covers: the first stored profit tax rate. -/
+def art42GroupCoveredFrom : Day := Parameters.Profit.standardProfitTaxRate.earliest.first
+
+private def art42GroupGate {α : Type} (day : Option Day) (outcome : α) : Verdict α :=
+  match day with
+  | some d => if d < art42GroupCoveredFrom then .blocked (.beforeCoverage art42GroupCoveredFrom) else .value outcome
+  | none => .value outcome
+
+/-- `Art. 42^2`-`42^3`: an application filed before `art42GroupCoveredFrom`, or, without its day, one whose last day,
+    "cu cel puțin 60 de zile înainte de începerea perioadei" (`Art. 42^3(1)`), is before it, is before coverage,
+    whatever the other facts say. Every other case is `art42s2_42s3Outcome`. -/
+def evalArt42s2_42s3FormationRenewalAndContinuousEligibility
+    (f : Art42s2_42s3EligibilityFacts) : Verdict Art42s2_42s3EligibilityResult :=
+  art42GroupGate (f.applicationFiledDay <|> f.targetConsolidationStartDay.map (· - 60)) (art42s2_42s3Outcome f)
+
+/-- `Art. 42^4`: a member change whose generating event, or, without one, whose notification, is before
+    `art42GroupCoveredFrom` is before coverage, whatever the other facts say. An admission without either is dated on
+    its last notice day, "cu cel puțin 60 de zile înainte de începerea anului fiscal" (`Art. 42^4(4) a)`). Every other
+    case is `art42s4Outcome`. -/
+def evalArt42s4MemberEntryExitReorgAndNotifications (f : Art42s4MemberChangeFacts) : Verdict Art42s4MemberChangeResult :=
+  let admissionNoticeDue : Option Day :=
+    if f.changeEventKind == .newMemberAdmissionArt42s4_1 then f.targetNextFiscalYearStartDay.map (· - 60) else none
+  art42GroupGate (f.generatingEventDay <|> f.notificationFiledDay <|> admissionNoticeDue) (art42s4Outcome f)
+
+/-- The day the obligation `f` asks about falls due, before `CPF Art. 155` moves it to a working day. The fiscal
+    year ends in December of the tax year, or in the month a modified year states, or at the latest in November of
+    the next year when that month is not given or is not one a modified year of the tax year can end in. A quarter falls due on the 25th of the month after it
+    (`Art. 42^9(1)`), the fourth advance on the 25th of the last month (`Art. 41(8)`), and the annual return, the
+    annual finalization and a fourth advance that is settled with them on the 25th of the sixth month after the year
+    ends, from 2026 (`Art. 45(21^4)`) or under `OUG 153/2020`, or of the third month otherwise (`Art. 42^9(3)-(4)`,
+    `Art. 42`). Where the quarter or the advance basis is not given, the latest of these days. The transfer pricing
+    file and joint liability belong to the tax year and are dated on its first day. -/
+private def art42s6_9_10DueDay (f : Art42s6_9_10ComplianceFacts) : Day :=
+  let y : Int := f.taxYear
+  let (endY, endM) : Int × Nat :=
+    let modifiedEnd : Option (Int × Nat) := f.modifiedFiscalYearEndDay.bind fun endD =>
+      let (ey, em, _) := Core.dayToYmd endD
+      if ey == y + 1 && 1 ≤ em && em ≤ 11 then some (ey, em) else none
+    match f.fiscalYearPeriodKind, modifiedEnd with
+    | some .modifiedFiscalYearArt16_5, some endYM => endYM
+    | some .modifiedFiscalYearArt16_5, none => (y + 1, 11)
+    | _, _ => (y, 12)
+  let monthsAfterEnd (k : Int) : Day := let (dy, dm) := addMonthsYM endY endM k; ymd dy dm 25
+  let annual : Day :=
+    monthsAfterEnd (if 2026 ≤ f.taxYear || f.usesOug153June25AnnualDeadline != some false then 6 else 3)
+  let settledWithAnnual : Bool :=
+    f.priorYearAggregatedMembersCitLei.all (· == 0) && f.art41ZeroPriorCitBasis != some .art41_11_expiredExemptionBase
+  match f.checkKind, f.quarterArt42s9 with
+  | .transferPricingFilePresentationArt42s6, _ | .jointLiabilityAndFiscalControlArt42s10, _ => ymd y 1 1
+  | .consolidatedAnnualAndSponsorshipReturnsArt42s9_4_5, _ => annual
+  | _, some .q1 => monthsAfterEnd (-8)
+  | _, some .q2 => monthsAfterEnd (-5)
+  | _, some .q3 => monthsAfterEnd (-2)
+  | .annualAdvancesQuarterlyArt42s9_3, some .q4AdvanceDec25Art41_8 => if settledWithAnnual then annual else monthsAfterEnd 0
+  | .quarterlySystemDeadlinesArt42s9_1_2, some .q4AdvanceDec25Art41_8 => monthsAfterEnd 0
+  | _, _ => annual
+
+/-- `Art. 42^6`, `42^9`, `42^10`: an obligation that falls due before `art42GroupCoveredFrom` (`art42s6_9_10DueDay`)
+    is before coverage, whatever the other facts say. An annual return or finalization due in 2025 for a fiscal year
+    that ended in 2024 is covered. Every other case is `art42s6_9_10Outcome`. -/
+def evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability
+    (f : Art42s6_9_10ComplianceFacts) : Verdict Art42s6_9_10ComplianceResult :=
+  art42GroupGate (some (art42s6_9_10DueDay f)) (art42s6_9_10Outcome f)
+
 /-!
 ## 8. Universal Kernel-Checked Proofs & Concrete Regressions
 -/
@@ -1323,10 +1410,10 @@ def evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability
 theorem art42s5_4_1_notional_tax_never_owed_or_transmitted
     (f : Art42s5_42s7ConsolidationFacts)
     (hOp : f.operationKind = .memberNotionalCitForReliefArt42s5_4_1) :
-    (evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery f).memberOwesNotionalTaxArt42s5_4_1 = .no ∧
-    (evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery f).notionalTaxTransmittedToResponsibleArt42s5_4_1 = .no := by
+    (art42s5_42s7Outcome f).memberOwesNotionalTaxArt42s5_4_1 = .no ∧
+    (art42s5_42s7Outcome f).notionalTaxTransmittedToResponsibleArt42s5_4_1 = .no := by
   cases hPer : f.ytdPeriodArt42s5_3 <;> cases hProf : f.memberYtdTaxableProfitLei <;>
-    simp [evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery, hOp, hPer, hProf]
+    simp [art42s5_42s7Outcome, hOp, hPer, hProf]
 
 /-- Art. 42^8(3)-(4): statutory dissolution or Art. 32/33 reorganization NEVER triggers recalculation
     and ALWAYS requires both responsible-entity notification and mandatory tax inspection (even after 5 years). -/
@@ -1351,13 +1438,13 @@ theorem art42s10_outside_membership_period_no_joint_liability
     (hNoPrior : f.priorYearAggregatedMembersCitLei = none)
     (hNoCpi : f.cpiIndexAdjustmentPct = none)
     (hOut : f.taxDebtRelatesToMembershipPeriodArt42s10 = some false) :
-    (evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability f).memberJointlyAndSeverallyLiableArt42s10 = .no := by
-  simp [evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability, hChk, hYr, hNoPrior, hNoCpi, hOut]
+    (art42s6_9_10Outcome f).memberJointlyAndSeverallyLiableArt42s10 = .no := by
+  simp [art42s6_9_10Outcome, hChk, hYr, hNoPrior, hNoCpi, hOut]
 
 /-- Concrete kernel-checked regressions across all 5 evaluators + all 6 review findings. -/
 theorem art42s1_42s11_concrete_regressions :
     -- 1. Art. 42^3(1)-(2): 5-year lock-in starting 2026-01-01, filed 2025-11-01 -> lock-in ends 2030, continuous not pre-certified
-    let form := evalArt42s2_42s3FormationRenewalAndContinuousEligibility {
+    let form := art42s2_42s3Outcome {
       lifecycleMode := .initialFormationArt42s3_1_2
       topologyArt42s2_1 := some .roOrSeParentWithSubsidiaries_i
       memberCount := some 3
@@ -1377,7 +1464,7 @@ theorem art42s1_42s11_concrete_regressions :
       renewalContinuationYears := none
     }
     -- 2. Finding 3: FormEarly (2024-10-25 for 2026-01-01) rejected!
-    let formEarly := evalArt42s2_42s3FormationRenewalAndContinuousEligibility {
+    let formEarly := art42s2_42s3Outcome {
       lifecycleMode := .initialFormationArt42s3_1_2
       topologyArt42s2_1 := some .roOrSeParentWithSubsidiaries_i
       memberCount := some 3, directOrIndirectHoldingOrVotingPct := some 80
@@ -1396,7 +1483,7 @@ theorem art42s1_42s11_concrete_regressions :
       renewalContinuationYears := none
     }
     -- 3. Finding 2: D+16 notice — 2026-06-02 -> 2026-06-18 timely; 2026-06-04 -> Mon 2026-06-22!
-    let entry16 := evalArt42s4MemberEntryExitReorgAndNotifications {
+    let entry16 := art42s4Outcome {
       changeEventKind := .reorganizationEntryArt42s4_3
       meetsHoldingAndArt42s3_2Conditions := none
       amendmentApplicationSignedByAllLegalReps := none
@@ -1404,7 +1491,7 @@ theorem art42s1_42s11_concrete_regressions :
       generatingEventDay := some (ymd 2026 6 2)
       notificationFiledDay := some (ymd 2026 6 18)
     }
-    let breachFri := evalArt42s4MemberEntryExitReorgAndNotifications {
+    let breachFri := art42s4Outcome {
       changeEventKind := .conditionBreachExitArt42s4_2
       meetsHoldingAndArt42s3_2Conditions := none
       amendmentApplicationSignedByAllLegalReps := none
@@ -1413,7 +1500,7 @@ theorem art42s1_42s11_concrete_regressions :
       notificationFiledDay := some (ymd 2026 6 22)
     }
     -- 4. Finding 6: RegFail preserves 15,000 communicated share even when register is false!
-    let regFail := evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery {
+    let regFail := art42s5_42s7Outcome {
       operationKind := .art22ReserveAllocationAndRegisterArt42s5_4_2_5
       ytdPeriodArt42s5_3 := none, memberYtdTaxableProfitLei := none
       groupDeductedArt22ReliefLei := some 60000
@@ -1424,16 +1511,20 @@ theorem art42s1_42s11_concrete_regressions :
       lossOriginYear := none, recoveryYear := none, dissolvedAfterFiveYearPeriodArt42s7_3 := none
     }
     -- 5. Finding 5: Shared FIFO cap (2022: 60 + 2024: 60 vs 100 profit -> 70 recovered, 50 left) & 2019 rejected & 2026 post-dissolution rejected!
-    let fifoShared := evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery {
+    let fifoFacts : Art42s5_42s7ConsolidationFacts := {
       operationKind := .groupLoss70PctRecoveryAtPaymentDeadlineArt42s7_2_1
       ytdPeriodArt42s5_3 := some .annualYtd, memberYtdTaxableProfitLei := none
       groupDeductedArt22ReliefLei := none, memberTransmittedArt22ReliefLei := none
       totalTransmittedArt22ReliefLei := none, fiscalRegisterRecordsAllMembersAndOwnAmountsArt42s5_5 := none
       positiveTaxableProfitBaseLei := some 100
-      lossVintagesFifo := some [⟨2022, 60⟩, ⟨2024, 60⟩]
+      lossVintagesFifo := some [⟨2022, 60⟩, ⟨2024, 60⟩], alreadyRecoveredUnder70PctCapThisPeriodLei := some 0
       availableLossCarryForwardLei := none, lossOriginYear := none
       recoveryYear := some 2026, dissolvedAfterFiveYearPeriodArt42s7_3 := none
     }
+    let fifoShared := art42s5_42s7Outcome fifoFacts
+    -- Art. 31(8): the cap is shared within the period, so unknown earlier use is asked, and 60 used leaves 10.
+    let fifoUseUnknown := art42s5_42s7Outcome { fifoFacts with alreadyRecoveredUnder70PctCapThisPeriodLei := none }
+    let fifoUsed60 := art42s5_42s7Outcome { fifoFacts with alreadyRecoveredUnder70PctCapThisPeriodLei := some 60 }
     -- 6. Finding 4: Sale75 / SaleVotes / SaleValue -> noExitHolding75PctStillMaintained; Reorg5 -> inspection = yes!
     let saleVotes := evalArt42s8EarlyExitDissolutionAndExceptions {
       exitScenario := .shareSaleDropBelow25PctExceptionArt42s8_3_a
@@ -1448,7 +1539,7 @@ theorem art42s1_42s11_concrete_regressions :
       allMembersUnanimouslyRequestedArt42s8_5 := none
     }
     -- 7. Finding 1: Annual2026False -> 2027-06-25; Q2 advance -> 105,000; Q4 2026 -> 2026-12-21; Q4 2025 -> 2025-12-19; Q1 2026 loss -> 0!
-    let annual2026 := evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability {
+    let annual2026 := art42s6_9_10Outcome {
       checkKind := .consolidatedAnnualAndSponsorshipReturnsArt42s9_4_5
       taxYear := 2026, quarterArt42s9 := none, usesOug153June25AnnualDeadline := some false
       priorYearAggregatedMembersCitLei := none, cpiIndexAdjustmentPct := none
@@ -1459,7 +1550,7 @@ theorem art42s1_42s11_concrete_regressions :
       taxDebtRelatesToMembershipPeriodArt42s10 := none
       memberSubmitsToCompetentFiscalControlArt42s10 := none
     }
-    let advQ2 := evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability {
+    let advQ2 := art42s6_9_10Outcome {
       checkKind := .annualAdvancesQuarterlyArt42s9_3
       taxYear := 2026, quarterArt42s9 := some .q2, usesOug153June25AnnualDeadline := none
       priorYearAggregatedMembersCitLei := some 400000, cpiIndexAdjustmentPct := some 5
@@ -1470,7 +1561,7 @@ theorem art42s1_42s11_concrete_regressions :
       taxDebtRelatesToMembershipPeriodArt42s10 := none
       memberSubmitsToCompetentFiscalControlArt42s10 := none
     }
-    let advQ4_2025 := evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability {
+    let advQ4_2025 := art42s6_9_10Outcome {
       checkKind := .annualAdvancesQuarterlyArt42s9_3
       taxYear := 2025, quarterArt42s9 := some .q4AdvanceDec25Art41_8, usesOug153June25AnnualDeadline := some true
       priorYearAggregatedMembersCitLei := some 400000, cpiIndexAdjustmentPct := some 5
@@ -1481,7 +1572,7 @@ theorem art42s1_42s11_concrete_regressions :
       taxDebtRelatesToMembershipPeriodArt42s10 := none
       memberSubmitsToCompetentFiscalControlArt42s10 := none
     }
-    let liabTrueNone := evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability {
+    let liabTrueNone := art42s6_9_10Outcome {
       checkKind := .jointLiabilityAndFiscalControlArt42s10
       taxYear := 2026, quarterArt42s9 := none, usesOug153June25AnnualDeadline := none
       priorYearAggregatedMembersCitLei := none, cpiIndexAdjustmentPct := none
@@ -1503,6 +1594,8 @@ theorem art42s1_42s11_concrete_regressions :
     regFail.art22MemberReserveRequiredLei = .determined 15000 ∧
     fifoShared.computedAmountLei = .determined 70 ∧
     fifoShared.remainingUnrecoveredEligibleLossLei = .determined 50 ∧
+    fifoUseUnknown.status = .needsEvidence ∧
+    fifoUsed60.computedAmountLei = .determined 10 ∧
     saleVotes.status = .noExitHolding75PctStillMaintained ∧
     saleVotes.mandatoryFiscalInspectionRequiredArt42s8_4 = .no ∧
     reorg5.mandatoryFiscalInspectionRequiredArt42s8_4 = .yes ∧
@@ -1519,7 +1612,7 @@ theorem art42s1_42s11_concrete_regressions :
 theorem art42s1_42s11_final_f1_f4_f5_regressions :
     let mkAdv (yr : Nat) (pk : Option Art42s9FiscalPeriodKind) (endD : Option Day) (q : Art42s9Quarter)
         (oug : Option Bool) (prior cpi prof : Option Rat) :=
-      evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability {
+      art42s6_9_10Outcome {
         checkKind := .annualAdvancesQuarterlyArt42s9_3
         taxYear := yr, fiscalYearPeriodKind := pk, modifiedFiscalYearEndDay := endD
         quarterArt42s9 := some q, usesOug153June25AnnualDeadline := oug
@@ -1543,7 +1636,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
     let juneAdv3 := mkAdv 2026 (some .modifiedFiscalYearArt16_5) (some (ymd 2027 6 30)) .q3 none (some 400000) (some 5) none
     let juneAdv4 := mkAdv 2026 (some .modifiedFiscalYearArt16_5) (some (ymd 2027 6 30)) .q4AdvanceDec25Art41_8 none (some 400000) (some 5) none
     let juneImp := mkAdv 2026 (some .modifiedFiscalYearArt16_5) (some (ymd 2025 6 30)) .q2 none (some 400000) (some 5) none
-    let juneD101 := evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability {
+    let juneD101 := art42s6_9_10Outcome {
       checkKind := .consolidatedAnnualAndSponsorshipReturnsArt42s9_4_5
       taxYear := 2026, fiscalYearPeriodKind := some .modifiedFiscalYearArt16_5
       modifiedFiscalYearEndDay := some (ymd 2027 6 30), quarterArt42s9 := none
@@ -1555,7 +1648,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
       taxDebtRelatesToMembershipPeriodArt42s10 := none
       memberSubmitsToCompetentFiscalControlArt42s10 := none
     }
-    let juneD101_2026 := evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability {
+    let juneD101_2026 := art42s6_9_10Outcome {
       checkKind := .consolidatedAnnualAndSponsorshipReturnsArt42s9_4_5
       taxYear := 2025, fiscalYearPeriodKind := some .modifiedFiscalYearArt16_5
       modifiedFiscalYearEndDay := some (ymd 2026 6 30), quarterArt42s9 := none
@@ -1576,7 +1669,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
     let noneWithModEnd := mkAdv 2026 none (some (ymd 2027 6 30)) .q1 none none none (some 50000)
     -- 2. Zero prior CIT on Q2 requires explicit art41ZeroPriorCitBasis (8k under 41(7)/(10) vs 105k under 41(11))
     let q2ZeroUnknown := mkAdv 2026 none none .q2 none (some 0) (some 5) (some 50000)
-    let q2ZeroArt41_7_10 := evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability {
+    let q2ZeroArt41_7_10 := art42s6_9_10Outcome {
       checkKind := .annualAdvancesQuarterlyArt42s9_3
       taxYear := 2026, quarterArt42s9 := some .q2, usesOug153June25AnnualDeadline := none
       priorYearAggregatedMembersCitLei := some 0
@@ -1586,7 +1679,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
       tpFileCoversBothIntraGroupAndExternalAffiliatesArt42s6 := none, tpFilePresentedByResponsibleEntityArt42s6 := none
       taxDebtRelatesToMembershipPeriodArt42s10 := none, memberSubmitsToCompetentFiscalControlArt42s10 := none
     }
-    let q2ZeroArt41_11 := evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability {
+    let q2ZeroArt41_11 := art42s6_9_10Outcome {
       checkKind := .annualAdvancesQuarterlyArt42s9_3
       taxYear := 2026, quarterArt42s9 := some .q2, usesOug153June25AnnualDeadline := none
       priorYearAggregatedMembersCitLei := some 0
@@ -1600,7 +1693,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
     -- 3. SepSwitch: q4AnnualFinalization in annualAdvancesQuarterlyArt42s9_3 with positive prior CIT -> invalidInput!
     let sepSwitch := mkAdv 2026 (some .modifiedFiscalYearArt16_5) (some (ymd 2027 6 30)) .q4AnnualFinalization none (some 400000) (some 5) none
     -- 4. F1 final 3 sub-items (TaxedSome, AdvanceNo/BasisZero2026Q4, q4AnnualFinalization omitted prior CIT):
-    let taxedSomeCalQ2 := evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability {
+    let taxedSomeCalQ2 := art42s6_9_10Outcome {
       checkKind := .annualAdvancesQuarterlyArt42s9_3
       taxYear := 2026, quarterArt42s9 := some .q2, usesOug153June25AnnualDeadline := none
       priorYearAggregatedMembersCitLei := some 100000
@@ -1610,7 +1703,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
       tpFileCoversBothIntraGroupAndExternalAffiliatesArt42s6 := none, tpFilePresentedByResponsibleEntityArt42s6 := none
       taxDebtRelatesToMembershipPeriodArt42s10 := none, memberSubmitsToCompetentFiscalControlArt42s10 := none
     }
-    let taxedSomeModQ4 := evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability {
+    let taxedSomeModQ4 := art42s6_9_10Outcome {
       checkKind := .annualAdvancesQuarterlyArt42s9_3
       taxYear := 2026, fiscalYearPeriodKind := some .modifiedFiscalYearArt16_5
       modifiedFiscalYearEndDay := some (ymd 2027 6 30)
@@ -1624,7 +1717,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
     }
     let q4ZeroUnknownCal := mkAdv 2026 none none .q4AdvanceDec25Art41_8 none (some 0) (some 5) none
     let q4ZeroUnknownMod := mkAdv 2026 (some .modifiedFiscalYearArt16_5) (some (ymd 2027 6 30)) .q4AdvanceDec25Art41_8 none (some 0) (some 5) none
-    let q4FinalOmitPrior := evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability {
+    let q4FinalOmitPrior := art42s6_9_10Outcome {
       checkKind := .annualAdvancesQuarterlyArt42s9_3
       taxYear := 2026, quarterArt42s9 := some .q4AnnualFinalization, usesOug153June25AnnualDeadline := none
       priorYearAggregatedMembersCitLei := none
@@ -1634,7 +1727,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
       tpFileCoversBothIntraGroupAndExternalAffiliatesArt42s6 := none, tpFilePresentedByResponsibleEntityArt42s6 := none
       taxDebtRelatesToMembershipPeriodArt42s10 := none, memberSubmitsToCompetentFiscalControlArt42s10 := none
     }
-    let endAccCal := evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability {
+    let endAccCal := art42s6_9_10Outcome {
       checkKind := .annualAdvancesQuarterlyArt42s9_3
       taxYear := 2026, quarterArt42s9 := some .q4AnnualFinalization, usesOug153June25AnnualDeadline := none
       priorYearAggregatedMembersCitLei := some 0
@@ -1644,7 +1737,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
       tpFileCoversBothIntraGroupAndExternalAffiliatesArt42s6 := none, tpFilePresentedByResponsibleEntityArt42s6 := none
       taxDebtRelatesToMembershipPeriodArt42s10 := none, memberSubmitsToCompetentFiscalControlArt42s10 := none
     }
-    let acc2026Q5Mod := evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability {
+    let acc2026Q5Mod := art42s6_9_10Outcome {
       checkKind := .annualAdvancesQuarterlyArt42s9_3
       taxYear := 2026, fiscalYearPeriodKind := some .modifiedFiscalYearArt16_5
       modifiedFiscalYearEndDay := some (ymd 2027 6 30)
@@ -1671,7 +1764,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
       availableLossCarryForwardLei := some 95, lossOriginYear := some 2022
       recoveryYear := some 2023, dissolvedAfterFiveYearPeriodArt42s7_3 := none
     }
-    let fifoEmpty := evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery {
+    let fifoEmpty := art42s5_42s7Outcome {
       operationKind := .groupLoss70PctRecoveryAtPaymentDeadlineArt42s7_2_1
       ytdPeriodArt42s5_3 := some .annualYtd, memberYtdTaxableProfitLei := none
       groupDeductedArt22ReliefLei := none, memberTransmittedArt22ReliefLei := none
@@ -1680,7 +1773,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
       availableLossCarryForwardLei := none, lossOriginYear := none
       recoveryYear := some 2026, dissolvedAfterFiveYearPeriodArt42s7_3 := none
     }
-    let scalarOver := evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery {
+    let scalarOver := art42s5_42s7Outcome {
       operationKind := .groupLoss70PctRecoveryAtPaymentDeadlineArt42s7_2_1
       ytdPeriodArt42s5_3 := some .annualYtd, memberYtdTaxableProfitLei := none
       groupDeductedArt22ReliefLei := none, memberTransmittedArt22ReliefLei := none
@@ -1731,9 +1824,108 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
     acc2026Q5Mod.quarterlyAdvanceAmountLei = .determined 0 ∧
     holdLow5.status = .exemptFromRecalculationInspectionAndNoticeRequired ∧
     holdLow5.mandatoryFiscalInspectionRequiredArt42s8_4 = .yes ∧
-    preCap2023.status = .notApplicablePre2024BeforeOug115Cap ∧
+    preCap2023 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     fifoEmpty.status = .invalidInput ∧
     scalarOver.status = .invalidInput := by
   decide +kernel
+
+/-- `Art. 42^7(2^1)` and `(3)`: recovery is "70% din rezultatul fiscal consolidat pozitiv", within "limita celor 7
+    ani, respectiv 5 ani". With a zero result in 2027 a usable 50 lei vintage recovers nothing and stays whole,
+    without asking the earlier use of the cap. A vintage of 2022 in 2030 is past its seven years and recovers
+    nothing, without asking the result or the earlier use, in the ledger and in the single-loss form. A loss of zero
+    recovers nothing without asking the result. -/
+theorem group_loss_recovery_asks_only_facts_that_change_it :
+    let base : Art42s5_42s7ConsolidationFacts := {
+      operationKind := .groupLoss70PctRecoveryAtPaymentDeadlineArt42s7_2_1
+      ytdPeriodArt42s5_3 := some .annualYtd, memberYtdTaxableProfitLei := none
+      groupDeductedArt22ReliefLei := none, memberTransmittedArt22ReliefLei := none
+      totalTransmittedArt22ReliefLei := none, fiscalRegisterRecordsAllMembersAndOwnAmountsArt42s5_5 := none
+      positiveTaxableProfitBaseLei := none, availableLossCarryForwardLei := none, lossOriginYear := none
+      recoveryYear := none, dissolvedAfterFiveYearPeriodArt42s7_3 := none }
+    let amounts := fun (f : Art42s5_42s7ConsolidationFacts) =>
+      (evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery f).map
+        (fun r => (r.status, r.computedAmountLei, r.remainingUnrecoveredEligibleLossLei))
+    amounts { base with
+      positiveTaxableProfitBaseLei := some 0, lossVintagesFifo := some [⟨2025, 50⟩], recoveryYear := some 2027 } =
+      .value (.computed, .determined 0, .determined 50) ∧
+    amounts { base with lossVintagesFifo := some [⟨2022, 50⟩], recoveryYear := some 2030 } =
+      .value (.nonCompliantRegisterOrExpiredLoss, .determined 0, .determined 0) ∧
+    amounts { base with
+      availableLossCarryForwardLei := some 50, lossOriginYear := some 2022, recoveryYear := some 2030 } =
+      .value (.nonCompliantRegisterOrExpiredLoss, .determined 0, .determined 0) ∧
+    amounts { base with
+      positiveTaxableProfitBaseLei := some 0, availableLossCarryForwardLei := some 50, lossOriginYear := some 2025
+      recoveryYear := some 2027 } = .value (.computed, .determined 0, .determined 50) ∧
+    amounts { base with
+      positiveTaxableProfitBaseLei := some 100, lossVintagesFifo := some [⟨2025, 50⟩], recoveryYear := some 2027 } =
+      .value (.needsEvidence, .pendingEvidence, .pendingEvidence) ∧
+    amounts { base with availableLossCarryForwardLei := some 0, lossOriginYear := some 2025, recoveryYear := some 2027 } =
+      .value (.computed, .determined 0, .determined 0) ∧
+    amounts { base with lossVintagesFifo := some [⟨2025, 0⟩], recoveryYear := some 2027 } =
+      .value (.computed, .determined 0, .determined 0) := by
+  decide +kernel
+
+/-- A group application filed in 2024 is before coverage. -/
+theorem group_dates_follow_coverage (f : Art42s2_42s3EligibilityFacts)
+    (hf : f.applicationFiledDay = some (ymd 2024 10 25)) :
+    evalArt42s2_42s3FormationRenewalAndContinuousEligibility f = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  have hcov : art42GroupCoveredFrom = ymd 2025 1 1 := by decide +kernel
+  have h1 : ymd 2024 10 25 < ymd 2025 1 1 := by decide +kernel
+  simp [evalArt42s2_42s3FormationRenewalAndContinuousEligibility, art42GroupGate, hf, hcov, h1, HOrElse.hOrElse,
+    OrElse.orElse, Option.orElse]
+
+/-- An admission to the group for the fiscal year that starts on 1 January 2024, without its notice or event day, was
+    to be notified by 2 November 2023 and is before coverage; one for 2026 asks its notice day. -/
+theorem group_admission_without_its_day_follows_coverage :
+    let admission : Art42s4MemberChangeFacts := {
+      changeEventKind := .newMemberAdmissionArt42s4_1, meetsHoldingAndArt42s3_2Conditions := some true
+      amendmentApplicationSignedByAllLegalReps := some true, targetNextFiscalYearStartDay := some (ymd 2024 1 1)
+      generatingEventDay := none, notificationFiledDay := none }
+    (evalArt42s4MemberEntryExitReorgAndNotifications admission).map (·.status) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt42s4MemberEntryExitReorgAndNotifications { admission with
+      targetNextFiscalYearStartDay := some (ymd 2026 1 1) }).map (·.status) = .value .needsEvidence := by
+  decide +kernel
+
+/-- The group obligations follow their own due day: the first advance of 2024 is before coverage, while the
+    finalization of 2024 and the consolidated return of a modified year that ends on 30 November 2024, both due in
+    2025, are covered. That return of a year ending on 31 January 2024, due on 25 July 2024, is not. -/
+theorem group_obligations_follow_their_due_day :
+    let advance : Art42s6_9_10ComplianceFacts := {
+      checkKind := .annualAdvancesQuarterlyArt42s9_3, taxYear := 2024, quarterArt42s9 := some .q1
+      usesOug153June25AnnualDeadline := some true, priorYearAggregatedMembersCitLei := some 400000
+      cpiIndexAdjustmentPct := some 5, allMemberIndividualD101AttachedArt42s9_4 := some true
+      hasMemberSponsorshipsPatronageOrScholarshipsArt42s9_5 := some false
+      tpFileCoversBothIntraGroupAndExternalAffiliatesArt42s6 := none, tpFilePresentedByResponsibleEntityArt42s6 := none
+      taxDebtRelatesToMembershipPeriodArt42s10 := none, memberSubmitsToCompetentFiscalControlArt42s10 := none }
+    let finalization := { advance with
+      quarterArt42s9 := some .q4AnnualFinalization, priorYearAggregatedMembersCitLei := some 0
+      art41ZeroPriorCitBasis := some .art41_7_or_10_accountingProfitAdvances }
+    let modifiedReturn := { advance with
+      checkKind := .consolidatedAnnualAndSponsorshipReturnsArt42s9_4_5, taxYear := 2023
+      fiscalYearPeriodKind := some .modifiedFiscalYearArt16_5, modifiedFiscalYearEndDay := some (ymd 2024 11 30) }
+    let status := fun c => (evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability c).map (·.status)
+    status advance = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    status finalization = .value .compliantOrDetermined ∧
+    status modifiedReturn = .value .compliantOrDetermined ∧
+    status { modifiedReturn with modifiedFiscalYearEndDay := some (ymd 2024 1 31) } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
+
+/-- The group gates change nothing for a covered day: an application, a member change and a group obligation dated on
+    or after `art42GroupCoveredFrom` get what `art42s2_42s3Outcome`, `art42s4Outcome` and `art42s6_9_10Outcome`
+    answer, joint liability included, so every theorem about those outcomes holds for the public rules over covered
+    days. -/
+theorem group_covered_days_keep_their_outcome (f : Art42s2_42s3EligibilityFacts) (m : Art42s4MemberChangeFacts)
+    (c : Art42s6_9_10ComplianceFacts) (d e : Day)
+    (hf : f.applicationFiledDay = some d) (hd : art42GroupCoveredFrom ≤ d)
+    (hm : m.generatingEventDay = some e) (he : art42GroupCoveredFrom ≤ e)
+    (hc : art42GroupCoveredFrom ≤ art42s6_9_10DueDay c) :
+    evalArt42s2_42s3FormationRenewalAndContinuousEligibility f = .value (art42s2_42s3Outcome f) ∧
+    evalArt42s4MemberEntryExitReorgAndNotifications m = .value (art42s4Outcome m) ∧
+    evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability c = .value (art42s6_9_10Outcome c) := by
+  simp [evalArt42s2_42s3FormationRenewalAndContinuousEligibility, evalArt42s4MemberEntryExitReorgAndNotifications,
+    evalArt42s6_42s9_42s10ComplianceDeadlinesTpAndJointLiability, art42GroupGate, hf, hm, HOrElse.hOrElse, OrElse.orElse, Option.orElse,
+    Int.not_lt.mpr hd, Int.not_lt.mpr he, Int.not_lt.mpr hc]
 
 end RoFiscal.L2.Art42s1_42s11_Gold

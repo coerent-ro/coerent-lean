@@ -33,8 +33,8 @@
       "ro": "Revenire la normă declarată la termen prin D212"
     },
     "norm_activities": {
-      "en": "Activities in 2026",
-      "ro": "Activități în 2026"
+      "en": "Activities for the income year",
+      "ro": "Activități în anul de venit"
     },
     "norm_county": {
       "en": "County of activity",
@@ -61,16 +61,16 @@
       "ro": "Pagina din PDF-ul ANAF pentru județ în 2026"
     },
     "norm_schedule_checked": {
-      "en": "County row and adjustment factors checked against the 2026 schedule",
-      "ro": "Poziția din tabel și coeficienții verificați în normele pentru 2026"
+      "en": "County row and adjustment factors checked against the ANAF schedule",
+      "ro": "Poziția din tabel și coeficienții verificați în normele ANAF"
     },
     "published_norm_lei": {
       "en": "Published annual norm before adjustments (lei)",
       "ro": "Norma anuală publicată înainte de ajustări (lei)"
     },
     "norm_active_days": {
-      "en": "Active days in 2026",
-      "ro": "Zile de activitate în 2026"
+      "en": "Active days in the income year",
+      "ro": "Zile de activitate în anul de venit"
     },
     "norm_multiplier": {
       "en": "Combined adjustment multiplier",
@@ -431,6 +431,14 @@
     "annual_net_gain_lei": {
       "en": "Annual net gain/loss (lei)",
       "ro": "Câștig net anual / pierdere anuală (lei)"
+    },
+    "annual_norm_income_lei": {
+      "en": "Annual income of the rooms on the income norm, 2025 (lei)",
+      "ro": "Venitul anual al camerelor pe baza normei de venit, 2025 (lei)"
+    },
+    "longest_yearly_stay_days": {
+      "en": "Days in the calendar year of the tourist who stayed longest, all stays together, 2025",
+      "ro": "Zilele din anul calendaristic ale turistului care a stat cel mai mult, cu toate șederile la un loc, 2025"
     },
     "annual_real_system_pit_due_lei": {
       "en": "Annual real system PIT due (lei)",
@@ -1352,10 +1360,6 @@
       "en": "2-month cooling-off period satisfied?",
       "ro": "Perioada de așteptare de 2 luni îndeplinită?"
     },
-    "coownership_policy": {
-      "en": "Coownership policy",
-      "ro": "Politica de coproprietate"
-    },
     "corporate_tax_lei": {
       "en": "Corporate tax (lei)",
       "ro": "Impozit pe profit (lei)"
@@ -1876,6 +1880,10 @@
       "en": "Year the dividends are distributed",
       "ro": "Anul distribuirii dividendelor"
     },
+    "dividend_payment_year": {
+      "en": "Year the dividends are paid",
+      "ro": "Anul plății dividendelor"
+    },
     "dividend_net_paid_for_cass_lei": {
       "en": "Dividend net paid for CASS (lei)",
       "ro": "Dividend net plătit pentru CASS (lei)"
@@ -2111,6 +2119,38 @@
     "employee_medical_documented": {
       "en": "Supporting documents for the employee-paid health plan",
       "ro": "Documente justificative pentru asigurarea sau abonamentul medical plătit de angajat"
+    },
+    "fringe_cei_d_lei": {
+      "en": "CEI-D account contribution paid by the employer (lei)",
+      "ro": "Contribuție în contul CEI-D suportată de angajator (lei)"
+    },
+    "fringe_cei_d_payment_day": {
+      "en": "Date the employer paid the CEI-D contribution",
+      "ro": "Data la care angajatorul a plătit contribuția CEI-D"
+    },
+    "fringe_cei_d_terms_met": {
+      "en": "Employer CEI-D contribution set in the employment contract or the internal regulation",
+      "ro": "Contribuția CEI-D a angajatorului este prevăzută în contractul de muncă sau în regulamentul intern"
+    },
+    "employee_cei_d_lei": {
+      "en": "CEI-D account contribution paid by the employee (lei)",
+      "ro": "Contribuție în contul CEI-D suportată de angajat (lei)"
+    },
+    "employee_cei_d_payment_day": {
+      "en": "Date the employee paid the CEI-D contribution",
+      "ro": "Data la care angajatul a plătit contribuția CEI-D"
+    },
+    "employee_cei_d_documented": {
+      "en": "Supporting document from the CEI-D account administrator",
+      "ro": "Document justificativ de la administratorul contului CEI-D"
+    },
+    "employee_cei_d_former_employer_deducted_lei": {
+      "en": "CEI-D contribution a former employer already deducted for the same month (lei)",
+      "ro": "Contribuție CEI-D dedusă deja de angajatorul anterior pentru aceeași lună (lei)"
+    },
+    "cei_d_holder_may_contribute": {
+      "en": "Employee may still contribute to a CEI-D account",
+      "ro": "Angajatul mai poate contribui la un cont CEI-D"
     },
     "employee_net_cash_lei": {
       "en": "Employee net cash (lei)",
@@ -3028,6 +3068,14 @@
       "en": "HCL adoption date",
       "ro": "Data adoptării HCL"
     },
+    "exemption_documents_issued_date": {
+      "en": "Date the supporting documents of the exemption were issued",
+      "ro": "Data emiterii documentelor justificative ale scutirii"
+    },
+    "exemption_documents_lodged_date": {
+      "en": "Date the supporting documents were lodged with the local tax office",
+      "ro": "Data depunerii documentelor justificative la compartimentul de specialitate al autorității locale"
+    },
     "hcl_rate_lei": {
       "en": "HCL adopted fee (lei)",
       "ro": "Taxa adoptată prin HCL (lei)"
@@ -3507,6 +3555,10 @@
     "is_existing_micro": {
       "en": "Company already under the microenterprise tax regime",
       "ro": "Firmă deja în regimul microîntreprinderilor"
+    },
+    "earlier_micro_tax_payer": {
+      "en": "Paid the microenterprise tax after 1 January 2023 and no longer pays it",
+      "ro": "A plătit impozit pe veniturile microîntreprinderilor după 1 ianuarie 2023 și nu îl mai plătește"
     },
     "is_extra_management_car": {
       "en": "Additional car for the same manager",
@@ -4468,6 +4520,10 @@
       "en": "Other category B income (lei)",
       "ro": "Alte venituri din categoria B (lei)"
     },
+    "payment_year_other_bucket_b_income_lei": {
+      "en": "Other category B income in the dividend payment year (lei)",
+      "ro": "Alte venituri din categoria B în anul plății dividendelor (lei)"
+    },
     "other_economic_income_lei": {
       "en": "Other economic income (lei)",
       "ro": "Alte venituri economice (lei)"
@@ -4723,10 +4779,6 @@
     "pension_start_month": {
       "en": "Pension start",
       "ro": "Începutul pensiei"
-    },
-    "per_owner_share_threshold": {
-      "en": "Per owner share threshold",
-      "ro": "Prag cotă per proprietar"
     },
     "period": {
       "en": "Month or quarter of the tax period",
@@ -5656,6 +5708,10 @@
       "en": "Number of rooms",
       "ro": "Număr de camere"
     },
+    "room_limit_passed_earlier": {
+      "en": "Rooms passed five in an earlier year (Art. 83(5), 2025)",
+      "ro": "Camerele au depășit numărul de 5 într-un an anterior (art. 83 alin. (5), 2025)"
+    },
     "routes": {
       "en": "Routes",
       "ro": "Variante"
@@ -6481,8 +6537,12 @@
       "ro": "Da"
     },
     "turnoverOver100kEur": {
-      "en": "Turnover over 100,000 EUR",
-      "ro": "Cifra de afaceri peste 100.000 EUR"
+      "en": "Revenue over the microenterprise ceiling of the fiscal year",
+      "ro": "Venituri peste plafonul microîntreprinderilor din anul fiscal"
+    },
+    "earlierMicroTaxPayer": {
+      "en": "Paid the microenterprise tax after 1 January 2023 and left it (Art. 48(2), fiscal year 2025)",
+      "ro": "A plătit impozit pe veniturile microîntreprinderilor după 1 ianuarie 2023 și a ieșit din sistem (art. 48 alin. (2), anul fiscal 2025)"
     },
     "turnover_cap_075pct_lei": {
       "en": "Turnover cap 0.75% (lei)",
@@ -6829,8 +6889,8 @@
       "ro": "Cota efectivă"
     },
     "eur_100k_ceiling_lei": {
-      "en": "Lei equivalent of the EUR 100,000 ceiling (lei)",
-      "ro": "Echivalentul în lei al plafonului de 100.000 EUR (lei)"
+      "en": "Lei equivalent of the revenue ceiling of the fiscal year (lei)",
+      "ro": "Echivalentul în lei al plafonului de venituri al anului fiscal (lei)"
     },
     "gross_floor_lei": {
       "en": "IMCA minimum tax floor (lei)",
@@ -7293,20 +7353,24 @@
       "ro": "Proprietar unic persoană fizică în regim obișnuit"
     },
     "residential_rate_pct": {
-      "en": "2026 residential council rate (%)",
-      "ro": "Cota locală rezidențială pentru 2026 (%)"
+      "en": "Residential council rate of the tax year (%)",
+      "ro": "Cota locală rezidențială din anul fiscal (%)"
     },
     "business_rate_pct": {
-      "en": "2026 non-residential council rate (%)",
-      "ro": "Cota locală nerezidențială pentru 2026 (%)"
+      "en": "Non-residential council rate of the tax year (%)",
+      "ro": "Cota locală nerezidențială din anul fiscal (%)"
     },
     "prior_residential_rate_pct": {
-      "en": "2025 residential council rate (%)",
-      "ro": "Cota locală rezidențială pentru 2025 (%)"
+      "en": "Residential council rate of the floor year: 2025 for 2026, 2026 from 2027 (%)",
+      "ro": "Cota locală rezidențială din anul de comparație: 2025 pentru 2026, 2026 începând cu 2027 (%)"
     },
     "prior_business_rate_pct": {
-      "en": "2025 non-residential council rate (%)",
-      "ro": "Cota locală nerezidențială pentru 2025 (%)"
+      "en": "Non-residential council rate of the floor year: 2025 for 2026, 2026 from 2027 (%)",
+      "ro": "Cota locală nerezidențială din anul de comparație: 2025 pentru 2026, 2026 începând cu 2027 (%)"
+    },
+    "council_supplement_pct": {
+      "en": "Supplementary rate of the local council for 2027 (%)",
+      "ro": "Cota suplimentară a consiliului local pentru 2027 (%)"
     },
     "liquidation_kind": {
       "en": "Type of distribution",
@@ -7389,8 +7453,8 @@
       "ro": "Situația evaluării sau a scutirii"
     },
     "prior_valuation_year": {
-      "en": "Last effective update before 2026",
-      "ro": "Ultima actualizare aplicabilă înainte de 2026"
+      "en": "Last effective update before the tax year",
+      "ro": "Ultima actualizare aplicabilă înainte de anul fiscal"
     },
     "valuation_reference_year": {
       "en": "Reference year of the new valuation",
@@ -7460,6 +7524,10 @@
       "en": "Declared retail price per pack (lei)",
       "ro": "Preț declarat de vânzare cu amănuntul pe pachet (lei)"
     },
+    "cigarette_specific_excise_per_1000_lei": {
+      "en": "Specific excise per 1,000 cigarettes (lei)",
+      "ro": "Acciza specifică la 1.000 de țigarete (lei)"
+    },
     "specific_excise_lei": {
       "en": "Specific excise (lei)",
       "ro": "Acciza specifică (lei)"
@@ -7487,6 +7555,10 @@
     "measured_at_15c": {
       "en": "Volume at 15 °C",
       "ro": "Volum măsurat la 15 °C"
+    },
+    "excise_cpi_factor": {
+      "en": "Consumer price factor of the year (Art. 342(1))",
+      "ro": "Factorul prețurilor de consum al anului (art. 342 alin. (1))"
     },
     "quantity_tonnes": {
       "en": "Fuel mass (tonnes)",
@@ -7687,6 +7759,22 @@
     "area_ceiling_convention_affects_outcome": {
       "en": "Started-square-meter ceiling convention changes the payable total",
       "ro": "Convenția rotunjirii în sus la metru pătrat modifica totalul de plată"
+    },
+    "pension_non_contributory": {
+      "en": "Pension with a non-contributory part",
+      "ro": "Pensie cu parte necontributivă"
+    },
+    "cei_income_during_holding": {
+      "en": "Income realized in a CEI account while it is held",
+      "ro": "Venit realizat în contul CEI pe perioada deținerii"
+    },
+    "cei_administrator_in_romania": {
+      "en": "CEI administrator resident in Romania or with a Romanian permanent establishment",
+      "ro": "Administrator CEI rezident fiscal român sau cu sediu permanent în România"
+    },
+    "arrears_payment_date": {
+      "en": "Payment date of the pension arrears",
+      "ro": "Data plății drepturilor de pensie restante"
     }
   },
   "engines": {
@@ -8694,16 +8782,6 @@
       "quarterly_actual": {
         "en": "Quarterly actual",
         "ro": "Trimestrial efectiv"
-      }
-    },
-    "coownership_policy": {
-      "pro_rata_building_excess": {
-        "en": "Pro rata building excess",
-        "ro": "Exces construcție pro rata"
-      },
-      "unknown": {
-        "en": "Unknown",
-        "ro": "Nu știu"
       }
     },
     "d100_regime": {
@@ -10382,8 +10460,8 @@
         "ro": "Regimul marjei pentru bunuri second-hand (art. 312)"
       },
       "income_norm_art69": {
-        "en": "County income norms and income tax for 2026",
-        "ro": "Normele județene de venit și impozitul pentru 2026"
+        "en": "County income norms and income tax (Art. 69)",
+        "ro": "Normele județene de venit și impozitul pe venit (art. 69)"
       },
       "short_term_rooms_art85": {
         "en": "Short-term room rental (Art. 85)",
@@ -12625,8 +12703,8 @@
   },
   "questions": {
     "norm_prior_bnr_avg": {
-      "en": "What annual average EUR/RON rate did the BNR publish for 2025?",
-      "ro": "Care este cursul mediu anual EUR/RON publicat de BNR pentru 2025? Folosește media anuală."
+      "en": "What annual average EUR/RON rate did the BNR publish for the prior year?",
+      "ro": "Care este cursul mediu anual EUR/RON publicat de BNR pentru anul anterior? Folosește media anuală."
     },
     "norm_schedule_page": {
       "en": "Which page of the 2026 ANAF county PDF contains your activity?",
@@ -12637,16 +12715,16 @@
       "ro": "Care este suma anuală din tabel pentru activitatea și localitatea ta înainte de ajustări?"
     },
     "norm_active_days": {
-      "en": "For how many calendar days did you carry out this activity in 2026?",
-      "ro": "Câte zile calendaristice ai desfășurat această activitate în 2026?"
+      "en": "For how many calendar days did you carry out this activity in the income year?",
+      "ro": "Câte zile calendaristice ai desfășurat această activitate în anul de venit?"
     },
     "norm_activities": {
-      "en": "Which activities do you carry out, and where? Use one row per activity in the 2026 ANAF county schedule.",
-      "ro": "Ce activități desfășori și unde? Completează câte un rând pentru fiecare activitate din tabelul județean ANAF pentru 2026."
+      "en": "Which activities do you carry out, and where? Use one row per activity in the ANAF county schedule.",
+      "ro": "Ce activități desfășori și unde? Completează câte un rând pentru fiecare activitate din tabelul județean ANAF."
     },
     "norm_schedule_checked": {
-      "en": "Did you check the activity, locality, published amount and local adjustments in the 2026 ANAF schedule?",
-      "ro": "Ai verificat activitatea, localitatea, suma publicată și ajustările locale în tabelul ANAF pentru 2026?"
+      "en": "Did you check the activity, locality, published amount and local adjustments in the ANAF schedule?",
+      "ro": "Ai verificat activitatea, localitatea, suma publicată și ajustările locale în tabelul ANAF?"
     },
     "norm_multiplier": {
       "en": "What is the final multiplier for this activity? Enter 1 for no adjustment or 0.8 for a 20% reduction.",
@@ -12671,6 +12749,14 @@
     "hcl_adopted": {
       "en": "Has the local council approved this relief?",
       "ro": "Consiliul local a aprobat această facilitate?"
+    },
+    "exemption_documents_issued_date": {
+      "en": "On what day were the supporting documents of the exemption issued?",
+      "ro": "În ce zi au fost emise documentele justificative ale scutirii?"
+    },
+    "exemption_documents_lodged_date": {
+      "en": "On what day were the supporting documents lodged with the local tax office?",
+      "ro": "În ce zi au fost depuse documentele justificative la organul fiscal local?"
     },
     "hcl_adopted_indexation": {
       "en": "Did the local council adopt indexation for this tax year?",
@@ -12707,6 +12793,14 @@
     "period_accounting_profit_lei": {
       "en": "What accounting profit did you record for this period, in lei?",
       "ro": "Ce profit contabil ai înregistrat pentru această perioadă, în lei?"
+    },
+    "prior_year_annual_cit_lei": {
+      "en": "What was the company's annual profit tax for the preceding fiscal year, in lei?",
+      "ro": "Care a fost impozitul pe profit anual al firmei pentru anul fiscal precedent, în lei?"
+    },
+    "cpi_factor": {
+      "en": "What consumer price index factor updates the advance payments for this year (Art. 41(8))?",
+      "ro": "Ce factor al indicelui prețurilor de consum actualizează plățile anticipate pentru acest an (art. 41 alin. (8))?"
     },
     "rd_exploitable_results": {
       "en": "Can the research results be put to use?",
@@ -12796,6 +12890,10 @@
       "en": "In what year are the dividends distributed? The tax is 10% in 2025 and 16% in 2026.",
       "ro": "În ce an se distribuie dividendele? În 2025 impozitul e de 10%, în 2026 de 16%."
     },
+    "dividend_payment_year": {
+      "en": "In what year are the dividends paid, if later than the year of distribution? The CASS thresholds use the minimum wage of 1 January of that year.",
+      "ro": "În ce an se plătesc dividendele, dacă e mai târziu decât anul distribuirii? Pragurile CASS folosesc salariul minim de la 1 ianuarie al acelui an."
+    },
     "due_date_override": {
       "en": "What was the original due date of the tax on which the interest and penalties are calculated?",
       "ro": "Care era scadența inițială a impozitului pentru care se calculează dobânzile și penalitățile?"
@@ -12855,6 +12953,10 @@
     "is_art68_3_tourism_operator": {
       "en": "Do you earn income as an individual from providing accommodation as a self-employed activity, for example by running a guesthouse (Art. 68^3)?",
       "ro": "Obții ca persoană fizică venituri din servicii de cazare oferite ca activitate independentă, de exemplu dintr-o pensiune (art. 68^3)?"
+    },
+    "room_limit_passed_earlier": {
+      "en": "Did the rooms you let to tourists pass five in any year before this income year (Art. 83(5) as worded in 2025)?",
+      "ro": "Numărul camerelor închiriate turiștilor a depășit 5 în vreun an anterior acestui an de realizare a venitului (art. 83 alin. (5) în forma din 2025)?"
     },
     "is_definitive_transitional_loss": {
       "en": "Do the transitional rules prevent you from deducting this loss from income in later years, as they do for certain tourist rental losses (Art. 133(34) and (35))?",
@@ -13355,10 +13457,6 @@
     "contract_base_salary_lei": {
       "en": "What gross base salary does the contract specify?",
       "ro": "Ce salariu de bază brut prevede contractul?"
-    },
-    "coownership_policy": {
-      "en": "How should the threshold apply to co-owners?",
-      "ro": "Cum se aplică plafonul în cazul coproprietarilor?"
     },
     "cultural_nursery_vouchers_lei": {
       "en": "How much did the employee receive in cultural and nursery vouchers?",
@@ -13948,6 +14046,10 @@
       "en": "Is the company already a microenterprise?",
       "ro": "Firma este deja microîntreprindere?"
     },
+    "earlier_micro_tax_payer": {
+      "en": "Did the company pay the microenterprise tax at any time after 1 January 2023 and then leave that regime?",
+      "ro": "Firma a plătit impozit pe veniturile microîntreprinderilor după 1 ianuarie 2023 și apoi a ieșit din acest sistem?"
+    },
     "is_extra_management_car": {
       "en": "Is this an additional car for the same person with management or administration duties?",
       "ro": "Este un autoturism suplimentar pentru aceeași persoană cu atribuții de conducere sau administrare?"
@@ -14164,6 +14266,10 @@
       "en": "What is the total of non-taxable revenue?",
       "ro": "Cât însumează veniturile neimpozabile?"
     },
+    "contribution_basis_lei": {
+      "en": "What is the contribution to the share capital, or the fiscal value of the shares, in lei?",
+      "ro": "Care este aportul la capitalul social sau valoarea fiscală a titlurilor, în lei?"
+    },
     "notary_grid_min_lei": {
       "en": "What is the minimum value in the notarial valuation grid, in lei?",
       "ro": "Care este valoarea minimă din grila notarială, în lei?"
@@ -14243,6 +14349,10 @@
     "other_bucket_b_income_lei": {
       "en": "How much other income do you have that counts toward the health contribution threshold, such as rent, interest, or copyright income (Art. 170(2))?",
       "ro": "Cât însumează celelalte venituri ale tale care se adună pentru stabilirea pragului CASS, de exemplu chiriile, dobânzile sau veniturile din drepturi de autor (art. 170 alin. (2))?"
+    },
+    "payment_year_other_bucket_b_income_lei": {
+      "en": "If the dividends are paid in a later year, how much of that other income do you have in the year of payment? It sets the health contribution on the dividends (Art. 170(2)).",
+      "ro": "Dacă dividendele se plătesc într-un an ulterior, cât însumează aceste alte venituri în anul plății? De ele depinde CASS pe dividende (art. 170 alin. (2))."
     },
     "other_eligible_micros_of_over25_shareholder": {
       "en": "In how many other companies eligible for the microenterprise tax regime does a shareholder directly or indirectly hold more than 25% of the capital or voting rights, if that shareholder also exceeds the same threshold in this company (Art. 47)?",
@@ -14331,6 +14441,38 @@
     "employee_medical_documented": {
       "en": "Do you have the supporting documents for the eligible health expenses you paid yourself?",
       "ro": "Ai documentele justificative pentru cheltuielile medicale eligibile plătite de tine?"
+    },
+    "fringe_cei_d_lei": {
+      "en": "How much did the employer pay this month into your CEI-D savings and investment account, in lei (Art. 76(4^1)(k))?",
+      "ro": "Cât a plătit angajatorul luna aceasta în contul tău de economii și de investiții CEI-D, în lei (art. 76 alin. (4^1) lit. k))?"
+    },
+    "fringe_cei_d_payment_day": {
+      "en": "On what date did the employer pay the CEI-D contribution? It is income of the month it was paid (Art. 76(13^1)).",
+      "ro": "La ce dată a plătit angajatorul contribuția CEI-D? Ea este venit al lunii în care s-a efectuat plata (art. 76 alin. (13^1))."
+    },
+    "fringe_cei_d_terms_met": {
+      "en": "Is the employer's CEI-D contribution set in your employment contract or in the internal regulation (Art. 76(4^1)(k))?",
+      "ro": "Contribuția CEI-D a angajatorului este prevăzută în contractul tău de muncă sau în regulamentul intern (art. 76 alin. (4^1) lit. k))?"
+    },
+    "employee_cei_d_lei": {
+      "en": "How much did you pay this month into your CEI-D savings and investment account, in lei (Art. 78(2)(a)(vii))?",
+      "ro": "Cât ai plătit luna aceasta în contul tău de economii și de investiții CEI-D, în lei (art. 78 alin. (2) lit. a) pct. (vii))?"
+    },
+    "employee_cei_d_payment_day": {
+      "en": "On what date did you pay the CEI-D contribution? It is deducted from the income of the month it was paid (Art. 78(2)(a)(vii)).",
+      "ro": "La ce dată ai plătit contribuția CEI-D? Ea se deduce din veniturile lunii în care s-a efectuat plata (art. 78 alin. (2) lit. a) pct. (vii))."
+    },
+    "employee_cei_d_documented": {
+      "en": "Do you have the supporting document from the CEI-D account administrator, with your identification data, the settlement date, the amount and the account type (Art. 78(2)(a)(vii))?",
+      "ro": "Ai documentul justificativ eliberat de administratorul contului CEI-D, cu datele tale de identificare, data decontării tranzacției, valoarea contribuției și tipul de cont (art. 78 alin. (2) lit. a) pct. (vii))?"
+    },
+    "employee_cei_d_former_employer_deducted_lei": {
+      "en": "How much of this month's CEI-D contribution did a former employer already deduct before you moved, as its documents state, in lei? Enter 0 if you did not change employer this month (Art. 78(2)(a)(vii)).",
+      "ro": "Cât din contribuția CEI-D a acestei luni a dedus deja angajatorul anterior până la momentul mutării, potrivit documentelor eliberate de acesta, în lei? Introdu 0 dacă nu ai schimbat angajatorul în această lună (art. 78 alin. (2) lit. a) pct. (vii))."
+    },
+    "cei_d_holder_may_contribute": {
+      "en": "Can you still contribute to a CEI-D account: you have not opened rights to an old-age, early or invalidity pension and you are under 65 (Legea 202/2026 Art. 5(2))?",
+      "ro": "Mai poți contribui la un cont CEI-D: nu ai deschis drepturi de pensie pentru limită de vârstă, pensie anticipată sau pensie de invaliditate și nu ai împlinit 65 de ani (Legea nr. 202/2026 art. 5 alin. (2))?"
     },
     "partner_iso2": {
       "en": "Which country is the treaty partner?",
@@ -14893,8 +15035,8 @@
       "ro": "În ce zonă fiscală se află proprietatea? Verifică harta zonelor fiscale a primăriei sau decizia de impunere."
     },
     "property_eligible": {
-      "en": "On 31 December 2025, were you the sole owner as an individual, with no relief or individual penalty? For a home, confirm that only ordinary residential floors are included.",
-      "ro": "La 31 decembrie 2025 erai proprietar unic, persoană fizică, fără scutiri, reduceri sau penalizări individuale? Pentru locuință, confirmă că incluzi doar niveluri rezidențiale obișnuite."
+      "en": "On 31 December of the year before the tax year, were you the sole owner as an individual, with no relief or individual penalty? For a home, confirm that only ordinary residential floors are included.",
+      "ro": "La 31 decembrie a anului dinaintea anului fiscal erai proprietar unic, persoană fizică, fără scutiri, reduceri sau penalizări individuale? Pentru locuință, confirmă că incluzi doar niveluri rezidențiale obișnuite."
     },
     "home_sqm": {
       "en": "How many square metres does the home cover across all floors?",
@@ -15125,8 +15267,8 @@
       "ro": "Evaluarea este la zi pentru 2026 sau se aplică o excepție?"
     },
     "prior_valuation_year": {
-      "en": "When was the taxable value last updated before 2026?",
-      "ro": "În ce an a fost actualizată ultima dată valoarea impozabilă înainte de 2026?"
+      "en": "When was the taxable value last updated before the tax year?",
+      "ro": "În ce an a fost actualizată ultima dată valoarea impozabilă înainte de anul fiscal?"
     },
     "valuation_reference_year": {
       "en": "Which year does the new valuation refer to?",
@@ -15145,12 +15287,24 @@
       "ro": "Când a primit firma notificarea de reevaluare?"
     },
     "residential_rate_pct": {
-      "en": "What residential rate did the council set for 2026?",
-      "ro": "Ce cotă rezidențială a stabilit consiliul local pentru 2026?"
+      "en": "What residential rate did the council set for the tax year?",
+      "ro": "Ce cotă rezidențială a stabilit consiliul local pentru anul fiscal?"
     },
     "business_rate_pct": {
-      "en": "What non-residential rate did the council set for 2026?",
-      "ro": "Ce cotă nerezidențială a stabilit consiliul local pentru 2026?"
+      "en": "What non-residential rate did the council set for the tax year?",
+      "ro": "Ce cotă nerezidențială a stabilit consiliul local pentru anul fiscal?"
+    },
+    "prior_residential_rate_pct": {
+      "en": "What residential rate did the council set for the floor year (2025 for a 2026 tax, 2026 from 2027)?",
+      "ro": "Ce cotă rezidențială a stabilit consiliul local pentru anul de comparație (2025 pentru impozitul din 2026, 2026 începând cu 2027)?"
+    },
+    "prior_business_rate_pct": {
+      "en": "What non-residential rate did the council set for the floor year (2025 for a 2026 tax, 2026 from 2027)?",
+      "ro": "Ce cotă nerezidențială a stabilit consiliul local pentru anul de comparație (2025 pentru impozitul din 2026, 2026 începând cu 2027)?"
+    },
+    "council_supplement_pct": {
+      "en": "Which supplementary rate did your local council adopt for 2027 under OUG 52/2026: 7.3%, or none (0)?",
+      "ro": "Ce cotă suplimentară a adoptat consiliul local pentru 2027 potrivit OUG 52/2026: 7,3% sau niciuna (0)?"
     },
     "monthly_depreciation_lei": {
       "en": "How much depreciation do you have for one month before the cap?",
@@ -15196,6 +15350,10 @@
       "en": "What is the declared retail price in lei for one pack?",
       "ro": "Care este prețul declarat de vânzare cu amănuntul în lei pentru un pachet?"
     },
+    "cigarette_specific_excise_per_1000_lei": {
+      "en": "What specific excise in lei per 1,000 cigarettes does the order of the minister of finance set for this day?",
+      "ro": "Ce acciză specifică în lei la 1.000 de țigarete stabilește ordinul ministrului finanțelor pentru această zi?"
+    },
     "tobacco_kind": {
       "en": "What type of manufactured tobacco are you releasing?",
       "ro": "Ce tip de tutun prelucrat eliberezi pentru consum?"
@@ -15211,6 +15369,10 @@
     "measured_at_15c": {
       "en": "Is the volume measured or converted to 15 °C?",
       "ro": "Volumul este măsurat sau convertit la 15 °C?"
+    },
+    "excise_cpi_factor": {
+      "en": "What consumer price factor updates the excise levels of this year (Art. 342(1))?",
+      "ro": "Ce factor al prețurilor de consum actualizează nivelurile accizelor din acest an (art. 342 alin. (1))?"
     },
     "quantity_tonnes": {
       "en": "How many tonnes of LPG are supplied?",
@@ -15367,6 +15529,22 @@
     "reauthorization_2026": {
       "en": "What is the status of reauthorization from 31 March to 31 May 2026 under OUG 89/2025?",
       "ro": "Care este situația reautorizării din perioada 31 martie - 31 mai 2026 conform OUG 89/2025?"
+    },
+    "pension_non_contributory": {
+      "en": "Does this pension have a non-contributory part?",
+      "ro": "Are această pensie o parte necontributivă?"
+    },
+    "cei_income_during_holding": {
+      "en": "Is this income realized in a CEI account while the account is held?",
+      "ro": "Este acest venit realizat în contul CEI pe perioada deținerii acestuia?"
+    },
+    "cei_administrator_in_romania": {
+      "en": "Is the CEI account administrator a Romanian tax resident or a non-resident with a permanent establishment in Romania?",
+      "ro": "Administratorul contului CEI este rezident fiscal român sau nerezident cu sediu permanent în România?"
+    },
+    "arrears_payment_date": {
+      "en": "On what date were the pension arrears paid?",
+      "ro": "La ce dată au fost plătite drepturile de pensie restante?"
     }
   },
   "texts": {
@@ -15509,6 +15687,14 @@
     "scenario.option": {
       "en": "Option {number}",
       "ro": "Varianta {number}"
+    },
+    "blocker.before_coverage": {
+      "en": "Blocked: the law text that coerent holds starts on {day}. coerent holds no law text for earlier dates.",
+      "ro": "Blocat: textul de lege pe care îl deține coerent începe la {day}. coerent nu deține text de lege pentru date anterioare."
+    },
+    "blocker.pending_act": {
+      "en": "Blocked: the act that sets \"{value}\" from {day} is not published yet. Give this value to get a result.",
+      "ro": "Blocat: actul care stabilește „{value}” începând cu {day} nu este publicat încă. Indică această valoare ca să obții un rezultat."
     }
   }
 }

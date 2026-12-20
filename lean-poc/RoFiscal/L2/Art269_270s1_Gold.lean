@@ -165,8 +165,8 @@ deriving DecidableEq, Repr
 def evalArt269TaxablePersonStatus (f : TaxablePerson269Facts) : Verdict TaxablePerson269Result :=
   if !f.operationDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if f.operationDate.day < codeInForceDay then
-    .blocked (.missing [.historicalText 269 1])
+  else if f.operationDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match f.actorProfile with
     | .occasionalNewVehicleIntraEuSupplier =>
@@ -341,11 +341,11 @@ structure VatFiscalGroup269Result where
 deriving DecidableEq, Repr
 
 def evalArt269VatFiscalGroup (f : VatFiscalGroup269Facts) : Verdict VatFiscalGroup269Result :=
-  if !f.formationDate.valid || !optDateValid269 f.completeApplicationReceivedOn ||
-     !optDateValid269 f.anafApprovalCommunicatedOn then
+  if !f.formationDate.valid then .blocked (.outOfScope BlockId.invalidDate)
+  else if f.formationDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
+  else if !optDateValid269 f.completeApplicationReceivedOn || !optDateValid269 f.anafApprovalCommunicatedOn then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if f.formationDate.day < codeInForceDay then
-    .blocked (.missing [.historicalText 269 9])
   else
     let dateConflict : Bool :=
       match f.completeApplicationReceivedOn, f.anafApprovalCommunicatedOn with
@@ -530,8 +530,8 @@ private def emptySupply270 (st : GoodsSupply270Status) : GoodsSupply270Result :=
 def evalArt270SupplyAndDeemedOperations (f : GoodsSupply270Facts) : Verdict GoodsSupply270Result :=
   if !f.operationDate.valid then
     .blocked (.outOfScope BlockId.invalidDate)
-  else if f.operationDate.day < codeInForceDay then
-    .blocked (.missing [.historicalText 270 1])
+  else if f.operationDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     match f.operationKind with
     | .transferOfDisposalRightArt270_1 =>
@@ -819,10 +819,10 @@ deriving DecidableEq, Repr
 
 def evalArt270IntraEuSupplyTransferAndNonTransfer (f : IntraEuMovement270Facts) :
     Verdict IntraEuMovement270Result :=
-  if !f.departureDate.valid || !optDateValid269 f.nonTransferConditionCeasedOn then
-    .blocked (.outOfScope BlockId.invalidDate)
-  else if f.departureDate.day < codeInForceDay then
-    .blocked (.missing [.historicalText 270 9])
+  if !f.departureDate.valid then .blocked (.outOfScope BlockId.invalidDate)
+  else if f.departureDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
+  else if !optDateValid269 f.nonTransferConditionCeasedOn then .blocked (.outOfScope BlockId.invalidDate)
   else
     let ceaseBeforeDepart : Bool :=
       match f.nonTransferConditionCeasedOn with
@@ -1029,9 +1029,6 @@ structure CallOffStock270_1Result where
   activeIntendedBuyerIdAtOutcome : Option Nat
 deriving DecidableEq, Repr
 
-/-- Pinned Fiscal Code corpus amendment date for `Art. 270^1` (`OG 6/2020`, in force `2020-02-03`). -/
-private def callOffQuickFixesStartDay : Day := ymd 2020 2 3
-
 private def effectiveEventDay270_1 (e : CallOffStockEvent270_1) : CivilDate :=
   match e.kind, e.actualOccurrenceDate with
   | .destructionArt270_1_10, some act
@@ -1127,10 +1124,10 @@ private def callOffEventsChronological : List CallOffStockEvent270_1 → Bool
 
 def evalArt270s1CallOffStock (f : CallOffStock270_1Facts) : Verdict CallOffStock270_1Result :=
   let evs := f.events.getD []
-  if !optDateValid269 f.dispatchDate || !f.arrivalDate.valid || !f.asOfDate.valid then
-    .blocked (.outOfScope BlockId.invalidDate)
-  else if f.arrivalDate.day < callOffQuickFixesStartDay then
-    .blocked (.missing [.historicalText 27001 1])
+  if !f.arrivalDate.valid then .blocked (.outOfScope BlockId.invalidDate)
+  else if f.arrivalDate.day < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
+  else if !optDateValid269 f.dispatchDate || !f.asOfDate.valid then .blocked (.outOfScope BlockId.invalidDate)
   else
     let dispatchAfterArrival : Bool :=
       match f.dispatchDate with
@@ -1181,7 +1178,7 @@ theorem art269_4_employees_never_taxable (kind : Option EconomicActivityKind269_
         activityKind := kind } =
       .value ⟨.nonTaxableEmployeeNotIndependentArt269_4, some false, none⟩ := by
   have hV : CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
-  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < codeInForceDay := by decide
+  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
   unfold evalArt269TaxablePersonStatus
   simp [hV, hD]
 
@@ -1198,7 +1195,7 @@ theorem art269_8_occasional_new_vehicle_always_taxable
         activityKind := kind } =
       .value ⟨.taxablePersonOccasionalNewVehicleIcsArt269_8, some true, none⟩ := by
   have hV : CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
-  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < codeInForceDay := by decide
+  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
   unfold evalArt269TaxablePersonStatus
   simp [hV, hD]
 
@@ -1261,7 +1258,7 @@ theorem art269_270s1_statutory_boundaries_verified :
         alreadyConstructingImmovableForSale := some false
       } = .value ⟨.nonTaxableIndividualPersonalOrSingleOccasionalSaleHG4, some false, some false⟩) ∧
     (evalArt269TaxablePersonStatus {
-        operationDate := { y := 2016, m := 2, d := 15 }, actorProfile := .individualRealEstateSellerHG4,
+        operationDate := { y := 2026, m := 2, d := 15 }, actorProfile := .individualRealEstateSellerHG4,
         individualRealEstatePattern := some .purchasedForResaleHG4_5,
         resaleTransactionsInCalendarYear := some 1, alreadyTaxablePerson := some true,
         alreadyConstructingImmovableForSale := some false
@@ -1388,12 +1385,12 @@ theorem art269_270s1_statutory_boundaries_verified :
         returnedToRoSenderAfterProcessing270_12f := some false
       } = .value ⟨.missingMovementEvidence, none, none⟩) ∧
     (evalArt270IntraEuSupplyTransferAndNonTransfer {
-        departureDate := { y := 2022, m := 1, d := 10 }, mode := .ownBusinessGoodsMovementArt270_10To13,
+        departureDate := { y := 2026, m := 1, d := 10 }, mode := .ownBusinessGoodsMovementArt270_10To13,
         originAndDestinationDifferentEuMs := some true, transportedByQualifyingParty := some true,
         isTangibleMovableBusinessAssetFromRo := some true,
         nonTransferGround := some .temporaryUseMax24MonthsFullCustomsRelief270_12h,
         temporaryUseMonths270_12h := some 24, qualifiesForFullCustomsReliefTempAdmission270_12h := some true,
-        nonTransferConditionCeasedOn := some { y := 2025, m := 6, d := 1 }
+        nonTransferConditionCeasedOn := some { y := 2029, m := 6, d := 1 }
       } = .value ⟨.conflictingMovementFacts, none, none⟩) ∧
     (evalArt270IntraEuSupplyTransferAndNonTransfer {
         departureDate := { y := 2026, m := 1, d := 10 }, mode := .ownBusinessGoodsMovementArt270_10To13,
@@ -1403,11 +1400,11 @@ theorem art269_270s1_statutory_boundaries_verified :
         temporaryUseMonths270_12h := some 12, qualifiesForFullCustomsReliefTempAdmission270_12h := some true,
         nonTransferConditionCeasedOn := some { y := 2026, m := 5, d := 20 }
       } = .value ⟨.deemedTransferOnConditionCessationArt270_13, some true, some { y := 2026, m := 5, d := 20 }⟩) ∧
-    -- 7. Art. 270^1(1)-(10): 2020-02-03 start blocks 2020-01-10; failed init uses dispatchDate; (3),(4),(5),(6),(8),(9),(10)
+    -- 7. Art. 270^1(1)-(10): an arrival before coverage is blocked; failed init uses dispatchDate; (3),(4),(5),(6),(8),(9),(10)
     (evalArt270s1CallOffStock {
         arrivalDate := { y := 2020, m := 1, d := 10 }, asOfDate := { y := 2020, m := 2, d := 10 },
         direction := .outboundFromRoToOtherEuMs, events := some []
-      } = .blocked (.missing [.historicalText 27001 1])) ∧
+      } = .blocked (.beforeCoverage vatRateMinValidDay)) ∧
     (evalArt270s1CallOffStock {
         dispatchDate := some { y := 2026, m := 1, d := 29 },
         arrivalDate := { y := 2026, m := 2, d := 2 }, asOfDate := { y := 2026, m := 3, d := 1 },
@@ -1478,7 +1475,7 @@ theorem art269_270s1_statutory_boundaries_verified :
                   some { y := 2026, m := 8, d := 20 }, some false, some true, some false, some 1⟩) ∧
     -- 8. Art. 270(12)(h) planned >24m (departure) vs planned ≤24m & actual 41m: cessation after cutoff+1 conflicts, cutoff+1 passes!
     (evalArt270IntraEuSupplyTransferAndNonTransfer {
-        departureDate := { y := 2022, m := 1, d := 10 },
+        departureDate := { y := 2026, m := 1, d := 10 },
         mode := .ownBusinessGoodsMovementArt270_10To13,
         originAndDestinationDifferentEuMs := some true,
         transportedByQualifyingParty := some true,
@@ -1487,9 +1484,9 @@ theorem art269_270s1_statutory_boundaries_verified :
         qualifiesForFullCustomsReliefTempAdmission270_12h := some true,
         plannedTemporaryUseMonths270_12h := some 25,
         temporaryUseMonths270_12h := some 25
-      } = .value ⟨.deemedIntraEuTransferAtDepartureArt270_10_11, some true, some { y := 2022, m := 1, d := 10 }⟩) ∧
+      } = .value ⟨.deemedIntraEuTransferAtDepartureArt270_10_11, some true, some { y := 2026, m := 1, d := 10 }⟩) ∧
     (evalArt270IntraEuSupplyTransferAndNonTransfer {
-        departureDate := { y := 2022, m := 1, d := 10 },
+        departureDate := { y := 2026, m := 1, d := 10 },
         mode := .ownBusinessGoodsMovementArt270_10To13,
         originAndDestinationDifferentEuMs := some true,
         transportedByQualifyingParty := some true,
@@ -1498,10 +1495,10 @@ theorem art269_270s1_statutory_boundaries_verified :
         qualifiesForFullCustomsReliefTempAdmission270_12h := some true,
         plannedTemporaryUseMonths270_12h := some 12,
         temporaryUseMonths270_12h := some 41,
-        nonTransferConditionCeasedOn := some { y := 2025, m := 6, d := 1 }
+        nonTransferConditionCeasedOn := some { y := 2029, m := 6, d := 1 }
       } = .value ⟨.conflictingMovementFacts, none, none⟩) ∧
     (evalArt270IntraEuSupplyTransferAndNonTransfer {
-        departureDate := { y := 2022, m := 1, d := 10 },
+        departureDate := { y := 2026, m := 1, d := 10 },
         mode := .ownBusinessGoodsMovementArt270_10To13,
         originAndDestinationDifferentEuMs := some true,
         transportedByQualifyingParty := some true,
@@ -1510,8 +1507,8 @@ theorem art269_270s1_statutory_boundaries_verified :
         qualifiesForFullCustomsReliefTempAdmission270_12h := some true,
         plannedTemporaryUseMonths270_12h := some 12,
         temporaryUseMonths270_12h := some 41,
-        nonTransferConditionCeasedOn := some { y := 2024, m := 1, d := 11 }
-      } = .value ⟨.deemedTransferOnConditionCessationArt270_13, some true, some { y := 2024, m := 1, d := 11 }⟩) ∧
+        nonTransferConditionCeasedOn := some { y := 2028, m := 1, d := 11 }
+      } = .value ⟨.deemedTransferOnConditionCessationArt270_13, some true, some { y := 2028, m := 1, d := 11 }⟩) ∧
     -- 9. Art. 270^1 omitted events returns missingCallOffEvidence; non-cross-border movement returns notIntraEuMovementNoTransferArt270_1_2!
     (evalArt270s1CallOffStock {
         arrivalDate := { y := 2026, m := 1, d := 15 }, asOfDate := { y := 2026, m := 10, d := 1 },

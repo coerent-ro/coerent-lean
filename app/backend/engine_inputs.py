@@ -3,11 +3,13 @@
 
 from __future__ import annotations
 
+import calendar
 import json
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
+from functools import cache
 from pathlib import Path
 from typing import Annotated, ClassVar, Any, Literal, Union
 
@@ -16,6 +18,7 @@ from pydantic import BaseModel, Field, field_validator, model_serializer, model_
 from app.backend.municipal import CITIES
 from app.backend.rules.arguments import RuleSelection, model_for
 from app.backend.schema_common import (
+    CalendarYear,
     MAX_MONEY_LEI,
     FactInput,
     _check_decimal_2dp,
@@ -71,13 +74,13 @@ def parse_desig_to_nat(desig: str) -> int:
 # ---------------------------------------------------------------------------
 class DividendItemInput(FactInput):
     gross_lei: Decimal = Field(..., ge=0, le=MAX_MONEY_LEI)
-    distributed_year: int = Field(
-        ..., ge=2000, le=2030,
+    distributed_year: CalendarYear = Field(
+        ..., ge=1000, le=9999,
         description="Year the company approved the distribution. Leave null if only the receipt or payment year is known.",
     )
     paid_in_income_year: bool | None = None
     explicit_withheld_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
-    distributing_entity_fy_start_year: int | None = Field(default=None, ge=2000, le=2030)
+    distributing_entity_fy_start_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     is_interim_distribution: bool = False
 
     @model_validator(mode="after")
@@ -109,8 +112,10 @@ class CasExemption:
 
 
 class D212Input(FactInput):
-    income_year: Literal[2025, 2026]
-    min_wage_jan1_lei: Decimal = Field(..., ge=1, le=Decimal("100000"))
+    # The Lean rule decides which income years it covers and reads the January wage from its dated schedule.
+    income_year: CalendarYear = Field(..., ge=1, le=9999)
+    # Art. 135^1(3): counts only for an income year whose minimum wage act is not published.
+    min_wage_jan1_lei: Decimal | None = Field(default=None, ge=1, le=Decimal("100000"))
     pfa_gross_lei: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_MONEY_LEI)
     pfa_deductible_lei: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_MONEY_LEI)
     prior_loss_carryforward_lei: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_MONEY_LEI)
@@ -120,7 +125,7 @@ class D212Input(FactInput):
     disputed_expense_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     fx_loan_interest_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     cas_elected_lei: Decimal | None = Field(default=None, gt=0, le=MAX_MONEY_LEI)
-    pfa_disability_exempt_days: int | None = Field(default=None, ge=0, le=365)
+    pfa_disability_exempt_days: int | None = Field(default=None, ge=0, le=366)
     cas_exempt_pensioner_or_own_system: bool = Field(
         default=False,
         description=(
@@ -174,14 +179,9 @@ class D212Input(FactInput):
 
     @staticmethod
     def conditional_facts(get):
+        # The Lean rule asks for pfa_disability_exempt_days after it has tested the income year.
         dispute = ("disputed_expense_id", "disputed_expense_lei")
-        needed = list(dispute) if any(get(key) is not None for key in dispute) else []
-        if get("independent_activities_net_lei") or any(
-            _safe_pos_decimal(get(key))
-            for key in ("pfa_gross_lei", "pfa_deductible_lei", "disputed_expense_lei", "fx_loan_interest_lei")
-        ):
-            needed.append("pfa_disability_exempt_days")
-        return needed
+        return list(dispute) if any(get(key) is not None for key in dispute) else []
 
     @field_validator("pension_start_month", mode="before")
     @classmethod
@@ -300,21 +300,13 @@ class D212Input(FactInput):
 
     @model_validator(mode="after")
     def _check_d212_fact_consistency(self) -> "D212Input":
-        owes_cas_all_year = not self.cas_exemption().whole_year and self.pension_lei == 0
+        self.cas_exemption()  # Refuses pension facts that are missing or contradict each other.
         if self.rents_net_lei and self.rents_pit_method is None:
             raise ValueError("Positive ordinary rent requires rents_pit_method. Use self_assessed for Art. 84^1(8).")
-        if self.cas_elected_lei is not None and owes_cas_all_year and self.cas_elected_lei < 48600:
-            raise ValueError("A full-year elected CAS base must reach 12 January wages. Omit for statutory assessment.")
         for dividend in self.dividends:
             fy = dividend.distributing_entity_fy_start_year
             if fy is not None and fy not in (dividend.distributed_year - 1, dividend.distributed_year):
                 raise ValueError("An interim distribution must belong to the specified fiscal year.")
-        if self.income_year in (2025, 2026) and self.min_wage_jan1_lei != Decimal("4050"):
-            raise ValueError(
-                f"Under Fiscal Code Art. 135^1(3) and HG 1506/2024, the statutory January 1 minimum wage "
-                f"governing FY {self.income_year} CAS/CASS ceilings is strictly 4050 lei (not {self.min_wage_jan1_lei} lei); "
-                f"the July 1, 2026 4,325 lei minimum wage does not change FY 2026 D212 ceilings."
-            )
         if not self.exercised_art180_option_same_year and self.same_year_optional_cass_paid_lei:
             raise ValueError("An optional CASS payment requires the corresponding election.")
         if self.independent_activities_net_lei:
@@ -354,16 +346,18 @@ class PfaVsMicroInput(FactInput):
 
     @model_validator(mode="after")
     def _check_comparison_facts(self) -> "PfaVsMicroInput":
-        if self.bnr_eur_ron != Decimal("5.0985"):
+        rate = Decimal(dated_value("bnrYearEndEurRate", date(2025, 12, 31)))
+        if self.bnr_eur_ron != rate:
             raise ValueError(
-                "The 2026 calendar-year comparison uses the BNR 31 December 2025 closing rate of "
-                "5.0985 lei/EUR under Arts. 47(1)(c) and 52(5)."
+                f"The 2026 calendar-year comparison uses the BNR 31 December 2025 closing rate of "
+                f"{rate} lei/EUR under Arts. 47(1)(c) and 52(5)."
             )
-        if self.min_wage_jan1_lei != Decimal("4050"):
+        wage = Decimal(dated_value("minimumGrossWage", date(2026, 1, 1)))
+        if self.min_wage_jan1_lei != wage:
             raise ValueError(
-                f"Under Fiscal Code Art. 135^1(3) and HG 1506/2024, the statutory January 1 minimum wage "
-                f"governing FY 2026 PFA vs Micro CAS/CASS ceilings is strictly 4050 lei "
-                f"(not {self.min_wage_jan1_lei} lei); the July 1, 2026 4,325 lei minimum wage does not "
+                f"Under Fiscal Code Art. 135^1(3), the statutory January 1 minimum wage "
+                f"governing FY 2026 PFA vs Micro CAS/CASS ceilings is {wage} lei "
+                f"(not {self.min_wage_jan1_lei} lei); a minimum wage that starts later in 2026 does not "
                 f"change FY 2026 D212 ceilings."
             )
         # Art. 174(6)–(7): salary can only waive a top-up on a positive base below the floor.
@@ -403,26 +397,84 @@ class EmploymentContractInput(FactInput):
         return self
 
 
-# Calendar year thresholds use the last published EUR fixing of the previous year.
-# BNR annual XML feeds for 29 Dec 2023, 31 Dec 2024 and 31 Dec 2025.
-BNR_PREVIOUS_CLOSE = {2024: Decimal("4.9746"), 2025: Decimal("4.9741"), 2026: Decimal("5.0985")}
-
 # Keep only the supplied side of alternative monetary representations in canonical inputs.
 OptionalAmount = Annotated[Decimal | None, Field(ge=0, le=MAX_MONEY_LEI, decimal_places=2, exclude_if=lambda v: v is None)]
 
+# Last fiscal year whose annual entry asks whether the company paid the microenterprise tax after 1 January 2023
+# (Art. 48(2) as in force on 1 January 2025; OUG 8/2026 Art. 6 pct. 17 and Art. 10(3) drop it for 2026).
+MICRO_REENTRY_BAR_LAST_YEAR = 2025
 
-def micro_turnover_lei(lei: Decimal | None, eur: Decimal | None) -> Decimal:
-    if eur is None:
-        if lei is None:
-            raise fact_missing("turnover_lei")
-        return lei
-    if lei is not None:
+
+def micro_dated_before_coverage(day: date | None) -> bool:
+    """The microenterprise entry is dated before the first stored microenterprise ceiling. Lean blocks it before
+    it reads any fact, so no fact is asked for it."""
+    return day is not None and day < date.fromisoformat(
+        _dated_parameters()["microenterpriseRevenueCeiling"]["steps"][0]["from"]
+    )
+
+
+def dated_before_parameter(name: str, day: date | None) -> bool:
+    """The day is earlier than the first value of a dated parameter. Lean blocks such a query before it reads
+    any fact, so no fact is asked for it."""
+    return day is not None and day < date.fromisoformat(_dated_parameters()[name]["steps"][0]["from"])
+
+
+def banks_luxury_dated_before_coverage(mode: Any, fiscal_year: Any, tax_year: Any) -> bool:
+    """A bank turnover tax year, or a luxury building or car tax year, that ends before the first stored rate. An ICAS
+    fiscal year, a calendar year, that ends before the first day the stored profit tax law covers."""
+    if mode == "bank_turnover_art46_1":
+        return isinstance(fiscal_year, int) and dated_before_parameter(
+            "creditInstitutionTurnoverTaxRate", date(fiscal_year, 12, 31))
+    if mode == "icas_oil_gas_art46_2":
+        return isinstance(fiscal_year, int) and dated_before_parameter("standardProfitTaxRate", date(fiscal_year, 12, 31))
+    if mode in ("luxury_building_art500_1", "luxury_car_art500_1"):
+        return isinstance(tax_year, int) and dated_before_parameter("highValueGoodsTaxRate", date(tax_year, 12, 31))
+    return False
+
+
+def vat_dated_before_coverage(day: date | None) -> bool:
+    """The VAT query is dated before the first stored VAT rate, the first day of Title VII. Lean blocks it before
+    it reads any fact, so no fact is asked for it."""
+    return day is not None and day < date.fromisoformat(_dated_parameters()["standardVatRate"]["steps"][0]["from"])
+
+
+@cache
+def _dated_parameters() -> dict[str, dict[str, Any]]:
+    """Each dated parameter of data/parameters by the name of its schedule. Lean reads the same tables."""
+    return {
+        parameter["name"]: parameter
+        for path in sorted((ROOT / "data" / "parameters").glob("*.json"))
+        for parameter in json.loads(path.read_text(encoding="utf-8"))["parameters"]
+    }
+
+
+def dated_value(name: str, day: date) -> str | None:
+    """The value of a dated parameter on a day, as its table writes it. None before the first value, where the
+    law holds none, and from the first day an act has not published."""
+    parameter = _dated_parameters()[name]
+    stop = parameter.get("published_before")
+    if stop and day >= date.fromisoformat(stop):
+        return None
+    started = [step for step in parameter["steps"] if date.fromisoformat(step["from"]) <= day]
+    return started[-1]["value"] if started else None
+
+
+def given_day(value: Any) -> date | None:
+    """A day stated as a date or an ISO string, None otherwise."""
+    if isinstance(value, date):
+        return value
+    try:
+        return date.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def one_turnover_currency(lei: Decimal | None, eur: Decimal | None) -> None:
+    """A turnover is stated once, in lei or in euro."""
+    if eur is None and lei is None:
+        raise fact_missing("turnover_lei")
+    if eur is not None and lei is not None:
         raise fact_conflict("Enter turnover in one currency only.", "Introdu cifra de afaceri într-o singură monedă.")
-    converted = eur * BNR_PREVIOUS_CLOSE[2026]
-    if converted > MAX_MONEY_LEI or converted != converted.quantize(Decimal("0.01")):
-        raise fact_conflict("Supply the accounting turnover in lei to the nearest ban.",
-                            "Introdu cifra de afaceri din contabilitate în lei, cu precizie de un ban.")
-    return converted
 
 
 class LinkedEntityNodeInput(FactInput):
@@ -438,7 +490,7 @@ class LinkedEntityNodeInput(FactInput):
 
     @model_validator(mode="after")
     def _check_turnover(self):
-        micro_turnover_lei(self.turnover_lei, self.turnover_eur)
+        one_turnover_currency(self.turnover_lei, self.turnover_eur)
         return self
 
 
@@ -488,7 +540,7 @@ class MicroEligibilityInput(FactInput):
     designated_as_sole_micro_by_mar31: bool = False
     designated_as_sole_micro_at_registration: bool = False
     entry_route: Literal["annual", "newly_incorporated", "resume_activity"]
-    tax_year: int | None = Field(default=None, ge=2024, le=2030)
+    tax_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     in_dissolution_with_liquidation: bool | None = None
     has_filing_obligation: bool | None = None
     filed_on_time: bool | None = None
@@ -502,13 +554,29 @@ class MicroEligibilityInput(FactInput):
     linked_pfa_links: list[tuple[int, int]] | None = Field(default=None)
     bnr_close_prev_fy: Decimal | None = None
     artificial_split_txn_id: int | None = Field(default=None, ge=1, le=1000000)
+    earlier_micro_tax_payer: bool | None = Field(
+        default=None,
+        description="The company paid the microenterprise tax after 1 January 2023 and does not pay it now.",
+    )
 
     @staticmethod
     def conditional_facts(get):
-        needed = [] if get("linked_nodes") or get("turnover_eur") is not None else ["turnover_lei"]
         route = get("entry_route")
+        year, registered = get("tax_year"), get("registration_day")
+        if isinstance(registered, str):
+            try:
+                registered = date.fromisoformat(registered)
+            except ValueError:
+                registered = None
+        if micro_dated_before_coverage(
+            (date(year, 1, 1) if isinstance(year, int) else None) if route == "annual" else registered
+        ):
+            return []
+        needed = [] if get("linked_nodes") or get("turnover_eur") is not None else ["turnover_lei"]
         if route == "annual":
             needed.extend(("tax_year", "in_dissolution_with_liquidation", "has_filing_obligation"))
+            if isinstance(year, int) and year <= MICRO_REENTRY_BAR_LAST_YEAR and not get("is_existing_micro"):
+                needed.append("earlier_micro_tax_payer")
         if route == "resume_activity" or (route == "annual" and get("has_filing_obligation") is True):
             if not get("statements_filed_on") and get("statements_unfiled") is not True:
                 needed.append("filed_on_time")
@@ -582,47 +650,57 @@ class MicroEligibilityInput(FactInput):
             self.reject_fields("employee_grace_first_or_qualifying")
         if self.employee_grace_kind in ("suspended", "medical_leave") and self.employee_grace_days == 0:
             raise ValueError("Suspension or medical-leave absence duration must be at least 1 day.")
-        if self.tax_year not in (None, 2026) or (self.registration_day and self.entry_route != "annual" and self.registration_day.year != 2026):
-            raise ValueError("This microenterprise eligibility test covers FY2026 only.")
-        if self.bnr_close_prev_fy is not None and self.bnr_close_prev_fy != BNR_PREVIOUS_CLOSE[2026]:
-            raise ValueError("The FY2026 annual threshold uses the BNR close of 5.0985 on 31 December 2025.")
-        assessment: int | None = None
+        # The day the staffing condition is tested: 31 December of the year before an annual entry (Art. 47(1)),
+        # or the stated number of days after the registration or the resumption mention (Art. 48(3), (3^2)).
+        staffing_day: date | None = None
         if self.entry_route == "annual":
             self.reject_fields("registration_day", "days_since_registration_or_mention", "first_qualifying_hire_day")
-            wages = (4050,)
-        elif self.registration_day is None or self.days_since_registration_or_mention is None:
-            wages = (4050, 4325)
-        else:
-            assessment = self.registration_day.toordinal() + self.days_since_registration_or_mention
-            if assessment > date(2026, 12, 31).toordinal():
-                raise ValueError("This staffing assessment must fall in 2026.")
-            wages = (4325,) if assessment >= date(2026, 7, 1).toordinal() else (4050,)
-        if self.entry_route == "resume_activity" or (self.entry_route == "annual" and self.has_filing_obligation):
+            staffing_day = date(self.tax_year - 1, 12, 31)
+        elif self.registration_day is not None and self.days_since_registration_or_mention is not None:
+            staffing_day = self.registration_day + timedelta(days=self.days_since_registration_or_mention)
+        # Art. 48(2): statements filed by 31 March 2026 count as filed on time for fiscal year 2026.
+        filing_date_decides = self.entry_year == 2026
+        if self.dated_before_coverage:
+            pass  # Lean answers an entry before coverage before it reads any filing fact.
+        elif self.entry_route == "resume_activity" or (self.entry_route == "annual" and self.has_filing_obligation):
             if self.statements_unfiled and self.statements_filed_on:
                 raise ValueError("Unfiled statements cannot also have been filed.")
             if (
                 self.entry_route == "resume_activity"
-                and assessment is not None
+                and staffing_day is not None
                 and self.statements_filed_on is not None
-                and self.statements_filed_on.toordinal() > assessment
+                and self.statements_filed_on > staffing_day
             ):
                 raise ValueError("Annual financial statements filing date cannot be after the assessment date.")
-            if self.statements_unfiled or self.statements_filed_on:
+            if self.statements_unfiled or (self.statements_filed_on and filing_date_decides):
                 on_time = not self.statements_unfiled and self.statements_filed_on <= date(2026, 3, 31)
                 if self.filed_on_time is not None and self.filed_on_time != on_time:
-                    raise ValueError("The reported filing status conflicts with the 31 March 2026 cutoff.")
+                    raise ValueError("The reported filing status conflicts with the filing facts.")
                 self.filed_on_time = on_time
-            elif not self.filed_on_time:
+            elif self.filed_on_time is None:
+                raise fact_missing("filed_on_time" if self.statements_filed_on else "statements_filed_on")
+            elif not self.filed_on_time and not self.statements_filed_on and filing_date_decides:
                 raise fact_missing("statements_filed_on")
         else:
             self.reject_fields("statements_unfiled", "statements_filed_on", "filed_on_time")
+        wage = dated_value("minimumGrossWage", staffing_day) if staffing_day else None
         if self.min_wage_lei is None:
-            if len(wages) > 1:
+            if wage is not None:
+                self.min_wage_lei = Decimal(wage)
+            elif staffing_day is None:
                 raise fact_missing(*(k for k in ("registration_day", "days_since_registration_or_mention")
                                      if getattr(self, k) is None))
-            self.min_wage_lei = Decimal(wages[0])
-        if self.min_wage_lei not in wages:
-            raise ValueError("The minimum gross wage must match the staffing date in 2026.")
+            elif not self.dated_before_coverage and any(
+                contract.kind == "mandate_contract" for contract in self.contracts + (self.active_contracts or [])
+            ):
+                # No stored wage for the staffing day, and a mandate contract is measured against it (Art. 51(4)(b)).
+                raise fact_missing("min_wage_lei")
+        elif wage is not None and self.min_wage_lei != Decimal(wage):
+            raise ValueError("The minimum gross wage must be the one in force on the day the staffing is tested.")
+        elif staffing_day is None and self.min_wage_lei not in {
+            Decimal(step["value"]) for step in _dated_parameters()["minimumGrossWage"]["steps"]
+        }:
+            raise ValueError("The minimum gross wage must be one that a government decision set.")
         if self.linked_nodes or self.linked_controls or self.linked_pfa_links:
             nodes = {n.id: n for n in self.linked_nodes}
             if len(nodes) != len(self.linked_nodes) or self.entity_id not in nodes:
@@ -631,6 +709,8 @@ class MicroEligibilityInput(FactInput):
             if (subject.kind == "romanian_legal_person") != self.is_romanian_legal_person:
                 raise ValueError("The subject node and its Romanian legal status must agree.")
             self.reject_fields("turnover_lei", "turnover_eur")
+            for node in self.linked_nodes:
+                self.turnover_in_lei(node.turnover_lei, node.turnover_eur)
             for edge in self.linked_controls:
                 if edge.holder not in nodes or edge.target not in nodes or edge.share_num > edge.share_den:
                     raise ValueError("Check linked control endpoints and ownership ratios.")
@@ -638,15 +718,56 @@ class MicroEligibilityInput(FactInput):
                 if owner not in nodes or pfa not in nodes or nodes[pfa].kind not in ("pfa_actual_receipts", "pfa_income_norm"):
                     raise ValueError("Every PFA link must reference its owner and a PFA node.")
         else:
-            micro_turnover_lei(self.turnover_lei, self.turnover_eur)
+            self.turnover_in_lei(self.turnover_lei, self.turnover_eur)
         return self
+
+    @property
+    def dated_before_coverage(self) -> bool:
+        """The entry is dated before the first stored microenterprise ceiling. Lean blocks it before it reads
+        any amount, so no rate and no wage is asked for."""
+        day = date(self.tax_year, 1, 1) if self.entry_route == "annual" else self.registration_day
+        return micro_dated_before_coverage(day)
+
+    @property
+    def entry_year(self) -> int | None:
+        """The fiscal year of the entry: the stated one, or the year of the registration or of the resumption
+        mention when that day is given."""
+        return self.tax_year if self.entry_route == "annual" else getattr(self.registration_day, "year", None)
+
+    @property
+    def turnover_rate(self) -> Decimal | None:
+        """The BNR rate that converts a turnover stated in euro: the published rate of 31 December of the year
+        before the entry, or the rate the user gave while the bank has not published one."""
+        year = self.entry_year
+        published = dated_value("bnrYearEndEurRate", date(year - 1, 12, 31)) if year else None
+        return Decimal(published) if published else self.bnr_close_prev_fy
+
+    def turnover_in_lei(self, lei: Decimal | None, eur: Decimal | None) -> Decimal:
+        """An enterprise's turnover in lei, with an amount stated in euro converted at `turnover_rate`. An entry
+        dated before the stored law text gets zero for a missing or euro amount: Lean blocks it before it reads
+        a turnover, and no rate is stored for it."""
+        if lei is None and eur is None and self.dated_before_coverage:
+            return Decimal(0)
+        one_turnover_currency(lei, eur)
+        if eur is None:
+            return lei
+        rate = self.turnover_rate
+        if rate is None:
+            if self.dated_before_coverage:
+                return Decimal(0)
+            raise fact_missing("bnr_close_prev_fy")
+        converted = eur * rate
+        if converted > MAX_MONEY_LEI or converted != converted.quantize(Decimal("0.01")):
+            raise fact_conflict("Supply the accounting turnover in lei to the nearest ban.",
+                                "Introdu cifra de afaceri din contabilitate în lei, cu precizie de un ban.")
+        return converted
 
 
 # ---------------------------------------------------------------------------
 # Engine 4: profit_imca (RoFiscal.L2.TitleII_III_Gold.evalProfitTaxDue)
 # ---------------------------------------------------------------------------
 class LossVintageInput(FactInput):
-    origin_year: int = Field(..., ge=2015, le=2030)
+    origin_year: CalendarYear = Field(..., ge=1000, le=9999)
     balance_lei: Decimal = Field(..., ge=0, le=MAX_MONEY_LEI)
 
     @field_validator("balance_lei", mode="before")
@@ -681,7 +802,7 @@ class ImcaMemberInput(FactInput):
 
 
 class ProfitImcaInput(FactInput):
-    fiscal_year: int = Field(..., ge=2024, le=2030)
+    fiscal_year: CalendarYear = Field(..., ge=1000, le=9999)
     assessment_day: date
     settlement_period: Literal["annual_final", "interim_quarter"] = "annual_final"
     is_art15_exempt_entity: bool = False
@@ -798,14 +919,8 @@ class ProfitImcaInput(FactInput):
 
     @model_validator(mode="after")
     def _check_profit_inputs(self) -> "ProfitImcaInput":
-        # Art. 18^1(1) uses the rate at the preceding financial close for a calendar FY.
-        close = BNR_PREVIOUS_CLOSE.get(self.fiscal_year)
-        if close is None:
-            raise ValueError("Profit and IMCA calculations cover calendar FY2024 through FY2026.")
         if self.assessment_day.year != self.fiscal_year:
             raise ValueError("assessment_day must be in the requested calendar year.")
-        if self.bnr_close_prev_fy is not None and self.bnr_close_prev_fy != close:
-            raise ValueError(f"FY{self.fiscal_year} requires the previous BNR EUR close of {close}.")
         if (self.assessment_day == date(self.fiscal_year, 12, 31)) != (self.settlement_period == "annual_final"):
             raise ValueError("Calendar year end is the annual settlement, not an interim quarter.")
         if self.imca_members:
@@ -844,11 +959,13 @@ class DividendCompareInput(FactInput):
 
     @model_validator(mode="after")
     def _check_jan1_min_wage(self) -> "DividendCompareInput":
-        if self.min_wage_jan1_lei != Decimal("4050"):
+        wages = {Decimal(dated_value("minimumGrossWage", date(year, 1, 1))) for year in (2025, 2026)}
+        if wages != {self.min_wage_jan1_lei}:
             raise ValueError(
-                f"Under Fiscal Code Art. 135^1(3) and HG 1506/2024, the statutory January 1 minimum wage "
-                f"governing FY 2025 vs FY 2026 dividend CASS ceilings is strictly 4050 lei "
-                f"(not {self.min_wage_jan1_lei} lei); the July 1, 2026 4,325 lei minimum wage does not "
+                f"Under Fiscal Code Art. 135^1(3), the statutory January 1 minimum wage "
+                f"governing FY 2025 vs FY 2026 dividend CASS ceilings is "
+                f"{' and '.join(f'{wage} lei' for wage in sorted(wages))} "
+                f"(not {self.min_wage_jan1_lei} lei); a minimum wage that starts later in 2026 does not "
                 f"change FY 2025 or FY 2026 CASS ceilings."
             )
         return self
@@ -866,7 +983,7 @@ class CpfDeadlinesAccessoriesInput(FactInput):
         "regular_quarterly",
         "monthly_withholding",
     ] | None = None
-    tax_year: int = Field(..., ge=2024, le=2032)
+    tax_year: CalendarYear = Field(..., ge=2024, le=2032)
     period: int | None = Field(default=None, ge=1, le=12)
     under_oug153: bool | None = None
     assessment_comm_date: date | None = None
@@ -965,7 +1082,7 @@ class PrescriptionEventInput(FactInput):
 
 class CpfPrescriptionInput(FactInput):
     mode: Literal["standard_5y", "criminal_10y"]
-    tax_year: int | None = Field(default=None, ge=2015, le=2030)
+    tax_year: CalendarYear | None = Field(default=None, ge=2015, le=2030)
     offense_date: date | None = Field(default=None, description="Only for criminal_10y. Null for standard_5y.")
     has_final_criminal_judgment: bool | None = Field(
         default=None, description="Only for criminal_10y. Null for standard_5y, including explicit non-criminal cases.",
@@ -1498,6 +1615,10 @@ class Title7VatOperationsInput(FactInput):
 
     @staticmethod
     def conditional_facts(get):
+        # Before coverage Lean answers from the governing date alone, so no other fact is asked.
+        day_field = "exigibility_date" if get("query_kind") == "domestic_reverse_charge" else "eval_date"
+        if vat_dated_before_coverage(_excise_date(get(day_field))):
+            return [day_field]
         if get("query_kind") == "service_place":
             fields = ["eval_date", "service_kind", "supplier_territory", "customer_territory"]
             service = get("service_kind")
@@ -1591,11 +1712,13 @@ class Title7VatOperationsInput(FactInput):
 
     @model_validator(mode="after")
     def _check_t7_required(self) -> "Title7VatOperationsInput":
+        # Before coverage Lean answers from the governing date alone, so no other fact is checked.
+        day = self.exigibility_date if self.query_kind == "domestic_reverse_charge" else self.eval_date
+        if vat_dated_before_coverage(day):
+            return self
         if self.query_kind == "service_place":
             allowed = {"query_kind", *self.conditional_facts(vars(self).get)}
             self.reject_fields(*(self.model_fields_set - allowed))
-            if self.eval_date.year not in (2025, 2026):
-                raise ValueError("Service place covers 2025 and 2026.")
             if self.service_kind == "electronic" and self.supplier_territory == self.customer_territory == "other_eu":
                 raise ValueError("Electronic services between two unspecified EU states are outside this calculation.")
             return self
@@ -1707,6 +1830,10 @@ class Title8ExcisesInput(FactInput):
     rolls_per_pack: int | None = Field(default=None, gt=0, le=1000, description="The ordinary pack proposal uses 20 cigarettes unless otherwise stated.")
     roll_length_mm: int | None = Field(default=None, gt=0, le=1000, description="Tobacco roll alone, excluding the filter and mouthpiece. Never assume a length.")
     retail_price_per_pack_lei: Decimal | None = Field(default=None, gt=0, le=MAX_MONEY_LEI, decimal_places=2)
+    cigarette_specific_excise_per_1000_lei: Decimal | None = Field(
+        default=None, ge=0, le=MAX_MONEY_LEI, decimal_places=3,
+        description="Art. 343(5) specific excise per 1,000 cigarettes. Only for a day with no published order of the minister of finance.",
+    )
     tobacco_kind: Literal["cigars_and_cigarillos", "fine_cut", "other_smoking"] | None = None
     cigar_count: int | None = Field(default=None, gt=0, le=1000000000)
     quantity_litres: Decimal | None = Field(
@@ -1714,6 +1841,10 @@ class Title8ExcisesInput(FactInput):
         description="Fuel or beverage volume in litres as stated. For beverages use only one of quantity_litres and quantity_hl.",
     )
     measured_at_15c: bool | None = None
+    excise_cpi_factor: Decimal | None = Field(
+        default=None, gt=0, le=100, decimal_places=4,
+        description="Art. 342(1) consumer price factor of the year. Only where the factor of the year is not stored or not published.",
+    )
     quantity_tonnes: Decimal | None = Field(default=None, gt=0, le=10000000, decimal_places=4)
     quantity_mwh: Decimal | None = Field(default=None, gt=0, le=10000000, decimal_places=4)
     quantity_gj: Decimal | None = Field(default=None, gt=0, le=10000000, decimal_places=4)
@@ -1737,7 +1868,7 @@ class Title8ExcisesInput(FactInput):
     stamps_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI, decimal_places=2)
     sugar_g_per_100_ml: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=4)
     sugar_source: Literal["added_by_producer", "naturally_occurring", "added_at_service"] | None = None
-    production_year: int | None = Field(default=None, ge=2025, le=2026)
+    production_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     pure_alcohol_hl: Decimal | None = Field(
         default=None, gt=0, le=10000000, decimal_places=4,
         description="Annual output of a small distillery in hl of pure alcohol. Use alcohol_product=ethyl_alcohol.",
@@ -1919,10 +2050,14 @@ class Title8ExcisesInput(FactInput):
     def _check_t8_product(self) -> "Title8ExcisesInput":
         if self.query_kind == "cigarette_excise":
             allowed = {"query_kind", "cigarette_packs", "rolls_per_pack", "roll_length_mm", *self.conditional_facts(vars(self).get)}
+            if self.tobacco_treatment == "standard_release":
+                allowed.add("cigarette_specific_excise_per_1000_lei")
             self.reject_fields(*(self.model_fields_set - allowed))
             return self
         if self.query_kind not in ("energy_excise_rate", "traveler_personal_limit"):
             allowed = {"query_kind", *self.conditional_facts(vars(self).get)}
+            if self.query_kind == "energy_excise":
+                allowed.add("excise_cpi_factor")
             if self.query_kind != "energy_excise" and "quantity_litres" in allowed and self.quantity_hl is not None:
                 if self.quantity_litres != 100 * self.quantity_hl:
                     raise fact_conflict("The litres and hectolitres describe different volumes.",
@@ -1943,10 +2078,8 @@ class Title8ExcisesInput(FactInput):
                 if self.renewal_filed_date and self.renewal_filed_date > self.eval_date:
                     raise fact_conflict("The renewal cannot have been filed after the assessment date.",
                                         "Cererea de reînnoire nu poate fi depusă după data evaluării.")
-            if self.query_kind == "alcohol_excise" and (
-                not self.standard_commercial_release or self.eval_date.year not in (2025, 2026)
-            ):
-                raise ValueError("Only ordinary commercial releases at standard rates in 2025 and 2026 are covered.")
+            if self.query_kind == "alcohol_excise" and not self.standard_commercial_release:
+                raise ValueError("Only ordinary commercial releases at standard rates are covered.")
             if self.query_kind == "energy_excise" and (
                 self.product not in ENERGY_EXCISE_PRODUCTS or not self.ordinary_energy_supply
             ):
@@ -1956,9 +2089,6 @@ class Title8ExcisesInput(FactInput):
                 raise fact_conflict("The unknown retail price rule applies only to cigarettes.",
                                     "Regula prețului necunoscut se aplică doar țigaretelor.")
             if self.query_kind in ("other_tobacco_excise", "nonharmonized_excise"):
-                if self.eval_date >= date(2027, 4, 1):
-                    raise fact_conflict("The last covered excise period ends on 31 March 2027.",
-                                        "Ultima perioadă acoperită pentru accize se încheie la 31 martie 2027.")
                 if self.nonharmonized_product == "mixed_refill" and self.eval_date < date(2026, 2, 2):
                     raise fact_conflict("The mixed refill rule applies from 2 February 2026.",
                                         "Regula rezervelor mixte se aplică de la 2 februarie 2026.")
@@ -1972,8 +2102,6 @@ class Title8ExcisesInput(FactInput):
         if self.query_kind == "energy_excise_rate":
             if self.eval_date is None:
                 raise ValueError("energy_excise_rate requires explicit eval_date (YYYY-MM-DD).")
-            if self.eval_date < date(2024, 1, 1) or self.eval_date > date(2032, 12, 31):
-                raise ValueError("eval_date must be between 2024-01-01 and 2032-12-31.")
             if self.product is None:
                 raise ValueError(
                     f"energy_excise_rate requires explicit product ({sorted(ENERGY_EXCISE_PRODUCTS)}); "
@@ -2037,6 +2165,7 @@ class Title910LocalConstructionInput(FactInput):
         *REVALUATION_FIELDS, "company_building_use", "company_base_lei", "company_residential_lei",
         "company_agricultural_lei", "company_building_status", "valuation_notice_received", "valuation_notice_date",
     }
+    EXEMPTION_DOCUMENT_FIELDS: ClassVar = {"exemption_documents_issued_date", "exemption_documents_lodged_date"}
     company_building_use: Literal[
         "residential", "non_residential", "agricultural", "greenhouse_silo", "mixed", "mixed_greenhouse_silo",
     ] | None = Field(default=None, description=(
@@ -2049,14 +2178,14 @@ class Title910LocalConstructionInput(FactInput):
     company_agricultural_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI, decimal_places=2)
     company_building_status: Literal["current", "stale", "final_bankruptcy", "exempt_art456_1"] | None = Field(
         default=None, description="Only an explicit assessment status. Omit current or stale when providing years.")
-    prior_valuation_year: int | None = Field(default=None, ge=1, le=2025,
-        description="Last effective update of the taxable value before 2026.")
-    valuation_reference_year: int | None = Field(default=None, ge=1, le=2025,
-        description="Reference year of a new appraisal submitted for the 2026 assessment.")
+    prior_valuation_year: CalendarYear | None = Field(default=None, ge=1, le=9999,
+        description="Last effective update of the taxable value before the assessment year.")
+    valuation_reference_year: CalendarYear | None = Field(default=None, ge=1, le=9999,
+        description="Reference year of a new appraisal submitted for the assessment: the year before start_year.")
     valuation_filed_date: date | None = None
     valuation_notice_received: bool | None = Field(default=None, description=(
-        "Whether an Art. 460(8) notice applies to this 2026 assessment. "
-        "For a notice before 2025, require explicit confirmation that it covers 2026."
+        "Whether an Art. 460(8) notice applies to the assessment of start_year. "
+        "For a notice dated earlier than the year before start_year, require explicit confirmation that it covers start_year."
     ))
     valuation_notice_date: date | None = None
 
@@ -2074,8 +2203,18 @@ class Title910LocalConstructionInput(FactInput):
     ))
     residential_rate_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=4)
     business_rate_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=4)
-    prior_residential_rate_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=4)
-    prior_business_rate_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=4)
+    prior_residential_rate_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=4, description=(
+        "Council rate of the floor year: the 2025 rate for a 2026 assessment, the 2026 rate from 2027 "
+        "(Art. 457(1^1), Art. 458(2), Art. 460(10))."
+    ))
+    prior_business_rate_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=4, description=(
+        "Council rate of the floor year: the 2025 rate for a 2026 assessment, the 2026 rate from 2027 "
+        "(Art. 458(2), Art. 460(10))."
+    ))
+    council_supplement_pct: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=2, description=(
+        "Supplementary rate the local council adopted for the 2027 tax under OUG 52/2026 Art. II(2): 7.3, or 0 "
+        "when it adopted none. Only for a stated council decision. Leave null when unknown or for 2026."
+    ))
     # Vehicle tax (Art. 470 & Art. 472)
     propulsion: Literal["electric", "hybrid_le50", "ice"] | None = None
     vehicle_class: Literal["car", "motorcycle", "bus_minibus", "other_le12t"] | None = None
@@ -2084,11 +2223,15 @@ class Title910LocalConstructionInput(FactInput):
     other_vehicle_tax_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     hybrid_reduction_pct: Decimal | None = Field(default=None, ge=0, le=Decimal("30"))
     exempt_art469: bool | None = None
+    # From 2027 an exemption of Art. 456(1), 464(1) or 469(1) needs documents issued by 31 December of the prior
+    # year and lodged by the first payment term (Art. 456(1^1), 464(1^1), 469(1^1)). Lean asks for the days.
+    exemption_documents_issued_date: date | None = None
+    exemption_documents_lodged_date: date | None = None
     # Building instalments & shared Title IX advance payment (Arts. 462, 467, 472)
     annual_tax_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     pay_date: date | None = None
     bonificatie_pct: Decimal | None = Field(default=None, ge=0, le=Decimal("100"))
-    start_year: int = Field(..., ge=2026, le=2026, description="Assessment year for all Title IX and X modes. Only FY 2026 is covered.")
+    start_year: CalendarYear = Field(..., ge=1000, le=9999, description="Assessment year for all Title IX and X modes.")
     # Title X Construction tax (Arts. 496-499)
     taxpayer_kind: Literal[
         "romanian_company",
@@ -2112,12 +2255,12 @@ class Title910LocalConstructionInput(FactInput):
     property_kind: Literal["home", "plot", "home_and_plot"] | None = None
     property_city: Literal[*CITIES] | None = Field(default=None, description="City proper only. Use Bucuresti for any Bucharest sector. No surrounding villages.")
     fiscal_zone: Literal["A", "B", "C", "D"] | None = Field(default=None, description="Explicit municipal tax zone. Never infer from an address, neighbourhood or sector.")
-    property_eligible: bool | None = Field(default=None, description="Sole individual owner on 31 December 2025, no relief or individual penalty. Only ordinary residential floors for a home. Must be explicitly confirmed.")
+    property_eligible: bool | None = Field(default=None, description="Sole individual owner on 31 December of the year before start_year, no relief or individual penalty. Only ordinary residential floors for a home. Must be explicitly confirmed.")
     home_sqm: Decimal | None = Field(default=None, gt=0, le=MAX_MONEY_LEI, decimal_places=2)
     home_area_basis: Literal["built", "usable"] | None = Field(default=None, description="Built gross floor area or usable area only if exterior measurement is impossible.")
     home_fabric: Literal["typeA", "typeB"] | None = Field(default=None, description="A for reinforced concrete frame, fired brick or treated walls, B for wood, natural stone, unfired brick or untreated walls.")
     home_utilities: bool | None = Field(default=None, description="All of water, sewerage, electricity and heating installed.")
-    home_effective_year: int | None = Field(default=None, ge=1, le=2025, description="Completion year after any qualifying major renovation under Art. 457.")
+    home_effective_year: CalendarYear | None = Field(default=None, ge=1, le=9999, description="Completion year after any qualifying major renovation under Art. 457.")
     home_case: Literal["ordinary", "permitBreach", "unpermitted", "sewerIncrease", "statutoryInheritance", "firstOther", "laterOther", "other"] | None = Field(default=None, description="One confirmed local treatment. Use other for a stated unsupported, overlapping or unclear treatment.")
     plot_sqm: Decimal | None = Field(default=None, gt=0, le=MAX_MONEY_LEI, decimal_places=2)
     plot_with_buildings: bool | None = Field(default=None, description="Taxable area registered as intravilan land with buildings (Art. 465(2)).")
@@ -2202,7 +2345,8 @@ class Title910LocalConstructionInput(FactInput):
     def _val_exempt_469(cls, v: Any) -> bool | None:
         return _coerce_tribool(v)
 
-    @field_validator("pay_date", "entity_life_event_date", mode="before")
+    @field_validator("pay_date", "entity_life_event_date", "exemption_documents_issued_date",
+                     "exemption_documents_lodged_date", mode="before")
     @classmethod
     def _val_pay_date(cls, v: Any) -> Any:
         if v is None:
@@ -2216,8 +2360,10 @@ class Title910LocalConstructionInput(FactInput):
         """Keep the original inputs for other local taxes and only the applicable facts for a property."""
         inputs = handler(self)
         if self.query_kind in ("company_building_2026", "company_revaluation_2026"):
-            # The company confirms the applicable council rates. No city lookup or prior-year floor enters Art. 460.
-            keys = {"query_kind", "start_year", *self.COMPANY_FIELDS, "residential_rate_pct", "business_rate_pct"}
+            # The company confirms the applicable council rates. No city lookup enters Art. 460. The rates of the
+            # floor year count from 2027 (Art. 460(10) as worded by OUG 52/2026).
+            keys = {"query_kind", "start_year", *self.COMPANY_FIELDS, *self.EXEMPTION_DOCUMENT_FIELDS,
+                    "residential_rate_pct", "business_rate_pct", "prior_residential_rate_pct", "prior_business_rate_pct"}
             if self.valuation_notice_date and self.valuation_notice_date.year >= self.start_year - 1:
                 keys.discard("valuation_notice_received")
             return {key: value for key, value in inputs.items() if key in keys and value is not None}
@@ -2248,8 +2394,8 @@ class Title910LocalConstructionInput(FactInput):
                                       "foreign_entity_with_ro_pe", "foreign_entity_without_ro_pe"):
                 allowed.add("taxpayer_kind")
             if self.query_kind == "company_building_2026":
-                allowed.update((*self.COMPANY_FIELDS, "residential_rate_pct", "business_rate_pct",
-                                "prior_residential_rate_pct", "prior_business_rate_pct"))
+                allowed.update((*self.COMPANY_FIELDS, *self.EXEMPTION_DOCUMENT_FIELDS, "residential_rate_pct",
+                                "business_rate_pct", "prior_residential_rate_pct", "prior_business_rate_pct"))
                 if self.company_building_use not in ("mixed", "mixed_greenhouse_silo"):
                     self.reject_fields("company_residential_lei", "company_agricultural_lei")
                 else:
@@ -2279,7 +2425,8 @@ class Title910LocalConstructionInput(FactInput):
         self.reject_fields(*self.COMPANY_FIELDS)
         if self.query_kind == "mixed_building_2026":
             # A city can identify the council whose rates the owner confirms. No city lookup supplies them.
-            allowed = {"query_kind", "start_year", "property_city", *self.conditional_facts(vars(self).get)}
+            allowed = {"query_kind", "start_year", "property_city", "council_supplement_pct",
+                       *self.conditional_facts(vars(self).get)}
             if self.mixed_use_status != "declared_area":
                 # Stated areas are immaterial when Art. 459 uses a single rate.
                 allowed.update(("total_building_sqm", "business_sqm"))
@@ -2296,7 +2443,9 @@ class Title910LocalConstructionInput(FactInput):
             return self
         self.reject_fields(*self.PROPERTY_FIELDS, *self.HOME_FIELDS, *self.PLOT_FIELDS)
         if self.query_kind != "construction_tax_title_x" and self.pay_date and self.pay_date.year != self.start_year:
-            raise ValueError("The advance payment must refer to the 2026 local tax year.")
+            raise ValueError("The advance payment must refer to the local tax year of start_year.")
+        if self.query_kind != "vehicle_tax_2026":
+            self.reject_fields("council_supplement_pct")
         if self.query_kind == "vehicle_tax_2026":
             if self.propulsion is None:
                 raise ValueError(
@@ -2316,7 +2465,7 @@ class Title910LocalConstructionInput(FactInput):
             if self.entity_life == "ongoing":
                 self.reject_fields("entity_life_event_date")
             if self.entity_life_event_date and self.entity_life_event_date.year != self.start_year:
-                raise ValueError("The entity event must refer to FY 2026. Title X was repealed from FY 2027 by OUG 89/2025 Art. I pt. 52.")
+                raise ValueError("The entity event must fall in the fiscal year of start_year.")
             if self.taxpayer_kind in ("romanian_company", "foreign_entity_with_ro_pe", "eu_law_company_in_ro") and self.paid_by_may25 is None:
                 raise ValueError("Confirm paid_by_may25 for full advance payment in the ordinary calendar year.")
             if self.paid_by_may25 and self.filed_by_may25 is None:
@@ -2347,6 +2496,9 @@ class Payroll20252026Input(FactInput):
         "part_time_floor_exempt_known", "part_time_floor_documented", "public_old_age_pension",
         "special_or_nonintegrated_pension", "cumulative_cim_base_lei", "employee_medical_claim",
         "employee_medical_lei", "employee_medical_documented", "employee_medical_prior_used_eur",
+        "fringe_cei_d_lei", "fringe_cei_d_payment_day", "fringe_cei_d_terms_met", "employee_cei_d_lei",
+        "employee_cei_d_payment_day", "employee_cei_d_documented", "employee_cei_d_former_employer_deducted_lei",
+        "cei_d_holder_may_contribute",
     )
     BENEFITS: ClassVar = (
         "meal_voucher_count", "gift_amount_lei", "fringe_lodging_lei", "fringe_voluntary_pension_lei",
@@ -2406,6 +2558,15 @@ class Payroll20252026Input(FactInput):
     employee_medical_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     employee_medical_prior_used_eur: Decimal | None = Field(default=None, ge=0, le=Decimal("400"))
     employee_medical_documented: bool | None = None
+    # CEI-D savings and investment accounts (Legea nr. 202/2026). Lean decides from which month they count.
+    fringe_cei_d_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
+    fringe_cei_d_payment_day: date | None = None
+    fringe_cei_d_terms_met: bool | None = None
+    employee_cei_d_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
+    employee_cei_d_payment_day: date | None = None
+    employee_cei_d_documented: bool | None = None
+    employee_cei_d_former_employer_deducted_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
+    cei_d_holder_may_contribute: bool | None = None
     pit_exemption: Literal["none", "severe_disability", "rd_innovation"]
     exempt_from_cas_art141: bool
     part_time_floor_exempt_known: Literal[
@@ -2444,6 +2605,12 @@ class Payroll20252026Input(FactInput):
         if (get("employee_medical_claim") or get("employee_medical_documented") is not None
                 or get("employee_medical_prior_used_eur") is not None):
             needed.append("employee_medical_lei")
+        if get("fringe_cei_d_payment_day") is not None or get("fringe_cei_d_terms_met") is not None:
+            needed.append("fringe_cei_d_lei")
+        if any(get(key) is not None for key in (
+            "employee_cei_d_payment_day", "employee_cei_d_documented", "employee_cei_d_former_employer_deducted_lei",
+        )):
+            needed.append("employee_cei_d_lei")
         return needed
 
     @field_validator(
@@ -2469,7 +2636,8 @@ class Payroll20252026Input(FactInput):
 
     @field_validator("fringe_prior_used_eur", "fringe_pension_prior_used_eur", "fringe_medical_prior_used_eur",
                      "fringe_sport_prior_used_eur", "cumulative_cim_base_lei", "employee_medical_lei",
-                     "employee_medical_prior_used_eur", mode="before")
+                     "employee_medical_prior_used_eur", "fringe_cei_d_lei", "employee_cei_d_lei",
+                     "employee_cei_d_former_employer_deducted_lei", mode="before")
     @classmethod
     def _val_opt_eur(cls, v: Any) -> Decimal | None:
         if v is None:
@@ -2499,6 +2667,9 @@ class Payroll20252026Input(FactInput):
         "public_old_age_pension",
         "special_or_nonintegrated_pension",
         "resident_eligible_art59",
+        "fringe_cei_d_terms_met",
+        "employee_cei_d_documented",
+        "cei_d_holder_may_contribute",
         mode="before",
     )
     @classmethod
@@ -2514,8 +2685,6 @@ class Payroll20252026Input(FactInput):
                 setattr(self, name, 0 if name == "meal_voucher_count" else Decimal(0))
         elif self.has_payroll_benefits and not any(getattr(self, name) for name in self.BENEFITS):
             raise ValueError("Enter the amount of at least one reported benefit.")
-        if self.income_month_day.year not in (2025, 2026):
-            raise ValueError("Payroll covers income months in 2025 and 2026.")
         if self.gift_amount_lei:
             if self.gift_occasion == "none" or self.gift_recipient is None:
                 raise ValueError("A gift requires gift_occasion and gift_recipient.")
@@ -2627,6 +2796,15 @@ class CapGainsCryptoPensionsInput(FactInput):
     account_credit_date: date | None = Field(
         default=None, description="When the account received the interest. pay_date is the issuer's payment date.",
     )
+    cei_income_during_holding: bool | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "Income realized in a CEI account while it is held (Art. 93(1)(e)). Lean asks it only for bond interest, "
+        "a liquidation or a broker sale from 1 January 2027."
+    ))
+    cei_administrator_in_romania: bool | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "Whether the CEI account administrator is a Romanian tax resident or a non-resident with a Romanian "
+        "permanent establishment (Art. 92(c), Art. 130(3^2)). Lean asks it only for CEI income of bond interest "
+        "or a liquidation."
+    ))
     gross_prize_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     excluded_under_art108: bool | None = Field(
         default=None, description="True for excluded advertising materials, samples or discounts. False for cash prizes.",
@@ -2636,7 +2814,7 @@ class CapGainsCryptoPensionsInput(FactInput):
     contribution_basis_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI, decimal_places=2)
     pension_months: list[PensionMonthInput] | None = Field(default=None, min_length=1,
         description="Gross amounts for ONE ordinary pension right by entitlement month, including any amounts already paid.")
-    pension_month: date | None = Field(default=None, description="A day in the month of the pension in 2025 or 2026.")
+    pension_month: date | None = Field(default=None, description="A day in the month of the pension.")
     pension_recipient_age: int | None = Field(default=None, ge=0, le=130, description=(
         "Recipient's stated age in years during the pension month. Do not infer it from family relationships."
     ))
@@ -2651,20 +2829,36 @@ class CapGainsCryptoPensionsInput(FactInput):
         default=None, min_length=2,
         description="Gross amounts of distinct monthly public pension rights held by the same person in the same month.",
     )
+    pension_non_contributory: bool | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "Whether the public pension has a non-contributory part. Lean asks it only for a pension taxed under "
+        "Art. 101(2) as worded until 12 March 2025."
+    ))
+    arrears_payment_date: date | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "Day the pension arrears were paid. Lean asks it only when a month is before 2025, because arrears paid "
+        "until 12 March 2025 are taxed by the law of the payment day (Art. 101(5) as worded then)."
+    ))
     PENSION_CASS_FIELDS: ClassVar = {"pension_cass_exempt", "pension_recipient_age"}
+    # Facts Lean asks for after it has tested the date. The form never requires them.
+    PENSION_LEAN_FIELDS: ClassVar = {"pension_non_contributory"}
+    CEI_MODES: ClassVar = {"interest_income", "liquidation", "broker_sale"}
+    CEI_ADMINISTRATOR_MODES: ClassVar = {"interest_income", "liquidation"}
     PERSONAL_INCOME_FIELDS: ClassVar = {
-        "liquidation": ("income_year", "liquidation_kind", "distribution_lei", "contribution_basis_lei"),
+        "liquidation": ("income_year", "liquidation_kind", "distribution_lei", "contribution_basis_lei",
+                        "cei_income_during_holding", "cei_administrator_in_romania"),
         "survivor_pension": ("pension_month", "survivor_total_lei", "survivor_count", "has_severe_disability",
-                             "pension_cass_exempt", "pension_recipient_age"),
+                             "pension_cass_exempt", "pension_recipient_age", "pension_non_contributory"),
         "multiple_pensions": ("pension_month", "pension_rights_lei", "has_severe_disability",
-                              "pension_cass_exempt", "pension_recipient_age"),
-        "pension_arrears": ("pension_months", "pension_kind", "has_severe_disability"),
-        "interest_income": ("pay_date", "account_credit_date", "gross_interest_lei", "interest_kind", "interest_exemption"),
+                              "pension_cass_exempt", "pension_recipient_age", "pension_non_contributory"),
+        "pension_arrears": ("pension_months", "pension_kind", "has_severe_disability", "pension_non_contributory",
+                            "arrears_payment_date"),
+        "interest_income": ("pay_date", "account_credit_date", "gross_interest_lei", "interest_kind", "interest_exemption",
+                            "cei_income_during_holding", "cei_administrator_in_romania"),
         "prize": ("income_year", "gross_prize_lei", "excluded_under_art108"),
     }
     PERSONAL_INCOME_ONLY: ClassVar = {
         "liquidation_kind", "distribution_lei", "contribution_basis_lei", "pension_months",
         "pension_month", "survivor_total_lei", "survivor_count", "pension_rights_lei", *PENSION_CASS_FIELDS,
+        *PENSION_LEAN_FIELDS, "arrears_payment_date",
         "gross_interest_lei", "gross_prize_lei", "account_credit_date", "interest_kind",
         "interest_exemption", "excluded_under_art108",
     }
@@ -2684,14 +2878,14 @@ class CapGainsCryptoPensionsInput(FactInput):
     sell_fee_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     is_public_debt_title: bool | None = None
     # Direct / foreign capital gains (Arts. 94, 96, 119, 123(1^2), 133(27))
-    income_year: int | None = Field(default=None, ge=2020, le=2030)
+    income_year: CalendarYear | None = Field(default=None, ge=1, le=9999)
     source_country: str | None = Field(
         default=None, min_length=2, max_length=2,
         description="ISO 3166-1 alpha-2 code only for direct_capgains. Leave null for all other modes.",
     )
     gain_nature: Literal["securities", "derivatives", "investment_gold"] | None = None
     annual_net_gain_lei: Decimal | None = Field(default=None, ge=-MAX_MONEY_LEI, le=MAX_MONEY_LEI)
-    prior_loss_year: int | None = Field(default=None, ge=2015, le=2030)
+    prior_loss_year: CalendarYear | None = Field(default=None, ge=1, le=9999)
     prior_loss_eligible_same_source: bool | None = None
     prior_loss_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     # Crypto (Art. 116(2^1)) — never pre-populated with example transactions!
@@ -2776,24 +2970,30 @@ class CapGainsCryptoPensionsInput(FactInput):
     def conditional_facts(get):
         mode = get("mode")
         if mode == "interest_income" and get("interest_exemption") == "public_debt":
-            return ("interest_exemption",)
+            return ("interest_exemption", "pay_date", "account_credit_date")
         if mode == "liquidation" and get("liquidation_kind") == "pure_contribution_return":
             return ("income_year", "liquidation_kind", "distribution_lei")
         if mode in ("survivor_pension", "multiple_pensions"):
             return tuple(k for k in CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS[mode]
-                         if k not in ("has_severe_disability", "pension_cass_exempt", "pension_recipient_age"))
+                         if k not in ("has_severe_disability", "pension_cass_exempt", "pension_recipient_age",
+                                      *CapGainsCryptoPensionsInput.PENSION_LEAN_FIELDS))
         if mode in CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS:
-            return CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS[mode]
+            # Lean asks these itself: an exempt CEI liquidation answers before its contribution is known.
+            return tuple(k for k in CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS[mode]
+                         if k not in (*CapGainsCryptoPensionsInput.PENSION_LEAN_FIELDS, "cei_income_during_holding",
+                                      "cei_administrator_in_romania", "arrears_payment_date", "excluded_under_art108",
+                                      "contribution_basis_lei"))
         if mode == "broker_sale":
             lot_fields = BrokerAcquisitionLot.model_fields if get("acquisition_lots") is None else ()
             return ("sale_date", *lot_fields, "qty_sold", "gross_proceeds_lei", "sell_fee_lei", "is_public_debt_title")
         needed = {
             "direct_capgains": ["income_year", "source_country", "gain_nature", "prior_loss_lei"],
             "crypto": ["income_year"],
-            "pension": ["pension_kind", "has_severe_disability"],
+            # Lean blocks a payment before the first pension rate before it reads the kind and the disability.
+            "pension": ["pension_kind", "has_severe_disability"]
+            if dated_value("pensionIncomeTaxRate", given_day(get("pay_date")) or date.max) else [],
             "agriculture": ["income_year", "plant_category", "animal_category", "disability_exempt_days", "tax_year_days"],
             "real_estate": ["transfer_kind", "procedure", "right_kind", "exemption", "is_suspensive_dismemberment"],
-            "gambling": ["gambling_kind"],
             "unidentified_art117": ["income_year"],
         }.get(mode, [])
         if mode == "real_estate" and get("transfer_kind") == "inheritance":
@@ -2900,10 +3100,17 @@ class CapGainsCryptoPensionsInput(FactInput):
             self.reject_fields("acquisition_lots", *BrokerAcquisitionLot.model_fields)
         elif self.acquisition_lots is not None:
             self.reject_fields(*BrokerAcquisitionLot.model_fields)
+        if self.mode not in self.CEI_MODES:
+            self.reject_fields("cei_income_during_holding")
+        if self.mode not in self.CEI_ADMINISTRATOR_MODES:
+            self.reject_fields("cei_administrator_in_romania")
         if self.mode != "crypto":
             self.reject_fields("crypto_tx_count", "crypto_txs")
-        elif not self.crypto_txs or (self.crypto_tx_count and len(self.crypto_txs) != self.crypto_tx_count):
-            raise fact_missing("crypto_txs")
+        # Lean asks for the trades after it has tested the income year.
+        elif self.crypto_txs is not None and (
+                not self.crypto_txs or (self.crypto_tx_count and len(self.crypto_txs) != self.crypto_tx_count)):
+            if self.income_year is None or dated_value("virtualCurrencyGainTaxRate", date(self.income_year, 1, 1)):
+                raise fact_missing("crypto_txs")
         public_pension = self.mode == "pension" and self.pension_kind == "public_monthly"
         if (public_pension or self.mode in ("survivor_pension", "multiple_pensions")) and self.pension_recipient_is_minor:
             if self.pension_cass_exempt is False:
@@ -2914,11 +3121,10 @@ class CapGainsCryptoPensionsInput(FactInput):
             self.pension_cass_exempt = True
         if self.mode in ("survivor_pension", "multiple_pensions"):
             self.reject_fields(*(self.model_fields_set - {"mode", *self.PERSONAL_INCOME_FIELDS[self.mode]}))
-            if self.pension_month.year not in (2025, 2026):
-                raise fact_conflict("Choose a pension month in 2025 or 2026.",
-                                    "Alege o lună a pensiei din 2025 sau 2026.")
+            # Lean blocks a month before the first pension rate before it reads the shares.
+            covered = dated_value("pensionIncomeTaxRate", self.pension_month) is not None
             if self.mode == "survivor_pension":
-                if lei_to_bani(self.survivor_total_lei) % self.survivor_count:
+                if covered and lei_to_bani(self.survivor_total_lei) % self.survivor_count:
                     raise fact_conflict(
                         "The total cannot split equally to the ban. Enter your awarded gross share for one survivor.",
                         "Totalul nu se poate împărți egal la nivel de ban. Introdu suma brută care îți revine pentru un singur urmaș.",
@@ -2926,12 +3132,14 @@ class CapGainsCryptoPensionsInput(FactInput):
                 largest = self.survivor_total_lei / self.survivor_count
             else:
                 largest = max(self.pension_rights_lei)
-            # Lean certifies every combination of omitted exemptions.
-            if largest > 3000:
+            # Lean certifies every combination of omitted exemptions. A month before the first pension rate
+            # blocks in Lean before it reads them.
+            if largest > 3000 and covered:
                 missing = []
                 if self.has_severe_disability is None:
                     missing.append("has_severe_disability")
-                if self.pension_month >= date(2025, 8, 1) and self.pension_cass_exempt is None:
+                # Pension CASS of Art. 157^6 runs from 1 August 2025 until 1 January 2028 (Legea 141/2025).
+                if date(2025, 8, 1) <= self.pension_month < date(2028, 1, 1) and self.pension_cass_exempt is None:
                     missing.append("pension_cass_exempt")
                 if missing:
                     raise fact_missing(*missing)
@@ -2947,8 +3155,6 @@ class CapGainsCryptoPensionsInput(FactInput):
             self.reject_fields(*(self.model_fields_set - allowed))
             if self.pension_kind != "public_monthly":
                 raise ValueError("Arrears cover a single public pension right.")
-            if any(not 2018 <= item.entitlement_date.year <= 2026 for item in self.pension_months):
-                raise ValueError("Pension entitlements must be in 2018-2026.")
             return self
         if self.mode == "liquidation" and self.liquidation_kind == "pure_contribution_return":
             if self.contribution_basis_lei is not None and self.distribution_lei > self.contribution_basis_lei:
@@ -2957,7 +3163,7 @@ class CapGainsCryptoPensionsInput(FactInput):
             allowed = {"mode", "income_year", *self.PERSONAL_INCOME_FIELDS[self.mode]}
             self.reject_fields(*(self.model_fields_set - allowed))
         elif public_pension:
-            self.reject_fields(*(self.PERSONAL_INCOME_ONLY - self.PENSION_CASS_FIELDS))
+            self.reject_fields(*(self.PERSONAL_INCOME_ONLY - self.PENSION_CASS_FIELDS - self.PENSION_LEAN_FIELDS))
         else:
             self.reject_fields(*self.PERSONAL_INCOME_ONLY)
         required_by_mode: dict[str, tuple[str, ...]] = {
@@ -2978,12 +3184,17 @@ class CapGainsCryptoPensionsInput(FactInput):
             "gambling": self.pay_date,
         }.get(self.mode)
         event_year = event.year if event else self.income_year
-        if self.mode == "interest_income" and self.interest_exemption == "public_debt" and event_year is None:
+        if self.mode == "interest_income" and self.interest_exemption == "public_debt" and None in (
+                self.interest_kind, self.gross_interest_lei):
+            # Without the kind, Lean answers from the two days alone when both fall on the same side of coverage.
+            covered = {dated_value("interestIncomeTaxRate", day) is not None
+                       for day in (self.pay_date, self.account_credit_date)}
+            if len(covered) == 2:
+                raise fact_missing(*(key for key in ("interest_kind", "gross_interest_lei") if getattr(self, key) is None))
             return self
-        # The pension evaluator returns a certified historical blocker before 2018.
-        if event_year not in (2025, 2026) and not (self.mode == "pension" and event_year < 2018):
-            raise ValueError(f"{self.mode} supports taxable events in 2025 and 2026.")
-        if self.mode == "broker_sale" and any(lot.lot_acquired_date > self.sale_date for lot in self.acquisition_lots or [self]):
+        # Lean blocks a sale before the first intermediary rate before it reads the lots.
+        if (self.mode == "broker_sale" and dated_value("intermediaryShortHoldingGainTaxRate", self.sale_date) is not None
+                and any(lot.lot_acquired_date > self.sale_date for lot in self.acquisition_lots or [self])):
             raise fact_conflict(
                 "Each lot must have been acquired on or before the sale date.",
                 "Fiecare lot trebuie să fie dobândit cel târziu la data vânzării.",
@@ -3004,15 +3215,21 @@ class CapGainsCryptoPensionsInput(FactInput):
             raise ValueError("A suspensive right must be a dismemberment.")
         if not self.is_suspensive_dismemberment:
             self.reject_fields("suspensive_recipient", "payer_keeps_accounts")
-        if self.mode == "real_estate":
+        # Lean blocks a transfer before the first art. 111 rate before it reads the other date.
+        if self.mode == "real_estate" and dated_value("propertyTransferLongHoldingTaxRate", self.transfer_date) is not None:
             if self.start_date > self.transfer_date:
                 raise ValueError("The transfer cannot precede acquisition or death.")
         if self.mode == "agriculture":
             self.reject_fields("has_severe_disability")
+            # Lean blocks a year before the first stored rate before it reads the days and the categories.
+            if dated_value("agricultureNormIncomeTaxRate", date(self.income_year, 1, 1)) is None:
+                return self
             if self.plant_for_own_livestock_fodder and not self.animal_count:
                 raise ValueError("Fodder for own livestock requires livestock.")
-            if self.tax_year_days != 365 or self.disability_exempt_days > self.tax_year_days:
-                raise ValueError("Both covered tax years have 365 calendar days.")
+            if self.tax_year_days != (366 if calendar.isleap(self.income_year) else 365):
+                raise ValueError("tax_year_days must be the number of calendar days of the income year.")
+            if self.disability_exempt_days > self.tax_year_days:
+                raise ValueError("The disability exempt days cannot exceed the days of the income year.")
             if bool(self.plant_ares) != (self.plant_category != "none") or bool(self.animal_count) != (self.animal_category != "none"):
                 raise ValueError("Supply both the agricultural category and its quantity.")
             if (self.plant_ares and not self.plant_norm_per_ha_lei) or (self.animal_count and not self.animal_norm_per_unit_lei):
@@ -3108,7 +3325,7 @@ class ProfitDeepAtadInput(FactInput):
         description="Exclusive emergency, security, protection or courier service, beyond general business use.")
 
     # Art. 28 depreciation (OUG 8/2026 5,000 lei threshold & 65% super-accelerated)
-    fy_start_year: int | None = Field(default=None, ge=2020, le=2030)
+    fy_start_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     entry_value_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     useful_life_years: int | None = Field(default=None, ge=1, le=100)
     asset_category: Literal[
@@ -3567,7 +3784,7 @@ class BanksIcasLuxuryInput(FactInput):
         "luxury_car_art500_1",
     ]
     # Shared FY / quarter for Title II^1
-    fiscal_year: int | None = Field(default=None, ge=2024, le=2028)
+    fiscal_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     quarter: Literal["q1", "q2", "q3", "q4"] | None = None
     prior_quarters_tax_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     # Bank turnover tax (Art. 46^1)
@@ -3610,7 +3827,7 @@ class BanksIcasLuxuryInput(FactInput):
     indicator_i_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     indicator_a_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     # Title X^1 Luxury building & car (Arts. 500^1-500^3)
-    tax_year: int | None = Field(default=None, ge=2020, le=2030)
+    tax_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     owner_kind: Literal["individual", "legal_person"] | None = None
     located_in_romania: bool | None = None
     is_residential: bool | None = None
@@ -3619,28 +3836,26 @@ class BanksIcasLuxuryInput(FactInput):
     communicated_taxable_value_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     share_num: int | None = Field(default=None, ge=0, le=10000)
     share_den: int | None = Field(default=None, ge=1, le=10000)
-    coownership_policy: Literal[
-        "unknown",
-        "pro_rata_building_excess",
-    ] | None = None
     registered_in_romania: bool | None = None
     acquisition_value_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
-    handover_year: int | None = Field(default=None, ge=2015, le=2030)
+    handover_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
 
     @staticmethod
     def conditional_facts(get):
         mode = get("mode")
+        if banks_luxury_dated_before_coverage(mode, get("fiscal_year"), get("tax_year")):
+            return []
         if mode == "bank_turnover_art46_1":
             return ["fiscal_year", "quarter", "bank_entity_kind", "fee_commission_income_lei", "other_turnover_net_lei"]
         if mode == "icas_oil_gas_art46_2":
             return ["fiscal_year", "quarter", "icas_entity_status", "principal_caen", "active_caen", "additional_active_caens",
                     "anre_status", "para1_3_sales", "vs_lei", "indicator_i_lei", "indicator_a_lei"]
         if mode == "luxury_building_art500_1":
-            needed = ["tax_year", "owner_kind", "located_in_romania", "is_residential", "owned_on_dec31_prior_year",
-                      "share_num", "share_den", "notice_valid"]
-            if get("share_num") != get("share_den"):
-                needed.append("coownership_policy")
-            return needed
+            # Art. 500^1 (1) a): only individuals owe the building tax, so a legal person's other facts are not asked.
+            if get("owner_kind") == "legal_person":
+                return ["tax_year", "owner_kind"]
+            return ["tax_year", "owner_kind", "located_in_romania", "is_residential", "owned_on_dec31_prior_year",
+                    "share_num", "share_den", "notice_valid"]
         return ["tax_year", "owner_kind", "registered_in_romania"]
 
     @field_validator(
@@ -3697,12 +3912,20 @@ class BanksIcasLuxuryInput(FactInput):
     def _val_tribool(cls, v: Any) -> bool | None:
         return _coerce_tribool(v)
 
+    @property
+    def dated_before_coverage(self) -> bool:
+        return banks_luxury_dated_before_coverage(self.mode, self.fiscal_year, self.tax_year)
+
     @model_validator(mode="after")
     def _check_share(self) -> "BanksIcasLuxuryInput":
         if self.mode.startswith("luxury_"):
             self.reject_fields("fiscal_year", "quarter")
         else:
             self.reject_fields("tax_year")
+        if self.dated_before_coverage:
+            return self  # Lean answers a year before coverage before it reads any other fact.
+        if self.mode == "luxury_building_art500_1" and self.owner_kind == "legal_person":
+            return self  # Lean answers zero for a legal person before it reads the building facts.
         if self.mode == "bank_turnover_art46_1":
             if self.ref_date:
                 end = {"q1": (3, 31), "q2": (6, 30), "q3": (9, 30), "q4": (12, 31)}[self.quarter]
@@ -3774,7 +3997,7 @@ class Title9PermitsAdsShowsInput(FactInput):
         "permit_refund_deadline",
     ]
     # Shared LocalTaxContext (Arts. 489, 491)
-    fiscal_year: int = Field(..., ge=2026, le=2026, description="2026 local fees. The 2027 council decisions and indexation under OUG 52/2026 Art. II are outside this calculation.")
+    fiscal_year: CalendarYear = Field(..., ge=1000, le=9999, description="Fiscal year of the local fee. The council rates, the indexation factor and its adoption are those of this year.")
     cumulative_index_factor: Decimal | None = Field(default=None, ge=0, le=Decimal("100"))
     hcl_adopted_indexation: bool | None = None
     hcl_additional_quota_pct: Decimal | None = Field(default=None, ge=0, le=Decimal("200"))
@@ -3964,9 +4187,9 @@ class Title9PermitsAdsShowsInput(FactInput):
         if self.is_humanitarian_show is False and self.humanitarian_sponsorship_registered_prior:
             raise ValueError("Humanitarian sponsorship requires a humanitarian show.")
         if self.mode == "display_board" and self.placement_date and self.placement_date.year > self.fiscal_year:
-            raise ValueError("The display cannot be placed after the 2026 tax year.")
+            raise ValueError("The display cannot be placed after the tax year.")
         if self.mode == "permit_refund_deadline" and self.permit_expiry_date and self.permit_expiry_date.year != self.fiscal_year:
-            raise ValueError("The refund calculation covers permits expiring in 2026. The request can follow in 2027.")
+            raise ValueError("The refund calculation covers permits expiring in the fiscal year. The request can follow in the next year.")
         required_by_mode: dict[str, tuple[str, ...]] = {
             "urbanism_cert": ("urbanism_zone", "area_sqm", "mandatory_exemption"),
             "building_permit": ("permit_kind", "owner_type", "permit_stage", "works_value_excl_vat_lei", "mandatory_exemption"),

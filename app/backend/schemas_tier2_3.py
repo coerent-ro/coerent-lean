@@ -10,8 +10,10 @@ from typing import Any, Literal, get_args
 
 from pydantic import Field, field_validator, model_serializer, model_validator
 
-from app.backend.counties import county_directory
+from app.backend.counties import county_directory, county_norms_year
 from app.backend.schema_common import (
+    CalendarYear,
+    DayText,
     MAX_MONEY_LEI,
     FactInput,
     StrictModel,
@@ -208,7 +210,7 @@ class VatSpecialRegimesInput(FactInput):
     gold_item_kind: Literal["investment_bar", "investment_coin", "raw_gold_325", "ordinary_gold"] | None = None
     gold_purity_per_thousand: Decimal | None = Field(default=None, ge=0, le=1000, decimal_places=6, allow_inf_nan=False)
     gold_weight_mg: int | None = Field(default=None, ge=1, le=1000000000)
-    gold_coin_mint_year: int | None = Field(default=None, ge=1000, le=2035)
+    gold_coin_mint_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     gold_supplier_kind: Literal["producer_or_transformer", "industrial_trader", "intermediary", "other"] | None = None
     buyer_is_taxable_person: bool | None = None
     option_to_tax_notified: bool | None = None
@@ -238,7 +240,7 @@ class VatSpecialRegimesInput(FactInput):
     supplier_has_eu_seat: bool | None = None
     registered_in_ro_msid: bool | None = None
     uses_art310_1_sme_in_consumption_ms: bool | None = None
-    reporting_year: int | None = Field(default=None, ge=2021, le=2032)
+    reporting_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     reporting_quarter: int | None = Field(default=None, ge=1, le=4)
     reporting_month: int | None = Field(default=None, ge=1, le=12)
     consignment_value_eur: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
@@ -263,7 +265,7 @@ class VatSpecialRegimesInput(FactInput):
     same_vat_period: bool | None = None
     # Art. 305 Capital goods adjustment
     capital_asset_class: Literal["movable_5yr", "immovable_20yr", "repair_or_maintenance"] | None = None
-    start_year: int | None = Field(default=None, ge=2007, le=2032)
+    start_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     initial_deductible_vat_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     initial_deducted_vat_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     art305_event_kind: Literal[
@@ -507,7 +509,7 @@ class CitIntlPillar2Input(FactInput):
     controlling_owner_jurisdiction_qualifies: bool | None = None
     signed_joint_application: bool | None = None
     # Art. 36-39 Foreign PE & tax credit
-    tax_year: int | None = Field(default=None, ge=2020, le=2032)
+    tax_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     treaty_method: Literal["treaty_credit", "exempt_treaty_pe", "no_applicable_treaty"] | None = None
     pe_profit_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     foreign_tax_paid_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
@@ -686,7 +688,7 @@ class WithholdingEvidence(FactInput):
     payer_fy_start: date | None = None
     payer_fy_end_exclusive: date | None = None
     is_interim_dividend: bool | None = None
-    interim_dividend_fy_start_year: int | None = Field(default=None, ge=2024, le=2032)
+    interim_dividend_fy_start_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     is_artificial_txn: bool | None = Field(default=None, description="Art. 11 determination of artificiality.")
     payment_account_has_eoi: bool | None = None
     chapter_v_interest: bool | None = None
@@ -995,7 +997,7 @@ class Title9FullExemptionsInput(FactInput):
         "permit_exemption_art476",
         "special_tax_exemption_art485",
     ]
-    tax_year: int = Field(..., ge=2026, le=2026, description="2026 assessment only. OUG 52/2026 changes later relief and council decisions.")
+    tax_year: CalendarYear = Field(..., ge=1000, le=9999, description="Fiscal year of the relief. Lean decides which years the stored law covers.")
     disability_proof: Literal["unfiled", "valid_prior_dec31", "first_filing"] | None = Field(
         default=None, description="valid_prior_dec31 is a continuing prior exemption with valid papers. First-time claims require the filing and validity months.",
     )
@@ -1081,6 +1083,9 @@ class Title9FullExemptionsInput(FactInput):
     is_apuseni_or_danube_delta: bool | None = None
     docs_filed_within_deadline: bool | None = None
     paid_prior_year_tax_on_time: bool | None = None
+    # Arts. 456(1^1), 464(1^1), 469(1^1): the supporting documents of a mandatory exemption from fiscal year 2027
+    exemption_documents_issued_date: date | None = None
+    exemption_documents_lodged_date: date | None = None
 
     @field_validator("excluded_economic_area_sqm", "spouse_share_pct", mode="before")
     @classmethod
@@ -1100,7 +1105,7 @@ class Title9FullExemptionsInput(FactInput):
     def _v_opt_dec(cls, v: Any) -> Decimal | None:
         return _opt_money(v)
 
-    @field_validator("hcl_adoption_date", mode="before")
+    @field_validator("hcl_adoption_date", "exemption_documents_issued_date", "exemption_documents_lodged_date", mode="before")
     @classmethod
     def _v_date(cls, v: Any) -> Any:
         return _opt_date(v)
@@ -1478,7 +1483,8 @@ class Compliance2026Input(FactInput):
     ] | None = None
     registration_date: date | None = None
     eval_date: date | None = None
-    reporting_year: int | None = Field(default=None, ge=2022, le=2032)
+    # OPANAF 1783/2021: the D406 obligation starts in 2022. Lean decides coverage and the holiday table.
+    reporting_year: CalendarYear | None = Field(default=None, ge=2022)
     reporting_month: int | None = Field(default=None, ge=1, le=12)
     saft_violation: Literal["compliant", "non_filing", "incorrect_or_incomplete"] | None = None
     saft_frequency: Literal["monthly", "quarterly"] | None = None
@@ -1514,8 +1520,8 @@ class Compliance2026Input(FactInput):
     offense_kind: Literal["none", "non_declaration_art9", "expired_uit_art11_2", "driver_gps_failure_art8_3"] | None = None
     offender_kind: Literal["legal_person", "natural_person", "driver"] | None = None
     prior_offense_count: int | None = Field(default=None, ge=0, le=5)
-    prior_sanction_dates: list[str] | None = Field(default=None)
-    prior_offense_dates: list[str] | None = Field(default=None)
+    prior_sanction_dates: list[DayText] | None = Field(default=None)
+    prior_offense_dates: list[DayText] | None = Field(default=None)
     offense_date: date | None = None
     etransport_exempt_art16: bool | None = None
     domestic_exemption: Literal["agricultural_producer", "cash_and_carry_self_transport"] | None = None
@@ -1796,14 +1802,14 @@ class VatResidualEuSmeInput(FactInput):
     @model_validator(mode="after")
     def _check_required(self) -> "VatResidualEuSmeInput":
         _validate_required_mode_fields("vat_residual_and_eu_sme", self)
+        if _vat_supply_before_coverage(self):
+            return self
         if self.mode == "eu_sme_cross_border_art310_2":
             if self.has_ex_number is False and self.ex_valid_for_host:
                 raise fact_conflict(
                     "An EX number must have been issued before it can cover a destination.",
                     "Codul EX trebuie emis înainte de a fi valabil pentru o destinație.",
                 )
-            if self.supply_date.year != 2026:
-                raise ValueError("The SME thresholds and destination rules here cover 2026 only.")
             if self.direction == "inbound_to_ro_art310_2":
                 check_union_turnover(self.prior_union_eur, self.prior_ro_lei)
                 check_union_turnover(self.current_union_eur, self.current_ro_lei)
@@ -1817,8 +1823,6 @@ class VatResidualEuSmeInput(FactInput):
                 ):
                     raise ValueError("Euro-denominated host turnover cannot exceed Union turnover.")
         if self.mode == "vat_rate_291_live":
-            if self.supply_date.year != 2026:
-                raise ValueError("This Art. 291 classification covers supplies in 2026.")
             if self.rate_item_kind == "food_high_sugar_10g" and (
                 not self.added_sugar or self.total_sugar_mg_per_100g < 10000
             ):
@@ -2088,7 +2092,7 @@ class CitResidualBonus3PctInput(FactInput):
         "cit_prepayment_and_d101",
     ]
     # 3% Bonification OUG 8/2026 + OMF 987/2026 (all Option Bool default None -> Lean blocks if omitted!)
-    fy_start_year: int | None = Field(default=None, ge=2022, le=2030)
+    fy_start_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     bonus_payer_kind: Literal["profit_tax_or_imca", "micro"] | None = None
     annual_tax_or_micro_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     redirected_sponsorship_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
@@ -2127,7 +2131,7 @@ class CitResidualBonus3PctInput(FactInput):
     recipient_listed_form: bool | None = None
     payer_listed_form: bool | None = None
     unchanged_since_close: bool | None = None
-    interim_reporting_year: int | None = Field(default=None, ge=2023, le=2026)
+    interim_reporting_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     continuous_one_year_holding: bool | None = None
     non_genuine_arrangement: bool | None = None
     dividend_registered_date: date | None = None
@@ -2212,8 +2216,8 @@ class CitResidualBonus3PctInput(FactInput):
     @model_validator(mode="after")
     def _check_required(self) -> "CitResidualBonus3PctInput":
         _validate_required_mode_fields("cit_residual_and_bonus_3pct", self)
-        if self.mode == "cit_prepayment_and_d101" and (self.fy_start_year != 2026 or self.applies_oug153):
-            raise ValueError("Combined prepayment and D101 covers a continuing calendar FY2026 taxpayer outside OUG 153. "
+        if self.mode == "cit_prepayment_and_d101" and self.applies_oug153:
+            raise ValueError("Combined prepayment and D101 covers a continuing calendar taxpayer outside OUG 153. "
                              "Use the fiscal deadlines engine for a separate historical deadline.")
         if self.bonus_payer_kind == "micro":
             self.reject_fields("redirected_sponsorship_lei")
@@ -2259,25 +2263,23 @@ NORM_SCHEDULE_INPUTS = (
 
 
 class IncomeNormActivity(FactInput):
-    norm_county: Literal[*county_directory()] = Field(description="ANAF 2026 county code, e.g. CJ, TM or B.")
+    norm_county: Literal[*county_directory()] = Field(description="ANAF county code, e.g. CJ, TM or B.")
     norm_locality: str = Field(min_length=1, description="Exact locality or schedule area column.")
     caen_code: str = Field(pattern=r"^[0-9]{4}$")
     caen_revision: Literal["rev2", "rev3"]
     in_norm_nomenclature: bool = Field(description="Activity qualifies under the nomenclature. Code alone is insufficient.")
     norm_schedule_page: int | None = Field(default=None, ge=1)
     published_norm_lei: Decimal | None = Field(default=None, gt=0, le=MAX_MONEY_LEI, decimal_places=2)
-    norm_active_days: int | None = Field(default=None, ge=0, le=365)
+    norm_active_days: int | None = Field(default=None, ge=0, le=366)
     norm_multiplier: Decimal | None = Field(default=None, ge=0, max_digits=18, description=(
         "Final multiplier after all applicable local corrections, e.g. 0.8 for a 20% decrease, 1 only if confirmed."
     ))
     norm_schedule_checked: bool | None = Field(default=None, description=(
-        "True only if the user confirms the 2026 ANAF schedule row, activity, locality and correction factors."
+        "True only if the user confirms the ANAF schedule row, activity, locality and correction factors for the income year."
     ))
 
     @model_validator(mode="after")
     def _schedule(self) -> "IncomeNormActivity":
-        if self.norm_schedule_page and self.norm_schedule_page > county_directory()[self.norm_county]["pages"]:
-            raise fact_conflict("That page is outside the county schedule.", "Pagina nu există în tabelul județului.")
         if not self.norm_locality.strip():
             raise fact_missing("norm_locality")
         return self
@@ -2324,7 +2326,8 @@ PIT_SSC_REQUIRED: dict[str, tuple[str, ...]] = {
         "holder_age_years",
         "has_opened_pension_rights",
     ),
-    "short_term_rooms_art85": ("is_art68_3_tourism_operator", "income_year", "rooms_count", "max_continuous_days_guest", "gross_receipts_lei"),
+    # Lean asks for the other room facts in the year that reads them.
+    "short_term_rooms_art85": ("income_year",),
 }
 
 
@@ -2348,8 +2351,8 @@ class PitSscResidualCeiInput(FactInput):
         "BNR annual average EUR/RON rate for the prior year."
     ))
     real_system_election: Literal["no_election", "elected", "reversion_requested"] | None = None
-    election_year: int | None = Field(default=None, ge=1, le=2026)
-    reversion_year: int | None = Field(default=None, ge=1, le=2026)
+    election_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
+    reversion_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     timely_reversion_filed: bool | None = None
     # D112 filing and salary PIT (Arts. 80-82, 147).
     payroll_filing_case: Literal[
@@ -2381,9 +2384,9 @@ class PitSscResidualCeiInput(FactInput):
     duration_years: int | None = Field(default=None, ge=1, le=2)
     beneficiary_in_anaf_registry: bool | None = None
     already_redirected_same_period_source: bool | None = None
-    first_income_year: int | None = Field(default=None, ge=2023, le=2030)
+    first_income_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     filing_date: date | None = None
-    income_year: int | None = Field(default=None, ge=2023, le=2030)
+    income_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     # ANRP settlement Art. 68^2 / 115(2^1)
     gross_payment_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     total_claim_right_value_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
@@ -2398,9 +2401,9 @@ class PitSscResidualCeiInput(FactInput):
     gross_payout_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     withheld_at_source: bool | None = None
     # Loss carryforward Art. 118 (70% cap, 7yr pre-2024 vs 5yr post-2023)
-    current_year: int | None = Field(default=None, ge=2024, le=2032)
+    current_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     current_net_income_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
-    prior_loss_origin_year: int | None = Field(default=None, ge=2017, le=2030)
+    prior_loss_origin_year: CalendarYear | None = Field(default=None, ge=1000, le=9999)
     prior_loss_remaining_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     same_source_eligible: bool | None = None
     is_definitive_transitional_loss: bool | None = None
@@ -2431,6 +2434,12 @@ class PitSscResidualCeiInput(FactInput):
     is_art68_3_tourism_operator: bool | None = None
     gross_receipts_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
     platform_commission_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
+    # Art. 85(2) as worded in 2025: the annual income norm is set by order, so the user gives it.
+    annual_norm_income_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI)
+    # Art. 83(3) as worded in 2025: the days one tourist stayed in the calendar year, all stays together.
+    longest_yearly_stay_days: int | None = Field(default=None, ge=0, le=366)
+    # Art. 83(5) as worded in 2025: rooms that passed five in an earlier fiscal year leave the norm of Art. 85.
+    room_limit_passed_earlier: bool | None = None
 
     @field_validator("other_33pct_benefits_lei", "platform_commission_lei", mode="before")
     @classmethod
@@ -2452,6 +2461,7 @@ class PitSscResidualCeiInput(FactInput):
         "cei_amount_lei",
         "monthly_base_salary_lei",
         "gross_receipts_lei",
+        "annual_norm_income_lei",
         mode="before",
     )
     @classmethod
@@ -2471,6 +2481,7 @@ class PitSscResidualCeiInput(FactInput):
         "holder_age_years",
         "rooms_count",
         "max_continuous_days_guest",
+        "longest_yearly_stay_days",
         mode="before",
     )
     @classmethod
@@ -2500,6 +2511,7 @@ class PitSscResidualCeiInput(FactInput):
         "is_definitive_transitional_loss",
         "same_source_eligible",
         "is_art68_3_tourism_operator",
+        "room_limit_passed_earlier",
         mode="before",
     )
     @classmethod
@@ -2522,8 +2534,11 @@ class PitSscResidualCeiInput(FactInput):
                                 "Alege tipul angajatorului pentru a stabili frecvența depunerii D112.")
         _validate_required_mode_fields("pit_ssc_residual_and_cei", self)
         if self.mode == "income_norm_art69":
-            if self.income_year != 2026:
-                raise fact_conflict("The county schedules cover 2026 only.", "Tabelele județene sunt pentru 2026.")
+            if self.income_year == county_norms_year():
+                directory = county_directory()
+                for row in self.norm_activities or ():
+                    if row.norm_schedule_page and row.norm_schedule_page > directory[row.norm_county]["pages"]:
+                        raise fact_conflict("That page is outside the county schedule.", "Pagina nu există în tabelul județului.")
             allowed = get_tier2_3_required_fields("pit_ssc_residual_and_cei", self)
             self.reject_fields(*(self.model_fields_set - {"mode", "norm_prior_bnr_avg", *allowed}))
             return self
@@ -2537,9 +2552,6 @@ class PitSscResidualCeiInput(FactInput):
                                         "Declararea salariilor necesită venituri din salarii sau asimilate acestora.")
                 allowed.append("is_salary_or_assimilated_art78_82")
             self.reject_fields(*(self.model_fields_set - {"mode", *allowed}))
-            month = self.salary_month or self.insurance_event_month or self.treaty_threshold_month
-            if month and month.year not in (2025, 2026):
-                raise fact_conflict("Choose a month in 2025 or 2026.", "Alege o lună din 2025 sau 2026.")
             return self
         self.reject_fields(*PAYROLL_FILING_FIELDS)
         if self.mode == "anrp_settlement_art68_2":
@@ -2557,12 +2569,10 @@ class PitSscResidualCeiInput(FactInput):
             if self.prior_loss_origin_year >= self.current_year:
                 raise ValueError("A prior loss must precede the assessment year.")
         elif self.mode == "nonresident_gambling_art110":
-            if not date(2025, 8, 1) <= self.pay_date < date(2027, 1, 1):
-                raise ValueError("The covered nonresident gambling schedule starts on 1 August 2025 and ends in 2026.")
             if self.income_year is not None and self.income_year != self.pay_date.year:
                 raise ValueError("The gambling payout must fall in the reported income year.")
         elif self.mode == "short_term_rooms_art85":
-            if self.platform_commission_lei > self.gross_receipts_lei:
+            if None not in (self.platform_commission_lei, self.gross_receipts_lei) and self.platform_commission_lei > self.gross_receipts_lei:
                 raise ValueError("The retained commission cannot exceed pre-commission receipts.")
         elif self.mode == "cei_account_l202_2026" and self.cei_action == "contribution":
             if self.prior_employer_deduction_lei and not self.changed_employer_mid_month:
@@ -2589,7 +2599,7 @@ class CompanyPayoutInput(FactInput):
     micro_tax_base_lei: Decimal | None = Field(default=None, ge=0, le=MAX_MONEY_LEI, decimal_places=2,
         description="Art. 53 taxable revenue after exclusions and additions.")
     cap_additions_lei: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_MONEY_LEI, decimal_places=2,
-        description="2026 required asset and land disposal additions to the accounting turnover cap test.")
+        description="Asset and land disposal additions to the accounting turnover cap test, from FY 2026.")
     eligible_personal_bonus: bool = Field(default=False, description="FY 2025 individual qualifies under OUG 8/2026 Art. 8, including timely filing and settlement.")
     investment_cass_exempt: bool = Field(default=False, description="Art. 154 exemption for investment income in the dividend payment year.")
     primary_job: bool = Field(default=True, description="The simulated salary or CIM is the employee's primary job for Art. 77.")
@@ -2600,10 +2610,31 @@ class CompanyPayoutInput(FactInput):
             "user gives company annual revenue and deductible expenses."
         )
     )
-    tax_year: Literal[2025, 2026] = Field(description="Fiscal year for the comparison (2025 or 2026).")
-    dividend_distribution_year: Literal[2025, 2026] = Field(
+    # A four-digit calendar year. Lean decides which years the stored law covers.
+    tax_year: CalendarYear = Field(ge=1000, le=9999, description="Fiscal year for the comparison.")
+    dividend_distribution_year: CalendarYear = Field(
+        ge=1000,
+        le=9999,
         description=(
-            "Year in which dividends are distributed (2025 = 10% WHT, 2026 = 16% WHT under Legea 141/2025)."
+            "Year in which dividends are distributed (10% WHT in 2025, 16% WHT from 2026 under Legea 141/2025)."
+        ),
+    )
+    dividend_payment_year: CalendarYear | None = Field(
+        default=None,
+        ge=1000,
+        le=9999,
+        description=(
+            "Year in which the dividends are paid, when later than dividend_distribution_year, for example a 2025 "
+            "interim distribution that keeps the 10% rate and is paid in 2027. The CASS thresholds use the minimum "
+            "wage of 1 January of this year (Art. 135^1(3), Art. 170(4) lit. d)). Leave null when the two are the same."
+        ),
+    )
+    bnr_close_prev_fy: Decimal | None = Field(
+        default=None,
+        description=(
+            "BNR EUR reference rate of 31 December of the year before tax_year, in lei with at most 4 decimals. "
+            "It converts the Art. 47(1)(c) microenterprise ceiling. Give it only for a fiscal year whose rate the "
+            "bank has not published yet: a published rate is never replaced."
         ),
     )
     annual_revenue_lei: Decimal | None = Field(
@@ -2628,6 +2659,17 @@ class CompanyPayoutInput(FactInput):
         description="Desired annual net amount in personal pocket in lei (required ONLY in target_net_payout mode; leave null in from_company_budget mode).",
     )
     other_bucket_b_income_lei: Decimal = Field(..., ge=0, le=MAX_MONEY_LEI)
+    payment_year_other_bucket_b_income_lei: Decimal | None = Field(
+        default=None,
+        ge=0,
+        le=MAX_MONEY_LEI,
+        description=(
+            "Other Art. 155(1)(c)-(h) income of the year the dividends are paid, when that year differs from tax_year. "
+            "It sets the dividend CASS (Art. 170(2)), while other_bucket_b_income_lei, the income of tax_year, decides "
+            "the PFA 6-wage floor (Art. 174(7)(b)). Leave null when the dividends are paid in tax_year or the amount "
+            "is not stated: a dividend paid in another year then asks for it."
+        ),
+    )
     has_qualifying_salary_at_least_6_mw: bool = Field(
         ...,
         description=(
@@ -2685,13 +2727,18 @@ class CompanyPayoutInput(FactInput):
     )
     min_wage_jan1_lei: Decimal = Field(..., ge=1, le=Decimal("100000"))
 
-    @field_validator("tax_year", "dividend_distribution_year", "working_days_per_month", mode="before")
+    @field_validator("tax_year", "dividend_distribution_year", "dividend_payment_year", "working_days_per_month", mode="before")
     @classmethod
     def _v_tax_year(cls, v: Any) -> Any:
         v = _opt_int(v)
         if isinstance(v, str) and v.strip().isdigit():
             return int(v.strip())
         return v
+
+    @field_validator("bnr_close_prev_fy", mode="before")
+    @classmethod
+    def _v_fx(cls, v: Any) -> Decimal | None:
+        return None if v is None else _check_fx_4dp(v)
 
     @field_validator(
         "annual_revenue_lei",
@@ -2702,6 +2749,7 @@ class CompanyPayoutInput(FactInput):
         "micro_2025_q3_revenue_lei",
         "micro_2025_q4_revenue_lei",
         "accounting_turnover_lei",
+        "payment_year_other_bucket_b_income_lei",
         mode="before",
     )
     @classmethod
@@ -2743,10 +2791,11 @@ class CompanyPayoutInput(FactInput):
         _validate_required_mode_fields("company_payout_comparison", self)
         if self.dividend_distribution_year is not None and self.dividend_distribution_year < self.tax_year:
             raise ValueError("Distribution cannot predate the modeled profits. Use the actual interim year for interim dividends.")
-        if self.min_wage_jan1_lei != 4050:
-            raise ValueError("FY 2025 and FY 2026 use the January minimum wage of 4050 lei.")
+        if self.dividend_payment_year is not None and self.dividend_payment_year < self.dividend_distribution_year:
+            raise ValueError("Payment cannot predate the distribution.")
         quarters = [f"micro_2025_q{q}_{suffix}" for q in range(1, 5) for suffix in ("revenue_lei", "listed_caen")]
-        if self.tax_year != 2025:
+        # The two microenterprise rates and the OUG 8/2026 bonuses belong to FY 2025. Lean blocks an earlier year.
+        if self.tax_year > 2025:
             self.reject_fields(*quarters, "micro_2025_has_listed_caen")
             if self.eligible_bonus_3pct or self.eligible_personal_bonus:
                 raise ValueError("Only FY 2025 is eligible for the compliance bonuses.")
@@ -2760,8 +2809,9 @@ class CompanyPayoutInput(FactInput):
             for key, default in BUDGET_DEFAULTS.items():
                 if getattr(self, key) is None:
                     setattr(self, key, default)
-        if self.cap_additions_lei and (self.mode == "target_net_payout" or self.tax_year != 2026):
-            raise ValueError("Cap additions apply only to an FY 2026 budget.")
+        # OUG 8/2026 Art. 6 pct. 15-16 and Art. 10 alin. (3), (5): the turnover test starts with FY 2026.
+        if self.cap_additions_lei and (self.mode == "target_net_payout" or self.tax_year < 2026):
+            raise ValueError("Cap additions apply only to a budget from FY 2026.")
         if self.micro_2025_has_listed_caen is not None and self.micro_2025_q1_listed_caen is not None:
             raise ValueError("Use quarterly CAEN evidence or one full-year status, never both.")
         if self.primary_job is False and self.salary_slice_eligible:
@@ -2816,6 +2866,21 @@ TIER2_3_REQUIRED_BY_ENGINE: dict[str, dict[str, tuple[str, ...]]] = {
 }
 
 
+def _vat_supply_before_coverage(obj: Any) -> bool:
+    """A dated VAT residual query whose supply day is before coverage. Lean answers it from that day alone."""
+    from app.backend.engine_inputs import vat_dated_before_coverage
+
+    if _get_field(obj, "mode") not in ("eu_sme_cross_border_art310_2", "vat_rate_291_live"):
+        return False
+    day = _get_field(obj, "supply_date")
+    if isinstance(day, str):
+        try:
+            day = date.fromisoformat(day)
+        except ValueError:
+            return False
+    return vat_dated_before_coverage(day)
+
+
 def get_tier2_3_required_fields(engine: str, obj: Any) -> list[str]:
     """Single source of truth for per-mode + conditional required fields across all 10 Tier 2/3 engines.
 
@@ -2825,6 +2890,9 @@ def get_tier2_3_required_fields(engine: str, obj: Any) -> list[str]:
     if mode is None:
         return ["mode"]
     req = list(TIER2_3_REQUIRED_BY_ENGINE.get(engine, {}).get(str(mode), ()))
+
+    if engine == "vat_residual_and_eu_sme" and _vat_supply_before_coverage(obj):
+        return ["supply_date"]
 
     if engine == "vat_special_regimes":
         if mode == "vat_fiscal_group_art269_9":
@@ -3156,8 +3224,6 @@ def get_tier2_3_required_fields(engine: str, obj: Any) -> list[str]:
             req.append("duration_years")
             if _get_field(obj, "beneficiary_type") == "private_scholarship":
                 req.extend(["also_redirect_remainder_to_ngo", "scholarship_documented_paid_lei"])
-        if mode == "short_term_rooms_art85":
-            req.append("platform_commission_lei")
         if mode == "cei_account_l202_2026":
             act = _get_field(obj, "cei_action")
             if act == "contribution":

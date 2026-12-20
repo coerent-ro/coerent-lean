@@ -9,6 +9,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T08
 import RoFiscal.L1.Resolve
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Vat
 
 namespace RoFiscal.L2.VatResidual_Gold
 
@@ -938,29 +939,47 @@ def platformClocks282 (paymentAccepted : Day) : TaxClock × TaxClock :=
   ({ event := paymentAccepted, charge := paymentAccepted },
    { event := paymentAccepted, charge := paymentAccepted })
 
-/-- Cash-accounting statutory ceiling (`Art. 282(3)`): `5,000,000 lei` (`2026-03-01..2026-12-31`), `5,500,000 lei` (`≥ 2027-01-01`). -/
+/-- Cash-accounting ceiling of `Art. 282(3)` in bani on a day, read from its dated schedule: `4,500,000 lei`
+    until `2026-02-28`, then the ceilings of `OUG nr. 8/2026` art. 6 pct. 38. `none` on a day the schedule
+    does not answer. -/
 def cashAccountingCap282 (whenDue : Day) : Option Nat :=
-  if whenDue ≥ ymd 2027 1 1 then some 550000000
-  else if whenDue ≥ ymd 2026 3 1 then some 500000000
-  else none
+  match RoFiscal.Parameters.Vat.cashAccountingVatCeiling.eval whenDue with
+    | .value bani => some bani
+    | _ => none
 
 inductive CashApplicant where
   | newAtRegistration
   | laterInRegistrationYear
-  | established (previousBani priorCapBani : Nat) (continuing : Bool)
+  | established (previousBani : Nat) (continuing : Bool)
 deriving DecidableEq, Repr
 
+/-- The ceiling the previous year's turnover is held against on a day of choice. Until `2026-02-28` the text of
+    `Art. 282(3)` lit. a) names it ("nu a depășit plafonul de 4.500.000 lei"), so it is the ceiling of that day.
+    From `2026-03-01` (`OUG nr. 8/2026` art. 6 pct. 38) alin. (3^1) lit. a) takes "plafonul ... prevăzut pentru
+    anul respectiv", the ceiling of the previous year, read on its last day. -/
+def previousYearCashCap282 (dateOfChoice : Day) (cap : Nat) : Option Nat :=
+  if dateOfChoice < ymd 2026 3 1 then some cap
+  else cashAccountingCap282 (ymd ((RoFiscal.Core.dayToYmd dateOfChoice).1 - 1) 12 31)
+
+/-- First day of cash accounting under `Art. 282(3)`. The turnover `taxable`, `exempt` and `abroad` is in whole
+    lei, as the public inputs give it, and is compared with the ceiling in bani. The previous year's turnover
+    `previousBani` is held against `previousYearCashCap282`. -/
 def cashAccountingEntry282 (priorExcess : Bool) (kind : CashApplicant) (dateOfChoice nextPeriod : Day)
     (registered316 roSeat grouped : Bool) (taxable exempt abroad : Nat) : Verdict (Option Day) :=
-  if priorExcess || !registered316 || !roSeat || grouped then .value none
+  if dateOfChoice < RoFiscal.Parameters.Vat.cashAccountingVatCeiling.earliest.first then
+    .blocked (.beforeCoverage RoFiscal.Parameters.Vat.cashAccountingVatCeiling.earliest.first)
   else match cashAccountingCap282 dateOfChoice with
     | none => .blocked (.missing [.historicalText 282 3])
     | some cap =>
-        if taxable + exempt + abroad > cap then .value none
+        if priorExcess || !registered316 || !roSeat || grouped then .value none
+        else if (taxable + exempt + abroad) * 100 > cap then .value none
         else match kind with
-          | .established prior c stays =>
-              if prior > c || (!stays && prior == c) then .value none
-              else .value (some (if stays then dateOfChoice else nextPeriod))
+          | .established prior stays =>
+              match previousYearCashCap282 dateOfChoice cap with
+              | none => .blocked (.missing [.historicalText 282 3])
+              | some c =>
+                  if prior > c || (!stays && prior == c) then .value none
+                  else .value (some (if stays then dateOfChoice else nextPeriod))
           | .newAtRegistration => .value (some dateOfChoice)
           | .laterInRegistrationYear => .value (some nextPeriod)
 
@@ -1119,27 +1138,68 @@ def isReducedRate291 (d : Date) : RateItem291 → Bool
   | .listedFuel loose final decl => decide (d.year ≤ 2029) && (!loose || (final && decl))
   | .districtHeat listed => listed && (decide (d.month ≥ 11) || decide (d.month ≤ 3))
   | .catering alcohol nc => !alcohol && !nc
-  | .beeFeed total => decide (10000 < total)
+  -- `Legea nr. 199/2026` added alin. (2) lit. o) from `2026-10-18`.
+  | .beeFeed total => decide (d.serial ≥ ymd 2026 10 18) && decide (10000 < total)
   | _ => true
 
-/-- Live VAT rate (`Art. 291(1)-(2),(3^2)-(3^4)`):
-    - Rejects invalid calendar dates with `invalidDateBlocker`;
-    - Blocks pre-`2025-08-01` dates (prior to `Legea 141/2025`, when former `Art. 291(3)` 5% was repealed
-      and `21%`/`11%` replaced `19%`/`9%`) with `.missing [.historicalText 291 100]`;
-    - Returns `.value 11` or `.value 21` from `2025-08-01` onward! -/
-def liveVatRate291 (d : Date) (item : RateItem291) : Verdict Nat :=
-  if !d.valid then .blocked invalidDateBlocker
-  else if d.serial < ymd 2025 8 1 then .blocked (.missing [.historicalText 291 100])
-  else .value (if isReducedRate291 d item then 11 else 21)
+/-- The rate class of an item under the list of `Art. 291(2)-(3)` in force until `2025-07-31`
+    (`Legea nr. 227/2015` as amended by `Legea nr. 254/2024`): `some false` for the `9%` rate of alin. (2),
+    `some true` for the `5%` rate of alin. (3), `none` for the standard rate. Food supplements fall under
+    alin. (2) lit. e) "produse utilizate pentru a completa sau înlocui alimentele", and bee feed under
+    "hrana pentru albine", which the sugar exception also excludes. A high-sugar food with added sugar
+    is blocked on `disputed 291108`: lit. e) pct. 3 keeps the `9%` rate for "cozonacul, biscuiții", and
+    the item does not say whether it is one of them. Where the answer turns on `HG nr. 1/2016` Titlul VII
+    pct. 37 or 38, whose wording before `HG nr. 602/2025` (in force `2025-08-01`) is not stored, the day is
+    blocked on the missing text, as in `Art280_291_Gold`: a listed food (the item does not say whether it
+    is a dual-use good), a publication that is not excluded, and a social home. -/
+private def earlierRateClass291 (d : Date) : RateItem291 → Verdict (Option Bool)
+  | .standard => .value none
+  | .food listed alcohol nc sugar baby _ total =>
+      if !listed || alcohol || nc then .value none
+      else if sugar && !decide (total < 10000) && !baby then .blocked (.disputed 291108)
+      else .blocked (.missing [.historicalText 291 100])
+  | .listedChemical => .value (if d.year ≤ 2031 then some false else none)
+  | .publication excluded => if excluded then .value none else .blocked (.missing [.historicalText 291 100])
+  | .socialHomeForElderlyOrChildren => .blocked (.missing [.historicalText 291 100])
+  | .culturalAdmission => .value (some true)
+  | .listedFuel loose final decl =>
+      .value (if d.year ≤ 2029 && (!loose || (final && decl)) then some true else none)
+  | .districtHeat listed =>
+      .value (if listed && (d.month ≥ 11 || d.month ≤ 3) then some true else none)
+  | .catering alcohol nc => .value (if !alcohol && !nc then some false else none)
+  | _ => .value (some false)
 
+/-- Live VAT rate of an item (`Art. 291(1)-(3^4)`), read from the dated schedules of the standard rate
+    and of the reduced rates of alin. (2) and (3):
+    - Rejects invalid calendar dates with `invalidDateBlocker`;
+    - A day before the first day the stored text governs is blocked as before coverage;
+    - A covered day before `2025-08-01` follows the item list in force until then (`earlierRateClass291`);
+    - From `2025-08-01` the item list that `Legea nr. 141/2025` art. II pct. 42 put in force: the reduced
+      rate for a listed item and the standard rate otherwise. -/
+def liveVatRate291 (d : Date) (item : RateItem291) : Verdict Nat :=
+  let pct := fun (rate : Rate) => rate.num * 100 / rate.den
+  if !d.valid then .blocked invalidDateBlocker
+  else if d.serial < RoFiscal.Parameters.Vat.standardVatRate.earliest.first then
+    .blocked (.beforeCoverage RoFiscal.Parameters.Vat.standardVatRate.earliest.first)
+  else if d.serial < ymd 2025 8 1 then
+    (earlierRateClass291 d item).bind fun cls => match cls with
+      | none => (RoFiscal.Parameters.Vat.standardVatRate.eval d.serial).map pct
+      | some false => (RoFiscal.Parameters.Vat.reducedVatRate.eval d.serial).map pct
+      | some true => (RoFiscal.Parameters.Vat.secondReducedVatRate.eval d.serial).bind fun r =>
+          match r with
+          | some rate => .value (pct rate)
+          | none => .blocked (.missing [.historicalText 291 3])
+  else
+    ((if isReducedRate291 d item then RoFiscal.Parameters.Vat.reducedVatRate
+      else RoFiscal.Parameters.Vat.standardVatRate).eval d.serial).map pct
+
+/-- VAT of a basket: each item at its own rate when the items are separable, else every item at the
+    standard rate. An empty basket is still blocked on a day `liveVatRate291` does not answer. -/
 def basketVat291 (d : Date) (separable : Bool) (items : List (RateItem291 × Rat)) : Verdict Rat :=
-  match liveVatRate291 d .standard with
-  | .blocked b => .blocked b
-  | .ask _ _ _ => .blocked (.disputed 29100)
-  | .value stdRate =>
-      .value (items.foldl (fun t (item, price) =>
-        let pct := if separable then (if isReducedRate291 d item then 11 else 21) else stdRate
-        t + vatFromNet price pct) 0)
+  items.foldl (fun total (item, price) =>
+      total.bind fun t =>
+        (liveVatRate291 d (if separable then item else .standard)).map fun pct => t + vatFromNet price pct)
+    ((liveVatRate291 d .standard).map fun _ => 0)
 
 def rateReferenceDays291 (clock : TaxClock) (isIca : Bool) : Day × Day :=
   (clock.charge, if isIca then clock.charge else clock.event)
@@ -1701,10 +1761,8 @@ def payerForIca308 (taxableICA : Bool) (seat : EstablishmentSeat) (taxablePerson
 def payerForImport309 (taxableImport : Bool) : VatPayerRole :=
   if taxableImport then .importer else .none
 
-/-- Domestic SME ceiling (`Art. 310(1)`): `395,000 lei = 39,500,000 bani`.
-    EU cross-border SME ceiling (`Art. 310^1(1)`, `Art. 310^2(1)`): `EUR 100,000 = 10,000,000 euro-cents`. -/
+/-- Domestic SME ceiling (`Art. 310(1)`): `395,000 lei = 39,500,000 bani`. -/
 def roSmeCeilingBani : Nat := 39500000
-def euSmeCeilingEurCents : Nat := 10000000
 
 inductive SmeTurnoverItem where
   | taxableIfNormal
@@ -1751,18 +1809,44 @@ structure EuTurnoverYears where
   currentEurCents : Nat
 deriving DecidableEq, Repr
 
-def EuTurnoverYears.withinCeiling (u : EuTurnoverYears) : Bool :=
-  decide (u.priorEurCents ≤ euSmeCeilingEurCents ∧ u.currentEurCents ≤ euSmeCeilingEurCents)
+def EuTurnoverYears.withinCeiling (u : EuTurnoverYears) (ceilingEurCents : Nat) : Bool :=
+  decide (u.priorEurCents ≤ ceilingEurCents ∧ u.currentEurCents ≤ ceilingEurCents)
 
-def isEligibleOutboundEuSme310_1 (roSeat : Bool) (u : EuTurnoverYears)
-    (hostAmountsAndLimits : List (Nat × Nat)) : Bool :=
-  roSeat && u.withinCeiling && !hostAmountsAndLimits.isEmpty &&
-  hostAmountsAndLimits.all (fun (n, limit) => decide (n ≤ limit))
+/-- First day of `OG nr. 22/2025` art. I, which wrote `Art. 310^1` and `Art. 310^2` (art. II: "dispozițiile
+    art. I intră în vigoare la data de 1 septembrie 2025"). -/
+def og22EuSmeStartDay : Day := ymd 2025 9 1
 
-def isEligibleInboundEuSme310_2 (otherMemberSeat : Bool) (u : EuTurnoverYears)
-    (priorRoBani currentRoBani : Nat) : Bool :=
-  otherMemberSeat && u.withinCeiling &&
-  decide (priorRoBani ≤ roSmeCeilingBani ∧ currentRoBani ≤ roSmeCeilingBani)
+/-- The Union turnover ceiling of `Art. 310^1(1)` lit. a) on a supply day, in euro cents. -/
+private def euSmeCeilingOn (supply : Day) : Verdict Nat :=
+  (RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling.eval supply).map (· * 100)
+
+/-- `Art. 310^1`: a small enterprise established in Romania may apply the exemption in another member state
+    within the Union ceiling in force on the supply day, in both years, and each host limit. A supply day
+    before coverage is before coverage. A supply day before `og22EuSmeStartDay` is blocked on the text in
+    force until then, which held no such scheme, and the transition of `OG nr. 22/2025` art. III. -/
+def isEligibleOutboundEuSme310_1 (supply : Day) (roSeat : Bool) (u : EuTurnoverYears)
+    (hostAmountsAndLimits : List (Nat × Nat)) : Verdict Bool :=
+  let first := RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first
+  if supply < first then .blocked (.beforeCoverage first)
+  else if supply < og22EuSmeStartDay then .blocked (.missing [.historicalText 310 1, .transitionalAct 222025])
+  else (euSmeCeilingOn supply).map fun euCap =>
+    roSeat && u.withinCeiling euCap && !hostAmountsAndLimits.isEmpty &&
+    hostAmountsAndLimits.all (fun (n, limit) => decide (n ≤ limit))
+
+/-- `Art. 310^2`: a small enterprise established in another member state may apply the exemption in Romania
+    within the Union ceiling and the Romanian ceiling in force on the supply day, in both years. Before
+    `og22EuSmeStartDay`, `OG nr. 22/2025` art. III alin. (6) lets a person whose EX code valid for Romania
+    was communicated by 1 September 2025 apply it "în condițiile aplicabile persoanelor impozabile cu sediul
+    activității economice în România": `Art. 310(1)` of that text, a turnover in Romania "inferioară
+    plafonului" of the day, and `Art. 310(7)`, a previous calendar year that "nu depășește plafonul de
+    scutire prevăzut la alin. (1)". The communication day itself is tested by `smeRegistrationEffective`. -/
+def isEligibleInboundEuSme310_2 (supply : Day) (otherMemberSeat : Bool) (u : EuTurnoverYears)
+    (priorRoBani currentRoBani : Nat) : Verdict Bool :=
+  (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval supply).bind fun roCap =>
+    if supply < og22EuSmeStartDay then
+      .value (otherMemberSeat && decide (priorRoBani ≤ roCap) && decide (currentRoBani < roCap))
+    else (euSmeCeilingOn supply).map fun euCap =>
+      otherMemberSeat && u.withinCeiling euCap && decide (priorRoBani ≤ roCap ∧ currentRoBani ≤ roCap)
 
 /-- Arts. 310^1(10), 310^2. The effective EX communication or confirmation date
     matters for the specific host. National ceilings and local conditions are separate. -/
@@ -2005,18 +2089,6 @@ def invoiceRecognized319 (domesticB2B complies120 electronic accepted authenticI
     (!electronic || accepted || complies120) &&
     authenticIntactLegible && taxInLei
 
-/-- Fiscal period (`Art. 322(1)-(9)` + `HG 1/2016 pct. 103`). -/
-def annualFiscalPeriod322 (dec31Rate : BnrRate) (priorTurnoverBani : Nat) (anyICA : Bool) :
-    VatPeriodFrequency :=
-  if anyICA || priorTurnoverBani > eur100kInBani dec31Rate then .monthly else .quarterly
-
-def midYearRegPeriod322 (dec31Rate : BnrRate) (netBani activeMonths : Nat)
-    (priorICA byAuthority : Bool) : Verdict VatPeriodFrequency :=
-  if activeMonths == 0 || activeMonths > 12 then .blocked (.outOfScope 322)
-  else if byAuthority || priorICA || netBani * 12 > eur100kInBani dec31Rate * activeMonths
-  then .value .monthly
-  else .value .quarterly
-
 def specialFiscalPeriod322 (ordinary : VatPeriodFrequency) (annual stateReserves approved : Bool)
     (requestDate : Date) (activeMonths : Nat) : VatPeriodFrequency :=
   if stateReserves then .annual
@@ -2242,14 +2314,23 @@ theorem art304_judicial_theft_safe_harbor (init rev : Nat) :
     computeAdjustment304 false false (.theft false) init 0 = .value (-(init : Int)) := by
   simp [computeAdjustment304]
 
-/-- **U10 (`Art. 310^2(1)` inbound EU SME requires both EU and RO ceilings in both years)**. -/
-theorem art310_2_inbound_requires_all_four_ceilings (seat : Bool) (u : EuTurnoverYears)
-    (priorRo currRo : Nat) (h : isEligibleInboundEuSme310_2 seat u priorRo currRo = true) :
-    u.priorEurCents ≤ euSmeCeilingEurCents ∧ u.currentEurCents ≤ euSmeCeilingEurCents ∧
-    priorRo ≤ roSmeCeilingBani ∧ currRo ≤ roSmeCeilingBani := by
-  unfold isEligibleInboundEuSme310_2 EuTurnoverYears.withinCeiling at h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  exact ⟨h.1.2.1, h.1.2.2, h.2.1, h.2.2⟩
+/-- **U10 (`Art. 310^2(1)` inbound EU SME requires both EU and RO ceilings in both years)**: from
+    1 September 2025 the four turnovers are held against `EUR 100,000` and `395,000 lei`; before, under
+    `OG nr. 22/2025` art. III alin. (6), the Romanian turnover against `300,000 lei` only. -/
+theorem art310_2_inbound_ceilings_by_supply_day :
+    isEligibleInboundEuSme310_2 (ymd 2025 9 1) true ⟨10000000, 10000000⟩ 39500000 39500000 = .value true ∧
+    isEligibleInboundEuSme310_2 (ymd 2025 9 1) true ⟨10000001, 0⟩ 0 0 = .value false ∧
+    isEligibleInboundEuSme310_2 (ymd 2027 3 1) true ⟨0, 0⟩ 39500001 0 = .value false ∧
+    isEligibleInboundEuSme310_2 (ymd 2025 8 31) true ⟨20000000, 20000000⟩ 0 29999999 = .value true ∧
+    isEligibleInboundEuSme310_2 (ymd 2025 8 31) true ⟨0, 0⟩ 0 30000000 = .value false ∧
+    isEligibleInboundEuSme310_2 (ymd 2025 8 31) true ⟨0, 0⟩ 30000000 0 = .value true ∧
+    isEligibleInboundEuSme310_2 (ymd 2025 8 31) true ⟨0, 0⟩ 40000000 0 = .value false ∧
+    isEligibleInboundEuSme310_2 (ymd 2024 12 31) true ⟨0, 0⟩ 0 0 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    isEligibleOutboundEuSme310_1 (ymd 2025 8 31) true ⟨0, 0⟩ [(0, 1)] =
+      .blocked (.missing [.historicalText 310 1, .transitionalAct 222025]) ∧
+    isEligibleOutboundEuSme310_1 (ymd 2026 3 1) true ⟨10000000, 10000000⟩ [(0, 1)] = .value true ∧
+    isEligibleOutboundEuSme310_1 (ymd 2026 3 1) true ⟨10000001, 0⟩ [(0, 1)] = .value false := by
+  decide +kernel
 
 /-- **U11 (`Art. 325(2)` OPANAF delegation block)**: when reportable lines exist and no OPANAF day
     is supplied, `d390FilingDeadline325` blocks with `.outOfScope 32502`. -/
@@ -2280,7 +2361,10 @@ theorem gold_adjudicated_boundaries :
     -- Div 6: Art. 291(2) live 2026 sugar & beeFeed & cold season & sunsets
     liveVatRate291 ⟨2026, 1, 1⟩ (.food true false false true false false 10000) = .value 21 ∧
     liveVatRate291 ⟨2026, 1, 1⟩ (.beeFeed 10000) = .value 21 ∧
-    liveVatRate291 ⟨2026, 1, 1⟩ (.beeFeed 10001) = .value 11 ∧
+    liveVatRate291 ⟨2026, 1, 1⟩ (.beeFeed 10001) = .value 21 ∧
+    liveVatRate291 ⟨2026, 10, 17⟩ (.beeFeed 10001) = .value 21 ∧
+    liveVatRate291 ⟨2026, 10, 18⟩ (.beeFeed 10001) = .value 11 ∧
+    basketVat291 ⟨2025, 9, 1⟩ true [(.beeFeed 10001, 1000)] = .value 210 ∧
     liveVatRate291 ⟨2026, 3, 31⟩ (.districtHeat true) = .value 11 ∧
     liveVatRate291 ⟨2026, 4, 1⟩ (.districtHeat true) = .value 21 ∧
     -- Div 7: Art. 292(2)(f) unused building & valuation gate
@@ -2407,20 +2491,35 @@ theorem hg_1_2016_ex64_to_103_oracles :
   decide +kernel
 
 /-- **Wave 3 Audit Regression Gate (`BUG 1` + `Minors 2–3` + `Art. 316(1^1)(d)-(e)` restored)**:
-    Verifies temporal gate `< 2025-08-01` & date validation in `liveVatRate291`/`basketVat291`,
+    Verifies the item list before `2025-08-01` & date validation in `liveVatRate291`/`basketVat291`,
     statutory 5th-day registration rule in `effectiveRegDay316` (`Art. 316(1^1)(d)-(e)`), and
     house-convention `.missing` blockers for missing valuation reports (`Art. 292(2)(f)`) and
     missing/unagreed FX rates (`Art. 290`). -/
 theorem gold_audit_opus_bug1_and_minors_closed :
-    -- BUG 1 + Minor 2: temporal gate (< 2025-08-01 blocked) and invalid date blocked
-    liveVatRate291 ⟨2025, 7, 31⟩ .standard = .blocked (.missing [.historicalText 291 100]) ∧
+    -- BUG 1 + Minor 2: the item list in force until 2025-07-31, and invalid date blocked
+    liveVatRate291 ⟨2025, 7, 31⟩ .standard = .value 19 ∧
     liveVatRate291 ⟨2025, 7, 31⟩ (.food true false false false false false 0) =
       .blocked (.missing [.historicalText 291 100]) ∧
-    liveVatRate291 ⟨2016, 1, 16⟩ .standard = .blocked (.missing [.historicalText 291 100]) ∧
+    liveVatRate291 ⟨2025, 7, 31⟩ (.food false false false false false false 0) = .value 19 ∧
+    liveVatRate291 ⟨2025, 7, 31⟩ (.food true false false true false false 10000) =
+      .blocked (.disputed 291108) ∧
+    liveVatRate291 ⟨2025, 3, 15⟩ (.publication false) = .blocked (.missing [.historicalText 291 100]) ∧
+    liveVatRate291 ⟨2025, 3, 15⟩ (.publication true) = .value 19 ∧
+    liveVatRate291 ⟨2025, 3, 15⟩ .socialHomeForElderlyOrChildren = .blocked (.missing [.historicalText 291 100]) ∧
+    liveVatRate291 ⟨2025, 3, 15⟩ .culturalAdmission = .value 5 ∧
+    liveVatRate291 ⟨2025, 3, 15⟩ .lodging = .value 9 ∧
+    liveVatRate291 ⟨2025, 3, 15⟩ (.districtHeat true) = .value 5 ∧
+    liveVatRate291 ⟨2025, 7, 31⟩ (.districtHeat true) = .value 19 ∧
+    liveVatRate291 ⟨2025, 3, 15⟩ (.beeFeed 10001) = .value 9 ∧
+    liveVatRate291 ⟨2016, 1, 16⟩ .standard = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    liveVatRate291 ⟨2024, 12, 31⟩ (.food true false false false false false 0) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    basketVat291 ⟨2024, 12, 31⟩ true [(.standard, 100)] = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    liveVatRate291 ⟨2025, 1, 1⟩ .standard = .value 19 ∧
     liveVatRate291 ⟨2025, 8, 1⟩ .standard = .value 21 ∧
     liveVatRate291 ⟨2025, 8, 1⟩ (.food true false false false false false 0) = .value 11 ∧
     liveVatRate291 ⟨2026, 13, 45⟩ (.districtHeat true) = .blocked invalidDateBlocker ∧
-    basketVat291 ⟨2025, 7, 31⟩ true [(.standard, 100)] = .blocked (.missing [.historicalText 291 100]) ∧
+    basketVat291 ⟨2025, 7, 31⟩ true [(.standard, 1000)] = .value 190 ∧
     basketVat291 ⟨2026, 13, 45⟩ true [(.standard, 100)] = .blocked invalidDateBlocker ∧
     basketVat291 ⟨2025, 8, 1⟩ true [(.standard, 100)] = .value 21 ∧
     -- Art. 316(1^1)(d)-(e): 5th day after request unless automatic/endEX overrides
@@ -2464,6 +2563,20 @@ theorem gold_audit_merged_bug4_bug5_bug6_closed :
     roundedDisplay (vatFromNet (-50) 21) 1 = -11 ∧
     roundedDisplay (adjusted.vatAmount / 100) 1 = -11 ∧
     roundedDisplay (-3 / 200) 100 = -2 := by
+  decide +kernel
+
+/-- The previous year's turnover is held against the stored ceiling of that year, never one the caller names:
+    4,800,000 lei of 2025 exceeds the 4,500,000 lei of 2025 on 16 June 2026, and 5,250,000 lei of 2026
+    exceeds the 5,000,000 lei of 2026 on 15 January 2027, while 4,900,000 lei does not. -/
+theorem cash_entry_previous_year_ceiling_is_stored :
+    cashAccountingEntry282 false (.established 480000000 true) (ymd 2026 6 16) (ymd 2026 7 1)
+      true true false 0 0 0 = .value none ∧
+    cashAccountingEntry282 false (.established 525000000 true) (ymd 2027 1 15) (ymd 2027 2 1)
+      true true false 0 0 0 = .value none ∧
+    cashAccountingEntry282 false (.established 490000000 true) (ymd 2027 1 15) (ymd 2027 2 1)
+      true true false 0 0 0 = .value (some (ymd 2027 1 15)) ∧
+    cashAccountingEntry282 false (.established 450000000 true) (ymd 2025 6 16) (ymd 2025 7 1)
+      true true false 0 0 0 = .value (some (ymd 2025 6 16)) := by
   decide +kernel
 
 end RoFiscal.L2.VatResidual_Gold

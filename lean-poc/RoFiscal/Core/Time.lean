@@ -136,6 +136,13 @@ theorem ymd_nonneg_era_equiv (y : Int) (m : Nat) (hy : 1 ≤ y) :
   · have h2 : 0 ≤ y := by omega
     simp [h2]
 
+/-- 1 January of a later year is a later day, so a value read from a schedule on 1 January of a year
+    follows the order of the schedule's steps. -/
+theorem ymd_jan1_lt {a b : Int} (h : a < b) : ymd a 1 1 < ymd b 1 1 := by
+  unfold ymd
+  simp
+  omega
+
 /-- Half-open validity window `[first, stop)`. `stop = none` denotes open-ended validity. -/
 structure Window where
   first : Day

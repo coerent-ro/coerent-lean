@@ -67,11 +67,12 @@ def factKeyArt118ForeignCassCoverage     : FactKey := .transitionalAct 11802002
 def factKeyArt122TitleVSscStatus         : FactKey := .transitionalAct 12207001
 def factKeyArt122VoluntaryElectionDay    : FactKey := .transitionalAct 12207002
 
-def scopeIdArt118Pre2025Regime           : Nat := 1180401
-def scopeIdArt122Pre2025Regime           : Nat := 1220101
 def scopeIdArt122InvalidNormActiveDays   : Nat := 1220201
-def scopeIdArt123Pre2025Regime           : Nat := 1230101
 def scopeIdArt123FinalWithholdingRental  : Nat := 1230201
+
+/-- The first day the stored law text covers. A fiscal year that starts before it is blocked with
+    `beforeCoverage`. -/
+def firstCoveredDay : Day := ymd 2025 1 1
 
 def clauseIdArt118DuplicateSourceId          : Nat := 1180101
 def clauseIdArt118LossOriginNotPriorYear     : Nat := 1180401
@@ -269,7 +270,7 @@ private def evalSingleSourceLosses (fiscalYear : Nat) (s : Art118SourceEntry) :
     (`118(2^3)`), and recalculated-income caps (`118(2^4)`). -/
 def evalArt118AnnualTaxableIncome (inp : Art118AnnualTaxableInput) : Verdict Art118AnnualTaxableResult :=
   if inp.fiscalYear < 2025 then
-    .blocked (.outOfScope scopeIdArt118Pre2025Regime)
+    .blocked (.beforeCoverage firstCoveredDay)
   else if !art118SourcesUnique inp.sources then
     .blocked (.conflict clauseIdArt118DuplicateSourceId clauseIdArt118DuplicateSourceId)
   else
@@ -535,7 +536,7 @@ deriving DecidableEq, Repr
     1 August 2025), `122(3)` CPF Art. 75 May 25 deadline, and `122(9)` CPF fiscal claim title. -/
 def evalArt122D212Filing (inp : Art122D212FilingInput) : Verdict Art122D212FilingResult :=
   if inp.incomeYear < 2025 then
-    .blocked (.outOfScope scopeIdArt122Pre2025Regime)
+    .blocked (.beforeCoverage firstCoveredDay)
   else if inp.incomeItems.any (fun it => it.kind == .exemptFinalWithholdingArt122_6a && it.hasReportableIncomeOrFiscalLoss && !it.taxWithheldAtSource) then
     .blocked (.conflict clauseIdArt122FinalWithholdingNotWithheld clauseIdArt122FinalWithholdingNotWithheld)
   else if !inp.optedTitleVSscArt180Or182_1 && inp.voluntarySscElectionDay.isSome then
@@ -771,8 +772,9 @@ private def sumUnitsTax (rateNum rateDen : Nat) (unitsLei : List Rat) : Rat × B
       `Art. 118` 70% loss-offset bases like `1,005.003` without intermediate truncation).
     - Computes 10% on the single aggregated `Art. 118(2)(b)` independent-activity total (D212 Sec. 4),
       the single aggregated `Art. 118(2^1)(b)` IP total (D212 Sec. 5), and each `Art. 118(1)`
-      agriculture unit (`Art. 123(1)`), 16% on each `Art. 119` capital-gain unit from 2026
-      (`Art. 123(1^2)`), 10% per contract/subsection on non-withheld rentals, short-term rooms
+      agriculture unit (`Art. 123(1)`), the rate of `annualCapitalGainTaxRate` for the income year on
+      each `Art. 119` capital-gain unit (`Art. 123(1^2)`: 10% in the Code of 2025, 16% from income of
+      2026), 10% per contract/subsection on non-withheld rentals, short-term rooms
       (`Art. 85` from 2026), and `Art. 72^1` flat-rate IP (`Art. 123(2)`), plus 10% on
       `Art. 114(2)(k^1)` ANRP income (`Art. 116(2)(b)`), applying `Art. 66` 1-leu rounding
       independently to every D212 subsection before summing Row 1.
@@ -791,16 +793,21 @@ def evalArt123AnnualTaxAndPayment (inp : Art123AnnualTaxInput) : Verdict Art123A
     inp.ipFlatRateArt72_1NetUnitsLei.any (fun x => decide (x < 0)) ||
     decide (inp.art114_2k1AnrpTaxableIncomeLei < 0)
   if inp.incomeYear < 2025 then
-    .blocked (.outOfScope scopeIdArt123Pre2025Regime)
+    .blocked (.beforeCoverage firstCoveredDay)
   else if hasNegative then
     .blocked (.conflict clauseIdArt123NegativeBase clauseIdArt123NegativeBase)
   else if inp.isFinalWithholdingRentalArt84Or84s1 && inp.nonWithheldRentalNetUnitsLei.any (fun x => decide (0 < x)) then
     .blocked (.outOfScope scopeIdArt123FinalWithholdingRental)
-  else if inp.art119CapGainTaxableUnitsLei.any (fun x => decide (0 < x)) && inp.incomeYear < 2026 then
-    .blocked (.missing [.historicalText 123 102])
   else if inp.shortTermRoomRentalNetUnitsLei.any (fun x => decide (0 < x)) && inp.incomeYear < 2026 then
-    .blocked (.missing [.historicalText 85 100])
+    .blocked (.beforeCoverage law239WordingFirstDay)
   else
+    -- `Art. 123(1^2)`: the rate of the income year, asked only when a capital gain is taxed.
+    let capitalGainPit : Verdict (Rat × Bani) :=
+      if inp.art119CapGainTaxableUnitsLei.any (fun x => decide (0 < x)) then
+        (RoFiscal.Parameters.Income.annualCapitalGainTaxRate.eval (ymd inp.incomeYear 1 1)).map fun rate =>
+          sumUnitsTax rate.num rate.den inp.art119CapGainTaxableUnitsLei
+      else .value (0, 0)
+    Core.Verdict.bind capitalGainPit fun (pit1s2, pit1s2Art66) =>
     -- Per-subsection Art. 66 1-leu rounding across D212 sections 4, 5 & contract subsections before Row 1 summation
     let pitIndepEx : Rat := (inp.art118IndepTaxableIncomeLei * 100) / 10
     let pitIndep66 : Bani := roundArt66HalfDownRat pitIndepEx
@@ -809,7 +816,6 @@ def evalArt123AnnualTaxAndPayment (inp : Art123AnnualTaxInput) : Verdict Art123A
     let (pitAgriEx, pitAgri66) := sumUnitsTax 10 100 inp.art118AgriTaxableUnitsLei
     let pit1 : Rat := pitIndepEx + pitIpEx + pitAgriEx
     let pit1Art66 : Bani := pitIndep66 + pitIp66 + pitAgri66
-    let (pit1s2, pit1s2Art66) := sumUnitsTax 16 100 inp.art119CapGainTaxableUnitsLei
     let (pit2RentEx, pit2Rent66) := sumUnitsTax 10 100 inp.nonWithheldRentalNetUnitsLei
     let (pit2RoomsEx, pit2Rooms66) := sumUnitsTax 10 100 inp.shortTermRoomRentalNetUnitsLei
     let (pit2IpFlatEx, pit2IpFlat66) := sumUnitsTax 10 100 inp.ipFlatRateArt72_1NetUnitsLei
@@ -1221,7 +1227,7 @@ theorem art118_123_gold_regressions :
       sscFullyCoveredByFinalWithholding := false
       optedTitleVSscArt180Or182_1 := true
     } = .blocked (.missing [factKeyArt122TitleVSscStatus]) ∧
-    -- 9. Income year 2024 blocks on scopeIdArt123Pre2025Regime before any refund shortcut
+    -- 9. Income year 2024 blocks as before coverage before any refund shortcut
     evalArt123AnnualTaxAndPayment {
       incomeYear := 2024
       art118IndepTaxableIncomeLei := 0
@@ -1235,7 +1241,7 @@ theorem art118_123_gold_regressions :
       art114_2k1AnrpTaxableIncomeLei := 0
       advanceWithheldArt68_2Bani := 50000
       advanceWithheldArt114_2k1Bani := 0
-    } = .blocked (.outOfScope scopeIdArt123Pre2025Regime) ∧
+    } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- 10. P1 exact rational composition (30,306.63 + 18,325.64 IP, CAS 12,150 -> 11056546584501/486322700 lei -> 2,274 lei)
     (match evalArt118AnnualTaxableIncome {
       fiscalYear := 2025

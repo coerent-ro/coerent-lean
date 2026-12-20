@@ -22,6 +22,7 @@ from pydantic import (
 )
 
 from app.backend.schema_common import (
+    Calendar,
     FactInput,
     StrictModel,
     _safe_pos_decimal,
@@ -124,44 +125,36 @@ class RuleSelection(FactInput):
 
 
 def _scalar(f: Position):
+    """The input type of a scalar position, marked with the calendar unit its Lean type or its declared unit names."""
+    scalar = _value_type(f)
+    calendar = Calendar.MONTH if f.ty == MONTH else Calendar.YEAR if f.ty in ("Nat", "Int") and f.unit == "year" else None
+    return Annotated[scalar, calendar] if calendar and scalar is not None else scalar
+
+
+def _value_type(f: Position):
     ty = f.ty
     if f.path in {
         "evalArt332PreAccessionBuildingSaleAdjustment_f_postModernizationBuildingExclLandValueBani",
         "evalArt332PreAccessionImmovableLettingAdjustment_f_postModernizationPropertyExclLandValueBani",
     }:
         return Annotated[Decimal, Field(gt=0, le=10**13, decimal_places=2, allow_inf_nan=False)]
-    if f.path == "evalLeaseRegistration_eventDay":
-        return Annotated[date, Field(ge=date(2026, 1, 1), le=date(2026, 12, 31))]
-    # These pure Day functions have no Verdict for a deadline outside the holiday table.
-    # The change deadline starts at event + 31. The table ends on Friday, 31 December.
-    if f.path == "repOfficeChangeDeadline_eventDate":
-        return Annotated[date, Field(ge=date(2025, 1, 1), le=date(2032, 11, 30))]
-    if f.path == "repOfficeAnnualDeadline_taxYear":
-        return Annotated[int, Field(ge=2025, le=2032)]
     # A paid dividend can move D207 back to the year of distribution.
     # D100 uses either the month after payment or the start of the next fiscal year.
     if f.path in {
         "evalTitleVIRouted_f_paymentDate",
         "evalTitleVIRouted_f_dividendTiming_distributionDay",
     }:
-        return Annotated[date, Field(ge=date(2025, 1, 1), le=date(2031, 12, 31))]
+        return Annotated[date, Field(le=date(2031, 12, 31))]
     if f.path == "evalAnnualD207Disclosure_incomeYear":
         return Annotated[int, Field(ge=2024, le=2031)]
     if f.path == "evalUnpaidDividendYearEnd_nextFYStart":
-        return Annotated[date, Field(ge=date(2025, 1, 1), le=date(2032, 12, 31))]
+        return Annotated[date, Field(le=date(2032, 12, 31))]
     if f.path in {"deliverySettlementVat_advDay", "regularizationDelta_advDay"}:
         return Annotated[date, Field(ge=date(2025, 1, 1))]
     if f.path == "evalNormDeVenitD212Verdict_ageReductionPct":
         return Annotated[StrictInt, Field(ge=0, le=100)]
     if f.path == "evalD212Bonus_annualIncomeTaxRoundedBani":
         return Annotated[Decimal, Field(ge=0, le=10**13, multiple_of=1)]
-    if f.ty == DAY and f.ref.startswith("RoFiscal.L3.CPFBridge."):
-        return Annotated[date, Field(ge=date(2025, 1, 1), le=date(2032, 12, 31))]
-    if f.path in {
-        "d212InterestDueVerdict_incomeYear",
-        "d212StandardLateCostVerdict_incomeYear",
-    }:
-        return Annotated[StrictInt, Field(ge=2024, le=2031)]
     if f.ref.startswith("RoFiscal.L2.Art46s1_57_Micro_Gold.") and f.ref.rsplit(".", 1)[-1] in {
         "calendarYear",
         "fiscalYear",
@@ -206,7 +199,7 @@ def _scalar(f: Position):
             lower = Decimal("0.01") if f.ref.endswith(".hundredthsHl") else 0
             return Annotated[Decimal, Field(ge=lower, le=10**13, decimal_places=2)]
         signed = TERMS[f.ref][2].startswith("signed") or (
-            ty in ("Int", BANI) and f.unit == "plain"
+            ty in ("Int", BANI) and f.unit in ("plain", "year")
         )
         lower = -(10**13) if signed and ty != "Nat" else 0
         if f.ref.endswith(

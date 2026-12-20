@@ -299,14 +299,18 @@ def addMonthsClamped (c : CivilDate) (k : Int) : Day :=
 def cpcFreeDaysDeadline (commDay : Day) (freeDays : Nat) (holidays : List Day) : Day :=
   nextWorkingDay (commDay + (freeDays : Int) + 1) holidays
 
-/-- Holiday-table-guarded `Verdict` variant of `cpcFreeDaysDeadline` (`[2025-01-01, 2032-12-31]`). -/
+/-- Holiday-table-guarded `Verdict` variant of `cpcFreeDaysDeadline` (`[2025-01-01, 2032-12-31]`). The period runs
+    from the communication day, so a communication before `2025-01-01` answers `beforeCoverage 2025-01-01` even when
+    the deadline falls later. -/
 def cpcFreeDaysDeadlineVerdict (commDay : Day) (freeDays : Nat) : Verdict Day :=
-  nextWorkingDayVerdict (commDay + (freeDays : Int) + 1)
+  if commDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else nextWorkingDayVerdict (commDay + (freeDays : Int) + 1)
 
 /-- Holiday-table-guarded `Verdict` month-based deadline (`CPC Art. 181(1) pct. 3 & (2)`),
     rejecting invalid civil dates explicitly with `blockerInvalidCivilDate`. -/
 def cpcMonthsDeadlineVerdict (comm : CivilDate) (months : Nat) : Verdict Day :=
   if !comm.isValid then .blocked blockerInvalidCivilDate
+  else if comm.toDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else nextWorkingDayVerdict (addMonthsClamped comm (months : Int))
 
 /-- `CPF Art. 205(1)-(2)` calendar-day deadline (special rule for Title VII Ch. IV & IV^1 rescheduling):
@@ -314,9 +318,11 @@ def cpcMonthsDeadlineVerdict (comm : CivilDate) (months : Nat) : Verdict Day :=
 def cpfArt205CalendarDeadline (startDay : Day) (days : Nat) (holidays : List Day) : Day :=
   nextWorkingDay (startDay + (days : Int)) holidays
 
-/-- Holiday-table-guarded `Verdict` variant of `cpfArt205CalendarDeadline`. -/
+/-- Holiday-table-guarded `Verdict` variant of `cpfArt205CalendarDeadline`. A start day before `2025-01-01` answers
+    `beforeCoverage 2025-01-01` even when the deadline falls later. -/
 def cpfArt205CalendarDeadlineVerdict (startDay : Day) (days : Nat) : Verdict Day :=
-  nextWorkingDayVerdict (startDay + (days : Int))
+  if startDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else nextWorkingDayVerdict (startDay + (days : Int))
 
 /-- Structurally terminating working-day stepper: advances `workingDays` working days strictly after `d`. -/
 def addWorkingDays (d : Day) (workingDays : Nat) (holidays : List Day) : Day :=
@@ -324,11 +330,12 @@ def addWorkingDays (d : Day) (workingDays : Nat) (holidays : List Day) : Day :=
   | 0 => d
   | n + 1 => addWorkingDays (nextWorkingDay (d + 1) holidays) n holidays
 
-/-- Holiday-table-guarded `Verdict` variant of `addWorkingDays` (`[2025-01-01, 2032-12-31]`). -/
+/-- Holiday-table-guarded `Verdict` variant of `addWorkingDays` (`[2025-01-01, 2032-12-31]`): a start before
+    `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
 def addWorkingDaysVerdict (d : Day) (workingDays : Nat) : Verdict Day :=
   let r := addWorkingDays d workingDays roHolidays2025_2032
   if d < holidayTableMinDay || holidayTableMaxDay < r then
-    .blocked (.missing [.historicalText 139 1])
+    .blocked (holidayTableBlocker (d < holidayTableMinDay))
   else
     .value r
 
@@ -454,9 +461,11 @@ def canReactivate (f : ReactivationFacts) : Bool :=
 def art92RegisterEntryDeadlineVerdict (decisionCommDay : Day) : Verdict Day :=
   cpcFreeDaysDeadlineVerdict decisionCommDay 5
 
-/-- `Art. 92(13)`: third-party effect day = day immediately following public registry entry. -/
-def art92ThirdPartyEffectDay (registryEntryDay : Day) : Day :=
-  registryEntryDay + 1
+/-- `Art. 92(13)`: third-party effect day = day immediately following public registry entry.
+    An entry before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
+def art92ThirdPartyEffectDay (registryEntryDay : Day) : Verdict Day :=
+  if registryEntryDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else .value (registryEntryDay + 1)
 
 /-- Activity-resumption status for `Art. 92(4^3)` / `Legea 239/2025 Art. VII(5)` ONRC temporary inactivity
     (**J08 & R08**): resuming activity on or before `evalDay` (even after expiry, prior to filing) prevents dissolution. -/
@@ -518,7 +527,8 @@ private def evalTempInactivityDissolution (expDay evalDay : Day)
     - distinguishes `Legea nr. 31/1990` companies (`.onrcRegistrarListArtVIII`) from non-companies
       (`.anafDirectPetition`), blocking on missing `isCompanyLegea31` once dissolution is triggered (**R02**). -/
 def art92DissolutionRouteVerdict (f : Art92DissolutionFacts) : Verdict Art92DissolutionRoute :=
-  if !f.declaredInactiveOn.isValid then .blocked blockerInvalidCivilDate
+  if f.evalDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else if !f.declaredInactiveOn.isValid then .blocked blockerInvalidCivilDate
   else if f.evalDay < f.declaredInactiveOn.toDay || f.evalDay < legea239_2025_effDay || f.hasCriminalReferral then
     .value .none
   else
@@ -604,8 +614,10 @@ structure TaxpayerInspectionProfile where
   isNonResident : Bool
 deriving DecidableEq, Repr
 
-/-- `Art. 121^1(2)`: 30-day compliance-notice stand-down before tax-inspection selection. -/
+/-- `Art. 121^1(2)`: 30-day compliance-notice stand-down before tax-inspection selection.
+    A selection day before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
 def art121_1SelectionAllowedVerdict (complianceNoticeCommDay : Option Day) (today : Day) : Verdict Bool :=
+  if today < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay) else
   match complianceNoticeCommDay with
   | none => .value true
   | some c => Core.Verdict.map (fun last => decide (last < today)) (cpcFreeDaysDeadlineVerdict c 30)
@@ -640,7 +652,8 @@ def inspectionEarliestStartVerdict (size : TaxpayerSize) (noticeCommDay : Day)
     - under `Art. 122(2)`, `earliestStart ≤ startDay` after `30`/`15` free days. -/
 def inspectionNoticeCompliantVerdict (size : TaxpayerSize) (noticeCommDay startDay : Day)
     (taxpayerWaived : Bool) (immediateException : Option ImmediateNoticeException) : Verdict Bool :=
-  if immediateException.isSome then
+  if noticeCommDay < holidayTableMinDay || startDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else if immediateException.isSome then
     .value (decide (noticeCommDay == startDay))
   else if taxpayerWaived then
     .value (decide (noticeCommDay ≤ startDay))
@@ -675,9 +688,12 @@ def inspectionSuspensionMaxMonths : InspectionSuspensionKind → Option Nat
   | .authorityApaArt127_1_i2 => none
   | .pendingPriorAppealOrCourtArt127_4 => none
 
-/-- `Art. 127(5)`: effective start day of suspension (`dateInDecision` if given, else communication day). -/
-def inspectionSuspensionStartDay (dateInDecision : Option Day) (decisionCommDay : Day) : Day :=
-  dateInDecision.getD decisionCommDay
+/-- `Art. 127(5)`: effective start day of suspension (`dateInDecision` if given, else communication day).
+    A day before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
+def inspectionSuspensionStartDay (dateInDecision : Option Day) (decisionCommDay : Day) : Verdict Day :=
+  let start := dateInDecision.getD decisionCommDay
+  if start < holidayTableMinDay || decisionCommDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else .value start
 
 /-- Clips half-open excluded intervals `[s, e)` to `[startDay, evalDay)` and computes their exact
     set-theoretic union length via `CPFBridge.unionLength`. -/
@@ -784,7 +800,8 @@ def docCheckDocumentDeadlineVerdict (noticeCommDay : Day) (approvedExtensionDays
       non-presentation past deadline, documents confirming differences, AND incomplete/incorrect documents;
     - requires explicit `documentsCompleteAndCorrect = some true` for `.noAdjustment`, blocking if `none`. -/
 def docCheckStepVerdict (f : DocumentaryCheckFacts) (evalDay : Day) : Verdict DocumentaryCheckStep :=
-  if evalDay < f.noticeCommDay then .blocked blockerInvertedInterval
+  if evalDay < holidayTableMinDay || f.noticeCommDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else if evalDay < f.noticeCommDay then .blocked blockerInvertedInterval
   else
     Core.Verdict.bind (docCheckDocumentDeadlineVerdict f.noticeCommDay f.approvedExtensionDays) fun last =>
       match f.documentsPresentedOn with
@@ -901,9 +918,10 @@ def classicRequiredGuaranteeBaniRatVerdict
       (art193AssetSurchargePctVerdict months)
 
 /-- `Art. 193(17)`: bank guarantee letter / insurance policy must remain valid at least `3` months
-    past the last scheduled instalment date. -/
+    past the last scheduled instalment date. A day before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
 def art193LetterValidityOk (lastInstalment : CivilDate) (validUntil : Day) : Verdict Bool :=
   if !lastInstalment.isValid then .blocked blockerInvalidCivilDate
+  else if lastInstalment.toDay < holidayTableMinDay || validUntil < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else .value (decide (addMonthsClamped lastInstalment 3 ≤ validUntil))
 
 /-- Date-aware `Art. 193(2)-(4)` guarantee exemption verdict (**U05**):
@@ -911,11 +929,13 @@ def art193LetterValidityOk (lastInstalment : CivilDate) (validUntil : Day) : Ver
       (`some 0`) or `debtBani ≤ 0`; missing asset info (`none`) blocks with `blockerMissingArt193_4PublicEntityAssets`;
       with positive assets (`some a`, `a > 0`) and `debtBani > 0`, returns `.value false` because `Art. 193(4)`
       requires security up to `min(required, a)`;
+    - `asOf` before `2025-01-01` answers `beforeCoverage 2025-01-01` before any other fact;
     - `OUG 20/2023` repealed `Art. 193(2)` small-debt exemption on `2023-04-06`. -/
 def classicGuaranteeExemptVerdict (asOf : Day) (isPublicEntityArt193_3 : Bool)
     (publicEntityEligibleAssetsBani : Option Nat)
     (kind : ReschedulingDebtorKind) (debtBani : Bani) : Verdict Bool :=
-  if isPublicEntityArt193_3 then
+  if asOf < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else if isPublicEntityArt193_3 then
     match publicEntityEligibleAssetsBani with
     | none => .blocked blockerMissingArt193_4PublicEntityAssets
     | some assetsBani => .value (decide (assetsBani == 0 || debtBani ≤ 0))
@@ -997,9 +1017,11 @@ inductive InstalmentOutcome where
   | validityLost
 deriving DecidableEq, Repr
 
-/-- Evaluates an instalment paid on `paidOn` against its due date `dueDay` and next scheduled due date `nextDueDay`. -/
-def evalInstalmentOutcome (dueDay nextDueDay paidOn : Day) : InstalmentOutcome :=
-  if paidOn ≤ dueDay then .onTime
+/-- Evaluates an instalment paid on `paidOn` against its due date `dueDay` and next scheduled due date `nextDueDay`.
+    A due or payment day before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
+def evalInstalmentOutcome (dueDay nextDueDay paidOn : Day) : Verdict InstalmentOutcome :=
+  if dueDay < holidayTableMinDay || paidOn < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else .value <| if paidOn ≤ dueDay then .onTime
   else if paidOn ≤ nextDueDay then .lateWithPenalty
   else .validityLost
 
@@ -1109,14 +1131,15 @@ deriving DecidableEq, Repr
 /-- Evaluates whether a revoked classic rescheduling may be maintained under `Art. 200(1)`.
     Resolves **Div 10 & J14**: enforces exact `Art. 194(1) lit. k), p)-s)` and `Art. 195(10)` exclusions,
     reassessment of `Art. 186(1),(4)` / `Art. 192(3)` conditions (`retainsArt186Or192Conditions`), AND
-    date-aware `OUG 20/2023` `2x -> 1x/yr` annual cap. -/
-def canMaintainClassicRescheduling (f : ClassicMaintenanceFacts) : Bool :=
+    date-aware `OUG 20/2023` `2x -> 1x/yr` annual cap. An `asOf` before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
+def canMaintainClassicRescheduling (f : ClassicMaintenanceFacts) : Verdict Bool :=
+  if f.asOf < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay) else
   let causeOk :=
     match f.cause with
     | .art194 c => !(c == 'k' || c == 'p' || c == 'q' || c == 'r' || c == 's')
     | .art200_2 => true
     | .art195_10 => false
-  causeOk &&
+  .value <| causeOk &&
   decide (f.maintenancesThisCalendarYear < classicMaxMaintenancePerYear f.asOf) &&
   !f.hasUnpaidStateAid &&
   f.beforeGuaranteeExecutionOrFullPayment &&
@@ -1136,9 +1159,11 @@ def simplifiedMaxDebtBani : ReschedulingDebtorKind → Bani
   | .unincorporatedAssociation => 10000000
   | .legalPerson => 40000000
 
-/-- Law 239/2025 IX(10) applies the 60-day window to maintenance approvals after 14 January. -/
-def simplifiedMaintenancePaymentDays (asOf : Day) : Nat :=
-  if legea239_2025_simplifiedEffDay < asOf then 60 else 90
+/-- Law 239/2025 IX(10) applies the 60-day window to maintenance approvals after 14 January.
+    An `asOf` before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
+def simplifiedMaintenancePaymentDays (asOf : Day) : Verdict Nat :=
+  if asOf < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else .value (if legea239_2025_simplifiedEffDay < asOf then 60 else 90)
 
 /-- Date-aware `Art. 209^7(1)` simplified rescheduling daily interest rate (`0.02%/day` live from `2023-04-06`; `0.01%/day` prior). -/
 def simplifiedDailyInterestRate (asOf : Day) : Rate :=
@@ -1154,7 +1179,8 @@ def simplifiedDailyInterestRate (asOf : Day) : Rate :=
     and blocks other-authority special-regime claims with `blockerSpecialInterestRegimeArt197_5`. -/
 def simplifiedInterestDueRat (asOf : Day) (oblClass : ObligationInterestClass)
     (principalBani : Bani) (days : Nat) (inInsolvencyObservationOrReorg : Bool) : Verdict Rat :=
-  if inInsolvencyObservationOrReorg then
+  if asOf < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else if inInsolvencyObservationOrReorg then
     .blocked blockerInsolvencyInterestRegimeArt209_7_6
   else
     match oblClass with
@@ -1958,9 +1984,11 @@ def allocatePaymentArt165Verdict (ctx : ExtinguishmentContext) (mode : PaymentAc
 
 /-! ### Arts. 220–265 — Forced Execution (*Executarea silită*) -/
 
-/-- `Art. 226(4)`: tax title becomes enforceable once its due date / payment term is reached. -/
-def titleEnforceable (dueDay evalDay : Day) : Bool :=
-  decide (dueDay ≤ evalDay)
+/-- `Art. 226(4)`: tax title becomes enforceable once its due date / payment term is reached.
+    A due or evaluation day before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
+def titleEnforceable (dueDay evalDay : Day) : Verdict Bool :=
+  if dueDay < holidayTableMinDay || evalDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else .value (decide (dueDay ≤ evalDay))
 
 /-- `Art. 230(1)`: statutory 15-free-day summons grace deadline (holiday-guarded). -/
 def summonsGraceEndDayVerdict (summonsCommDay : Day) : Verdict Day :=
@@ -2038,6 +2066,7 @@ def seizureAssetCapRat (claimsPlusCostsBani : Bani) : Rat :=
 def art235SuspensionGuaranteeValidVerdict (contestedUnpaidBani guaranteeBani : Nat)
     (issuedOn : CivilDate) (validUntil : Day) : Verdict Bool :=
   if !issuedOn.isValid then .blocked blockerInvalidCivilDate
+  else if issuedOn.toDay < holidayTableMinDay || validUntil < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else
     .value (decide (0 < contestedUnpaidBani) &&
             decide (contestedUnpaidBani ≤ guaranteeBani) &&
@@ -2197,6 +2226,7 @@ def art278_5LawsuitDeadlineVerdict (appealDecisionCommDay : Day) : Verdict Day :
 /-- `Art. 278(5)`: full statutory lapse evaluation on `evalDay` given optional `annulmentFiledOn`. -/
 def art278_5SuspensionLapsedVerdict (appealDecisionCommDay : Day)
     (annulmentFiledOn : Option Day) (evalDay : Day) : Verdict Bool :=
+  if evalDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay) else
   Core.Verdict.map
     (fun last =>
       match annulmentFiledOn with
@@ -2221,7 +2251,8 @@ def desfiintareExecutionMaxDays (size : TaxpayerSize) (isPersonalFiscalVerificat
     forward via `cpcMonthsDeadlineVerdict` / `nextWorkingDayVerdict` (resolves **J17**). -/
 def canBypassAppealAfter6MonthsVerdict (filingDate : CivilDate)
     (excludedSuspensionDays : Nat) (evalDay : Day) : Verdict Bool :=
-  if excludedSuspensionDays == 0 then
+  if evalDay < holidayTableMinDay || (filingDate.isValid && filingDate.toDay < holidayTableMinDay) then .blocked (.beforeCoverage holidayTableMinDay)
+  else if excludedSuspensionDays == 0 then
     Core.Verdict.map (fun deadline => decide (deadline < evalDay)) (cpcMonthsDeadlineVerdict filingDate 6)
   else if !filingDate.isValid then .blocked blockerInvalidCivilDate
   else
@@ -2410,7 +2441,7 @@ theorem art197_preferential_rate_is_three_quarters_and_strictly_cheaper
     `blockerInsolvencyInterestRegimeArt209_7_6`. -/
 theorem art173_2_fines_zero_interest_and_eu_funds_blocked
     (asOf : Day) (principalBani : Bani) (days : Nat) (form : ClassicGuaranteeForm)
-    (oblClass : ObligationInterestClass) :
+    (oblClass : ObligationInterestClass) (hasOf : ymd 2025 1 1 ≤ asOf) :
     classicInterestDueRat .contraventionalFine principalBani days form = .value 0 ∧
     classicInterestDueRat .nonInterestExemptArt173_2 principalBani days form = .value 0 ∧
     simplifiedInterestDueRat asOf .contraventionalFine principalBani days false = .value 0 ∧
@@ -2422,8 +2453,9 @@ theorem art173_2_fines_zero_interest_and_eu_funds_blocked
     simplifiedInterestDueRat asOf .otherAuthoritySpecialRegime principalBani days false =
       .blocked blockerSpecialInterestRegimeArt197_5 ∧
     simplifiedInterestDueRat asOf oblClass principalBani days true =
-      .blocked blockerInsolvencyInterestRegimeArt209_7_6 :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+      .blocked blockerInsolvencyInterestRegimeArt209_7_6 := by
+  have h : ¬ asOf < holidayTableMinDay := Int.not_lt.mpr hasOf
+  refine ⟨rfl, rfl, ?_, ?_, rfl, ?_, rfl, ?_, ?_⟩ <;> simp [simplifiedInterestDueRat, h]
 
 /-- Universal theorem (`Art. 193(13)-(14)`): cash/bank/insurance guarantees incur `0%` surcharge and
     never exceed asset-backed guarantee requirements for any non-49 duration. -/
@@ -3532,15 +3564,16 @@ theorem reg_div06_07_08_09_10_classic_rescheduling :
     canMaintainClassicRescheduling
       { asOf := ymd 2026 8 8, cause := .art195_10, maintenancesThisCalendarYear := 0,
         hasUnpaidStateAid := false, beforeGuaranteeExecutionOrFullPayment := true,
-        hasSuretyshipOrExemptArt193_1 := true, retainsArt186Or192Conditions := true } = false ∧
+        hasSuretyshipOrExemptArt193_1 := true, retainsArt186Or192Conditions := true } = .value false ∧
     canMaintainClassicRescheduling
       { asOf := ymd 2023 4 5, cause := .art194 'd', maintenancesThisCalendarYear := 1,
         hasUnpaidStateAid := false, beforeGuaranteeExecutionOrFullPayment := true,
-        hasSuretyshipOrExemptArt193_1 := true, retainsArt186Or192Conditions := true } = true ∧
+        hasSuretyshipOrExemptArt193_1 := true, retainsArt186Or192Conditions := true } =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     canMaintainClassicRescheduling
       { asOf := ymd 2026 8 8, cause := .art194 'd', maintenancesThisCalendarYear := 1,
         hasUnpaidStateAid := false, beforeGuaranteeExecutionOrFullPayment := true,
-        hasSuretyshipOrExemptArt193_1 := true, retainsArt186Or192Conditions := true } = false ∧
+        hasSuretyshipOrExemptArt193_1 := true, retainsArt186Or192Conditions := true } = .value false ∧
     canMaintainSimplifiedRescheduling .art209_10_2 0 true = true ∧
     canMaintainSimplifiedRescheduling (.art209_4 'k') 0 true = false := by
   decide +kernel
@@ -3737,8 +3770,8 @@ theorem gold_audit_astra_J01_to_J18_closed :
     classicLatePenaltyOutcome (.insufficient 5000 10000) .active = .blocked gapArt186_4ExactlyHalf ∧
     classicLatePenaltyOutcome (.insufficient 4999 10000) .active = .value .includedInScheduleNotDeferred ∧
     -- J14 (Art. 200(1)): lost Art. 186/192 financial capacity bars classic maintenance
-    canMaintainClassicRescheduling ⟨ymd 2026 9 1, .art194 'd', 0, false, true, true, false⟩ = false ∧
-    canMaintainClassicRescheduling ⟨ymd 2026 9 1, .art194 'd', 0, false, true, true, true⟩ = true ∧
+    canMaintainClassicRescheduling ⟨ymd 2026 9 1, .art194 'd', 0, false, true, true, false⟩ = .value false ∧
+    canMaintainClassicRescheduling ⟨ymd 2026 9 1, .art194 'd', 0, false, true, true, true⟩ = .value true ∧
     -- J15 (Art. 209^1(6^1), Legea 239/2025 Art. IX(5)): prepayment bar gated strictly to filings after 2026-01-14
     simplifiedGrantVerdict
       {(mkSimp ⟨2025, 12, 16⟩ (ymd 2025 12 16)) with excludedObligationsPaidArt209_1_6_1 := false} =
@@ -4130,5 +4163,14 @@ theorem gold_audit_astra63_U01_to_U07_closed :
   dsimp only
   repeat' apply And.intro
   all_goals decide +kernel
+
+/-- Art. 276(5) measures the oral-hearing period "de la data înregistrării contestației": a registration on
+    15 December 2024 is before coverage although its deadline would fall in 2025. -/
+theorem deadline_governed_by_its_starting_event :
+    appealOralHearingDeadlineVerdict (ymd 2024 12 15) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    appealOralHearingDeadlineVerdict (ymd 2025 1 2) = .value (ymd 2025 2 3) ∧
+    cpfArt205CalendarDeadlineVerdict (ymd 2024 12 20) 30 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    cpcMonthsDeadlineVerdict ⟨2024, 12, 15⟩ 1 = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
 
 end RoFiscal.L2.CPF_Full_Gold
