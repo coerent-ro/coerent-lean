@@ -915,9 +915,11 @@ def evalAnnualD207Disclosure (incomeYear beneficiaryId : Nat) (agent : Withholdi
   else
     none
 
-/-- `Art. 255(15)` 1-year refund deadline for EU Interest & Royalties upon receipt of complete request + proof. -/
-def interestRoyaltyRefundDeadline (completeRequest : CivilDate) : Day :=
-  anniversary completeRequest 1
+/-- `Art. 255(15)` 1-year refund deadline for EU Interest & Royalties upon receipt of complete request + proof.
+    A request before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
+def interestRoyaltyRefundDeadline (completeRequest : CivilDate) : Verdict Day :=
+  if completeRequest.serial < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  else .value (anniversary completeRequest 1)
 
 /-!
 ## 7. Unified Audit-Remediated Title VI Gold Evaluator (`evalTitleVI`)
@@ -1428,9 +1430,12 @@ def evalNetRegularization (e : NetRegularizationFacts) (finalTitle : NetTitle)
       (NOT on a later payment date `f.paymentDate` — `Art. 224(5)` sentence 4):
       if exempt on `fyEndDate`, returns `.value none` (NO tax calculated, withheld, or paid and NO payment deadline!).
     - Otherwise computes year-end WHT as of `fyEndDate` (keeping any later post-holding-completion refund
-      under `HG 1/2016 pct. 15(2)` separate!) and returns `.value (some (taxRonExactBani, due))` with CPF/CPC roll applied. -/
+      under `HG 1/2016 pct. 15(2)` separate!) and returns `.value (some (taxRonExactBani, due))` with CPF/CPC roll applied.
+    - A fiscal year that ends, or a distribution made, before `2025-01-01` answers `beforeCoverage 2025-01-01` first. -/
 def evalUnpaidDividendYearEnd (f : TitleVIGoldFacts) (nextFYStart : CivilDate) : Verdict (Option (Rat × Day)) :=
-  if f.incomeKind != .dividends || nextFYStart.day != 1 then
+  if nextFYStart.serial ≤ ymd 2025 1 1 || f.dividendTiming.any (·.distributionDay < ymd 2025 1 1) then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if f.incomeKind != .dividends || nextFYStart.day != 1 then
     .blocked (.outOfScope 2245)
   else
     match f.dividendTiming with
@@ -2240,7 +2245,7 @@ theorem reg_D11_D12_D15_regularization_fx_unpaid_and_repOffice :
       .value (some (160000, ymd 2027 1 25)) ∧
     repOfficeAnnualDeadline 2026 = .value (ymd 2026 3 2) ∧
     repOfficeChangeDeadline jul2026 = .value (ymd 2026 8 3) ∧
-    interestRoyaltyRefundDeadline jul2026 = ymd 2027 7 1 := by
+    interestRoyaltyRefundDeadline jul2026 = .value (ymd 2027 7 1) := by
   decide +kernel
 
 /-- Regression on `Art. 223` source routing, `Art. 228` non-taxables, `Art. 229(1)(b),(h),(i)` exemptions,

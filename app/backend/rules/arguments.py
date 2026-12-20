@@ -124,19 +124,6 @@ class RuleSelection(FactInput):
     rule: Literal[tuple(NAMES)]
 
 
-# These CPFBridge verdicts answer a day before coverage and a day past the holiday table in Lean.
-CPF_BRIDGE_DATED_VERDICTS = {
-    "nextWorkingDayVerdict",
-    "prevWorkingDayVerdict",
-    "interestDueVerdict",
-    "latePenaltyDueVerdict",
-    "standardLateCostVerdict",
-    "nonDeclPenaltyDueVerdict",
-    "d212InterestDueVerdict",
-    "d212StandardLateCostVerdict",
-}
-
-
 def _scalar(f: Position):
     """The input type of a scalar position, marked with the calendar unit its Lean type or its declared unit names."""
     scalar = _value_type(f)
@@ -161,19 +148,13 @@ def _value_type(f: Position):
     if f.path == "evalAnnualD207Disclosure_incomeYear":
         return Annotated[int, Field(ge=2024, le=2031)]
     if f.path == "evalUnpaidDividendYearEnd_nextFYStart":
-        return Annotated[date, Field(ge=date(2025, 1, 1), le=date(2032, 12, 31))]
+        return Annotated[date, Field(le=date(2032, 12, 31))]
     if f.path in {"deliverySettlementVat_advDay", "regularizationDelta_advDay"}:
         return Annotated[date, Field(ge=date(2025, 1, 1))]
     if f.path == "evalNormDeVenitD212Verdict_ageReductionPct":
         return Annotated[StrictInt, Field(ge=0, le=100)]
     if f.path == "evalD212Bonus_annualIncomeTaxRoundedBani":
         return Annotated[Decimal, Field(ge=0, le=10**13, multiple_of=1)]
-    if (
-        f.ty == DAY
-        and f.ref.startswith("RoFiscal.L3.CPFBridge.")
-        and f.path.split("_", 1)[0] not in CPF_BRIDGE_DATED_VERDICTS
-    ):
-        return Annotated[date, Field(ge=date(2025, 1, 1), le=date(2032, 12, 31))]
     if f.ref.startswith("RoFiscal.L2.Art46s1_57_Micro_Gold.") and f.ref.rsplit(".", 1)[-1] in {
         "calendarYear",
         "fiscalYear",
