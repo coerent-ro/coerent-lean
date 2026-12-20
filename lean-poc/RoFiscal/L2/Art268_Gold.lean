@@ -4,12 +4,11 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Verdict
 import RoFiscal.L2.TitleVII_Gold
-import RoFiscal.L2.VatResidual_Gold
 import RoFiscal.L2.Art307_Gold
 
 namespace RoFiscal.L2.Art268_Gold
 
-open RoFiscal.Core RoFiscal.L2.TitleVII_Gold RoFiscal.L2.VatResidual_Gold RoFiscal.L2.Art307_Gold
+open RoFiscal.Core RoFiscal.L2.TitleVII_Gold RoFiscal.L2.Art307_Gold
 
 /-- Statutory `Art. 268(4)(b)` ICA threshold: `EUR 10,000` (`HG 1/2016 Titlul VII pct. 3(5)`: `34,000 lei = 3,400,000 bani`). -/
 def art268IcaCeilingBani : Nat := 3400000

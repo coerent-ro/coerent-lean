@@ -2,14 +2,13 @@
 -- ABOUTME: Provides verified calculators with 2025-2032 CPF Art. 75 rollovers, indexed local-fee limits, council rates with Art. 489 additional rates, HG 1/2016 rounding, and universal theorems.
 
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleIX_X_Gold
 import RoFiscal.L2.TitleIX_Rem_Gold
 import RoFiscal.L2.Art467_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art477_488_Gold
 
-open RoFiscal.Core RoFiscal.Corpus RoFiscal.L2.TitleIX_X_Gold
+open RoFiscal.Core RoFiscal.Corpus
 open RoFiscal.L2.Art467_Gold (LandTerritory LandBudgetDestination)
 open RoFiscal.L2.Art478_Gold (BucharestSector)
 open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict)

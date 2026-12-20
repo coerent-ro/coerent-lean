@@ -5,12 +5,11 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.L2.TitleVII_Gold
-import RoFiscal.L2.VatResidual_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art300_Gold
 
-open RoFiscal.Core RoFiscal.L2.TitleVII_Gold RoFiscal.L2.VatResidual_Gold RoFiscal.L3.CPFBridge
+open RoFiscal.Core RoFiscal.L2.TitleVII_Gold RoFiscal.L3.CPFBridge
 
 /-- Exact upward ceiling integer percentage `ceil(100 * num / den)` (`Art. 300(8)`). -/
 def ceilProRataPct300 (num den : Nat) : Option Nat :=
