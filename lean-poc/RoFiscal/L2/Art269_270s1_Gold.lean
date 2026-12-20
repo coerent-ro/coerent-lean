@@ -41,8 +41,32 @@ def firstCoveredYear : Nat := 2025
 
 theorem firstCoveredYear_starts_coverage : ymd firstCoveredYear 1 1 = vatRateMinValidDay := by decide +kernel
 
+/-- Standard VAT rate in percent on a day (`Art. 291(1)`), read from its dated schedule. A day
+    before the first day the corpus holds law text for is blocked as before coverage. -/
+def evalStandardVatRatePct (d : Day) : Verdict Nat :=
+  (RoFiscal.Parameters.Vat.standardVatRate.eval d).map (fun rate => rate.num * 100 / rate.den)
+
+/-- The schedule gives `19%` from `2025-01-01` and `21%` from `2025-08-01` (`Legea nr. 141/2025`),
+    and nothing before 2025. -/
+theorem evalStandardVatRatePct_eq (d : Day) :
+    evalStandardVatRatePct d =
+      if d < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
+      else if d < ymd 2025 8 1 then .value 19
+      else .value 21 := by
+  unfold evalStandardVatRatePct Schedule.eval Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Vat.standardVatRate, List.foldl, vatRateMinValidDay,
+    Option.any_none, Bool.false_eq_true, ite_false]
+  by_cases h1 : d < ymd 2025 1 1
+  · simp [h1, Verdict.map]
+  · by_cases h2 : d < ymd 2025 8 1
+    · have h3 : ¬ ymd 2025 8 1 ≤ d := Int.not_le.mpr h2
+      simp [h1, h2, h3, Verdict.map]
+    · have h3 : ymd 2025 8 1 ≤ d := Int.not_lt.mp h2
+      simp [h1, h2, h3, Verdict.map]
+
 namespace BlockId
-def invalidDate : Nat := 1
+def invalidDate  : Nat := 1
+def invalidMonth : Nat := 31528 -- Arts. 315^2(18), 315^3(6): month outside 1..12
 end BlockId
 
 end RoFiscal.L2.VATSpecial_Gold

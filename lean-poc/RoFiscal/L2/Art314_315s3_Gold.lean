@@ -8,11 +8,24 @@ import RoFiscal.Corpus.Model
 import RoFiscal.BatchA.Provenance
 import RoFiscal.L1.Resolve
 import RoFiscal.Generated.CF.T08
-import RoFiscal.L2.VATSpecial_Gold
+import RoFiscal.L2.Art269_270s1_Gold
+
+namespace RoFiscal.L2.VATSpecial_Gold
+
+open RoFiscal.Core
+
+/-- Entry into force of `Art. 315(2^1)` (`OG nr. 22/2025`, 2025-09-01). -/
+def art315_2_1SmeStartDay : Day := ymd 2025 9 1
+
+namespace BlockId
+def invalidQuarter : Nat := 31407 -- Arts. 314(7), 315(6): quarter outside 1..4
+end BlockId
+
+end RoFiscal.L2.VATSpecial_Gold
 
 namespace RoFiscal.L2.Art314_315s3_Gold
 
-open RoFiscal.Core RoFiscal.Corpus RoFiscal.BatchA.Provenance RoFiscal.L1 RoFiscal.L2.VATSpecial_Gold
+open RoFiscal.Core RoFiscal.Corpus RoFiscal.BatchA.Provenance RoFiscal.L1
 
 /-!
 ## 0. Pinned Active Statutory Citations (40 T08 Leaves: Arts. 314, 315, 315^3)
@@ -72,16 +85,16 @@ theorem art314_315s3_gold_cites_fresh :
 /-- Statutory `Art. 315^3(1)` intrinsic consignment ceiling: `EUR 150.00` (`15,000` EUR cents). -/
 def specialImportCeilingEurCents : Nat := 15000
 
-private def optDateValid314 : Option CivilDate → Bool
+private def optDateValid314 : Option VATSpecial_Gold.CivilDate → Bool
   | none => true
   | some d => d.valid
 
 /-- A return period before coverage: its first month starts before `vatRateMinValidDay`. -/
-private def periodBeforeCoverage (y : Int) (q : Nat) : Bool := decide (ymd y (3 * q - 2) 1 < vatRateMinValidDay)
+private def periodBeforeCoverage (y : Int) (q : Nat) : Bool := decide (ymd y (3 * q - 2) 1 < VATSpecial_Gold.vatRateMinValidDay)
 
 /-- Exact quarterly OSS due date (`Art. 314(7),(7^1)` & `Art. 315(6),(6^1)`): last calendar day of the month
     following the quarter (`Q1 -> Apr 30`, `Q2 -> Jul 31`, `Q3 -> Oct 31`, `Q4 -> Jan 31` next year). -/
-private def quarterDueDate314 (y : Int) (q : Nat) : Option CivilDate :=
+private def quarterDueDate314 (y : Int) (q : Nat) : Option VATSpecial_Gold.CivilDate :=
   match q with
   | 1 => some { y := y, m := 4, d := 30 }
   | 2 => some { y := y, m := 7, d := 31 }
@@ -90,16 +103,16 @@ private def quarterDueDate314 (y : Int) (q : Nat) : Option CivilDate :=
   | _ => none
 
 /-- Exact `Art. 315^3(6)` monthly deadline: 16th calendar day of the month following `(y, m)`. -/
-private def monthly16thDeadline315_3 (y : Int) (m : Nat) : Option CivilDate :=
+private def monthly16thDeadline315_3 (y : Int) (m : Nat) : Option VATSpecial_Gold.CivilDate :=
   if m < 1 || 12 < m then none
   else if m == 12 then some { y := y + 1, m := 1, d := 16 }
   else some { y := y, m := m + 1, d := 16 }
 
 /-- Standard VAT rate (`Art. 291(1)`) applicable to `Art. 315^3(4)` imports, read from its dated schedule:
     `none` for an import day before the first day the stored text governs. -/
-def standardVatRateArt315_3 (d : CivilDate) : Option Nat :=
+def standardVatRateArt315_3 (d : VATSpecial_Gold.CivilDate) : Option Nat :=
   if !d.valid then none
-  else match evalStandardVatRatePct d.day with
+  else match VATSpecial_Gold.evalStandardVatRatePct d.day with
     | .value ratePct => some ratePct
     | _ => none
 
@@ -120,7 +133,7 @@ inductive NonUnionOssStage314 where
 deriving DecidableEq, Repr
 
 structure NonUnionOssReg314Facts where
-  operationDate : CivilDate
+  operationDate : VATSpecial_Gold.CivilDate
   stage : NonUnionOssStage314
   /-- `Art. 314(1)(a)`: supplier has economic seat in the EU (`true` disqualifies Non-Union OSS). -/
   hasEuEconomicSeat : Option Bool := none
@@ -177,9 +190,9 @@ deriving DecidableEq, Repr
 def evalArt314NonUnionOssRegistrationAndExclusion (f : NonUnionOssReg314Facts) :
     Verdict NonUnionOssReg314Result :=
   if !f.operationDate.valid then
-    .blocked (.outOfScope BlockId.invalidDate)
-  else if f.operationDate.day < vatRateMinValidDay then
-    .blocked (.beforeCoverage vatRateMinValidDay)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
+  else if f.operationDate.day < VATSpecial_Gold.vatRateMinValidDay then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else
     match f.stage with
     | .registrationAndEligibilityArt314_1To4 =>
@@ -280,10 +293,10 @@ structure NonUnionOssOps314Facts where
   -- For 3-year correction window (9):
   originalReportingYear : Option Int := none
   originalReportingQuarter : Option Nat := none
-  originalReturnFiledOn : Option CivilDate := none
+  originalReturnFiledOn : Option VATSpecial_Gold.CivilDate := none
   subsequentReportingYear : Option Int := none
   subsequentReportingQuarter : Option Nat := none
-  subsequentReturnSubmittedOn : Option CivilDate := none
+  subsequentReturnSubmittedOn : Option VATSpecial_Gold.CivilDate := none
   sameDaySubsequentAfterOriginal : Option Bool := none
   identifiesConsumptionMs : Option Bool := none
   identifiesOriginalTaxPeriod : Option Bool := none
@@ -323,11 +336,11 @@ deriving DecidableEq, Repr
 
 structure NonUnionOssOps314Result where
   status : NonUnionOssOps314Status
-  filingAndPaymentDeadline : Option CivilDate
+  filingAndPaymentDeadline : Option VATSpecial_Gold.CivilDate
   nilReturnMandatory : Option Bool
   totalTaxableBaseEurCents : Option Rat
   totalVatDueEurCents : Option Rat
-  correctionDeadline3Years : Option CivilDate
+  correctionDeadline3Years : Option VATSpecial_Gold.CivilDate
   correctionAllowed : Option Bool
   isNegativeCorrectionDelta : Option Bool
   deductionViaSpecialReturnAllowed : Option Bool
@@ -409,7 +422,7 @@ private def ossCompliance (idIncluded filed paid : Option Bool) (due : Rat) : Op
 
 private def quarterSeq (y : Int) (q : Nat) : Int := y * 4 + (q : Int)
 
-private def quarterClosed (y : Int) (q : Nat) (filing : CivilDate) : Bool :=
+private def quarterClosed (y : Int) (q : Nat) (filing : VATSpecial_Gold.CivilDate) : Bool :=
   decide (quarterSeq y q < quarterSeq filing.y filing.quarter)
 
 def evalArt314NonUnionOssReturnCorrectionRecoveryRecords (f : NonUnionOssOps314Facts) :
@@ -419,11 +432,11 @@ def evalArt314NonUnionOssReturnCorrectionRecoveryRecords (f : NonUnionOssOps314F
   let correctionBeforeCoverage : Bool :=
     match f.mode with
     | .returnCorrectionArt314_9 =>
-        f.subsequentReturnSubmittedOn.any (fun d => d.valid && decide (d.day < vatRateMinValidDay))
+        f.subsequentReturnSubmittedOn.any (fun d => d.valid && decide (d.day < VATSpecial_Gold.vatRateMinValidDay))
     | _ => false
-  if correctionBeforeCoverage then .blocked (.beforeCoverage vatRateMinValidDay)
+  if correctionBeforeCoverage then .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else if !optDateValid314 f.originalReturnFiledOn || !optDateValid314 f.subsequentReturnSubmittedOn then
-    .blocked (.outOfScope BlockId.invalidDate)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
   else
     match f.mode with
     | .quarterlyReturnAndPaymentArt314_7_8_10_11 =>
@@ -431,9 +444,9 @@ def evalArt314NonUnionOssReturnCorrectionRecoveryRecords (f : NonUnionOssOps314F
         | none, _ | _, none => .value (emptyNonUnionOps314 .missingNonUnionOssOpsEvidence)
         | some ry, some rq =>
             match quarterDueDate314 ry rq with
-              | none => .blocked (.outOfScope BlockId.invalidQuarter)
+              | none => .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidQuarter)
               | some dl =>
-                  if periodBeforeCoverage ry rq then .blocked (.beforeCoverage vatRateMinValidDay) else
+                  if periodBeforeCoverage ry rq then .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay) else
                   match f.romaniaIsMsid with
                   | none => .value ⟨.missingNonUnionOssOpsEvidence, some dl, none, none, none, none, none, none, none, none, none, none, none⟩
                   | some false => .value ⟨.outsideRoMsidFilingScope, none, none, none, none, none, none, none, none, none, none, none, none⟩
@@ -471,9 +484,9 @@ def evalArt314NonUnionOssReturnCorrectionRecoveryRecords (f : NonUnionOssOps314F
               f.subsequentReportingYear, f.subsequentReportingQuarter, f.subsequentReturnSubmittedOn with
         | some oy, some oq, some sy, some sq, some subDt =>
             match quarterDueDate314 oy oq, quarterDueDate314 sy sq with
-              | none, _ | _, none => .blocked (.outOfScope BlockId.invalidQuarter)
+              | none, _ | _, none => .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidQuarter)
               | some origDue, some _ =>
-                  let limitDt : CivilDate := { y := origDue.y + 3, m := origDue.m, d := origDue.d }
+                  let limitDt : VATSpecial_Gold.CivilDate := { y := origDue.y + 3, m := origDue.m, d := origDue.d }
                   let isNegOpt := f.correctionVatDeltaEurCents.map (fun x => decide (x < 0))
                   if quarterSeq sy sq ≤ quarterSeq oy oq then
                     .value ⟨.rejectedPriorOrSamePeriodOrBeforeOriginalFilingArt314_9, some origDue, none, none, none,
@@ -512,7 +525,7 @@ def evalArt314NonUnionOssReturnCorrectionRecoveryRecords (f : NonUnionOssOps314F
     | .inputVatRecoveryAndRecordsArt314_12To14 =>
         match f.operationYear with
         | some opYr =>
-          if opYr < firstCoveredYear then .blocked (.beforeCoverage vatRateMinValidDay)
+          if opYr < VATSpecial_Gold.firstCoveredYear then .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
           else if f.hasOtherRoActivitiesRequiringArt316 != some true && f.registeredUnderArt316 != some true &&
                   (f.registeredUnderArt316.isNone || f.hasOtherRoActivitiesRequiringArt316.isNone) then
             .value (emptyNonUnionOps314 .missingNonUnionOssOpsEvidence)
@@ -574,7 +587,7 @@ inductive UnionOssMsidBasis315 where
 deriving DecidableEq, Repr
 
 structure UnionOssElig315Facts where
-  operationDate : CivilDate
+  operationDate : VATSpecial_Gold.CivilDate
   stage : UnionOssStage315
   operationType : Option UnionOssOperationType315 := none
   msidBasis : UnionOssMsidBasis315
@@ -630,9 +643,9 @@ deriving DecidableEq, Repr
 def evalArt315UnionOssEligibilityMsidAndExclusion (f : UnionOssElig315Facts) :
     Verdict UnionOssElig315Result :=
   if !f.operationDate.valid then
-    .blocked (.outOfScope BlockId.invalidDate)
-  else if f.operationDate.day < vatRateMinValidDay then
-    .blocked (.beforeCoverage vatRateMinValidDay)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
+  else if f.operationDate.day < VATSpecial_Gold.vatRateMinValidDay then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else
     let isRoMsid : Bool := f.msidBasis != .otherEuMemberStateMsid
     let isNonEuNoFe : Bool :=
@@ -665,7 +678,7 @@ def evalArt315UnionOssEligibilityMsidAndExclusion (f : UnionOssElig315Facts) :
             | none => false) ||
            (isRoMsid && !hasRoSeat && f.exemptArt310_1InConsumptionMs == some true) then
           .value ⟨.conflictingUnionOssFacts, none, none, none, none, none⟩
-        else if f.operationDate.day < art315_2_1SmeStartDay then
+        else if f.operationDate.day < VATSpecial_Gold.art315_2_1SmeStartDay then
           .blocked (.missing [.historicalText 315 201])
         else match f.operationType with
           | none => .value ⟨.missingUnionOssEvidence, none, some isRoMsid, none, none, none⟩
@@ -770,7 +783,7 @@ deriving DecidableEq, Repr
 
 structure UnionOssReturn315Result where
   status : UnionOssReturn315Status
-  filingAndPaymentDeadline : Option CivilDate
+  filingAndPaymentDeadline : Option VATSpecial_Gold.CivilDate
   nilReturnMandatory : Option Bool
   totalCurrentPeriodBaseEurCents : Option Rat
   totalCurrentPeriodVatEurCents : Option Rat
@@ -792,9 +805,9 @@ private def evalUnionLine315 (l : UnionOssReturnLine315) : OssLineCheck :=
 
 def evalArt315UnionOssReturnAndPayment (f : UnionOssReturn315Facts) : Verdict UnionOssReturn315Result :=
   match quarterDueDate314 f.reportingYear f.reportingQuarter with
-    | none => .blocked (.outOfScope BlockId.invalidQuarter)
+    | none => .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidQuarter)
     | some dl =>
-        if periodBeforeCoverage f.reportingYear f.reportingQuarter then .blocked (.beforeCoverage vatRateMinValidDay) else
+        if periodBeforeCoverage f.reportingYear f.reportingQuarter then .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay) else
         match f.romaniaIsMsid with
         | none => .value ⟨.missingUnionOssReturnEvidence, some dl, none, none, none, none⟩
         | some false => .value ⟨.outsideRoMsidFilingScope, none, none, none, none, none⟩
@@ -847,10 +860,10 @@ structure UnionOssPost315Facts where
   -- For (11) 3-year correction window:
   originalReportingYear : Option Int := none
   originalReportingQuarter : Option Nat := none
-  originalReturnFiledOn : Option CivilDate := none
+  originalReturnFiledOn : Option VATSpecial_Gold.CivilDate := none
   subsequentReportingYear : Option Int := none
   subsequentReportingQuarter : Option Nat := none
-  subsequentReturnSubmittedOn : Option CivilDate := none
+  subsequentReturnSubmittedOn : Option VATSpecial_Gold.CivilDate := none
   sameDaySubsequentAfterOriginal : Option Bool := none
   identifiesConsumptionMs : Option Bool := none
   identifiesOriginalTaxPeriod : Option Bool := none
@@ -892,8 +905,8 @@ deriving DecidableEq, Repr
 
 structure UnionOssPost315Result where
   status : UnionOssPost315Status
-  originalDueDate : Option CivilDate
-  correctionDeadline3Years : Option CivilDate
+  originalDueDate : Option VATSpecial_Gold.CivilDate
+  correctionDeadline3Years : Option VATSpecial_Gold.CivilDate
   correctionAllowed : Option Bool
   isNegativeCorrectionDelta : Option Bool
   deductionViaSpecialReturnAllowed : Option Bool
@@ -911,11 +924,11 @@ def evalArt315UnionOssCorrectionRecoveryRecords (f : UnionOssPost315Facts) : Ver
   let correctionBeforeCoverage : Bool :=
     match f.mode with
     | .returnCorrectionArt315_11 =>
-        f.subsequentReturnSubmittedOn.any (fun d => d.valid && decide (d.day < vatRateMinValidDay))
+        f.subsequentReturnSubmittedOn.any (fun d => d.valid && decide (d.day < VATSpecial_Gold.vatRateMinValidDay))
     | _ => false
-  if correctionBeforeCoverage then .blocked (.beforeCoverage vatRateMinValidDay)
+  if correctionBeforeCoverage then .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else if !optDateValid314 f.originalReturnFiledOn || !optDateValid314 f.subsequentReturnSubmittedOn then
-    .blocked (.outOfScope BlockId.invalidDate)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
   else
     match f.mode with
     | .returnCorrectionArt315_11 =>
@@ -923,9 +936,9 @@ def evalArt315UnionOssCorrectionRecoveryRecords (f : UnionOssPost315Facts) : Ver
               f.subsequentReportingYear, f.subsequentReportingQuarter, f.subsequentReturnSubmittedOn with
         | some oy, some oq, some sy, some sq, some subDt =>
             match quarterDueDate314 oy oq, quarterDueDate314 sy sq with
-              | none, _ | _, none => .blocked (.outOfScope BlockId.invalidQuarter)
+              | none, _ | _, none => .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidQuarter)
               | some origDue, some _ =>
-                  let limitDt : CivilDate := { y := origDue.y + 3, m := origDue.m, d := origDue.d }
+                  let limitDt : VATSpecial_Gold.CivilDate := { y := origDue.y + 3, m := origDue.m, d := origDue.d }
                   let isNegOpt := f.correctionVatDeltaEurCents.map (fun x => decide (x < 0))
                   if quarterSeq sy sq ≤ quarterSeq oy oq then
                     .value ⟨.rejectedPriorOrSamePeriodOrBeforeOriginalFilingArt315_11, some origDue, some limitDt,
@@ -981,7 +994,7 @@ def evalArt315UnionOssCorrectionRecoveryRecords (f : UnionOssPost315Facts) : Ver
         match f.operationYear with
         | none => .value (emptyUnionPost315 .missingUnionOssPostEvidence)
         | some opYr =>
-          if opYr < firstCoveredYear then .blocked (.beforeCoverage vatRateMinValidDay)
+          if opYr < VATSpecial_Gold.firstCoveredYear then .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
           else
             let retainUntil := opYr + 10
             let checks := [f.maintainsSufficientRecordsArt315_15,
@@ -1003,7 +1016,7 @@ def evalArt315UnionOssCorrectionRecoveryRecords (f : UnionOssPost315Facts) : Ver
 -/
 
 structure ImportDeferralConsignment315_3 where
-  importDate : CivilDate
+  importDate : VATSpecial_Gold.CivilDate
   /-- Exact intrinsic value in EUR cents (`≤ 15,000` EUR cents = `EUR 150.00` ceiling, zero leu rounding drift). -/
   intrinsicValueEurCents : Nat
   isExcisableGood : Bool
@@ -1014,7 +1027,7 @@ structure ImportDeferralConsignment315_3 where
   /-- Cash VAT actually collected by the customs presenter from the consignee (in RON bani). -/
   cashCollectedBani : Option Nat := none
   /-- Date on which the presenter collected that cash (`none` when nothing collected or unknown). -/
-  cashCollectedOn : Option CivilDate := none
+  cashCollectedOn : Option VATSpecial_Gold.CivilDate := none
 deriving DecidableEq, Repr
 
 structure SpecialImportVat315_3Facts where
@@ -1057,7 +1070,7 @@ structure SpecialImportVat315_3Result where
   /-- `Art. 315^3(2)(b),(5)`: summed cash VAT collected by the presenter during `(reportingYear, reportingMonth)` (RON bani). -/
   totalMonthlyVatCollectedToRemitBani : Option Rat
   /-- `Art. 315^3(6)`: 16th calendar day of the month following the reporting month. -/
-  filingAndPaymentDeadline16th : Option CivilDate
+  filingAndPaymentDeadline16th : Option VATSpecial_Gold.CivilDate
   /-- `Art. 315^3(7)`: latest register retention year across the supplied import operations. -/
   retainRegistersThroughYearArt315_3_7 : Option Int
 deriving DecidableEq, Repr
@@ -1077,7 +1090,7 @@ private def evalConsignment315_3 (ry : Int) (rm : Nat) (c : ImportDeferralConsig
     ConsignmentAgg315_3 :=
   if !c.importDate.valid || !optDateValid314 c.cashCollectedOn then
     .invalidDate
-  else if c.importDate.day < vatRateMinValidDay then
+  else if c.importDate.day < VATSpecial_Gold.vatRateMinValidDay then
     .beforeCoverage
   else if ry < c.importDate.y || (ry == c.importDate.y && rm < c.importDate.m) then
     .conflict
@@ -1122,10 +1135,10 @@ private def uniformNat : List Nat → Option Nat
 def evalArt315s3SpecialImportVatMechanism (f : SpecialImportVat315_3Facts) :
     Verdict SpecialImportVat315_3Result :=
   match monthly16thDeadline315_3 f.reportingYear f.reportingMonth with
-  | none => .blocked (.outOfScope BlockId.invalidMonth)
+  | none => .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidMonth)
   | some dl =>
-      if ymd f.reportingYear f.reportingMonth 1 < vatRateMinValidDay then
-        .blocked (.beforeCoverage vatRateMinValidDay)
+      if ymd f.reportingYear f.reportingMonth 1 < VATSpecial_Gold.vatRateMinValidDay then
+        .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
       else
         let missing := emptyImport315_3 .missingImportMechanismEvidence
         let ineligible (st : SpecialImportVat315_3Status) : Verdict SpecialImportVat315_3Result :=
@@ -1142,8 +1155,8 @@ def evalArt315s3SpecialImportVatMechanism (f : SpecialImportVat315_3Facts) :
               | some cs =>
                 let retainYr := (cs.map (fun c => c.importDate.y + 10)).max?
                 match aggConsignments315_3 f.reportingYear f.reportingMonth cs with
-                | .invalidDate => .blocked (.outOfScope BlockId.invalidDate)
-                | .beforeCoverage => .blocked (.beforeCoverage vatRateMinValidDay)
+                | .invalidDate => .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
+                | .beforeCoverage => .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
                 | .conflict => .value (emptyImport315_3 .conflictingImportMechanismFacts)
                 | .ineligible => ineligible .ineligibleConsignmentOverEur150OrExciseOrIossOrDest
                 | agg =>
@@ -1183,8 +1196,8 @@ theorem art314_4_non_union_oss_no_fiscal_representative (decl : Bool) :
       electronicCommencementDeclarationCompleteArt314_3 := some decl
     }) = .value ⟨if decl then .eligibleAndCompliantRoMsidArt314 else .eligibleRoMsidDeclarationIncompleteArt314_3,
                  some true, some false, none, none, none⟩ := by
-  have hV : CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
-  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
+  have hV : VATSpecial_Gold.CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
+  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : VATSpecial_Gold.CivilDate).day < VATSpecial_Gold.vatRateMinValidDay := by decide
   unfold evalArt314NonUnionOssRegistrationAndExclusion
   cases decl <;> simp [hV, hD]
 
@@ -1192,7 +1205,7 @@ theorem art314_4_non_union_oss_no_fiscal_representative (decl : Bool) :
     For covered operations an unregistered Non-Union OSS supplier without an `Art. 316` obligation
     uses the refund route via `Art. 302(1)(b)` with reciprocity waived (`reciprocityWaivedArt314_12 = some true`),
     and is barred from deducting VAT in the special OSS return (`deductionViaSpecialReturnAllowed = some false`). -/
-theorem art314_12_reciprocity_always_waived_without_art316 (opYr : Nat) (hYear : firstCoveredYear ≤ opYr) :
+theorem art314_12_reciprocity_always_waived_without_art316 (opYr : Nat) (hYear : VATSpecial_Gold.firstCoveredYear ≤ opYr) :
     evalArt314NonUnionOssReturnCorrectionRecoveryRecords {
       mode := .inputVatRecoveryAndRecordsArt314_12To14,
       hasOtherRoActivitiesRequiringArt316 := some false, registeredUnderArt316 := some false,
@@ -1221,12 +1234,12 @@ theorem art315_1b_msid_choice_binds_through_plus_2 (cy : Nat) (hCyLo : 2021 ≤ 
       electronicDeclarationCompliantArt315_3 := some true,
       usesExclusiveMsidVatIdArt315_4 := some true
     } = .value ⟨.eligibleAndCompliantRoMsidArt315, some true, some true, some (cy + 2), none, none⟩ := by
-  have hV : CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
-  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
+  have hV : VATSpecial_Gold.CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
+  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : VATSpecial_Gold.CivilDate).day < VATSpecial_Gold.vatRateMinValidDay := by decide
   have hNotLt : ¬ (cy < 2021) := by omega
   have hNotGt : ¬ ((cy : Int) > 2026) := by omega
   unfold evalArt315UnionOssEligibilityMsidAndExclusion
-  have hSme : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < art315_2_1SmeStartDay := by decide
+  have hSme : ¬ ({ y := 2026, m := 6, d := 15 } : VATSpecial_Gold.CivilDate).day < VATSpecial_Gold.art315_2_1SmeStartDay := by decide
   simp [hV, hD, hSme, hNotLt, hNotGt]
 
 /-- **`Art. 315^3(4)` Mandatory Standard VAT Rate Boundaries**:
