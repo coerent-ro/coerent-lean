@@ -7,6 +7,7 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
+import RoFiscal.L2.Art32_Gold
 
 namespace RoFiscal.L2.ProfitDeep_Gold
 
@@ -2431,6 +2432,105 @@ theorem gold_audit_astra63_B5_G1_closed :
     evalCfcInclusion (mkCfc (some true) none) = .blocked (.missing [.historicalText 39 6]) ∧
     evalCfcInclusion (mkCfc (some true) (some false)) = .value ⟨true, false, 1000, 160, 0, 160, 0⟩ ∧
     evalCfcInclusion (mkCfc (some true) (some true)) = .value ⟨true, false, 1000, 160, 50, 110, 0⟩ := by
+  decide +kernel
+
+/-- Cross-route alignment (`Art. 32(5)` open question): whenever a domestic qualifying non-fraudulent
+    reorganization has `> 10%` holding and fails tax-base contribution or continuity, both
+    `evalAssetReorganization` (`.blocked (.disputed 3205)`) and `Art32_Gold.evalArt32ParticipationCancellation`
+    (`.disputedNeutralityConditionDependency`) refuse to pick a single side. -/
+theorem art32_5_cross_route_dispute_alignment (contrib cont : Bool)
+    (hFail : (contrib && cont) = false) :
+    evalAssetReorganization {
+      txnId := 1, scope := .domesticRO true,
+      deal := .merger 0 1000,
+      contributesToTaxBase := contrib,
+      integratedIntoTransferorStatePE := true,
+      continuesTaxValuesAndDepreciation := cont,
+      losesExistingEmployeeRepresentation := false,
+      equivalentEuRepresentationRulesApply := false,
+      isFraudOrTaxEvasion := some false,
+      marketValue := 50000, taxValue := 30000,
+      transferredAssetRatio := 1, cedentTaxLoss := 0,
+      beneficiaryHoldingInCedent := (1001 / 10000 : Rat)
+    } = .blocked (.disputed 3205) ∧
+    (RoFiscal.L2.Art32_Gold.evalArt32ParticipationCancellation {
+      allRomanianLegalPersons := some true,
+      isQualifyingArt32s1Operation := some true,
+      cashBootLei := 0, issuedNominalOrParValueLei := 1000,
+      isFraudOrTaxEvasionArt32s7 := some false,
+      beneficiaryHoldingPct := (1001 / 100 : Rat),
+      cancellationIncomeLei := 5000,
+      transferredElementsContributeToTaxBase := some contrib,
+      beneficiaryContinuesTaxValuesAndDepreciation := some cont
+    }).status = .disputedNeutralityConditionDependency := by
+  cases contrib <;> cases cont
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · simp at hFail
+
+/-- Kernel-verified domestic reorganization worked examples for `evalAssetReorganization` and
+    `evalShareExchange` (`Art. 32` transfer of assets, holding ratio bounds, sole-owner absorption,
+    merger vs full division transferred-asset ratio, and share-exchange fraud dispute). -/
+theorem art32_reorg_worked_examples :
+    evalAssetReorganization {
+      txnId := 1, scope := .domesticRO true,
+      deal := .transferOfAssets true true,
+      contributesToTaxBase := false, integratedIntoTransferorStatePE := true,
+      continuesTaxValuesAndDepreciation := true,
+      losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
+      isFraudOrTaxEvasion := some false,
+      marketValue := 50000, taxValue := 30000, transferredAssetRatio := 1,
+      cedentTaxLoss := 0, beneficiaryHoldingInCedent := (15 / 100 : Rat)
+    } = .value ⟨true, some 0, some 30000, some 0, some 0, none⟩ ∧
+    evalAssetReorganization {
+      txnId := 2, scope := .domesticRO true,
+      deal := .merger 0 1000,
+      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
+      continuesTaxValuesAndDepreciation := true,
+      losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
+      isFraudOrTaxEvasion := some false,
+      marketValue := 50000, taxValue := 30000, transferredAssetRatio := 1,
+      cedentTaxLoss := 0, beneficiaryHoldingInCedent := (10001 / 10000 : Rat)
+    } = .blocked (.conflict 3205 3205) ∧
+    evalShareExchange 1 (.domesticRO true) false false true 100 1000 100 100 none =
+      .blocked (.disputed 3207) ∧
+    evalAssetReorganization {
+      txnId := 3, scope := .domesticRO true, deal := .absorptionBySoleOwner,
+      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
+      continuesTaxValuesAndDepreciation := true,
+      losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
+      isFraudOrTaxEvasion := some false,
+      marketValue := 50000, taxValue := 30000, transferredAssetRatio := 1,
+      cedentTaxLoss := 100, beneficiaryHoldingInCedent := (9999 / 10000 : Rat)
+    } = .blocked (.conflict 3205 3205) ∧
+    evalAssetReorganization {
+      txnId := 4, scope := .domesticRO true, deal := .absorptionBySoleOwner,
+      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
+      continuesTaxValuesAndDepreciation := true,
+      losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
+      isFraudOrTaxEvasion := some false,
+      marketValue := 50000, taxValue := 30000, transferredAssetRatio := 1,
+      cedentTaxLoss := 100, beneficiaryHoldingInCedent := 1
+    } = .value ⟨true, some 0, some 30000, some 100, some 0, some true⟩ ∧
+    evalAssetReorganization {
+      txnId := 5, scope := .domesticRO true, deal := .merger 100 1000,
+      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
+      continuesTaxValuesAndDepreciation := true,
+      losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
+      isFraudOrTaxEvasion := some false,
+      marketValue := 50000, taxValue := 30000, transferredAssetRatio := (30 / 100 : Rat),
+      cedentTaxLoss := 100, beneficiaryHoldingInCedent := (15 / 100 : Rat)
+    } = .blocked (.conflict 3205 3205) ∧
+    evalAssetReorganization {
+      txnId := 6, scope := .domesticRO true, deal := .fullDivision 100 1000,
+      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
+      continuesTaxValuesAndDepreciation := true,
+      losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
+      isFraudOrTaxEvasion := some false,
+      marketValue := 50000, taxValue := 30000, transferredAssetRatio := (30 / 100 : Rat),
+      cedentTaxLoss := 100, beneficiaryHoldingInCedent := (15 / 100 : Rat)
+    } = .value ⟨true, some 0, some 30000, some 30, some 0, some true⟩ := by
   decide +kernel
 
 end RoFiscal.L2.ProfitDeep_Gold

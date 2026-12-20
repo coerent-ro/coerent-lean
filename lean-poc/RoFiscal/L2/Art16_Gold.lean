@@ -5,7 +5,6 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
-import RoFiscal.L2.ProfitDeep_Gold
 import RoFiscal.L2.TitleIIs1_Xs1_Gold
 import RoFiscal.L3.CPFBridge
 
@@ -13,7 +12,6 @@ namespace RoFiscal.L2.Art16_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.ProfitDeep_Gold
 open RoFiscal.L2.TitleIIs1_Xs1_Gold
 open RoFiscal.L3.CPFBridge
 
@@ -30,6 +28,16 @@ private def art16_gold_cites : List Cite := [
   { art := 1600, para := 600, textSha := 0x2e8f0caf3886f80fe0d122c339f94300c4eb5708e9f7c4e2f622353593a5e121 }, -- Art. 16(6)
   { art := 1600, para := 700, textSha := 0x2f1bf1999aa0ee38bccc351db198f718235f553a071e89a27ea716c4f6eb7600 }  -- Art. 16(7)
 ]
+
+private def citeMatchesT02 (c : Cite) : Bool :=
+  match RoFiscal.Generated.CF.T02.tree.find c.art with
+  | none => false
+  | some a =>
+      if a.repealed then false
+      else if c.para == 0 then a.textSha == c.textSha
+      else match a.paras.find c.para with
+        | none => false
+        | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
 
 theorem art16_gold_cites_fresh :
     art16_gold_cites.all citeMatchesT02 = true := by
