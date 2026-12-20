@@ -10,7 +10,7 @@ from typing import Any, Literal, get_args
 
 from pydantic import Field, field_validator, model_serializer, model_validator
 
-from app.backend.counties import county_directory
+from app.backend.counties import county_directory, county_norms_year
 from app.backend.schema_common import (
     CalendarYear,
     DayText,
@@ -2263,25 +2263,23 @@ NORM_SCHEDULE_INPUTS = (
 
 
 class IncomeNormActivity(FactInput):
-    norm_county: Literal[*county_directory()] = Field(description="ANAF 2026 county code, e.g. CJ, TM or B.")
+    norm_county: Literal[*county_directory()] = Field(description="ANAF county code, e.g. CJ, TM or B.")
     norm_locality: str = Field(min_length=1, description="Exact locality or schedule area column.")
     caen_code: str = Field(pattern=r"^[0-9]{4}$")
     caen_revision: Literal["rev2", "rev3"]
     in_norm_nomenclature: bool = Field(description="Activity qualifies under the nomenclature. Code alone is insufficient.")
     norm_schedule_page: int | None = Field(default=None, ge=1)
     published_norm_lei: Decimal | None = Field(default=None, gt=0, le=MAX_MONEY_LEI, decimal_places=2)
-    norm_active_days: int | None = Field(default=None, ge=0, le=365)
+    norm_active_days: int | None = Field(default=None, ge=0, le=366)
     norm_multiplier: Decimal | None = Field(default=None, ge=0, max_digits=18, description=(
         "Final multiplier after all applicable local corrections, e.g. 0.8 for a 20% decrease, 1 only if confirmed."
     ))
     norm_schedule_checked: bool | None = Field(default=None, description=(
-        "True only if the user confirms the 2026 ANAF schedule row, activity, locality and correction factors."
+        "True only if the user confirms the ANAF schedule row, activity, locality and correction factors for the income year."
     ))
 
     @model_validator(mode="after")
     def _schedule(self) -> "IncomeNormActivity":
-        if self.norm_schedule_page and self.norm_schedule_page > county_directory()[self.norm_county]["pages"]:
-            raise fact_conflict("That page is outside the county schedule.", "Pagina nu există în tabelul județului.")
         if not self.norm_locality.strip():
             raise fact_missing("norm_locality")
         return self
@@ -2536,8 +2534,11 @@ class PitSscResidualCeiInput(FactInput):
                                 "Alege tipul angajatorului pentru a stabili frecvența depunerii D112.")
         _validate_required_mode_fields("pit_ssc_residual_and_cei", self)
         if self.mode == "income_norm_art69":
-            if self.income_year != 2026:
-                raise fact_conflict("The county schedules cover 2026 only.", "Tabelele județene sunt pentru 2026.")
+            if self.income_year == county_norms_year():
+                directory = county_directory()
+                for row in self.norm_activities or ():
+                    if row.norm_schedule_page and row.norm_schedule_page > directory[row.norm_county]["pages"]:
+                        raise fact_conflict("That page is outside the county schedule.", "Pagina nu există în tabelul județului.")
             allowed = get_tier2_3_required_fields("pit_ssc_residual_and_cei", self)
             self.reject_fields(*(self.model_fields_set - {"mode", "norm_prior_bnr_avg", *allowed}))
             return self
