@@ -5,9 +5,10 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
+import RoFiscal.Generated.CF.T08
 import RoFiscal.L1.Resolve
 import RoFiscal.BatchA.Provenance
-import RoFiscal.L2.VATSpecial_Gold
+import RoFiscal.L2.Art269_270s1_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.VatResidual_Gold
@@ -71,12 +72,32 @@ def canClaimDeduction301 (registered316 : Bool) (arose : Date) (formalitiesMet :
 
 end RoFiscal.L2.VatResidual_Gold
 
+namespace RoFiscal.L2.VATSpecial_Gold
+
+open RoFiscal.Core
+
+/-- Repeal date of former `Art. 305(9)` `1,000 lei` (`100,000 bani`) capital-goods adjustment de minimis (`2024-07-01`). -/
+def art305DeMinimisRepealDay : Day := ymd 2024 7 1
+def art305FormerDeMinimisBani : Rat := 100000 -- 1,000.00 lei (former Art. 305(9), HG VII pct. 79(4))
+
+/-- F6 (former `Art. 305(9)`, repealed `2024-07-01`, `HG 1/2016 Titlul VII pct. 79(4)`):
+    For events strictly prior to `2024-07-01`, an adjustment whose magnitude is strictly below
+    `1,000 lei` (`100,000 bani`) is suppressed to `0`; adjustments with `|adj| ≥ 100,000 bani`
+    (and all adjustments on/after `2024-07-01`) remain due in full. -/
+def applyArt305DeMinimis (eventDay : Day) (adjExactBani : Rat) : Rat :=
+  if eventDay < art305DeMinimisRepealDay then
+    if -art305FormerDeMinimisBani < adjExactBani && adjExactBani < art305FormerDeMinimisBani then 0
+    else adjExactBani
+  else adjExactBani
+
+end RoFiscal.L2.VATSpecial_Gold
+
 namespace RoFiscal.L2.Art297_306_Gold
 
-open RoFiscal.Core RoFiscal.Corpus RoFiscal.L1 RoFiscal.L2.VATSpecial_Gold
+open RoFiscal.Core RoFiscal.Corpus RoFiscal.L1
 
 /-- The first day the stored text of Title VII governs. -/
-private def firstCoveredDay : Day := vatRateMinValidDay
+private def firstCoveredDay : Day := VATSpecial_Gold.vatRateMinValidDay
 private def roEuAccessionDay : Day := ymd 2007 1 1
 private def art306CutoffDay : Day := ymd 2015 12 31
 

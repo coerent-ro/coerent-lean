@@ -5,18 +5,58 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
-import RoFiscal.L2.VATSpecial_Gold
+import RoFiscal.Parameters.Vat
+
+namespace RoFiscal.L2.VATSpecial_Gold
+
+open RoFiscal.Core
+
+/-- Civil calendar date (`y-m-d`) with zero default field values. -/
+structure CivilDate where
+  y : Int
+  m : Nat
+  d : Nat
+deriving DecidableEq, Repr
+
+def CivilDate.day (c : CivilDate) : Day := ymd c.y c.m c.d
+def CivilDate.valid (c : CivilDate) : Bool := validDate c.y c.m c.d
+
+/-- Calendar quarter (`1..4`) of a valid `CivilDate` (`m ∈ 1..12`). -/
+def CivilDate.quarter (c : CivilDate) : Nat :=
+  (c.m - 1) / 3 + 1
+
+/-- Advance a `CivilDate` by `n` calendar years; returns `none` if that calendar day does not exist (29 Feb -> non-leap year). -/
+def CivilDate.plusYears (c : CivilDate) (n : Nat) : Option CivilDate :=
+  if !c.valid then none
+  else
+    let ny := c.y + (n : Int)
+    if c.d ≤ daysInMonth ny c.m then some { y := ny, m := c.m, d := c.d }
+    else none
+
+/-- First day the standard VAT rate schedule holds a value for. -/
+def vatRateMinValidDay : Day := RoFiscal.Parameters.Vat.standardVatRate.earliest.first
+
+/-- The calendar year of `vatRateMinValidDay`, the first covered day. An operation year before it is before coverage. -/
+def firstCoveredYear : Nat := 2025
+
+theorem firstCoveredYear_starts_coverage : ymd firstCoveredYear 1 1 = vatRateMinValidDay := by decide +kernel
+
+namespace BlockId
+def invalidDate : Nat := 1
+end BlockId
+
+end RoFiscal.L2.VATSpecial_Gold
 
 namespace RoFiscal.L2.Art269_270s1_Gold
 
-open RoFiscal.Core RoFiscal.L2.VATSpecial_Gold
+open RoFiscal.Core
 
-private def optDateValid269 : Option CivilDate → Bool
+private def optDateValid269 : Option VATSpecial_Gold.CivilDate → Bool
   | none => true
   | some d => d.valid
 
 /-- Advance a `CivilDate` by `months` calendar months, clamping day to `daysInMonth` (matches `VatResidual_Gold.Date.shift`). -/
-private def shiftCivilDateMonths (c : CivilDate) (months : Nat) : CivilDate :=
+private def shiftCivilDateMonths (c : VATSpecial_Gold.CivilDate) (months : Nat) : VATSpecial_Gold.CivilDate :=
   let m0 : Nat := if 1 ≤ c.m then c.m - 1 else 0
   let total : Nat := m0 + months
   let ny : Int := c.y + (total / 12 : Nat)
@@ -24,18 +64,18 @@ private def shiftCivilDateMonths (c : CivilDate) (months : Nat) : CivilDate :=
   { y := ny, m := nm, d := min c.d (daysInMonth ny nm) }
 
 /-- First day of the next calendar month following `c` (`HG pct. 5(8)(a)`). -/
-private def firstDayNextMonth (c : CivilDate) : CivilDate :=
+private def firstDayNextMonth (c : VATSpecial_Gold.CivilDate) : VATSpecial_Gold.CivilDate :=
   let nxt := shiftCivilDateMonths { y := c.y, m := c.m, d := 1 } 1
   { y := nxt.y, m := nxt.m, d := 1 }
 
 /-- First day of the next calendar quarter following `c` (`HG pct. 5(8)(b)` for quarterly VAT periods). -/
-private def firstDayNextQuarter (c : CivilDate) : CivilDate :=
+private def firstDayNextQuarter (c : VATSpecial_Gold.CivilDate) : VATSpecial_Gold.CivilDate :=
   let q := c.quarter
   if q == 4 then { y := c.y + 1, m := 1, d := 1 }
   else { y := c.y, m := q * 3 + 1, d := 1 }
 
 /-- Add `n` calendar days to a `CivilDate` using `Core.Time` Gregorian civil date conversion. -/
-private def civilDateFromDay (d : Day) : CivilDate :=
+private def civilDateFromDay (d : Day) : VATSpecial_Gold.CivilDate :=
   -- Recover civil date from Day via inverse search around year estimate; use `Date.shift` for month/year arithmetic.
   -- Exact Gregorian inverse of `ymd` (Howard Hinnant algorithm).
   let z : Int := d + 719468
@@ -50,7 +90,7 @@ private def civilDateFromDay (d : Day) : CivilDate :=
   let year : Int := y0 + (if month ≤ 2 then 1 else 0)
   { y := year, m := month.toNat, d := day.toNat }
 
-private def addDaysCivil (c : CivilDate) (n : Nat) : CivilDate :=
+private def addDaysCivil (c : VATSpecial_Gold.CivilDate) (n : Nat) : VATSpecial_Gold.CivilDate :=
   civilDateFromDay (c.day + (n : Int))
 
 /-!
@@ -107,7 +147,7 @@ inductive IndividualRealEstatePatternHG4 where
 deriving DecidableEq, Repr
 
 structure TaxablePerson269Facts where
-  operationDate : CivilDate
+  operationDate : VATSpecial_Gold.CivilDate
   actorProfile : ActorProfile269
   /-- `Art. 269(4)`: bound to an employer by an employment contract or equivalent employer-employee relationship. -/
   boundByEmploymentRelationshipArt269_4 : Option Bool := none
@@ -164,9 +204,9 @@ deriving DecidableEq, Repr
 
 def evalArt269TaxablePersonStatus (f : TaxablePerson269Facts) : Verdict TaxablePerson269Result :=
   if !f.operationDate.valid then
-    .blocked (.outOfScope BlockId.invalidDate)
-  else if f.operationDate.day < vatRateMinValidDay then
-    .blocked (.beforeCoverage vatRateMinValidDay)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
+  else if f.operationDate.day < VATSpecial_Gold.vatRateMinValidDay then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else
     match f.actorProfile with
     | .occasionalNewVehicleIntraEuSupplier =>
@@ -295,7 +335,7 @@ inductive VatGroupNoticeTiming269 where
 deriving DecidableEq, Repr
 
 structure VatFiscalGroup269Facts where
-  formationDate : CivilDate
+  formationDate : VATSpecial_Gold.CivilDate
   memberCount : Nat
   allEstablishedInRomania : Option Bool := none
   allTaxablePersons : Option Bool := none
@@ -312,9 +352,9 @@ structure VatFiscalGroup269Facts where
   commitmentYears : Option Nat := none
   groupTaxPeriod : Option VatGroupTaxPeriod269 := none
   /-- `HG pct. 5(7)-(8)`: date complete application received by ANAF (60-day decision deadline). -/
-  completeApplicationReceivedOn : Option CivilDate := none
+  completeApplicationReceivedOn : Option VATSpecial_Gold.CivilDate := none
   /-- `HG pct. 5(8)`: date ANAF approval decision was communicated to the group representative. -/
-  anafApprovalCommunicatedOn : Option CivilDate := none
+  anafApprovalCommunicatedOn : Option VATSpecial_Gold.CivilDate := none
   /-- `HG pct. 5(9)`: optional post-formation notification event. -/
   noticeEvent : Option VatGroupNoticeEvent269 := none
 deriving DecidableEq, Repr
@@ -331,9 +371,9 @@ structure VatFiscalGroup269Result where
   status : VatFiscalGroup269Status
   eligible : Option Bool
   /-- `HG pct. 5(7)`: 60-day ANAF decision communication deadline from complete application receipt. -/
-  anafDecisionDeadline60Days : Option CivilDate
+  anafDecisionDeadline60Days : Option VATSpecial_Gold.CivilDate
   /-- `HG pct. 5(8)`: effective start date (1st of next month for monthly period, 1st of next quarter for quarterly). -/
-  effectiveGroupStartDate : Option CivilDate
+  effectiveGroupStartDate : Option VATSpecial_Gold.CivilDate
   /-- `HG pct. 5(9)`: required notification period in days (`30` for a/c/d/e; `15` for b). -/
   noticeDeadlineDays : Option Nat
   /-- `HG pct. 5(9)`: direction and timing of the notice (`at least 30 days before` vs `within 15 days after`). -/
@@ -341,11 +381,11 @@ structure VatFiscalGroup269Result where
 deriving DecidableEq, Repr
 
 def evalArt269VatFiscalGroup (f : VatFiscalGroup269Facts) : Verdict VatFiscalGroup269Result :=
-  if !f.formationDate.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if f.formationDate.day < vatRateMinValidDay then
-    .blocked (.beforeCoverage vatRateMinValidDay)
+  if !f.formationDate.valid then .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
+  else if f.formationDate.day < VATSpecial_Gold.vatRateMinValidDay then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else if !optDateValid269 f.completeApplicationReceivedOn || !optDateValid269 f.anafApprovalCommunicatedOn then
-    .blocked (.outOfScope BlockId.invalidDate)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
   else
     let dateConflict : Bool :=
       match f.completeApplicationReceivedOn, f.anafApprovalCommunicatedOn with
@@ -446,7 +486,7 @@ inductive GoodsOperationKind270 where
 deriving DecidableEq, Repr
 
 structure GoodsSupply270Facts where
-  operationDate : CivilDate
+  operationDate : VATSpecial_Gold.CivilDate
   operationKind : GoodsOperationKind270
   /-- For `(1)`: transfers right to dispose as owner; `false` covers `HG pct. 7(1)` internal business production use / `(5)` missing inventory. -/
   transfersDisposalRightAsOwner : Option Bool := none
@@ -529,9 +569,9 @@ private def emptySupply270 (st : GoodsSupply270Status) : GoodsSupply270Result :=
 
 def evalArt270SupplyAndDeemedOperations (f : GoodsSupply270Facts) : Verdict GoodsSupply270Result :=
   if !f.operationDate.valid then
-    .blocked (.outOfScope BlockId.invalidDate)
-  else if f.operationDate.day < vatRateMinValidDay then
-    .blocked (.beforeCoverage vatRateMinValidDay)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
+  else if f.operationDate.day < VATSpecial_Gold.vatRateMinValidDay then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else
     match f.operationKind with
     | .transferOfDisposalRightArt270_1 =>
@@ -796,7 +836,7 @@ inductive NonTransferGround270_12 where
 deriving DecidableEq, Repr
 
 structure IntraEuMovement270Facts where
-  departureDate : CivilDate
+  departureDate : VATSpecial_Gold.CivilDate
   mode : CrossBorderMovementMode270
   /-- Origin and destination are two DIFFERENT EU Member States (for `(10)-(13)`, origin is Romania). -/
   originAndDestinationDifferentEuMs : Option Bool := none
@@ -818,7 +858,7 @@ structure IntraEuMovement270Facts where
   /-- For `(12)(h)`: same import from a third country would qualify for full customs relief temporary admission. -/
   qualifiesForFullCustomsReliefTempAdmission270_12h : Option Bool := none
   /-- `Art. 270(13)`: if a `(12)` non-transfer condition later ceased to be met, the exact cessation date. -/
-  nonTransferConditionCeasedOn : Option CivilDate := none
+  nonTransferConditionCeasedOn : Option VATSpecial_Gold.CivilDate := none
 deriving DecidableEq, Repr
 
 inductive IntraEuMovement270Status where
@@ -834,15 +874,15 @@ deriving DecidableEq, Repr
 structure IntraEuMovement270Result where
   status : IntraEuMovement270Status
   treatedAsIntraEuSupplyOrTransfer : Option Bool
-  effectiveTransferDate : Option CivilDate
+  effectiveTransferDate : Option VATSpecial_Gold.CivilDate
 deriving DecidableEq, Repr
 
 def evalArt270IntraEuSupplyTransferAndNonTransfer (f : IntraEuMovement270Facts) :
     Verdict IntraEuMovement270Result :=
-  if !f.departureDate.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if f.departureDate.day < vatRateMinValidDay then
-    .blocked (.beforeCoverage vatRateMinValidDay)
-  else if !optDateValid269 f.nonTransferConditionCeasedOn then .blocked (.outOfScope BlockId.invalidDate)
+  if !f.departureDate.valid then .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
+  else if f.departureDate.day < VATSpecial_Gold.vatRateMinValidDay then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
+  else if !optDateValid269 f.nonTransferConditionCeasedOn then .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
   else
     let ceaseBeforeDepart : Bool :=
       match f.nonTransferConditionCeasedOn with
@@ -985,7 +1025,7 @@ inductive CallOffEventKind270_1 where
 deriving DecidableEq, Repr
 
 structure CallOffStockEvent270_1 where
-  eventDate : CivilDate
+  eventDate : VATSpecial_Gold.CivilDate
   kind : CallOffEventKind270_1
   /-- For `supplyToBuyer` and `buyerReplacement`: buyer identifier compared against active intended buyer. -/
   targetBuyerId : Option Nat := none
@@ -996,14 +1036,14 @@ structure CallOffStockEvent270_1 where
   /-- For `buyerReplacement`: replacement buyer satisfies all applicable `Art. 270^1(2)` conditions. -/
   replacementQualifiesArt270_1_2 : Option Bool := none
   /-- For `destruction`/`loss`/`theft`: actual date of occurrence if determinable (`none` -> fallback to `eventDate` discovery date). -/
-  actualOccurrenceDate : Option CivilDate := none
+  actualOccurrenceDate : Option VATSpecial_Gold.CivilDate := none
 deriving DecidableEq, Repr
 
 structure CallOffStock270_1Facts where
   /-- Optional dispatch/departure date from origin MS (used when initial `Art. 270^1(2)` conditions fail so the ordinary transfer is dated at departure, not arrival). -/
-  dispatchDate : Option CivilDate := none
-  arrivalDate : CivilDate
-  asOfDate : CivilDate
+  dispatchDate : Option VATSpecial_Gold.CivilDate := none
+  arrivalDate : VATSpecial_Gold.CivilDate
+  asOfDate : VATSpecial_Gold.CivilDate
   direction : CallOffDirection270_1
   /-- `Art. 270^1(1)`: goods belong to the supplier's business assets moved between two different EU Member States. -/
   isBusinessAssetMovedBetweenDifferentEuMs : Option Bool := none
@@ -1038,8 +1078,8 @@ deriving DecidableEq, Repr
 
 structure CallOffStock270_1Result where
   status : CallOffStock270_1Status
-  twelveMonthCutoffDate : Option CivilDate
-  operativeEventDate : Option CivilDate
+  twelveMonthCutoffDate : Option VATSpecial_Gold.CivilDate
+  operativeEventDate : Option VATSpecial_Gold.CivilDate
   /-- `Art. 270^1(8)-(9)`: deemed transfer occurs immediately BEFORE the delivery to another buyer or rerouting dispatch. -/
   deemedTransferImmediatelyBeforeEvent : Option Bool
   /-- Whether an exempt RO ICS (`Art. 294(2)(a)`) or deemed RO transfer (`Art. 270(10)-(11)`) arises in Romania. -/
@@ -1049,14 +1089,14 @@ structure CallOffStock270_1Result where
   activeIntendedBuyerIdAtOutcome : Option Nat
 deriving DecidableEq, Repr
 
-private def effectiveEventDay270_1 (e : CallOffStockEvent270_1) : CivilDate :=
+private def effectiveEventDay270_1 (e : CallOffStockEvent270_1) : VATSpecial_Gold.CivilDate :=
   match e.kind, e.actualOccurrenceDate with
   | .destructionArt270_1_10, some act
   | .lossArt270_1_10, some act
   | .theftArt270_1_10, some act => act
   | _, _ => e.eventDate
 
-private def processCallOffEvents (dir : CallOffDirection270_1) (cutoff : CivilDate) (asOf : CivilDate)
+private def processCallOffEvents (dir : CallOffDirection270_1) (cutoff : VATSpecial_Gold.CivilDate) (asOf : VATSpecial_Gold.CivilDate)
     (activeBuyer : Option Nat) : List CallOffStockEvent270_1 → CallOffStock270_1Result
   | [] =>
       if cutoff.day < asOf.day then
@@ -1123,7 +1163,7 @@ private def isArt270_1_10LossKind : CallOffEventKind270_1 → Bool
   | .destructionArt270_1_10 | .lossArt270_1_10 | .theftArt270_1_10 => true
   | _ => false
 
-private def callOffEventsValid (arrival : CivilDate) : List CallOffStockEvent270_1 → Bool
+private def callOffEventsValid (arrival : VATSpecial_Gold.CivilDate) : List CallOffStockEvent270_1 → Bool
   | [] => true
   | e :: rest =>
       let actValid := optDateValid269 e.actualOccurrenceDate
@@ -1144,10 +1184,10 @@ private def callOffEventsChronological : List CallOffStockEvent270_1 → Bool
 
 def evalArt270s1CallOffStock (f : CallOffStock270_1Facts) : Verdict CallOffStock270_1Result :=
   let evs := f.events.getD []
-  if !f.arrivalDate.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if f.arrivalDate.day < vatRateMinValidDay then
-    .blocked (.beforeCoverage vatRateMinValidDay)
-  else if !optDateValid269 f.dispatchDate || !f.asOfDate.valid then .blocked (.outOfScope BlockId.invalidDate)
+  if !f.arrivalDate.valid then .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
+  else if f.arrivalDate.day < VATSpecial_Gold.vatRateMinValidDay then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
+  else if !optDateValid269 f.dispatchDate || !f.asOfDate.valid then .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
   else
     let dispatchAfterArrival : Bool :=
       match f.dispatchDate with
@@ -1197,8 +1237,8 @@ theorem art269_4_employees_never_taxable (kind : Option EconomicActivityKind269_
         actsIndependently := some false,
         activityKind := kind } =
       .value ⟨.nonTaxableEmployeeNotIndependentArt269_4, some false, none⟩ := by
-  have hV : CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
-  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
+  have hV : VATSpecial_Gold.CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
+  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : VATSpecial_Gold.CivilDate).day < VATSpecial_Gold.vatRateMinValidDay := by decide
   unfold evalArt269TaxablePersonStatus
   simp [hV, hD]
 
@@ -1214,8 +1254,8 @@ theorem art269_8_occasional_new_vehicle_always_taxable
         actsIndependently := indep,
         activityKind := kind } =
       .value ⟨.taxablePersonOccasionalNewVehicleIcsArt269_8, some true, none⟩ := by
-  have hV : CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
-  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
+  have hV : VATSpecial_Gold.CivilDate.valid { y := 2026, m := 6, d := 15 } = true := by decide
+  have hD : ¬ ({ y := 2026, m := 6, d := 15 } : VATSpecial_Gold.CivilDate).day < VATSpecial_Gold.vatRateMinValidDay := by decide
   unfold evalArt269TaxablePersonStatus
   simp [hV, hD]
 
@@ -1269,7 +1309,7 @@ theorem art270s1_missing_movement_withholds_transfer
     6. `Art. 270(12)-(13)`: `(12)(f)` unreturned without cessation date asks, `(12)(h)` planned >24m (departure) vs planned ≤24m with actual >24m (cessation at cutoff+1 valid; cessation strictly after cutoff+1 conflicts);
     7. `Art. 270^1(1)-(10)`: `2020-02-03` start date blocks `2020-01-10`, non-cross-border goods (`isBusinessAssetMovedBetweenDifferentEuMs = false`) yield `notIntraEuMovementNoTransferArt270_1_2`, failed other initial conditions date at `dispatchDate`, omitted `events` returns missing, replacement `(6)` + sale `(3)`, expiry `(4)`, return `(5)`, wrong-buyer sale `(8)`, rerouting `(9)`, and loss/theft `(10)` discovery fallback. -/
 theorem art269_270s1_statutory_boundaries_verified :
-    let d := { y := 2026, m := 6, d := 15 : CivilDate }
+    let d := { y := 2026, m := 6, d := 15 : VATSpecial_Gold.CivilDate }
     -- 1. Art. 269(3) / HG pct. 4(5): 1 resale (not already taxable) vs already taxable (Ex. 3) vs 2 resales vs 0 conflict
     (evalArt269TaxablePersonStatus {
         operationDate := d, actorProfile := .individualRealEstateSellerHG4,
@@ -1424,7 +1464,7 @@ theorem art269_270s1_statutory_boundaries_verified :
     (evalArt270s1CallOffStock {
         arrivalDate := { y := 2020, m := 1, d := 10 }, asOfDate := { y := 2020, m := 2, d := 10 },
         direction := .outboundFromRoToOtherEuMs, events := some []
-      } = .blocked (.beforeCoverage vatRateMinValidDay)) ∧
+      } = .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)) ∧
     (evalArt270s1CallOffStock {
         dispatchDate := some { y := 2026, m := 1, d := 29 },
         arrivalDate := { y := 2026, m := 2, d := 2 }, asOfDate := { y := 2026, m := 3, d := 1 },
