@@ -1883,7 +1883,9 @@ deriving DecidableEq, Repr
     - Gates `Art. 41(10^1)` Q1 accounting-profit rule strictly to `2026 ≤ fyStartYear` per
       `OUG 8/2026 Art. 10(2)` (or `appliesOug153_2020 && 2022 ≤ fyStartYear ≤ 2026` per `Art. 45(8)`). -/
 def evalPrepayment (inp : PrepaymentInput) : Verdict Rat :=
-  if inp.quarter == 0 || 4 < inp.quarter then .blocked (.conflict 4100 800)
+  let coveredFrom := Parameters.Profit.standardProfitTaxRate.earliest.first
+  if ymd inp.fyStartYear 1 1 < coveredFrom then .blocked (.beforeCoverage coveredFrom)
+  else if inp.quarter == 0 || 4 < inp.quarter then .blocked (.conflict 4100 800)
   else match inp.system with
     | .annualOnlyNoQuarterly | .liquidationSingleReturn | .dissolutionNoLiqFinal => .value 0
     | .quarterlyActual => .blocked (.outOfScope 4101)

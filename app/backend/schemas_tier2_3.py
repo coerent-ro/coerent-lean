@@ -2216,8 +2216,8 @@ class CitResidualBonus3PctInput(FactInput):
     @model_validator(mode="after")
     def _check_required(self) -> "CitResidualBonus3PctInput":
         _validate_required_mode_fields("cit_residual_and_bonus_3pct", self)
-        if self.mode == "cit_prepayment_and_d101" and (self.fy_start_year != 2026 or self.applies_oug153):
-            raise ValueError("Combined prepayment and D101 covers a continuing calendar FY2026 taxpayer outside OUG 153. "
+        if self.mode == "cit_prepayment_and_d101" and self.applies_oug153:
+            raise ValueError("Combined prepayment and D101 covers a continuing calendar taxpayer outside OUG 153. "
                              "Use the fiscal deadlines engine for a separate historical deadline.")
         if self.bonus_payer_kind == "micro":
             self.reject_fields("redirected_sponsorship_lei")
@@ -2551,9 +2551,6 @@ class PitSscResidualCeiInput(FactInput):
                                         "Declararea salariilor necesită venituri din salarii sau asimilate acestora.")
                 allowed.append("is_salary_or_assimilated_art78_82")
             self.reject_fields(*(self.model_fields_set - {"mode", *allowed}))
-            month = self.salary_month or self.insurance_event_month or self.treaty_threshold_month
-            if month and month.year not in (2025, 2026):
-                raise fact_conflict("Choose a month in 2025 or 2026.", "Alege o lună din 2025 sau 2026.")
             return self
         self.reject_fields(*PAYROLL_FILING_FIELDS)
         if self.mode == "anrp_settlement_art68_2":
@@ -2571,8 +2568,8 @@ class PitSscResidualCeiInput(FactInput):
             if self.prior_loss_origin_year >= self.current_year:
                 raise ValueError("A prior loss must precede the assessment year.")
         elif self.mode == "nonresident_gambling_art110":
-            if not date(2025, 8, 1) <= self.pay_date < date(2027, 1, 1):
-                raise ValueError("The covered nonresident gambling schedule starts on 1 August 2025 and ends in 2026.")
+            if self.pay_date < date(2025, 8, 1):
+                raise ValueError("The covered nonresident gambling schedule starts on 1 August 2025.")
             if self.income_year is not None and self.income_year != self.pay_date.year:
                 raise ValueError("The gambling payout must fall in the reported income year.")
         elif self.mode == "short_term_rooms_art85":
