@@ -3,13 +3,13 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.L2.VATSpecial_Gold
-import RoFiscal.L2.VatResidual_Gold
 
 namespace RoFiscal.L2.Art269_270s1_Gold
 
-open RoFiscal.Core RoFiscal.L2.VATSpecial_Gold RoFiscal.L2.VatResidual_Gold
+open RoFiscal.Core RoFiscal.L2.VATSpecial_Gold
 
 private def optDateValid269 : Option CivilDate → Bool
   | none => true
@@ -699,6 +699,26 @@ structure FreeGoods270_8Result where
   requiresArt319_8SelfInvoice : Option Bool
 deriving DecidableEq, Repr
 
+/-- Protocol gift non-supply cap per gift (`Art. 270(8)(c)` + `HG 1/2016 pct. 7(12)(a)`): `100 lei = 10,000 bani` excl. VAT. -/
+def protocolGiftCapBani : Nat := 10000
+
+/-- Excess taxable base for protocol gifts above `capBani` (`Art. 270(8)(c)` + `HG 1/2016 pct. 7(12)(a)`):
+    each entry is `(giftNetBani, inputVatDeducted)`. Only gifts with deductible input VAT
+    trigger a deemed supply on the excess above the cap. -/
+def protocolExcessBase270WithCap (capBani : Nat) (gifts : List (Nat × Bool)) : Nat :=
+  gifts.foldl (fun base (net, deducted) => if deducted then base + (net - capBani) else base) 0
+
+/-- `Art. 270(8)(c)` + `HG 1/2016 pct. 7(12)(a)` protocol gift excess base above `100 lei` (`10,000 bani`). -/
+def protocolExcessBase270 (gifts : List (Nat × Bool)) : Nat :=
+  protocolExcessBase270WithCap protocolGiftCapBani gifts
+
+/-- `HG 1/2016 pct. 7(12)(b)`: annual sponsorship/patronage goods base exceeding `3‰`
+    of annual turnover (cash sponsorships and non-deducted goods are excluded). -/
+def sponsorshipExcessBase270 (turnoverBani : Nat) (gifts : List (Nat × Bool × Bool)) : Rat :=
+  let goods := gifts.foldl (fun sum (net, isCash, deducted) =>
+    if !isCash && deducted then sum + net else sum) 0
+  RatUtil.clampNonneg ((goods : Rat) - (turnoverBani : Rat) * 3 / 1000)
+
 def evalArt270FreeGoodsProtocolAndSponsorship (f : FreeGoods270_8Facts) : FreeGoods270_8Result :=
   match f.category with
   | .stateReserveHumanitarianAid270_8a =>
@@ -1210,12 +1230,12 @@ theorem art270_8c_protocol_gift_within_100_lei_excluded
         protocolGifts := some [{ netValueExclVatBani := netBani, inputVatDeductedWhollyOrPartially := deducted }] } =
       ⟨.excludedNonSupplyArt270_8, some true, some 0, none, some false⟩ := by
   have hSub : netBani - protocolGiftCapBani = 0 := Nat.sub_eq_zero_of_le hCap
-  unfold evalArt270FreeGoodsProtocolAndSponsorship protocolExcessBase270
+  unfold evalArt270FreeGoodsProtocolAndSponsorship protocolExcessBase270 protocolExcessBase270WithCap
   cases deducted <;> simp [hSub]
 
 /-- **Universal `HG pct. 7(12)(b)` Sponsorship `3‰` Consistency Theorem**:
     For any annual turnover and any single non-cash deducted sponsorship line, the excess taxable base computed
-    by `evalArt270FreeGoodsProtocolAndSponsorship` equals `VatResidual_Gold.sponsorshipExcessBase270`. -/
+    by `evalArt270FreeGoodsProtocolAndSponsorship` equals `sponsorshipExcessBase270`. -/
 theorem art270_8c_sponsorship_matches_vatresidual (turnBani netBani : Nat) :
     (evalArt270FreeGoodsProtocolAndSponsorship
       { category := .sponsorshipOrPatronage270_8c,

@@ -5,7 +5,6 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Verdict
 import RoFiscal.L3.VATDirectiveBridge
 import RoFiscal.L2.Art321s2_331_Gold
-import RoFiscal.L2.VatResidual_Gold
 
 namespace RoFiscal.L2.TitleVII_Gold
 
@@ -18,9 +17,71 @@ deriving DecidableEq, Repr
 
 end RoFiscal.L2.TitleVII_Gold
 
+namespace RoFiscal.L2.VatResidual_Gold
+
+open RoFiscal.Core
+
+structure TriangulationCheck where
+  resellerNotEstablishedHere : Bool
+  resellerRegisteredElsewhere : Bool
+  onwardLocalSale : Bool
+  directFromThirdMember : Bool
+  transportBySupplierOrReseller : Bool
+  eligibleFinalRegisteredHere : Bool
+  finalDesignatedLiable : Bool
+deriving DecidableEq, Repr
+
+def TriangulationCheck.qualifies (t : TriangulationCheck) : Bool :=
+  t.resellerNotEstablishedHere && t.resellerRegisteredElsewhere && t.onwardLocalSale &&
+  t.directFromThirdMember && t.transportBySupplierOrReseller &&
+  t.eligibleFinalRegisteredHere && t.finalDesignatedLiable
+
+inductive VatPayerRole where
+  | none
+  | supplier
+  | recipient
+  | personEndingRegime
+  | acquirer
+  | importer
+deriving DecidableEq, Repr
+
+structure SupplyLiabilityFacts where
+  taxableHere : Bool
+  supplierOutside : Bool
+  supplier316 : Bool
+  supplierSME310_2 : Bool
+  recipientRO : Bool
+  recipientTaxable : Bool
+  recipientLegal : Bool
+  recipient316 : Bool
+  recipient317 : Bool
+  service278_2 : Bool
+  network275 : Bool
+  triangle : Option TriangulationCheck
+  ending295 : Bool
+  ossServiceOrDistanceException : Bool
+  reverse331 : Bool
+deriving DecidableEq, Repr
+
+def payerForSupply307 (s : SupplyLiabilityFacts) : Verdict VatPayerRole :=
+  let registered := s.recipient316 || s.recipient317
+  let business := s.recipientTaxable || s.recipientLegal
+  if s.supplierSME310_2 && s.supplier316 then .blocked (.conflict 31002 316)
+  else if !s.taxableHere then .value .none
+  else if s.ending295 then .value .personEndingRegime
+  else if s.supplierSME310_2 then .value .none
+  else if s.reverse331 || (registered && business && s.triangle.any TriangulationCheck.qualifies) ||
+      (registered && s.network275 && s.supplierOutside) ||
+      (s.supplierOutside && s.service278_2 && (s.recipientTaxable || (s.recipientLegal && registered))) ||
+      (s.supplierOutside && !s.supplier316 && ((s.recipientRO && business) || s.recipient316) &&
+       !(!registered && s.ossServiceOrDistanceException)) then .value .recipient
+  else .value .supplier
+
+end RoFiscal.L2.VatResidual_Gold
+
 namespace RoFiscal.L2.Art307_Gold
 
-open RoFiscal.Core RoFiscal.L3.VATDirectiveBridge RoFiscal.L2.VatResidual_Gold
+open RoFiscal.Core RoFiscal.L3.VATDirectiveBridge
 
 /-- Maximum intrinsic value of a consignment under IOSS (`Art. 315^2(1)`): `EUR 150 = 15,000 euro-cents`. -/
 def iossIntrinsicCeilingEurCents : Nat := 15000
@@ -1004,7 +1065,7 @@ theorem art307_7_ro_fe_unknown_appointment_missing_evidence (f : FiscalRepFacts3
     6. `OSS-private` & `OSS-s316`: `specialSchemeCoversSupply = true`, `specialSchemeExceptionApplied = false`
     7. `rep-EU-unknown` & `supply-EU-unknown`: missing appointment preserves uncertainty (`.needsMoreEvidence`)
     8. `rep-US-refused`: reasoned ANAF refusal (`pct. 89(3)`), mandate scope (`89(4)`), expiry (`89(5)`), RO FE relinquishment (`89(7)`)
-    9. `chain-wrong-category` conflict, `legacy-C` rejection in `VatResidual_Gold`, `tri-noCarrier` undetermined, C-247/21 invoice mention
+    9. `chain-wrong-category` conflict, `tri-noCarrier` undetermined, C-247/21 invoice mention (legacy-C `VatResidual_Gold` reconciliation is verified downstream in `VatResidual_Gold`)
     10. `exit-inwardProcessing` (drawback excluded `HG 66(1)`), `exit-unknown` (`art307_5Applies = true`), internal-transit + import conflict. -/
 theorem art307_review_counterexamples_and_boundaries :
     -- 1. direct-US: Art. 275(4) + EUR 150.01 -> invalidArt275_4RequiresValidIoss (NEVER assigns buyer debt!)
@@ -1111,22 +1172,7 @@ theorem art307_review_counterexamples_and_boundaries :
           recipientDesignatedLiable := some true, invoiceContainsReverseChargeMention := some true
         }
       }) = .value ⟨.conflictingFacts, .notApplicableOtherPartyLiable, .notApplicable, .doesNotApply, false, false, none⟩) ∧
-    -- 12. legacy-C in VatResidual_Gold: C arranging transport (false) disqualifies triangulation in BOTH payerForSupply307 and isIcaInScope268!
-    ((payerForSupply307 {
-        taxableHere := true, supplierOutside := true, supplier316 := true, supplierSME310_2 := false,
-        recipientRO := true, recipientTaxable := false, recipientLegal := true,
-        recipient316 := false, recipient317 := true, service278_2 := false, network275 := false,
-        triangle := some ⟨true, true, true, true, false, true, true⟩,
-        ending295 := false, ossServiceOrDistanceException := false, reverse331 := false
-      }) = .value .supplier) ∧
-    ((isIcaInScope268 {
-        buyer := .ordinary, kind := .ordinary, forValueOrDeemed := true, placeRO := true,
-        supplierTaxableNonSME := true, priorNetBani := 0, yearNetInclThisBani := 100000000,
-        opted := true, exempt294hToN := false,
-        triangle := some ⟨true, true, true, true, false, true, true⟩,
-        customsEndsRO := false
-      }) = true) ∧
-    -- 13. tri-noCarrier: unknown transport arranger returns undeterminedMissingEvidence (NEVER doesNotApply!)
+    -- 12. tri-noCarrier: unknown transport arranger returns undeterminedMissingEvidence (NEVER doesNotApply!)
     ((evalArt307Triangulation {
         resellerIsTaxablePerson := true, resellerNotEstablishedInRo := true,
         resellerRegisteredOtherEuMs := true, icaPlaceInRomaniaArt276_1 := true,

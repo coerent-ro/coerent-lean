@@ -8,7 +8,68 @@ import RoFiscal.Corpus.Model
 import RoFiscal.L1.Resolve
 import RoFiscal.BatchA.Provenance
 import RoFiscal.L2.VATSpecial_Gold
-import RoFiscal.L2.VatResidual_Gold
+import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.VatResidual_Gold
+
+open RoFiscal.Core
+
+/-- Structured calendar date `(year, month, day)`. -/
+structure Date where
+  year : Int
+  month : Nat
+  day : Nat
+deriving DecidableEq, Repr
+
+def Date.valid (d : Date) : Bool :=
+  validDate d.year d.month d.day
+
+def Date.serial (d : Date) : Day :=
+  ymd d.year d.month d.day
+
+/-- Advance a `Date` by `months` calendar months, clamping day to `daysInMonth` of the target month. -/
+def Date.shift (d : Date) (months : Nat) : Date :=
+  let m0 : Nat := if d.month ≥ 1 then d.month - 1 else 0
+  let total : Nat := m0 + months
+  let y : Int := d.year + (total / 12 : Nat)
+  let m : Nat := total % 12 + 1
+  { year := y, month := m, day := min d.day (daysInMonth y m) }
+
+/-- Given a date in month `(y, m)`, return the civil `Day` of day `dayNum` in the following month. -/
+def Date.next (d : Date) (dayNum : Nat) : Day :=
+  let nxt := d.shift 1
+  ymd nxt.year nxt.month dayNum
+
+/-- `Art. 301(2)` 1-year correction-invoice cutoff adjusted for weekends and Romanian public holidays
+    per `CPF Art. 75` & `CPC Art. 181(1) pct. 3, (2)` using `CPFBridge.nextWorkingDayVerdict`. -/
+def art301CorrectionExpiryVerdict (correctionReceived : Date) : Verdict Day :=
+  if !correctionReceived.valid then .blocked (.outOfScope 30102)
+  else RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (correctionReceived.shift 12).serial
+
+/-- **Div 13 Resolution (`Art. 301(1)-(3)`)**: enforces `registered316`, `formalitiesMet ≤ filing`,
+    `filing.year ≤ arose.year + 3 || lateConditionsMet`, CPF prescription, and 1-year correction-invoice clock
+    adjusted to the first working day per `CPF Art. 75` & `CPC Art. 181(1) pct. 3, (2)` via the shared guarded
+    `art301CorrectionExpiryVerdict` (blocking with missing holiday data outside `2025..2032` rather than refusing). -/
+def canClaimDeduction301 (registered316 : Bool) (arose : Date) (formalitiesMet : Option Day)
+    (filing : Date) (prescription : Day) (correctionReceived : Option Date)
+    (lateConditionsMet : Bool) : Verdict Bool :=
+  let baseOk : Bool :=
+    registered316 && arose.valid && filing.valid && decide (arose.serial ≤ filing.serial) &&
+    formalitiesMet.any (fun d => decide (d ≤ filing.serial)) &&
+    (decide (filing.year ≤ arose.year + 3) || lateConditionsMet)
+  if !baseOk then
+    .value false
+  else match correctionReceived with
+    | none => .value (decide (filing.serial ≤ prescription))
+    | some d =>
+        if !d.valid || decide (filing.serial < d.serial) then
+          .value false
+        else match art301CorrectionExpiryVerdict d with
+          | .blocked b => .blocked b
+          | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
+          | .value cutoff => .value (decide (filing.serial ≤ cutoff))
+
+end RoFiscal.L2.VatResidual_Gold
 
 namespace RoFiscal.L2.Art297_306_Gold
 
