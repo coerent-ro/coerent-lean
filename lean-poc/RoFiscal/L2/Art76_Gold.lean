@@ -4,6 +4,7 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
+import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
 import RoFiscal.L2.Payroll_Gold
@@ -69,9 +70,6 @@ private def factKeyArt76TravelSpecialLimit : FactKey := .transitionalAct 7604120
 private def factKeyArt76TourismDocsRequirement : FactKey := .transitionalAct 76080001
 private def factKeyArt76TourismDecontMonth : FactKey := .transitionalAct 76080002
 private def factKeyArt76BenefitSupportingDocs : FactKey := .transitionalAct 76090001
-
-private def ratMin2 (a b : Rat) : Rat := if a ≤ b then a else b
-private def ratMaxZero2 (a : Rat) : Rat := if a < 0 then 0 else a
 
 private def ymLe (y1 m1 y2 m2 : Nat) : Bool :=
   y1 < y2 || (y1 == y2 && m1 ≤ m2)
@@ -599,7 +597,7 @@ def evalArt76TravelAllowances (f : Art76TravelInput) : Verdict Art76TravelResult
           .blocked (.conflict scopeIdArt76DelegationPreTravelApproval 7606)
         else
           let paidRat : Rat := (f.allowancePaidBani : Rat)
-          let exemptAllow : Rat := ratMin2 paidRat ceiling
+          let exemptAllow : Rat := RatUtil.minRat paidRat ceiling
           let taxableExcess : Rat := paidRat - exemptAllow
           let timing : Art76WithholdingTiming :=
             if taxableExcess == 0 then .noTaxableExcess
@@ -630,7 +628,7 @@ def evalArt76TravelAllowances (f : Art76TravelInput) : Verdict Art76TravelResult
             | some perDiem =>
                 let dailyCap : Rat := ((5 * perDiem * f.travelDaysInMonth : Nat) : Rat) / 2
                 let salCap : Rat := ((3 * baseSal * f.travelDaysInMonth : Nat) : Rat) / (f.workingDaysInMonth : Rat)
-                computeAndSchedule (some dailyCap) (some salCap) (ratMin2 dailyCap salCap) true
+                computeAndSchedule (some dailyCap) (some salCap) (RatUtil.minRat dailyCap salCap) true
       | .employeeSecondmentOrMobileArt76_2k_7 baseSal perDiemOpt _ _ =>
           if f.travelDaysInMonth == 0 then
             computeAndSchedule (some 0) (some 0) 0 false
@@ -640,7 +638,7 @@ def evalArt76TravelAllowances (f : Art76TravelInput) : Verdict Art76TravelResult
             | some perDiem =>
                 let dailyCap : Rat := ((5 * perDiem * f.travelDaysInMonth : Nat) : Rat) / 2
                 let salCap : Rat := ((3 * baseSal * f.travelDaysInMonth : Nat) : Rat) / (f.workingDaysInMonth : Rat)
-                computeAndSchedule (some dailyCap) (some salCap) (ratMin2 dailyCap salCap) false
+                computeAndSchedule (some dailyCap) (some salCap) (RatUtil.minRat dailyCap salCap) false
       | .nonResidentEmployerEmployeeInRoArt76_2l perDiemOpt isDel _ _ =>
           if f.travelDaysInMonth == 0 then
             computeAndSchedule (some 0) none 0 isDel
@@ -667,7 +665,7 @@ def evalArt76TravelAllowances (f : Art76TravelInput) : Verdict Art76TravelResult
                   | some perDiem =>
                       let dailyCap : Rat := ((5 * perDiem * f.travelDaysInMonth : Nat) : Rat) / 2
                       let salCap : Rat := ((3 * remun * f.travelDaysInMonth : Nat) : Rat) / (f.workingDaysInMonth : Rat)
-                      computeAndSchedule (some dailyCap) (some salCap) (ratMin2 dailyCap salCap) false
+                      computeAndSchedule (some dailyCap) (some salCap) (RatUtil.minRat dailyCap salCap) false
       | .nonResidentEntityDirectorInRoArt76_2n_7 perDiemOpt gt12Opt _ _ =>
           if f.allowancePaidBani == 0 && f.travelDaysInMonth == 0 then
             computeAndSchedule (some 0) none 0 false
@@ -918,36 +916,36 @@ private def applyCumulativeSubCap
         .value (rawAdm, { st with mealDaysUsed := st.mealDaysUsed + daily.length })
   | .lodging _ _ =>
       let fullCap : Rat := ((lowestMW * 20 : Nat) : Rat) / 100
-      let rem := ratMaxZero2 (fullCap - st.lodgingUsedBani)
-      let adm := ratMin2 rawAdm rem
+      let rem := RatUtil.clampNonneg (fullCap - st.lodgingUsedBani)
+      let adm := RatUtil.minRat rawAdm rem
       .value (adm, { st with lodgingUsedBani := st.lodgingUsedBani + adm })
   | .tourism _ priorYtd avgGrossOpt =>
       match avgGrossOpt with
       | none => .value (rawAdm, st)
       | some avgGross =>
           let annualRem : Rat := ((avgGross - min priorYtd avgGross : Nat) : Rat)
-          let rem := ratMaxZero2 (annualRem - st.tourismUsedBani)
-          let adm := ratMin2 rawAdm rem
+          let rem := RatUtil.clampNonneg (annualRem - st.tourismUsedBani)
+          let adm := RatUtil.minRat rawAdm rem
           .value (adm, { st with tourismUsedBani := st.tourismUsedBani + adm })
   | .voluntaryPension claim =>
       let remTotal := eurAnnualRemRon 400 claim.priorUsedEurCents bnrEurRon4
-      let rem := ratMaxZero2 (remTotal - st.voluntaryPensionUsedBani)
-      let adm := ratMin2 rawAdm rem
+      let rem := RatUtil.clampNonneg (remTotal - st.voluntaryPensionUsedBani)
+      let adm := RatUtil.minRat rawAdm rem
       .value (adm, { st with voluntaryPensionUsedBani := st.voluntaryPensionUsedBani + adm })
   | .occupationalPension claim =>
       let remTotal := eurAnnualRemRon 400 claim.priorUsedEurCents bnrEurRon4
-      let rem := ratMaxZero2 (remTotal - st.occupationalPensionUsedBani)
-      let adm := ratMin2 rawAdm rem
+      let rem := RatUtil.clampNonneg (remTotal - st.occupationalPensionUsedBani)
+      let adm := RatUtil.minRat rawAdm rem
       .value (adm, { st with occupationalPensionUsedBani := st.occupationalPensionUsedBani + adm })
   | .medical claim =>
       let remTotal := eurAnnualRemRon 400 claim.priorUsedEurCents bnrEurRon4
-      let rem := ratMaxZero2 (remTotal - st.medicalUsedBani)
-      let adm := ratMin2 rawAdm rem
+      let rem := RatUtil.clampNonneg (remTotal - st.medicalUsedBani)
+      let adm := RatUtil.minRat rawAdm rem
       .value (adm, { st with medicalUsedBani := st.medicalUsedBani + adm })
   | .sport claim =>
       let remTotal := eurAnnualRemRon 100 claim.priorUsedEurCents bnrEurRon4
-      let rem := ratMaxZero2 (remTotal - st.sportUsedBani)
-      let adm := ratMin2 rawAdm rem
+      let rem := RatUtil.clampNonneg (remTotal - st.sportUsedBani)
+      let adm := RatUtil.minRat rawAdm rem
       .value (adm, { st with sportUsedBani := st.sportUsedBani + adm })
   | .earlyEducation children =>
       let newIds := children.map (·.childId)
@@ -978,7 +976,7 @@ private def allocateOrderedLoop
         fun (gross, rawAdm) =>
           Core.Verdict.bind (applyCumulativeSubCap monthDays lowestMW bnrEurRon4 st item rawAdm)
             fun (adm, st') =>
-              let ex := ratMin2 remCap adm
+              let ex := RatUtil.minRat remCap adm
               let tax := (gross : Rat) - ex
               let entry : AllocatedFringeItem := {
                 kind := item.kind
@@ -1020,13 +1018,6 @@ private theorem rat_sub_nonneg_of_le (a b : Rat) (h : a ≤ b) : (0 : Rat) ≤ b
   rw [Rat.sub_eq_add_neg]
   exact h1
 
-private theorem ratMin2_le_left (a b : Rat) : ratMin2 a b ≤ a := by
-  unfold ratMin2
-  split
-  · exact Rat.le_refl
-  · rename_i h
-    exact Rat.le_of_lt (Rat.not_le.mp h)
-
 private theorem allocateOrderedLoop_conservation
     (d : Day) (monthDays lowestMW : Nat)
     (mv hv : Bool) (bnr : Option Nat) (globalCap : Rat)
@@ -1062,32 +1053,32 @@ private theorem allocateOrderedLoop_conservation
           | value pair2 =>
               rcases pair2 with ⟨adm, st'⟩
               simp only [Core.Verdict.bind, h2] at heval
-              have hexLe : ratMin2 remCap adm ≤ remCap := ratMin2_le_left remCap adm
-              have hRem' : (0 : Rat) ≤ remCap - ratMin2 remCap adm := rat_sub_nonneg_of_le _ _ hexLe
-              have hCap' : totEx + ratMin2 remCap adm + (remCap - ratMin2 remCap adm) = globalCap := by
+              have hexLe : RatUtil.minRat remCap adm ≤ remCap := RatUtil.minRat_le_left remCap adm
+              have hRem' : (0 : Rat) ≤ remCap - RatUtil.minRat remCap adm := rat_sub_nonneg_of_le _ _ hexLe
+              have hCap' : totEx + RatUtil.minRat remCap adm + (remCap - RatUtil.minRat remCap adm) = globalCap := by
                 rw [Rat.sub_eq_add_neg]
-                calc totEx + ratMin2 remCap adm + (remCap + -ratMin2 remCap adm)
-                    = totEx + (ratMin2 remCap adm + (remCap + -ratMin2 remCap adm)) := by rw [Rat.add_assoc]
-                  _ = totEx + (remCap + (ratMin2 remCap adm + -ratMin2 remCap adm)) := by
-                        rw [Rat.add_left_comm (ratMin2 remCap adm) remCap]
+                calc totEx + RatUtil.minRat remCap adm + (remCap + -RatUtil.minRat remCap adm)
+                    = totEx + (RatUtil.minRat remCap adm + (remCap + -RatUtil.minRat remCap adm)) := by rw [Rat.add_assoc]
+                  _ = totEx + (remCap + (RatUtil.minRat remCap adm + -RatUtil.minRat remCap adm)) := by
+                        rw [Rat.add_left_comm (RatUtil.minRat remCap adm) remCap]
                   _ = totEx + remCap := by rw [Rat.add_neg_cancel, Rat.add_zero]
                   _ = globalCap := hCap
-              have hSum' : totEx + ratMin2 remCap adm + (totTax + ((gross : Rat) - ratMin2 remCap adm)) =
+              have hSum' : totEx + RatUtil.minRat remCap adm + (totTax + ((gross : Rat) - RatUtil.minRat remCap adm)) =
                   ((totPaid + gross : Nat) : Rat) := by
                 rw [Rat.natCast_add, ← hSum, Rat.sub_eq_add_neg]
-                calc totEx + ratMin2 remCap adm + (totTax + ((gross : Rat) + -ratMin2 remCap adm))
-                    = totEx + (ratMin2 remCap adm + (totTax + ((gross : Rat) + -ratMin2 remCap adm))) := by
+                calc totEx + RatUtil.minRat remCap adm + (totTax + ((gross : Rat) + -RatUtil.minRat remCap adm))
+                    = totEx + (RatUtil.minRat remCap adm + (totTax + ((gross : Rat) + -RatUtil.minRat remCap adm))) := by
                         rw [Rat.add_assoc]
-                  _ = totEx + (totTax + (ratMin2 remCap adm + ((gross : Rat) + -ratMin2 remCap adm))) := by
-                        rw [Rat.add_left_comm (ratMin2 remCap adm) totTax]
-                  _ = totEx + (totTax + ((gross : Rat) + (ratMin2 remCap adm + -ratMin2 remCap adm))) := by
-                        rw [Rat.add_left_comm (ratMin2 remCap adm) (gross : Rat)]
+                  _ = totEx + (totTax + (RatUtil.minRat remCap adm + ((gross : Rat) + -RatUtil.minRat remCap adm))) := by
+                        rw [Rat.add_left_comm (RatUtil.minRat remCap adm) totTax]
+                  _ = totEx + (totTax + ((gross : Rat) + (RatUtil.minRat remCap adm + -RatUtil.minRat remCap adm))) := by
+                        rw [Rat.add_left_comm (RatUtil.minRat remCap adm) (gross : Rat)]
                   _ = totEx + (totTax + (gross : Rat)) := by
                         rw [Rat.add_neg_cancel, Rat.add_zero]
                   _ = totEx + totTax + (gross : Rat) := by
                         rw [Rat.add_assoc]
-              exact ih (remCap - ratMin2 remCap adm) st' _ (totPaid + gross)
-                (totEx + ratMin2 remCap adm) (totTax + ((gross : Rat) - ratMin2 remCap adm))
+              exact ih (remCap - RatUtil.minRat remCap adm) st' _ (totPaid + gross)
+                (totEx + RatUtil.minRat remCap adm) (totTax + ((gross : Rat) - RatUtil.minRat remCap adm))
                 hSum' hCap' hRem' heval
 
 /-- Universal conservation theorem for `evalArt76FringeOrderAndCap`:

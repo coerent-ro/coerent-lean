@@ -4,6 +4,7 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
+import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
 import RoFiscal.L2.ProfitDeep_Gold
@@ -1024,9 +1025,6 @@ private def credibleYear (y : Nat) : Bool :=
 private def credibleDay (d : Day) : Bool :=
   decide (ymd 2000 1 1 ≤ d ∧ d ≤ ymd 2100 12 31)
 
-private def rMax26 (a b : Rat) : Rat :=
-  if a ≤ b then b else a
-
 private def daysInMonth26 (y : Int) (m : Nat) : Nat :=
   if m == 2 then
     if (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 then 29 else 28
@@ -1155,7 +1153,7 @@ private def dayPartialOrderLockedBounds (rem : Rat) (dayLots : List EffectiveLot
   let init := evalQ qLo
   rawQs.foldl (fun (bestMin, bestMax) q =>
     let (lo, hi) := evalQ q
-    (rMin bestMin lo, rMax26 bestMax hi)) init
+    (rMin bestMin lo, RatUtil.maxRat bestMax hi)) init
 
 private def consumeDayGroups (useKind : FacilityReserveUse)
     (accW accA accT : Rat) : Rat → List (List EffectiveLot) → BucketConsumeOutcome
