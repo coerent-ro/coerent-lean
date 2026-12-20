@@ -4,8 +4,8 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
+import RoFiscal.L2.Art297_306_Gold
 import RoFiscal.L2.Art300_Gold
-import RoFiscal.L2.VatResidual_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.L3.VATDirectiveBridge
 
@@ -643,7 +643,7 @@ end RoFiscal.L2.TitleVII_Gold
 
 namespace RoFiscal.L2.Art298_Gold
 
-open RoFiscal.Core RoFiscal.L2.VatResidual_Gold RoFiscal.L3.CPFBridge RoFiscal.L3.VATDirectiveBridge
+open RoFiscal.Core RoFiscal.L3.CPFBridge RoFiscal.L3.VATDirectiveBridge
 
 /-- `Art. 298(2)` strict physical thresholds: mass must strictly exceed `3,500 kg` or seats strictly exceed `9`. -/
 def art298MassLimitKg : Nat := 3500
@@ -876,7 +876,7 @@ deriving DecidableEq, Repr
 
 /-- One newly settled (not yet claimed in a prior VAT return) cash-VAT payment tranche (`Arts. 297(2)-(3), 301(3)`). -/
 structure CashVatPaymentTranche298 where
-  paymentDate : Date
+  paymentDate : VatResidual_Gold.Date
   paidVatBani : Nat
 deriving DecidableEq, Repr
 
@@ -969,18 +969,18 @@ structure VehicleDeduction298Facts where
   /-- Invoice VAT base already exercised in earlier VAT returns (prevents double-counting across returns). -/
   previouslyClaimedVatBaseBani : Nat := 0
   /-- Date of the payment settling the newly claimed share (determines entitlement year for deferred cash VAT). -/
-  latestPaymentDate : Option Date := none
+  latestPaymentDate : Option VatResidual_Gold.Date := none
   /-- Confirmation that ALL newly claimed cash-VAT was settled in `latestPaymentDate`'s calendar year
       (required when `vatExigibleDate.year + 3 < returnFilingDate.year` and `unclaimedPaymentTranches` is empty). -/
   allNewlyClaimedSettledInLatestPaymentYear : Option Bool := none
   /-- Optional per-payment breakdown of newly settled (not yet claimed) cash-VAT tranches by payment date,
       allowing multi-year settlement histories to deny `> 3`-year tranches while preserving timely tranches. -/
   unclaimedPaymentTranches : Option (List CashVatPaymentTranche298) := none
-  vatExigibleDate : Date
+  vatExigibleDate : VatResidual_Gold.Date
   formalitiesMetDay : Option Day := none
-  returnFilingDate : Date
+  returnFilingDate : VatResidual_Gold.Date
   prescriptionEndDay : Day
-  correctionInvoiceReceived : Option Date := none
+  correctionInvoiceReceived : Option VatResidual_Gold.Date := none
   /-- `HG 1/2016 pct. 71(3)`: registered-mail notification sent to ANAF for > 3-year late deduction. -/
   hg71_3RegisteredMailNotificationSent : Option Bool := none
   /-- `HG 1/2016 pct. 71(3)`: copies of invoices/supporting documents attached to the notification. -/
@@ -1142,7 +1142,7 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
             match f.correctionInvoiceReceived with
             | none => .value (decide (f.returnFilingDate.serial ≤ f.prescriptionEndDay))
             | some c =>
-                match art301CorrectionExpiryVerdict c with
+                match VatResidual_Gold.art301CorrectionExpiryVerdict c with
                 | .blocked b => .blocked b
                 | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
                 | .value cutoff =>
@@ -1352,9 +1352,9 @@ theorem art298_3a_hg68_5_universal (f : VehicleCap298Facts)
        `Art. 297(8)` fraud refusal, `HG 67(12)` post-cancellation, `Art. 312(10),(12)` margin-scheme bar/conflict,
        and `HG 71(3)` empty-claim + multi-year tranche preservation (`400` in 2026 denied, `600` in 2030 preserved). -/
 theorem art298_review_counterexamples_verified :
-    let exDate : Date := ⟨2026, 6, 15⟩
-    let filJune : Date := ⟨2026, 6, 30⟩
-    let filJuly : Date := ⟨2026, 7, 31⟩
+    let exDate : VatResidual_Gold.Date := ⟨2026, 6, 15⟩
+    let filJune : VatResidual_Gold.Date := ⟨2026, 6, 30⟩
+    let filJuly : VatResidual_Gold.Date := ⟨2026, 7, 31⟩
     let prescEnd : Day := ymd 2031 12 31
     let taxiCap : VehicleCap298Facts := {
       maxAuthorizedMassKg := 3500, seatCountInclDriver := 9, category := .paidPassengerOrTaxi
@@ -1413,13 +1413,13 @@ theorem art298_review_counterexamples_verified :
         formalitiesMetDay := some (ymd 2026 7 17), returnFilingDate := ⟨2027, 7, 20⟩,
         prescriptionEndDay := ymd 2026 12 31, correctionInvoiceReceived := some ⟨2026, 7, 17⟩
       } = .value ⟨.deniedTimeBarredArt301_2, .exemptArt298_3cToF, false, some 0, some 0, some 0⟩) ∧
-    (canClaimDeduction301 true exDate (some (ymd 2026 7 17)) ⟨2027, 7, 19⟩
+    (VatResidual_Gold.canClaimDeduction301 true exDate (some (ymd 2026 7 17)) ⟨2027, 7, 19⟩
       (ymd 2026 12 31) (some ⟨2026, 7, 17⟩) false = .value true) ∧
-    (canClaimDeduction301 true exDate (some (ymd 2026 7 17)) ⟨2027, 7, 20⟩
+    (VatResidual_Gold.canClaimDeduction301 true exDate (some (ymd 2026 7 17)) ⟨2027, 7, 20⟩
       (ymd 2026 12 31) (some ⟨2026, 7, 17⟩) false = .value false) ∧
     -- 3b. Item D (bool-ny24-3): 2023-01-02 correction -> 2024-01-03 blocks on both routes (never silent false!):
     --     the vehicle route on the 2022 chargeability before coverage, `canClaimDeduction301` on the holiday table
-    (canClaimDeduction301 true ⟨2022, 6, 15⟩ (some (ymd 2023 1 2)) ⟨2024, 1, 3⟩
+    (VatResidual_Gold.canClaimDeduction301 true ⟨2022, 6, 15⟩ (some (ymd 2023 1 2)) ⟨2024, 1, 3⟩
       (ymd 2023 12 31) (some ⟨2023, 1, 2⟩) false = .blocked (.beforeCoverage (ymd 2025 1 1))) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,

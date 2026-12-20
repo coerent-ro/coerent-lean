@@ -6,15 +6,36 @@ import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.L2.VATSpecial_Gold
-import RoFiscal.L2.VatResidual_Gold
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Vat
+
+namespace RoFiscal.L2.VatResidual_Gold
+
+inductive SpecialRegBasis317 where
+  | threshold
+  | electedICA
+  | servicesOrFarm
+  | scheme315
+deriving DecidableEq, Repr
+
+def firstExitYear317 (startYear : Int) : SpecialRegBasis317 → Option Int
+  | .threshold => some (startYear + 2)
+  | .electedICA => some (startYear + 3)
+  | .servicesOrFarm => some (startYear + 1)
+  | .scheme315 => none
+
+end RoFiscal.L2.VatResidual_Gold
 
 namespace RoFiscal.L2.Art315s1_Gold
 
-open RoFiscal.Core RoFiscal.L2.VATSpecial_Gold RoFiscal.L2.VatResidual_Gold RoFiscal.L3.CPFBridge
+open RoFiscal.Core RoFiscal.L2.VATSpecial_Gold RoFiscal.L3.CPFBridge
 
 /-- `OG 22/2025` effective date for the `395,000 lei` `Art. 310` domestic SME exemption ceiling. -/
 private def art310Ceiling395kEffectiveDay : Day := ymd 2025 9 1
+
+/-- `Art. 310(1)` domestic SME ceiling effective `2025-09-01` (`OG nr. 22/2025`, `395,000 lei = 39,500,000 bani`), read from `Parameters.Vat`. -/
+def art310SmeCeilingBani : Nat :=
+  (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.stepOn art310Ceiling395kEffectiveDay).value
 
 private def firstOfNextMonthCivil (d : CivilDate) : CivilDate :=
   if d.m == 12 then { y := d.y + 1, m := 1, d := 1 }
@@ -172,14 +193,14 @@ def evalArt315s1EligibilityAndDualActivity (f : Art315s1EligibilityFacts) :
             | none =>
                 .value (emptyEligibilityResult .missingEligibilityEvidence)
             | some otherT =>
-                if roSmeCeilingBani < otherT then
+                if art310SmeCeilingBani < otherT then
                   -- Strictly > 395,000 lei: farmer ineligible; if other activities are exclusively Art. 292 exempt,
                   -- Art. 310(2)/(3) SME status depends on Art. 292(2) sub-letter & incidentality -> leave undetermined.
                   let otherElig : Option Bool := if f.otherActivitiesExclusivelyExemptArt292 then none else some false
                   let mustReg : Option Bool := if f.otherActivitiesExclusivelyExemptArt292 then none else some true
                   .value ⟨.ineligibleOtherActivitiesExceededArt310, some false, some false, none,
                           some otherT, otherElig, mustReg, some false, some false, none⟩
-                else if otherT == roSmeCeilingBani then
+                else if otherT == art310SmeCeilingBani then
                   -- Exact 395,000.00 lei: FAILS strict < 395,000 farmer ceiling (Art. 315^1(1)(b)).
                   -- Continuing person under Art. 310(1) still allows equality for SME relief;
                   -- when newlyEstablishedOtherActivity = true, starting a second activity does not prove Art. 310(4)
@@ -600,7 +621,7 @@ structure Art315s1CrossBorderResult where
   mayCancelArt317InEvalYear : Option Bool
 deriving DecidableEq, Repr
 
-private def toVatResidualBasis317 : Art315s1Art317Basis → Option SpecialRegBasis317
+private def toVatResidualBasis317 : Art315s1Art317Basis → Option VatResidual_Gold.SpecialRegBasis317
   | .noneNotRegistered => none
   | .thresholdBreachArt317_1a => some .threshold
   | .voluntaryOptionArt315_1_10 => some .electedICA
@@ -609,7 +630,7 @@ private def toVatResidualBasis317 : Art315s1Art317Basis → Option SpecialRegBas
 private def earliestCancelYearForBasis (regYear : Int) (b : Art315s1Art317Basis) : Option Int :=
   match toVatResidualBasis317 b with
   | none => none
-  | some rb => firstExitYear317 regYear rb
+  | some rb => VatResidual_Gold.firstExitYear317 regYear rb
 
 private def optMaxInt (a b : Option Int) : Option Int :=
   match a, b with
@@ -1139,7 +1160,7 @@ theorem art315s1_9_open_question_asymmetric_totals_expose_both_readings
     Agricultural turnover of ANY magnitude NEVER disqualifies a dual-activity farmer from the `Art. 310` SME ceiling
     or the farmer scheme when non-agricultural turnover is strictly `< 395,000 lei` on/after `2025-09-01`. -/
 theorem art315s1_4c_agri_turnover_excluded_from_art310
-    (agriTurnover otherTurnover : Nat) (hOther : otherTurnover < roSmeCeilingBani) :
+    (agriTurnover otherTurnover : Nat) (hOther : otherTurnover < art310SmeCeilingBani) :
     ∃ r, evalArt315s1EligibilityAndDualActivity
       { evalDate := { y := 2026, m := 5, d := 15 }
         legalForm := .pfa
@@ -1157,9 +1178,9 @@ theorem art315s1_4c_agri_turnover_excluded_from_art310
       r.art310RelevantTurnoverBani = some otherTurnover ∧
       r.mustRegisterNormalArt316 = some false := by
   have hVal : validDate 2026 5 15 = true := by decide
-  have hNotGt : ¬ (roSmeCeilingBani < otherTurnover) := by omega
-  have hNe : (otherTurnover == roSmeCeilingBani) = false := by
-    have : otherTurnover ≠ roSmeCeilingBani := by omega
+  have hNotGt : ¬ (art310SmeCeilingBani < otherTurnover) := by omega
+  have hNe : (otherTurnover == art310SmeCeilingBani) = false := by
+    have : otherTurnover ≠ art310SmeCeilingBani := by omega
     simp [this]
   unfold evalArt315s1EligibilityAndDualActivity
   simp [CivilDate.valid, hVal, FarmerLegalForm.isEligibleArt315_1, art310Ceiling395kEffectiveDay,
