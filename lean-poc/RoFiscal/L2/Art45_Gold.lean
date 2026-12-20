@@ -87,6 +87,19 @@ private def addMonthsFirst (y : Int) (m delta : Nat) : Day :=
   let nm := (totalMonths % 12) + 1
   ymd ny nm 1
 
+/-- Adds a non-negative rational number of months to `startDay`, clamping the day of month to the
+    target month's length and adding any fractional month proportionally. -/
+private def addMonthsDay (startDay : Day) (months : Rat) : Day :=
+  let (sy, sm, sd) := dayToYmd startDay
+  let wholeM : Nat := (months.num / (months.den : Int)).toNat
+  let totalMonths := (sm - 1) + wholeM
+  let ny := sy + (totalMonths / 12 : Nat)
+  let nm := (totalMonths % 12) + 1
+  let baseDay := ymd ny nm (min sd (daysInMonth ny nm))
+  let fracNum := months.num % (months.den : Int)
+  let extraDays : Int := (fracNum * (daysInMonth ny nm : Int)) / (months.den : Int)
+  baseDay + extraDays
+
 private def dayOf25thAfterMonths (closeDay : Day) (monthsAhead : Nat) : Day :=
   let (cy, cm, _) := dayToYmd closeDay
   let totalMonths := (cm - 1) + monthsAhead
@@ -241,13 +254,22 @@ private def art45LegacyOutcome (c : Art45LegacyScenario) : Art45LegacyResult :=
         | some true => ⟨.eligibleCalculated, some exemptCit, none, some false⟩
 
 /-- `Art. 45(1)`, `(2)`, `(3)`, `(4)`, and `(7)` with coverage gate:
-    - `(1)` and `(2)` carry only historical qualifying dates (`electionDay`, `commissioningDay ≤ 2005-04-30`)
-      for facilities and retention obligations that can continue into covered years, so they are not blocked.
+    - `(1)` carries only the historical qualifying date (`electionDay ≤ 2005-04-30`) for instalment
+      contracts that can continue into covered years, so it is not blocked.
+    - `(2)` preserves historical commissioning dates (`commissioningDay ≤ 2005-04-30`) for ongoing
+      retention obligations while gating the holding/breach end date (`commissioningDay + heldMonths`):
+      pre-2025 breaches or ended holdings return `.beforeCoverage`, while holdings extending into
+      covered years (`≥ 2025-01-01`) evaluate normally.
     - `(3)`, `(4)`, and `(7)` are gated by their assessment period (`recoveryYear`, `commissioningDay`,
       `taxYearOfCostDeduction`): dates before `art45CoveredFrom` (`2025-01-01`) return `.beforeCoverage`. -/
 def evalArt45LegacyPre2020Transitions (c : Art45LegacyScenario) : Verdict Art45LegacyResult :=
   let operativeDay : Option Day := match c with
-    | .para1_instalmentSaleUpTo2005Apr30 .. | .para2_twentyPctDepreciationRetention .. => none
+    | .para1_instalmentSaleUpTo2005Apr30 .. => none
+    | .para2_twentyPctDepreciationRetention commDay _ heldMonths _ =>
+        if credibleDay45 commDay && 0 ≤ heldMonths then
+          some (addMonthsDay commDay heldMonths)
+        else
+          none
     | .para3_pre2013PeLossRecovery _ recY _ _ _ => some (ymd recY 1 1)
     | .para4_reinvestedProfit2014To2016 _ commDay _ _ _ => some commDay
     | .para7_cashRegister2018_2019Addback _ dedY _ _ => some (ymd dedY 1 1)
@@ -616,14 +638,16 @@ private def art45DeadlineOutcome (c : Art45DeadlineScenario) : Art45DeadlineResu
               let raw := dayOf25thAfterMonths closeD 6
               finishDay raw none (some true) none
 
-/-- Statutory due day governing coverage for each `Art. 45(8),(11),(12),(15),(21^4)` filing/payment
-    scenario (matching `Art. 42` and `Art. 42^9`, falling back to `ymd fyStartYear 1 1` when an
-    impossible quarter/year close date is supplied so invalid dates in covered years still reach
-    `invalidInput`). -/
+/-- Operative day governing coverage for each `Art. 45(8),(11),(12),(15),(21^4)` scenario:
+    - `(8)` calculates the Q1 advance and gates on fiscal-year start (`ymd fyStartYear 1 1`),
+      consistent with `Art. 41` (`evalQuarterlyAdvance`) so pre-2025 fiscal years are blocked even
+      when Q1 payment falls in January 2025.
+    - Filing-only scenarios `(11)`, `(12)`, `(15)`, and `(21^4)` gate on their statutory due day
+      (matching `Art. 42` and `Art. 42^9`, falling back to `ymd fyStartYear 1 1` when an impossible
+      year close date is supplied so invalid dates in covered years still reach `invalidInput`). -/
 private def art45DeadlineDueDay (c : Art45DeadlineScenario) : Day :=
   match c with
-  | .para8_q1Advance2022To2026 fyY fyStart q1End .. =>
-      if fyStart ≤ q1End then dayOf25thAfterMonths q1End 1 else ymd fyY 1 1
+  | .para8_q1Advance2022To2026 fyY .. => ymd fyY 1 1
   | .para11_consolidatedOug153ReturnAndQ4Comm fyY closeD .. =>
       let (cy, _, _) := dayToYmd closeD
       if fyY ≤ cy && cy ≤ fyY + 1 then dayOf25thAfterMonths closeD 6 else ymd fyY 1 1
@@ -931,9 +955,11 @@ deriving DecidableEq, Repr
     - `(21^1)`: checks the supplied deduction-cutoff confirmation, excludes zero-deducted assets
       (`deductedAssetValueLei == 0` never triggers rectification/accessories), checks exact retention
       `min(economicUsefulLifeMonths / 2, 60)` and exceptions `lit. a)-d)`, and on breach applies:
-      - `Art. 18^1` IMCA: `1%` for FY `2024–2025`, `0.5%` for FY starting `2026` (`Art. 18^1(16)`),
-        requesting `deductionFyStartYear` when omitted;
+      - `Art. 18^1` IMCA: `1%` for FY `2025`, `0.5%` for FY starting `2026` (`Art. 18^1(16)`);
       - `Art. 46^2` ICAS: `0.5%`.
+      Both regimes require `deductionFyStartYear` before calculating a positive clawback
+      (requesting it via `.needsEvidence` when omitted, and blocking pre-2025 years via
+      `.beforeCoverage`).
       Reports nominal rate impact separately from actual quarterly/annual tax recalculation and
       conditional ("dupa caz") CPF accessories.
     - `(21^3)`: verifies `[2500, 5000]` lei entry value and holding at `2025-12-31` / modified FY
@@ -974,17 +1000,14 @@ private def art45TitleIIs1Outcome (c : Art45TitleIIs1Scenario) :
                   | _ => false
                 if safeHarbor || reqM ≤ heldM then
                   ⟨.retentionCompliantOrSafeHarborNoClawback, some reqM, some 0, some 0, some false⟩
-                else match reg with
-                  | .icasArt46s2 =>
+                else match dedFyOpt with
+                  | none => ⟨.needsEvidence, some reqM, none, none, none⟩
+                  | some y =>
+                      let rate : Rat := match reg with
+                        | .icasArt46s2 => (5 / 1000 : Rat)
+                        | .imcaArt18s1 => if y == 2026 then (5 / 1000 : Rat) else (1 / 100 : Rat)
                       ⟨.retentionBreachedRecalculateAndFileRectifyingReturn,
-                        some reqM, some dedVal, some ((5 / 1000 : Rat) * dedVal), some true⟩
-                  | .imcaArt18s1 =>
-                      match dedFyOpt with
-                      | none => ⟨.needsEvidence, some reqM, none, none, none⟩
-                      | some y =>
-                          let rate : Rat := if y == 2026 then (5 / 1000 : Rat) else (1 / 100 : Rat)
-                          ⟨.retentionBreachedRecalculateAndFileRectifyingReturn,
-                            some reqM, some dedVal, some (rate * dedVal), some true⟩
+                        some reqM, some dedVal, some (rate * dedVal), some true⟩
   | .para21s3_lowValueAsset2500To5000 entryV heldOpt remV remM =>
       if entryV < 0 || remV < 0 || entryV < remV || remM == 0 then
         ⟨.invalidInput, none, none, none, none⟩
@@ -1033,10 +1056,20 @@ theorem art45_21s1_zero_deducted_never_rectifies (reg : Art45RetentionRegime)
 /-! ## 9. Kernel-Verified Boundary & Worked-Example Suite -/
 
 theorem art45_worked_examples :
-    -- 1. Art. 45(1): up-to-2005-04-30 instalment taxes 200 due revenue & deducts 80 proportional expense
+    -- 1. Art. 45(1): up-to-2005-04-30 instalment taxes 200 due revenue & deducts 80 proportional expense;
+    --    Art. 45(2): 2010 breach returns beforeCoverage, while an ongoing 2005 building breached in 2025 evaluates
     (evalArt45LegacyPre2020Transitions
       (.para1_instalmentSaleUpTo2005Apr30 (ymd 2005 4 30) 1000 200 400)) =
       .value ⟨.eligibleCalculated, some 200, some 80, some false⟩ ∧
+    (evalArt45LegacyPre2020Transitions
+      (.para2_twentyPctDepreciationRetention (ymd 2005 4 30) 120 59 20000)) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt45LegacyPre2020Transitions
+      (.para2_twentyPctDepreciationRetention (ymd 2005 4 30) 600 240 20000)) =
+      .value ⟨.retentionBreachedRecalculateCitWithAccessories, some 20000, none, some true⟩ ∧
+    (evalArt45LegacyPre2020Transitions
+      (.para2_twentyPctDepreciationRetention (ymd 2005 4 30) 600 300 20000)) =
+      .value ⟨.eligibleCalculated, none, some 20000, some false⟩ ∧
     -- Pre-2025 assessment periods in Art. 45(3), (4), (7) return beforeCoverage 2025-01-01
     (evalArt45LegacyPre2020Transitions
       (.para3_pre2013PeLossRecovery 2012 2015 80 100 0)) =
@@ -1068,7 +1101,10 @@ theorem art45_worked_examples :
     (evalArt45FiscalGroupCommencementAndOug153
       (.para10_groupMemberIndividualOug153Reduction 2025 1000 (1499 / 100) (some true))).map (·.status) =
       .value .invalidInput ∧
-    -- 4. Art. 45(11), (12), (15), (21^4) + CPF Art. 155(2): due day before 2025 returns beforeCoverage; covered due days compute
+    -- 4. Art. 45(8), (11), (12), (15), (21^4) + CPF Art. 155(2): para8 gates on fyStartYear (Oct-Dec 2024 blocks even though due Jan 2025); filing-only scenarios gate on due day
+    (evalArt45FilingAndPaymentDeadlines
+      (.para8_q1Advance2022To2026 2024 (ymd 2024 10 1) (ymd 2024 12 31) (some true) (some true) (some false) 1000)) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (evalArt45FilingAndPaymentDeadlines
       (.para21s4_sixMonthReturnFrom2026 2024 (ymd 2024 6 30) .ordinaryContinuingYear true)) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
@@ -1099,7 +1135,7 @@ theorem art45_worked_examples :
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (evalArt45BorrowingCostCapAllocation ⟨2025, 5, 3000000, 2500000, some true⟩) =
       .value ⟨.allocatedToEur1MCeiling, some 5000000, some 5500000, some 0, some 500000, some .substitutedArt46s2Para2And7From2025⟩ ∧
-    -- 7. Art. 45(21^1) + Art. 18^1(16): 2024 deductionFy returns beforeCoverage; 2026 IMCA uses 0.5%; 2025 IMCA uses 1%; ICAS uses 0.5%
+    -- 7. Art. 45(21^1) + Art. 18^1(16): 2024 deductionFy returns beforeCoverage; omitted deductionFy requests evidence for BOTH IMCA and ICAS; 2026 IMCA uses 0.5%; 2025 IMCA uses 1%; 2025 ICAS uses 0.5%
     (evalArt45TitleIIs1ExemptionRetentionAndGroup
       (.para21s1_retentionClawback .imcaArt18s1 (some 2024) (some true) 100 49 100000 .none)) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
@@ -1111,6 +1147,12 @@ theorem art45_worked_examples :
       .value ⟨.retentionBreachedRecalculateAndFileRectifyingReturn, some 50, some 100000, some 1000, some true⟩ ∧
     (evalArt45TitleIIs1ExemptionRetentionAndGroup
       (.para21s1_retentionClawback .icasArt46s2 none (some true) 100 49 100000 .none)) =
+      .value ⟨.needsEvidence, some 50, none, none, none⟩ ∧
+    (evalArt45TitleIIs1ExemptionRetentionAndGroup
+      (.para21s1_retentionClawback .icasArt46s2 (some 2024) (some true) 100 49 100000 .none)) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt45TitleIIs1ExemptionRetentionAndGroup
+      (.para21s1_retentionClawback .icasArt46s2 (some 2025) (some true) 100 49 100000 .none)) =
       .value ⟨.retentionBreachedRecalculateAndFileRectifyingReturn, some 50, some 100000, some 500, some true⟩ ∧
     -- 8. Regression suite on covered dates
     (evalArt45FilingAndPaymentDeadlines

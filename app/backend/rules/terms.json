@@ -23309,6 +23309,11 @@
     "Situația hotărârii definitive de faliment conform art. 460 alin. (7)",
     "plain"
   ],
+  "RoFiscal.L2.Art460_Gold.evalArt460RevaluationObligation.documents": [
+    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
+    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "plain"
+  ],
   "RoFiscal.L2.Art460_Gold.evalArt460RevaluationObligation.exemption": [
     "Building exemption status under Art. 456 for Art. 460(7^1)",
     "Statutul scutirii clădirii conform art. 456 pentru art. 460 alin. (7^1)",

@@ -285,22 +285,35 @@ private def reportWaivedValidity : Art460SubmittedReport → Art460ReportValidit
     `HG pct. 39` requirements on newly filed reports (value as of 31 December of the year before, filed within
     `refYear`, attached to local fiscal declaration, authorized appraiser, compliant with valuation standards).
     `Art. 460(6)–(7^1)` were last amended on 24 December 2020 and keep their wording in the version of
-    1 January 2028, so every year from `TitleIX_Rem_Gold.storedTextFirstYear` is covered. -/
+    1 January 2028, so every year from `TitleIX_Rem_Gold.storedTextFirstYear` is covered.
+    From `exemptionDocumentsFirstYear` = 2027 (`Art. 456(1^1)`, `OUG nr. 52/2026 art. I pct. 2`), the
+    `Art. 460(7^1)` exemption waiver checks `withExemptionDocuments` before waiving the 5-year update, while
+    preserving the independent `Art. 460(7)` final-bankruptcy waiver. -/
 def evalArt460RevaluationObligation
     (refYear : Nat)
     (bankruptcy : Art460BankruptcyStatus)
     (exemption : Art460BuildingExemptionKind)
     (priorValuation : Art460PriorValuationHistory)
-    (submittedReport : Art460SubmittedReport) : Verdict Art460RevaluationResult :=
+    (submittedReport : Art460SubmittedReport)
+    (documents : ExemptionDocuments := {}) : Verdict Art460RevaluationResult :=
   if refYear < TitleIX_Rem_Gold.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd TitleIX_Rem_Gold.storedTextFirstYear 1 1))
   else
     let y : Int := refYear
     Core.Verdict.bind (nextWorkingDayVerdict (ymd y 3 31)) fun due1 =>
       match exemption, bankruptcy with
+      | .exemptArt456_1, .finalBankruptcyJudgmentOfOwner =>
+          match withExemptionDocuments refYear documents (.value 0) with
+          | .value _ =>
+              .value ⟨false, .exemptArt456_1, .exemptBuildingArt456_1Art460_7_1, due1,
+                reportWaivedValidity submittedReport, none⟩
+          | _ =>
+              .value ⟨false, .finalBankruptcy, .finalBankruptcyArt460_7, due1,
+                reportWaivedValidity submittedReport, none⟩
       | .exemptArt456_1, _ =>
-          .value ⟨false, .exemptArt456_1, .exemptBuildingArt456_1Art460_7_1, due1,
-            reportWaivedValidity submittedReport, none⟩
+          Core.Verdict.bind (withExemptionDocuments refYear documents (.value 0)) fun _ =>
+            .value ⟨false, .exemptArt456_1, .exemptBuildingArt456_1Art460_7_1, due1,
+              reportWaivedValidity submittedReport, none⟩
       | _, .finalBankruptcyJudgmentOfOwner =>
           .value ⟨false, .finalBankruptcy, .finalBankruptcyArt460_7, due1,
             reportWaivedValidity submittedReport, none⟩
@@ -1059,7 +1072,8 @@ theorem art460_7_and_7_1_waive_update_obligation
     evalArt460RevaluationObligation 2026 .none .exemptArt456_1 prior rep =
       .value ⟨false, .exemptArt456_1, .exemptBuildingArt456_1Art460_7_1, ymd 2026 3 31, reportWaivedValidity rep, none⟩ := by
   have hdue : nextWorkingDayVerdict (ymd 2026 3 31) = .value (ymd 2026 3 31) := by decide +kernel
-  simp [evalArt460RevaluationObligation, hdue, Core.Verdict.bind, TitleIX_Rem_Gold.storedTextFirstYear]
+  have hdocs : withExemptionDocuments 2026 {} (.value 0) = .value 0 := by decide +kernel
+  simp [evalArt460RevaluationObligation, hdue, hdocs, Core.Verdict.bind, TitleIX_Rem_Gold.storedTextFirstYear]
 
 /-- **T7 (`Art. 456(1^1)` via `OUG nr. 52/2026 art. I pct. 2`)**: From 2027, an `Art. 456(1)` exemption
     in BOTH `evalArt460CorporateTax` and `evalArt460OwnerTaxDifference` (whether entered via `relief` or
@@ -1105,7 +1119,23 @@ theorem art460_exemption_documents_from_2027 :
       .blocked (.outOfScope 45611) ∧
     -- evalArt460OwnerTaxDifference: 2026 needs no documents
     evalArt460OwnerTaxDifference 2026 .buildingTaxImpozit ⟨0, 500000, 0⟩ .exemptArt456_1 noNotice nrR nrR .none =
-      .value ⟨false, .notApplicableImpozit, some 0, some 0, 0, 0⟩ := by
+      .value ⟨false, .notApplicableImpozit, some 0, some 0, 0, 0⟩ ∧
+    -- evalArt460RevaluationObligation: Art. 460(7^1) exemption waiver checks documents from 2027,
+    -- while preserving the independent Art. 460(7) final-bankruptcy waiver
+    evalArt460RevaluationObligation 2027 .none .exemptArt456_1 .noValuationInLastFiveYears .noReportSubmitted =
+      .blocked (.disputed 45611) ∧
+    evalArt460RevaluationObligation 2027 .none .exemptArt456_1 .noValuationInLastFiveYears .noReportSubmitted timely2027 =
+      .value ⟨false, .exemptArt456_1, .exemptBuildingArt456_1Art460_7_1, ymd 2027 3 31, .noReport, none⟩ ∧
+    evalArt460RevaluationObligation 2027 .none .exemptArt456_1 .noValuationInLastFiveYears .noReportSubmitted lateIssued2027 =
+      .blocked (.outOfScope 45611) ∧
+    evalArt460RevaluationObligation 2027 .none .exemptArt456_1 .noValuationInLastFiveYears .noReportSubmitted lateLodged2027 =
+      .blocked (.outOfScope 45611) ∧
+    evalArt460RevaluationObligation 2027 .finalBankruptcyJudgmentOfOwner .none .noValuationInLastFiveYears .noReportSubmitted =
+      .value ⟨false, .finalBankruptcy, .finalBankruptcyArt460_7, ymd 2027 3 31, .noReport, none⟩ ∧
+    evalArt460RevaluationObligation 2027 .finalBankruptcyJudgmentOfOwner .exemptArt456_1 .noValuationInLastFiveYears .noReportSubmitted =
+      .value ⟨false, .finalBankruptcy, .finalBankruptcyArt460_7, ymd 2027 3 31, .noReport, none⟩ ∧
+    evalArt460RevaluationObligation 2026 .none .exemptArt456_1 .noValuationInLastFiveYears .noReportSubmitted =
+      .value ⟨false, .exemptArt456_1, .exemptBuildingArt456_1Art460_7_1, ymd 2026 3 31, .noReport, none⟩ := by
   decide +kernel
 
 end RoFiscal.L2.Art460_Gold
