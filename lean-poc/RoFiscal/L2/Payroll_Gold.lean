@@ -13,6 +13,7 @@ import RoFiscal.BatchA.Provenance
 import RoFiscal.BatchB.Provenance
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Payroll
+import RoFiscal.L2.Art60_Gold
 import RoFiscal.L2.Art135_150_Cas_Gold
 import RoFiscal.L2.Art77_Gold
 
@@ -415,13 +416,6 @@ def EmploymentKind.isFullTime : EmploymentKind → Bool
 def EmploymentKind.isCIM : EmploymentKind → Bool
   | .fullTimeCIM | .partTimeCIM => true
   | .fullTimePublicService | .partTimePublicService => false
-
-/-- Active individual `Art. 60` PIT exemptions in 2025–2026 (all sector exemptions repealed from `2025-01-01`). -/
-inductive ActivePitExemption where
-  | none
-  | severeOrAccentuatedDisability  -- Art. 60 pct. 1 lit. b)
-  | rdInnovationProject            -- Art. 60 pct. 3
-deriving DecidableEq, Repr
 
 /-- Statutory working conditions for employer CAS (`Art. 138 lit. b), c)`). -/
 inductive WorkingConditions where
@@ -1553,7 +1547,7 @@ structure PayrollInput where
   partTimeFloorStatus : Option PartTimeFloorFacts := none
   personal : PersonalDeductionInput
   empArt78Deductions : EmployeeArt78Input := {}
-  pitExemption : ActivePitExemption
+  pitExemption : Art60_Gold.ActivePitExemption
   exemptFromCasArt141 : Bool
   /-- Optional verified D112 whole-leu `(casLei, cassLei)` override (`DIV-16`); defaults to D112 half-up rounding! -/
   postedEmployeeSocialLei : Option (Nat × Nat) := none
