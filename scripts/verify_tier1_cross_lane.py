@@ -1435,14 +1435,14 @@ theorem inv56_pit_ssc_anrp_accounting_identities_and_mixed_batch :
         "description": "Art. 110(2^2),(4)(b) casino/poker/slot/scratch payouts <= 66,750 lei (6,675,000 bani) owe 0 PIT & no self-declaration even if unwithheld, vs 40% excess above 66,750 lei and full ordinary progressive scale.",
         "code": """
 theorem inv57_pit_ssc_special_gambling_exemption_and_ordinary_scale :
-    RoFiscal.L2.PitSscResidual_Gold.evalArt129OtherNonResident (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675000 false =
+    RoFiscal.L2.PitSscResidual_Gold.evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675000 false =
       .value { finalPitExactBani := 0, mustSelfDeclareAndPay := false } ∧
-    RoFiscal.L2.PitSscResidual_Gold.evalArt129OtherNonResident (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675100 false =
+    RoFiscal.L2.PitSscResidual_Gold.evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675100 false =
       .value { finalPitExactBani := 40, mustSelfDeclareAndPay := true } ∧
     RoFiscal.Core.Verdict.map (·.finalPitExactBani)
-      (RoFiscal.L2.PitSscResidual_Gold.evalArt129OtherNonResident (.gamblingArt110 (some .ordinary)) 6675000 true) =
+      (RoFiscal.L2.PitSscResidual_Gold.evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .ordinary)) 6675000 true) =
       .value 1175000 ∧
-    RoFiscal.L2.PitSscResidual_Gold.evalArt129OtherNonResident (.gamblingArt110 none) 100000 true =
+    RoFiscal.L2.PitSscResidual_Gold.evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 none) 100000 true =
       .blocked (.conflict RoFiscal.L2.PitSscResidual_Gold.BlockId.conflictArt110UnknownGamblingKind 11004) := by
   decide +kernel
 """,

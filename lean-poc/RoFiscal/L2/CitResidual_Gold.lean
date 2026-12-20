@@ -2003,10 +2003,15 @@ private def d101Deadline (fyFirst fyLast : CDate) (appliesOug153 isExitTaxOnly :
 /-- The annual D101 deadline of `d101Deadline`, from the first day the stored profit tax law covers. A year whose
     return falls due before that day at the latest is before coverage, whatever the other facts say: the filing in
     liquidation (`Art. 41(16)`), the end of a dissolution without liquidation (`Art. 41(17)`), or otherwise the 25th of
-    the sixth month after the year ends (`Art. 42`, `Art. 45(21^4)`). -/
+    the sixth month after the year ends (`Art. 42`, `Art. 45(21^4)`). Covered dates roll under `CPF Art. 75` /
+    `CPC Art. 181(2)` (weekend/holiday forward roll) and `CPF Art. 155(2)` (25 December pullback to 21 December). -/
 def evalD101Deadline (fyFirst fyLast : CDate) (appliesOug153 isExitTaxOnly : Bool)
     (ending : CitYearEnding) : Verdict D101Outcome :=
   let coveredFrom := Parameters.Profit.standardProfitTaxRate.earliest.first
+  let adjust := fun (nominal : CDate) =>
+    Core.Verdict.bind (TitleIIs1_Xs1_Gold.centralBudgetEffectiveDeadline nominal.day) fun day =>
+      let (y, m, d) := TitleIIs1_Xs1_Gold.dayToYmd day
+      .value (⟨y.toNat, m, d⟩ : CDate)
   let latestDue : CDate :=
     match ending with
     | .liquidation filed => filed
@@ -2017,7 +2022,9 @@ def evalD101Deadline (fyFirst fyLast : CDate) (appliesOug153 isExitTaxOnly : Boo
     -- A return due before the first stored profit tax rate is before coverage. A 2024 year whose return is due
     -- in 2025 is covered.
     match outcome with
-    | .dueOnDate d => if d.day < coveredFrom then .blocked (.beforeCoverage coveredFrom) else .value outcome
+    | .dueOnDate d =>
+        if d.day < coveredFrom then .blocked (.beforeCoverage coveredFrom)
+        else Core.Verdict.bind (adjust d) fun due => .value (.dueOnDate due)
     | _ => .value outcome
 
 /-- `Art. 42(4^1)` & `Art. 56(2^3)` excess redirected sponsorship clawback. -/
@@ -2998,11 +3005,13 @@ theorem gold_adjudications_D7_to_D12 :
       .value 105000 ∧
     evalPrepayment ⟨2026, 1, .annualWithAnticipated, false, false, some 400000, 0, 0, some (105 / 100), some 90000, false, 0⟩ =
       .value 14400 ∧
-    -- D12: Art. 42(5) exit tax excluded + FY2025 25 Mar vs FY2026 25 Jun
+    -- D12: Art. 42(5) exit tax excluded + FY2025 25 Mar vs FY2026 25 Jun + FY2027 Sunday 25 Jun -> Monday 26 Jun (CPF Art. 75 / CPC Art. 181(2))
     evalD101Deadline ⟨2025, 1, 1⟩ ⟨2025, 12, 31⟩ false false .continuing = .value (.dueOnDate ⟨2026, 3, 25⟩) ∧
     evalD101Deadline ⟨2024, 1, 1⟩ ⟨2024, 12, 31⟩ false false .continuing = .value (.dueOnDate ⟨2025, 3, 25⟩) ∧
     evalD101Deadline ⟨2023, 1, 1⟩ ⟨2023, 12, 31⟩ false false .continuing = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false false .continuing = .value (.dueOnDate ⟨2027, 6, 25⟩) ∧
+    evalD101Deadline ⟨2027, 1, 1⟩ ⟨2027, 12, 31⟩ false false .continuing = .value (.dueOnDate ⟨2028, 6, 26⟩) ∧
+    evalD101Deadline ⟨2026, 7, 1⟩ ⟨2027, 6, 30⟩ false false .continuing = .value (.dueOnDate ⟨2027, 12, 21⟩) ∧
     evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false true .continuing = .value .excludedExitTaxArt40_sup3 ∧
     -- Coverage comes first: an exit tax of 2023, an impossible year of 2023 and a dissolution ended in 2024.
     evalD101Deadline ⟨2023, 1, 1⟩ ⟨2023, 12, 31⟩ false true .continuing = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧

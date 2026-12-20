@@ -2569,8 +2569,6 @@ class PitSscResidualCeiInput(FactInput):
             if self.prior_loss_origin_year >= self.current_year:
                 raise ValueError("A prior loss must precede the assessment year.")
         elif self.mode == "nonresident_gambling_art110":
-            if self.pay_date < date(2025, 8, 1):
-                raise ValueError("The covered nonresident gambling schedule starts on 1 August 2025.")
             if self.income_year is not None and self.income_year != self.pay_date.year:
                 raise ValueError("The gambling payout must fall in the reported income year.")
         elif self.mode == "short_term_rooms_art85":

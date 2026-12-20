@@ -5,6 +5,7 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Core.RatUtil
+import RoFiscal.Parameters.Investment
 import RoFiscal.L2.D212_Gold
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
@@ -408,7 +409,6 @@ def d212DeadlineDay (incomeYear : Nat) : Day :=
   ymd ((incomeYear + 1 : Nat) : Int) 5 25
 
 def pitStandardRate : Rate := { num := 10, den := 100, den_pos := by omega }
-def gamblingTier1Rate : Rate := { num := 4, den := 100, den_pos := by omega }
 def gamblingTier2Rate : Rate := { num := 20, den := 100, den_pos := by omega }
 def gamblingTier3Rate : Rate := { num := 40, den := 100, den_pos := by omega }
 def realEstateOver3YrRate : Rate := { num := 1, den := 100, den_pos := by omega }
@@ -2196,49 +2196,60 @@ structure Art129OtherNonResResult where
   mustSelfDeclareAndPay : Bool
 deriving DecidableEq, Repr
 
-/-- `Art. 110(2)`: Ordinary gambling progressive withholding scale (`4% / 20% / 40%`). -/
-def art110OrdinaryGamblingTax (grossBani : Nat) : Rat :=
-  let base : Rat := (grossBani : Rat)
-  let tier1Max : Nat := 1000000    -- 10,000 lei in bani
-  let tier2Max : Nat := 6675000    -- 66,750 lei in bani
-  if grossBani ≤ tier1Max then
-    applyRateRat gamblingTier1Rate base
-  else if grossBani ≤ tier2Max then
-    (40000 : Rat) + applyRateRat gamblingTier2Rate ((grossBani - tier1Max : Nat) : Rat)
-  else
-    (1175000 : Rat) + applyRateRat gamblingTier3Rate ((grossBani - tier2Max : Nat) : Rat)
+/-- `Art. 110(2)`: Dated ordinary gambling progressive withholding scale (`3%/20%/40%` through 31 July 2025;
+    `4%/20%/40%` from 1 August 2025 under `Legea nr. 141/2025 Art. II pct. 8, Art. VII(1)(b)`).
+    A payment day before stored coverage blocks with `.beforeCoverage`. -/
+def art110OrdinaryGamblingTax (payDay : Day) (grossBani : Nat) : Verdict Rat :=
+  (RoFiscal.Parameters.Investment.gamblingFirstBracketTaxRate.eval payDay).bind fun tier1Rate =>
+  (RoFiscal.Parameters.Investment.gamblingSecondBracketBaseAmount.eval payDay).bind fun (tier2Base : Nat) =>
+  (RoFiscal.Parameters.Investment.gamblingThirdBracketBaseAmount.eval payDay).map fun (tier3Base : Nat) =>
+    let base : Rat := (grossBani : Rat)
+    let tier1Max : Nat := 1000000    -- 10,000 lei in bani
+    let tier2Max : Nat := 6675000    -- 66,750 lei in bani
+    if grossBani ≤ tier1Max then
+      applyRateRat tier1Rate base
+    else if grossBani ≤ tier2Max then
+      (tier2Base : Rat) + applyRateRat gamblingTier2Rate ((grossBani - tier1Max : Nat) : Rat)
+    else
+      (tier3Base : Rat) + applyRateRat gamblingTier3Rate ((grossBani - tier2Max : Nat) : Rat)
 
 /-- `Arts. 129(1)-(3), 223(2)(g,i), 110(2),(2^2),(4)(b), 111(1), 84(3)`: Applies specific Title IV source rules
-    per category BEFORE finality:
-    - Ordinary gambling (`Art. 110(2)`): `4% / 20% / 40%` progressive scale.
+    per category BEFORE finality, using the dated `Art. 110(2)` barem in force on `payDay`:
+    - Any payment day before stored coverage blocks with `.beforeCoverage`.
+    - Ordinary gambling (`Art. 110(2)`): dated `3%/4% / 20% / 40%` progressive scale.
     - Casino/poker-club/slot/scratch (`Art. 110(2^2),(4)(b)`): `0` up to `66,750 lei` (`6,675,000 bani`) inclusive;
-      above `66,750 lei`, `Art. 110(2)` scale minus `11,750 lei` (`1,175,000 bani`).
+      above `66,750 lei`, dated `Art. 110(2)` scale minus the dated third-bracket base amount.
     - Unknown gambling kind (`none`): blocks `.conflict 11004` rather than guessing!
     - Real estate `1% / 3%`, rental `8%`, ordinary `10%`. -/
-def evalArt129OtherNonResident (category : NonResidentIncomeCategory)
+def evalArt129OtherNonResident (payDay : Day) (category : NonResidentIncomeCategory)
     (grossOrTaxableBaseBani : Nat) (withheldAtSource : Bool) : Verdict Art129OtherNonResResult :=
-  let base : Rat := (grossOrTaxableBaseBani : Rat)
-  match category with
-  | .gamblingArt110 none =>
-      .blocked (.conflict BlockId.conflictArt110UnknownGamblingKind 11004)
-  | .gamblingArt110 (some .ordinary) =>
-      .value { finalPitExactBani := art110OrdinaryGamblingTax grossOrTaxableBaseBani, mustSelfDeclareAndPay := !withheldAtSource }
-  | .gamblingArt110 (some .casinoPokerSlotScratch) =>
-      let exemptLimit : Nat := 6675000   -- 66,750 lei inclusive (Art. 110(4)(b))
-      if grossOrTaxableBaseBani ≤ exemptLimit then
-        .value { finalPitExactBani := 0, mustSelfDeclareAndPay := false }
-      else
-        let pit : Rat := art110OrdinaryGamblingTax grossOrTaxableBaseBani - (1175000 : Rat)
-        .value { finalPitExactBani := pit, mustSelfDeclareAndPay := !withheldAtSource }
-  | .realEstateOver3YrArt111 =>
-      .value { finalPitExactBani := applyRateRat realEstateOver3YrRate base, mustSelfDeclareAndPay := !withheldAtSource }
-  | .realEstateUpTo3YrArt111 =>
-      .value { finalPitExactBani := applyRateRat realEstateUpTo3YrRate base, mustSelfDeclareAndPay := !withheldAtSource }
-  | .rentalGrossArt84 =>
-      let net := base - applyRateRat rentalFlatDedRate base
-      .value { finalPitExactBani := applyRateRat pitStandardRate net, mustSelfDeclareAndPay := !withheldAtSource }
-  | .ordinary10Pct =>
-      .value { finalPitExactBani := applyRateRat pitStandardRate base, mustSelfDeclareAndPay := !withheldAtSource }
+  let coveredFrom := RoFiscal.Parameters.Investment.gamblingFirstBracketTaxRate.earliest.first
+  if payDay < coveredFrom then .blocked (.beforeCoverage coveredFrom)
+  else
+    let base : Rat := (grossOrTaxableBaseBani : Rat)
+    match category with
+    | .gamblingArt110 none =>
+        .blocked (.conflict BlockId.conflictArt110UnknownGamblingKind 11004)
+    | .gamblingArt110 (some .ordinary) =>
+        (art110OrdinaryGamblingTax payDay grossOrTaxableBaseBani).map fun pit =>
+          { finalPitExactBani := pit, mustSelfDeclareAndPay := !withheldAtSource }
+    | .gamblingArt110 (some .casinoPokerSlotScratch) =>
+        let exemptLimit : Nat := 6675000   -- 66,750 lei inclusive (Art. 110(4)(b))
+        if grossOrTaxableBaseBani ≤ exemptLimit then
+          .value { finalPitExactBani := 0, mustSelfDeclareAndPay := false }
+        else
+          (art110OrdinaryGamblingTax payDay grossOrTaxableBaseBani).bind fun grossTax =>
+          (RoFiscal.Parameters.Investment.gamblingThirdBracketBaseAmount.eval payDay).map fun (tier3Base : Nat) =>
+            { finalPitExactBani := grossTax - (tier3Base : Rat), mustSelfDeclareAndPay := !withheldAtSource }
+    | .realEstateOver3YrArt111 =>
+        .value { finalPitExactBani := applyRateRat realEstateOver3YrRate base, mustSelfDeclareAndPay := !withheldAtSource }
+    | .realEstateUpTo3YrArt111 =>
+        .value { finalPitExactBani := applyRateRat realEstateUpTo3YrRate base, mustSelfDeclareAndPay := !withheldAtSource }
+    | .rentalGrossArt84 =>
+        let net := base - applyRateRat rentalFlatDedRate base
+        .value { finalPitExactBani := applyRateRat pitStandardRate net, mustSelfDeclareAndPay := !withheldAtSource }
+    | .ordinary10Pct =>
+        .value { finalPitExactBani := applyRateRat pitStandardRate base, mustSelfDeclareAndPay := !withheldAtSource }
 
 /-- Single foreign private/occupational pension fund lump-sum payout (`Arts. 100(2),(4)` & `130(2)`). -/
 structure ForeignPensionFundLumpSum where
@@ -3634,12 +3645,16 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
                finalWithholdingTaxExactBani := 0, advanceWithheldByCecBankExactBani := 1000
                annualAssessmentPitDueExactBani := 800, totalAnnualPitExactBani := 800
                annualSettlementDiffExactBani := -200, remittanceDayOfNextMonth := 25 } ∧
-    -- B4: Arts. 129(2), 223(2)(g,i), 110(2), 111(1) non-resident category-specific rates
-    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (.gamblingArt110 (some .ordinary)) 100000 true) = .value 4000 ∧
-    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (.gamblingArt110 (some .ordinary)) 2000000 true) = .value 240000 ∧
-    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident .realEstateOver3YrArt111 10000000 true) = .value 100000 ∧
-    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident .realEstateUpTo3YrArt111 10000000 true) = .value 300000 ∧
-    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident .ordinary10Pct 100000 false) = .value 10000 ∧
+    -- B4: Arts. 129(2), 223(2)(g,i), 110(2), 111(1) non-resident category-specific dated rates
+    evalArt129OtherNonResident (ymd 2024 12 31) (.gamblingArt110 (some .ordinary)) 1000000 true =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (ymd 2025 7 31) (.gamblingArt110 (some .ordinary)) 1000000 true) = .value 30000 ∧
+    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (ymd 2025 7 31) (.gamblingArt110 (some .ordinary)) 6675000 true) = .value 1165000 ∧
+    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .ordinary)) 100000 true) = .value 4000 ∧
+    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .ordinary)) 2000000 true) = .value 240000 ∧
+    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (ymd 2025 8 1) .realEstateOver3YrArt111 10000000 true) = .value 100000 ∧
+    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (ymd 2025 8 1) .realEstateUpTo3YrArt111 10000000 true) = .value 300000 ∧
+    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (ymd 2025 8 1) .ordinary10Pct 100000 false) = .value 10000 ∧
     -- B5: Art. 151(4),(13) CAS already paid deducted from additionalD212PayableExactBani (annualCasDueExactBani kept separate)
     evalArt151CasAtJanuaryWage 1000 {
       incomeYear := 2026, casObligated := true, jan1MinWageBani := none, cumulatedRealizedIncomeBani := 12000
@@ -3909,11 +3924,11 @@ theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
       isOriginalOwnerOrHeir := false, art7CriteriaMetCount := 3, annualRealSystemPitDueBani := 0 } =
       .blocked (.conflict BlockId.conflictArt116InvalidAnrpClaim 116032) ∧
     -- V2 B2: Non-resident gambling special games (Art. 110(2^2),(4)(b)): 6,675,000 -> 0; 6,675,100 -> 40; unknown -> blocked
-    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675000 true) = .value 0 ∧
-    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675100 true) = .value 40 ∧
-    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (.gamblingArt110 (some .ordinary)) 6675000 true) = .value 1175000 ∧
-    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (.gamblingArt110 (some .ordinary)) 6675100 true) = .value 1175040 ∧
-    evalArt129OtherNonResident (.gamblingArt110 none) 100000 true =
+    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675000 true) = .value 0 ∧
+    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675100 true) = .value 40 ∧
+    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .ordinary)) 6675000 true) = .value 1175000 ∧
+    Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .ordinary)) 6675100 true) = .value 1175040 ∧
+    evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 none) 100000 true =
       .blocked (.conflict BlockId.conflictArt110UnknownGamblingKind 11004) ∧
     -- V2 B3: Reportable PFA fiscal loss triggers D212 (even alone or alongside exempt salary); true inactivity stays false
     mustFileD212 [] false true false false false = true ∧
@@ -4131,13 +4146,13 @@ theorem gold_audit_astra63_v3_B1_and_D1_to_D4_closed :
                annualAssessmentPitDueExactBani := 1800, totalAnnualPitExactBani := 1800
                annualSettlementDiffExactBani := -200, remittanceDayOfNextMonth := 25 } ∧
     -- V3 D1: Exempt casino/poker/slot/scratch payout <= 6,675,000 returns mustSelfDeclareAndPay=false even when not withheld; above threshold respects !withheld
-    evalArt129OtherNonResident (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675000 false =
+    evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675000 false =
       .value { finalPitExactBani := 0, mustSelfDeclareAndPay := false } ∧
-    evalArt129OtherNonResident (.gamblingArt110 (some .casinoPokerSlotScratch)) 6674999 false =
+    evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .casinoPokerSlotScratch)) 6674999 false =
       .value { finalPitExactBani := 0, mustSelfDeclareAndPay := false } ∧
-    evalArt129OtherNonResident (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675100 false =
+    evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675100 false =
       .value { finalPitExactBani := 40, mustSelfDeclareAndPay := true } ∧
-    evalArt129OtherNonResident (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675100 true =
+    evalArt129OtherNonResident (ymd 2025 8 1) (.gamblingArt110 (some .casinoPokerSlotScratch)) 6675100 true =
       .value { finalPitExactBani := 40, mustSelfDeclareAndPay := false } ∧
     -- V3 D2: Year-end ETF paid 2026-12-30 settled 2027-01-04 -> 10,000 in 2026, 0 in 2027; Feb 27/Mar 2 -> 0; Jan 1/Jan 3 -> 0 in 2026 & 10,000 in 2027; settlement < payment -> conflict 6805
     Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystemOnCoveredYear {

@@ -12794,6 +12794,14 @@
       "en": "What accounting profit did you record for this period, in lei?",
       "ro": "Ce profit contabil ai înregistrat pentru această perioadă, în lei?"
     },
+    "prior_year_annual_cit_lei": {
+      "en": "What was the company's annual profit tax for the preceding fiscal year, in lei?",
+      "ro": "Care a fost impozitul pe profit anual al firmei pentru anul fiscal precedent, în lei?"
+    },
+    "cpi_factor": {
+      "en": "What consumer price index factor updates the advance payments for this year (Art. 41(8))?",
+      "ro": "Ce factor al indicelui prețurilor de consum actualizează plățile anticipate pentru acest an (art. 41 alin. (8))?"
+    },
     "rd_exploitable_results": {
       "en": "Can the research results be put to use?",
       "ro": "Rezultatele cercetării pot fi valorificate?"
