@@ -11,6 +11,7 @@ import RoFiscal.L2.CitResidual_Gold
 import RoFiscal.L2.ProfitDeep_Gold
 import RoFiscal.L2.TitleIIs1_Xs1_Gold
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Profit
 
 namespace RoFiscal.L2.Art45_Gold
 
@@ -105,6 +106,15 @@ private def isValidOug153MemberPct (fyY : Nat) (pct : Rat) : Bool :=
   pct == 0 || pct == 2 || pct == 7 || pct == 8 || pct == 9 || pct == 10 || pct == 11 || pct == 12 ||
   (2022 ≤ fyY && (pct == 5 || pct == 13 || pct == 14 || pct == 15))
 
+/-- First day covered by the stored profit tax law (`2025-01-01`). -/
+private def art45CoveredFrom : Day :=
+  Parameters.Profit.standardProfitTaxRate.earliest.first
+
+private def art45Gate {α : Type} (day : Option Day) (outcome : α) : Verdict α :=
+  match day with
+  | some d => if d < art45CoveredFrom then .blocked (.beforeCoverage art45CoveredFrom) else .value outcome
+  | none => .value outcome
+
 /-! ## 2. Pre-2020 Historical Transitions (`Art. 45(1)`, `(2)`, `(3)`, `(4)`, `(7)`) -/
 
 inductive Art45Para4AssetLimb where
@@ -171,7 +181,7 @@ deriving DecidableEq, Repr
       outside `Art. 45(4)`).
     - `(7)`: adds back `Art. 22` reinvested-profit CIT exempted on `2018`/`2019` cash registers whose
       acquisition cost reduces `2020` CIT under Law 153/2020. -/
-def evalArt45LegacyPre2020Transitions (c : Art45LegacyScenario) : Art45LegacyResult :=
+private def art45LegacyOutcome (c : Art45LegacyScenario) : Art45LegacyResult :=
   match c with
   | .para1_instalmentSaleUpTo2005Apr30 elecDay totalVal dueInst totalExp =>
       if !credibleDay45 elecDay || totalVal ≤ 0 || dueInst < 0 || totalExp < 0 || totalVal < dueInst then
@@ -230,6 +240,19 @@ def evalArt45LegacyPre2020Transitions (c : Art45LegacyScenario) : Art45LegacyRes
         | some false => ⟨.eligibleCalculated, some 0, none, some false⟩
         | some true => ⟨.eligibleCalculated, some exemptCit, none, some false⟩
 
+/-- `Art. 45(1)`, `(2)`, `(3)`, `(4)`, and `(7)` with coverage gate:
+    - `(1)` and `(2)` carry only historical qualifying dates (`electionDay`, `commissioningDay ≤ 2005-04-30`)
+      for facilities and retention obligations that can continue into covered years, so they are not blocked.
+    - `(3)`, `(4)`, and `(7)` are gated by their assessment period (`recoveryYear`, `commissioningDay`,
+      `taxYearOfCostDeduction`): dates before `art45CoveredFrom` (`2025-01-01`) return `.beforeCoverage`. -/
+def evalArt45LegacyPre2020Transitions (c : Art45LegacyScenario) : Verdict Art45LegacyResult :=
+  let operativeDay : Option Day := match c with
+    | .para1_instalmentSaleUpTo2005Apr30 .. | .para2_twentyPctDepreciationRetention .. => none
+    | .para3_pre2013PeLossRecovery _ recY _ _ _ => some (ymd recY 1 1)
+    | .para4_reinvestedProfit2014To2016 _ commDay _ _ _ => some commDay
+    | .para7_cashRegister2018_2019Addback _ dedY _ _ => some (ymd dedY 1 1)
+  art45Gate operativeDay (art45LegacyOutcome c)
+
 /-! ## 3. IFRS Leasing Contract Cutoff & Open Question (`Art. 45(5)` & `Legea 296/2020`) -/
 
 inductive Art45IfrsLeasingStatus where
@@ -261,7 +284,9 @@ deriving DecidableEq, Repr
     - Contracts concluded ON OR AFTER `2021-01-01` are unanimously covered (`applies = true`).
     - For `2020-12-24 .. 2020-12-31`, `Legea nr. 296/2020 Art. VII` is not pinned verbatim in the
       corpus; without confirming one of the two evidenced readings (`2020-12-24` or `2021-01-01`),
-      BOTH this route AND `CitResidual_Gold.evalLeasing` preserve the dispute! -/
+      BOTH this route AND `CitResidual_Gold.evalLeasing` preserve the dispute!
+    - `contractConcludedDay` is the historical inception date of a lease still active in covered years,
+      not a tax-period date, so no `beforeCoverage` gate is applied (matching `CitResidual_Gold.evalLeasing`). -/
 def evalArt45IfrsLeasingCutoff (f : Art45IfrsLeasingFacts) : Art45IfrsLeasingResult :=
   let badEffDay := match f.confirmedLaw296ArtVIIEffectiveDay with
     | none => false
@@ -362,7 +387,7 @@ deriving DecidableEq, Repr
       (`{0,2,5,7,8,9,10,11,12,13,14,15}%` for 2022–2025), applies it to the member's net annual CIT
       after lawful deductions before OUG 153 reduction, and enforces communication to the responsible
       legal entity. -/
-def evalArt45FiscalGroupCommencementAndOug153 (c : Art45GroupAndOug153Scenario) :
+private def art45GroupOug153Outcome (c : Art45GroupAndOug153Scenario) :
     Art45GroupOug153Result :=
   match c with
   | .para6_fiscalGroupCommencement isMod startDay reqSub =>
@@ -404,6 +429,16 @@ def evalArt45FiscalGroupCommencementAndOug153 (c : Art45GroupAndOug153Scenario) 
         | none => ⟨.needsEvidence, some true, some reduced, none⟩
         | some false => ⟨.communicationToResponsibleEntityRequired, some true, some reduced, none⟩
         | some true => ⟨.eligibleOrCalculated, some true, some reduced, none⟩
+
+/-- `Art. 45(6)`, `(9)`, `(10)`, and `(18)` with coverage gate: fiscal periods starting before
+    `art45CoveredFrom` (`2025-01-01`) return `.beforeCoverage`. -/
+def evalArt45FiscalGroupCommencementAndOug153 (c : Art45GroupAndOug153Scenario) :
+    Verdict Art45GroupOug153Result :=
+  let operativeDay : Day := match c with
+    | .para6_fiscalGroupCommencement _ startDay _ => startDay
+    | .para9_and_18_oug153AnnualDeductions fyY .. => ymd fyY 1 1
+    | .para10_groupMemberIndividualOug153Reduction fyY .. => ymd fyY 1 1
+  art45Gate (some operativeDay) (art45GroupOug153Outcome c)
 
 /-! ## 5. Filing, Q1 Advance, Q4 Communication, Redirection & Payment Deadlines (`Art. 45(8)`, `(11)`, `(12)`, `(15)`, `(21^4)`) -/
 
@@ -475,7 +510,7 @@ deriving DecidableEq, Repr
     - `(21^4)`: applies the 6-month (`25 June` / 25th of 6th month, with `CPF Art. 155(2)` pullback)
       deadline to ordinary continuing FYs starting `2026+`; routes `Art. 16(5^1)(a)` reversions and
       `Art. 16(5^2)` pre-micro final years to `25 March`, and excludes `Art. 41(16)/(17)` exits. -/
-def evalArt45FilingAndPaymentDeadlines (c : Art45DeadlineScenario) : Art45DeadlineResult :=
+private def art45DeadlineOutcome (c : Art45DeadlineScenario) : Art45DeadlineResult :=
   let finishDay (raw : Day) (amt : Option Rat) (inclPay : Option Bool) (q4Comm : Option Day) :
       Art45DeadlineResult :=
     match rollCentralBudget45 raw with
@@ -581,6 +616,33 @@ def evalArt45FilingAndPaymentDeadlines (c : Art45DeadlineScenario) : Art45Deadli
               let raw := dayOf25thAfterMonths closeD 6
               finishDay raw none (some true) none
 
+/-- Statutory due day governing coverage for each `Art. 45(8),(11),(12),(15),(21^4)` filing/payment
+    scenario (matching `Art. 42` and `Art. 42^9`, falling back to `ymd fyStartYear 1 1` when an
+    impossible quarter/year close date is supplied so invalid dates in covered years still reach
+    `invalidInput`). -/
+private def art45DeadlineDueDay (c : Art45DeadlineScenario) : Day :=
+  match c with
+  | .para8_q1Advance2022To2026 fyY fyStart q1End .. =>
+      if fyStart ≤ q1End then dayOf25thAfterMonths q1End 1 else ymd fyY 1 1
+  | .para11_consolidatedOug153ReturnAndQ4Comm fyY closeD .. =>
+      let (cy, _, _) := dayToYmd closeD
+      if fyY ≤ cy && cy ≤ fyY + 1 then dayOf25thAfterMonths closeD 6 else ymd fyY 1 1
+  | .para12_liquidationOrDissolutionNoOug153Extension statDue => statDue
+  | .para15_redirection2023OrMod2024 _ closeD qual153 =>
+      dayOf25thAfterMonths closeD (if qual153 == some false then 3 else 6)
+  | .para21s4_sixMonthReturnFrom2026 fyY closeD endKind _ =>
+      let (cy, cm, cd) := dayToYmd closeD
+      if fyY ≤ cy && cy ≤ fyY + 1 then
+        match endKind with
+        | .modifiedFyReversionToCalendarArt16s5s1a | .modifiedFyPreMicroEntryArt16s5s2 =>
+            if cm == 12 && cd == 31 then ymd (cy + 1) 3 25 else dayOf25thAfterMonths closeD 6
+        | _ => dayOf25thAfterMonths closeD 6
+      else ymd fyY 1 1
+
+/-- `Art. 45(8)`, `(11)`, `(12)`, `(15)`, and `(21^4)` with coverage gate on the statutory due day. -/
+def evalArt45FilingAndPaymentDeadlines (c : Art45DeadlineScenario) : Verdict Art45DeadlineResult :=
+  art45Gate (some (art45DeadlineDueDay c)) (art45DeadlineOutcome c)
+
 /-! ## 6. OUG 115/2023 Cutoffs: Scholarships, Art. 26(1)(f), Cash-Register Conversion & IMCA (`Art. 45(13)`, `(14)`, `(16)`, `(17)`, `(20)`) -/
 
 inductive Art45Oug115Scenario where
@@ -629,7 +691,7 @@ deriving DecidableEq, Repr
       residual does not trigger conversion, later years (`2025+`) never re-convert, and only depreciation
       linked to cash registers whose credit converted under `(17)` is denied here.
     - `(20)`: confirms `Art. 18^1(11^1)` applies for FY `2024` / modified FY starting `2024` IMCA. -/
-def evalArt45Oug115_2023CutoffsAndCashRegisters (c : Art45Oug115Scenario) : Art45Oug115Result :=
+private def art45Oug115Outcome (c : Art45Oug115Scenario) : Art45Oug115Result :=
   match c with
   | .para13_privateScholarshipCutoff isMod2024 grantDay modEndOpt =>
       if !credibleDay45 grantDay then
@@ -695,6 +757,19 @@ def evalArt45Oug115_2023CutoffsAndCashRegisters (c : Art45Oug115Scenario) : Art4
       else if fyStartY == 2024 then ⟨.eligibleUnderTransitionalRule, some true, none, none⟩
       else ⟨.outsideTransitionalCutoff, some false, none, none⟩
 
+/-- `Art. 45(13)`, `(14)`, `(16)`, `(17)`, and `(20)` with coverage gate: grants/fiscal years ending
+    before `art45CoveredFrom` (`2025-01-01`) return `.beforeCoverage`. A modified fiscal year starting
+    in 2024 and ending in 2025 closes inside coverage and computes its one-time `(17)` conversion. -/
+def evalArt45Oug115_2023CutoffsAndCashRegisters (c : Art45Oug115Scenario) :
+    Verdict Art45Oug115Result :=
+  let operativeDay : Day := match c with
+    | .para13_privateScholarshipCutoff _ grantDay _ => grantDay
+    | .para14_art26s1fFor2023 ty => ymd ty 1 1
+    | .para16_and_17_carryforwardAndCashRegisterConversion _ _ endY startY .. =>
+        ymd (if startY ≤ endY then endY else startY) 1 1
+    | .para20_imcaArt18s1Para11s1For2024 fyStartY => ymd fyStartY 1 1
+  art45Gate (some operativeDay) (art45Oug115Outcome c)
+
 /-! ## 7. ATAD `Art. 40^2` EUR 1,000,000 Cap Allocation & 2025+ Cross-Reference (`Art. 45(19)`, `(21^2)`, `(23)`) -/
 
 inductive Art45AtadAllocationStatus where
@@ -733,7 +808,7 @@ deriving DecidableEq, Repr
       exchange rate communicated for the last day of the fiscal year.
     - Under `Art. 45(23)`, substitutes `Art. 46^2(2),(7)` for `Art. 18^3(2),(9)` inside `Art. 40^2`
       starting with fiscal years beginning in `2025`. -/
-def evalArt45BorrowingCostCapAllocation (f : Art45BorrowingCostCapFacts) :
+private def art45BorrowingCapOutcome (f : Art45BorrowingCostCapFacts) :
     Art45BorrowingCostCapResult :=
   if !credibleYear45 f.fyStartYear || f.bnrEurRateLastDayOfFyLei ≤ 0 ||
      f.remainingCarried2023ExcessForThisYearLei < 0 ||
@@ -758,6 +833,12 @@ def evalArt45BorrowingCostCapAllocation (f : Art45BorrowingCostCapFacts) :
       else Art45AtadCrossRefTarget.legacyArt18s3Para2And9
     ⟨.allocatedToEur1MCeiling, some capLei, some totalAlloc, some headroom, some overflow, some refTarget⟩
 
+/-- `Art. 45(19)`, `(21^2)`, and `(23)` with coverage gate on `fyStartYear`: years before
+    `art45CoveredFrom` (`2025-01-01`) return `.beforeCoverage`. -/
+def evalArt45BorrowingCostCapAllocation (f : Art45BorrowingCostCapFacts) :
+    Verdict Art45BorrowingCostCapResult :=
+  art45Gate (some (ymd f.fyStartYear 1 1)) (art45BorrowingCapOutcome f)
+
 /-- Generalized `Art. 45(23)` invariant: for any valid FY starting `2025+` with non-negative
     amounts and resolved cutoff evidence, `art40s2StatutoryReference` always substitutes
     `Art. 46^2(2),(7)` regardless of whether `Art. 45(21^2)` financing costs are positive or zero. -/
@@ -768,15 +849,26 @@ theorem art45_23_from_2025_substitutes_art46s2 (f : Art45BorrowingCostCapFacts)
     (hC21 : 0 ≤ f.outstandingEligibleImcaIcasFinancingForThisYearLei)
     (hCut : ∃ b, f.imcaIcasAssetAcquiredWithinCutoff = some b)
     (hY : 2025 ≤ f.fyStartYear) :
-    (evalArt45BorrowingCostCapAllocation f).art40s2StatutoryReference =
-      some .substitutedArt46s2Para2And7From2025 := by
+    (evalArt45BorrowingCostCapAllocation f).map (·.art40s2StatutoryReference) =
+      .value (some .substitutedArt46s2Para2And7From2025) := by
   rcases hCut with ⟨b, hb⟩
-  unfold evalArt45BorrowingCostCapAllocation
+  unfold evalArt45BorrowingCostCapAllocation art45Gate art45BorrowingCapOutcome
+  have hCov : ¬ ymd f.fyStartYear 1 1 < art45CoveredFrom := by
+    have hLe2100 : f.fyStartYear ≤ 2100 := by
+      unfold credibleYear45 at hCred
+      exact (decide_eq_true_eq.mp hCred).2
+    have hTab : ∀ k : Fin 76, ymd 2025 1 1 ≤ ymd ((2025 + k.val : Nat) : Int) 1 1 := by
+      decide +kernel
+    have hGe : ymd 2025 1 1 ≤ ymd (f.fyStartYear : Int) 1 1 := by
+      have hk := hTab ⟨f.fyStartYear - 2025, by omega⟩
+      have heq : 2025 + (f.fyStartYear - 2025) = f.fyStartYear := by omega
+      simpa [heq] using hk
+    exact Int.not_lt.mpr hGe
   have h1 : ¬ f.bnrEurRateLastDayOfFyLei ≤ 0 := Rat.not_le.mpr hFx
   have h2 : ¬ f.remainingCarried2023ExcessForThisYearLei < 0 := Rat.not_lt.mpr hC19
   have h3 : ¬ f.outstandingEligibleImcaIcasFinancingForThisYearLei < 0 := Rat.not_lt.mpr hC21
   have hNotLt24 : ¬ f.fyStartYear < 2024 := by omega
-  simp [hCred, h1, h2, h3, hNotLt24, hb, hY]
+  simp [hCov, hCred, h1, h2, h3, hNotLt24, hb, hY, Core.Verdict.map]
 
 /-! ## 8. Title II^1 IMCA Exemption, Fiscal-Group Member Separation, Retention Clawback & 2,500–5,000 Lei Assets (`Art. 45(21)`, `(21^1)`, `(21^3)`, `(22)`) -/
 
@@ -846,7 +938,7 @@ deriving DecidableEq, Repr
       conditional ("dupa caz") CPF accessories.
     - `(21^3)`: verifies `[2500, 5000]` lei entry value and holding at `2025-12-31` / modified FY
       ending `2026`, computing exact monthly recovery `remainingUnamortizedValueLei / remainingMonths`. -/
-def evalArt45TitleIIs1ExemptionRetentionAndGroup (c : Art45TitleIIs1Scenario) :
+private def art45TitleIIs1Outcome (c : Art45TitleIIs1Scenario) :
     Art45TitleIIs1Result :=
   match c with
   | .para21_and_22_imcaExemptionAndGroupMember _ thisSubj _ =>
@@ -904,17 +996,32 @@ def evalArt45TitleIIs1ExemptionRetentionAndGroup (c : Art45TitleIIs1Scenario) :
         | some true =>
             ⟨.lowValueAssetMonthlyRecoveryCalculated, none, some (remV / (remM : Rat)), none, some false⟩
 
+/-- `Art. 45(21)`, `(21^1)`, `(21^3)`, and `(22)` with coverage gate: when `(21^1)` specifies a
+    `deductionFyStartYear` before `art45CoveredFrom` (`2025-01-01`), recalculating that pre-2025
+    deduction returns `.beforeCoverage`. `(21)/(22)` and `(21^3)` carry no date input and evaluate
+    directly. -/
+def evalArt45TitleIIs1ExemptionRetentionAndGroup (c : Art45TitleIIs1Scenario) :
+    Verdict Art45TitleIIs1Result :=
+  let operativeDay : Option Day := match c with
+    | .para21_and_22_imcaExemptionAndGroupMember .. => none
+    | .para21s1_retentionClawback _ dedFyOpt .. => dedFyOpt.map (fun y => ymd y 1 1)
+    | .para21s3_lowValueAsset2500To5000 .. => none
+  art45Gate operativeDay (art45TitleIIs1Outcome c)
+
 /-- Evaluator invariant on `Art. 45(21^1)`: zero deducted asset value never orders a rectifying
     return or accessories, and `requiredRetentionMonths` is bounded by 60 months. -/
 theorem art45_21s1_zero_deducted_never_rectifies (reg : Art45RetentionRegime)
     (lifeM : Nat) (hLife : lifeM ≠ 0) (heldM : Rat) (hHeld : 0 ≤ heldM)
     (exc : Art45RetentionException) :
-    let res := evalArt45TitleIIs1ExemptionRetentionAndGroup
+    let res := art45TitleIIs1Outcome
       (.para21s1_retentionClawback reg none (some true) lifeM heldM 0 exc)
+    evalArt45TitleIIs1ExemptionRetentionAndGroup
+      (.para21s1_retentionClawback reg none (some true) lifeM heldM 0 exc) = .value res ∧
     res.status = .outsideTransitionalScope ∧
     res.rectifyingReturnAndAccessoriesApplicable = some false ∧
     ∃ reqM, res.requiredRetentionMonths = some reqM ∧ reqM ≤ 60 := by
-  unfold evalArt45TitleIIs1ExemptionRetentionAndGroup
+  refine ⟨rfl, ?_⟩
+  unfold art45TitleIIs1Outcome
   have hNotLt : ¬ heldM < 0 := Rat.not_lt.mpr hHeld
   have hLifeB : (lifeM == 0) = false := beq_false_of_ne hLife
   simp [hLifeB, hNotLt]
@@ -929,91 +1036,117 @@ theorem art45_worked_examples :
     -- 1. Art. 45(1): up-to-2005-04-30 instalment taxes 200 due revenue & deducts 80 proportional expense
     (evalArt45LegacyPre2020Transitions
       (.para1_instalmentSaleUpTo2005Apr30 (ymd 2005 4 30) 1000 200 400)) =
-      ⟨.eligibleCalculated, some 200, some 80, some false⟩ ∧
+      .value ⟨.eligibleCalculated, some 200, some 80, some false⟩ ∧
+    -- Pre-2025 assessment periods in Art. 45(3), (4), (7) return beforeCoverage 2025-01-01
+    (evalArt45LegacyPre2020Transitions
+      (.para3_pre2013PeLossRecovery 2012 2015 80 100 0)) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt45LegacyPre2020Transitions
+      (.para4_reinvestedProfit2014To2016 .multiYearConsecutiveConstruction (ymd 2016 6 15) (ymd 2014 3 1) 75000 25000)) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt45LegacyPre2020Transitions
+      (.para7_cashRegister2018_2019Addback 2019 2020 (some true) 1600)) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- 2. Art. 45(5): open-question window 2020-12-24..2020-12-31 surfaces dual readings & rejects arbitrary dates
     (evalArt45IfrsLeasingCutoff ⟨some true, ymd 2020 12 28, none⟩) =
       ⟨.disputedLaw296EffectiveDateWindow2020Dec24To31, none, some true, some false⟩ ∧
     (evalArt45IfrsLeasingCutoff ⟨some true, ymd 2020 12 28, some (ymd 2020 12 29)⟩).status =
       .invalidInput ∧
-    -- 3. Art. 45(6)(b): modified FY starting 2022-01-01 fails strictly-after check; 2022-01-02 passes
+    -- 3. Art. 45(6), (9), (10), (18): pre-2025 returns beforeCoverage; 2025 OUG 153 excludes scholarships & cash registers; 14.99% rejected
     (evalArt45FiscalGroupCommencementAndOug153
-      (.para6_fiscalGroupCommencement true (ymd 2022 1 1) (some true))).status = .ineligibleBeforeCommencement ∧
+      (.para6_fiscalGroupCommencement true (ymd 2022 1 1) (some true))) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (evalArt45FiscalGroupCommencementAndOug153
-      (.para6_fiscalGroupCommencement true (ymd 2022 1 2) (some true))).status = .eligibleOrCalculated ∧
-    -- 4. Art. 45(9), (10), (18): 2024 OUG 153 excludes scholarships + cash registers; 14.99% rejected
+      (.para6_fiscalGroupCommencement true (ymd 2025 7 1) (some true))).map (·.status) =
+      .value .eligibleOrCalculated ∧
     (evalArt45FiscalGroupCommencementAndOug153
       (.para9_and_18_oug153AnnualDeductions 2024 (some true) 1000 500 800 300)) =
-      ⟨.eligibleOrCalculated, some true, some 1300, some 1300⟩ ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (evalArt45FiscalGroupCommencementAndOug153
-      (.para10_groupMemberIndividualOug153Reduction 2024 1000 (1499 / 100) (some true))).status =
-      .invalidInput ∧
-    -- 5. Art. 45(11), (12), (21^4) + CPF Art. 155(2): Dec 25 pulls back to Dec 19 (2025) / Dec 21 (2026 & 2027)
+      (.para9_and_18_oug153AnnualDeductions 2025 (some true) 1000 500 800 300)) =
+      .value ⟨.eligibleOrCalculated, some true, some 1300, some 1300⟩ ∧
+    (evalArt45FiscalGroupCommencementAndOug153
+      (.para10_groupMemberIndividualOug153Reduction 2025 1000 (1499 / 100) (some true))).map (·.status) =
+      .value .invalidInput ∧
+    -- 4. Art. 45(11), (12), (15), (21^4) + CPF Art. 155(2): due day before 2025 returns beforeCoverage; covered due days compute
+    (evalArt45FilingAndPaymentDeadlines
+      (.para21s4_sixMonthReturnFrom2026 2024 (ymd 2024 6 30) .ordinaryContinuingYear true)) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt45FilingAndPaymentDeadlines
+      (.para15_redirection2023OrMod2024 false (ymd 2023 12 31) (some true))) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (evalArt45FilingAndPaymentDeadlines
       (.para11_consolidatedOug153ReturnAndQ4Comm 2024 (ymd 2025 6 30) (some true) (some true))) =
-      ⟨.deadlineCalculated, some (ymd 2025 12 25), some (ymd 2025 12 19), none, some true, some (ymd 2025 12 25)⟩ ∧
+      .value ⟨.deadlineCalculated, some (ymd 2025 12 25), some (ymd 2025 12 19), none, some true, some (ymd 2025 12 25)⟩ ∧
     (evalArt45FilingAndPaymentDeadlines
       (.para21s4_sixMonthReturnFrom2026 2026 (ymd 2026 6 30) .ordinaryContinuingYear true)) =
-      ⟨.deadlineCalculated, some (ymd 2026 12 25), some (ymd 2026 12 21), none, some true, none⟩ ∧
+      .value ⟨.deadlineCalculated, some (ymd 2026 12 25), some (ymd 2026 12 21), none, some true, none⟩ ∧
     (evalArt45FilingAndPaymentDeadlines
       (.para21s4_sixMonthReturnFrom2026 2026 (ymd 2026 12 31) .modifiedFyReversionToCalendarArt16s5s1a false)) =
-      ⟨.deadlineCalculated, some (ymd 2027 3 25), some (ymd 2027 3 25), none, some true, none⟩ ∧
-    -- 6. Art. 45(17): one-time 2024 conversion vs 2026 non-repeat conversion
+      .value ⟨.deadlineCalculated, some (ymd 2027 3 25), some (ymd 2027 3 25), none, some true, none⟩ ∧
+    -- 5. Art. 45(16)-(17): calendar 2024 returns beforeCoverage; modified FY 2024-2025 converts once; 2026 non-repeat
     (evalArt45Oug115_2023CutoffsAndCashRegisters
       (.para16_and_17_carryforwardAndCashRegisterConversion true false 2024 2024 2000 400 (some true))) =
-      ⟨.convertedToExpenseEquivalentAndDepreciationDenied, some false, some 2000, some 400⟩ ∧
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt45Oug115_2023CutoffsAndCashRegisters
+      (.para16_and_17_carryforwardAndCashRegisterConversion true true 2025 2024 2000 400 (some true))) =
+      .value ⟨.convertedToExpenseEquivalentAndDepreciationDenied, some false, some 2000, some 400⟩ ∧
     (evalArt45Oug115_2023CutoffsAndCashRegisters
       (.para16_and_17_carryforwardAndCashRegisterConversion true false 2026 2026 2000 400 (some true))) =
-      ⟨.postConversionYearNoRepeatConversion, some false, some 0, some 400⟩ ∧
-    -- 7. Art. 45(19), (21^2), (23): 2025 allocates 3M + 2.5M = 5.5M against 5M EUR-1M cap -> 500k overflow
+      .value ⟨.postConversionYearNoRepeatConversion, some false, some 0, some 400⟩ ∧
+    -- 6. Art. 45(19), (21^2), (23): 2024 returns beforeCoverage; 2025 allocates 3M + 2.5M = 5.5M against 5M EUR-1M cap -> 500k overflow
+    (evalArt45BorrowingCostCapAllocation ⟨2024, 5, 3000000, 2500000, some true⟩) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (evalArt45BorrowingCostCapAllocation ⟨2025, 5, 3000000, 2500000, some true⟩) =
-      ⟨.allocatedToEur1MCeiling, some 5000000, some 5500000, some 0, some 500000, some .substitutedArt46s2Para2And7From2025⟩ ∧
-    -- 8. Art. 45(21^1) + Art. 18^1(16): 2026 IMCA breach uses 0.5% (500); 2025 IMCA uses 1% (1,000); ICAS uses 0.5% (500)
+      .value ⟨.allocatedToEur1MCeiling, some 5000000, some 5500000, some 0, some 500000, some .substitutedArt46s2Para2And7From2025⟩ ∧
+    -- 7. Art. 45(21^1) + Art. 18^1(16): 2024 deductionFy returns beforeCoverage; 2026 IMCA uses 0.5%; 2025 IMCA uses 1%; ICAS uses 0.5%
+    (evalArt45TitleIIs1ExemptionRetentionAndGroup
+      (.para21s1_retentionClawback .imcaArt18s1 (some 2024) (some true) 100 49 100000 .none)) =
+      .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (evalArt45TitleIIs1ExemptionRetentionAndGroup
       (.para21s1_retentionClawback .imcaArt18s1 (some 2026) (some true) 100 49 100000 .none)) =
-      ⟨.retentionBreachedRecalculateAndFileRectifyingReturn, some 50, some 100000, some 500, some true⟩ ∧
+      .value ⟨.retentionBreachedRecalculateAndFileRectifyingReturn, some 50, some 100000, some 500, some true⟩ ∧
     (evalArt45TitleIIs1ExemptionRetentionAndGroup
       (.para21s1_retentionClawback .imcaArt18s1 (some 2025) (some true) 100 49 100000 .none)) =
-      ⟨.retentionBreachedRecalculateAndFileRectifyingReturn, some 50, some 100000, some 1000, some true⟩ ∧
+      .value ⟨.retentionBreachedRecalculateAndFileRectifyingReturn, some 50, some 100000, some 1000, some true⟩ ∧
     (evalArt45TitleIIs1ExemptionRetentionAndGroup
       (.para21s1_retentionClawback .icasArt46s2 none (some true) 100 49 100000 .none)) =
-      ⟨.retentionBreachedRecalculateAndFileRectifyingReturn, some 50, some 100000, some 500, some true⟩ ∧
-    -- 9. Final re-review regressions (F2, F5, F6): contradictory short-Q & TinyStub rejected, genuine 1-month stub
-    --    and EndExitSingle withhold payment flag, FIFOOver/FIFOOnLoss rejected, Unlinked100 uses neutral status!
+      .value ⟨.retentionBreachedRecalculateAndFileRectifyingReturn, some 50, some 100000, some 500, some true⟩ ∧
+    -- 8. Regression suite on covered dates
     (evalArt45FilingAndPaymentDeadlines
-      (.para8_q1Advance2022To2026 2026 (ymd 2026 1 1) (ymd 2026 3 31) (some true) (some true) (some true) 1000)).status =
-      .invalidInput ∧
+      (.para8_q1Advance2022To2026 2026 (ymd 2026 1 1) (ymd 2026 3 31) (some true) (some true) (some true) 1000)).map (·.status) =
+      .value .invalidInput ∧
     (evalArt45FilingAndPaymentDeadlines
-      (.para8_q1Advance2022To2026 2026 (ymd 2026 1 1) (ymd 2026 1 1) (some true) (some true) (some true) 1000)).status =
-      .invalidInput ∧
+      (.para8_q1Advance2022To2026 2026 (ymd 2026 1 1) (ymd 2026 1 1) (some true) (some true) (some true) 1000)).map (·.status) =
+      .value .invalidInput ∧
     (evalArt45FilingAndPaymentDeadlines
       (.para8_q1Advance2022To2026 2026 (ymd 2026 1 1) (ymd 2026 1 31) (some true) (some true) (some true) 1000)) =
-      ⟨.shortInitialQuarterUsesGeneralRule, none, none, none, none, none⟩ ∧
-    -- Art. 41(15)(b) & HG II.41(5)(b): short initial periods must begin a calendar quarter (Jan/Apr/Jul/Oct)
+      .value ⟨.shortInitialQuarterUsesGeneralRule, none, none, none, none, none⟩ ∧
     (evalArt45FilingAndPaymentDeadlines
-      (.para8_q1Advance2022To2026 2026 (ymd 2026 2 1) (ymd 2026 2 28) (some true) (some true) (some true) 1000)).status =
-      .invalidInput ∧
+      (.para8_q1Advance2022To2026 2026 (ymd 2026 2 1) (ymd 2026 2 28) (some true) (some true) (some true) 1000)).map (·.status) =
+      .value .invalidInput ∧
     (evalArt45FilingAndPaymentDeadlines
-      (.para8_q1Advance2022To2026 2026 (ymd 2026 11 1) (ymd 2026 12 31) (some true) (some true) (some true) 1000)).status =
-      .invalidInput ∧
+      (.para8_q1Advance2022To2026 2026 (ymd 2026 11 1) (ymd 2026 12 31) (some true) (some true) (some true) 1000)).map (·.status) =
+      .value .invalidInput ∧
     (evalArt45FilingAndPaymentDeadlines
-      (.para8_q1Advance2022To2026 2026 (ymd 2026 2 1) (ymd 2026 2 28) (some true) (some true) none 1000)).status =
-      .invalidInput ∧
+      (.para8_q1Advance2022To2026 2026 (ymd 2026 2 1) (ymd 2026 2 28) (some true) (some true) none 1000)).map (·.status) =
+      .value .invalidInput ∧
     (evalArt45FilingAndPaymentDeadlines
       (.para8_q1Advance2022To2026 2026 (ymd 2026 10 1) (ymd 2026 11 30) (some true) (some true) (some true) 1000)) =
-      ⟨.shortInitialQuarterUsesGeneralRule, none, none, none, none, none⟩ ∧
+      .value ⟨.shortInitialQuarterUsesGeneralRule, none, none, none, none, none⟩ ∧
     (evalArt45FilingAndPaymentDeadlines
       (.para8_q1Advance2022To2026 2026 (ymd 2026 11 1) (ymd 2027 1 31) (some true) (some true) (some false) 1000)) =
-      ⟨.deadlineCalculated, some (ymd 2027 2 25), some (ymd 2027 2 25), some 160, some true, none⟩ ∧
+      .value ⟨.deadlineCalculated, some (ymd 2027 2 25), some (ymd 2027 2 25), some 160, some true, none⟩ ∧
     (evalArt45FilingAndPaymentDeadlines
       (.para21s4_sixMonthReturnFrom2026 2026 (ymd 2026 12 31) .liquidationOrDissolutionArt41s16Or17 false)) =
-      ⟨.outsideTransitionalWindow, none, none, none, none, none⟩ ∧
+      .value ⟨.outsideTransitionalWindow, none, none, none, none, none⟩ ∧
     (evalArt45LegacyPre2020Transitions
-      (.para3_pre2013PeLossRecovery 2012 2015 80 100 101)).status = .invalidInput ∧
+      (.para3_pre2013PeLossRecovery 2012 2025 80 100 101)).map (·.status) = .value .invalidInput ∧
     (evalArt45LegacyPre2020Transitions
-      (.para3_pre2013PeLossRecovery 2012 2015 80 (-10) 1)).status = .invalidInput ∧
+      (.para3_pre2013PeLossRecovery 2012 2025 80 (-10) 1)).map (·.status) = .value .invalidInput ∧
     (evalArt45Oug115_2023CutoffsAndCashRegisters
-      (.para16_and_17_carryforwardAndCashRegisterConversion true false 2024 2024 30 100 (some false))) =
-      ⟨.convertedToExpenseEquivalentNoDepreciationDisallowed, some false, some 30, some 0⟩ := by
+      (.para16_and_17_carryforwardAndCashRegisterConversion true true 2025 2024 30 100 (some false))) =
+      .value ⟨.convertedToExpenseEquivalentNoDepreciationDisallowed, some false, some 30, some 0⟩ := by
   decide +kernel
 
 end RoFiscal.L2.Art45_Gold
