@@ -7,14 +7,33 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
-import RoFiscal.L2.ProfitDeep_Gold
 import RoFiscal.L2.TitleIIs1_Xs1_Gold
+
+namespace RoFiscal.L2.ProfitDeep_Gold
+
+/-- `Art. 26(1) lit. j)` verbatim debtor bankruptcy / individual insolvency proceedings. -/
+inductive DebtorProceeding where
+  | ordinary
+  | companyBankruptcyByCourt
+  | individualInsolvencyPlan
+  | individualLiquidation
+  | individualSimplifiedInsolvency
+deriving DecidableEq, Repr
+
+/-- `Art. 26(9^1)` tax-facility reserve use classification (`OUG 8/2026`). -/
+inductive FacilityReserveUse where
+  | retainedUntilLiquidation
+  | capitalIncreaseOrLossCoverage
+  | distributionToShareholders
+deriving DecidableEq, Repr
+
+end RoFiscal.L2.ProfitDeep_Gold
 
 namespace RoFiscal.L2.Art26_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.ProfitDeep_Gold
+open RoFiscal.L2.ProfitDeep_Gold (DebtorProceeding FacilityReserveUse)
 
 /-! ## 1. Provenance Pinning for All 13 Active Paragraphs of Article 26 -/
 
@@ -34,9 +53,118 @@ private def art26_gold_cites : List Cite := [
   { art := 2600, para := 1200, textSha := 0xc28d7ebacd297175f3c25c77aba3514640e1316a47484c43275f76ff46aed60d }  -- Art. 26(12)
 ]
 
+private def citeMatchesT02 (c : Cite) : Bool :=
+  match RoFiscal.Generated.CF.T02.tree.find c.art with
+  | none => false
+  | some a =>
+      if a.repealed then false
+      else if c.para == 0 then a.textSha == c.textSha
+      else match a.paras.find c.para with
+        | none => false
+        | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
+
 theorem art26_gold_cites_fresh :
     art26_gold_cites.all citeMatchesT02 = true := by
   decide +kernel
+
+/-! ## 1b. Core Art. 26 Legal Reserve, Receivable Impairment & Art. 26(9^1) Lockup -/
+
+private theorem clampNonneg_of_nonneg (a : Rat) (ha : 0 ≤ a) : RatUtil.clampNonneg a = a := by
+  simp [RatUtil.clampNonneg, ha]
+
+structure LegalReserveInput where
+  accountingProfit : Rat
+  citExpense : Rat
+  bookedAddition : Rat
+  openingReserve : Rat
+  subscribedPaidInCapital : Rat
+deriving DecidableEq, Repr
+
+structure LegalReserveResult where
+  annual5PctCap : Rat
+  capital20PctCeiling : Rat
+  headroom : Rat
+  deductible : Rat
+  nonDeductibleBooked : Rat
+  newDeductibleBalance : Rat
+deriving DecidableEq, Repr
+
+/-- `Art. 26(1) lit. a)` legal reserve deduction capped by actual `bookedAddition`,
+    `5%` of gross profit (`profit + cit`), and `20%` (`1/5`) paid-in capital headroom. -/
+def evalLegalReserve (inp : LegalReserveInput) : LegalReserveResult :=
+  let annCap := (5 / 100 : Rat) * RatUtil.clampNonneg (inp.accountingProfit + inp.citExpense)
+  let ceil := (20 / 100 : Rat) * RatUtil.clampNonneg inp.subscribedPaidInCapital
+  let openBal := RatUtil.clampNonneg inp.openingReserve
+  let room := RatUtil.clampNonneg (ceil - openBal)
+  let booked := RatUtil.clampNonneg inp.bookedAddition
+  let ded := RatUtil.minRat booked (RatUtil.minRat annCap room)
+  { annual5PctCap := annCap
+    capital20PctCeiling := ceil
+    headroom := room
+    deductible := ded
+    nonDeductibleBooked := booked - ded
+    newDeductibleBalance := openBal + ded }
+
+theorem legalReserve_conservation_and_bounds (inp : LegalReserveInput)
+    (hOpenLeCeil : RatUtil.clampNonneg inp.openingReserve ≤ (20 / 100 : Rat) * RatUtil.clampNonneg inp.subscribedPaidInCapital) :
+    let r := evalLegalReserve inp
+    r.deductible + r.nonDeductibleBooked = RatUtil.clampNonneg inp.bookedAddition ∧
+    r.deductible ≤ r.annual5PctCap ∧
+    r.newDeductibleBalance ≤ r.capital20PctCeiling := by
+  dsimp only [evalLegalReserve] at hOpenLeCeil ⊢
+  refine ⟨by grind, Rat.le_trans (RatUtil.minRat_le_right _ _) (RatUtil.minRat_le_left _ _), ?_⟩
+  rw [Rat.add_comm, Rat.add_le_iff_le_sub, clampNonneg_of_nonneg _ (RatUtil.sub_nonneg_of_le hOpenLeCeil)]
+  exact Rat.le_trans (RatUtil.minRat_le_right _ _) (RatUtil.minRat_le_right _ _)
+
+structure ReceivableImpairmentInput where
+  receivableGrossInclVat : Rat
+  recordedAdjustment : Rat
+  isClientReceivable : Bool
+  registeredDay : Day
+  daysOverdue : Nat
+  isGuaranteedByThirdParty : Bool
+  isAffiliatedDebtor : Bool
+  proceeding : DebtorProceeding
+deriving DecidableEq, Repr
+
+/-- `Art. 26(1) lit. c), j), (11), (12)` receivable impairment deductibility evaluator. -/
+def evalReceivableImpairment (inp : ReceivableImpairmentInput) : Verdict Rat :=
+  if inp.isGuaranteedByThirdParty || inp.isAffiliatedDebtor then
+    .value 0
+  else
+    let base := RatUtil.minRat (RatUtil.clampNonneg inp.recordedAdjustment) (RatUtil.clampNonneg inp.receivableGrossInclVat)
+    if inp.proceeding != .ordinary then
+      if !inp.isClientReceivable && inp.registeredDay < ymd 2016 1 1 then
+        .value 0
+      else
+        .value base
+    else if !inp.isClientReceivable then
+      if inp.daysOverdue ≤ 270 || inp.registeredDay < ymd 2016 1 1 then
+        .value 0
+      else
+        .blocked (.conflict 2601 2611)
+    else if inp.registeredDay < ymd 2024 1 1 then
+      .blocked (.missing [.historicalText 2600 1200])
+    else if 270 < inp.daysOverdue then
+      .value ((30 / 100 : Rat) * base)
+    else
+      .value 0
+
+theorem receivable_guaranteed_or_affiliated_zero (inp : ReceivableImpairmentInput)
+    (h : inp.isGuaranteedByThirdParty = true ∨ inp.isAffiliatedDebtor = true) :
+    evalReceivableImpairment inp = .value 0 := by
+  unfold evalReceivableImpairment
+  rcases h with h1 | h2
+  · simp [h1]
+  · simp [h2]
+
+/-- `Art. 26(9^1)` (reinvested-profit `Art. 22(5)` reserve 5-year lockup). -/
+def evalArt26s9s1Lockup (amount : Rat) (yearsHeldAfterConstitution : Nat) (useKind : FacilityReserveUse) : Rat :=
+  let a := RatUtil.clampNonneg amount
+  match useKind with
+  | .retainedUntilLiquidation => 0
+  | .capitalIncreaseOrLossCoverage => if yearsHeldAfterConstitution < 5 then a else 0
+  | .distributionToShareholders => if yearsHeldAfterConstitution < 5 then a else (50 / 100 : Rat) * a
 
 /-! ## 2. Legal Reserve Constitution, Patrimony & Capital Reduction Recapture (`Art. 26(1)(a)` & `Art. 26(8)`) -/
 
@@ -102,14 +230,14 @@ deriving DecidableEq, Repr
       amounts from `closingDeductedReserveLei` so exempt reserve use is never taxed on a later cut. -/
 def evalArt26LegalReserveAndCapitalReduction (f : LegalReserveAndReductionFacts) :
     LegalReserveAndReductionResult :=
-  let annCap := (5 / 100 : Rat) * rNonNeg (f.accountingProfitLei + f.citExpenseLei)
-  let priorCap := rNonNeg f.priorCapitalOrPatrimonyLei
-  let currCap := rNonNeg f.currentCapitalOrPatrimonyLei
+  let annCap := (5 / 100 : Rat) * RatUtil.clampNonneg (f.accountingProfitLei + f.citExpenseLei)
+  let priorCap := RatUtil.clampNonneg f.priorCapitalOrPatrimonyLei
+  let currCap := RatUtil.clampNonneg f.currentCapitalOrPatrimonyLei
   let priorCeil := (20 / 100 : Rat) * priorCap
   let currCeil := (20 / 100 : Rat) * currCap
-  let openBal := rNonNeg f.openingDeductedReserveLei
-  let booked := rNonNeg f.bookedAdditionOrIncreaseLei
-  let priorYtd := rNonNeg f.priorYtdDeductedAdditionLei
+  let openBal := RatUtil.clampNonneg f.openingDeductedReserveLei
+  let booked := RatUtil.clampNonneg f.bookedAdditionOrIncreaseLei
+  let priorYtd := RatUtil.clampNonneg f.priorYtdDeductedAdditionLei
   let totalValid : Bool :=
     match f.openingTotalLegalReserveLei with
     | none => true
@@ -118,7 +246,7 @@ def evalArt26LegalReserveAndCapitalReduction (f : LegalReserveAndReductionFacts)
     ⟨.invalidReserveOrUseAmount, annCap, currCeil, none, none, none, none, none⟩
   else
     let capitalReduced := decide (currCap < priorCap)
-    let totalExcessOverNewCeil := rNonNeg (openBal - currCeil)
+    let totalExcessOverNewCeil := RatUtil.clampNonneg (openBal - currCeil)
     let hasCapCutExcess := capitalReduced && decide (0 < totalExcessOverNewCeil)
     -- Helper: applies Art. 26(8) + HG pct. 19(1) utility share-loss consumption consistently
     -- independently of whether a positive ceiling excess also exists!
@@ -132,12 +260,12 @@ def evalArt26LegalReserveAndCapitalReduction (f : LegalReserveAndReductionFacts)
           if lossAmt < 0 ∨ usedAmt < 0 ∨ openBal < usedAmt then
             ⟨.invalidReserveOrUseAmount, annCap, currCeil, none, none, none, none, none⟩
           else
-            let eligibleExemptUse := rMin usedAmt lossAmt
+            let eligibleExemptUse := RatUtil.minRat usedAmt lossAmt
             let unexemptDirectUse := usedAmt - eligibleExemptUse
             let afterUse := openBal - usedAmt
             let capCutRecapture :=
               if capCutMode then
-                rMin (rNonNeg (afterUse - currCeil)) (rNonNeg (attrExcess - usedAmt))
+                RatUtil.minRat (RatUtil.clampNonneg (afterUse - currCeil)) (RatUtil.clampNonneg (attrExcess - usedAmt))
               else 0
             let taxableRecapture := unexemptDirectUse + capCutRecapture
             let balAfterReduction := afterUse - capCutRecapture
@@ -153,9 +281,9 @@ def evalArt26LegalReserveAndCapitalReduction (f : LegalReserveAndReductionFacts)
               | none =>
                   ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none⟩
               | some totalOpen =>
-                  let remAnnCap := rNonNeg (annCap - priorYtd)
-                  let room := rNonNeg (currCeil - rNonNeg (totalOpen - usedAmt))
-                  let ded := rMin booked (rMin remAnnCap room)
+                  let remAnnCap := RatUtil.clampNonneg (annCap - priorYtd)
+                  let room := RatUtil.clampNonneg (currCeil - RatUtil.clampNonneg (totalOpen - usedAmt))
+                  let ded := RatUtil.minRat booked (RatUtil.minRat remAnnCap room)
                   let st :=
                     if 0 < taxableRecapture then .calculatedWithCapitalReductionRecapture
                     else if 0 < eligibleExemptUse then .calculatedRecaptureExemptByException
@@ -172,7 +300,7 @@ def evalArt26LegalReserveAndCapitalReduction (f : LegalReserveAndReductionFacts)
         | some false =>
             ⟨.requiresPriorExcessReconciliation, annCap, currCeil, none, none, none, none, none⟩
         | some true =>
-            let attrExcess := rNonNeg (priorCeil - currCeil)
+            let attrExcess := RatUtil.clampNonneg (priorCeil - currCeil)
             if attrExcess == 0 then
               if f.reductionException == .utilitySupplierDebtConversionShareLoss then
                 applyUtilityConsumption 0 false
@@ -212,24 +340,24 @@ def evalArt26LegalReserveAndCapitalReduction (f : LegalReserveAndReductionFacts)
       | none =>
           ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none⟩
       | some totalOpen =>
-          let remAnnCap := rNonNeg (annCap - priorYtd)
-          let room := rNonNeg (currCeil - totalOpen)
-          let ded := rMin booked (rMin remAnnCap room)
+          let remAnnCap := RatUtil.clampNonneg (annCap - priorYtd)
+          let room := RatUtil.clampNonneg (currCeil - totalOpen)
+          let ded := RatUtil.minRat booked (RatUtil.minRat remAnnCap room)
           ⟨.calculatedNoRecapture, annCap, currCeil,
             some ded, some (booked - ded), some 0, some 0, some (openBal + ded)⟩
 
 theorem legal_reserve_reorg_exception_zero_recapture (f : LegalReserveAndReductionFacts)
     (hEx : f.reductionException = .statutoryReorganizationExcessOverOneFifth)
-    (hTot : ∀ t, f.openingTotalLegalReserveLei = some t → rNonNeg f.openingDeductedReserveLei ≤ t)
+    (hTot : ∀ t, f.openingTotalLegalReserveLei = some t → RatUtil.clampNonneg f.openingDeductedReserveLei ≤ t)
     (hLayer : f.priorExcessFromLawfulReorg = some true ∨
-      rNonNeg f.openingDeductedReserveLei ≤ (20 / 100 : Rat) * rNonNeg f.priorCapitalOrPatrimonyLei)
-    (hBookedOrTot : rNonNeg f.bookedAdditionOrIncreaseLei = 0 ∨ f.openingTotalLegalReserveLei ≠ none) :
+      RatUtil.clampNonneg f.openingDeductedReserveLei ≤ (20 / 100 : Rat) * RatUtil.clampNonneg f.priorCapitalOrPatrimonyLei)
+    (hBookedOrTot : RatUtil.clampNonneg f.bookedAdditionOrIncreaseLei = 0 ∨ f.openingTotalLegalReserveLei ≠ none) :
     (evalArt26LegalReserveAndCapitalReduction f).recapturedRevenueLikeLei = some 0 := by
   unfold evalArt26LegalReserveAndCapitalReduction
   dsimp only
   have htv : (match f.openingTotalLegalReserveLei with
       | none => true
-      | some tot => decide (rNonNeg f.openingDeductedReserveLei ≤ tot)) = true := by
+      | some tot => decide (RatUtil.clampNonneg f.openingDeductedReserveLei ≤ tot)) = true := by
     cases ht : f.openingTotalLegalReserveLei with
     | none => rfl
     | some t => simp [hTot t ht]
@@ -290,7 +418,7 @@ deriving DecidableEq, Repr
     documentation is required for complex exports. -/
 def evalArt26PerformanceWarrantyProvision (f : WarrantyProvisionFacts) :
     WarrantyProvisionResult :=
-  let booked := rNonNeg f.bookedProvisionLei
+  let booked := RatUtil.clampNonneg f.bookedProvisionLei
   let worksOk : Option Bool :=
     if f.isConstructionOrWorksContract then f.worksStatementsConfirmedByBeneficiary else some true
   let exportDocsOk : Option Bool :=
@@ -320,8 +448,8 @@ def evalArt26PerformanceWarrantyProvision (f : WarrantyProvisionFacts) :
         if share < 0 ∨ 1 < share then
           ⟨.invalidParticipationShare, none, none, none⟩
         else
-          let lim := rNonNeg f.invoicedPeriodValueLei * f.contractOrTariffRate.toRat * share
-          let ded := rMin booked lim
+          let lim := RatUtil.clampNonneg f.invoicedPeriodValueLei * f.contractOrTariffRate.toRat * share
+          let ded := RatUtil.minRat booked lim
           ⟨.calculated, some lim, some ded, some (booked - ded)⟩
 
 /-! ## 4. Receivable Impairment & Explicit `Art. 26(1)(c)` vs `Art. 26(11)` Statutory Conflict (`Art. 26(1)(c),(j),(11),(12)`) -/
@@ -374,9 +502,9 @@ deriving DecidableEq, Repr
         and marking historical cohort rate authority required for the residual reading). -/
 def evalArt26ReceivableImpairmentFull (f : ReceivableImpairmentFullFacts) :
     ReceivableImpairmentFullResult :=
-  let booked := rNonNeg f.recordedAdjustmentLei
-  let gross := rNonNeg f.receivableGrossInclVatAndFxLei
-  let base := rMin booked gross
+  let booked := RatUtil.clampNonneg f.recordedAdjustmentLei
+  let gross := RatUtil.clampNonneg f.receivableGrossInclVatAndFxLei
+  let base := RatUtil.minRat booked gross
   match f.coveredBySpecialLitDEFHI with
   | none =>
       ⟨.needsEvidence, base, none, none, none, none⟩
@@ -520,20 +648,20 @@ deriving DecidableEq, Repr
 def evalArt26SectoralAndAssetImpairment (c : SectoralProvisionCase) : SectoralProvisionResult :=
   match c with
   | .litD_paymentOrEmoneyOrStatutorySpecific eligOpt booked =>
-      let raw := rNonNeg booked
+      let raw := RatUtil.clampNonneg booked
       match eligOpt with
       | none => ⟨.needsEvidence, none, none⟩
       | some false => ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
       | some true => ⟨.deductible, some raw, some 0⟩
   | .litE_creditInstitutionIfrsEcl instOpt ifrsOpt assetOpt booked =>
-      let raw := rNonNeg booked
+      let raw := RatUtil.clampNonneg booked
       if instOpt == some false || ifrsOpt == some false || assetOpt == some false then
         ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
       else if instOpt == some true && ifrsOpt == some true && assetOpt == some true then
         ⟨.deductible, some raw, some 0⟩
       else ⟨.needsEvidence, none, none⟩
   | .litF_nbfiGeneralRegisterIfrsEcl regOpt ifrsOpt cat booked =>
-      let raw := rNonNeg booked
+      let raw := RatUtil.clampNonneg booked
       let catOk := match cat with
         | .loansToNonCreditInstWithRecourse
         | .recoverableFromNonCreditInst
@@ -547,52 +675,52 @@ def evalArt26SectoralAndAssetImpairment (c : SectoralProvisionCase) : SectoralPr
         ⟨.deductible, some raw, some 0⟩
       else ⟨.needsEvidence, none, none⟩
   | .litG_insurerTechnicalReserves insOpt eqOpt gross ceded =>
-      let g := rNonNeg gross
+      let g := RatUtil.clampNonneg gross
       if insOpt == some false || eqOpt == some true then
         ⟨.nonDeductibleOrExcluded, some 0, some g⟩
       else if insOpt == some true && eqOpt == some false then
-        let netDed := rNonNeg (g - rNonNeg ceded)
+        let netDed := RatUtil.clampNonneg (g - RatUtil.clampNonneg ceded)
         ⟨.deductible, some netDed, some (g - netDed)⟩
       else ⟨.needsEvidence, none, none⟩
   | .litH_pensionAdministratorTechnicalProvisions admOpt lawOpt booked =>
-      let raw := rNonNeg booked
+      let raw := RatUtil.clampNonneg booked
       if admOpt == some false || lawOpt == some false then
         ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
       else if admOpt == some true && lawOpt == some true then
         ⟨.deductible, some raw, some 0⟩
       else ⟨.needsEvidence, none, none⟩
   | .litI_asfFinancialMarketRiskProvisions asfOpt booked =>
-      let raw := rNonNeg booked
+      let raw := RatUtil.clampNonneg booked
       match asfOpt with
       | none => ⟨.needsEvidence, none, none⟩
       | some false => ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
       | some true => ⟨.deductible, some raw, some 0⟩
   | .litK_landfillClosurePostClosure opOpt booked limOpt =>
-      let raw := rNonNeg booked
+      let raw := RatUtil.clampNonneg booked
       if opOpt == some false then
         ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
       else match opOpt, limOpt with
         | some true, some lim =>
-            let ded := rMin raw (rNonNeg lim)
+            let ded := RatUtil.minRat raw (RatUtil.clampNonneg lim)
             ⟨.deductible, some ded, some (raw - ded)⟩
         | _, _ => ⟨.needsEvidence, none, none⟩
   | .litL_romanianAirlineAircraftMaintenance airOpt aacrOpt booked limOpt =>
-      let raw := rNonNeg booked
+      let raw := RatUtil.clampNonneg booked
       if airOpt == some false || aacrOpt == some false then
         ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
       else match airOpt, aacrOpt, limOpt with
         | some true, some true, some lim =>
-            let ded := rMin raw (rNonNeg lim)
+            let ded := RatUtil.minRat raw (RatUtil.clampNonneg lim)
             ⟨.deductible, some ded, some (raw - ded)⟩
         | _, _, _ => ⟨.needsEvidence, none, none⟩
   | .litM_oilGasGeologicalDevelopmentReserves authOpt booked =>
-      let raw := rNonNeg booked
+      let raw := RatUtil.clampNonneg booked
       match authOpt with
       | none => ⟨.needsEvidence, none, none⟩
       | some false => ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
       | some true => ⟨.deductibleWithFutureIncomeRecaptureLitM, some raw, some 0⟩
   | .litN_depreciableFixedAssetImpairment ground booked =>
-      let raw := rNonNeg booked
+      let raw := RatUtil.clampNonneg booked
       match ground with
       | .unknown => ⟨.needsEvidence, none, none⟩
       | .none => ⟨.nonDeductibleOrExcluded, some 0, some raw⟩
@@ -636,7 +764,7 @@ deriving DecidableEq, Repr
     and any unbooked mandatory shortfall (`unbookedMandatoryShortfallLei`) distinct from actual booking. -/
 def evalArt26NaturalResourceAndOffshoreProvision (f : ExtractiveProvisionFacts) :
     ExtractiveProvisionResult :=
-  let booked := rNonNeg f.bookedProvisionLei
+  let booked := RatUtil.clampNonneg f.bookedProvisionLei
   if f.authorizedInMineralOrPetroleumExploitation == some false ||
      f.duringExploitationPeriod == some false then
     ⟨.outsideArt26Para2Or3, some 0, some 0, some 0, some booked, some 0⟩
@@ -644,7 +772,7 @@ def evalArt26NaturalResourceAndOffshoreProvision (f : ExtractiveProvisionFacts) 
           f.duringExploitationPeriod == none then
     ⟨.needsEvidence, none, none, none, none, none⟩
   else
-    let base := rNonNeg f.eligibleSegmentOperatingProfitLei
+    let base := RatUtil.clampNonneg f.eligibleSegmentOperatingProfitLei
     if f.inOffshorePerimeter && decide (100 < f.maxWaterDepthMeters) then
       if !f.isPetroleumAgreementHolder then
         ⟨.outsideArt26Para2Or3, some 0, some 0, some 0, some booked, some 0⟩
@@ -654,14 +782,14 @@ def evalArt26NaturalResourceAndOffshoreProvision (f : ExtractiveProvisionFacts) 
         | some false => ⟨.outsideArt26Para2Or3, some 0, some 0, some 0, some booked, some 0⟩
         | some true =>
             let mandatory := (10 / 100 : Rat) * base
-            let ded := rMin booked mandatory
-            let shortfall := rNonNeg (mandatory - booked)
+            let ded := RatUtil.minRat booked mandatory
+            let shortfall := RatUtil.clampNonneg (mandatory - booked)
             ⟨.para3_deepOffshoreOver100mPetroleum10Pct, some 10, some mandatory,
               some ded, some (booked - ded), some shortfall⟩
     else
       let mandatory := (1 / 100 : Rat) * base
-      let ded := rMin booked mandatory
-      let shortfall := rNonNeg (mandatory - booked)
+      let ded := RatUtil.minRat booked mandatory
+      let shortfall := RatUtil.clampNonneg (mandatory - booked)
       ⟨.para2_generalNaturalResources1Pct, some 1, some mandatory,
         some ded, some (booked - ded), some shortfall⟩
 
@@ -705,14 +833,14 @@ def evalArt26RomatsaProvision (f : RomatsaProvisionFacts) : RomatsaProvisionResu
   | none => ⟨.needsEvidence, none, none, none, none⟩
   | some false => ⟨.outsideArt26Para4NotRomatsa, some 0, some 0, some 0, some 0⟩
   | some true =>
-      let maxProv := rNonNeg (rNonNeg f.quarterActualAirRouteRevenueLei - rNonNeg f.quarterActualAirRouteCostLei)
-      let dedProv := rMin (rNonNeg f.bookedQuarterProvisionLei) maxProv
-      let availBal := rNonNeg f.openingProvisionBalanceLei + dedProv
+      let maxProv := RatUtil.clampNonneg (RatUtil.clampNonneg f.quarterActualAirRouteRevenueLei - RatUtil.clampNonneg f.quarterActualAirRouteCostLei)
+      let dedProv := RatUtil.minRat (RatUtil.clampNonneg f.bookedQuarterProvisionLei) maxProv
+      let availBal := RatUtil.clampNonneg f.openingProvisionBalanceLei + dedProv
       let costAboveEurocontrol :=
-        rNonNeg (rNonNeg f.periodOperatingCostLei - rNonNeg f.eurocontrolAnnualTariffCoverageLei)
-      let maxPermittedUse := rMin availBal costAboveEurocontrol
-      let reqUse := rNonNeg f.requestedUtilizationLei
-      let permittedUse := rMin reqUse maxPermittedUse
+        RatUtil.clampNonneg (RatUtil.clampNonneg f.periodOperatingCostLei - RatUtil.clampNonneg f.eurocontrolAnnualTariffCoverageLei)
+      let maxPermittedUse := RatUtil.minRat availBal costAboveEurocontrol
+      let reqUse := RatUtil.clampNonneg f.requestedUtilizationLei
+      let permittedUse := RatUtil.minRat reqUse maxPermittedUse
       ⟨.calculated, some maxProv, some dedProv, some permittedUse, some (reqUse - permittedUse)⟩
 
 /-! ## 8. Provision & Reserve Reduction, Cancellation & Reorganization Continuity (`Art. 26(5)` & `HG pct. 21`) -/
@@ -757,8 +885,8 @@ deriving DecidableEq, Repr
     when `transfereeAssumesUnderArt26 = some false`, or reorganization assumption on a non-reorg
     event), supports partial assumption, and tracks HG pct. 21 transfer statement duty. -/
 def evalArt26ProvisionReversalAndReorg (f : ProvisionReversalFacts) : ProvisionReversalResult :=
-  let red := rNonNeg f.reducedOrCancelledAmountLei
-  let dedPortion := rMin red (rNonNeg f.previouslyDeductedPortionLei)
+  let red := RatUtil.clampNonneg f.reducedOrCancelledAmountLei
+  let dedPortion := RatUtil.minRat red (RatUtil.clampNonneg f.previouslyDeductedPortionLei)
   let nonDedPortion := red - dedPortion
   let hasNonZeroAssumed : Bool :=
     match f.assumedDeductedPortionLei with
@@ -850,8 +978,8 @@ deriving DecidableEq, Repr
       accounting release without a deductible disposal/scrap expense NEVER triggers taxation. -/
 def evalArt26RevaluationReserveTaxation (f : RevaluationReserveFacts) :
     RevaluationReserveResult :=
-  let depAmt := rNonNeg f.deductedViaFiscalDepreciationLei
-  let dispAmt := rNonNeg f.derecognizedOrDisposedReserveLei
+  let depAmt := RatUtil.clampNonneg f.deductedViaFiscalDepreciationLei
+  let dispAmt := RatUtil.clampNonneg f.derecognizedOrDisposedReserveLei
   let evalOrdinaryDisposal : RevaluationReserveResult :=
     match f.deductibleUntaxedDisposalComponentLei with
     | some comp =>
@@ -952,7 +1080,7 @@ deriving DecidableEq, Repr
     (overseas branches or FX gains on other assets do not qualify). -/
 def evalArt26FiscalIncentiveReserve (f : GeneralIncentiveReserveFacts) :
     GeneralIncentiveReserveResult :=
-  let amt := rNonNeg f.reserveAmountLei
+  let amt := RatUtil.clampNonneg f.reserveAmountLei
   match f.action with
   | .maintainedUntilLiquidation => ⟨.exemptMaintainedUntilLiquidation, some 0⟩
   | .maintainedUnchanged => ⟨.noTaxEventMaintained, some 0⟩
@@ -1111,7 +1239,7 @@ private def seqPrefixLockedBounds (q : Rat) : List (Rat × Rat) → Rat × Rat
           let (rMinL, rMaxL) := seqPrefixLockedBounds (q - gTot) rest
           (gL + rMinL, gL + rMaxL)
         else
-          (rNonNeg (q - gU), rMin q gL)
+          (RatUtil.clampNonneg (q - gU), RatUtil.minRat q gL)
 
 /-- Collect all piecewise-linear breakpoints of `seqPrefixLockedBounds` along sequenced groups. -/
 private def seqBreakpoints (cum : Rat) : List (Rat × Rat) → List Rat
@@ -1139,21 +1267,21 @@ private def dayPartialOrderLockedBounds (rem : Rat) (dayLots : List EffectiveLot
   let uL := (unseqLots.filter (fun l => l.withinLockup)).foldl (fun a l => a + l.balanceLei) 0
   let uU := (unseqLots.filter (fun l => !l.withinLockup)).foldl (fun a l => a + l.balanceLei) 0
   let uTot := uL + uU
-  let qLo := rNonNeg (rem - uTot)
-  let qHi := rMin rem seqTot
+  let qLo := RatUtil.clampNonneg (rem - uTot)
+  let qHi := RatUtil.minRat rem seqTot
   let rawQs : List Rat :=
     qLo :: qHi :: (rem - uU) :: (rem - uL) :: seqBreakpoints 0 groups
   let evalQ (q : Rat) : Rat × Rat :=
     let qc := clampRat qLo qHi q
     let (sMin, sMax) := seqPrefixLockedBounds qc groups
     let remU := rem - qc
-    let uMin := rNonNeg (remU - uU)
-    let uMax := rMin remU uL
+    let uMin := RatUtil.clampNonneg (remU - uU)
+    let uMax := RatUtil.minRat remU uL
     (sMin + uMin, sMax + uMax)
   let init := evalQ qLo
   rawQs.foldl (fun (bestMin, bestMax) q =>
     let (lo, hi) := evalQ q
-    (rMin bestMin lo, RatUtil.maxRat bestMax hi)) init
+    (RatUtil.minRat bestMin lo, RatUtil.maxRat bestMax hi)) init
 
 private def consumeDayGroups (useKind : FacilityReserveUse)
     (accW accA accT : Rat) : Rat → List (List EffectiveLot) → BucketConsumeOutcome
@@ -1317,15 +1445,15 @@ deriving DecidableEq, Repr
     constituting a provision or reserve under Article 26, capping the deductible increment by
     the applicable Art. 26 ceiling; a decrease is classified as a reduction under `Art. 26(5)`. -/
 def evalArt26IncreaseEquivalence (f : ProvisionIncreaseFacts) : ProvisionIncreaseResult :=
-  let openBal := rNonNeg f.openingBalanceLei
-  let closeBal := rNonNeg f.closingBalanceLei
+  let openBal := RatUtil.clampNonneg f.openingBalanceLei
+  let closeBal := RatUtil.clampNonneg f.closingBalanceLei
   if closeBal < openBal then
     ⟨.reductionOrCancellationSubjectToPara5, 0, 0, 0⟩
   else if closeBal == openBal then
     ⟨.noChangeZeroAddition, 0, 0, 0⟩
   else
     let inc := closeBal - openBal
-    let ded := rMin inc (rNonNeg f.applicableArt26DeductibleCapLei)
+    let ded := RatUtil.minRat inc (RatUtil.clampNonneg f.applicableArt26DeductibleCapLei)
     ⟨.treatedAsConstitutionUnderArt26Para10, inc, ded, inc - ded⟩
 
 theorem increase_equivalence_conservation (f : ProvisionIncreaseFacts) :

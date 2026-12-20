@@ -7,6 +7,8 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
+import RoFiscal.L2.Art25_Gold
+import RoFiscal.L2.Art26_Gold
 import RoFiscal.L2.Art32_Gold
 
 namespace RoFiscal.L2.ProfitDeep_Gold
@@ -248,98 +250,39 @@ private theorem rNonNeg_of_nonpos (a : Rat) (ha : a ≤ 0) : RatUtil.clampNonneg
   · next h0 => exact Rat.le_antisymm ha h0
   · rfl
 
-private theorem cappedList_le_raw (cap : Rat) : ∀ xs : List Rat,
-    (xs.map (fun x => RatUtil.minRat (RatUtil.clampNonneg x) cap)).sum ≤ (xs.map RatUtil.clampNonneg).sum
-  | [] => Rat.le_refl
-  | x :: rest => by
-      simp only [List.map_cons, List.sum_cons]
-      have h1 : RatUtil.minRat (RatUtil.clampNonneg x) cap ≤ RatUtil.clampNonneg x := RatUtil.minRat_le_left _ _
-      exact Rat.le_trans (Rat.add_le_add_right.mpr h1) (Rat.add_le_add_left.mpr (cappedList_le_raw cap rest))
-
 /-! ## 3. Expense Deductibility (`Art. 25`) -/
 
 /-! ### 3.1 Protocol Expenses (`Art. 25(3) lit. a)`) -/
 
-structure ProtocolResult where
-  statutoryBase : Rat
-  statutoryCap : Rat
-  deductible : Rat
-  nonDeductible : Rat
-deriving DecidableEq, Repr
+export RoFiscal.L2.Art25_Gold (ProtocolResult)
 
 /-- `Art. 25(3) lit. a)`: Protocol expenses (`<= 2% * max(0, accountingProfit + citExpense + protocolExpense)`).
     `protocolExpense` includes collected VAT on gifts exceeding 100 lei. -/
 def evalProtocol (accountingProfit citExpense protocolExpense : Rat) : ProtocolResult :=
-  let base := RatUtil.clampNonneg (accountingProfit + citExpense + protocolExpense)
-  let cap := (2 / 100 : Rat) * base
-  let raw := RatUtil.clampNonneg protocolExpense
-  let ded := RatUtil.minRat raw cap
-  { statutoryBase := base
-    statutoryCap := cap
-    deductible := ded
-    nonDeductible := raw - ded }
+  Art25_Gold.evalProtocol accountingProfit citExpense protocolExpense
 
 theorem protocolGold_conservation_and_bounds (p t e : Rat) :
     let r := evalProtocol p t e
     r.deductible + r.nonDeductible = rNonNeg e ∧
-    0 ≤ r.deductible ∧ r.deductible ≤ r.statutoryCap ∧ 0 ≤ r.nonDeductible := by
-  dsimp only [evalProtocol, rNonNeg_eq_clampNonneg]
-  refine ⟨by grind, RatUtil.minRat_nonneg (RatUtil.clampNonneg_nonneg _)
-    (Rat.mul_nonneg (by decide +kernel) (RatUtil.clampNonneg_nonneg _)), RatUtil.minRat_le_right _ _, ?_⟩
-  have h := RatUtil.minRat_le_left (RatUtil.clampNonneg e) ((2 / 100 : Rat) * RatUtil.clampNonneg (p + t + e))
-  grind
+    0 ≤ r.deductible ∧ r.deductible ≤ r.statutoryCap ∧ 0 ≤ r.nonDeductible :=
+  Art25_Gold.protocol_conservation_and_bounds p t e
 
 /-! ### 3.2 Social Expenses (`Art. 25(3) lit. b) pct. 3^1`, `Art. 25(13)`) -/
 
-def earlyEducationChildMonthCapLei : Rat := 1500
-def privateScholarshipCapLei : Rat := 1500
-
-structure SocialExpenseInput where
-  salaryExpenseFund : Rat
-  otherSocialExpenses : Rat
-  earlyEducationPerChildMonths : List Rat
-  privateScholarships : List Rat
-deriving DecidableEq, Repr
-
-structure SocialExpenseResult where
-  socialCap : Rat
-  eligibleBefore5PctCap : Rat
-  totalOutlay : Rat
-  deductible : Rat
-  nonDeductible : Rat
-deriving DecidableEq, Repr
+export RoFiscal.L2.Art25_Gold
+  (earlyEducationChildMonthCapLei privateScholarshipCapLei SocialExpenseInput SocialExpenseResult)
 
 /-- `Art. 25(3) lit. b)` & `Art. 25(13)`: Combined 5% payroll social expense ceiling with
     per-child-month `1,500 lei` early education cap and per-scholarship `1,500 lei` private scholarship cap. -/
 def evalSocialExpenseDeduction (inp : SocialExpenseInput) : SocialExpenseResult :=
-  let cap := (5 / 100 : Rat) * RatUtil.clampNonneg inp.salaryExpenseFund
-  let eligEdu := (inp.earlyEducationPerChildMonths.map fun x =>
-    RatUtil.minRat (RatUtil.clampNonneg x) earlyEducationChildMonthCapLei).sum
-  let eligSch := (inp.privateScholarships.map fun x =>
-    RatUtil.minRat (RatUtil.clampNonneg x) privateScholarshipCapLei).sum
-  let eligTotal := RatUtil.clampNonneg inp.otherSocialExpenses + eligEdu + eligSch
-  let rawTotal := RatUtil.clampNonneg inp.otherSocialExpenses +
-                  (inp.earlyEducationPerChildMonths.map RatUtil.clampNonneg).sum +
-                  (inp.privateScholarships.map RatUtil.clampNonneg).sum
-  let ded := RatUtil.minRat eligTotal cap
-  { socialCap := cap
-    eligibleBefore5PctCap := eligTotal
-    totalOutlay := rawTotal
-    deductible := ded
-    nonDeductible := rawTotal - ded }
+  Art25_Gold.evalSocialExpenseDeduction inp
 
 theorem socialGold_conservation_and_bounds (inp : SocialExpenseInput) :
     let r := evalSocialExpenseDeduction inp
     r.deductible + r.nonDeductible = r.totalOutlay ∧
     r.deductible ≤ r.socialCap ∧
-    0 ≤ r.nonDeductible := by
-  dsimp only [evalSocialExpenseDeduction]
-  refine ⟨by grind, RatUtil.minRat_le_right _ _, ?_⟩
-  have hEdu := cappedList_le_raw earlyEducationChildMonthCapLei inp.earlyEducationPerChildMonths
-  have hSch := cappedList_le_raw privateScholarshipCapLei inp.privateScholarships
-  apply RatUtil.sub_nonneg_of_le
-  refine Rat.le_trans (RatUtil.minRat_le_left _ _) ?_
-  grind
+    0 ≤ r.nonDeductible :=
+  Art25_Gold.social_conservation_and_bounds inp
 
 /-! ### 3.3 Mixed-Use Motor Vehicles (`Art. 25(3) lit. l)-m)` & `Art. 28(14)` — Divergence D1 + D16) -/
 
@@ -492,119 +435,18 @@ def evalIpoListingTotal (booked : Rat) (regulatedMarketOrMtf roOrInfoExchangeSta
 
 def assignedReceivableDeductibleLoss (receivableValue assignmentPrice : Rat)
     (isSovereignOrDebtInstrument : Bool) : Rat :=
-  let netLoss := RatUtil.clampNonneg (receivableValue - assignmentPrice)
-  if isSovereignOrDebtInstrument then netLoss else (30 / 100 : Rat) * netLoss
+  Art25_Gold.assignedReceivableDeductibleLoss receivableValue assignmentPrice isSovereignOrDebtInstrument
 
 def ngoDuesDeductible (duesLei : Rat) (bnr : BnrRate) : Rat :=
-  RatUtil.minRat (RatUtil.clampNonneg duesLei) (eurToLei 4000 bnr)
+  Art25_Gold.ngoDuesDeductible duesLei bnr
 
-/-- Named `FactKey` alias for missing ANAF Register of non-profit/cult entities status at sponsorship
-    contract date (`Art. 25(4) lit. i)` & `Art. 25(4^1)`, `T02` node `art = 2500, para = 401`). -/
-def fkAnafRegisterAtContractDate : FactKey := .historicalText 2500 401
+export RoFiscal.L2.Art25_Gold
+  (fkAnafRegisterAtContractDate SponsorshipBeneficiaryKind SponsorshipItem SponsorshipInput
+   SponsorshipResult sponsorshipKnownEligible sponsorshipUnknownEligible evalSponsorships)
 
-/-- Verbatim `Art. 25(4) lit. i)` & `lit. ț)` beneficiary classification:
-    ANAF Register enrollment at contract date is required ONLY for `.nonProfitOrCult`. -/
-inductive SponsorshipBeneficiaryKind where
-  | nonProfitOrCult
-  | publicInstitutionOrLibraryOrMecenat
-  | unicefOrSpecialIntlOrg
-deriving DecidableEq, Repr
-
-/-- Single sponsorship outlay (`Art. 25(4) lit. i)` or `lit. ț)`). -/
-structure SponsorshipItem where
-  sponsorshipAmount : Rat
-  beneficiaryKind : SponsorshipBeneficiaryKind
-  registeredInAnafAtContract : Option Bool -- Required only when beneficiaryKind = .nonProfitOrCult
-deriving DecidableEq, Repr
-
-structure SponsorshipInput where
-  sponsorshipAmount : Rat
-  turnover : Rat
-  citBeforeCredit : Rat
-  beneficiaryKind : SponsorshipBeneficiaryKind
-  registeredInAnafAtContract : Option Bool -- Required only when beneficiaryKind = .nonProfitOrCult
-deriving DecidableEq, Repr
-
-structure SponsorshipResult where
-  expenseDeductible : Rat -- Always 0 per Art. 25(4) lit. i)
-  turnoverCap : Rat       -- 0.75% * turnover
-  citCap : Rat            -- 20% * CIT
-  statutoryCap : Rat      -- min(0.75% * turnover, 20% * CIT)
-  taxCredit : Rat
-  citAfterCredit : Rat
-  carryforward : Rat      -- Always 0 in 2026 (7-year carryforward abolished)
-deriving DecidableEq, Repr
-
-def sponsorshipKnownEligible (it : SponsorshipItem) : Rat :=
-  let amt := RatUtil.clampNonneg it.sponsorshipAmount
-  match it.beneficiaryKind with
-  | .publicInstitutionOrLibraryOrMecenat | .unicefOrSpecialIntlOrg => amt
-  | .nonProfitOrCult =>
-      match it.registeredInAnafAtContract with
-      | some true => amt
-      | _ => 0
-
-def sponsorshipUnknownEligible (it : SponsorshipItem) : Rat :=
-  let amt := RatUtil.clampNonneg it.sponsorshipAmount
-  match it.beneficiaryKind, it.registeredInAnafAtContract with
-  | .nonProfitOrCult, none => amt
-  | _, _ => 0
-
-private theorem sponsorshipKnownEligible_bounds (it : SponsorshipItem) :
-    0 ≤ sponsorshipKnownEligible it ∧ sponsorshipKnownEligible it ≤ RatUtil.clampNonneg it.sponsorshipAmount := by
-  unfold sponsorshipKnownEligible
-  cases it.beneficiaryKind with
-  | publicInstitutionOrLibraryOrMecenat => exact ⟨RatUtil.clampNonneg_nonneg _, Rat.le_refl⟩
-  | unicefOrSpecialIntlOrg => exact ⟨RatUtil.clampNonneg_nonneg _, Rat.le_refl⟩
-  | nonProfitOrCult =>
-      cases it.registeredInAnafAtContract with
-      | none => exact ⟨Rat.le_refl, RatUtil.clampNonneg_nonneg _⟩
-      | some b =>
-          cases b with
-          | true => exact ⟨RatUtil.clampNonneg_nonneg _, Rat.le_refl⟩
-          | false => exact ⟨Rat.le_refl, RatUtil.clampNonneg_nonneg _⟩
-
-private theorem sponsorshipKnownEligible_sum_bounds : ∀ items : List SponsorshipItem,
-    0 ≤ (items.map sponsorshipKnownEligible).sum ∧
-    (items.map sponsorshipKnownEligible).sum ≤ (items.map (fun it => RatUtil.clampNonneg it.sponsorshipAmount)).sum
-  | [] => ⟨Rat.le_refl, Rat.le_refl⟩
-  | it :: rest => by
-      simp only [List.map_cons, List.sum_cons]
-      have ⟨h0, hle⟩ := sponsorshipKnownEligible_bounds it
-      have ⟨hr0, hrle⟩ := sponsorshipKnownEligible_sum_bounds rest
-      exact ⟨Rat.add_nonneg h0 hr0,
-        Rat.le_trans (Rat.add_le_add_right.mpr hle) (Rat.add_le_add_left.mpr hrle)⟩
-
-/-- Gold `Art. 25(4) lit. i), (4^1), lit. ț)` combined sponsorship tax credit evaluator across a list
-    of sponsorships: sums ALL eligible `lit. i)` (NGO/cult/public/mecenat) AND `lit. ț)` (UNICEF /
-    special international organizations) outlays BEFORE applying the SINGLE cap
-    `min(0.75% * turnover, 20% * CIT)`.
-    Short-circuits to `cap` when known-eligible items already saturate `cap` (including `cap = 0`);
-    otherwise blocks with `.missing [fkAnafRegisterAtContractDate]` (`Art. 25(4^1)`) if any positive
-    `.nonProfitOrCult` item has unknown ANAF register status. -/
-def evalSponsorships (turnover citBeforeCredit : Rat) (items : List SponsorshipItem) :
-    Verdict SponsorshipResult :=
-  let tCap := (75 / 10000 : Rat) * RatUtil.clampNonneg turnover
-  let cCap := (20 / 100 : Rat) * RatUtil.clampNonneg citBeforeCredit
-  let cap := RatUtil.minRat tCap cCap
-  let knownElig := (items.map sponsorshipKnownEligible).sum
-  let unknownElig := (items.map sponsorshipUnknownEligible).sum
-  let mkRes (credit : Rat) : SponsorshipResult :=
-    { expenseDeductible := 0, turnoverCap := tCap, citCap := cCap, statutoryCap := cap,
-      taxCredit := credit, citAfterCredit := RatUtil.clampNonneg citBeforeCredit - credit, carryforward := 0 }
-  if cap ≤ knownElig then
-    .value (mkRes cap)
-  else if 0 < unknownElig then
-    .blocked (.missing [fkAnafRegisterAtContractDate])
-  else
-    .value (mkRes (RatUtil.minRat knownElig cap))
-
-/-- Single-item convenience wrapper delegating to `evalSponsorships`. -/
+/-- Single-item convenience wrapper delegating to `Art25_Gold.evalSponsorship`. -/
 def evalSponsorship (inp : SponsorshipInput) : Verdict SponsorshipResult :=
-  evalSponsorships inp.turnover inp.citBeforeCredit
-    [{ sponsorshipAmount := inp.sponsorshipAmount
-       beneficiaryKind := inp.beneficiaryKind
-       registeredInAnafAtContract := inp.registeredInAnafAtContract }]
+  Art25_Gold.evalSponsorship inp
 
 theorem sponsorshipsGold_zero_expense_zero_carryforward_and_bounds (turnover citBeforeCredit : Rat)
     (items : List SponsorshipItem) (r : SponsorshipResult)
@@ -613,21 +455,8 @@ theorem sponsorshipsGold_zero_expense_zero_carryforward_and_bounds (turnover cit
     r.carryforward = 0 ∧
     r.taxCredit ≤ r.turnoverCap ∧
     r.taxCredit ≤ r.citCap ∧
-    r.taxCredit ≤ (items.map (fun it => rNonNeg it.sponsorshipAmount)).sum := by
-  have ⟨_, hSumLe⟩ := sponsorshipKnownEligible_sum_bounds items
-  unfold evalSponsorships at h
-  dsimp only at h
-  split at h
-  · next hSat =>
-      injection h with heq; subst heq
-      exact ⟨rfl, rfl, RatUtil.minRat_le_left _ _, RatUtil.minRat_le_right _ _, Rat.le_trans hSat hSumLe⟩
-  · split at h
-    · contradiction
-    · injection h with heq; subst heq
-      exact ⟨rfl, rfl,
-        Rat.le_trans (RatUtil.minRat_le_right _ _) (RatUtil.minRat_le_left _ _),
-        Rat.le_trans (RatUtil.minRat_le_right _ _) (RatUtil.minRat_le_right _ _),
-        Rat.le_trans (RatUtil.minRat_le_left _ _) hSumLe⟩
+    r.taxCredit ≤ (items.map (fun it => rNonNeg it.sponsorshipAmount)).sum :=
+  Art25_Gold.sponsorships_zero_expense_zero_carryforward_and_bounds turnover citBeforeCredit items r h
 
 theorem sponsorshipGold_zero_expense_zero_carryforward_and_bounds (inp : SponsorshipInput)
     (r : SponsorshipResult) (h : evalSponsorship inp = .value r) :
@@ -635,141 +464,43 @@ theorem sponsorshipGold_zero_expense_zero_carryforward_and_bounds (inp : Sponsor
     r.carryforward = 0 ∧
     r.taxCredit ≤ r.turnoverCap ∧
     r.taxCredit ≤ r.citCap ∧
-    r.taxCredit ≤ rNonNeg inp.sponsorshipAmount := by
-  have hAll := sponsorshipsGold_zero_expense_zero_carryforward_and_bounds
-    inp.turnover inp.citBeforeCredit
-    [{ sponsorshipAmount := inp.sponsorshipAmount
-       beneficiaryKind := inp.beneficiaryKind
-       registeredInAnafAtContract := inp.registeredInAnafAtContract }] r h
-  simpa [Rat.add_zero] using hAll
+    r.taxCredit ≤ rNonNeg inp.sponsorshipAmount :=
+  Art25_Gold.sponsorship_zero_expense_zero_carryforward_and_bounds inp r h
 
 /-! ## 4. Reserves & Provisions (`Art. 26`) -/
 
 /-! ### 4.1 Legal Reserve (`Art. 26(1) lit. a)` — Divergence D4) -/
 
-structure LegalReserveInput where
-  accountingProfit : Rat
-  citExpense : Rat
-  bookedAddition : Rat     -- Actual legal reserve constituted in accounting (Art. 26(1) lit. a) & HG pct. 19(1))
-  openingReserve : Rat     -- Legal reserve already constituted before current addition
-  subscribedPaidInCapital : Rat
-deriving DecidableEq, Repr
+export RoFiscal.L2.Art26_Gold (LegalReserveInput LegalReserveResult)
 
-structure LegalReserveResult where
-  annual5PctCap : Rat
-  capital20PctCeiling : Rat
-  headroom : Rat
-  deductible : Rat
-  nonDeductibleBooked : Rat
-  newDeductibleBalance : Rat
-deriving DecidableEq, Repr
-
-/-- Gold `Art. 26(1) lit. a)` legal reserve deduction capped by actual `bookedAddition`,
-    `5%` of gross profit (`profit + cit`), and `20%` (`1/5`) paid-in capital headroom. -/
+/-- Gold `Art. 26(1) lit. a)` legal reserve deduction delegating to `Art26_Gold.evalLegalReserve`. -/
 def evalLegalReserve (inp : LegalReserveInput) : LegalReserveResult :=
-  let annCap := (5 / 100 : Rat) * RatUtil.clampNonneg (inp.accountingProfit + inp.citExpense)
-  let ceil := (20 / 100 : Rat) * RatUtil.clampNonneg inp.subscribedPaidInCapital
-  let openBal := RatUtil.clampNonneg inp.openingReserve
-  let room := RatUtil.clampNonneg (ceil - openBal)
-  let booked := RatUtil.clampNonneg inp.bookedAddition
-  let ded := RatUtil.minRat booked (RatUtil.minRat annCap room)
-  { annual5PctCap := annCap
-    capital20PctCeiling := ceil
-    headroom := room
-    deductible := ded
-    nonDeductibleBooked := booked - ded
-    newDeductibleBalance := openBal + ded }
+  Art26_Gold.evalLegalReserve inp
 
 theorem legalReserveGold_conservation_and_bounds (inp : LegalReserveInput)
     (hOpenLeCeil : rNonNeg inp.openingReserve ≤ (20 / 100 : Rat) * rNonNeg inp.subscribedPaidInCapital) :
     let r := evalLegalReserve inp
     r.deductible + r.nonDeductibleBooked = rNonNeg inp.bookedAddition ∧
     r.deductible ≤ r.annual5PctCap ∧
-    r.newDeductibleBalance ≤ r.capital20PctCeiling := by
-  dsimp only [evalLegalReserve, rNonNeg_eq_clampNonneg] at hOpenLeCeil ⊢
-  refine ⟨by grind, Rat.le_trans (RatUtil.minRat_le_right _ _) (RatUtil.minRat_le_left _ _), ?_⟩
-  rw [Rat.add_comm, Rat.add_le_iff_le_sub, rNonNeg_of_nonneg _ (RatUtil.sub_nonneg_of_le hOpenLeCeil)]
-  exact Rat.le_trans (RatUtil.minRat_le_right _ _) (RatUtil.minRat_le_right _ _)
+    r.newDeductibleBalance ≤ r.capital20PctCeiling :=
+  Art26_Gold.legalReserve_conservation_and_bounds inp hOpenLeCeil
 
 /-! ### 4.2 Receivable Impairment (`Art. 26(1) lit. c), j), (11), (12)` — Divergence D5) & `Art. 26(9^1)` Lockup -/
 
-/-- `Art. 26(1) lit. j)` verbatim debtor bankruptcy / individual insolvency proceedings. -/
-inductive DebtorProceeding where
-  | ordinary
-  | companyBankruptcyByCourt
-  | individualInsolvencyPlan
-  | individualLiquidation
-  | individualSimplifiedInsolvency
-deriving DecidableEq, Repr
+export RoFiscal.L2.Art26_Gold (ReceivableImpairmentInput)
 
-structure ReceivableImpairmentInput where
-  receivableGrossInclVat : Rat
-  recordedAdjustment : Rat
-  isClientReceivable : Bool        -- Art. 26(1) lit. c), (11): true = client trade receivable; false = non-client (e.g. loan)
-  registeredDay : Day              -- Art. 26(11): non-client >= 2016-01-01; Art. 26(12): client 30% >= 2024-01-01
-  daysOverdue : Nat
-  isGuaranteedByThirdParty : Bool
-  isAffiliatedDebtor : Bool
-  proceeding : DebtorProceeding
-deriving DecidableEq, Repr
-
-/-- Gold `Art. 26(1) lit. c), j), (11), (12)` receivable impairment deductibility evaluator:
-    - Guaranteed or affiliated -> `.value 0` (independent disqualifier short-circuit).
-    - Court bankruptcy / individual insolvency (`lit. j)`):
-      * Client trade receivables (`isClientReceivable = true`) -> `100%` of `min(booked, face)`.
-      * Non-client receivables (`isClientReceivable = false`) -> `100%` iff `registeredDay ≥ 2016-01-01`
-        per `Art. 26(11)`, else `.value 0`.
-    - Ordinary overdue receivables (`lit. c)` & `Art. 26(11)`):
-      * Non-client receivables (e.g. loan receivables) with `daysOverdue ≤ 270` or `registeredDay < 2016-01-01` -> `.value 0`.
-      * Non-client receivables with `daysOverdue > 270` and `registeredDay ≥ 2016-01-01` ->
-        `Verdict.blocked (.conflict 2601 2611)` (statutory conflict between OUG 115/2023 client-only
-        `Art. 26(1) lit. c)` and unamended `Art. 26(11)` / `HG pct. 19(3)(a)` — see `Art26_Gold.evalArt26ReceivableImpairmentFull`).
-      * Client trade receivables registered BEFORE `2024-01-01` -> `Verdict.blocked (.missing [.historicalText 2600 1200])`
-        (never silently applies 2024+ 30% rate to 2022–2023 50% cohort!).
-      * Client trade receivables registered `>= 2024-01-01`: `30% * min(booked, face)` iff `daysOverdue > 270`, else `.value 0`. -/
+/-- Gold `Art. 26(1) lit. c), j), (11), (12)` receivable impairment evaluator delegating to `Art26_Gold`. -/
 def evalReceivableImpairment (inp : ReceivableImpairmentInput) : Verdict Rat :=
-  if inp.isGuaranteedByThirdParty || inp.isAffiliatedDebtor then
-    .value 0
-  else
-    let base := RatUtil.minRat (RatUtil.clampNonneg inp.recordedAdjustment) (RatUtil.clampNonneg inp.receivableGrossInclVat)
-    if inp.proceeding != .ordinary then
-      if !inp.isClientReceivable && inp.registeredDay < ymd 2016 1 1 then
-        .value 0
-      else
-        .value base
-    else if !inp.isClientReceivable then
-      if inp.daysOverdue ≤ 270 || inp.registeredDay < ymd 2016 1 1 then
-        .value 0
-      else
-        .blocked (.conflict 2601 2611)
-    else if inp.registeredDay < ymd 2024 1 1 then
-      .blocked (.missing [.historicalText 2600 1200])
-    else if 270 < inp.daysOverdue then
-      .value ((30 / 100 : Rat) * base)
-    else
-      .value 0
+  Art26_Gold.evalReceivableImpairment inp
 
 theorem receivableGold_guaranteed_or_affiliated_zero (inp : ReceivableImpairmentInput)
     (h : inp.isGuaranteedByThirdParty = true ∨ inp.isAffiliatedDebtor = true) :
-    evalReceivableImpairment inp = .value 0 := by
-  unfold evalReceivableImpairment
-  rcases h with h1 | h2
-  · simp [h1]
-  · simp [h2]
-
-inductive FacilityReserveUse where
-  | retainedUntilLiquidation
-  | capitalIncreaseOrLossCoverage
-  | distributionToShareholders
-deriving DecidableEq, Repr
+    evalReceivableImpairment inp = .value 0 :=
+  Art26_Gold.receivable_guaranteed_or_affiliated_zero inp h
 
 /-- `Art. 26(9^1)` (2026 reinvested-profit `Art. 22(5)` reserve 5-year lockup). -/
 def evalArt26_9_sup1 (amount : Rat) (yearsHeldAfterConstitution : Nat) (useKind : FacilityReserveUse) : Rat :=
-  let a := RatUtil.clampNonneg amount
-  match useKind with
-  | .retainedUntilLiquidation => 0
-  | .capitalIncreaseOrLossCoverage => if yearsHeldAfterConstitution < 5 then a else 0
-  | .distributionToShareholders => if yearsHeldAfterConstitution < 5 then a else (50 / 100 : Rat) * a
+  Art26_Gold.evalArt26s9s1Lockup amount yearsHeldAfterConstitution useKind
 
 /-! ## 5. Tax Depreciation (`Art. 28` & `Art. 45(21^3)` — Divergences D1, D6, D7) -/
 
