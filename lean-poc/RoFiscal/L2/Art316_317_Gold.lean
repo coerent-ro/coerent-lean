@@ -1,9 +1,9 @@
 -- ABOUTME: Implements Fiscal Code Articles 316 and 317 (Titlul VII — Normal and Special VAT Registration, Cancellation, Restoration, Error Correction and Scope).
 -- ABOUTME: Covers Art. 316(1)-(20), Art. 317(1)-(11), HG 1/2016 pct. 3/88/90, CPF Arts. 75 & 155(2) and CPC Art. 181 deadlines with universal Lean kernel proofs.
 
+import RoFiscal.Generated.CF.T08
 import RoFiscal.L1.Resolve
 import RoFiscal.L2.TitleIX_Rem_Gold
-import RoFiscal.L2.VatResidual_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art316_317_Gold

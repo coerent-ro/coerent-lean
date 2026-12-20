@@ -1,8 +1,8 @@
 -- ABOUTME: Implements Fiscal Code Arts. 414^2 through 414^10 (Title VIII certified consignee registration, issuance, obligations, non-transferability, and revocation).
 -- ABOUTME: Incorporates HG 1/2016 Title VIII pct. 136^1-136^5, CPF Art. 75 / CPC Art. 181 free-day terms (2025-2032 holiday guard), CPF Art. 47(8)-(10) service, and universal Lean kernel proofs.
 
-import RoFiscal.L2.TitleVIII_Gold
-import RoFiscal.L2.Compliance2026_Gold
+import RoFiscal.Generated.CF.T09
+import RoFiscal.L1.Resolve
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art414s2_414s10_Gold
@@ -10,8 +10,6 @@ namespace RoFiscal.L2.Art414s2_414s10_Gold
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.TitleVIII_Gold
-open RoFiscal.L2.Compliance2026_Gold
 
 /-!
 ## Statutory Text Pins (10 December 2026 snapshot)

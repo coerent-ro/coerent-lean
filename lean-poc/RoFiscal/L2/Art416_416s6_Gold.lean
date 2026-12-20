@@ -7,7 +7,6 @@ namespace RoFiscal.L2.Art416_416s6_Gold
 
 open RoFiscal.Core
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.TitleVIII_Gold
 open RoFiscal.L2.Art401_417_Gold
 
 /-- All 25 active leaves from the 2026-12-10 snapshot, including the three order delegations.

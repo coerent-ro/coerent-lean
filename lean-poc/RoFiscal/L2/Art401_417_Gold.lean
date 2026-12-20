@@ -1,13 +1,14 @@
 -- ABOUTME: Implements Fiscal Code Arts. 401, 402, 415, and 417 (Title VIII excise movements, e-AD, duty-paid e-SAD/guarantees, and distance selling).
 -- ABOUTME: Enforces cross-border Art. 336 pt. 8 / 401(2) routes, HG 1/2016 pct. 124/126/137/138/139 rules, CPF Art. 75 deadlines, and universal proofs.
 
-import RoFiscal.L2.TitleVIII_Gold
+import RoFiscal.Generated.CF.T09
+import RoFiscal.L1.Resolve
+import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art401_417_Gold
 
 open RoFiscal.Core
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.TitleVIII_Gold
 
 /-! ## Pinned statutory leaves (Legislative CI) -/
 

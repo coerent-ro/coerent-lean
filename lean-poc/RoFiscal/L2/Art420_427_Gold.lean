@@ -1,7 +1,8 @@
 -- ABOUTME: Implements Fiscal Code Arts. 420 through 427 (Title VIII exempt end-user movements, alcohol/tobacco fiscal marking, stamp issuance, and fuel marking/coloring).
 -- ABOUTME: Checks HG 1/2016 Title VIII points 6 and 142-155, guarded working days, exact concentrations and statutory digests.
 
-import RoFiscal.L2.TitleVIII_Gold
+import RoFiscal.Generated.CF.T09
+import RoFiscal.L1.Resolve
 import RoFiscal.L2.Compliance2026_Gold
 import RoFiscal.L3.CPFBridge
 
@@ -9,7 +10,6 @@ namespace RoFiscal.L2.Art420_427_Gold
 
 open RoFiscal.Core
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.TitleVIII_Gold
 open RoFiscal.L2.Compliance2026_Gold
 
 /-- The unnumbered Art. 422 uses the article digest. All other pins are paragraph digests. -/

@@ -6,7 +6,7 @@ import RoFiscal.Core.Money
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T09
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleVIII_Gold
+import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art354_358_Gold
 

@@ -7,14 +7,12 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
 import RoFiscal.L2.ProfitDeep_Gold
-import RoFiscal.L2.CitResidual_Gold
 
 namespace RoFiscal.L2.Art28_29_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L2.ProfitDeep_Gold
-open RoFiscal.L2.CitResidual_Gold
 
 /-! ## 1. Provenance Pinning for All 34 Active Paragraphs of Articles 28 & 29 -/
 
