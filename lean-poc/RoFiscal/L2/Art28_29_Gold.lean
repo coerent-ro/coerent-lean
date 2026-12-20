@@ -3,16 +3,66 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
-import RoFiscal.L2.ProfitDeep_Gold
+
+namespace RoFiscal.L2.ProfitDeep_Gold
+
+/-- Unified statutory vehicle activity categories preserving the exact verbatim asymmetry between
+    `Art. 25(3) lit. l) pct. 1–5` (operating expenses) and `Art. 28(14) lit. a)–d)` (M1 depreciation cap):
+    - `testDriveOrDemonstration`: uncapped under `Art. 28(14) lit. b)`, NOT exempt in `Art. 25(3) lit. l)`.
+    - `commercialStock`: 100% exempt under `Art. 25(3) lit. l) pct. 5`, NOT listed in `Art. 28(14)`. -/
+inductive VehicleActivity where
+  | ordinary
+  | emergencySecurityCourier
+  | salesOrPurchasingAgent
+  | paidPassengersOrTaxi
+  | paidServicesRentalDrivingSchool
+  | operatingLeaseToCustomer
+  | commercialStock
+  | testDriveOrDemonstration
+deriving DecidableEq, Repr
+
+/-- `Art. 25(3) lit. l) pct. 2–5`: activity exceptions that grant 100% operating-expense deductibility
+    without requiring exclusive business use.
+    Note: `Art. 25(3) lit. l) pct. 1` (`emergencySecurityCourier`) explicitly requires exclusive use
+    (*"vehiculele utilizate exclusiv pentru servicii de urgență, servicii de pază și protecție și servicii de curierat"*),
+    so non-exclusive / private use reverts to the 50% limit (HG 1/2016 Title II pct. 16(1), Title VII pct. 68(4)-(5)). -/
+def VehicleActivity.fullOperatingExpense : VehicleActivity → Bool
+  | .salesOrPurchasingAgent | .paidPassengersOrTaxi
+  | .paidServicesRentalDrivingSchool | .operatingLeaseToCustomer | .commercialStock => true
+  | .ordinary | .emergencySecurityCourier | .testDriveOrDemonstration => false
+
+/-- `Art. 28(14) lit. b)–d)`: M1 depreciation exceptions that apply without requiring exclusive business use
+    (`HG 1/2016 Titlul II pct. 16, 27`, `Titlul VII pct. 68(4)-(6)`).
+    Note: `Art. 28(14) lit. a)` (`.emergencySecurityCourier`) expressly requires exclusive use
+    (*"utilizate exclusiv"*), so mixed/private use reverts to the `1,500 lei/month` cap (`B5`). -/
+def VehicleActivity.uncappedM1DepreciationWithoutExclusivity : VehicleActivity → Bool
+  | .salesOrPurchasingAgent | .paidPassengersOrTaxi
+  | .paidServicesRentalDrivingSchool | .operatingLeaseToCustomer | .testDriveOrDemonstration => true
+  | .ordinary | .emergencySecurityCourier | .commercialStock => false
+
+def VehicleActivity.uncappedM1Depreciation : VehicleActivity → Bool
+  | .emergencySecurityCourier | .salesOrPurchasingAgent | .paidPassengersOrTaxi
+  | .paidServicesRentalDrivingSchool | .operatingLeaseToCustomer | .testDriveOrDemonstration => true
+  | .ordinary | .commercialStock => false
+
+inductive DepreciationMethod where
+  | linear
+  | decliningBalance
+  | accelerated
+  | superAccelerated2026 -- Art. 28(8^1)-(8^3): up to 65% Year 1 for new 2026 sub. 2.1 / 2.4 assets
+deriving DecidableEq, Repr
+
+end RoFiscal.L2.ProfitDeep_Gold
 
 namespace RoFiscal.L2.Art28_29_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.ProfitDeep_Gold
+open RoFiscal.L2.ProfitDeep_Gold (VehicleActivity DepreciationMethod)
 
 /-! ## 1. Provenance Pinning for All 34 Active Paragraphs of Articles 28 & 29 -/
 
@@ -53,9 +103,203 @@ private def art28_29_gold_cites : List Cite := [
   { art := 2900, para :=  500, textSha := 0xc6458a392f2f5aea55fe26ad004fef598a3b26689ac994cdea7d189d582cc577 }  -- Art. 29(5)
 ]
 
+private def citeMatchesT02 (c : Cite) : Bool :=
+  match RoFiscal.Generated.CF.T02.tree.find c.art with
+  | none => false
+  | some a =>
+      if a.repealed then false
+      else if c.para == 0 then a.textSha == c.textSha
+      else match a.paras.find c.para with
+        | none => false
+        | some p => !p.repealed && !p.eliminated && p.textSha == c.textSha
+
 theorem art28_29_gold_cites_fresh :
     art28_29_gold_cites.all citeMatchesT02 = true := by
   decide +kernel
+
+/-! ## 1b. Core Art. 28 Depreciation Primitives & M1 Passenger Car Caps -/
+
+private theorem clampNonneg_of_nonneg (a : Rat) (ha : 0 ≤ a) : RatUtil.clampNonneg a = a := by
+  simp [RatUtil.clampNonneg, ha]
+
+inductive DepreciationAssetCategory where
+  | building
+  | techEquipmentSub21
+  | computersPeripherals
+  | animalsPlantationsSub24
+  | patent
+  | software
+  | otherTangible
+  | otherIntangible
+  | nonDepreciable
+deriving DecidableEq, Repr
+
+def isDepreciationMethodPermitted (cat : DepreciationAssetCategory) (m : DepreciationMethod)
+    (isNewCommissionedIn2026 : Bool) : Bool :=
+  match cat, m with
+  | .nonDepreciable, _ => false
+  | .building, .linear => true
+  | .building, _ => false
+  | .techEquipmentSub21, .superAccelerated2026 => isNewCommissionedIn2026
+  | .techEquipmentSub21, _ => true
+  | .computersPeripherals, .superAccelerated2026 => false
+  | .computersPeripherals, _ => true
+  | .animalsPlantationsSub24, .linear => true
+  | .animalsPlantationsSub24, .decliningBalance => true
+  | .animalsPlantationsSub24, .accelerated => false
+  | .animalsPlantationsSub24, .superAccelerated2026 => isNewCommissionedIn2026
+  | .patent, .superAccelerated2026 => false
+  | .patent, _ => true
+  | .software, .linear => true
+  | .software, .decliningBalance => true
+  | .software, _ => false
+  | .otherTangible, .linear => true
+  | .otherTangible, .decliningBalance => true
+  | .otherTangible, _ => false
+  | .otherIntangible, .linear => true
+  | .otherIntangible, _ => false
+
+def decliningBalanceCoeff (lifeYears : Nat) : Option Rat :=
+  if 2 ≤ lifeYears ∧ lifeYears ≤ 5 then some (3 / 2)
+  else if 6 ≤ lifeYears ∧ lifeYears ≤ 10 then some 2
+  else if 10 < lifeYears then some (5 / 2)
+  else none
+
+def decliningScheduleAux (declRate : Rat) : Nat → Rat → List Rat
+  | 0, _ => []
+  | 1, remVal => [remVal]
+  | n + 2, remVal =>
+      let remYears : Nat := n + 2
+      let declAmt := remVal * declRate
+      let linAmt := remVal / (remYears : Rat)
+      if declAmt ≤ linAmt then List.replicate remYears linAmt
+      else declAmt :: decliningScheduleAux declRate (n + 1) (remVal - declAmt)
+
+def decliningSchedule (entryValue : Rat) (lifeYears : Nat) : List Rat :=
+  match decliningBalanceCoeff lifeYears with
+  | none => []
+  | some k => decliningScheduleAux (k / (lifeYears : Rat)) lifeYears (RatUtil.clampNonneg entryValue)
+
+def acceleratedYear1Depreciation (entryValue electedY1Rate : Rat) : Rat :=
+  RatUtil.clampNonneg entryValue * RatUtil.minRat (RatUtil.clampNonneg electedY1Rate) (50 / 100 : Rat)
+
+def acceleratedSubsequentAnnual (entryValue electedY1Rate : Rat) (lifeYears : Nat) : Rat :=
+  if lifeYears ≤ 1 then 0
+  else (RatUtil.clampNonneg entryValue - acceleratedYear1Depreciation entryValue electedY1Rate) / ((lifeYears - 1 : Nat) : Rat)
+
+def superAccelerated2026Year1Depreciation (entryValue electedY1Rate : Rat) : Rat :=
+  RatUtil.clampNonneg entryValue * RatUtil.minRat (RatUtil.clampNonneg electedY1Rate) (65 / 100 : Rat)
+
+def superAccelerated2026SubsequentAnnual (entryValue electedY1Rate : Rat) (lifeYears : Nat) : Rat :=
+  if lifeYears ≤ 1 then 0
+  else (RatUtil.clampNonneg entryValue - superAccelerated2026Year1Depreciation entryValue electedY1Rate) / ((lifeYears - 1 : Nat) : Rat)
+
+theorem accelerated_full_recovery (entryValue electedY1Rate : Rat) (lifeYears : Nat)
+    (hVal : 0 ≤ entryValue) (hLife : 2 ≤ lifeYears) :
+    acceleratedYear1Depreciation entryValue electedY1Rate +
+    ((lifeYears - 1 : Nat) : Rat) * acceleratedSubsequentAnnual entryValue electedY1Rate lifeYears =
+    entryValue := by
+  have hNotLe : ¬(lifeYears ≤ 1) := by omega
+  have hRemPos : 0 < lifeYears - 1 := by omega
+  have hRemNe : (((lifeYears - 1 : Nat) : Rat)) ≠ 0 := by
+    intro h0
+    have hlt : (0 : Rat) < ((lifeYears - 1 : Nat) : Rat) := Rat.natCast_lt_natCast.mpr hRemPos
+    rw [h0] at hlt; exact absurd hlt (by decide +kernel)
+  unfold acceleratedSubsequentAnnual
+  simp only [hNotLe, ↓reduceIte]
+  rw [Rat.div_def, ← Rat.mul_assoc, Rat.mul_comm (((lifeYears - 1 : Nat) : Rat)),
+      Rat.mul_assoc, Rat.mul_inv_cancel _ hRemNe, Rat.mul_one, clampNonneg_of_nonneg entryValue hVal]
+  grind
+
+theorem superAccelerated2026_full_recovery (entryValue electedY1Rate : Rat) (lifeYears : Nat)
+    (hVal : 0 ≤ entryValue) (hLife : 2 ≤ lifeYears) :
+    superAccelerated2026Year1Depreciation entryValue electedY1Rate +
+    ((lifeYears - 1 : Nat) : Rat) * superAccelerated2026SubsequentAnnual entryValue electedY1Rate lifeYears =
+    entryValue := by
+  have hNotLe : ¬(lifeYears ≤ 1) := by omega
+  have hRemPos : 0 < lifeYears - 1 := by omega
+  have hRemNe : (((lifeYears - 1 : Nat) : Rat)) ≠ 0 := by
+    intro h0
+    have hlt : (0 : Rat) < ((lifeYears - 1 : Nat) : Rat) := Rat.natCast_lt_natCast.mpr hRemPos
+    rw [h0] at hlt; exact absurd hlt (by decide +kernel)
+  unfold superAccelerated2026SubsequentAnnual
+  simp only [hNotLe, ↓reduceIte]
+  rw [Rat.div_def, ← Rat.mul_assoc, Rat.mul_comm (((lifeYears - 1 : Nat) : Rat)),
+      Rat.mul_assoc, Rat.mul_inv_cancel _ hRemNe, Rat.mul_one, clampNonneg_of_nonneg entryValue hVal]
+  grind
+
+/-- `Art. 28(12) lit. a)` & `lit. l)`: Depreciation starts the month after commissioning (same month on reorg). -/
+def depreciationStartYearMonth (commYear : Int) (commMonth : Nat)
+    (isReorgContinuation : Bool) : Int × Nat :=
+  if isReorgContinuation then (commYear, commMonth)
+  else if commMonth < 12 then (commYear, commMonth + 1)
+  else (commYear + 1, 1)
+
+def m1CarMonthlyCapLei : Rat := 1500
+
+structure M1DepResult where
+  deductible : Rat
+  nonDeductible : Rat
+deriving DecidableEq, Repr
+
+/-- `Art. 28(12) lit. j)` & `Art. 28(14)` M1 passenger car monthly depreciation evaluator:
+    - Under `Art. 28(12) lit. j)`, an extra management/administration car (`isExtraManagementCar = true`,
+      exceeding 1 car per manager per `Art. 25(3) lit. m)`) gets `0` deductible tax depreciation.
+    - Non-M1 or `> 9` seats, and `Art. 28(14) lit. b)–d)` activities are uncapped.
+    - `Art. 28(14) lit. a)` (`.emergencySecurityCourier`) requires `exclusiveBusinessUse = some true`
+      to uncap: `some false` reverts to `1,500 lei/month`, and `none` blocks on `.missing [.historicalText 28 14]`.
+    - All other M1 cars (`<= 9` seats, e.g. `.ordinary`, `.commercialStock`) are capped at `1,500 lei/month`. -/
+def evalM1CarDepreciation (rawMonthlyDep : Rat) (isM1 : Bool) (seats : Nat)
+    (activity : VehicleActivity) (isExtraManagementCar : Bool)
+    (exclusiveBusinessUse : Option Bool) : Verdict M1DepResult :=
+  let raw := RatUtil.clampNonneg rawMonthlyDep
+  if isExtraManagementCar then
+    .value { deductible := 0, nonDeductible := raw }
+  else if !(isM1 && decide (seats ≤ 9)) || activity.uncappedM1DepreciationWithoutExclusivity then
+    .value { deductible := raw, nonDeductible := 0 }
+  else if activity == .emergencySecurityCourier then
+    match exclusiveBusinessUse with
+    | some true => .value { deductible := raw, nonDeductible := 0 }
+    | some false =>
+        let ded := RatUtil.minRat raw m1CarMonthlyCapLei
+        .value { deductible := ded, nonDeductible := raw - ded }
+    | none => .blocked (.missing [.historicalText 28 14])
+  else
+    let ded := RatUtil.minRat raw m1CarMonthlyCapLei
+    .value { deductible := ded, nonDeductible := raw - ded }
+
+/-- `Art. 28(12) lit. j)`, `Art. 28(14)`, & `HG 1/2016 Titlul II pct. 27`: Upon disposal of an M1 car,
+    an extra management car (`isExtraManagementCar = true`) has `0` deductible remaining tax value;
+    `.emergencySecurityCourier` requires `exclusiveBusinessUse = some true` to uncap (`some false` caps at
+    `1,500 lei * remainingMonths`, `none` blocks on `.missing [.historicalText 28 14]`);
+    other capped M1 cars are deductible up to `1,500 lei * remainingMonths`. -/
+def m1CarDisposalDeductible (remainingUnamortized : Rat) (remainingMonths : Nat)
+    (isM1 : Bool) (seats : Nat) (activity : VehicleActivity) (isExtraManagementCar : Bool)
+    (exclusiveBusinessUse : Option Bool) : Verdict Rat :=
+  let rem := RatUtil.clampNonneg remainingUnamortized
+  if isExtraManagementCar then .value 0
+  else if !(isM1 && decide (seats ≤ 9)) || activity.uncappedM1DepreciationWithoutExclusivity then
+    .value rem
+  else if activity == .emergencySecurityCourier then
+    match exclusiveBusinessUse with
+    | some true => .value rem
+    | some false => .value (RatUtil.minRat rem (m1CarMonthlyCapLei * (remainingMonths : Rat)))
+    | none => .blocked (.missing [.historicalText 28 14])
+  else
+    .value (RatUtil.minRat rem (m1CarMonthlyCapLei * (remainingMonths : Rat)))
+
+theorem m1Car_cap_and_conservation (raw : Rat) (seats : Nat) (hs : seats ≤ 9)
+    (excl : Option Bool) :
+    (∃ r, evalM1CarDepreciation raw true seats .ordinary false excl = .value r ∧
+      r.deductible ≤ 1500 ∧ r.deductible + r.nonDeductible = RatUtil.clampNonneg raw) ∧
+    evalM1CarDepreciation raw true seats .ordinary true excl =
+      .value { deductible := 0, nonDeductible := RatUtil.clampNonneg raw } := by
+  have hne : (VehicleActivity.ordinary == VehicleActivity.emergencySecurityCourier) = false := rfl
+  dsimp only [evalM1CarDepreciation, m1CarMonthlyCapLei,
+    VehicleActivity.uncappedM1DepreciationWithoutExclusivity]
+  simp only [Bool.false_eq_true, ↓reduceIte, Bool.true_and, Bool.or_false, Bool.not_true, hs,
+    decide_true, hne]
+  exact ⟨⟨_, rfl, RatUtil.minRat_le_right _ _, by grind⟩, trivial⟩
 
 /-! ## Shared Helpers -/
 
@@ -361,7 +605,7 @@ def evalArt28MethodsAndSuperAccelerated (c : Art28MethodScenario) : Art28MethodR
                 let declRate := k / (lifeY : Rat)
                 let y1 := basis * declRate
                 let swYr := degressiveSwitchYearAux declRate 1 lifeY basis
-                let sched := ProfitDeep_Gold.decliningSchedule basis lifeY
+                let sched := decliningSchedule basis lifeY
                 let lastLin := sched.getLast?
                 ⟨.scheduleCalculated, some y1, lastLin, none, some k, some swYr⟩
         | .accelerated =>
@@ -417,10 +661,10 @@ def evalArt28MethodsAndSuperAccelerated (c : Art28MethodScenario) : Art28MethodR
 /-- Kernel verification of the official `HG 1/2016 Titlul II pct. 25` degressive example
     (`350,000 lei`, `10 years`, coeff `2.0`, switch to linear in year 6 at `22,937.60 lei/yr`). -/
 theorem art28_7_hg_pct25_exact_schedule :
-    ProfitDeep_Gold.decliningSchedule 350000 10 =
+    decliningSchedule 350000 10 =
       [70000, 56000, 44800, 35840, 28672,
        114688 / 5, 114688 / 5, 114688 / 5, 114688 / 5, 114688 / 5] ∧
-    sumRatList (ProfitDeep_Gold.decliningSchedule 350000 10) = 350000 ∧
+    sumRatList (decliningSchedule 350000 10) = 350000 ∧
     (evalArt28MethodsAndSuperAccelerated
       (.para5_to_8_standardMethod .techEquipmentSub21Art28s5b .decliningBalance 350000 10 none)) =
       ⟨.scheduleCalculated, some 70000, some (114688 / 5), none, some 2, some 6⟩ := by
@@ -670,7 +914,7 @@ def evalArt28SpecialRulesAndConservation (c : Art28SpecialRuleScenario) : Art28S
       if y < 1990 || 2100 < y || m < 1 || 12 < m then
         ⟨.invalidInput, none, none, none, none, none⟩
       else
-        let (sy, sm) := ProfitDeep_Gold.depreciationStartYearMonth y m isReorg
+        let (sy, sm) := depreciationStartYearMonth y m isReorg
         ⟨.calculated, none, none, none, some sy, some sm⟩
   | .litB_and_C_publicOrLeasedInvestment basis rule =>
       let months : Nat := match rule with
@@ -740,7 +984,7 @@ def evalArt28SpecialRulesAndConservation (c : Art28SpecialRuleScenario) : Art28S
       if rawDep < 0 || actualSqm ≤ 0 || maxSqm ≤ 0 then
         ⟨.invalidInput, none, none, none, none, none⟩
       else
-        let ded := rawDep * (rMin actualSqm maxSqm / actualSqm)
+        let ded := rawDep * (RatUtil.minRat actualSqm maxSqm / actualSqm)
         ⟨.calculated, some ded, some (rawDep - ded), none, none, none⟩
   | .litI1_residentialRegisteredOffice rawDep useKind =>
       if rawDep < 0 then ⟨.invalidInput, none, none, none, none, none⟩
@@ -1143,7 +1387,7 @@ def evalArt29LeasingFullTaxTreatment (f : Art29LeasingFacts) : Art29LeasingResul
                   ⟨.needsEvidence, some .lesseeFinancialOwner, some .art28UnderlyingLifeAndConditions,
                     none, none, some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, none⟩
               | some isM1Cap =>
-                  let ded := if isM1Cap then rMin f.monthlyDepreciationOrRentLei m1CarMonthlyCapLei else f.monthlyDepreciationOrRentLei
+                  let ded := if isM1Cap then RatUtil.minRat f.monthlyDepreciationOrRentLei m1CarMonthlyCapLei else f.monthlyDepreciationOrRentLei
                   let nonDed := f.monthlyDepreciationOrRentLei - ded
                   ⟨.nonIfrsFinancialLesseeOwner, some .lesseeFinancialOwner, some .art28UnderlyingLifeAndConditions,
                     some ded, some nonDed, some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, none⟩
@@ -1214,7 +1458,7 @@ def evalArt29LeasingFullTaxTreatment (f : Art29LeasingFacts) : Art29LeasingResul
                                   some .art28UnderlyingLifeAndConditions, none, none,
                                   some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, none⟩
                             | some isM1Cap =>
-                                let ded := if isM1Cap then rMin f.monthlyDepreciationOrRentLei m1CarMonthlyCapLei else f.monthlyDepreciationOrRentLei
+                                let ded := if isM1Cap then RatUtil.minRat f.monthlyDepreciationOrRentLei m1CarMonthlyCapLei else f.monthlyDepreciationOrRentLei
                                 let nonDed := f.monthlyDepreciationOrRentLei - ded
                                 ⟨.ifrsArt29s4And5Calculated, some .ifrsLesseeRouAssetNoArt7Classification,
                                   some .art28UnderlyingLifeAndConditions, some ded, some nonDed,
@@ -1248,7 +1492,7 @@ def evalArt29LeasingFullTaxTreatment (f : Art29LeasingFacts) : Art29LeasingResul
                                   some .leaseContractDuration, none, none,
                                   some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false⟩
                             | some isM1Cap =>
-                                let ded := if isM1Cap then rMin f.monthlyDepreciationOrRentLei m1CarMonthlyCapLei else f.monthlyDepreciationOrRentLei
+                                let ded := if isM1Cap then RatUtil.minRat f.monthlyDepreciationOrRentLei m1CarMonthlyCapLei else f.monthlyDepreciationOrRentLei
                                 let nonDed := f.monthlyDepreciationOrRentLei - ded
                                 ⟨.ifrsArt29s4And5Calculated, some .ifrsLesseeRouAssetNoArt7Classification,
                                   some .leaseContractDuration, some ded, some nonDed,
@@ -1285,7 +1529,7 @@ def evalArt29LeasingFullTaxTreatment (f : Art29LeasingFacts) : Art29LeasingResul
                                       some baseRule, none, none,
                                       some f.monthlyInterestLei, some .motorVehicleArt25s3LitLRule, some false⟩
                                 | some isM1Cap =>
-                                    let ded := if isM1Cap then rMin f.monthlyDepreciationOrRentLei m1CarMonthlyCapLei else f.monthlyDepreciationOrRentLei
+                                    let ded := if isM1Cap then RatUtil.minRat f.monthlyDepreciationOrRentLei m1CarMonthlyCapLei else f.monthlyDepreciationOrRentLei
                                     let nonDed := f.monthlyDepreciationOrRentLei - ded
                                     ⟨.ifrsArt29s4And5Calculated, some .ifrsLesseeRouAssetNoArt7Classification,
                                       some baseRule, some ded, some nonDed,

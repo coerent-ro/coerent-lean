@@ -8,7 +8,6 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.L1.Resolve
 import RoFiscal.Generated.CF.T03
-import RoFiscal.L2.ProfitDeep_Gold
 import RoFiscal.L2.TitleIIs1_Xs1_Gold
 import RoFiscal.L3.CPFBridge
 
@@ -17,7 +16,6 @@ namespace RoFiscal.L2.Art46s2_Gold
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L1
-open RoFiscal.L2.ProfitDeep_Gold
 open RoFiscal.L2.TitleIIs1_Xs1_Gold
 open RoFiscal.L3.CPFBridge
 
@@ -592,7 +590,7 @@ def evalArt46s2BaseIndicatorsAndAnreCarveOut (f : Art46s2BaseFacts) : Art46s2Bas
           let netA := f.indicatorAHistoricalDepreciationLei - cA
           let finishCalc (effI effA : Rat) : Art46s2BaseResult :=
             let rawBase := netVt - netVs - effI - effA
-            let cumIcas := (5 / 1000 : Rat) * rNonNeg rawBase
+            let cumIcas := (5 / 1000 : Rat) * RatUtil.clampNonneg rawBase
             let qIcas := cumIcas - f.priorCumulativeIcasDueLei
             let negFloored := decide (rawBase < 0)
             let st :=
@@ -619,10 +617,10 @@ def evalArt46s2BaseIndicatorsAndAnreCarveOut (f : Art46s2BaseFacts) : Art46s2Bas
                       | some true => finishCalc netI netA
 
 theorem art46s2_2_cumulative_icas_nonneg (raw : Rat) :
-    0 ≤ (5 / 1000 : Rat) * rNonNeg raw := by
+    0 ≤ (5 / 1000 : Rat) * RatUtil.clampNonneg raw := by
   have h1 : (0 : Rat) ≤ 5 / 1000 := by decide +kernel
-  have h2 : (0 : Rat) ≤ rNonNeg raw := by
-    unfold rNonNeg rMax RatUtil.maxRat
+  have h2 : (0 : Rat) ≤ RatUtil.clampNonneg raw := by
+    unfold RatUtil.clampNonneg
     split
     · assumption
     · exact Rat.le_refl
@@ -640,8 +638,8 @@ theorem art46s2_2_exact_half_percent_rate (vt : Rat) (hVt : 0 ≤ vt) :
     rw [Rat.sub_eq_add_neg]
     have : -(0 : Rat) = 0 := by decide +kernel
     rw [this, Rat.add_zero]
-  have hNonNeg : rNonNeg vt = vt := by
-    unfold rNonNeg rMax RatUtil.maxRat
+  have hNonNeg : RatUtil.clampNonneg vt = vt := by
+    unfold RatUtil.clampNonneg
     split
     · rfl
     · rename_i h; exact absurd hVt h
@@ -996,7 +994,7 @@ def evalArt46s2RetentionClawback (f : Art46s2RetentionFacts) : Art46s2RetentionR
         if needsQuarterEndDay then
           ⟨.needsEvidence, none, none, none, none⟩
         else
-        let reqM := rMin ((f.economicUsefulLifeMonths : Rat) / 2) 60
+        let reqM := RatUtil.minRat ((f.economicUsefulLifeMonths : Rat) / 2) 60
         if f.deductedAssetValueLei == 0 then
           ⟨.outsideScopeNoInRegimeDeduction, some reqM, some 0, some false, some false⟩
         else
@@ -1008,8 +1006,8 @@ def evalArt46s2RetentionClawback (f : Art46s2RetentionFacts) : Art46s2RetentionR
           if safe || reqM ≤ f.heldMonths then
             ⟨.compliantOrSafeHarborNoClawback, some reqM, some 0, some false, some false⟩
           else
-            let origTax := (5 / 1000 : Rat) * rNonNeg f.originalQuarterRawBaseLei
-            let newTax := (5 / 1000 : Rat) * rNonNeg (f.originalQuarterRawBaseLei + f.deductedAssetValueLei)
+            let origTax := (5 / 1000 : Rat) * RatUtil.clampNonneg f.originalQuarterRawBaseLei
+            let newTax := (5 / 1000 : Rat) * RatUtil.clampNonneg (f.originalQuarterRawBaseLei + f.deductedAssetValueLei)
             let addIcas := newTax - origTax
             if 0 < addIcas then
               ⟨.breachedRecalculateAndFileRectifyingReturn,
@@ -1019,8 +1017,8 @@ def evalArt46s2RetentionClawback (f : Art46s2RetentionFacts) : Art46s2RetentionR
                 some reqM, some 0, none, none⟩
 
 theorem art46s2_11_retention_cap_at_60 (lifeM : Nat) :
-    rMin ((lifeM : Rat) / 2) 60 ≤ 60 := by
-  unfold rMin RatUtil.minRat
+    RatUtil.minRat ((lifeM : Rat) / 2) 60 ≤ 60 := by
+  unfold RatUtil.minRat
   split
   · assumption
   · exact Rat.le_refl
@@ -1039,8 +1037,8 @@ theorem art46s2_11_eval_caps_required_months_at_60 (lifeM : Nat) (hLife : 120 �
     have h60 : (60 : Rat) = (120 : Rat) * (2 : Rat)⁻¹ := by decide +kernel
     rw [Rat.div_def, h60]
     exact hMul
-  have hMin : rMin ((lifeM : Rat) / 2) 60 = 60 := by
-    unfold rMin RatUtil.minRat
+  have hMin : RatUtil.minRat ((lifeM : Rat) / 2) 60 = 60 := by
+    unfold RatUtil.minRat
     split
     · exact Rat.le_antisymm (by assumption) hHalf
     · rfl
@@ -1328,7 +1326,7 @@ private def evalStage3AfterGrace (evalD graceLast : Day) (unpaidLei : Rat) (payO
     (priorBalOpt : Option Rat) (remLei : Rat)
     (commOpt replOpt : Option Day) : Art46s2NonResidentResult :=
   let reqLei := (1000000 : Rat) * bnrOrig
-  let shortfall := rNonNeg (reqLei - remLei)
+  let shortfall := RatUtil.clampNonneg (reqLei - remLei)
   let paidTimely : Bool :=
     match payOpt with
     | none => false

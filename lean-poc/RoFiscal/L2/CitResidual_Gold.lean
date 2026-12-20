@@ -5,6 +5,7 @@ import RoFiscal.Core.Time
 import RoFiscal.Parameters.Companies
 import RoFiscal.Parameters.Profit
 import RoFiscal.L2.TitleIIs1_Xs1_Gold
+import RoFiscal.L2.Art45_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
@@ -3414,5 +3415,20 @@ theorem profit_tax_dates_before_coverage :
     evalArt40_sup6_Dni .payer 100 ⟨2024, 12, 31⟩ false false true false = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt40_sup6_Dni .payer 100 ⟨2025, 1, 1⟩ false false true false = .value (100, 0) := by
   decide +kernel
+
+/-- Cross-route consistency for `Art. 45(5)`: on every day in `2020-12-24 .. 2020-12-31`,
+    all three IFRS branches of `CitResidual_Gold.evalLeasing` block with `.disputed 4505`
+    and `Art45_Gold.evalArt45IfrsLeasingCutoff` returns `.disputedLaw296EffectiveDateWindow2020Dec24To31`. -/
+theorem art45_5_cross_route_dispute_aligned (d : Nat) (hd1 : 24 ≤ d) (hd2 : d ≤ 31)
+    (q22 b1 b2 b3 : Bool) :
+    let dt : CDate := ⟨2020, 12, d⟩
+    evalLeasing (.ifrsTransferOrPurchaseOption dt q22) = .blocked (.disputed 4505) ∧
+    evalLeasing (.ifrsNonTransfer dt b1 b2) = .blocked (.disputed 4505) ∧
+    evalLeasing (.ifrsShortTermOrLowValue dt b1 b2 b3) = .blocked (.disputed 4505) ∧
+    (Art45_Gold.evalArt45IfrsLeasingCutoff ⟨some true, dt.day, none⟩).status =
+      .disputedLaw296EffectiveDateWindow2020Dec24To31 := by
+  have hcases : d = 24 ∨ d = 25 ∨ d = 26 ∨ d = 27 ∨ d = 28 ∨ d = 29 ∨ d = 30 ∨ d = 31 := by omega
+  rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    cases q22 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
 
 end RoFiscal.L2.CitResidual_Gold
