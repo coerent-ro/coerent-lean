@@ -8,6 +8,7 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
 import RoFiscal.Generated.CF.T06
+import RoFiscal.L2.Art94_97_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Investment
@@ -305,12 +306,6 @@ def dayArt101_1Repealed : Day := ymd 2025 3 13
     (`amendment_events.jsonl`, `id_parA1000505399`: "la 13-03-2025, Articolul 101 ... a fost modificat"). -/
 def pensionFlatRateFrom : Day := ymd 2025 3 13
 
-/-- Effective date of `Legea nr. 141/2025` Art. II pct. 6, 7, 8, 26–28: `2025-08-01`. -/
-def dayLegea141Start : Day := ymd 2025 8 1
-
-/-- Effective date of 2026 rate reforms (`Legea 141/2025`, `Legea 239/2025`, `OUG 89/2025`): `2026-01-01`. -/
-def day2026ReformStart : Day := ymd 2026 1 1
-
 /-- Sunset date of monthly pension CASS (`Art. 220^8(4)` & `Legea 141/2025 Art. VII(3)`): `2028-01-01`. -/
 def dayPensionCassSunset : Day := ymd 2028 1 1
 
@@ -347,19 +342,6 @@ def scopeArt60SuspensiveInheritancePriority : Nat := 60010511
 def clauseBrokerFifoChronology : Nat := 97081
 def clauseBrokerWacPool : Nat := 97082
 def clauseDividendDualProtection : Nat := 9707
-
-/-- Exact statutory percentage rates (positive denominators proved in core Lean). -/
-def rate0Pct  : Rate := { num :=  0, den := 100, den_pos := by omega }
-def rate1Pct  : Rate := { num :=  1, den := 100, den_pos := by omega }
-def rate3Pct  : Rate := { num :=  3, den := 100, den_pos := by omega }
-def rate6Pct  : Rate := { num :=  6, den := 100, den_pos := by omega }
-def rate8Pct  : Rate := { num :=  8, den := 100, den_pos := by omega }
-def rate10Pct : Rate := { num := 10, den := 100, den_pos := by omega }
-def rate16Pct : Rate := { num := 16, den := 100, den_pos := by omega }
-def rate20Pct : Rate := { num := 20, den := 100, den_pos := by omega }
-def rate40Pct : Rate := { num := 40, den := 100, den_pos := by omega }
-def rate70Pct : Rate := { num := 70, den := 100, den_pos := by omega }
-def rate80Pct : Rate := { num := 80, den := 100, den_pos := by omega }
 
 /-- Nonnegative integer clamp `max(0, x)` on `Int`. -/
 def intMaxZero (x : Int) : Int :=
@@ -538,40 +520,6 @@ inductive InterestKind where
   | borrowedSecuritiesInterest    -- Art. 97(3): interest paid by issuer during securities lending
   | foreignMarketRoCorpBond       -- Art. 97^1 (eff. 2025-08-01): RO PJ bonds on foreign capital markets
 deriving DecidableEq, Repr
-
-/-- `Art. 93(1)(e)`, in force from `ceiDWithdrawalTaxRate.earliest.first` (`Legea nr. 202/2026 Art. 20`):
-    the fact is asked only for income realized from that day. `some true` is income realized in a CEI account while it is held. -/
-def realizedInCeiAccount (incomeDay : Day) (ceiIncomeDuringHolding : Option Bool) : Option Bool :=
-  if incomeDay < RoFiscal.Parameters.Income.ceiDWithdrawalTaxRate.earliest.first then some false else ceiIncomeDuringHolding
-
-/-- The fact whether income is realized in a CEI account while it is held (`Art. 93(1)(e)`). -/
-def fkCeiIncomeDuringHolding : FactKey := .transitionalAct 93010501
-
-/-- The fact whether the administrator of the CEI account is a Romanian tax resident or a non-resident with a
-    permanent establishment in Romania (`Art. 92(c)`, `Art. 130(3^2)`). -/
-def fkCeiAdministratorInRomania : FactKey := .transitionalAct 93010502
-
-/-- Whether `Art. 93(1)(e)` exempts income realized on `incomeDay`, or the fact still needed to tell: income
-    "realizate în conturile de economii și de investiții CEI, pe perioada deținerii acestora", from
-    `legea202_2026_effDay`. `Art. 130(3^2)` taxes that income under `Art. 130(2)` "în situația în care
-    administratorul de conturi este nerezident fiscal român și nu are sediu permanent în România", so the
-    exemption also needs an administrator resident in Romania or with a permanent establishment there. -/
-def ceiHoldingAnswer (incomeDay : Day) (ceiIncomeDuringHolding ceiAdministratorInRomania : Option Bool) :
-    Except FactKey Bool :=
-  match realizedInCeiAccount incomeDay ceiIncomeDuringHolding with
-  | none => .error fkCeiIncomeDuringHolding
-  | some false => .ok false
-  | some true =>
-      match ceiAdministratorInRomania with
-      | none => .error fkCeiAdministratorInRomania
-      | some inRomania => .ok inRomania
-
-/-- `ceiHoldingAnswer` as a verdict: a fact still needed blocks with `.missing`. -/
-def ceiHoldingExempt (incomeDay : Day) (ceiIncomeDuringHolding ceiAdministratorInRomania : Option Bool) :
-    Verdict Bool :=
-  match ceiHoldingAnswer incomeDay ceiIncomeDuringHolding ceiAdministratorInRomania with
-  | .ok exempt => .value exempt
-  | .error key => .blocked (.missing [key])
 
 /-- Input facts for interest income (`Art. 97(1)-(3)`, `Art. 97^1` & `Legea 141/2025 Art. VII(1)(d)`).
     Zero defaults. Both `issuerPaymentDay` and `accountCreditDay` are required so `Art. 97^1` checks
@@ -807,77 +755,6 @@ def evalDividend (f : DividendFacts) : Verdict DividendTaxResult :=
 
 /-! ### 3.1 Resident Broker / `Art. 96^1` Intermediary Withholding (`Art. 97(8^1)–(8^5)`) — Div 4, 5, 6 Fixed -/
 
-/-- Statutory holding-period threshold in days (`Art. 97(8^1)`: "mai mare de 365 de zile inclusiv"). -/
-def brokerLongTermDays : Nat := 365
-
-/-- Statutory `Art. 97(8^1)` withholding rate (`1%/3%` in 2025 -> `3%/6%` from `2026-01-01`). -/
-def brokerWithholdingRate (txDay : Day) (heldDays : Nat) : Rate :=
-  if txDay < day2026ReformStart then
-    if brokerLongTermDays ≤ heldDays then rate1Pct else rate3Pct
-  else
-    if brokerLongTermDays ≤ heldDays then rate3Pct else rate6Pct
-
-/-- The dated schedules `intermediaryLongHoldingGainTaxRate` and `intermediaryShortHoldingGainTaxRate`
-    hold the rates of `brokerWithholdingRate` on every day from their first step, and block every
-    earlier day. A changed schedule value makes this false, so the build stops until
-    `brokerWithholdingRate` follows it. -/
-theorem brokerWithholdingRate_scheduled (d : Day) :
-    (RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate.eval d).map Rate.toRat =
-      (if d < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
-       else .value (brokerWithholdingRate d brokerLongTermDays).toRat) ∧
-    (RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate.eval d).map Rate.toRat =
-      (if d < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
-       else .value (brokerWithholdingRate d 0).toRat) := by
-  unfold Schedule.eval Schedule.on Schedule.stepOn brokerWithholdingRate
-  simp only [RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate,
-    RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate, List.foldl, Option.any_none,
-    Bool.false_eq_true, ite_false, day2026ReformStart, brokerLongTermDays]
-  by_cases h1 : d < ymd 2025 1 1
-  · simp [h1, Verdict.map]
-  · by_cases h2 : d < ymd 2026 1 1
-    · have h3 : ¬ ymd 2026 1 1 ≤ d := Int.not_le.mpr h2
-      simp only [h1, h2, h3, ↓reduceIte, Verdict.map]
-      decide +kernel
-    · have h3 : ymd 2026 1 1 ≤ d := Int.not_lt.mp h2
-      simp only [h1, h2, h3, ↓reduceIte, Verdict.map]
-      decide +kernel
-
-/-- The `Art. 97(8^1)` rate on the day of the transfer, read from the two intermediary schedules: the
-    rate for a holding of at least `365` days, or the rate for a shorter one. A transfer day before the
-    schedules start blocks with `.beforeCoverage`. -/
-def evalBrokerWithholdingRate (txDay : Day) (heldDays : Nat) : Verdict Rate :=
-  if brokerLongTermDays ≤ heldDays then
-    RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate.eval txDay
-  else
-    RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate.eval txDay
-
-/-- Single-transaction resident-broker withholding tax (`Art. 97(8^1),(8^5)`) at the rate in force on
-    the day of the transfer. The day is tested first: a transfer before the schedules start blocks
-    with `.beforeCoverage`, also for a loss. A loss on a covered day bears no tax. From 1 January 2027 a gain
-    realized in a CEI account while it is held bears no tax (`Art. 93(1)(e)`). The intermediary that withholds
-    is resident in Romania or has a permanent establishment there (`Art. 96^1(1)`), so the administrator test
-    of `ceiHoldingExempt` holds for it. -/
-def evalBrokerGainWithholding (txDay : Day) (heldDays : Nat) (gainBani : Int)
-    (ceiIncomeDuringHolding : Option Bool) : Verdict Rat :=
-  (evalBrokerWithholdingRate txDay heldDays).bind fun rate =>
-    if gainBani ≤ 0 then .value 0
-    else
-      match realizedInCeiAccount txDay ceiIncomeDuringHolding with
-      | none => .blocked (.missing [fkCeiIncomeDuringHolding])
-      | some true => .value 0
-      | some false => .value (rate.exactBani gainBani)
-
-/-- One FIFO acquisition lot for a symbol (`Art. 97(8^1)` final sentence). Cost is pooled at symbol level! -/
-structure BrokerLot where
-  acquiredDay : Day
-  qty : Nat
-deriving DecidableEq, Repr
-
-/-- Total share quantity across FIFO lots. -/
-def sumBrokerLotQty : List BrokerLot → Nat
-  | [] => 0
-  | l :: ls => l.qty + sumBrokerLotQty ls
-
 /-- Symbol-level resident-broker ledger (`Art. 97(8^1)-(8^2)`):
     - FIFO lots `(acquiredDay, qty)` track holding periods.
     - `pooledCostExactBani : Rat` tracks exact weighted-average fiscal basis with ZERO conservation loss
@@ -891,18 +768,6 @@ deriving DecidableEq, Repr
 def BrokerLedger.empty : BrokerLedger :=
   { lots := [], qty := 0, pooledCostExactBani := 0 }
 
-/-- Insert a `BrokerLot` into a lot list in ascending chronological `acquiredDay` order (`Art. 97(8^1)`). -/
-def insertBrokerLotByDay (lot : BrokerLot) : List BrokerLot → List BrokerLot
-  | [] => [lot]
-  | x :: xs =>
-      if lot.acquiredDay ≤ x.acquiredDay then lot :: x :: xs
-      else x :: insertBrokerLotByDay lot xs
-
-/-- Sort broker acquisition lots chronologically ascending by `acquiredDay` (`Art. 97(8^1)` FIFO). -/
-def sortBrokerLotsByDay : List BrokerLot → List BrokerLot
-  | [] => []
-  | x :: xs => insertBrokerLotByDay x (sortBrokerLotsByDay xs)
-
 /-- Record an acquisition into a symbol's resident-broker ledger (`Art. 97(8^2)` includes acquisition fees),
     keeping lots canonically ordered by `acquiredDay`. -/
 def BrokerLedger.buy (l : BrokerLedger) (acquiredDay : Day) (qty : Nat) (totalCostBani : Nat) :
@@ -912,29 +777,6 @@ def BrokerLedger.buy (l : BrokerLedger) (acquiredDay : Day) (qty : Nat) (totalCo
     { lots := insertBrokerLotByDay { acquiredDay := acquiredDay, qty := qty } l.lots
       qty := l.qty + qty
       pooledCostExactBani := l.pooledCostExactBani + (totalCostBani : Rat) }
-
-/-- Consume `q` shares from FIFO lots oldest-first, returning `(takenLots, remainingLots)`. -/
-def fifoTakeLots : List BrokerLot → Nat → List BrokerLot × List BrokerLot
-  | [], _ => ([], [])
-  | l :: ls, q =>
-      if q == 0 then ([], l :: ls)
-      else if l.qty ≤ q then
-        let (t, r) := fifoTakeLots ls (q - l.qty)
-        (l :: t, r)
-      else
-        ([{ acquiredDay := l.acquiredDay, qty := q }],
-         { acquiredDay := l.acquiredDay, qty := l.qty - q } :: ls)
-
-/-- Check that EVERY lot in the list was acquired on or before `saleDay` (`Art. 97(8^1)-(8^2)`). -/
-def allLotsOnOrBefore (saleDay : Day) (lots : List BrokerLot) : Bool :=
-  lots.all (fun l => decide (l.acquiredDay ≤ saleDay))
-
-/-- Count units among FIFO-consumed lots held at least `365` days on `saleDay` (`Art. 97(8^1)`). -/
-def countLongTermQty (saleDay : Day) : List BrokerLot → Nat
-  | [] => 0
-  | l :: ls =>
-      let held := if l.acquiredDay ≤ saleDay then (saleDay - l.acquiredDay).toNat else 0
-      (if brokerLongTermDays ≤ held then l.qty else 0) + countLongTermQty saleDay ls
 
 /-- Input facts for a resident-broker symbol sale (`Art. 93(1)(a)`, `Art. 97(8^1)-(8^5)`). Zero defaults. -/
 structure BrokerSaleFacts where
@@ -1039,22 +881,6 @@ def art94FiscalValueBani : AcquisitionBasisKind → Int
   | .inheritanceDocumented p f => p + f
   | .inheritanceUndocumented => 0
   | .donation => 0
-
-/-- The rate of `Art. 123(1^2)` in force for the net gain of an income year, read from the dated
-    schedule `annualCapitalGainTaxRate` on 1 January of that year: `10%` for income of 2025 (the Code
-    as in force during 2025) and `16%` from income of 2026 (`Legea 239/2025 Art. XII pct. 16`,
-    `Art. XIII alin. (2) lit. b)`). A year before the schedule starts blocks with `.beforeCoverage`. -/
-def evalDirectCapGainsTaxRate (incomeYear : Nat) : Verdict Rate :=
-  RoFiscal.Parameters.Income.annualCapitalGainTaxRate.eval (ymd incomeYear 1 1)
-
-/-- Income of 2024 is before coverage. The schedule holds `10%` for income of 2025 and `16%` for
-    income of 2026 and 2027. -/
-theorem evalDirectCapGainsTaxRate_scheduled :
-    evalDirectCapGainsTaxRate 2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    (evalDirectCapGainsTaxRate 2025).map Rate.toRat = .value rate10Pct.toRat ∧
-    (evalDirectCapGainsTaxRate 2026).map Rate.toRat = .value rate16Pct.toRat ∧
-    (evalDirectCapGainsTaxRate 2027).map Rate.toRat = .value rate16Pct.toRat := by
-  decide +kernel
 
 /-- Statutory carryforward horizon (`Art. 119(2),(3)(a),(4)`): `5` consecutive fiscal years (from 2024+). -/
 def art119CarryforwardYears : Nat := 5
@@ -2677,14 +2503,6 @@ private theorem rate_toRat_nonneg (r : Rate) : 0 ≤ r.toRat := by
   have hden : (0 : Rat) < (r.den : Rat) := Rat.natCast_lt_natCast.mpr r.den_pos
   exact Rat.mul_nonneg Rat.natCast_nonneg (Rat.le_of_lt (Rat.inv_pos.mpr hden))
 
-/-- From 1 January 2025 both intermediary schedules of `Art. 97(8^1)` hold a rate. -/
-private theorem brokerRates_covered (d : Day) (hcov : ymd 2025 1 1 ≤ d) :
-    ∃ rLong rShort,
-      RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate.eval d = .value rLong ∧
-      RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate.eval d = .value rShort := by
-  refine ⟨_, _, eval_covered _ d hcov ?_, eval_covered _ d hcov ?_⟩ <;>
-    (intro stop hstop; cases hstop)
-
 /-- T1 (`Art. 97(8^1)-(8^2)`): Universal exact cost-basis and quantity conservation for EVERY valid
     resident-broker sale (`soldCost + remainingCost = initialCost` AND `remainingQty + qtySold = initialQty`). -/
 theorem gold_broker_sale_conserves_cost_and_qty (l : BrokerLedger) (s : BrokerSaleFacts)
@@ -2805,32 +2623,6 @@ theorem gold_broker_future_lot_always_blocks (l : BrokerLedger) (s : BrokerSaleF
       simp only [decide_eq_true_eq] at hle
       exact False.elim (Int.not_lt.mpr hle hfut)
   simp [Verdict.bind, hvalid, hall]
-
-/-- T3 (`Art. 97(8^1),(8^5)`): on every covered day the rate in force is `1%` or `3%` before
-    `2026-01-01` and `3%` or `6%` from that day, by the 365-day holding period, and a loss bears no tax. -/
-theorem gold_broker_2026_scaling_and_loss_zero (d : Day) (hcov : ymd 2025 1 1 ≤ d) (heldDays : Nat) (g : Int)
-    (cei : Option Bool) :
-    (evalBrokerWithholdingRate d heldDays).map Rate.toRat =
-      .value (if d < day2026ReformStart then
-                (if brokerLongTermDays ≤ heldDays then rate1Pct.toRat else rate3Pct.toRat)
-              else (if brokerLongTermDays ≤ heldDays then rate3Pct.toRat else rate6Pct.toRat)) ∧
-    (g ≤ 0 → evalBrokerGainWithholding d heldDays g cei = .value 0) := by
-  have hnot : ¬ d < ymd 2025 1 1 := Int.not_lt.mpr hcov
-  obtain ⟨hlong, hshort⟩ := brokerWithholdingRate_scheduled d
-  obtain ⟨rLong, rShort, hL, hS⟩ := brokerRates_covered d hcov
-  constructor
-  · unfold evalBrokerWithholdingRate
-    by_cases hlt : brokerLongTermDays ≤ heldDays
-    · simp only [hlt, ↓reduceIte, hlong, hnot, brokerWithholdingRate, Nat.le_refl]
-      split <;> rfl
-    · have h0 : ¬ brokerLongTermDays ≤ 0 := by decide
-      simp only [hlt, ↓reduceIte, hshort, hnot, brokerWithholdingRate, h0]
-      split <;> rfl
-  · intro hg
-    unfold evalBrokerGainWithholding evalBrokerWithholdingRate
-    by_cases hlt : brokerLongTermDays ≤ heldDays
-    · simp [hlt, hL, Verdict.bind, hg]
-    · simp [hlt, hS, Verdict.bind, hg]
 
 private theorem sumActiveVintageBalances_insert (currentYear : Nat) (v : CapitalLossVintage)
     (vs : List CapitalLossVintage) :

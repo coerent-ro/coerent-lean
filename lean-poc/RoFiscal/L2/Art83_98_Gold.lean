@@ -8,8 +8,10 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
 import RoFiscal.L2.Art84_Gold
-import RoFiscal.L2.CapGains_Gold
+import RoFiscal.L2.Art94_97_Gold
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Income
+import RoFiscal.Parameters.Investment
 
 namespace RoFiscal.L2.PitSscResidual_Gold
 
@@ -23,7 +25,6 @@ namespace RoFiscal.L2.Art83_98_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.CapGains_Gold
 open RoFiscal.L3.CPFBridge
 
 /-!
@@ -568,7 +569,7 @@ def evalArt85ShortTermRoomsAnnual (inp : Art85ShortTermAnnualInput) : Verdict Ar
       let gross := sumArt85ReceiptsRon inp.receipts
       let ded := gross.map (· * rate30Pct.toRat)
       let net := gross.bind (fun amount => ded.map (amount - ·))
-      let pit := net.map (fun amount => (annualPitBaseBani amount : Rat) * rate10Pct.toRat)
+      let pit := net.map (fun amount => (annualPitBaseBani amount : Rat) * CapGains_Gold.rate10Pct.toRat)
       let pit66 := pit.map roundArt66HalfDownRat
       .value {
         status := if gross.isSome then .computedFinalTax else .needsBnrPrevBankingDayRate
@@ -1268,10 +1269,10 @@ deriving DecidableEq, Repr
 private def art96s1TxWithholdingTax (tx : Art96s1TransactionItem) : Verdict Rat :=
   if tx.instrumentKind == .investmentGoldArt96s1_2 then .value 0
   else if tx.instrumentKind == .derivativesArt95 then
-    if realizedInCeiAccount tx.txDay tx.ceiIncomeDuringHolding == some true then
+    if CapGains_Gold.realizedInCeiAccount tx.txDay tx.ceiIncomeDuringHolding == some true then
       .blocked (.conflict scopeIdArt93IncompatibleExemption 9301)
-    else evalBrokerGainWithholding tx.txDay tx.heldDays tx.gainOrLossBani (some false)
-  else evalBrokerGainWithholding tx.txDay tx.heldDays tx.gainOrLossBani tx.ceiIncomeDuringHolding
+    else CapGains_Gold.evalBrokerGainWithholding tx.txDay tx.heldDays tx.gainOrLossBani (some false)
+  else CapGains_Gold.evalBrokerGainWithholding tx.txDay tx.heldDays tx.gainOrLossBani tx.ceiIncomeDuringHolding
 
 private def sumArt96s1Gains : List Art96s1TransactionItem → Nat
   | [] => 0
@@ -1478,7 +1479,7 @@ private def sumArt96TxNet : List Art96TransactionItem → Int
       filing and due date (`Art. 96(2)` -> `Art. 122`). -/
 def evalArt96_98AnnualDirectPortfolio (inp : Art96_98AnnualDirectInput) :
     Verdict Art96_98AnnualDirectResult :=
-  Core.Verdict.bind (evalDirectCapGainsTaxRate inp.incomeYear) fun rate =>
+  Core.Verdict.bind (CapGains_Gold.evalDirectCapGainsTaxRate inp.incomeYear) fun rate =>
   if inp.transactions.any (·.txDay < PitSscResidual_Gold.firstCoveredDay) then
     .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else if inp.transactions.any (fun t => !(dayInYear inp.incomeYear t.txDay)) then
@@ -1579,7 +1580,7 @@ structure Art97s1BondInterestResult where
 deriving DecidableEq, Repr
 
 private def isPostLegea141BondPayment (p : Art97s1InterestPayment) : Bool :=
-  decide (dayLegea141Start ≤ p.issuerPaymentDay && dayLegea141Start ≤ p.accountCreditDay)
+  decide (CapGains_Gold.dayLegea141Start ≤ p.issuerPaymentDay && CapGains_Gold.dayLegea141Start ≤ p.accountCreditDay)
 
 private def sumD212BondInterest : List Art97s1InterestPayment → Nat
   | [] => 0
@@ -1632,7 +1633,7 @@ def evalArt97s1ForeignMarketBondInterest (inp : Art97s1BondInterestInput) :
     | some true, some true =>
         let d212Gross := sumD212BondInterest inp.payments
         let preGross := sumPreReformBondInterest inp.payments
-        let tax : Rat := (annualPitBaseBani d212Gross : Rat) * rate10Pct.toRat
+        let tax : Rat := (annualPitBaseBani d212Gross : Rat) * CapGains_Gold.rate10Pct.toRat
         let taxArt66 : Bani := roundArt66HalfDownRat tax
         let netAfterArt66 : Rat := (d212Gross : Rat) - (taxArt66 : Rat)
         if d212Gross == 0 then
@@ -1647,7 +1648,7 @@ def evalArt97s1ForeignMarketBondInterest (inp : Art97s1BondInterestInput) :
             requiresD212InclusionArt97s1_2 := some false
             d212FilingAndPaymentDueDay := none }
         else
-          Core.Verdict.bind (ceiHoldingExempt (ymd inp.incomeYear 1 1) inp.ceiIncomeDuringHolding
+          Core.Verdict.bind (CapGains_Gold.ceiHoldingExempt (ymd inp.incomeYear 1 1) inp.ceiIncomeDuringHolding
               inp.ceiAdministratorInRomania) fun cei =>
           if cei then
             .value {
@@ -1693,9 +1694,9 @@ def evalArt97s1ForeignMarketBondInterest (inp : Art97s1BondInterestInput) :
 theorem art85_short_term_tax_conservation (gross : Rat) :
     let ded := gross * rate30Pct.toRat
     let net := gross - ded
-    let pit := (annualPitBaseBani net : Rat) * rate10Pct.toRat
+    let pit := (annualPitBaseBani net : Rat) * CapGains_Gold.rate10Pct.toRat
     ded + net = gross ∧ pit = (annualPitBaseBani net : Rat) / 10 := by
-  dsimp [rate30Pct, rate10Pct, Rate.toRat]
+  dsimp [rate30Pct, CapGains_Gold.rate10Pct, Rate.toRat]
   constructor <;> grind
 
 /-- Universal conservation for `Art. 95(1),(3)-(4)`: for any list of derivative operations,
@@ -1743,11 +1744,11 @@ theorem art96_tx_net_conservation (txs : List Art96TransactionItem) :
 
 /-- Universal `Art. 97^1(1)` conservation: Art. 66 rounded 10% bond interest tax + net after Art. 66 tax equals gross interest. -/
 theorem art97s1_tax_plus_net_conservation (grossBani : Nat) :
-    let tax : Rat := (annualPitBaseBani grossBani : Rat) * rate10Pct.toRat
+    let tax : Rat := (annualPitBaseBani grossBani : Rat) * CapGains_Gold.rate10Pct.toRat
     let taxArt66 : Bani := roundArt66HalfDownRat tax
     let net : Rat := (grossBani : Rat) - (taxArt66 : Rat)
     (taxArt66 : Rat) + net = (grossBani : Rat) ∧ 0 ≤ tax := by
-  dsimp [rate10Pct, Rate.toRat]
+  dsimp [CapGains_Gold.rate10Pct, Rate.toRat]
   constructor
   · grind
   · have h0 : (0 : Rat) ≤ (annualPitBaseBani grossBani : Rat) := by exact_mod_cast Nat.zero_le _
@@ -1756,14 +1757,14 @@ theorem art97s1_tax_plus_net_conservation (grossBani : Nat) :
 
 /-- Universal `Art. 96^1(1)` / `Art. 97(8^1)` holding-period boundary in 2026+:
     `≥ 365` days uses 3%, `< 365` days uses 6%, and non-positive gains bear 0 tax. -/
-theorem art96s1_2026_holding_rates_and_loss_zero (d : Day) (hd : day2026ReformStart ≤ d)
+theorem art96s1_2026_holding_rates_and_loss_zero (d : Day) (hd : CapGains_Gold.day2026ReformStart ≤ d)
     (held : Nat) (g : Int) (cei : Option Bool) :
-    ((evalBrokerWithholdingRate d held).map Rate.toRat =
-      .value (if 365 ≤ held then rate3Pct.toRat else rate6Pct.toRat)) ∧
-    (g ≤ 0 → evalBrokerGainWithholding d held g cei = .value 0) := by
-  have hnot : ¬(d < day2026ReformStart) := Int.not_lt.mpr hd
+    ((CapGains_Gold.evalBrokerWithholdingRate d held).map Rate.toRat =
+      .value (if 365 ≤ held then CapGains_Gold.rate3Pct.toRat else CapGains_Gold.rate6Pct.toRat)) ∧
+    (g ≤ 0 → CapGains_Gold.evalBrokerGainWithholding d held g cei = .value 0) := by
+  have hnot : ¬(d < CapGains_Gold.day2026ReformStart) := Int.not_lt.mpr hd
   have hcov : ymd 2025 1 1 ≤ d := Int.le_trans (by decide +kernel) hd
-  have h := gold_broker_2026_scaling_and_loss_zero d hcov held g cei
+  have h := CapGains_Gold.gold_broker_2026_scaling_and_loss_zero d hcov held g cei
   refine ⟨?_, h.2⟩
   rw [h.1]
   simp only [hnot, ↓reduceIte]
@@ -2116,7 +2117,7 @@ theorem art97s1_cei_income_during_holding :
       payments := [{ issuerPaymentDay := ymd 2027 6 10, accountCreditDay := ymd 2027 6 12, grossInterestBani := 100000 }]
       ceiIncomeDuringHolding := cei, ceiAdministratorInRomania := admin }
     (evalArt97s1ForeignMarketBondInterest (bond none none)).map (·.d212TaxExactBani) =
-      .blocked (.missing [fkCeiIncomeDuringHolding]) ∧
+      .blocked (.missing [CapGains_Gold.fkCeiIncomeDuringHolding]) ∧
     (evalArt97s1ForeignMarketBondInterest (bond (some true) (some true))).map (·.d212TaxExactBani) =
       .value (some 0) ∧
     (evalArt97s1ForeignMarketBondInterest (bond (some true) (some false))).map (·.d212TaxExactBani) =
