@@ -17,6 +17,7 @@ import RoFiscal.L2.Art60_Gold
 import RoFiscal.L2.Art76_Gold
 import RoFiscal.L2.Art135_150_Cas_Gold
 import RoFiscal.L2.Art77_Gold
+import RoFiscal.L2.Art78_82_Gold
 
 namespace RoFiscal.L2.Payroll_Gold
 
@@ -313,7 +314,6 @@ def roundHalfUpToBan (q : Rat) : Bani :=
 
 /-- Statutory date anchors for Romanian payroll from 2025. -/
 def day2026Jan1 : Day := ymd 2026 1 1
-def day2026Mar1 : Day := ymd 2026 3 1
 def day2026Jul1 : Day := ymd 2026 7 1
 
 /-- Statutory payroll contribution and tax rates (`Art. 64(1)`, `Art. 78(2)`, `Art. 138`, `Art. 156`, `Art. 220^3(1)`). -/
@@ -324,7 +324,6 @@ def casEmployerDeosebiteRate : Rate := { num := 4, den := 100, den_pos := by ome
 def casEmployerSpecialeRate : Rate := { num := 8, den := 100, den_pos := by omega }
 def cassEmployeeRate : Rate := { num := 10, den := 100, den_pos := by omega }
 def camEmployerRate : Rate := { num := 225, den := 10000, den_pos := by omega }
-def unionDuesCapRate : Rate := { num := 1, den := 100, den_pos := by omega }
 
 /-! ### Typed `Blocker` Scope & Missing-Fact Keys (Zero Fact-Asserting Defaults!) -/
 
@@ -333,23 +332,15 @@ def scopeIdContractBelowMinWage : Nat := 16400100
 def scopeIdUnlawfulMealVoucherNominal : Nat := 16501400
 def scopeIdDuplicateGiftKey : Nat := 76040100
 def scopeIdInvalidGiftPriorUsage : Nat := 76040101
-def scopeIdInvalidSecuritiesClaim : Nat := 78020600
 def scopeIdInvalidPostedSocial : Nat := 14600500
 def clauseMealVoucherExceedsDaysWorked : Nat := 165012
-def clauseSecuritiesPaymentAfterIncomeMonth : Nat := 780206
-def clauseCeiFormerEmployerDeductionAbovePaid : Nat := 780207
 
 def factKeyBaseSalaryNotReduced : FactKey := .transitionalAct 15606602
 def factKeyGiftEmployerTerms : FactKey := .transitionalAct 76040001
 def factKeyPartTimeFloorStatus : FactKey := .transitionalAct 14605700
 def factKeyPartTimeFloorEvidence : FactKey := .transitionalAct 14605800
 def factKeyResidentArt59 : FactKey := .transitionalAct 77010059
-def factKeySecuritiesIntermediary : FactKey := .transitionalAct 78020601
-def factKeySecuritiesStatement : FactKey := .transitionalAct 78020602
 def factKeyFemaleEmployee : FactKey := .transitionalAct 76040002
-def factKeyCeiContributionDocumentation : FactKey := .transitionalAct 78020701
-def factKeyCeiFormerEmployerDeduction : FactKey := .transitionalAct 78020702
-def factKeyCeiEmployeePaymentDay : FactKey := .transitionalAct 78020703
 
 /-!
 ## 3. National & Sector Minimum Wages, Employment Kinds, and Repeal of Sector Exemptions
@@ -1016,131 +1007,6 @@ def evalPersonalDeduction
                 supplementaryArt66Bani := suppRounded
                 totalAppliedBani := applied
               }
-
-/-- `OUG 8/2026` securities/ETF acquisition (`Art. 78(2) lit. a) pct. (vi)` & `Art. 10(11)`, `DIV-10`). -/
-structure SecuritiesAcquisition where
-  debitClaim : AnnualEurClaim
-  transactionFeesBani : Nat
-  paymentDay : Day
-  settledInIncomeMonth : Bool
-  intermediaryArt96_1 : Option Bool
-  statementComplete : Option Bool
-deriving DecidableEq, Repr
-
-/-- Evaluate `Art. 78(2)(a)(vi)` securities/ETF deduction (active from `2026-03-01` for trades BOTH paid
-    and settled on/after `2026-03-01`, excluding transaction fees, up to `400 EUR/yr`). -/
-def evalSecuritiesDeduction
-    (incomeMonthDay : Day)
-    (bnrEurRon4 : Option Nat)
-    (s : SecuritiesAcquisition) : Verdict Rat :=
-  if s.debitClaim.paidBani == 0 then .value 0
-  else if s.settledInIncomeMonth && s.paymentDay > endOfCalendarMonth incomeMonthDay then
-    .blocked (.conflict clauseSecuritiesPaymentAfterIncomeMonth clauseSecuritiesPaymentAfterIncomeMonth)
-  else if incomeMonthDay < day2026Mar1 || s.paymentDay < day2026Mar1 || !s.settledInIncomeMonth then
-    .value 0
-  else if s.transactionFeesBani > s.debitClaim.paidBani then
-    .blocked (.outOfScope scopeIdInvalidSecuritiesClaim)
-  else
-    match s.intermediaryArt96_1, s.statementComplete with
-    | none, _ => .blocked (.missing [factKeySecuritiesIntermediary])
-    | _, none => .blocked (.missing [factKeySecuritiesStatement])
-    | some false, _ | _, some false => .blocked (.outOfScope scopeIdInvalidSecuritiesClaim)
-    | some true, some true =>
-        let netClaim : AnnualEurClaim :=
-          { s.debitClaim with paidBani := s.debitClaim.paidBani - s.transactionFeesBani }
-        evalAnnualEurAllowance 400 bnrEurRon4 netClaim
-
-/-- Employee-paid contributions to CEI-D accounts (`Art. 78(2) lit. a) pct. (vii)`), deducted in the month
-    of payment on documents from the account administrators. -/
-structure CeiContributionClaim where
-  paidBani : Nat
-  /-- The day the contribution was paid. It is deducted from the income of that month. -/
-  paymentDay : Option Day
-  qualifyingDocumentation : Option Bool
-  /-- `Legea 202/2026 Art. 5(2)`: contributions stop when pension rights open or at age 65. -/
-  holderMayContribute : Option Bool
-  /-- Pct. (vii), last sentence: the amount a former employer already deducted for the same month, as its
-      documents state, for an employee who moved during the month. `some 0` when no former employer
-      deducted anything for the month. -/
-  deductedByFormerEmployerBani : Option Nat
-deriving DecidableEq, Repr
-
-/-- A claim the law refuses whatever its other facts: the account administrator's supporting document is
-    known to be absent (`Art. 78(2) lit. a) pct. (vii)`: "pe baza documentelor justificative"), or the
-    holder may no longer contribute (`Legea 202/2026 Art. 5(2)`). -/
-def CeiContributionClaim.isRefused (c : CeiContributionClaim) : Bool :=
-  c.holderMayContribute == some false || c.qualifyingDocumentation == some false
-
-/-- Evaluate the `Art. 78(2) lit. a) pct. (vii)` deduction of CEI-D contributions paid in the income month.
-    CEI accounts and the deduction start on `2027-01-01` (`Legea 202/2026 Art. 18, 20`).
-    A refused claim deducts nothing, and no further fact is asked for it.
-    A contribution paid in another month is refused: it is deducted from the income of that month.
-    The provision sets no yearly limit. The deduction is the part of the contribution that a former
-    employer has not already deducted for the same month. A former employer cannot have deducted more
-    than the employee paid, so such facts contradict each other. -/
-def evalArt78CeiDeduction (incomeMonthDay : Day) (c : CeiContributionClaim) : Verdict Rat :=
-  if c.paidBani == 0 then .value 0
-  else if incomeMonthDay < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
-  else if c.isRefused then .value 0
-  else
-    Core.Verdict.bind (evalCeiPaidInIncomeMonth incomeMonthDay factKeyCeiEmployeePaymentDay c.paymentDay) fun _ =>
-      match c.holderMayContribute, c.qualifyingDocumentation with
-      | none, _ => .blocked (.missing [factKeyCeiHolderMayContribute])
-      | some false, _ => .value 0
-      | some true, none => .blocked (.missing [factKeyCeiContributionDocumentation])
-      | some true, some false => .value 0
-      | some true, some true =>
-          match c.deductedByFormerEmployerBani with
-          | none => .blocked (.missing [factKeyCeiFormerEmployerDeduction])
-          | some deducted =>
-              if deducted > c.paidBani then
-                .blocked (.conflict clauseCeiFormerEmployerDeductionAbovePaid
-                  clauseCeiFormerEmployerDeductionAbovePaid)
-              else .value ((c.paidBani - deducted : Nat) : Rat)
-
-/-- All employee-paid `Art. 78(2) lit. a) pct. (ii)-(vii)` deductions at `funcția de bază`. -/
-structure EmployeeArt78Input where
-  unionDuesPaidBani : Nat := 0
-  voluntaryPension : AnnualEurClaim := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
-  occupationalPension : Oug8PensionClaim :=
-    { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none, paymentDay := none }
-  pepp : Oug8PensionClaim :=
-    { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none, paymentDay := none }
-  privateHealth : AnnualEurClaim := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
-  sports : AnnualEurClaim := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
-  securities : Option SecuritiesAcquisition := none
-  ceiDeductibleAccount : CeiContributionClaim :=
-    { paidBani := 0, paymentDay := none, qualifyingDocumentation := none, holderMayContribute := none,
-      deductedByFormerEmployerBani := none }
-deriving DecidableEq, Repr
-
-/-- Public `Ask RoFiscal` entrypoint: evaluate total deductible employee-paid `Art. 78(2)(a)(ii)-(vii)`
-    deductions (exact `Rat` in bani). Caps union dues at `1% * gross` (`Legea 367/2022 Art. 25`),
-    enforces `OUG 8/2026 Art. 10(8),(10)` payment-date gate (`≥ 2026-03-01`) on occupational pension & PEPP,
-    deducts CEI-D contributions paid from `2027-01-01` (`Legea 202/2026 Art. 18, 20`),
-    and returns `0` outside `funcția de bază` (`Art. 78(2)(b)`). -/
-def evalEmployeeArt78
-    (incomeMonthDay : Day)
-    (isBaseFunction : Bool)
-    (grossForUnionCapRat : Rat)
-    (bnrEurRon4 : Option Nat)
-    (e : EmployeeArt78Input) : Verdict Rat :=
-  if !isBaseFunction then .value 0
-  else
-    let unionCap : Rat := grossForUnionCapRat * unionDuesCapRate.toRat
-    let unionDed : Rat := RatUtil.minRat (e.unionDuesPaidBani : Rat) unionCap
-    Core.Verdict.bind (evalAnnualEurAllowance 400 bnrEurRon4 e.voluntaryPension) fun volPen =>
-    Core.Verdict.bind (evalAnnualEurAllowance 400 bnrEurRon4 e.privateHealth) fun health =>
-    Core.Verdict.bind (evalAnnualEurAllowance 100 bnrEurRon4 e.sports) fun sport =>
-    Core.Verdict.bind (evalOug8PensionAllowance incomeMonthDay bnrEurRon4 e.occupationalPension) fun occPen =>
-    Core.Verdict.bind (evalOug8PensionAllowance incomeMonthDay bnrEurRon4 e.pepp) fun peppDed =>
-    let secVerdict :=
-      match e.securities with
-      | none => .value 0
-      | some s => evalSecuritiesDeduction incomeMonthDay bnrEurRon4 s
-    Core.Verdict.bind secVerdict fun secDed =>
-    Core.Verdict.bind (evalArt78CeiDeduction incomeMonthDay e.ceiDeductibleAccount) fun ceiDed =>
-      .value (unionDed + volPen + health + sport + occPen + peppDed + secDed + ceiDed)
 
 /-!
 ## 8. Unified Gold Monthly Payroll Engine (`evalMonthlyPayroll`) & Filing Regime (`Arts. 80–82, 147(4)`)
