@@ -1522,7 +1522,10 @@ MUTANTS: list[dict[str, Any]] = [
         "name": "M67_parameters_minimum_wage_from_july_2026",
         "layer": "Parameters (generated schedule)",
         "file": "RoFiscal/Parameters/Payroll.lean",
-        "extra_dependents": ["RoFiscal/L2/Art135_150_Cas_Gold.lean"],
+        "extra_dependents": [
+            "RoFiscal/L2/Art135_150_Cas_Gold.lean",
+            "RoFiscal/L2/Art76_Gold.lean",
+        ],
         "dependent": "RoFiscal/L2/Payroll_Gold.lean",
         "target_module": "RoFiscal.L2.Payroll_Gold",
         "expected_failure": "generalMinWageBani_eq",
