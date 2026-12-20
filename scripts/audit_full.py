@@ -871,13 +871,14 @@ MUTANTS: list[dict[str, Any]] = [
         "id": "M15",
         "name": "M15_vat_v6_pre2025_lower_bound_bypass",
         "layer": "L3 EU VAT Bridge",
-        "file": "RoFiscal/L3/VATDirectiveBridge.lean",
+        "file": "RoFiscal/Parameters/Vat.lean",
+        "dependent": "RoFiscal/L3/VATDirectiveBridge.lean",
         "target_module": "RoFiscal.L3.VATDirectiveBridge",
         "expected_failure": "vat_reg_v6_2016_06_01_rejected",
-        "mode": "single_file",
-        "old": "if d < vatRateMinValidDay then none",
-        "new": "if false then none",
-        "description": "Bypass pre-2025 lower bound in vatRateOn (kills vatRateOn_pre2025_none & vat_reg_v6_2016_06_01_rejected)",
+        "mode": "parameter_with_dependent",
+        "old": '    earliest := { first := ymd 2025 1 1, value := { num := 19, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 291 alin. (1) lit. b)"⟩ }',
+        "new": '    earliest := { first := ymd 2016 1 1, value := { num := 19, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 291 alin. (1) lit. b)"⟩ }',
+        "description": "Bypass pre-2025 lower bound of standardVatRate in Parameters/Vat.lean (kills vatRateOn_pre2025_none & vat_reg_v6_2016_06_01_rejected)",
     },
     {
         "id": "M16",
@@ -970,11 +971,11 @@ MUTANTS: list[dict[str, Any]] = [
         "mode": "single_file",
         "old": (
             "  else if !meetsPreAug2025Criteria then\n"
-            "    .value 21"
+            "    vatRatePctOn .standard deliveryDay"
         ),
         "new": (
             "  else if false then\n"
-            "    .value 21"
+            "    vatRatePctOn .standard deliveryDay"
         ),
         "description": "Allow non-qualifying luxury homes with pre-Aug-2025 contracts into transitional 9% blocks (re-introducing BLOCKER-L3-04)",
     },
@@ -986,8 +987,8 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.L2.TitleVI_Gold",
         "expected_failure": "reg_D11_D12_D15_regularization_fx_unpaid_and_repOffice",
         "mode": "single_file",
-        "old": "  RoFiscal.L3.CPFBridge.nextWorkingDay (eventDate.serial + 31) holidays",
-        "new": "  RoFiscal.L3.CPFBridge.nextWorkingDay (eventDate.serial + 30) holidays",
+        "old": "  else RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (eventDate.serial + 31)",
+        "new": "  else RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (eventDate.serial + 30)",
         "description": "Drop CPC Art. 181(1) pct. 2 free-day rule on Art. 237 30-day representative-office deadline",
     },
     {
@@ -1102,25 +1103,27 @@ MUTANTS: list[dict[str, Any]] = [
         "id": "M33",
         "name": "M33_title2s1_art46_1_bank_4pct_rate_revert",
         "layer": "L2 Tier 1 Lane D Title II^1 & X^1 Gold",
-        "file": "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+        "file": "RoFiscal/Parameters/Companies.lean",
+        "dependent": "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
         "target_module": "RoFiscal.L2.TitleIIs1_Xs1_Gold",
         "expected_failure": "audit_regression_B1_bank_q3_2025_split_base_and_prior_tax",
-        "mode": "single_file",
-        "old": "def bankRate4Pct : Rate := { num := 4, den := 100, den_pos := by omega }",
-        "new": "def bankRate4Pct : Rate := { num := 2, den := 100, den_pos := by omega }",
-        "description": "Revert Art. 46^1 H2 2025 & 2026 4% bank turnover tax rate back to 2%",
+        "mode": "parameter_with_dependent",
+        "old": '      { first := ymd 2025 7 1, value := { num := 1, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 46^1 alin. (1) lit. a)"⟩ },',
+        "new": '      { first := ymd 2025 7 1, value := { num := 1, den := 50, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 46^1 alin. (1) lit. a)"⟩ },',
+        "description": "Revert Art. 46^1 H2 2025 4% bank turnover tax rate back to 2% in Parameters/Companies.lean",
     },
     {
         "id": "M34",
         "name": "M34_title10s1_art500_2_luxury_09pct_rate_revert",
         "layer": "L2 Tier 1 Lane D Title II^1 & X^1 Gold",
-        "file": "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+        "file": "RoFiscal/Parameters/Profit.lean",
+        "dependent": "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
         "target_module": "RoFiscal.L2.TitleIIs1_Xs1_Gold",
         "expected_failure": "titleXs1_rate_tripled_2026",
-        "mode": "single_file",
-        "old": "def titleXs1Rate2026Plus : Rate := { num := 9, den := 1000, den_pos := by omega }",
-        "new": "def titleXs1Rate2026Plus : Rate := { num := 3, den := 1000, den_pos := by omega }",
-        "description": "Revert Legea 239/2025 Art. 500^2 0.9% high-value homes/cars rate back to 2025 0.3%",
+        "mode": "parameter_with_dependent",
+        "old": '      { first := ymd 2026 1 1, value := { num := 9, den := 1000, den_pos := by decide }, source := ⟨"Legea nr. 239/2025", "art. XII pct. 51, art. 500^2"⟩ }',
+        "new": '      { first := ymd 2026 1 1, value := { num := 3, den := 1000, den_pos := by decide }, source := ⟨"Legea nr. 239/2025", "art. XII pct. 51, art. 500^2"⟩ }',
+        "description": "Revert Legea 239/2025 Art. 500^2 0.9% high-value homes/cars rate back to 2025 0.3% in Parameters/Profit.lean",
     },
     {
         "id": "M35",
@@ -1130,9 +1133,9 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.L2.TitleVIII_Gold",
         "expected_failure": "reg_audit_astra_lane_e_blocker1_pinned_periods_and_mf_diesel",
         "mode": "single_file",
-        "old": "  else if expectedSepYear == 2025 then",
-        "new": "  else if false then",
-        "description": "Bypass cryptographically pinned BatchB INS 2026 CPI (1.6202) enforcement in Title VIII applyCpiIndexation",
+        "old": "          if wrongYear c || c.factor != factor.toRat then .blocked (.conflict 3421 3423)",
+        "new": "          if false then .blocked (.conflict 3421 3423)",
+        "description": "Bypass pinned INS 2026 CPI conflict enforcement in Title VIII applyCpiIndexation",
     },
     {
         "id": "M36",
@@ -1150,13 +1153,14 @@ MUTANTS: list[dict[str, Any]] = [
         "id": "M37",
         "name": "M37_vat_special_law141_2025_08_01_start_shift",
         "layer": "L2 Tier 2 Lane F VAT Special Gold",
-        "file": "RoFiscal/L2/VATSpecial_Gold.lean",
+        "file": "RoFiscal/Parameters/Vat.lean",
+        "dependent": "RoFiscal/L2/VATSpecial_Gold.lean",
         "target_module": "RoFiscal.L2.VATSpecial_Gold",
         "expected_failure": "gold_div01_rate_window_2025_transition",
-        "mode": "single_file",
-        "old": "def vatLaw141StartDay : Day := ymd 2025 8 1",
-        "new": "def vatLaw141StartDay : Day := ymd 2025 9 1",
-        "description": "Shift Legea 141/2025 21%/11% VAT rate transition from 2025-08-01 to 2025-09-01",
+        "mode": "parameter_with_dependent",
+        "old": '      { first := ymd 2025 8 1, value := { num := 21, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 141/2025", "art. II pct. 42"⟩ }',
+        "new": '      { first := ymd 2025 9 1, value := { num := 21, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 141/2025", "art. II pct. 42"⟩ }',
+        "description": "Shift Legea 141/2025 21% standard VAT rate transition from 2025-08-01 to 2025-09-01 in Parameters/Vat.lean",
     },
     {
         "id": "M38",
@@ -1179,8 +1183,8 @@ MUTANTS: list[dict[str, Any]] = [
         "expected_failure": "gold_audit_tier2_fgik_F1_to_F7_closed",
         "mode": "single_file",
         "old": "def art305DeMinimisRepealDay : Day := ymd 2024 7 1",
-        "new": "def art305DeMinimisRepealDay : Day := ymd 2025 1 1",
-        "description": "Delay Art. 305(9) 1,000 lei de minimis repeal date from 2024-07-01 to 2025-01-01",
+        "new": "def art305DeMinimisRepealDay : Day := ymd 2026 8 1",
+        "description": "Delay Art. 305(9) 1,000 lei de minimis repeal date from 2024-07-01 to 2026-08-01 (suppressing covered 2026-07-01 adjustment)",
     },
     {
         "id": "M40",
@@ -1210,13 +1214,14 @@ MUTANTS: list[dict[str, Any]] = [
         "id": "M42",
         "name": "M42_cit_intl_pillar2_sbie_2026_rate_shift",
         "layer": "L2 Tier 2 Lane G CIT Intl & Pillar 2 Gold",
-        "file": "RoFiscal/L2/CitIntlPillar2_Gold.lean",
+        "file": "RoFiscal/Parameters/Profit.lean",
+        "dependent": "RoFiscal/L2/CitIntlPillar2_Gold.lean",
         "target_module": "RoFiscal.L2.CitIntlPillar2_Gold",
         "expected_failure": "gold_reg_div11_to_div17_pillar2",
-        "mode": "single_file",
-        "old": "| 2026 => (940, 740)",
-        "new": "| 2026 => (900, 700)",
-        "description": "Alter Legea 431/2023 Art. 52 SBIE 2026 transitional payroll/assets rates from (9.4%, 7.4%) to (9.0%, 7.0%)",
+        "mode": "parameter_with_dependent",
+        "old": '      { first := ymd 2026 12 31, value := { num := 47, den := 500, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (1)"⟩ },',
+        "new": '      { first := ymd 2026 12 31, value := { num := 9, den := 100, den_pos := by decide }, source := ⟨"Legea nr. 431/2023", "art. 52 alin. (1)"⟩ },',
+        "description": "Alter Legea 431/2023 Art. 52 SBIE 2026 transitional payroll rate from 9.4% to 9.0% in Parameters/Profit.lean",
     },
     {
         "id": "M43",
@@ -1272,7 +1277,7 @@ MUTANTS: list[dict[str, Any]] = [
         "layer": "L2 Tier 2 Lane I Title IX Exemptions Gold",
         "file": "RoFiscal/L2/TitleIX_Exemptions_Gold.lean",
         "target_module": "RoFiscal.L2.TitleIX_Exemptions_Gold",
-        "expected_failure": "art457_aged_multiplier_bounds",
+        "expected_failure": "reg_div06_to_div11",
         "mode": "single_file",
         "old": "if age > 100 then .value (3 / 4)",
         "new": "if age > 100 then .value (7 / 10)",
@@ -1639,7 +1644,7 @@ def run_mutation_suite(lean_files: list[Path], mutants: list[dict[str, Any]] = M
                 m_ln = line_num_re.search(el)
                 if m_ln:
                     err_ln = int(m_ln.group(1))
-                    for back in range(err_ln - 1, max(-1, err_ln - 200), -1):
+                    for back in range(err_ln - 1, max(-1, err_ln - 500), -1):
                         if back < len(mut_lines):
                             mt = re.match(
                                 r"^\s*(?:private\s+|protected\s+)?theorem\s+([A-Za-z0-9_.']+)",
