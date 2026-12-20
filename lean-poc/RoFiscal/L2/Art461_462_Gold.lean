@@ -3,16 +3,14 @@
 
 import RoFiscal.L1.Resolve
 import RoFiscal.L2.TitleIX_X_Gold
-import RoFiscal.L2.TitleIX_Rem_Gold
 import RoFiscal.L2.Art478_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art461_462_Gold
 
 open RoFiscal.Core RoFiscal.Corpus RoFiscal.L2.TitleIX_X_Gold
-open RoFiscal.L2.TitleIX_Rem_Gold (freeDaysDeadline)
 open RoFiscal.L2.Art478_Gold (BucharestSector)
-open RoFiscal.L3.CPFBridge (civilFromDays addMonthsToDay nextWorkingDayVerdict)
+open RoFiscal.L3.CPFBridge (civilFromDays addMonthsToDay nextWorkingDayVerdict freeDaysDeadline)
 
 /-!
 ## 1. Source Text Pins (10 Dec 2026 Official Snapshot — All 30 Paragraphs of Arts. 461 & 462)

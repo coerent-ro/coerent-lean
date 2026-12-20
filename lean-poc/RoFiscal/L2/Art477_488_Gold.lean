@@ -2,7 +2,7 @@
 -- ABOUTME: Provides verified calculators with 2025-2032 CPF Art. 75 rollovers, indexed local-fee limits, council rates with Art. 489 additional rates, HG 1/2016 rounding, and universal theorems.
 
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleIX_Rem_Gold
+import RoFiscal.L2.Art489_495s2_Gold
 import RoFiscal.L2.Art467_Gold
 import RoFiscal.L3.CPFBridge
 
@@ -12,7 +12,6 @@ open RoFiscal.Core RoFiscal.Corpus
 open RoFiscal.L2.Art467_Gold (LandTerritory LandBudgetDestination)
 open RoFiscal.L2.Art478_Gold (BucharestSector)
 open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict)
-open RoFiscal.L2.TitleIX_Rem_Gold (roundPercentTaxWithArt489 roundClaimWithRelief)
 
 /-!
 ## 1. Corpus Source Pins (10 Dec 2026 Official Snapshot — All 36 Leaves of Arts. 477 & 479–488)
@@ -229,7 +228,7 @@ def evalArt477AdvertisingServicesTaxAndSchedule
           else
             Core.Verdict.bind (art489AdditionalRate 47708 47705 contractEffectiveYear art489AdditionalRateOpt) fun additional =>
               let rate : Rat := baseRate * (1 + additional)
-              let due := roundPercentTaxWithArt489 base rate (some additional)
+              let due := TitleIX_Rem_Gold.roundPercentTaxWithArt489 base rate (some additional)
               Core.Verdict.bind (buildArt477DeadlinesAux contractEffectiveYear contractEffectiveMonth due 0 billingMonthsCount)
                 fun dues =>
                 .value ⟨true, .taxableAdvertisingService, .serviceBeneficiaryArt477_1,
@@ -408,7 +407,7 @@ def evalArt480_483ShowTaxAndCompliance
                       let statDue := tenthOfFollowingMonth eventYear eventMonth
                       Core.Verdict.bind (nextWorkingDayVerdict statDue) fun effDue =>
                         .value ⟨true, false, .notApplicableNonHumanitarian, some (routeBudget eventLocation),
-                          maxRate, rate, base, exactTax, roundPercentTaxWithArt489 base rate (some additional),
+                          maxRate, rate, base, exactTax, TitleIX_Rem_Gold.roundPercentTaxWithArt489 base rate (some additional),
                           some statDue, some effDue, true, true, true⟩
 
 /-!
@@ -571,7 +570,7 @@ private def collectableTax (budget : Art484_487BudgetDestination) (gross reliefS
   let relief := gross * reliefShare
   let half : Rat := if halved then (gross - relief) / 2 else 0
   .value ⟨true, true, some budget, gross, relief, half, gross - relief - half,
-    roundClaimWithRelief gross ((1 - reliefShare) * (if halved then 1 / 2 else 1))⟩
+    TitleIX_Rem_Gold.roundClaimWithRelief gross ((1 - reliefShare) * (if halved then 1 / 2 else 1))⟩
 
 /-- Evaluate Fiscal Code `Arts. 484-487` special and other local taxes. The result names a recipient budget only
     when the tax is collectable. The divorce fee and the plan-copy ceiling are fixed sums indexed each year

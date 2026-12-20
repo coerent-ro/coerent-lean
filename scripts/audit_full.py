@@ -1152,9 +1152,9 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.L2.TitleIX_Rem_Gold",
         "expected_failure": "reg_audit_astra_lane_e_blocker3_cpf_free_days",
         "mode": "single_file",
-        "old": "  nextWorkingDayVerdict (baseDay + ((n + 1 : Nat) : Int))",
-        "new": "  nextWorkingDayVerdict (baseDay + (n : Int))",
-        "description": "Drop CPC Art. 181(1) pct. 2 free-day offset on Title IX permit/advertising/show deadlines",
+        "old": "  else freeDaysDeadline placementDay 30",
+        "new": "  else nextWorkingDayVerdict (placementDay + 30)",
+        "description": "Drop CPC Art. 181(1) pct. 2 free-day offset on Title IX Art. 478(5) display declaration deadline",
     },
     {
         "id": "M37",
