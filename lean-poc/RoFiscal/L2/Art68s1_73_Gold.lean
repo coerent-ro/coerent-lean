@@ -7,14 +7,36 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
-import RoFiscal.L2.PitSscResidual_Gold
+import RoFiscal.Parameters.Income
+import RoFiscal.Parameters.Payroll
 import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.PitSscResidual_Gold
+
+open RoFiscal.Core
+
+/-- The first day of the rules that `Legea 239/2025 Art. XII` brought and `Art. XIII alin. (2) lit. b)`
+    applies "începând cu veniturile aferente anului 2026": accommodation services (`Art. 67(1^1)`,
+    `Art. 68^3`) and the short-term letting of rooms (`Art. 83`, `Art. 85`, `Art. 123(2)`).
+    `data/processed/fiscal_code_dated_articles.json` holds the Code on 1 January, 15 March and
+    31 December 2025: `Art. 67` has no `(1^1)`, `Art. 68^3` is absent, and `Art. 83(2^1)-(5)` and
+    `Art. 85` tax another category, "închirierea în scop turistic a camerelor", on an annual income norm
+    set by ministerial order. A rule about accommodation services or `Art. 123(2)` blocks an earlier
+    year with `beforeCoverage` and this day. `evalLeaseRegistration` and `evalArt85ShortTermRooms`
+    answer 2025 from the 2025 wording. -/
+def law239WordingFirstDay : Day := ymd 2026 1 1
+
+/-- **Div 4 Resolution (`Art. 69^1(2)-(3)` & `Art. 73(2)-(3)`)**: A return to the prior system is valid
+    ONLY for the first year of a new 2-year consecutive cycle (`optYear + 2 ≤ revertYear ∧ (revertYear - optYear) % 2 = 0`). -/
+def art69_sup1_RevertYearValid (optYear revertYear : Int) : Bool :=
+  decide (optYear + 2 ≤ revertYear) && decide ((revertYear - optYear) % 2 = 0)
+
+end RoFiscal.L2.PitSscResidual_Gold
 
 namespace RoFiscal.L2.Art68s1_73_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.PitSscResidual_Gold
 open RoFiscal.L3.CPFBridge
 
 /-!
@@ -424,7 +446,7 @@ def evalArt68s3Accommodation (inp : Art68s3AccommodationInput) : Verdict Art68s3
     .blocked (.beforeCoverage (ymd 2025 1 1))
   -- `Legea 239/2025 Art. XII pct. 5` introduced `Art. 68^3` for income from 2026.
   else if inp.fiscalYear < 2026 then
-    .blocked (.beforeCoverage law239WordingFirstDay)
+    .blocked (.beforeCoverage PitSscResidual_Gold.law239WordingFirstDay)
   else
     let directQual : Bool := inp.isTourismEconomicOperator && inp.providesOvernightSpaceForFixedDays
     let applies : Bool := directQual || inp.exceededSevenRoomsArt83_4
@@ -926,7 +948,7 @@ def evalArt73IpRealSystemOption (inp : Art73IpRealSystemInput) : Verdict Art73Ip
             if inp.revertD212FiledDay.isSome then .blocked (.missing [factKeyArt73RevertYear])
             else .value (false, none, none)
         | some revYear =>
-            if !art69_sup1_RevertYearValid (inp.optionStartYear : Int) (revYear : Int) then
+            if !PitSscResidual_Gold.art69_sup1_RevertYearValid (inp.optionStartYear : Int) (revYear : Int) then
               .blocked (.conflict clauseIdArt73InvalidRevertYear clauseIdArt73InvalidRevertYear)
             else if revYear < 2025 then
               .blocked (.beforeCoverage (ymd 2025 1 1))

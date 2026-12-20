@@ -7,16 +7,23 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
+import RoFiscal.L2.Art84_Gold
 import RoFiscal.L2.CapGains_Gold
-import RoFiscal.L2.PitSscResidual_Gold
 import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.PitSscResidual_Gold
+
+namespace BlockId
+def outOfScopeCeiPre2027 : Nat := 2022026
+end BlockId
+
+end RoFiscal.L2.PitSscResidual_Gold
 
 namespace RoFiscal.L2.Art83_98_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L2.CapGains_Gold
-open RoFiscal.L2.PitSscResidual_Gold
 open RoFiscal.L3.CPFBridge
 
 /-!
@@ -289,8 +296,8 @@ def evalArt83RentalScopeAndShortTerm (inp : Art83RentalScopeInput) : Verdict Art
   let totalRooms := if inp.rentalNature == .shortTermPersonalRooms then
       inp.dwellings.foldl (fun acc d => acc + d.roomsLetShortTermCount) 0
     else 0
-  if inp.incomeYear < firstCoveredIncomeYear then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if inp.incomeYear < PitSscResidual_Gold.firstCoveredIncomeYear then
+    .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else
   match inp.holderCapacity with
   | .unknownHolderCapacity =>
@@ -526,8 +533,8 @@ private def sumArt85ReceiptsRon : List Art85ReceiptItem → Option Rat
       D212 filing deadline when gross > 0 (`Art. 85(10)` + `Art. 122(3)`), and state-budget payment (`Art. 85(11)`). -/
 def evalArt85ShortTermRoomsAnnual (inp : Art85ShortTermAnnualInput) : Verdict Art85ShortTermAnnualResult :=
   let yearDays : Nat := if isLeapYear (inp.incomeYear : Int) then 366 else 365
-  if inp.incomeYear < firstCoveredIncomeYear || inp.receipts.any (·.receiptDay < firstCoveredDay) then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if inp.incomeYear < PitSscResidual_Gold.firstCoveredIncomeYear || inp.receipts.any (·.receiptDay < PitSscResidual_Gold.firstCoveredDay) then
+    .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else if inp.incomeYear < 2026 then
     .blocked (.missing [.historicalText 85 1])
   else if inp.isArt68_3IndependentOperator || 7 < inp.totalShortTermRoomsAcrossDwellings then
@@ -779,10 +786,10 @@ private def art93s2CompatibleWithCategory (cat : Art91InvestmentCategory) (ev : 
     - Evaluates every `Art. 93(1)(a)-(d)` and `Art. 93(2)(a)-(m)` exemption with short-circuit failure when
       a cumulative entitlement condition is already `false`. -/
 def evalArt91_93InvestmentScopeAndExemptions (inp : Art91_93ScopeInput) : Verdict Art91_93ScopeResult :=
-  if inp.incomeDay < firstCoveredDay then
-    .blocked (.beforeCoverage firstCoveredDay)
-  else if concernsCeiAccount inp && decide (inp.incomeDay < legea202_2026_effDay) then
-    .blocked (.outOfScope BlockId.outOfScopeCeiPre2027)
+  if inp.incomeDay < PitSscResidual_Gold.firstCoveredDay then
+    .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
+  else if concernsCeiAccount inp && decide (inp.incomeDay < RoFiscal.Parameters.Income.ceiDWithdrawalTaxRate.earliest.first) then
+    .blocked (.outOfScope PitSscResidual_Gold.BlockId.outOfScopeCeiPre2027)
   else
   match inp.category with
   | .outsideArt91 =>
@@ -1083,8 +1090,8 @@ def art95SumLossesBani : List Art95DerivativeOperation → Nat
     - Enforces fiscal-year operation bounds, principal bounds, and documentary support (`hasSupportingDocuments`).
     - Blocks an income year before the stored law text with `.beforeCoverage`. -/
 def evalArt95DerivativesGainLoss (inp : Art95DerivativesInput) : Verdict Art95DerivativesResult :=
-  if inp.incomeYear < firstCoveredIncomeYear || inp.operations.any (·.operationDay < firstCoveredDay) then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if inp.incomeYear < PitSscResidual_Gold.firstCoveredIncomeYear || inp.operations.any (·.operationDay < PitSscResidual_Gold.firstCoveredDay) then
+    .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else if inp.operations.any (fun op => !(dayInYear inp.incomeYear op.operationDay)) then
     .blocked (.conflict scopeIdArt95OpOutOfYear 9501)
   else if inp.operations.any (fun op =>
@@ -1297,8 +1304,8 @@ private def sumArt96s1Tax : List Art96s1TransactionItem → Verdict (Rat × Bani
     - Blocks an income year before the stored law text with `.beforeCoverage`. -/
 def evalArt96s1IntermediaryAndGoldObligations (inp : Art96s1ObligationsInput) :
     Verdict Art96s1ObligationsResult :=
-  if inp.incomeYear < firstCoveredIncomeYear || inp.transactions.any (·.txDay < firstCoveredDay) then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if inp.incomeYear < PitSscResidual_Gold.firstCoveredIncomeYear || inp.transactions.any (·.txDay < PitSscResidual_Gold.firstCoveredDay) then
+    .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else if inp.transactions.isEmpty then
     .blocked (.outOfScope 9601104)
   else match inp.entityRole with
@@ -1472,8 +1479,8 @@ private def sumArt96TxNet : List Art96TransactionItem → Int
 def evalArt96_98AnnualDirectPortfolio (inp : Art96_98AnnualDirectInput) :
     Verdict Art96_98AnnualDirectResult :=
   Core.Verdict.bind (evalDirectCapGainsTaxRate inp.incomeYear) fun rate =>
-  if inp.transactions.any (·.txDay < firstCoveredDay) then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if inp.transactions.any (·.txDay < PitSscResidual_Gold.firstCoveredDay) then
+    .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else if inp.transactions.any (fun t => !(dayInYear inp.incomeYear t.txDay)) then
     .blocked (.conflict scopeIdArt96TxOutOfYear 9601)
   else if inp.transactions.any (fun t => t.effectedThroughArt96s1Intermediary && t.assetClass != .investmentGold) then
@@ -2037,32 +2044,32 @@ private def ceiScopeCase (day : Day) (category : Art91InvestmentCategory) (admin
     ceiAdministrator := administrator }
 
 /-- An income year before the first covered year is blocked, whatever the holder and the kind of letting. -/
-theorem art83_before_coverage (inp : Art83RentalScopeInput) (h : inp.incomeYear < firstCoveredIncomeYear) :
-    evalArt83RentalScopeAndShortTerm inp = .blocked (.beforeCoverage firstCoveredDay) := by
+theorem art83_before_coverage (inp : Art83RentalScopeInput) (h : inp.incomeYear < PitSscResidual_Gold.firstCoveredIncomeYear) :
+    evalArt83RentalScopeAndShortTerm inp = .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay) := by
   unfold evalArt83RentalScopeAndShortTerm
   simp [h]
 
 /-- A day before the first covered day is blocked, whatever the category. -/
-theorem art91_93_before_coverage (inp : Art91_93ScopeInput) (h : inp.incomeDay < firstCoveredDay) :
-    evalArt91_93InvestmentScopeAndExemptions inp = .blocked (.beforeCoverage firstCoveredDay) := by
+theorem art91_93_before_coverage (inp : Art91_93ScopeInput) (h : inp.incomeDay < PitSscResidual_Gold.firstCoveredDay) :
+    evalArt91_93InvestmentScopeAndExemptions inp = .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay) := by
   unfold evalArt91_93InvestmentScopeAndExemptions
   simp [h]
 
 /-- A CEI withdrawal, CEI income or CEI transfer on a covered day before 1 January 2027 is blocked:
     `Legea nr. 202/2026 Art. 20` applies the new letters to income realized from that day. -/
 theorem art91_93_cei_blocked_before_start (inp : Art91_93ScopeInput)
-    (hcovered : firstCoveredDay ≤ inp.incomeDay) (hcei : concernsCeiAccount inp = true)
-    (hbefore : inp.incomeDay < legea202_2026_effDay) :
-    evalArt91_93InvestmentScopeAndExemptions inp = .blocked (.outOfScope BlockId.outOfScopeCeiPre2027) := by
+    (hcovered : PitSscResidual_Gold.firstCoveredDay ≤ inp.incomeDay) (hcei : concernsCeiAccount inp = true)
+    (hbefore : inp.incomeDay < RoFiscal.Parameters.Income.ceiDWithdrawalTaxRate.earliest.first) :
+    evalArt91_93InvestmentScopeAndExemptions inp = .blocked (.outOfScope PitSscResidual_Gold.BlockId.outOfScopeCeiPre2027) := by
   unfold evalArt91_93InvestmentScopeAndExemptions
-  have hnot : ¬ inp.incomeDay < firstCoveredDay := Int.not_lt.mpr hcovered
+  have hnot : ¬ inp.incomeDay < PitSscResidual_Gold.firstCoveredDay := Int.not_lt.mpr hcovered
   simp [hnot, hcei, hbefore]
 
 /-- `Art. 91(f)`, `92(c)`, `93(1)(e)`, `93(2)(n)` on the first day and after: the outcome follows the account
     type and the administrator. A case without a CEI account keeps its outcome on both sides of the start day. -/
 theorem art91_93_cei_cases :
     evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2026 12 31) .ceiDWithdrawal .romanianResident .none .none)
-      = .blocked (.outOfScope BlockId.outOfScopeCeiPre2027) ∧
+      = .blocked (.outOfScope PitSscResidual_Gold.BlockId.outOfScopeCeiPre2027) ∧
     (match evalArt91_93InvestmentScopeAndExemptions (ceiScopeCase (ymd 2027 1 1) .ceiDWithdrawal .romanianResident .none .none) with
       | .value r => r.status == .taxableInvestmentIncome && r.isInvestmentIncomeArt91 && r.isRomanianSourceArt92 == some true
       | _ => false) = true ∧
