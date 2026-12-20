@@ -4,6 +4,7 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
+import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
 import RoFiscal.L2.Payroll_Gold
@@ -95,12 +96,6 @@ def clauseIdArt131InconsistentTaxPaidFlag : Nat := 1310301
 def clauseIdArt131InvalidFxRate : Nat := 1310601
 def clauseIdArt131DuplicateCountryKind : Nat := 1310401
 
-private def ratMaxZeroLocal (x : Rat) : Rat :=
-  if x < 0 then 0 else x
-
-private def ratMinLocal (a b : Rat) : Rat :=
-  if a ≤ b then a else b
-
 private def hasDupList {α : Type} [BEq α] : List α → Bool
   | [] => false
   | x :: xs => xs.any (fun y => x == y) || hasDupList xs
@@ -174,7 +169,7 @@ private def evalOneClaimOp (op : Art116ClaimOperation) : Verdict (Rat × Rat × 
     if op.totalClaimEntitlementBani.isSome then
       .blocked (.conflict clauseIdArt116InvalidClaim clauseIdArt116InvalidClaim)
     else
-      let base : Rat := ratMaxZeroLocal (rev - totalDocExp)
+      let base : Rat := RatUtil.clampNonneg (rev - totalDocExp)
       .value (rev, totalDocExp, base)
   else
     match op.totalClaimEntitlementBani with
@@ -185,7 +180,7 @@ private def evalOneClaimOp (op : Art116ClaimOperation) : Verdict (Rat × Rat × 
           .blocked (.conflict clauseIdArt116InvalidClaim clauseIdArt116InvalidClaim)
         else
           let allocExp : Rat := totalDocExp * (rev / totRat)
-          let base : Rat := ratMaxZeroLocal (rev - allocExp)
+          let base : Rat := RatUtil.clampNonneg (rev - allocExp)
           .value (rev, allocExp, base)
 
 private def foldClaimOps : List Art116ClaimOperation → Verdict (Rat × Rat × Rat)
@@ -462,7 +457,7 @@ private def absorbArt119Sorted (incomeYear : Nat) :
   | _, [] => (0, 0, 0, false)
   | remCap, v :: vs =>
       let amt : Rat := (v.remainingLossBani : Rat)
-      let used : Rat := if remCap ≤ 0 then 0 else ratMinLocal remCap amt
+      let used : Rat := if remCap ≤ 0 then 0 else RatUtil.minRat remCap amt
       let leftover : Rat := amt - used
       let expiresAtYearEnd : Bool := decide (incomeYear == v.lossYear + art119HorizonForYear v.lossYear)
       let (usedR, survR, expEndR, survPreR) := absorbArt119Sorted incomeYear (remCap - used) vs
@@ -766,7 +761,7 @@ def evalArt125AssociationRegime (inp : Art125AssociationInput) : Verdict Art125A
           let indivSharePct : Nat :=
             (inp.partners.filter (·.isIndividualPartner)).foldl (fun a p => a + p.sharePct) 0
           let indivPositiveShareBase : Rat :=
-            ratMaxZeroLocal resRat * ((indivSharePct : Rat) / 100)
+            RatUtil.clampNonneg resRat * ((indivSharePct : Rat) / 100)
           match activeScope with
           | .ordinaryIndividualsRealSystemArt125_6 ordCat =>
               Core.Verdict.bind (febEndDueDateVerdict inp.incomeYear) fun d204Due =>
@@ -995,17 +990,17 @@ private def evalForeignStandardPensionSchedule (incomeYear : Nat)
             if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani incomeYear e.month else 0
           let potCass : Rat :=
             if isPensionCassMonth incomeYear e.month then
-              ratMaxZeroLocal (g - (300000 : Rat)) * rate10Pct.toRat
+              RatUtil.clampNonneg (g - (300000 : Rat)) * rate10Pct.toRat
             else 0
           let addKnown : Rat := if e.subjectToRomanianPensionCassArt153_2 == some true then potCass else 0
           let addUnk : Rat := if e.subjectToRomanianPensionCassArt153_2.isNone then potCass else 0
           (gAcc + g, aAcc + al, kAcc + addKnown, uAcc + addUnk))
         ((0 : Rat), (0 : Rat), (0 : Rat), (0 : Rat))
-    let preCassAnnual : Rat := ratMaxZeroLocal (grossSum - allowSum)
+    let preCassAnnual : Rat := RatUtil.clampNonneg (grossSum - allowSum)
     if 0 < unkCassSum && knownCassSum < preCassAnnual then
       .blocked (.missing [factKeyArt130ForeignPensionCassApplicability])
     else
-      let cassDed : Rat := ratMinLocal knownCassSum preCassAnnual
+      let cassDed : Rat := RatUtil.minRat knownCassSum preCassAnnual
       let taxableAnnual : Rat := preCassAnnual - cassDed
       .value (grossSum, allowSum, cassDed, taxableAnnual)
 
@@ -1035,17 +1030,17 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
             if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani incomeYear e.month else 0
           let potCass : Rat :=
             if isPensionCassMonth incomeYear e.month then
-              ratMaxZeroLocal (g - (300000 : Rat)) * rate10Pct.toRat
+              RatUtil.clampNonneg (g - (300000 : Rat)) * rate10Pct.toRat
             else 0
           let addKnown : Rat := if e.subjectToRomanianPensionCassArt153_2 == some true then potCass else 0
           let addUnk : Rat := if e.subjectToRomanianPensionCassArt153_2.isNone then potCass else 0
           (gAcc + g, aAcc + al, kAcc + addKnown, uAcc + addUnk))
         ((0 : Rat), (0 : Rat), (0 : Rat), (0 : Rat))
-    let preCassAnnual : Rat := ratMaxZeroLocal (grossSum - allowSum)
+    let preCassAnnual : Rat := RatUtil.clampNonneg (grossSum - allowSum)
     if 0 < unkCassSum && knownCassSum < preCassAnnual then
       .blocked (.missing [factKeyArt130ForeignPensionCassApplicability])
     else
-      let cassDed : Rat := ratMinLocal knownCassSum preCassAnnual
+      let cassDed : Rat := RatUtil.minRat knownCassSum preCassAnnual
       let taxableAnnual : Rat := preCassAnnual - cassDed
       .value (true, grossSum, allowSum, cassDed, taxableAnnual)
   else
@@ -1054,15 +1049,15 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
         (fun (gAcc, dAcc, pAcc, kAcc, uAcc) e =>
           let g : Rat := (e.grossPaymentRonBani : Rat)
           let cDoc : Rat := (e.documentedNetContributionsRonBani : Rat)
-          let base : Rat := ratMaxZeroLocal (g - cDoc)
+          let base : Rat := RatUtil.clampNonneg (g - cDoc)
           let al : Rat :=
             if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceBani incomeYear e.month else 0
-          let preCass : Rat := ratMaxZeroLocal (base - al)
+          let preCass : Rat := RatUtil.clampNonneg (base - al)
           let potCass : Rat :=
             if isPensionCassMonth incomeYear e.month then
-              ratMaxZeroLocal (base - (300000 : Rat)) * rate10Pct.toRat
+              RatUtil.clampNonneg (base - (300000 : Rat)) * rate10Pct.toRat
             else 0
-          let potCassDed : Rat := ratMinLocal potCass preCass
+          let potCassDed : Rat := RatUtil.minRat potCass preCass
           let addKnown : Rat := if e.subjectToRomanianPensionCassArt153_2 == some true then potCassDed else 0
           let addUnk : Rat := if e.subjectToRomanianPensionCassArt153_2.isNone then potCassDed else 0
           (gAcc + g, dAcc + cDoc + al, pAcc + preCass, kAcc + addKnown, uAcc + addUnk))
@@ -1158,8 +1153,8 @@ def evalArt130ForeignIncomeTax (inp : Art130ForeignIncomeInput) : Verdict Art130
                     .blocked (.conflict clauseIdArt130InvalidRealExpenses clauseIdArt130InvalidRealExpenses)
                   else
                     let d : Rat := if useReal then (exp : Rat) else 0
-                    let tb : Rat := ratMaxZeroLocal ((gross : Rat) - d)
-                    let loss : Rat := if useReal then ratMaxZeroLocal (d - (gross : Rat)) else 0
+                    let tb : Rat := RatUtil.clampNonneg ((gross : Rat) - d)
+                    let loss : Rat := if useReal then RatUtil.clampNonneg (d - (gross : Rat)) else 0
                     .value (true, false, (gross : Rat), d, loss, 0, tb, 10)
               | .standardForeignPensionArt130_2s1 entries =>
                   Core.Verdict.bind (evalForeignStandardPensionSchedule inp.incomeYear entries)
@@ -1170,8 +1165,8 @@ def evalArt130ForeignIncomeTax (inp : Art130ForeignIncomeInput) : Verdict Art130
                     fun (fellBack, g, de, ca, tb) =>
                   .value (false, fellBack, g, de, 0, ca, tb, 10)
               | .independentActivityRealSystemArt68 gross exp =>
-                  let tb : Rat := ratMaxZeroLocal ((gross : Rat) - (exp : Rat))
-                  let loss : Rat := ratMaxZeroLocal ((exp : Rat) - (gross : Rat))
+                  let tb : Rat := RatUtil.clampNonneg ((gross : Rat) - (exp : Rat))
+                  let loss : Rat := RatUtil.clampNonneg ((exp : Rat) - (gross : Rat))
                   .value (false, false, (gross : Rat), (exp : Rat), loss, 0, tb, 10)
               | .rentalGrossArt84 gross =>
                   let ded : Rat := (gross : Rat) * ((20 : Rat) / 100)
@@ -1209,7 +1204,7 @@ def evalArt130ForeignIncomeTax (inp : Art130ForeignIncomeInput) : Verdict Art130
               | .noTreatyOrUnqualified => (0, roTax)
               | .exemptionMethodQualified => (roTax, 0)
               | .creditMethodQualified paidRon =>
-                  let cr := ratMinLocal (paidRon : Rat) roTax
+                  let cr := RatUtil.minRat (paidRon : Rat) roTax
                   (cr, roTax - cr)
             let netTax66 : Bani := roundArt66HalfDownRat netTax
             let dest : Art116PaymentDestination := if 0 < netTax66 then .stateBudget else .noneNoTaxDue
@@ -1458,7 +1453,7 @@ private def evalOneArt131Item (incomeYear : Nat) (it : Art131ForeignItemInput) :
                 netRoTaxPayableArt66Bani := roundArt66HalfDownRat roTax
               }
           | some true =>
-              let credit : Rat := ratMinLocal paidRon roTax
+              let credit : Rat := RatUtil.minRat paidRon roTax
               let netPay : Rat := roTax - credit
               .value {
                 countryId := it.countryId
