@@ -3,12 +3,460 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.List
 import RoFiscal.Core.Verdict
 import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
-import RoFiscal.L2.Payroll_Gold
+import RoFiscal.Parameters.Payroll
+import RoFiscal.L2.Art135_150_Cas_Gold
+import RoFiscal.L2.Art77_Gold
 import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.Payroll_Gold
+
+open RoFiscal.Core
+
+/-!
+## Art. 76-Owned Fringe Types, Sub-Cap Evaluators, and Shared Payroll Primitives
+
+Kept in `namespace RoFiscal.L2.Payroll_Gold` so public catalog signatures, wire type names, and
+`terms.json` entries keep their stable qualified identifiers while `Art76_Gold` owns the rules.
+-/
+
+/-- Last calendar day of the civil month containing `d` (for `OUG 8/2026 Art. 10(11)` chronology checks). -/
+def endOfCalendarMonth (d : Day) : Day :=
+  let (y, m, _) := Core.dayToYmd d
+  ymd y m (daysInMonth y m)
+
+/-- Exact conversion of EUR (in euro-cents, `EUR * 100`) to RON bani at a 4-decimal BNR rate (`ron4`). -/
+def eurCentsToRonBaniRat (eurCents bnrEurRon4 : Nat) : Rat :=
+  ((eurCents * bnrEurRon4 : Nat) : Rat) / 10000
+
+/-- Statutory date anchors owned by Art. 76 coverage and CEI-D start (`Legea 202/2026 Art. 18, 20`). -/
+def day2025Jan1 : Day := ymd 2025 1 1
+def day2027Jan1 : Day := ymd 2027 1 1
+
+private def art76Oug8StartDay : Day := ymd 2026 3 1
+
+def benefits33CapRate : Rate := { num := 33, den := 100, den_pos := by omega }
+
+def scopeIdDuplicateBenefitKind : Nat := 76040200
+def scopeIdInvalidAnnualLedger : Nat := 78020001
+def scopeIdInvalidExchangeRate : Nat := 78020002
+def scopeIdInvalidMonth : Nat := 80010000
+def scopeIdCeiBeforeStart : Nat := 2022026
+def scopeIdCeiPaidInAnotherMonth : Nat := 76130100
+
+def factKeyHousingConditions : FactKey := .transitionalAct 76040103
+def factKeyEarlyEducationDeclaration : FactKey := .transitionalAct 76040109
+def factKeyAnnualEurPriorLedger : FactKey := .transitionalAct 78020010
+def factKeyAnnualEurDocumentation : FactKey := .transitionalAct 78020011
+def factKeyPublicPerDiem : FactKey := .transitionalAct 76040101
+def factKeyAnnualAvgGrossSalary : FactKey := .transitionalAct 76040104
+def factKeyOug8PaymentDay : FactKey := .transitionalAct 820261010
+def factKeyCeiEmployerTerms : FactKey := .transitionalAct 76040111
+def factKeyCeiHolderMayContribute : FactKey := .transitionalAct 2020502
+def factKeyCeiEmployerPaymentDay : FactKey := .transitionalAct 76130101
+
+/-- Why a payroll month has no result when the wage tables hold no wage for it: the month is before the
+    first day the stored minimum wage acts cover. It is the blocker `Schedule.eval` gives for the wage
+    itself (`evalMinWage_general_eq_eval`). The sector wage tables start on the same day. -/
+def beforeWageCoverage : Blocker :=
+  Art135_150_Cas_Gold.beforeWageCoverage
+
+/-- The same for a day before the first stored meal voucher value. -/
+def beforeMealVoucherCoverage : Blocker :=
+  .beforeCoverage RoFiscal.Parameters.Payroll.mealVoucherMaximumValue.earliest.first
+
+/-- A dated payroll amount in bani on a day, or `none` before its table starts. The last value of a
+    table stays in force until a later act changes it. -/
+def scheduledBani (schedule : Schedule Nat) (d : Day) : Option Nat :=
+  match schedule.on d with
+  | .inForce amount _ => some amount
+  | _ => none
+
+/-- General national gross minimum wage in bani on a day, read from its dated schedule. -/
+def generalMinWageBani (d : Day) : Option Nat :=
+  scheduledBani RoFiscal.Parameters.Payroll.minimumGrossWage d
+
+/-- Lowest active national minimum wage in force during the month (`Art. 77(3)`, `Art. 76(4^1) lit. c)`, `Art. 135^1(2)`). -/
+def lowestActiveMinWageBani (d : Day) : Option Nat :=
+  generalMinWageBani d
+
+/-- Statutory maximum nominal value of one meal voucher (in bani) on day `d`, read from its dated
+    schedule. The `45 lei` of `Legea 165/2018 Art. 14` stays in force until an indexation order changes it. -/
+def mealVoucherMaxNominalBani (d : Day) : Option Nat :=
+  scheduledBani RoFiscal.Parameters.Payroll.mealVoucherMaximumValue d
+
+/-- Evidence-backed annual EUR claim (`DIV-11`: zero silent `0` prior-YTD or `true` documentation defaults!). -/
+structure AnnualEurClaim where
+  paidBani : Nat
+  /-- EUR already exempted/deducted in this calendar year (in euro-cents, `EUR * 100`), incl. prior employers. -/
+  priorUsedEurCents : Option Nat
+  /-- Supporting documents verified per statute (`pe baza documentelor justificative`). -/
+  qualifyingDocumentation : Option Bool
+deriving DecidableEq, Repr
+
+/-- Evaluate exact admissible RON bani for an annual EUR sub-cap (`400 EUR` or `100 EUR`).
+    Short-circuits to `0` when `paidBani = 0`; blocks on missing prior ledger, missing documentation, or missing/zero BNR FX! -/
+def evalAnnualEurAllowance
+    (limitEurWhole : Nat)
+    (bnrEurRon4 : Option Nat)
+    (claim : AnnualEurClaim) : Verdict Rat :=
+  if claim.paidBani == 0 then .value 0
+  else
+    match claim.qualifyingDocumentation with
+    | none => .blocked (.missing [factKeyAnnualEurDocumentation])
+    | some false => .value 0
+    | some true =>
+        match claim.priorUsedEurCents with
+        | none => .blocked (.missing [factKeyAnnualEurPriorLedger])
+        | some priorCents =>
+            let limitCents := limitEurWhole * 100
+            if priorCents > limitCents then
+              .blocked (.outOfScope scopeIdInvalidAnnualLedger)
+            else
+              match bnrEurRon4 with
+              | none => .blocked (.missing [.bnrFixingCloseFY])
+              | some 0 => .blocked (.outOfScope scopeIdInvalidExchangeRate)
+              | some ron4 =>
+                  let remRonBani := eurCentsToRonBaniRat (limitCents - priorCents) ron4
+                  .value (RatUtil.minRat (claim.paidBani : Rat) remRonBani)
+
+/-- Evidence-backed annual EUR claim subject to `OUG 8/2026 Art. 10(8)` & `Art. 10(10)` payment-date gate
+    (occupational pensions `Art. 76(4^1) lit. e^1)`, `Art. 78(2)(a)(iii^1)` & PEPP `Art. 78(2)(a)(iii^2)`):
+    requires BOTH `incomeMonthDay ≥ 2026-03-01` AND `paymentDay ≥ 2026-03-01`; `paymentDay = none` blocks! -/
+structure Oug8PensionClaim where
+  paidBani : Nat
+  priorUsedEurCents : Option Nat
+  qualifyingDocumentation : Option Bool
+  paymentDay : Option Day := none
+deriving DecidableEq, Repr
+
+/-- Evaluate exact admissible RON bani for an `OUG 8/2026` occupational pension or PEPP `400 EUR/yr` claim.
+    Short-circuits to `0` when `paidBani = 0`, `incomeMonthDay < 2026-03-01`, or `paymentDay < 2026-03-01`;
+    blocks on `factKeyOug8PaymentDay` when `paymentDay = none` on a positive March 2026+ claim! -/
+def evalOug8PensionAllowance
+    (incomeMonthDay : Day)
+    (bnrEurRon4 : Option Nat)
+    (c : Oug8PensionClaim) : Verdict Rat :=
+  if c.paidBani == 0 then .value 0
+  else if incomeMonthDay < art76Oug8StartDay then .value 0
+  else
+    match c.paymentDay with
+    | none => .blocked (.missing [factKeyOug8PaymentDay])
+    | some payDay =>
+        if payDay > endOfCalendarMonth incomeMonthDay then .blocked (.conflict 7802 8010)
+        else if payDay < art76Oug8StartDay then .value 0
+        else
+          evalAnnualEurAllowance 400 bnrEurRon4
+            { paidBani := c.paidBani
+              priorUsedEurCents := c.priorUsedEurCents
+              qualifyingDocumentation := c.qualifyingDocumentation }
+
+/-- Per-child early education claim (`Art. 76(4^1) lit. i)`, `DIV-13`). -/
+structure EarlyEducationClaim where
+  childId : Nat
+  paidBani : Nat
+  employerLimitBani : Nat
+  documentedSingleParentAndEmployer : Option Bool
+deriving DecidableEq, Repr
+
+/-- The calendar year and month of a day. -/
+private def yearMonthOf (d : Day) : Int × Nat :=
+  ((Core.dayToYmd d).1, (Core.dayToYmd d).2.1)
+
+/-- The month a CEI-D contribution counts in: the month it was paid. `Art. 76(13^1)` says so for the
+    employer's contribution and `Art. 78(2) lit. a) pct. (vii)` for the employee's. CEI accounts start
+    on `2027-01-01` (`Legea 202/2026 Art. 18, 20`), so an earlier payment has no such month. -/
+def evalCeiContributionMonth (paymentDay : Day) : Verdict (Int × Nat) :=
+  if paymentDay < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
+  else .value (yearMonthOf paymentDay)
+
+/-- A CEI-D contribution stated on the payslip of an income month must have been paid in that month.
+    A contribution paid in another month belongs on that month's payslip, and one with no payment day
+    is not computed. `paymentDayKey` names the missing day of the employer's or the employee's contribution.
+    Both callers refuse an income month before `2027-01-01` before they ask for the payment day. -/
+def evalCeiPaidInIncomeMonth (incomeMonthDay : Day) (paymentDayKey : FactKey) (paymentDay : Option Day) :
+    Verdict Unit :=
+  match paymentDay with
+  | none => .blocked (.missing [paymentDayKey])
+  | some day =>
+      Core.Verdict.bind (evalCeiContributionMonth day) fun paidIn =>
+        if paidIn = yearMonthOf incomeMonthDay then .value ()
+        else .blocked (.outOfScope scopeIdCeiPaidInAnotherMonth)
+
+/-- Employer-ordered `Art. 76(4^1)` benefit categories (`DIV-12`, `DIV-13`, `DIV-14` + explicit repealed `teleworkIndemnity`). -/
+inductive FringeBenefitKind where
+  | mobility
+  | meals
+  | lodging
+  | tourism
+  | voluntaryPension
+  | occupationalPension
+  | medical
+  | telework         -- lit. g) REPEALED (`abrogată`) in 2025-2026 -> 0 exempt!
+  | sport
+  | earlyEducation
+  | preferentialInterest
+  | ceiDeductibleAccount
+deriving DecidableEq, Repr
+
+inductive FringeBenefitItem where
+  | mobility (paidBani : Nat) (mobilityDays : Nat) (publicPerDiemBani : Option Nat := none)
+  | meals (eligibleDailyCostsBani : List Nat) (ineligibleDaysCostBani : Nat)
+  | lodging (paidBani : Nat) (conditionsMet : Option Bool)
+  | tourism (paidBani : Nat) (priorYtdBani : Nat) (annualAvgGrossSalaryBani : Option Nat := none)
+  | voluntaryPension (claim : AnnualEurClaim)
+  | occupationalPension (claim : Oug8PensionClaim)  -- active ONLY for income & payment >= 2026-03-01 (OUG 8/2026 Art. 10(8),(10))
+  | medical (claim : AnnualEurClaim)
+  | telework (paidBani : Nat)                       -- REPEALED -> 0 admissible
+  | sport (claim : AnnualEurClaim)
+  | earlyEducation (children : List EarlyEducationClaim)
+  | preferentialInterest (differenceBani : Nat)
+  /-- `Art. 76(4^1) lit. k)`: employer contributions to CEI-D accounts, paid at the base function under the
+      employment contract or the internal regulation, while the employee may still contribute
+      (`Legea 202/2026 Art. 5(2)`: no pension rights opened and under 65). Starts on `2027-01-01`.
+      `Art. 76(13^1)`: the contribution is income of the month of `paymentDay`. -/
+  | ceiDeductibleAccount (paidBani : Nat) (paymentDay : Option Day) (conditionsMet : Option Bool)
+      (holderMayContribute : Option Bool)
+deriving DecidableEq, Repr
+
+def FringeBenefitItem.kind : FringeBenefitItem → FringeBenefitKind
+  | .mobility .. => .mobility
+  | .meals .. => .meals
+  | .lodging .. => .lodging
+  | .tourism .. => .tourism
+  | .voluntaryPension .. => .voluntaryPension
+  | .occupationalPension .. => .occupationalPension
+  | .medical .. => .medical
+  | .telework .. => .telework
+  | .sport .. => .sport
+  | .earlyEducation .. => .earlyEducation
+  | .preferentialInterest .. => .preferentialInterest
+  | .ceiDeductibleAccount .. => .ceiDeductibleAccount
+
+/-- Evaluate `(grossPaidBani, subCapAdmissibleRat)` for one `Art. 76(4^1)` benefit item. A day before the
+    first stored minimum wage is answered with `beforeWageCoverage`, as the payslip that calls it does. -/
+def evalFringeItem
+    (d : Day)
+    (lowestMW : Nat)
+    (receivesMealVouchers receivesHolidayVouchers : Bool)
+    (bnrEurRon4 : Option Nat) (a : FringeBenefitItem) : Verdict (Nat × Rat) :=
+  if d < RoFiscal.Parameters.Payroll.minimumGrossWage.earliest.first then .blocked beforeWageCoverage else
+  match a with
+  | .mobility paid days perDiemOpt =>
+      if paid == 0 || days == 0 then .value (paid, 0)
+      else
+        match perDiemOpt with
+        | none => .blocked (.missing [factKeyPublicPerDiem])
+        | some perDiem =>
+            let cap : Rat := ((5 * perDiem * days : Nat) : Rat) / 2
+            .value (paid, RatUtil.minRat (paid : Rat) cap)
+  | .meals daily ineligible =>
+      let gross := daily.sum + ineligible
+      if receivesMealVouchers || daily.isEmpty then .value (gross, 0)
+      else
+        match mealVoucherMaxNominalBani d with
+        | none => .blocked beforeMealVoucherCoverage
+        | some cap =>
+            let admissibleNat := (daily.map (min cap)).sum
+            .value (gross, (admissibleNat : Rat))
+  | .lodging paid condOpt =>
+      if paid == 0 then .value (0, 0)
+      else
+        match condOpt with
+        | none => .blocked (.missing [factKeyHousingConditions])
+        | some false => .value (paid, 0)
+        | some true =>
+            let cap : Rat := ((lowestMW * 20 : Nat) : Rat) / 100
+            .value (paid, RatUtil.minRat (paid : Rat) cap)
+  | .tourism paid priorYtd avgGrossOpt =>
+      if receivesHolidayVouchers || paid == 0 then .value (paid, 0)
+      else
+        match avgGrossOpt with
+        | none => .blocked (.missing [factKeyAnnualAvgGrossSalary])
+        | some avgGross =>
+            let rem := avgGross - min priorYtd avgGross
+            .value (paid, RatUtil.minRat (paid : Rat) (rem : Rat))
+  | .voluntaryPension claim =>
+      Core.Verdict.bind (evalAnnualEurAllowance 400 bnrEurRon4 claim) fun adm =>
+        .value (claim.paidBani, adm)
+  | .occupationalPension claim =>
+      Core.Verdict.bind (evalOug8PensionAllowance d bnrEurRon4 claim) fun adm =>
+        .value (claim.paidBani, adm)
+  | .medical claim =>
+      Core.Verdict.bind (evalAnnualEurAllowance 400 bnrEurRon4 claim) fun adm =>
+        .value (claim.paidBani, adm)
+  | .telework paid =>
+      -- Art. 76(4^1) lit. g) REPEALED in 2025-2026 -> 0 exempt!
+      .value (paid, 0)
+  | .sport claim =>
+      Core.Verdict.bind (evalAnnualEurAllowance 100 bnrEurRon4 claim) fun adm =>
+        .value (claim.paidBani, adm)
+  | .earlyEducation children =>
+      if !listUnique (children.map (·.childId)) then
+        .blocked (.outOfScope Art77_Gold.scopeIdDuplicateChildId)
+      else
+        let rec go : List EarlyEducationClaim → Nat → Nat → Verdict (Nat × Rat)
+          | [], accGross, accAdm => .value (accGross, (accAdm : Rat))
+          | c :: cs, accGross, accAdm =>
+              if c.paidBani == 0 then go cs accGross accAdm
+              else
+                match c.documentedSingleParentAndEmployer with
+                | none => .blocked (.missing [factKeyEarlyEducationDeclaration])
+                | some false => go cs (accGross + c.paidBani) accAdm
+                | some true =>
+                    let cap := min 150000 c.employerLimitBani
+                    go cs (accGross + c.paidBani) (accAdm + min c.paidBani cap)
+        go children 0 0
+  | .preferentialInterest diff =>
+      .value (diff, (diff : Rat))
+  | .ceiDeductibleAccount paid payDayOpt condOpt mayOpt =>
+      -- `Legea 202/2026 Art. 18, 20`: CEI accounts and lit. k) start on 2027-01-01. Lit. k) sets no limit
+      -- of its own. `Art. 76(13^1)` makes a contribution "în condițiile alin. (4^1) lit. k)" income of the
+      -- month of payment, so a contribution known to fail those conditions is taxed in full and its
+      -- payment day is not asked.
+      if paid == 0 then .value (0, 0)
+      else if d < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
+      else if mayOpt == some false || condOpt == some false then .value (paid, 0)
+      else
+        Core.Verdict.bind (evalCeiPaidInIncomeMonth d factKeyCeiEmployerPaymentDay payDayOpt) fun _ =>
+          match mayOpt, condOpt with
+          | some false, _ | _, some false => .value (paid, 0)
+          | none, _ => .blocked (.missing [factKeyCeiHolderMayContribute])
+          | some true, none => .blocked (.missing [factKeyCeiEmployerTerms])
+          | some true, some true => .value (paid, (paid : Rat))
+
+/-- The benefit as the payslip of one place of work sees it. `Art. 76(4^1) lit. k)` and
+    `Art. 142 lit. aa^1) pct. 11` exempt an employer CEI-D contribution only "la locul unde se află funcția
+    de bază", so away from the base function its conditions are not met, whatever the item states. -/
+def FringeBenefitItem.atPlaceOfWork (isBaseFunction : Bool) : FringeBenefitItem → FringeBenefitItem
+  | .ceiDeductibleAccount paid payDay conditionsMet mayContribute =>
+      .ceiDeductibleAccount paid payDay (if isBaseFunction then conditionsMet else some false) mayContribute
+  | item => item
+
+structure AllocatedFringeItem where
+  kind : FringeBenefitKind
+  grossPaidBani : Nat
+  subCapAdmissibleExactBani : Rat
+  exemptWithin33CapExactBani : Rat
+  taxableExactBani : Rat
+deriving DecidableEq, Repr
+
+structure Fringe33Result where
+  allocated : List AllocatedFringeItem
+  globalCap33ExactBani : Rat
+  totalPaidBani : Nat
+  totalExemptExactBani : Rat
+  totalTaxableExactBani : Rat
+deriving DecidableEq, Repr
+
+/-- Public `Ask RoFiscal` entrypoint: allocate employer-ordered `Art. 76(4^1)` benefits within individual
+    sub-caps AND the global `33% * contractBaseSalaryBani` monthly ceiling (`Art. 76(4^2)`). -/
+def evalFringeBenefits33Cap
+    (d : Day)
+    (contractBaseSalaryBani : Nat)
+    (receivesMealVouchers receivesHolidayVouchers : Bool)
+    (bnrEurRon4 : Option Nat)
+    (ordered : List FringeBenefitItem) : Verdict Fringe33Result :=
+  match lowestActiveMinWageBani d with
+  | none => .blocked beforeWageCoverage
+  | some lowestMW =>
+      if !listUnique (ordered.map FringeBenefitItem.kind) then
+        .blocked (.outOfScope scopeIdDuplicateBenefitKind)
+      else
+        let globalCap : Rat := benefits33CapRate.exactBani (contractBaseSalaryBani : Int)
+        let rec go : List FringeBenefitItem → Rat → List AllocatedFringeItem → Nat → Rat → Rat → Verdict Fringe33Result
+          | [], _, accRev, totPaid, totEx, totTax =>
+              .value {
+                allocated := accRev.reverse
+                globalCap33ExactBani := globalCap
+                totalPaidBani := totPaid
+                totalExemptExactBani := totEx
+                totalTaxableExactBani := totTax
+              }
+          | item :: rest, remCap, accRev, totPaid, totEx, totTax =>
+              Core.Verdict.bind (evalFringeItem d lowestMW receivesMealVouchers receivesHolidayVouchers bnrEurRon4 item)
+                fun (gross, adm) =>
+                  let ex := RatUtil.minRat remCap adm
+                  let tax := (gross : Rat) - ex
+                  let entry : AllocatedFringeItem := {
+                    kind := item.kind
+                    grossPaidBani := gross
+                    subCapAdmissibleExactBani := adm
+                    exemptWithin33CapExactBani := ex
+                    taxableExactBani := tax
+                  }
+                  go rest (remCap - ex) (entry :: accRev) (totPaid + gross) (totEx + ex) (totTax + tax)
+        go ordered globalCap [] 0 0 0
+
+inductive PayrollFilingCadence where
+  | monthly
+  | quarterly
+deriving DecidableEq, Repr
+
+inductive SalaryFiler where
+  | payer
+  | individual
+deriving DecidableEq, Repr
+
+inductive SalaryFilingFacts where
+  | domestic (cadence : PayrollFilingCadence)
+  | quarterlyInsuranceEvent
+  | foreignSalaryForWorkInRomania
+  | foreignThirdPartyBenefit (residentEmployerElects : Bool)
+  | missionOrRepresentation (withholdingElectionCommunicated : Bool)
+  | treatyStayExtended (thresholdYear thresholdMonth : Nat)
+deriving DecidableEq, Repr
+
+structure SalaryFilingResult where
+  liable : SalaryFiler
+  nominalDueYear : Nat
+  nominalDueMonth : Nat
+  nominalDueDay : Nat
+  coversWholeActivityPeriod : Bool
+deriving DecidableEq, Repr
+
+def nominalPitDueDate (year month : Nat) (quarterly : Bool) : Verdict (Nat × Nat × Nat) :=
+  if month < 1 || month > 12 then .blocked (.outOfScope scopeIdInvalidMonth)
+  else
+    let last := if quarterly then ((month - 1) / 3 + 1) * 3 else month
+    if last == 12 then .value (year + 1, 1, 25)
+    else .value (year, last + 1, 25)
+
+/-- Public `Ask RoFiscal` entrypoint: salary PIT filing liability & nominal due date (`Arts. 80-82`). -/
+def evalSalaryFiling (incomeYear incomeMonth : Nat) (f : SalaryFilingFacts) : Verdict SalaryFilingResult :=
+  match f with
+  | .domestic cadence =>
+      Core.Verdict.bind (nominalPitDueDate incomeYear incomeMonth (cadence == .quarterly)) fun (y, m, d) =>
+        .value ⟨.payer, y, m, d, false⟩
+  | .quarterlyInsuranceEvent =>
+      -- Art. 147(11) concerns the return for the month of medical leave or loss of insured status.
+      -- In the last month of a quarter the ordinary and event filing deadlines coincide.
+      Core.Verdict.bind (nominalPitDueDate incomeYear incomeMonth false) fun (y, m, d) =>
+        .value ⟨.payer, y, m, d, false⟩
+  | .foreignSalaryForWorkInRomania =>
+      Core.Verdict.bind (nominalPitDueDate incomeYear incomeMonth false) fun (y, m, d) =>
+        .value ⟨.individual, y, m, d, false⟩
+  | .foreignThirdPartyBenefit elects | .missionOrRepresentation elects =>
+      Core.Verdict.bind (nominalPitDueDate incomeYear incomeMonth false) fun (y, m, d) =>
+        .value ⟨if elects then .payer else .individual, y, m, d, false⟩
+  | .treatyStayExtended ty tm =>
+      Core.Verdict.bind (nominalPitDueDate ty tm false) fun (y, m, d) =>
+        .value ⟨.individual, y, m, d, true⟩
+
+/-- CPF Arts. 75 and 155(2). A 25 December deadline moves back to 21 December, or the
+    preceding working day. Other deadlines move forward to the next working day. -/
+def salaryFilingWithDeadline (filing : Verdict SalaryFilingResult) : Verdict (SalaryFilingResult × Day) :=
+  Core.Verdict.bind filing fun r =>
+    let due := if r.nominalDueMonth == 12 && r.nominalDueDay == 25 then
+                 RoFiscal.L3.CPFBridge.prevWorkingDayVerdict (ymd r.nominalDueYear 12 21)
+               else RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (ymd r.nominalDueYear r.nominalDueMonth r.nominalDueDay)
+    Core.Verdict.map (fun day => (r, day)) due
+
+end RoFiscal.L2.Payroll_Gold
 
 namespace RoFiscal.L2.Art76_Gold
 

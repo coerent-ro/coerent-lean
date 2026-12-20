@@ -11,6 +11,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
 import RoFiscal.Generated.CF.T06
 import RoFiscal.BatchC.Provenance
+import RoFiscal.L2.Art78_82_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.PitSscResidual_Gold
@@ -422,7 +423,6 @@ def shortTermAccommDedRate : Rate := { num := 30, den := 100, den_pos := by omeg
 def ipFlatDedRate : Rate := { num := 40, den := 100, den_pos := by omega }
 def rentalFlatDedRate : Rate := { num := 20, den := 100, den_pos := by omega }
 def lossCarryforwardCapRate : Rate := { num := 70, den := 100, den_pos := by omega }
-def ngoRedirectionMaxRate : Rate := { num := 35, den := 1000, den_pos := by omega }
 def casRate : Rate := { num := 25, den := 100, den_pos := by omega }
 def cassRate : Rate := { num := 10, den := 100, den_pos := by omega }
 def dependantCassTranche1Rate : Rate := { num := 25, den := 100, den_pos := by omega }

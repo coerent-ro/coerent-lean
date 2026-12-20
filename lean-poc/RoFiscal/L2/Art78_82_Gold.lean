@@ -8,16 +8,177 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
 import RoFiscal.Generated.CF.T06
-import RoFiscal.L2.Payroll_Gold
-import RoFiscal.L2.PitSscResidual_Gold
+import RoFiscal.Parameters.Payroll
+import RoFiscal.L2.Art76_Gold
 import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.PitSscResidual_Gold
+
+open RoFiscal.Core
+
+/-- Statutory `3.5%` annual salary PIT redirection ceiling (`Art. 78(6)` & `Art. 123^1`).
+    Kept in `namespace RoFiscal.L2.PitSscResidual_Gold` so public catalog signatures and `exports.tsv`
+    keep their stable qualified identifier. -/
+def ngoRedirectionMaxRate : Rate := { num := 35, den := 1000, den_pos := by omega }
+
+end RoFiscal.L2.PitSscResidual_Gold
+
+namespace RoFiscal.L2.Payroll_Gold
+
+open RoFiscal.Core
+
+/-!
+## Art. 78-Owned Employee Deductions, CEI-D, and Securities Rules
+
+Kept in `namespace RoFiscal.L2.Payroll_Gold` so public catalog signatures, wire type names, and
+`terms.json` entries keep their stable qualified identifiers while `Art78_82_Gold` owns the rules.
+-/
+
+def day2026Mar1 : Day := ymd 2026 3 1
+
+def unionDuesCapRate : Rate := { num := 1, den := 100, den_pos := by omega }
+
+def scopeIdInvalidSecuritiesClaim : Nat := 78020600
+def clauseSecuritiesPaymentAfterIncomeMonth : Nat := 780206
+def clauseCeiFormerEmployerDeductionAbovePaid : Nat := 780207
+
+def factKeySecuritiesIntermediary : FactKey := .transitionalAct 78020601
+def factKeySecuritiesStatement : FactKey := .transitionalAct 78020602
+def factKeyCeiContributionDocumentation : FactKey := .transitionalAct 78020701
+def factKeyCeiFormerEmployerDeduction : FactKey := .transitionalAct 78020702
+def factKeyCeiEmployeePaymentDay : FactKey := .transitionalAct 78020703
+
+/-- `OUG 8/2026` securities/ETF acquisition (`Art. 78(2) lit. a) pct. (vi)` & `Art. 10(11)`, `DIV-10`). -/
+structure SecuritiesAcquisition where
+  debitClaim : AnnualEurClaim
+  transactionFeesBani : Nat
+  paymentDay : Day
+  settledInIncomeMonth : Bool
+  intermediaryArt96_1 : Option Bool
+  statementComplete : Option Bool
+deriving DecidableEq, Repr
+
+/-- Evaluate `Art. 78(2)(a)(vi)` securities/ETF deduction (active from `2026-03-01` for trades BOTH paid
+    and settled on/after `2026-03-01`, excluding transaction fees, up to `400 EUR/yr`). -/
+def evalSecuritiesDeduction
+    (incomeMonthDay : Day)
+    (bnrEurRon4 : Option Nat)
+    (s : SecuritiesAcquisition) : Verdict Rat :=
+  if s.debitClaim.paidBani == 0 then .value 0
+  else if s.settledInIncomeMonth && s.paymentDay > endOfCalendarMonth incomeMonthDay then
+    .blocked (.conflict clauseSecuritiesPaymentAfterIncomeMonth clauseSecuritiesPaymentAfterIncomeMonth)
+  else if incomeMonthDay < day2026Mar1 || s.paymentDay < day2026Mar1 || !s.settledInIncomeMonth then
+    .value 0
+  else if s.transactionFeesBani > s.debitClaim.paidBani then
+    .blocked (.outOfScope scopeIdInvalidSecuritiesClaim)
+  else
+    match s.intermediaryArt96_1, s.statementComplete with
+    | none, _ => .blocked (.missing [factKeySecuritiesIntermediary])
+    | _, none => .blocked (.missing [factKeySecuritiesStatement])
+    | some false, _ | _, some false => .blocked (.outOfScope scopeIdInvalidSecuritiesClaim)
+    | some true, some true =>
+        let netClaim : AnnualEurClaim :=
+          { s.debitClaim with paidBani := s.debitClaim.paidBani - s.transactionFeesBani }
+        evalAnnualEurAllowance 400 bnrEurRon4 netClaim
+
+/-- Employee-paid contributions to CEI-D accounts (`Art. 78(2) lit. a) pct. (vii)`), deducted in the month
+    of payment on documents from the account administrators. -/
+structure CeiContributionClaim where
+  paidBani : Nat
+  /-- The day the contribution was paid. It is deducted from the income of that month. -/
+  paymentDay : Option Day
+  qualifyingDocumentation : Option Bool
+  /-- `Legea 202/2026 Art. 5(2)`: contributions stop when pension rights open or at age 65. -/
+  holderMayContribute : Option Bool
+  /-- Pct. (vii), last sentence: the amount a former employer already deducted for the same month, as its
+      documents state, for an employee who moved during the month. `some 0` when no former employer
+      deducted anything for the month. -/
+  deductedByFormerEmployerBani : Option Nat
+deriving DecidableEq, Repr
+
+/-- A claim the law refuses whatever its other facts: the account administrator's supporting document is
+    known to be absent (`Art. 78(2) lit. a) pct. (vii)`: "pe baza documentelor justificative"), or the
+    holder may no longer contribute (`Legea 202/2026 Art. 5(2)`). -/
+def CeiContributionClaim.isRefused (c : CeiContributionClaim) : Bool :=
+  c.holderMayContribute == some false || c.qualifyingDocumentation == some false
+
+/-- Evaluate the `Art. 78(2) lit. a) pct. (vii)` deduction of CEI-D contributions paid in the income month.
+    CEI accounts and the deduction start on `2027-01-01` (`Legea 202/2026 Art. 18, 20`).
+    A refused claim deducts nothing, and no further fact is asked for it.
+    A contribution paid in another month is refused: it is deducted from the income of that month.
+    The provision sets no yearly limit. The deduction is the part of the contribution that a former
+    employer has not already deducted for the same month. A former employer cannot have deducted more
+    than the employee paid, so such facts contradict each other. -/
+def evalArt78CeiDeduction (incomeMonthDay : Day) (c : CeiContributionClaim) : Verdict Rat :=
+  if c.paidBani == 0 then .value 0
+  else if incomeMonthDay < day2027Jan1 then .blocked (.outOfScope scopeIdCeiBeforeStart)
+  else if c.isRefused then .value 0
+  else
+    Core.Verdict.bind (evalCeiPaidInIncomeMonth incomeMonthDay factKeyCeiEmployeePaymentDay c.paymentDay) fun _ =>
+      match c.holderMayContribute, c.qualifyingDocumentation with
+      | none, _ => .blocked (.missing [factKeyCeiHolderMayContribute])
+      | some false, _ => .value 0
+      | some true, none => .blocked (.missing [factKeyCeiContributionDocumentation])
+      | some true, some false => .value 0
+      | some true, some true =>
+          match c.deductedByFormerEmployerBani with
+          | none => .blocked (.missing [factKeyCeiFormerEmployerDeduction])
+          | some deducted =>
+              if deducted > c.paidBani then
+                .blocked (.conflict clauseCeiFormerEmployerDeductionAbovePaid
+                  clauseCeiFormerEmployerDeductionAbovePaid)
+              else .value ((c.paidBani - deducted : Nat) : Rat)
+
+/-- All employee-paid `Art. 78(2) lit. a) pct. (ii)-(vii)` deductions at `funcția de bază`. -/
+structure EmployeeArt78Input where
+  unionDuesPaidBani : Nat := 0
+  voluntaryPension : AnnualEurClaim := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
+  occupationalPension : Oug8PensionClaim :=
+    { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none, paymentDay := none }
+  pepp : Oug8PensionClaim :=
+    { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none, paymentDay := none }
+  privateHealth : AnnualEurClaim := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
+  sports : AnnualEurClaim := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
+  securities : Option SecuritiesAcquisition := none
+  ceiDeductibleAccount : CeiContributionClaim :=
+    { paidBani := 0, paymentDay := none, qualifyingDocumentation := none, holderMayContribute := none,
+      deductedByFormerEmployerBani := none }
+deriving DecidableEq, Repr
+
+/-- Public `Ask RoFiscal` entrypoint: evaluate total deductible employee-paid `Art. 78(2)(a)(ii)-(vii)`
+    deductions (exact `Rat` in bani). Caps union dues at `1% * gross` (`Legea 367/2022 Art. 25`),
+    enforces `OUG 8/2026 Art. 10(8),(10)` payment-date gate (`≥ 2026-03-01`) on occupational pension & PEPP,
+    deducts CEI-D contributions paid from `2027-01-01` (`Legea 202/2026 Art. 18, 20`),
+    and returns `0` outside `funcția de bază` (`Art. 78(2)(b)`). -/
+def evalEmployeeArt78
+    (incomeMonthDay : Day)
+    (isBaseFunction : Bool)
+    (grossForUnionCapRat : Rat)
+    (bnrEurRon4 : Option Nat)
+    (e : EmployeeArt78Input) : Verdict Rat :=
+  if !isBaseFunction then .value 0
+  else
+    let unionCap : Rat := grossForUnionCapRat * unionDuesCapRate.toRat
+    let unionDed : Rat := RatUtil.minRat (e.unionDuesPaidBani : Rat) unionCap
+    Core.Verdict.bind (evalAnnualEurAllowance 400 bnrEurRon4 e.voluntaryPension) fun volPen =>
+    Core.Verdict.bind (evalAnnualEurAllowance 400 bnrEurRon4 e.privateHealth) fun health =>
+    Core.Verdict.bind (evalAnnualEurAllowance 100 bnrEurRon4 e.sports) fun sport =>
+    Core.Verdict.bind (evalOug8PensionAllowance incomeMonthDay bnrEurRon4 e.occupationalPension) fun occPen =>
+    Core.Verdict.bind (evalOug8PensionAllowance incomeMonthDay bnrEurRon4 e.pepp) fun peppDed =>
+    let secVerdict :=
+      match e.securities with
+      | none => .value 0
+      | some s => evalSecuritiesDeduction incomeMonthDay bnrEurRon4 s
+    Core.Verdict.bind secVerdict fun secDed =>
+    Core.Verdict.bind (evalArt78CeiDeduction incomeMonthDay e.ceiDeductibleAccount) fun ceiDed =>
+      .value (unionDed + volPen + health + sport + occPen + peppDed + secDed + ceiDed)
+
+end RoFiscal.L2.Payroll_Gold
 
 namespace RoFiscal.L2.Art78_82_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.Payroll_Gold
-open RoFiscal.L2.PitSscResidual_Gold
 open RoFiscal.L3.CPFBridge
 
 /-!
@@ -152,11 +313,11 @@ def evalSalaryTaxRate (day : Day) : Verdict Rate :=
 /-- The schedule gives `10%` from `2025-01-01`, and no rate before. -/
 theorem evalSalaryTaxRate_eq (day : Day) :
     evalSalaryTaxRate day =
-      if day < day2025Jan1 then .blocked (.beforeCoverage day2025Jan1)
+      if day < Payroll_Gold.day2025Jan1 then .blocked (.beforeCoverage Payroll_Gold.day2025Jan1)
       else .value { num := 1, den := 10, den_pos := by decide } := by
   unfold evalSalaryTaxRate Schedule.eval Schedule.on Schedule.stepOn
   by_cases h : day < ymd 2025 1 1 <;>
-    simp [RoFiscal.Parameters.Payroll.salaryIncomeTaxRate, day2025Jan1, h]
+    simp [RoFiscal.Parameters.Payroll.salaryIncomeTaxRate, Payroll_Gold.day2025Jan1, h]
 
 /-- Salary income tax at a rate, rounded under `Art. 66` (neglect ≤ 50 bani, round up > 50 bani). -/
 def salaryTaxArt66 (rate : Rate) (taxableBaseRat : Rat) : Bani :=
@@ -166,7 +327,7 @@ private def checkedSalaryBase (gross contributions : Nat) : Verdict Nat :=
   if contributions > gross then .blocked (.outOfScope scopeIdArt78ExcessContributions)
   else .value (gross - contributions)
 
-private def hasPositiveEurClaim (e : EmployeeArt78Input) : Bool :=
+private def hasPositiveEurClaim (e : Payroll_Gold.EmployeeArt78Input) : Bool :=
   (e.voluntaryPension.paidBani > 0 && e.voluntaryPension.qualifyingDocumentation != some false) ||
   (e.occupationalPension.paidBani > 0 && e.occupationalPension.qualifyingDocumentation != some false) ||
   (e.pepp.paidBani > 0 && e.pepp.qualifyingDocumentation != some false) ||
@@ -176,7 +337,7 @@ private def hasPositiveEurClaim (e : EmployeeArt78Input) : Bool :=
   | none => false
   | some s => s.debitClaim.paidBani > 0 && s.debitClaim.qualifyingDocumentation != some false
 
-private def zeroEurClaims (e : EmployeeArt78Input) : EmployeeArt78Input :=
+private def zeroEurClaims (e : Payroll_Gold.EmployeeArt78Input) : Payroll_Gold.EmployeeArt78Input :=
   { unionDuesPaidBani := e.unionDuesPaidBani
     voluntaryPension := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }
     occupationalPension := { paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none, paymentDay := none }
@@ -189,19 +350,19 @@ private def zeroEurClaims (e : EmployeeArt78Input) : EmployeeArt78Input :=
 /-- `Art. 78(2) lit. a) pct. (vii)`, last sentence: an employee who moves to another base-function employer
     during the month gets the CEI-D deduction there on the former employer's documents for that month.
     Without those documents the new employer deducts nothing. -/
-private def zeroCeiClaim (e : EmployeeArt78Input) : EmployeeArt78Input :=
+private def zeroCeiClaim (e : Payroll_Gold.EmployeeArt78Input) : Payroll_Gold.EmployeeArt78Input :=
   { e with ceiDeductibleAccount :=
       { paidBani := 0, paymentDay := none, qualifyingDocumentation := none, holderMayContribute := none,
         deductedByFormerEmployerBani := none } }
 
 /-- An employee who did not move during the month has no former employer's deduction for it, so an
     unstated amount counts as nothing deducted. -/
-private def withoutMoveCeiClaim (e : EmployeeArt78Input) : EmployeeArt78Input :=
+private def withoutMoveCeiClaim (e : Payroll_Gold.EmployeeArt78Input) : Payroll_Gold.EmployeeArt78Input :=
   { e with ceiDeductibleAccount :=
       { e.ceiDeductibleAccount with
         deductedByFormerEmployerBani := some (e.ceiDeductibleAccount.deductedByFormerEmployerBani.getD 0) } }
 
-private def zeroUnionDues (e : EmployeeArt78Input) : EmployeeArt78Input :=
+private def zeroUnionDues (e : Payroll_Gold.EmployeeArt78Input) : Payroll_Gold.EmployeeArt78Input :=
   { e with unionDuesPaidBani := 0 }
 
 /-!
@@ -240,7 +401,7 @@ structure Art78MonthlyTaxInput where
   unionDuesPaidDirectlyByEmployee : Bool
   unionDuesDocProvided : Option Bool
   bnrEurRon4 : Option Nat
-  empArt78Deductions : EmployeeArt78Input
+  empArt78Deductions : Payroll_Gold.EmployeeArt78Input
   changedEmployerMidYear : Bool
   priorEmployerDeductionCertProvided : Option Bool
   intermediateTaxAlreadyWithheldBani : Nat
@@ -313,7 +474,7 @@ def evalArt78MonthlyTax (inp : Art78MonthlyTaxInput) : Verdict Art78MonthlyTaxRe
     if !isMain then assess 0 0 false
     else
       -- Check union dues direct-payment documentation (HG 1/2016 IV pct. 14(8))
-      let unionGateVerdict : Verdict EmployeeArt78Input :=
+      let unionGateVerdict : Verdict Payroll_Gold.EmployeeArt78Input :=
         if inp.empArt78Deductions.unionDuesPaidBani > 0 && inp.unionDuesPaidDirectlyByEmployee then
           match inp.unionDuesDocProvided with
           | none => .blocked (.missing [factKeyArt78UnionDuesDoc])
@@ -326,7 +487,7 @@ def evalArt78MonthlyTax (inp : Art78MonthlyTaxInput) : Verdict Art78MonthlyTaxRe
       let isMidYearChange : Bool :=
         inp.changedEmployerMidYear ||
         (inp.placeOfRealization == .mainFunctionSameMonthTransferSecondEmployer)
-      let priorCertGateVerdict : Verdict (EmployeeArt78Input × Bool) :=
+      let priorCertGateVerdict : Verdict (Payroll_Gold.EmployeeArt78Input × Bool) :=
         if isMidYearChange && hasPositiveEurClaim empAfterUnion then
           match inp.priorEmployerDeductionCertProvided with
           | none => .blocked (.missing [factKeyArt78PriorEmployerCert])
@@ -338,7 +499,7 @@ def evalArt78MonthlyTax (inp : Art78MonthlyTaxInput) : Verdict Art78MonthlyTaxRe
       -- CEI-D after a move in the month (Art. 78(2)(a)(vii), last sentence): the new employer deducts on the
       -- former employer's documents, and only what those documents show as not yet deducted for the month.
       -- A claim the law already refuses deducts nothing, so the former employer's documents are not asked.
-      let ceiTransferGateVerdict : Verdict EmployeeArt78Input :=
+      let ceiTransferGateVerdict : Verdict Payroll_Gold.EmployeeArt78Input :=
         if inp.placeOfRealization != .mainFunctionSameMonthTransferSecondEmployer then
           .value (withoutMoveCeiClaim empAfterCert)
         else if empAfterCert.ceiDeductibleAccount.paidBani > 0 &&
@@ -351,9 +512,9 @@ def evalArt78MonthlyTax (inp : Art78MonthlyTaxInput) : Verdict Art78MonthlyTaxRe
           .value empAfterCert
       Core.Verdict.bind ceiTransferGateVerdict fun empReady =>
       let grossRat : Rat := (inp.grossMonthlyBani : Rat)
-      let unionCap : Rat := grossRat * unionDuesCapRate.toRat
+      let unionCap : Rat := grossRat * Payroll_Gold.unionDuesCapRate.toRat
       let appliedUnion : Rat := RatUtil.minRat (empReady.unionDuesPaidBani : Rat) unionCap
-      Core.Verdict.bind (evalEmployeeArt78 incomeMonthDay true grossRat inp.bnrEurRon4 (zeroUnionDues empReady)) fun appliedEur =>
+      Core.Verdict.bind (Payroll_Gold.evalEmployeeArt78 incomeMonthDay true grossRat inp.bnrEurRon4 (zeroUnionDues empReady)) fun appliedEur =>
       assess appliedUnion appliedEur disallowedNoPriorCert
 
 /-!
@@ -638,7 +799,7 @@ def evalArt78AnnualTaxAndCertificate (inp : Art78AnnualTaxInput) : Verdict Art78
           acc + (e.monthlyTaxWithheldBani : Int) + (e.recalculationIncreaseBani : Int) -
           (e.recalculationDecreaseBani : Int)) 0
     let annualTaxNonNeg : Bani := max 0 rawAnnualTax
-    let maxRedir : Rat := (annualTaxNonNeg : Rat) * ngoRedirectionMaxRate.toRat
+    let maxRedir : Rat := (annualTaxNonNeg : Rat) * PitSscResidual_Gold.ngoRedirectionMaxRate.toRat
     let mustIssue := obligor == .incomePayer && annualGross > 0 && inp.taxpayerRequestedCertificate
     let complianceOpt : Option Art81CertificateCompliance :=
       if !mustIssue then none
@@ -728,8 +889,8 @@ structure Art80CadenceInput where
 deriving DecidableEq, Repr
 
 structure Art80CadenceResult where
-  cadence : Option PayrollFilingCadence
-  filingCadence : Option PayrollFilingCadence
+  cadence : Option Payroll_Gold.PayrollFilingCadence
+  filingCadence : Option Payroll_Gold.PayrollFilingCadence
   exactAvgEmployeesPriorYear : Option Rat
   avgEmployeesStrictlyUnderThree : Option Bool
   revenueWithin100kEurCap : Option Bool
@@ -900,7 +1061,7 @@ def Art82EmployerInstitutionKind.qualifiesForArt82_4OptIn : Art82EmployerInstitu
 
 -- Omit the bundle only when there are no other deductions or same-month transfer.
 structure Art82DeductionEvidence where
-  empArt78Deductions : EmployeeArt78Input := {}
+  empArt78Deductions : Payroll_Gold.EmployeeArt78Input := {}
   unionDuesPaidDirectlyByEmployee : Bool := false
   unionDuesDocProvided : Option Bool := none
   bnrEurRon4 : Option Nat := none
@@ -1259,7 +1420,7 @@ theorem art78_intermediate_withholding_conservation (taxDue inter : Bani) :
 theorem art78_secondary_ignores_main_deductions
     (inp : Art78MonthlyTaxInput)
     (hMonth : 1 ≤ inp.incomeMonth ∧ inp.incomeMonth ≤ 12)
-    (hCovered : day2025Jan1 ≤ ymd (inp.incomeYear : Int) inp.incomeMonth 1)
+    (hCovered : Payroll_Gold.day2025Jan1 ≤ ymd (inp.incomeYear : Int) inp.incomeMonth 1)
     (hContrib : inp.mandatoryRoSocialContribBani + inp.mandatoryIntlSocialContribBani +
         inp.individualStateBudgetContribBani ≤ inp.grossMonthlyBani)
     (hSec : inp.placeOfRealization = .secondaryOrOtherPlace) :
@@ -1271,7 +1432,7 @@ theorem art78_secondary_ignores_main_deductions
   unfold evalArt78MonthlyTax
   have hm1 : ¬(inp.incomeMonth < 1) := by omega
   have hm2 : ¬(inp.incomeMonth > 12) := by omega
-  have hy : ¬(ymd (inp.incomeYear : Int) inp.incomeMonth 1 < day2025Jan1) := Int.not_lt.mpr hCovered
+  have hy : ¬(ymd (inp.incomeYear : Int) inp.incomeMonth 1 < Payroll_Gold.day2025Jan1) := Int.not_lt.mpr hCovered
   simp [hm1, hm2, evalSalaryTaxRate_eq, hy, hSec, checkedSalaryBase, Nat.not_lt_of_ge hContrib,
     Core.Verdict.bind]
 
@@ -1280,21 +1441,21 @@ theorem art78_secondary_ignores_main_deductions
     receipt or payment day, whatever the other facts are. -/
 theorem art78_before_coverage :
     (∀ inp : Art78MonthlyTaxInput, 1 ≤ inp.incomeMonth → inp.incomeMonth ≤ 12 →
-      ymd (inp.incomeYear : Int) inp.incomeMonth 1 < day2025Jan1 →
-      evalArt78MonthlyTax inp = .blocked (.beforeCoverage day2025Jan1)) ∧
-    (∀ inp : Art78AnnualTaxInput, ymd (inp.fiscalYear : Int) 1 1 < day2025Jan1 →
-      evalArt78AnnualTaxAndCertificate inp = .blocked (.beforeCoverage day2025Jan1)) ∧
+      ymd (inp.incomeYear : Int) inp.incomeMonth 1 < Payroll_Gold.day2025Jan1 →
+      evalArt78MonthlyTax inp = .blocked (.beforeCoverage Payroll_Gold.day2025Jan1)) ∧
+    (∀ inp : Art78AnnualTaxInput, ymd (inp.fiscalYear : Int) 1 1 < Payroll_Gold.day2025Jan1 →
+      evalArt78AnnualTaxAndCertificate inp = .blocked (.beforeCoverage Payroll_Gold.day2025Jan1)) ∧
     (∀ (empRo tpRo paidThrough : Bool) (empOptIn empQuarterly tpQuarterly : Option Bool) (workRo : Bool)
-        (taxable : Option Bool) (value contributions : Nat) (receiptDay : Day), receiptDay < day2025Jan1 →
+        (taxable : Option Bool) (value contributions : Nat) (receiptDay : Day), receiptDay < Payroll_Gold.day2025Jan1 →
       evalArt78SpecialPayments (.thirdPartyBenefit empRo tpRo paidThrough empOptIn empQuarterly tpQuarterly
-        workRo taxable value contributions receiptDay) = .blocked (.beforeCoverage day2025Jan1)) ∧
-    (∀ (priorEndDay payDay : Day) (gross contributions : Nat) (priorCas : Option Bool), payDay < day2025Jan1 →
+        workRo taxable value contributions receiptDay) = .blocked (.beforeCoverage Payroll_Gold.day2025Jan1)) ∧
+    (∀ (priorEndDay payDay : Day) (gross contributions : Nat) (priorCas : Option Bool), payDay < Payroll_Gold.day2025Jan1 →
       evalArt78SpecialPayments (.priorPeriodSalaryArrears priorEndDay payDay gross contributions priorCas) =
-        .blocked (.beforeCoverage day2025Jan1)) ∧
+        .blocked (.beforeCoverage Payroll_Gold.day2025Jan1)) ∧
     (∀ (status : Art78JudgmentStatus) (judgmentDay payDay : Day) (principal interest inflation contributions : Nat)
-        (priorCas : Option Bool), payDay < day2025Jan1 →
+        (priorCas : Option Bool), payDay < Payroll_Gold.day2025Jan1 →
       evalArt78SpecialPayments (.courtAwardedSalaryPayment status judgmentDay payDay principal interest
-        inflation contributions priorCas) = .blocked (.beforeCoverage day2025Jan1)) := by
+        inflation contributions priorCas) = .blocked (.beforeCoverage Payroll_Gold.day2025Jan1)) := by
   refine ⟨fun inp hm1 hm2 hbefore => ?_, fun inp hbefore => ?_, ?_, ?_, ?_⟩
   · have h1 : ¬(inp.incomeMonth < 1) := by omega
     have h2 : ¬(inp.incomeMonth > 12) := by omega
@@ -1467,7 +1628,7 @@ theorem art78_cei_deduction_regression :
     Core.Verdict.map (fun r => r.monthlyTaxDueBani)
       (evalArt78MonthlyTax (ceiClaimMonth 2027 1 .mainFunctionSingleEmployer none)) = .value 47000 ∧
     evalArt78MonthlyTax (ceiClaimMonth 2026 12 .mainFunctionSingleEmployer none) =
-      .blocked (.outOfScope scopeIdCeiBeforeStart) ∧
+      .blocked (.outOfScope Payroll_Gold.scopeIdCeiBeforeStart) ∧
     Core.Verdict.map (fun r => r.monthlyTaxDueBani)
       (evalArt78MonthlyTax
         (ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer (some true) (some 0))) =
@@ -1478,11 +1639,11 @@ theorem art78_cei_deduction_regression :
       .value 50000 ∧
     evalArt78MonthlyTax
         (ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer (some true) none) =
-      .blocked (.missing [factKeyCeiFormerEmployerDeduction]) ∧
+      .blocked (.missing [Payroll_Gold.factKeyCeiFormerEmployerDeduction]) ∧
     evalArt78MonthlyTax
         (ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer (some true) (some 50001)) =
-      .blocked (.conflict clauseCeiFormerEmployerDeductionAbovePaid
-        clauseCeiFormerEmployerDeductionAbovePaid) ∧
+      .blocked (.conflict Payroll_Gold.clauseCeiFormerEmployerDeductionAbovePaid
+        Payroll_Gold.clauseCeiFormerEmployerDeductionAbovePaid) ∧
     Core.Verdict.map (fun r => r.monthlyTaxDueBani)
       (evalArt78MonthlyTax (ceiClaimMonth 2027 1 .mainFunctionSameMonthTransferSecondEmployer (some false))) =
       .value 52000 ∧
