@@ -7,7 +7,6 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T02
-import RoFiscal.L2.TitleIIs1_Xs1_Gold
 
 namespace RoFiscal.L2.ProfitDeep_Gold
 
@@ -1160,7 +1159,7 @@ private def daysInMonth26 (y : Int) (m : Nat) : Nat :=
   else 31
 
 private def regularModFyEndDay (cutoff : Day) (fyEndYear : Nat) : Day :=
-  let (cy, cm, cd) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd cutoff
+  let (cy, cm, cd) := Core.dayToYmd cutoff
   let isMonthEnd := cd == daysInMonth26 cy cm
   let targetDim := daysInMonth26 (fyEndYear : Int) cm
   let targetDay := if isMonthEnd then targetDim else min cd targetDim
@@ -1378,7 +1377,7 @@ def evalArt26s9s1ReserveFifo (f : Art26s9s1FifoFacts) : Art26s9s1FifoResult :=
               f.hasArt16IrregularFyChangeInWindow != some true &&
               (f.useDay.isSome ||
                f.tranches.any (fun t =>
-                 let (ry, _, _) := RoFiscal.L2.TitleIIs1_Xs1_Gold.dayToYmd t.registrationDay
+                 let (ry, _, _) := Core.dayToYmd t.registrationDay
                  decide (ymd 2026 1 1 ≤ t.registrationDay ∧ t.registrationDay ≤ ymd 2026 12 31) ||
                  decide (ry == (t.constitutionFyEndYear - 1 : Int)) ||
                  (f.useDay == none && decide (ry == (f.useFyEndYear : Int)))))
