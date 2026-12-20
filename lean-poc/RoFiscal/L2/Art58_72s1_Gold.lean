@@ -90,9 +90,7 @@ private def ratMaxZeroLocal (x : Rat) : Rat :=
 
 /-- Exact `Art. 66` rounding to 1 leu (`100 bani`): drop fractions `≤ 50` bani, round up `> 50` bani. -/
 def roundArt66NatBani (amountBani : Nat) : Nat :=
-  let rem := amountBani % 100
-  let whole := amountBani - rem
-  if rem ≤ 50 then whole else whole + 100
+  roundArt66HalfDownBani amountBani
 
 /-! ## 3. Entrypoint 1 — `evalArt58_59TaxpayerAndResidenceScope` (`Arts. 58 & 59(1)-(7)`) -/
 
@@ -1185,13 +1183,23 @@ def evalArt70_72s1IntellectualProperty (inp : Art70_72s1Input) : Verdict Art70_7
 
 /-! ## 9. Universal Formal Proofs & Kernel Regressions -/
 
+/-- `Art. 66`: `roundArt66HalfDownBani` matches subtracting `n % 100` and adding `100` when the
+    remainder exceeds `50` bani. -/
+theorem art66_round_nat_eq_whole_leu_formula (n : Nat) :
+    (let rem := n % 100
+     let whole := n - rem
+     if rem ≤ 50 then whole else whole + 100) = roundArt66HalfDownBani n := by
+  unfold roundArt66HalfDownBani
+  dsimp only
+  split <;> omega
+
 /-- T1 (`Art. 66`): For every natural amount in bani, `roundArt66NatBani` is a multiple of 100 bani
     that drops remainders `≤ 50` and rounds up remainders `> 50`. -/
 theorem art66_round_exact_multiple_of_100 (n : Nat) :
     roundArt66NatBani n % 100 = 0 ∧
     (n % 100 ≤ 50 → roundArt66NatBani n ≤ n) ∧
     (50 < n % 100 → n < roundArt66NatBani n) := by
-  unfold roundArt66NatBani
+  unfold roundArt66NatBani roundArt66HalfDownBani
   by_cases h : n % 100 ≤ 50 <;> simp [h] <;> omega
 
 /-- T2 (`Art. 67^1`): Independent production, commerce, or services carried on in Romania are
