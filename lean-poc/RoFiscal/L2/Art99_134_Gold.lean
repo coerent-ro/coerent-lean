@@ -7,8 +7,8 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
+import RoFiscal.L2.Art84_Gold
 import RoFiscal.L2.CapGains_Gold
-import RoFiscal.L2.PitSscResidual_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Investment
@@ -18,7 +18,6 @@ namespace RoFiscal.L2.Art99_134_Gold
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L2.CapGains_Gold
-open RoFiscal.L2.PitSscResidual_Gold
 open RoFiscal.L3.CPFBridge
 
 /-!
@@ -558,7 +557,7 @@ private def evalArt115RateForCategory (payDay : Day) (cat : Art114Category) : Ve
       character, computes net paid after Art. 66 rounded withholding, and computes exact `Art. 115(3)`
       state-budget remittance deadlines (`CPF Art. 75` & `155(2)`). -/
 def evalArt114_115OtherSourceScopeAndWithholding (inp : Art114_115Input) : Verdict Art114_115Result :=
-  if inp.paymentDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  if inp.paymentDay < PitSscResidual_Gold.firstCoveredDay then .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else if inp.fallsInArt61aToH || inp.nonTaxableUnderTitleIV then
     .value {
       collectionChannel := .excludedFromArt114Scope
@@ -669,8 +668,8 @@ deriving DecidableEq, Repr
       `.outOfScope` whenever either cumulative requirement is `some false`, and requesting missing
       evidence otherwise), and combines 70% tax with CPF tax-decision accessories (`interest + penalties`). -/
 def evalArt117UnidentifiedSourceAssessment (inp : Art117Input) : Verdict Art117Result :=
-  if inp.taxDecisionDay < firstCoveredDay then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if inp.taxDecisionDay < PitSscResidual_Gold.firstCoveredDay then
+    .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else
   match inp.establishedByTaxAuthorityUnderCpf, inp.incomeSourceUnidentified with
   | some false, _ | _, some false =>
@@ -698,8 +697,8 @@ def evalArt117UnidentifiedSourceAssessment (inp : Art117Input) : Verdict Art117R
           assessedByTaxAuthorityDecision := some true }
 
 /-- A decision day before the first covered day is blocked, whatever the audit facts, also missing ones. -/
-theorem art117_before_coverage (inp : Art117Input) (h : inp.taxDecisionDay < firstCoveredDay) :
-    evalArt117UnidentifiedSourceAssessment inp = .blocked (.beforeCoverage firstCoveredDay) := by
+theorem art117_before_coverage (inp : Art117Input) (h : inp.taxDecisionDay < PitSscResidual_Gold.firstCoveredDay) :
+    evalArt117UnidentifiedSourceAssessment inp = .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay) := by
   unfold evalArt117UnidentifiedSourceAssessment
   simp [h]
 
@@ -946,7 +945,7 @@ def evalArt123s1RedirectionFull (inp : Art123s1Input) : Verdict Art123s1Result :
   let stop := ymKey (inp.optionStartYear + inp.electionDurationYears - 1) endMonth
   let period := ymKey inp.incomeYear inp.incomeMonth
   let amendments := inp.priorElections.filter (·.agreementBeingAmended == some true)
-  if inp.incomeYear < firstCoveredIncomeYear then .blocked (.beforeCoverage firstCoveredDay)
+  if inp.incomeYear < PitSscResidual_Gold.firstCoveredIncomeYear then .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else if inp.optionStartYear < 2024 then
     .blocked (.missing [.historicalText 12301 100])
   else if !inp.isSalaryTaxArt78_6Or82_6 then .blocked (.outOfScope scopeIdArt123s1NotSalaryTax)
@@ -1182,7 +1181,7 @@ private def evalArt128 (inp : Art126_129Input) : Verdict Art126_129Result :=
     self-payment uses the income month or the established treaty-expiry month.
     Annual gains are supplied after Art. 119, never inferred from proceeds. -/
 def evalArt126_129NonResidentIndividuals (inp : Art126_129Input) : Verdict Art126_129Result :=
-  if inp.incomeYear < firstCoveredIncomeYear then .blocked (.beforeCoverage firstCoveredDay) else
+  if inp.incomeYear < PitSscResidual_Gold.firstCoveredIncomeYear then .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay) else
   match inp.mode with
   | .art126IndependentViaRomanianPe =>
     match inp.peFlows with
