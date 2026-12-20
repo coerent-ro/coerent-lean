@@ -10,6 +10,9 @@ import RoFiscal.BatchA.Provenance
 import RoFiscal.Generated.CF.T08
 import RoFiscal.L1.Resolve
 import RoFiscal.Parameters.Vat
+import RoFiscal.L2.Art269_270s1_Gold
+import RoFiscal.L2.Art297_306_Gold
+import RoFiscal.L2.Art313_Gold
 
 namespace RoFiscal.L2.VATSpecial_Gold
 
@@ -232,37 +235,12 @@ theorem vatSpecial_gold_cites_catches_mutation :
 
 /-!
 ## 2. Core Helpers, Civil Dates, Typed Blockers & Temporal VAT Rates (`Art. 291(1)-(2)`)
+
+`CivilDate`, `vatRateMinValidDay`, `firstCoveredYear`, and `BlockId.invalidDate` are defined in
+`RoFiscal.L2.Art269_270s1_Gold` (under `RoFiscal.L2.VATSpecial_Gold`).
+`art305DeMinimisRepealDay`, `art305FormerDeMinimisBani`, and `applyArt305DeMinimis` are defined in
+`RoFiscal.L2.Art297_306_Gold`.
 -/
-
-/-- Civil calendar date (`y-m-d`) with zero default field values. -/
-structure CivilDate where
-  y : Int
-  m : Nat
-  d : Nat
-deriving DecidableEq, Repr
-
-def CivilDate.day (c : CivilDate) : Day := ymd c.y c.m c.d
-def CivilDate.valid (c : CivilDate) : Bool := validDate c.y c.m c.d
-
-/-- Calendar quarter (`1..4`) of a valid `CivilDate` (`m ∈ 1..12`). -/
-def CivilDate.quarter (c : CivilDate) : Nat :=
-  (c.m - 1) / 3 + 1
-
-/-- Advance a `CivilDate` by `n` calendar years; returns `none` if that calendar day does not exist (29 Feb -> non-leap year). -/
-def CivilDate.plusYears (c : CivilDate) (n : Nat) : Option CivilDate :=
-  if !c.valid then none
-  else
-    let ny := c.y + (n : Int)
-    if c.d ≤ daysInMonth ny c.m then some { y := ny, m := c.m, d := c.d }
-    else none
-
-/-- First day the standard VAT rate schedule holds a value for. -/
-def vatRateMinValidDay : Day := RoFiscal.Parameters.Vat.standardVatRate.earliest.first
-
-/-- The calendar year of `vatRateMinValidDay`, the first covered day. An operation year before it is before coverage. -/
-def firstCoveredYear : Nat := 2025
-
-theorem firstCoveredYear_starts_coverage : ymd firstCoveredYear 1 1 = vatRateMinValidDay := by decide +kernel
 
 /-- Entry into force of `Art. 315(2^1)` & `Art. 312(3)(c)` (`OG nr. 22/2025`, 2025-09-01). -/
 def art315_2_1SmeStartDay : Day := ymd 2025 9 1
@@ -271,13 +249,8 @@ def art312_3cStartDay : Day := ymd 2025 9 1
 /-- Entry into force of the EU e-commerce OSS/IOSS/Art. 315^3 package (`OUG nr. 59/2021`, 2021-07-01). -/
 def euEcommercePackageStartDay : Day := ymd 2021 7 1
 
-/-- Repeal date of former `Art. 305(9)` `1,000 lei` (`100,000 bani`) capital-goods adjustment de minimis (`2024-07-01`). -/
-def art305DeMinimisRepealDay : Day := ymd 2024 7 1
-def art305FormerDeMinimisBani : Rat := 100000 -- 1,000.00 lei (former Art. 305(9), HG VII pct. 79(4))
-
 /-! Structured blocker IDs for statutory gaps, norms delegation, conflicts, and input validation. -/
 namespace BlockId
-def invalidDate               : Nat := 1
 def invalidAmountOrRate       : Nat := 2
 def outsideRoVatScope268_1    : Nat := 26801 -- Art. 268(1)(b): place of supply outside Romania
 def art269DelegatedToNorms    : Nat := 26909 -- Art. 269(9): "in conditiile si in limitele prevazute in normele metodologice"
@@ -850,40 +823,11 @@ theorem gold_art312_imported_second_hand_ineligible (b v : Int) :
   contradiction via `.blocked (.conflict BlockId.art313Clause6 BlockId.art313Clause7)` (Div 8)!
 -/
 
-def goldBarMinPurityPerThousand : Nat := 995
-def goldBarMinWeightExclMg : Nat := 1000
-def goldCoinMinPurityPerThousand : Nat := 900
-def goldCoinMinMintYearExcl : Nat := 1800
+/-! `goldBarMinPurityPerThousand`, `goldBarMinWeightExclMg`, `goldCoinMinPurityPerThousand`,
+    `goldCoinMinMintYearExcl`, `goldRecordRetentionYears`, `GoldItemKind`, `isInvestmentGold`,
+    `isInvestmentGoldBar`, and `goldRecordsKeptThroughYear` are defined in `RoFiscal.L2.Art313_Gold`. -/
+
 def goldRawReverseChargeMinPurity : Nat := 325
-def goldRecordRetentionYears : Nat := 5
-
-inductive GoldItemKind where
-  | barOrWafer (purityPerThousand : Rat) (weightMg : Nat) (acceptedOnBullionMarkets : Bool)
-  | goldCoin (purityPerThousand : Rat) (mintYear : Nat) (wasOrIsLegalTender : Bool)
-      (normalSalePriceBani openMarketGoldValueBani : Nat)
-  | rawOrSemiFinishedGold (purityPerThousand : Rat)
-  | ordinaryFinishedGold
-deriving DecidableEq, Repr
-
-/-- Exact `Art. 313(1)` investment-gold qualification predicate (with `0 < marketVal` guard and exact rational purity `≤ 1000‰`, Div 7). -/
-def isInvestmentGold : GoldItemKind → Bool
-  | .barOrWafer purity weightMg accepted =>
-      accepted &&
-      decide ((goldBarMinPurityPerThousand : Rat) ≤ purity) &&
-      decide (purity ≤ (1000 : Rat)) &&
-      decide (goldBarMinWeightExclMg < weightMg)
-  | .goldCoin purity mintYear legalTender salePrice marketVal =>
-      legalTender &&
-      decide ((goldCoinMinPurityPerThousand : Rat) ≤ purity) &&
-      decide (purity ≤ (1000 : Rat)) &&
-      decide (goldCoinMinMintYearExcl < mintYear) &&
-      decide (0 < marketVal) &&
-      decide (5 * salePrice ≤ 9 * marketVal)
-  | .rawOrSemiFinishedGold _ | .ordinaryFinishedGold => false
-
-def isInvestmentGoldBar : GoldItemKind → Bool
-  | g@(.barOrWafer _ _ _) => isInvestmentGold g
-  | _ => false
 
 inductive GoldSupplierKind where
   | producerOrTransformer
@@ -1054,10 +998,6 @@ def evalArt313SpecificInputDeduction (k : Art313InputPurchaseKind) (isProducerOr
   | .servicesChangingFormWeightPurity => true
   | .productionOrTransformationInputByProducer => isProducerOrTransformer
   | .generalOverheadOrOtherInput => false
-
-/-- `Art. 313(10)` record retention: last calendar year through which records must be kept (`operationYear + 5`). -/
-def goldRecordsKeptThroughYear (operationYear : Nat) : Nat :=
-  operationYear + goldRecordRetentionYears
 
 /-- Universal `Art. 313(1)(b)` guard (Div 7): zero market gold value NEVER qualifies as investment gold. -/
 theorem gold_coin_zero_market_value_excluded (f : Rat) (yr : Nat) (lt : Bool) (pr : Nat) :
@@ -2125,16 +2065,6 @@ deriving DecidableEq, Repr
 def Art305EventKind.hasNegativeSaleCap : Art305EventKind → Bool
   | .oneShotTaxableSaleRecovery (some cap) => decide (cap < 0)
   | _ => false
-
-/-- F6 (former `Art. 305(9)`, repealed `2024-07-01`, `HG 1/2016 Titlul VII pct. 79(4)`):
-    For events strictly prior to `2024-07-01`, an adjustment whose magnitude is strictly below
-    `1,000 lei` (`100,000 bani`) is suppressed to `0`; adjustments with `|adj| ≥ 100,000 bani`
-    (and all adjustments on/after `2024-07-01`) remain due in full. -/
-def applyArt305DeMinimis (eventDay : Day) (adjExactBani : Rat) : Rat :=
-  if eventDay < art305DeMinimisRepealDay then
-    if -art305FormerDeMinimisBani < adjExactBani && adjExactBani < art305FormerDeMinimisBani then 0
-    else adjExactBani
-  else adjExactBani
 
 private theorem applyArt305DeMinimis_zero (d : Day) : applyArt305DeMinimis d 0 = 0 := by
   unfold applyArt305DeMinimis art305FormerDeMinimisBani
