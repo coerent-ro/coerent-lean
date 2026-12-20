@@ -16,6 +16,8 @@ import RoFiscal.L2.Art68s1_73_Gold
 import RoFiscal.L2.Art78_82_Gold
 import RoFiscal.L2.Art83_98_Gold
 import RoFiscal.L2.Art84_Gold
+import RoFiscal.L2.Art116_131_Gold
+import RoFiscal.L2.Art118_123_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.PitSscResidual_Gold
@@ -408,7 +410,6 @@ def vehicleMixedCapRate : Rate := { num := 50, den := 100, den_pos := by omega }
 def shortTermAccommDedRate : Rate := { num := 30, den := 100, den_pos := by omega }
 def ipFlatDedRate : Rate := { num := 40, den := 100, den_pos := by omega }
 def rentalFlatDedRate : Rate := { num := 20, den := 100, den_pos := by omega }
-def lossCarryforwardCapRate : Rate := { num := 70, den := 100, den_pos := by omega }
 def casRate : Rate := { num := 25, den := 100, den_pos := by omega }
 def cassRate : Rate := { num := 10, den := 100, den_pos := by omega }
 def dependantCassTranche1Rate : Rate := { num := 25, den := 100, den_pos := by omega }
@@ -1701,85 +1702,6 @@ theorem rooms_let_in_2025_follow_the_2025_wording :
     (`Arts. 118, 121, 122, 123, 123^1, 124, 125`)
 -/
 
-/-- A chronological fiscal loss vintage (`Art. 118(4)-(5), (7)` & `Art. 133(27),(34)-(35)`). -/
-structure LossVintage where
-  originYear : Int
-  remainingExactBani : Rat
-  isDefinitiveTransitionalLoss : Bool  -- Art. 133(34)-(35): e.g. 2025 tourist rental loss is definitive
-deriving DecidableEq, Repr
-
-/-- `Art. 133(27)` vs `Art. 118(4)`: Pre-2024 losses (`≤ 2023`) retain their 7-year horizon;
-    post-2023 losses (`≥ 2024`) use the 5-year horizon. -/
-def lossCarryforwardHorizonYears (originYear : Int) : Int :=
-  if originYear ≤ 2023 then 7 else 5
-
-/-- Whether a loss vintage from `originYear` has expired before `currentYear`. -/
-def isLossVintageExpired (currentYear originYear : Int) : Bool :=
-  decide (originYear + lossCarryforwardHorizonYears originYear < currentYear)
-
-/-- Insert a loss vintage preserving oldest-first (`originYear` ascending) chronological order (`Art. 118(5)(a)`). -/
-private def insertVintageOldestFirst (v : LossVintage) : List LossVintage → List LossVintage
-  | [] => [v]
-  | w :: ws =>
-      if v.originYear ≤ w.originYear then v :: w :: ws
-      else w :: insertVintageOldestFirst v ws
-
-/-- Total insertion sort of loss vintages oldest-first (`originYear` ascending) for `Art. 118(5)(a)`. -/
-def sortLossVintagesOldestFirst : List LossVintage → List LossVintage
-  | [] => []
-  | v :: vs => insertVintageOldestFirst v (sortLossVintagesOldestFirst vs)
-
-/-- Helper over already-sorted vintages: chronological FIFO vintage-by-vintage compensation
-    enforcing `Art. 133(27)` 7-year pre-2024 / `Art. 118(4)` 5-year post-2023 windows and
-    `Art. 133(34)-(35)` definitive transitional losses, capped at `cap`.
-    Returns `(usedTotal, remainingVintages, expiredDefinitiveTotal)`. -/
-def compensateLossesSorted (year : Int) (cap : Rat) : List LossVintage → Rat × List LossVintage × Rat
-  | [] => (0, [], 0)
-  | v :: rest =>
-      if v.isDefinitiveTransitionalLoss || isLossVintageExpired year v.originYear then
-        let (u, rem, exp) := compensateLossesSorted year cap rest
-        (u, rem, RatUtil.clampNonneg v.remainingExactBani + exp)
-      else if v.originYear < year then
-        let avail := RatUtil.clampNonneg v.remainingExactBani
-        let use := RatUtil.minRat avail cap
-        let (u, rem, exp) := compensateLossesSorted year (cap - use) rest
-        (use + u,
-          { originYear := v.originYear
-            remainingExactBani := avail - use
-            isDefinitiveTransitionalLoss := false } :: rem,
-          exp)
-      else
-        let (u, rem, exp) := compensateLossesSorted year cap rest
-        (u, v :: rem, exp)
-
-/-- **Div 6 Resolution (`Art. 118(4)-(5)(a)` & `Art. 133(27),(34)-(35)`)**:
-    Sorts `vintages` strictly oldest-first (`originYear` ascending) before applying FIFO compensation
-    within the 7-year (`≤ 2023`) / 5-year (`≥ 2024`) horizon, expiring transitional final losses. -/
-def compensateLossesFifo (year : Int) (cap : Rat) (vintages : List LossVintage) :
-    Rat × List LossVintage × Rat :=
-  compensateLossesSorted year cap (sortLossVintagesOldestFirst vintages)
-
-/-- Output of `Art. 118(4)-(5),(7)` & `Art. 133(27)` chronological FIFO loss carry-forward. -/
-structure Art118LossResult where
-  annualCap70ExactBani : Rat
-  lossOffsetUsedExactBani : Rat
-  recalculatedNetExactBani : Rat
-  remainingVintages : List LossVintage
-  expiredDefinitiveLossExactBani : Rat
-deriving DecidableEq, Repr
-
-/-- **Div 6 Resolution (`Art. 118(4)-(7)` & `Art. 133(27),(34)-(35)`)**: 70%-capped chronological FIFO
-    loss carry-forward preserving 7-year pre-2024 vintages and sorting oldest-first automatically. -/
-def evalArt118LossCarryforward (currentYear : Int) (currentNetExactBani : Rat)
-    (vintages : List LossVintage) : Art118LossResult :=
-  let cap70 := applyRateRat lossCarryforwardCapRate (RatUtil.clampNonneg currentNetExactBani)
-  let (used, rem, exp) := compensateLossesFifo currentYear cap70 vintages
-  { annualCap70ExactBani := cap70
-    lossOffsetUsedExactBani := used
-    recalculatedNetExactBani := currentNetExactBani - used
-    remainingVintages := rem
-    expiredDefinitiveLossExactBani := exp }
-
 /-- `Art. 118(6)`: No loss carry-forward for agricultural norms or final-tax categories. -/
 def art118LossCarryForwardAllowed (isFinalTaxCategory isAgricultureNorm : Bool) : Bool :=
   !isFinalTaxCategory && !isAgricultureNorm
@@ -2262,12 +2184,6 @@ def evalArt130ForeignPensionPit (monthlyExemptArt100Bani : Nat)
           let base := RatUtil.clampNonneg (gainAboveContrib - (monthlyExemptArt100Bani : Rat) - (fund.deductibleCassBani : Rat))
           applyRateRat pitStandardRate base
         .value (RatUtil.sumRat (funds.map perFundPit))
-
-inductive DttReliefMethod where
-  | creditMethod
-  | exemptionMethod
-  | noDttInForce
-deriving DecidableEq, Repr
 
 /-- Input facts for **Div 8 Resolution (`Art. 131(1)-(6)`)** per-country & per-kind foreign tax relief. -/
 structure Art131ForeignReliefFacts where

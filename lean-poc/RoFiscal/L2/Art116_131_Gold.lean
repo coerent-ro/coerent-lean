@@ -7,16 +7,26 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
+import RoFiscal.L2.Art84_Gold
 import RoFiscal.L2.CapGains_Gold
-import RoFiscal.L2.PitSscResidual_Gold
+import RoFiscal.Parameters.Income
 import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.PitSscResidual_Gold
+
+inductive DttReliefMethod where
+  | creditMethod
+  | exemptionMethod
+  | noDttInForce
+deriving DecidableEq, Repr
+
+end RoFiscal.L2.PitSscResidual_Gold
 
 namespace RoFiscal.L2.Art116_131_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L2.CapGains_Gold
-open RoFiscal.L2.PitSscResidual_Gold
 open RoFiscal.L3.CPFBridge
 
 /-! ## 1. Pinned 2026-12-10 Statutory Leaf Citations (`T05` SHA-256 Verified) -/
@@ -67,6 +77,20 @@ theorem art116_131_gold_cites_verified :
 
 /-- A rate of a parameter schedule as a whole number of percent, for the result field that shows it. -/
 private def wholePercent (rate : Rate) : Nat := rate.num * 100 / rate.den
+
+/-- Statutory dividend tax rate in percent for a distribution year and optional interim fiscal-year start
+    (`Art. 97(7)`, `OUG 156/2024 Art. LXV(5)`, `Legea 141/2025 Art. VII(1)(c),(2)`). -/
+private def foreignDividendRatePctFor (distributedYear : Nat) (interimStart : Option Nat) : Verdict Nat :=
+  let byDistributionYear :=
+    (RoFiscal.Parameters.Income.dividendTaxRate.eval (ymd distributedYear 1 1)).map wholePercent
+  match interimStart with
+  | some fyStart =>
+      if distributedYear == fyStart + 1 then
+        match RoFiscal.Parameters.Income.interimDividendTaxRate.eval (ymd fyStart 1 1) with
+        | .value (some rate) => .value (wholePercent rate)
+        | _ => byDistributionYear
+      else byDistributionYear
+  | none => byDistributionYear
 
 def factKeyArt116K1DocNet : FactKey := .transitionalAct 11601001
 def factKeyArt116StaggeredTotalClaim : FactKey := .transitionalAct 11603001
@@ -211,8 +235,8 @@ private def maxDefensibleAnrpAdvanceBani : List Art116ClaimOperation → Nat
       establishes state-budget payment by CPF Art. 75 adjusted May 25 (`Art. 116(5)`), and scopes `Art. 116(7)` register &
       accounting exemptions strictly to `Art. 116(1)` taxpayers (leaving `Art. 116(1^1)` bookkeeping basis outside `116(7)`). -/
 def evalArt116OtherSourceD212 (inp : Art116OtherSourceInput) : Verdict Art116OtherSourceResult :=
-  if inp.incomeYear < firstCoveredIncomeYear then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if inp.incomeYear < PitSscResidual_Gold.firstCoveredIncomeYear then
+    .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else
     match inp.kind with
     | .art115FinalWithholdingExcluded =>
@@ -651,8 +675,8 @@ deriving DecidableEq, Repr
       `Art. 107(5)` agricultural income-norm associations (2025 -> `2026-03-02`), while preserving D204 exemption for
       corporate-withheld (`Art. 125(8)-(9)`) and flat-expense IP (`Art. 125(10)`) associations. -/
 def evalArt125AssociationRegime (inp : Art125AssociationInput) : Verdict Art125AssociationResult :=
-  if inp.incomeYear < firstCoveredIncomeYear then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if inp.incomeYear < PitSscResidual_Gold.firstCoveredIncomeYear then
+    .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else
   match inp.scope with
   | .excludedPensionFundArt125_1a | .excludedCollectiveInvestmentBodyArt125_1b | .excludedArt69IncomeNormOnlyArt125_1c =>
@@ -1088,8 +1112,8 @@ private def distributedYearOf : Art130ForeignIncomeKind → Option Nat
       residence status is read (`OUG 156/2024 Art. LXV alin. (4)`). -/
 def evalArt130ForeignIncomeTax (inp : Art130ForeignIncomeInput) : Verdict Art130ForeignIncomeResult :=
   let firstDividendDay := RoFiscal.Parameters.Income.dividendTaxRate.earliest.first
-  if inp.incomeYear < firstCoveredIncomeYear then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if inp.incomeYear < PitSscResidual_Gold.firstCoveredIncomeYear then
+    .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else if (distributedYearOf inp.incomeKind).any (fun year => decide (ymd year 1 1 < firstDividendDay)) then
     .blocked (.beforeCoverage firstDividendDay)
   else
@@ -1174,10 +1198,7 @@ def evalArt130ForeignIncomeTax (inp : Art130ForeignIncomeInput) : Verdict Art130
                   let ded : Rat := (gross : Rat) * ((40 : Rat) / 100)
                   .value (false, false, (gross : Rat), ded, 0, 0, (gross : Rat) - ded, 10)
               | .foreignDividends gross distributedYear interimStart =>
-                  Core.Verdict.bind (D212_Gold.statutoryDividendRatePctFor {
-                      grossBani := gross, distributedYear := distributedYear
-                      isInterimDistribution := interimStart.isSome
-                      distributingEntityFyStartYear := interimStart }) fun ratePct =>
+                  Core.Verdict.bind (foreignDividendRatePctFor distributedYear interimStart) fun ratePct =>
                   if inp.incomeYear < distributedYear then .blocked (.conflict 9707 9707)
                   else .value (false, false, (gross : Rat), 0, 0, 0, (gross : Rat), ratePct)
               | .foreignInterest gross =>
@@ -1248,7 +1269,7 @@ structure Art131ForeignItemInput where
   countryId : Nat
   incomeKindId : Nat
   sourceId : Nat
-  treatyMethod : DttReliefMethod
+  treatyMethod : PitSscResidual_Gold.DttReliefMethod
   incomeInArt61Category : Bool
   foreignTaxActuallyPaid : Bool
   proofDocument : Art131ProofDocument
@@ -1486,8 +1507,8 @@ private def mapArt131Items (incomeYear : Nat) : List Art131ForeignItemInput → 
     - Applies per-`(country, incomeKind, source)` isolation (`HG 1/2016 IV pct. 46(1),(3),(6)`) and per-item `Art. 66`
       1-leu rounding, credit cap at Romanian tax, mandatory D212 declaration (`Art. 131(2)`), and CPF Art. 75 adjusted May 25 deadline. -/
 def evalArt131ForeignTaxReliefAndFx (inp : Art131PortfolioInput) : Verdict Art131PortfolioResult :=
-  if inp.incomeYear < firstCoveredIncomeYear then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if inp.incomeYear < PitSscResidual_Gold.firstCoveredIncomeYear then
+    .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else if !inp.isRomanianTaxResidentArt131_1 then
     .value {
       art131AppliesToRomanianResident := false
@@ -1605,7 +1626,7 @@ theorem art125_2_partner_contributions_never_association_income
     (res.art125Applies = true → inp.hasRestrictedLegalCapacityMember = true →
       res.restrictedLegalCapacityMemberPermitted = some true) := by
   unfold evalArt125AssociationRegime at h
-  by_cases hcov : inp.incomeYear < firstCoveredIncomeYear
+  by_cases hcov : inp.incomeYear < PitSscResidual_Gold.firstCoveredIncomeYear
   · simp [hcov] at h
   simp only [hcov, ↓reduceIte] at h
   cases hs : inp.scope with
@@ -1718,7 +1739,7 @@ theorem art130_3_domestic_parity_exempt_yields_zero_tax
       d212FilingAndPaymentDueDay := none
       paymentDestination := .noneNoTaxDue
     } := by
-  have hcov : ¬ (year < firstCoveredIncomeYear) := by unfold firstCoveredIncomeYear; omega
+  have hcov : ¬ (year < PitSscResidual_Gold.firstCoveredIncomeYear) := by unfold PitSscResidual_Gold.firstCoveredIncomeYear; omega
   unfold evalArt130ForeignIncomeTax
   dsimp only
   simp only [hcov, ↓reduceIte]
