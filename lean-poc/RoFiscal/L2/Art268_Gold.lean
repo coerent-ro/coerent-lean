@@ -3,15 +3,18 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Verdict
-import RoFiscal.L2.TitleVII_Gold
+import RoFiscal.L3.VATDirectiveBridge
 import RoFiscal.L2.Art307_Gold
 
 namespace RoFiscal.L2.Art268_Gold
 
-open RoFiscal.Core RoFiscal.L2.TitleVII_Gold RoFiscal.L2.Art307_Gold
+open RoFiscal.Core RoFiscal.L3.VATDirectiveBridge RoFiscal.L2.Art307_Gold
 
 /-- Statutory `Art. 268(4)(b)` ICA threshold: `EUR 10,000` (`HG 1/2016 Titlul VII pct. 3(5)`: `34,000 lei = 3,400,000 bani`). -/
 def art268IcaCeilingBani : Nat := 3400000
+
+/-- Statutory `Art. 268(4)(b)` ICA exemption threshold in euro-cents (`EUR 10,000`). -/
+def art268IcaThresholdEurCents : Nat := 1000000
 
 /-- Effective date of `Art. 310^2` cross-border EU SME scheme (`OG 22/2025`): `2025-09-01`. -/
 private def art310s2EffectiveDay268 : Day := ymd 2025 9 1
@@ -74,8 +77,8 @@ deriving DecidableEq, Repr
       input-VAT deduction strictly as potential eligibility subject to `Arts. 297-300` (or requesting actor facts);
     - Preserves `inScope = none` when required evidence is missing rather than emitting a false `false`. -/
 def evalArt268DomesticScope (f : DomesticScope268Facts) : Verdict DomesticScope268Result :=
-  if f.supplyDay < firstCoveredDay then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if f.supplyDay < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     let rdEligibility : Option RdInputDeductionEligibility268_10 :=
       if f.isRdInnovationProject && f.rdResultsTransferredToOtherPerson == some false then
@@ -294,8 +297,8 @@ private def emptyOptionResult268 (st : IcaOptionStatus268) : IcaOptionResult268 
     - Separates cancellation eligibility (`canRequestCancellationArt317 = some true`) from actual cancellation effect
       (`Art. 317(9)` & `HG pct. 90(6)`): never asserts `generalIcaRegimeApplies = some false` without request evidence. -/
 def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResult268 :=
-  if ymd f.currentCalendarYear 1 1 < firstCoveredDay then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if ymd f.currentCalendarYear 1 1 < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     let pEx : Bool := decide (art268IcaCeilingBani < f.priorYearCountedIcaBani)
     let cEx : Bool := decide (art268IcaCeilingBani < f.currentYearCountedIcaBani)
@@ -622,8 +625,8 @@ deriving DecidableEq, Repr
       and both `Art. 268(8)(d)` customs-suspension/internal-transit conditions;
     - Applies the resolved `Art. 268(4)(b)` conjunctive two-year ceiling (`≤ 34,000 lei` in BOTH years). -/
 def evalArt268IcaScope (f : IcaScope268Facts) : Verdict IcaScope268Result :=
-  if f.acquisitionDay < firstCoveredDay then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if f.acquisitionDay < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     let triDetRaw : TriangulationDetermination :=
       match f.triangulation with
@@ -804,8 +807,8 @@ deriving DecidableEq, Repr
     - Enforces `2025-09-01` effective date (`OG 22/2025`) for `Art. 310^2` (`(9)(e)`);
     - Enforces `(9)(e)` precedence over `(a)-(c)` domestic supplies, while rejecting mutually exclusive combinations. -/
 def evalArt268OperationTreatment (f : OperationTreatment268Facts) : Verdict OperationTreatment268Result :=
-  if f.operationDay < firstCoveredDay then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if f.operationDay < vatRateMinValidDay then
+    .blocked (.beforeCoverage vatRateMinValidDay)
   else
     let hasConflict : Bool :=
       (f.exemptImportOrIcaArt293 && f.operationKind == .domesticSupplyOrService) ||
@@ -848,7 +851,7 @@ def evalArt268OperationTreatment (f : OperationTreatment268Facts) : Verdict Oper
     deterministically places the operation outside Romanian VAT scope (`inScope = some false`),
     even when the remaining conditions are omitted (`none`). -/
 theorem art268_1_any_failed_condition_excludes_scope (f : DomesticScope268Facts)
-    (hDate : ¬ f.supplyDay < firstCoveredDay)
+    (hDate : ¬ f.supplyDay < vatRateMinValidDay)
     (hFail : f.supplyOrDeemedWithConsideration = some false ∨
              f.placeInRomaniaArt275Or278 = some false ∨
              f.byTaxablePersonActingAsSuch = some false ∨
@@ -912,7 +915,7 @@ theorem art268_4b_open_question_either_year_exceeds_breaks_exception (f : IcaThr
     (including `privateConsumer`), regardless of `priorYearCountedIcaBani`, `currentYearCountedIcaInclThisBani`,
     or `optedOrLockedInGeneralRegimeArt268_6`. -/
 theorem art268_3b_new_vehicle_always_in_scope_for_any_buyer (f : IcaScope268Facts)
-    (hDate : ¬ f.acquisitionDay < firstCoveredDay)
+    (hDate : ¬ f.acquisitionDay < vatRateMinValidDay)
     (hCat : f.category = .newMeansOfTransportArt268_3b)
     (hCons : f.forConsiderationOrDeemedArt273 = some true)
     (hPlace : f.placeInRomaniaArt276 = some true)
@@ -943,7 +946,7 @@ theorem art268_3b_new_vehicle_always_in_scope_for_any_buyer (f : IcaScope268Fact
     `Art. 268(8)(b)` pct. 1) whose outer facts reconcile with `tri`, `evalArt268IcaScope` excludes the triangular ICA
     under `Art. 268(8)(b)`. -/
 theorem art268_8b_consistent_with_art307_4 (f : IcaScope268Facts) (tri : TriangulationFacts307)
-    (hDate : ¬ f.acquisitionDay < firstCoveredDay)
+    (hDate : ¬ f.acquisitionDay < vatRateMinValidDay)
     (hCat : f.category = .ordinaryGoodsArt268_3a)
     (hCons : f.forConsiderationOrDeemedArt273 = some true)
     (hPlace : f.placeInRomaniaArt276 = some true)

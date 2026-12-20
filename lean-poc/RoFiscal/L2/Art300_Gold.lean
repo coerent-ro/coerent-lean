@@ -4,12 +4,50 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
-import RoFiscal.L2.TitleVII_Gold
 import RoFiscal.L3.CPFBridge
+import RoFiscal.L3.VATDirectiveBridge
+
+namespace RoFiscal.L2.TitleVII_Gold
+
+open RoFiscal.Core
+
+/-- Calendar date (`y-m-d`) for rules counting calendar years or anniversaries (`Arts. 282, 287, 305`). -/
+structure CivilDate where
+  y : Int
+  m : Nat
+  d : Nat
+deriving DecidableEq, Repr
+
+def CivilDate.day (c : CivilDate) : Day := ymd c.y c.m c.d
+def CivilDate.valid (c : CivilDate) : Bool := validDate c.y c.m c.d
+
+namespace BlockId
+def invalidProRataPct           : Nat := 30008 -- Art. 300(8): pro-rata percentage outside 0..100
+end BlockId
+
+def fkArt300ProRataEntitlement : FactKey := .transitionalAct 30001
+def fkProRataZeroTurnover      : FactKey := .transitionalAct 30010
+
+/-- Former `Art. 305(9)` de minimis threshold (`1,000 lei` = `100,000 bani`), repealed effective `2024-07-01`
+    (`HG 1/2016 Titlul VII pct. 79(4)` — F6 sync with `VATSpecial_Gold`). -/
+def art305DeMinimisRepealDay : Day := ymd 2024 7 1
+def art305FormerDeMinimisBani : Rat := 100000
+
+/-- F6 (former `Art. 305(9)`, repealed `2024-07-01`, `HG VII pct. 79(4)`):
+    for events strictly prior to `2024-07-01`, an adjustment with `|adj| < 100,000 bani` (`1,000 lei`)
+    is suppressed to `0`; adjustments with `|adj| ≥ 100,000 bani` (and all events on/after `2024-07-01`)
+    remain due in full. -/
+def applyArt305DeMinimis (eventDay : Day) (adjExactBani : Rat) : Rat :=
+  if eventDay < art305DeMinimisRepealDay then
+    if -art305FormerDeMinimisBani < adjExactBani && adjExactBani < art305FormerDeMinimisBani then 0
+    else adjExactBani
+  else adjExactBani
+
+end RoFiscal.L2.TitleVII_Gold
 
 namespace RoFiscal.L2.Art300_Gold
 
-open RoFiscal.Core RoFiscal.L2.TitleVII_Gold RoFiscal.L3.CPFBridge
+open RoFiscal.Core RoFiscal.L3.CPFBridge RoFiscal.L3.VATDirectiveBridge
 
 /-- Exact upward ceiling integer percentage `ceil(100 * num / den)` (`Art. 300(8)`). -/
 def ceilProRataPct300 (num den : Nat) : Option Nat :=
@@ -210,10 +248,10 @@ def evalArt300MixedAndInvestment (f : MixedInvestment300Facts) : Verdict MixedIn
       -- The adjustment is tested on its event day, or its year, before any other fact.
       let eventBeforeCoverage : Bool :=
         match f.art305FirstUseEventDate, f.art305AdjustmentYear with
-        | some ed, _ => ed.valid && decide (ed.day < firstCoveredDay)
-        | none, some ay => decide (ymd (ay : Int) 12 31 < firstCoveredDay)
+        | some ed, _ => ed.valid && decide (ed.day < vatRateMinValidDay)
+        | none, some ay => decide (ymd (ay : Int) 12 31 < vatRateMinValidDay)
         | none, none => false
-      if eventBeforeCoverage then .blocked (.beforeCoverage firstCoveredDay) else
+      if eventBeforeCoverage then .blocked (.beforeCoverage vatRateMinValidDay) else
       -- A current-period Art. 300(20) waiver NEVER suppresses Art. 305 adjustment on already-deducted investment VAT!
       match f.priorDeductedInvestmentVatBani, f.investmentIsImmovable,
             f.firstUseDeductibleNumerator, f.firstUseDeductibleDenominator with
@@ -257,10 +295,10 @@ def evalArt300MixedAndInvestment (f : MixedInvestment300Facts) : Verdict MixedIn
                           .value ⟨.noArt305AdjustmentDue, some 0, some 0, false⟩
                         else
                           let belowFormerDeMinimis : Bool :=
-                            -art305FormerDeMinimisBani < rawAdj && rawAdj < art305FormerDeMinimisBani
+                            -TitleVII_Gold.art305FormerDeMinimisBani < rawAdj && rawAdj < TitleVII_Gold.art305FormerDeMinimisBani
                           let finalAdjOpt : Option Rat :=
                             if ey ≤ 2023 then
-                              some (applyArt305DeMinimis (ymd (ey : Int) 12 31) rawAdj)
+                              some (TitleVII_Gold.applyArt305DeMinimis (ymd (ey : Int) 12 31) rawAdj)
                             else if 2025 ≤ ey then
                               some rawAdj
                             else
@@ -268,7 +306,7 @@ def evalArt300MixedAndInvestment (f : MixedInvestment300Facts) : Verdict MixedIn
                               if !belowFormerDeMinimis then
                                 some rawAdj
                               else match f.art305FirstUseEventDate with
-                                | some ed => some (applyArt305DeMinimis ed.day rawAdj)
+                                | some ed => some (TitleVII_Gold.applyArt305DeMinimis ed.day rawAdj)
                                 | none => none
                           match finalAdjOpt with
                           | none =>
@@ -411,7 +449,7 @@ private def annualProRata (f : AnnualProRata300Facts) : AnnualProRata300Result :
     - Preserves `.disputedNonIncidentalCapitalRealEstate300_7aVs7c` whenever a non-incidental used real-estate
       capital good is present in that year, EVEN when both readings numerically round to the same percentage! -/
 def evalArt300TurnoverExclusionsAndProRata (f : AnnualProRata300Facts) : Verdict AnnualProRata300Result :=
-  if ymd f.year 12 31 < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  if ymd f.year 12 31 < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else .value (annualProRata f)
 
 /-!
@@ -515,7 +553,7 @@ private def checkNoticeCompliance300 (earliestDay deadline : Day) (expectedPct :
     - Enforces lower date bounds (`≥ Jan 1` of `year` for `(9)` or `≥ 1st of eventMonth` for `(10)(a)-(b)`);
     - Requires `eventMonth` only for `(10)(a)-(b)` and verifies `communicatedProRataPct` when supplied. -/
 def evalArt300ProvisionalAndNotice (f : ProvisionalNotice300Facts) : Verdict ProvisionalNotice300Result :=
-  if ymd f.year 12 31 < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  if ymd f.year 12 31 < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else if !f.taxpayerRegisteredArt316 then
     .value ⟨none, none, false, false, none, .notRegisteredArt316⟩
   else match f.stage with
@@ -708,7 +746,7 @@ def evalArt300CapitalGoodAnnualAdjustment (f : CapitalAdjustment300_15Facts) :
     match f.paidBasisVatBani with
     | some p => decide (f.initialDeductibleVatBani < p)
     | none => false
-  if ymd (f.adjustmentYear : Int) 12 31 < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  if ymd (f.adjustmentYear : Int) 12 31 < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else if 100 < f.initialDefinitiveProRataPct || 100 < f.currentYearDefinitiveProRataPct || paidInvalid then
     .value ⟨.invalidParameters, denom, none, false⟩
   else if f.adjustmentYear ≤ f.art305StartYear ||
@@ -726,7 +764,7 @@ def evalArt300CapitalGoodAnnualAdjustment (f : CapitalAdjustment300_15Facts) :
       let step3 : Rat := ((basisVat : Rat) * (f.initialDefinitiveProRataPct : Rat) / 100) / (denom : Rat)
       let rawAdj : Rat := step2 - step3
       let adjDay : Day := ymd (f.adjustmentYear : Int) 12 31
-      let finalAdj : Rat := applyArt305DeMinimis adjDay rawAdj
+      let finalAdj : Rat := TitleVII_Gold.applyArt305DeMinimis adjDay rawAdj
       if rawAdj != 0 && finalAdj == 0 then
         .value ⟨.suppressedByFormerDeMinimisArt305_9, denom, some 0, false⟩
       else

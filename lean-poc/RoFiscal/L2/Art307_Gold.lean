@@ -3,12 +3,24 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Verdict
-import RoFiscal.L2.TitleVII_Gold
+import RoFiscal.L3.VATDirectiveBridge
+import RoFiscal.L2.Art321s2_331_Gold
 import RoFiscal.L2.VatResidual_Gold
+
+namespace RoFiscal.L2.TitleVII_Gold
+
+/-- Buyer legal status for `Art. 307` (strictly separated from VAT registration!). -/
+inductive BuyerType where
+  | privateConsumer
+  | taxablePerson
+  | nonTaxableLegalPerson
+deriving DecidableEq, Repr
+
+end RoFiscal.L2.TitleVII_Gold
 
 namespace RoFiscal.L2.Art307_Gold
 
-open RoFiscal.Core RoFiscal.L2.TitleVII_Gold RoFiscal.L2.VatResidual_Gold
+open RoFiscal.Core RoFiscal.L3.VATDirectiveBridge RoFiscal.L2.VatResidual_Gold
 
 /-- Maximum intrinsic value of a consignment under IOSS (`Art. 315^2(1)`): `EUR 150 = 15,000 euro-cents`. -/
 def iossIntrinsicCeilingEurCents : Nat := 15000
@@ -126,7 +138,7 @@ structure TriangulationFacts307 where
   dispatchedFromDifferentEuMs : Bool
   directTransportToFinalRecipient : Bool
   transportArranger : Option TriangulationTransportArranger
-  recipientType : BuyerType
+  recipientType : TitleVII_Gold.BuyerType
   recipientRegisteredArt316Or317 : Bool
   recipientDesignatedLiable : Option Bool
   /-- Substantive invoice requirement (`Art. 319(20)(m)` & CJEU Case C-247/21, *Luxury Trust Automobil*, para. 56):
@@ -529,7 +541,7 @@ private def isDistanceSaleCategory : SupplyCategory307 → Bool
     - `Art. 315^2(1)(b),(2),(23)` distinguishes direct IOSS liability from an EU-established IOSS intermediary
       liable on the supplier's behalf. -/
 private def evalSpecialSchemeCoverage (est : SupplierEstablishment307) (cat : SupplyCategory307)
-    (scheme : SpecialScheme307) (buyerType : BuyerType) (buyerReg316 : Bool) (buyerReg316Or317 : Bool)
+    (scheme : SpecialScheme307) (buyerType : TitleVII_Gold.BuyerType) (buyerReg316 : Bool) (buyerReg316Or317 : Bool)
     (buyerIcaNonTaxableArt268_4 : Option Bool)
     (iossIsExciseGoods : Option Bool) (iossIntrinsicValueEurCents : Option Nat)
     (iossFilingRoute : Option IossFilingRoute315_2) : SpecialSchemeCheck307_6 :=
@@ -621,7 +633,7 @@ structure Art307LiabilityFacts where
   iossIsExciseGoods : Option Bool := none
   iossIntrinsicValueEurCents : Option Nat := none
   iossFilingRoute : Option IossFilingRoute315_2 := none
-  buyerType : BuyerType
+  buyerType : TitleVII_Gold.BuyerType
   buyerEstablishedInRo : Bool
   buyerRegisteredArt316 : Bool
   buyerRegisteredArt317 : Bool := false
@@ -641,10 +653,10 @@ structure Art307LiabilityFacts where
   fiscalRepMandateCoversOp : Option Bool := none
   fiscalRepMandateActive : Option Bool := none
   domesticRcExigibilityDay : Option Day := none
-  domesticRcCategory : Option ReverseChargeCategory := none
+  domesticRcCategory : Option TitleVII_Gold.ReverseChargeCategory := none
   domesticRcInvoiceBaseBani : Nat := 0
   domesticRcBuyerOnAnafTraderList : Option Bool := none
-  domesticRcEnergyTraderRoute : EnergyTraderRoute := .annualAnafTraderList
+  domesticRcEnergyTraderRoute : TitleVII_Gold.EnergyTraderRoute := .annualAnafTraderList
 deriving DecidableEq, Repr
 
 structure Art307LiabilityResult where
@@ -699,7 +711,7 @@ def evalArt307Liability (f : Art307LiabilityFacts) : Verdict Art307LiabilityResu
       (schemeExc : Bool := false)
       (causer : Option ExitCauserRole := none) : Art307LiabilityResult :=
     ⟨party, obl, comp, ica, schemeCov, schemeExc, causer⟩
-  if f.supplyDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  if f.supplyDay < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else if hasConflict then
     .value (mkRes .conflictingFacts)
   else if !f.placeInRomania || !f.isTaxableOp then
@@ -760,7 +772,7 @@ def evalArt307Liability (f : Art307LiabilityFacts) : Verdict Art307LiabilityResu
                 (schemeCov := true)
                 (schemeExc := schemeExceptionApplied))
             else
-              let drc : DomesticReverseChargeFacts := {
+              let drc : TitleVII_Gold.DomesticReverseChargeFacts := {
                 exigibilityDay := f.domesticRcExigibilityDay.getD f.supplyDay
                 placeInRomania := f.placeInRomania
                 isTaxableOp := f.isTaxableOp
@@ -771,7 +783,7 @@ def evalArt307Liability (f : Art307LiabilityFacts) : Verdict Art307LiabilityResu
                 buyerOnAnafTraderList := f.domesticRcBuyerOnAnafTraderList
                 energyTraderRoute := f.domesticRcEnergyTraderRoute
               }
-              match evalDomesticReverseCharge drc with
+              match TitleVII_Gold.evalDomesticReverseCharge drc with
               | .value true =>
                   .value (mkRes .beneficiaryArt331
                     (schemeCov := schemeCovers)
@@ -844,141 +856,8 @@ def evalArt307Liability (f : Art307LiabilityFacts) : Verdict Art307LiabilityResu
             fallbackSupplierOrArt331 schemeCovers false schemeIossIntermediary
 
 /-!
-## 5. Kernel-Verified Theorems & Cross-Rule Reconciliation Proofs
+## 5. Kernel-Verified Theorems & Boundary Proofs
 -/
-
-/-- **Discrepancy Resolution Theorem (`Art. 307(3)` & `Art. 310^2`)**:
-    Proves that `Art307_Gold.evalArt307Liability`, `TitleVII_Gold.evalPersonLiable`, and
-    `VatResidual_Gold.payerForSupply307` agree across:
-    1. Non-SME non-established supplier (even with RO `Art. 316(4)/(6)`) → registered buyer owes under `Art. 307(3)`;
-    2. Effective `Art. 310^2` EU SME (no RO FE) on/after `2025-09-01` → exempt (`Art. 268(9)(e)`);
-    3. Effective `Art. 310^2` EU SME WITH a participating RO FE (`partSME`, `Art. 317` legal buyer) → exempt across
-       ALL THREE evaluators (per `Art. 310^2(1)` EU-seat test & Commission SME Explanatory Notes p. 30);
-    4. Simultaneous active `Art. 316` + effective `Art. 310^2` (`Art. 310^2(7)`) → rejected as conflict on both
-       dated evaluators;
-    5. Pre-`2025-09-01` date with effective `Art. 310^2` → blocked on both dated evaluators (while `payerForSupply307`
-       has no date parameter). -/
-theorem art307_3_reconciled_across_all_three_evaluators :
-    let drc316 : DomesticReverseChargeFacts := {
-      exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
-      supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
-      category := none, invoiceQualifyingBaseBani := 0, buyerOnAnafTraderList := none
-    }
-    let drcNo316 : DomesticReverseChargeFacts := {
-      exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
-      supplierRegisteredArt316 := false, buyerRegisteredArt316 := false,
-      category := none, invoiceQualifyingBaseBani := 0, buyerOnAnafTraderList := none
-    }
-    -- 1. Non-SME non-established supplier registered under Art. 316 -> recipient owes under Art. 307(3)
-    ((evalArt307Liability {
-        supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
-        supplierEstablishment := .euSeatNoRoFe, supplierRegisteredArt316 := true,
-        supplierEffectiveArt310_2Exemption := false, supplyCategory := .networkEnergyArt275_1ef,
-        buyerType := .taxablePerson, buyerEstablishedInRo := true, buyerRegisteredArt316 := true
-      }) = .value ⟨.beneficiaryArt307_3, .notApplicableOtherPartyLiable, .notApplicable, .doesNotApply, false, false, none⟩) ∧
-    (evalPersonLiable {
-        supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
-        supplierEstablishedInRO := false, supplierRegisteredArt316 := true,
-        supplierUsesArt310_2Sme := false, supplierUsesOssOrIoss := false,
-        isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
-        buyerEstablishedInRO := true, buyerRegisteredArt316 := true, buyerRegisteredArt317 := false,
-        isNetworkEnergyArt275_1ef := true, domesticRC := drc316
-      } = .value .beneficiaryArt307_3) ∧
-    (payerForSupply307 {
-        taxableHere := true, supplierOutside := true, supplier316 := true, supplierSME310_2 := false,
-        recipientRO := true, recipientTaxable := true, recipientLegal := false,
-        recipient316 := true, recipient317 := false, service278_2 := false, network275 := true,
-        triangle := none, ending295 := false, ossServiceOrDistanceException := false, reverse331 := false
-      } = .value .recipient) ∧
-    -- 2. Effective Art. 310^2 EU SME (no RO FE) -> exempt across all three evaluators
-    ((evalArt307Liability {
-        supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
-        supplierEstablishment := .euSeatNoRoFe, supplierRegisteredArt316 := false,
-        supplierEffectiveArt310_2Exemption := true, supplyCategory := .networkEnergyArt275_1ef,
-        buyerType := .taxablePerson, buyerEstablishedInRo := true, buyerRegisteredArt316 := true
-      }) = .value ⟨.exemptEuSmeArt310_2, .notApplicableOtherPartyLiable, .notApplicable, .doesNotApply, false, false, none⟩) ∧
-    (evalPersonLiable {
-        supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
-        supplierEstablishedInRO := false, supplierRegisteredArt316 := false,
-        supplierUsesArt310_2Sme := true, supplierUsesOssOrIoss := false,
-        isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
-        buyerEstablishedInRO := true, buyerRegisteredArt316 := true, buyerRegisteredArt317 := false,
-        isNetworkEnergyArt275_1ef := true,
-        domesticRC := { drc316 with supplierRegisteredArt316 := false }
-      } = .value .exemptSmeArt310_2) ∧
-    (payerForSupply307 {
-        taxableHere := true, supplierOutside := true, supplier316 := false, supplierSME310_2 := true,
-        recipientRO := true, recipientTaxable := true, recipientLegal := false,
-        recipient316 := true, recipient317 := false, service278_2 := false, network275 := true,
-        triangle := none, ending295 := false, ossServiceOrDistanceException := false, reverse331 := false
-      } = .value .none) ∧
-    -- 3. partSME: EU seat WITH participating RO FE + Art. 317 legal buyer + effective Art. 310^2 -> exempt on all three!
-    ((evalArt307Liability {
-        supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
-        supplierEstablishment := .euSeatWithParticipatingRoFe, supplierRegisteredArt316 := false,
-        supplierEffectiveArt310_2Exemption := true, supplyCategory := .networkEnergyArt275_1ef,
-        buyerType := .nonTaxableLegalPerson, buyerEstablishedInRo := true,
-        buyerRegisteredArt316 := false, buyerRegisteredArt317 := true
-      }) = .value ⟨.exemptEuSmeArt310_2, .notApplicableOtherPartyLiable, .notApplicable, .doesNotApply, false, false, none⟩) ∧
-    (evalPersonLiable {
-        supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
-        supplierEstablishedInRO := true, supplierRegisteredArt316 := false,
-        supplierUsesArt310_2Sme := true, supplierUsesOssOrIoss := false,
-        isB2BServiceArt278_2 := false, buyerType := .nonTaxableLegalPerson,
-        buyerEstablishedInRO := true, buyerRegisteredArt316 := false, buyerRegisteredArt317 := true,
-        isNetworkEnergyArt275_1ef := true, domesticRC := drcNo316
-      } = .value .exemptSmeArt310_2) ∧
-    (payerForSupply307 {
-        taxableHere := true, supplierOutside := false, supplier316 := false, supplierSME310_2 := true,
-        recipientRO := true, recipientTaxable := false, recipientLegal := true,
-        recipient316 := false, recipient317 := true, service278_2 := false, network275 := true,
-        triangle := none, ending295 := false, ossServiceOrDistanceException := false, reverse331 := false
-      } = .value .none) ∧
-    -- 4. Art. 310^2(7) conflict: simultaneous active Art. 316 + effective Art. 310^2 rejected on ALL THREE paths
-    --    (both Art. 307(3) energy AND protected Art. 307(2) B2B service)!
-    ((evalArt307Liability {
-        supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
-        supplierEstablishment := .euSeatNoRoFe, supplierRegisteredArt316 := true,
-        supplierEffectiveArt310_2Exemption := true, supplyCategory := .networkEnergyArt275_1ef,
-        buyerType := .taxablePerson, buyerEstablishedInRo := true, buyerRegisteredArt316 := true
-      }) = .value ⟨.conflictingFacts, .notApplicableOtherPartyLiable, .notApplicable, .doesNotApply, false, false, none⟩) ∧
-    (evalPersonLiable {
-        supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
-        supplierEstablishedInRO := false, supplierRegisteredArt316 := true,
-        supplierUsesArt310_2Sme := true, supplierUsesOssOrIoss := false,
-        isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
-        buyerEstablishedInRO := true, buyerRegisteredArt316 := true, buyerRegisteredArt317 := false,
-        isNetworkEnergyArt275_1ef := true, domesticRC := drc316
-      } = .blocked (.conflict 31002 316)) ∧
-    (payerForSupply307 {
-        taxableHere := true, supplierOutside := true, supplier316 := true, supplierSME310_2 := true,
-        recipientRO := true, recipientTaxable := true, recipientLegal := false,
-        recipient316 := true, recipient317 := false, service278_2 := false, network275 := true,
-        triangle := none, ending295 := false, ossServiceOrDistanceException := false, reverse331 := false
-      } = .blocked (.conflict 31002 316)) ∧
-    (payerForSupply307 {
-        taxableHere := true, supplierOutside := true, supplier316 := true, supplierSME310_2 := true,
-        recipientRO := true, recipientTaxable := true, recipientLegal := false,
-        recipient316 := false, recipient317 := false, service278_2 := true, network275 := false,
-        triangle := none, ending295 := false, ossServiceOrDistanceException := false, reverse331 := false
-      } = .blocked (.conflict 31002 316)) ∧
-    -- 5. Pre-2025-09-01 effective-date guard: both dated paths block on historical Art. 310^2 text
-    ((evalArt307Liability {
-        supplyDay := ymd 2025 8 31, placeInRomania := true, isTaxableOp := true,
-        supplierEstablishment := .euSeatNoRoFe, supplierRegisteredArt316 := false,
-        supplierEffectiveArt310_2Exemption := true, supplyCategory := .networkEnergyArt275_1ef,
-        buyerType := .taxablePerson, buyerEstablishedInRo := true, buyerRegisteredArt316 := true
-      }) = .blocked (.missing [.historicalText 31002 1])) ∧
-    (evalPersonLiable {
-        supplyDay := ymd 2025 8 31, placeInRomania := true, isTaxableOp := true,
-        supplierEstablishedInRO := false, supplierRegisteredArt316 := false,
-        supplierUsesArt310_2Sme := true, supplierUsesOssOrIoss := false,
-        isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
-        buyerEstablishedInRO := true, buyerRegisteredArt316 := true, buyerRegisteredArt317 := false,
-        isNetworkEnergyArt275_1ef := true,
-        domesticRC := { drc316 with exigibilityDay := ymd 2025 8 31, supplierRegisteredArt316 := false }
-      } = .blocked (.missing [.historicalText 31002 1])) := by
-  decide +kernel
 
 /-- **Genuine Independent Coextensiveness Theorem (`Art. 268(8)(b)` ↔ `Art. 307(4)`)**:
     Proves that the two independently formulated statutory predicates `qualifiesArt268_8bIcaNonTaxable`

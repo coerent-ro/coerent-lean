@@ -3,16 +3,15 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.List
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
-import RoFiscal.L2.Payroll_Gold
 
 namespace RoFiscal.L2.Art60_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.Payroll_Gold
 
 /-!
 ## 1. Provenance Citations (7 Active Title IV `T05` Statutory Nodes + Repealed `Art. 60^1` Sentinel)
@@ -37,7 +36,7 @@ theorem art60_gold_cites_count :
 
 theorem art60_gold_cites_fresh :
     art60_gold_t05_cites.all (Corpus.citeFresh RoFiscal.Generated.CF.T05.tree) = true ∧
-    artRepealedInTree RoFiscal.Generated.CF.T05.tree 6001 = true := by
+    (match RoFiscal.Generated.CF.T05.tree.find 6001 with | some a => a.repealed | none => false) = true := by
   decide +kernel
 
 theorem art60_gold_cites_catches_single_bit_mutation :
@@ -88,6 +87,7 @@ private def day2018Jan1 : Day := ymd 2018 1 1
 private def day2020Jul9 : Day := ymd 2020 7 9
 private def day2023Jan1 : Day := ymd 2023 1 1
 private def day2024Dec5 : Day := ymd 2024 12 5
+private def day2025Jan1 : Day := ymd 2025 1 1
 
 /-- Salary PIT rate in force for `incomeMonthDay`: `16%` in 2017 (`Art. 78(2)` pre-OUG 79/2017),
     `10%` from `2018-01-01` onward (`OUG 79/2017 Art. I pct. 23 & 39`, `Art. 133(9),(12)`). -/
@@ -97,6 +97,13 @@ private def rdSalaryPitRateForDay (incomeMonthDay : Day) : Rat :=
 /-!
 ## 3. Domain Types
 -/
+
+/-- Active individual `Art. 60` salary PIT exemptions from 2025 onward (all sector exemptions repealed from `2025-01-01`). -/
+inductive ActivePitExemption where
+  | none
+  | severeOrAccentuatedDisability  -- Art. 60 pct. 1 lit. b)
+  | rdInnovationProject            -- Art. 60 pct. 3
+deriving DecidableEq, Repr
 
 /-- Disability degree classification under `Art. 60 pct. 1` (only `severe` and `pronounced` qualify). -/
 inductive DisabilityGrade where
