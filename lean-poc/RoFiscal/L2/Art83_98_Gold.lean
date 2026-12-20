@@ -7,7 +7,6 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
-import RoFiscal.L2.Payroll_Gold
 import RoFiscal.L2.CapGains_Gold
 import RoFiscal.L2.PitSscResidual_Gold
 import RoFiscal.L3.CPFBridge
@@ -16,7 +15,6 @@ namespace RoFiscal.L2.Art83_98_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.Payroll_Gold
 open RoFiscal.L2.CapGains_Gold
 open RoFiscal.L2.PitSscResidual_Gold
 open RoFiscal.L3.CPFBridge

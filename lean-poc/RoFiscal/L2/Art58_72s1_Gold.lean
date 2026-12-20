@@ -6,7 +6,6 @@ import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
-import RoFiscal.L2.Payroll_Gold
 import RoFiscal.L2.CapGains_Gold
 import RoFiscal.L2.PitSscResidual_Gold
 import RoFiscal.L3.CPFBridge
