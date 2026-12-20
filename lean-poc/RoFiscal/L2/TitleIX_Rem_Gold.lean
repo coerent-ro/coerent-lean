@@ -186,14 +186,11 @@ def indexedLevel (fiscalYear : Nat) (level : Rat) : Rat :=
 def roundHalfUpLei (q : Rat) : Int :=
   if 0 ≤ q then roundHalfUpPosLei q else -roundHalfUpPosLei (-q)
 
-/-- `CPF Art. 75` + `CPC Art. 181(1)(2)` & `(2)` free-day rule for day-counted relative deadlines
-    (`Art. 474(7)(c)` 15d, `Art. 474(11)` 30d, `Art. 478(5)` 30d, `HG pct. 141(d)` 30d):
-    excludes both the starting day and the terminal day (`baseDay + n + 1`), then rolls forward
-    to the next working day via `CPFBridge.nextWorkingDayVerdict`.
-    Express ordinal-day (`Art. 474(7)(d)-(e)`) and fixed-calendar deadlines (`10th`, `Mar 31`, `Sep 30`)
-    remain distinct and do NOT add a free day. -/
-def freeDaysDeadline (baseDay : Day) (n : Nat) : Verdict Day :=
-  nextWorkingDayVerdict (baseDay + ((n + 1 : Nat) : Int))
+-- `CPF Art. 75` + `CPC Art. 181(1)(2)` & `(2)` free-day rule for day-counted relative deadlines
+-- (`Art. 474(7)(c)` 15d, `Art. 474(11)` 30d, `Art. 478(5)` 30d, `HG pct. 141(d)` 30d), owned by
+-- `RoFiscal.L3.CPFBridge`. Express ordinal-day (`Art. 474(7)(d)-(e)`) and fixed-calendar deadlines
+-- (`10th`, `Mar 31`, `Sep 30`) remain distinct and do NOT add a free day.
+export RoFiscal.L3.CPFBridge (freeDaysDeadline)
 
 /-- Ceiling of a nonnegative rational to a `Nat` (`0 -> 0`, `(0, 1] -> 1`, `(n, n+1] -> n+1`),
     used for `Art. 478(2)` ("numărului de metri pătrați sau a fracțiunii de metru pătrat", `DIV-01` resolution). -/

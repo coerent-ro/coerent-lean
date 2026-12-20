@@ -235,22 +235,14 @@ private def coveredFrom : Day := ymd 2025 1 1
 -- The public SAF-T alignment theorem refers to this name in its statement.
 private def verdictBind {α β : Type} (v : Verdict α) (f : α → Verdict β) : Verdict β := Core.Verdict.bind v f
 
-/-- Advances `d` by `n` Romanian working days under Regulation (EEC, Euratom) No 1182/71 Art. 3:
-    the trigger day `d` is excluded, and each step lands on the first working day strictly after the previous day. -/
-def addWorkingDays (d : Day) (n : Nat) (holidays : List Day) : Day :=
-  match n with
-  | 0 => d
-  | k + 1 => addWorkingDays (nextWorkingDay (d + 1) holidays) k holidays
+-- Working-day stepper owned by `RoFiscal.L3.CPFBridge`.
+export RoFiscal.L3.CPFBridge (addWorkingDays)
 
 /-- Range-guarded working-day addition over `roHolidays2025_2032` (`[2025-01-01, 2032-12-31]`):
     a start before `2025-01-01` answers `beforeCoverage 2025-01-01`; a start or computed deadline after
     `2032-12-31` blocks with `.missing [.historicalText 139 1]`. -/
 def addWorkingDaysVerdict (d : Day) (n : Nat) : Verdict Day :=
-  let res := addWorkingDays d n roHolidays2025_2032
-  if d < holidayTableMinDay || holidayTableMaxDay < d || holidayTableMaxDay < res then
-    .blocked (holidayTableBlocker (d < holidayTableMinDay))
-  else
-    .value res
+  L3.CPFBridge.addWorkingDaysVerdict d n
 
 /-!
 ## 3. Pillar 1 — RO e-Factura (`OUG 120/2021` + `OUG 138/2024` + `OUG 89/2025` + `OG 6/2026` + `Legea 88/2026`)
@@ -1525,14 +1517,9 @@ theorem nextWorkingDay_mono (d1 d2 : Day) (holidays : List Day) (h : d1 ≤ d2) 
   nextWorkingDayAux_mono (2 * holidays.length + 7) d1 d2 holidays h
 
 /-- Universal lower bound: advancing by `n` working days moves forward by at least `n` calendar days. -/
-theorem addWorkingDays_ge : ∀ (n : Nat) (d : Day) (holidays : List Day),
-    d + (n : Int) ≤ addWorkingDays d n holidays
-  | 0, _, _ => by simp [addWorkingDays]
-  | k + 1, d, holidays => by
-      simp only [addWorkingDays]
-      have hstep : d + 1 ≤ nextWorkingDay (d + 1) holidays := nextWorkingDay_ge (d + 1) holidays
-      have ih := addWorkingDays_ge k (nextWorkingDay (d + 1) holidays) holidays
-      grind
+theorem addWorkingDays_ge (n : Nat) (d : Day) (holidays : List Day) :
+    d + (n : Int) ≤ addWorkingDays d n holidays :=
+  L3.CPFBridge.addWorkingDays_ge n d holidays
 
 /-- Universal monotonicity: `d1 ≤ d2 → addWorkingDays d1 n ≤ addWorkingDays d2 n`. -/
 theorem addWorkingDays_mono : ∀ (n : Nat) (d1 d2 : Day) (holidays : List Day),
@@ -1546,20 +1533,14 @@ theorem addWorkingDays_mono : ∀ (n : Nat) (d1 d2 : Day) (holidays : List Day),
 
 /-- Universal lower guard: a start before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
 theorem addWorkingDaysVerdict_before_coverage (d : Day) (n : Nat) (h : d < holidayTableMinDay) :
-    addWorkingDaysVerdict d n = .blocked (.beforeCoverage holidayTableMinDay) := by
-  unfold addWorkingDaysVerdict holidayTableBlocker
-  simp [h]
+    addWorkingDaysVerdict d n = .blocked (.beforeCoverage holidayTableMinDay) :=
+  L3.CPFBridge.addWorkingDaysVerdict_before_coverage d n roHolidays2025_2032 h
 
 /-- Universal range guard: spilling past `2032-12-31` blocks even if `d ≤ 2032-12-31`. -/
 theorem addWorkingDaysVerdict_blocked_overflow_2032 (d : Day) (n : Nat)
     (hd : holidayTableMinDay ≤ d) (h : holidayTableMaxDay < d + (n : Int)) :
-    addWorkingDaysVerdict d n = .blocked (.missing [.historicalText 139 1]) := by
-  unfold addWorkingDaysVerdict
-  have hge := addWorkingDays_ge n d roHolidays2025_2032
-  have hover : holidayTableMaxDay < addWorkingDays d n roHolidays2025_2032 := by grind
-  have hmin : ¬ d < holidayTableMinDay := Int.not_lt.mpr hd
-  unfold holidayTableBlocker
-  simp [hover, hmin]
+    addWorkingDaysVerdict d n = .blocked (.missing [.historicalText 139 1]) :=
+  L3.CPFBridge.addWorkingDaysVerdict_blocked_overflow_2032 d n roHolidays2025_2032 hd h
 
 /-- Universal 5-working-day vs 5-calendar-day invariant (`OUG 89/2025` eff. `2026-01-01`):
     whenever a RO e-Factura deadline resolves to `res`, it is NEVER earlier than `min issued cap + 5` calendar days. -/
@@ -1574,13 +1555,13 @@ theorem eFactura_2026_working_days_ge_calendar_days (issued cap res : Day)
   · cases hval
   · split at hval
     · cases hval
-    · unfold addWorkingDaysVerdict at hval
+    · unfold addWorkingDaysVerdict L3.CPFBridge.addWorkingDaysVerdict at hval
       dsimp only at hval
       split at hval
       · cases hval
       · injection hval with hres
         subst hres
-        exact addWorkingDays_ge eFacturaWorkingDaysDeadline (min issued cap) roHolidays2025_2032
+        exact L3.CPFBridge.addWorkingDays_ge eFacturaWorkingDaysDeadline (min issued cap) roHolidays2025_2032
 
 /-- Universal pre-2026 RO e-Factura provenance guard (`OUG 120/2021` Art. 10(7), closing M2):
     any anchor before `2026-01-01` (`OUG 89/2025` effective date) answers `beforeCoverage 2026-01-01`,

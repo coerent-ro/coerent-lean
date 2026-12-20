@@ -5,13 +5,11 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Generated.CF.T10
-import RoFiscal.L2.Compliance2026_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art489_495s2_Gold
 
 open RoFiscal.Core
-open RoFiscal.L2.Compliance2026_Gold (addWorkingDaysVerdict)
 open RoFiscal.L3.CPFBridge
 
 /-- Exact half-up percentage computation on natural amounts (`≥ 0.5` rounds up). -/
@@ -258,7 +256,7 @@ def evalArt489_1And489_2LocalReliefAnd2026AdoptionTransferSuspension (f : Art489
       else
         match buchOpt, compOpt, adoptOpt with
         | some isBuch, some true, some adoptDay =>
-            Core.Verdict.bind (addWorkingDaysVerdict adoptDay 3) fun dueDay =>
+            Core.Verdict.bind (L3.CPFBridge.addWorkingDaysVerdict adoptDay 3) fun dueDay =>
               match commOpt with
               | none => .value ⟨.needsEvidence, none, some dueDay, none⟩
               | some commDay =>
@@ -594,7 +592,7 @@ def evalArt494BudgetAllocationAndFreeInfoDuty (f : Art494Facts) :
       else
         match dept, rel, holds, receipt, requestOk with
         | some true, some true, some true, some recDay, some true =>
-            Core.Verdict.bind (addWorkingDaysVerdict recDay 15) fun dueDay =>
+            Core.Verdict.bind (L3.CPFBridge.addWorkingDaysVerdict recDay 15) fun dueDay =>
               -- A charge violates the free-disclosure duty. Only a missed deadline
               -- establishes the timing element of Art. 493(4^1).
               let st : Art494OutcomeStatus := match delivery, fee with

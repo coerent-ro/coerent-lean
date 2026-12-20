@@ -272,24 +272,9 @@ def nextMonth25 (d : Day) : Day :=
   let (ny, nm) := addMonthsYM y m 1
   ymd ny nm 25
 
-/-- Central-budget statutory deadline roll (`CPF Art. 155(2)` + `CPF Art. 75` + `CPC Art. 181(2)`):
-    - Any central-budget liability whose nominal due date falls on 25 December is pulled back to
-      21 December, or to the previous working day if 21 December is non-working (`prevWorkingDayVerdict`).
-    - All other due dates roll forward to the next working day (`nextWorkingDayVerdict`). -/
-def centralBudgetEffectiveDeadline (nominalDay : Day)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
-  let (y, m, dom) := Core.dayToYmd nominalDay
-  if m == 12 && dom == 25 then
-    prevWorkingDayVerdict (ymd y 12 21) holidays
-  else
-    nextWorkingDayVerdict nominalDay holidays
-
-/-- `CPF Art. 75` + `CPC Art. 181(1) pct. 2` & `(2)` free-day rule for day-counted procedural deadlines:
-    excludes both the starting day and the terminal day (`baseDay + n + 1`), then rolls forward to
-    the next working day via `CPFBridge.nextWorkingDayVerdict` (blocking cleanly outside 2025–2032). -/
-def freeDaysDeadline (baseDay : Day) (n : Nat)
-    (holidays : List Day := roHolidays2025_2032) : Verdict Day :=
-  nextWorkingDayVerdict (baseDay + ((n + 1 : Nat) : Int)) holidays
+-- Shared deadline operators (`CPF Art. 155(2)` central-budget Dec 25 -> Dec 21 roll and
+-- `CPF Art. 75` + `CPC Art. 181` free-day roll), owned by `RoFiscal.L3.CPFBridge`.
+export RoFiscal.L3.CPFBridge (centralBudgetEffectiveDeadline freeDaysDeadline)
 
 /-- Exact inclusive `(startDay, endDay)` civil-day bounds of quarter `q` within fiscal year `fy`. -/
 def fyQuarterBounds (fy : FiscalYear) (q : Quarter) : Day × Day :=
