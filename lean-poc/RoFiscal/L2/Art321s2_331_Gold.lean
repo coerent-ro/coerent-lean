@@ -3,15 +3,13 @@
 
 import RoFiscal.L1.Resolve
 import RoFiscal.L2.TitleVII_Gold
-import RoFiscal.L2.TitleIIs1_Xs1_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.Generated.CF.T09
 
 namespace RoFiscal.L2.Art321s2_331_Gold
 
 open RoFiscal.Core RoFiscal.Corpus RoFiscal.L2.TitleVII_Gold
-open RoFiscal.L2.TitleIIs1_Xs1_Gold (dayToYmd)
-open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict prevWorkingDayVerdict)
+open RoFiscal.L3.CPFBridge (centralBudgetEffectiveDeadline nextWorkingDayVerdict)
 
 /-! ## 1. Source pins (10 December 2026 snapshot) -/
 
@@ -136,12 +134,12 @@ inductive MissingFact where
   | conditionMetFromDay
 deriving DecidableEq, Repr
 
-private def yearOf (d : Day) : Int := (dayToYmd d).1
+private def yearOf (d : Day) : Int := (Core.dayToYmd d).1
 
 /-- Coverage starts on 1 January, so a quarter is covered exactly when its year is. -/
 theorem coverage_starts_on_the_first_of_january : ymd (yearOf firstCoveredDay) 1 1 = firstCoveredDay := by
   decide +kernel
-private def monthOf (d : Day) : Nat := (dayToYmd d).2.1
+private def monthOf (d : Day) : Nat := (Core.dayToYmd d).2.1
 
 /-- Last calendar day of month `m` in year `y`. -/
 private def monthEnd (y : Int) (m : Nat) : Day := ymd y m (daysInMonth y m)
@@ -155,8 +153,7 @@ private def rollForward (d : Day) : Option Day := valueDay (nextWorkingDayVerdic
 
 /-- CPF Art. 155(2) moves a 25 December due date to 21 December, or to the working day before it. -/
 private def rollCentralBudget (d : Day) : Option Day :=
-  let (y, m, dd) := dayToYmd d
-  if m == 12 && dd == 25 then valueDay (prevWorkingDayVerdict (ymd y 12 21)) else rollForward d
+  valueDay (centralBudgetEffectiveDeadline d)
 
 private def positivePart (a : Rat) : Rat := if 0 ≤ a then a else 0
 
@@ -1001,7 +998,7 @@ private def normalRegimeDueFrom (exceeded : Day) : Option Day :=
 
 /-- One year after `d`, with 29 February ending on 28 February (CPC Art. 181(1) point 3). -/
 private def oneYearAfter (d : Day) : Day :=
-  let (y, m, dd) := dayToYmd d
+  let (y, m, dd) := Core.dayToYmd d
   ymd (y + 1) m (min dd (daysInMonth (y + 1) m))
 
 private def laterCorrection (f : LaterCorrectionFacts) : LaterCorrectionResult :=

@@ -3,14 +3,12 @@
 
 import RoFiscal.Generated.CF.T08
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleIX_Rem_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art316_317_Gold
 
 open RoFiscal.Core RoFiscal.Corpus
-open RoFiscal.L2.TitleIX_Rem_Gold (freeDaysDeadline)
-open RoFiscal.L3.CPFBridge (civilFromDays nextWorkingDayVerdict prevWorkingDayVerdict)
+open RoFiscal.L3.CPFBridge (civilFromDays freeDaysDeadline nextWorkingDayVerdict prevWorkingDayVerdict)
 
 /-!
 ## 1. Source Text Pins (10 Dec 2026 Official Snapshot — All Active Paragraphs of Arts. 316 & 317)
