@@ -1,14 +1,14 @@
 {
-  "generated_at_utc": "2026-12-18T05:48:46.887298+00:00",
-  "git_head": "08705a725a20cdea0ec32816ca55bad4e08929c8",
-  "total_duration_seconds": 2.799,
+  "generated_at_utc": "2026-12-20T20:30:13.564847+00:00",
+  "git_head": "e69a88533c06cf00adcacedaa4b48781c9871e75",
+  "total_duration_seconds": 2.212,
   "overall_passed": true,
   "summary": {
     "checks_passed": 3,
     "checks_failed": 0,
     "checks_total": 3,
-    "lean_files_checked": 195,
-    "aboutme_passed": 195,
+    "lean_files_checked": 196,
+    "aboutme_passed": 196,
     "aboutme_failed": 0,
     "forbidden_token_hits": 0,
     "struct_default_modules_passed": 16,
@@ -22,9 +22,9 @@
   },
   "check_1_lean_hygiene": {
     "passed": true,
-    "actual_file_count": 195,
+    "actual_file_count": 196,
     "file_count_ok": true,
-    "aboutme_passed_count": 195,
+    "aboutme_passed_count": 196,
     "aboutme_failed_count": 0,
     "aboutme_failures": [],
     "forbidden_tokens_checked": [
@@ -1101,7 +1101,7 @@
   "check_3_cross_lane_invariants": {
     "passed": true,
     "exit_code": 0,
-    "duration_seconds": 1.166,
+    "duration_seconds": 1.088,
     "total_invariants": 60,
     "passed_count": 60,
     "failed_count": 0,
