@@ -526,7 +526,51 @@ structure Art223RoutingResult where
   liquidationGrossExcessBani : Option Nat
   liquidationTaxableExcessOverFiscalValueBani : Option Nat
   monthlyTaxablePensionExcessArt100Bani : Option Nat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art223RoutingMissingFacts (f : Art223RoutingFacts)
+    (st : Art223RoutingStatus) : List FactKey :=
+  match st with
+  | .needsSourceNexusFact =>
+      let base := match f.scenario with
+        | .cap1DividendsLitA | .cap1ForeignCorpDirectorLitJ | .cap1LiquidationOrCapReductionLitO
+        | .exclIndividualEmploymentRoArt223_2_d | .exclIndividualDirectorRoArt223_2_e =>
+            if f.payerIsRomanianResident.isNone then [.inputFact "f_payer_is_romanian_resident" []] else []
+        | .cap1InterestRoyaltyCommissionLitBG | .cap1ManagementConsultancyLitI =>
+            (if f.payerIsRomanianResident.isNone then [.inputFact "f_payer_is_romanian_resident" []] else []) ++
+            (if f.expenseOfRomanianPermanentEstablishment.isNone
+             then [.inputFact "f_expense_of_romanian_permanent_establishment" []] else [])
+        | .cap1SportsEntertainmentLitH =>
+            (if f.activityOrServiceInRomania.isNone then [.inputFact "f_activity_or_service_in_romania" []] else []) ++
+            (if f.payerLocatedInForeignState.isNone then [.inputFact "f_payer_located_in_foreign_state" []] else [])
+        | .cap1ServicesLitK =>
+            (if f.activityOrServiceInRomania.isNone then [.inputFact "f_activity_or_service_in_romania" []] else []) ++
+            (if f.isInternationalTransportOrAncillary.isNone
+             then [.inputFact "f_is_international_transport_or_ancillary" []] else [])
+        | .cap1IndependentProfessionLitL =>
+            (if f.activityOrServiceInRomania.isNone then [.inputFact "f_activity_or_service_in_romania" []] else []) ++
+            (if f.hasRomanianPermanentEstablishment.isNone
+             then [.inputFact "f_has_romanian_permanent_establishment" []] else [])
+        | .cap1ContestPrizesLitM =>
+            if f.activityOrServiceInRomania.isNone then [.inputFact "f_activity_or_service_in_romania" []] else []
+        | _ => []
+      let extra :=
+        if f.hasRomanianPermanentEstablishment == some false && f.daysInRomania12Months.isNone
+        then [.inputFact "f_days_in_romania12_months" []] else []
+      base ++ extra
+  | .needsReturnOfContributionCheck =>
+      if f.isReturnOfCapitalContribution.isNone
+      then [.inputFact "f_is_return_of_capital_contribution" []] else []
+  | .needsLiquidationAmounts =>
+      (if f.distributionsTotalBani.isNone then [.inputFact "f_distributions_total_lei" []] else []) ++
+      (if f.contributedCapitalBani.isNone then [.inputFact "f_contributed_capital_lei" []] else []) ++
+      (if f.securitiesFiscalValueBani.isNone then [.inputFact "f_securities_fiscal_value_lei" []] else [])
+  | .needsFiduciaryNature =>
+      if f.fiduciaryUnderlyingNature.isNone then [.inputFact "f_fiduciary_underlying_nature" []] else []
+  | .needsPensionAmount =>
+      if f.monthlyPensionBani.isNone then [.inputFact "f_monthly_pension_lei" []] else []
+  | _ => []
 
 /-- `Art. 223(1)-(4)`: Route nonresident income across Title VI Chapter I, Title II, Title IV, or outside
     Romanian source; calculate both gross liquidation excess over capital contribution and taxable excess
@@ -544,6 +588,7 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art
     liquidationGrossExcessBani := liqG
     liquidationTaxableExcessOverFiscalValueBani := liqT
     monthlyTaxablePensionExcessArt100Bani := penEx
+    missingFacts := art223RoutingMissingFacts f st
   }
   match f.scenario with
   | .cap1DividendsLitA | .cap1ForeignCorpDirectorLitJ =>
@@ -787,7 +832,28 @@ structure Art224WithholdingResult where
   isFinalTaxArt224_9 : Option Bool
   d100NominalDueDay : Option Day
   d100AdjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art224WithholdingMissingFacts (f : Art224WithholdingFacts)
+    (st : Art224WithholdingStatus) : List FactKey :=
+  match st with
+  | .needsTransparentPermanentEstablishmentConfirmation =>
+      if f.transparentActivityCreatesRoPermanentEstablishment.isNone
+      then [.inputFact "f_transparent_activity_creates_ro_permanent_establishment" []] else []
+  | .needsDividendDistributionFacts =>
+      if f.dividendDistribution.isNone then
+        [.inputFact "f_dividend_distribution_distribution_date" [],
+         .inputFact "f_dividend_distribution_statements_basis" [],
+         .inputFact "f_dividend_distribution_payer_fiscal_year_start_month" []]
+      else []
+  | .needsAntiAbuseOrEoiCheck =>
+      (if f.paidToNoEoiAccount.isNone then [.inputFact "f_paid_to_no_eoi_account" []] else []) ++
+      (if f.artificialTransactionArt11_3.isNone then [.inputFact "f_artificial_transaction_art11_3" []] else [])
+  | .needsIndividualEuOrTreatyResidency =>
+      if f.individualResidentEuOrTreaty.isNone
+      then [.inputFact "f_individual_resident_eu_or_treaty" []] else []
+  | _ => []
 
 /-- `Art. 224(1)-(4), (9)` & `HG 1/2016 pct. 7-9`: Establish payer/PE/designated-person withholding duties,
     exclude PE-generating transparent-entity members (`(2)`), test payment events including HG pct. 8 negative
@@ -809,6 +875,7 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WithholdingFacts) :
     isFinalTaxArt224_9 := none
     d100NominalDueDay := none
     d100AdjustedDueDay := none
+    missingFacts := art224WithholdingMissingFacts f st
   }
   let noRes (st : Art224WithholdingStatus) (ag : Art224LiableAgent := .unresolved) (tr : Option Bool := none) :
       Verdict Art224WithholdingResult := .value (empty st ag tr)
@@ -895,6 +962,7 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WithholdingFacts) :
                           (!(f.eligibleForChapterINetRegularization && categoryHasNetOption f.category f.beneficiary))
                         d100NominalDueDay := some nomDay
                         d100AdjustedDueDay := adj
+                        missingFacts := []
                       }
 
 /-!
@@ -944,7 +1012,19 @@ structure Art224BankInterestResult where
   withholdingRoundedBani : Option Bani
   d100NominalDueDay : Option Day
   d100AdjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art224BankInterestMissingFacts (f : Art224BankInterestFacts)
+    (st : Art224BankInterestStatus) : List FactKey :=
+  match st with
+  | .needsAntiAbuseOrEoiCheck =>
+      (if f.paidToNoEoiAccount.isNone then [.inputFact "f_paid_to_no_eoi_account" []] else []) ++
+      (if f.artificialTransactionArt11_3.isNone then [.inputFact "f_artificial_transaction_art11_3" []] else [])
+  | .needsIndividualEuOrTreatyResidency =>
+      if f.individualResidentEuOrTreaty.isNone
+      then [.inputFact "f_individual_resident_eu_or_treaty" []] else []
+  | _ => []
 
 /-- `Art. 224(6), (7), (8)` & `HG 1/2016 pct. 9(2)`: Trigger bank/credit-institution interest WHT on
     account credit, savings instrument redemption, deposit/instrument renewal (`(7)` assimilated to a new
@@ -962,6 +1042,7 @@ def evalArt224BankAndCapitalizedInterestWithholding (f : Art224BankInterestFacts
     withholdingRoundedBani := none
     d100NominalDueDay := none
     d100AdjustedDueDay := none
+    missingFacts := art224BankInterestMissingFacts f st
   }
   if f.eventYear < firstSupportedWithholdingYear then .blocked (.beforeCoverage (ymd firstSupportedWithholdingYear 1 1)) else
   .value <|
@@ -1005,6 +1086,7 @@ def evalArt224BankAndCapitalizedInterestWithholding (f : Art224BankInterestFacts
                 withholdingRoundedBani := some (roundHalfUpRat taxEx)
                 d100NominalDueDay := some nomDay
                 d100AdjustedDueDay := adj
+                missingFacts := []
               }
 
 /-!
@@ -1058,7 +1140,27 @@ structure Art225Result where
   withholdingCreditedAsAdvanceCitBani : Option Nat
   remainingCitPayableExactBani : Option Rat
   excessWithholdingRefundableExactBani : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art225MissingFacts (f : Art225Facts) (st : Art225Status) : List FactKey :=
+  match st with
+  | .needsChapterVCheck =>
+      if f.coveredByChapterVInterestDirective.isNone
+      then [.inputFact "f_covered_by_chapter_v_interest_directive" []] else []
+  | .needsEoiInstrumentCheckArt225_4 =>
+      if f.hasEoiInstrumentWithRomania.isNone
+      then [.inputFact "f_has_eoi_instrument_with_romania" []] else []
+  | .needsTreatyInterestRateArt225_1 =>
+      if f.treatyInterestRatePct.isNone
+      then [.inputFact "f_treaty_interest_rate_pct" []] else []
+  | .needsPrescriptionCheckHgPct12 =>
+      if f.withinPrescriptionPeriodHgPct12.isNone
+      then [.inputFact "f_within_prescription_period_hg_pct12" []] else []
+  | .needsTwoResidencyCertificatesHgPct12 =>
+      if f.twoCertsIncomeAndElectionYearAttachedHgPct12.isNone
+      then [.inputFact "f_two_certs_income_and_election_year_attached_hg_pct12" []] else []
+  | _ => []
 
 /-- `Art. 225(1)-(4)` & `HG 1/2016 pct. 12`: Evaluate EU/EEA corporate interest withholding (excluding
     Chapter V associated-company interest), treaty rate application under `(1)`, Title II `16%` net-basis
@@ -1074,6 +1176,7 @@ def evalArt225EuEeaCorporateInterestAndNetOption (f : Art225Facts) : Art225Resul
     withholdingCreditedAsAdvanceCitBani := none
     remainingCitPayableExactBani := none
     excessWithholdingRefundableExactBani := none
+    missingFacts := art225MissingFacts f st
   }
   if !f.isEuOrEeaLegalPerson then
     noRes .outsideArt225NotEuEeaLegalPerson (some false)
@@ -1115,6 +1218,7 @@ def evalArt225EuEeaCorporateInterestAndNetOption (f : Art225Facts) : Art225Resul
                     withholdingCreditedAsAdvanceCitBani := some f.withholdingAlreadyWithheldBani
                     remainingCitPayableExactBani := some remPay
                     excessWithholdingRefundableExactBani := some refund
+                    missingFacts := []
                   }
         if f.hasTreatyWithRomania then
           if !f.electsNetRegularizationTitleII then
@@ -1224,7 +1328,36 @@ structure Art230CoordinationResult where
   gracePeriod60DaysAppliedArt230_2 : Bool
   requiredOriginalCustodianArt230_2_1 : Art230OriginalCustodian
   cpfRefundProcedureAppliesArt230_4 : Option Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art230CoordMissingFacts (f : Art230CoordinationFacts)
+    (st : Art230CoordinationStatus) : List FactKey :=
+  match st with
+  | .needsDividendDistributionFacts =>
+      if f.dividendDistribution.isNone then
+        [.inputFact "f_dividend_distribution_distribution_date" [],
+         .inputFact "f_dividend_distribution_statements_basis" [],
+         .inputFact "f_dividend_distribution_payer_fiscal_year_start_month" []]
+      else []
+  | .needsAntiAbuseOrEoiCheck =>
+      (if f.paidToNoEoiAccount.isNone then [.inputFact "f_paid_to_no_eoi_account" []] else []) ++
+      (if f.artificialTransactionArt11_3.isNone then [.inputFact "f_artificial_transaction_art11_3" []] else [])
+  | .needsIndividualEuOrTreatyResidency =>
+      if f.individualResidentEuOrTreaty.isNone
+      then [.inputFact "f_individual_resident_eu_or_treaty" []] else []
+  | .needsPrescriptionCheckArt230_2 =>
+      if f.withinLegalPrescriptionPeriod.isNone
+      then [.inputFact "f_within_legal_prescription_period" []] else []
+  | .needsTreatyRateArt230_1 =>
+      if f.treatyRatePct.isNone
+      then [.inputFact "f_treaty_rate_pct" []] else []
+  | .needsEuRateOrBeneficialOwnerDeclaration =>
+      (if f.euBeneficialOwnerDeclarationComplete.isNone
+       then [.inputFact "f_eu_beneficial_owner_declaration_complete" []] else []) ++
+      (if f.euDirectiveRatePct.isNone
+       then [.inputFact "f_eu_directive_rate_pct" []] else [])
+  | _ => []
 
 /-- Map `Art. 230(2^1)` electronic filing context to its exact statutory custodian of the original certificate. -/
 def custodianForElectronicContext : Art230ElectronicFilingContext → Art230OriginalCustodian
@@ -1263,6 +1396,7 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Verdict 
     gracePeriod60DaysAppliedArt230_2 := false
     requiredOriginalCustodianArt230_2_1 := cust
     cpfRefundProcedureAppliesArt230_4 := none
+    missingFacts := art230CoordMissingFacts f st
   }
   if f.paymentDay < ymd firstSupportedWithholdingYear 1 1 then .blocked (.beforeCoverage (ymd firstSupportedWithholdingYear 1 1))
   else if f.treatyRatePct.any (fun p => !validPct p) || f.euDirectiveRatePct.any (fun p => !validPct p) then
@@ -1305,6 +1439,7 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Verdict 
               gracePeriod60DaysAppliedArt230_2 := false
               requiredOriginalCustodianArt230_2_1 := cust
               cpfRefundProcedureAppliesArt230_4 := some (refund > 0)
+              missingFacts := []
             }
           else if !certificateFormFitsContext f.certificateForm f.electronicFilingContext then
             noRes .invalidElectronicCopyCustodianOrTranslationArt230_2_1 (some domPct)
@@ -1331,6 +1466,7 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Verdict 
                 gracePeriod60DaysAppliedArt230_2 := false
                 requiredOriginalCustodianArt230_2_1 := cust
                 cpfRefundProcedureAppliesArt230_4 := some (refund > 0)
+                missingFacts := []
               }
             else if certValidLate && f.withinLegalPrescriptionPeriod.isNone then
               noRes .needsPrescriptionCheckArt230_2 (some domPct)
@@ -1370,6 +1506,7 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Verdict 
                 gracePeriod60DaysAppliedArt230_2 := inGrace60
                 requiredOriginalCustodianArt230_2_1 := cust
                 cpfRefundProcedureAppliesArt230_4 := some (refund > 0)
+                missingFacts := []
               }
 
 /-!
@@ -1424,6 +1561,7 @@ structure Art230BrokerResidenceResult where
   brokerMustFileAnnualD205Art230_5_f : Option Bool
   arrivalQuestionnaireRequiredArt230_3 : Bool
   delegatedTemplateGovernedByNormsArt230_6_9 : Bool
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- `Art. 230(3), (5), (6)-(9)` & `Art. 97(8^1)-(8^5)`: Evaluate all six `Art. 96^1(1)` broker obligations
@@ -1452,6 +1590,7 @@ def evalArt230BrokerResidenceAndTemplates
       brokerMustFileAnnualD205Art230_5_f := none
       arrivalQuestionnaireRequiredArt230_3 := arrivalReq
       delegatedTemplateGovernedByNormsArt230_6_9 := delegatedNorm
+      missingFacts := []
     }
   if f.transferYear < firstSupportedWithholdingYear then .blocked (.beforeCoverage (ymd firstSupportedWithholdingYear 1 1)) else
   .value <|
@@ -1474,6 +1613,7 @@ def evalArt230BrokerResidenceAndTemplates
           brokerMustFileAnnualD205Art230_5_f := some true
           arrivalQuestionnaireRequiredArt230_3 := arrivalReq
           delegatedTemplateGovernedByNormsArt230_6_9 := delegatedNorm
+          missingFacts := [.inputFact "f_proves_treaty_state_residence" []]
         }
       | some true => {
           status := .noBrokerWithholdingTreatyResidenceProvedArt230_5_d
@@ -1490,6 +1630,7 @@ def evalArt230BrokerResidenceAndTemplates
           brokerMustFileAnnualD205Art230_5_f := some true
           arrivalQuestionnaireRequiredArt230_3 := arrivalReq
           delegatedTemplateGovernedByNormsArt230_6_9 := delegatedNorm
+          missingFacts := []
         }
       | some false =>
           if gainInt ≤ 0 then {
@@ -1507,6 +1648,7 @@ def evalArt230BrokerResidenceAndTemplates
             brokerMustFileAnnualD205Art230_5_f := some true
             arrivalQuestionnaireRequiredArt230_3 := arrivalReq
             delegatedTemplateGovernedByNormsArt230_6_9 := delegatedNorm
+            missingFacts := []
           }
           else
             let ratePct : Nat :=
@@ -1531,6 +1673,7 @@ def evalArt230BrokerResidenceAndTemplates
               brokerMustFileAnnualD205Art230_5_f := some true
               arrivalQuestionnaireRequiredArt230_3 := arrivalReq
               delegatedTemplateGovernedByNormsArt230_6_9 := delegatedNorm
+              missingFacts := []
             }
 
 /-!
@@ -1747,6 +1890,18 @@ theorem missing_evidence_is_never_resolved_by_default :
     Core.Verdict.map (·.status)
       (evalArt223SourceRoutingAndLiquidation { liquidation with scenario := .exclGamblingRoArt223_2_i }) =
       .value .incompatibleBeneficiaryForScenario := by
+  decide +kernel
+
+theorem art223_230_missing_facts_examples :
+    (evalArt223SourceRoutingAndLiquidation
+      ⟨.cap1IndependentProfessionLitL, .individual, none, none, some true, none, some false, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_days_in_romania12_months" []] ∧
+    (evalArt225EuEeaCorporateInterestAndNetOption
+      ⟨true, none, true, none, true, false, none, 100000, 0, false, 0, none, none⟩).missingFacts =
+      [.inputFact "f_covered_by_chapter_v_interest_directive" []] ∧
+    (evalArt230BrokerResidenceAndTemplates
+      ⟨2026, 5, true, none, 200000, 100000, 100, 10, .noneDelegatedFormRequested⟩).map (·.missingFacts) =
+      .value [.inputFact "f_proves_treaty_state_residence" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art223_230

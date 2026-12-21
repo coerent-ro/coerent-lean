@@ -174,7 +174,8 @@ def fkHoldingPeriodInterestRoyalty  : FactKey := .historicalText 255 10
 def fkInterestRoyaltyAttestation    : FactKey := .historicalText 255 11
 def fkArmsLengthSplit               : FactKey := .historicalText 259 2
 def fkBnrPaymentDayRate             : FactKey := .historicalText 224 5
-def fkPrescriptionWithinLimit       : FactKey := .historicalText 230 4
+def fkPrescriptionWithinLimit       : FactKey := .inputFact "within_prescription" []
+def fkTitleVIDividendTiming         : FactKey := .inputFact "f_dividend_timing" []
 def fkNetRegularizationResidence    : FactKey := .historicalText 225 2
 def fkEuEquivalentAgreementTerms    : FactKey := .historicalText 230 101
 
@@ -1017,10 +1018,14 @@ def buildResult (f : TitleVIFacts) (regime : AppliedRegime) (rate : Rat)
 def evalDomesticRate (f : TitleVIFacts) (certValid : Option Bool) : Verdict (AppliedRegime × Rat) :=
   if f.incomeKind == .dividends then
     match f.dividendTiming with
-    | none => .blocked (.missing [fkDividendTransitionalRule])
+    | none => .blocked (.missing [fkTitleVIDividendTiming])
     | some dt =>
         Core.Verdict.bind (validateDividendTimingForPayment dt f.paymentDate.serial) fun _ =>
-          Core.Verdict.bind (dividendDomesticRate dt) (fun r => .value (.domesticDividendArt224_4_b, r))
+          match dividendDomesticRate dt with
+          | .blocked (.missing [k]) =>
+              if k == fkDividendTransitionalRule then .blocked (.missing [fkTitleVIDividendTiming])
+              else .blocked (.missing [k])
+          | other => Core.Verdict.bind other (fun r => .value (.domesticDividendArt224_4_b, r))
   else if f.beneficiaryKind == .naturalPerson &&
           f.incomeKind.eligibleFor10PctIndividualEUOrTreaty &&
           (f.residencyZone == .euMemberState || f.hasTreatyWithRomania) then
@@ -1085,7 +1090,7 @@ def evalNormalTitleVI (f : TitleVIFacts) (asOf : Day) : Verdict TitleVIResult :=
     let dividendTimingGate : Verdict Unit :=
       if f.incomeKind == .dividends then
         match f.dividendTiming with
-        | none => .blocked (.missing [fkDividendTransitionalRule])
+        | none => .blocked (.missing [fkTitleVIDividendTiming])
         | some dt => validateDividendTimingForPayment dt f.paymentDate.serial
       else
         .value ()
@@ -1276,7 +1281,7 @@ def evalUnpaidDividendYearEnd (f : TitleVIFacts) (nextFiscalYearStart : Core.Dat
     .blocked (.outOfScope 2245)
   else
     match f.dividendTiming with
-    | none => .blocked (.missing [fkDividendTransitionalRule])
+    | none => .blocked (.missing [fkTitleVIDividendTiming])
     | some dt =>
         -- B3 (`Art. 224(5)`): validate `dt` (`distributionDay ∈ payerFiscalYear` + modified-FY cutoff consistency)
         -- AND exact continuity `nextFYStart.serial == dt.payerFiscalYear.endDayExcl`!
@@ -1785,7 +1790,7 @@ theorem equivalent_eu_agreement_state_blocks_universal (f : TitleVIFacts) (asOf 
 theorem dividend_omitted_timing_blocks_universal (f : TitleVIFacts) (certValid : Option Bool)
     (hDiv : f.incomeKind = .dividends)
     (hNone : f.dividendTiming = none) :
-    evalDomesticRate f certValid = .blocked (.missing [fkDividendTransitionalRule]) := by
+    evalDomesticRate f certValid = .blocked (.missing [fkTitleVIDividendTiming]) := by
   unfold evalDomesticRate
   simp [hDiv, hNone]
 
@@ -2253,8 +2258,8 @@ theorem check_T6_04_default_dividend_timing_tracks_paymentDate :
       mkDivOmitted p with dividendTiming := some { distributionDay := p.serial, payerFiscalYear := fy }
     }
     evalTitleVI (mkDivOmitted d2024) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalTitleVI (mkDivOmitted d2025) = .blocked (.missing [fkDividendTransitionalRule]) ∧
-    evalTitleVI (mkDivOmitted d2026) = .blocked (.missing [fkDividendTransitionalRule]) ∧
+    evalTitleVI (mkDivOmitted d2025) = .blocked (.missing [fkTitleVIDividendTiming]) ∧
+    evalTitleVI (mkDivOmitted d2026) = .blocked (.missing [fkTitleVIDividendTiming]) ∧
     (match evalTitleVI (mkDivExplicit d2025 (mkCalendarFiscalYear 2025)) with
      | .value r => r.appliedRegime == .domesticDividendArt224_4_b && r.effectiveRate == rate10Pct && r.taxRonExactBani == 10000
      | _ => false) = true ∧
@@ -2521,7 +2526,7 @@ theorem check_G07_G08_no_silent_dividend_substitution_and_no_positive_defaults :
     }
     let psDefault : ParentSubEUInfo := {}
     let irDefault : InterestRoyaltiesInfo := {}
-    evalTitleVI nrOmittedTiming = .blocked (.missing [fkDividendTransitionalRule]) ∧
+    evalTitleVI nrOmittedTiming = .blocked (.missing [fkTitleVIDividendTiming]) ∧
     evalTitleVI royaltyDefault = .blocked (.missing [fkPaymentAccountEOI]) ∧
     (match evalTitleVI { royaltyDefault with paymentAccountHasEOI := some false, isArtificialTxn := some true } with
      | .value r => r.appliedRegime == .antiHaven50PctArt224_4_c && r.effectiveRate == rate50Pct && r.taxRonExactBani == 500000
