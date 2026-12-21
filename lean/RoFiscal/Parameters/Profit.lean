@@ -86,4 +86,15 @@ def cbcrSafeHarbourEffectiveTaxRate : Schedule Rate :=
 
 theorem cbcrSafeHarbourEffectiveTaxRate_wellFormed : cbcrSafeHarbourEffectiveTaxRate.wellFormed = true := by decide +kernel
 
+/-- Minimum fiscal entry value for a depreciable fixed asset of art. 28(2)(b), indexed annually by Government Decision -/
+def fixedAssetEntryThreshold : Schedule Nat :=
+  { name := "fixedAssetEntryThreshold"
+    earliest := { first := ymd 2025 1 1, value := 250000, source := ⟨"Legea nr. 227/2015", "art. 28 alin. (2) lit. b); HG nr. 276/2013"⟩ }
+    later := [
+      { first := ymd 2026 1 1, value := 500000, source := ⟨"OUG nr. 8/2026", "art. 6 pct. 7, art. 10 alin. (2)"⟩ }
+    ]
+    publishedBefore := some (ymd 2027 1 1) }
+
+theorem fixedAssetEntryThreshold_wellFormed : fixedAssetEntryThreshold.wellFormed = true := by decide +kernel
+
 end RoFiscal.Parameters.Profit

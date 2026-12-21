@@ -8,6 +8,7 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T02
+import RoFiscal.Parameters.Profit
 import RoFiscal.Articles.Art25
 import RoFiscal.Articles.Art26
 import RoFiscal.Articles.Art28_29
@@ -2095,29 +2096,22 @@ structure Art28DepreciationResult where
   subsequentAnnual : Option Rat
 deriving DecidableEq, Repr
 
-private def fixedAssetEntryThresholdSchedule : Schedule Rat :=
-  { name := "fixedAssetEntryThreshold"
-    earliest := { first := ymd 2025 1 1, value := 2500, source := ⟨"Legea nr. 227/2015", "art. 28 alin. (2) lit. b); HG nr. 276/2013"⟩ }
-    later := [
-      { first := ymd 2026 1 1, value := 5000, source := ⟨"OUG nr. 8/2026", "art. 6 pct. 7, art. 10 alin. (2)"⟩ }
-    ]
-    publishedBefore := some (ymd 2027 1 1) }
-
 /-- Dated `Art. 28(2) lit. b)` tangible fixed-asset entry threshold:
     `2,500 lei` for FY 2025, `5,000 lei` for FY 2026 (`OUG 8/2026 Art. 6 pct. 7, Art. 10(2)`),
     and for FY 2027+ awaits annual inflation indexation by Government Decision unless supplied explicitly. -/
 private def evalDatedFixedAssetThreshold (fiscalYearStartYear : Nat)
     (indexedThresholdLei : Option Rat) : Verdict Rat :=
-  match fixedAssetEntryThresholdSchedule.on (ymd (fiscalYearStartYear : Int) 1 1) with
+  match RoFiscal.Parameters.Profit.fixedAssetEntryThreshold.on (ymd (fiscalYearStartYear : Int) 1 1) with
   | .beforeCoverage coveredFrom => .blocked (.beforeCoverage coveredFrom)
-  | .inForce scheduled _ =>
+  | .inForce scheduledBani _ =>
+      let scheduled : Rat := (scheduledBani : Rat) / 100
       match indexedThresholdLei with
       | some t => if t == scheduled then .value scheduled else .blocked (.conflict 2802 2802)
       | none => .value scheduled
   | .pendingAct stop =>
       match indexedThresholdLei with
       | some t => if 0 < t then .value t else .blocked (.conflict 2802 2802)
-      | none => .blocked (.pendingAct fixedAssetEntryThresholdSchedule.name stop)
+      | none => .blocked (.pendingAct RoFiscal.Parameters.Profit.fixedAssetEntryThreshold.name stop)
 
 private def depreciableAssetAtThreshold (cat : DepreciationAssetCategory) (value : Rat)
     (lifeYears : Nat) (businessUse : Bool) (thresholdLei : Rat) : Bool :=
