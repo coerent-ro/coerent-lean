@@ -443,8 +443,9 @@ def chat_assumptions_for(
         ):
             continue
         when_present_any = spec.get("when_present_any")
-        if when_present_any is not None and not any(
-            k not in blocked and effective.get(k) is not None for k in when_present_any
+        if when_present_any is not None and (
+            any(k in blocked for k in when_present_any)
+            or not any(effective.get(k) is not None for k in when_present_any)
         ):
             continue
         unless_any = spec.get("unless_any")

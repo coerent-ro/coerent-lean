@@ -427,7 +427,13 @@ class ModelInputTests(unittest.TestCase):
                     self.assertIn("from_field", yb, rule)
                     for yk, fv in yb.items():
                         self.assertIn(fv, mfields, (rule, yk, fv))
-                        if yk in ("first_day", "last_day", "next_year_first_day"):
+                        if yk == "from_field":
+                            src_base = _base_type(model.model_fields[fv].annotation)
+                            self.assertIn(src_base, (int, date), (rule, yk, fv, src_base))
+                            TypeAdapter(model.model_fields[fv].annotation).validate_python(
+                                "2026-06-01" if src_base is date else 2026
+                            )
+                        elif yk in ("first_day", "last_day", "next_year_first_day"):
                             TypeAdapter(model.model_fields[fv].annotation).validate_python("2026-01-01")
                         elif yk in ("begin_year", "end_year"):
                             TypeAdapter(model.model_fields[fv].annotation).validate_python(2026)
@@ -452,6 +458,13 @@ class ModelInputTests(unittest.TestCase):
                     probe[dst] = None
                     res = chat_assumptions_for(rule, probe, set(), requested_output=req_out)
                     self.assertNotIn(dst, res, (rule, dst, probe))
+                wpa = list(spec.get("when_present_any", ()))
+                if len(wpa) > 1:
+                    # Mixed known + unknown in when_present_any must block the rule.
+                    for unk in wpa[1:]:
+                        res = chat_assumptions_for(rule, base_params, {unk}, requested_output=req_out)
+                        for dst in all_dsts:
+                            self.assertNotIn(dst, res, (rule, unk, dst))
 
         # Omitted inputs: chat_assumptions_for supplies confirmation baselines.
         payslip_omitted = chat_assumptions_for("payslip", {}, set())
