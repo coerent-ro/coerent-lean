@@ -35,6 +35,10 @@
     ]
   },
   "anaf_optional_cass": {
+    "sources": [
+      ["fiscal_code", "180"],
+      ["fiscal_code", "182"]
+    ],
     "fields": [
       "annual_due_lei",
       "example_first_payment_lei",
@@ -47,8 +51,8 @@
     },
     "caveats": [
       {
-        "en": "ANAF’s example 5 on page 54 gives no general rounding rule or amount in lei for the second instalment.",
-        "ro": "Exemplul 5 de la pagina 54 din ghidul ANAF nu precizează o regulă generală de rotunjire sau suma în lei pentru a doua tranșă."
+        "en": "The example uses six times the minimum wage in force on 1 January 2026. Under Article 182, the remaining 75% for a 2026 election is due by 25 May 2027. ANAF’s example 5 on page 54 gives no general rounding rule or amount in lei for that payment.",
+        "ro": "Exemplul folosește șase salarii minime valabile la 1 ianuarie 2026. Conform art. 182, pentru opțiunea din 2026, restul de 75% se plătește până la 25 mai 2027 inclusiv. Exemplul 5 de la pagina 54 din ghidul ANAF nu precizează o regulă generală de rotunjire sau suma în lei pentru a doua tranșă."
       }
     ]
   },
