@@ -2124,10 +2124,11 @@ theorem cei_contributions_apply_from_start (d : Day) (lowestMW paid : Nat) (mv h
       evalArt78CeiDeduction d ⟨paid, some d, some true, some true, some 0⟩ = .value (paid : Rat)) := by
   have hne : (paid == 0) = false := by simpa using hpaid
   refine ⟨fun hbefore => ⟨fun hcov => ?_, ?_⟩, fun hfrom => ?_⟩
-  · simp [evalFringeItem, hne, hbefore, fringe_day_covered hcov]
-  · simp [evalArt78CeiDeduction, hne, hbefore]
+  · simp [evalFringeItem, evalFringeItemWith, hne, hbefore, fringe_day_covered hcov]
+  · simp [evalArt78CeiDeduction, evalArt78CeiDeductionWith, hne, hbefore]
   · have hnot : ¬ d < dayCeiStart := Int.not_lt.mpr hfrom
-    simp [evalFringeItem, evalArt78CeiDeduction, CeiContributionClaim.isRefused, evalCeiPaidInIncomeMonth,
+    simp [evalFringeItem, evalFringeItemWith, evalArt78CeiDeduction, evalArt78CeiDeductionWith,
+      CeiContributionClaim.isRefused, evalCeiPaidInIncomeMonth,
       evalCeiContributionMonth, Core.Verdict.bind, hne, hnot, fringe_day_covered (day2025Jan1_le_of_2027 hfrom)]
 
 /-- A CEI-D claim that the law refuses is answered from the fact that refuses it, whatever the payment
@@ -2151,9 +2152,9 @@ theorem cei_refused_claim_needs_no_further_fact (d : Day) (lowestMW paid : Nat) 
   have hnot : ¬ d < dayCeiStart := Int.not_lt.mpr hfrom
   have hcov := fringe_day_covered (day2025Jan1_le_of_2027 hfrom)
   refine ⟨fun c hc hrefused => ?_, fun conditionsMet mayContribute hfails => ?_, fun _ _ => ?_⟩
-  · simp [evalArt78CeiDeduction, hc, hne, hnot, hrefused]
-  · rcases hfails with rfl | rfl <;> simp [evalFringeItem, hne, hnot, hcov]
-  · simp [evalFringeItem, FringeBenefitItem.atPlaceOfWork, hne, hnot, hcov]
+  · simp [evalArt78CeiDeduction, evalArt78CeiDeductionWith, hc, hne, hnot, hrefused]
+  · rcases hfails with rfl | rfl <;> simp [evalFringeItem, evalFringeItemWith, hne, hnot, hcov]
+  · simp [evalFringeItem, evalFringeItemWith, FringeBenefitItem.atPlaceOfWork, hne, hnot, hcov]
 
 private def fullTimePayslip (incomeMonthDay : Day) (contractBaseSalaryBani : Nat) : PayrollFacts := {
   incomeMonthDay := incomeMonthDay

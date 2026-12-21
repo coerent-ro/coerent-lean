@@ -91,13 +91,22 @@ private def scopeIdArt77OccasionalIncomeDecGap : Nat := 77050012
 private def scopeIdArt77_10BirthdayMonth : Nat := 77100026
 private def scopeIdArt77ContradictoryOtherEmployerClaim : Nat := 77130002
 
-private def factKeyArt77SubstantiatedPresenceEnd : FactKey := .transitionalAct 77010003
-private def factKeyArt77AllocationEvidence : FactKey := .transitionalAct 77060001
-private def factKeyArt77DependantOwnDeclaration : FactKey := .transitionalAct 77060002
-private def factKeyArt77GeneralEnrolmentSubstantiation : FactKey := .transitionalAct 77100011
-private def factKeyArt77EnrolmentDocument : FactKey := .transitionalAct 77120001
-private def factKeyArt77BeneficiaryParentDeclaration : FactKey := .transitionalAct 77120002
-private def factKeyArt77MultiEmployerChildDeclaration : FactKey := .transitionalAct 77130001
+private def factKeyArt77SubstantiatedPresenceEnd (idx : Nat) : FactKey :=
+  .inputFact "inp_residence_basis_foreign_physical_presence_art59_2s1_presence_stays_departure_date" [idx]
+private def factKeyArt77ScalarAllocationEvidence : FactKey :=
+  .inputFact "inp_dependant_allocation_shared_allocated_here_agreement_evidence_provided" []
+private def factKeyArt77ScalarDependantOwnDeclaration : FactKey :=
+  .inputFact "inp_dependant_dependant_own_declaration_provided" []
+private def factKeyArt77ListAllocationEvidence (idx : Nat) : FactKey :=
+  .inputFact "inp_dependants_allocation_shared_allocated_here_agreement_evidence_provided" [idx]
+private def factKeyArt77ListDependantOwnDeclaration (idx : Nat) : FactKey :=
+  .inputFact "inp_dependants_dependant_own_declaration_provided" [idx]
+private def factKeyArt77EnrolmentDocument (idx : Nat) : FactKey :=
+  .inputFact "inp_enrolled_children_has_enrolment_document" [idx]
+private def factKeyArt77BeneficiaryParentDeclaration (idx : Nat) : FactKey :=
+  .inputFact "inp_enrolled_children_has_beneficiary_declaration" [idx]
+private def factKeyArt77MultiEmployerChildDeclaration (idx : Nat) : FactKey :=
+  .inputFact "inp_enrolled_children_has_no_other_employer_declaration" [idx]
 
 /-!
 ## 3. Domain Types
@@ -547,7 +556,12 @@ private def evalPhysicalPresence183Art59_2s1
     if checkPresenceHorizon payrollYear evalDay evalDay relStays then
       .value true
     else if checkPresenceHorizon payrollYear evalDay yearEnd relStays then
-      .blocked (.missing [factKeyArt77SubstantiatedPresenceEnd])
+      let missingStays :=
+        presenceStays.zipIdx.filterMap fun (s, idx) =>
+          if decide (s.arrivalDay ≤ yearEnd) && s.departureDay.isNone then
+            some (factKeyArt77SubstantiatedPresenceEnd idx)
+          else none
+      .blocked (.missing missingStays)
     else
       .value false
 
@@ -712,6 +726,7 @@ private def mkDepOutcome
 
 /-- Evaluate one dependant against `Art. 77(5)-(9)` and `HG 1/2016 Titlul IV pct. 13(2)-(13)`. -/
 private def evalSingleDependant
+    (allocKey ownDeclKey : FactKey)
     (payrollYear payrollMonth : Nat)
     (monthStart monthEnd : Day)
     (minimumWageBani : Nat)
@@ -768,7 +783,7 @@ private def evalSingleDependant
                 | .sharedAllocatedHere (some false) =>
                     .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleMissingAllocationEvidence)
                 | .sharedAllocatedHere none =>
-                    .blocked (.missing [factKeyArt77AllocationEvidence])
+                    .blocked (.missing [allocKey])
                 | .soleSupporter | .sharedAllocatedHere (some true) =>
                     .value (mkDepOutcome true true true minimumWageBani capRat none exclOnly false .eligibleAutomaticMinor)
               else
@@ -794,14 +809,14 @@ private def evalSingleDependant
                 | .sharedAllocatedHere (some false) =>
                     .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleMissingAllocationEvidence)
                 | .sharedAllocatedHere none =>
-                    .blocked (.missing [factKeyArt77AllocationEvidence])
+                    .blocked (.missing [allocKey])
                 | .soleSupporter | .sharedAllocatedHere (some true) =>
                     let ownDeclVerdict : Verdict Bool :=
                       if isMinorForBasic then .value true
                       else match d.dependantOwnDeclarationProvided with
                         | some true => .value true
                         | some false => .value false
-                        | none => .blocked (.missing [factKeyArt77DependantOwnDeclaration])
+                        | none => .blocked (.missing [ownDeclKey])
                     Core.Verdict.bind ownDeclVerdict fun ownDeclOk =>
                       if !ownDeclOk then
                         .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleMissingDependantDeclaration)
@@ -838,11 +853,23 @@ private def countEligibleDependantsArt77
   if !listUnique (ds.map (·.id)) then
     .blocked (.outOfScope scopeIdDuplicateDependantId)
   else
-    ds.foldl (fun vAcc d =>
-      Core.Verdict.bind vAcc fun n =>
-        Core.Verdict.bind (evalSingleDependant payrollYear payrollMonth monthStart monthEnd minimumWageBani d) fun res =>
-          .value (if res.eligible then n + 1 else n)
-    ) (.value 0)
+    let rec go (idx : Nat) (acc : Nat) : List Art77DependantSpec → Verdict Nat
+      | [] => .value acc
+      | d :: rest =>
+          Core.Verdict.bind
+            (evalSingleDependant (factKeyArt77ListAllocationEvidence idx) (factKeyArt77ListDependantOwnDeclaration idx)
+              payrollYear payrollMonth monthStart monthEnd minimumWageBani d) fun res =>
+            go (idx + 1) (if res.eligible then acc + 1 else acc) rest
+    match go 0 0 ds with
+    | .blocked (.missing _) =>
+        let allMissing :=
+          (ds.zipIdx.map fun (d, idx) =>
+            match evalSingleDependant (factKeyArt77ListAllocationEvidence idx) (factKeyArt77ListDependantOwnDeclaration idx)
+              payrollYear payrollMonth monthStart monthEnd minimumWageBani d with
+            | .blocked (.missing ks) => ks
+            | _ => []).flatten
+        .blocked (.missing allMissing)
+    | other => other
 
 /-- Evaluate one enrolled child under `Art. 77(10) lit. b), (11), (12), (13)`.
     - Rejects contradictory other-employer claims (`claimsAtOtherEmployer = true` under `singleEmployer`
@@ -855,6 +882,7 @@ private def countEligibleDependantsArt77
     - Blocks on `.disputed scopeIdArt77_10BirthdayMonth` when the child turns 18 in `payrollMonth`
       and all other conditions are satisfied. -/
 private def evalSingleEnrolledChild
+    (idx : Nat)
     (payrollYear payrollMonth : Nat)
     (worksAtMultipleEmployers : Bool)
     (c : Art77EnrolledChildSpec) : Verdict Bool :=
@@ -887,10 +915,7 @@ private def evalSingleEnrolledChild
           else
             match c.hasEnrolmentDocument with
             | none =>
-                if requiresArt77_12Docs then
-                  .blocked (.missing [factKeyArt77EnrolmentDocument])
-                else
-                  .blocked (.missing [factKeyArt77GeneralEnrolmentSubstantiation])
+                .blocked (.missing [factKeyArt77EnrolmentDocument idx])
             | some false => .value false
             | some true =>
                 let benefCheck : Verdict Bool :=
@@ -898,7 +923,7 @@ private def evalSingleEnrolledChild
                   else match c.hasBeneficiaryDeclaration with
                     | some true => .value true
                     | some false => .value false
-                    | none => .blocked (.missing [factKeyArt77BeneficiaryParentDeclaration])
+                    | none => .blocked (.missing [factKeyArt77BeneficiaryParentDeclaration idx])
                 Core.Verdict.bind benefCheck fun benefOk =>
                   if !benefOk then .value false
                   else
@@ -908,7 +933,7 @@ private def evalSingleEnrolledChild
                       else match c.hasNoOtherEmployerDeclaration with
                         | some true => .value true
                         | some false => .value false
-                        | none => .blocked (.missing [factKeyArt77MultiEmployerChildDeclaration])
+                        | none => .blocked (.missing [factKeyArt77MultiEmployerChildDeclaration idx])
                     Core.Verdict.bind multiCheck fun multiOk =>
                       if !multiOk then .value false
                       else if age18 == .turnsAgeDuringMonth then
@@ -923,11 +948,20 @@ private def countEligibleEnrolledChildrenArt77
   if !listUnique (cs.map (·.id)) then
     .blocked (.outOfScope scopeIdDuplicateChildId)
   else
-    cs.foldl (fun vAcc c =>
-      Core.Verdict.bind vAcc fun n =>
-        Core.Verdict.bind (evalSingleEnrolledChild payrollYear payrollMonth worksAtMultipleEmployers c) fun ok =>
-          .value (if ok then n + 1 else n)
-    ) (.value 0)
+    let rec go (idx : Nat) (acc : Nat) : List Art77EnrolledChildSpec → Verdict Nat
+      | [] => .value acc
+      | c :: rest =>
+          Core.Verdict.bind (evalSingleEnrolledChild idx payrollYear payrollMonth worksAtMultipleEmployers c) fun ok =>
+            go (idx + 1) (if ok then acc + 1 else acc) rest
+    match go 0 0 cs with
+    | .blocked (.missing _) =>
+        let allMissing :=
+          (cs.zipIdx.map fun (c, idx) =>
+            match evalSingleEnrolledChild idx payrollYear payrollMonth worksAtMultipleEmployers c with
+            | .blocked (.missing ks) => ks
+            | _ => []).flatten
+        .blocked (.missing allMissing)
+    | other => other
 
 /-- Evaluate `Art. 77(1)` residence eligibility strictly under `Art. 59(1)(a), (2), (2^1)`. -/
 private def evalArt77ResidenceBasis
@@ -1100,7 +1134,8 @@ def art77DeductionBracket (minimumWageBani : Nat) (grossExactBani : Rat) : Verdi
 def evalArt77DependantEligibility (inp : Art77DependantCheckFacts) : Verdict Art77DependantResult :=
   Core.Verdict.bind (validatePayrollMonth inp.payrollYear inp.payrollMonth) fun (monthStart, monthEnd) =>
     Core.Verdict.bind (selectLowestMinimumWageBani inp.monthMinWagesBani) fun mwBani =>
-      evalSingleDependant inp.payrollYear inp.payrollMonth monthStart monthEnd mwBani inp.dependant
+      evalSingleDependant factKeyArt77ScalarAllocationEvidence factKeyArt77ScalarDependantOwnDeclaration
+        inp.payrollYear inp.payrollMonth monthStart monthEnd mwBani inp.dependant
 
 /-- Public catalog rule: determine fiscal-year support months and round partial support periods
     to whole months in the taxpayer's favor under `Art. 77(8)`. -/
@@ -1318,10 +1353,11 @@ theorem art77_8_support_period_le_12 (inp : Art77SupportPeriodFacts) (out : Art7
 /-- Universal `Art. 77(9)` invariant: no dependant exceeding `10,000 m²` (hills/plains) or `20,000 m²`
     (mountains) can ever be marked eligible. -/
 theorem art77_9_land_exceeding_always_ineligible
+    (allocKey ownDeclKey : FactKey)
     (payrollYear payrollMonth : Nat) (monthStart monthEnd : Day) (mwBani : Nat)
     (d : Art77DependantSpec) (out : Art77DependantResult)
     (hland : d.hillOrPlainAgriculturalForestM2 > 10000 ∨ d.mountainAgriculturalForestM2 > 20000)
-    (h : evalSingleDependant payrollYear payrollMonth monthStart monthEnd mwBani d = .value out) :
+    (h : evalSingleDependant allocKey ownDeclKey payrollYear payrollMonth monthStart monthEnd mwBani d = .value out) :
     out.eligible = false := by
   have hlandB : (d.hillOrPlainAgriculturalForestM2 > 10000 || d.mountainAgriculturalForestM2 > 20000) = true := by
     rcases hland with h1 | h2
@@ -1352,11 +1388,11 @@ theorem art77_9_land_exceeding_always_ineligible
     `otherRelativeOrThirdParty`) never qualify for the `Art. 77(10) lit. b)` child deduction (when no
     contradictory employer conflict blocks). -/
 theorem art77_11_non_qualifying_parent_always_false
-    (payrollYear payrollMonth : Nat) (worksAtMultiple : Bool) (c : Art77EnrolledChildSpec)
+    (idx : Nat) (payrollYear payrollMonth : Nat) (worksAtMultiple : Bool) (c : Art77EnrolledChildSpec)
     (hnoConflict : !(c.claimsAtOtherEmployer && (!worksAtMultiple || c.hasNoOtherEmployerDeclaration == some true)))
     (hcap : c.parentCapacity = .stepParentWithoutAdoptionOrDesignation ∨
             c.parentCapacity = .otherRelativeOrThirdParty) :
-    evalSingleEnrolledChild payrollYear payrollMonth worksAtMultiple c = .value false := by
+    evalSingleEnrolledChild idx payrollYear payrollMonth worksAtMultiple c = .value false := by
   unfold evalSingleEnrolledChild
   have hcf : (c.claimsAtOtherEmployer && (!worksAtMultiple || c.hasNoOtherEmployerDeclaration == some true)) = false := by
     cases hb : (c.claimsAtOtherEmployer && (!worksAtMultiple || c.hasNoOtherEmployerDeclaration == some true)) <;> simp_all
@@ -1502,7 +1538,7 @@ theorem art77_checks :
       ] false) = .value false ∧
     evalArt77ResidenceBasis 2026 (ymd 2026 5 15)
       (.foreignPhysicalPresenceArt59_2s1 [{ arrivalDay := ymd 2026 5 15, departureDay := none }] false) =
-        .blocked (.missing [factKeyArt77SubstantiatedPresenceEnd]) ∧
+        .blocked (.missing [factKeyArt77SubstantiatedPresenceEnd 0]) ∧
     -- 3. Art. 59(7) non-DTT emigration tail excluded from Art. 77(1)
     evalArt77ResidenceBasis 2026 (ymd 2026 5 15) (.roDomiciledMovedToNonTreatyStateArt59_7 2025) = .value false ∧
     -- 4. HG IV pct. 13(7)(b) occasional income: May 6,300 prize = 0 in May, 900 in June; Nov/Dec = 0 in May
@@ -1530,7 +1566,7 @@ theorem art77_checks :
     evalYouthSupplementary 2026 5 405000 700000 (ymd 2000 5 18) =
       .value (false, 0, 0) ∧
     -- 9. Art. 77(13) MultiSole requires beneficiary declaration from (12) in addition to non-receipt declaration
-    evalSingleEnrolledChild 2026 5 true {
+    evalSingleEnrolledChild 0 2026 5 true {
       id := 1
       birthDay := ymd 2012 4 1
       parentCapacity := .naturalParent
@@ -1540,9 +1576,9 @@ theorem art77_checks :
       hasBeneficiaryDeclaration := none
       claimsAtOtherEmployer := false
       hasNoOtherEmployerDeclaration := some true
-    } = .blocked (.missing [factKeyArt77BeneficiaryParentDeclaration]) ∧
+    } = .blocked (.missing [factKeyArt77BeneficiaryParentDeclaration 0]) ∧
     -- 10. SingleClaimElsewhere contradictory employer claim blocks on conflict
-    evalSingleEnrolledChild 2026 5 false {
+    evalSingleEnrolledChild 0 2026 5 false {
       id := 2
       birthDay := ymd 2012 4 1
       parentCapacity := .naturalParent
