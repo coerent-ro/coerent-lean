@@ -2935,7 +2935,7 @@ def evalCpfDeadlineAndAccessories (facts : CpfDeadlineAndAccessoriesFacts) :
               match facts.declaration with
               | .assessmentDecision commDate =>
                   match acc.dueDayOverride with
-                  | none => .blocked (.disputed 17401)
+                  | none => .blocked (.missing [FactKey.inputFact "facts_accessories_due_day_override_date" []])
                   | some d =>
                       if commDate.serial < d then .blocked (.conflict 174 156)
                       else .value (some d)
@@ -2944,7 +2944,7 @@ def evalCpfDeadlineAndAccessories (facts : CpfDeadlineAndAccessoriesFacts) :
                   | some d => .value (some d)
                   | none =>
                       match acc.d212FiledByMay25 with
-                      | none => .blocked (.disputed 17501)
+                      | none => .blocked (.missing [FactKey.inputFact "facts_accessories_d212_filed_by_may25" []])
                       | some filedByMay25 =>
                           .value (some (d212InterestStartDay incomeYear filedByMay25))
               | _ =>
@@ -3105,6 +3105,27 @@ theorem cpf_bridge_combined_calculations_sanity :
         assessmentDay := ymd 2026 6 1
         events := [.art111_2_suspension (ymd 2026 6 15) (ymd 2026 7 1)] } =
       .blocked (.conflict 11121 11121) := by
+  decide +kernel
+
+theorem cpf_bridge_missing_facts_checks :
+    (evalCpfDeadlineAndAccessories
+      { declaration := .assessmentDecision ⟨2026, 2, 10⟩
+        accessories := some
+          { principalBani := 1000000
+            payDay := ymd 2026 3 10
+            dueDayOverride := none
+            d212FiledByMay25 := none
+            art181Kind := .none } }
+      = .blocked (.missing [FactKey.inputFact "facts_accessories_due_day_override_date" []])) ∧
+    (evalCpfDeadlineAndAccessories
+      { declaration := .d212 2025
+        accessories := some
+          { principalBani := 1000000
+            payDay := ymd 2026 6 10
+            dueDayOverride := none
+            d212FiledByMay25 := none
+            art181Kind := .none } }
+      = .blocked (.missing [FactKey.inputFact "facts_accessories_d212_filed_by_may25" []])) := by
   decide +kernel
 
 end RoFiscal.Procedure.CpfBridge

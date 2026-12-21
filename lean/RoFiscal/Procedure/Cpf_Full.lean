@@ -488,7 +488,7 @@ private def evalTempInactivityDissolution (expDay evalDay : Day)
     match resumptionStatus with
     | .resumedOn d => .value (decide (evalDay < d))
     | .notResumed => .value true
-    | .unknown => .blocked blockerMissingArt92ResumptionStatus
+    | .unknown => .blocked (.missing [FactKey.inputFact "f_resumption_status" []])
 
 /-- Evaluates whether dissolution is triggered under consolidated `Art. 92(4^1)-(4^3)` and `Legea 239/2025 Art. VII`,
     and routes triggered cases between ANAF direct petition (non-`Legea 31/1990`) vs ONRC registrar list (`Art. VIII`).
@@ -546,7 +546,11 @@ def evalArt92DissolutionRouteVerdict (f : Art92DissolutionFacts) : Verdict Art92
             | some false, some false => some false
             | _, _ => none
           match hasQualifyingDebtOrClaim with
-          | none => .blocked blockerMissingArt92TransitionalDebtStatus
+          | none =>
+              let missing : List FactKey :=
+                (if f.hasUnpaidFiscalObligations.isNone then [FactKey.inputFact "f_has_unpaid_fiscal_obligations" []] else []) ++
+                (if f.hasOtherEnforceableBudgetClaims.isNone then [FactKey.inputFact "f_has_other_enforceable_budget_claims" []] else [])
+              .blocked (.missing missing)
           | some true =>
               Core.Verdict.map evalByFilingDeadline (cpcMonthsDeadlineVerdict law239_2025_effCivilDate 12)
           | some false =>
@@ -568,7 +572,7 @@ def evalArt92DissolutionRouteVerdict (f : Art92DissolutionFacts) : Verdict Art92
         match f.isCompanyLaw31 with
         | some true => .value .onrcRegistrarListArtVIII
         | some false => .value .anafDirectPetition
-        | none => .blocked blockerMissingArt92CompanyRoute
+        | none => .blocked (.missing [FactKey.inputFact "f_is_company_law31" []])
 
 /-- Evaluates whether ANAF itself must file a direct dissolution petition under `Art. 92(4^1)-(4^3)` and
     `Legea 239/2025 Art. VII` (**R02**: returns `.value false` for `Legea nr. 31/1990` companies routed to ONRC
@@ -792,7 +796,7 @@ def evalDocCheckStepVerdict (f : DocumentaryCheckFacts) (evalDay : Day) : Verdic
               match f.documentsCompleteAndCorrect with
               | some true => .value .noAdjustment
               | some false => .value .assessmentOrComplianceMeasure
-              | none => .blocked blockerMissingArt149DocCompleteness
+              | none => .blocked (.missing [FactKey.inputFact "f_documents_complete_and_correct" []])
           else
             .value .assessmentOrComplianceMeasure
       | none =>
@@ -914,7 +918,7 @@ def evalClassicGuaranteeExemptVerdict (asOf : Day) (isPublicEntityArt193_3 : Boo
   if asOf < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else if isPublicEntityArt193_3 then
     match publicEntityEligibleAssetsBani with
-    | none => .blocked blockerMissingArt193_4PublicEntityAssets
+    | none => .blocked (.missing [FactKey.inputFact "public_entity_eligible_assets_lei" []])
     | some assetsBani => .value (decide (assetsBani == 0 || debtBani ≤ 0))
   else if oug20_2023_effDay ≤ asOf then
     .value false
@@ -934,7 +938,7 @@ def evalClassicRequiredGuaranteeBaniVerdict
     (isPublicEntityArt193_3 : Bool) (publicEntityEligibleAssetsBani : Option Nat) : Verdict Rat :=
   if isPublicEntityArt193_3 then
     match publicEntityEligibleAssetsBani with
-    | none => .blocked blockerMissingArt193_4PublicEntityAssets
+    | none => .blocked (.missing [FactKey.inputFact "public_entity_eligible_assets_lei" []])
     | some 0 => .value 0
     | some assetsBani =>
         Core.Verdict.bind (classicRequiredGuaranteeBaniRatVerdict rescheduledBani interestBani deferredPenaltiesBani encumbranceBani form months)
@@ -3679,12 +3683,12 @@ theorem check_J01_to_J18_closed :
       ⟨⟨2023, 12, 1⟩, ymd 2026 12 19, none, false, none, .unknown, some true, some false, some false⟩ = .value true ∧
     evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2023, 12, 1⟩, ymd 2025 12 19, none, false, none, .unknown, none, none, some false⟩ =
-      .blocked blockerMissingArt92TransitionalDebtStatus ∧
+      .blocked (.missing [FactKey.inputFact "f_has_unpaid_fiscal_obligations" [], FactKey.inputFact "f_has_other_enforceable_budget_claims" []]) ∧
     -- J03 (Art. 149(2)): timely incomplete/incorrect docs require assessment/compliance measure; missing blocks
     evalDocCheckStepVerdict ⟨ymd 2026 3 2, 0, some (ymd 2026 3 12), false, some false⟩ (ymd 2026 4 15) =
       .value .assessmentOrComplianceMeasure ∧
     evalDocCheckStepVerdict ⟨ymd 2026 3 2, 0, some (ymd 2026 3 12), false, none⟩ (ymd 2026 4 15) =
-      .blocked blockerMissingArt149DocCompleteness ∧
+      .blocked (.missing [FactKey.inputFact "f_documents_complete_and_correct" []]) ∧
     evalDocCheckStepVerdict ⟨ymd 2026 3 2, 0, some (ymd 2026 3 12), false, some true⟩ (ymd 2026 4 15) =
       .value .noAdjustment ∧
     -- J04 (Art. 209^1(8)(g), Legea 170/2026 Art. VI(2)): filed 7 Aug & pending on 8 Aug is BARRED; resolved 7 Aug passes
@@ -3722,7 +3726,7 @@ theorem check_J01_to_J18_closed :
       .value true ∧
     evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2026, 1, 5⟩, ymd 2027 7 2, none, false, some (ymd 2027 7 1), .unknown, none, none, some false⟩ =
-      .blocked blockerMissingArt92ResumptionStatus ∧
+      .blocked (.missing [FactKey.inputFact "f_resumption_status" []]) ∧
     -- J09 (Art. 122(4)): insolvency exception requires communication AT commencement (commDay == startDay)
     evalInspectionNoticeCompliantVerdict .other (ymd 2026 3 2) (ymd 2026 3 5) false (some .insolvency) =
       .value false ∧
@@ -3820,7 +3824,7 @@ theorem check_R01_to_R13_closed :
     evalArt92AnafMustRequestDissolutionVerdict {(legacyNonCo (ymd 2026 3 25) (some false) (some false)) with isCompanyLaw31 := some true} =
       .value false ∧
     evalArt92AnafMustRequestDissolutionVerdict {(legacyNonCo (ymd 2026 3 25) (some false) (some false)) with isCompanyLaw31 := none} =
-      .blocked blockerMissingArt92CompanyRoute ∧
+      .blocked (.missing [FactKey.inputFact "f_is_company_law31" []]) ∧
     -- R03 (Art. 165(1),(8)): tax-type designation pays older VAT first (even over older CIT); Art. 165(8) ID choice blocked on ordinary VAT
     vmap paidIds (evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byTaxTypeArt165_1 100) 100
         [citOld, vatNew, vatOld]) = .value [1] ∧
@@ -3852,7 +3856,7 @@ theorem check_R01_to_R13_closed :
     evalArt92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 3 25) (some false) (some true)) = .value false ∧
     evalArt92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 12 18) (some false) (some true)) = .value true ∧
     evalArt92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 3 25) (some false) none) =
-      .blocked blockerMissingArt92TransitionalDebtStatus ∧
+      .blocked (.missing [FactKey.inputFact "f_has_other_enforceable_budget_claims" []]) ∧
     -- R08 (Art. 92(4^3)): resuming activity on Jul 2 (after Jul 1 expiry, before Jul 3 filing) prevents dissolution
     evalArt92AnafMustRequestDissolutionVerdict
       ⟨⟨2026, 1, 5⟩, ymd 2027 7 3, none, false, some (ymd 2027 7 1), .resumedOn (ymd 2027 7 2), none, none, some false⟩ =
@@ -4112,14 +4116,14 @@ theorem check_U01_to_U07_closed :
     evalClassicGuaranteeExemptVerdict (ymd 2026 8 8) true (some 6000000) .legalPerson 10000000 = .value false ∧
     evalClassicGuaranteeExemptVerdict (ymd 2026 8 8) true (some 0) .legalPerson 10000000 = .value true ∧
     evalClassicGuaranteeExemptVerdict (ymd 2026 8 8) true none .legalPerson 10000000 =
-      .blocked blockerMissingArt193_4PublicEntityAssets ∧
+      .blocked (.missing [FactKey.inputFact "public_entity_eligible_assets_lei" []]) ∧
     evalClassicRequiredGuaranteeBaniVerdict 10000000 100000 0 0 .debtorAssetSeizure 12 true (some 6000000) =
       .value 6000000 ∧
     evalClassicRequiredGuaranteeBaniVerdict 10000000 100000 0 0 .debtorAssetSeizure 12 true (some 15000000) =
       .value 10100000 ∧
     evalClassicRequiredGuaranteeBaniVerdict 10000000 100000 0 0 .debtorAssetSeizure 12 true (some 0) = .value 0 ∧
     evalClassicRequiredGuaranteeBaniVerdict 10000000 100000 0 0 .debtorAssetSeizure 12 true none =
-      .blocked blockerMissingArt193_4PublicEntityAssets ∧
+      .blocked (.missing [FactKey.inputFact "public_entity_eligible_assets_lei" []]) ∧
     -- U06 (Art. 209^7(6)): insolvency observation/reorganization blocks simplified interest; ordinary debtor gets 0.02%/day
     evalSimplifiedInterestDueRat (ymd 2026 6 1) .ordinaryFiscalPrincipal 600000 1 true =
       .blocked blockerInsolvencyInterestRegimeArt209_7_6 ∧
@@ -4281,7 +4285,7 @@ def evalSimplifiedRescheduling (facts : SimplifiedReschedulingFacts) : Verdict S
     .blocked (.conflict 20901 20901)
   else if law239_2025_simplifiedEffDay ≤ app.filedOn.serial &&
           app.debtorKind != .naturalPerson && app.incorporatedOn.isNone then
-    .blocked (.missing [.historicalText 20901 2])
+    .blocked (.missing [FactKey.inputFact "facts_application_incorporated_on_date" []])
   else
     let totalDebt : Nat := totalDebtLinesBani app.debtLines
     let ordinaryDebt : Nat := eligibleDebtLinesBani app.filedOn.serial app.debtLines
@@ -4333,7 +4337,14 @@ def evalForcedExecutionAndSeizure (facts : ForcedExecutionAndSeizureFacts) :
         facilityRequestedOn := facts.facilityRequestedOn
         pendingRefundGeDebtArt220_1 := facts.pendingRefundGeDebt
         suspendedArt233Or235 := facts.suspendedArt233Or235 }
-    Core.Verdict.bind (canContinueForcedExecutionVerdict execFacts) fun canContinue =>
+    let execVerdict :=
+      match canContinueForcedExecutionVerdict execFacts with
+      | .blocked b =>
+          if b == blockerMissingArt230_1MediationEnd then
+            .blocked (.missing [FactKey.inputFact "facts_mediation_status" []])
+          else .blocked b
+      | v => v
+    Core.Verdict.bind execVerdict fun canContinue =>
       .value
         { canContinueForcedExecution := canContinue
           ordinarySeizureCapExactBani := seizureAssetCapRat facts.claimsPlusCostsBani }
@@ -4391,7 +4402,10 @@ def evalFiscalInactivity (facts : FiscalInactivityFacts) : Verdict FiscalInactiv
           (facts.noticeCommunicated == some true ||
            (facts.noticeCommunicated.isNone && facts.inactivity.groundPresent &&
             facts.inactivity.entityForm != .naturalPerson)) then
-    .blocked (.missing [.historicalText 92 3])
+    let missing : List FactKey :=
+      (if facts.noticeCommunicated.isNone then [FactKey.inputFact "facts_notice_communicated" []] else []) ++
+      [FactKey.inputFact "facts_inactivity_notice_comm_date" []]
+    .blocked (.missing missing)
   else
     Core.Verdict.bind (canDeclareInactiveVerdict facts.inactivity) fun canDeclare =>
       .value { canDeclareInactive := canDeclare, ground := facts.inactivity.ground }
@@ -4452,7 +4466,7 @@ theorem cpf_full_combined_calculations_sanity :
             mustPayInTermToKeepAuthorizationArt209_1_6_g := false
             priorRejectionUnchangedConditionsArt209_3_4_c := false }
         inInsolvencyOrDissolution := some false } =
-      .blocked (.missing [.historicalText 20901 2]) ∧
+      .blocked (.missing [FactKey.inputFact "facts_application_incorporated_on_date" []]) ∧
     evalForcedExecutionAndSeizure
       { hasCommunicatedTitlePastDue := true
         summonsCommDay := ymd 2026 3 2
@@ -4508,7 +4522,7 @@ theorem cpf_full_combined_calculations_sanity :
             noticeCommDay := none
             curedWithinNoticeWindow := false }
         noticeCommunicated := some true } =
-      .blocked (.missing [.historicalText 92 3]) ∧
+      .blocked (.missing [FactKey.inputFact "facts_inactivity_notice_comm_date" []]) ∧
     -- Confirmed not communicated notice yields genuine negative decision
     evalFiscalInactivity
       { inactivity :=
