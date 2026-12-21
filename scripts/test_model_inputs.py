@@ -353,8 +353,41 @@ class ModelInputTests(unittest.TestCase):
 
     def test_chat_assumptions_json_valid_and_safe(self):
         import json
+        import types
+        import typing
+        from datetime import date
         from pathlib import Path
         from pydantic import TypeAdapter
+
+        def _base_type(ann):
+            origin = typing.get_origin(ann)
+            if origin in (typing.Union, types.UnionType):
+                args = [a for a in typing.get_args(ann) if a is not type(None)]
+                if len(args) == 1:
+                    return _base_type(args[0])
+            if origin is typing.Annotated:
+                return _base_type(typing.get_args(ann)[0])
+            return ann
+
+        allowed_spec_keys = frozenset({
+            "requested_output",
+            "when",
+            "when_present",
+            "when_present_any",
+            "unless_any",
+            "unless_unknown",
+            "values",
+            "copy_from",
+            "year_bounds_from",
+        })
+        allowed_yb_keys = frozenset({
+            "from_field",
+            "first_day",
+            "last_day",
+            "next_year_first_day",
+            "begin_year",
+            "end_year",
+        })
 
         rules_dir = Path(__file__).resolve().parents[1] / "app/backend/rules"
         cfg = json.loads((rules_dir / "chat_assumptions.json").read_text(encoding="utf-8"))
@@ -364,21 +397,61 @@ class ModelInputTests(unittest.TestCase):
             model = model_for(rule)
             mfields = set(model.model_fields) - {"rule"}
             for spec in specs:
+                self.assertTrue(set(spec) <= allowed_spec_keys, (rule, set(spec) - allowed_spec_keys))
                 for k, v in spec.get("values", {}).items():
                     self.assertIn(k, mfields, (rule, k))
+                    self.assertIsNotNone(v, (rule, k))
                     TypeAdapter(model.model_fields[k].annotation).validate_python(v)
-                for k in spec.get("when", {}):
-                    self.assertIn(k, mfields, (rule, k))
+                for k, v in spec.get("when", {}).items():
+                    self.assertIn(k, mfields, (rule, "when", k))
+                    if v is not None:
+                        TypeAdapter(model.model_fields[k].annotation).validate_python(v)
                 for list_k in ("when_present", "when_present_any", "unless_any", "unless_unknown"):
                     for k in spec.get(list_k, ()):
                         self.assertIn(k, mfields, (rule, list_k, k))
                 for dst, src in spec.get("copy_from", {}).items():
-                    self.assertIn(dst, mfields, (rule, dst))
-                    self.assertIn(src, mfields, (rule, src))
+                    self.assertIn(dst, mfields, (rule, "copy_from", dst))
+                    self.assertIn(src, mfields, (rule, "copy_from", src))
+                    src_base = _base_type(model.model_fields[src].annotation)
+                    dst_base = _base_type(model.model_fields[dst].annotation)
+                    self.assertEqual(src_base, dst_base, (rule, dst, src, src_base, dst_base))
+                    sample = date(2026, 6, 1) if src_base is date else 2026 if src_base is int else None
+                    if sample is not None:
+                        if "month" in src:
+                            sample = 6
+                        TypeAdapter(model.model_fields[src].annotation).validate_python(sample)
+                        TypeAdapter(model.model_fields[dst].annotation).validate_python(sample)
                 yb = spec.get("year_bounds_from")
                 if yb is not None:
+                    self.assertTrue(set(yb) <= allowed_yb_keys, (rule, set(yb) - allowed_yb_keys))
+                    self.assertIn("from_field", yb, rule)
                     for yk, fv in yb.items():
                         self.assertIn(fv, mfields, (rule, yk, fv))
+                        if yk in ("first_day", "last_day", "next_year_first_day"):
+                            TypeAdapter(model.model_fields[fv].annotation).validate_python("2026-01-01")
+                        elif yk in ("begin_year", "end_year"):
+                            TypeAdapter(model.model_fields[fv].annotation).validate_python(2026)
+
+                # Explicit null supplied for any destination must never be replaced.
+                all_dsts = set(spec.get("values", ())) | set(spec.get("copy_from", ()))
+                if yb is not None:
+                    all_dsts |= {fv for yk, fv in yb.items() if yk != "from_field"}
+                req_out = spec.get("requested_output")
+                base_params: dict = {}
+                for k, v in spec.get("when", {}).items():
+                    if v is not None:
+                        base_params[k] = v
+                for k in spec.get("when_present", ()):
+                    if k not in base_params:
+                        base_params[k] = "2026-06-01" if _base_type(model.model_fields[k].annotation) is date else 2026
+                for k in spec.get("when_present_any", ())[:1]:
+                    if k not in base_params:
+                        base_params[k] = "2026-06-01" if _base_type(model.model_fields[k].annotation) is date else True
+                for dst in all_dsts:
+                    probe = dict(base_params)
+                    probe[dst] = None
+                    res = chat_assumptions_for(rule, probe, set(), requested_output=req_out)
+                    self.assertNotIn(dst, res, (rule, dst, probe))
 
         # Omitted inputs: chat_assumptions_for supplies confirmation baselines.
         payslip_omitted = chat_assumptions_for("payslip", {}, set())
@@ -386,16 +459,66 @@ class ModelInputTests(unittest.TestCase):
         self.assertEqual(payslip_omitted["facts_working_conditions"], "normal")
         self.assertEqual(payslip_omitted["facts_pit_exemption"], "none")
         self.assertFalse(payslip_omitted["facts_exempt_from_cas_art141"])
+        self.assertFalse(payslip_omitted["facts_personal_permanent_mission_abroad"])
         self.assertNotIn("facts_is_base_function", payslip_omitted)
         self.assertNotIn("facts_fringe_benefits33", payslip_omitted)
 
-        # Explicitly unknown inputs: never populated, and unless_any / unless_unknown rules are skipped.
+        # Explicitly unknown inputs: never populated, and dependent rules are skipped.
         payslip_unknown = chat_assumptions_for(
             "payslip", {}, {"facts_sector", "facts_personal_dependants"}
         )
         self.assertNotIn("facts_sector", payslip_unknown)
         self.assertNotIn("facts_personal_dependants", payslip_unknown)
         self.assertNotIn("facts_personal_school_children", payslip_unknown)
+
+        # Dependent unknown or explicit null on modified fiscal year must block calendar bounds.
+        imca_unknown_fy = chat_assumptions_for(
+            "profit_imca",
+            {"f_assessment_date": "2026-06-01"},
+            {"f_fiscal_year_is_modified"},
+        )
+        self.assertNotIn("f_fiscal_year_is_modified", imca_unknown_fy)
+        self.assertNotIn("f_fiscal_year_start_date", imca_unknown_fy)
+        self.assertNotIn("f_fiscal_year_end_day_excl_date", imca_unknown_fy)
+        self.assertNotIn("f_fiscal_year_start_year", imca_unknown_fy)
+        self.assertNotIn("f_fiscal_year_end_year", imca_unknown_fy)
+
+        imca_null_fy = chat_assumptions_for(
+            "profit_imca",
+            {"f_assessment_date": "2026-06-01", "f_fiscal_year_is_modified": None},
+            set(),
+        )
+        self.assertNotIn("f_fiscal_year_is_modified", imca_null_fy)
+        self.assertNotIn("f_fiscal_year_start_date", imca_null_fy)
+
+        imca_cal_fy = chat_assumptions_for(
+            "profit_imca",
+            {"f_assessment_date": "2026-06-01"},
+            set(),
+        )
+        self.assertFalse(imca_cal_fy["f_fiscal_year_is_modified"])
+        self.assertEqual(imca_cal_fy["f_fiscal_year_start_date"], "2026-01-01")
+        self.assertEqual(imca_cal_fy["f_fiscal_year_end_day_excl_date"], "2027-01-01")
+
+        # copy_from source in unknown must block firing the rule.
+        div_unknown_year = chat_assumptions_for(
+            "dividend_annual",
+            {"facts_income_year": 2026},
+            {"facts_income_year"},
+        )
+        self.assertNotIn("facts_distributed_year", div_unknown_year)
+
+        # Never invent fictional 1 lei gross payment on treaty_withholding_quote.
+        for t_params, t_unknown in (
+            ({}, set()),
+            ({"req_payer_bears_tax": False}, set()),
+            ({"req_payer_bears_tax": None}, set()),
+            ({}, {"req_payer_bears_tax"}),
+        ):
+            self.assertNotIn(
+                "req_gross_amount_minor_lei",
+                chat_assumptions_for("treaty_withholding_quote", t_params, t_unknown),
+            )
 
         # Explicitly contrary inputs: never overridden.
         payslip_contrary = chat_assumptions_for(
@@ -407,7 +530,7 @@ class ModelInputTests(unittest.TestCase):
         self.assertNotIn("facts_meal_vouchers_lei", payslip_contrary)
         self.assertNotIn("facts_receives_meal_vouchers", payslip_contrary)
 
-        # Direct proof validation remains strict for statutory attestations & conditional inputs.
+        # Direct proof validation remains strict for statutory attestations, conditional evidence & material inputs.
         with self.assertRaises(ValidationError):
             model_for("cigarette_excise").model_validate({
                 "rule": "cigarette_excise",
@@ -449,6 +572,173 @@ class ModelInputTests(unittest.TestCase):
             {},
         )
 
+        # Year-only D212, excise refund without prior refunds, linked micro without controls,
+        # German interest without Chapter V, dividend/payout explicit contracts, cash advances,
+        # and Art. 123^1 employer agreement must ALL be rejected directly as fact_missing.
+        strict_rejections = [
+            (
+                "d212_filing",
+                {"rule": "d212_filing", "facts_income_year": 2026},
+                "facts_return_facts_pfa_gross_lei",
+            ),
+            (
+                "relief_ceiling_lei",
+                {
+                    "rule": "relief_ceiling_lei",
+                    "c_ground": "exported_or_delivered_eu_art400_3",
+                    "c_eligible": True,
+                    "c_within_prescription": True,
+                    "c_requested_lei": "100",
+                    "c_paid_in_romania_lei": "100",
+                    "c_outstanding_unpaid_lei": "0",
+                    "relief_mode": "refund",
+                },
+                "c_previously_refunded_lei",
+            ),
+            (
+                "micro_eligibility_summary",
+                {
+                    "rule": "micro_eligibility_summary",
+                    "inp_facts_is_romanian_legal_person": True,
+                    "inp_facts_opted_in": True,
+                    "inp_facts_minimum_wage_lei": "4050",
+                    "inp_facts_contracts": [],
+                    "inp_facts_route": "annual",
+                    "inp_facts_route_annual_tax_year": 2026,
+                    "inp_facts_route_annual_in_dissolution_with_liquidation": False,
+                    "inp_facts_route_annual_has_filing_obligation": True,
+                    "inp_facts_route_annual_filed_on_time": True,
+                    "inp_facts_earlier_micro_tax_payer": False,
+                    "inp_facts_linked_graph_nodes": [
+                        {
+                            "inp_facts_linked_graph_nodes_id": 1,
+                            "inp_facts_linked_graph_nodes_kind": "romanian_legal_person",
+                            "inp_facts_linked_graph_nodes_turnover_lei": "400000",
+                        },
+                        {
+                            "inp_facts_linked_graph_nodes_id": 2,
+                            "inp_facts_linked_graph_nodes_kind": "romanian_legal_person",
+                            "inp_facts_linked_graph_nodes_turnover_lei": "400000",
+                        },
+                    ],
+                },
+                "inp_facts_linked_graph_controls",
+            ),
+            (
+                "treaty_withholding_quote",
+                {
+                    "rule": "treaty_withholding_quote",
+                    "req_partner_iso2": "DE",
+                    "req_income_category": "interest",
+                    "req_beneficiary_kind": "legal_person",
+                    "req_payment_date": "2026-05-01",
+                    "req_as_of_date": "2026-05-01",
+                    "req_gross_amount_minor_lei": "10000",
+                    "req_payer_prior_tax_year": "unknown",
+                    "req_tax_residency_cert": "confirmed_for",
+                    "req_tax_residency_cert_confirmed_for_event_date": "2026-05-01",
+                    "req_payer_bears_tax": True,
+                    "req_has_romanian_permanent_establishment": False,
+                    "req_directive_claim": "none",
+                    "req_excess_relief_basis": "none",
+                    "req_specific_exemption": "none",
+                },
+                "req_chapter_v_interest",
+            ),
+            (
+                "dividend_annual",
+                {
+                    "rule": "dividend_annual",
+                    "facts_income_year": 2026,
+                    "facts_distributed_year": 2026,
+                    "facts_gross_dividend_lei": "10000",
+                },
+                "facts_is_interim_distribution",
+            ),
+            (
+                "target_net_payout_summary",
+                {
+                    "rule": "target_net_payout_summary",
+                    "facts_tax_year": 2026,
+                    "facts_dividend_distribution_year": 2026,
+                    "facts_target_net_lei": "100000",
+                    "facts_annual_deductible_expenses_lei": "0",
+                    "facts_minimum_wage_jan1_lei": "4050",
+                    "facts_other_bucket_b_income_lei": "0",
+                    "facts_has_qualifying_salary_at_least6_minimum_wage": False,
+                    "facts_is_pensioner": False,
+                    "facts_has_art174_7_other_exemption": False,
+                    "facts_linked_enterprise_revenue_lei": "0",
+                    "facts_prior_micro_revenue_lei": "0",
+                    "facts_eligible_bonus3_pct": False,
+                    "facts_micro_use_employment_contract_instead_of_mandate": False,
+                },
+                "facts_primary_job",
+            ),
+            (
+                "company_payout_budget_summary",
+                {
+                    "rule": "company_payout_budget_summary",
+                    "facts_tax_year": 2026,
+                    "facts_dividend_distribution_year": 2026,
+                    "facts_annual_revenue_lei": "200000",
+                    "facts_annual_deductible_expenses_lei": "0",
+                    "facts_minimum_wage_jan1_lei": "4050",
+                    "facts_other_bucket_b_income_lei": "0",
+                    "facts_has_qualifying_salary_at_least6_minimum_wage": False,
+                    "facts_is_pensioner": False,
+                    "facts_has_art174_7_other_exemption": False,
+                    "facts_linked_enterprise_revenue_lei": "0",
+                    "facts_eligible_bonus3_pct": False,
+                    "facts_micro_use_employment_contract_instead_of_mandate": False,
+                    "facts_salary_slice_eligible": False,
+                    "facts_working_days_per_month": 20,
+                    "facts_monthly_fringe_benefits_lei": "0",
+                    "facts_meal_vouchers_monthly_lei": "0",
+                    "facts_reinvested_profit_lei": "0",
+                    "facts_legal_reserve_attributable_lei": "0",
+                    "facts_sponsorship_lei": "0",
+                },
+                "facts_primary_job",
+            ),
+            (
+                "daily_cash_discipline",
+                {
+                    "rule": "daily_cash_discipline",
+                    "facts_on_date": "2026-05-01",
+                    "facts_channel": "payment_b2_b",
+                    "facts_channel_payment_b2_b_to_cash_carry": False,
+                    "facts_by_counterparty_lei": [],
+                    "facts_financing_by_resolution_lei": [],
+                    "facts_split_above_ceiling": False,
+                    "facts_is_crime": False,
+                },
+                "facts_advances_against_payment_cap_lei",
+            ),
+            (
+                "art123s1_redirection",
+                {
+                    "rule": "art123s1_redirection",
+                    "f_is_salary_or_assimilated_art78_82": True,
+                    "f_beneficiary_type": "nonprofit_or_religious_unit",
+                    "f_annual_salary_pit_lei": "5000",
+                    "f_duration_years": 1,
+                    "f_beneficiary_in_anaf_registry_at_payment": True,
+                    "f_already_redirected_same_period_source": False,
+                    "f_filing_date": "2026-05-01",
+                    "f_income_year": 2025,
+                    "f_via_employer_withholding_option": True,
+                },
+                "f_has_written_employer_agreement",
+            ),
+        ]
+        for rule_name, payload, expected_missing in strict_rejections:
+            with self.assertRaises(ValidationError, msg=rule_name) as ctx:
+                model_for(rule_name).model_validate(payload)
+            err = ctx.exception.errors()[0]
+            self.assertEqual(err["type"], "fact_missing", (rule_name, err))
+            self.assertIn(expected_missing, err["msg"], (rule_name, err))
+
         # Requested-output and year-bounds derivation checks.
         self.assertEqual(chat_assumptions_for("art76_fringe_order_and_cap", {}, set()), {})
         self.assertEqual(
@@ -465,15 +755,31 @@ class ModelInputTests(unittest.TestCase):
         self.assertFalse(div_bounds["inp_at_payment_recipient_is_pension_fund"])
         self.assertNotIn("inp_at_close_recipient_is_pension_fund", div_bounds)
 
-        # List[Scalar] with [] default must accept both omitted and populated lists.
-        d212_empty = model_for("d212_filing").model_validate({"rule": "d212_filing", "facts_income_year": 2026})
-        self.assertEqual(d212_empty.facts_return_facts_independent_activities_net_lei, [])
-        d212_filled = model_for("d212_filing").model_validate({
-            "rule": "d212_filing",
-            "facts_income_year": 2026,
-            "facts_return_facts_independent_activities_net_lei": ["10000"],
+        # Mutable default isolation: mutating a defaulted list on one model or chat call must not leak.
+        permit_base = {
+            "rule": "sanitary_permit_fee",
+            "ctx_fiscal_year": 2026,
+            "ctx_cumulative_index_factor": "1",
+            "ctx_hcl_adopted_indexation": False,
+            "ctx_hcl_additional_quota_rate_pct": "0",
+        }
+        permit1 = model_for("sanitary_permit_fee").model_validate(permit_base)
+        self.assertEqual(permit1.rel_mandatory, [])
+        permit1.rel_mandatory.append("natural_disaster_art476_1_k")
+        permit2 = model_for("sanitary_permit_fee").model_validate(permit_base)
+        self.assertEqual(permit2.rel_mandatory, [])
+        self.assertNotIn("naturalDisasterArt476_1_k", permit2.application)
+        permit_filled = model_for("sanitary_permit_fee").model_validate({
+            **permit_base,
+            "rel_mandatory": ["natural_disaster_art476_1_k"],
         })
-        self.assertEqual(len(d212_filled.facts_return_facts_independent_activities_net_lei), 1)
+        self.assertEqual(permit_filled.rel_mandatory, ["natural_disaster_art476_1_k"])
+
+        chat_p1 = chat_assumptions_for("payslip", {}, set())
+        self.assertEqual(chat_p1["facts_occasional_gifts"], [])
+        chat_p1["facts_occasional_gifts"].append({"mutated": True})
+        chat_p2 = chat_assumptions_for("payslip", {}, set())
+        self.assertEqual(chat_p2["facts_occasional_gifts"], [])
 
     def test_cards_routing_metadata_valid(self):
         import json

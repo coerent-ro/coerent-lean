@@ -168,13 +168,17 @@
         "facts_has_art174_7_other_exemption": false,
         "facts_linked_enterprise_revenue_lei": "0",
         "facts_eligible_bonus3_pct": false,
+        "facts_eligible_personal_bonus": false,
+        "facts_investment_cass_exempt": false,
+        "facts_primary_job": true,
         "facts_micro_use_employment_contract_instead_of_mandate": false,
         "facts_working_days_per_month": 20,
         "facts_monthly_fringe_benefits_lei": "0",
         "facts_meal_vouchers_monthly_lei": "0",
         "facts_reinvested_profit_lei": "0",
         "facts_legal_reserve_attributable_lei": "0",
-        "facts_sponsorship_lei": "0"
+        "facts_sponsorship_lei": "0",
+        "facts_cap_additions_lei": "0"
       }
     },
     {
@@ -211,6 +215,14 @@
     }
   ],
   "dividend_annual": [
+    {
+      "values": {
+        "facts_is_interim_distribution": false,
+        "facts_other_bucket_b_investment_income_lei": "0",
+        "facts_other_bucket_b_agriculture_income_lei": "0",
+        "facts_exempt_art154_para1_a_or_b": false
+      }
+    },
     {
       "when_present": [
         "facts_income_year"
@@ -262,10 +274,17 @@
   "e_factura_summary": [
     {
       "values": {
+        "facts_invoice_issuer_role": "supplier",
+        "facts_invoice_seller_diplomatic_or_international_art294": false,
+        "facts_invoice_seller_foreign_cultural_institute": false,
         "facts_invoice_seller_registry": "neither",
         "facts_invoice_classified_or_special_security_contract": false,
         "facts_invoice_seller_natural_person_farmer_art315_1": false,
         "facts_invoice_seller_vat_registered_art316": true,
+        "facts_invoice_buyer_diplomatic_or_international_art294": false,
+        "facts_invoice_buyer_foreign_cultural_institute": false,
+        "facts_invoice_buyer_natural_person_farmer_art315_1": false,
+        "facts_invoice_buyer_registry": "neither",
         "facts_invoice_document": "invoice"
       }
     },
@@ -408,6 +427,7 @@
         "facts_working_conditions": "normal",
         "facts_pit_exemption": "none",
         "facts_exempt_from_cas_art141": false,
+        "facts_personal_permanent_mission_abroad": false,
         "facts_occasional_gifts": []
       }
     },
@@ -496,6 +516,9 @@
       "when_present": [
         "f_assessment_date"
       ],
+      "unless_any": [
+        "f_fiscal_year_is_modified"
+      ],
       "values": {
         "f_fiscal_year_is_modified": false
       },
@@ -509,9 +532,28 @@
     },
     {
       "when": {
+        "f_fiscal_year_is_modified": false
+      },
+      "when_present": [
+        "f_assessment_date"
+      ],
+      "year_bounds_from": {
+        "from_field": "f_assessment_date",
+        "first_day": "f_fiscal_year_start_date",
+        "next_year_first_day": "f_fiscal_year_end_day_excl_date",
+        "begin_year": "f_fiscal_year_start_year",
+        "end_year": "f_fiscal_year_end_year"
+      }
+    },
+    {
+      "when": {
         "f_settlement_period": null
       },
+      "unless_any": [
+        "f_settlement_period"
+      ],
       "values": {
+        "f_settlement_period": "annual_final",
         "f_current_period_ordinal": 4
       }
     },
@@ -607,6 +649,9 @@
         "facts_has_art174_7_other_exemption": false,
         "facts_linked_enterprise_revenue_lei": "0",
         "facts_eligible_bonus3_pct": false,
+        "facts_eligible_personal_bonus": false,
+        "facts_investment_cass_exempt": false,
+        "facts_primary_job": true,
         "facts_micro_use_employment_contract_instead_of_mandate": false
       }
     },
@@ -662,28 +707,19 @@
       "copy_from": {
         "req_tax_residency_cert_confirmed_for_event_date": "req_payment_date"
       }
-    },
-    {
-      "when": {
-        "req_payer_bears_tax": null
-      },
-      "values": {
-        "req_gross_amount_minor_lei": "1"
-      }
-    },
-    {
-      "when": {
-        "req_payer_bears_tax": false
-      },
-      "values": {
-        "req_gross_amount_minor_lei": "1"
-      }
     }
   ],
   "vehicle_tax_and_instalments": [
     {
       "values": {
         "facts_disability": "none"
+      }
+    }
+  ],
+  "vehicle_vat_deduction": [
+    {
+      "values": {
+        "facts_is_exempt_no_deduct_activity": false
       }
     }
   ]
