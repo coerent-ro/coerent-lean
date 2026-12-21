@@ -124,7 +124,8 @@ private def scopeIdArt111InvalidWithholdingDate : Nat := 11106601
 private def scopeIdArt111LateWithholdingAfterPayment : Nat := 11106602
 private def scopeIdArt111InvalidSupplementDebt : Nat := 11103002
 
-private def factKeyArt111SupplementDebtAllocation : FactKey := .transitionalAct 11103001
+private def factKeyArt111SupplementDebtAllocation : FactKey :=
+  .inputFact "f_kind_supplementary_after_timely_initial_liabilities_already_absorbed_in_initial_lei" []
 
 
 /-!
@@ -224,6 +225,7 @@ structure Art111DationInPaymentResult where
   rnneadpTransmissionStatus : Art111RnneadpTransmissionStatus
   judicial90DayForfeitureDeadlineDay : Option Day
   judicialApplicationCompleteArt111_2s9 : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 private def isQualifyingRole : Art111DationInPaymentRole → Bool
@@ -312,6 +314,24 @@ def evalArt111DationInPayment (f : Art111DationInPaymentFacts) : Verdict Art111D
         | .exemptFirstDationInPayment => some true
         | .needsEvidence => none
         | _ => some false
+      let missing : List FactKey :=
+        if st != .needsEvidence then []
+        else
+          (if f.fromPersonalPatrimony.isNone then [.inputFact "f_from_personal_patrimony" []] else []) ++
+          (if f.priorRnneadpOperationsCount.isNone then [.inputFact "f_prior_rnneadp_operations_count" []] else []) ++
+          match f.channel with
+          | .notarial _ covDayOpt noPriorOpt _ _ =>
+              (if covDayOpt.isNone then [.inputFact "f_channel_notarial_certificate_covered_through_date" []] else []) ++
+              (if noPriorOpt.isNone then [.inputFact "f_channel_notarial_cert_confirms_no_prior_acts" []] else [])
+          | .judicial _ _ filedOpt attachedOpt certRegOpt certNoPriorOpt idOpt capOpt judOpt addrOpt =>
+              (if filedOpt.isNone then [.inputFact "f_channel_judicial_application_filed_date" []] else []) ++
+              (if attachedOpt.isNone then [.inputFact "f_channel_judicial_cert_attached_at_filing" []] else []) ++
+              (if certRegOpt.isNone then [.inputFact "f_channel_judicial_has_cnarnn_cert_judgment_registered" []] else []) ++
+              (if certNoPriorOpt.isNone then [.inputFact "f_channel_judicial_has_cnarnn_cert_no_prior_acts" []] else []) ++
+              (if idOpt.isNone then [.inputFact "f_channel_judicial_app_has_taxpayer_id" []] else []) ++
+              (if capOpt.isNone then [.inputFact "f_channel_judicial_app_has_party_capacity" []] else []) ++
+              (if judOpt.isNone then [.inputFact "f_channel_judicial_app_has_judgment_number_and_date" []] else []) ++
+              (if addrOpt.isNone then [.inputFact "f_channel_judicial_app_has_property_address" []] else [])
       .value {
         exemptionStatus := st
         taxExempt := exemptOpt
@@ -319,6 +339,7 @@ def evalArt111DationInPayment (f : Art111DationInPaymentFacts) : Verdict Art111D
         rnneadpTransmissionStatus := transStatus
         judicial90DayForfeitureDeadlineDay := appDue
         judicialApplicationCompleteArt111_2s9 := appComplete
+        missingFacts := missing
       }
     -- Step 1: Explicit role / non-personal-patrimony disqualifications (Art. 111(2^1))
     if !isQualifyingRole f.role || f.fromPersonalPatrimony == some false then
@@ -430,9 +451,11 @@ structure Art111SuccessionResult where
   taxArt66RoundedBani : Option Bani
   stateBudgetShareExactBani : Option Rat
   uatBudgetShareExactBani : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def openSuccessionResult (st : Art111SuccessionStatus) (dl : Option Core.Date) :
+private def openSuccessionResult (st : Art111SuccessionStatus) (dl : Option Core.Date)
+    (missing : List FactKey := []) :
     Art111SuccessionResult :=
   { status := st
     twoYearDeadlineDate := dl
@@ -443,7 +466,8 @@ private def openSuccessionResult (st : Art111SuccessionStatus) (dl : Option Core
     taxExactBani := none
     taxArt66RoundedBani := none
     stateBudgetShareExactBani := none
-    uatBudgetShareExactBani := none }
+    uatBudgetShareExactBani := none
+    missingFacts := missing }
 
 /-- Computes `activul net imobiliar` per `HG 1/2016 Titlul IV | pct. 33(3)(g)`:
     deducts estate liabilities proportionally to the real-estate share of total gross estate. -/
@@ -509,7 +533,7 @@ def evalArt111SuccessionTax (f : Art111SuccessionFacts) : Verdict Art111Successi
           }
         let mkTaxable : Verdict Art111SuccessionResult :=
           match f.realEstateMarketStudyFloorBani with
-          | none => .blocked (.missing [RoFiscal.Articles.CapitalGains.fkNotaryMarketGrid])
+          | none => .blocked (.missing [.inputFact "f_real_estate_market_study_floor_lei" []])
           | some fl =>
               let resolveLiab : Verdict Nat :=
                 match f.kind with
@@ -550,7 +574,11 @@ def evalArt111SuccessionTax (f : Art111SuccessionFacts) : Verdict Art111Successi
                   mkTaxable
                 else
                   match f.disabilityClassificationDate, f.hasDisabilityProofDocuments with
-                  | none, _ | _, none => .value (openSuccessionResult .needsDisabilityEvidence dlOpt)
+                  | none, _ | _, none =>
+                      let disMissing : List FactKey :=
+                        (if f.disabilityClassificationDate.isNone then [.inputFact "f_disability_classification_date" []] else []) ++
+                        (if f.hasDisabilityProofDocuments.isNone then [.inputFact "f_has_disability_proof_documents" []] else [])
+                      .value (openSuccessionResult .needsDisabilityEvidence dlOpt disMissing)
                   | some dClass, some true =>
                       if !RoFiscal.Articles.CapitalGains.validCalDate dClass then
                         .value (openSuccessionResult .invalidDatesOrShare dlOpt)
@@ -623,6 +651,7 @@ structure Art111MarketFloorBudgetResult where
   stateShareOfPayableTaxExactBani : Rat
   uatShareOfPayableTaxExactBani : Rat
   marketStudyCompliance : Art111MarketStudyCompliance
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 private def operationFloorRate : Art111PropertyOperation → Rate
@@ -686,6 +715,13 @@ def evalArt111MarketFloorAndBudget (f : Art111MarketFloorBudgetFacts) : Verdict 
           (.full100StateBudgetSuspensiveArt111_7s1, tax, 0, payableRat, 0)
         else
           (.split50State50PropertyLocationUatArt111_7, tax / 2, tax / 2, payableRat / 2, payableRat / 2)
+      let studyMissing : List FactKey :=
+        if studyComp != .needsEvidence then []
+        else
+          (if f.studyUpdatedAnnually.isNone then [.inputFact "f_study_updated_annually" []] else []) ++
+          (if f.studyByAuthorizedValuers.isNone then [.inputFact "f_study_by_authorized_valuers" []] else []) ++
+          (if f.studyHasPriorYearMinValues.isNone then [.inputFact "f_study_has_prior_year_min_values" []] else []) ++
+          (if f.studyCommunicatedToAnafDgrfp.isNone then [.inputFact "f_study_communicated_to_anaf_dgrfp" []] else [])
       .value {
         floorRateRat := floorRate.toRat
         marketFloorForShareExactBani := floorShare
@@ -700,6 +736,7 @@ def evalArt111MarketFloorAndBudget (f : Art111MarketFloorBudgetFacts) : Verdict 
         stateShareOfPayableTaxExactBani := statePay
         uatShareOfPayableTaxExactBani := uatPay
         marketStudyCompliance := studyComp
+        missingFacts := studyMissing
       }
 
 /-!
@@ -737,6 +774,7 @@ structure Art111OrdinaryDeadlinesResult where
   taxpayerDeclaration10DayDeadlineDay : Option Day
   enforcementBodyMustRequestAfter10Days : Bool
   taxpayerPayment60DayDeadlineDay : Option Day
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- `Art. 111(6)`, `HG 1/2016 Titlul IV pct. 33(5)`, `CPF Art. 75`, `CPF Art. 155(2)` & `CPC Art. 181`:
@@ -774,6 +812,9 @@ def evalArt111OrdinaryDeadlines (proc : Art111OrdinaryProcedure) : Verdict Art11
           taxpayerDeclaration10DayDeadlineDay := none
           enforcementBodyMustRequestAfter10Days := false
           taxpayerPayment60DayDeadlineDay := none
+          missingFacts :=
+            if advOpt.isNone then [.inputFact "proc_notarial_collected_before_act_or_succession_close" []]
+            else []
         }
   | .judicial judDay commOpt =>
       Core.Verdict.bind (compute60Day judDay commOpt) fun payDay =>
@@ -859,9 +900,11 @@ structure Art111SuspensiveResult where
   filingAndPaymentDeadlineDay : Option Day
   stateBudgetShareExactBani : Option Rat
   uatBudgetShareExactBani : Option Rat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def openSuspensiveResult (st : Art111SuspensiveStatus) : Art111SuspensiveResult :=
+private def openSuspensiveResult (st : Art111SuspensiveStatus)
+    (missing : List FactKey := []) : Art111SuspensiveResult :=
   { status := st
     rateRat := none
     taxExactBani := none
@@ -872,7 +915,33 @@ private def openSuspensiveResult (st : Art111SuspensiveStatus) : Art111Suspensiv
     beneficiaryMustFileSpecialDeclaration := none
     filingAndPaymentDeadlineDay := none
     stateBudgetShareExactBani := none
-    uatBudgetShareExactBani := none }
+    uatBudgetShareExactBani := none
+    missingFacts := missing }
+
+private def suspensiveNeedsEvidenceFacts (f : Art111SuspensiveFacts) : List FactKey :=
+  let (isOrig, actDay) : Bool × Day :=
+    match f.pathway with
+    | .originalTransferorNotarial _ authDay => (true, authDay)
+    | .originalTransferorJudicialOrOther trDay _ => (true, trDay)
+    | .heirOrSuccessorArt111_6s3 trDay => (false, trDay)
+  let judMissing : List FactKey :=
+    match f.pathway with
+    | .originalTransferorJudicialOrOther _ none =>
+        [.inputFact "f_pathway_original_transferor_judicial_or_other_is_final_judgment_or_valid_act" []]
+    | _ => []
+  let sameDayMissing : List FactKey :=
+    if f.receiptOrPaymentDay == actDay && f.sameDayReceiptAfterAct.isNone then
+      [.inputFact "f_same_day_receipt_after_act" []]
+    else []
+  let detMissing : List FactKey :=
+    if isOrig && f.incomeDeterminedAfterAct.isNone then
+      [.inputFact "f_income_determined_after_act" []]
+    else []
+  let payerMissing : List FactKey :=
+    if f.payerObligatedToKeepAccounts.isNone then
+      [.inputFact "f_payer_obligated_to_keep_accounts" []]
+    else []
+  judMissing ++ detMissing ++ sameDayMissing ++ payerMissing
 
 /-- The rate of a suspensive receipt, read from the dated schedules of `Art. 111(1)`.
     - `Art. 111(6^1)`, notarial act: the rate of `alin. (1)` "utilizată la data autentificării actului
@@ -934,12 +1003,28 @@ private def suspensiveTransferAtRate (f : Art111SuspensiveFacts) (pathwayRate : 
           | .error e => .error e
           | .ok () => .ok pathwayRate
     match resolveRate with
-    | .error st => .value (openSuspensiveResult st)
+    | .error st =>
+        .value (openSuspensiveResult st
+          (if st == .needsEvidence then suspensiveNeedsEvidenceFacts f else []))
     | .ok r =>
         let tax : Rat := (f.amountReceivedBani : Rat) * r.toRat
         let rounded := roundArt66HalfDownRat tax
           match f.payerObligatedToKeepAccounts with
-          | none => .value (openSuspensiveResult .needsEvidence)
+          | none =>
+              .value {
+                status := .needsEvidence
+                rateRat := some r.toRat
+                taxExactBani := some tax
+                taxArt66RoundedBani := some rounded
+                isFinalTax := none
+                payerWithholdingRequired := none
+                withholdingPerformedAtPayment := none
+                beneficiaryMustFileSpecialDeclaration := none
+                filingAndPaymentDeadlineDay := none
+                stateBudgetShareExactBani := some tax
+                uatBudgetShareExactBani := some 0
+                missingFacts := [.inputFact "f_payer_obligated_to_keep_accounts" []]
+              }
           | some false =>
               Core.Verdict.bind (evalNextWorkingDayVerdict (nominal25NextQuarter f.receiptOrPaymentDay)) fun due =>
                 .value {
@@ -1019,6 +1104,7 @@ private def suspensiveTransferAtRate (f : Art111SuspensiveFacts) (pathwayRate : 
                       filingAndPaymentDeadlineDay := none
                       stateBudgetShareExactBani := some tax
                       uatBudgetShareExactBani := some 0
+                      missingFacts := [.inputFact "f_tax_actually_withheld_at_payment" []]
                     }
 
 /-- `Art. 111(6^1)-(6^7)`, `Art. 111(7^1)` & `CPF Art. 155(2)`:
@@ -1279,5 +1365,54 @@ theorem art111_budget_split_universal_conservation (f : Art111MarketFloorBudgetF
           · simp only [Verdict.value.injEq] at h
             rw [← h]
             exact ⟨rat_half_add_half _, rat_half_add_half _⟩
+
+theorem art111_missing_facts_checks :
+    (match evalArt111OrdinaryDeadlines (.notarial (ymd 2026 6 10) none) with
+      | .value r =>
+          r.advanceCollectionStatus == .needsEvidence &&
+          r.notaryRemittanceDeadlineDay == some (ymd 2026 7 27) &&
+          r.missingFacts == [.inputFact "proc_notarial_collected_before_act_or_succession_close" []]
+      | _ => false) = true ∧
+    (match evalArt111SuspensiveTransfer {
+        pathway := .originalTransferorNotarial (ymd 2024 1 10) (ymd 2025 1 10)
+        receiptOrPaymentDay := ymd 2026 11 20, sameDayReceiptAfterAct := none
+        incomeDeterminedAfterAct := some true, amountReceivedBani := 1000000
+        payerObligatedToKeepAccounts := some true, taxActuallyWithheldAtPayment := none
+        actualWithholdingDay := none } with
+      | .value r =>
+          r.status == .payerWithholdingRequiredNeedsEvidence &&
+          r.taxArt66RoundedBani == some 30000 &&
+          r.missingFacts == [.inputFact "f_tax_actually_withheld_at_payment" []]
+      | _ => false) = true ∧
+    (match evalArt111SuspensiveTransfer {
+        pathway := .originalTransferorNotarial (ymd 2024 1 10) (ymd 2025 1 10)
+        receiptOrPaymentDay := ymd 2025 1 10, sameDayReceiptAfterAct := none
+        incomeDeterminedAfterAct := none, amountReceivedBani := 1000000
+        payerObligatedToKeepAccounts := none, taxActuallyWithheldAtPayment := none
+        actualWithholdingDay := none } with
+      | .value r =>
+          r.status == .needsEvidence &&
+          r.missingFacts == [
+            .inputFact "f_income_determined_after_act" [],
+            .inputFact "f_same_day_receipt_after_act" [],
+            .inputFact "f_payer_obligated_to_keep_accounts" []
+          ]
+      | _ => false) = true ∧
+    (match evalArt111SuspensiveTransfer {
+        pathway := .originalTransferorNotarial (ymd 2024 1 10) (ymd 2025 1 10)
+        receiptOrPaymentDay := ymd 2026 11 20, sameDayReceiptAfterAct := none
+        incomeDeterminedAfterAct := some true, amountReceivedBani := 1000000
+        payerObligatedToKeepAccounts := none, taxActuallyWithheldAtPayment := none
+        actualWithholdingDay := none } with
+      | .value r =>
+          r.status == .needsEvidence &&
+          r.rateRat == some RoFiscal.Articles.CapitalGains.rate3Pct.toRat &&
+          r.taxExactBani == some 30000 &&
+          r.taxArt66RoundedBani == some 30000 &&
+          r.stateBudgetShareExactBani == some 30000 &&
+          r.uatBudgetShareExactBani == some 0 &&
+          r.missingFacts == [.inputFact "f_payer_obligated_to_keep_accounts" []]
+      | _ => false) = true := by
+  decide +kernel
 
 end RoFiscal.Articles.Art111

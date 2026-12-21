@@ -786,7 +786,7 @@ def evalArt68RealSystemOnCoveredYear (f : Art68RealFacts) : Verdict Art68RealRes
       let occVerdict : Verdict Nat :=
         if f.occupationalPensionBani == 0 || f.incomeYear < 2026 then .value 0 -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 27, Art. 10(6) (Art. 68(5))
         else match f.occupationalPensionPaymentDay with
-          | none => .blocked (.missing [.transitionalAct 82026])
+          | none => .blocked (.missing [.inputFact "f_occupational_pension_payment_date" []])
           | some pd =>
               if pd < oug8_2026_effDay || (Core.dayToYmd pd).1 != incYearInt then .value 0
               else .value f.occupationalPensionBani
@@ -794,7 +794,7 @@ def evalArt68RealSystemOnCoveredYear (f : Art68RealFacts) : Verdict Art68RealRes
         let peppVerdict : Verdict Nat :=
           if f.peppContributionBani == 0 || f.incomeYear < 2026 then .value 0 -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 27, Art. 10(6) (Art. 68(5))
           else match f.peppPaymentDay with
-            | none => .blocked (.missing [.transitionalAct 82026])
+            | none => .blocked (.missing [.inputFact "f_pepp_payment_date" []])
             | some pd =>
                 if pd < oug8_2026_effDay || (Core.dayToYmd pd).1 != incYearInt then .value 0
                 else .value f.peppContributionBani
@@ -803,7 +803,10 @@ def evalArt68RealSystemOnCoveredYear (f : Art68RealFacts) : Verdict Art68RealRes
             if f.personalEtfAcqBani == 0 || f.incomeYear < 2026 || !f.etfHasArt96_sup1_IntermediaryProof then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 28, Art. 10(7) (Art. 68(5))
               .value 0
             else match f.etfPaymentDay, f.etfSettlementDay with
-              | none, _ | _, none => .blocked (.missing [.transitionalAct 82026])
+              | none, _ | _, none =>
+                  .blocked (.missing (
+                    (if f.etfPaymentDay.isNone then [.inputFact "f_etf_payment_date" []] else []) ++
+                    (if f.etfSettlementDay.isNone then [.inputFact "f_etf_settlement_date" []] else [])))
               | some pd, some sd =>
                   if sd < pd then
                     .blocked (.conflict BlockId.conflictArt68EtfSettlementBeforePayment 6805)
@@ -821,7 +824,7 @@ def evalArt68RealSystemOnCoveredYear (f : Art68RealFacts) : Verdict Art68RealRes
             let eurDedVerdict : Verdict (Rat × Rat × Rat) :=
               match f.bnrRateEur with
               | none =>
-                  if needsEurRate then .blocked (.missing [.bnrFixingCloseFiscalYear]) else .value (0, 0, 0)
+                  if needsEurRate then .blocked (.missing [.inputFact "f_bnr_rate_eur" []]) else .value (0, 0, 0)
               | some r =>
                   let cap400 := eurWholeToBaniRat 400 r
                   let cap100 := eurWholeToBaniRat 100 r
@@ -1131,7 +1134,8 @@ deriving Repr
 /-- **Div 4 Resolution (`Arts. 69(1),(7),(9)` & `69^1(1)-(3)`)**: Enforces 2-year parity auto-renewal
     with timely D212 validation (blocking mid-cycle or unverified revert requests) and short-circuits
     mandatory disqualifiers & active opt-in before requesting prior-year BNR annual average rate. -/
-def evalArt69NormEligibilityOnCoveredYear (f : Art69EligibilityFacts) : Verdict IndependentRegime :=
+def evalArt69NormEligibilityOnCoveredYearWith (bnrKey : FactKey) (f : Art69EligibilityFacts) :
+    Verdict IndependentRegime :=
   if f.isLiberalProfession || !f.inNomenclatorCaen || f.hasMixedNonNormActivity then
     .value .mandatoryRealSystem
   else
@@ -1143,12 +1147,15 @@ def evalArt69NormEligibilityOnCoveredYear (f : Art69EligibilityFacts) : Verdict 
       if isOpted then .value .optedRealSystemLocked
       else if f.priorYearGrossBani == 0 then .value .incomeNorm
       else match f.priorYearBnrAnnualAvg with
-        | none => .blocked (.missing [.bnrFixingCloseFiscalYear])
+        | none => .blocked (.missing [bnrKey])
         | some avgRate =>
             if eurWholeToBaniRat 25000 avgRate < (f.priorYearGrossBani : Rat) then
               .value .mandatoryRealSystem
             else
               .value .incomeNorm
+
+def evalArt69NormEligibilityOnCoveredYear (f : Art69EligibilityFacts) : Verdict IndependentRegime :=
+  evalArt69NormEligibilityOnCoveredYearWith (.inputFact "f_prior_year_bnr_annual_avg" []) f
 
 /-- Public rule of `evalArt69NormEligibilityOnCoveredYear`. When the evaluated year is before 2025,
     the first year of the stored law text, it is blocked with `beforeCoverage`. -/
@@ -2170,7 +2177,7 @@ def evalArt131ForeignRelief (f : Art131ForeignReliefFacts) : Verdict Art131Forei
           exemptedRoTaxExactBani := 0, netRoTaxPayableExactBani := roTax, mustDeclareInD212 := true
         }
       else match f.proofMatchesIncomePeriodAndYear with
-        | none => .blocked (.conflict BlockId.conflictArt131UnboundProof 13101)
+        | none => .blocked (.missing [.inputFact "f_proof_matches_income_period_and_year" []])
         | some false =>
             .value {
               roTaxBeforeReliefExactBani := roTax, foreignTaxCreditAllowedExactBani := 0
@@ -2188,7 +2195,7 @@ def evalArt131ForeignRelief (f : Art131ForeignReliefFacts) : Verdict Art131Forei
           exemptedRoTaxExactBani := 0, netRoTaxPayableExactBani := roTax, mustDeclareInD212 := true
         }
       else match f.proofMatchesIncomePeriodAndYear with
-        | none => .blocked (.conflict BlockId.conflictArt131UnboundProof 13101)
+        | none => .blocked (.missing [.inputFact "f_proof_matches_income_period_and_year" []])
         | some false =>
             .value {
               roTaxBeforeReliefExactBani := roTax, foreignTaxCreditAllowedExactBani := 0
@@ -2196,7 +2203,7 @@ def evalArt131ForeignRelief (f : Art131ForeignReliefFacts) : Verdict Art131Forei
             }
         | some true =>
             match f.foreignTaxPaidRonBani with
-            | none => .blocked (.missing [.bnrFixingCloseFiscalYear])
+            | none => .blocked (.missing [.inputFact "f_foreign_tax_paid_ron_lei" []])
             | some paidRon =>
                 let credit := RatUtil.minRat (paidRon : Rat) roTax
                 .value {
@@ -3645,7 +3652,7 @@ theorem check_B1_to_B8_and_D1_to_D15_closed :
       countryId := 1, incomeKindId := 2, method := .creditMethod, incomeInArt61Category := true
       hasProofForeignTaxPaid := true, proofMatchesIncomePeriodAndYear := none
       foreignIncomeTaxableRoBani := 10000, roTaxRateOnCategory := pitStandardRate, foreignTaxPaidRonBani := some 800 } =
-      .blocked (.conflict BlockId.conflictArt131UnboundProof 13101) ∧
+      .blocked (.missing [.inputFact "f_proof_matches_income_period_and_year" []]) ∧
     Core.Verdict.map (·.netRoTaxPayableExactBani) (evalArt131ForeignRelief {
       countryId := 1, incomeKindId := 2, method := .creditMethod, incomeInArt61Category := true
       hasProofForeignTaxPaid := true, proofMatchesIncomePeriodAndYear := some false
@@ -3844,7 +3851,7 @@ theorem case2_B1_to_B4_and_D1_to_D9_closed :
       personalEtfAcqBani := 0, etfTransactionFeesBani := 0, etfPaymentDay := none, etfSettlementDay := none, etfHasArt96_sup1_IntermediaryProof := false
       vehicles := [], ronNonBankInterestBani := 0, ronNonBankBnrCapBani := 0, hasFxNonBankInterest := false
       ceiDContributionsBani := 0, ceiDEligibility := none, bnrRateEur := some { ron4 := 50000, pos := by omega } } =
-      .blocked (.missing [.transitionalAct 82026]) ∧
+      .blocked (.missing [.inputFact "f_occupational_pension_payment_date" []]) ∧
     Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2026, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
@@ -3875,7 +3882,7 @@ theorem case2_B1_to_B4_and_D1_to_D9_closed :
       etfHasArt96_sup1_IntermediaryProof := true, vehicles := [], ronNonBankInterestBani := 0, ronNonBankBnrCapBani := 0
       hasFxNonBankInterest := false, ceiDContributionsBani := 0, ceiDEligibility := none
       bnrRateEur := some { ron4 := 50000, pos := by omega } } =
-      .blocked (.missing [.transitionalAct 82026]) ∧
+      .blocked (.missing [.inputFact "f_etf_payment_date" []]) ∧
     Core.Verdict.map (·.deductibleEurCappedTotalExactBani) (evalArt68RealSystemOnCoveredYear {
       incomeYear := 2026, grossIncomeBani := 100000, ordinaryDeductibleBani := 0
       privateScholarshipsBani := 0, protocolExpensesBani := 0, staffSalariesBani := 0, socialExpensesBani := 0
@@ -4484,7 +4491,7 @@ def evalArt69IncomeNorm (facts : Art69IncomeNormFacts) : Verdict Art69IncomeNorm
     }
     let digests : List String := facts.activities.map (·.scheduleSha256)
     let pages : List (Option Nat) := facts.activities.map (·.schedulePage)
-    (evalArt69NormEligibility eligibility).bind fun regime =>
+    (evalArt69NormEligibilityOnCoveredYearWith (.inputFact "facts_prior_year_bnr_annual_avg" []) eligibility).bind fun regime =>
       if regime == .incomeNorm then
         let incomeYear : Nat := facts.evalYear.toNat
         let expectedDays : Nat := if isLeapYear incomeYear then 366 else 365
@@ -4493,7 +4500,11 @@ def evalArt69IncomeNorm (facts : Art69IncomeNormFacts) : Verdict Art69IncomeNorm
         else if incomeYear == 2026 && facts.activities.any (fun a => a.schedulePage == some 0) then -- statutory-date: ANAF Norme de venit 2026 (Codul fiscal Art. 69(2))
           .blocked (.conflict 690601 690601)
         else if incomeYear == 2026 && facts.activities.any (fun a => a.schedulePage.isNone) then -- statutory-date: ANAF Norme de venit 2026 (Codul fiscal Art. 69(2))
-          .blocked (.missing [.transitionalAct 69020001])
+          let missingPages :=
+            facts.activities.zipIdx.filterMap fun (a, idx) =>
+              if a.schedulePage.isNone then some (.inputFact "facts_activities_schedule_page" [idx])
+              else none
+          .blocked (.missing missingPages)
         else
           let confirmedNorms : List Art69ActivityNorm :=
             if facts.activities.all (fun a => a.scheduleChecked && a.norm.isSome) then
@@ -4631,7 +4642,20 @@ def evalArt85ShortTermRoomsValidated (facts : Art85ShortTermFacts) : Verdict Sho
     if commissionExceedsReceipts then
       .blocked (.conflict 8501 8501)
     else
-      evalArt85ShortTermRooms facts
+      match evalArt85ShortTermRooms facts with
+      | .blocked (.missing keys) =>
+          let remap (k : FactKey) : FactKey :=
+            if k == factKeyArt85TourismOperator then .inputFact "facts_is_art68_sup3_tourism_operator" []
+            else if k == factKeyArt85RoomsCount then .inputFact "facts_rooms_count" []
+            else if k == factKeyArt83RoomLimitPassedEarlier then .inputFact "facts_room_limit_passed_earlier" []
+            else if k == factKeyArt83YearlyStayDays then .inputFact "facts_longest_yearly_stay_days" []
+            else if k == factKeyArt85AnnualIncomeNorm then .inputFact "facts_annual_norm_income_lei" []
+            else if k == factKeyArt83ContinuousStayDays then .inputFact "facts_max_continuous_days_single_guest" []
+            else if k == factKeyArt85GrossReceipts then .inputFact "facts_gross_receipts_lei" []
+            else if k == factKeyArt85PlatformCommission then .inputFact "facts_platform_commission_retained_lei" []
+            else k
+          .blocked (.missing (keys.map remap))
+      | v => v
 
 /-- Single-record catalog entrypoint for `Legea 202/2026` CEI contribution enforcing adult holder
     age bounds (`18 ≤ age ≤ 120`, `Codul civil Art. 38`) and that a positive prior-employer monthly
@@ -4679,7 +4703,7 @@ theorem pit_ssc_residual_combined_catalog_sanity :
       priorYearGrossBani := 0, evalYear := 2026
       activities := [{ scheduleSha256 := "sha-cj", schedulePage := none, inNormNomenclature := true,
                        scheduleChecked := true, norm := some normOk }]
-    } = .blocked (.missing [.transitionalAct 69020001]) ∧
+    } = .blocked (.missing [.inputFact "facts_activities_schedule_page" [0]]) ∧
     evalArt69IncomeNorm {
       isLiberalProfession := false, hasMixedNonNormActivity := false
       priorYearGrossBani := 0, evalYear := 2026

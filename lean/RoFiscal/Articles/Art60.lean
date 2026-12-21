@@ -75,12 +75,16 @@ private def scopeIdArt60RdTaxableExceedsGross : Nat := 60030001
 private def scopeIdArt60DuplicateProsumerSite : Nat := 60060100
 private def scopeIdArt60ZeroPowerWithSales : Nat := 60060001
 
-private def factKeyArt60DisabilityCertDate : FactKey := .transitionalAct 60010001
-private def factKeyArt60DisabilityCertPayer : FactKey := .transitionalAct 60010002
-private def factKeyArt60DisabilityCertDomicile : FactKey := .transitionalAct 60010003
-private def factKeyArt60RdProjectOrder : FactKey := .transitionalAct 60030001
-private def factKeyArt60RdSeparatePayroll : FactKey := .transitionalAct 60030002
-private def factKeyArt60RdTimesheetsEvidence : FactKey := .transitionalAct 60030003
+private def factKeyArt60DisabilityCertDate : FactKey := .inputFact "inp_classification_date" []
+private def factKeyArt60DisabilityCertPayer : FactKey := .inputFact "inp_disability_cert_submitted_to_payer" []
+private def factKeyArt60DisabilityCertDomicile : FactKey := .inputFact "inp_disability_cert_held_at_domicile" []
+private def factKeyArt60ProrationCert : FactKey := .inputFact "inp_has_justifying_certificate" []
+private def factKeyArt60RdProjectOrder : FactKey :=
+  .inputFact "inp_claim_rd_innovation_art60_3_project_project_qualifies_og57_and_joint_order" []
+private def factKeyArt60RdSeparatePayroll : FactKey :=
+  .inputFact "inp_claim_rd_innovation_art60_3_project_has_separate_project_payroll_sheet" []
+private def factKeyArt60RdTimesheetsEvidence : FactKey :=
+  .inputFact "inp_claim_rd_innovation_art60_3_project_timesheets_and_salary_allocation_evidenced" []
 
 private def day2017Sep15 : Day := ymd 2017 9 15
 private def day2018Jan1 : Day := ymd 2018 1 1
@@ -635,7 +639,7 @@ def evalArt60DisabilityAnnualProration (inp : Art60AnnualProrationFacts) : Verdi
             .value fullTaxableOutcome
           else
             match inp.hasJustifyingCertificate with
-            | none => .blocked (.missing [factKeyArt60DisabilityCertDomicile])
+            | none => .blocked (.missing [factKeyArt60ProrationCert])
             | some false => .value fullTaxableOutcome
             | some true =>
                 let taxableDays : Nat := activeDays - exemptDays

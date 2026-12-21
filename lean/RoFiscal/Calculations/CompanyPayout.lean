@@ -3391,6 +3391,31 @@ private def routeBeats (a b : RoutePayoutBreakdown) : Option Bool :=
 private def routeCheaperThan (a b : RoutePayoutBreakdown) : Option Bool :=
   if a.eligible && b.eligible then some (decide (a.companyBudgetRat < b.companyBudgetRat)) else none
 
+private def remapCompanyPayoutSummaryBlocker
+    (includeQuarterlySplit annualListedCaenSupplied quarterlyRevenuesSupplied quarterlyListedCaenSupplied : Bool) :
+    Verdict α → Verdict α
+  | .blocked (.missing keys) =>
+      let expandKey (k : FactKey) : List FactKey :=
+        if k == factKeyMicroTransitionalActivityStatus then
+          [.inputFact "facts_micro_transitional_has_listed_caen" []]
+        else if k == factKeyMicroTransitionalQuarterlySplit && includeQuarterlySplit then
+          let missingRev :=
+            if quarterlyRevenuesSupplied then []
+            else [.inputFact "facts_micro_transitional_quarterly_revenues_bani" []]
+          let missingCaen :=
+            if quarterlyListedCaenSupplied || annualListedCaenSupplied then []
+            else [.inputFact "facts_micro_transitional_quarterly_listed_caen" []]
+          missingRev ++ missingCaen
+        else if k == factKeySponsorshipNgoRegistered then
+          [.inputFact "facts_sponsorship_ngo_registered" []]
+        else if k == factKeyAccountingTurnover then
+          [.inputFact "facts_accounting_turnover_lei" []]
+        else if k == factKeyPaymentYearOtherIncome then
+          [.inputFact "facts_payment_year_other_bucket_b_income_lei" []]
+        else [k]
+      .blocked (.missing (keys.flatMap expandKey))
+  | v => v
+
 /-- Single-record catalog entrypoint for `from_company_budget` payout comparison: enforces dividend
     chronology, dated parameter-schedule dual-rate micro bounds (`hasMicroHigherRateTier`),
     `OUG 8/2026` cap-additions start year, primary-job salary slice consistency, and same-year
@@ -3415,7 +3440,11 @@ def evalCompanyPayoutBudgetSummary (facts : CompanyPayoutBudgetSummaryFacts) :
     else if !facts.primaryJob && facts.salarySliceEligible then
       .blocked (.conflict 15666 7701)
     else
-      (evalCompanyPayoutBudget facts.toBudgetFacts).map fun res =>
+      (remapCompanyPayoutSummaryBlocker true
+        facts.microTransitionalHasListedCaen.isSome
+        facts.microTransitionalQuarterlyRevenuesBani.isSome
+        facts.microTransitionalQuarterlyListedCaen.isSome
+        (evalCompanyPayoutBudget facts.toBudgetFacts)).map fun res =>
         let allRoutes : List RoutePayoutBreakdown := [res.microSrl, res.profitSrl, res.pfa, res.salary]
         let eligRoutes : List RoutePayoutBreakdown := rankBudgetRoutes res.microSrl res.profitSrl res.salary res.pfa
         let ineligIds : List PayoutRouteId := (allRoutes.filter (!·.eligible)).map (·.route)
@@ -3455,7 +3484,9 @@ def evalTargetNetPayoutSummary (facts : TargetNetPayoutSummaryFacts) :
     else if !facts.primaryJob && facts.salarySliceEligible then
       .blocked (.conflict 15666 7701)
     else
-      (evalTargetNetPayout facts.toTargetFacts).map fun res =>
+      (remapCompanyPayoutSummaryBlocker false
+        facts.microTransitionalHasListedCaen.isSome false false
+        (evalTargetNetPayout facts.toTargetFacts)).map fun res =>
         let allRoutes : List RoutePayoutBreakdown := [res.microSrl, res.profitSrl, res.pfa, res.salary]
         let eligRoutes : List RoutePayoutBreakdown := rankTargetRoutes res.microSrl res.profitSrl res.salary res.pfa
         let ineligIds : List PayoutRouteId := (allRoutes.filter (!·.eligible)).map (·.route)
@@ -3592,7 +3623,17 @@ theorem payout_summary_ranking_and_guards :
         capAdditionsBani := 100000
     } = .blocked (.conflict 4701 8006) ∧
     evalTargetNetPayoutSummary { mkTargetSummary 5000000 0 with primaryJob := false, salarySliceEligible := true } =
-      .blocked (.conflict 15666 7701) := by
+      .blocked (.conflict 15666 7701) ∧
+    evalCompanyPayoutBudgetSummary {
+      mkBudgetSummary 40000000 0 with
+        taxYear := 2025, dividendDistributionYear := 2025,
+        microTransitionalHasListedCaen := some false
+    } = .blocked (.missing [.inputFact "facts_micro_transitional_quarterly_revenues_bani" []]) ∧
+    evalCompanyPayoutBudgetSummary {
+      mkBudgetSummary 10000000 0 with
+        taxYear := 2025, dividendDistributionYear := 2025,
+        microTransitionalQuarterlyListedCaen := some (true, false, false, false)
+    } = .blocked (.missing [.inputFact "facts_micro_transitional_quarterly_revenues_bani" []]) := by
   decide +kernel
 
 end RoFiscal.Calculations.CompanyPayout

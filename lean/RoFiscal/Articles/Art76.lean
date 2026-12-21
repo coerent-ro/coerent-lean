@@ -99,31 +99,125 @@ structure AnnualEurClaim where
   qualifyingDocumentation : Option Bool
 deriving DecidableEq, Repr
 
-/-- Evaluate exact admissible RON bani for an annual EUR sub-cap (`400 EUR` or `100 EUR`).
-    Short-circuits to `0` when `paidBani = 0`; blocks on missing prior ledger, missing documentation, or missing/zero BNR FX! -/
-def evalAnnualEurAllowance
+/-- Catalog-key mapping for `evalFringeItemWith` so `fringe_item`, `art76_fringe_order_and_cap`, and
+    `payslip` each emit their own exact public `snake_case` input keys and row indices. -/
+structure FringeFactKeys where
+  bnrKey : FactKey
+  mobilityPerDiem : List Nat → FactKey
+  lodgingConditions : List Nat → FactKey
+  tourismAvgSalary : List Nat → FactKey
+  voluntaryPensionDocs : List Nat → FactKey
+  voluntaryPensionPrior : List Nat → FactKey
+  occupationalPensionPayDay : List Nat → FactKey
+  occupationalPensionDocs : List Nat → FactKey
+  occupationalPensionPrior : List Nat → FactKey
+  medicalDocs : List Nat → FactKey
+  medicalPrior : List Nat → FactKey
+  sportDocs : List Nat → FactKey
+  sportPrior : List Nat → FactKey
+  earlyEduDeclaration : List Nat → FactKey
+  ceiPayDay : List Nat → FactKey
+  ceiHolderMay : List Nat → FactKey
+  ceiTerms : List Nat → FactKey
+
+/-- Default key set for the standalone `fringe_item` calculation (`a_*`, `bnr_eur_ron4`). -/
+def fringeKeysForSingleItem : FringeFactKeys := {
+  bnrKey := .inputFact "bnr_eur_ron4" []
+  mobilityPerDiem := .inputFact "a_mobility_public_per_diem_lei"
+  lodgingConditions := .inputFact "a_lodging_conditions_met"
+  tourismAvgSalary := .inputFact "a_tourism_annual_avg_gross_salary_lei"
+  voluntaryPensionDocs := .inputFact "a_voluntary_pension_claim_qualifying_documentation"
+  voluntaryPensionPrior := .inputFact "a_voluntary_pension_claim_prior_used_eur"
+  occupationalPensionPayDay := .inputFact "a_occupational_pension_claim_payment_date"
+  occupationalPensionDocs := .inputFact "a_occupational_pension_claim_qualifying_documentation"
+  occupationalPensionPrior := .inputFact "a_occupational_pension_claim_prior_used_eur"
+  medicalDocs := .inputFact "a_medical_claim_qualifying_documentation"
+  medicalPrior := .inputFact "a_medical_claim_prior_used_eur"
+  sportDocs := .inputFact "a_sport_claim_qualifying_documentation"
+  sportPrior := .inputFact "a_sport_claim_prior_used_eur"
+  earlyEduDeclaration := .inputFact "a_early_education_children_documented_single_parent_and_employer"
+  ceiPayDay := .inputFact "a_cei_deductible_account_payment_date"
+  ceiHolderMay := .inputFact "a_cei_deductible_account_holder_may_contribute"
+  ceiTerms := .inputFact "a_cei_deductible_account_conditions_met"
+}
+
+/-- Key set for `art76_fringe_order_and_cap` (`ordered_items_*`, `bnr_eur_ron4`), with `[outerIdx]` and
+    `[outerIdx, innerIdx]` for nested `early_education_children`. -/
+def fringeKeysForOrderedItems : FringeFactKeys := {
+  bnrKey := .inputFact "bnr_eur_ron4" []
+  mobilityPerDiem := .inputFact "ordered_items_mobility_public_per_diem_lei"
+  lodgingConditions := .inputFact "ordered_items_lodging_conditions_met"
+  tourismAvgSalary := .inputFact "ordered_items_tourism_annual_avg_gross_salary_lei"
+  voluntaryPensionDocs := .inputFact "ordered_items_voluntary_pension_claim_qualifying_documentation"
+  voluntaryPensionPrior := .inputFact "ordered_items_voluntary_pension_claim_prior_used_eur"
+  occupationalPensionPayDay := .inputFact "ordered_items_occupational_pension_claim_payment_date"
+  occupationalPensionDocs := .inputFact "ordered_items_occupational_pension_claim_qualifying_documentation"
+  occupationalPensionPrior := .inputFact "ordered_items_occupational_pension_claim_prior_used_eur"
+  medicalDocs := .inputFact "ordered_items_medical_claim_qualifying_documentation"
+  medicalPrior := .inputFact "ordered_items_medical_claim_prior_used_eur"
+  sportDocs := .inputFact "ordered_items_sport_claim_qualifying_documentation"
+  sportPrior := .inputFact "ordered_items_sport_claim_prior_used_eur"
+  earlyEduDeclaration := .inputFact "ordered_items_early_education_children_documented_single_parent_and_employer"
+  ceiPayDay := .inputFact "ordered_items_cei_deductible_account_payment_date"
+  ceiHolderMay := .inputFact "ordered_items_cei_deductible_account_holder_may_contribute"
+  ceiTerms := .inputFact "ordered_items_cei_deductible_account_conditions_met"
+}
+
+/-- Legacy key set preserving `factKey*` values for internal callers that remap or assert them. -/
+def fringeKeysLegacy : FringeFactKeys := {
+  bnrKey := .bnrFixingCloseFiscalYear
+  mobilityPerDiem := fun _ => factKeyPublicPerDiem
+  lodgingConditions := fun _ => factKeyHousingConditions
+  tourismAvgSalary := fun _ => factKeyAnnualAvgGrossSalary
+  voluntaryPensionDocs := fun _ => factKeyAnnualEurDocumentation
+  voluntaryPensionPrior := fun _ => factKeyAnnualEurPriorLedger
+  occupationalPensionPayDay := fun _ => factKeyOug8PaymentDay
+  occupationalPensionDocs := fun _ => factKeyAnnualEurDocumentation
+  occupationalPensionPrior := fun _ => factKeyAnnualEurPriorLedger
+  medicalDocs := fun _ => factKeyAnnualEurDocumentation
+  medicalPrior := fun _ => factKeyAnnualEurPriorLedger
+  sportDocs := fun _ => factKeyAnnualEurDocumentation
+  sportPrior := fun _ => factKeyAnnualEurPriorLedger
+  earlyEduDeclaration := fun _ => factKeyEarlyEducationDeclaration
+  ceiPayDay := fun _ => factKeyCeiEmployerPaymentDay
+  ceiHolderMay := fun _ => factKeyCeiHolderMayContribute
+  ceiTerms := fun _ => factKeyCeiEmployerTerms
+}
+
+/-- Evaluate exact admissible RON bani for an annual EUR sub-cap (`400 EUR` or `100 EUR`) using caller-provided keys. -/
+def evalAnnualEurAllowanceWith
+    (docKey priorKey bnrKey : FactKey)
     (limitEurWhole : Nat)
     (bnrEurRon4 : Option Nat)
     (claim : AnnualEurClaim) : Verdict Rat :=
   if claim.paidBani == 0 then .value 0
   else
     match claim.qualifyingDocumentation with
-    | none => .blocked (.missing [factKeyAnnualEurDocumentation])
+    | none => .blocked (.missing [docKey])
     | some false => .value 0
     | some true =>
         match claim.priorUsedEurCents with
-        | none => .blocked (.missing [factKeyAnnualEurPriorLedger])
+        | none => .blocked (.missing [priorKey])
         | some priorCents =>
             let limitCents := limitEurWhole * 100
             if priorCents > limitCents then
               .blocked (.outOfScope scopeIdInvalidAnnualLedger)
             else
               match bnrEurRon4 with
-              | none => .blocked (.missing [.bnrFixingCloseFiscalYear])
+              | none => .blocked (.missing [bnrKey])
               | some 0 => .blocked (.outOfScope scopeIdInvalidExchangeRate)
               | some ron4 =>
                   let remRonBani := eurCentsToRonBaniRat (limitCents - priorCents) ron4
                   .value (RatUtil.minRat (claim.paidBani : Rat) remRonBani)
+
+/-- Evaluate exact admissible RON bani for an annual EUR sub-cap (`400 EUR` or `100 EUR`).
+    Short-circuits to `0` when `paidBani = 0`; blocks on missing prior ledger, missing documentation, or missing/zero BNR FX! -/
+def evalAnnualEurAllowance
+    (limitEurWhole : Nat)
+    (bnrEurRon4 : Option Nat)
+    (claim : AnnualEurClaim) : Verdict Rat :=
+  evalAnnualEurAllowanceWith factKeyAnnualEurDocumentation factKeyAnnualEurPriorLedger .bnrFixingCloseFiscalYear
+    limitEurWhole bnrEurRon4 claim
 
 /-- Evidence-backed annual EUR claim subject to `OUG 8/2026 Art. 10(8)` & `Art. 10(10)` payment-date gate
     (occupational pensions `Art. 76(4^1) lit. e^1)`, `Art. 78(2)(a)(iii^1)` & PEPP `Art. 78(2)(a)(iii^2)`):
@@ -135,10 +229,10 @@ structure Oug8PensionClaim where
   paymentDay : Option Day := none
 deriving DecidableEq, Repr
 
-/-- Evaluate exact admissible RON bani for an `OUG 8/2026` occupational pension or PEPP `400 EUR/yr` claim.
-    Short-circuits to `0` when `paidBani = 0`, `incomeMonthDay < 2026-03-01`, or `paymentDay < 2026-03-01`;
-    blocks on `factKeyOug8PaymentDay` when `paymentDay = none` on a positive March 2026+ claim! -/
-def evalOug8PensionAllowance
+/-- Evaluate exact admissible RON bani for an `OUG 8/2026` occupational pension or PEPP `400 EUR/yr` claim
+    with caller-provided missing-evidence keys. -/
+def evalOug8PensionAllowanceWith
+    (payDayKey docKey priorKey bnrKey : FactKey)
     (incomeMonthDay : Day)
     (bnrEurRon4 : Option Nat)
     (c : Oug8PensionClaim) : Verdict Rat :=
@@ -146,15 +240,25 @@ def evalOug8PensionAllowance
   else if incomeMonthDay < dayOccupationalPensionStart then .value 0
   else
     match c.paymentDay with
-    | none => .blocked (.missing [factKeyOug8PaymentDay])
+    | none => .blocked (.missing [payDayKey])
     | some payDay =>
         if payDay > endOfCalendarMonth incomeMonthDay then .blocked (.conflict 7802 8010)
         else if payDay < dayOccupationalPensionStart then .value 0
         else
-          evalAnnualEurAllowance 400 bnrEurRon4
+          evalAnnualEurAllowanceWith docKey priorKey bnrKey 400 bnrEurRon4
             { paidBani := c.paidBani
               priorUsedEurCents := c.priorUsedEurCents
               qualifyingDocumentation := c.qualifyingDocumentation }
+
+/-- Evaluate exact admissible RON bani for an `OUG 8/2026` occupational pension or PEPP `400 EUR/yr` claim.
+    Short-circuits to `0` when `paidBani = 0`, `incomeMonthDay < 2026-03-01`, or `paymentDay < 2026-03-01`;
+    blocks on `factKeyOug8PaymentDay` when `paymentDay = none` on a positive March 2026+ claim! -/
+def evalOug8PensionAllowance
+    (incomeMonthDay : Day)
+    (bnrEurRon4 : Option Nat)
+    (c : Oug8PensionClaim) : Verdict Rat :=
+  evalOug8PensionAllowanceWith factKeyOug8PaymentDay factKeyAnnualEurDocumentation factKeyAnnualEurPriorLedger
+    .bnrFixingCloseFiscalYear incomeMonthDay bnrEurRon4 c
 
 /-- Per-child early education claim (`Art. 76(4^1) lit. i)`, `DIV-13`). -/
 structure EarlyEducationClaim where
@@ -238,9 +342,11 @@ def FringeBenefitItem.kind : FringeBenefitItem → FringeBenefitKind
   | .preferentialInterest .. => .preferentialInterest
   | .ceiDeductibleAccount .. => .ceiDeductibleAccount
 
-/-- Evaluate `(grossPaidBani, subCapAdmissibleRat)` for one `Art. 76(4^1)` benefit item. A day before the
-    first stored minimum wage is answered with `beforeWageCoverage`, as the payslip that calls it does. -/
-def evalFringeItem
+/-- Evaluate `(grossPaidBani, subCapAdmissibleRat)` for one `Art. 76(4^1)` benefit item using caller-provided
+    missing-evidence keys and outer row indices (`[]` for `fringe_item`, `[outerIdx]` for list callers). -/
+def evalFringeItemWith
+    (keys : FringeFactKeys)
+    (outerIndices : List Nat)
     (d : Day)
     (lowestMinimumWage : Nat)
     (receivesMealVouchers receivesHolidayVouchers : Bool)
@@ -251,7 +357,7 @@ def evalFringeItem
       if paid == 0 || days == 0 then .value (paid, 0)
       else
         match perDiemOpt with
-        | none => .blocked (.missing [factKeyPublicPerDiem])
+        | none => .blocked (.missing [keys.mobilityPerDiem outerIndices])
         | some perDiem =>
             let cap : Rat := ((5 * perDiem * days : Nat) : Rat) / 2
             .value (paid, RatUtil.minRat (paid : Rat) cap)
@@ -268,7 +374,7 @@ def evalFringeItem
       if paid == 0 then .value (0, 0)
       else
         match condOpt with
-        | none => .blocked (.missing [factKeyHousingConditions])
+        | none => .blocked (.missing [keys.lodgingConditions outerIndices])
         | some false => .value (paid, 0)
         | some true =>
             let cap : Rat := ((lowestMinimumWage * 20 : Nat) : Rat) / 100
@@ -277,41 +383,50 @@ def evalFringeItem
       if receivesHolidayVouchers || paid == 0 then .value (paid, 0)
       else
         match avgGrossOpt with
-        | none => .blocked (.missing [factKeyAnnualAvgGrossSalary])
+        | none => .blocked (.missing [keys.tourismAvgSalary outerIndices])
         | some avgGross =>
             let rem := avgGross - min priorYtd avgGross
             .value (paid, RatUtil.minRat (paid : Rat) (rem : Rat))
   | .voluntaryPension claim =>
-      Core.Verdict.bind (evalAnnualEurAllowance 400 bnrEurRon4 claim) fun adm =>
+      Core.Verdict.bind
+        (evalAnnualEurAllowanceWith (keys.voluntaryPensionDocs outerIndices) (keys.voluntaryPensionPrior outerIndices)
+          keys.bnrKey 400 bnrEurRon4 claim) fun adm =>
         .value (claim.paidBani, adm)
   | .occupationalPension claim =>
-      Core.Verdict.bind (evalOug8PensionAllowance d bnrEurRon4 claim) fun adm =>
+      Core.Verdict.bind
+        (evalOug8PensionAllowanceWith (keys.occupationalPensionPayDay outerIndices)
+          (keys.occupationalPensionDocs outerIndices) (keys.occupationalPensionPrior outerIndices)
+          keys.bnrKey d bnrEurRon4 claim) fun adm =>
         .value (claim.paidBani, adm)
   | .medical claim =>
-      Core.Verdict.bind (evalAnnualEurAllowance 400 bnrEurRon4 claim) fun adm =>
+      Core.Verdict.bind
+        (evalAnnualEurAllowanceWith (keys.medicalDocs outerIndices) (keys.medicalPrior outerIndices)
+          keys.bnrKey 400 bnrEurRon4 claim) fun adm =>
         .value (claim.paidBani, adm)
   | .telework paid =>
       -- Art. 76(4^1) lit. g) REPEALED in 2025-2026 -> 0 exempt!
       .value (paid, 0)
   | .sport claim =>
-      Core.Verdict.bind (evalAnnualEurAllowance 100 bnrEurRon4 claim) fun adm =>
+      Core.Verdict.bind
+        (evalAnnualEurAllowanceWith (keys.sportDocs outerIndices) (keys.sportPrior outerIndices)
+          keys.bnrKey 100 bnrEurRon4 claim) fun adm =>
         .value (claim.paidBani, adm)
   | .earlyEducation children =>
       if !listUnique (children.map (·.childId)) then
         .blocked (.outOfScope RoFiscal.Articles.Art77.scopeIdDuplicateChildId)
       else
-        let rec go : List EarlyEducationClaim → Nat → Nat → Verdict (Nat × Rat)
+        let rec go (innerIdx : Nat) : List EarlyEducationClaim → Nat → Nat → Verdict (Nat × Rat)
           | [], accGross, accAdm => .value (accGross, (accAdm : Rat))
           | c :: cs, accGross, accAdm =>
-              if c.paidBani == 0 then go cs accGross accAdm
+              if c.paidBani == 0 then go (innerIdx + 1) cs accGross accAdm
               else
                 match c.documentedSingleParentAndEmployer with
-                | none => .blocked (.missing [factKeyEarlyEducationDeclaration])
-                | some false => go cs (accGross + c.paidBani) accAdm
+                | none => .blocked (.missing [keys.earlyEduDeclaration (outerIndices ++ [innerIdx])])
+                | some false => go (innerIdx + 1) cs (accGross + c.paidBani) accAdm
                 | some true =>
                     let cap := min 150000 c.employerLimitBani
-                    go cs (accGross + c.paidBani) (accAdm + min c.paidBani cap)
-        go children 0 0
+                    go (innerIdx + 1) cs (accGross + c.paidBani) (accAdm + min c.paidBani cap)
+        go 0 children 0 0
   | .preferentialInterest diff =>
       .value (diff, (diff : Rat))
   | .ceiDeductibleAccount paid payDayOpt condOpt mayOpt =>
@@ -323,12 +438,21 @@ def evalFringeItem
       else if d < dayCeiStart then .blocked (.outOfScope scopeIdCeiBeforeStart)
       else if mayOpt == some false || condOpt == some false then .value (paid, 0)
       else
-        Core.Verdict.bind (evalCeiPaidInIncomeMonth d factKeyCeiEmployerPaymentDay payDayOpt) fun _ =>
+        Core.Verdict.bind (evalCeiPaidInIncomeMonth d (keys.ceiPayDay outerIndices) payDayOpt) fun _ =>
           match mayOpt, condOpt with
           | some false, _ | _, some false => .value (paid, 0)
-          | none, _ => .blocked (.missing [factKeyCeiHolderMayContribute])
-          | some true, none => .blocked (.missing [factKeyCeiEmployerTerms])
+          | none, _ => .blocked (.missing [keys.ceiHolderMay outerIndices])
+          | some true, none => .blocked (.missing [keys.ceiTerms outerIndices])
           | some true, some true => .value (paid, (paid : Rat))
+
+/-- Evaluate `(grossPaidBani, subCapAdmissibleRat)` for one `Art. 76(4^1)` benefit item. A day before the
+    first stored minimum wage is answered with `beforeWageCoverage`, as the payslip that calls it does. -/
+def evalFringeItem
+    (d : Day)
+    (lowestMinimumWage : Nat)
+    (receivesMealVouchers receivesHolidayVouchers : Bool)
+    (bnrEurRon4 : Option Nat) (a : FringeBenefitItem) : Verdict (Nat × Rat) :=
+  evalFringeItemWith fringeKeysForSingleItem [] d lowestMinimumWage receivesMealVouchers receivesHolidayVouchers bnrEurRon4 a
 
 /-- The benefit as the payslip of one place of work sees it. `Art. 76(4^1) lit. k)` and
     `Art. 142 lit. aa^1) pct. 11` exempt an employer CEI-D contribution only "la locul unde se află funcția
@@ -354,9 +478,9 @@ structure Fringe33Result where
   totalTaxableExactBani : Rat
 deriving DecidableEq, Repr
 
-/-- Public `Ask RoFiscal` entrypoint: allocate employer-ordered `Art. 76(4^1)` benefits within individual
-    sub-caps AND the global `33% * contractBaseSalaryBani` monthly ceiling (`Art. 76(4^2)`). -/
-def evalFringeBenefits33Cap
+/-- Allocate employer-ordered `Art. 76(4^1)` benefits with caller-specified missing-evidence keys. -/
+def evalFringeBenefits33CapWith
+    (keys : FringeFactKeys)
     (d : Day)
     (contractBaseSalaryBani : Nat)
     (receivesMealVouchers receivesHolidayVouchers : Bool)
@@ -369,7 +493,7 @@ def evalFringeBenefits33Cap
         .blocked (.outOfScope scopeIdDuplicateBenefitKind)
       else
         let globalCap : Rat := benefits33CapRate.exactBani (contractBaseSalaryBani : Int)
-        let rec go : List FringeBenefitItem → Rat → List AllocatedFringeItem → Nat → Rat → Rat → Verdict Fringe33Result
+        let rec go (outerIdx : Nat) : List FringeBenefitItem → Rat → List AllocatedFringeItem → Nat → Rat → Rat → Verdict Fringe33Result
           | [], _, accRev, totPaid, totEx, totTax =>
               .value {
                 allocated := accRev.reverse
@@ -379,7 +503,8 @@ def evalFringeBenefits33Cap
                 totalTaxableExactBani := totTax
               }
           | item :: rest, remCap, accRev, totPaid, totEx, totTax =>
-              Core.Verdict.bind (evalFringeItem d lowestMW receivesMealVouchers receivesHolidayVouchers bnrEurRon4 item)
+              Core.Verdict.bind
+                (evalFringeItemWith keys [outerIdx] d lowestMW receivesMealVouchers receivesHolidayVouchers bnrEurRon4 item)
                 fun (gross, adm) =>
                   let ex := RatUtil.minRat remCap adm
                   let tax := (gross : Rat) - ex
@@ -390,8 +515,19 @@ def evalFringeBenefits33Cap
                     exemptWithin33CapExactBani := ex
                     taxableExactBani := tax
                   }
-                  go rest (remCap - ex) (entry :: accRev) (totPaid + gross) (totEx + ex) (totTax + tax)
-        go ordered globalCap [] 0 0 0
+                  go (outerIdx + 1) rest (remCap - ex) (entry :: accRev) (totPaid + gross) (totEx + ex) (totTax + tax)
+        go 0 ordered globalCap [] 0 0 0
+
+/-- Public `Ask RoFiscal` entrypoint: allocate employer-ordered `Art. 76(4^1)` benefits within individual
+    sub-caps AND the global `33% * contractBaseSalaryBani` monthly ceiling (`Art. 76(4^2)`). -/
+def evalFringeBenefits33Cap
+    (d : Day)
+    (contractBaseSalaryBani : Nat)
+    (receivesMealVouchers receivesHolidayVouchers : Bool)
+    (bnrEurRon4 : Option Nat)
+    (ordered : List FringeBenefitItem) : Verdict Fringe33Result :=
+  evalFringeBenefits33CapWith fringeKeysLegacy d contractBaseSalaryBani receivesMealVouchers receivesHolidayVouchers
+    bnrEurRon4 ordered
 
 inductive PayrollFilingCadence where
   | monthly
@@ -511,14 +647,20 @@ private def scopeIdArt76OccupationalBeforeStart : Nat := 76092026
 private def scopeIdArt76FringeExcessDaysInMonth : Nat := 76040101
 private def scopeIdArt76DuplicateChildAcrossItems : Nat := 76040102
 
-private def factKeyArt76VehicleCost : FactKey := .transitionalAct 76030001
-private def factKeyArt76VehicleKm : FactKey := .transitionalAct 76030002
-private def factKeyArt76TravelPublicPerDiem : FactKey := .transitionalAct 76020001
-private def factKeyArt76Travel12HourGate : FactKey := .transitionalAct 76041001
-private def factKeyArt76TravelSpecialLimit : FactKey := .transitionalAct 76041201
-private def factKeyArt76TourismDocsRequirement : FactKey := .transitionalAct 76080001
-private def factKeyArt76TourismSettlementStatementMonth : FactKey := .transitionalAct 76080002
-private def factKeyArt76BenefitSupportingDocs : FactKey := .transitionalAct 76090001
+private def factKeyArt76VehicleOwnedVal : FactKey :=
+  .inputFact "item_company_vehicle_personal_use_owned_entry_value_lei" []
+private def factKeyArt76VehicleRentVal : FactKey :=
+  .inputFact "item_company_vehicle_personal_use_monthly_rent_lei" []
+private def factKeyArt76VehiclePersonalKm : FactKey :=
+  .inputFact "item_company_vehicle_personal_use_personal_non_commute_km" []
+private def factKeyArt76VehicleTotalKm : FactKey :=
+  .inputFact "item_company_vehicle_personal_use_total_km" []
+private def factKeyArt76TourismDocsRequirement : FactKey :=
+  .inputFact "f_benefit_tourism_art76_8_requires_supporting_docs" []
+private def factKeyArt76TourismApprovalYear : FactKey :=
+  .inputFact "f_benefit_tourism_art76_8_settlement_statement_approval_year" []
+private def factKeyArt76TourismApprovalMonth : FactKey :=
+  .inputFact "f_benefit_tourism_art76_8_settlement_statement_approval_month" []
 
 private def ymLe (y1 m1 y2 m2 : Nat) : Bool :=
   y1 < y2 || (y1 == y2 && m1 ≤ m2)
@@ -660,15 +802,17 @@ structure Art76QualificationResult where
   exemptAmountBani : Option Rat
   taxableAmountBani : Option Rat
   countsAsSalaryOrAssimilated : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def openQualResult : Art76QualificationResult :=
+private def openQualResult (missing : List FactKey) : Art76QualificationResult :=
   { status := .needsEvidence
     isTaxable := none
     grossEvaluatedBani := none
     exemptAmountBani := none
     taxableAmountBani := none
-    countsAsSalaryOrAssimilated := none }
+    countsAsSalaryOrAssimilated := none
+    missingFacts := missing }
 
 /-- Evaluates `Art. 76(1)` salary income, `Art. 76(2)` assimilated income, `Art. 76(3)` benefits
     with `HG 1/2016 Titlul IV pct. 12(4)-(9)` valuation (1.7%/mo vehicle, mixed-use km proration
@@ -697,7 +841,8 @@ def evalArt76QualificationAndExemptions (item : Art76IncomeItem) : Verdict Art76
       }
   | .benefitInCashOrKindArt76_3 _ chargedOpt marketCost partialPaid =>
       match chargedOpt with
-      | none => .value openQualResult
+      | none =>
+          .value (openQualResult [.inputFact "item_benefit_in_cash_or_kind_art76_3_charged_to_employee_art76_5" []])
       | some true =>
           .value {
             status := .exemptImputedToEmployeeArt76_5
@@ -781,9 +926,19 @@ def evalArt76QualificationAndExemptions (item : Art76IncomeItem) : Verdict Art76
                   }
               | none =>
                   .blocked (.missing (
-                    (if monthlyBaseOpt.isNone then [factKeyArt76VehicleCost] else []) ++
-                    (if personalShareOpt.isNone then [factKeyArt76VehicleKm] else [])))
-        | _, _ => .value openQualResult
+                    (if monthlyBaseOpt.isNone then [factKeyArt76VehicleOwnedVal, factKeyArt76VehicleRentVal] else []) ++
+                    (if personalShareOpt.isNone then
+                      (if personalKmOpt.isNone then [factKeyArt76VehiclePersonalKm] else []) ++
+                      (if totalKmOpt.isNone then [factKeyArt76VehicleTotalKm] else [])
+                     else [])))
+        | _, _ =>
+            .value (openQualResult (
+              (if is50OrMicroOpt.isNone then
+                [.inputFact "item_company_vehicle_personal_use_is50_pct_deductible_or_micro_art76_4t" []]
+               else []) ++
+              (if chargedOpt.isNone then
+                [.inputFact "item_company_vehicle_personal_use_charged_to_employee_art76_5" []]
+               else [])))
   | .companyPhonePersonalUse totalBill limitOpt chargedOpt =>
       match chargedOpt with
       | some true =>
@@ -795,10 +950,16 @@ def evalArt76QualificationAndExemptions (item : Art76IncomeItem) : Verdict Art76
             taxableAmountBani := some 0
             countsAsSalaryOrAssimilated := some false
           }
-      | none => .value openQualResult
+      | none =>
+          .value (openQualResult (
+            (if limitOpt.isNone then
+              [.inputFact "item_company_phone_personal_use_employer_business_limit_lei" []]
+             else []) ++
+            [.inputFact "item_company_phone_personal_use_charged_to_employee_art76_5" []]))
       | some false =>
           match limitOpt with
-          | none => .value openQualResult
+          | none =>
+              .value (openQualResult [.inputFact "item_company_phone_personal_use_employer_business_limit_lei" []])
           | some lim =>
               let exempt : Nat := min totalBill lim
               let taxable : Nat := totalBill - exempt
@@ -848,10 +1009,19 @@ def evalArt76QualificationAndExemptions (item : Art76IncomeItem) : Verdict Art76
               taxableAmountBani := some (paid : Rat)
               countsAsSalaryOrAssimilated := some true
             }
-        | _, _ => .value openQualResult
+        | _, _ =>
+            .value (openQualResult (
+              (if firstYearOpt.isNone then
+                [.inputFact "item_installation_allowance_art76_4n_first_year_after_graduation_other_locality" []]
+               else []) ++
+              (if firstGrantOpt.isNone then
+                [.inputFact "item_installation_allowance_art76_4n_is_first_grant" []]
+               else [])))
   | .foreignWorkDependentArt76_4o gross paidByRoOpt hasDttOpt stayExceedsOpt borneForeignPeOpt =>
       match paidByRoOpt with
-      | none => .value openQualResult
+      | none =>
+          .value (openQualResult
+            [.inputFact "item_foreign_work_dependent_art76_4o_paid_by_ro_resident_or_ro_permanent_establishment" []])
       | some false =>
           -- HG pct. 12(19): work performed abroad paid by non-resident without RO PE -> non-taxable in RO
           .value {
@@ -864,7 +1034,9 @@ def evalArt76QualificationAndExemptions (item : Art76IncomeItem) : Verdict Art76
           }
       | some true =>
           match hasDttOpt with
-          | none => .value openQualResult
+          | none =>
+              .value (openQualResult
+                [.inputFact "item_foreign_work_dependent_art76_4o_has_treaty_with_work_state" []])
           | some false =>
               -- HG pct. 12(25): no DTT + paid by RO resident/PE -> taxable in RO regardless of stay
               .value {
@@ -896,10 +1068,17 @@ def evalArt76QualificationAndExemptions (item : Art76IncomeItem) : Verdict Art76
                   countsAsSalaryOrAssimilated := some true
                 }
               else
-                .value openQualResult
+                .value (openQualResult (
+                  (if stayExceedsOpt.isNone then
+                    [.inputFact "item_foreign_work_dependent_art76_4o_stay_exceeds_treaty_threshold" []]
+                   else []) ++
+                  (if borneForeignPeOpt.isNone then
+                    [.inputFact "item_foreign_work_dependent_art76_4o_borne_by_employer_foreign_permanent_establishment" []]
+                   else [])))
   | .exemptBenefitArt76_4 _ amount condOpt =>
       match condOpt with
-      | none => .value openQualResult
+      | none =>
+          .value (openQualResult [.inputFact "item_exempt_benefit_art76_4_statutory_conditions_met" []])
       | some true =>
           .value {
             status := .exemptUnderArt76_4
@@ -1073,7 +1252,8 @@ def evalArt76TravelAllowances (f : Art76TravelFacts) : Verdict Art76TravelResult
             computeAndSchedule (some 0) (some 0) 0 true
           else
             match perDiemOpt with
-            | none => .blocked (.missing [factKeyArt76TravelPublicPerDiem])
+            | none =>
+                .blocked (.missing [.inputFact "f_category_employee_delegation_art76_2k_6_public_daily_allowance_lei" []])
             | some perDiem =>
                 let dailyCap : Rat := ((5 * perDiem * f.travelDaysInMonth : Nat) : Rat) / 2
                 let salCap : Rat := ((3 * baseSal * f.travelDaysInMonth : Nat) : Rat) / (f.workingDaysInMonth : Rat)
@@ -1083,7 +1263,8 @@ def evalArt76TravelAllowances (f : Art76TravelFacts) : Verdict Art76TravelResult
             computeAndSchedule (some 0) (some 0) 0 false
           else
             match perDiemOpt with
-            | none => .blocked (.missing [factKeyArt76TravelPublicPerDiem])
+            | none =>
+                .blocked (.missing [.inputFact "f_category_employee_secondment_or_mobile_art76_2k_7_public_daily_allowance_lei" []])
             | some perDiem =>
                 let dailyCap : Rat := ((5 * perDiem * f.travelDaysInMonth : Nat) : Rat) / 2
                 let salCap : Rat := ((3 * baseSal * f.travelDaysInMonth : Nat) : Rat) / (f.workingDaysInMonth : Rat)
@@ -1093,7 +1274,8 @@ def evalArt76TravelAllowances (f : Art76TravelFacts) : Verdict Art76TravelResult
             computeAndSchedule (some 0) none 0 isDel
           else
             match perDiemOpt with
-            | none => .blocked (.missing [factKeyArt76TravelPublicPerDiem])
+            | none =>
+                .blocked (.missing [.inputFact "f_category_non_resident_employer_employee_in_ro_art76_2l_ro_public_abroad_per_diem_lei" []])
             | some perDiem =>
                 let dailyCap : Rat := ((perDiem * f.travelDaysInMonth : Nat) : Rat)
                 computeAndSchedule (some dailyCap) none dailyCap isDel
@@ -1102,7 +1284,8 @@ def evalArt76TravelAllowances (f : Art76TravelFacts) : Verdict Art76TravelResult
             computeAndSchedule (some 0) (some 0) 0 false
           else
             match gt12Opt with
-            | none => .blocked (.missing [factKeyArt76Travel12HourGate])
+            | none =>
+                .blocked (.missing [.inputFact "f_category_director_or_manager_travel_art76_2m_7_exceeds12_hours_art76_4j" []])
             | some false =>
                 computeAndSchedule (some 0) (some 0) 0 false
             | some true =>
@@ -1110,7 +1293,8 @@ def evalArt76TravelAllowances (f : Art76TravelFacts) : Verdict Art76TravelResult
                   .blocked (.conflict scopeIdArt76DirectorDaysConflict 7604)
                 else
                   match perDiemOpt with
-                  | none => .blocked (.missing [factKeyArt76TravelPublicPerDiem])
+                  | none =>
+                      .blocked (.missing [.inputFact "f_category_director_or_manager_travel_art76_2m_7_public_daily_allowance_lei" []])
                   | some perDiem =>
                       let dailyCap : Rat := ((5 * perDiem * f.travelDaysInMonth : Nat) : Rat) / 2
                       let salCap : Rat := ((3 * remun * f.travelDaysInMonth : Nat) : Rat) / (f.workingDaysInMonth : Rat)
@@ -1120,7 +1304,8 @@ def evalArt76TravelAllowances (f : Art76TravelFacts) : Verdict Art76TravelResult
             computeAndSchedule (some 0) none 0 false
           else
             match gt12Opt with
-            | none => .blocked (.missing [factKeyArt76Travel12HourGate])
+            | none =>
+                .blocked (.missing [.inputFact "f_category_non_resident_entity_director_in_ro_art76_2n_7_exceeds12_hours_art76_4k" []])
             | some false =>
                 computeAndSchedule (some 0) none 0 false
             | some true =>
@@ -1128,13 +1313,15 @@ def evalArt76TravelAllowances (f : Art76TravelFacts) : Verdict Art76TravelResult
                   .blocked (.conflict scopeIdArt76DirectorDaysConflict 7604)
                 else
                   match perDiemOpt with
-                  | none => .blocked (.missing [factKeyArt76TravelPublicPerDiem])
+                  | none =>
+                      .blocked (.missing [.inputFact "f_category_non_resident_entity_director_in_ro_art76_2n_7_ro_public_abroad_per_diem_lei" []])
                   | some perDiem =>
                       let dailyCap : Rat := ((perDiem * f.travelDaysInMonth : Nat) : Rat)
                       computeAndSchedule (some dailyCap) none dailyCap false
       | .specialStatuteTravelArt76_4l limOpt isDel _ _ =>
           match limOpt with
-          | none => .blocked (.missing [factKeyArt76TravelSpecialLimit])
+          | none =>
+              .blocked (.missing [.inputFact "f_category_special_statute_travel_art76_4l_special_act_limit_lei" []])
           | some lim =>
               computeAndSchedule none none (lim : Rat) isDel
 
@@ -1270,13 +1457,13 @@ def evalArt76BenefitMonthAttribution (f : Art76AttributionFacts) : Verdict Art76
                     firstMonthPaymentDeadlineDay := firstDue
                     lastMonthPaymentDeadlineDay := lastDue
                   }
-  let handleDocumented (payY payM : Nat) (hasDocsOpt : Option Bool) (covered : List Art76YearMonth) :
+  let handleDocumented (docsKey : FactKey) (payY payM : Nat) (hasDocsOpt : Option Bool) (covered : List Art76YearMonth) :
       Verdict Art76AttributionResult :=
     if !ymValid payY payM then
       .blocked (.conflict scopeIdArt76AttributionInvalidMonths 7609)
     else
       match hasDocsOpt with
-      | none => .blocked (.missing [factKeyArt76BenefitSupportingDocs])
+      | none => .blocked (.missing [docsKey])
       | some false =>
           finalize .undocumentedTaxableInPaymentMonth [⟨payY, payM⟩]
       | some true =>
@@ -1297,7 +1484,10 @@ def evalArt76BenefitMonthAttribution (f : Art76AttributionFacts) : Verdict Art76
                   .blocked (.conflict scopeIdArt76AttributionInvalidMonths 7608)
                 else
                   finalize .attributedToExpenseReportApprovalMonthArt76_8 [⟨dY, dM⟩]
-            | _, _ => .blocked (.missing [factKeyArt76TourismSettlementStatementMonth])
+            | _, _ =>
+                .blocked (.missing (
+                  (if decYOpt.isNone then [factKeyArt76TourismApprovalYear] else []) ++
+                  (if decMOpt.isNone then [factKeyArt76TourismApprovalMonth] else [])))
   | .pensionContributionArt76_9 isOcc payDay hasDocsOpt covered =>
       let (pYInt, pM, _) := Core.dayToYmd payDay
       if pYInt < 0 then
@@ -1307,13 +1497,13 @@ def evalArt76BenefitMonthAttribution (f : Art76AttributionFacts) : Verdict Art76
         if isOcc && (payDay < ymd 2026 3 1 || covered.any (fun ym => !ymLe 2026 3 ym.year ym.month)) then
           .blocked (.outOfScope scopeIdArt76OccupationalBeforeStart)
         else
-          handleDocumented pY pM hasDocsOpt covered
+          handleDocumented (.inputFact "f_benefit_pension_contribution_art76_9_has_justifying_documents" []) pY pM hasDocsOpt covered
   | .healthInsuranceOrMedicalSubArt76_10 pY pM hasDocsOpt covered =>
-      handleDocumented pY pM hasDocsOpt covered
+      handleDocumented (.inputFact "f_benefit_health_insurance_or_medical_sub_art76_10_has_justifying_documents" []) pY pM hasDocsOpt covered
   | .sportSubscriptionArt76_11 pY pM hasDocsOpt covered =>
-      handleDocumented pY pM hasDocsOpt covered
+      handleDocumented (.inputFact "f_benefit_sport_subscription_art76_11_has_justifying_documents" []) pY pM hasDocsOpt covered
   | .earlyEducationArt76_12 pY pM hasDocsOpt covered =>
-      handleDocumented pY pM hasDocsOpt covered
+      handleDocumented (.inputFact "f_benefit_early_education_art76_12_has_justifying_documents" []) pY pM hasDocsOpt covered
   | .preferentialInterestArt76_13 ev =>
       match ev with
       | .loanDueMonths ms => finalize .attributedToLoanDueMonthsArt76_13 ms
@@ -1410,9 +1600,9 @@ private def allocateOrderedLoop
     (d : Day) (monthDays lowestMinimumWage : Nat)
     (receivesMealVouchers receivesHolidayVouchers : Bool)
     (bnrEurRon4 : Option Nat) (globalCap : Rat) :
-    List FringeBenefitItem → Rat → Art76SubCapUsage → List AllocatedFringeItem → Nat → Rat → Rat →
+    Nat → List FringeBenefitItem → Rat → Art76SubCapUsage → List AllocatedFringeItem → Nat → Rat → Rat →
     Verdict Fringe33Result
-  | [], _, _, accRev, totPaid, totEx, totTax =>
+  | _, [], _, _, accRev, totPaid, totEx, totTax =>
       .value {
         allocated := accRev.reverse
         globalCap33ExactBani := globalCap
@@ -1420,8 +1610,10 @@ private def allocateOrderedLoop
         totalExemptExactBani := totEx
         totalTaxableExactBani := totTax
       }
-  | item :: rest, remCap, st, accRev, totPaid, totEx, totTax =>
-      Core.Verdict.bind (evalFringeItem d lowestMinimumWage receivesMealVouchers receivesHolidayVouchers bnrEurRon4 item)
+  | outerIdx, item :: rest, remCap, st, accRev, totPaid, totEx, totTax =>
+      Core.Verdict.bind
+        (evalFringeItemWith fringeKeysForOrderedItems [outerIdx] d lowestMinimumWage receivesMealVouchers
+          receivesHolidayVouchers bnrEurRon4 item)
         fun (gross, rawAdm) =>
           Core.Verdict.bind (evalCumulativeSubCap monthDays lowestMinimumWage bnrEurRon4 st item rawAdm)
             fun (adm, st') =>
@@ -1435,7 +1627,7 @@ private def allocateOrderedLoop
                 taxableExactBani := tax
               }
               allocateOrderedLoop d monthDays lowestMinimumWage receivesMealVouchers receivesHolidayVouchers
-                bnrEurRon4 globalCap rest (remCap - ex) st' (entry :: accRev)
+                bnrEurRon4 globalCap (outerIdx + 1) rest (remCap - ex) st' (entry :: accRev)
                 (totPaid + gross) (totEx + ex) (totTax + tax)
 
 /-- Public catalog rule for `Art. 76(4^1)` & `(4^2)`: allocates employer-ordered benefits within
@@ -1455,7 +1647,7 @@ def evalArt76FringeOrderAndCap
       let mDays := daysInMonth y m
       let globalCap : Rat := ((contractBaseSalaryBani * 33 : Nat) : Rat) / 100
       allocateOrderedLoop incomeMonthDay mDays lowestMW receivesMealVouchers receivesHolidayVouchers
-        bnrEurRon4 globalCap orderedItems globalCap {} [] 0 0 0
+        bnrEurRon4 globalCap 0 orderedItems globalCap {} [] 0 0 0
 
 /-!
 ## 7. Kernel-Verified Conservation & Regression Theorems
@@ -1470,15 +1662,15 @@ private theorem rat_sub_nonneg_of_le (a b : Rat) (h : a ≤ b) : (0 : Rat) ≤ b
 private theorem allocateOrderedLoop_conservation
     (d : Day) (monthDays lowestMW : Nat)
     (mv hv : Bool) (bnr : Option Nat) (globalCap : Rat)
-    (items : List FringeBenefitItem) (remCap : Rat) (st : Art76SubCapUsage)
+    (outerIdx : Nat) (items : List FringeBenefitItem) (remCap : Rat) (st : Art76SubCapUsage)
     (acc : List AllocatedFringeItem) (totPaid : Nat) (totEx totTax : Rat) (r : Fringe33Result)
     (hSum : totEx + totTax = (totPaid : Rat))
     (hCap : totEx + remCap = globalCap)
     (hRem : (0 : Rat) ≤ remCap)
-    (heval : allocateOrderedLoop d monthDays lowestMW mv hv bnr globalCap items remCap st acc totPaid totEx totTax = .value r) :
+    (heval : allocateOrderedLoop d monthDays lowestMW mv hv bnr globalCap outerIdx items remCap st acc totPaid totEx totTax = .value r) :
     r.totalExemptExactBani + r.totalTaxableExactBani = (r.totalPaidBani : Rat) ∧
     r.totalExemptExactBani ≤ r.globalCap33ExactBani := by
-  induction items generalizing remCap st acc totPaid totEx totTax with
+  induction items generalizing outerIdx remCap st acc totPaid totEx totTax with
   | nil =>
       unfold allocateOrderedLoop at heval
       simp only [Verdict.value.injEq] at heval
@@ -1490,7 +1682,7 @@ private theorem allocateOrderedLoop_conservation
       exact h1
   | cons item rest ih =>
       unfold allocateOrderedLoop at heval
-      cases h1 : evalFringeItem d lowestMW mv hv bnr item with
+      cases h1 : evalFringeItemWith fringeKeysForOrderedItems [outerIdx] d lowestMW mv hv bnr item with
       | blocked b => simp [Core.Verdict.bind, h1] at heval
       | ask q t e => simp [Core.Verdict.bind, h1] at heval
       | value pair =>
@@ -1526,7 +1718,7 @@ private theorem allocateOrderedLoop_conservation
                         rw [Rat.add_neg_cancel, Rat.add_zero]
                   _ = totEx + totTax + (gross : Rat) := by
                         rw [Rat.add_assoc]
-              exact ih (remCap - RatUtil.minRat remCap adm) st' _ (totPaid + gross)
+              exact ih (outerIdx + 1) (remCap - RatUtil.minRat remCap adm) st' _ (totPaid + gross)
                 (totEx + RatUtil.minRat remCap adm) (totTax + ((gross : Rat) - RatUtil.minRat remCap adm))
                 hSum' hCap' hRem' heval
 
@@ -1548,7 +1740,7 @@ theorem art76_fringe_order_universal_conservation
       have hCapNonneg : (0 : Rat) ≤ ((baseSal * 33 : Nat) : Rat) / 100 := by
         rw [Rat.div_def]
         exact Rat.mul_nonneg Rat.natCast_nonneg (by decide +kernel)
-      exact allocateOrderedLoop_conservation d _ mw mv hv bnr _ items _ {} [] 0 0 0 r
+      exact allocateOrderedLoop_conservation d _ mw mv hv bnr _ 0 items _ {} [] 0 0 0 r
         (by decide +kernel) (Rat.zero_add _) hCapNonneg h
 
 /-- Kernel-verified regression bundle covering `Art. 76(1)-(14)` statutory boundaries:
@@ -1562,10 +1754,10 @@ theorem art76_fringe_order_universal_conservation
 theorem art76_kernel_checks :
     -- 1. Art. 76(5) imputed benefit -> 0 taxable; non-imputed partial payment -> difference taxable
     (evalArt76QualificationAndExemptions (.benefitInCashOrKindArt76_3 .assetOrGoodsBelowMarketArt76_3b (some true) 50000 0) =
-      .value ⟨.exemptImputedToEmployeeArt76_5, some false, some 50000, some 50000, some 0, some false⟩) ∧
+      .value ⟨.exemptImputedToEmployeeArt76_5, some false, some 50000, some 50000, some 0, some false, []⟩) ∧
     -- 2. Vehicle 1.7%/mo owned 100,000 lei (10,000,000 bani), 50% deduct = false, mixed 200/1000 km -> 340 lei (34,000 bani)
     (evalArt76QualificationAndExemptions (.companyVehiclePersonalUse (some 10000000) none (some false) (some false) true (some 200) (some 1000)) =
-      .value ⟨.taxableBenefitArt76_3, some true, some 34000, some 0, some 34000, some true⟩) ∧
+      .value ⟨.taxableBenefitArt76_3, some true, some 34000, some 0, some 34000, some true, []⟩) ∧
     -- 3. Art. 76(2)(k) & (6) delegation: Nov 2026 approval -> CPF Art. 155(2) due 2026-12-21; 2025-11 -> 2025-12-19
     (evalArt76TravelAllowances {
       category := .employeeDelegationArt76_2k_6 500000 (some 2300) 2026 11
@@ -1626,11 +1818,11 @@ theorem art76_kernel_checks :
        some (20000, .withheldAtEachPaymentArt76_7, some (ymd 2026 12 21))] ∧
     -- 8. An exempt vehicle keeps its unknown value blank; a taxable one asks for the missing facts; commuting is no benefit
     (evalArt76QualificationAndExemptions (.companyVehiclePersonalUse none none (some true) none true none none) =
-      .value ⟨.exemptUnderArt76_4, some false, none, none, some 0, some false⟩) ∧
+      .value ⟨.exemptUnderArt76_4, some false, none, none, some 0, some false, []⟩) ∧
     (evalArt76QualificationAndExemptions (.companyVehiclePersonalUse none none (some false) (some false) true none none) =
-      .blocked (.missing [factKeyArt76VehicleCost, factKeyArt76VehicleKm])) ∧
+      .blocked (.missing [factKeyArt76VehicleOwnedVal, factKeyArt76VehicleRentVal, factKeyArt76VehiclePersonalKm, factKeyArt76VehicleTotalKm])) ∧
     (evalArt76QualificationAndExemptions (.companyVehiclePersonalUse none none (some false) (some false) true (some 0) none) =
-      .value ⟨.noPersonalUseBenefitArt76_3a, some false, some 0, some 0, some 0, some false⟩) ∧
+      .value ⟨.noPersonalUseBenefitArt76_3a, some false, some 0, some 0, some 0, some false, []⟩) ∧
     -- 9. Art. 76(13) several loan due months keep their own amounts; Art. 76(8) reimbursement after approval
     ((match evalArt76BenefitMonthAttribution {
         benefit := .preferentialInterestArt76_13 (.loanDueMonths [⟨2026, 5⟩, ⟨2026, 6⟩])
@@ -1686,6 +1878,18 @@ theorem art76_first_covered_month :
     } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt76FringeOrderAndCap (ymd 2024 12 31) 1000000 false false none [] =
       .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
+
+/-- Nested row indices `[outerIdx, innerIdx]` on `ordered_items` early education and ordered `missingFacts` on `Art. 76` qualification. -/
+theorem art76_input_fact_and_nested_row_indices :
+    evalArt76FringeOrderAndCap (ymd 2026 7 15) 1000000 false false none [
+      .lodging 50000 (some true),
+      .earlyEducation [⟨1, 100000, 150000, some true⟩, ⟨2, 100000, 150000, none⟩]
+    ] = .blocked (.missing [.inputFact "ordered_items_early_education_children_documented_single_parent_and_employer" [1, 1]]) ∧
+    (match evalArt76QualificationAndExemptions (.foreignWorkDependentArt76_4o 500000 none none none none) with
+     | .value r => r.status == .needsEvidence &&
+         r.missingFacts == [.inputFact "item_foreign_work_dependent_art76_4o_paid_by_ro_resident_or_ro_permanent_establishment" []]
+     | _ => false) = true := by
   decide +kernel
 
 end RoFiscal.Articles.Art76

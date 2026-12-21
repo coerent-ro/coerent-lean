@@ -177,7 +177,7 @@ def evalArt68RegimeAndRegister (f : Art68RegimeRegisterFacts) : Verdict Art68Reg
         mkResult .art69IncomeNorm .eligibleIncomeNormArt69 .incomeSectionOnlyNoAccounting none
       else
         match f.bnrAnnualAvgPriorYear with
-        | none => .blocked (.missing [.bnrFixingCloseFiscalYear])
+        | none => .blocked (.missing [.inputFact "f_bnr_annual_avg_prior_year" []])
         | some r =>
             let thr := eur25kInBani r
             if thr < f.priorYearGrossBani then
@@ -821,7 +821,7 @@ theorem art68_regime_25k_threshold_boundary :
     evalRegisterCompliance .fullRegisterAndAccountingArt68_8 none (some false) none none =
       .missingFiscalRegister ∧
     evalArt68RegimeAndRegister { base with bnrAnnualAvgPriorYear := none } =
-      .blocked (.missing [.bnrFixingCloseFiscalYear]) := by
+      .blocked (.missing [.inputFact "f_bnr_annual_avg_prior_year" []]) := by
   decide +kernel
 
 /-- `Art. 68(8)`: real-system compliance requires accounting records, fiscal register, income, and expense sections. -/
@@ -1139,9 +1139,8 @@ inductive PurchaseStatus where
   | businessShareOnly
 deriving DecidableEq, Repr
 
-/-- Art. 68(4)(a)-(b), (5)(i), (7)(a). A separate limit, exclusion or depreciation
-    rule takes the item outside the general test for a current operating expense. -/
-def evalArt68Purchase (f : PurchaseFacts) : PurchaseStatus :=
+/-- Pure `Art. 68(4)(a)-(b), (5)(i), (7)(a)` classification status helper. -/
+def evalArt68PurchaseStatus (f : PurchaseFacts) : PurchaseStatus :=
   match f.specialTreatment, f.purpose, f.documented, f.paidInYear, f.businessShareSubstantiated with
   | some true, _, _, _, _ => .separateRule
   | none, _, _, _, _ => .needsEvidence
@@ -1154,19 +1153,50 @@ def evalArt68Purchase (f : PurchaseFacts) : PurchaseStatus :=
   | some false, .mixed, some true, some true, some true => .businessShareOnly
   | _, _, _, _, _ => .needsEvidence
 
+/-- Missing evidence paths for a purchase under `Art. 68` when status is `.needsEvidence`. -/
+def purchaseMissingFacts (specialKey docKey paidKey shareKey : Core.FactKey) (f : PurchaseFacts) :
+    List Core.FactKey :=
+  match f.purpose with
+  | .personalOrFamily =>
+      if f.specialTreatment.isNone then [specialKey] else []
+  | .unknown => []
+  | .businessOnly =>
+      (if f.specialTreatment.isNone then [specialKey] else []) ++
+      (if f.documented.isNone then [docKey] else []) ++
+      (if f.paidInYear.isNone then [paidKey] else [])
+  | .mixed =>
+      (if f.specialTreatment.isNone then [specialKey] else []) ++
+      (if f.documented.isNone then [docKey] else []) ++
+      (if f.paidInYear.isNone then [paidKey] else []) ++
+      (if f.businessShareSubstantiated.isNone then [shareKey] else [])
+
+/-- Art. 68(4)(a)-(b), (5)(i), (7)(a). A separate limit, exclusion or depreciation
+    rule takes the item outside the general test for a current operating expense. -/
+def evalArt68Purchase (f : PurchaseFacts) : Core.Verdict PurchaseStatus :=
+  match evalArt68PurchaseStatus f with
+  | .needsEvidence =>
+      let missing := purchaseMissingFacts
+        (Core.FactKey.inputFact "f_special_treatment" [])
+        (Core.FactKey.inputFact "f_documented" [])
+        (Core.FactKey.inputFact "f_paid_in_year" [])
+        (Core.FactKey.inputFact "f_business_share_substantiated" []) f
+      if missing.isEmpty then .value .needsEvidence
+      else .blocked (.missing missing)
+  | st => .value st
+
 theorem art68_purchase_full_iff (f : PurchaseFacts) :
-    evalArt68Purchase f = .fullExpense ↔
+    evalArt68PurchaseStatus f = .fullExpense ↔
       f.purpose = .businessOnly ∧ f.specialTreatment = some false ∧
       f.documented = some true ∧ f.paidInYear = some true := by
-  unfold evalArt68Purchase
+  unfold evalArt68PurchaseStatus
   split <;> simp_all
 
 theorem art68_purchase_share_iff (f : PurchaseFacts) :
-    evalArt68Purchase f = .businessShareOnly ↔
+    evalArt68PurchaseStatus f = .businessShareOnly ↔
       f.purpose = .mixed ∧ f.specialTreatment = some false ∧
       f.documented = some true ∧ f.paidInYear = some true ∧
       f.businessShareSubstantiated = some true := by
-  unfold evalArt68Purchase
+  unfold evalArt68PurchaseStatus
   split <;> simp_all
 
 end RoFiscal.Articles.PitSscResidual

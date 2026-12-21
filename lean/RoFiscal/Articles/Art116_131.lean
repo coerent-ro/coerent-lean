@@ -201,13 +201,24 @@ private def foreignDividendRatePctFor (distributedYear : Nat) (interimStart : Op
       else byDistributionYear
   | none => byDistributionYear
 
-def factKeyArt116K1DocNet : FactKey := .transitionalAct 11601001
-def factKeyArt116StaggeredTotalClaim : FactKey := .transitionalAct 11603001
-def factKeyArt125RelativesProof : FactKey := .transitionalAct 12503001
-def factKeyArt125MicroRate : FactKey := .transitionalAct 12509001
-def factKeyArt130ForeignPensionCassApplicability : FactKey := .transitionalAct 13002001
-def factKeyArt131BnrAnnualAvgFx : FactKey := .transitionalAct 13106001
-def factKeyArt131ProofPeriodMatch : FactKey := .transitionalAct 13101001
+def factKeyArt116K1DocNet : FactKey :=
+  .inputFact "inp_kind_lit_k1_anrp_operations_art116_1s1_has_documented_net_base" []
+def factKeyArt116LitLStaggeredTotalClaim (idx : Nat) : FactKey :=
+  .inputFact "inp_kind_lit_l_claim_operations_art116_2b_operations_total_claim_entitlement_lei" [idx]
+def factKeyArt116K1StaggeredTotalClaim (idx : Nat) : FactKey :=
+  .inputFact "inp_kind_lit_k1_anrp_operations_art116_1s1_operations_total_claim_entitlement_lei" [idx]
+def factKeyArt125RelativesProof : FactKey := .inputFact "inp_relatives_ownership_proof_provided" []
+def factKeyArt125MicroRate : FactKey := .inputFact "inp_micro_tax_rate_pct2025" []
+def factKeyArt130StandardPensionCass (idx : Nat) : FactKey :=
+  .inputFact "inp_income_kind_standard_foreign_pension_art130_2s1_monthly_payments_subject_to_romanian_pension_cass_art153_2" [idx]
+def factKeyArt130PrivatePensionCass (idx : Nat) : FactKey :=
+  .inputFact "inp_income_kind_comparable_private_foreign_pension_art130_2s2_monthly_payments_subject_to_romanian_pension_cass_art153_2" [idx]
+def factKeyArt131BnrQuotedFx (idx : Nat) : FactKey :=
+  .inputFact "inp_items_fx_conversion_bnr_quoted_currency_bnr_annual_avg_rate4" [idx]
+def factKeyArt131UnquotedFx (idx : Nat) : FactKey :=
+  .inputFact "inp_items_fx_conversion_unquoted_currency_triangulated_bnr_intl_annual_avg_rate4" [idx]
+def factKeyArt131ProofPeriodMatch (idx : Nat) : FactKey :=
+  .inputFact "inp_items_proof_matches_same_income_and_period" [idx]
 
 def scopeArt116ExcessAdvance : Nat := 1160302
 def scopeArt131ZeroTaxExemptionTreatyOverride : Nat := 1310201
@@ -294,7 +305,8 @@ structure Art116OtherSourceResult where
   d212FilingAndPaymentDueDay : Option Day
 deriving DecidableEq, Repr
 
-private def evalOneClaimOp (op : Art116ClaimOperation) : Verdict (Rat × Rat × Rat) :=
+private def evalOneClaimOp (mkMissingKey : Nat → FactKey) (idx : Nat) (op : Art116ClaimOperation) :
+    Verdict (Rat × Rat × Rat) :=
   let rev : Rat := ((op.cashCollectedBani + op.inKindLeiEquivalentBani : Nat) : Rat)
   let totalDocExp : Rat := ((op.priorYearDocumentedPaymentsBani + op.currentYearDocumentedPaymentsBani : Nat) : Rat)
   if !op.isStaggeredInstalment then
@@ -305,7 +317,7 @@ private def evalOneClaimOp (op : Art116ClaimOperation) : Verdict (Rat × Rat × 
       .value (rev, totalDocExp, base)
   else
     match op.totalClaimEntitlementBani with
-    | none => .blocked (.missing [factKeyArt116StaggeredTotalClaim])
+    | none => .blocked (.missing [mkMissingKey idx])
     | some totClaim =>
         let totRat : Rat := (totClaim : Rat)
         if totClaim == 0 || totRat < rev then
@@ -315,12 +327,23 @@ private def evalOneClaimOp (op : Art116ClaimOperation) : Verdict (Rat × Rat × 
           let base : Rat := RatUtil.clampNonneg (rev - allocExp)
           .value (rev, allocExp, base)
 
-private def foldClaimOps : List Art116ClaimOperation → Verdict (Rat × Rat × Rat)
-  | [] => .value (0, 0, 0)
-  | op :: rest =>
-      Core.Verdict.bind (evalOneClaimOp op) fun (r1, e1, b1) =>
-      Core.Verdict.bind (foldClaimOps rest) fun (rR, eR, bR) =>
-      .value (r1 + rR, e1 + eR, b1 + bR)
+private def foldClaimOps (mkMissingKey : Nat → FactKey) (ops : List Art116ClaimOperation) :
+    Verdict (Rat × Rat × Rat) :=
+  let rec go (idx : Nat) : List Art116ClaimOperation → Verdict (Rat × Rat × Rat)
+    | [] => .value (0, 0, 0)
+    | op :: rest =>
+        Core.Verdict.bind (evalOneClaimOp mkMissingKey idx op) fun (r1, e1, b1) =>
+        Core.Verdict.bind (go (idx + 1) rest) fun (rR, eR, bR) =>
+        .value (r1 + rR, e1 + eR, b1 + bR)
+  match go 0 ops with
+  | .blocked (.missing _) =>
+      let allMissing :=
+        ops.zipIdx.filterMap fun (op, idx) =>
+          if op.isStaggeredInstalment && op.totalClaimEntitlementBani.isNone then
+            some (mkMissingKey idx)
+          else none
+      .blocked (.missing allMissing)
+  | other => other
 
 /-- Sum of defensible per-operation `Art. 115(1^2)` 10% advance withholdings (each rounded under
     `Art. 66` half-down; zero-receipt rows contribute zero). -/
@@ -395,7 +418,7 @@ def evalArt116OtherSourceD212 (inp : Art116OtherSourceFacts) : Verdict Art116Oth
           d212FilingAndPaymentDueDay := dueOpt
         }
     | .litLClaimOperationsArt116_2b ops =>
-        Core.Verdict.bind (foldClaimOps ops) fun (rev, expAlloc, base) =>
+        Core.Verdict.bind (foldClaimOps factKeyArt116LitLStaggeredTotalClaim ops) fun (rev, expAlloc, base) =>
         let dueV : Verdict (Option Day) :=
           if 0 < rev then Core.Verdict.bind (d212AnnualDueDateVerdict (inp.incomeYear : Int)) (fun d => .value (some d))
           else .value none
@@ -445,7 +468,7 @@ def evalArt116OtherSourceD212 (inp : Art116OtherSourceFacts) : Verdict Art116Oth
               d212FilingAndPaymentDueDay := none
             }
         | some true =>
-            Core.Verdict.bind (foldClaimOps ops) fun (rev, expAlloc, base) =>
+            Core.Verdict.bind (foldClaimOps factKeyArt116K1StaggeredTotalClaim ops) fun (rev, expAlloc, base) =>
             -- F7: reject claimed advance withholding on empty/zero-receipt schedules or exceeding the sum of defensible Art. 115(1^2) per-payment amounts (zero rows contribute 0)
             if (ops.isEmpty || rev == 0) && 0 < actualAdvBani then
               .blocked (.conflict clauseIdArt116InconsistentAdvance clauseIdArt116InconsistentAdvance)
@@ -1133,7 +1156,17 @@ private def evalForeignStandardPensionSchedule (incomeYear : Nat)
         ((0 : Rat), (0 : Rat), (0 : Rat), (0 : Rat))
     let preCassAnnual : Rat := RatUtil.clampNonneg (grossSum - allowSum)
     if 0 < unkCassSum && knownCassSum < preCassAnnual then
-      .blocked (.missing [factKeyArt130ForeignPensionCassApplicability])
+      let missingRows :=
+        entries.zipIdx.filterMap fun (e, idx) =>
+          let potCass : Rat :=
+            if isPensionCassMonth incomeYear e.month then
+              RatUtil.clampNonneg ((e.grossPaymentRonBani : Rat) - (300000 : Rat)) *
+                RoFiscal.Articles.CapitalGains.rate10Pct.toRat
+            else 0
+          if e.subjectToRomanianPensionCassArt153_2.isNone && 0 < potCass then
+            some (factKeyArt130StandardPensionCass idx)
+          else none
+      .blocked (.missing missingRows)
     else
       let cassDed : Rat := RatUtil.minRat knownCassSum preCassAnnual
       let taxableAnnual : Rat := preCassAnnual - cassDed
@@ -1173,7 +1206,17 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
         ((0 : Rat), (0 : Rat), (0 : Rat), (0 : Rat))
     let preCassAnnual : Rat := RatUtil.clampNonneg (grossSum - allowSum)
     if 0 < unkCassSum && knownCassSum < preCassAnnual then
-      .blocked (.missing [factKeyArt130ForeignPensionCassApplicability])
+      let missingRows :=
+        entries.zipIdx.filterMap fun (e, idx) =>
+          let potCass : Rat :=
+            if isPensionCassMonth incomeYear e.month then
+              RatUtil.clampNonneg ((e.grossPaymentRonBani : Rat) - (300000 : Rat)) *
+                RoFiscal.Articles.CapitalGains.rate10Pct.toRat
+            else 0
+          if e.subjectToRomanianPensionCassArt153_2.isNone && 0 < potCass then
+            some (factKeyArt130PrivatePensionCass idx)
+          else none
+      .blocked (.missing missingRows)
     else
       let cassDed : Rat := RatUtil.minRat knownCassSum preCassAnnual
       let taxableAnnual : Rat := preCassAnnual - cassDed
@@ -1198,7 +1241,19 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
           (gAcc + g, dAcc + cDoc + al, pAcc + preCass, kAcc + addKnown, uAcc + addUnk))
         ((0 : Rat), (0 : Rat), (0 : Rat), (0 : Rat), (0 : Rat))
     if 0 < unkCassDedSum then
-      .blocked (.missing [factKeyArt130ForeignPensionCassApplicability])
+      let missingRows :=
+        entries.zipIdx.filterMap fun (e, idx) =>
+          let g : Rat := (e.grossPaymentRonBani : Rat)
+          let cDoc : Rat := (e.documentedNetContributionsRonBani : Rat)
+          let base : Rat := RatUtil.clampNonneg (g - cDoc)
+          let potCass : Rat :=
+            if isPensionCassMonth incomeYear e.month then
+              RatUtil.clampNonneg (base - (300000 : Rat)) * RoFiscal.Articles.CapitalGains.rate10Pct.toRat
+            else 0
+          if e.subjectToRomanianPensionCassArt153_2.isNone && 0 < potCass then
+            some (factKeyArt130PrivatePensionCass idx)
+          else none
+      .blocked (.missing missingRows)
     else
       .value (false, grossSum, dedSum, knownCassDedSum, preCassSum - knownCassDedSum)
 
@@ -1436,29 +1491,30 @@ def isArt131ProofValid : Art131ProofDocument → Bool
   | .foreignTaxReturnCopyPlusPaymentProof noAuth withheld => noAuth && !withheld
   | .noneNoDocument => false
 
-private def convertArt131Fx (fx : Art131FxConversion) (amountMinor : Nat) : Verdict Rat :=
+private def convertArt131Fx (idx : Nat) (fx : Art131FxConversion) (amountMinor : Nat) : Verdict Rat :=
   match fx with
   | .ronAlready => .value (amountMinor : Rat)
-  | .bnrQuotedCurrency none => .blocked (.missing [factKeyArt131BnrAnnualAvgFx])
+  | .bnrQuotedCurrency none => .blocked (.missing [factKeyArt131BnrQuotedFx idx])
   | .bnrQuotedCurrency (some r4) =>
       if r4 == 0 then .blocked (.conflict clauseIdArt131InvalidFxRate clauseIdArt131InvalidFxRate)
       else .value ((amountMinor : Rat) * ((r4 : Rat) / 10000))
-  | .unquotedCurrencyTriangulated _ none => .blocked (.missing [factKeyArt131BnrAnnualAvgFx])
+  | .unquotedCurrencyTriangulated _ none => .blocked (.missing [factKeyArt131UnquotedFx idx])
   | .unquotedCurrencyTriangulated s4 (some b4) =>
       if s4 == 0 || b4 == 0 then
         .blocked (.conflict clauseIdArt131InvalidFxRate clauseIdArt131InvalidFxRate)
       else
         .value ((amountMinor : Rat) * ((s4 : Rat) / 10000) * ((b4 : Rat) / 10000))
 
-private def evalOneArt131Item (incomeYear : Nat) (it : Art131ForeignItemFacts) : Verdict Art131ItemResult :=
+private def evalOneArt131Item (incomeYear : Nat) (idx : Nat) (it : Art131ForeignItemFacts) :
+    Verdict Art131ItemResult :=
   if 100 < it.roCategoryTaxRatePct then
     .blocked (.conflict clauseIdArt131InvalidTaxRate clauseIdArt131InvalidTaxRate)
   else if (it.foreignTaxActuallyPaid && it.foreignTaxPaidMinor == 0) ||
           (!it.foreignTaxActuallyPaid && 0 < it.foreignTaxPaidMinor) then
     .blocked (.conflict clauseIdArt131InconsistentTaxPaidFlag clauseIdArt131InconsistentTaxPaidFlag)
   else
-    Core.Verdict.bind (convertArt131Fx it.fxConversion it.foreignTaxableIncomeMinor) fun incRon =>
-    Core.Verdict.bind (convertArt131Fx it.fxConversion it.foreignTaxPaidMinor) fun paidRon =>
+    Core.Verdict.bind (convertArt131Fx idx it.fxConversion it.foreignTaxableIncomeMinor) fun incRon =>
+    Core.Verdict.bind (convertArt131Fx idx it.fxConversion it.foreignTaxPaidMinor) fun paidRon =>
     let roTax : Rat := incRon * ((it.roCategoryTaxRatePct : Rat) / 100)
     let proofOk : Bool := it.foreignTaxActuallyPaid && isArt131ProofValid it.proofDocument
     let yearOk : Bool := it.foreignTaxPaymentYear == incomeYear
@@ -1517,7 +1573,7 @@ private def evalOneArt131Item (incomeYear : Nat) (it : Art131ForeignItemFacts) :
           .blocked (.outOfScope scopeArt131CrossYearReconciliation)
         else
           match it.proofMatchesSameIncomeAndPeriod with
-          | none => .blocked (.missing [factKeyArt131ProofPeriodMatch])
+          | none => .blocked (.missing [factKeyArt131ProofPeriodMatch idx])
           | some false =>
               .value {
                 countryId := it.countryId
@@ -1568,7 +1624,7 @@ private def evalOneArt131Item (incomeYear : Nat) (it : Art131ForeignItemFacts) :
           .blocked (.outOfScope scopeArt131CrossYearReconciliation)
         else
           match it.proofMatchesSameIncomeAndPeriod with
-          | none => .blocked (.missing [factKeyArt131ProofPeriodMatch])
+          | none => .blocked (.missing [factKeyArt131ProofPeriodMatch idx])
           | some false =>
               .value {
                 countryId := it.countryId
@@ -1602,12 +1658,42 @@ private def evalOneArt131Item (incomeYear : Nat) (it : Art131ForeignItemFacts) :
                 netRoTaxPayableArt66Bani := roundArt66HalfDownRat netPay
               }
 
-private def mapArt131Items (incomeYear : Nat) : List Art131ForeignItemFacts → Verdict (List Art131ItemResult)
-  | [] => .value []
-  | x :: xs =>
-      Core.Verdict.bind (evalOneArt131Item incomeYear x) fun r =>
-      Core.Verdict.bind (mapArt131Items incomeYear xs) fun rs =>
-      .value (r :: rs)
+private def missingArt131FxFacts (items : List Art131ForeignItemFacts) : List FactKey :=
+  items.zipIdx.filterMap fun (it, idx) =>
+    match it.fxConversion with
+    | .bnrQuotedCurrency none => some (factKeyArt131BnrQuotedFx idx)
+    | .unquotedCurrencyTriangulated _ none => some (factKeyArt131UnquotedFx idx)
+    | _ => none
+
+private def missingArt131ProofFacts (incomeYear : Nat) (items : List Art131ForeignItemFacts) : List FactKey :=
+  items.zipIdx.filterMap fun (it, idx) =>
+    let proofOk : Bool := it.foreignTaxActuallyPaid && isArt131ProofValid it.proofDocument
+    let yearOk : Bool := it.foreignTaxPaymentYear == incomeYear
+    let needsProof : Bool :=
+      match it.treatyMethod with
+      | .noTreatyInForce => false
+      | .exemptionMethod | .creditMethod =>
+          it.incomeInArt61Category && proofOk && yearOk && it.proofMatchesSameIncomeAndPeriod.isNone
+    if needsProof then some (factKeyArt131ProofPeriodMatch idx) else none
+
+private def mapArt131Items (incomeYear : Nat) (items : List Art131ForeignItemFacts) :
+    Verdict (List Art131ItemResult) :=
+  let rec go (idx : Nat) : List Art131ForeignItemFacts → Verdict (List Art131ItemResult)
+    | [] => .value []
+    | x :: xs =>
+        Core.Verdict.bind (evalOneArt131Item incomeYear idx x) fun r =>
+        Core.Verdict.bind (go (idx + 1) xs) fun rs =>
+        .value (r :: rs)
+  match go 0 items with
+  | .blocked (.missing [fk]) =>
+      match fk with
+      | .inputFact "inp_items_fx_conversion_bnr_quoted_currency_bnr_annual_avg_rate4" _
+      | .inputFact "inp_items_fx_conversion_unquoted_currency_triangulated_bnr_intl_annual_avg_rate4" _ =>
+          .blocked (.missing (missingArt131FxFacts items))
+      | .inputFact "inp_items_proof_matches_same_income_and_period" _ =>
+          .blocked (.missing (missingArt131ProofFacts incomeYear items))
+      | _ => .blocked (.missing [fk])
+  | other => other
 
 /-- Public Gold catalog evaluator for `Fiscal Code Art. 131(1)-(4), (6)` (and `HG 1/2016 Titlul IV pct. 46`).
     - Enforces `Art. 131(1)` Romanian tax residence gate and same-period binding (`pitDeclarationYear = incomeYear`
@@ -1859,8 +1945,8 @@ theorem art130_3_domestic_parity_exempt_yields_zero_tax
 
 /-- T4 (`Art. 131(1)-(4)`): Per-item foreign tax relief conservation (`credit + exempted + net = roTaxBeforeRelief`). -/
 theorem art131_4_item_relief_conserves_ro_tax
-    (incomeYear : Nat) (it : Art131ForeignItemFacts) (res : Art131ItemResult)
-    (h : evalOneArt131Item incomeYear it = .value res) :
+    (incomeYear idx : Nat) (it : Art131ForeignItemFacts) (res : Art131ItemResult)
+    (h : evalOneArt131Item incomeYear idx it = .value res) :
     res.creditAllowedExactBani + res.exemptedRoTaxExactBani + res.netRoTaxPayableExactBani =
       res.roTaxBeforeReliefExactBani := by
   unfold evalOneArt131Item at h
@@ -2085,7 +2171,7 @@ theorem art116_131_checks :
          r.cassDeductedForPitExactBani == 120000 &&
          r.netRoTaxPayableArt66Bani == 228000
      | _ => false) = true ∧
-    -- P2-2 / P3-2: omitted affected month blocks on factKeyArt130ForeignPensionCassApplicability; full-year false gives 0 CASS / 2,400 PIT
+    -- P2-2 / P3-2: omitted affected month blocks on row-indexed Art. 130 CASS applicability; full-year false gives 0 CASS / 2,400 PIT
     (evalArt130ForeignIncomeTax {
        incomeYear := 2026
        residenceStatus := .romanianDomicileArt59_1a
@@ -2094,7 +2180,7 @@ theorem art116_131_checks :
          { month := 2, grossPaymentRonBani := 700000 }
        ]
        treatyRelief := .noTreatyOrUnqualified
-     } == .blocked (.missing [factKeyArt130ForeignPensionCassApplicability])) = true ∧
+     } == .blocked (.missing [factKeyArt130StandardPensionCass 1])) = true ∧
     (match evalArt130ForeignIncomeTax {
        incomeYear := 2026
        residenceStatus := .romanianDomicileArt59_1a
