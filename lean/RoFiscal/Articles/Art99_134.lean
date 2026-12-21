@@ -24,7 +24,8 @@ def fkOwnForestTimberMc : FactKey := .historicalText 114 205
 
 /-- Annual volume through this receipt, for this owner or member only. A payment
     crossing the allowance needs its actual split, since unit prices can differ. -/
-def timberTaxableReceipt (gross cumulative : Nat) (prior excess : Option Nat) : Except Blocker Nat :=
+def timberTaxableReceiptWith (priorKey excessKey : FactKey)
+    (gross cumulative : Nat) (prior excess : Option Nat) : Except Blocker Nat :=
   let limit := ownForestTimberExemptLimitMc * 10
   let established (base : Nat) : Except Blocker Nat :=
     if excess.any (· != base) then .error (.conflict 114205 114206) else .ok base
@@ -33,13 +34,16 @@ def timberTaxableReceipt (gross cumulative : Nat) (prior excess : Option Nat) : 
   else if cumulative ≤ limit then established 0
   else
     match prior with
-    | none => .error (.missing [.transitionalAct 1142051])
+    | none => .error (.missing [priorKey])
     | some before =>
       if limit ≤ before then established gross
       else match excess with
-        | none => .error (.missing [.transitionalAct 1142052])
+        | none => .error (.missing [excessKey])
         | some amount =>
           if amount > gross then .error (.conflict 114205 114206) else .ok amount
+
+def timberTaxableReceipt (gross cumulative : Nat) (prior excess : Option Nat) : Except Blocker Nat :=
+  timberTaxableReceiptWith (.transitionalAct 1142051) (.transitionalAct 1142052) gross cumulative prior excess
 
 end RoFiscal.Articles.CapitalGains
 
@@ -135,7 +139,7 @@ private def monthly25TaxDueVerdict (year : Int) (month : Nat) : Verdict Day :=
 
 private def salaryDue (year month : Nat) (quarterly : Option Bool) : Verdict Day :=
   match quarterly with
-  | none => .blocked (.missing [.transitionalAct 8002019])
+  | none => .blocked (.missing [.inputFact "inp_quarterly_payer_art80_2" []])
   | some q => monthly25TaxDueVerdict year (if q then ((month + 2) / 3) * 3 else month)
 
 private def art132s2FebDueVerdict (incomeYear : Nat) : Verdict Day :=
@@ -209,6 +213,7 @@ structure Art99_108Result where
   requiresRealSystemArt68AndFiscalRegister : Option Bool
   reclassifiedToIndependentActivityArt104s2 : Option Bool
   associationDistributionArt125Applies : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 99(1)-(2), 103(1)-(2), 104(1)-(3) & 108(1)-(3)`
@@ -236,7 +241,8 @@ def evalArt99To108DefinitionsAndRealSystem (inp : Art99_108Facts) : Verdict Art9
             isTaxableUnderChapter := none
             requiresRealSystemArt68AndFiscalRegister := some false
             reclassifiedToIndependentActivityArt104s2 := some false
-            associationDistributionArt125Applies := some false }
+            associationDistributionArt125Applies := some false
+            missingFacts := [.inputFact "inp_exempt_pension_under_art62k" []] }
       | some true =>
           .value {
             regimeRoute := .nonTaxableArt62kPension
@@ -261,7 +267,8 @@ def evalArt99To108DefinitionsAndRealSystem (inp : Art99_108Facts) : Verdict Art9
             isTaxableUnderChapter := none
             requiresRealSystemArt68AndFiscalRegister := none
             reclassifiedToIndependentActivityArt104s2 := none
-            associationDistributionArt125Applies := none }
+            associationDistributionArt125Applies := none
+            missingFacts := [.inputFact "inp_marketed_in_natural_state" []] }
       | some false =>
           .value {
             regimeRoute := .chapterIIIndependentReclassifiedProcessedArt104s2
@@ -277,7 +284,8 @@ def evalArt99To108DefinitionsAndRealSystem (inp : Art99_108Facts) : Verdict Art9
                 isTaxableUnderChapter := none
                 requiresRealSystemArt68AndFiscalRegister := none
                 reclassifiedToIndependentActivityArt104s2 := some false
-                associationDistributionArt125Applies := none }
+                associationDistributionArt125Applies := none
+                missingFacts := [.inputFact "inp_has_mandatory_agricultural_income_norms" []] }
           | some true =>
               .value {
                 regimeRoute := .chapterVIIAgriculturalIncomeNorms
@@ -318,7 +326,8 @@ def evalArt99To108DefinitionsAndRealSystem (inp : Art99_108Facts) : Verdict Art9
             isTaxableUnderChapter := none
             requiresRealSystemArt68AndFiscalRegister := some false
             reclassifiedToIndependentActivityArt104s2 := some false
-            associationDistributionArt125Applies := some false }
+            associationDistributionArt125Applies := some false
+            missingFacts := [.inputFact "inp_exempt_contest_under_art62" []] }
       | some true =>
           .value {
             regimeRoute := .nonTaxableArt62ExcludedContest
@@ -335,7 +344,11 @@ def evalArt99To108DefinitionsAndRealSystem (inp : Art99_108Facts) : Verdict Art9
             isTaxableUnderChapter := none
             requiresRealSystemArt68AndFiscalRegister := some false
             reclassifiedToIndependentActivityArt104s2 := some false
-            associationDistributionArt125Applies := some false }
+            associationDistributionArt125Applies := some false
+            missingFacts :=
+              if inp.sportsPrizePaidBySalaryEmployer.isNone then
+                [.inputFact "inp_sports_prize_paid_by_salary_employer" []]
+              else [] }
   | .prizeFromReceiptLotteryOg10_2015 | .prizeFromCommercialPromotion =>
       .value {
         regimeRoute := .chapterVIIIPrizeIncome
@@ -358,7 +371,8 @@ def evalArt99To108DefinitionsAndRealSystem (inp : Art99_108Facts) : Verdict Art9
             isTaxableUnderChapter := none
             requiresRealSystemArt68AndFiscalRegister := some false
             reclassifiedToIndependentActivityArt104s2 := some false
-            associationDistributionArt125Applies := some false }
+            associationDistributionArt125Applies := some false
+            missingFacts := [.inputFact "inp_discount_recipient_is_ch3_employee" []] }
       | some true =>
           .value {
             regimeRoute := .chapterIIISalaryBenefitDiscount
@@ -418,6 +432,7 @@ structure Art112_113Result where
   reportedTransactionsCount : Nat
   incompleteTransactionsCount : Nat
   monthlyReturnCompleteArt113 : Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 private def art113TxComplete (t : Art113NotaryTransaction) : Bool :=
@@ -467,7 +482,11 @@ def evalArt112And113NotaryRectificationAndReturn (inp : Art112_113Facts) : Verdi
         monthlyReturnDueDayArt113 := dueDay
         reportedTransactionsCount := inp.transactions.length
         incompleteTransactionsCount := incomplete
-        monthlyReturnCompleteArt113 := incomplete == 0 }
+        monthlyReturnCompleteArt113 := incomplete == 0
+        missingFacts :=
+          if inp.postActErrorOrOmissionDetected && 0 < undercol && inp.intentionalFailureByNotaryProven.isNone then
+            [.inputFact "inp_intentional_failure_by_notary_proven" []]
+          else [] }
 
 /-!
 ## 5. Articles 114(1)-(3) & 115(1^1),(1^2),(2^1),(3) — Other-Source Scope, Timber Aggregation, Withholding & Deadlines
@@ -541,6 +560,7 @@ structure Art114_115Result where
   taxIsFinal : Option Bool := none
   cecBankWithholdsOnAnrpDataArt115_1s2 : Bool
   stateBudgetRemittanceDueDayArt115_3 : Option Day := none
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 private def art115WithheldByPayerCategory : Art114Category → Bool
@@ -613,7 +633,10 @@ def evalArt114And115OtherSourceScopeAndWithholding (inp : Art114_115Facts) : Ver
           netPaidAfterWithholdingExactBani := some ((inp.grossIncomeBani : Rat) - (rounded : Rat))
           taxIsFinal := final
           cecBankWithholdsOnAnrpDataArt115_1s2 := cec
-          stateBudgetRemittanceDueDayArt115_3 := some dueDay }
+          stateBudgetRemittanceDueDayArt115_3 := some dueDay
+          missingFacts :=
+            if cec && final.isNone then [.inputFact "inp_uses_documented_net_assessment_k1" []]
+            else [] }
     match inp.category with
     | .forestryAdminContractTimber_e | .associativeForestryMemberTimber_f =>
       if inp.category == .associativeForestryMemberTimber_f && inp.associativeMembersCount == some 0 then
@@ -621,10 +644,13 @@ def evalArt114And115OtherSourceScopeAndWithholding (inp : Art114_115Facts) : Ver
       else if inp.isOwnOrAssociativeForestProperty == some false then withhold inp.grossIncomeBani
       else if inp.annualTimberVolumeTenthsMc == some 0 then withhold inp.grossIncomeBani
       else match inp.isOwnOrAssociativeForestProperty, inp.annualTimberVolumeTenthsMc with
-        | none, _ => .blocked (.missing [RoFiscal.Articles.CapitalGains.fkOwnForestTimberQualifying])
-        | _, none => .blocked (.missing [RoFiscal.Articles.CapitalGains.fkOwnForestTimberMc])
+        | none, _ => .blocked (.missing [.inputFact "inp_is_own_or_associative_forest_property" []])
+        | _, none => .blocked (.missing [.inputFact "inp_annual_timber_volume_tenths_mc" []])
         | some _, some total =>
-          match RoFiscal.Articles.CapitalGains.timberTaxableReceipt inp.grossIncomeBani total inp.priorTimberVolumeTenthsMc inp.timberExcessValueBani with
+          match RoFiscal.Articles.CapitalGains.timberTaxableReceiptWith
+              (.inputFact "inp_prior_timber_volume_tenths_mc" [])
+              (.inputFact "inp_timber_excess_value_lei" [])
+              inp.grossIncomeBani total inp.priorTimberVolumeTenthsMc inp.timberExcessValueBani with
           | .error b => .blocked b
           | .ok 0 => .value { inScope with
               collectionChannel := .nonTaxableTimberWithin20McLimit
@@ -639,7 +665,14 @@ def evalArt114And115OtherSourceScopeAndWithholding (inp : Art114_115Facts) : Ver
       match inp.hasFiscalRegistrationForActivityG, inp.affidavitSubmittedToPayerAtPayment with
       | some false, _ | _, some false => withhold inp.grossIncomeBani
       | some true, some true => .value inScope
-      | _, _ => .value { inScope with collectionChannel := .needsRegistrationAffidavitEvidence }
+      | _, _ =>
+          .value { inScope with
+            collectionChannel := .needsRegistrationAffidavitEvidence
+            missingFacts :=
+              (if inp.hasFiscalRegistrationForActivityG.isNone then
+                 [.inputFact "inp_has_fiscal_registration_for_activity_g" []] else []) ++
+              (if inp.affidavitSubmittedToPayerAtPayment.isNone then
+                 [.inputFact "inp_affidavit_submitted_to_payer_at_payment" []] else []) }
     | _ =>
       if art115WithheldByPayerCategory inp.category then withhold inp.grossIncomeBani
       else .value inScope
@@ -673,6 +706,7 @@ structure Art117Result where
   totalAccessoriesBani : Option Nat
   totalDecisionPayableBani : Option Int
   assessedByTaxAuthorityDecision : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Public Gold catalog evaluator for `Fiscal Code Art. 117`.
@@ -695,7 +729,12 @@ def evalArt117UnidentifiedSourceAssessment (inp : Art117Facts) : Verdict Art117R
         taxArt66Bani := none
         totalAccessoriesBani := none
         totalDecisionPayableBani := none
-        assessedByTaxAuthorityDecision := none }
+        assessedByTaxAuthorityDecision := none
+        missingFacts :=
+          (if inp.establishedByTaxAuthorityUnderCpf.isNone then
+             [.inputFact "inp_established_by_tax_authority_under_cpf" []] else []) ++
+          (if inp.incomeSourceUnidentified.isNone then
+             [.inputFact "inp_income_source_unidentified" []] else []) }
   | some true, some true =>
         let tax : Rat := (inp.adjustedTaxableBaseBani : Rat) * rate70Pct.toRat
         let taxR : Bani := roundArt66HalfDownRat tax
@@ -762,6 +801,7 @@ structure Art121_124Result where
   netAnnualTaxAfterBonusExactBani : Option Rat
   coOwnerShareAllocatedExactBani : Option Rat
   usedEqualAllocationFallbackArt124 : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Public Gold catalog evaluator for `Fiscal Code Arts. 121(1) & 124` (+ `HG 1/2016 Titlul IV pct. 37^1, pct. 40`).
@@ -787,7 +827,10 @@ def evalArt121To124BonusCoOwnershipAndFinalization (inp : Art121_124Facts) :
     basis == some .rentalAuthenticatedAlternative
   let equal := basis == some .nonRentalSharesUnknown || basis == some .rentalJointUndivided
   let share := inp.knownCoOwnerShareBps
-  if !active121 && !active124 then .blocked (.missing [.transitionalAct 1211240])
+  if !active121 && !active124 then
+    .blocked (.missing [
+      .inputFact "inp_annual_income_tax_before_bonus_lei" [],
+      .inputFact "inp_joint_asset_net_income_lei" []])
   else if active121 && (bonus.any (· > 1000) || inp.enactedBudgetLawBonusPct.any (fun pct =>
       bonus != some (pct * 100))) then
     .blocked (.conflict scopeIdArt121BonusOver10Pct 12101)
@@ -818,6 +861,37 @@ def evalArt121To124BonusCoOwnershipAndFinalization (inp : Art121_124Facts) :
         else share.map (fun bps => (net : Rat) * bps / 10000)
     let need121 := active121 && granted.isNone
     let need124 := active124 && allocation.isNone
+    let missing121 : List FactKey :=
+      if !need121 then []
+      else
+        (if inp.incomeYear.isNone then [.inputFact "inp_income_year" []] else []) ++
+        (if tax.isNone then [.inputFact "inp_annual_income_tax_before_bonus_lei" []] else []) ++
+        (if bonus.isNone then [.inputFact "inp_enacted_budget_law_bonus_bps" []]
+         else if bonus != some 0 then
+           (if inp.paidOnOrBeforeBudgetLawDeadline.isNone then
+              [.inputFact "inp_paid_on_or_before_budget_law_deadline" []] else []) ++
+           (if inp.meetsBudgetLawConditions.isNone then
+              [.inputFact "inp_meets_budget_law_conditions" []] else [])
+         else [])
+    let missing124 : List FactKey :=
+      if !need124 then []
+      else
+        (if joint.isNone then [.inputFact "inp_joint_asset_net_income_lei" []] else []) ++
+        (if inp.holdersInscribedInOfficialDocument.isNone then
+           [.inputFact "inp_holders_inscribed_in_official_document" []] else []) ++
+        (if inp.holdersInscribedInOfficialDocument == some true then
+           (if inp.coOwnersCount.isNone then [.inputFact "inp_co_owners_count" []] else []) ++
+           (if inp.coOwnersCount.any (· > 1) then
+              (if basis.isNone then [.inputFact "inp_allocation_basis" []] else []) ++
+              (if rental && inp.rentalNamesCoOwners.isNone then
+                 [.inputFact "inp_rental_names_co_owners" []] else []) ++
+              (if basis == some .rentalAuthenticatedAlternative && inp.authenticatedAllocationAttached.isNone then
+                 [.inputFact "inp_authenticated_allocation_attached" []] else []) ++
+              (if (basis == some .nonRentalKnownShares || basis == some .rentalFractionalShares ||
+                   basis == some .rentalAuthenticatedAlternative) && share.isNone then
+                 [.inputFact "inp_known_co_owner_share_bps" []] else [])
+            else [])
+         else [])
     .value {
       status := if need121 && need124 then .needsPaymentAndOfficialDocumentEvidence
         else if need121 then .needsPaymentTimelinessEvidence
@@ -828,7 +902,8 @@ def evalArt121To124BonusCoOwnershipAndFinalization (inp : Art121_124Facts) :
       netAnnualTaxAfterBonusExactBani := amount.map (fun a => ((tax.getD 0 : Nat) : Rat) - a)
       coOwnerShareAllocatedExactBani := allocation
       usedEqualAllocationFallbackArt124 := allocation.map (fun _ =>
-        equal && inp.coOwnersCount != some 1 && inp.holdersInscribedInOfficialDocument == some true) }
+        equal && inp.coOwnersCount != some 1 && inp.holdersInscribedInOfficialDocument == some true)
+      missingFacts := missing121 ++ missing124 }
 
 /-!
 ## 8. Article 123^1(1)-(3^1),(6)-(10) — Complete 3.5% Salary Tax Redirection (ANAF, Beneficiary Centralization & Employer Route)
@@ -906,6 +981,7 @@ structure Art123s1Result where
   mandatoryPaymentRefusalArt123s1_10 : Option Bool
   beneficiaryChangeRequiresNewOptionArt123s1_7 : Bool
   renewableAfterTwoYearExpiry : Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 private def ymKey (y m : Nat) : Nat := y * 12 + m
@@ -946,7 +1022,13 @@ def evalArt123s1RedirectionFull (inp : Art123s1Facts) : Verdict Art123s1Result :
       employerMustVerifyRegistryAtPaymentArt123s1_9 := emp && ngo && live
       mandatoryPaymentRefusalArt123s1_10 := if pending && emp && ngo then none else some (emp && refused)
       beneficiaryChangeRequiresNewOptionArt123s1_7 := false
-      renewableAfterTwoYearExpiry := live || status == .expiredExceedsTwoYearLimit }
+      renewableAfterTwoYearExpiry := live || status == .expiredExceedsTwoYearLimit
+      missingFacts :=
+        if status == .needsWrittenAgreementEvidence then
+          [.inputFact "inp_has_written_employer_agreement" []]
+        else if status == .needsRegistryVerificationEvidence then
+          [.inputFact "inp_registered_in_art25s4_1_registry_at_payment" []]
+        else [] }
   let checkRegistry (due : Day) :=
     if ngo && inp.registeredInArt25s4_1RegistryAtPayment.isNone then
       finish .needsRegistryVerificationEvidence (some due)
@@ -974,8 +1056,10 @@ def evalArt123s1RedirectionFull (inp : Art123s1Facts) : Verdict Art123s1Result :
   else if inp.taxpayerWithdrewOption then finish .withdrawnByTaxpayerInPeriod none
   else if emp && inp.hasWrittenEmployerAgreement == some false then finish .deniedNoWrittenEmployerAgreement none
   else if emp && inp.hasWrittenEmployerAgreement.isNone then finish .needsWrittenAgreementEvidence none
-  else if emp && inp.salaryTaxWithheldAtSource.isNone then .blocked (.missing [.transitionalAct 1231061])
-  else if emp && inp.agreementEndMonth.isNone then .blocked (.missing [.transitionalAct 1231071])
+  else if emp && inp.salaryTaxWithheldAtSource.isNone then
+    .blocked (.missing [.inputFact "inp_salary_tax_withheld_at_source" []])
+  else if emp && inp.agreementEndMonth.isNone then
+    .blocked (.missing [.inputFact "inp_agreement_end_month" []])
   else if (!emp && carry && inp.beneficiaryChangedWithinPeriod) ||
       amendments.length > 1 || amendments.any (fun p => !emp || !inp.beneficiaryChangedWithinPeriod ||
         p.incomeSourceId != inp.incomeSourceId || ymKey p.startYear p.startMonth != start ||
@@ -986,7 +1070,7 @@ def evalArt123s1RedirectionFull (inp : Art123s1Facts) : Verdict Art123s1Result :
     .blocked (.conflict scopeIdArt123s1DuplicateOverlap 123108)
   else if emp then Core.Verdict.bind (salaryDue inp.incomeYear inp.incomeMonth inp.quarterlyPayerArt80_2) checkRegistry
   else match inp.filingOrTransmissionDay with
-    | none => .blocked (.missing [.transitionalAct 1231031])
+    | none => .blocked (.missing [.inputFact "inp_filing_or_transmission_date" []])
     | some filed =>
       if filed < ymd (inp.optionStartYear + 1 : Nat) 1 1 then
         .blocked (.conflict scopeIdArt123s1BadMonthOrPeriod 1231)
@@ -1089,6 +1173,7 @@ structure Art126_129Result where
   permanentEstablishmentAttributableNetBani : Option Nat := none
   selfPaymentDeadlineArt82 : Option Day := none
   hasCourtCommunication30DaysArt111_6 : Bool := false
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 def art126PermanentEstablishmentRevenues : List Art126PermanentEstablishmentFlowItem → Nat
@@ -1137,11 +1222,26 @@ private def evalArt129 (year : Nat) (sources : List Art129SourceItem) : Verdict 
       (realEstate129 s && s.taxWithheldAtSource && s.byCourtJudgmentArt111_6 == some true)) then
     .blocked (.conflict 12902 12903)
   else if sources.any (fun s => s.category == .directCapitalGainsAnnual && s.taxableAnnualGainArt119Bani.isNone) then
-    .blocked (.missing [.transitionalAct 1290201])
+    let missingGains :=
+      sources.zipIdx.filterMap fun (s, idx) =>
+        if s.category == .directCapitalGainsAnnual && s.taxableAnnualGainArt119Bani.isNone then
+          some (.inputFact "inp_art129_sources_taxable_annual_gain_art119_lei" [idx])
+        else none
+    .blocked (.missing missingGains)
   else if sources.any (fun s => s.category != .directCapitalGainsAnnual && s.grossAmountBani.isNone) then
-    .blocked (.missing [.transitionalAct 1290202])
+    let missingGross :=
+      sources.zipIdx.filterMap fun (s, idx) =>
+        if s.category != .directCapitalGainsAnnual && s.grossAmountBani.isNone then
+          some (.inputFact "inp_art129_sources_gross_amount_lei" [idx])
+        else none
+    .blocked (.missing missingGross)
   else if sources.any (fun s => realEstate129 s && !s.taxWithheldAtSource && s.byCourtJudgmentArt111_6.isNone) then
-    .blocked (.missing [.transitionalAct 1290301])
+    let missingCourt :=
+      sources.zipIdx.filterMap fun (s, idx) =>
+        if realEstate129 s && !s.taxWithheldAtSource && s.byCourtJudgmentArt111_6.isNone then
+          some (.inputFact "inp_art129_sources_by_court_judgment_art111_6" [idx])
+        else none
+    .blocked (.missing missingCourt)
   else
     let unpaid := sources.filter (!·.taxWithheldAtSource)
     let d212 := unpaid.filter (fun s => !realEstate129 s)
@@ -1162,22 +1262,37 @@ private def evalArt129 (year : Nat) (sources : List Art129SourceItem) : Verdict 
 
 private def evalArt128 (inp : Art126_129Facts) : Verdict Art126_129Result :=
   match inp.residenceGroup with
-  | none => .blocked (.missing [.transitionalAct 1280101])
+  | none => .blocked (.missing [.inputFact "inp_residence_group" []])
   | some .eeaWithoutInfoExchangeInstrument | some .nonEuNonEeaThirdCountry =>
     .blocked (.outOfScope scopeIdArt128EeaNoInfoExchange)
   | _ =>
     let denied := inp.hasSupportingDocumentsArt128_2 == some false ||
       inp.notDeductedInResidenceStateArt128_2 == some false
     match inp.grossCategoryBaseBeforeDeductionBani, inp.art128CategoryTaxRatePct with
-    | none, _ | _, none => .blocked (.missing [.transitionalAct 1280102])
+    | none, _ | _, none =>
+        .blocked (.missing (
+          (if inp.grossCategoryBaseBeforeDeductionBani.isNone then
+             [.inputFact "inp_gross_category_base_before_deduction_lei" []] else []) ++
+          (if inp.art128CategoryTaxRatePct.isNone then
+             [.inputFact "inp_art128_category_tax_rate_pct" []] else [])))
     | some gross, some rate =>
       let scheduledRate := (RoFiscal.Parameters.Income.annualCapitalGainTaxRate.stepOn (ymd (inp.incomeYear : Int) 1 1)).value.toRat
       if rate != 10 && !((rate : Rat) / 100 == scheduledRate) then
         .blocked (.conflict scopeIdArt128InvalidRate 12801)
       else if !denied && (inp.hasSupportingDocumentsArt128_2.isNone || inp.notDeductedInResidenceStateArt128_2.isNone) then
-        .value { status := .needsDeductionDocumentsOrHomeStateEvidence }
+        .value {
+          status := .needsDeductionDocumentsOrHomeStateEvidence
+          missingFacts :=
+            (if inp.hasSupportingDocumentsArt128_2.isNone then
+               [.inputFact "inp_has_supporting_documents_art128_2" []] else []) ++
+            (if inp.notDeductedInResidenceStateArt128_2.isNone then
+               [.inputFact "inp_not_deducted_in_residence_state_art128_2" []] else []) }
       else if !denied && (inp.claimedDeductionBani.isNone || inp.romanianResidentStatutoryDeductionLimitBani.isNone) then
-        .blocked (.missing [.transitionalAct 1280103])
+        .blocked (.missing (
+          (if inp.claimedDeductionBani.isNone then
+             [.inputFact "inp_claimed_deduction_lei" []] else []) ++
+          (if inp.romanianResidentStatutoryDeductionLimitBani.isNone then
+             [.inputFact "inp_romanian_resident_statutory_deduction_limit_lei" []] else [])))
       else
         let allowed := if denied then 0 else
           min gross (min (inp.claimedDeductionBani.getD 0) (inp.romanianResidentStatutoryDeductionLimitBani.getD 0))
@@ -1199,7 +1314,7 @@ def evalArt126To129NonResidentIndividuals (inp : Art126_129Facts) : Verdict Art1
   match inp.mode with
   | .art126IndependentViaRomanianPermanentEstablishment =>
     match inp.permanentEstablishmentFlows with
-    | none => .blocked (.missing [.transitionalAct 1260201])
+    | none => .blocked (.missing [.inputFact "inp_permanent_establishment_flows" []])
     | some flows =>
       Core.Verdict.bind (d212AnnualDueDateVerdict inp.incomeYear) fun dueDay =>
         let rev := art126PermanentEstablishmentRevenues flows
@@ -1215,7 +1330,12 @@ def evalArt126To129NonResidentIndividuals (inp : Art126_129Facts) : Verdict Art1
           d212DueDayIfSelfDeclared := some dueDay }
   | .art127DependentActivityInRomania =>
     match inp.dependentTaxableBaseBani, inp.dependentTaxWithheldByRomanianEmployerArt127 with
-      | none, _ | _, none => .blocked (.missing [.transitionalAct 1270101])
+      | none, _ | _, none =>
+          .blocked (.missing (
+            (if inp.dependentTaxableBaseBani.isNone then
+               [.inputFact "inp_dependent_taxable_base_lei" []] else []) ++
+            (if inp.dependentTaxWithheldByRomanianEmployerArt127.isNone then
+               [.inputFact "inp_dependent_tax_withheld_by_romanian_employer_art127" []] else [])))
       | some gross, some domestic =>
         let pit := (gross : Rat) * RoFiscal.Articles.CapitalGains.rate10Pct.toRat
         let result : Art126_129Result := {
@@ -1225,9 +1345,10 @@ def evalArt126To129NonResidentIndividuals (inp : Art126_129Facts) : Verdict Art1
           totalFinalPitArt66Bani := some (roundArt66HalfDownRat pit)
           requiresSelfDeclarationAndPayment := some false }
         if domestic || inp.employerElectionArt82_4 == some true then .value result
-        else if inp.employerElectionArt82_4.isNone then .blocked (.missing [.transitionalAct 1270102])
+        else if inp.employerElectionArt82_4.isNone then
+          .blocked (.missing [.inputFact "inp_employer_election_art82_4" []])
         else match inp.selfPaymentTriggerMonthArt82 with
-          | none => .blocked (.missing [.transitionalAct 1270103])
+          | none => .blocked (.missing [.inputFact "inp_self_payment_trigger_month_art82" []])
           | some m =>
             if m < 1 || m > 12 then .blocked (.conflict 12701 8202)
             else Core.Verdict.bind (monthly25TaxDueVerdict inp.incomeYear m) fun due =>
@@ -1235,7 +1356,7 @@ def evalArt126To129NonResidentIndividuals (inp : Art126_129Facts) : Verdict Art1
   | .art128EuEeaResidentDeductions => evalArt128 inp
   | .art129OtherNonResidentSources =>
     match inp.art129Sources with
-    | none => .blocked (.missing [.transitionalAct 1290101])
+    | none => .blocked (.missing [.inputFact "inp_art129_sources" []])
     | some sources => evalArt129 inp.incomeYear sources
 
 /-!
@@ -1284,6 +1405,7 @@ structure Art132Result where
   mustFileAnnualForm205Art132s2_3 : Bool
   exemptViaD112Art132s2 : Bool
   annualForm205DueDay : Option Day
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 private def art132IsD112Stream : Art132WithholdingStream → Bool
@@ -1313,7 +1435,8 @@ def evalArt132PayerWithholdingReturns (inp : Art132Facts) : Verdict Art132Result
       periodicWithholdingDeclarationAndPaymentDueDay := periodic
       mustFileAnnualForm205Art132s2_3 := !d112
       exemptViaD112Art132s2 := d112
-      annualForm205DueDay := annual }
+      annualForm205DueDay := annual
+      missingFacts := if uncertain then [.inputFact "inp_withholding_legally_due" []] else [] }
   let annual (periodic : Option Day) :=
     if d112 then report periodic none
     else Core.Verdict.bind (art132s2FebDueVerdict inp.incomeYear) fun feb => report periodic (some feb)
@@ -1573,6 +1696,25 @@ theorem art99_134_kernel_checks :
           r.reportingRegime == .annualForm205ExtendedArt132s3ForArt84s1_8_9 &&
           r.periodicWithholdingDeclarationAndPaymentDueDay.isNone && r.mustFileAnnualForm205Art132s2_3 &&
           r.annualForm205DueDay == some (ymd 2026 3 2)
+      | _ => false) = true ∧
+    -- 9. Phase 5.1: Art. 129 row-indexed missing facts and Art. 121/124 partial result missingFacts.
+    evalArt126To129NonResidentIndividuals {
+        incomeYear := 2026, mode := .art129OtherNonResidentSources
+        art129Sources := some [
+          { category := .ordinaryRental20PctFlat, grossAmountBani := some 100000, taxWithheldAtSource := false },
+          { category := .directCapitalGainsAnnual, taxableAnnualGainArt119Bani := none, taxWithheldAtSource := false }
+        ] } =
+      .blocked (.missing [.inputFact "inp_art129_sources_taxable_annual_gain_art119_lei" [1]]) ∧
+    (match evalArt121To124BonusCoOwnershipAndFinalization {
+        incomeYear := some 2026, annualIncomeTaxBeforeBonusBani := some 200000
+        enactedBudgetLawBonusPct := some 5, paidOnOrBeforeBudgetLawDeadline := none
+        meetsBudgetLawConditions := some true
+        jointAssetNetIncomeBani := some 400000, holdersInscribedInOfficialDocument := some true
+        knownCoOwnerShareBps := none, allocationBasis := some .nonRentalSharesUnknown, coOwnersCount := some 4 } with
+      | .value r =>
+          r.status == .needsPaymentTimelinessEvidence &&
+          r.coOwnerShareAllocatedExactBani == some 100000 &&
+          r.missingFacts == [.inputFact "inp_paid_on_or_before_budget_law_deadline" []]
       | _ => false) = true := by
   decide +kernel
 

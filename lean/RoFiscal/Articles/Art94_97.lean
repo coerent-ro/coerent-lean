@@ -79,12 +79,20 @@ def ceiHoldingAnswer (incomeDay : Day) (ceiIncomeDuringHolding ceiAdministratorI
       | none => .error fkCeiAdministratorInRomania
       | some inRomania => .ok inRomania
 
-/-- `ceiHoldingAnswer` as a verdict: a fact still needed blocks with `.missing`. -/
-def ceiHoldingExempt (incomeDay : Day) (ceiIncomeDuringHolding ceiAdministratorInRomania : Option Bool) :
+/-- `ceiHoldingAnswer` as a verdict with caller-provided input-fact keys. -/
+def ceiHoldingExemptWith (ceiKey adminKey : FactKey) (incomeDay : Day)
+    (ceiIncomeDuringHolding ceiAdministratorInRomania : Option Bool) :
     Verdict Bool :=
   match ceiHoldingAnswer incomeDay ceiIncomeDuringHolding ceiAdministratorInRomania with
   | .ok exempt => .value exempt
-  | .error key => .blocked (.missing [key])
+  | .error key =>
+      .blocked (.missing [if key == fkCeiAdministratorInRomania then adminKey else ceiKey])
+
+/-- `ceiHoldingAnswer` as a verdict: a fact still needed blocks with `.missing`. -/
+def ceiHoldingExempt (incomeDay : Day) (ceiIncomeDuringHolding ceiAdministratorInRomania : Option Bool) :
+    Verdict Bool :=
+  ceiHoldingExemptWith fkCeiIncomeDuringHolding fkCeiAdministratorInRomania incomeDay
+    ceiIncomeDuringHolding ceiAdministratorInRomania
 
 /-- Statutory holding-period threshold in days (`Art. 97(8^1)`: "mai mare de 365 de zile inclusiv"). -/
 def brokerLongTermDays : Nat := 365
@@ -142,7 +150,7 @@ def evalBrokerGainWithholding (txDay : Day) (heldDays : Nat) (gainBani : Int)
     if gainBani ≤ 0 then .value 0
     else
       match realizedInCeiAccount txDay ceiIncomeDuringHolding with
-      | none => .blocked (.missing [fkCeiIncomeDuringHolding])
+      | none => .blocked (.missing [.inputFact "cei_income_during_holding" []])
       | some true => .value 0
       | some false => .value (rate.exactBani gainBani)
 
