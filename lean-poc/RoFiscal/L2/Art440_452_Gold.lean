@@ -1,16 +1,14 @@
 -- ABOUTME: Implements Fiscal Code Arts. 440, 441, 443, 444, 444^1, 446, 448, 448^2, 451, 451^1, and 452 (Title VIII Chapter II non-harmonized excises & Chapter III sanctions/crimes).
 -- ABOUTME: Incorporates HG 1/2016 Title VIII pct. 165-170^3, CPF Arts. 75 and 155(2) (2025-2032 holiday guard), exact Art. 452(1)(h)/(m) thresholds, and universal Lean kernel proofs.
 
-import RoFiscal.L2.TitleVIII_Gold
-import RoFiscal.L2.Compliance2026_Gold
+import RoFiscal.Core.Time
+import RoFiscal.Core.Verdict
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art440_452_Gold
 
 open RoFiscal.Core
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.TitleVIII_Gold
-open RoFiscal.L2.Compliance2026_Gold (addWorkingDaysVerdict)
 
 /-!
 ## 1. Articles 440 & 441 — Non-Harmonized Excises Chargeable Event & Exigibility
@@ -192,7 +190,7 @@ def evalArt443And448_2NonHarmonizedExciseRefunds (f : Art443And448_2RefundFacts)
     | some d =>
         let dueV :=
           if isArt448_2 then nextWorkingDayVerdict (d + 31)
-          else addWorkingDaysVerdict d 30
+          else RoFiscal.L3.CPFBridge.addWorkingDaysVerdict d 30
         Core.Verdict.bind dueV fun due => .value ⟨st, some cap, some due⟩
   let emptyClaim (paid claimed : Option Nat) := paid == some 0 || claimed == some 0
   let noAmount := Verdict.value (⟨.noPositivePaidExciseOrClaim, some 0, none⟩ : Art443And448_2RefundResult)
@@ -518,17 +516,17 @@ def evalArt444_1NonHarmonizedStampMarking (f : Art444_1StampMarkingFacts) :
             let customsVerdict : Verdict (Option Day) :=
               match f.completeOrderNoteDate with
               | none => .value none
-              | some d => Core.Verdict.bind (addWorkingDaysVerdict d 7) fun due => .value (some due)
+              | some d => Core.Verdict.bind (RoFiscal.L3.CPFBridge.addWorkingDaysVerdict d 7) fun due => .value (some due)
             let printerVerdict : Verdict (Option Day) :=
               match f.printerOrderReceiptDate with
               | none => .value none
-              | some d => Core.Verdict.bind (addWorkingDaysVerdict d 15) fun due => .value (some due)
+              | some d => Core.Verdict.bind (RoFiscal.L3.CPFBridge.addWorkingDaysVerdict d 15) fun due => .value (some due)
             let unusedVerdict :
                 Verdict (Art444_1UnusedReturnStatus × Option Day × Option Day × Option Day) :=
               match f.hasUnusedStampsRemaining, f.stampsAcquisitionDate, f.unusedStampUse with
               | some false, _, _ => .value (.noUnusedStampsRemaining, none, none, none)
               | some true, some acq, some .dispatchForSupplierMarkingAbroad =>
-                  Core.Verdict.bind (addWorkingDaysVerdict acq 15) fun dispatchDue =>
+                  Core.Verdict.bind (RoFiscal.L3.CPFBridge.addWorkingDaysVerdict acq 15) fun dispatchDue =>
                     let st := match f.unusedStampsCheckDate with
                       | none => .undeterminedNeedsDates
                       | some chk => if chk ≤ dispatchDue then .withinSupplierDispatchWindowHG170_3_17

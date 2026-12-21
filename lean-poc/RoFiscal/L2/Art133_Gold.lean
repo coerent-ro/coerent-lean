@@ -7,14 +7,21 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
-import RoFiscal.L2.CapGains_Gold
+import RoFiscal.L2.Art94_97_Gold
 import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.CapGains_Gold
+
+/-- Transitional carryforward horizon (`Art. 133(27)`): pre-2024 losses outstanding at `2023-12-31`
+    retain the remainder of `7` consecutive fiscal years subject to the `70%` annual cap. -/
+def art133_27LegacyCarryforwardYears : Nat := 7
+
+end RoFiscal.L2.CapGains_Gold
 
 namespace RoFiscal.L2.Art133_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.CapGains_Gold
 open RoFiscal.L3.CPFBridge
 
 /-!
@@ -209,7 +216,7 @@ def evalArt133Legacy2015_2018Commencement (inp : Art133LegacyScenario) :
       else if event < day2018Jan1 then
         legacyOutcome .governedByPriorLawInForceAtRealization day2018Jan1
       else
-        legacyTaxed 10 rate10Pct gross day2018Jan1
+        legacyTaxed 10 CapGains_Gold.rate10Pct gross day2018Jan1
 
 /-!
 ## 4. Art. 133(13)-(16),(18),(19) — 2017/2018 Single Declaration, Dual 5% Bonuses & Source-Specific Relief
@@ -490,7 +497,7 @@ def evalArt133SecuritiesAndLosses2022_2024 (inp : Art133SecLossScenario) :
         .blocked (.outOfScope scopeIdArt133SecuritiesOutsideTransition)
       else
         let longTerm := decide (acquired + 365 ≤ sold)
-        let rate : Rate := if longTerm then rate1Pct else rate3Pct
+        let rate : Rate := if longTerm then CapGains_Gold.rate1Pct else CapGains_Gold.rate3Pct
         .value { blankSecLoss with
           lossExtinguishedDefinitive := some (decide (result < 0))
           appliedBrokerRatePctArt133s22 := some (if longTerm then 1 else 3)
@@ -692,8 +699,8 @@ theorem art133s25_credit_plus_converted_expense_conservation (available tax2023 
 /-- Universal `Art. 133(15)-(16)` cumulative bonus bound: when `estimated ≤ annual`, dual 5% bonuses
     never exceed 10% of annual 2018 tax. -/
 theorem art133s16_dual_bonus_at_most_10pct (annual est : Nat) (hle : est ≤ annual) :
-    (annual : Rat) * rate5Pct.toRat + (est : Rat) * rate5Pct.toRat ≤ (annual : Rat) * rate10Pct.toRat := by
-  dsimp [rate5Pct, rate10Pct, Rate.toRat]
+    (annual : Rat) * rate5Pct.toRat + (est : Rat) * rate5Pct.toRat ≤ (annual : Rat) * CapGains_Gold.rate10Pct.toRat := by
+  dsimp [rate5Pct, CapGains_Gold.rate10Pct, Rate.toRat]
   have h : (est : Rat) ≤ (annual : Rat) := by exact_mod_cast hle
   grind
 

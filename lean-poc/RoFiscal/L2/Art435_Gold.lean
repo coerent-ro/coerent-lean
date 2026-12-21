@@ -1,13 +1,15 @@
 -- ABOUTME: Implements Fiscal Code Article 435 (Title VIII — Conditions for distribution and commercialization of excisable goods, wholesale/retail attestations, high-risk wholesalers, guarantees, raw tobacco, alcohol/marking restrictions, and energy residues/discrepancies).
 -- ABOUTME: Covers Art. 435(1)-(14) (incl. (3^1)-(3^17), (5^1), (9^1)), FC Art. 367(1^3) risk criteria, HG 1/2016 Title VIII pts. 160-163, CPF Art. 75/155(2) 2025-2032 calendar bounds, and universal Lean proofs without false defaults.
 
-import RoFiscal.L2.TitleVIII_Gold
+import RoFiscal.Core.Time
+import RoFiscal.Core.RatUtil
+import RoFiscal.Core.Verdict
+import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art435_Gold
 
 open RoFiscal.Core
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.TitleVIII_Gold
 
 /-!
 # Fiscal Code Article 435 — Conditions for Distribution & Commercialization (Titlul VIII)

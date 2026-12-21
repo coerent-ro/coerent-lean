@@ -5,13 +5,124 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
-import RoFiscal.L2.CapGains_Gold
+import RoFiscal.L2.Art94_97_Gold
 import RoFiscal.L3.CPFBridge
+import RoFiscal.Parameters.Investment
+
+namespace RoFiscal.L2.CapGains_Gold
+
+open RoFiscal.Core
+
+def fkNotaryMarketGrid : FactKey := .historicalText 111 401
+
+/-- Civil-calendar date tuple `(year, month, day)` for exact multi-year anniversary checks (`Art. 111(1),(3)`). -/
+structure CalDate where
+  year : Nat
+  month : Nat
+  day : Nat
+deriving DecidableEq, Repr
+
+/-- True iff `d` is a valid civil Gregorian calendar date (`year ≥ 1`, `month ∈ 1..12`, `1 ≤ day ≤ daysInMonth`). -/
+def validCalDate (d : CalDate) : Bool :=
+  decide (1 ≤ d.year) && validDate (d.year : Int) d.month d.day
+
+/-- Exact lexicographic civil-calendar comparison `a ≤ b`. -/
+def calDateLe (a b : CalDate) : Bool :=
+  if a.year < b.year then true
+  else if b.year < a.year then false
+  else if a.month < b.month then true
+  else if b.month < a.month then false
+  else decide (a.day ≤ b.day)
+
+/-- Exact civil-calendar anniversary date (`startDate + years`), clamping leap day `Feb 29` to `Feb 28`
+    in non-leap years per Romanian Civil Code `Art. 2.552(2)`. -/
+def addYearsCivil (d : CalDate) (years : Nat) : CalDate :=
+  let y := d.year + years
+  let maxD := daysInMonth (y : Int) d.month
+  { year := y, month := d.month, day := min d.day maxD }
+
+/-- Standalone derogation from `Art. 111(3)` under `Legea nr. 170/2026 Art. III`:
+    no inheritance tax is due for successions finalized on or before `2026-09-30` inclusive whose
+    two-year statutory deadline from `deathDate` falls in `2026-07-14 .. 2026-09-30` inclusive. -/
+def isLegea170_2026ArtIIIExempt (deathDate finalizationDate : CalDate) : Bool :=
+  let deadline := addYearsCivil deathDate 2
+  let winStart : CalDate := { year := 2026, month := 7, day := 14 }
+  let winEnd   : CalDate := { year := 2026, month := 9, day := 30 }
+  calDateLe winStart deadline && calDateLe deadline winEnd && calDateLe finalizationDate winEnd
+
+/-- Exact civil-calendar anniversary predicate (`endDate ≤ startDate + years` inclusive),
+    respecting Romanian Civil Code `Art. 2.552(2)` (e.g. `2024-02-29 + 3y` expires on `2027-02-28`,
+    so `2027-03-01` is strictly `> 3` years). -/
+def withinYearsInclusive (startDate endDate : CalDate) (years : Nat) : Bool :=
+  let annivY := startDate.year + years
+  if endDate.year < annivY then true
+  else if annivY < endDate.year then false
+  else if endDate.month < startDate.month then true
+  else if startDate.month < endDate.month then false
+  else decide (endDate.day ≤ startDate.day)
+
+/-- Convert a `CalDate` to civil `Day` count since `1970-01-01`. -/
+def calDateToDay (d : CalDate) : Day :=
+  ymd (d.year : Int) d.month d.day
+
+/-- Exact inverse of `ymd` mapping a civil `Day` (year ≥ 1) to `CalDate`. -/
+def dayToCalDate (z : Day) : CalDate :=
+  let z' : Int := z + 719468
+  let era : Int := (if z' ≥ 0 then z' else z' - 146096) / 146097
+  let doe : Nat := (z' - era * 146097).toNat
+  let yoe : Nat := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+  let y : Int := (yoe : Int) + era * 400
+  let doy : Nat := doe - (365 * yoe + yoe / 4 - yoe / 100)
+  let mp : Nat := (5 * doy + 2) / 153
+  let d : Nat := doy - (153 * mp + 2) / 5 + 1
+  let m : Nat := if mp < 10 then mp + 3 else mp - 9
+  let yFinal : Int := if m ≤ 2 then y + 1 else y
+  { year := yFinal.toNat, month := m, day := d }
+
+/-- Shared `Art. 111(3)` + `CPF Art. 75` / `CPC Art. 181(1)(3), (2)` / `Codul civil Arts. 2552-2554`
+    rolled two-year succession closing deadline (returns `some rolledDate` inside `2025-2032`,
+    `none` when safely outside without boundary ambiguity). -/
+def successionRolledDeadlineVerdict (death : CalDate) : Verdict (Option CalDate) :=
+  let nom := addYearsCivil death 2
+  let nomDay := calDateToDay nom
+  if ymd 2025 1 1 ≤ nomDay && nomDay ≤ ymd 2032 12 31 then
+    match RoFiscal.L3.CPFBridge.nextWorkingDayVerdict nomDay with
+    | .value rolledDay => .value (some (dayToCalDate rolledDay))
+    | .blocked b => .blocked b
+    | .ask _ _ _ => .blocked (.missing [.historicalText 139 1])
+  else
+    .value none
+
+/-- Shared `Art. 111(3)` + `CPF Art. 75` / `CPC Art. 181(1)(3), (2)` succession-completion timeliness check:
+    distinguishes the 2-year closing deadline (which rolls forward from Saturday, Sunday or a Romanian
+    public holiday to the next working day) from elapsed inter-vivos holding. Blocks when a closing falls
+    within 14 days after a nominal expiry outside the `2025-2032` holiday calendar. -/
+def successionWithinTwoYearsVerdict (death fin : CalDate) : Verdict Bool :=
+  if withinYearsInclusive death fin 2 then
+    .value true
+  else
+    let nom := addYearsCivil death 2
+    let nomDay := calDateToDay nom
+    let finDay := calDateToDay fin
+    if ymd 2025 1 1 ≤ nomDay && nomDay ≤ ymd 2032 12 31 then
+      match RoFiscal.L3.CPFBridge.nextWorkingDayVerdict nomDay with
+      | .value rolledDay => .value (decide (finDay ≤ rolledDay))
+      | .blocked b => .blocked b
+      | .ask _ _ _ => .blocked (.missing [.historicalText 139 1])
+    else if finDay > nomDay + 14 then
+      .value false
+    else
+      .blocked (.missing [.historicalText 139 1])
+
+/-- The first day with stored text of `Art. 111`: the first step of its rate schedules. -/
+def art111CoveredFrom : Day :=
+  RoFiscal.Parameters.Investment.propertyTransferLongHoldingTaxRate.earliest.first
+
+end RoFiscal.L2.CapGains_Gold
 
 namespace RoFiscal.L2.Art111_Gold
 
 open RoFiscal.Core
-open RoFiscal.L2.CapGains_Gold
 open RoFiscal.L3.CPFBridge
 
 /-!
@@ -168,7 +279,7 @@ def evalArt111DareInPlata (f : Art111DareInPlataInput) : Verdict Art111DareInPla
   let eventDay := match f.channel with
     | .notarial authDay _ _ _ _ => authDay
     | .judicial commDay _ _ _ _ _ _ _ _ _ => commDay
-  if eventDay < art111CoveredFrom then .blocked (.beforeCoverage art111CoveredFrom) else
+  if eventDay < CapGains_Gold.art111CoveredFrom then .blocked (.beforeCoverage CapGains_Gold.art111CoveredFrom) else
   let checkChronologyAndDeadlines : Verdict (Option Day × Option Day) :=
     match f.channel with
     | .notarial authDay _ _ _ _ =>
@@ -325,11 +436,11 @@ deriving DecidableEq, Repr
 /-- Input facts for `evalArt111SuccessionTax` (integrating weekend/leap-day rollover, market-study floor,
     supplement debt allocation, `Legea 170/2026 Art. III`, and `Art. 60 pct. 1(e)`). -/
 structure Art111SuccessionInput where
-  deathDate : CalDate
-  finalizationDate : CalDate
+  deathDate : CapGains_Gold.CalDate
+  finalizationDate : CapGains_Gold.CalDate
   kind : Art111SuccessionKind
   heirHasSevereOrPronouncedDisability : Bool
-  disabilityClassificationDate : Option CalDate
+  disabilityClassificationDate : Option CapGains_Gold.CalDate
   hasDisabilityProofDocuments : Option Bool
   realEstateGrossBani : Nat
   realEstateMarketStudyFloorBani : Option Nat
@@ -341,7 +452,7 @@ deriving DecidableEq
 /-- Result of `evalArt111SuccessionTax`. -/
 structure Art111SuccessionResult where
   status : Art111SuccessionStatus
-  twoYearDeadlineDate : Option CalDate
+  twoYearDeadlineDate : Option CapGains_Gold.CalDate
   effectiveRealEstateGrossBani : Option Nat
   netRealEstateEstateBani : Option Rat
   heirTaxableBaseBani : Option Rat
@@ -352,7 +463,7 @@ structure Art111SuccessionResult where
   uatBudgetShareExactBani : Option Rat
 deriving DecidableEq, Repr
 
-private def openSuccessionResult (st : Art111SuccessionStatus) (dl : Option CalDate) :
+private def openSuccessionResult (st : Art111SuccessionStatus) (dl : Option CapGains_Gold.CalDate) :
     Art111SuccessionResult :=
   { status := st
     twoYearDeadlineDate := dl
@@ -384,10 +495,10 @@ private def netRealEstateEstateRat (reGross otherGross liab : Nat) : Rat :=
     - Integrates the `Art. 111(4)-(4^1)` market-study floor before proportional liability allocation and prevents
       re-deducting already-absorbed initial-succession liabilities on late supplements. -/
 def evalArt111SuccessionTax (f : Art111SuccessionInput) : Verdict Art111SuccessionResult :=
-  if validCalDate f.finalizationDate && calDateToDay f.finalizationDate < art111CoveredFrom then
-    .blocked (.beforeCoverage art111CoveredFrom)
-  else if !validCalDate f.deathDate || !validCalDate f.finalizationDate ||
-     !calDateLe f.deathDate f.finalizationDate ||
+  if CapGains_Gold.validCalDate f.finalizationDate && CapGains_Gold.calDateToDay f.finalizationDate < CapGains_Gold.art111CoveredFrom then
+    .blocked (.beforeCoverage CapGains_Gold.art111CoveredFrom)
+  else if !CapGains_Gold.validCalDate f.deathDate || !CapGains_Gold.validCalDate f.finalizationDate ||
+     !CapGains_Gold.calDateLe f.deathDate f.finalizationDate ||
      f.heirShare.num == 0 || f.heirShare.den < f.heirShare.num then
     .value (openSuccessionResult .invalidDatesOrShare none)
   else
@@ -398,7 +509,7 @@ def evalArt111SuccessionTax (f : Art111SuccessionInput) : Verdict Art111Successi
     if overAbsorbedSupplement then
       .blocked (.conflict scopeIdArt111InvalidSupplementDebt 11103)
     else
-      Core.Verdict.bind (successionRolledDeadlineVerdict f.deathDate) fun dlOpt =>
+      Core.Verdict.bind (CapGains_Gold.successionRolledDeadlineVerdict f.deathDate) fun dlOpt =>
         let mkExempt (st : Art111SuccessionStatus) : Verdict Art111SuccessionResult :=
           let effGross : Nat :=
             match f.realEstateMarketStudyFloorBani with
@@ -429,7 +540,7 @@ def evalArt111SuccessionTax (f : Art111SuccessionInput) : Verdict Art111Successi
           }
         let mkTaxable : Verdict Art111SuccessionResult :=
           match f.realEstateMarketStudyFloorBani with
-          | none => .blocked (.missing [fkNotaryMarketGrid])
+          | none => .blocked (.missing [CapGains_Gold.fkNotaryMarketGrid])
           | some fl =>
               let resolveLiab : Verdict Nat :=
                 match f.kind with
@@ -443,14 +554,14 @@ def evalArt111SuccessionTax (f : Art111SuccessionInput) : Verdict Art111Successi
                 let effGross := max f.realEstateGrossBani fl
                 let netEstate := netRealEstateEstateRat effGross f.otherEstateAssetsGrossBani effLiab
                 let heirBase := netEstate * f.heirShare.toRat
-                let tax := heirBase * rate1Pct.toRat
+                let tax := heirBase * CapGains_Gold.rate1Pct.toRat
                 .value {
                   status := .taxable1PctAfterTwoYears
                   twoYearDeadlineDate := dlOpt
                   effectiveRealEstateGrossBani := some effGross
                   netRealEstateEstateBani := some netEstate
                   heirTaxableBaseBani := some heirBase
-                  rateRat := some rate1Pct.toRat
+                  rateRat := some CapGains_Gold.rate1Pct.toRat
                   taxExactBani := some tax
                   taxArt66RoundedBani := some (roundArt66HalfDownRat tax)
                   stateBudgetShareExactBani := some (tax / 2)
@@ -460,10 +571,10 @@ def evalArt111SuccessionTax (f : Art111SuccessionInput) : Verdict Art111Successi
         | .vacantOrInheritancePartition =>
             mkExempt .exemptVacantOrPartitionPct33_3f
         | .ordinarySuccession | .supplementaryAfterTimelyInitial _ =>
-            Core.Verdict.bind (successionWithinTwoYearsVerdict f.deathDate f.finalizationDate) fun isTimely =>
+            Core.Verdict.bind (CapGains_Gold.successionWithinTwoYearsVerdict f.deathDate f.finalizationDate) fun isTimely =>
               if isTimely then
                 mkExempt .exemptWithinTwoYearsArt111_3
-              else if isLegea170_2026ArtIIIExempt f.deathDate f.finalizationDate then
+              else if CapGains_Gold.isLegea170_2026ArtIIIExempt f.deathDate f.finalizationDate then
                 mkExempt .exemptTransitionalLegea170_2026ArtIII
               else if f.heirHasSevereOrPronouncedDisability then
                 if f.hasDisabilityProofDocuments == some false then
@@ -472,11 +583,11 @@ def evalArt111SuccessionTax (f : Art111SuccessionInput) : Verdict Art111Successi
                   match f.disabilityClassificationDate, f.hasDisabilityProofDocuments with
                   | none, _ | _, none => .value (openSuccessionResult .needsDisabilityEvidence dlOpt)
                   | some dClass, some true =>
-                      if !validCalDate dClass then
+                      if !CapGains_Gold.validCalDate dClass then
                         .value (openSuccessionResult .invalidDatesOrShare dlOpt)
-                      else if calDateLe dClass f.deathDate then
+                      else if CapGains_Gold.calDateLe dClass f.deathDate then
                         mkExempt .exemptDisabilityArt60_1e
-                      else if calDateLe dClass f.finalizationDate then
+                      else if CapGains_Gold.calDateLe dClass f.finalizationDate then
                         -- Focused open question on fiscal_code:111(3): primary law does not explicitly settle
                         -- whether classification strictly between death and closing triggers Art. 60 pct. 1(e).
                         .blocked (.disputed scopeIdArt111_3DisabilityMidSuccession)
@@ -547,10 +658,10 @@ deriving DecidableEq, Repr
 
 private def operationFloorRate : Art111PropertyOperation → Rate
   | .fullOwnershipTransfer => { num := 100, den := 100, den_pos := by decide }
-  | .dismembermentConstitutionOrTransfer => rate20Pct
-  | .dismembermentConventionalExtinguishment => rate20Pct
-  | .dismembermentHolderConsentExtinguishment => rate20Pct
-  | .bareOwnershipTransfer => rate80Pct
+  | .dismembermentConstitutionOrTransfer => CapGains_Gold.rate20Pct
+  | .dismembermentConventionalExtinguishment => CapGains_Gold.rate20Pct
+  | .dismembermentHolderConsentExtinguishment => CapGains_Gold.rate20Pct
+  | .bareOwnershipTransfer => CapGains_Gold.rate80Pct
 
 private def evalStudyCompliance (u v p c : Option Bool) : Art111MarketStudyCompliance :=
   match u, v, p, c with
@@ -562,9 +673,9 @@ private def evalStudyCompliance (u v p c : Option Bool) : Art111MarketStudyCompl
 private def isPermissibleArt111Rate (isSusp : Bool) (r : Rate) : Bool :=
   let q := r.toRat
   if isSusp then
-    q == rate1Pct.toRat || q == rate3Pct.toRat
+    q == CapGains_Gold.rate1Pct.toRat || q == CapGains_Gold.rate3Pct.toRat
   else
-    q == rate0Pct.toRat || q == rate1Pct.toRat || q == rate3Pct.toRat
+    q == CapGains_Gold.rate0Pct.toRat || q == CapGains_Gold.rate1Pct.toRat || q == CapGains_Gold.rate3Pct.toRat
 
 /-- `Art. 111(4^1)`, `Art. 111(5)` & `Art. 111(7)/(7^1)`:
     Validates co-owner share (`0 < share ≤ 100%`), statutory Art. 111 tax rates (`0%/1%/3%`, or `1%/3%` for suspensive),
@@ -669,7 +780,7 @@ deriving DecidableEq, Repr
 def evalArt111OrdinaryDeadlines (proc : Art111OrdinaryProcedure) : Verdict Art111OrdinaryDeadlinesResult :=
   let eventDay := match proc with
     | .notarial d _ | .judicial d _ | .foreclosure d _ | .otherProcedure d _ => d
-  if eventDay < art111CoveredFrom then .blocked (.beforeCoverage art111CoveredFrom) else
+  if eventDay < CapGains_Gold.art111CoveredFrom then .blocked (.beforeCoverage CapGains_Gold.art111CoveredFrom) else
   let compute60Day (eventDay : Day) (commOpt : Option Day) : Verdict (Option Day) :=
     match commOpt with
     | none => .value none
@@ -803,7 +914,7 @@ private def openSuspensiveResult (st : Art111SuspensiveStatus) : Art111Suspensiv
 private def suspensiveReceiptRate (pathway : Art111SuspensivePathway) (receiptDay : Day) : Verdict Rate :=
   match pathway with
   | .originalTransferorNotarial acqDay authDay =>
-      if withinYearsInclusive (dayToCalDate acqDay) (dayToCalDate authDay) 3 then
+      if CapGains_Gold.withinYearsInclusive (CapGains_Gold.dayToCalDate acqDay) (CapGains_Gold.dayToCalDate authDay) 3 then
         RoFiscal.Parameters.Investment.propertyTransferShortHoldingTaxRate.eval authDay
       else
         RoFiscal.Parameters.Investment.propertyTransferLongHoldingTaxRate.eval authDay
@@ -1068,7 +1179,7 @@ theorem art111_astra_review_regressions :
       taxActuallyWithheldAtPayment := none
       actualWithholdingDay := none
     } with
-    | .value r => r.rateRat == some rate1Pct.toRat && r.taxArt66RoundedBani == some 10000
+    | .value r => r.rateRat == some CapGains_Gold.rate1Pct.toRat && r.taxArt66RoundedBani == some 10000
     | _ => false) = true ∧
     -- 6b. XLater: withheldAtPayment=true with Dec 1 != Nov 20 blocks conflict; XFalseLater blocks outOfScope!
     evalArt111SuspensiveTransfer {
@@ -1122,7 +1233,7 @@ theorem art111_astra_review_regressions :
     evalArt111MarketFloorAndBudget {
       operation := .fullOwnershipTransfer
       declaredValueBani := 7500000, marketStudyMinBani := 50000000
-      coOwnerShare := fullShare, applicableTaxRate := rate3Pct
+      coOwnerShare := fullShare, applicableTaxRate := CapGains_Gold.rate3Pct
       isSuspensiveArt111_6s1To6s5 := true, propertyLocationUatId := none
       studyUpdatedAnnually := some true, studyByAuthorizedValuers := some true
       studyHasPriorYearMinValues := some true, studyCommunicatedToAnafDgrfp := some true

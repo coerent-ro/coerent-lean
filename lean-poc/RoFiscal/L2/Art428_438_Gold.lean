@@ -8,7 +8,6 @@ namespace RoFiscal.L2.Art428_438_Gold
 open RoFiscal.Core
 open RoFiscal.L1
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.Compliance2026_Gold
 open RoFiscal.L2.Art420_427_Gold
 
 /-!
@@ -124,7 +123,7 @@ private def registrationClock (f : Art428To430DieselMarkingFacts) : Art429Regist
   | some _, none => (.needsCertificateEvidence, none)
   | some _, some false => (.missingRequiredCertificate, none)
   | some d, some true =>
-      match addWorkingDaysVerdict d 2 with
+      match RoFiscal.L3.CPFBridge.addWorkingDaysVerdict d 2 with
       | .value due => (.deadlineDetermined, some due)
       | _ => (.outsideWorkingDayCalendar, none)
 
@@ -333,11 +332,11 @@ def evalArt431ConfiscatedTobaccoDestruction (f : Art431ConfiscatedTobaccoFacts) 
     let pickVerdict : Verdict (Option Day) :=
       match f.confiscationNoticeDate with
       | none => .value none
-      | some d => Core.Verdict.bind (addWorkingDaysVerdict d 30) fun due => .value (some due)
+      | some d => Core.Verdict.bind (RoFiscal.L3.CPFBridge.addWorkingDaysVerdict d 30) fun due => .value (some due)
     let destVerdict : Verdict (Option Day) :=
       match f.centralCustomsDestructionApprovalDate with
       | none => .value none
-      | some d => Core.Verdict.bind (addWorkingDaysVerdict d 30) fun due => .value (some due)
+      | some d => Core.Verdict.bind (RoFiscal.L3.CPFBridge.addWorkingDaysVerdict d 30) fun due => .value (some due)
     Core.Verdict.bind pickVerdict fun pickDueOpt =>
       Core.Verdict.bind destVerdict fun destDueOpt =>
         let answer := fun status =>

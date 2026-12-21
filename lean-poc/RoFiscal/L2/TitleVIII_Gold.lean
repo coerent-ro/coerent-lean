@@ -11,6 +11,11 @@ import RoFiscal.L1.Resolve
 import RoFiscal.L3.CPFBridge
 import RoFiscal.BatchB.Provenance
 import RoFiscal.Parameters.Excise
+import RoFiscal.L2.Art342_Gold
+import RoFiscal.L2.Art335s1_344_Gold
+import RoFiscal.L2.Art345_348_Gold
+import RoFiscal.L2.Art349_353_Gold
+import RoFiscal.L2.Art439_450_Gold
 
 namespace RoFiscal.L2.TitleVIII_Gold
 
@@ -307,22 +312,6 @@ theorem titleVIII_gold_cites_catches_mutation :
 ## 2. Exact `Rat` Helpers, `Art. 342(4)` Rounding, CPI Indexation (`ins2026`), & Validated Calendar
 -/
 
-/-- `Art. 342(4)` exact half-up 2-decimal rounding (`third decimal < 5 → down`, `≥ 5 → up`). -/
-def roundHalfUpCents (x : Rat) : Rat :=
-  if 0 ≤ x then (((100 * x + 1 / 2).floor : Int) : Rat) / 100
-  else -((((100 * (-x) + 1 / 2).floor : Int) : Rat) / 100)
-
-/-- Validated civil calendar date (prevents invalid calendar dates such as Feb 30). -/
-structure CivilDate where
-  year : Nat
-  month : Nat
-  day : Nat
-  valid : validDate (year : Int) month day = true
-deriving DecidableEq, Repr
-
-def CivilDate.serial (d : CivilDate) : Day :=
-  ymd (d.year : Int) d.month d.day
-
 /-- Validated calendar month (`1 ≤ month ≤ 12`). -/
 structure TaxMonth where
   year : Nat
@@ -330,35 +319,10 @@ structure TaxMonth where
   valid : validDate (year : Int) month 1 = true
 deriving DecidableEq, Repr
 
-/-- An excise level of Annex 1 or 2 in lei on a day, read from its dated schedule (`data/parameters/excise.json`).
-    The level of the last column stays in force until an act changes it. -/
-def exciseLevelOn (level : Schedule Nat) (day : Day) : Verdict Rat :=
-  Verdict.map (fun (bani : Nat) => (bani : Rat) / 100) (level.eval day)
-
-/-- First day of the stored Annex 1 and Annex 2 levels: `Legea 141/2025 Art. II pct. 49, 50` replaced both
-    annexes from 1 August 2025 (`Art. VII(1)`). The annexes in force before that day are not stored. -/
-def annexCoveredFrom : Day := beerExcise.earliest.first
-
 /-- First day of the stored Title VIII text: the corpus holds no law text before 1 January 2025. The release
     rules (`Art. 340(1)–(12)`) and the exemptions (`Art. 342(1^5)–(1^6)`, `354(6)`, `394`, `397`, `398`, `399`)
     were last amended before that day, so an answer that needs no annex level holds from it. -/
 def exciseTextCoveredFrom : Day := ymd 2025 1 1
-
-/-- INS CPI indexation evidence for `Art. 342(1), (3), (4)` (12-month price level up to September
-    of the prior year vs Oct 2014–Sep 2015). -/
-structure CpiEvidence where
-  comparisonSeptemberYear : Nat
-  factor : Rat
-deriving DecidableEq, Repr
-
-/-- Official 2026 INS IPC Total (`Oct 2024–Sep 2025 / Oct 2014–Sep 2015`, rounded factor `1.6202`),
-    computed directly from the cryptographically pinned 24-month INS series sums in
-    `RoFiscal.BatchB.Provenance` (`insCpi2026CurSum100 = 790361762`, `insCpi2026RefSum100 = 487816535`,
-    SHA-256 `insCpi2026SeriesSha256Hex`); used strictly for calendar year `2026`. -/
-def ins2026 : CpiEvidence :=
-  let current : Rat := ((insCpi2026CurSum100 : Int) : Rat) / 100
-  let reference : Rat := ((insCpi2026RefSum100 : Int) : Rat) / 100
-  ⟨2025, roundHalfUpCents (100 * current / reference) / 100⟩
 
 /-- Typed statutory blockers. -/
 def blockerMissingRetailPriceDeclared   : Blocker := .missing [.transitionalAct 34308]
@@ -497,15 +461,7 @@ def exceedsCigaretteForestallingCap (announcedAtLeast3MonthsAhead : Bool)
     decide (cigaretteForestallingCap prior12MonthAvgQty < monthlyReleaseQty)
   else false
 
-/-- CPF-integrated monthly 25th payment deadline (`Art. 345(1)`, `Art. 447(1)`, `CPF Art. 155(2)`,
-    `CPF Art. 75`, `CPC Art. 181(2)` — remediates **D7**):
-    - For November (`month == 11`): December 21 (or previous working day if non-working) per `CPF Art. 155(2)`!
-    - For December (`month == 12`): January 25 of `year + 1` rolled to next working day!
-    - For all other months: 25th of `month + 1` rolled to next working day! -/
-def following25WorkingDay (year month : Nat) : Verdict Day :=
-  if month == 11 then prevWorkingDayVerdict (ymd (year : Int) 12 21)
-  else if month == 12 then nextWorkingDayVerdict (ymd ((year + 1 : Nat) : Int) 1 25)
-  else nextWorkingDayVerdict (ymd (year : Int) (month + 1) 25)
+export RoFiscal.L3.CPFBridge (following25WorkingDay)
 
 /-- Exact inverse of Howard Hinnant's `ymd` to detect whether a civil `Day` falls on 25 December
     (for `CPF Art. 155(2)` pullback to 21 December). -/
@@ -708,20 +664,6 @@ def SmallProducerProfile.mkStrict (independent separatePremises noProductLicence
   ⟨independent, separatePremises, noProductLicence, soleAlcoholCategory,
    priorYearOverLimit, fromAnotherEUMemberState, euCertOrDocsSatisfied, history⟩
 
-/-- Alcohol product classification with statutory ABV validation (`Arts. 349–353` — remediates **D6** & **F11**). -/
-inductive AlcoholProduct where
-  /-- Beer by its degrees Plato as written on the sales label (`HG 1/2016 pct. 5(1)(a)`). From 1 January 2031
-      the degree counts every ingredient, including those added after fermentation (`Art. 343(12)`, added by
-      `OG nr. 4/2022 art. I pct. 24` with `art. III alin. (5)`); the excise formula stays the same. -/
-  | beer (platoDegrees : Rat)
-  | stillWine
-  | sparklingWine
-  | fermented (abvPercent : Rat) (isSparkling : Bool) (isCiderHidromelBerryRecipe : Bool)
-  | sparklingApplePearCider (abvPercent : Rat)   -- Art. 351(5): >= 3 bar apple/pear cider (Annex 1 row 3.2.1 if < 8.5%)
-  | intermediateProduct
-  | ethylAlcohol (abvPercent : Rat)
-deriving DecidableEq, Repr
-
 /-- `Art. 397(1)` statutory alcohol exemptions. -/
 inductive AlcoholExemptionArt397 where
   | none
@@ -750,37 +692,6 @@ def evalAlcoholExemptArt397 (ex : AlcoholExemptionArt397) : Verdict Bool :=
       if lp < 0 then .blocked (.conflict 3971 3971)
       else .value (decide (lp ≤ 5))
   | _ => .value true
-
-/-- Standard Annex 1 alcohol unit rate on `day` (validated for `Art. 351(1), (1^2)` `< 8.5% vol` cap — remediates **D6**).
-    `Art. 342(1^8), (1^9)`: the level is the one in Annex 1, without CPI indexation. -/
-def standardAlcoholUnitRate (day : Day) (prod : AlcoholProduct) : Verdict Rat :=
-  match prod with
-  | .beer plato =>
-      if plato < 0 then .blocked (.conflict 349 349)
-      else exciseLevelOn beerExcise day
-  | .stillWine => exciseLevelOn stillWineExcise day
-  | .sparklingWine => exciseLevelOn sparklingWineExcise day
-  | .fermented abv isSparkling isSpecialRecipe =>
-      if abv ≤ (12 : Rat) / 10 || abv > 15 then .blocked (.conflict 351 352)
-      else if isSparkling then
-        -- Annex 1 row 3.2: sparkling fermented beverages (other than apple/pear cider row 3.2.1, Art. 351(5))
-        exciseLevelOn sparklingFermentedBeverageExcise day
-      else if isSpecialRecipe && decide (abv < (85 : Rat) / 10) then
-        -- Art. 351(1^2), (3), (4): still cider / hidromel / forest-fruit < 8.5% vol -> Annex 1 pct. 3.1.1-3.1.3
-        exciseLevelOn ciderAndMeadExcise day
-      else
-        exciseLevelOn stillFermentedBeverageExcise day
-  | .sparklingApplePearCider abv =>
-      -- Art. 351(1^2), (5): sparkling apple/pear cider (>= 3 bar) < 8.5% vol -> Annex 1 row 3.2.1; else row 3.2
-      if abv ≤ (12 : Rat) / 10 || abv > 15 then .blocked (.conflict 351 352)
-      else if decide (abv < (85 : Rat) / 10) then
-        exciseLevelOn ciderAndMeadExcise day
-      else
-        exciseLevelOn sparklingFermentedBeverageExcise day
-  | .intermediateProduct => exciseLevelOn intermediateProductExcise day
-  | .ethylAlcohol abv =>
-      if abv ≤ 0 || abv > 100 then .blocked (.conflict 353 353)
-      else exciseLevelOn ethylAlcoholExcise day
 
 /-- Reduced Annex 1 small-producer rate on `day` (`Art. 342(1^1)` & `Art. 353(2)`). -/
 def smallProducerReducedUnitRate (day : Day) (prod : AlcoholProduct) : Verdict Rat :=
@@ -981,27 +892,6 @@ def cigaretteLengthMultiplier (lengthMmExclFilter : Nat) : Nat :=
   if lengthMmExclFilter ≤ 80 then 1
   else 1 + (lengthMmExclFilter - 80 + 29) / 30
 
-/-- `Art. 343(4)`: statutory ad valorem percentage on retail selling price of cigarettes. -/
-def cigaretteAdValoremRate (exigDay : Day) : Rat :=
-  if exigDay < ymd 2023 4 1 then (13 : Rat) / 100
-  else if exigDay < ymd 2024 4 1 then (12 : Rat) / 100
-  else if exigDay < ymd 2025 4 1 then (11 : Rat) / 100
-  else (10 : Rat) / 100
-
-/-- Annex 1 pct. 6 (`Art. 342(2)`, `Art. 343(6)`): statutory **100%** total excise floor per 1,000 cigarettes
-    in force on `exigDay`. The level applies from 1 April and stays until an act changes it. -/
-def cigaretteTotalExciseFloorPer1000 (exigDay : Day) : Verdict Rat :=
-  exciseLevelOn cigaretteTotalExcise exigDay
-
-/-- Published specific excise per 1,000 cigarettes on `exigDay` (`Art. 343(5)`: set each year by an order of the
-    minister of finance), read from `cigaretteSpecificExcise` (`Legea 141/2025 Art. V(2)`: `576.360` for
-    `2025-08-01..2026-03-31`; `OMF 377/2026`: `584.025` from `2026-04-01`). `none` before the schedule and from
-    `2027-04-01`, where no order is published. -/
-def enactedSpecificExcisePer1000 (exigDay : Day) : Option Rat :=
-  match cigaretteSpecificExcise.on exigDay with
-  | .inForce milliLei _ => some ((milliLei : Rat) / 1000)
-  | _ => none
-
 /-- Specific excise per 1,000 cigarettes on `exigDay`: the published order, which a contradictory `givenValue`
     cannot replace (`.conflict 3435 3435`); where no order is published yet, the value the user gives, or the
     pending act. -/
@@ -1018,18 +908,6 @@ def specificExcisePer1000 (exigDay : Day) (givenValue : Option Rat) : Verdict Ra
 def calibratedSpecificExcisePer1000 (exigDay : Day) (wapPer1000 : Rat) : Verdict Rat :=
   Verdict.map (fun floor => floor - cigaretteAdValoremRate exigDay * wapPer1000)
     (cigaretteTotalExciseFloorPer1000 exigDay)
-
-/-- Exact `Art. 343(2),(4),(6)` & `HG 1/2016 pct. 5(1)(d)` core cigarette calculation (remediates **D2**):
-    - `A1 = equivThousands * specificPer1000` (uses length-multiplied equivalent cigarettes `Q1`!)
-    - `A2 = physicalPacks * retailPricePerPack * adValoremRate` (uses **physical packs** `Q2`, NEVER multiplied by roll length!)
-    - `minimum = equivThousands * floorPer1000` (100% Annex 1 total excise floor!)
-    - `due = max(A1 + A2, minimum)`. -/
-structure CigaretteBreakdown where
-  specificLei : Rat
-  adValoremLei : Rat
-  minimumLei : Rat
-  dueLei : Rat
-deriving DecidableEq, Repr
 
 def cigaretteExciseCore (exigDay : Day) (floorPer1000 : Rat) (physicalPacks : Nat) (rollsPerPack : Nat)
     (rollLengthMm : Nat) (specificPer1000 retailPricePerPack : Rat) : CigaretteBreakdown :=
@@ -1816,67 +1694,6 @@ def evalWarehousePermitUsableVerdict (today : Day) (p : WarehousePermit) (matche
     reapplicationStillPending := reapplicationStillPending
     coveredByArtVPara4Exception := coveredByArtVPara4Exception
   }
-
-/-- Production-warehouse minimum guarantee categories (`Art. 348(4)` & `HG 1/2016 pct. 8(9)`). -/
-inductive ProductionGuaranteeCategory where
-  | beerStandard
-  | beerSmallBrewery
-  | beerMicroBreweryMax5kHl
-  | wineMax5kHl
-  | wine5kTo10kHl
-  | wineOver10kHl
-  | fermentedMax1kHl
-  | fermented1kTo5kHl
-  | fermentedOver5kHl
-  | intermediateMax5kHl
-  | intermediateOver5kHl
-  | spiritsMax100HlPure
-  | spirits101To1kHlPure
-  | spirits1kTo5kHlPure
-  | spiritsOver5kHlPure
-  | smallDistillery
-  | manufacturedTobacco
-  | energyNonLpgMax10kTonnes
-  | energyNonLpg10kTo40kTonnes
-  | energyNonLpgOver40kTonnes
-  | lpgProduction
-  | biofuelsExclusive
-deriving DecidableEq, Repr
-
-def minProductionGuaranteeLei : ProductionGuaranteeCategory → Rat
-  | .beerStandard => 473801
-  | .beerSmallBrewery => 236901
-  | .beerMicroBreweryMax5kHl => 9476
-  | .wineMax5kHl => 11845
-  | .wine5kTo10kHl => 23690
-  | .wineOver10kHl => 47380
-  | .fermentedMax1kHl => 18952
-  | .fermented1kTo5kHl => 94760
-  | .fermentedOver5kHl => 236901
-  | .intermediateMax5kHl => 118450
-  | .intermediateOver5kHl => 355351
-  | .spiritsMax100HlPure => 23690
-  | .spirits101To1kHlPure => 118450
-  | .spirits1kTo5kHlPure => 473801
-  | .spiritsOver5kHlPure => 1184503
-  | .smallDistillery => 1185
-  | .manufacturedTobacco => 4738014
-  | .energyNonLpgMax10kTonnes => 1184503
-  | .energyNonLpg10kTo40kTonnes => 4738014
-  | .energyNonLpgOver40kTonnes => 9476027
-  | .lpgProduction => 47380
-  | .biofuelsExclusive => 23690
-
-def maxWarehouseGuaranteeLei : ProductionGuaranteeCategory → Rat
-  | .manufacturedTobacco => 47380137
-  | .energyNonLpgMax10kTonnes | .energyNonLpg10kTo40kTonnes
-  | .energyNonLpgOver40kTonnes | .lpgProduction | .biofuelsExclusive => 71070206
-  | _ => 9476027
-
-def guaranteeComplianceMultiplier (cleanConsecutiveMonths : Nat) : Rat :=
-  if 36 ≤ cleanConsecutiveMonths then (1 : Rat) / 4
-  else if 24 ≤ cleanConsecutiveMonths then (1 : Rat) / 2
-  else 1
 
 /-- Standard production-warehouse guarantee (`HG 1/2016 pct. 8(5),(9),(14),(39)–(39^1)`):
     `6%` of annual excise, capped at macro-group max, reduced 50%/75% for 24/36 clean months,

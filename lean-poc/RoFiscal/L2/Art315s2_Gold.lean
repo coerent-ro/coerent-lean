@@ -4,15 +4,43 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
-import RoFiscal.L2.VATSpecial_Gold
-import RoFiscal.L2.Art307_Gold
+import RoFiscal.L2.Art269_270s1_Gold
 import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.VATSpecial_Gold
+
+open RoFiscal.Core
+
+def iossConsignmentCapEurCents : Nat := 15000     -- EUR 150.00 (Arts. 270(15), 315^2(1), 315^3(1))
+def ossCorrectionWindowYears : Nat := 3           -- Arts. 314(9), 315(11), 315^2(21)
+def ossRecordRetentionYears : Nat := 10           -- Arts. 314(13), 315(15), 315^2(26), 315^3(7)
+
+/-- `Art. 315^2(18),(18^1),(23)` monthly IOSS deadline: last calendar day of following month (incl. leap Feb 29). -/
+def iossMonthlyDeadline (year : Int) (month : Nat) : Option CivilDate :=
+  if month = 0 || 12 < month then none
+  else if month < 12 then
+    let nm := month + 1
+    some { y := year, m := nm, d := daysInMonth year nm }
+  else
+    some { y := year + 1, m := 1, d := 31 }
+
+/-- `Arts. 314(13), 315(15), 315^2(26), 315^3(7)` 10-year record retention end year. -/
+def ossRecordsKeptThroughYear (operationYear : Nat) : Nat := operationYear + ossRecordRetentionYears
+
+/-- `Art. 315^2(16)(a)`: Intermediary is deregistered after two consecutive calendar quarters of inactivity
+    (oldest quarter first; `false` = did not act for any IOSS taxpayer). -/
+def iossIntermediaryRemovedForInactivity : List Bool → Bool
+  | false :: false :: _ => true
+  | _ :: rest => iossIntermediaryRemovedForInactivity rest
+  | [] => false
+
+end RoFiscal.L2.VATSpecial_Gold
 
 namespace RoFiscal.L2.Art315s2_Gold
 
-open RoFiscal.Core RoFiscal.L2.VATSpecial_Gold RoFiscal.L2.Art307_Gold RoFiscal.L3.CPFBridge
+open RoFiscal.Core RoFiscal.L3.CPFBridge
 
-private def optDateValid315s2 : Option CivilDate → Bool
+private def optDateValid315s2 : Option VATSpecial_Gold.CivilDate → Bool
   | none => true
   | some d => d.valid
 
@@ -76,7 +104,7 @@ inductive IossSubsequentEvent315_2 where
 deriving DecidableEq, Repr
 
 structure IossScopeMsid315_2Facts where
-  operationDate : CivilDate
+  operationDate : VATSpecial_Gold.CivilDate
   consignmentIntrinsicValueEurCents : Option Nat := none
   isExcisableGood : Option Bool := none
   supplierRoute : IossEligibilityRoute315_2
@@ -170,9 +198,9 @@ private def evalTaxpayerIdParticular315_2 (reg316 vatCode fallbackTin : Option B
 
 def evalArt315s2ScopeMsidAndAllIn (f : IossScopeMsid315_2Facts) : Verdict IossScopeMsid315_2Result :=
   if !f.operationDate.valid then
-    .blocked (.outOfScope BlockId.invalidDate)
-  else if f.operationDate.day < vatRateMinValidDay then
-    .blocked (.beforeCoverage vatRateMinValidDay)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
+  else if f.operationDate.day < VATSpecial_Gold.vatRateMinValidDay then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else
     let isIntermediaryRoute : Bool := f.supplierRoute == .representedBySingleEuIntermediaryArt315_2b
     let isRoMsid : Bool := f.msidBasis != .otherEuMemberStateMsid
@@ -205,7 +233,7 @@ def evalArt315s2ScopeMsidAndAllIn (f : IossScopeMsid315_2Facts) : Verdict IossSc
     else if f.isExcisableGood == some true then
       .value ⟨.excludedExcisableGoodsArt315_2_1, some false, some isRoMsid, none, none, none, none, none⟩
     else if (match f.consignmentIntrinsicValueEurCents with
-              | some v => decide (iossIntrinsicCeilingEurCents < v)
+              | some v => decide (VATSpecial_Gold.iossConsignmentCapEurCents < v)
               | none => false) then
       .value ⟨.excludedOverEur150CeilingArt315_2_1, some false, some isRoMsid, none, none, none, none, none⟩
     else if isIntermediaryRoute &&
@@ -410,7 +438,7 @@ def evalArt315s2DeregistrationAndExclusion (f : IossExclusion315_2Facts) : IossE
             match f.intermediaryQuarterlyActivityHistory with
             | none => none
             | some hist =>
-                if iossIntermediaryRemovedForInactivity hist then some true
+                if VATSpecial_Gold.iossIntermediaryRemovedForInactivity hist then some true
                 else if hist.length < 2 then none
                 else some false
           let actRestr : IossExclusionConsequence315_2 :=
@@ -487,10 +515,10 @@ deriving DecidableEq, Repr
 structure IossCorrection315_2Facts where
   originalReportingYear : Int
   originalReportingMonth : Nat
-  originalReturnFiledOn : Option CivilDate := none
+  originalReturnFiledOn : Option VATSpecial_Gold.CivilDate := none
   subsequentReportingYear : Int
   subsequentReportingMonth : Nat
-  subsequentReturnSubmittedOn : CivilDate
+  subsequentReturnSubmittedOn : VATSpecial_Gold.CivilDate
   /-- Applied ONLY when `subsequentReturnSubmittedOn == originalReturnFiledOn`; ignored on distinct calendar dates. -/
   sameDaySubsequentAfterOriginal : Option Bool := none
   /-- `Reg. 282/2011 Art. 61a` & `OPANAF 1387/2021 pts. 71-72`: whether the correction occurs AFTER submission of the taxpayer's final IOSS return (must go directly to the consumption Member State). -/
@@ -519,9 +547,9 @@ structure IossCorrection315_2Result where
   status : IossCorrection315_2Status
   /-- Explicit typed admissibility verdict (never rendered as `"Not applicable"` on disputed or undetermined branches). -/
   correctionAllowed : IossCorrectionAdmissibility315_2
-  originalDueDate : Option CivilDate
+  originalDueDate : Option VATSpecial_Gold.CivilDate
   /-- Nominal three-year calendar anniversary date (when original deadline is not 29 February). -/
-  nominalThreeYearExpiryDate : Option CivilDate
+  nominalThreeYearExpiryDate : Option VATSpecial_Gold.CivilDate
   /-- Working-day-extended three-year expiry date under `CPF Art. 75` / `CPC Art. 181(2)` / `Reg. 1182/71 Art. 3` when nominal expiry is a non-working day. -/
   extendedWorkingDayExpiryDate : Option Day
   /-- Explicit Reading A (`28 February` of `origDue.y + 3` nominal expiry) on the 29-Feb seam. -/
@@ -534,22 +562,22 @@ deriving DecidableEq, Repr
 
 private def mkCorrRes
     (st : IossCorrection315_2Status) (adm : IossCorrectionAdmissibility315_2)
-    (origDue : Option CivilDate)
-    (nomExp : Option CivilDate := none) (extExp : Option Day := none)
+    (origDue : Option VATSpecial_Gold.CivilDate)
+    (nomExp : Option VATSpecial_Gold.CivilDate := none) (extExp : Option Day := none)
     (r28 r01 neg : Option Bool := none) : IossCorrection315_2Result :=
   ⟨st, adm, origDue, nomExp, extExp, r28, r01, neg⟩
 
 def evalArt315s2ReturnCorrection (f : IossCorrection315_2Facts) : Verdict IossCorrection315_2Result :=
-  if !f.subsequentReturnSubmittedOn.valid then .blocked (.outOfScope BlockId.invalidDate)
+  if !f.subsequentReturnSubmittedOn.valid then .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
   -- Art. 315^2(21): the correction is tested on its own date, the day the later return is submitted.
-  else if f.subsequentReturnSubmittedOn.day < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
-  else if !optDateValid315s2 f.originalReturnFiledOn then .blocked (.outOfScope BlockId.invalidDate)
+  else if f.subsequentReturnSubmittedOn.day < VATSpecial_Gold.vatRateMinValidDay then .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
+  else if !optDateValid315s2 f.originalReturnFiledOn then .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
   else if f.originalReportingMonth < 1 || 12 < f.originalReportingMonth ||
           f.subsequentReportingMonth < 1 || 12 < f.subsequentReportingMonth then
-    .blocked (.outOfScope BlockId.invalidMonth)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidMonth)
   else
-    match iossMonthlyDeadline f.originalReportingYear f.originalReportingMonth with
-    | none => .blocked (.outOfScope BlockId.invalidMonth)
+    match VATSpecial_Gold.iossMonthlyDeadline f.originalReportingYear f.originalReportingMonth with
+    | none => .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidMonth)
     | some origDue =>
         let origPeriodKey : Int := f.originalReportingYear * 12 + (f.originalReportingMonth : Int)
         let subPeriodKey : Int := f.subsequentReportingYear * 12 + (f.subsequentReportingMonth : Int)
@@ -575,7 +603,7 @@ def evalArt315s2ReturnCorrection (f : IossCorrection315_2Facts) : Verdict IossCo
         else if f.subsequentReturnSubmittedOn.day ≤ origDue.day then
           .value (mkCorrRes .rejectedNotSubsequentPeriodOrBeforeOriginalFiling .rejected (some origDue) none none none none negDelta)
         else
-          let finishWindow (windowKind : Nat) (nomExp : Option CivilDate) (extExp : Option Day) (r28 r01 : Option Bool) :
+          let finishWindow (windowKind : Nat) (nomExp : Option VATSpecial_Gold.CivilDate) (extExp : Option Day) (r28 r01 : Option Bool) :
               IossCorrection315_2Result :=
             let definiteOrderFail : Bool :=
               match f.originalReturnFiledOn with
@@ -606,10 +634,10 @@ def evalArt315s2ReturnCorrection (f : IossCorrection315_2Facts) : Verdict IossCo
               else
                 mkCorrRes .correctionValidInSubsequentReturn .allowedInSubsequentReturn
                   (some origDue) nomExp extExp r28 r01 negDelta
-          match origDue.plusYears ossCorrectionWindowYears with
+          match origDue.plusYears VATSpecial_Gold.ossCorrectionWindowYears with
           | none =>
-              let feb28 : CivilDate := { y := origDue.y + (ossCorrectionWindowYears : Int), m := 2, d := 28 }
-              let mar01 : CivilDate := { y := origDue.y + (ossCorrectionWindowYears : Int), m := 3, d := 1 }
+              let feb28 : VATSpecial_Gold.CivilDate := { y := origDue.y + (VATSpecial_Gold.ossCorrectionWindowYears : Int), m := 2, d := 28 }
+              let mar01 : VATSpecial_Gold.CivilDate := { y := origDue.y + (VATSpecial_Gold.ossCorrectionWindowYears : Int), m := 3, d := 1 }
               if f.subsequentReturnSubmittedOn.day ≤ feb28.day then
                 .value (finishWindow 0 none none none none)
               else if f.subsequentReturnSubmittedOn.day == mar01.day then
@@ -677,7 +705,7 @@ structure IossCorrectionLine315_2 where
   /-- Signed VAT correction delta in EUR cents (negative, zero, or positive). -/
   vatCorrectionDeltaEurCents : Int
   /-- Date on which the original IOSS return for `(correctedReportingYear, correctedReportingMonth)` was filed (`Art. 315^2(21)`). -/
-  originalReturnFiledOn : Option CivilDate := none
+  originalReturnFiledOn : Option VATSpecial_Gold.CivilDate := none
   /-- Applied ONLY when `returnFilingDate == originalReturnFiledOn`: whether this subsequent return is submitted after the original. -/
   sameDaySubsequentAfterOriginal : Option Bool := none
 deriving DecidableEq, Repr
@@ -713,7 +741,7 @@ structure IossReturn315_2Facts where
   /-- `Art. 315^2(18)` & `Reg. (EU) 2020/194 Annex III`: return submitted electronically in the prescribed Annex III format. -/
   electronicAnnexIiiReturnFiled : Option Bool := none
   /-- Actual filing date of the monthly IOSS return (must be after month-end and `≤ filingAndPaymentDeadline` to verify timely filing). -/
-  returnFilingDate : Option CivilDate := none
+  returnFilingDate : Option VATSpecial_Gold.CivilDate := none
   /-- `Art. 293(1)(d^1)` (SEPARATE from `Art. 315^2(19)`): whether the valid `(11)`/`(13)` IOSS ID was presented to customs on time at import. -/
   validIossIdPresentedAtCustoms : Option Bool := none
   /-- `Art. 315^2(23)`: payment made in EUR to the designated special account referencing the IOSS return (required when sum of positive consumption-state balances `> 0`). -/
@@ -721,7 +749,7 @@ structure IossReturn315_2Facts where
   /-- Actual EUR payment amount made in EUR cents (checked `≥ totalNetVatPayableEurCents` when positive-state total `> 0`). -/
   paymentAmountEurCents : Option Nat := none
   /-- Actual EUR payment date (cannot predate period-end or return submission; checked `≤ filingAndPaymentDeadline`). -/
-  paymentDate : Option CivilDate := none
+  paymentDate : Option VATSpecial_Gold.CivilDate := none
   lines : Option (List IossReturnLine315_2) := none
   correctionLines : Option (List IossCorrectionLine315_2) := none
 deriving DecidableEq, Repr
@@ -746,7 +774,7 @@ structure IossReturn315_2Result where
   status : IossReturn315_2Status
   nilReturnMandatory : Option Bool
   /-- `Art. 315^2(18)` & `(18^1)` & `(23)`: last calendar day of following month (even if non-working; always preserved once period is valid). -/
-  filingAndPaymentDeadline : Option CivilDate
+  filingAndPaymentDeadline : Option VATSpecial_Gold.CivilDate
   /-- `Art. 315^2(19)` & `Directive Art. 369s`: attaches directly to the `(18)` return obligation, independent of `Art. 293(1)(d^1)` customs ID presentation. -/
   noAdditionalImportVatFormalitiesArt315_2_19 : Option Bool
   /-- `Art. 293(1)(d^1)`: separate import VAT exemption determination based on timely customs presentation of valid `(11)`/`(13)` IOSS ID. -/
@@ -837,7 +865,7 @@ private def upsertStateCorrection (acc : List IossStateSummary315_2)
 /-- Checks that any two correction lines targeting the same original monthly IOSS return `(year, month)`
     agree on `originalReturnFiledOn` and (whenever that original filing date equals `returnFilingDate`) on
     `sameDaySubsequentAfterOriginal`. Distinct original monthly periods remain independent. -/
-private def correctionPairConflicts (filingDt : Option CivilDate)
+private def correctionPairConflicts (filingDt : Option VATSpecial_Gold.CivilDate)
     (c1 c2 : IossCorrectionLine315_2) : Bool :=
   if c1.correctedReportingYear != c2.correctedReportingYear ||
      c1.correctedReportingMonth != c2.correctedReportingMonth then
@@ -859,7 +887,7 @@ private def correctionPairConflicts (filingDt : Option CivilDate)
       | _, _, _, _, _ => false
     dateMismatch || relevantSameDayMismatch
 
-private def correctionBatchHasPeriodConflict (filingDt : Option CivilDate) :
+private def correctionBatchHasPeriodConflict (filingDt : Option VATSpecial_Gold.CivilDate) :
     List IossCorrectionLine315_2 → Bool
   | [] => false
   | c :: rest =>
@@ -886,7 +914,7 @@ private def mergeBatchCorr (a b : BatchCorrCheck315_2) : BatchCorrCheck315_2 :=
 
 private def checkCorrectionLinesBatch
     (repYear : Int) (repMonth : Nat) (periodEndDay : Day)
-    (filingDt : Option CivilDate) (afterFinal : Option Bool) :
+    (filingDt : Option VATSpecial_Gold.CivilDate) (afterFinal : Option Bool) :
     List IossCorrectionLine315_2 → Verdict BatchCorrCheck315_2
   | [] => .value .allAllowed
   | c :: rest =>
@@ -917,15 +945,15 @@ private def checkCorrectionLinesBatch
             if afterFinal == some true then
               .value .rejectedInadmissible
             else
-              match iossMonthlyDeadline c.correctedReportingYear c.correctedReportingMonth with
-              | none => .blocked (.outOfScope BlockId.invalidMonth)
+              match VATSpecial_Gold.iossMonthlyDeadline c.correctedReportingYear c.correctedReportingMonth with
+              | none => .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidMonth)
               | some origDue =>
                   let earliestSubDay : Day := periodEndDay + 1
                   let definitelyExpired : Bool :=
-                    match origDue.plusYears ossCorrectionWindowYears with
+                    match origDue.plusYears VATSpecial_Gold.ossCorrectionWindowYears with
                     | some nomLimit => decide (nomLimit.day + 7 < earliestSubDay)
                     | none =>
-                        let mar01 : CivilDate := { y := origDue.y + (ossCorrectionWindowYears : Int), m := 3, d := 1 }
+                        let mar01 : VATSpecial_Gold.CivilDate := { y := origDue.y + (VATSpecial_Gold.ossCorrectionWindowYears : Int), m := 3, d := 1 }
                         decide (mar01.day + 7 < earliestSubDay)
                   if definitelyExpired then .value .rejectedInadmissible
                   else .value .missingEvidence
@@ -937,15 +965,15 @@ def evalArt315s2ReturnComputationFxAndImport (f : IossReturn315_2Facts) : Verdic
   let actualLines : List IossReturnLine315_2 := f.lines.getD []
   let actualCorrectionLines : List IossCorrectionLine315_2 := f.correctionLines.getD []
   if f.reportingMonth < 1 || 12 < f.reportingMonth then
-    .blocked (.outOfScope BlockId.invalidMonth)
-  else if ymd f.reportingYear f.reportingMonth 1 < vatRateMinValidDay then
-    .blocked (.beforeCoverage vatRateMinValidDay)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidMonth)
+  else if ymd f.reportingYear f.reportingMonth 1 < VATSpecial_Gold.vatRateMinValidDay then
+    .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
   else if !optDateValid315s2 f.returnFilingDate || !optDateValid315s2 f.paymentDate ||
      actualCorrectionLines.any (fun c => !optDateValid315s2 c.originalReturnFiledOn) then
-    .blocked (.outOfScope BlockId.invalidDate)
+    .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidDate)
   else
-    match iossMonthlyDeadline f.reportingYear f.reportingMonth with
-    | none => .blocked (.outOfScope BlockId.invalidMonth)
+    match VATSpecial_Gold.iossMonthlyDeadline f.reportingYear f.reportingMonth with
+    | none => .blocked (.outOfScope VATSpecial_Gold.BlockId.invalidMonth)
     | some dl =>
         match f.romaniaIsMsid with
         | some false =>
@@ -1249,10 +1277,10 @@ def evalArt315s2VatRecoveryAndRecords (f : IossRecoveryRecords315_2Facts) : Verd
       match f.operationYear with
       | none => .value (emptyRecRec315_2 .missingRecoveryOrRecordsEvidence)
       | some opYr =>
-          if opYr < firstCoveredYear then
-            .blocked (.beforeCoverage vatRateMinValidDay)
+          if opYr < VATSpecial_Gold.firstCoveredYear then
+            .blocked (.beforeCoverage VATSpecial_Gold.vatRateMinValidDay)
           else
-            let retainUntil := ossRecordsKeptThroughYear opYr
+            let retainUntil := VATSpecial_Gold.ossRecordsKeptThroughYear opYr
             let yearConflict := match f.currentCheckYear with
               | some cy => decide (cy < opYr)
               | none => false
@@ -1325,7 +1353,7 @@ def evalArt315s2VatRecoveryAndRecords (f : IossRecoveryRecords315_2Facts) : Verd
     For the fixed post-July-2021 direct EU seat scenario (`2026-05-15`, non-excisable good),
     every consignment intrinsic value strictly exceeding `EUR 150` (`> 15,000 euro-cents`) is excluded from IOSS. -/
 theorem art315s2_1_over_eur150_always_excluded
-    (valCents : Nat) (hOver : iossIntrinsicCeilingEurCents < valCents) :
+    (valCents : Nat) (hOver : VATSpecial_Gold.iossConsignmentCapEurCents < valCents) :
     ∃ r, evalArt315s2ScopeMsidAndAllIn
       { operationDate := { y := 2026, m := 5, d := 15 }
         consignmentIntrinsicValueEurCents := some valCents
@@ -1337,8 +1365,8 @@ theorem art315s2_1_over_eur150_always_excluded
         codeUsedExclusivelyForIossArt315_2_14 := some true } = .value r ∧
       r.status = .excludedOverEur150CeilingArt315_2_1 ∧
       r.iossEligible = some false := by
-  have hVal : CivilDate.valid { y := 2026, m := 5, d := 15 } = true := by decide
-  have hDate : ¬ ({ y := 2026, m := 5, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
+  have hVal : VATSpecial_Gold.CivilDate.valid { y := 2026, m := 5, d := 15 } = true := by decide
+  have hDate : ¬ ({ y := 2026, m := 5, d := 15 } : VATSpecial_Gold.CivilDate).day < VATSpecial_Gold.vatRateMinValidDay := by decide
   unfold evalArt315s2ScopeMsidAndAllIn
   simp [hVal, hDate, hOver]
 
@@ -1347,7 +1375,7 @@ theorem art315s2_1_over_eur150_always_excluded
     `≤ 15,000 euro-cents`, selective IOSS coverage (`appliesToAllQualifyingSalesArt315_2_3 = some false`)
     triggers `violatesAllInRuleArt315_2_3` while preserving underlying operation eligibility (`iossEligible = some true`). -/
 theorem art315s2_3_all_in_rule_mandatory
-    (valCents : Nat) (hWithin : valCents ≤ iossIntrinsicCeilingEurCents) :
+    (valCents : Nat) (hWithin : valCents ≤ VATSpecial_Gold.iossConsignmentCapEurCents) :
     ∃ r, evalArt315s2ScopeMsidAndAllIn
       { operationDate := { y := 2026, m := 5, d := 15 }
         consignmentIntrinsicValueEurCents := some valCents
@@ -1360,9 +1388,9 @@ theorem art315s2_3_all_in_rule_mandatory
       r.status = .violatesAllInRuleArt315_2_3 ∧
       r.iossEligible = some true ∧
       r.allInRuleCompliantArt315_2_3 = some false := by
-  have hVal : CivilDate.valid { y := 2026, m := 5, d := 15 } = true := by decide
-  have hDate : ¬ ({ y := 2026, m := 5, d := 15 } : CivilDate).day < vatRateMinValidDay := by decide
-  have hNotOver : ¬ (iossIntrinsicCeilingEurCents < valCents) := by omega
+  have hVal : VATSpecial_Gold.CivilDate.valid { y := 2026, m := 5, d := 15 } = true := by decide
+  have hDate : ¬ ({ y := 2026, m := 5, d := 15 } : VATSpecial_Gold.CivilDate).day < VATSpecial_Gold.vatRateMinValidDay := by decide
+  have hNotOver : ¬ (VATSpecial_Gold.iossConsignmentCapEurCents < valCents) := by omega
   unfold evalArt315s2ScopeMsidAndAllIn
   simp [hVal, hDate, hNotOver]
 
@@ -1386,27 +1414,27 @@ theorem art315s2_21_leap_day_29feb_surfaces_both_readings (delta : Int) :
       r.correctionAllowed = .unresolvedLeapDay29FebDisputeArt315_2_21 ∧
       r.reading28FebExpiryInTime = some false ∧
       r.reading1MarExpiryInTime = some true := by
-  have hSubV : CivilDate.valid { y := 2027, m := 3, d := 1 } = true := by decide
-  have hOrigV : CivilDate.valid { y := 2024, m := 2, d := 20 } = true := by decide
-  have hDl : iossMonthlyDeadline 2024 1 = some { y := 2024, m := 2, d := 29 } := by decide
-  have hPlus : ({ y := 2024, m := 2, d := 29 } : CivilDate).plusYears ossCorrectionWindowYears = none := by decide
-  have h1 : ¬ ({ y := 2027, m := 3, d := 1 } : CivilDate).day ≤ ymd 2027 2 (daysInMonth 2027 2) := by decide
-  have h2 : ¬ ({ y := 2024, m := 2, d := 20 } : CivilDate).day ≤ ymd 2024 1 (daysInMonth 2024 1) := by decide
-  have h3 : ¬ ({ y := 2027, m := 3, d := 1 } : CivilDate).day ≤ ({ y := 2024, m := 2, d := 29 } : CivilDate).day := by decide
-  have h4 : ¬ ({ y := 2027, m := 3, d := 1 } : CivilDate).day ≤
-      ({ y := 2024 + (ossCorrectionWindowYears : Int), m := 2, d := 28 } : CivilDate).day := by decide
-  have h5 : (({ y := 2027, m := 3, d := 1 } : CivilDate).day ==
-      ({ y := 2024 + (ossCorrectionWindowYears : Int), m := 3, d := 1 } : CivilDate).day) = true := by decide
-  have h6 : ¬ ({ y := 2027, m := 3, d := 1 } : CivilDate).day < ({ y := 2024, m := 2, d := 20 } : CivilDate).day := by decide
-  have h7 : (({ y := 2027, m := 3, d := 1 } : CivilDate).day == ({ y := 2024, m := 2, d := 20 } : CivilDate).day) = false := by decide
-  have hCov : ¬ ({ y := 2027, m := 3, d := 1 } : CivilDate).day < vatRateMinValidDay := by decide +kernel
+  have hSubV : VATSpecial_Gold.CivilDate.valid { y := 2027, m := 3, d := 1 } = true := by decide
+  have hOrigV : VATSpecial_Gold.CivilDate.valid { y := 2024, m := 2, d := 20 } = true := by decide
+  have hDl : VATSpecial_Gold.iossMonthlyDeadline 2024 1 = some { y := 2024, m := 2, d := 29 } := by decide
+  have hPlus : ({ y := 2024, m := 2, d := 29 } : VATSpecial_Gold.CivilDate).plusYears VATSpecial_Gold.ossCorrectionWindowYears = none := by decide
+  have h1 : ¬ ({ y := 2027, m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day ≤ ymd 2027 2 (daysInMonth 2027 2) := by decide
+  have h2 : ¬ ({ y := 2024, m := 2, d := 20 } : VATSpecial_Gold.CivilDate).day ≤ ymd 2024 1 (daysInMonth 2024 1) := by decide
+  have h3 : ¬ ({ y := 2027, m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day ≤ ({ y := 2024, m := 2, d := 29 } : VATSpecial_Gold.CivilDate).day := by decide
+  have h4 : ¬ ({ y := 2027, m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day ≤
+      ({ y := 2024 + (VATSpecial_Gold.ossCorrectionWindowYears : Int), m := 2, d := 28 } : VATSpecial_Gold.CivilDate).day := by decide
+  have h5 : (({ y := 2027, m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day ==
+      ({ y := 2024 + (VATSpecial_Gold.ossCorrectionWindowYears : Int), m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day) = true := by decide
+  have h6 : ¬ ({ y := 2027, m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day < ({ y := 2024, m := 2, d := 20 } : VATSpecial_Gold.CivilDate).day := by decide
+  have h7 : (({ y := 2027, m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day == ({ y := 2024, m := 2, d := 20 } : VATSpecial_Gold.CivilDate).day) = false := by decide
+  have hCov : ¬ ({ y := 2027, m := 3, d := 1 } : VATSpecial_Gold.CivilDate).day < VATSpecial_Gold.vatRateMinValidDay := by decide +kernel
   unfold evalArt315s2ReturnCorrection optDateValid315s2
   simp [hSubV, hOrigV, hDl, hPlus, h1, h2, h3, h4, h5, h6, h7, hCov, mkCorrRes]
 
 /-- **Universal `Art. 315^2(26)` 10-Year Retention Consistency Theorem**:
     For every covered IOSS operation year, `evalArt315s2VatRecoveryAndRecords` computes `retainThroughYearArt315_2_26`
     equal to `VATSpecial_Gold.ossRecordsKeptThroughYear opYr = opYr + 10`. -/
-theorem art315s2_26_retention_matches_vatspecial (opYr : Nat) (hYr : firstCoveredYear ≤ opYr) :
+theorem art315s2_26_retention_matches_vatspecial (opYr : Nat) (hYr : VATSpecial_Gold.firstCoveredYear ≤ opYr) :
     ∃ r, evalArt315s2VatRecoveryAndRecords
       { mode := .recordKeepingAndProductionArt315_2_25To27
         operationYear := some opYr
@@ -1419,9 +1447,9 @@ theorem art315s2_26_retention_matches_vatspecial (opYr : Nat) (hYr : firstCovere
         directlyInvolvedInDelivery := some false
         availableElectronicallyOnRequestArt315_2_26 := some true
         recordsStillRetained := some true } = .value r ∧
-      r.retainThroughYearArt315_2_26 = some (ossRecordsKeptThroughYear opYr) ∧
+      r.retainThroughYearArt315_2_26 = some (VATSpecial_Gold.ossRecordsKeptThroughYear opYr) ∧
       r.recordsCompliant = some true := by
-  have hNotLt : ¬ (opYr < firstCoveredYear) := Nat.not_lt.mpr hYr
+  have hNotLt : ¬ (opYr < VATSpecial_Gold.firstCoveredYear) := Nat.not_lt.mpr hYr
   unfold evalArt315s2VatRecoveryAndRecords evalCondParticular
   simp [hNotLt]
 

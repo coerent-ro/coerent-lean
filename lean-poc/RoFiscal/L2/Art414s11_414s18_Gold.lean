@@ -3,13 +3,12 @@
 
 import RoFiscal.Generated.CF.T09
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.CPF_Full_Gold
+import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art414s11_414s18_Gold
 
 open RoFiscal.Core
 open RoFiscal.L3.CPFBridge
-open RoFiscal.L2.CPF_Full_Gold (cpcFreeDaysDeadlineVerdict)
 open RoFiscal.Corpus
 
 /-- Active Fiscal Code leaves in the 2026-12-10 snapshot. -/

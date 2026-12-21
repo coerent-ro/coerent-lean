@@ -9,16 +9,173 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T07
 import RoFiscal.L3.CPFBridge
 import RoFiscal.L2.Art146_Gold
-import RoFiscal.L2.CapGains_Gold
-import RoFiscal.L2.TitleVI_Gold
+import RoFiscal.L2.Art94_97_Gold
+import RoFiscal.Parameters.Income
+import RoFiscal.Parameters.Nonresidents
+
+namespace RoFiscal.L2.TitleVI_Gold
+
+open RoFiscal.Core
+
+/-- Exact calendar `(year, month, day)` inverse of Howard Hinnant's `ymd` (used for `Art. 224(5)` unpaid-dividend FY-end deadlines). -/
+def civilYmdOfDay (z : Day) : Int × Nat × Nat :=
+  let z' : Int := z + 719468
+  let era : Int := z' / 146097
+  let doe : Int := z' - era * 146097
+  let yoe : Int := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+  let y0 : Int := yoe + era * 400
+  let doy : Int := doe - (365 * yoe + yoe / 4 - yoe / 100)
+  let mp : Int := (5 * doy + 2) / 153
+  let d : Nat := (doy - (153 * mp + 2) / 5 + 1).toNat
+  let m : Nat := (mp + (if mp < 10 then 3 else -9)).toNat
+  let y : Int := if m ≤ 2 then y0 + 1 else y0
+  (y, m, d)
+
+/-- Exact statutory WHT rates (`Art. 224(4)`, `OUG 156/2024`, `Legea 141/2025`). -/
+def rate0Pct  : Rat := 0
+def rate10Pct : Rat := (10 : Rat) / 100
+def rate16Pct : Rat := (16 : Rat) / 100
+def rate50Pct : Rat := (50 : Rat) / 100
+
+def fkDividendTransitionalRule : FactKey := .transitionalAct 1412025
+
+/-- Dividend distribution timing (`Art. 224(4)(b)`, `OUG 156/2024 Art. LXV`, `Legea 141/2025 Art. VII(1)(h),(2)`). -/
+structure DividendTiming where
+  distributionDay : Day
+  payerFY : FiscalYear := calendarFY 2026
+  isInterimDistribution : Bool := false
+  interimFYStartYear : Option Nat := none
+  firstDayOfModifiedFYStarting2026 : Option Day := none
+deriving DecidableEq, Repr
+
+/-- `Art. 224(4)(b)` rate read on `d` from the schedule `nonresidentDividendTaxRate`. -/
+def nonresidentDividendRateOn (d : Day) : Verdict Rat :=
+  (RoFiscal.Parameters.Nonresidents.nonresidentDividendTaxRate.eval d).map Rate.toRat
+
+/-- The schedule gives `8%` from `2024-01-01` (`OUG 156/2024 Art. LXV(5)`), `10%` from `2025-01-01`
+    (`OUG 156/2024 Art. LXV(4)`) and `16%` from `2026-01-01` (`Legea 141/2025 Art. VII(1)(h)`). -/
+theorem nonresidentDividendRateOn_eq (d : Day) :
+    nonresidentDividendRateOn d =
+      if d < ymd 2024 1 1 then .blocked (.beforeCoverage (ymd 2024 1 1))
+      else if d < ymd 2025 1 1 then .value ((8 : Rat) / 100)
+      else if d < ymd 2026 1 1 then .value rate10Pct
+      else .value rate16Pct := by
+  unfold nonresidentDividendRateOn Schedule.eval Schedule.on Schedule.stepOn
+  simp only [RoFiscal.Parameters.Nonresidents.nonresidentDividendTaxRate, List.foldl,
+    Option.any_none, Bool.false_eq_true, ite_false]
+  by_cases h1 : d < ymd 2024 1 1
+  · simp [h1, Verdict.map]
+  · by_cases h2 : d < ymd 2025 1 1
+    · have h3 : ¬ ymd 2025 1 1 ≤ d := Int.not_le.mpr h2
+      have h4 : ¬ ymd 2026 1 1 ≤ d := fun h => h3 (Int.le_trans (by decide) h)
+      simp [h1, h2, h3, h4, Verdict.map, Rate.toRat]
+      decide +kernel
+    · have h3 : ymd 2025 1 1 ≤ d := Int.not_lt.mp h2
+      by_cases h5 : d < ymd 2026 1 1
+      · have h4 : ¬ ymd 2026 1 1 ≤ d := Int.not_le.mpr h5
+        simp [h1, h2, h3, h4, h5, Verdict.map, Rate.toRat, rate10Pct]
+        decide +kernel
+      · have h4 : ymd 2026 1 1 ≤ d := Int.not_lt.mp h5
+        simp [h1, h2, h4, h5, Verdict.map, Rate.toRat, rate16Pct]
+        decide +kernel
+
+/-- Domestic non-resident dividend WHT rate (`Art. 224(4)(b)`, preserves D5), read from `nonresidentDividendRateOn`:
+    - a distribution before `2025-01-01` answers `beforeCoverage 2025-01-01`: no dated text before then is stored
+    - interim statements are read on 1 January of their year (`OUG 156/2024 Art. LXV(5)`: 2024;
+      `Legea 141/2025 Art. VII(2)`: 2025); interim statements before 2024 are out of scope
+    - other distributions are read on the distribution day, except that a modified fiscal year begun before 2026
+      keeps the rate of 2025 until the first day of the modified fiscal year that begins in 2026 (`Art. VII(1)(h)`). -/
+def dividendDomesticRate (dt : DividendTiming) : Verdict Rat :=
+  if dt.distributionDay < ymd 2025 1 1 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if dt.isInterimDistribution then
+    match dt.interimFYStartYear with
+    | none => .blocked (.missing [fkDividendTransitionalRule])
+    | some y =>
+        if y < 2024 then .blocked (.outOfScope 22401)
+        else nonresidentDividendRateOn (ymd y 1 1)
+  else
+    let d2026 := ymd 2026 1 1
+    if !dt.payerFY.isModified then
+      nonresidentDividendRateOn dt.distributionDay
+    else
+      if dt.payerFY.startYear ≥ 2026 then
+        nonresidentDividendRateOn (max dt.distributionDay d2026)
+      else
+        match dt.firstDayOfModifiedFYStarting2026 with
+        | some cutoff =>
+            if dt.distributionDay < cutoff then nonresidentDividendRateOn (min dt.distributionDay (d2026 - 1))
+            else nonresidentDividendRateOn (max dt.distributionDay d2026)
+        | none =>
+            if dt.distributionDay < d2026 then nonresidentDividendRateOn dt.distributionDay
+            else .blocked (.missing [fkDividendTransitionalRule])
+
+/-- Every dividend rate `dividendDomesticRate` answers is one of the three steps of the schedule. -/
+theorem dividendDomesticRate_value (dt : DividendTiming) (r : Rat) (h : dividendDomesticRate dt = .value r) :
+    r = (8 : Rat) / 100 ∨ r = rate10Pct ∨ r = rate16Pct := by
+  have step : ∀ d r, nonresidentDividendRateOn d = .value r → r = (8 : Rat) / 100 ∨ r = rate10Pct ∨ r = rate16Pct := by
+    intro d r h
+    rw [nonresidentDividendRateOn_eq] at h
+    repeat' split at h
+    all_goals (cases h <;> simp)
+  unfold dividendDomesticRate at h
+  dsimp only at h
+  repeat' split at h
+  all_goals first | exact step _ _ h | cases h
+
+/-- Validate internal consistency of `DividendTiming` (`Art. 16(1),(5)`, `Art. 224(5)`, `Legea 141/2025 Art. VII(1)(h),(2)` — `B3`):
+    1. `dt.payerFY` must be well-formed (`startDay < endDayExcl`) with `startYear` matching `startDay`;
+    2. When `!dt.payerFY.isModified`, `dt.payerFY` MUST be an exact calendar year
+       (`startDay == ymd startYear 1 1`, `endDayExcl == ymd (startYear + 1) 1 1`, `endYear == startYear`);
+    3. `dt.distributionDay` must lie inside `[dt.payerFY.startDay, dt.payerFY.endDayExcl)`;
+    4. When `dt.isInterimDistribution`, any supplied `interimFYStartYear` cannot exceed `dt.payerFY.startYear`
+       (rejects future interim periods not yet begun at `distributionDay`);
+    5. Whenever `firstDayOfModifiedFYStarting2026 = some mStart`, `dt.payerFY` MUST be a modified FY
+       (`dt.payerFY.isModified = true`) aligned with `mStart ∈ (2026-01-01, 2027-01-01)`
+       (`dt.payerFY.startDay == mStart || dt.payerFY.endDayExcl == mStart`). -/
+def validateDividendTiming (dt : DividendTiming) : Verdict Unit :=
+  let calBad : Bool :=
+    !dt.payerFY.isModified &&
+    (dt.payerFY.startDay != ymd (dt.payerFY.startYear : Int) 1 1 ||
+     dt.payerFY.endDayExcl != ymd ((dt.payerFY.startYear + 1 : Nat) : Int) 1 1 ||
+     dt.payerFY.endYear != dt.payerFY.startYear)
+  let interimBad : Bool :=
+    dt.isInterimDistribution &&
+    match dt.interimFYStartYear with
+    | some iy => decide (dt.payerFY.startYear < iy)
+    | none => false
+  if !(dt.payerFY.startDay < dt.payerFY.endDayExcl) ||
+     (civilYmdOfDay dt.payerFY.startDay).1 != (dt.payerFY.startYear : Int) ||
+     calBad ||
+     interimBad ||
+     !(dt.payerFY.startDay ≤ dt.distributionDay && dt.distributionDay < dt.payerFY.endDayExcl) then
+    .blocked (.conflict 2245 2245)
+  else
+    match dt.firstDayOfModifiedFYStarting2026 with
+    | none => .value ()
+    | some mStart =>
+        if !dt.payerFY.isModified ||
+           !(ymd 2026 1 1 < mStart && mStart < ymd 2027 1 1) ||
+           !(dt.payerFY.startDay == mStart || dt.payerFY.endDayExcl == mStart) then
+          .blocked (.conflict 2245 2245)
+        else
+          .value ()
+
+/-- Validate `DividendTiming` against a payment day (`dt.distributionDay ≤ paymentDay`, `Art. 224(5)` — `B3`). -/
+def validateDividendTimingForPayment (dt : DividendTiming) (paymentDay : Day) : Verdict Unit :=
+  Core.Verdict.bind (validateDividendTiming dt) fun _ =>
+    if paymentDay < dt.distributionDay then
+      .blocked (.conflict 2245 2245)
+    else
+      .value ()
+
+end RoFiscal.L2.TitleVI_Gold
 
 namespace RoFiscal.L2.Art223_230_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L2.Art146_Gold
-open RoFiscal.L2.TitleVI_Gold (civilYmdOfDay DividendTiming dividendDomesticRate validateDividendTimingForPayment)
-open RoFiscal.L2.PitSscResidual_Gold (legea202_2026_effDay)
 
 /-!
 ## 1. Pinned Statutory Corpus Citations (All 27 Active Paragraphs of Arts. 223, 224, 225, 230 in `T07`)
@@ -98,7 +255,7 @@ def mostFavorableRate (domestic : Rat) (dttOpt euOpt : Option Rat) : Rat :=
 
 /-- 1-based day of year (`1..366`) for the `Art. 230(2)` 60-calendar-day start-of-year certificate grace check. -/
 def dayOfYearForDay (d : Day) : Nat :=
-  let (y, _, _) := civilYmdOfDay d
+  let (y, _, _) := TitleVI_Gold.civilYmdOfDay d
   let jan1 := ymd y 1 1
   if d < jan1 then 0
   else (d - jan1).toNat + 1
@@ -193,11 +350,11 @@ structure DividendDistribution where
 deriving DecidableEq, Repr
 
 /-- Dividend timing for the payer fiscal year that contains the distribution day. -/
-def dividendTimingOf (d : DividendDistribution) : Option DividendTiming :=
+def dividendTimingOf (d : DividendDistribution) : Option TitleVI_Gold.DividendTiming :=
   let sm := d.payerFiscalYearStartMonth
   if sm < 1 || sm > 12 then none
   else
-    let (y, m, _) := civilYmdOfDay d.distributionDay
+    let (y, m, _) := TitleVI_Gold.civilYmdOfDay d.distributionDay
     let startYear : Nat := (if sm ≤ m then y else y - 1).toNat
     some {
       distributionDay := d.distributionDay
@@ -230,7 +387,7 @@ def dividendTaxPoint (cat : Art223Cap1Category) (dist : Option DividendDistribut
         match dividendTimingOf d with
         | none => .invalidDistributionFacts
         | some timing =>
-            match dividendDomesticRate timing, validateDividendTimingForPayment timing paymentDay with
+            match TitleVI_Gold.dividendDomesticRate timing, TitleVI_Gold.validateDividendTimingForPayment timing paymentDay with
             | .blocked (.beforeCoverage d), _ => .blocked (.beforeCoverage d)
             | .blocked (.pendingAct p d), _ => .blocked (.pendingAct p d)
             | .value r, .value _ =>
@@ -506,7 +663,7 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art
       if incomeDay < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
       else if f.beneficiary != .individual then
         mk .incompatibleBeneficiaryForScenario .unresolved .unresolved
-      else if incomeDay < legea202_2026_effDay then
+      else if incomeDay < RoFiscal.Parameters.Income.ceiDWithdrawalTaxRate.earliest.first then
         mk .ceiAccountsNotYetInForce .unresolved .unresolved
       else
         mk .routedTitleIV .titleIVIndividualIncomeTax .perTitleIVCollectionChannel (some true)
@@ -707,7 +864,7 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WhtFacts) : Verdict
                 | .invalidDistributionFacts => noRes .invalidDividendDistributionFacts agent
                 | .blocked b => .blocked b
                 | .taxedAtFiscalYearEnd r nextFY =>
-                    let (y, m, _) := civilYmdOfDay nextFY
+                    let (y, m, _) := TitleVI_Gold.civilYmdOfDay nextFY
                     .value { empty .dividendTaxedAtFiscalYearEndArt224_5 agent with
                       appliedDomesticRatePct := some (r * (100 : Rat))
                       d100NominalDueDay := some (ymd y m 25)

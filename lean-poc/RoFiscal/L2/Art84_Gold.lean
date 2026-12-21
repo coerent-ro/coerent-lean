@@ -6,14 +6,25 @@ import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
-import RoFiscal.L2.PitSscResidual_Gold
 import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.PitSscResidual_Gold
+
+open RoFiscal.Core
+
+/-- The first income year the stored law text covers. -/
+def firstCoveredIncomeYear : Nat := 2025
+
+/-- The first day the stored law text covers. An income year or a day before it is blocked with
+    `beforeCoverage`. -/
+def firstCoveredDay : Day := ymd firstCoveredIncomeYear 1 1
+
+end RoFiscal.L2.PitSscResidual_Gold
 
 namespace RoFiscal.L2.Art84_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.PitSscResidual_Gold
 open RoFiscal.L3.CPFBridge
 
 /-!
@@ -266,8 +277,8 @@ private def mkOrdinaryNeedsEvidence (st : Art84OrdinaryRentalStatus) : Art84Ordi
     payers, agricultural leases, short-term room rentals, and independent activities). Uses accrual basis
     independent of collection dates and converts FX rent at the BNR annual average exchange rate (`Art. 84(3^1)`). -/
 def evalArt84OrdinaryRentalAnnual (f : Art84OrdinaryRentalInput) : Verdict Art84OrdinaryRentalResult :=
-  if f.incomeYear < firstCoveredIncomeYear then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if f.incomeYear < PitSscResidual_Gold.firstCoveredIncomeYear then
+    .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else if f.isAgriculturalLease then
     .blocked (.outOfScope scopeIdArt84AgriculturalLeaseUseArenda)
   else if f.isShortTermRoomRental then
@@ -525,8 +536,8 @@ private def evalArendaItems (paymentDay : Day) (paymentYear : Int) :
     remittance deadline (25th of next month, Dec 21/preceding working day for November), and confirms REF/accounting
     exemption. -/
 def evalArt84AgriculturalLease (f : Art84ArendaPaymentInput) : Verdict Art84ArendaPaymentResult :=
-  if f.paymentDay < firstCoveredDay then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if f.paymentDay < PitSscResidual_Gold.firstCoveredDay then
+    .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else if f.fromPersonalPatrimony == some false then
     .blocked (.outOfScope scopeIdArt84NotPersonalPatrimony)
   else
@@ -668,8 +679,8 @@ private def isArt84s1ExceptionMode : Art84s1PaymentMode → Bool
     remittance or annual D212 May 25 deadlines, annual `Art. 132(2)` Form 205 deadlines, certificate-on-request
     duties (`(4)`), and recipient REF/accounting exemptions (`(7)`). -/
 def evalArt84s1LegalEntityRental (f : Art84s1RentalInput) : Verdict Art84s1RentalResult :=
-  if f.paymentOrEventDay < firstCoveredDay then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if f.paymentOrEventDay < PitSscResidual_Gold.firstCoveredDay then
+    .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else if f.isAgriculturalLease then
     .blocked (.outOfScope scopeIdArt84s1ArendaExcluded)
   else if f.isShortTermRoomRental then
@@ -841,8 +852,8 @@ deriving DecidableEq, Repr
     whether the landlord files D212 for income tax, and whether the payer files D112 or annual Form 205 (`Art. 132(2)`)
     and must issue a withholding certificate on request (`Art. 84^1(4)`). -/
 def evalArt84RentalRecordsAndFiling (f : Art84RecordsFilingInput) : Verdict Art84RecordsFilingResult :=
-  if f.incomeYear < firstCoveredIncomeYear then
-    .blocked (.beforeCoverage firstCoveredDay)
+  if f.incomeYear < PitSscResidual_Gold.firstCoveredIncomeYear then
+    .blocked (.beforeCoverage PitSscResidual_Gold.firstCoveredDay)
   else
     let badEventDay :=
       match f.eventDay with

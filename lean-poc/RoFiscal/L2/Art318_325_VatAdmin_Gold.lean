@@ -7,13 +7,13 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T08
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleVIII_Gold
+import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art318_325_VatAdmin_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.TitleVIII_Gold
+open RoFiscal.L3.CPFBridge (following25WorkingDay)
 
 /-!
 ## 0. Pinned Statutory Leaves & Shared Deadline Helpers

@@ -6,16 +6,30 @@ import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
-import RoFiscal.L2.CapGains_Gold
-import RoFiscal.L2.PitSscResidual_Gold
+import RoFiscal.L2.Art68s1_73_Gold
+import RoFiscal.L2.Art94_97_Gold
 import RoFiscal.L3.CPFBridge
+
+namespace RoFiscal.L2.PitSscResidual_Gold
+
+open RoFiscal.Core
+
+namespace BlockId
+def outOfScopeArt85RoomsRange : Nat := 8501
+/-- `Art. 83(5)` as worded in 2025: rooms that passed five in an earlier fiscal year are taxed in the real
+    system under chapter II, not on the norm of `Art. 85`. -/
+def outOfScopeArt83_5RoomLimitPassedEarlier : Nat := 8305
+end BlockId
+
+/-- Income of 2025: whether the rooms let passed five in a fiscal year before the income year. -/
+def factKeyArt83RoomLimitPassedEarlier : FactKey := .transitionalAct 8305001
+
+end RoFiscal.L2.PitSscResidual_Gold
 
 namespace RoFiscal.L2.Art58_72s1_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.CapGains_Gold
-open RoFiscal.L2.PitSscResidual_Gold
 open RoFiscal.L3.CPFBridge
 
 /-! ## 1. Pinned 2026-12-10 Statutory Leaf Citations (`T05` SHA-256 Verified) -/
@@ -635,7 +649,7 @@ def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art6
   if inp.incomeYear < 2025 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else
-  let wordingOf2025 : Bool := decide (ymd inp.incomeYear 1 1 < law239WordingFirstDay)
+  let wordingOf2025 : Bool := decide (ymd inp.incomeYear 1 1 < PitSscResidual_Gold.law239WordingFirstDay)
   let kind : Art67ActivityKind :=
     match inp.activityKind with
     | .accommodationServicesArt67_1s1 => if wordingOf2025 then .services else .accommodationServicesArt67_1s1
@@ -703,11 +717,11 @@ def evalArt67_67s1IndependentDefAndSource (inp : Art67_67s1Input) : Verdict Art6
       else
       (RoFiscal.Parameters.Income.touristRoomsRentalMaximum.eval (ymd inp.incomeYear 1 1)).bind fun maxRooms =>
       if wordingOf2025 && maxRooms < rooms then
-        .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange)
+        .blocked (.outOfScope PitSscResidual_Gold.BlockId.outOfScopeArt85RoomsRange)
       else if wordingOf2025 && inp.roomLimitPassedEarlier == some true then
-        .blocked (.outOfScope BlockId.outOfScopeArt83_5RoomLimitPassedEarlier)
+        .blocked (.outOfScope PitSscResidual_Gold.BlockId.outOfScopeArt83_5RoomLimitPassedEarlier)
       else if wordingOf2025 && inp.roomLimitPassedEarlier.isNone then
-        .blocked (.missing [factKeyArt83RoomLimitPassedEarlier])
+        .blocked (.missing [PitSscResidual_Gold.factKeyArt83RoomLimitPassedEarlier])
       else
         let aboveRentalMaximum : Bool := !wordingOf2025 && decide (maxRooms < rooms)
         let roSrc : Bool := aboveRentalMaximum && inp.activityCarriedOnInRomaniaUnderLaw
@@ -753,12 +767,12 @@ theorem art67_income_of_2025_follows_its_wording :
      | .value r => !r.isIndependentActivityArt67 && r.regimeRoute == .chapterIVRentalArt85ShortTerm
      | _ => false) = true ∧
     evalArt67_67s1IndependentDefAndSource (facts (.shortTermPersonalDwellingRoomsArt67_1s1 3)) =
-      .blocked (.missing [factKeyArt83RoomLimitPassedEarlier]) ∧
+      .blocked (.missing [PitSscResidual_Gold.factKeyArt83RoomLimitPassedEarlier]) ∧
     evalArt67_67s1IndependentDefAndSource
         { facts (.shortTermPersonalDwellingRoomsArt67_1s1 3) with roomLimitPassedEarlier := some true } =
-      .blocked (.outOfScope BlockId.outOfScopeArt83_5RoomLimitPassedEarlier) ∧
+      .blocked (.outOfScope PitSscResidual_Gold.BlockId.outOfScopeArt83_5RoomLimitPassedEarlier) ∧
     evalArt67_67s1IndependentDefAndSource (facts (.shortTermPersonalDwellingRoomsArt67_1s1 6)) =
-      .blocked (.outOfScope BlockId.outOfScopeArt85RoomsRange) := by
+      .blocked (.outOfScope PitSscResidual_Gold.BlockId.outOfScopeArt85RoomsRange) := by
   decide +kernel
 
 /-! ## 6. Entrypoint 4 — `evalArt68s2AnrpIndependentAdvance` (`Art. 68^2(1)-(5)`) -/
@@ -837,7 +851,7 @@ def evalArt68s2AnrpIndependentAdvance (inp : Art68s2AnrpInput) : Verdict Art68s2
   -- Both Arts. 68^2(3) and 115(1^2) withhold at each payment. Only the former is an advance.
   let (withheldExact, withheldRounded) : Rat × Bani :=
     withheldPayments.foldl (fun (exAcc, r66Acc) p =>
-      let tax := (p.grossPaymentBani : Rat) * rate10Pct.toRat
+      let tax := (p.grossPaymentBani : Rat) * CapGains_Gold.rate10Pct.toRat
       (exAcc + tax, r66Acc + roundArt66HalfDownRat tax)) (0, 0)
   let otherSources := !inp.isInitialOwnerOrHeir && !qualIndep
   if inp.payments.any (fun p => decide (p.paymentDay < ymd inp.incomeYear 1 1 ∨
@@ -940,7 +954,7 @@ def evalArt69s1_69s2NormOptionAndTax (inp : Art69s1_69s2Input) : Verdict Art69s1
     .blocked (.conflict 690104 690104)
   else
   Core.Verdict.bind (d212AnnualDueDateVerdict (inp.evalYear : Int)) fun evalD212Due =>
-  let normPit : Rat := (roundArt66NatBani inp.adjustedAnnualIncomeNormBani : Rat) * rate10Pct.toRat
+  let normPit : Rat := (roundArt66NatBani inp.adjustedAnnualIncomeNormBani : Rat) * CapGains_Gold.rate10Pct.toRat
   let normPit66 : Bani := roundArt66HalfDownRat normPit
   if !inp.eligibleForIncomeNormsArt69 then
     .value {
@@ -1145,7 +1159,7 @@ def evalArt70_72s1IntellectualProperty (inp : Art70_72s1Input) : Verdict Art70_7
           (false, d, ratMaxZeroLocal (grossR - d))
     -- Art. 72 withholding is per payment. HG Title IV pt. 4 rounds the annual self-assessed base.
     let taxBase := if art72Withholding then net else (roundArt66HalfDownRat net : Rat)
-    let pit : Rat := taxBase * rate10Pct.toRat
+    let pit : Rat := taxBase * CapGains_Gold.rate10Pct.toRat
     if art72Withholding then
       .value {
         isIpIncomeArt70 := true

@@ -10,6 +10,7 @@ import RoFiscal.Generated.CF.T02
 import RoFiscal.Generated.CF.T03
 import RoFiscal.Generated.CF.T12
 import RoFiscal.L1.Resolve
+import RoFiscal.L2.Art46s2_Gold
 import RoFiscal.L3.CPFBridge
 import RoFiscal.BatchA.Provenance
 import RoFiscal.Parameters.Companies
@@ -20,6 +21,7 @@ namespace RoFiscal.L2.TitleIIs1_Xs1_Gold
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L1
+open RoFiscal.L2.Art46s2_Gold (icasQualifyingCaenCodes icasAncillaryExemptionCaenCodes isIcasQualifyingCaen isIcasAncillaryCaen)
 open RoFiscal.L3.CPFBridge
 open RoFiscal.BatchA.Provenance
 
@@ -257,9 +259,6 @@ def Quarter.toNat : Quarter → Nat
 
 /-- Monadic bind on `Verdict`, propagating `.blocked` and distributing over `.ask` branches. -/
 def verdictBind {α β : Type} (v : Verdict α) (f : α → Verdict β) : Verdict β := Core.Verdict.bind v f
-
-/-- Exact inverse of Howard Hinnant's `ymd`: converts civil `Day` into `(year, month, day)`. -/
-def dayToYmd (d : Day) : Int × Nat × Nat := Core.dayToYmd d
 
 /-- Shift `(y, m)` forward by `k` calendar months, returning `(y', m')` with `1 ≤ m' ≤ 12`. -/
 def addMonthsYM (y : Int) (m k : Nat) : Int × Nat :=
@@ -671,20 +670,6 @@ def icasApplicability : Applicability := .untilEnd 2026 2027
 
 /-- Statutory `0.5%` ICAS rate (`5 / 1000`, `Art. 46^2(2)`). -/
 def icasRate : Rate := { num := 5, den := 1000, den_pos := by omega }
-
-/-- Exact 10 qualifying oil & gas 4-digit CAEN codes (`Art. 46^2(1^2) lit. a)-i)`). -/
-def icasQualifyingCaenCodes : List Nat :=
-  [610, 620, 910, 1920, 3522, 3523, 4671, 4681, 4730, 4950]
-
-/-- Subset of `(1^2)` CAEN codes eligible for `Art. 46^2(1^3)` ancillary fuel/lubricant exemption. -/
-def icasAncillaryExemptionCaenCodes : List Nat :=
-  [4671, 4681, 4730]
-
-def isIcasQualifyingCaen (code : Nat) : Bool :=
-  icasQualifyingCaenCodes.contains code
-
-def isIcasAncillaryCaen (code : Nat) : Bool :=
-  icasAncillaryExemptionCaenCodes.contains code
 
 /-- Legal & residency status of a potential ICAS taxpayer (`Art. 46^2(1)` & `(1^1)`).
     Div 3 resolution: foreign entities carry `suppliesInOrFromRomania : Option Bool` (never silently assumed `true`!). -/

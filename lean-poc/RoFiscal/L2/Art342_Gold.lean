@@ -4,16 +4,55 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
+import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T09
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleVIII_Gold
+import RoFiscal.BatchB.Provenance
+import RoFiscal.Parameters.Excise
+
+namespace RoFiscal.L2.TitleVIII_Gold
+
+open RoFiscal.Core
+open RoFiscal.BatchB.Provenance
+open RoFiscal.Parameters.Excise
+
+/-- `Art. 342(4)` exact half-up 2-decimal rounding (`third decimal < 5 → down`, `≥ 5 → up`). -/
+def roundHalfUpCents (x : Rat) : Rat :=
+  if 0 ≤ x then (((100 * x + 1 / 2).floor : Int) : Rat) / 100
+  else -((((100 * (-x) + 1 / 2).floor : Int) : Rat) / 100)
+
+/-- An excise level of Annex 1 or 2 in lei on a day, read from its dated schedule (`data/parameters/excise.json`).
+    The level of the last column stays in force until an act changes it. -/
+def exciseLevelOn (level : Schedule Nat) (day : Day) : Verdict Rat :=
+  Verdict.map (fun (bani : Nat) => (bani : Rat) / 100) (level.eval day)
+
+/-- First day of the stored Annex 1 and Annex 2 levels: `Legea 141/2025 Art. II pct. 49, 50` replaced both
+    annexes from 1 August 2025 (`Art. VII(1)`). The annexes in force before that day are not stored. -/
+def annexCoveredFrom : Day := beerExcise.earliest.first
+
+/-- INS CPI indexation evidence for `Art. 342(1), (3), (4)` (12-month price level up to September
+    of the prior year vs Oct 2014–Sep 2015). -/
+structure CpiEvidence where
+  comparisonSeptemberYear : Nat
+  factor : Rat
+deriving DecidableEq, Repr
+
+/-- Official 2026 INS IPC Total (`Oct 2024–Sep 2025 / Oct 2014–Sep 2015`, rounded factor `1.6202`),
+    computed directly from the cryptographically pinned 24-month INS series sums in
+    `RoFiscal.BatchB.Provenance` (`insCpi2026CurSum100 = 790361762`, `insCpi2026RefSum100 = 487816535`,
+    SHA-256 `insCpi2026SeriesSha256Hex`); used strictly for calendar year `2026`. -/
+def ins2026 : CpiEvidence :=
+  let current : Rat := ((insCpi2026CurSum100 : Int) : Rat) / 100
+  let reference : Rat := ((insCpi2026RefSum100 : Int) : Rat) / 100
+  ⟨2025, roundHalfUpCents (100 * current / reference) / 100⟩
+
+end RoFiscal.L2.TitleVIII_Gold
 
 namespace RoFiscal.L2.Art342_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.TitleVIII_Gold (roundHalfUpCents ins2026)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T09.tree`)
@@ -375,7 +414,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
                     proceduralTimingStatus := timingOut }
                 else
                   let unrounded := f.annex1BaseRateLei * factor
-                  let rounded := roundHalfUpCents unrounded
+                  let rounded := RoFiscal.L2.TitleVIII_Gold.roundHalfUpCents unrounded
                   { status := if lateOrBad then .indexedRateComputedLateOrInvalidTiming else .indexedAndRounded
                     nominalScheduleEffectiveDay := .determined effDay
                     insCommunicationDeadline := .determined insDue
@@ -429,7 +468,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
           -- Pinned official INS 2026 CPI factor (`1.6202`) per `TitleVIII_Gold.ins2026`.
           match f.cpiFactor with
           | some factor =>
-              if factor != ins2026.factor then
+              if factor != RoFiscal.L2.TitleVIII_Gold.ins2026.factor then
                 let (insMet, mfUsualMet, mfLatestMet, _, _) :=
                   evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay false
                 { status := .contradictsPinned2026Cpi
@@ -447,8 +486,8 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
               else
                 let (insMet, mfUsualMet, mfLatestMet, timingOut, lateOrBad) :=
                   evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay true
-                let unrounded := f.annex1BaseRateLei * ins2026.factor
-                let rounded := roundHalfUpCents unrounded
+                let unrounded := f.annex1BaseRateLei * RoFiscal.L2.TitleVIII_Gold.ins2026.factor
+                let rounded := RoFiscal.L2.TitleVIII_Gold.roundHalfUpCents unrounded
                 { status := if lateOrBad then .indexedRateComputedLateOrInvalidTiming else .indexedAndRounded
                   nominalScheduleEffectiveDay := .determined effDay
                   insCommunicationDeadline := .determined insDue
@@ -464,8 +503,8 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
           | none =>
               let (insMet, mfUsualMet, mfLatestMet, timingOut, lateOrBad) :=
                 evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay true
-              let unrounded := f.annex1BaseRateLei * ins2026.factor
-              let rounded := roundHalfUpCents unrounded
+              let unrounded := f.annex1BaseRateLei * RoFiscal.L2.TitleVIII_Gold.ins2026.factor
+              let rounded := RoFiscal.L2.TitleVIII_Gold.roundHalfUpCents unrounded
               { status := if lateOrBad then .indexedRateComputedLateOrInvalidTiming else .indexedAndRounded
                 nominalScheduleEffectiveDay := .determined effDay
                 insCommunicationDeadline := .determined insDue
@@ -528,7 +567,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
                   proceduralTimingStatus := timingOut }
               else
                 let unrounded := f.annex1BaseRateLei * factor
-                let rounded := roundHalfUpCents unrounded
+                let rounded := RoFiscal.L2.TitleVIII_Gold.roundHalfUpCents unrounded
                 { status := if lateOrBad then .indexedRateComputedLateOrInvalidTiming else .indexedAndRounded
                   nominalScheduleEffectiveDay := .determined effDay
                   insCommunicationDeadline := .determined insDue

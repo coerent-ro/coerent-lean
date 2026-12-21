@@ -5,14 +5,12 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T04
-import RoFiscal.L2.TitleIIs1_Xs1_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art48_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.TitleIIs1_Xs1_Gold
 open RoFiscal.L3.CPFBridge
 
 /-! ## 1. Provenance Pinning for All 9 Active Paragraphs of Article 48 + Supporting Article 54(4) -/
@@ -62,7 +60,7 @@ private def daysInFiscalYear48 (y : Nat) : Nat :=
 /-- Calendar quarter `(year, quarter 1..4)` containing `d`, and the immediately following quarter
     `(nextYear, nextQuarter)` (rolling Q4 cleanly into Q1 of `year + 1`). -/
 private def dayQuarter (d : Day) : Nat × Nat :=
-  let (y, m, _) := dayToYmd d
+  let (y, m, _) := Core.dayToYmd d
   let q := (m - 1) / 3 + 1
   (y.toNat, q)
 
@@ -516,7 +514,7 @@ def evalArt48TemporaryInactivityAndResumption (f : Art48InactivityAndResumptionF
     Verdict Art48InactivityAndResumptionResult :=
   let resumptionYear : Option Int :=
     match f.phase, f.resumptionMentionDay with
-    | .resumingActivityArt48s3s2, some resDay => some (dayToYmd resDay).1
+    | .resumingActivityArt48s3s2, some resDay => some (Core.dayToYmd resDay).1
     | _, _ => none
   if resumptionYear.any (· < (resumptionFirstCoveredYear : Int)) then
     .blocked (.beforeCoverage (ymd (resumptionFirstCoveredYear : Int) 1 1))
@@ -549,7 +547,7 @@ def evalArt48TemporaryInactivityAndResumption (f : Art48InactivityAndResumptionF
         let badChronology : Bool :=
           match f.resumptionMentionDay, f.assessmentDay with
           | some resDay, some assessDay =>
-              let (resY, _, _) := dayToYmd resDay
+              let (resY, _, _) := Core.dayToYmd resDay
               let badFiledDay := match f.annualFsFiledDay with
                 | some d =>
                     assessDay < d ||
@@ -578,7 +576,7 @@ def evalArt48TemporaryInactivityAndResumption (f : Art48InactivityAndResumptionF
           match f.resumptionMentionDay with
           | none => .value ⟨.needsEvidence, none, none, none, none⟩
           | some resDay =>
-              let (resY, _, _) := dayToYmd resDay
+              let (resY, _, _) := Core.dayToYmd resDay
               if f.heldByStateOrUat == some true then
                 .value ⟨.ineligibleStateOrUatCapital, none, some true, none, none⟩
               else if f.startedExcludedActivityArt47s3FI == some true then
@@ -950,7 +948,7 @@ def oug8AbsenceWordingFirstDay : Day := ymd 2026 2 25
       of timely `Art. 52(3)` replacement (indefinite or ≥12-month CIM for a sole-employee loss). -/
 def evalArt48EmploymentSuspensionAndMedicalLeave (f : Art48AbsenceAndExitFacts) :
     Verdict Art48AbsenceAndExitResult :=
-  let fiscalYear : Nat := (dayToYmd f.absenceStartDay).1.toNat
+  let fiscalYear : Nat := (Core.dayToYmd f.absenceStartDay).1.toNat
   let earlierWording : Bool := decide (f.absenceStartDay < oug8AbsenceWordingFirstDay)
   let validTrigger (y q : Nat) : Bool := credibleYear48 y && y == fiscalYear && 1 ≤ q && q ≤ 4
   if f.absenceStartDay < absenceFirstCoveredDay then
