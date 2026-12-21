@@ -9,11 +9,6 @@ import RoFiscal.Generated.CF
 import RoFiscal.Generated.CF.All
 import RoFiscal.L1.Resolve
 import RoFiscal.L1.Findings
-import RoFiscal.L2.CAS
-import RoFiscal.L2.CASS
-import RoFiscal.L2.Dividend
-import RoFiscal.L2.Micro
-import RoFiscal.L2.Rounding
 import RoFiscal.L2.TitleII_III_Gold
 import RoFiscal.L2.D212_SpecA
 import RoFiscal.L2.D212_Gold

@@ -7,7 +7,6 @@ import RoFiscal.L2.CAS
 import RoFiscal.L2.CASS
 import RoFiscal.L2.Dividend
 import RoFiscal.L2.Micro
-import RoFiscal.L2.Rounding
 import RoFiscal.L2.TitleII_III_Gold
 
 namespace RoFiscal.L2.Z3Witnesses
@@ -18,7 +17,6 @@ open RoFiscal.L2.CAS
 open RoFiscal.L2.CASS
 open RoFiscal.L2.Dividend
 open RoFiscal.L2.Micro
-open RoFiscal.L2.Rounding
 open RoFiscal.L2.TitleII_III_Gold
 
 /-!

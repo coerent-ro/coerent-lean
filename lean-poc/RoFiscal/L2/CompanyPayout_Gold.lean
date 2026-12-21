@@ -17,10 +17,6 @@ import RoFiscal.Generated.CF.T06
 import RoFiscal.BatchA.Provenance
 import RoFiscal.BatchB.Provenance
 import RoFiscal.Oracles.ANAF
-import RoFiscal.L2.CAS
-import RoFiscal.L2.CASS
-import RoFiscal.L2.Dividend
-import RoFiscal.L2.Micro
 import RoFiscal.L2.D212_Gold
 import RoFiscal.L2.TitleII_III_Gold
 import RoFiscal.L2.Payroll_Gold

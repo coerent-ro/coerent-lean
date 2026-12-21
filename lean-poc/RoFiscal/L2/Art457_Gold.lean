@@ -10,6 +10,7 @@ import RoFiscal.L1.Resolve
 import RoFiscal.L2.Art489_495s2_Gold
 import RoFiscal.L2.Art455_465_Gold
 import RoFiscal.Parameters.LocalTaxes
+import RoFiscal.Parameters.LocalTypes
 
 namespace RoFiscal.L2.TitleIX_X_Gold
 
@@ -27,11 +28,6 @@ and catalog fully-qualified names.
 /-- Locality urban zone (`A–D`, `Art. 457(6)` and `Art. 465`). -/
 inductive LocalityZone where
   | zoneA | zoneB | zoneC | zoneD
-deriving DecidableEq, Repr
-
-/-- Locality administrative rank (`0, I–V`, `Art. 457(6)` and `Art. 465`). -/
-inductive LocalityRank where
-  | rank0 | rankI | rankII | rankIII | rankIV | rankV
 deriving DecidableEq, Repr
 
 /-- Exact `Art. 457(6)` 24-cell zone/rank correction coefficient table (also incorporated by `Art. 465(7)`). -/
