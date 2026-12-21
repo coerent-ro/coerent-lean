@@ -1027,6 +1027,45 @@ def test_live_pydantic_same_module_cross_rule_swap_rejected() -> None:
     assert f"unknown FactKey.inputFact path '{key_b}' for RoFiscal.Articles.TitleIIs1_Xs1.mapIcasLiabilityMissing" in helper_joined, helper_joined
 
 
+def test_live_pydantic_shared_helper_art313_swap_rejected() -> None:
+    rel = "Articles/Art313.lean"
+    src_path = law_lint.ROOT / "lean" / "RoFiscal" / rel
+    raw = src_path.read_text(encoding="utf-8")
+    nested_key = "f_gold_asset_purity_per_thousand"
+    flat_key = "f_purity_per_thousand"
+    assert f'"{nested_key}"' in raw and f'"{flat_key}"' in raw
+
+    orig_entry = (rel, raw.splitlines(), law_lint.strip_lean(raw).splitlines())
+    assert law_lint._check_input_fact_paths(law_lint.ROOT, [orig_entry]) == []
+
+    placeholder = "__ART313_SWAP__"
+    swapped = (
+        raw.replace(f'"{nested_key}"', f'"{placeholder}"')
+        .replace(f'"{flat_key}"', f'"{nested_key}"')
+        .replace(f'"{placeholder}"', f'"{flat_key}"')
+    )
+    findings = law_lint._check_input_fact_paths(
+        law_lint.ROOT, [(rel, swapped.splitlines(), law_lint.strip_lean(swapped).splitlines())]
+    )
+    joined = "\n".join(findings)
+    assert (
+        f"unknown FactKey.inputFact path '{nested_key}' for RoFiscal.Articles.Art313.flatGoldAsset313MissingKeys"
+        in joined
+    ), joined
+    assert (
+        f"unknown FactKey.inputFact path '{flat_key}' for RoFiscal.Articles.Art313.nestedGoldAsset313MissingKeys"
+        in joined
+    ), joined
+
+    # Also verify intersection: a key valid for only ONE caller of a shared helper is rejected.
+    only_flat_in_shared = raw.replace(f'"{nested_key}"', '"f_assessment_year"', 1)
+    inter_findings = law_lint._check_input_fact_paths(
+        law_lint.ROOT,
+        [(rel, only_flat_in_shared.splitlines(), law_lint.strip_lean(only_flat_in_shared).splitlines())],
+    )
+    assert any("f_assessment_year" in f and "nestedGoldAsset313MissingKeys" in f for f in inter_findings), inter_findings
+
+
 def test_real_repo_runs_fast_and_emits_valid_json(capsys) -> None:
     code = law_lint.main(["--json"])
     assert code == 0

@@ -1833,50 +1833,50 @@ theorem unpaid_vat_nonnegative (correct paid : Rat) : 0 ≤ vatUnpaid correct pa
 /-! ## 16. Boundary examples checked by the kernel -/
 
 private def count (ms : String) (id n exempt : Nat) : PaymentCountLine := ⟨ms, id, n, exempt⟩
-private def quarter (ls : List PaymentCountLine) (known : Option Bool) : QuarterlyThresholdResult :=
+private def quarterSample (ls : List PaymentCountLine) (known : Option Bool) : QuarterlyThresholdResult :=
   quarterlyThreshold ⟨2026, 3, ls, known⟩
 
 theorem quarterly_threshold_examples :
-    (quarter [count "RO" 1 25 0] none).status = .thresholdNotExceeded ∧
-    (quarter [count "RO" 1 26 0] none).recordablePayments = some 26 ∧
+    (quarterSample [count "RO" 1 25 0] none).status = .thresholdNotExceeded ∧
+    (quarterSample [count "RO" 1 26 0] none).recordablePayments = some 26 ∧
     -- Exempt payments count toward the threshold and leave only the recordable total.
-    (quarter [count "RO" 1 30 10] none).recordablePayments = some 20 ∧
-    (quarter [count "RO" 1 30 30] none).status = .thresholdExceededOnlyByExemptPayments ∧
+    (quarterSample [count "RO" 1 30 10] none).recordablePayments = some 20 ∧
+    (quarterSample [count "RO" 1 30 30] none).status = .thresholdExceededOnlyByExemptPayments ∧
     -- Two identifiers are added together only when they are known to belong to one payee.
-    (quarter [count "RO" 1 20 0, count "RO" 2 6 0] (some false)).status = .thresholdNotExceeded ∧
-    (quarter [count "RO" 1 20 0, count "RO" 2 6 0] (some true)).recordablePayments = some 26 ∧
-    (quarter [count "RO" 1 20 0, count "RO" 2 6 0] none).missingFacts =
+    (quarterSample [count "RO" 1 20 0, count "RO" 2 6 0] (some false)).status = .thresholdNotExceeded ∧
+    (quarterSample [count "RO" 1 20 0, count "RO" 2 6 0] (some true)).recordablePayments = some 26 ∧
+    (quarterSample [count "RO" 1 20 0, count "RO" 2 6 0] none).missingFacts =
       [.inputFact "f_identifiers_belong_to_same_payee" []] ∧
-    (quarter [count "RO" 1 20 0, count "RO" 2 5 0] none).missingFacts = [] ∧
+    (quarterSample [count "RO" 1 20 0, count "RO" 2 5 0] none).missingFacts = [] ∧
     -- Counts of one identifier in two Member States are never added together.
-    (quarter [count "RO" 1 20 0, count "BG" 1 20 0] none).status = .thresholdNotExceeded ∧
-    (quarter [count "RO" 1 20 0, count "BG" 2 20 0] (some true)).status = .dependsOnAggregationAcrossMemberStates ∧
+    (quarterSample [count "RO" 1 20 0, count "BG" 1 20 0] none).status = .thresholdNotExceeded ∧
+    (quarterSample [count "RO" 1 20 0, count "BG" 2 20 0] (some true)).status = .dependsOnAggregationAcrossMemberStates ∧
     -- Ten Bulgarian payments become recordable only if the count crosses Member States.
-    quarter [count "RO" 1 30 30, count "BG" 2 10 0] (some true) =
+    quarterSample [count "RO" 1 30 30, count "BG" 2 10 0] (some true) =
       ⟨.dependsOnAggregationAcrossMemberStates, some true, some 30, some 40, some 0, some 10, []⟩ ∧
-    (quarter [count "RO" 1 30 30, count "BG" 2 10 10] (some true)).status = .thresholdExceededOnlyByExemptPayments ∧
+    (quarterSample [count "RO" 1 30 30, count "BG" 2 10 10] (some true)).status = .thresholdExceededOnlyByExemptPayments ∧
     -- The payee link is not requested when both identifiers exceed the threshold on their own.
-    quarter [count "RO" 1 26 0, count "ro" 2 26 0] none =
+    quarterSample [count "RO" 1 26 0, count "ro" 2 26 0] none =
       ⟨.recordDutyApplies, some true, none, some 52, some 52, none, []⟩ ∧
-    (quarter [count "RO" 1 30 0, count "RO" 2 5 0] none).missingFacts =
+    (quarterSample [count "RO" 1 30 0, count "RO" 2 5 0] none).missingFacts =
       [.inputFact "f_identifiers_belong_to_same_payee" []] ∧
     -- Identifiers of one payee are added together below the threshold too.
-    (quarter [count "RO" 1 10 0, count "RO" 2 10 0] (some true)).largestCountInOneMemberState = some 20 ∧
-    (quarter [count "RO" 1 10 0, count "RO" 2 10 0] (some false)).largestCountInOneMemberState = some 10 ∧
-    quarter [count "RO" 1 10 0, count "BG" 2 10 0] (some true) =
+    (quarterSample [count "RO" 1 10 0, count "RO" 2 10 0] (some true)).largestCountInOneMemberState = some 20 ∧
+    (quarterSample [count "RO" 1 10 0, count "RO" 2 10 0] (some false)).largestCountInOneMemberState = some 10 ∧
+    quarterSample [count "RO" 1 10 0, count "BG" 2 10 0] (some true) =
       ⟨.thresholdNotExceeded, some false, some 10, some 20, some 0, none, []⟩ ∧
     -- The duty is certain for the 26 Romanian payments. Only the 13 Bulgarian payments depend on the reading.
-    quarter [count "RO" 1 26 0, count "BG" 2 13 0] (some true) =
+    quarterSample [count "RO" 1 26 0, count "BG" 2 13 0] (some true) =
       ⟨.recordDutyApplies, some true, some 26, some 39, some 26, some 39, []⟩ ∧
     -- Nothing is recordable, but 26 payments exceed the threshold only if the count crosses Member States.
-    quarter [count "RO" 1 13 13, count "BG" 2 13 13] (some true) =
+    quarterSample [count "RO" 1 13 13, count "BG" 2 13 13] (some true) =
       ⟨.noRecordsWhileThresholdDependsOnAggregation, none, some 13, some 26, some 0, some 0, []⟩ ∧
-    quarter [count "RO" 1 13 13, count "BG" 2 13 13] none =
+    quarterSample [count "RO" 1 13 13, count "BG" 2 13 13] none =
       ⟨.needsEvidence, none, some 13, some 26, none, none,
         [.inputFact "f_identifiers_belong_to_same_payee" []]⟩ ∧
-    (quarter [count "RO" 1 13 13, count "BG" 2 13 13] (some false)).thresholdExceeded = some false ∧
-    (quarter [count "RO" 1 13 13, count "BG" 2 12 12] none).thresholdExceeded = some false ∧
-    (quarter [count "RO" 1 13 13, count "BG" 2 13 12] (some true)).status =
+    (quarterSample [count "RO" 1 13 13, count "BG" 2 13 13] (some false)).thresholdExceeded = some false ∧
+    (quarterSample [count "RO" 1 13 13, count "BG" 2 12 12] none).thresholdExceeded = some false ∧
+    (quarterSample [count "RO" 1 13 13, count "BG" 2 13 12] (some true)).status =
       .dependsOnAggregationAcrossMemberStates := by
   decide +kernel
 

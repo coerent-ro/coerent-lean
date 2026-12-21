@@ -3391,14 +3391,14 @@ private def routeBeats (a b : RoutePayoutBreakdown) : Option Bool :=
 private def routeCheaperThan (a b : RoutePayoutBreakdown) : Option Bool :=
   if a.eligible && b.eligible then some (decide (a.companyBudgetRat < b.companyBudgetRat)) else none
 
-private def remapCompanyPayoutSummaryBlocker
-    (includeQuarterlySplit annualListedCaenSupplied quarterlyRevenuesSupplied quarterlyListedCaenSupplied : Bool) :
+private def remapBudgetSummaryBlocker
+    (annualListedCaenSupplied quarterlyRevenuesSupplied quarterlyListedCaenSupplied : Bool) :
     Verdict α → Verdict α
   | .blocked (.missing keys) =>
       let expandKey (k : FactKey) : List FactKey :=
         if k == factKeyMicroTransitionalActivityStatus then
           [.inputFact "facts_micro_transitional_has_listed_caen" []]
-        else if k == factKeyMicroTransitionalQuarterlySplit && includeQuarterlySplit then
+        else if k == factKeyMicroTransitionalQuarterlySplit then
           let missingRev :=
             if quarterlyRevenuesSupplied then []
             else [
@@ -3420,6 +3420,17 @@ private def remapCompanyPayoutSummaryBlocker
           [.inputFact "facts_sponsorship_ngo_registered" []]
         else if k == factKeyAccountingTurnover then
           [.inputFact "facts_accounting_turnover_lei" []]
+        else if k == factKeyPaymentYearOtherIncome then
+          [.inputFact "facts_payment_year_other_bucket_b_income_lei" []]
+        else [k]
+      .blocked (.missing (keys.flatMap expandKey))
+  | v => v
+
+private def remapTargetSummaryBlocker : Verdict α → Verdict α
+  | .blocked (.missing keys) =>
+      let expandKey (k : FactKey) : List FactKey :=
+        if k == factKeyMicroTransitionalActivityStatus then
+          [.inputFact "facts_micro_transitional_has_listed_caen" []]
         else if k == factKeyPaymentYearOtherIncome then
           [.inputFact "facts_payment_year_other_bucket_b_income_lei" []]
         else [k]
@@ -3450,7 +3461,7 @@ def evalCompanyPayoutBudgetSummary (facts : CompanyPayoutBudgetSummaryFacts) :
     else if !facts.primaryJob && facts.salarySliceEligible then
       .blocked (.conflict 15666 7701)
     else
-      (remapCompanyPayoutSummaryBlocker true
+      (remapBudgetSummaryBlocker
         facts.microTransitionalHasListedCaen.isSome
         facts.microTransitionalQuarterlyRevenuesBani.isSome
         facts.microTransitionalQuarterlyListedCaen.isSome
@@ -3494,8 +3505,7 @@ def evalTargetNetPayoutSummary (facts : TargetNetPayoutSummaryFacts) :
     else if !facts.primaryJob && facts.salarySliceEligible then
       .blocked (.conflict 15666 7701)
     else
-      (remapCompanyPayoutSummaryBlocker false
-        facts.microTransitionalHasListedCaen.isSome false false
+      (remapTargetSummaryBlocker
         (evalTargetNetPayout facts.toTargetFacts)).map fun res =>
         let allRoutes : List RoutePayoutBreakdown := [res.microSrl, res.profitSrl, res.pfa, res.salary]
         let eligRoutes : List RoutePayoutBreakdown := rankTargetRoutes res.microSrl res.profitSrl res.salary res.pfa

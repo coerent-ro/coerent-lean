@@ -1266,8 +1266,8 @@ RoFiscal.Articles.TitleVI.HoldingLeg.meetsPct	RoFiscal.Articles.TitleVI.HoldingL
 RoFiscal.Articles.TitleVI.HoldingLeg.meetsYearsOnDay	RoFiscal.Articles.TitleVI.HoldingLeg.hasHoldingYearsMet	RoFiscal.Articles.TitleVI.HoldingLeg.hasHoldingYearsMet
 RoFiscal.Articles.TitleVI.HoldingLeg.qualifiesOnDay	RoFiscal.Articles.TitleVI.evalParentSubEEA	RoFiscal.Articles.TitleVI.evalUnpaidDividendYearEnd
 RoFiscal.Articles.TitleVI.IncomeKind.eligibleFor10PctIndividualEUOrTreaty	RoFiscal.Articles.TitleVI.evalDomesticRate	RoFiscal.Articles.TitleVI.evalTitleVIRouted
-RoFiscal.Articles.TitleVI.IncomeKind.eligibleFor50PctAntiHaven	RoFiscal.Articles.TitleVI.evalTitleVIWithholding	RoFiscal.Articles.TitleVI.evalTitleVIWithholding
-RoFiscal.Articles.TitleVI.IncomeKind.isInterest	RoFiscal.Articles.TitleVI.evalTitleVIWithholding	RoFiscal.Articles.TitleVI.evalTitleVIWithholding
+RoFiscal.Articles.TitleVI.IncomeKind.eligibleFor50PctAntiHaven	RoFiscal.Articles.TitleVI.evalTitleVIRouted	RoFiscal.Articles.TitleVI.evalTitleVIRouted
+RoFiscal.Articles.TitleVI.IncomeKind.isInterest	RoFiscal.Articles.TitleVI.evalTitleVIRouted	RoFiscal.Articles.TitleVI.evalTitleVIRouted
 RoFiscal.Articles.TitleVI.IncomeKind.isInterestOrRoyalty	RoFiscal.Articles.TitleVI.evalTitleVIWithholding	RoFiscal.Articles.TitleVI.evalTitleVIWithholding
 RoFiscal.Articles.TitleVI.IncomeKind.isRoyalty	RoFiscal.Articles.TitleVI.IncomeKind.isInterestOrRoyalty	RoFiscal.Articles.TitleVI.evalTitleVIWithholding
 RoFiscal.Articles.TitleVI.ResidentCertDoc.validFor	RoFiscal.Articles.TitleVI.CertEvidence.validFor	RoFiscal.Articles.TitleVI.evalTitleVIWithholding
@@ -1284,10 +1284,10 @@ RoFiscal.Articles.TitleVI.d207AnnualDeadline	RoFiscal.Articles.TitleVI.evalAnnua
 RoFiscal.Articles.TitleVI.dividendDomesticRate	RoFiscal.Articles.Art223_230.dividendTaxPoint	RoFiscal.Articles.Art223_230.evalArt224WithholdingRatesGrossUpAndPayerDuty
 RoFiscal.Articles.TitleVI.evalDomesticRate	RoFiscal.Articles.TitleVI.evalNormalTitleVI	RoFiscal.Articles.TitleVI.evalTitleVIRouted
 RoFiscal.Articles.TitleVI.evalInterestRoyaltiesEU	RoFiscal.Articles.TitleVI.evalNormalTitleVI	RoFiscal.Articles.TitleVI.evalTitleVIRouted
-RoFiscal.Articles.TitleVI.evalNormalTitleVI	RoFiscal.Articles.TitleVI.evalTitleVI	RoFiscal.Articles.TitleVI.evalTitleVIRouted
+RoFiscal.Articles.TitleVI.evalNormalTitleVI	RoFiscal.Articles.TitleVI.evalTitleVIRouted	RoFiscal.Articles.TitleVI.evalTitleVIRouted
 RoFiscal.Articles.TitleVI.evalParentSubEEA	RoFiscal.Articles.TitleVI.evalUnpaidDividendYearEnd	RoFiscal.Articles.TitleVI.evalUnpaidDividendYearEnd
 RoFiscal.Articles.TitleVI.evalParentSubEU	RoFiscal.Articles.TitleVI.evalUnpaidDividendYearEnd	RoFiscal.Articles.TitleVI.evalUnpaidDividendYearEnd
-RoFiscal.Articles.TitleVI.evalTitleVI	RoFiscal.Articles.TitleVI.evalTitleVIRouted	RoFiscal.Articles.TitleVI.evalTitleVIRouted
+RoFiscal.Articles.TitleVI.evalTitleVI	RoFiscal.Articles.TitleVI.evalTreatyRegularization	RoFiscal.Articles.TitleVI.evalTreatyRegularization
 RoFiscal.Articles.TitleVI.evalTitleVIInitial	RoFiscal.Articles.TitleVI.evalTitleVIWithholding	RoFiscal.Articles.TitleVI.evalTitleVIWithholding
 RoFiscal.Articles.TitleVI.evalTreaty	RoFiscal.Articles.TitleVI.evalNormalTitleVI	RoFiscal.Articles.TitleVI.evalTitleVIRouted
 RoFiscal.Articles.TitleVI.fkArmsLengthSplit	RoFiscal.Articles.TitleVI.evalNormalTitleVI	RoFiscal.Articles.TitleVI.evalTitleVIRouted
@@ -1300,8 +1300,8 @@ RoFiscal.Articles.TitleVI.fkHoldingPeriodParentSub	RoFiscal.Articles.TitleVI.eva
 RoFiscal.Articles.TitleVI.fkInterestRoyaltyAttestation	RoFiscal.Articles.TitleVI.evalInterestRoyaltiesEU	RoFiscal.Articles.TitleVI.evalTitleVIRouted
 RoFiscal.Articles.TitleVI.fkNetRegularizationResidence	RoFiscal.Articles.TitleVI.evalNetRegularization	RoFiscal.Articles.TitleVI.evalNetRegularization
 RoFiscal.Articles.TitleVI.fkParentSubDeclaration	RoFiscal.Articles.TitleVI.evalParentSubEEA	RoFiscal.Articles.TitleVI.evalUnpaidDividendYearEnd
-RoFiscal.Articles.TitleVI.fkPaymentAccountEOI	RoFiscal.Articles.TitleVI.evalTitleVI	RoFiscal.Articles.TitleVI.evalTitleVIRouted
-RoFiscal.Articles.TitleVI.fkPrescriptionWithinLimit	RoFiscal.Articles.TitleVI.evalTitleVIRouted	RoFiscal.Articles.TitleVI.evalTitleVIRouted
+RoFiscal.Articles.TitleVI.fkPaymentAccountEOI	RoFiscal.Articles.TitleVI.evalTitleVIRouted	RoFiscal.Articles.TitleVI.evalTitleVIRouted
+RoFiscal.Articles.TitleVI.fkPrescriptionWithinLimit	RoFiscal.Articles.TitleVI.evalTitleVI	RoFiscal.Articles.TitleVI.evalTreatyRegularization
 RoFiscal.Articles.TitleVI.fkTaxResidencyCert	RoFiscal.Articles.TitleVI.evalParentSubEEA	RoFiscal.Articles.TitleVI.evalUnpaidDividendYearEnd
 RoFiscal.Articles.TitleVI.fkTitleVIDividendTiming	RoFiscal.Articles.TitleVI.evalUnpaidDividendYearEnd	RoFiscal.Articles.TitleVI.evalUnpaidDividendYearEnd
 RoFiscal.Articles.TitleVI.fkTreatyTerms	RoFiscal.Articles.TitleVI.evalTreaty	RoFiscal.Articles.TitleVI.evalTitleVIRouted
@@ -1313,7 +1313,7 @@ RoFiscal.Articles.TitleVI.prevCivilDateOfMonthStart	RoFiscal.Articles.TitleVI.ev
 RoFiscal.Articles.TitleVI.rate0Pct	RoFiscal.Articles.TitleVI.evalTitleVIRouted	RoFiscal.Articles.TitleVI.evalTitleVIRouted
 RoFiscal.Articles.TitleVI.rate10Pct	RoFiscal.Articles.TitleVI.evalDomesticRate	RoFiscal.Articles.TitleVI.evalTitleVIRouted
 RoFiscal.Articles.TitleVI.rate16Pct	RoFiscal.Articles.TitleVI.evalDomesticRate	RoFiscal.Articles.TitleVI.evalTitleVIRouted
-RoFiscal.Articles.TitleVI.rate50Pct	RoFiscal.Articles.TitleVI.evalTitleVI	RoFiscal.Articles.TitleVI.evalTitleVIRouted
+RoFiscal.Articles.TitleVI.rate50Pct	RoFiscal.Articles.TitleVI.evalTitleVIRouted	RoFiscal.Articles.TitleVI.evalTitleVIRouted
 RoFiscal.Articles.TitleVI.validateDividendTiming	RoFiscal.Articles.TitleVI.evalUnpaidDividendYearEnd	RoFiscal.Articles.TitleVI.evalUnpaidDividendYearEnd
 RoFiscal.Articles.TitleVI.validateDividendTimingForPayment	RoFiscal.OtherActs.TreatyCrossBorder.evalTreatyWithholdingQuote	RoFiscal.OtherActs.TreatyCrossBorder.evalTreatyWithholdingQuote
 RoFiscal.Articles.TitleVII.BadDebtTermStart.date	RoFiscal.Articles.TitleVII.evalArt287BaseReduction	RoFiscal.Articles.TitleVII.evalArt287BaseReduction

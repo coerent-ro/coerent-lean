@@ -52,10 +52,8 @@ RATIO = "RoFiscal.Core.Rate"
 ENTITY = "RoFiscal.Articles.TitleII_III.EntityId"
 # ISO 4217 list one (SIX, 2026-09-17). Title VI computes hundredths of the payment unit even for JPY.
 CURRENCIES = json.loads((HERE / "currencies.json").read_text())
-ISO_FIELDS = {
-    "RoFiscal.Articles.TitleVI.PaymentCurrency.FCY.isoCode",
-    "RoFiscal.Articles.TitleVI.BnrFixing.currencyIso",
-}
+_INPUT_RULES = json.loads((HERE / "input_rules.json").read_text(encoding="utf-8"))
+ISO_FIELDS = frozenset(_INPUT_RULES.get("iso_fields", ()))
 MEMBER = "RoFiscal.Procedure.ProcSanctions.MemberStateId"
 WORK_CALENDAR = "RoFiscal.Procedure.ProcSanctions.WorkCalendar"
 DATES = frozenset({"CivilDate", "CDate", "CalDate", "Date"})

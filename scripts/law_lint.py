@@ -469,8 +469,11 @@ def _load_decl_input_keys(
             if len(single) == 1:
                 owners = set(single)
         allowed: set[str] = set()
-        for calc in owners:
-            allowed.update(input_keys_for_rule(calc))
+        if owners:
+            it = iter(owners)
+            allowed = set(input_keys_for_rule(next(it)))
+            for calc in it:
+                allowed.intersection_update(input_keys_for_rule(calc))
         decl_keys_cache[cache_key] = allowed
         return allowed
 

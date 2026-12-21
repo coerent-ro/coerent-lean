@@ -4343,7 +4343,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 224	(4)(b)	RoFiscal.Articles.TitleVI.evalDomesticRate	RoFiscal.Articles.TitleVI	topic	dependency	1	no		doc	lead
 224	(4)(b), (5)	RoFiscal.Articles.TitleVI.evalDomesticRate	RoFiscal.Articles.TitleVI	topic	dependency	1	no		doc	lead
 224	(5)	RoFiscal.Articles.TitleVI.evalGrossUpGross	RoFiscal.Articles.TitleVI	topic	catalog	0	no		section	lead
-224	(4)(c)	RoFiscal.Articles.TitleVI.evalTitleVI	RoFiscal.Articles.TitleVI	topic	dependency	4	no		doc	lead
+224	(4)(c)	RoFiscal.Articles.TitleVI.evalTitleVIAt	RoFiscal.Articles.TitleVI	topic		3	no		doc	lead
 224	(5)	RoFiscal.Articles.TitleVI.evalTitleVIRouted	RoFiscal.Articles.TitleVI	topic	catalog	1	no		doc	lead
 224	(5)	RoFiscal.Articles.TitleVI.evalUnpaidDividendYearEnd	RoFiscal.Articles.TitleVI	topic	catalog	0	no		doc	lead
 224	(5)	RoFiscal.Articles.TitleVI.grossUpTax	RoFiscal.Articles.TitleVI	topic	dependency	3	no		section	lead
@@ -4398,7 +4398,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 229	(1)(c^1)	RoFiscal.Articles.TitleVI.evalParentSubEEA	RoFiscal.Articles.TitleVI	topic	dependency	3	no		doc	lead
 229	(1)(c)	RoFiscal.Articles.TitleVI.evalParentSubEU	RoFiscal.Articles.TitleVI	topic	dependency	3	no		doc	lead
 229	(2)	RoFiscal.Articles.TitleVI.evalParentSubEU	RoFiscal.Articles.TitleVI	topic	dependency	3	no		doc	lead
-229	(1)	RoFiscal.Articles.TitleVI.evalTitleVI	RoFiscal.Articles.TitleVI	topic	dependency	4	no		doc	lead
+229	(1)	RoFiscal.Articles.TitleVI.evalTitleVIAt	RoFiscal.Articles.TitleVI	topic		3	no		doc	lead
 229	(1)(c)	RoFiscal.Articles.TitleVI.evalUnpaidDividendYearEnd	RoFiscal.Articles.TitleVI	topic	catalog	0	no		doc	lead
 229	(1)	RoFiscal.OtherActs.TreatyCrossBorder.evalNormalEffectiveWithholding	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	1	no		doc	lead
 230	(1), (2), (2^1), (4)	RoFiscal.Articles.Art223_230.art230CoordMissingFacts	RoFiscal.Articles.Art223_230	article		1	yes		section	lead
@@ -4417,8 +4417,8 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 230	(2)	RoFiscal.Articles.TitleVI.ResidentCertDoc.validFor	RoFiscal.Articles.TitleVI	topic	dependency	0	no		doc	lead
 230	(2)	RoFiscal.Articles.TitleVI.evalDomesticRate	RoFiscal.Articles.TitleVI	topic	dependency	1	no		doc	lead
 230	(1)	RoFiscal.Articles.TitleVI.evalNormalTitleVI	RoFiscal.Articles.TitleVI	topic	dependency	1	no		doc	lead
-230	(1)	RoFiscal.Articles.TitleVI.evalTitleVI	RoFiscal.Articles.TitleVI	topic	dependency	4	no		doc	lead
-230	(2), (4)	RoFiscal.Articles.TitleVI.evalTitleVI	RoFiscal.Articles.TitleVI	topic	dependency	4	no		doc	lead
+230	(1)	RoFiscal.Articles.TitleVI.evalTitleVIAt	RoFiscal.Articles.TitleVI	topic		3	no		doc	lead
+230	(2), (4)	RoFiscal.Articles.TitleVI.evalTitleVIAt	RoFiscal.Articles.TitleVI	topic		3	no		doc	lead
 230	(1)	RoFiscal.Articles.TitleVI.evalTreaty	RoFiscal.Articles.TitleVI	topic	dependency	1	no		doc	lead
 230	(1)-(2)	RoFiscal.Articles.TitleVI.evalTreaty	RoFiscal.Articles.TitleVI	topic	dependency	1	no		doc	lead
 230		RoFiscal.Articles.TitleVI.evalTreatyRegularization	RoFiscal.Articles.TitleVI	topic	catalog	0	no		card	checked
@@ -5581,9 +5581,11 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 313	(10)	RoFiscal.Articles.Art313.evalArt313RecordKeeping	RoFiscal.Articles.Art313	article	catalog	0	yes		card	checked
 313	(8)-(9)	RoFiscal.Articles.Art313.evalArt313SpecificDeduction	RoFiscal.Articles.Art313	article	catalog	0	yes		card	checked
 313	(2)	RoFiscal.Articles.Art313.evalGoldAssetWithOpYear	RoFiscal.Articles.Art313	article		3	yes		section	lead
+313	(2)	RoFiscal.Articles.Art313.flatGoldAsset313MissingKeys	RoFiscal.Articles.Art313	article		1	yes		section	lead
 313	(2)	RoFiscal.Articles.Art313.isStatutoryMetricWeightMgHg87_1	RoFiscal.Articles.Art313	article		2	yes		section	lead
 313	(2)	RoFiscal.Articles.Art313.missingGoldAsset313	RoFiscal.Articles.Art313	article		1	yes		section	lead
 313	(6)-(7)	RoFiscal.Articles.Art313.missingOptionNotice313	RoFiscal.Articles.Art313	article		1	yes		section	lead
+313	(2)	RoFiscal.Articles.Art313.nestedGoldAsset313MissingKeys	RoFiscal.Articles.Art313	article		2	yes		section	lead
 313	(2)	RoFiscal.Articles.Art313.nonMetricWeightExactMg	RoFiscal.Articles.Art313	article		1	yes		section	lead
 313	(2)	RoFiscal.Articles.Art313.optMissing	RoFiscal.Articles.Art313	article		6	yes		section	lead
 313	(6)-(7)	RoFiscal.Articles.Art313.resolveSupplierOptedMechanism313	RoFiscal.Articles.Art313	article		1	yes		section	lead
@@ -7447,7 +7449,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 474		RoFiscal.Articles.Art453_476.inOrder	RoFiscal.Articles.Art453_476	article		1	yes		section	lead
 474		RoFiscal.Articles.Art453_476.permitAnswer	RoFiscal.Articles.Art453_476	article		4	yes		section	lead
 474	(10)	RoFiscal.Articles.TitleIX_Rem.ChapterVDocument.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
-474	(10)	RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1868	yes		section	lead
+474	(10)	RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1870	yes		section	lead
 474	(10)	RoFiscal.Articles.TitleIX_Rem.MandatoryExemptionArt476.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
 474	(10)	RoFiscal.Articles.TitleIX_Rem.evalDrillingExcavationFee	RoFiscal.Articles.Art453_476	article	dependency	2	yes		doc	lead
 474	(10)	RoFiscal.Articles.TitleIX_Rem.evalDrillingExcavationFeeExact	RoFiscal.Articles.Art453_476	article	dependency	1	yes		doc	lead
@@ -7496,7 +7498,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 475		RoFiscal.Articles.Art453_476.inOrder	RoFiscal.Articles.Art453_476	article		1	yes		section	lead
 475		RoFiscal.Articles.Art453_476.permitAnswer	RoFiscal.Articles.Art453_476	article		4	yes		section	lead
 475	(3)–(5)	RoFiscal.Articles.TitleIX_Rem.ChapterVDocument.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
-475	(3)–(5)	RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1868	yes		section	lead
+475	(3)–(5)	RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1870	yes		section	lead
 475	(3)–(5)	RoFiscal.Articles.TitleIX_Rem.MandatoryExemptionArt476.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
 475	(3)–(5)	RoFiscal.Articles.TitleIX_Rem.evalHorecaOperatingVisaFee	RoFiscal.Articles.Art453_476	article	dependency	2	yes		doc	lead
 475	(3)	RoFiscal.Articles.TitleIX_Rem.evalHorecaOperatingVisaFeeExact	RoFiscal.Articles.Art453_476	article	dependency	1	yes		doc	lead
@@ -7517,7 +7519,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 476	(1)-(2)	RoFiscal.Articles.Art453_476.permitReliefCheck	RoFiscal.Articles.Art453_476	article		1	yes		doc	lead
 476		RoFiscal.Articles.TitleIX_Rem.ChapterVDocument.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
 476	(1)–(2)	RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.noRelief	RoFiscal.Articles.Art453_476	article	internal	1	yes		doc	lead
-476		RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1868	yes		section	lead
+476		RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1870	yes		section	lead
 476		RoFiscal.Articles.TitleIX_Rem.MandatoryExemptionArt476.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
 476	(1)	RoFiscal.Articles.TitleIX_Rem.MandatoryExemptionArt476.covers	RoFiscal.Articles.Art453_476	article	dependency	0	yes		doc	lead
 476		RoFiscal.Articles.TitleIX_Rem.blockerMissingArt476Relief	RoFiscal.Articles.Art453_476	article	dependency	2	yes		name	checked

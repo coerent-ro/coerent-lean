@@ -64,6 +64,27 @@ REPEATED: dict[str, tuple[str, str]] = {
 _DISABLE_DEFAULT_WHEN_POSITIVE: dict[str, str] = _INPUT_RULES.get("disable_default_when_positive", {})
 _MISSING_PRIORITY: dict[str, list[dict]] = _INPUT_RULES.get("missing_priority", {})
 _CONFLICTS: dict[str, list[dict]] = _INPUT_RULES.get("conflicts", {})
+_STRING_FORMATS: dict[str, list[str]] = _INPUT_RULES.get("string_formats", {})
+_SCALAR_CONSTRAINTS: dict[str, object] = _INPUT_RULES.get("scalar_constraints", {})
+_SCALAR_BY_PATH: dict[str, dict] = _SCALAR_CONSTRAINTS.get("by_path", {})
+_SCALAR_BY_REF: dict[str, dict] = _SCALAR_CONSTRAINTS.get("by_ref", {})
+_SCALAR_BY_MODULE_FIELD: tuple[tuple[str, frozenset[str], dict], ...] = tuple(
+    (item["module_prefix"], frozenset(item["fields"]), item["constraint"])
+    for item in _SCALAR_CONSTRAINTS.get("by_module_field", ())
+)
+_DATE_BOUNDS_BY_PATH_PREFIX: tuple[tuple[str, dict], ...] = tuple(
+    _SCALAR_CONSTRAINTS.get("date_bounds_by_path_prefix", {}).items()
+)
+_LOCKED_DEFAULT_PATHS: frozenset[str] = frozenset(_SCALAR_CONSTRAINTS.get("locked_default_paths", ()))
+_HUNDREDTHS_POSITIVE_SUFFIXES: tuple[str, ...] = tuple(
+    _SCALAR_CONSTRAINTS.get("hundredths_positive_ref_suffixes", ())
+)
+_POSITIVE_INT_SUFFIXES: tuple[str, ...] = tuple(
+    _SCALAR_CONSTRAINTS.get("positive_int_ref_suffixes", ())
+)
+_LIST_LENGTHS: dict[str, dict] = _INPUT_RULES.get("list_lengths", {})
+_FUNCTION_ARGUMENTS: dict[str, str] = _INPUT_RULES.get("function_arguments", {})
+_RECORD_CONFLICTS: dict[str, dict] = _INPUT_RULES.get("record_conflicts", {})
 
 
 def _raw_default(field: Position):
@@ -73,19 +94,30 @@ def _raw_default(field: Position):
 COUNTRY = Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
 SHA256_OR_EMPTY = Annotated[str, Field(pattern=r"^(?:[0-9a-f]{64})?$")]
 TEXT_STRING = Annotated[str, Field(min_length=1, max_length=256)]
-COUNTRY_STRING_FIELDS = frozenset({
-    "iso2",
-    "partnerIso2",
-    "isoCode",
-    "consumptionMs",
-    "consumptionMemberState",
-    "serviceMemberState",
-    "otherMemberState",
-    "payeeLocatorCountry",
-    "payeeProviderCountry",
-    "payerLocatorCountry",
-    "payerProviderCountry",
-})
+COUNTRY_STRING_FIELDS = frozenset(_STRING_FORMATS.get("country_fields", ()))
+_SHA256_STRING_FIELDS = frozenset(_STRING_FORMATS.get("sha256_or_empty_fields", ()))
+
+
+def _scalar_annotation(spec: dict):
+    kind = spec["type"]
+    kwargs: dict[str, object] = {}
+    if kind == "date":
+        for bound in ("ge", "le", "gt", "lt"):
+            if bound in spec:
+                kwargs[bound] = date.fromisoformat(spec[bound])
+        return Annotated[date, Field(**kwargs)]
+    if kind == "decimal":
+        for opt in ("ge", "le", "gt", "lt", "decimal_places", "multiple_of"):
+            if opt in spec:
+                kwargs[opt] = spec[opt]
+        if "decimal_places" in kwargs:
+            kwargs["allow_inf_nan"] = False
+        return Annotated[Decimal, Field(**kwargs)]
+    base = StrictInt if kind == "strict_int" else int
+    for bound in ("ge", "le", "gt", "lt"):
+        if bound in spec:
+            kwargs[bound] = spec[bound]
+    return Annotated[base, Field(**kwargs)]
 MONTH = "RoFiscal.OtherActs.Compliance.CivilMonth"
 CALENDAR = "RoFiscal.Procedure.ProcSanctions.roWorkCal2025_2032"
 _RAT_FRACTION_RE = re.compile(r"^[+-]?\d+/[1-9]\d*$")
@@ -147,47 +179,15 @@ def _scalar(f: Position):
 
 def _value_type(f: Position):
     ty = f.ty
-    if f.path in {
-        "evalArt332PreAccessionBuildingSaleAdjustment_f_postModernizationBuildingExclLandValueBani",
-        "evalArt332PreAccessionImmovableLettingAdjustment_f_postModernizationPropertyExclLandValueBani",
-    }:
-        return Annotated[Decimal, Field(gt=0, le=10**13, decimal_places=2, allow_inf_nan=False)]
-    # A paid dividend can move D207 back to the year of distribution.
-    # D100 uses either the month after payment or the start of the next fiscal year.
-    if f.path in {
-        "evalTitleVIRouted_f_paymentDate",
-        "evalTitleVIRouted_f_dividendTiming_distributionDay",
-    }:
-        return Annotated[date, Field(le=date(2031, 12, 31))]
-    if f.path == "evalAnnualD207Disclosure_incomeYear":
-        return Annotated[int, Field(ge=2024, le=2031)]
-    if f.path == "evalUnpaidDividendYearEnd_nextFiscalYearStart":
-        return Annotated[date, Field(le=date(2032, 12, 31))]
-    if f.path in {"evalDeliverySettlementVat_advDay", "evalRegularizationDelta_advDay"}:
-        return Annotated[date, Field(ge=date(2025, 1, 1))]
-    if f.path == "evalIncomeNormD212Verdict_ageReductionPct":
-        return Annotated[StrictInt, Field(ge=0, le=100)]
-    if f.path == "evalD212Bonus_annualIncomeTaxRoundedBani":
-        return Annotated[Decimal, Field(ge=0, le=10**13, multiple_of=1)]
-    if f.ref.startswith("RoFiscal.Articles.Art46s1_57_Micro.") and f.ref.rsplit(".", 1)[-1] in {
-        "calendarYear",
-        "fiscalYear",
-        "assessedFiscalYear",
-        "distributionYear",
-    }:
-        return Annotated[StrictInt, Field(ge=1, le=9999)]
-    if f.ref.startswith("RoFiscal.Articles.Art311_315s6_SpecialVat.") and f.ref.rsplit(".", 1)[-1] in {
-        "applicableYear",
-        "settlementYear",
-    }:
-        return Annotated[StrictInt, Field(ge=1, le=9999)]
-    if f.path in {"evalD212Bonus_filingDay", "isAnafBonus3PctEligibleOn_filingDay"}:
-        return Annotated[date, Field(ge=date(2026, 1, 1))]
+    path_spec = _SCALAR_BY_PATH.get(f.path)
+    if path_spec is not None:
+        return _scalar_annotation(path_spec)
+    field_name = f.ref.rsplit(".", 1)[-1]
+    for mod_prefix, mod_fields, mod_spec in _SCALAR_BY_MODULE_FIELD:
+        if f.ref.startswith(mod_prefix) and field_name in mod_fields:
+            return _scalar_annotation(mod_spec)
     raw_default = _raw_default(f)
-    if (f.ty == BNR and raw_default is not None) or f.path in {
-        "evalIncomeNormD212Verdict_minimumWage",
-        "evalDividendCassBase_minimumWage",
-    }:
+    if (f.ty == BNR and raw_default is not None) or f.path in _LOCKED_DEFAULT_PATHS:
         statutory_value = Decimal(str(raw_default))
         return Annotated[Decimal, Field(ge=statutory_value, le=statutory_value)]
     if f.ref in ISO_FIELDS:
@@ -197,40 +197,30 @@ def _value_type(f: Position):
     if ty == "Char":
         return Annotated[str, Field(pattern=r"^[a-z]$")]
     if ty == "String":
-        field_name = f.ref.rsplit(".", 1)[-1]
         if field_name in COUNTRY_STRING_FIELDS:
             return COUNTRY
-        if field_name == "scheduleSha256":
+        if field_name in _SHA256_STRING_FIELDS:
             return SHA256_OR_EMPTY
         return TEXT_STRING
     if ty == DAY or ty.rsplit(".", 1)[-1] in DATES:
-        if f.path.startswith("evalArt494Para12InformationOffence_"):
-            # This evaluator accepts a Boolean callback. WorkCalendar itself enforces these bounds elsewhere.
-            return Annotated[date, Field(ge=date(2025, 1, 1), le=date(2032, 12, 31))]
+        for prefix, bounds in _DATE_BOUNDS_BY_PATH_PREFIX:
+            if f.path.startswith(prefix):
+                return _scalar_annotation({"type": "date", **bounds})
         return date
     if ty == MONTH:
         return Annotated[str, Field(pattern=r"^[1-9][0-9]{3}-(0[1-9]|1[0-2])$")]
-    if f.ref == "RoFiscal.Articles.Art420_427.Art421ProductCategory.intermediateOrEthylAlcoholArt421_1_a.abvPercent":
-        return Annotated[Decimal, Field(gt=0, le=100, decimal_places=8, allow_inf_nan=False)]
-    if f.ref == "RoFiscal.Articles.Art420_427.Art421ProductCategory.intermediateOrEthylAlcoholArt421_1_a.containerLitres":
-        return Annotated[Decimal, Field(gt=0, le=10**13, decimal_places=8, allow_inf_nan=False)]
+    ref_spec = _SCALAR_BY_REF.get(f.ref)
+    if ref_spec is not None:
+        return _scalar_annotation(ref_spec)
     if ty in ("Nat", "Int", "Rat", ENTITY, MEMBER, BANI, BNR, RATIO):
         if f.unit == "hundredths":
-            lower = Decimal("0.01") if f.ref.endswith(".hundredthsHl") else 0
+            lower = Decimal("0.01") if f.ref.endswith(_HUNDREDTHS_POSITIVE_SUFFIXES) else 0
             return Annotated[Decimal, Field(ge=lower, le=10**13, decimal_places=2)]
         signed = TERMS[f.ref][2].startswith("signed") or (
             ty in ("Int", BANI) and f.unit in ("plain", "year")
         )
         lower = -(10**13) if signed and ty != "Nat" else 0
-        if f.ref.endswith(
-            (
-                ".HoldingLeg.shareDen",
-                ".BnrFixing.units",
-                ".EntityControlEdge.shareDen",
-                ".HighValueBuilding.shareDen",
-                ".partTimeEmploymentContract.fullNormHours",
-            )
-        ):
+        if f.ref.endswith(_POSITIVE_INT_SUFFIXES):
             lower = 1
         if ty == BNR:
             return Annotated[Decimal, Field(gt=0, le=50, decimal_places=4)]
@@ -289,21 +279,13 @@ def _fields_with_context(f, *, optional_records: tuple[str, ...] = (), parent_la
             model = create_model(
                 f.path + "_item", __base__=StrictModel, **_schema_fields([item])
             )
-        if f.path == "evalAnafMicroTaxQuarterlyScheduleRat_quarterlyBasesBani":
-            yield f, Annotated[list[model], Field(min_length=4, max_length=4)], (optional_records, parent_label, variant)
-            return
-        required = f.path in {
-            "evalArt84s1CompanyEur_payments",
-            "evalWeightedPlatoForReleases_batches",
-            "evalStandardLateCostForTranches_tranches",
-            "evalInterestDueForTranches_tranches",
-            "evalReverseChargeInvoice_lines",
-        }
+        len_spec = _LIST_LENGTHS.get(f.path, {})
+        len_kwargs: dict[str, int] = {"min_length": len_spec.get("min_length", 0)}
+        if "max_length" in len_spec:
+            len_kwargs["max_length"] = len_spec["max_length"]
         yield (
             f,
-            Annotated[
-                list[model], Field(min_length=1 if required else 0)
-            ],
+            Annotated[list[model], Field(**len_kwargs)],
             (optional_records, parent_label, variant),
         )
         return
@@ -480,12 +462,10 @@ class Arguments:
         if head == WORK_CALENDAR:
             return CALENDAR
         if head == "Function":
-            if (
-                f.ref
-                != "RoFiscal.Articles.TitleIX_Exemptions.evalArt494Para12InformationOffence.isWorkingDay"
-            ):
+            fn_expr = _FUNCTION_ARGUMENTS.get(f.ref)
+            if fn_expr is None:
                 raise ValueError("Unsupported function argument")
-            return "(fun d => !(RoFiscal.Procedure.CpfBridge.isNonWorkingDay d RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan))"
+            return fn_expr
         if head == VERDICT:
             return f"(.value {self.literal(f.inner())})"
         if head == "Option":
@@ -541,20 +521,12 @@ class Arguments:
                 return ""
             ctor = next(c for c in variants if public_enum_tag(c) == tag)
         args = [self.literal(child) for child in f.children(ctor)]
-        if (
-            f.ty
-            in {
-                "RoFiscal.Articles.TitleIIs1_Xs1.HighValueBuilding",
-                "RoFiscal.Articles.TitleVI.HoldingLeg",
-                "RoFiscal.Articles.TitleII_III.EntityControlEdge",
-            }
-            and not self.missing
-        ):
-            if self.active[f.public_path + "_share_num"] > self.active[f.public_path + "_share_den"]:
-                raise fact_conflict(
-                    "The ownership share cannot exceed 100%.",
-                    "Cota de proprietate nu poate depăși 100%.",
-                )
+        rec_conflict = _RECORD_CONFLICTS.get(f.ty)
+        if rec_conflict is not None and not self.missing:
+            lhs = self.active[f.public_path + rec_conflict["field_suffix"]]
+            rhs = self.active[f.public_path + rec_conflict["limit_suffix"]]
+            if lhs > rhs:
+                raise fact_conflict(rec_conflict["en"], rec_conflict["ro"])
 
         return "(" + " ".join([ctor, *args]) + ")"
 

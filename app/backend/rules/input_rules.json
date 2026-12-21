@@ -1,4 +1,192 @@
 {
+  "iso_fields": [
+    "RoFiscal.Articles.TitleVI.PaymentCurrency.FCY.isoCode",
+    "RoFiscal.Articles.TitleVI.BnrFixing.currencyIso"
+  ],
+  "string_formats": {
+    "country_fields": [
+      "iso2",
+      "partnerIso2",
+      "isoCode",
+      "consumptionMs",
+      "consumptionMemberState",
+      "serviceMemberState",
+      "otherMemberState",
+      "payeeLocatorCountry",
+      "payeeProviderCountry",
+      "payerLocatorCountry",
+      "payerProviderCountry"
+    ],
+    "sha256_or_empty_fields": [
+      "scheduleSha256"
+    ]
+  },
+  "scalar_constraints": {
+    "by_path": {
+      "evalArt332PreAccessionBuildingSaleAdjustment_f_postModernizationBuildingExclLandValueBani": {
+        "type": "decimal",
+        "gt": 0,
+        "le": 10000000000000,
+        "decimal_places": 2
+      },
+      "evalArt332PreAccessionImmovableLettingAdjustment_f_postModernizationPropertyExclLandValueBani": {
+        "type": "decimal",
+        "gt": 0,
+        "le": 10000000000000,
+        "decimal_places": 2
+      },
+      "evalTitleVIRouted_f_paymentDate": {
+        "type": "date",
+        "le": "2031-12-31"
+      },
+      "evalTitleVIRouted_f_dividendTiming_distributionDay": {
+        "type": "date",
+        "le": "2031-12-31"
+      },
+      "evalAnnualD207Disclosure_incomeYear": {
+        "type": "int",
+        "ge": 2024,
+        "le": 2031
+      },
+      "evalUnpaidDividendYearEnd_nextFiscalYearStart": {
+        "type": "date",
+        "le": "2032-12-31"
+      },
+      "evalDeliverySettlementVat_advDay": {
+        "type": "date",
+        "ge": "2025-01-01"
+      },
+      "evalRegularizationDelta_advDay": {
+        "type": "date",
+        "ge": "2025-01-01"
+      },
+      "evalIncomeNormD212Verdict_ageReductionPct": {
+        "type": "strict_int",
+        "ge": 0,
+        "le": 100
+      },
+      "evalD212Bonus_annualIncomeTaxRoundedBani": {
+        "type": "decimal",
+        "ge": 0,
+        "le": 10000000000000,
+        "multiple_of": 1
+      },
+      "evalD212Bonus_filingDay": {
+        "type": "date",
+        "ge": "2026-01-01"
+      },
+      "isAnafBonus3PctEligibleOn_filingDay": {
+        "type": "date",
+        "ge": "2026-01-01"
+      }
+    },
+    "by_ref": {
+      "RoFiscal.Articles.Art420_427.Art421ProductCategory.intermediateOrEthylAlcoholArt421_1_a.abvPercent": {
+        "type": "decimal",
+        "gt": 0,
+        "le": 100,
+        "decimal_places": 8
+      },
+      "RoFiscal.Articles.Art420_427.Art421ProductCategory.intermediateOrEthylAlcoholArt421_1_a.containerLitres": {
+        "type": "decimal",
+        "gt": 0,
+        "le": 10000000000000,
+        "decimal_places": 8
+      }
+    },
+    "by_module_field": [
+      {
+        "module_prefix": "RoFiscal.Articles.Art46s1_57_Micro.",
+        "fields": [
+          "calendarYear",
+          "fiscalYear",
+          "assessedFiscalYear",
+          "distributionYear"
+        ],
+        "constraint": {
+          "type": "strict_int",
+          "ge": 1,
+          "le": 9999
+        }
+      },
+      {
+        "module_prefix": "RoFiscal.Articles.Art311_315s6_SpecialVat.",
+        "fields": [
+          "applicableYear",
+          "settlementYear"
+        ],
+        "constraint": {
+          "type": "strict_int",
+          "ge": 1,
+          "le": 9999
+        }
+      }
+    ],
+    "date_bounds_by_path_prefix": {
+      "evalArt494Para12InformationOffence_": {
+        "ge": "2025-01-01",
+        "le": "2032-12-31"
+      }
+    },
+    "locked_default_paths": [
+      "evalIncomeNormD212Verdict_minimumWage",
+      "evalDividendCassBase_minimumWage"
+    ],
+    "hundredths_positive_ref_suffixes": [
+      ".hundredthsHl"
+    ],
+    "positive_int_ref_suffixes": [
+      ".HoldingLeg.shareDen",
+      ".BnrFixing.units",
+      ".EntityControlEdge.shareDen",
+      ".HighValueBuilding.shareDen",
+      ".partTimeEmploymentContract.fullNormHours"
+    ]
+  },
+  "list_lengths": {
+    "evalAnafMicroTaxQuarterlyScheduleRat_quarterlyBasesBani": {
+      "min_length": 4,
+      "max_length": 4
+    },
+    "evalArt84s1CompanyEur_payments": {
+      "min_length": 1
+    },
+    "evalWeightedPlatoForReleases_batches": {
+      "min_length": 1
+    },
+    "evalStandardLateCostForTranches_tranches": {
+      "min_length": 1
+    },
+    "evalInterestDueForTranches_tranches": {
+      "min_length": 1
+    },
+    "evalReverseChargeInvoice_lines": {
+      "min_length": 1
+    }
+  },
+  "function_arguments": {
+    "RoFiscal.Articles.TitleIX_Exemptions.evalArt494Para12InformationOffence.isWorkingDay": "(fun d => !(RoFiscal.Procedure.CpfBridge.isNonWorkingDay d RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan))"
+  },
+  "record_conflicts": {
+    "RoFiscal.Articles.TitleIIs1_Xs1.HighValueBuilding": {
+      "field_suffix": "_share_num",
+      "limit_suffix": "_share_den",
+      "en": "The ownership share cannot exceed 100%.",
+      "ro": "Cota de proprietate nu poate depăși 100%."
+    },
+    "RoFiscal.Articles.TitleVI.HoldingLeg": {
+      "field_suffix": "_share_num",
+      "limit_suffix": "_share_den",
+      "en": "The ownership share cannot exceed 100%.",
+      "ro": "Cota de proprietate nu poate depăși 100%."
+    },
+    "RoFiscal.Articles.TitleII_III.EntityControlEdge": {
+      "field_suffix": "_share_num",
+      "limit_suffix": "_share_den",
+      "en": "The ownership share cannot exceed 100%.",
+      "ro": "Cota de proprietate nu poate depăși 100%."
+    }
+  },
   "repeated": {
     "evalPersonLiable_f_domesticRC_placeInRomania": [
       "evalPersonLiable_f_placeInRomania",

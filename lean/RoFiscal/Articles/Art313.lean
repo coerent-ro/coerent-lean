@@ -169,39 +169,55 @@ deriving DecidableEq, Repr
 private def optMissing {α : Type} (o : Option α) (fk : FactKey) : List FactKey :=
   if o.isNone then [fk] else []
 
-private def missingGoldAsset313 (f : GoldAsset313Facts) (nested : Bool) : List FactKey :=
-  let fkPurity := if nested then FactKey.inputFact "f_gold_asset_purity_per_thousand" []
-                  else FactKey.inputFact "f_purity_per_thousand" []
-  let fkWeight := if nested then FactKey.inputFact "f_gold_asset_weight_mg" []
-                  else FactKey.inputFact "f_weight_mg" []
-  let fkAccepted := if nested then FactKey.inputFact "f_gold_asset_accepted_on_bullion_markets" []
-                    else FactKey.inputFact "f_accepted_on_bullion_markets" []
-  let fkAssessYr := FactKey.inputFact "f_assessment_year" []
-  let fkMint := if nested then FactKey.inputFact "f_gold_asset_mint_year" []
-                else FactKey.inputFact "f_mint_year" []
-  let fkTender := if nested then FactKey.inputFact "f_gold_asset_was_or_is_legal_tender" []
-                  else FactKey.inputFact "f_was_or_is_legal_tender" []
-  let fkPrice := if nested then FactKey.inputFact "f_gold_asset_normal_sale_price_lei" []
-                 else FactKey.inputFact "f_normal_sale_price_lei" []
-  let fkMarket := if nested then FactKey.inputFact "f_gold_asset_open_market_gold_value_lei" []
-                  else FactKey.inputFact "f_open_market_gold_value_lei" []
-  let fkEuList := if nested then FactKey.inputFact "f_gold_asset_on_annual_eu_investment_gold_coin_list_for_year" []
-                  else FactKey.inputFact "f_on_annual_eu_investment_gold_coin_list_for_year" []
+private structure GoldAsset313MissingKeys where
+  purity : FactKey
+  weight : FactKey
+  accepted : FactKey
+  assessYr : Option FactKey
+  mint : FactKey
+  tender : FactKey
+  price : FactKey
+  market : FactKey
+  euList : FactKey
+
+private def flatGoldAsset313MissingKeys : GoldAsset313MissingKeys where
+  purity := FactKey.inputFact "f_purity_per_thousand" []
+  weight := FactKey.inputFact "f_weight_mg" []
+  accepted := FactKey.inputFact "f_accepted_on_bullion_markets" []
+  assessYr := some (FactKey.inputFact "f_assessment_year" [])
+  mint := FactKey.inputFact "f_mint_year" []
+  tender := FactKey.inputFact "f_was_or_is_legal_tender" []
+  price := FactKey.inputFact "f_normal_sale_price_lei" []
+  market := FactKey.inputFact "f_open_market_gold_value_lei" []
+  euList := FactKey.inputFact "f_on_annual_eu_investment_gold_coin_list_for_year" []
+
+private def nestedGoldAsset313MissingKeys : GoldAsset313MissingKeys where
+  purity := FactKey.inputFact "f_gold_asset_purity_per_thousand" []
+  weight := FactKey.inputFact "f_gold_asset_weight_mg" []
+  accepted := FactKey.inputFact "f_gold_asset_accepted_on_bullion_markets" []
+  assessYr := none
+  mint := FactKey.inputFact "f_gold_asset_mint_year" []
+  tender := FactKey.inputFact "f_gold_asset_was_or_is_legal_tender" []
+  price := FactKey.inputFact "f_gold_asset_normal_sale_price_lei" []
+  market := FactKey.inputFact "f_gold_asset_open_market_gold_value_lei" []
+  euList := FactKey.inputFact "f_gold_asset_on_annual_eu_investment_gold_coin_list_for_year" []
+
+private def missingGoldAsset313 (f : GoldAsset313Facts) (keys : GoldAsset313MissingKeys) : List FactKey :=
   match f.form with
   | .otherNonInvestmentGold => []
   | .barOrWafer =>
       let onTable : Bool :=
         f.standardNonMetricWeightHg87_1.isSome ||
         (match f.weightMg with | some w => isStatutoryMetricWeightMgHg87_1 w | none => false)
-      optMissing f.purityPerThousand fkPurity ++
+      optMissing f.purityPerThousand keys.purity ++
       (if !onTable then
-         optMissing f.weightMg fkWeight ++
-         (if f.weightMg.isSome then optMissing f.acceptedOnBullionMarkets fkAccepted else [])
+         optMissing f.weightMg keys.weight ++
+         (if f.weightMg.isSome then optMissing f.acceptedOnBullionMarkets keys.accepted else [])
        else [])
   | .goldCoin =>
       if f.onAnnualEuInvestmentGoldCoinListForYear == some true then
-        optMissing f.purityPerThousand fkPurity ++
-        (if !nested then optMissing f.assessmentYear fkAssessYr else [])
+        optMissing f.purityPerThousand keys.purity ++
+        (match keys.assessYr with | some fk => optMissing f.assessmentYear fk | none => [])
       else
         let failedMint := match f.mintYear with
           | some y => decide (y ≤ RoFiscal.Articles.VatSpecial.goldCoinMinMintYearExcl)
@@ -212,17 +228,17 @@ private def missingGoldAsset313 (f : GoldAsset313Facts) (nested : Bool) : List F
           | _, _ => false
         if f.onAnnualEuInvestmentGoldCoinListForYear.isNone &&
            (failedMint || failedTender || failedMarkup) then
-          optMissing f.purityPerThousand fkPurity ++ [fkEuList]
+          optMissing f.purityPerThousand keys.purity ++ [keys.euList]
         else
-          optMissing f.purityPerThousand fkPurity ++
-          optMissing f.mintYear fkMint ++
-          optMissing f.wasOrIsLegalTender fkTender ++
-          optMissing f.normalSalePriceBani fkPrice ++
-          optMissing f.openMarketGoldValueBani fkMarket ++
-          optMissing f.onAnnualEuInvestmentGoldCoinListForYear fkEuList
+          optMissing f.purityPerThousand keys.purity ++
+          optMissing f.mintYear keys.mint ++
+          optMissing f.wasOrIsLegalTender keys.tender ++
+          optMissing f.normalSalePriceBani keys.price ++
+          optMissing f.openMarketGoldValueBani keys.market ++
+          optMissing f.onAnnualEuInvestmentGoldCoinListForYear keys.euList
 
-private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option Int) :
-    GoldQualificationResult313 :=
+private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option Int)
+    (keys : GoldAsset313MissingKeys) : GoldQualificationResult313 :=
   -- Guard impossible purity (< 0 or > 1000‰) across all forms
   let badPurityRange : Bool := match f.purityPerThousand with
     | some p => decide (p < (0 : Rat) || (1000 : Rat) < p)
@@ -284,7 +300,7 @@ private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option 
               ⟨.qualifyingBarOrWaferArt313_1a, some true, weightFloorOpt, none, some true, []⟩
             else
               ⟨.missingQualificationEvidence, none, weightFloorOpt, none, none,
-               missingGoldAsset313 f opYearOpt.isSome⟩
+               missingGoldAsset313 f keys⟩
     | .goldCoin =>
         let futureMint : Bool := match f.mintYear, effYearOpt with
           | some my, some ey => decide (ey < (my : Int))
@@ -320,20 +336,20 @@ private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option 
                 -- Do NOT categorically exclude a >=900‰ coin while annual EU coin list, applicable year,
                 -- or issue purity under note (c) remains unresolved!
                 ⟨.missingQualificationEvidence, none, none, none, none,
-                 missingGoldAsset313 f opYearOpt.isSome⟩
+                 missingGoldAsset313 f keys⟩
           else match f.purityPerThousand, f.mintYear, f.wasOrIsLegalTender,
                      f.normalSalePriceBani, f.openMarketGoldValueBani with
             | some _, some _, some true, some _, some _ =>
                 ⟨.qualifyingGoldCoinNonNumismaticArt313_1b_2, some true, none, some true, some true, []⟩
             | _, _, _, _, _ =>
                 ⟨.missingQualificationEvidence, none, none, none, none,
-                 missingGoldAsset313 f opYearOpt.isSome⟩
+                 missingGoldAsset313 f keys⟩
 
 /-- Evaluates `Art. 313(1)(a)-(b)`, `Art. 313(2)` non-numismatic deeming, `HG 1/2016 pct. 86(2)(b)`
     (second-hand goods category exclusion), `HG 1/2016 pct. 87(1)-(2)` / `Reg. 282/2011 Art. 56 & Annex III`
     statutory bar weight floor, and `Directive 2006/112/EC Art. 345` annual EU coin list deeming. -/
 def evalArt313QualificationAndNonNumismatic (f : GoldAsset313Facts) : GoldQualificationResult313 :=
-  evalGoldAssetWithOpYear f none
+  evalGoldAssetWithOpYear f none flatGoldAsset313MissingKeys
 
 /-!
 ## 2. Full `Art. 313(3)(a)-(b)` Exemption Scope (Supplies, ICAs, Imports, Securities, Gold Accounts, Derivatives & Agency)
@@ -396,7 +412,7 @@ def evalArt313ExemptionScope (f : GoldExemption313Facts) : Verdict GoldExemption
   if f.operationDay < RoFiscal.Articles.VatSpecial.vatRateMinValidDay then
     .blocked (.beforeCoverage RoFiscal.Articles.VatSpecial.vatRateMinValidDay)
   else
-    let q := evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))
+    let q := evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys
     let baseMissing : List FactKey :=
       optMissing f.placeInRomania (.inputFact "f_place_in_romania" []) ++ q.missingFacts
     let optionOnIcaOrImport : Bool :=
@@ -742,7 +758,7 @@ def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice3
   if f.operationDay < RoFiscal.Articles.VatSpecial.vatRateMinValidDay then
     .blocked (.beforeCoverage RoFiscal.Articles.VatSpecial.vatRateMinValidDay)
   else
-    let q := evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))
+    let q := evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys
     let optMissingList := missingOptionNotice313 f q.missingFacts
     let isIntermediary := f.partyRole == .intermediaryDisclosedAgentArt313_6
     let principalChronologyConflict : Bool := match f.principalOptionEffectiveDay with
@@ -1366,15 +1382,15 @@ theorem art313_3a_derivatives_require_ownership_or_claim (f : GoldExemption313Fa
     (hDate : ¬ f.operationDay < RoFiscal.Articles.VatSpecial.vatRateMinValidDay)
     (hPlace : f.placeInRomania = some true)
     (hKind : f.operationKind = .goldLoanOrSwap ∨ f.operationKind = .goldFuturesOrForward)
-    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).isInvestmentGold = some true)
-    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidZeroMarketGoldValue)
-    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidImpossibleAssetFacts)
+    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys).isInvestmentGold = some true)
+    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys).status ≠ .invalidZeroMarketGoldValue)
+    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys).status ≠ .invalidImpossibleAssetFacts)
     (hNoClaim : f.confersOwnershipOrClaimOverInvestmentGold = some false) :
     ∃ r, evalArt313ExemptionScope f = .value r ∧
       r.status = .excludedDerivativeNoOwnershipOrClaimArt313_3a ∧
       r.exemptUnderArt313_3 = some false := by
   have hQneF :
-      ((evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).isInvestmentGold == some false) = false := by
+      ((evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys).isInvestmentGold == some false) = false := by
     simp [hQual]
   unfold evalArt313ExemptionScope
   rcases hKind with hk | hk <;>
@@ -1393,9 +1409,9 @@ theorem art313_4_opted_domestic_art316_triggers_reverse_charge (f : OptionNotice
     (hBasis : f.principalOptionBasis = .notApplicableSupplierRole)
     (hNoPday : f.principalOptionEffectiveDay = none)
     (hNoSme : f.supplierAppliesSmallEnterpriseExemptionArt310Or310_2 ≠ some true)
-    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).isInvestmentGold = some true)
-    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidZeroMarketGoldValue)
-    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidImpossibleAssetFacts)
+    (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys).isInvestmentGold = some true)
+    (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys).status ≠ .invalidZeroMarketGoldValue)
+    (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay)) nestedGoldAsset313MissingKeys).status ≠ .invalidImpossibleAssetFacts)
     (hBuyerTax : f.buyerIsTaxablePerson = some true)
     (hMethod : f.noticeFilingMethod = .registeredAtAnaf ∨ f.noticeFilingMethod = .postedRegisteredMailWithReceipt)
     (hNoticeDay : f.noticeEffectiveDay = some nd)

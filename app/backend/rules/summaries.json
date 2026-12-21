@@ -7107,12 +7107,108 @@
           },
           {
             "field": "outcome_determinate_status",
+            "eq": "qualified_under_literal_pre_observation_reading"
+          },
+          {
+            "field": "pre_observation_trigger",
+            "present": true
+          },
+          {
+            "field": "declaration_effective_cutoff_date",
+            "present": true
+          },
+          {
+            "field": "voluntary_payment_effective_cutoff_date",
+            "present": true
+          }
+        ],
+        "template": {
+          "en": "Construction tax 10% bonus (Art. 499(4^1), {answer_pre_observation_trigger}): discount {answer_outcome_determinate_discount_lei} lei · net liability {answer_outcome_determinate_net_payable_lei} lei (declare by {answer_declaration_effective_cutoff_date}, pay in full by {answer_voluntary_payment_effective_cutoff_date})",
+          "ro": "Bonificație 10% impozit pe construcții (art. 499 alin. (4^1), {answer_pre_observation_trigger}): reducere {answer_outcome_determinate_discount_lei} lei · obligație netă {answer_outcome_determinate_net_payable_lei} lei (declarare până la {answer_declaration_effective_cutoff_date}, plată integrală până la {answer_voluntary_payment_effective_cutoff_date})"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "outcome",
+            "eq": "determinate"
+          },
+          {
+            "field": "outcome_determinate_status",
+            "eq": "qualified_under_literal_pre_observation_reading"
+          },
+          {
+            "field": "pre_observation_trigger",
+            "present": true
+          },
+          {
+            "field": "voluntary_payment_effective_cutoff_date",
+            "present": true
+          }
+        ],
+        "template": {
+          "en": "Construction tax 10% bonus (Art. 499(4^1), {answer_pre_observation_trigger}): discount {answer_outcome_determinate_discount_lei} lei · net liability {answer_outcome_determinate_net_payable_lei} lei (declare and pay in full by {answer_voluntary_payment_effective_cutoff_date})",
+          "ro": "Bonificație 10% impozit pe construcții (art. 499 alin. (4^1), {answer_pre_observation_trigger}): reducere {answer_outcome_determinate_discount_lei} lei · obligație netă {answer_outcome_determinate_net_payable_lei} lei (declarare și plată integrală până la {answer_voluntary_payment_effective_cutoff_date})"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "outcome",
+            "eq": "determinate"
+          },
+          {
+            "field": "pre_observation_trigger",
+            "present": true
+          }
+        ],
+        "template": {
+          "en": "Construction tax 10% bonus (Art. 499(4^1), {answer_pre_observation_trigger}): {answer_outcome_determinate_status} · discount {answer_outcome_determinate_discount_lei} lei · net liability {answer_outcome_determinate_net_payable_lei} lei",
+          "ro": "Bonificație 10% impozit pe construcții (art. 499 alin. (4^1), {answer_pre_observation_trigger}): {answer_outcome_determinate_status} · reducere {answer_outcome_determinate_discount_lei} lei · obligație netă {answer_outcome_determinate_net_payable_lei} lei"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "outcome",
+            "eq": "determinate"
+          },
+          {
+            "field": "outcome_determinate_status",
             "eq": "qualified_standard_art499_4_1"
+          },
+          {
+            "field": "declaration_effective_cutoff_date",
+            "present": true
+          },
+          {
+            "field": "voluntary_payment_effective_cutoff_date",
+            "present": true
           }
         ],
         "template": {
           "en": "Construction tax 10% bonus (Art. 499(4^1)): discount {answer_outcome_determinate_discount_lei} lei · net payable {answer_outcome_determinate_net_payable_lei} lei (declare by {answer_declaration_effective_cutoff_date}, pay in full by {answer_voluntary_payment_effective_cutoff_date})",
           "ro": "Bonificație 10% impozit pe construcții (art. 499 alin. (4^1)): reducere {answer_outcome_determinate_discount_lei} lei · net de plată {answer_outcome_determinate_net_payable_lei} lei (declarare până la {answer_declaration_effective_cutoff_date}, plată integrală până la {answer_voluntary_payment_effective_cutoff_date})"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "outcome",
+            "eq": "determinate"
+          },
+          {
+            "field": "outcome_determinate_status",
+            "eq": "qualified_standard_art499_4_1"
+          },
+          {
+            "field": "voluntary_payment_effective_cutoff_date",
+            "present": true
+          }
+        ],
+        "template": {
+          "en": "Construction tax 10% bonus (Art. 499(4^1)): discount {answer_outcome_determinate_discount_lei} lei · net payable {answer_outcome_determinate_net_payable_lei} lei (declare and pay in full by {answer_voluntary_payment_effective_cutoff_date})",
+          "ro": "Bonificație 10% impozit pe construcții (art. 499 alin. (4^1)): reducere {answer_outcome_determinate_discount_lei} lei · net de plată {answer_outcome_determinate_net_payable_lei} lei (declarare și plată integrală până la {answer_voluntary_payment_effective_cutoff_date})"
         }
       },
       {
@@ -7329,7 +7425,7 @@
       "duty",
       "amount_status"
     ],
-    "variants": [
+    "source_variants": [
       {
         "when_input": {
           "field": "f_context",
@@ -7390,7 +7486,9 @@
             "Titlul IV | pct. 7"
           ]
         ]
-      },
+      }
+    ],
+    "variants": [
       {
         "when": {
           "field": "amount_status",

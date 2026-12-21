@@ -1150,7 +1150,32 @@ def evalNormalTitleVI (f : TitleVIFacts) (asOf : Day) : Verdict TitleVIResult :=
        - Emits `Verdict.ask (.artificialTransaction txnId)` when `accountEOI = some false ∧ artificial = none`.
        - Short-circuits when `artificial = some false` or `accountEOI = some true`.
     4. Normal Title VI path (`Art. 229(1)` -> `Art. 230(1)` EU equivalent agreement guard -> EU/EEA Directives -> DTT -> Domestic). -/
-def evalTitleVI (f : TitleVIFacts) (phase : AssessmentPhase := .atSource) : Verdict TitleVIResult :=
+private def evalTitleVIAt (f : TitleVIFacts) (asOf : Day) : Verdict TitleVIResult :=
+  if f.paymentDate.serial < ymd 2025 1 1 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if asOf < f.paymentDate.serial then
+    .blocked (.conflict 2302 2245)
+  else if f.isNegativeInterest && f.incomeKind.isInterest then
+    buildResult f .negativeInterestNoIncomeHg_Pct8 rate0Pct f.agreedAmountMinor false false
+  else if !f.incomeKind.eligibleFor50PctAntiHaven ||
+     f.isArtificialTxn == some false ||
+     f.paymentAccountHasEOI == some true then
+    evalNormalTitleVI f asOf
+  else
+    match f.paymentAccountHasEOI with
+    | none => .blocked (.missing [fkPaymentAccountEOI])
+    | some true => evalNormalTitleVI f asOf
+    | some false =>
+        match f.isArtificialTxn with
+        | some true => buildResult f .antiHaven50PctArt224_4_c rate50Pct 0 false true
+        | some false => evalNormalTitleVI f asOf
+        | none =>
+            (Verdict.ask (.artificialTransaction f.txnId)
+              (buildResult f .antiHaven50PctArt224_4_c rate50Pct 0 false true)
+              (evalNormalTitleVI f asOf)).collapse
+
+private def evalTitleVIPhase (f : TitleVIFacts) (phase : AssessmentPhase) (prescriptionKey : FactKey) :
+    Verdict TitleVIResult :=
   let asOf := match phase with | .atSource => f.paymentDate.serial | .reassess d _ => d
   if f.paymentDate.serial < ymd 2025 1 1 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
@@ -1160,28 +1185,13 @@ def evalTitleVI (f : TitleVIFacts) (phase : AssessmentPhase := .atSource) : Verd
     let prescriptionGate : Verdict Unit :=
       match phase with
       | .atSource => .value ()
-      | .reassess _ none => .blocked (.missing [fkPrescriptionWithinLimit])
+      | .reassess _ none => .blocked (.missing [prescriptionKey])
       | .reassess _ (some false) => .blocked (.outOfScope 2304)
       | .reassess _ (some true) => .value ()
-    Core.Verdict.bind prescriptionGate fun _ =>
-      if f.isNegativeInterest && f.incomeKind.isInterest then
-        buildResult f .negativeInterestNoIncomeHg_Pct8 rate0Pct f.agreedAmountMinor false false
-      else if !f.incomeKind.eligibleFor50PctAntiHaven ||
-         f.isArtificialTxn == some false ||
-         f.paymentAccountHasEOI == some true then
-        evalNormalTitleVI f asOf
-      else
-        match f.paymentAccountHasEOI with
-        | none => .blocked (.missing [fkPaymentAccountEOI])
-        | some true => evalNormalTitleVI f asOf
-        | some false =>
-            match f.isArtificialTxn with
-            | some true => buildResult f .antiHaven50PctArt224_4_c rate50Pct 0 false true
-            | some false => evalNormalTitleVI f asOf
-            | none =>
-                (Verdict.ask (.artificialTransaction f.txnId)
-                  (buildResult f .antiHaven50PctArt224_4_c rate50Pct 0 false true)
-                  (evalNormalTitleVI f asOf)).collapse
+    Core.Verdict.bind prescriptionGate fun _ => evalTitleVIAt f asOf
+
+def evalTitleVI (f : TitleVIFacts) (phase : AssessmentPhase := .atSource) : Verdict TitleVIResult :=
+  evalTitleVIPhase f phase fkPrescriptionWithinLimit
 
 /-- Art. 224(5) fixes the first tax point at the close of the distribution fiscal year
     if the dividend is then still unpaid. This is separate from any later refund claim. -/
@@ -1196,7 +1206,7 @@ def initialWithholdingDate (payment : Core.Date) (timing : Option DividendTiming
 def evalTitleVIInitial (f : TitleVIFacts) : Verdict TitleVIResult :=
   let event := initialWithholdingDate f.paymentDate f.dividendTiming
   let claim := if f.isArtificialTxn == some true then DirectiveClaim.none else f.directiveClaim
-  Core.Verdict.bind (evalTitleVI { f with paymentDate := event, directiveClaim := claim } .atSource) fun r =>
+  Core.Verdict.bind (evalTitleVIAt { f with paymentDate := event, directiveClaim := claim } event.serial) fun r =>
     if event.serial < f.paymentDate.serial then
       match f.dividendTiming with
       | some dt => .value { r with d207Deadline := d207AnnualDeadline (civilYmdOfDay dt.distributionDay).1.toNat }
@@ -1222,13 +1232,7 @@ def evalTitleVIRouted (s : SourceFacts) (f : TitleVIFacts)
     | .nonTaxableArt228 _ =>
         buildResult f .nonTaxableArt228 rate0Pct f.agreedAmountMinor false false
     | .titleVICapI k =>
-        match evalTitleVI { f with incomeKind := k } phase with
-        | .blocked (.missing [fk]) =>
-            if fk == fkPrescriptionWithinLimit then
-              .blocked (.missing [fkRoutedPrescriptionWithinLimit])
-            else
-              .blocked (.missing [fk])
-        | other => other
+        evalTitleVIPhase { f with incomeKind := k } phase fkRoutedPrescriptionWithinLimit
 
 /-!
 ## 8. Post-Withholding Settlements, Unpaid Dividends (`Art. 224(5)`), and Rep Office Tax (`Arts. 235–237`)
@@ -1312,7 +1316,7 @@ def evalUnpaidDividendYearEnd (f : TitleVIFacts) (nextFiscalYearStart : Core.Dat
               let fAtFyEnd : TitleVIFacts := { f with paymentDate := fyEndDate }
               let certValid := f.taxResidencyCert.validFor fyEndDate fyEndDate.serial
               let computeTaxDue : Verdict (Option (Rat × Day)) :=
-                Core.Verdict.bind (evalTitleVI fAtFyEnd .atSource) fun res => .value (some (res.taxRonExactBani, due))
+                Core.Verdict.bind (evalTitleVIAt fAtFyEnd fAtFyEnd.paymentDate.serial) fun res => .value (some (res.taxRonExactBani, due))
               match f.directiveClaim with
               | .parentSubEU ps =>
                   let ev := evalParentSubEU .dividends f.beneficiaryKind f.residencyZone fyEndDate certValid ps f.txnId fyEndDate.serial
@@ -1608,7 +1612,7 @@ theorem negative_interest_always_zero_even_antiHaven (f : TitleVIFacts)
       res.effectiveRate = 0 ∧
       res.taxRonExactBani = 0 := by
   have hcov' : ¬ f.paymentDate.serial < ymd 2025 1 1 := Int.not_lt.mpr hcov
-  unfold evalTitleVI
+  unfold evalTitleVI evalTitleVIPhase evalTitleVIAt
   simp only [hcov', Int.lt_irrefl, ↓reduceIte, Core.Verdict.bind, hNeg, hInt, Bool.and_self]
   unfold buildResult rate0Pct grossUpTax
   have h01 : (0 : Rat) < 1 := by decide +kernel
@@ -1627,7 +1631,7 @@ theorem antiHaven_50pct_overrides_treaty_universal (f : TitleVIFacts)
     (hcov : ymd 2025 1 1 ≤ f.paymentDate.serial) :
     evalTitleVI f .atSource = buildResult f .antiHaven50PctArt224_4_c rate50Pct 0 false true := by
   have hcov' : ¬ f.paymentDate.serial < ymd 2025 1 1 := Int.not_lt.mpr hcov
-  unfold evalTitleVI
+  unfold evalTitleVI evalTitleVIPhase evalTitleVIAt
   have hNotNegF : (f.isNegativeInterest && f.incomeKind.isInterest) = false := by
     cases h : (f.isNegativeInterest && f.incomeKind.isInterest) <;> simp_all
   simp only [hcov', Int.lt_irrefl, ↓reduceIte, Core.Verdict.bind, hNotNegF, Bool.false_eq_true, hExp, hNoEOI, hArt,
@@ -1640,7 +1644,7 @@ theorem antiHaven_never_applies_to_dividends (f : TitleVIFacts)
     (hDiv : f.incomeKind = .dividends) (hcov : ymd 2025 1 1 ≤ f.paymentDate.serial) :
     evalTitleVI f .atSource = evalNormalTitleVI f f.paymentDate.serial := by
   have hcov' : ¬ f.paymentDate.serial < ymd 2025 1 1 := Int.not_lt.mpr hcov
-  unfold evalTitleVI
+  unfold evalTitleVI evalTitleVIPhase evalTitleVIAt
   rw [hDiv]
   simp only [hcov', Int.lt_irrefl, ↓reduceIte, Core.Verdict.bind, IncomeKind.isInterest, Bool.and_false,
              Bool.false_eq_true, IncomeKind.eligibleFor50PctAntiHaven,
@@ -1656,7 +1660,7 @@ theorem unknown_account_eoi_blocks_universal (f : TitleVIFacts)
     (hNotFalse : f.isArtificialTxn ≠ some false) (hcov : ymd 2025 1 1 ≤ f.paymentDate.serial) :
     evalTitleVI f .atSource = .blocked (.missing [fkPaymentAccountEOI]) := by
   have hcov' : ¬ f.paymentDate.serial < ymd 2025 1 1 := Int.not_lt.mpr hcov
-  unfold evalTitleVI
+  unfold evalTitleVI evalTitleVIPhase evalTitleVIAt
   have hNotNegF : (f.isNegativeInterest && f.incomeKind.isInterest) = false := by
     cases h : (f.isNegativeInterest && f.incomeKind.isInterest) <;> simp_all
   have hbeq : (f.isArtificialTxn == some false) = false := beq_false_of_ne hNotFalse

@@ -42,6 +42,7 @@ ALLOWED_SPEC_KEYS = frozenset({
     "template",
     "caveats",
     "sources",
+    "source_variants",
     "question_text",
     "variants",
 })
@@ -54,7 +55,6 @@ ALLOWED_VARIANT_KEYS = frozenset({
     "flatten",
     "template",
     "caveats",
-    "sources",
 })
 VARIANT_OVERRIDE_KEYS = frozenset({
     "fields",
@@ -63,6 +63,10 @@ VARIANT_OVERRIDE_KEYS = frozenset({
     "flatten",
     "template",
     "caveats",
+})
+ALLOWED_SOURCE_VARIANT_KEYS = frozenset({
+    "when",
+    "when_input",
     "sources",
 })
 
@@ -364,6 +368,131 @@ def _validate_override_block(
             _check_source_pair(f"{owner}.sources[{idx}]", pair)
 
 
+def _normalize_variant_conds(variant: dict) -> dict[tuple[str, str], tuple[str, object]]:
+    conds: dict[tuple[str, str], tuple[str, object]] = {}
+    for ck in ("when", "when_input"):
+        if ck not in variant:
+            continue
+        raw = variant[ck]
+        items = raw if isinstance(raw, list) else [raw]
+        for cond in items:
+            key = (ck, cond["field"])
+            if "eq" in cond:
+                conds[key] = ("vals", frozenset({cond["eq"]}))
+            elif "in" in cond:
+                conds[key] = ("vals", frozenset(cond["in"]))
+            elif "present" in cond:
+                conds[key] = ("present", cond["present"])
+    return conds
+
+
+def _cond_implies(specific: dict[tuple[str, str], tuple[str, object]], general: dict[tuple[str, str], tuple[str, object]]) -> bool:
+    for key, (op_g, val_g) in general.items():
+        if key not in specific:
+            return False
+        op_s, val_s = specific[key]
+        if op_g == "vals":
+            if op_s != "vals" or not val_s <= val_g:
+                return False
+        elif op_g == "present":
+            if op_s == "present":
+                if val_s != val_g:
+                    return False
+            elif op_s == "vals":
+                if val_g is not True:
+                    return False
+    return True
+
+
+def _check_variant_shadowing(
+    owner: str,
+    variants: list[dict],
+    override_keys: frozenset[str],
+    output_types: dict[str, tuple[str, set[object] | None]] | None,
+    input_types: dict[str, tuple[str, set[object] | None]] | None,
+) -> None:
+    norm = [_normalize_variant_conds(v) for v in variants]
+    ovs = [set(v) & override_keys for v in variants]
+    for i in range(len(variants)):
+        for j in range(i + 1, len(variants)):
+            overlap = ovs[i] & ovs[j]
+            if overlap and _cond_implies(norm[j], norm[i]):
+                raise ValueError(
+                    f"{owner}[{i}] shadows {owner}[{j}] on overlapping keys {sorted(overlap)}"
+                )
+    # Also reject exhaustive single-field domain coverage before a later variant setting any overlapping key.
+    for key in sorted(override_keys):
+        covered: dict[tuple[str, str], set[object]] = {}
+        for idx, (conds, ov) in enumerate(zip(norm, ovs)):
+            if key not in ov:
+                continue
+            for field_ref, seen_vals in covered.items():
+                ck, fname = field_ref
+                ftypes = output_types if ck == "when" else input_types
+                if ftypes is None:
+                    continue
+                resolved = _resolve_field_key(fname) if ck == "when" else fname
+                kind, allowed = ftypes.get(resolved, ("other", None))
+                domain = {True, False} if kind == "bool" else (allowed if kind == "enum" else None)
+                if domain is not None and domain <= seen_vals:
+                    raise ValueError(
+                        f"{owner}[{idx}] is shadowed on {key!r} by exhaustive earlier variants on {ck}.{fname}"
+                    )
+            if len(conds) == 1:
+                field_ref, (op, val) = next(iter(conds.items()))
+                if op == "vals":
+                    covered.setdefault(field_ref, set()).update(val)
+
+
+def _match_condition_block(conds_obj: object, mapping: dict[str, object], *, is_result: bool) -> bool:
+    conds = conds_obj if isinstance(conds_obj, list) else [conds_obj]
+    for cond in conds:
+        key = _resolve_field_key(cond["field"]) if is_result else cond["field"]
+        val = mapping.get(key)
+        if "present" in cond:
+            if (val is not None) != cond["present"]:
+                return False
+        elif "eq" in cond:
+            if val != cond["eq"]:
+                return False
+        elif "in" in cond:
+            if val not in cond["in"]:
+                return False
+    return True
+
+
+def resolve_summary_spec(
+    spec: dict,
+    structured_result: dict[str, object],
+    canonical_input: dict[str, object] | None = None,
+) -> dict:
+    """Resolve a summary spec using per-override-key first-match for variants and independent source_variants."""
+    inputs_map = canonical_input or {}
+    resolved = {
+        k: v
+        for k, v in spec.items()
+        if k not in ("variants", "source_variants")
+    }
+    set_keys: set[str] = set()
+    for variant in spec.get("variants", ()):
+        if "when" in variant and not _match_condition_block(variant["when"], structured_result, is_result=True):
+            continue
+        if "when_input" in variant and not _match_condition_block(variant["when_input"], inputs_map, is_result=False):
+            continue
+        for ov_key in VARIANT_OVERRIDE_KEYS:
+            if ov_key in variant and ov_key not in set_keys:
+                resolved[ov_key] = variant[ov_key]
+                set_keys.add(ov_key)
+    for src_variant in spec.get("source_variants", ()):
+        if "when" in src_variant and not _match_condition_block(src_variant["when"], structured_result, is_result=True):
+            continue
+        if "when_input" in src_variant and not _match_condition_block(src_variant["when_input"], inputs_map, is_result=False):
+            continue
+        resolved["sources"] = src_variant["sources"]
+        break
+    return resolved
+
+
 def validate_summaries(
     raw_text: str,
     valid_names: set[str] | frozenset[str] | dict[str, str],
@@ -430,11 +559,49 @@ def validate_summaries(
                             raise ValueError(
                                 f"{calc_id}.by_status[{status!r}]: field {fld!r} (resolved {key!r}) not in output branch"
                             )
+        input_types = None
+        if "source_variants" in spec:
+            src_variants = spec["source_variants"]
+            if not isinstance(src_variants, list) or not src_variants:
+                raise ValueError(f"{calc_id}.source_variants: must be a non-empty list")
+            for idx, sv in enumerate(src_variants):
+                sv_owner = f"{calc_id}.source_variants[{idx}]"
+                if not isinstance(sv, dict):
+                    raise ValueError(f"{sv_owner}: must be a JSON object")
+                sv_extra = set(sv) - ALLOWED_SOURCE_VARIANT_KEYS
+                if sv_extra:
+                    raise ValueError(f"{sv_owner}: unexpected keys {sorted(sv_extra)}")
+                if "when" not in sv and "when_input" not in sv:
+                    raise ValueError(f"{sv_owner}: must specify 'when' and/or 'when_input'")
+                if "sources" not in sv:
+                    raise ValueError(f"{sv_owner}: must specify 'sources'")
+                if schema is not None:
+                    if "when" in sv:
+                        conds = sv["when"] if isinstance(sv["when"], list) else [sv["when"]]
+                        if not conds:
+                            raise ValueError(f"{sv_owner}.when: must not be empty")
+                        for c_idx, cond in enumerate(conds):
+                            _validate_condition(f"{sv_owner}.when[{c_idx}]", cond, schema["field_types"], is_result=True)
+                    if "when_input" in sv:
+                        if input_types is None:
+                            input_types = _input_field_types(model_for(calc_id))
+                        conds = sv["when_input"] if isinstance(sv["when_input"], list) else [sv["when_input"]]
+                        if not conds:
+                            raise ValueError(f"{sv_owner}.when_input: must not be empty")
+                        for c_idx, cond in enumerate(conds):
+                            _validate_condition(f"{sv_owner}.when_input[{c_idx}]", cond, input_types, is_result=False)
+                _validate_override_block(sv_owner, sv, schema)
+            _check_variant_shadowing(
+                f"{calc_id}.source_variants",
+                src_variants,
+                frozenset({"sources"}),
+                schema["field_types"] if schema is not None else None,
+                input_types,
+            )
         if "variants" in spec:
             variants = spec["variants"]
             if not isinstance(variants, list) or not variants:
                 raise ValueError(f"{calc_id}.variants: must be a non-empty list")
-            input_types = None
             for idx, variant in enumerate(variants):
                 v_owner = f"{calc_id}.variants[{idx}]"
                 if not isinstance(variant, dict):
@@ -462,6 +629,13 @@ def validate_summaries(
                         for c_idx, cond in enumerate(conds):
                             _validate_condition(f"{v_owner}.when_input[{c_idx}]", cond, input_types, is_result=False)
                 _validate_override_block(v_owner, variant, schema)
+            _check_variant_shadowing(
+                f"{calc_id}.variants",
+                variants,
+                VARIANT_OVERRIDE_KEYS,
+                schema["field_types"] if schema is not None else None,
+                input_types,
+            )
     return data
 
 
@@ -607,6 +781,123 @@ class SummariesTests(unittest.TestCase):
                 NAMES,
                 check_output_schema=True,
             )
+
+    def test_rejects_shadowed_variants_and_preserves_art68_and_art499_semantics(self) -> None:
+        # Superset selector before a more specific variant setting overlapping keys must fail.
+        with self.assertRaisesRegex(ValueError, "shadows"):
+            validate_summaries(
+                json.dumps({
+                    "art499_early_payment_bonus": {
+                        "fields": ["outcome"],
+                        "variants": [
+                            {
+                                "when": {"field": "outcome", "eq": "determinate"},
+                                "template": {"en": "General", "ro": "General"},
+                            },
+                            {
+                                "when": [
+                                    {"field": "outcome", "eq": "determinate"},
+                                    {"field": "outcome_determinate_status", "eq": "qualified_standard_art499_4_1"},
+                                ],
+                                "template": {"en": "Specific", "ro": "Specific"},
+                            },
+                        ],
+                    }
+                }),
+                NAMES,
+                check_output_schema=True,
+            )
+        # Exhaustive enum coverage before a later variant setting the same key must fail.
+        with self.assertRaisesRegex(ValueError, "shadowed on 'fields'"):
+            validate_summaries(
+                json.dumps({
+                    "art68_attire": {
+                        "fields": ["decision", "duty"],
+                        "variants": [
+                            {"when_input": {"field": "f_context", "eq": "notary"}, "fields": ["decision"]},
+                            {
+                                "when_input": {
+                                    "field": "f_context",
+                                    "in": [
+                                        "lawyer_before_court",
+                                        "lawyer_delegated_representation",
+                                        "lawyer_outside_without_exception",
+                                        "lawyer_other",
+                                    ],
+                                },
+                                "fields": ["decision"],
+                            },
+                            {"when_input": {"field": "f_context", "eq": "other_or_unknown"}, "fields": ["decision"]},
+                            {
+                                "when": {"field": "amount_status", "eq": "determined"},
+                                "fields": ["decision", "deductible_lei"],
+                            },
+                        ],
+                    }
+                }),
+                NAMES,
+                check_output_schema=True,
+            )
+
+        data = json.loads(SUMMARIES_PATH.read_text(encoding="utf-8"))
+        # Art. 68 attire: every context keeps narrowed sources AND amount/decision variants.
+        art68 = data["art68_attire"]
+        expected_sources = {
+            "notary": [["fiscal_code", "68"], ["hg_norme", "Titlul IV | pct. 7"], ["legea_36_1995", "72"]],
+            "lawyer_before_court": [["fiscal_code", "68"], ["hg_norme", "Titlul IV | pct. 7"], ["legea_51_1995", "46"]],
+            "lawyer_delegated_representation": [["fiscal_code", "68"], ["hg_norme", "Titlul IV | pct. 7"], ["legea_51_1995", "46"]],
+            "lawyer_outside_without_exception": [["fiscal_code", "68"], ["hg_norme", "Titlul IV | pct. 7"], ["legea_51_1995", "46"]],
+            "lawyer_other": [["fiscal_code", "68"], ["hg_norme", "Titlul IV | pct. 7"], ["legea_51_1995", "46"]],
+            "other_or_unknown": [["fiscal_code", "68"], ["hg_norme", "Titlul IV | pct. 7"]],
+        }
+        for ctx, srcs in expected_sources.items():
+            det = resolve_summary_spec(
+                art68,
+                {"answer_amount_status": "determined", "answer_decision": "full_expense"},
+                {"f_context": ctx},
+            )
+            self.assertEqual(det["sources"], srcs, ctx)
+            self.assertIn("deductible_lei", det["fields"], ctx)
+            self.assertIn("{answer_deductible_lei}", det["template"]["en"], ctx)
+            self.assertIn("exclusive business use", det["caveats"][0]["en"], ctx)
+
+            conf = resolve_summary_spec(
+                art68,
+                {"answer_amount_status": "conflicting_share", "answer_decision": "full_expense"},
+                {"f_context": ctx},
+            )
+            self.assertEqual(conf["sources"], srcs, ctx)
+            self.assertEqual(conf["fields"], ["amount_status", "duty"], ctx)
+            self.assertEqual(conf["template"]["en"], "{answer_amount_status}.", ctx)
+            self.assertIn("No deductible amount has been established", conf["caveats"][0]["en"], ctx)
+
+        # Art. 499 early payment bonus: preserves pre-observation trigger and applicable deadlines.
+        art499 = data["art499_early_payment_bonus"]
+        lit_pre = resolve_summary_spec(
+            art499,
+            {
+                "answer_outcome": "determinate",
+                "answer_outcome_determinate_status": "qualified_under_literal_pre_observation_reading",
+                "answer_pre_observation_trigger": "payment_before_observation",
+                "answer_declaration_effective_cutoff_date": "2026-05-25",
+                "answer_voluntary_payment_effective_cutoff_date": "2026-05-25",
+            },
+        )
+        self.assertIn("{answer_pre_observation_trigger}", lit_pre["template"]["en"])
+        self.assertIn("{answer_declaration_effective_cutoff_date}", lit_pre["template"]["en"])
+        self.assertIn("{answer_voluntary_payment_effective_cutoff_date}", lit_pre["template"]["en"])
+
+        strict_pre = resolve_summary_spec(
+            art499,
+            {
+                "answer_outcome": "determinate",
+                "answer_outcome_determinate_status": "denied_pre_observation_under_strict_reading",
+                "answer_pre_observation_trigger": "declaration_before_observation",
+            },
+        )
+        self.assertIn("{answer_pre_observation_trigger}", strict_pre["template"]["en"])
+        self.assertIn("{answer_outcome_determinate_status}", strict_pre["template"]["en"])
+        self.assertNotIn("{answer_declaration_effective_cutoff_date}", strict_pre["template"]["en"])
 
 
 if __name__ == "__main__":
