@@ -402,6 +402,39 @@ def test_blocker_coverage_catches_option_wrapped_and_helper_blockers_and_skips_c
     assert td["count"] == 0, td
 
 
+def test_blocker_coverage_catches_computed_factkey_lists(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/ComputedMissingKeys.lean",
+        "-- ABOUTME: Exercise computed List FactKey helpers passed to .missing keys.\n"
+        "-- ABOUTME: Ensures transitionalAct and historicalText literals outside bracketed .missing are extracted.\n"
+        "def helperActId : Nat := 15706001\n"
+        "private def evalComputedMissing (a b c : Option Bool) : Verdict Bool :=\n"
+        "  let missingKeys : List FactKey :=\n"
+        "    (if a.isNone then [.transitionalAct 6001003] else []) ++\n"
+        "    (if b.isNone then [FactKey.transitionalAct helperActId] else []) ++\n"
+        "    (if c.isNone then [FactKey.historicalText 111 208, .dividendPaidStatus] else [])\n"
+        "  if !missingKeys.isEmpty then\n"
+        "    .blocked (.missing missingKeys)\n"
+        "  else\n"
+        "    .value true\n"
+        "def matchPatternOnly (k : FactKey) : Bool :=\n"
+        "  match k with\n"
+        "  | .transitionalAct 9999999 => true\n"
+        "  | _ => false\n",
+    )
+    res = law_lint.check_blocker_coverage(tmp_path)
+    joined = "\n".join(res["findings"])
+    for expected in (
+        "transitionalAct:6001003",
+        "transitionalAct:15706001",
+        "historicalText:111:208",
+        "dividendPaidStatus",
+    ):
+        assert f"missing static Lean blocker {expected}" in joined, joined
+    assert "transitionalAct:9999999" not in joined
+
+
 def test_real_repo_runs_fast_and_emits_valid_json(capsys) -> None:
     code = law_lint.main(["--json"])
     assert code == 0

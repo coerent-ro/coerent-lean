@@ -46,6 +46,9 @@ BLOCKER_1_RES = (
 )
 BLOCKER_2_RE = re.compile(rf"\.conflict\s+{BLOCKER_ARG}\s+{BLOCKER_ARG}")
 BLOCKER_M_RE = re.compile(r"\.missing\s*\[([^\]]+)\]")
+FACTKEY_0_RE = re.compile(r"\.(bnrFixingCloseFiscalYear|dividendPaidStatus|dividendWithholdingEvidence)\b")
+FACTKEY_1_RE = re.compile(rf"\.transitionalAct\s+{BLOCKER_ARG}")
+FACTKEY_2_RE = re.compile(rf"\.historicalText\s+{BLOCKER_ARG}\s+{BLOCKER_ARG}")
 
 
 def strip_lean(text: str) -> str:
@@ -207,23 +210,27 @@ def _collect_static_blockers(files: list[tuple[str, list[str], list[str]]]) -> s
         if val := parse_fk(expr):
             fk_c[name] = fk_c[name.rsplit(".", 1)[-1]] = val
 
-    def is_blocker_dot(body: str, pos: int) -> bool:
+    def is_ctor_dot(body: str, pos: int, qualifier: str) -> bool:
+        qlen = len(qualifier)
         return (
             pos == 0
             or body[pos - 1] not in _BLOCKER_DISALLOW_PREV
             or (
-                pos >= 7
-                and body[pos - 7 : pos] == "Blocker"
-                and (pos == 7 or body[pos - 8] not in _IDENT_CHARS)
+                pos >= qlen
+                and body[pos - qlen : pos] == qualifier
+                and (pos == qlen or body[pos - qlen - 1] not in _IDENT_CHARS)
             )
         )
 
     ids: set[str] = set()
     for body in bodies:
         for kind, pat in BLOCKER_1_RES:
-            ids.update(f"{kind}:{v}" for m in pat.finditer(body) if is_blocker_dot(body, m.start()) and (v := rnat(m.group(1))) is not None)
-        ids.update(f"conflict:{a}:{b}" for m in BLOCKER_2_RE.finditer(body) if is_blocker_dot(body, m.start()) and (a := rnat(m.group(1))) is not None and (b := rnat(m.group(2))) is not None)
-        ids.update(fk for m in BLOCKER_M_RE.finditer(body) if is_blocker_dot(body, m.start()) for item in m.group(1).split(",") if (fk := parse_fk(item)))
+            ids.update(f"{kind}:{v}" for m in pat.finditer(body) if is_ctor_dot(body, m.start(), "Blocker") and (v := rnat(m.group(1))) is not None)
+        ids.update(f"conflict:{a}:{b}" for m in BLOCKER_2_RE.finditer(body) if is_ctor_dot(body, m.start(), "Blocker") and (a := rnat(m.group(1))) is not None and (b := rnat(m.group(2))) is not None)
+        ids.update(fk for m in BLOCKER_M_RE.finditer(body) if is_ctor_dot(body, m.start(), "Blocker") for item in m.group(1).split(",") if (fk := parse_fk(item)))
+        ids.update(m.group(1) for m in FACTKEY_0_RE.finditer(body) if is_ctor_dot(body, m.start(), "FactKey"))
+        ids.update(f"transitionalAct:{v}" for m in FACTKEY_1_RE.finditer(body) if is_ctor_dot(body, m.start(), "FactKey") and (v := rnat(m.group(1))) is not None)
+        ids.update(f"historicalText:{a}:{b}" for m in FACTKEY_2_RE.finditer(body) if is_ctor_dot(body, m.start(), "FactKey") and (a := rnat(m.group(1))) is not None and (b := rnat(m.group(2))) is not None)
     return ids
 
 
