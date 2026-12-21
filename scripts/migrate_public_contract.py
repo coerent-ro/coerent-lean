@@ -441,6 +441,8 @@ def rewrite_web_files(web_root: Path, mmap: dict[str, Any]) -> None:
                     amt["field"] = fields_map[old_field]
                 if isinstance(amt.get("value"), str) and old_field in enums_map:
                     amt["value"] = enums_map[old_field].get(amt["value"], amt["value"])
+                elif isinstance(amt.get("value"), dict):
+                    amt["value"] = rewrite_rule_dict(old_rule, amt["value"], mmap)
     bc_path.write_text(json.dumps(bc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Rewrote boundary_cases.json ({len(calc_old_rule)} fiscal_rule calculations)")
 
