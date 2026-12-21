@@ -33,6 +33,10 @@ def rate40Pct : Rate := { num := 40, den := 100, den_pos := by omega }
 def rate70Pct : Rate := { num := 70, den := 100, den_pos := by omega }
 def rate80Pct : Rate := { num := 80, den := 100, den_pos := by omega }
 
+/-- Nonnegative integer clamp `max(0, x)` on `Int`. -/
+def intMaxZero (x : Int) : Int :=
+  if x ≤ 0 then 0 else x
+
 /-- Collection & payment channel for Title IV tax liabilities. -/
 inductive CollectionChannel where
   | exemptZero
