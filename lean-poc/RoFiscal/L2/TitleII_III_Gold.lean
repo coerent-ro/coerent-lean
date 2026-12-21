@@ -130,48 +130,6 @@ theorem ratMin_nonneg (a b : Rat) (ha : 0 ≤ a) (hb : 0 ≤ b) : 0 ≤ ratMin a
 
 theorem ratNonNeg_nonneg (a : Rat) : 0 ≤ ratNonNeg a := RatUtil.clampNonneg_nonneg a
 
-/-- Gold-local legal questions extending `Core.Question` without modifying `Core/Verdict.lean`. -/
-inductive MicroQuestion where
-  | core (q : Question)
-  | disputedNormFraction  -- Art. 52(5^2): does Q2–Q4 accumulate k/4 of adjusted annual norm (yes) vs flat 1/4 (no)?
-deriving DecidableEq, Repr
-
-/-- Gold decision-tree verdict with explicit blockers and automatic branch collapse. -/
-inductive MicroVerdict (α : Type) where
-  | value (x : α)
-  | ask (q : MicroQuestion) (yes no : MicroVerdict α)
-  | blocked (why : Blocker)
-deriving DecidableEq, Repr
-
-def MicroVerdict.map (f : α → β) : MicroVerdict α → MicroVerdict β
-  | .value x => .value (f x)
-  | .ask q y n => .ask q (y.map f) (n.map f)
-  | .blocked b => .blocked b
-
-/-- A core verdict as a verdict of this module, with its blockers and questions kept. -/
-def MicroVerdict.ofCore : Verdict α → MicroVerdict α
-  | .value x => .value x
-  | .blocked b => .blocked b
-  | .ask q y n => .ask (.core q) (ofCore y) (ofCore n)
-
-def MicroVerdict.bind (v : MicroVerdict α) (f : α → MicroVerdict β) : MicroVerdict β :=
-  match v with
-  | .value x => f x
-  | .blocked b => .blocked b
-  | .ask q y n => .ask q (y.bind f) (n.bind f)
-
-def MicroVerdict.collapse [DecidableEq α] : MicroVerdict α → MicroVerdict α
-  | .value x => .value x
-  | .blocked b => .blocked b
-  | .ask q y n =>
-      let y' := y.collapse
-      let n' := n.collapse
-      if y' == n' then y' else .ask q y' n'
-
-theorem goldVerdict_collapse_same [DecidableEq α] (q : MicroQuestion) (x : α) :
-    (MicroVerdict.ask q (.value x) (.value x)).collapse = .value x := by
-  simp [MicroVerdict.collapse]
-
 /-! ## 3. Title II — IMCA Rate & Modified-FY Sunset Boundary (Arts. 16, 18^1(13),(16),(17)) -/
 
 /-- Standard profit tax rate: 16% (Art. 17). -/
@@ -705,8 +663,8 @@ theorem art20_1CreditEligible_false_on_interim (fy : FiscalYear) (day : Day) (cm
        and current-year annual loss carryforward appended to `closingLossLedger` (`G-19`).
     7. Art. 18: casino/nightclub 5% regime explicitly blocked (`G-30`).
     8. A fiscal year that starts before the stored law text is `beforeCoverage`, before any other test. -/
-def profitTaxDueCoreGold (f : ProfitFactsGold) : MicroVerdict ProfitTaxResult :=
-  (MicroVerdict.ofCore (evalProfitTaxRate f.fy)).bind fun profitRate =>
+def profitTaxDueCoreGold (f : ProfitFactsGold) : Verdict ProfitTaxResult :=
+  (evalProfitTaxRate f.fy).bind fun profitRate =>
   -- Pre-computation statutory domain & input consistency gates
   if f.isCasinoNightclubArt18 then
     .blocked (.missing [.historicalText 18 1])
@@ -787,7 +745,7 @@ def profitTaxDueCoreGold (f : ProfitFactsGold) : MicroVerdict ProfitTaxResult :=
   let ordRdUsed := RatUtil.minRat ordTaxBeforeRd20_1 rdCredit10Pct
   let ordFinalTax := ordTaxBeforeRd20_1 - ordRdUsed
   let ordRdResidual := rdCredit10Pct - ordRdUsed
-  let mkOrdinary (status : ImcaStatus) (cmpUsed : Rat) : MicroVerdict ProfitTaxResult :=
+  let mkOrdinary (status : ImcaStatus) (cmpUsed : Rat) : Verdict ProfitTaxResult :=
     .value {
       grossFiscalResultBani := grossRes
       lossRecoveredRat := fifoRes.totalRecoveredRat
@@ -804,7 +762,7 @@ def profitTaxDueCoreGold (f : ProfitFactsGold) : MicroVerdict ProfitTaxResult :=
     }
   -- Art. 41(8): where no IMCA applies, a taxpayer paying quarterly advances still pays the scheduled
   -- advance at an interim term, as in the IMCA branches below when advances reach the floor.
-  let mkWithoutImca (status : ImcaStatus) : MicroVerdict ProfitTaxResult :=
+  let mkWithoutImca (status : ImcaStatus) : Verdict ProfitTaxResult :=
     match f.imcaComparator with
     | .cumulativeAdvancesQuarterly ytdAdv qAdv =>
         let payable : Rat := (roundHalfUpRat (RatUtil.clampNonneg qAdv) : Rat)
@@ -857,7 +815,7 @@ def profitTaxDueCoreGold (f : ProfitFactsGold) : MicroVerdict ProfitTaxResult :=
     match imcaRateForFiscalYear f.fy f.assessmentDay with
     | none => mkWithoutImca .exemptOutsideScope
     | some imcaRate =>
-        (MicroVerdict.ofCore (evalImcaScopeTurnoverBani f.fy f.bnrClosePrevFY)).bind fun scopeTurnoverBani =>
+        (evalImcaScopeTurnoverBani f.fy f.bnrClosePrevFY).bind fun scopeTurnoverBani =>
             if scopeTurnoverBani.all (fun scopeBani => prevTurn ≤ (scopeBani : Int)) then
               mkWithoutImca .exemptOutsideScope
             else
@@ -1016,8 +974,8 @@ def profitTaxDueCoreGold (f : ProfitFactsGold) : MicroVerdict ProfitTaxResult :=
 
 /-- Full Gold Title II evaluation with Art. 11(1) artificial-transaction branching and collapse
     (rejects negative `artificialAdjustmentBani` with `.blocked (.conflict 1101 1101)`, G-28). -/
-def evalProfitTaxDue (f : ProfitFactsGold) : MicroVerdict ProfitTaxResult :=
-  (MicroVerdict.ofCore (evalProfitTaxRate f.fy)).bind fun _ =>
+def evalProfitTaxDue (f : ProfitFactsGold) : Verdict ProfitTaxResult :=
+  (evalProfitTaxRate f.fy).bind fun _ =>
   if decide (f.artificialAdjustmentBani < 0) then
     .blocked (.conflict 1101 1101)
   else
@@ -1032,7 +990,7 @@ def evalProfitTaxDue (f : ProfitFactsGold) : MicroVerdict ProfitTaxResult :=
             nonDeductibleExpenses := f.resultInputs.nonDeductibleExpenses + f.artificialAdjustmentBani
           }
         }
-        (MicroVerdict.ask (.core (.artificialTransaction tid)) (profitTaxDueCoreGold adjusted) normal).collapse
+        (Verdict.ask (.artificialTransaction tid) (profitTaxDueCoreGold adjusted) normal).collapse
 
 /-! ### Title II Regression Theorems (Audit Blockers 1–4) -/
 
@@ -1573,7 +1531,7 @@ def validateActiveContracts (contracts : List MicroEmploymentContract)
         workforce; else returns `.value false`. -/
 def evalEmployeeCondition (contracts : List MicroEmploymentContract) (minWageBani : Nat)
     (grace : EmployeeGrace)
-    (activeContracts : Option (List MicroEmploymentContract) := none) : MicroVerdict Bool :=
+    (activeContracts : Option (List MicroEmploymentContract) := none) : Verdict Bool :=
   match validateActiveContracts contracts grace activeContracts with
   | some b => .blocked b
   | none =>
@@ -1742,12 +1700,12 @@ def medicalLeaveAsSuspensionMissing : Blocker := .missing [.transitionalAct 4803
     prima dată în anul fiscal respectiv". The leave does not say whether it is the first one, so the verdict is the
     one both answers give, and where they differ that fact is missing (`medicalLeaveAsSuspensionMissing`). A leave of
     30 days or more fails the suspension test either way. A day that is not known needs both readings to agree. -/
-private def employeeVerdictOn (staffing : EmployeeGrace → MicroVerdict Bool) (grace : EmployeeGrace)
-    (day : Option Day) : MicroVerdict Bool :=
+private def employeeVerdictOn (staffing : EmployeeGrace → Verdict Bool) (grace : EmployeeGrace)
+    (day : Option Day) : Verdict Bool :=
   match grace with
   | .medicalLeave d =>
       let asFirst := staffing (.suspended d true)
-      let asSuspension : MicroVerdict Bool :=
+      let asSuspension : Verdict Bool :=
         if asFirst == staffing (.suspended d false) then asFirst else .blocked medicalLeaveAsSuspensionMissing
       match day with
       | some on => if on < medicalLeaveExceptionFirstDay then asSuspension else staffing grace
@@ -1800,11 +1758,11 @@ def evalWindowedStaffing (limit routeCode : Nat)
     (elapsedDays : Option Nat) (firstHireDay : Option Nat)
     (contracts : List MicroEmploymentContract) (minWageBani : Nat)
     (grace : EmployeeGrace)
-    (activeContracts : Option (List MicroEmploymentContract)) : MicroVerdict Bool :=
+    (activeContracts : Option (List MicroEmploymentContract)) : Verdict Bool :=
   match validateActiveContracts contracts grace activeContracts with
   | some b => .blocked b
   | none =>
-      let evalTimelyHireStaffing : MicroVerdict Bool :=
+      let evalTimelyHireStaffing : Verdict Bool :=
         match evalEmployeeCondition contracts minWageBani grace activeContracts with
         | .value true => .value true
         | .blocked b => .blocked b
@@ -1872,7 +1830,7 @@ private def dedupDisqualifiersAux (seen : List MicroDisqualificationReason) :
     present in BOTH branches (never attaching an unproved branch-specific ground such as
     `.artificialFragmentationArt11`!). If the two branches are ineligible for mutually exclusive
     conditional grounds (`common.isEmpty`), preserves `.ask q y' n'` so each ground stays tied to its premise. -/
-def collapseMicroEligibility : MicroVerdict MicroEligibilityResult → MicroVerdict MicroEligibilityResult
+def collapseMicroEligibility : Verdict MicroEligibilityResult → Verdict MicroEligibilityResult
   | .value x => .value x
   | .blocked b => .blocked b
   | .ask q y n =>
@@ -1891,7 +1849,7 @@ def collapseMicroEligibility : MicroVerdict MicroEligibilityResult → MicroVerd
 
 /-- Core Gold Title III eligibility evaluation across all three statutory entry routes. An entry dated before
     the stored law text is `beforeCoverage`, whatever the other facts are. -/
-def evalMicroEntryConditions (f : MicroFactsGold) : MicroVerdict MicroEligibilityResult :=
+def evalMicroEntryConditions (f : MicroFactsGold) : Verdict MicroEligibilityResult :=
   match entryBeforeCoverage f.route f.registrationDay with
   | some beforeCoverage => .blocked beforeCoverage
   | none =>
@@ -1935,10 +1893,10 @@ def evalMicroEntryConditions (f : MicroFactsGold) : MicroVerdict MicroEligibilit
                 f.otherEligibleMicrosOfOver25Shareholder == 0 || f.designatedAsSoleMicroAtRegistration
               let commonDs :=
                 if !soleMicroRegOk then baseCommonDs ++ [.shareholderMultiMicroNotSelected] else baseCommonDs
-              let window (limit : Nat) : MicroVerdict Bool :=
+              let window (limit : Nat) : Verdict Bool :=
                 employeeVerdictOn (fun grace => evalWindowedStaffing limit 4803 days f.firstQualifyingHireDay
                   f.contracts f.minWageBani grace f.activeContracts) f.employeeGrace (dayAfter f.registrationDay days)
-              let empVerdict : MicroVerdict Bool :=
+              let empVerdict : Verdict Bool :=
                 match f.registrationDay with
                 | some rd =>
                     if rd < ymd 2026 1 26 then
@@ -2012,7 +1970,7 @@ def evalMicroEntryConditions (f : MicroFactsGold) : MicroVerdict MicroEligibilit
                          if f.linkedGraph.cumulatedTurnoverOneHop f.entityId ≤ ceilingBani then []
                          else [.turnoverOver100kEur]
                      | _ => []
-              let empVerdict : MicroVerdict Bool :=
+              let empVerdict : Verdict Bool :=
                 employeeVerdictOn (fun grace => evalEmployeeCondition f.contracts f.minWageBani grace
                   f.activeContracts) f.employeeGrace (some (annualEntryDay taxYear))
               match empVerdict with
@@ -2032,7 +1990,7 @@ def evalMicroEntryConditions (f : MicroFactsGold) : MicroVerdict MicroEligibilit
                   else if !f.linkedGraph.hasNode f.entityId then
                     .value (.ineligible [.missingSubjectInGraph])
                   else
-                    (MicroVerdict.ofCore ceiling).bind fun ceilingBani =>
+                    ceiling.bind fun ceilingBani =>
                       if f.linkedGraph.cumulatedTurnoverOneHop f.entityId ≤ ceilingBani then
                         .value .eligible
                       else
@@ -2040,18 +1998,18 @@ def evalMicroEntryConditions (f : MicroFactsGold) : MicroVerdict MicroEligibilit
 
 /-- Micro eligibility with the `Art. 11(1)` artificial-split question. An entry dated before the stored law text
     is `beforeCoverage`, without that question. -/
-def evalMicroEligibilityGold (f : MicroFactsGold) : MicroVerdict MicroEligibilityResult :=
+def evalMicroEligibilityGold (f : MicroFactsGold) : Verdict MicroEligibilityResult :=
   let base := evalMicroEntryConditions f
   match entryBeforeCoverage f.route f.registrationDay, f.artificialSplitTxnId with
   | some _, _ | none, none => base
   | none, some tid =>
-      let yesBranch : MicroVerdict MicroEligibilityResult :=
+      let yesBranch : Verdict MicroEligibilityResult :=
         match base with
         | .value (.ineligible ds) =>
             .value (.ineligible (dedupDisqualifiersAux [] (ds ++ [.artificialFragmentationArt11])))
         | _ => .value (.ineligible [.artificialFragmentationArt11])
       collapseMicroEligibility
-        (MicroVerdict.ask (.core (.artificialTransaction tid)) yesBranch base)
+        (Verdict.ask (.artificialTransaction tid) yesBranch base)
 
 /-! ### Art. 53 Taxable Base (Preserving Signed Raw Calculation + Non-Negative Clamped Base) -/
 
@@ -2115,7 +2073,7 @@ def microTaxDueGold (b : Art53BaseGold) (isQ4OrFinalQuarter : Bool) : Rat :=
 /-- Checked Gold verdict wrapper for `Art. 53` micro tax (`G-31`):
     blocks mid-year switch-to-profit-tax FX gain (`Art. 53(2)(b)` -> Title II `elemente similare veniturilor`)
     and invalid `m)`/`o)` overlap exceeding component amounts. -/
-def evalMicroTaxDue (b : Art53BaseGold) (isQ4OrFinalQuarter : Bool) : MicroVerdict Rat :=
+def evalMicroTaxDue (b : Art53BaseGold) (isQ4OrFinalQuarter : Bool) : Verdict Rat :=
   if b.switchingToProfitTaxFxGain then
     .blocked (.outOfScope 5302)
   else if decide (min b.d_m_foreignTreatyTaxed b.d_o_euSubsidiaryDividends < b.d_mo_overlapEuDivInForeignTaxed) then
@@ -2177,12 +2135,12 @@ private def evalExitWithNormAdd (ev : MicroQuarterExitEvents) (rate : BnrRate) (
     .staysMicro
 
 /-- Remediated Art. 52 mid-year exit evaluator:
-    Models the Art. 52(5^2) Q2–Q4 disputed norm reading via `MicroVerdict.ask .disputedNormFraction`
+    Models the Art. 52(5^2) Q2–Q4 disputed norm reading via `Verdict.ask .disputedNormFraction`
     and collapses automatically whenever both readings agree (including Q1, zero norm, or non-borderline cases)!
     - `yes` branch: cumulative `k / 4 * annualNorm` reading (where `k = quarter.toNat`).
     - `no` branch: literal flat `1 / 4 * annualNorm` reading. -/
 def evalMicroQuarterExitDecision (inTempInactivity : Bool) (bnrClosePrevFY : Option BnrRate)
-    (ev : MicroQuarterExitEvents) : MicroVerdict MicroQuarterExitResult :=
+    (ev : MicroQuarterExitEvents) : Verdict MicroQuarterExitResult :=
   -- Art. 48(2^3) derogates from Art. 52 during genuine ONRC temporary inactivity (no business activities).
   -- Starting an excluded Art. 47(3)(f)-(i) active business contradicts temporary inactivity and requires
   -- separating active-business / independent Art. 47(3) exclusion from the suspended Art. 52(4) exit rule.
@@ -2202,9 +2160,9 @@ def evalMicroQuarterExitDecision (inTempInactivity : Bool) (bnrClosePrevFY : Opt
     | some rate =>
         let flatNorm : Rat := (ev.linkedNormPfaAnnualBani : Rat) / 4
         let cumNorm : Rat := ((ev.quarter.toNat : Rat) * (ev.linkedNormPfaAnnualBani : Rat)) / 4
-        let yesVerdict : MicroVerdict MicroQuarterExitResult := .value (evalExitWithNormAdd ev rate cumNorm)
-        let noVerdict  : MicroVerdict MicroQuarterExitResult := .value (evalExitWithNormAdd ev rate flatNorm)
-        (MicroVerdict.ask .disputedNormFraction yesVerdict noVerdict).collapse
+        let yesVerdict : Verdict MicroQuarterExitResult := .value (evalExitWithNormAdd ev rate cumNorm)
+        let noVerdict  : Verdict MicroQuarterExitResult := .value (evalExitWithNormAdd ev rate flatNorm)
+        (Verdict.ask .disputedNormFraction yesVerdict noVerdict).collapse
 
 /-! ### Art. 52(1),(5),(5¹),(6) — ordinary calendar-year 2026 split assessment -/
 
@@ -2266,7 +2224,7 @@ def microExitBalance (microBaseBani taxableProfitBani microPaidBani profitPaidBa
     increments make the cumulative test before exit sufficient to rule out any earlier crossing.
     Profit figures cover the entire exit quarter through December with no special adjustments,
     carryforward, credits or minimum tax. Overpayments are reported separately. -/
-def evalMicroExitSettlement2026 (f : MicroExitSettlementFacts) : MicroVerdict MicroExitSettlementResult :=
+def evalMicroExitSettlement2026 (f : MicroExitSettlementFacts) : Verdict MicroExitSettlementResult :=
   let rate : BnrRate := ⟨RoFiscal.BatchA.Provenance.bnr2025CloseEurRon4, by decide⟩
   let before := f.previousQuarters.foldl (fun t q => addExitTurnover t q.turnover)
     { accountingTurnoverBani := 0 }
@@ -3272,7 +3230,7 @@ theorem gold_reg_g25_1hr_parttime_grace_ineligible :
     1. `600,000 lei` turnover + unresolved `artificialSplitTxnId := some 99` collapses to
        `.value (.ineligible [.turnoverOver100kEur])` — NEVER falsely asserting `.artificialFragmentationArt11`!
     2. Contrast: `400,000 lei` turnover (eligible on turnover) + unresolved `artificialSplitTxnId := some 99`
-       remains `.ask (.core (.artificialTransaction 99)) (.value (.ineligible [.artificialFragmentationArt11])) (.value .eligible)`.
+       remains `.ask (.artificialTransaction 99) (.value (.ineligible [.artificialFragmentationArt11])) (.value .eligible)`.
     3. Direct collapse of mutually exclusive conditional disqualifiers (`common = []`) preserves `.ask`. -/
 theorem gold_reg_g29_600k_art11_preserves_unconditional_ground :
     let g600k : LinkedGraphGold := {
@@ -3290,15 +3248,15 @@ theorem gold_reg_g29_600k_art11_preserves_unconditional_ground :
       linkedGraph := g, bnrClosePrevFY := some sampleBnrRate5
       artificialSplitTxnId := some 99
     }
-    let disjointAsk : MicroVerdict MicroEligibilityResult :=
-      .ask (.core (.artificialTransaction 99))
+    let disjointAsk : Verdict MicroEligibilityResult :=
+      .ask (.artificialTransaction 99)
         (.value (.ineligible [.artificialFragmentationArt11]))
         (.value (.ineligible [.turnoverOver100kEur]))
     evalMicroEligibilityGold (mk g600k) = .value (.ineligible [.turnoverOver100kEur]) ∧
     evalMicroEligibilityGold (mk g600k) ≠
       .value (.ineligible [.turnoverOver100kEur, .artificialFragmentationArt11]) ∧
     evalMicroEligibilityGold (mk g400k) =
-      .ask (.core (.artificialTransaction 99))
+      .ask (.artificialTransaction 99)
         (.value (.ineligible [.artificialFragmentationArt11]))
         (.value .eligible) ∧
     collapseMicroEligibility disjointAsk = disjointAsk := by

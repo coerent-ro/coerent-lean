@@ -67,17 +67,8 @@ def calDateToDay (d : CalDate) : Day :=
 
 /-- Exact inverse of `ymd` mapping a civil `Day` (year ≥ 1) to `CalDate`. -/
 def dayToCalDate (z : Day) : CalDate :=
-  let z' : Int := z + 719468
-  let era : Int := (if z' ≥ 0 then z' else z' - 146096) / 146097
-  let doe : Nat := (z' - era * 146097).toNat
-  let yoe : Nat := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let y : Int := (yoe : Int) + era * 400
-  let doy : Nat := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp : Nat := (5 * doy + 2) / 153
-  let d : Nat := doy - (153 * mp + 2) / 5 + 1
-  let m : Nat := if mp < 10 then mp + 3 else mp - 9
-  let yFinal : Int := if m ≤ 2 then y + 1 else y
-  { year := yFinal.toNat, month := m, day := d }
+  let (y, m, d) := Core.dayToYmd z
+  { year := y.toNat, month := m, day := d }
 
 /-- Shared `Art. 111(3)` + `CPF Art. 75` / `CPC Art. 181(1)(3), (2)` / `Codul civil Arts. 2552-2554`
     rolled two-year succession closing deadline (returns `some rolledDate` inside `2025-2032`,

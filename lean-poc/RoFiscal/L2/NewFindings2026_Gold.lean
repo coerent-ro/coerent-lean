@@ -2,6 +2,8 @@
 -- ABOUTME: Separates the effects computed by the evaluators from the reviewed references in the pinned legal text.
 
 import RoFiscal.L1.Census13
+import RoFiscal.L1.Findings
+import RoFiscal.L2.Art68_Gold
 import RoFiscal.L2.Payroll_Gold
 import RoFiscal.L2.Art153_183_Cass_Gold
 import RoFiscal.L2.Art268_Gold
@@ -292,3 +294,15 @@ theorem hg_ix_missing_exemption_letters :
   decide +kernel
 
 end RoFiscal.L2.NewFindings2026_Gold
+
+namespace RoFiscal.L2.Art68_Gold
+
+theorem art68_5_n_propagates_from_live_L1 (bnrRefRateBps fxStatutoryCapBps : Nat) :
+    evalPfaFxLoanInterestCap RoFiscal.L1.Findings.ctx2026Cal true bnrRefRateBps fxStatutoryCapBps =
+      .blocked (.unresolvedRef 1) := by
+  unfold evalPfaFxLoanInterestCap
+  simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+  rw [RoFiscal.L1.Findings.art68_5_n_repealed_ancestor.1]
+  rfl
+
+end RoFiscal.L2.Art68_Gold

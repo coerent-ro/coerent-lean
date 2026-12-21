@@ -795,7 +795,6 @@ RoFiscal.L2.ProfitDeep_Gold.ratSum	internal
 RoFiscal.L2.Rounding.evalTitleIVTaxRounded	catalog
 RoFiscal.L2.TitleII_III_Gold.Art47ExitTurnover.forMidYearCap	catalog
 RoFiscal.L2.TitleII_III_Gold.EmployeeGrace.satisfies	internal
-RoFiscal.L2.TitleII_III_Gold.MicroVerdict.map	internal
 RoFiscal.L2.TitleII_III_Gold.LinkedGraphGold.directShareByKind	catalog
 RoFiscal.L2.TitleII_III_Gold.LinkedGraphGold.effectiveShareRat	catalog
 RoFiscal.L2.TitleII_III_Gold.MicroQuarter.next	internal

@@ -6,12 +6,13 @@ import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Core.RatUtil
 import RoFiscal.Parameters.Investment
-import RoFiscal.L2.D212_Gold
+import RoFiscal.L2.Art153_183_Cass_Gold
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
 import RoFiscal.Generated.CF.T06
 import RoFiscal.BatchC.Provenance
 import RoFiscal.L2.Art58_72s1_Gold
+import RoFiscal.L2.Art68_Gold
 import RoFiscal.L2.Art68s1_73_Gold
 import RoFiscal.L2.Art78_82_Gold
 import RoFiscal.L2.Art83_98_Gold
@@ -669,62 +670,6 @@ def evalArt65TaxPeriod (taxYear : Nat) (deathDay : Option Day) : Verdict Art65Pe
 /-!
 ## 4. Title IV Independent Activities Residual (`Arts. 68, 68^1, 68^2, 68^3, 69, 69^1, 69^2`)
 -/
-
-/-- The actual use of the purchase is evidence. A job title alone cannot decide it. -/
-inductive PurchaseUse where
-  | personalOrFamily
-  | businessOnly
-  | mixed
-  | unknown
-deriving DecidableEq, Repr
-
-structure PurchaseFacts where
-  purpose : PurchaseUse
-  specialTreatment : Option Bool
-  documented : Option Bool
-  paidInYear : Option Bool
-  businessShareSubstantiated : Option Bool
-deriving DecidableEq, Repr
-
-inductive PurchaseDecision where
-  | personalExcluded
-  | separateRule
-  | needsEvidence
-  | undocumented
-  | wrongPaymentYear
-  | fullExpense
-  | businessShareOnly
-deriving DecidableEq, Repr
-
-/-- Art. 68(4)(a)-(b), (5)(i), (7)(a). A separate limit, exclusion or depreciation
-    rule takes the item outside the general test for a current operating expense. -/
-def evalArt68Purchase (f : PurchaseFacts) : PurchaseDecision :=
-  match f.specialTreatment, f.purpose, f.documented, f.paidInYear, f.businessShareSubstantiated with
-  | some true, _, _, _, _ => .separateRule
-  | none, _, _, _, _ => .needsEvidence
-  | _, .personalOrFamily, _, _, _ => .personalExcluded
-  | _, .unknown, _, _, _ => .needsEvidence
-  | _, _, some false, _, _ => .undocumented
-  | _, _, none, _, _ => .needsEvidence
-  | _, _, _, some false, _ => .wrongPaymentYear
-  | some false, .businessOnly, some true, some true, _ => .fullExpense
-  | some false, .mixed, some true, some true, some true => .businessShareOnly
-  | _, _, _, _, _ => .needsEvidence
-
-theorem art68_purchase_full_iff (f : PurchaseFacts) :
-    evalArt68Purchase f = .fullExpense ↔
-      f.purpose = .businessOnly ∧ f.specialTreatment = some false ∧
-      f.documented = some true ∧ f.paidInYear = some true := by
-  unfold evalArt68Purchase
-  split <;> simp_all
-
-theorem art68_purchase_share_iff (f : PurchaseFacts) :
-    evalArt68Purchase f = .businessShareOnly ↔
-      f.purpose = .mixed ∧ f.specialTreatment = some false ∧
-      f.documented = some true ∧ f.paidInYear = some true ∧
-      f.businessShareSubstantiated = some true := by
-  unfold evalArt68Purchase
-  split <;> simp_all
 
 /-- Vehicle classification under `Art. 68(5)(j)` (1-car-per-person cap on ordinary passenger cars)
     and `Art. 68(7)(k)` (100% exclusive/special-purpose vs 50% mixed use). -/

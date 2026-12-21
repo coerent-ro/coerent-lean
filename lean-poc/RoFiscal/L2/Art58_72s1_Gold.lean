@@ -3,6 +3,7 @@
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
+import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
@@ -97,9 +98,6 @@ def clauseIdArt64InvalidCategoryRateYear     : Nat := 640201
 def clauseIdArt65DeathOutsideYear            : Nat := 650201
 def clauseIdArt69s1InvalidReversionCycle     : Nat := 690101
 def clauseIdArt69s1EvalBeforeStart           : Nat := 690102
-
-private def ratMaxZeroLocal (x : Rat) : Rat :=
-  if x < 0 then 0 else x
 
 /-- Exact `Art. 66` rounding to 1 leu (`100 bani`): drop fractions `≤ 50` bani, round up `> 50` bani. -/
 def roundArt66NatBani (amountBani : Nat) : Nat :=
@@ -1156,7 +1154,7 @@ def evalArt70_72s1IntellectualProperty (inp : Art70_72s1Input) : Verdict Art70_7
           (true, d, grossR - d)
       | .heirsResaleOrPrivateCopyArt72s1_2 ogc otherPayers =>
           let d := ((ogc + otherPayers : Nat) : Rat)
-          (false, d, ratMaxZeroLocal (grossR - d))
+          (false, d, RatUtil.subNonneg grossR d)
     -- Art. 72 withholding is per payment. HG Title IV pt. 4 rounds the annual self-assessed base.
     let taxBase := if art72Withholding then net else (roundArt66HalfDownRat net : Rat)
     let pit : Rat := taxBase * CapGains_Gold.rate10Pct.toRat

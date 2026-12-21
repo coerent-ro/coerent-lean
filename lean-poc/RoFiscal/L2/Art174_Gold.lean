@@ -142,10 +142,6 @@ def bucketBBandMultiplier (mw totalRealizedBani : Nat) : Nat :=
   else if 6 * mw ≤ totalRealizedBani then 6
   else 0
 
-/-- Non-negative rational difference `max(0, a - b)`. -/
-def ratSubNonneg (a b : Rat) : Rat :=
-  if a ≤ b then 0 else a - b
-
 /-- The rounded amount only when the exact amount is already whole lei, so a capped withholding instalment
     or bonus is never rounded above its statutory cap. -/
 def wholeLeuOrNone (r : Rat) : Option Bani :=
@@ -372,11 +368,11 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
               match waiverStep with
               | none => noRes .needsArt174FloorWaiverCheck (some mw) (some 10)
               | some waivedOpt =>
-                  let topUp : Rat := if waivedOpt == some false then ratSubNonneg floorCass regCass else 0
+                  let topUp : Rat := if waivedOpt == some false then RatUtil.subNonneg floorCass regCass else 0
                   let totalAnnual : Rat :=
                     if opted180 && cappedBase ≤ mw6 then floorCass else regCass + topUp
-                  let annualBesides180 : Rat := ratSubNonneg totalAnnual art180Cass
-                  let aboveDue : Rat := ratSubNonneg withheld annualBesides180
+                  let annualBesides180 : Rat := RatUtil.subNonneg totalAnnual art180Cass
+                  let aboveDue : Rat := RatUtil.subNonneg withheld annualBesides180
                   -- Art. 174(11) is triggered only by withholding above the CASS on 72 minimum wages
                   let excess11 : Rat := if withheld ≤ maxCapCass then 0 else aboveDue
                   let offset167 : Rat := RatUtil.minRat excess11 (f.outstandingFiscalDebtsForOffsetArt167Bani : Rat)
@@ -389,7 +385,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
                     let exempt4 : Bool := exemptIfPayersHadDuty && f.allSportsPayersHadWithholdingDuty == some true
                     let mustFile : Bool := !exempt4
                     let netPay : Option Rat :=
-                      if mustFile then some (ratSubNonneg annualBesides180 (withheld + (f.directCassPrepaymentsBani : Rat)))
+                      if mustFile then some (RatUtil.subNonneg annualBesides180 (withheld + (f.directCassPrepaymentsBani : Rat)))
                       else if withheld == totalAnnual then some 0
                       else none
                     {
@@ -414,7 +410,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
                       sportsExcessCassOver72MwBani := some excess11
                       sportsExcessPit10RecaptureBani := some (excess11 / (10 : Rat))
                       offsetAppliedArt167Bani := some offset167
-                      residualRefundableArt168Bani := some (ratSubNonneg excess11 offset167)
+                      residualRefundableArt168Bani := some (RatUtil.subNonneg excess11 offset167)
                       mustFileD212ForCass := some mustFile
                       exemptFromD212Art174_4 := some exempt4
                       eligibleForOptionalArt180Art174_2 := none
@@ -538,7 +534,7 @@ def evalArt174SportsWithholdingD112AndFebStatementForCoveredYear
                   let cassBase : Nat := if f.currentPaymentGrossBani ≤ remBefore then f.currentPaymentGrossBani else remBefore
                   let remAfter : Nat := remBefore - cassBase
                   let cassEx : Rat := art174CassRate.exactBani (cassBase : Bani)
-                  let pitBase : Rat := ratSubNonneg (f.currentPaymentGrossBani : Rat) cassEx
+                  let pitBase : Rat := RatUtil.subNonneg (f.currentPaymentGrossBani : Rat) cassEx
                   let pitEx : Rat := pitBase / (10 : Rat)
                   let st : Art174SportsWithholdingStatus :=
                     match d112Adj with
@@ -879,11 +875,11 @@ def evalArt174_1AnnualReconciliationAndFilingForCoveredYear
               let hasOther : Bool := f.otherBucketBCtoHNetBani > 0
               let settle (st : Art174_1ReconciliationStatus) (duty : Art174_1D212Duty) (ex9 : Option Bool)
                   (art180Cr : Rat := 0) : Art174_1ReconciliationResult :=
-                let owedBesides180 : Rat := ratSubNonneg annualCass art180Cr
+                let owedBesides180 : Rat := RatUtil.subNonneg annualCass art180Cr
                 let additional : Option Rat :=
                   match duty with
                   | .required =>
-                      some (ratSubNonneg owedBesides180 ((withheld : Rat) + (f.directCassPrepaymentsBani : Rat)))
+                      some (RatUtil.subNonneg owedBesides180 ((withheld : Rat) + (f.directCassPrepaymentsBani : Rat)))
                   | .notRequired => some 0
                   | .openUntilPayerWithholdingCorrected => none
                 {
@@ -903,7 +899,7 @@ def evalArt174_1AnnualReconciliationAndFilingForCoveredYear
                   art180ContributionOwedSeparatelyBani := if opted180 then some (bandCass 6) else none
                   additionalD212PayableExactBani := additional
                   additionalD212PayableRoundedBani := additional.map roundHalfUpRat
-                  cassWithheldAboveAnnualDueBani := some (ratSubNonneg (withheld : Rat) owedBesides180)
+                  cassWithheldAboveAnnualDueBani := some (RatUtil.subNonneg (withheld : Rat) owedBesides180)
                   d212NominalDueDay := if duty == .required then some nomDay else none
                   d212AdjustedDueDay := if duty == .required then adjDay else none
                 }
@@ -1059,8 +1055,9 @@ theorem art174_capped_base_le_cap (totalPosBase ceiling mw : Nat) :
 
 /-- Universal `Art. 174(12)` CPF Art. 167/168 offset + refund conservation: `min(excess, debts) + max(0, excess - debts) = excess`. -/
 theorem art174_12_offset_refund_conservation (excess debts : Rat) :
-    RatUtil.minRat excess debts + ratSubNonneg excess (RatUtil.minRat excess debts) = excess := by
-  unfold RatUtil.minRat ratSubNonneg
+    RatUtil.minRat excess debts + RatUtil.subNonneg excess (RatUtil.minRat excess debts) = excess := by
+  rw [← RatUtil.subNonneg_eq_if_le]
+  unfold RatUtil.minRat
   split
   · simp [Rat.add_zero]
   · simp [Rat.add_comm debts (excess - debts), Rat.sub_add_cancel]

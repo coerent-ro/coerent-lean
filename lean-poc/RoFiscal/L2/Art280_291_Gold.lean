@@ -193,9 +193,6 @@ private def earlierOptDay (a b : Option Day) : Option Day :=
 /-- The first day the stored text of Title VII governs. -/
 private def firstCoveredDay : Day := RoFiscal.Parameters.Vat.standardVatRate.earliest.first
 
-private def ratMax0 (x : Rat) : Rat :=
-  if x < 0 then 0 else x
-
 private def intMax0 (x : Int) : Int :=
   if x < 0 then 0 else x
 
