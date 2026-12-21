@@ -12,6 +12,7 @@ inductive Question where
   | exclusiveBusinessUse (vehicleId : Nat)    -- Art. 68 alin. (7) lit. k)
   | roundingScopeArt66                        -- Does Art. 66 govern computed Titlul IV tax or fixed amounts only?
   | priorScopeOG3                             -- Did taxpayer enter Art. 18^3 scope before 2025-01-01?
+  | disputedNormFraction                      -- Art. 52(5^2): Q2-Q4 cumulative k/4 vs flat 1/4 of adjusted annual norm
 deriving DecidableEq, Repr
 
 /-- Typed keys for missing non-Boolean inputs (e.g., BNR fixing, dividend payment status). -/

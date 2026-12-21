@@ -139,6 +139,11 @@
     "Numărul de referință al cheltuielii",
     "plain"
   ],
+  "RoFiscal.Core.Question.disputedNormFraction": [
+    "Disputed quarterly income norm share under Art. 52(5^2)",
+    "Cota trimestrială disputată din norma de venit conform art. 52(5^2)",
+    "plain"
+  ],
   "RoFiscal.Core.Question.exclusiveBusinessUse": [
     "Vehicle used exclusively for business",
     "Vehicul folosit exclusiv în scop economic",
@@ -50208,21 +50213,6 @@
     "Items similar to revenues",
     "Elemente similare veniturilor",
     "signed_bani"
-  ],
-  "RoFiscal.L2.TitleII_III_Gold.MicroQuestion.core": [
-    "General legal question",
-    "Întrebare juridică generală",
-    "plain"
-  ],
-  "RoFiscal.L2.TitleII_III_Gold.MicroQuestion.core.q": [
-    "Legal question",
-    "Întrebarea juridică",
-    "plain"
-  ],
-  "RoFiscal.L2.TitleII_III_Gold.MicroQuestion.disputedNormFraction": [
-    "Disputed quarterly income norm share under Art. 52(5^2)",
-    "Cota trimestrială disputată din norma de venit conform art. 52(5^2)",
-    "plain"
   ],
   "RoFiscal.L2.TitleII_III_Gold.LinkedGraphGold.controls": [
     "Ownership and control links",
