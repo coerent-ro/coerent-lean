@@ -5846,8 +5846,8 @@ def check_oug52_provenance() -> dict[str, Any]:
     }
 
 
-def verify_local() -> dict[str, Any]:
-    """Run full offline CI verification (13 gates, including OUG 52/2026): manifest spans & legal status, Batch A / B / C / D provenance, HG 1/2016 111-example oracle, L3/ANAF pins & Art. 45(24) dates, triage quotes, lake build, root citation inventory parity, leanchecker, and roundtrip."""
+def verify_local(skip_lean_build_checks: bool = False) -> dict[str, Any]:
+    """Run offline CI verification: manifest spans & legal status, Batch A / B / C / D provenance, HG 1/2016 111-example oracle, L3/ANAF pins & Art. 45(24) dates, root citation inventory parity, and (unless skipped) triage quotes, lake build, leanchecker, and roundtrip."""
     oug52_res = check_oug52_provenance()
     manifest_res = check_manifest_spans()
     batch_a_res = check_batch_a_provenance()
@@ -5856,55 +5856,43 @@ def verify_local() -> dict[str, Any]:
     batch_d_res = verify_batch_d_provenance()
     hg111_res = verify_hg111_examples_oracle()
     l3_anaf_res = check_l3_and_anaf_pins()
-    triage_res = run_subprocess_step([sys.executable, str(ROOT / "scripts/verify_triage_quotes.py")], ROOT)
-    lake_build_res = run_subprocess_step(["lake", "build"], LEAN_DIR)
     root_cite_parity_res = check_root_citation_inventory_parity()
-    leanchecker_res = run_subprocess_step(["lake", "env", "leanchecker", "RoFiscal"], LEAN_DIR)
-    roundtrip_res = run_subprocess_step(
-        [
-            sys.executable,
-            str(ROOT / "scripts/verify_roundtrip.py"),
-            "--manifest",
-            str(MANIFEST_JSONL),
-            "--lean-dir",
-            str(LEAN_DIR),
-        ],
-        ROOT,
-    )
 
-    all_passed = (
-        manifest_res["passed"]
-        and oug52_res["passed"]
-        and batch_a_res["passed"]
-        and batch_b_res["passed"]
-        and batch_c_res["passed"]
-        and batch_d_res["passed"]
-        and hg111_res["passed"]
-        and l3_anaf_res["passed"]
-        and triage_res["passed"]
-        and lake_build_res["passed"]
-        and root_cite_parity_res["passed"]
-        and leanchecker_res["passed"]
-        and roundtrip_res["passed"]
-    )
+    steps: dict[str, dict[str, Any]] = {
+        "manifest_byte_span_sha256_and_legal_status": manifest_res,
+        "oug52_provenance": oug52_res,
+        "batch_a_provenance": batch_a_res,
+        "batch_b_provenance": batch_b_res,
+        "batch_c_provenance": batch_c_res,
+        "batch_d_provenance": batch_d_res,
+        "hg111_examples_oracle": hg111_res,
+        "l3_and_anaf_pins_and_art45_24": l3_anaf_res,
+        "root_citation_inventory_parity": root_cite_parity_res,
+    }
+    if not skip_lean_build_checks:
+        steps["verify_triage_quotes"] = run_subprocess_step(
+            [sys.executable, str(ROOT / "scripts/verify_triage_quotes.py")], ROOT
+        )
+        steps["lake_build"] = run_subprocess_step(["lake", "build"], LEAN_DIR)
+        steps["leanchecker_RoFiscal"] = run_subprocess_step(["lake", "env", "leanchecker", "RoFiscal"], LEAN_DIR)
+        steps["verify_roundtrip"] = run_subprocess_step(
+            [
+                sys.executable,
+                str(ROOT / "scripts/verify_roundtrip.py"),
+                "--manifest",
+                str(MANIFEST_JSONL),
+                "--lean-dir",
+                str(LEAN_DIR),
+            ],
+            ROOT,
+        )
+
+    all_passed = all(step["passed"] for step in steps.values())
     return {
         "mode": "verify_local",
         "passed": all_passed,
-        "steps": {
-            "manifest_byte_span_sha256_and_legal_status": manifest_res,
-            "oug52_provenance": oug52_res,
-            "batch_a_provenance": batch_a_res,
-            "batch_b_provenance": batch_b_res,
-            "batch_c_provenance": batch_c_res,
-            "batch_d_provenance": batch_d_res,
-            "hg111_examples_oracle": hg111_res,
-            "l3_and_anaf_pins_and_art45_24": l3_anaf_res,
-            "verify_triage_quotes": triage_res,
-            "lake_build": lake_build_res,
-            "root_citation_inventory_parity": root_cite_parity_res,
-            "leanchecker_RoFiscal": leanchecker_res,
-            "verify_roundtrip": roundtrip_res,
-        },
+        "skipped_lean_build_checks": skip_lean_build_checks,
+        "steps": steps,
     }
 
 
@@ -6968,6 +6956,11 @@ def main() -> None:
         help="Run offline CI pipeline: manifest byte-span SHA-256, Batch A provenance, triage quotes, lake build, leanchecker, roundtrip.",
     )
     parser.add_argument(
+        "--skip-lean-build-checks",
+        action="store_true",
+        help="With --verify-local, skip triage quotes, lake build, leanchecker, and roundtrip when the caller already verified them.",
+    )
+    parser.add_argument(
         "--check-live",
         action="store_true",
         help="Fetch live legislatie.just.ro DetaliiDocument/171282 and diff SHA-256 / articles against local snapshot.",
@@ -7001,7 +6994,7 @@ def main() -> None:
     exit_code = 0
 
     if args.verify_local:
-        res_local = verify_local()
+        res_local = verify_local(skip_lean_build_checks=args.skip_lean_build_checks)
         results["verify_local"] = res_local
         if not res_local["passed"]:
             exit_code = 1
