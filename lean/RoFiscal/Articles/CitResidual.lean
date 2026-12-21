@@ -3329,4 +3329,157 @@ theorem citResidual_art8_construction_parity :
     evalConstructionPermanentEstablishmentAsOf ⟨2026, 7, 2⟩ ⟨⟨⟨2026, 1, 1⟩, ⟨2026, 7, 2⟩⟩, [⟨⟨2026, 7, 1⟩, ⟨2026, 7, 10⟩⟩], false⟩ = .blocked (.disputed 80301) := by
   decide +kernel
 
+/-! ## 8. Combined Calculations (`Art. 41/42` Prepayment + D101 & `OUG 8/2026` 3% Bonus) -/
+
+/-- Input record combining `Art. 41` quarterly prepayment and `Art. 42` annual D101 deadline (zero defaults). -/
+structure CitPrepaymentAndD101Facts where
+  prepayment : PrepaymentFacts
+  fiscalYearFirst : Core.Date
+  fiscalYearLast : Core.Date
+  isExitTaxOnly : Bool
+  yearEnding : CitYearEnding
+deriving DecidableEq, Repr
+
+/-- Certified output combining `Art. 41` quarterly prepayment due and `Art. 42` annual D101 deadline status,
+    preserving an independently known D101 deadline (or prepayment) when the other limb is blocked. -/
+structure CitPrepaymentAndD101Result where
+  prepaymentDue : Option Rat
+  prepaymentBlocker : Option Blocker
+  d101Status : Option D101Status
+  d101Blocker : Option Blocker
+deriving DecidableEq, Repr
+
+/-- Combined `Art. 41` quarterly prepayment and `Art. 42` annual D101 deadline calculation.
+    Rejects the unsupported `OUG 153/2020` route and evaluates prepayment and D101 independently so an
+    independently certified D101 deadline is preserved when prepayment is blocked. -/
+def evalCitPrepaymentAndD101 (f : CitPrepaymentAndD101Facts) : Verdict CitPrepaymentAndD101Result :=
+  if f.prepayment.appliesOug153_2020 then
+    .blocked (.outOfScope 1532020)
+  else if f.fiscalYearFirst.year != (f.prepayment.fiscalYearStartYear : Int) then
+    .blocked (.conflict 4100 4200)
+  else
+    let coveredFrom := Parameters.Profit.standardProfitTaxRate.earliest.first
+    let prepV : Verdict Rat :=
+      if ymd f.prepayment.fiscalYearStartYear 1 1 < coveredFrom then
+        .blocked (.beforeCoverage coveredFrom)
+      else
+        evalPrepayment f.prepayment
+    let d101V := evalD101Deadline f.fiscalYearFirst f.fiscalYearLast false f.isExitTaxOnly f.yearEnding
+    match prepV, d101V with
+    | .value p, .value d =>
+        .value { prepaymentDue := some p, prepaymentBlocker := none, d101Status := some d, d101Blocker := none }
+    | .blocked pb, .value d =>
+        .value { prepaymentDue := none, prepaymentBlocker := some pb, d101Status := some d, d101Blocker := none }
+    | .value p, .blocked db =>
+        .value { prepaymentDue := some p, prepaymentBlocker := none, d101Status := none, d101Blocker := some db }
+    | .blocked pb, .blocked _ =>
+        .blocked pb
+    | _, _ =>
+        Core.Verdict.bind prepV fun p =>
+          Core.Verdict.bind d101V fun d =>
+            .value { prepaymentDue := some p, prepaymentBlocker := none, d101Status := some d, d101Blocker := none }
+
+/-- Input record for the unified `3%` compliance bonus calculation (`OUG 8/2026 Art. 7` / `OUG 107/2024 Art. XVII`). -/
+structure ComplianceBonus3PctFacts where
+  fiscalYearStartYear : Nat
+  payer : BonusPayerProfile
+  conditions : BonusEligibilityConditions
+deriving DecidableEq, Repr
+
+/-- Tri-state conjunction of `BonusEligibilityConditions` for prior-year (`2024`) compliance evaluation. -/
+private def priorYearComplianceMet (c : BonusEligibilityConditions) : Option Bool :=
+  let filingOk : Option Bool :=
+    match c.allVectorReturnsFiled, c.omittedReturnsCoveredByAssessment with
+    | some true, _ | _, some true => some true
+    | some false, some false => some false
+    | _, _ => none
+  if filingOk == some false || c.paidInFullOnTime == some false || c.noOtherArrearsAtDeadline == some false then
+    some false
+  else if filingOk == some true && c.paidInFullOnTime == some true && c.noOtherArrearsAtDeadline == some true then
+    some true
+  else
+    none
+
+/-- Single-record `3%` compliance bonus calculation deriving the tri-state `2024` compliance limb inside Lean
+    before delegating to `evalBonus3Pct`. -/
+def evalComplianceBonus3Pct (f : ComplianceBonus3PctFacts) : Verdict Rat :=
+  evalBonus3Pct f.fiscalYearStartYear f.payer f.conditions (priorYearComplianceMet f.conditions)
+
+theorem citResidual_combined_wrappers_sanity :
+    evalCitPrepaymentAndD101 {
+      prepayment := {
+        fiscalYearStartYear := 2026, quarter := 2, system := .annualWithAnticipated,
+        appliesOug153_2020 := false, usesIfrsArt41_9 := false,
+        priorYearAnnualCit := some 40000, priorYearArt21IfrsImpact := 0,
+        priorYearExpiredExemptCit := 0, cpiFactor := some (105 / 100),
+        periodAccountingProfit := none, isFirstModFiscalYearStubQuarter := false, stubMonths := 0 }
+      fiscalYearFirst := ⟨2026, 1, 1⟩
+      fiscalYearLast := ⟨2026, 12, 31⟩
+      isExitTaxOnly := false
+      yearEnding := .continuing
+    } = .value {
+      prepaymentDue := some 10500, prepaymentBlocker := none,
+      d101Status := some (.dueOnDate ⟨2027, 6, 25⟩), d101Blocker := none } ∧
+    evalComplianceBonus3Pct {
+      fiscalYearStartYear := 2025
+      payer := .profitTaxOrImca 100000 0
+      conditions := {
+        allVectorReturnsFiled := some true, omittedReturnsCoveredByAssessment := none,
+        paidInFullOnTime := some true, noOtherArrearsAtDeadline := some true }
+    } = .value 3000 ∧
+    evalComplianceBonus3Pct {
+      fiscalYearStartYear := 2024
+      payer := .profitTaxOrImca 100000 0
+      conditions := {
+        allVectorReturnsFiled := some true, omittedReturnsCoveredByAssessment := none,
+        paidInFullOnTime := some true, noOtherArrearsAtDeadline := none }
+    } = .blocked (.missing [.transitionalAct 1072024]) := by
+  decide +kernel
+
+/-- Regression (`Art. 41(8),(10^1)`, `Art. 42(1)`):
+    - FY 2025 Q1 anticipated prepayment without prior-year CIT/CPI preserves D101 deadline `2026-03-25`;
+    - FY 2024 preserves the independently known D101 deadline `2025-03-25` alongside `prepaymentBlocker = beforeCoverage`;
+    - FY 2023 blocks both limbs with `beforeCoverage`;
+    - the unsupported `OUG 153/2020` route is rejected. -/
+theorem citPrepaymentAndD101_preserves_d101_and_rejects_oug153 :
+    let fy2025Q1 : CitPrepaymentAndD101Facts := {
+      prepayment := {
+        fiscalYearStartYear := 2025, quarter := 1, system := .annualWithAnticipated,
+        appliesOug153_2020 := false, usesIfrsArt41_9 := false,
+        priorYearAnnualCit := none, priorYearArt21IfrsImpact := 0,
+        priorYearExpiredExemptCit := 0, cpiFactor := none,
+        periodAccountingProfit := some 100000, isFirstModFiscalYearStubQuarter := false, stubMonths := 0 }
+      fiscalYearFirst := ⟨2025, 1, 1⟩
+      fiscalYearLast := ⟨2025, 12, 31⟩
+      isExitTaxOnly := false
+      yearEnding := .continuing
+    }
+    let fy2024 : CitPrepaymentAndD101Facts := {
+      fy2025Q1 with
+      prepayment := { fy2025Q1.prepayment with fiscalYearStartYear := 2024 }
+      fiscalYearFirst := ⟨2024, 1, 1⟩
+      fiscalYearLast := ⟨2024, 12, 31⟩
+    }
+    let fy2023 : CitPrepaymentAndD101Facts := {
+      fy2025Q1 with
+      prepayment := { fy2025Q1.prepayment with fiscalYearStartYear := 2023 }
+      fiscalYearFirst := ⟨2023, 1, 1⟩
+      fiscalYearLast := ⟨2023, 12, 31⟩
+    }
+    evalCitPrepaymentAndD101 fy2025Q1 = .value {
+      prepaymentDue := none
+      prepaymentBlocker := some (.missing [.historicalText 4100 800])
+      d101Status := some (.dueOnDate ⟨2026, 3, 25⟩)
+      d101Blocker := none } ∧
+    evalCitPrepaymentAndD101 fy2024 = .value {
+      prepaymentDue := none
+      prepaymentBlocker := some (.beforeCoverage (ymd 2025 1 1))
+      d101Status := some (.dueOnDate ⟨2025, 3, 25⟩)
+      d101Blocker := none } ∧
+    evalCitPrepaymentAndD101 fy2023 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalCitPrepaymentAndD101 { fy2025Q1 with
+      prepayment := { fy2025Q1.prepayment with appliesOug153_2020 := true } } =
+      .blocked (.outOfScope 1532020) := by
+  decide +kernel
+
 end RoFiscal.Articles.CitResidual
