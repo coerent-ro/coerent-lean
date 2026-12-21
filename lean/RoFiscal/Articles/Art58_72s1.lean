@@ -261,7 +261,7 @@ def evalArt58And59TaxpayerAndResidenceScope (inp : Art58_59Facts) : Verdict Art5
           -- Art. 59(3) names (2) only. Presence under (2^1) needs separate treaty review.
           let treaty := active && certValidEval && inp.foreignCert.targetStateHasRoTreaty
           if treaty && inp.vitalInterestsBasisArt59_2.isNone then
-            .blocked (.missing [.inputFact "inp_vital_interests_basis_art59_2" none])
+            .blocked (.missing [.inputFact "inp_vital_interests_basis_art59_2" []])
           else
             .value {
               isTitleIVTaxpayerArt58 := true
@@ -1429,7 +1429,7 @@ theorem art59_treaty_and_departure :
         r.departureFormDueDay == some (ymd 2026 5 31)
     | _ => false) = true ∧
     evalArt58And59TaxpayerAndResidenceScope { base with vitalInterestsBasisArt59_2 := none } =
-      .blocked (.missing [.inputFact "inp_vital_interests_basis_art59_2" none]) ∧
+      .blocked (.missing [.inputFact "inp_vital_interests_basis_art59_2" []]) ∧
     (match evalArt58And59TaxpayerAndResidenceScope { base with vitalInterestsBasisArt59_2 := some false } with
     | .value r => r.taxScope == .presenceTreatyReviewArt59_2s1 && r.worldwideTaxableOnEvaluatedDay.isNone
     | _ => false) = true ∧

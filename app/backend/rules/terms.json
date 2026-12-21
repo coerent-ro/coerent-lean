@@ -94,9 +94,9 @@
     "Calea câmpului de intrare",
     "plain"
   ],
-  "RoFiscal.Core.FactKey.inputFact.rowIndex": [
-    "Row index",
-    "Indexul rândului",
+  "RoFiscal.Core.FactKey.inputFact.rowIndices": [
+    "Row indices",
+    "Indecșii rândurilor",
     "plain"
   ],
   "RoFiscal.Core.FactKey.transitionalAct": [

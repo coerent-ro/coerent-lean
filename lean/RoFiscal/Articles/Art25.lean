@@ -462,14 +462,14 @@ def evalArt25SocialEligibility (f : SocialEligibilityFacts) : SocialEligibilityR
       ⟨.eligibleUnder5PctCap, cap, some raw, some ded, some nonDed, []⟩
   | .pct4OtherCcmOrInternalReg =>
       match f.ccmOrInternalRegBasis with
-      | none => ⟨.needsEvidence, cap, none, none, none, [.inputFact "f_ccm_or_internal_reg_basis" none]⟩
+      | none => ⟨.needsEvidence, cap, none, none, none, [.inputFact "f_ccm_or_internal_reg_basis" []]⟩
       | some false => ⟨.ineligibleForSocialCap, cap, some 0, some 0, some raw, []⟩
       | some true =>
           let (_, ded, nonDed) := applyMarginalSocialCap f.salaryExpenseFundLei f.otherEligibleSocialUsedLei raw raw
           ⟨.eligibleUnder5PctCap, cap, some raw, some ded, some nonDed, []⟩
   | .pct3s1EarlyEducation =>
       if f.earlyEduChildMonthOutlaysLei.isEmpty then
-        ⟨.needsEvidence, cap, none, none, none, [.inputFact "f_early_edu_child_month_outlays_lei" none]⟩
+        ⟨.needsEvidence, cap, none, none, none, [.inputFact "f_early_edu_child_month_outlays_lei" []]⟩
       else
         let eduRaw := (f.earlyEduChildMonthOutlaysLei.map RatUtil.clampNonneg).sum
         let effUnitCap :=
@@ -488,18 +488,18 @@ def evalArt25SocialEligibility (f : SocialEligibilityFacts) : SocialEligibilityR
         | _, _, _ =>
             let missing : List FactKey :=
               (if f.earlyEduSingleParentSingleEmployer.isNone then
-                [.inputFact "f_early_edu_single_parent_single_employer" none]
+                [.inputFact "f_early_edu_single_parent_single_employer" []]
               else []) ++
               (if f.earlyEduSwornDeclarationObtained.isNone then
-                [.inputFact "f_early_edu_sworn_declaration_obtained" none]
+                [.inputFact "f_early_edu_sworn_declaration_obtained" []]
               else []) ++
               (if f.earlyEduPaidDirectlyByEmployee && f.earlyEduEmployeeSupportingDocs.isNone then
-                [.inputFact "f_early_edu_employee_supporting_docs" none]
+                [.inputFact "f_early_edu_employee_supporting_docs" []]
               else [])
             ⟨.needsEvidence, cap, none, none, none, missing⟩
   | .art25s13PrivateScholarship =>
       if f.privateScholarshipOutlaysLei.isEmpty then
-        ⟨.needsEvidence, cap, none, none, none, [.inputFact "f_private_scholarship_outlays_lei" none]⟩
+        ⟨.needsEvidence, cap, none, none, none, [.inputFact "f_private_scholarship_outlays_lei" []]⟩
       else
         let schRaw := (f.privateScholarshipOutlaysLei.map RatUtil.clampNonneg).sum
         let elig := (f.privateScholarshipOutlaysLei.map (fun x => RatUtil.minRat (RatUtil.clampNonneg x) privateScholarshipCapLei)).sum
@@ -1813,7 +1813,7 @@ theorem art25_worked_examples :
       earlyEduEmployeeSupportingDocs := none
       ccmOrInternalRegBasis := none
       privateScholarshipOutlaysLei := []
-    }) = ⟨.needsEvidence, 5000, none, none, none, [.inputFact "f_early_edu_child_month_outlays_lei" none]⟩ ∧
+    }) = ⟨.needsEvidence, 5000, none, none, none, [.inputFact "f_early_edu_child_month_outlays_lei" []]⟩ ∧
     (evalArt25SocialEligibility {
       category := .art25s13PrivateScholarship
       salaryExpenseFundLei := 100000
@@ -1827,7 +1827,7 @@ theorem art25_worked_examples :
       earlyEduEmployeeSupportingDocs := none
       ccmOrInternalRegBasis := none
       privateScholarshipOutlaysLei := []
-    }).missingFacts = [.inputFact "f_private_scholarship_outlays_lei" none] ∧
+    }).missingFacts = [.inputFact "f_private_scholarship_outlays_lei" []] ∧
     (evalArt25SocialEligibility {
       category := .pct3s1EarlyEducation
       salaryExpenseFundLei := 100000
@@ -1841,7 +1841,7 @@ theorem art25_worked_examples :
       earlyEduEmployeeSupportingDocs := none
       ccmOrInternalRegBasis := none
       privateScholarshipOutlaysLei := []
-    }).missingFacts = [.inputFact "f_early_edu_single_parent_single_employer" none] ∧
+    }).missingFacts = [.inputFact "f_early_edu_single_parent_single_employer" []] ∧
     -- Art. 25(3)(j): service housing 80/100 sqm on 2000 -> HG II.15(2) 110% gives 1760 AND bare Law 114 gives 1600
     (evalArt25HousingAndPremises (.litJ_serviceHousing 2000 (some true) (some 80) (some 100))) =
       ⟨.deductibleUnderRatioOrCap, some (22 / 25), some 1760, some 240, some 1600⟩ ∧

@@ -449,17 +449,75 @@ def test_blocker_coverage_catches_computed_factkey_lists(tmp_path: Path) -> None
 def test_blocker_coverage_validates_input_fact_paths_without_requiring_blockers_json(tmp_path: Path) -> None:
     _make_clean_repo(tmp_path)
     _write(
+        tmp_path / "app/backend/rules/entries.tsv",
+        "declaration\tcoverage\n"
+        "RoFiscal.Articles.Sample.evalSample\tcatalog\n"
+        "RoFiscal.Articles.InputFactPaths.evalInputFactPaths\tcatalog\n",
+    )
+    _write(
+        tmp_path / "app/backend/rules/types.json",
+        json.dumps(
+            {
+                "rules": {
+                    "RoFiscal.Articles.Sample.evalSample": {
+                        "args": [["f", "RoFiscal.Articles.Sample.SampleFacts"]],
+                        "out": "Nat",
+                    },
+                    "RoFiscal.Articles.InputFactPaths.evalInputFactPaths": {
+                        "args": [
+                            ["isPaid", "Option[Bool]"],
+                            ["items", "List[RoFiscal.Articles.InputFactPaths.ItemFacts]"],
+                        ],
+                        "out": "Nat",
+                    },
+                },
+                "modules": {
+                    "RoFiscal.Articles.Sample.evalSample": "RoFiscal.Articles.Sample",
+                    "RoFiscal.Articles.InputFactPaths.evalInputFactPaths": "RoFiscal.Articles.InputFactPaths",
+                },
+                "constructors": {
+                    "RoFiscal.Articles.Sample.SampleFacts": {
+                        "RoFiscal.Articles.Sample.SampleFacts.mk": [
+                            ["amountBani", "Nat"],
+                            ["optFlag", "Option[Bool]"],
+                        ]
+                    },
+                    "RoFiscal.Articles.InputFactPaths.ItemFacts": {
+                        "RoFiscal.Articles.InputFactPaths.ItemFacts.mk": [
+                            ["foreignTaxPaidRonBani", "Option[Nat]"],
+                        ]
+                    },
+                },
+            }
+        ),
+    )
+    _write(
+        tmp_path / "app/backend/rules/terms.json",
+        json.dumps(
+            {
+                "RoFiscal.Articles.Sample.SampleFacts.amountBani": ["Amount", "Sumă", "plain"],
+                "RoFiscal.Articles.InputFactPaths.evalInputFactPaths.isPaid": ["Paid", "Plătit", "plain"],
+                "RoFiscal.Articles.InputFactPaths.ItemFacts.foreignTaxPaidRonBani": [
+                    "Foreign tax paid",
+                    "Impozit străin plătit",
+                    "bani",
+                ],
+            },
+            ensure_ascii=False,
+        ),
+    )
+    _write(
         tmp_path / "lean/RoFiscal/Articles/InputFactPaths.lean",
         "-- ABOUTME: Verifies FactKey.inputFact path linting without requiring blockers.json entries.\n"
-        "-- ABOUTME: Valid snake_case paths pass; empty, camelCase, dotted, and bracketed paths fail.\n"
-        'def okDirect : Verdict Bool := .blocked (.missing [.inputFact "is_paid" none])\n'
-        'def okIndexed (i : Nat) : List FactKey := [FactKey.inputFact "items_foreign_tax_paid_ron_lei" (some i)]\n'
-        '-- .inputFact "IgnoredInComment" none\n'
-        'def badEmpty : FactKey := .inputFact "" none\n'
-        'def badCamel : FactKey := FactKey.inputFact "withheldBani" none\n'
-        'def badBracket : FactKey := .inputFact "items[0].paid" (some 0)\n'
-        'def badDouble : FactKey := .inputFact "f__bad" none\n'
-        'theorem proof_ignored : FactKey.inputFact "NotCheckedInProof" none = FactKey.inputFact "NotCheckedInProof" none := rfl\n',
+        "-- ABOUTME: Valid catalog input keys pass; empty, camelCase, dotted, and bracketed paths fail.\n"
+        'def okDirect : Verdict Bool := .blocked (.missing [.inputFact "is_paid" []])\n'
+        'def okIndexed (i : Nat) : List FactKey := [FactKey.inputFact "items_foreign_tax_paid_ron_lei" [i]]\n'
+        '-- .inputFact "IgnoredInComment" []\n'
+        'def badEmpty : FactKey := .inputFact "" []\n'
+        'def badCamel : FactKey := FactKey.inputFact "withheldBani" []\n'
+        'def badBracket : FactKey := .inputFact "items[0].paid" [0]\n'
+        'def badDouble : FactKey := .inputFact "f__bad" []\n'
+        'theorem proof_ignored : FactKey.inputFact "NotCheckedInProof" [] = FactKey.inputFact "NotCheckedInProof" [] := rfl\n',
     )
     res = law_lint.check_blocker_coverage(tmp_path)
     joined = "\n".join(res["findings"])
@@ -471,6 +529,129 @@ def test_blocker_coverage_validates_input_fact_paths_without_requiring_blockers_
     assert "IgnoredInComment" not in joined
     assert "NotCheckedInProof" not in joined
     assert "missing static Lean blocker" not in joined
+
+
+def test_input_fact_ci_rejects_typos_and_unrelated_module_keys(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    _write(
+        tmp_path / "app/backend/rules/entries.tsv",
+        "declaration\tcoverage\n"
+        "RoFiscal.Articles.Sample.evalSample\tcatalog\n"
+        "RoFiscal.Articles.InputFactHost.evalInputHost\tcatalog\n",
+    )
+    _write(
+        tmp_path / "app/backend/rules/dependencies.tsv",
+        "declaration\tcaller\tcalculation\n"
+        "RoFiscal.Articles.SharedHelper.helperCheck\tRoFiscal.Articles.InputFactHost.evalInputHost\tRoFiscal.Articles.InputFactHost.evalInputHost\n",
+    )
+    _write(
+        tmp_path / "app/backend/rules/types.json",
+        json.dumps(
+            {
+                "rules": {
+                    "RoFiscal.Articles.Sample.evalSample": {
+                        "args": [["f", "RoFiscal.Articles.Sample.SampleFacts"]],
+                        "out": "Nat",
+                    },
+                    "RoFiscal.Articles.InputFactHost.evalInputHost": {
+                        "args": [
+                            ["isPaid", "Option[Bool]"],
+                            ["items", "List[RoFiscal.Articles.InputFactHost.ItemFacts]"],
+                        ],
+                        "out": "Nat",
+                    },
+                },
+                "modules": {
+                    "RoFiscal.Articles.Sample.evalSample": "RoFiscal.Articles.Sample",
+                    "RoFiscal.Articles.InputFactHost.evalInputHost": "RoFiscal.Articles.InputFactHost",
+                },
+                "constructors": {
+                    "RoFiscal.Articles.Sample.SampleFacts": {
+                        "RoFiscal.Articles.Sample.SampleFacts.mk": [
+                            ["amountBani", "Nat"],
+                            ["optFlag", "Option[Bool]"],
+                        ]
+                    },
+                    "RoFiscal.Articles.InputFactHost.ItemFacts": {
+                        "RoFiscal.Articles.InputFactHost.ItemFacts.mk": [
+                            ["foreignTaxPaidRonBani", "Option[Nat]"],
+                        ]
+                    },
+                },
+            }
+        ),
+    )
+    _write(
+        tmp_path / "app/backend/rules/cards.json",
+        json.dumps(
+            {
+                "sample": {
+                    "en": {"name": "Sample rule", "purpose": "Compute sample value"},
+                    "ro": {"name": "Regulă exemplu", "purpose": "Calculează valoarea exemplu"},
+                    "related": "",
+                },
+                "input_host": {
+                    "en": {"name": "Input host", "purpose": "Host input keys"},
+                    "ro": {"name": "Gazdă intrări", "purpose": "Găzduiește chei de intrare"},
+                    "related": "",
+                },
+            },
+            ensure_ascii=False,
+        ),
+    )
+    _write(
+        tmp_path / "app/backend/rules/terms.json",
+        json.dumps(
+            {
+                "RoFiscal.Articles.Sample.SampleFacts.amountBani": ["Amount", "Sumă", "plain"],
+                "RoFiscal.Articles.InputFactHost.evalInputHost.isPaid": ["Paid", "Plătit", "plain"],
+                "RoFiscal.Articles.InputFactHost.ItemFacts.foreignTaxPaidRonBani": [
+                    "Foreign tax paid",
+                    "Impozit străin plătit",
+                    "bani",
+                ],
+            },
+            ensure_ascii=False,
+        ),
+    )
+    host_path = tmp_path / "lean/RoFiscal/Articles/InputFactHost.lean"
+    helper_path = tmp_path / "lean/RoFiscal/Articles/SharedHelper.lean"
+    valid_host = (
+        "-- ABOUTME: Host module emitting valid catalog inputFact paths.\n"
+        "-- ABOUTME: Used to verify catalog-backed path validation in law_lint --ci.\n"
+        'def evalInputHost : Verdict Nat := .blocked (.missing [.inputFact "is_paid" [], .inputFact "items_foreign_tax_paid_ron_lei" [0]])\n'
+    )
+    valid_helper = (
+        "-- ABOUTME: Helper module transitively depended on by InputFactHost via dependencies.tsv.\n"
+        "-- ABOUTME: May emit public input keys belonging to calculations that depend on it.\n"
+        'def helperCheck : List FactKey := [.inputFact "is_paid" [], .inputFact "items_foreign_tax_paid_ron_lei" [0]]\n'
+    )
+    _write(host_path, valid_host)
+    _write(helper_path, valid_helper)
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 0
+
+    for bad_key in ("is_piad", "f_nonexistent", "f_opt_flag"):
+        _write(
+            host_path,
+            "-- ABOUTME: Host module emitting an invalid or foreign-rule inputFact path.\n"
+            "-- ABOUTME: Must fail law_lint --ci.\n"
+            f'def evalInputHost : Verdict Nat := .blocked (.missing [.inputFact "{bad_key}" []])\n',
+        )
+        res = law_lint.check_blocker_coverage(tmp_path)
+        joined = "\n".join(res["findings"])
+        assert f"unknown FactKey.inputFact path '{bad_key}'" in joined, joined
+        assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
+
+    _write(host_path, valid_host)
+    _write(
+        helper_path,
+        "-- ABOUTME: Helper module emitting a key from an unrelated calculation.\n"
+        "-- ABOUTME: Must fail law_lint --ci.\n"
+        'def helperCheck : List FactKey := [.inputFact "f_opt_flag" []]\n',
+    )
+    res_helper = law_lint.check_blocker_coverage(tmp_path)
+    assert "unknown FactKey.inputFact path 'f_opt_flag'" in "\n".join(res_helper["findings"])
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
 
 
 def test_statutory_date_annotation_enforces_real_act_citations(tmp_path: Path) -> None:

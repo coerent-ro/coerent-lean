@@ -2204,26 +2204,35 @@ def evalArt131ForeignRelief (f : Art131ForeignReliefFacts) : Verdict Art131Forei
                   exemptedRoTaxExactBani := 0, netRoTaxPayableExactBani := roTax - credit, mustDeclareInD212 := true
                 }
 
-private def missingArt131PortfolioFacts (idx : Nat) : List Art131ForeignReliefFacts → List FactKey
+private def missingArt131ProofFacts (idx : Nat) : List Art131ForeignReliefFacts → List FactKey
   | [] => []
   | x :: xs =>
       let rowMissing : List FactKey :=
         if !x.incomeInArt61Category || !x.hasProofForeignTaxPaid then []
         else match x.method with
           | .noTreatyInForce => []
-          | .exemptionMethod =>
+          | .exemptionMethod | .creditMethod =>
               if x.proofMatchesIncomePeriodAndYear.isNone then
-                [.inputFact "items_proof_matches_income_period_and_year" (some idx)]
+                [.inputFact "items_proof_matches_income_period_and_year" [idx]]
               else []
+      rowMissing ++ missingArt131ProofFacts (idx + 1) xs
+
+private def missingArt131PaidFacts (idx : Nat) : List Art131ForeignReliefFacts → List FactKey
+  | [] => []
+  | x :: xs =>
+      let rowMissing : List FactKey :=
+        if !x.incomeInArt61Category || !x.hasProofForeignTaxPaid then []
+        else match x.method with
+          | .noTreatyInForce | .exemptionMethod => []
           | .creditMethod =>
-              match x.proofMatchesIncomePeriodAndYear with
-              | none => [.inputFact "items_proof_matches_income_period_and_year" (some idx)]
-              | some false => []
-              | some true =>
-                  if x.foreignTaxPaidRonBani.isNone then
-                    [.inputFact "items_foreign_tax_paid_ron_lei" (some idx)]
-                  else []
-      rowMissing ++ missingArt131PortfolioFacts (idx + 1) xs
+              if x.proofMatchesIncomePeriodAndYear == some true && x.foreignTaxPaidRonBani.isNone then
+                [.inputFact "items_foreign_tax_paid_ron_lei" [idx]]
+              else []
+      rowMissing ++ missingArt131PaidFacts (idx + 1) xs
+
+private def missingArt131PortfolioFacts (items : List Art131ForeignReliefFacts) : List FactKey :=
+  let proofMissing := missingArt131ProofFacts 0 items
+  if !proofMissing.isEmpty then proofMissing else missingArt131PaidFacts 0 items
 
 private def sumArt131Items : List Art131ForeignReliefFacts → Verdict Rat
   | [] => .value 0
@@ -2240,7 +2249,7 @@ def evalArt131ForeignReliefPortfolio (items : List Art131ForeignReliefFacts) : V
   if !uniqueKeys keys then
     .blocked (.conflict BlockId.conflictArt131DuplicateCountryKind 13104)
   else
-    let missing := missingArt131PortfolioFacts 0 items
+    let missing := missingArt131PortfolioFacts items
     if !missing.isEmpty then .blocked (.missing missing)
     else sumArt131Items items
 
@@ -3651,10 +3660,18 @@ theorem check_B1_to_B8_and_D1_to_D15_closed :
         hasProofForeignTaxPaid := true, proofMatchesIncomePeriodAndYear := none
         foreignIncomeTaxableRoBani := 10000, roTaxRateOnCategory := pitStandardRate, foreignTaxPaidRonBani := none }
       let row1Paid : Art131ForeignReliefFacts := { row1Proof with proofMatchesIncomePeriodAndYear := some true }
+      let row2Paid : Art131ForeignReliefFacts := { row1Paid with countryId := 3 }
+      let row2Proof : Art131ForeignReliefFacts := { row1Proof with countryId := 3, method := .exemptionMethod }
       evalArt131ForeignReliefPortfolio [row0, row1Proof] =
-        .blocked (.missing [.inputFact "items_proof_matches_income_period_and_year" (some 1)]) ∧
+        .blocked (.missing [.inputFact "items_proof_matches_income_period_and_year" [1]]) ∧
       evalArt131ForeignReliefPortfolio [row0, row1Paid] =
-        .blocked (.missing [.inputFact "items_foreign_tax_paid_ron_lei" (some 1)])) ∧
+        .blocked (.missing [.inputFact "items_foreign_tax_paid_ron_lei" [1]]) ∧
+      evalArt131ForeignReliefPortfolio [row0, row1Proof, row2Paid] =
+        .blocked (.missing [.inputFact "items_proof_matches_income_period_and_year" [1]]) ∧
+      evalArt131ForeignReliefPortfolio [row0, row1Paid, row2Proof] =
+        .blocked (.missing [.inputFact "items_proof_matches_income_period_and_year" [2]]) ∧
+      evalArt131ForeignReliefPortfolio [row0, row1Paid, row2Paid] =
+        .blocked (.missing [.inputFact "items_foreign_tax_paid_ron_lei" [1], .inputFact "items_foreign_tax_paid_ron_lei" [2]])) ∧
     -- D7: Arts. 136-137, 151(3) foreign coverage overrides domicile; prosumer consulting stays obligated; casObligated=false -> 0
     isArt136CasContributor true true false false 365 = false ∧
     isCasObligated {

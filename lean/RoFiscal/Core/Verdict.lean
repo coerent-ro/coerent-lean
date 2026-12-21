@@ -22,7 +22,7 @@ inductive FactKey where
   | dividendWithholdingEvidence
   | historicalText (art : Nat) (para : Nat)
   | transitionalAct (actId : Nat)
-  | inputFact (path : String) (rowIndex : Option Nat)
+  | inputFact (path : String) (rowIndices : List Nat)
 deriving DecidableEq, Repr
 
 /-- Explicit assumption recorded by a Lean evaluator (e.g. conditional statutory default applied). -/

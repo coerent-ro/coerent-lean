@@ -9,7 +9,8 @@ import json
 import re
 import sys
 import time
-from collections.abc import Set as AbstractSet
+from collections import defaultdict
+from collections.abc import Callable, Set as AbstractSet
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -179,11 +180,136 @@ def _is_ctor_dot(body: str, pos: int, qualifier: str) -> bool:
     )
 
 
-def _check_input_fact_paths(files: list[tuple[str, list[str], list[str]]]) -> list[str]:
+def _load_module_input_keys(
+    root: Path, files: list[tuple[str, list[str], list[str]]]
+) -> Callable[[str], set[str]] | None:
+    """Return a lazy `module_name -> public_input_keys` lookup derived from contract.py + types.json + dependencies.tsv."""
+    rules_dir = root / "app" / "backend" / "rules"
+    types_path = rules_dir / "types.json"
+    if not types_path.is_file():
+        return None
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from app.backend.rules import contract
+
+    types_data = json.loads(types_path.read_text(encoding="utf-8"))
+    rules: dict[str, dict[str, Any]] = types_data.get("rules", {})
+    ctors: dict[str, dict[str, list[list[str]]]] = types_data.get("constructors", {})
+    raw_modules: dict[str, str] = types_data.get("modules", {})
+    terms_path = rules_dir / "terms.json"
+    terms_data: dict[str, Any] = json.loads(terms_path.read_text(encoding="utf-8")) if terms_path.is_file() else {}
+    lean_mods = {"RoFiscal." + rel.removesuffix(".lean").replace("/", ".") for rel, _, _ in files}
+
+    def decl_to_module(decl: str) -> str:
+        if decl in raw_modules:
+            return raw_modules[decl]
+        parts = decl.split(".")
+        for end in range(len(parts) - 1, 0, -1):
+            cand = ".".join(parts[:end])
+            if cand in lean_mods:
+                return cand
+        return ".".join(parts[:3])
+
+    mod_calcs: dict[str, set[str]] = defaultdict(set)
+    for decl in rules:
+        mod_calcs[decl_to_module(decl)].add(decl)
+
+    dep_path = rules_dir / "dependencies.tsv"
+    if dep_path.is_file():
+        with dep_path.open(encoding="utf-8", newline="") as f:
+            for row in csv.DictReader(f, delimiter="\t"):
+                calc = row.get("calculation", "")
+                decl = row.get("declaration", "")
+                if calc in rules and decl:
+                    mod_calcs[decl_to_module(decl)].add(calc)
+
+    def choices_for(ty: str) -> dict[str, list[list[str]]]:
+        head, *args = contract.parts(ty)
+        if head == "Prod":
+            return {"Prod.mk": [["first", args[0]], ["second", args[1]]]}
+        if head == "Sum":
+            return {"Sum.inl": [["left", args[0]]], "Sum.inr": [["right", args[1]]]}
+        return ctors.get(ty, {})
+
+    def field_key(ref: str, ty: str, public_path: str) -> str:
+        inner = contract._unwrapped_type(ty)
+        head = contract.parts(inner)[0]
+        if head == contract.DAY or head.rsplit(".", 1)[-1] in contract.DATES:
+            suffix: str | None = "date"
+        elif inner == contract.BANI:
+            suffix = "lei"
+        elif inner == contract.RATIO:
+            suffix = "pct"
+        else:
+            if ty == contract.BANI:
+                unit = "bani"
+            elif ty == contract.BNR:
+                unit = "ron4"
+            elif ty == contract.RATIO:
+                unit = "rate"
+            else:
+                entry = terms_data.get(ref)
+                unit = entry[2].removeprefix("signed_") if isinstance(entry, list) and len(entry) >= 3 and isinstance(entry[2], str) else "plain"
+            suffix = contract.UNITS.get(unit)
+        return contract.normalize_field_key(public_path, suffix)
+
+    rule_keys_cache: dict[str, set[str]] = {}
+
+    def input_keys_for_rule(rule_decl: str) -> set[str]:
+        if rule_decl in rule_keys_cache:
+            return rule_keys_cache[rule_decl]
+        keys: set[str] = set()
+
+        def walk(ref: str, ty: str, public_path: str) -> None:
+            head = contract.parts(ty)[0]
+            if head in ("Proof", "Function", contract.WORK_CALENDAR):
+                return
+            if head in ("List", "Option", contract.VERDICT):
+                walk(ref, contract.parts(ty)[1], public_path)
+                return
+            keys.add(field_key(ref, ty, public_path))
+            if (
+                head.rsplit(".", 1)[-1] in contract.DATES
+                or head in (contract.RATIO, contract.BNR)
+                or head.endswith(".CivilMonth")
+            ):
+                return
+            for ctor, fields in choices_for(ty).items():
+                parent, tag = ctor.rsplit(".", 1)
+                owner = parent if tag == "mk" else ctor
+                pub_prefix = public_path if tag == "mk" else public_path + "_" + contract.to_snake_case(tag)
+                for fname, fty in fields:
+                    if fty == ty:
+                        continue
+                    cref = ref if parent == "Sum" else (ref if parent == "Prod" else owner) + "." + fname
+                    walk(cref, fty, pub_prefix + "_" + contract.to_snake_case(fname))
+
+        for arg_name, arg_ty in rules[rule_decl].get("args", ()):
+            walk(rule_decl + "." + arg_name, arg_ty, contract.to_snake_case(arg_name))
+        rule_keys_cache[rule_decl] = keys
+        return keys
+
+    module_keys_cache: dict[str, set[str]] = {}
+
+    def keys_for_module(module_name: str) -> set[str]:
+        if module_name not in module_keys_cache:
+            allowed: set[str] = set()
+            for calc in mod_calcs.get(module_name, ()):
+                allowed.update(input_keys_for_rule(calc))
+            module_keys_cache[module_name] = allowed
+        return module_keys_cache[module_name]
+
+    return keys_for_module
+
+
+def _check_input_fact_paths(root: Path, files: list[tuple[str, list[str], list[str]]]) -> list[str]:
     findings: list[str] = []
+    lookup_loaded = False
+    keys_for_module: Callable[[str], set[str]] | None = None
     for rel, raw_lines, clean_lines in files:
         if rel.split("/", 1)[0] in NON_RUNTIME_AREAS:
             continue
+        module_name = "RoFiscal." + rel.removesuffix(".lean").replace("/", ".")
         code_lines = _strip_lean_comments_keep_strings("\n".join(raw_lines)).splitlines()
         for lineno, _, _ in non_proof_lines(raw_lines, clean_lines):
             if lineno - 1 >= len(code_lines):
@@ -197,6 +323,15 @@ def _check_input_fact_paths(files: list[tuple[str, list[str], list[str]]]) -> li
                 if not SNAKE_CASE_PATH_RE.fullmatch(path_lit):
                     findings.append(
                         f"{rel}:{lineno}: invalid FactKey.inputFact path {path_lit!r} (expected non-empty snake_case)"
+                    )
+                    continue
+                if not lookup_loaded:
+                    keys_for_module = _load_module_input_keys(root, files)
+                    lookup_loaded = True
+                if keys_for_module is not None and path_lit not in keys_for_module(module_name):
+                    findings.append(
+                        f"{rel}:{lineno}: unknown FactKey.inputFact path {path_lit!r} for {module_name} "
+                        f"(not a public input key of any catalog calculation in or depending on this module)"
                     )
     return findings
 
@@ -488,7 +623,7 @@ def _collect_static_blockers(files: list[tuple[str, list[str], list[str]]]) -> s
 def check_blocker_coverage(root: Path, lean_files: list[tuple[str, list[str], list[str]]] | None = None) -> dict[str, Any]:
     files = _load_lean_files(root) if lean_files is None else lean_files
     ids = _collect_static_blockers(files)
-    input_fact_findings = _check_input_fact_paths(files)
+    input_fact_findings = _check_input_fact_paths(root, files)
     bpath = root / "app" / "backend" / "rules" / "blockers.json"
     if not bpath.is_file():
         return {

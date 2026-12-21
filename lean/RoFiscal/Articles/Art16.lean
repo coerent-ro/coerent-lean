@@ -198,19 +198,19 @@ def evalArt16PeriodEnd (c : PeriodEndCase) : PeriodEndResult :=
       | some false => ⟨.outsideArt16Para4SurvivingEntity, none, []⟩
       | none =>
           ⟨.needsEvidence, none,
-            [.inputFact "c_lit_a1_merger_or_division_new_entities_dissolves_without_liquidation" none]⟩
+            [.inputFact "c_lit_a1_merger_or_division_new_entities_dissolves_without_liquidation" []]⟩
       | some true =>
           match latestDayOpt days with
           | none =>
               ⟨.needsEvidence, none,
-                [.inputFact "c_lit_a1_merger_or_division_new_entities_new_entity_registration_days_date" none]⟩
+                [.inputFact "c_lit_a1_merger_or_division_new_entities_new_entity_registration_days_date" []]⟩
           | some d => ⟨.determined, some d, []⟩
   | .litA2_mergerOrDivisionResolutionOrAgreedDate dissOpt resDayOpt agreedDayOpt lastFsOpt acqCloseOpt =>
       match dissOpt with
       | some false => ⟨.outsideArt16Para4SurvivingEntity, none, []⟩
       | none =>
           ⟨.needsEvidence, none,
-            [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_dissolves_without_liquidation" none]⟩
+            [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_dissolves_without_liquidation" []]⟩
       | some true =>
           match agreedDayOpt, resDayOpt with
           | some agreed, _ =>
@@ -223,28 +223,28 @@ def evalArt16PeriodEnd (c : PeriodEndCase) : PeriodEndResult :=
               | _, _ =>
                   let missing : List FactKey :=
                     (if lastFsOpt.isNone then
-                      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_closed_fs_date" none]
+                      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_closed_fs_date" []]
                     else []) ++
                     (if acqCloseOpt.isNone then
-                      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_acquirer_next_fs_close_date" none]
+                      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_acquirer_next_fs_close_date" []]
                     else [])
                   ⟨.needsEvidence, none, missing⟩
           | none, some regDay => ⟨.determined, some regDay, []⟩
           | none, none =>
               ⟨.needsEvidence, none,
-                [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_general_meeting_resolution_reg_date" none,
-                 .inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_party_agreed_effective_date" none]⟩
+                [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_general_meeting_resolution_reg_date" [],
+                 .inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_party_agreed_effective_date" []]⟩
   | .litA3_mergerFormingEuropeanEntity dayOpt =>
       match dayOpt with
       | none =>
           ⟨.needsEvidence, none,
-            [.inputFact "c_lit_a3_merger_forming_european_entity_eu_entity_incorporation_date" none]⟩
+            [.inputFact "c_lit_a3_merger_forming_european_entity_eu_entity_incorporation_date" []]⟩
       | some d => ⟨.determined, some d, []⟩
   | .litC_permanentEstablishmentCessation dayOpt =>
       match dayOpt with
       | none =>
           ⟨.needsEvidence, none,
-            [.inputFact "c_lit_c_permanent_establishment_cessation_tax_deregistration_date" none]⟩
+            [.inputFact "c_lit_c_permanent_establishment_cessation_tax_deregistration_date" []]⟩
       | some d => ⟨.determined, some d, []⟩
   | .litB_dissolutionWithLiquidation closeOpt filingOpt =>
       match closeOpt, filingOpt with
@@ -253,10 +253,10 @@ def evalArt16PeriodEnd (c : PeriodEndCase) : PeriodEndResult :=
       | _, _ =>
           let missing : List FactKey :=
             (if closeOpt.isNone then
-              [.inputFact "c_lit_b_dissolution_with_liquidation_liquidation_close_date" none]
+              [.inputFact "c_lit_b_dissolution_with_liquidation_liquidation_close_date" []]
             else []) ++
             (if filingOpt.isNone then
-              [.inputFact "c_lit_b_dissolution_with_liquidation_financial_statements_filing_date" none]
+              [.inputFact "c_lit_b_dissolution_with_liquidation_financial_statements_filing_date" []]
             else [])
           ⟨.needsEvidence, none, missing⟩
 
@@ -608,14 +608,14 @@ theorem art16_worked_examples :
       .invalidMergerEffectiveDateOutsideLaw31Bounds ∧
     -- Art. 16(4) missing-fact reporting: empty registration list, conditional Law 31 bounds, and liquidation dates
     (evalArt16PeriodEnd (.litA1_mergerOrDivisionNewEntities (some true) [])).missingFacts =
-      [.inputFact "c_lit_a1_merger_or_division_new_entities_new_entity_registration_days_date" none] ∧
+      [.inputFact "c_lit_a1_merger_or_division_new_entities_new_entity_registration_days_date" []] ∧
     (evalArt16PeriodEnd (.litA2_mergerOrDivisionResolutionOrAgreedDate (some true) none none none none)).missingFacts =
-      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_general_meeting_resolution_reg_date" none,
-       .inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_party_agreed_effective_date" none] ∧
+      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_general_meeting_resolution_reg_date" [],
+       .inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_party_agreed_effective_date" []] ∧
     (evalArt16PeriodEnd (.litA2_mergerOrDivisionResolutionOrAgreedDate (some true) none (some (ymd 2026 6 1)) none (some (ymd 2026 12 31)))).missingFacts =
-      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_closed_fs_date" none] ∧
+      [.inputFact "c_lit_a2_merger_or_division_resolution_or_agreed_date_last_closed_fs_date" []] ∧
     (evalArt16PeriodEnd (.litB_dissolutionWithLiquidation (some (ymd 2026 9 10)) none)).missingFacts =
-      [.inputFact "c_lit_b_dissolution_with_liquidation_financial_statements_filing_date" none] ∧
+      [.inputFact "c_lit_b_dissolution_with_liquidation_financial_statements_filing_date" []] ∧
     -- Art. 16(5): 2026-07-01..2026-07-02 rejected as non-12-month cycle; March 2 reg gives 121 pre-days (not 181)!
     (evalArt16ModifiedFiscalYearOption ⟨some true, some false, false, ymd 2026 7 1, ymd 2026 7 2, none⟩).status =
       .invalidNot12MonthNominalCycle ∧

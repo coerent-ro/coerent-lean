@@ -317,7 +317,7 @@ def evalArt445And447ObligationsAndDeadlines (f : Art445And447Facts) : Verdict Ar
         paymentDeadline := .undeterminedNeedsEvidence
         annualReturnDeadline := .undeterminedNeedsEvidence
         invoiceDisclosureArt445_d := .undeterminedNeedsEvidence
-        missingFacts := [.inputFact "f_operation_role" none]
+        missingFacts := [.inputFact "f_operation_role" []]
       }
   | .nonTaxableExportOrPersonalUseNotArt444 =>
       .value {
@@ -365,7 +365,7 @@ def evalArt445And447ObligationsAndDeadlines (f : Art445And447Facts) : Verdict Ar
         invoiceDisclosureArt445_d := invOutcome
         missingFacts :=
           if invOutcome == .undeterminedNeedsArt319Status then
-            [.inputFact "f_has_art319_invoicing_obligation" none]
+            [.inputFact "f_has_art319_invoicing_obligation" []]
           else []
       }
 
@@ -1377,12 +1377,12 @@ theorem art439_450_kernel_checks :
       { operationRole := .unknownOperation
         chargeabilityDate := ⟨2026, 6, 15⟩
         hasArt319InvoicingObligation := .unknown }) =
-      .value [.inputFact "f_operation_role" none]) ∧
+      .value [.inputFact "f_operation_role" []]) ∧
     (Core.Verdict.map (fun r => (r.paymentDeadline, r.missingFacts)) (evalArt445And447ObligationsAndDeadlines
       { operationRole := .domesticProducerSellingInRomaniaArt441_c
         chargeabilityDate := ⟨2025, 11, 10⟩
         hasArt319InvoicingObligation := .unknown }) =
-      .value (.dueOnWorkingDayArt447_1 (ymd 2025 12 19), [.inputFact "f_has_art319_invoicing_obligation" none])) ∧
+      .value (.dueOnWorkingDayArt447_1 (ymd 2025 12 19), [.inputFact "f_has_art319_invoicing_obligation" []])) ∧
     (Core.Verdict.map (·.missingFacts) (evalArt445And447ObligationsAndDeadlines
       { operationRole := .icaInRomaniaArt441_a
         chargeabilityDate := ⟨2026, 11, 5⟩
