@@ -492,11 +492,7 @@ theorem vatPriceExamples :
 /-- Exact magnitude-symmetric display half-up (half-away-from-zero) rounding to integer minor units
     (`unitsPerLeu = 1` for lei, `100` for bani), matching `Core.Money.roundHalfUpRat`. -/
 def roundedDisplay (amount : Rat) (unitsPerLeu : Nat) : Int :=
-  let scaled : Rat := amount * (unitsPerLeu : Rat)
-  if 0 ≤ scaled then
-    (scaled + 1 / 2).floor
-  else
-    -((-scaled) + 1 / 2).floor
+  Core.roundHalfUpUnit (amount * (unitsPerLeu : Rat))
 
 /-- Supply the complete increasing list of working days strictly after `after`; returns the `n`-th working day. -/
 def workingDeadline (after : Day) (n : Nat) (workingDays : List Day) : Option Day :=

@@ -310,7 +310,7 @@ theorem payroll_gold_external_acts_pinned :
 
 /-- Standard half-up rounding to integer bani (`1/100` RON). Exact on integer-bani `Rat` values. -/
 def roundHalfUpToBan (q : Rat) : Bani :=
-  (q + (1 / 2 : Rat)).floor
+  Core.roundHalfUpBan q
 
 /-- Statutory date anchors for Romanian payroll from 2025. -/
 def day2026Jan1 : Day := ymd 2026 1 1

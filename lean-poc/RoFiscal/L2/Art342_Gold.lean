@@ -19,8 +19,7 @@ open RoFiscal.Parameters.Excise
 
 /-- `Art. 342(4)` exact half-up 2-decimal rounding (`third decimal < 5 → down`, `≥ 5 → up`). -/
 def roundHalfUpCents (x : Rat) : Rat :=
-  if 0 ≤ x then (((100 * x + 1 / 2).floor : Int) : Rat) / 100
-  else -((((100 * (-x) + 1 / 2).floor : Int) : Rat) / 100)
+  Core.roundHalfUpHundredths x
 
 /-- An excise level of Annex 1 or 2 in lei on a day, read from its dated schedule (`data/parameters/excise.json`).
     The level of the last column stays in force until an act changes it. -/

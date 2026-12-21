@@ -130,29 +130,14 @@ def validateBuildingRate (residential individual : Bool) (c : CouncilRate)
     else
       .value r
 
-/-- Nonnegative helper for `HG 1/2016 pct. 11 lit. n)` & `pct. 114` whole-leu half-up rounding:
-    `< 50 bani` (`< 1/2` leu) rounds down, `≥ 50 bani` (`≥ 1/2` leu) rounds up. -/
-def roundHalfUpPosLei (q : Rat) : Int :=
-  let d : Int := (q.den : Int)
-  let leu : Int := q.num / d
-  let rem : Int := q.num % d
-  if 2 * rem < d then leu else leu + 1
-
 /-- Exact whole-leu half-up rounding (`HG 1/2016 pct. 11 lit. n)` & `pct. 114`, `B1` fix):
     fractions `< 50 bani` round down, fractions `≥ 50 bani` round up (magnitude-symmetric on negatives). -/
 def roundHalfUpLei (q : Rat) : Int :=
-  if 0 ≤ q then roundHalfUpPosLei q else -roundHalfUpPosLei (-q)
+  Core.roundHalfUpUnit q
 
 /-- Helper: `roundHalfUpLei q ≥ 0` whenever `q ≥ 0`. -/
-theorem roundHalfUpLei_nonneg (q : Rat) (hq : 0 ≤ q) : 0 ≤ roundHalfUpLei q := by
-  unfold roundHalfUpLei roundHalfUpPosLei
-  simp [hq]
-  have hnum : 0 ≤ q.num := Rat.num_nonneg.mpr hq
-  have hden : (0 : Int) < (q.den : Int) := by
-    have := q.den_nz
-    omega
-  have hdiv : 0 ≤ q.num / (q.den : Int) := Int.ediv_nonneg hnum (Int.le_of_lt hden)
-  split <;> omega
+theorem roundHalfUpLei_nonneg (q : Rat) (hq : 0 ≤ q) : 0 ≤ roundHalfUpLei q :=
+  Core.roundHalfUpUnit_nonneg hq
 
 /-- The first fiscal year of the declaration and payment terms. `Arts. 462, 467, 472` were last amended on
     24 December 2020, and the corpus and its working-day calendar hold nothing before 1 January 2025. -/
