@@ -6,13 +6,13 @@ import RoFiscal.Core.Money
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T09
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.CPF_Full_Gold
+import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art362_368_Gold
 
 open RoFiscal.Core
 open RoFiscal.Corpus
-open RoFiscal.L2.CPF_Full_Gold (cpcFreeDaysDeadlineVerdict)
+open RoFiscal.L3.CPFBridge (cpcFreeDaysDeadlineVerdict)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T09.tree`)
