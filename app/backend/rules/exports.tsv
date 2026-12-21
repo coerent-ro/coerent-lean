@@ -452,12 +452,10 @@ RoFiscal.Articles.Attire.evalArt68Attire	catalog
 RoFiscal.Procedure.Cpf_Full.DistributionCreditorRank.orderNum	internal
 RoFiscal.Procedure.Cpf_Full.evalAllocatePaymentArt165Verdict	catalog
 RoFiscal.Procedure.Cpf_Full.isAppealAutoSuspendsEnforcement	catalog
-RoFiscal.Procedure.Cpf_Full.appealCompetentOrgan	adapter reference
 RoFiscal.Procedure.Cpf_Full.evalAppealOralHearingDeadlineVerdict	catalog
 RoFiscal.Procedure.Cpf_Full.evalArt121s1SelectionAllowedVerdict	catalog
 RoFiscal.Procedure.Cpf_Full.evalArt193LetterValidityOk	catalog
 RoFiscal.Procedure.Cpf_Full.evalArt235SuspensionGuaranteeValidVerdict	catalog
-RoFiscal.Procedure.Cpf_Full.art278GuaranteeBaniRat	adapter reference
 RoFiscal.Procedure.Cpf_Full.evalArt278PenaltyAccrualDays	catalog
 RoFiscal.Procedure.Cpf_Full.evalArt278Para5SuspensionLapsedVerdict	catalog
 RoFiscal.Procedure.Cpf_Full.evalArt92AnafMustRequestDissolutionVerdict	catalog
@@ -467,8 +465,6 @@ RoFiscal.Procedure.Cpf_Full.evalArt92ThirdPartyEffectDay	catalog
 RoFiscal.Procedure.Cpf_Full.isArt238Para7AssetExemptFromSeizure	catalog
 RoFiscal.Procedure.Cpf_Full.isBankFreezePaymentAllowed	catalog
 RoFiscal.Procedure.Cpf_Full.canBypassAppealAfter6MonthsVerdict	catalog
-RoFiscal.Procedure.Cpf_Full.canContinueForcedExecutionVerdict	adapter reference
-RoFiscal.Procedure.Cpf_Full.canDeclareInactiveVerdict	adapter reference
 RoFiscal.Procedure.Cpf_Full.canMaintainClassicRescheduling	catalog
 RoFiscal.Procedure.Cpf_Full.canMaintainSimplifiedRescheduling	catalog
 RoFiscal.Procedure.Cpf_Full.canOrderSettingAside	catalog
@@ -480,7 +476,6 @@ RoFiscal.Procedure.Cpf_Full.isCentralPenaltiesAccrueDuringArt278Suspension	catal
 RoFiscal.Procedure.Cpf_Full.evalClassicGuaranteeExemptVerdict	catalog
 RoFiscal.Procedure.Cpf_Full.evalClassicInterestDueRat	catalog
 RoFiscal.Procedure.Cpf_Full.evalClassicLatePenaltyOutcome	catalog
-RoFiscal.Procedure.Cpf_Full.classicMaxGrantableMonthsVerdict	adapter reference
 RoFiscal.Procedure.Cpf_Full.evalClassicRequiredGuaranteeBaniVerdict	catalog
 RoFiscal.Procedure.Cpf_Full.cpcFreeDaysDeadline	internal
 RoFiscal.Procedure.Cpf_Full.cpfArt205CalendarDeadline	internal
@@ -496,7 +491,6 @@ RoFiscal.Procedure.Cpf_Full.evalDocCheckObservationsDeadlineVerdict	catalog
 RoFiscal.Procedure.Cpf_Full.evalDocCheckStepVerdict	catalog
 RoFiscal.Procedure.Cpf_Full.effectiveExtinguishmentKey	internal
 RoFiscal.Procedure.Cpf_Full.evalEnforcementChallengeDeadlineVerdict	catalog
-RoFiscal.Procedure.Cpf_Full.evalInspectionDurationVerdict	adapter reference
 RoFiscal.Procedure.Cpf_Full.evalFinalDiscussionMinWorkingDays	catalog
 RoFiscal.Procedure.Cpf_Full.findCpfArticleSha	internal
 RoFiscal.Procedure.Cpf_Full.evalGarnisheeNilReplyDeadlineVerdict	catalog
@@ -506,14 +500,11 @@ RoFiscal.Procedure.Cpf_Full.evalInspectionNoticeCompliantVerdict	catalog
 RoFiscal.Procedure.Cpf_Full.isArt111Para2LitBSuspensionPreservedByInspection	catalog
 RoFiscal.Procedure.Cpf_Full.evalInspectionSuspensionMaxMonths	catalog
 RoFiscal.Procedure.Cpf_Full.evalInspectionSuspensionStartDay	catalog
-RoFiscal.Procedure.Cpf_Full.isAppealTimelyVerdict	adapter reference
 RoFiscal.Procedure.Cpf_Full.isGarnishableArt236	catalog
 RoFiscal.Procedure.Cpf_Full.evalLateInstalmentPenaltyRat	catalog
 RoFiscal.Procedure.Cpf_Full.evalProvisionalDecisionMaxWorkingDays	catalog
 RoFiscal.Procedure.Cpf_Full.isNonReformatioInPeiusRespected	catalog
 RoFiscal.Procedure.Cpf_Full.evalRevocationPenaltyRat	catalog
-RoFiscal.Procedure.Cpf_Full.seizureAssetCapRat	adapter reference
-RoFiscal.Procedure.Cpf_Full.simplifiedGrantVerdict	adapter reference
 RoFiscal.Procedure.Cpf_Full.evalSimplifiedInterestDueRat	catalog
 RoFiscal.Procedure.Cpf_Full.evalSimplifiedMaintenancePaymentDays	catalog
 RoFiscal.Procedure.Cpf_Full.evalSimplifiedMaxMaintenanceCount	catalog
@@ -528,7 +519,6 @@ RoFiscal.Procedure.Cpf_Full.evalWrittenObservationsMaxWorkingDays	catalog
 RoFiscal.Articles.CapitalGains.Art111Exemption.isExempt	catalog
 RoFiscal.Articles.CapitalGains.Art114Letter.all	internal
 RoFiscal.Articles.CapitalGains.Art114Letter.listedArt114_2	internal
-RoFiscal.Articles.CapitalGains.BrokerLedger.buy	adapter reference
 RoFiscal.Articles.CapitalGains.BrokerLedger.empty	internal
 RoFiscal.Articles.CapitalGains.evalArt94FiscalValueBani	catalog
 RoFiscal.Articles.CapitalGains.capitalGain_cites	internal
@@ -536,26 +526,19 @@ RoFiscal.Articles.CapitalGains.capitalGain_titleV_cites	internal
 RoFiscal.Articles.CapitalGains.evalVirtualCurrencyDeMinimisTxLimitBani	catalog
 RoFiscal.Articles.CapitalGains.virtualCurrencySaleFromNetGain	internal
 RoFiscal.Articles.CapitalGains.evalArt101s1RepealedDay	catalog
-RoFiscal.Articles.CapitalGains.evalAgriculturalNorm	adapter reference
-RoFiscal.Articles.CapitalGains.evalBrokerSale	adapter reference
-RoFiscal.Articles.CapitalGains.evalVirtualCurrencyAnnualInForce	adapter reference
-RoFiscal.Articles.CapitalGains.evalDirectCapitalGainBucket	adapter reference
-RoFiscal.Articles.CapitalGains.evalGambling	adapter reference
-RoFiscal.Articles.CapitalGains.evalInterest	adapter reference
-RoFiscal.Articles.CapitalGains.evalLiquidation	adapter reference
-RoFiscal.Articles.CapitalGains.evalMonthlyPension	adapter reference
-RoFiscal.Articles.CapitalGains.evalPensionArrears	adapter reference
-RoFiscal.Articles.CapitalGains.evalPrivatePensionPayoutTax	adapter reference
-RoFiscal.Articles.CapitalGains.evalPrize	adapter reference
-RoFiscal.Articles.CapitalGains.evalRealEstate	adapter reference
-RoFiscal.Articles.CapitalGains.evalUnidentifiedSource	adapter reference
+RoFiscal.Articles.CapitalGains.evalDirectCapitalGainBucket	catalog
+RoFiscal.Articles.CapitalGains.evalGambling	catalog
+RoFiscal.Articles.CapitalGains.evalInterest	catalog
+RoFiscal.Articles.CapitalGains.evalPensionArrears	catalog
+RoFiscal.Articles.CapitalGains.evalPrivatePensionPayoutTax	catalog
+RoFiscal.Articles.CapitalGains.evalPrize	catalog
+RoFiscal.Articles.CapitalGains.evalUnidentifiedSource	catalog
 RoFiscal.Articles.CapitalGains.evalArt111NotaryGridFloor	catalog
 RoFiscal.Articles.CapitalGains.evalArt111TransferTaxRate	catalog
 RoFiscal.Articles.CapitalGains.evalGainOnVirtualCurrencySaleBani	catalog
 RoFiscal.Articles.CapitalGains.evalPensionMonthlyNetExact	catalog
 RoFiscal.Articles.CapitalGains.insertVintageByYear	internal
 RoFiscal.Articles.CapitalGains.isOwnForestTimberExempt	catalog
-RoFiscal.Articles.CapitalGains.pensionCassExemptArt154	adapter reference
 RoFiscal.Articles.CapitalGains.sumActiveVintageBalances	internal
 RoFiscal.Articles.CapitalGains.sumVintageBalances	internal
 RoFiscal.Articles.CitIntlPillar2.evalAllocateGroupArt22Relief	catalog
@@ -564,10 +547,10 @@ RoFiscal.Articles.CitIntlPillar2.citIntlPillar2_cites	internal
 RoFiscal.Articles.CitIntlPillar2.citIntlPillar2_cites_T01	internal
 RoFiscal.Articles.CitIntlPillar2.citIntlPillar2_cites_T02	internal
 RoFiscal.Articles.CitIntlPillar2.evalDocumentedHolding	catalog
-RoFiscal.Articles.CitIntlPillar2.evalArt22ReinvestedProfit	adapter reference
+RoFiscal.Articles.CitIntlPillar2.evalArt22ReinvestedProfit	catalog
 RoFiscal.Articles.CitIntlPillar2.evalConsolidatedGroupTax	catalog
-RoFiscal.Articles.CitIntlPillar2.evalOutwardForeignPermanentEstablishmentTax	adapter reference
-RoFiscal.Articles.CitIntlPillar2.evalTransferPricing	adapter reference
+RoFiscal.Articles.CitIntlPillar2.evalOutwardForeignPermanentEstablishmentTax	catalog
+RoFiscal.Articles.CitIntlPillar2.evalTransferPricing	catalog
 RoFiscal.Articles.CitIntlPillar2.evalLegalReserveCeiling	catalog
 RoFiscal.Articles.CitIntlPillar2.evalOrdinaryCreditCap	catalog
 RoFiscal.Articles.CitIntlPillar2.evalOrdinaryDissolutionLossTransfer	catalog
@@ -588,15 +571,12 @@ RoFiscal.Articles.CitResidual.citResidual_cites_T04	internal
 RoFiscal.Articles.CitResidual.evalDividendWithholdingExemptAt	catalog
 RoFiscal.Articles.CitResidual.evalDividendWithholdingRatePct	catalog
 RoFiscal.Articles.CitResidual.evalAccountingErrorCorrectionYear	catalog
-RoFiscal.Articles.CitResidual.evalArt24ParentSub	adapter reference
+RoFiscal.Articles.CitResidual.evalArt24ParentSub	catalog
 RoFiscal.Articles.CitResidual.evalArt25Shareholder	catalog
-RoFiscal.Articles.CitResidual.evalBonus3Pct	adapter reference
-RoFiscal.Articles.CitResidual.evalD101Deadline	adapter reference
-RoFiscal.Articles.CitResidual.evalDividendWithholding	adapter reference
-RoFiscal.Articles.CitResidual.evalNonprofitArt15	adapter reference
-RoFiscal.Articles.CitResidual.evalPrepayment	adapter reference
+RoFiscal.Articles.CitResidual.evalDividendWithholding	catalog
+RoFiscal.Articles.CitResidual.evalNonprofitArt15	catalog
 RoFiscal.Articles.CitResidual.evalRdProjectEligibleBase	catalog
-RoFiscal.Articles.CitResidual.evalRdProject	adapter reference
+RoFiscal.Articles.CitResidual.evalRdProject	catalog
 RoFiscal.Articles.CitResidual.evalExitTaxQuarterDue	catalog
 RoFiscal.Articles.CitResidual.evalFirstModFiscalYearStubDue	catalog
 RoFiscal.Articles.CitResidual.evalArt19FiscalResult	catalog
@@ -619,8 +599,6 @@ RoFiscal.Calculations.CompanyPayout.companyPayout_cites_T04	internal
 RoFiscal.Calculations.CompanyPayout.companyPayout_cites_T05	internal
 RoFiscal.Calculations.CompanyPayout.companyPayout_cites_T06	internal
 RoFiscal.Calculations.CompanyPayout.companyPayout_cites	internal
-RoFiscal.Calculations.CompanyPayout.evalCompanyPayoutBudget	adapter reference
-RoFiscal.Calculations.CompanyPayout.evalTargetNetPayout	adapter reference
 RoFiscal.Calculations.CompanyPayout.evalMinLawfulAnnualSalaryBudget	catalog
 RoFiscal.Calculations.CompanyPayout.uniquePayoutCiteKeys	internal
 RoFiscal.Calculations.CompanyPayout.verifyCompanyPayoutCite	internal
@@ -633,10 +611,6 @@ RoFiscal.OtherActs.Compliance.evalETransportGpsSanctionsActiveDay	catalog
 RoFiscal.OtherActs.Compliance.evalETransportUitUsableOn	catalog
 RoFiscal.OtherActs.Compliance.evalSaftSectionDeadline	catalog
 RoFiscal.OtherActs.Compliance.evalEFacturaDeadline	catalog
-RoFiscal.OtherActs.Compliance.evalEFacturaOffSystemFineBani	adapter reference
-RoFiscal.OtherActs.Compliance.evalETransportDeclaration	adapter reference
-RoFiscal.OtherActs.Compliance.evalSaftRequiredOn	adapter reference
-RoFiscal.OtherActs.Compliance.evalSaftSanction	adapter reference
 RoFiscal.OtherActs.Compliance.evalNonprofitRegistrationDuty	catalog
 RoFiscal.OtherActs.Compliance.evalSaftCadenceForVat	catalog
 RoFiscal.OtherActs.Compliance.evalSeparateArt319DeliveryRequired	catalog
@@ -644,10 +618,7 @@ RoFiscal.Calculations.AnnualReturn.TaxYear.toNat	internal
 RoFiscal.Calculations.AnnualReturn.evalFiling	internal
 RoFiscal.Calculations.AnnualReturn.factKeyPfaDisabilityExemptDays	internal
 RoFiscal.Calculations.AnnualReturn.evalPfaNetAfterLoss	catalog
-RoFiscal.Calculations.AnnualReturn.dividendBandNeedsEvidence	adapter reference
 RoFiscal.Calculations.AnnualReturn.evalDividendRateForDistributedYear	catalog
-RoFiscal.Calculations.AnnualReturn.evalAnnualReturn	adapter reference
-RoFiscal.Calculations.AnnualReturn.evalAnnualReturnFiling	adapter reference
 RoFiscal.Calculations.AnnualReturn.extractArt66Branch	internal
 RoFiscal.Calculations.AnnualReturn.evalD212IncomeTaxRate	catalog
 RoFiscal.Calculations.AnnualReturn.d212MinimumWage4050	internal
@@ -682,14 +653,11 @@ RoFiscal.OtherActs.TreatyCrossBorder.isPracticalGuideMarginalIndicator	catalog
 RoFiscal.OtherActs.TreatyCrossBorder.evalRoMliEarliestWithholdingEffectiveDay	catalog
 RoFiscal.OtherActs.TreatyCrossBorder.ruOmae2009Sha256	internal
 RoFiscal.OtherActs.TreatyCrossBorder.evalRuSuspensionDay	catalog
-RoFiscal.OtherActs.TreatyCrossBorder.withholdingDueMinor	adapter reference
-RoFiscal.Articles.LocalProperty.evalProperty	dedicated
 RoFiscal.Calculations.Payslip.evalArt77FormulaBps	catalog
 RoFiscal.Calculations.Payslip.artRepealedInTree	internal
 RoFiscal.Calculations.Payslip.citeMatchesPayrollTrees	internal
 RoFiscal.Calculations.Payslip.dayMinimumWageH2Start	internal
 RoFiscal.Calculations.Payslip.evalFringeItem	catalog
-RoFiscal.Calculations.Payslip.evalMonthlyPayroll	adapter reference
 RoFiscal.Calculations.Payslip.evalSingleGift	catalog
 RoFiscal.Calculations.Payslip.factKeyEarlyEducationDeclaration	internal
 RoFiscal.Calculations.Payslip.evalJan1MinimumWageBani	catalog
@@ -697,7 +665,6 @@ RoFiscal.Calculations.Payslip.paraRepealedInTree	internal
 RoFiscal.Calculations.Payslip.payroll_cites	internal
 RoFiscal.Calculations.Payslip.payroll_t05_cites	internal
 RoFiscal.Calculations.Payslip.payroll_t06_cites	internal
-RoFiscal.Calculations.Payslip.salaryFilingWithDeadline	adapter reference
 RoFiscal.Calculations.PfaOrMicro.evalMicroCapBani	internal
 RoFiscal.Calculations.PfaOrMicro.evalMicroSrlNetKeptExact	internal
 RoFiscal.Calculations.PfaOrMicro.evalPfaOrMicroSigned	internal
@@ -713,17 +680,13 @@ RoFiscal.Articles.PitSscResidual.isArt180Eligible	catalog
 RoFiscal.Articles.PitSscResidual.isArt220s8HistoricalRealizationRulesApplied	catalog
 RoFiscal.Articles.PitSscResidual.evalArt59DepartureFormDue	catalog
 RoFiscal.Articles.PitSscResidual.evalDue25NextMonth	catalog
-RoFiscal.Articles.PitSscResidual.evalArt118LossCarryforward	adapter reference
-RoFiscal.Articles.PitSscResidual.evalArt123s1Redirection	adapter reference
-RoFiscal.Articles.PitSscResidual.evalArt129OtherNonResident	adapter reference
+RoFiscal.Articles.PitSscResidual.evalArt123s1Redirection	catalog
+RoFiscal.Articles.PitSscResidual.evalArt129OtherNonResident	catalog
 RoFiscal.Articles.PitSscResidual.evalArt131ForeignRelief	catalog
 RoFiscal.Articles.PitSscResidual.evalArt68Purchase	catalog
-RoFiscal.Articles.PitSscResidual.evalArt68s2Anrp	adapter reference
-RoFiscal.Articles.PitSscResidual.evalArt68s2AnrpAdvance	adapter reference
+RoFiscal.Articles.PitSscResidual.evalArt68s2AnrpAdvance	internal
 RoFiscal.Articles.PitSscResidual.evalArt84s1CompanyEur	catalog
-RoFiscal.Articles.PitSscResidual.evalArt85ShortTermRooms	adapter reference
-RoFiscal.Articles.PitSscResidual.evalCeiContribution	adapter reference
-RoFiscal.Articles.PitSscResidual.evalCeiWithdrawal	adapter reference
+RoFiscal.Articles.PitSscResidual.evalCeiWithdrawal	catalog
 RoFiscal.Articles.PitSscResidual.evalLeaseRegistration	catalog
 RoFiscal.Articles.PitSscResidual.isArt153CassTaxpayer	catalog
 RoFiscal.Articles.PitSscResidual.isArt220s8PensionCassExempt	catalog
@@ -751,21 +714,11 @@ RoFiscal.Procedure.ProcSanctions.evalDac7Dac8IspBlockHours	catalog
 RoFiscal.Procedure.ProcSanctions.evalDac7Dac8NonCoopWaitDays	catalog
 RoFiscal.Procedure.ProcSanctions.evalDac7Dac8RetentionBounds	catalog
 RoFiscal.Procedure.ProcSanctions.isArt167VatOffsetDebtEligible	catalog
-RoFiscal.Procedure.ProcSanctions.evalAmefOffenceArt11	adapter reference
 RoFiscal.Procedure.ProcSanctions.evalArt336CpfFine	catalog
-RoFiscal.Procedure.ProcSanctions.evalDailyCashArt3_4_10	adapter reference
-RoFiscal.Procedure.ProcSanctions.evalDisabilityQuotaArt78	adapter reference
-RoFiscal.Procedure.ProcSanctions.evalETvaNoticeArt5	adapter reference
-RoFiscal.Procedure.ProcSanctions.evalFinancingFinesIccjHp51	adapter reference
-RoFiscal.Procedure.ProcSanctions.evalNonDeclarationPenaltyArt181	adapter reference
-RoFiscal.Procedure.ProcSanctions.evalOg2CourtAppeal31	adapter reference
-RoFiscal.Procedure.ProcSanctions.evalOg2EarlyPayment28	adapter reference
 RoFiscal.Procedure.ProcSanctions.evalPrescription	catalog
 RoFiscal.Procedure.ProcSanctions.evalPrescriptionOutcome	catalog
-RoFiscal.Procedure.ProcSanctions.evalRefundPayoutArt168	adapter reference
 RoFiscal.Procedure.ProcSanctions.evalLaw137MonthlyIndemnityLei	catalog
 RoFiscal.Procedure.ProcSanctions.evalOmfpSingleYearSize	catalog
-RoFiscal.Procedure.ProcSanctions.ordinaryArrears167	adapter reference
 RoFiscal.Procedure.ProcSanctions.procSanctionsBatchDActIds	internal
 RoFiscal.Procedure.ProcSanctions.procSanctionsSuppActIds	internal
 RoFiscal.Procedure.ProcSanctions.procSanctions_fc_cites	internal
@@ -776,20 +729,16 @@ RoFiscal.Procedure.ProcSanctions.evalWorkingDaysLate	catalog
 RoFiscal.Articles.ProfitDeep.VehicleActivity.isUncappedM1Depreciation	catalog
 RoFiscal.Articles.ProfitDeep.evalAssignedReceivableDeductibleLoss	catalog
 RoFiscal.Articles.ProfitDeep.citeMatchesT02	internal
-RoFiscal.Articles.ProfitDeep.depreciationSchedule	adapter reference
+RoFiscal.Articles.ProfitDeep.depreciationSchedule	internal
 RoFiscal.Articles.ProfitDeep.evalDepreciationStartYearMonth	catalog
-RoFiscal.Articles.ProfitDeep.evalAtadBorrowingCosts	adapter reference
-RoFiscal.Articles.ProfitDeep.evalCfcInclusion	adapter reference
-RoFiscal.Articles.ProfitDeep.evalExitTaxAndInstalments	adapter reference
-RoFiscal.Articles.ProfitDeep.evalLegalReserve	adapter reference
-RoFiscal.Articles.ProfitDeep.evalProtocol	adapter reference
-RoFiscal.Articles.ProfitDeep.evalReceivableImpairment	adapter reference
-RoFiscal.Articles.ProfitDeep.evalSocialExpenseDeduction	adapter reference
-RoFiscal.Articles.ProfitDeep.evalSponsorship	adapter reference
-RoFiscal.Articles.ProfitDeep.evalVehicleExpenseDeduction	adapter reference
+RoFiscal.Articles.ProfitDeep.evalLegalReserve	catalog
+RoFiscal.Articles.ProfitDeep.evalProtocol	catalog
+RoFiscal.Articles.ProfitDeep.evalReceivableImpairment	catalog
+RoFiscal.Articles.ProfitDeep.evalSocialExpenseDeduction	catalog
+RoFiscal.Articles.ProfitDeep.evalSponsorship	catalog
+RoFiscal.Articles.ProfitDeep.evalVehicleExpenseDeduction	catalog
 RoFiscal.Articles.ProfitDeep.evalExceedingBorrowingCosts	catalog
 RoFiscal.Articles.ProfitDeep.isExitInstalmentLosesValidity	catalog
-RoFiscal.Articles.ProfitDeep.m1CarDisposalDeductible	adapter reference
 RoFiscal.Articles.ProfitDeep.evalNgoDuesDeductible	catalog
 RoFiscal.Articles.ProfitDeep.profitDeep_cites	internal
 RoFiscal.Articles.ProfitDeep.ratSum	internal
@@ -799,13 +748,11 @@ RoFiscal.Articles.TitleII_III.LinkedGraph.evalDirectShareByKind	catalog
 RoFiscal.Articles.TitleII_III.LinkedGraph.evalEffectiveShareRat	catalog
 RoFiscal.Articles.TitleII_III.MicroQuarter.next	internal
 RoFiscal.Articles.TitleII_III.contractEq	internal
-RoFiscal.Articles.TitleII_III.evalMicroEligibility	adapter reference
 RoFiscal.Articles.TitleII_III.evalMicroExitSettlement	catalog
 RoFiscal.Articles.TitleII_III.evalFiscalResultWithRd	catalog
 RoFiscal.Articles.TitleII_III.isVintageEligible	catalog
 RoFiscal.Articles.TitleII_III.hasEmployeeConditionMet	catalog
 RoFiscal.Articles.TitleII_III.evalMicroRate	catalog
-RoFiscal.Articles.TitleII_III.evalProfitTaxDue	adapter reference
 RoFiscal.Articles.TitleII_III.evalArt17StandardProfitTaxRate	catalog
 RoFiscal.Articles.TitleII_III.ratMin	internal
 RoFiscal.Articles.TitleII_III.removeFirstContract	internal
@@ -819,10 +766,6 @@ RoFiscal.Articles.TitleIIs1_Xs1.activeTreeNodes	internal
 RoFiscal.Articles.TitleIIs1_Xs1.evalAdvanceIcasActivityState	catalog
 RoFiscal.Articles.TitleIIs1_Xs1.evalArt40s2CeilingRemaining	catalog
 RoFiscal.Articles.TitleIIs1_Xs1.evalArt45Para21s2AtadCapEur	catalog
-RoFiscal.Articles.TitleIIs1_Xs1.evalBankTurnoverTaxQuote	adapter reference
-RoFiscal.Articles.TitleIIs1_Xs1.evalBuildingSpecialTaxQuote	adapter reference
-RoFiscal.Articles.TitleIIs1_Xs1.evalCarSpecialTaxQuote	adapter reference
-RoFiscal.Articles.TitleIIs1_Xs1.evalIcasTurnoverTaxQuote	adapter reference
 RoFiscal.Articles.TitleIIs1_Xs1.evalBankTaxEffectiveDeadline	catalog
 RoFiscal.Articles.TitleIIs1_Xs1.evalBuildingLuxuryThresholdLei	catalog
 RoFiscal.Articles.TitleIIs1_Xs1.evalCarLuxuryThresholdLei	catalog
@@ -852,15 +795,6 @@ RoFiscal.Articles.TitleIX_Exemptions.allActiveLetters96	internal
 RoFiscal.Articles.TitleIX_Exemptions.evalDiscountToTax	catalog
 RoFiscal.Articles.TitleIX_Exemptions.evalArt495s1FirstPaymentProrog	catalog
 RoFiscal.Articles.TitleIX_Exemptions.evalArt493Filing	catalog
-RoFiscal.Articles.TitleIX_Exemptions.evalApuseniDeltaReduction	adapter reference
-RoFiscal.Articles.TitleIX_Exemptions.evalBuildingMandatory456_1	adapter reference
-RoFiscal.Articles.TitleIX_Exemptions.evalDisabilityAnnual	adapter reference
-RoFiscal.Articles.TitleIX_Exemptions.evalLandMandatory464_1	adapter reference
-RoFiscal.Articles.TitleIX_Exemptions.evalPermitMandatory476_1	adapter reference
-RoFiscal.Articles.TitleIX_Exemptions.evalSpecialTaxDiscretionary485_1	adapter reference
-RoFiscal.Articles.TitleIX_Exemptions.evalVehicleMandatory469_1	adapter reference
-RoFiscal.Articles.TitleIX_Exemptions.inLocalReliefYear	adapter reference
-RoFiscal.Articles.TitleIX_X.withExemptionDocuments	adapter reference
 RoFiscal.Articles.TitleIX_X.exemptionDocumentsFirstYear	internal
 RoFiscal.Articles.TitleIX_Exemptions.canArt493RecordAndSanction	catalog
 RoFiscal.Articles.TitleIX_Exemptions.evalArt493NominalFineBand	catalog
@@ -876,32 +810,16 @@ RoFiscal.Articles.TitleIX_Rem.MandatoryExemptionArt476.all	internal
 RoFiscal.Articles.TitleIX_Rem.evalAdvertisingServicesFilingObligor	catalog
 RoFiscal.Articles.TitleIX_Rem.evalArt489SurchargeExact	catalog
 RoFiscal.Articles.TitleIX_Rem.evalArt489SurchargePayable	catalog
-RoFiscal.Articles.TitleIX_Rem.evalAdvertisingServicesDeadline	adapter reference
-RoFiscal.Articles.TitleIX_Rem.evalAdvertisingServicesTax	adapter reference
-RoFiscal.Articles.TitleIX_Rem.evalAdvertisingServicesTaxExact	adapter reference
-RoFiscal.Articles.TitleIX_Rem.evalDisplayDeclarationDeadline	adapter reference
 RoFiscal.Articles.TitleIX_Rem.evalDisplayFee	catalog
-RoFiscal.Articles.TitleIX_Rem.evalHorecaOperatingVisaFee	adapter reference
-RoFiscal.Articles.TitleIX_Rem.evalHorecaOperatingVisaFeeExact	adapter reference
-RoFiscal.Articles.TitleIX_Rem.evalShowTax	adapter reference
-RoFiscal.Articles.TitleIX_Rem.evalShowTaxDeadline	adapter reference
-RoFiscal.Articles.TitleIX_Rem.evalShowTaxExact	adapter reference
-RoFiscal.Articles.TitleIX_Rem.evalTaxpayerDisplaySchedule	adapter reference
-RoFiscal.Articles.TitleIX_Rem.evalUnstartedPermitRefund	adapter reference
-RoFiscal.Articles.TitleIX_Rem.evalUrbanismCertificateFee	adapter reference
-RoFiscal.Articles.TitleIX_Rem.evalUrbanismCertificateFeeExact	adapter reference
 RoFiscal.Articles.TitleIX_Rem.isFeeDueBeforeIssue	catalog
-RoFiscal.Articles.TitleIX_Rem.inLocalFeeYear	adapter reference
 RoFiscal.Articles.TitleIX_Rem.localFeeFirstCoveredYear	internal
 RoFiscal.Articles.TitleIX_Rem.titleIX_rem_cites	internal
 RoFiscal.Articles.TitleIX_Rem.evalUrbanismBudgetAllocation	catalog
 RoFiscal.Articles.TitleIX_X.evalArt489Surcharge	catalog
 RoFiscal.Articles.TitleIX_X.citeMatchesTitleIX_X	internal
-RoFiscal.Articles.TitleIX_X.evalBuildingTaxMixedPF	adapter reference
+RoFiscal.Articles.TitleIX_X.evalBuildingTaxMixedPF	internal
 RoFiscal.Articles.TitleIX_X.evalConstructionAssetTax	catalog
-RoFiscal.Articles.TitleIX_X.evalConstructionBill	adapter reference
-RoFiscal.Articles.TitleIX_X.evalMotorVehicleTax	adapter reference
-RoFiscal.Articles.TitleIX_X.evalTitleIXInstalments	adapter reference
+RoFiscal.Articles.TitleIX_X.evalMotorVehicleTax	internal
 RoFiscal.Articles.TitleIX_X.evalArt461NonDeclarationSurcharge	catalog
 RoFiscal.Articles.TitleIX_X.evalArt456ReliefMultiplier	catalog
 RoFiscal.Articles.TitleIX_X.evalArt464ReliefMultiplier	catalog
@@ -917,11 +835,10 @@ RoFiscal.Articles.TitleVIII.evalCalibratedSpecificExcisePer1000	catalog
 RoFiscal.Articles.TitleVIII.cigaretteExciseCore	internal
 RoFiscal.Articles.TitleVIII.cigaretteExciseCoreRat	internal
 RoFiscal.Articles.TitleVIII.isArt342Para9CommercialDieselRefundEligible	catalog
-RoFiscal.Articles.TitleVIII.evalAlcoholExciseLei	adapter reference
+RoFiscal.Articles.TitleVIII.evalAlcoholExciseLei	catalog
 RoFiscal.Articles.TitleVIII.isCigaretteForestallingCapExceeded	catalog
 RoFiscal.Articles.TitleVIII.isGuaranteeAutoExtendsOverArrears	catalog
 RoFiscal.Articles.TitleVIII.isPermittedSuspensiveMovement	catalog
-RoFiscal.Articles.TitleVIII.isTravelerPersonalUseExemptArt448_3	adapter reference
 RoFiscal.Articles.TitleVIII.evalArt345MayDispatch	catalog
 RoFiscal.Articles.TitleVIII.evalOug89ArtVReauthEndDay	catalog
 RoFiscal.Articles.TitleVIII.evalReconcileAdvancePayment	catalog
@@ -940,8 +857,7 @@ RoFiscal.Articles.TitleVII.isCashAccountingAppliesToOp	catalog
 RoFiscal.Articles.TitleVII.evalCashAccountingPartialVat	catalog
 RoFiscal.Articles.TitleVII.cashCapPreReformBani	internal
 RoFiscal.Articles.TitleVII.civilYearOfDay	internal
-RoFiscal.Articles.TitleVII.evalCashAccountingEligible	adapter reference
-RoFiscal.Articles.TitleVII.evalServicePlaceOfSupply	adapter reference
+RoFiscal.Articles.TitleVII.evalCashAccountingEligible	internal
 RoFiscal.Articles.TitleVII.evalIcaMidYearPeriodSwitch	catalog
 RoFiscal.Articles.TitleVII.isShortTermHire	catalog
 RoFiscal.Articles.TitleVII.evalProRataYearEndRegularization	catalog
@@ -955,7 +871,6 @@ RoFiscal.Articles.TitleVI.HoldingLeg.qualifies	internal
 RoFiscal.Articles.TitleVI.InterestRoyaltiesInfo.mkStrict	internal
 RoFiscal.Articles.TitleVI.ParentSubEUInfo.mkStrict	internal
 RoFiscal.Articles.TitleVI.TitleVIFacts.mkStrict	internal
-RoFiscal.Articles.TitleVI.evalTitleVIInitial	adapter reference
 RoFiscal.Articles.TitleVI.evalGrossUpGross	catalog
 RoFiscal.Articles.TitleVI.evalInterestRoyaltyRefundDeadline	catalog
 RoFiscal.Articles.TitleVI.evalLiquidationTaxableExcessMinor	catalog
@@ -970,13 +885,9 @@ RoFiscal.Articles.VatSpecial.evalArt278s1OptionLockInYears	catalog
 RoFiscal.Articles.VatSpecial.evalArt315s4Eur150InRonBani	catalog
 RoFiscal.Articles.VatSpecial.evalCapitalAssetRetentionYears	catalog
 RoFiscal.Articles.VatSpecial.evalEffectiveArt312PurchasePrice	catalog
-RoFiscal.Articles.VatSpecial.evalArt305Adjustment	adapter reference
-RoFiscal.Articles.VatSpecial.evalArt312	adapter reference
-RoFiscal.Articles.VatSpecial.evalInvestmentGold	adapter reference
-RoFiscal.Articles.VatSpecial.evalIoss	adapter reference
-RoFiscal.Articles.VatSpecial.evalToms	adapter reference
-RoFiscal.Articles.VatSpecial.evalUnionOss	adapter reference
-RoFiscal.Articles.VatSpecial.evalVatGroupEligibility	adapter reference
+RoFiscal.Articles.VatSpecial.evalArt305Adjustment	catalog
+RoFiscal.Articles.VatSpecial.evalIoss	catalog
+RoFiscal.Articles.VatSpecial.evalUnionOss	catalog
 RoFiscal.Articles.VatSpecial.evalVatRatePct	catalog
 RoFiscal.Articles.VatSpecial.evalFarmerIcaTaxable	catalog
 RoFiscal.Articles.VatSpecial.evalFarmerIcaThresholdEurCents	catalog
@@ -1041,8 +952,6 @@ RoFiscal.Articles.VatResidual.isCustomsExempt295	catalog
 RoFiscal.Articles.VatResidual.isArt297DeductionEligible	catalog
 RoFiscal.Articles.VatResidual.isDomesticEstablishedB2BParties319_1_1	catalog
 RoFiscal.Articles.VatResidual.isArt310EligibleDomesticSmallEnterprise	catalog
-RoFiscal.Articles.VatResidual.isEligibleInboundEuSmallEnterprise310_2	adapter reference
-RoFiscal.Articles.VatResidual.isEligibleOutboundEuSmallEnterprise310_1	adapter reference
 RoFiscal.Articles.VatResidual.isExempt292	catalog
 RoFiscal.Articles.VatResidual.isArt294ExemptIcSupply	catalog
 RoFiscal.Articles.VatResidual.isExportExempt294	catalog
@@ -1069,17 +978,14 @@ RoFiscal.Articles.VatResidual.evalArt270ProtocolExcessBase	catalog
 RoFiscal.Articles.VatResidual.evalArt310s1QuarterlyReportDue	catalog
 RoFiscal.Articles.VatResidual.evalArt291RateReferenceDays	catalog
 RoFiscal.Articles.VatResidual.evalArt274s1RedeemVoucher	catalog
-RoFiscal.Articles.VatResidual.reduceCashVat282	adapter reference
 RoFiscal.Articles.VatResidual.evalArt291RegularizeRateDelta	catalog
 RoFiscal.Articles.VatResidual.evalArt303RestoreDeniedRefund	catalog
 RoFiscal.Articles.VatResidual.evalArt316RestoreRegistrationDay	catalog
 RoFiscal.Articles.VatResidual.evalArt315s5RetailNetExcludingSgr	catalog
 RoFiscal.Articles.VatResidual.roundedDisplay	internal
 RoFiscal.Articles.VatResidual.evalArt276SafetyNetRelief	catalog
-RoFiscal.Articles.VatResidual.settleD300Art303	adapter reference
 RoFiscal.Articles.VatResidual.evalArt319SimplifiedInvoiceAllowed	catalog
 RoFiscal.Articles.VatResidual.evalArt310SmallEnterpriseDeregDecisionDue	catalog
-RoFiscal.Articles.VatResidual.smallEnterpriseRegistrationEffective	adapter reference
 RoFiscal.Articles.VatResidual.evalArt310SmallEnterpriseTurnover	catalog
 RoFiscal.Articles.VatResidual.evalArt322SpecialFiscalPeriod	catalog
 RoFiscal.Articles.VatResidual.evalArt317SpecialRegistration	catalog
@@ -1098,16 +1004,13 @@ RoFiscal.Procedure.CpfBridge.evalArt176DailyRate	catalog
 RoFiscal.Procedure.CpfBridge.evalArt181DailyRate	catalog
 RoFiscal.Procedure.CpfBridge.art181PenaltyIsOwed	internal
 RoFiscal.Procedure.CpfBridge.assessmentDecisionDueDate	internal
-RoFiscal.Procedure.CpfBridge.assessmentDecisionDueDateVerdict	adapter reference
 RoFiscal.Procedure.CpfBridge.baselineCriminalPrescriptionAnniversary	internal
 RoFiscal.Procedure.CpfBridge.baselineStandardPrescriptionFinalDay	internal
 RoFiscal.Procedure.CpfBridge.baselineStandardPrescriptionWindow	internal
 RoFiscal.Procedure.CpfBridge.evalBaselineCriminalPrescriptionVerdict	internal
 RoFiscal.Procedure.CpfBridge.checkBaselineStandardPrescription	internal
 RoFiscal.Procedure.CpfBridge.evalBaselineStandardPrescriptionVerdict	internal
-RoFiscal.Procedure.CpfBridge.evalCriminalPrescriptionWithEventsVerdict	adapter reference
 RoFiscal.Procedure.CpfBridge.checkStandardPrescriptionWithEvents	internal
-RoFiscal.Procedure.CpfBridge.evalStandardPrescriptionWithEventsVerdict	adapter reference
 RoFiscal.Procedure.CpfBridge.civilCodeArt2534TextSha	source metadata
 RoFiscal.Procedure.CpfBridge.civilCodeRawSha256	source metadata
 RoFiscal.Procedure.CpfBridge.computeAccessories	internal
@@ -1117,16 +1020,12 @@ RoFiscal.Procedure.CpfBridge.cpfCites	source metadata
 RoFiscal.Procedure.CpfBridge.cpfLatestAmendmentDay	internal
 RoFiscal.Procedure.CpfBridge.cpfRawSha256	source metadata
 RoFiscal.Procedure.CpfBridge.d100DueDateForRegime	internal
-RoFiscal.Procedure.CpfBridge.d100DueDateForRegimeVerdict	adapter reference
 RoFiscal.Procedure.CpfBridge.d100DueDateVerdict	internal
 RoFiscal.Procedure.CpfBridge.d100MonthlyDueDate	internal
 RoFiscal.Procedure.CpfBridge.d100QuarterlyDueDate	internal
 RoFiscal.Procedure.CpfBridge.d101AnnualDueDate	internal
-RoFiscal.Procedure.CpfBridge.d101DueDateVerdict	adapter reference
 RoFiscal.Procedure.CpfBridge.d101ModifiedYearDueDate	internal
-RoFiscal.Procedure.CpfBridge.d101ModifiedYearDueDateVerdict	adapter reference
 RoFiscal.Procedure.CpfBridge.d212AnnualDueDate	internal
-RoFiscal.Procedure.CpfBridge.d212AnnualDueDateVerdict	adapter reference
 RoFiscal.Procedure.CpfBridge.d212InterestDueRat	internal
 RoFiscal.Procedure.CpfBridge.evalD212InterestDueVerdict	catalog
 RoFiscal.Procedure.CpfBridge.d212InterestStartDay	internal
@@ -1134,10 +1033,8 @@ RoFiscal.Procedure.CpfBridge.d212StandardLateCostRat	internal
 RoFiscal.Procedure.CpfBridge.evalD212StandardLateCostVerdict	catalog
 RoFiscal.Procedure.CpfBridge.dayOfWeek	internal
 RoFiscal.Procedure.CpfBridge.delayDaysVerdict	internal
-RoFiscal.Procedure.CpfBridge.effectiveCriminalPrescriptionFinalDayVerdict	adapter reference
 RoFiscal.Procedure.CpfBridge.effectiveStandardPrescriptionExpiry	internal
 RoFiscal.Procedure.CpfBridge.effectiveStandardPrescriptionFinalDay	internal
-RoFiscal.Procedure.CpfBridge.effectiveStandardPrescriptionFinalDayVerdict	adapter reference
 RoFiscal.Procedure.CpfBridge.effectiveStandardPrescriptionState	internal
 RoFiscal.Procedure.CpfBridge.insertIntervalByStart	internal
 RoFiscal.Procedure.CpfBridge.evalInterestDueForTranches	catalog
@@ -1156,37 +1053,28 @@ RoFiscal.Procedure.CpfBridge.evalStandardLateCostForTranches	catalog
 RoFiscal.Procedure.CpfBridge.evalStandardLateCostVerdict	catalog
 RoFiscal.OtherActs.VatDirectiveBridge.EUCompliantRateSchedule	internal
 RoFiscal.OtherActs.VatDirectiveBridge.NoDup	internal
-RoFiscal.OtherActs.VatDirectiveBridge.crossBorderSmallEnterpriseVerdict	adapter reference
 RoFiscal.OtherActs.VatDirectiveBridge.evalDeliverySettlementVat	catalog
 RoFiscal.OtherActs.VatDirectiveBridge.ecbRate2018_01_18_ron4	internal
 RoFiscal.OtherActs.VatDirectiveBridge.euDirectiveRawSha256	source metadata
 RoFiscal.OtherActs.VatDirectiveBridge.euReducedRateMaxCount	internal
 RoFiscal.OtherActs.VatDirectiveBridge.euReducedRateMinPct	internal
-RoFiscal.OtherActs.VatDirectiveBridge.euSmallEnterpriseDomesticCapEur	adapter reference
 RoFiscal.OtherActs.VatDirectiveBridge.euSmallEnterpriseUnionCapEur	internal
 RoFiscal.OtherActs.VatDirectiveBridge.euStandardRateMinPct	internal
-RoFiscal.OtherActs.VatDirectiveBridge.evalResidentialHousingRateForBuyerWithEvidence	adapter reference
 RoFiscal.OtherActs.VatDirectiveBridge.historicalTreeSha	source metadata
 RoFiscal.OtherActs.VatDirectiveBridge.isEUCompliantRateSchedule	internal
 RoFiscal.OtherActs.VatDirectiveBridge.law161ArtIIRefundClaimableOn	internal
 RoFiscal.OtherActs.VatDirectiveBridge.law161ArtIIRefundEligible	internal
-RoFiscal.OtherActs.VatDirectiveBridge.law161ArtIIRefundEligibleVerdict	adapter reference
 RoFiscal.OtherActs.VatDirectiveBridge.law161ArtIIRefundRatePct	internal
-RoFiscal.OtherActs.VatDirectiveBridge.law161Municipality9PctWindow	adapter reference
-RoFiscal.OtherActs.VatDirectiveBridge.law161MunicipalityGapRefundEligible	adapter reference
-RoFiscal.OtherActs.VatDirectiveBridge.municipality9PctWindowActive	adapter reference
 RoFiscal.OtherActs.VatDirectiveBridge.noDupBool	internal
 RoFiscal.OtherActs.VatDirectiveBridge.pinnedSources	source metadata
 RoFiscal.OtherActs.VatDirectiveBridge.postLaw141Window	internal
 RoFiscal.OtherActs.VatDirectiveBridge.preLaw141Window	internal
-RoFiscal.OtherActs.VatDirectiveBridge.privateHousingEvidence	adapter reference
 RoFiscal.OtherActs.VatDirectiveBridge.evalRegularizationDelta	catalog
 RoFiscal.OtherActs.VatDirectiveBridge.roFiscalCodeRawSha256	source metadata
 RoFiscal.OtherActs.VatDirectiveBridge.roScheduleFromLaw141	internal
 RoFiscal.OtherActs.VatDirectiveBridge.roScheduleBeforeLaw141	internal
 RoFiscal.OtherActs.VatDirectiveBridge.roScheduleTransitionalHousing	internal
 RoFiscal.OtherActs.VatDirectiveBridge.roSmallEnterpriseCompliesAtRate	internal
-RoFiscal.OtherActs.VatDirectiveBridge.roSmallEnterpriseThresholdRon	adapter reference
 RoFiscal.OtherActs.VatDirectiveBridge.supplyVatRate	internal
 RoFiscal.OtherActs.VatDirectiveBridge.transitionDeltaPct	internal
 RoFiscal.Examples.Anaf.anafGuidePdfSha256	source metadata
@@ -1562,3 +1450,110 @@ RoFiscal.Articles.Art133.evalArt133Legacy2015_2018Commencement	catalog
 RoFiscal.Articles.Art133.evalArt133SecuritiesAndLosses	catalog
 RoFiscal.Articles.Art133.evalArt133Transition2020_2022	catalog
 RoFiscal.Articles.CapitalGains.rate16Pct	internal
+RoFiscal.Articles.CapitalGains.evalAgriculturalNormSummary	catalog
+RoFiscal.Articles.CapitalGains.evalBrokerSaleFromLots	catalog
+RoFiscal.Articles.CapitalGains.evalLiquidationAnnual	catalog
+RoFiscal.Articles.CapitalGains.evalMultiRightPensionsWithExemption	catalog
+RoFiscal.Articles.CapitalGains.evalPublicMonthlyPension	catalog
+RoFiscal.Articles.CapitalGains.evalRealEstateTransfer	catalog
+RoFiscal.Articles.CapitalGains.evalSurvivorPensionWithExemption	catalog
+RoFiscal.Articles.CapitalGains.evalVirtualCurrencyAnnualSummary	catalog
+RoFiscal.Articles.CitIntlPillar2.evalFiscalGroupEligibility	catalog
+RoFiscal.Articles.CitIntlPillar2.evalPillar2ChargeWaterfall	catalog
+RoFiscal.Articles.CitResidual.evalCitPrepaymentAndD101	catalog
+RoFiscal.Articles.CitResidual.evalComplianceBonus3Pct	catalog
+RoFiscal.Articles.LocalProperty.evalLocalPropertyTax	catalog
+RoFiscal.Articles.PitSscResidual.evalArt118LossCarryforwardValidated	catalog
+RoFiscal.Articles.PitSscResidual.evalArt68s2AnrpSettlement	catalog
+RoFiscal.Articles.PitSscResidual.evalArt69IncomeNorm	catalog
+RoFiscal.Articles.PitSscResidual.evalArt85ShortTermRoomsValidated	catalog
+RoFiscal.Articles.PitSscResidual.evalCeiAccountContribution	catalog
+RoFiscal.Articles.ProfitDeep.depreciableAsset	internal
+RoFiscal.Articles.ProfitDeep.evalArt28Depreciation	catalog
+RoFiscal.Articles.ProfitDeep.evalArt28VehicleDepreciation	catalog
+RoFiscal.Articles.ProfitDeep.evalArt28VehicleDisposal	catalog
+RoFiscal.Articles.ProfitDeep.evalArt28VehicleMonthlyCap	catalog
+RoFiscal.Articles.ProfitDeep.evalArt40s2AtadBorrowing	catalog
+RoFiscal.Articles.ProfitDeep.evalArt40s3ExitTax	catalog
+RoFiscal.Articles.ProfitDeep.evalArt40s5Cfc	catalog
+RoFiscal.Articles.ProfitDeep.fixedAssetEntryThreshold	internal
+RoFiscal.Articles.ProfitDeep.meetsFixedAssetCriteria	internal
+RoFiscal.Articles.ProfitDeep.oug8_2026_ThresholdStartFiscalYear	internal
+RoFiscal.Articles.TitleII_III.evalMicroEligibilitySummary	catalog
+RoFiscal.Articles.TitleII_III.evalProfitImca	catalog
+RoFiscal.Articles.TitleIIs1_Xs1.evalArt46s1BankTurnoverTax	catalog
+RoFiscal.Articles.TitleIIs1_Xs1.evalArt46s2IcasTurnoverTax	catalog
+RoFiscal.Articles.TitleIIs1_Xs1.evalArt500s1BuildingTax	catalog
+RoFiscal.Articles.TitleIIs1_Xs1.evalArt500s1CarTax	catalog
+RoFiscal.Articles.TitleIX_Exemptions.evalApuseniDeltaReliefAmount	catalog
+RoFiscal.Articles.TitleIX_Exemptions.evalBuildingMandatoryExemption	catalog
+RoFiscal.Articles.TitleIX_Exemptions.evalDisabilityReliefAmount	catalog
+RoFiscal.Articles.TitleIX_Exemptions.evalLandMandatoryExemption	catalog
+RoFiscal.Articles.TitleIX_Exemptions.evalPermitMandatoryExemption	catalog
+RoFiscal.Articles.TitleIX_Exemptions.evalSpecialTaxExemption	catalog
+RoFiscal.Articles.TitleIX_Exemptions.evalVehicleMandatoryExemption	catalog
+RoFiscal.Articles.TitleIX_Rem.evalAdvertisingContract	catalog
+RoFiscal.Articles.TitleIX_Rem.evalBuildingPermit	catalog
+RoFiscal.Articles.TitleIX_Rem.evalDisplayBoardTax	catalog
+RoFiscal.Articles.TitleIX_Rem.evalHorecaOperatingVisa	catalog
+RoFiscal.Articles.TitleIX_Rem.evalShowTaxAndDeadline	catalog
+RoFiscal.Articles.TitleIX_Rem.evalUnstartedPermitRefundAndDeadline	catalog
+RoFiscal.Articles.TitleIX_Rem.evalUrbanismCertificate	catalog
+RoFiscal.Articles.TitleIX_X.evalBuildingTaxPJ	internal
+RoFiscal.Articles.TitleIX_X.evalCompanyBuildingTax	catalog
+RoFiscal.Articles.TitleIX_X.evalCompanyRevaluation	catalog
+RoFiscal.Articles.TitleIX_X.evalConstructionTaxBill	catalog
+RoFiscal.Articles.TitleIX_X.evalLocalTaxInstalments	catalog
+RoFiscal.Articles.TitleIX_X.evalMixedBuildingTax	catalog
+RoFiscal.Articles.TitleIX_X.evalVehicleTaxAndInstalments	catalog
+RoFiscal.Articles.TitleVI.evalTitleVIWithholding	catalog
+RoFiscal.Articles.TitleVII.evalCashAccountingSummary	catalog
+RoFiscal.Articles.TitleVII.evalDomesticReverseChargeSummary	catalog
+RoFiscal.Articles.TitleVII.evalServicePlace	catalog
+RoFiscal.Articles.TitleVII.evalVehicleVatDeduction	catalog
+RoFiscal.Articles.TitleVIII.evalEnergyExciseUnitRate	catalog
+RoFiscal.Articles.TitleVIII.evalMixedVapingRefillExcise	catalog
+RoFiscal.Articles.TitleVIII.evalNonHarmonizedExciseLei	catalog
+RoFiscal.Articles.TitleVIII.evalTravelerPersonalLimit	catalog
+RoFiscal.Articles.TitleVIII.evalWarehousePermitStatus	catalog
+RoFiscal.Articles.VatResidual.evalArt282CashVatReduction	catalog
+RoFiscal.Articles.VatResidual.evalArt291VatQuote	catalog
+RoFiscal.Articles.VatResidual.evalArt303D300Settlement	catalog
+RoFiscal.Articles.VatResidual.evalEuSmallEnterpriseCrossBorder	catalog
+RoFiscal.Articles.VatSpecial.evalArt269VatGroupEligibility	catalog
+RoFiscal.Articles.VatSpecial.evalArt311Toms	catalog
+RoFiscal.Articles.VatSpecial.evalArt312SecondHandMargin	catalog
+RoFiscal.Articles.VatSpecial.evalArt313InvestmentGold	catalog
+RoFiscal.Calculations.AnnualReturn.evalD212Filing	catalog
+RoFiscal.Calculations.AnnualReturn.evalDividendAnnual	catalog
+RoFiscal.Calculations.CompanyPayout.evalCompanyPayoutBudgetSummary	catalog
+RoFiscal.Calculations.CompanyPayout.evalTargetNetPayoutSummary	catalog
+RoFiscal.Calculations.Payslip.evalFilingCadence	internal
+RoFiscal.Calculations.Payslip.evalPayslip	catalog
+RoFiscal.Calculations.Payslip.evalSalaryFilingDeadline	catalog
+RoFiscal.Calculations.Payslip.evalSalaryFilingEmployerCadence	catalog
+RoFiscal.Calculations.PfaOrMicro.evalPfaVsMicro	catalog
+RoFiscal.OtherActs.Compliance.evalEFacturaSummary	catalog
+RoFiscal.OtherActs.Compliance.evalETransportSummary	catalog
+RoFiscal.OtherActs.Compliance.evalSaftSummary	catalog
+RoFiscal.OtherActs.TreatyCrossBorder.evalEuA1SocialSecurity	catalog
+RoFiscal.OtherActs.TreatyCrossBorder.evalTreatyWithholdingQuote	catalog
+RoFiscal.OtherActs.VatDirectiveBridge.evalCrossBorderSmallEnterprise	catalog
+RoFiscal.OtherActs.VatDirectiveBridge.evalEuSmallEnterpriseHeadroom	catalog
+RoFiscal.OtherActs.VatDirectiveBridge.evalLaw161_2026HousingRefund	catalog
+RoFiscal.OtherActs.VatDirectiveBridge.evalResidentialHousingVat	catalog
+RoFiscal.Procedure.CpfBridge.evalCpfDeadlineAndAccessories	catalog
+RoFiscal.Procedure.CpfBridge.evalCpfPrescription	catalog
+RoFiscal.Procedure.Cpf_Full.evalAdministrativeAppeal	catalog
+RoFiscal.Procedure.Cpf_Full.evalClassicRescheduling	catalog
+RoFiscal.Procedure.Cpf_Full.evalFiscalInactivity	catalog
+RoFiscal.Procedure.Cpf_Full.evalForcedExecutionAndSeizure	catalog
+RoFiscal.Procedure.Cpf_Full.evalSimplifiedRescheduling	catalog
+RoFiscal.Procedure.Cpf_Full.evalTaxInspectionDuration	catalog
+RoFiscal.Procedure.ProcSanctions.evalAmefOffence	catalog
+RoFiscal.Procedure.ProcSanctions.evalDailyCashDiscipline	catalog
+RoFiscal.Procedure.ProcSanctions.evalDisabilityQuota	catalog
+RoFiscal.Procedure.ProcSanctions.evalETvaComplianceNotice	catalog
+RoFiscal.Procedure.ProcSanctions.evalNonDeclarationPenalty	catalog
+RoFiscal.Procedure.ProcSanctions.evalOg2EarlyPaymentAndAppeal	catalog
+RoFiscal.Procedure.ProcSanctions.evalRefundCompensation	catalog

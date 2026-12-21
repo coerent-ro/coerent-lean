@@ -5181,5 +5181,1143 @@
       "ro_social_obligations_ro_cas_applicable",
       "ro_social_obligations_ro_cass_applicable"
     ]
+  },
+  "administrative_appeal": {
+    "fields": [
+      "appeal_deadline_date",
+      "timely_filed",
+      "competent_organ",
+      "suspension_guarantee_lei"
+    ]
+  },
+  "advertising_contract": {
+    "fields": [
+      "monthly_deadline_date",
+      "filing_obligor",
+      "exact_tax_lei",
+      "payable_whole_lei"
+    ]
+  },
+  "agricultural_norm_summary": {
+    "fields": [
+      "total_norm_income_lei",
+      "taxable_norm_income_lei",
+      "calamity_reduction_lei",
+      "tax_lei",
+      "tax_art66_rounded_lei",
+      "d212_required",
+      "channel"
+    ]
+  },
+  "amef_offence": {
+    "fields": [
+      "fine_range",
+      "confiscation",
+      "suspend_until_equipped_and_paid",
+      "suspended_by_moratorium"
+    ]
+  },
+  "apuseni_delta_relief_amount": {
+    "fields": [
+      "taxable_multiplier",
+      "exempt_amount_lei",
+      "net_tax_lei"
+    ]
+  },
+  "art118_loss_carryforward_validated": {
+    "fields": [
+      "annual_cap70_lei",
+      "loss_offset_used_lei",
+      "recalculated_net_lei",
+      "remaining_vintages",
+      "expired_definitive_loss_lei"
+    ]
+  },
+  "art123s1_redirection": {
+    "fields": [
+      "permitted",
+      "scholarship_reimbursed_lei",
+      "nonprofit_redirected_lei",
+      "redirected_amount_lei",
+      "must_refuse_unregistered",
+      "forfeited_late_filing"
+    ]
+  },
+  "art129_other_non_resident": {
+    "fields": [
+      "final_pit_lei",
+      "must_self_declare_and_pay"
+    ]
+  },
+  "art22_reinvested_profit": {
+    "fields": [
+      "remaining_cit_due_lei",
+      "qualifying_relieved_profit_base_lei",
+      "exempt_cit_lei"
+    ]
+  },
+  "art24_parent_sub": {
+    "fields": [
+      "status"
+    ],
+    "by_status": {
+      "taxed_then_retro_exempt": [
+        "status",
+        "taxed_then_retro_exempt_original_taxed_fiscal_year",
+        "taxed_then_retro_exempt_completion_fiscal_year"
+      ],
+      "no_art24_relief": [
+        "status",
+        "no_art24_relief_route_to_art23j_liquidation"
+      ]
+    }
+  },
+  "art282_cash_vat_reduction": {
+    "fields": [
+      "refundable_collected_lei",
+      "remaining_deferred_lei"
+    ]
+  },
+  "art28_depreciation": {
+    "fields": [
+      "is_depreciable_fixed_asset",
+      "entry_threshold_lei",
+      "recovery_years",
+      "method_permitted",
+      "full_year_schedule_lei",
+      "year_one_depreciation_lei",
+      "subsequent_annual_lei"
+    ]
+  },
+  "art28_vehicle_depreciation": {
+    "fields": [
+      "deductible_lei",
+      "non_deductible_lei"
+    ]
+  },
+  "art291_vat_quote": {
+    "fields": [
+      "vat_rate_pct",
+      "vat_lei",
+      "vat_rounded_lei",
+      "gross_rounded_lei"
+    ]
+  },
+  "art303_d300_settlement": {
+    "fields": [
+      "refund_lei",
+      "amend_prior_refund_lei",
+      "due_lei",
+      "carry_lei"
+    ]
+  },
+  "art311_toms": {
+    "fields": [
+      "status"
+    ],
+    "by_status": {
+      "toms_applied": [
+        "status",
+        "toms_applied_tax",
+        "toms_applied_input_vat_deductible",
+        "toms_applied_may_show_vat_separately"
+      ]
+    }
+  },
+  "art312_second_hand_margin": {
+    "fields": [
+      "status"
+    ],
+    "by_status": {
+      "normal_regime_by_option": [
+        "status",
+        "normal_regime_by_option_reseller_deducts_art312_8_vat"
+      ],
+      "margin_scheme_exempt_export_art312_5": [
+        "status",
+        "margin_scheme_exempt_export_art312_5_gross_margin_lei",
+        "margin_scheme_exempt_export_art312_5_vat_due_lei"
+      ],
+      "margin_scheme_taxed": [
+        "status",
+        "margin_scheme_taxed_tax",
+        "margin_scheme_taxed_reseller_can_deduct_input_vat",
+        "margin_scheme_taxed_buyer_can_deduct_vat",
+        "margin_scheme_taxed_may_show_vat_separately"
+      ]
+    }
+  },
+  "art313_investment_gold": {
+    "fields": [
+      "status"
+    ],
+    "by_status": {
+      "exempt_investment_gold": [
+        "status",
+        "exempt_investment_gold_general_deduction_allowed"
+      ],
+      "taxed_opted_exempt_export_or_ics_art294": [
+        "status",
+        "taxed_opted_exempt_export_or_ics_art294_option_irrevocable"
+      ],
+      "taxed_reverse_charge_art331_2h": [
+        "status",
+        "taxed_reverse_charge_art331_2h_supplier_vat_lei",
+        "taxed_reverse_charge_art331_2h_buyer_self_assessed_vat_lei",
+        "taxed_reverse_charge_art331_2h_rate_pct",
+        "taxed_reverse_charge_art331_2h_option_irrevocable"
+      ],
+      "taxed_normal_by_supplier": [
+        "status",
+        "taxed_normal_by_supplier_supplier_vat_lei",
+        "taxed_normal_by_supplier_rate_pct",
+        "taxed_normal_by_supplier_option_irrevocable"
+      ],
+      "non_investment_raw_reverse_charge_art331_2h": [
+        "status",
+        "non_investment_raw_reverse_charge_art331_2h_supplier_vat_lei",
+        "non_investment_raw_reverse_charge_art331_2h_buyer_self_assessed_vat_lei",
+        "non_investment_raw_reverse_charge_art331_2h_rate_pct"
+      ],
+      "non_investment_normal_tax": [
+        "status",
+        "non_investment_normal_tax_supplier_vat_lei",
+        "non_investment_normal_tax_rate_pct"
+      ]
+    }
+  },
+  "art40s2_atad_borrowing": {
+    "fields": [
+      "pool_total_lei",
+      "total_deductible_lei",
+      "carryforward_total_lei",
+      "eu_public_infra_deductible_lei",
+      "safe_harbor_deductible_lei",
+      "ebitda_deductible_lei",
+      "tax_ebitda_lei",
+      "carryforward_affiliated_lei",
+      "carryforward_other_lei"
+    ]
+  },
+  "art40s3_exit_tax": {
+    "fields": [
+      "exit_tax_due_lei",
+      "taxable_gain_lei",
+      "exit_loss_recoverable_art31_lei",
+      "cpf_art167_offset_lei",
+      "due_now_lei",
+      "instalment5_yr_granted",
+      "guarantee_required",
+      "instalment_schedule_lei"
+    ]
+  },
+  "art40s5_cfc": {
+    "fields": [
+      "is_cfc",
+      "included_passive_base_lei",
+      "exempt_under_eu_substance",
+      "gross_ro_cit_on_cfc_lei",
+      "foreign_tax_credit_art39_lei",
+      "net_additional_ro_cit_lei",
+      "double_tax_relief_deduction_lei"
+    ]
+  },
+  "art46s1_bank_turnover_tax": {
+    "fields": [
+      "tax_due_lei",
+      "cit_deductible",
+      "applied_rate_pct",
+      "taxable_base_lei",
+      "nominal_deadline_date",
+      "effective_deadline_date",
+      "cumulative_tax_lei",
+      "imca_exempt_art45_21",
+      "administration"
+    ]
+  },
+  "art46s2_icas_turnover_tax": {
+    "fields": [
+      "regime",
+      "tax_due_lei",
+      "cit_deductible",
+      "nominal_deadline_date",
+      "effective_deadline_date",
+      "cumulative_tax_lei",
+      "imca_exempt_art45_21",
+      "covered_by_double_tax_treaty",
+      "administration"
+    ]
+  },
+  "art500s1_building_tax": {
+    "fields": [
+      "tax_due_lei",
+      "applied_rate_pct",
+      "threshold_lei",
+      "nominal_deadline_date",
+      "effective_deadline_date",
+      "administration"
+    ]
+  },
+  "art500s1_car_tax": {
+    "fields": [
+      "within_five_year_window",
+      "tax_due_lei",
+      "applied_rate_pct",
+      "threshold_lei",
+      "nominal_deadline_date",
+      "effective_deadline_date",
+      "administration"
+    ]
+  },
+  "art68s2_anrp_settlement": {
+    "fields": [
+      "is_final_withholding_only",
+      "total_annual_pit_lei",
+      "final_withholding_tax_lei",
+      "annual_assessment_pit_due_lei",
+      "route",
+      "qualified_as_independent_activity",
+      "annual_assessment_pending",
+      "advance_withheld_by_cec_bank_lei",
+      "annual_settlement_diff_lei",
+      "remittance_day_of_next_month"
+    ]
+  },
+  "art69_income_norm": {
+    "fields": [
+      "regime",
+      "norm_available",
+      "schedule_sha256s",
+      "schedule_pages",
+      "tax"
+    ]
+  },
+  "art85_short_term_rooms_validated": {
+    "fields": [
+      "statutory_gross_lei",
+      "flat_deduction30_lei",
+      "net_annual_income_lei",
+      "final_annual_pit_lei"
+    ]
+  },
+  "broker_sale_from_lots": {
+    "fields": [
+      "sold_cost_lei",
+      "realized_gain_lei",
+      "long_term_qty",
+      "short_term_qty",
+      "tax_withheld_lei",
+      "tax_art66_rounded_lei",
+      "definitive_loss_lei",
+      "remaining_ledger",
+      "channel"
+    ]
+  },
+  "building_mandatory_exemption": {
+    "fields": [
+      "taxable_multiplier",
+      "exempt_amount_lei",
+      "net_tax_lei"
+    ]
+  },
+  "building_permit": {
+    "fields": [
+      "exact_fee_lei",
+      "gross_whole_lei",
+      "payable_whole_lei"
+    ]
+  },
+  "cash_accounting_summary": {
+    "fields": [
+      "status",
+      "eligible_or_active",
+      "on_cash_accounting",
+      "crossing_date",
+      "last_day_on_cash_accounting_date"
+    ]
+  },
+  "cei_account_contribution": {
+    "fields": [
+      "tax_deductible_or_exempt_lei",
+      "contribution_permitted",
+      "taxable_excess_benefit_lei"
+    ]
+  },
+  "cei_withdrawal": {
+    "fields": [
+      "cass_due_lei",
+      "final_pit_withheld_lei",
+      "remittance_day_of_next_month"
+    ]
+  },
+  "cigarette_excise": {
+    "fields": [
+      "specific_lei",
+      "ad_valorem_lei",
+      "minimum_lei",
+      "due_lei"
+    ]
+  },
+  "cit_prepayment_and_d101": {
+    "fields": [
+      "d101_status",
+      "prepayment_due_lei",
+      "prepayment_blocker",
+      "d101_blocker"
+    ]
+  },
+  "classic_rescheduling": {
+    "fields": [
+      "eligible",
+      "total_debt_lei",
+      "granted_months",
+      "ordinary_debt_lei",
+      "excluded_debt_lei"
+    ]
+  },
+  "company_building_tax": {
+    "fields": [
+      "revaluation_status",
+      "tax_exact_lei",
+      "tax_lei"
+    ]
+  },
+  "company_payout_budget_summary": {
+    "fields": [
+      "ranked_eligible_routes",
+      "tied_best_routes",
+      "ineligible_routes",
+      "to_company_payout_comparison"
+    ]
+  },
+  "company_revaluation": {
+    "fields": [
+      "status",
+      "valuation_current"
+    ]
+  },
+  "construction_tax_bill": {
+    "fields": [
+      "net_payable_lei",
+      "bonus_saved_lei",
+      "in_scope",
+      "repealed_for_year",
+      "assessed_tax_lei",
+      "declare_by_date",
+      "payments",
+      "rectifies"
+    ]
+  },
+  "cpf_deadline_and_accessories": {
+    "fields": [
+      "statutory_due_date",
+      "has_statutory_due_day",
+      "accessories"
+    ]
+  },
+  "cpf_prescription": {
+    "fields": [
+      "status",
+      "final_working_day_expiry_date",
+      "events_submitted"
+    ]
+  },
+  "cross_border_small_enterprise": {
+    "fields": [
+      "eligible",
+      "union_cap_eur",
+      "ro_cap_lei",
+      "ro_threshold_effective_date",
+      "has_confirmed_ex_identifier"
+    ]
+  },
+  "d212_filing": {
+    "fields": [
+      "to_d212_filing",
+      "bucket_b_cass_threshold_lei",
+      "bucket_b_cass_minimum_wage_count"
+    ]
+  },
+  "daily_cash_discipline": {
+    "fields": [
+      "fine_lei",
+      "excess_lei",
+      "unlawful_split"
+    ]
+  },
+  "direct_capital_gain_bucket": {
+    "fields": [
+      "offset_cap_lei",
+      "rate_rat_pct",
+      "country",
+      "nature",
+      "annual_net_gain_lei",
+      "loss_offset_applied_lei",
+      "taxable_gain_lei",
+      "tax_lei",
+      "tax_art66_rounded_lei",
+      "updated_carryforward"
+    ]
+  },
+  "disability_quota": {
+    "fields": [
+      "annual_report_due_date",
+      "covered",
+      "quota_required",
+      "unfilled_positions",
+      "monthly_budget_due_lei",
+      "credited_protected_purchases_lei",
+      "exclusive_public_recruitment"
+    ]
+  },
+  "disability_relief_amount": {
+    "fields": [
+      "taxable_multiplier",
+      "exempt_amount_lei",
+      "net_tax_lei"
+    ]
+  },
+  "display_board_tax": {
+    "fields": [
+      "declaration_status",
+      "total_prorated_exact_lei",
+      "total_payable_lei",
+      "area_ceiling_affects_outcome",
+      "measured_area_exact_sqm",
+      "billed_whole_sqm",
+      "billed_months",
+      "proportional_area_payable_lei",
+      "schedule"
+    ]
+  },
+  "dividend_annual": {
+    "fields": [
+      "dividend_tax_rate_pct",
+      "withholding_lei",
+      "net_dividend_lei",
+      "cass_due_lei",
+      "total_burden_lei",
+      "bucket_b_cass_threshold_lei",
+      "bucket_b_cass_minimum_wage_count",
+      "cei_exempt",
+      "withholding_evidence_required"
+    ]
+  },
+  "dividend_withholding": {
+    "fields": [
+      "status"
+    ],
+    "by_status": {
+      "tax_due": [
+        "status",
+        "tax_due_rate_pct",
+        "tax_due_tax_lei",
+        "tax_due_deadline_date"
+      ],
+      "tax_due_at_close_with_payment_relief": [
+        "status",
+        "tax_due_at_close_with_payment_relief_rate_pct",
+        "tax_due_at_close_with_payment_relief_tax_lei",
+        "tax_due_at_close_with_payment_relief_close_deadline_date",
+        "tax_due_at_close_with_payment_relief_payment_relief"
+      ]
+    }
+  },
+  "domestic_reverse_charge_summary": {
+    "fields": [
+      "requires22500_threshold",
+      "reverse_charge_applies",
+      "has_art331_sunset",
+      "art331_sunset_date",
+      "requires_anaf_trader_list"
+    ]
+  },
+  "e_factura_summary": {
+    "fields": [
+      "off_system_fine_lei",
+      "transmission_deadline_date",
+      "scope"
+    ]
+  },
+  "e_transport_summary": {
+    "fields": [
+      "requires_uit",
+      "uit_validity_days",
+      "sanction"
+    ]
+  },
+  "e_tva_compliance_notice": {
+    "fields": [
+      "status"
+    ],
+    "by_status": {
+      "required_by": [
+        "status",
+        "required_by_limit_date"
+      ]
+    }
+  },
+  "energy_excise_unit_rate": {
+    "fields": [
+      "is_cpi_frozen",
+      "is_cpi_indexed",
+      "annex_base_rate_lei",
+      "effective_unit_rate_lei"
+    ]
+  },
+  "eu_a1_social_security": {
+    "fields": [
+      "applicable_state",
+      "ro_cas_applicable",
+      "ro_cass_applicable",
+      "ro_cam_applicable",
+      "effective_ro_cas_rate_pct",
+      "effective_ro_cass_rate_pct",
+      "effective_ro_cam_rate_pct",
+      "legal_basis",
+      "bound_by_issued_a1",
+      "a1_certificate_required"
+    ]
+  },
+  "eu_small_enterprise_cross_border": {
+    "fields": [
+      "ceilings_eligible",
+      "ro_domestic_cap_lei",
+      "eu_union_cap_eur",
+      "ex_registration_effective",
+      "effective_exemption"
+    ]
+  },
+  "eu_small_enterprise_headroom": {
+    "fields": [
+      "eu_domestic_cap_eur",
+      "eu_cap_ron4",
+      "ro_threshold_ron4",
+      "eu_cap_lei",
+      "ro_threshold_lei",
+      "complies",
+      "headroom_ron4",
+      "headroom_lei",
+      "statutory_minimum_fx_ron4"
+    ]
+  },
+  "fiscal_inactivity": {
+    "fields": [
+      "can_declare_inactive",
+      "ground"
+    ]
+  },
+  "forced_execution_and_seizure": {
+    "fields": [
+      "can_continue_forced_execution",
+      "ordinary_seizure_cap_lei"
+    ]
+  },
+  "gambling": {
+    "fields": [
+      "tax_lei",
+      "tax_art66_rounded_lei",
+      "net_lei",
+      "channel"
+    ]
+  },
+  "horeca_operating_visa": {
+    "fields": [
+      "in_art475s3_scope",
+      "exact_fee_lei",
+      "payable_whole_lei"
+    ]
+  },
+  "interest": {
+    "fields": [
+      "rate_rat_pct",
+      "tax_lei",
+      "tax_art66_rounded_lei",
+      "net_lei",
+      "channel"
+    ]
+  },
+  "ioss": {
+    "fields": [
+      "status"
+    ],
+    "by_status": {
+      "ioss_applied": [
+        "status",
+        "ioss_applied_customs_import_exempt_art293_1d1",
+        "ioss_applied_chargeable_date",
+        "ioss_applied_filing_payment_deadline_date",
+        "ioss_applied_nil_return_mandatory",
+        "ioss_applied_correction_window_years",
+        "ioss_applied_record_retention_years"
+      ]
+    }
+  },
+  "land_mandatory_exemption": {
+    "fields": [
+      "taxable_multiplier",
+      "exempt_amount_lei",
+      "net_tax_lei"
+    ]
+  },
+  "law161_2026_housing_refund": {
+    "fields": [
+      "refund_eligible",
+      "municipality_gap_refund_eligible",
+      "refund_spread_pct",
+      "filing_window_open_on_claim_day",
+      "claimable_on_claim_day"
+    ]
+  },
+  "legal_reserve": {
+    "fields": [
+      "deductible_lei",
+      "non_deductible_booked_lei",
+      "new_deductible_balance_lei",
+      "annual5_pct_cap_lei",
+      "capital20_pct_ceiling_lei",
+      "headroom_lei"
+    ]
+  },
+  "liquidation_annual": {
+    "fields": [
+      "taxable_base_lei",
+      "rate_rat_pct",
+      "tax_lei",
+      "tax_art66_rounded_lei",
+      "channel"
+    ]
+  },
+  "local_property_tax": {
+    "fields": [
+      "total_lei",
+      "home_rate_pct",
+      "increase",
+      "home_lei",
+      "land_tariff_lei",
+      "land_lei"
+    ]
+  },
+  "local_tax_instalments": {
+    "fields": [
+      "total_payable_lei",
+      "bonus_saved_lei",
+      "annual_tax_rounded_lei",
+      "single_march31_payment",
+      "instalment_count",
+      "instalments"
+    ]
+  },
+  "micro_eligibility_summary": {
+    "fields": [
+      "eligibility",
+      "cumulated_turnover_one_hop_lei",
+      "annual_entry_ceiling_lei",
+      "tax_year"
+    ]
+  },
+  "mixed_building_tax": {
+    "fields": [
+      "tax_exact_lei",
+      "tax_lei"
+    ]
+  },
+  "multi_right_pensions_with_exemption": {
+    "fields": [
+      "total_cass_lei",
+      "total_pit_lei",
+      "total_net_lei"
+    ]
+  },
+  "non_declaration_penalty": {
+    "fields": [
+      "accrued_lei",
+      "decision_due_lei"
+    ]
+  },
+  "non_harmonized_payment_deadline": {
+    "fields": [
+      "status"
+    ],
+    "by_status": {
+      "by_day": [
+        "status",
+        "by_day_due_date"
+      ]
+    }
+  },
+  "nonprofit_art15": {
+    "fields": [
+      "cit_due_lei",
+      "eur15k_cap_lei",
+      "ten_pct_exempt_cap_lei",
+      "effective_cap_lei",
+      "exempt_other_income_lei",
+      "taxable_other_income_lei",
+      "taxable_ordinary_income_lei",
+      "taxable_special_activity_income_lei",
+      "cit_ordinary_lei",
+      "cit_special_lei"
+    ]
+  },
+  "og2_early_payment_and_appeal": {
+    "fields": [
+      "half_minimum_eligible",
+      "half_applied_fine_eligible",
+      "early_payment_amount_lei",
+      "court_appeal_timely"
+    ]
+  },
+  "payslip": {
+    "fields": [
+      "employee_net_cash_lei",
+      "employee_total_net_value_lei",
+      "cas_employee_lei",
+      "cass_employee_lei",
+      "pit_due_lei",
+      "cam_employer_lei",
+      "total_employer_cost_lei",
+      "non_taxable_slice_lei",
+      "basic_personal_deduction_lei",
+      "pit_taxable_base_lei"
+    ]
+  },
+  "pension_arrears": {
+    "fields": [
+      "total_gross_lei",
+      "total_cass_lei",
+      "total_cass_art66_rounded_lei",
+      "total_taxable_base_lei",
+      "total_pit_lei",
+      "total_pit_art66_rounded_lei",
+      "total_net_lei",
+      "month_count",
+      "channel"
+    ]
+  },
+  "permit_mandatory_exemption": {
+    "fields": [
+      "taxable_multiplier",
+      "exempt_amount_lei",
+      "net_tax_lei"
+    ]
+  },
+  "pfa_vs_micro": {
+    "fields": [
+      "winner",
+      "comparison_status",
+      "pfa_net_kept_lei",
+      "micro_srl_net_kept_lei",
+      "difference_lei",
+      "micro_eligible_turnover_cap",
+      "micro_cap_lei",
+      "d212_total_owed_lei"
+    ]
+  },
+  "pillar2_charge_waterfall": {
+    "fields": [
+      "qdmtt_lei",
+      "iir_lei",
+      "utpr_pool_lei",
+      "unallocated_lei"
+    ]
+  },
+  "private_pension_payout_tax": {
+    "fields": [
+      "cass_active",
+      "cass_lei",
+      "cass_art66_rounded_lei",
+      "pre_cass_taxable_lei",
+      "cass_deducted_for_pit_lei",
+      "taxable_base_lei",
+      "payout_lei",
+      "gain_above_contrib_lei",
+      "pit_lei",
+      "pit_art66_rounded_lei"
+    ]
+  },
+  "prize": {
+    "fields": [
+      "taxable_excess_lei",
+      "tax_lei",
+      "tax_art66_rounded_lei",
+      "channel"
+    ]
+  },
+  "profit_imca": {
+    "fields": [
+      "final_tax_due_rat_lei",
+      "current_term_payable_lei",
+      "imca_applied",
+      "imca_status",
+      "net_taxable_profit_rat_lei",
+      "standard_profit_tax_before_credits_rat_lei",
+      "loss_recovered_rat_lei",
+      "rd_credit10_pct_used_rat_lei"
+    ]
+  },
+  "protocol": {
+    "fields": [
+      "deductible_lei",
+      "non_deductible_lei",
+      "statutory_base_lei",
+      "statutory_cap_lei"
+    ]
+  },
+  "public_monthly_pension": {
+    "fields": [
+      "cass_active",
+      "cass_lei",
+      "cass_art66_rounded_lei",
+      "taxable_base_lei",
+      "gross_pension_lei",
+      "pit_lei",
+      "pit_art66_rounded_lei",
+      "net_lei",
+      "channel"
+    ]
+  },
+  "rd_project": {
+    "fields": [
+      "can_offset_pillar2_or_withholding",
+      "credit_used_lei",
+      "credit_excess_refundable_lei",
+      "accelerated_depreciation_allowed",
+      "extra_deduction_lei",
+      "gross_credit_lei",
+      "carryforward_years"
+    ]
+  },
+  "real_estate_transfer": {
+    "fields": [
+      "taxable_base_lei",
+      "rate_rat_pct",
+      "state_budget_share_lei",
+      "uat_budget_share_lei",
+      "tax_lei",
+      "tax_art66_rounded_lei",
+      "channel"
+    ]
+  },
+  "refund_compensation": {
+    "fields": [
+      "net_cash_refund_lei",
+      "offset_against_arrears_lei",
+      "retained_in_ledger_lei"
+    ]
+  },
+  "residential_housing_vat": {
+    "fields": [
+      "municipality_gap_refund_eligible",
+      "vat_rate_pct",
+      "municipality_reduced_window_active",
+      "law161_2026_municipality_window_active"
+    ]
+  },
+  "saft_summary": {
+    "fields": [
+      "fine_range_lei",
+      "required_on_eval_day",
+      "cadence"
+    ]
+  },
+  "salary_filing_deadline": {
+    "fields": [
+      "due_date",
+      "cadence",
+      "liable",
+      "nominal_due_year",
+      "nominal_due_month",
+      "nominal_due_day",
+      "covers_whole_activity_period"
+    ]
+  },
+  "service_place": {
+    "fields": [
+      "status"
+    ],
+    "by_status": {
+      "other_eu": [
+        "status",
+        "other_eu_ms_code"
+      ]
+    }
+  },
+  "show_tax_and_deadline": {
+    "fields": [
+      "monthly_deadline_date",
+      "exact_tax_lei",
+      "payable_whole_lei"
+    ]
+  },
+  "simplified_rescheduling": {
+    "fields": [
+      "eligible",
+      "total_debt_lei",
+      "granted_amount_lei",
+      "granted_months",
+      "ordinary_debt_lei",
+      "excluded_debt_lei"
+    ]
+  },
+  "social_expense_deduction": {
+    "fields": [
+      "eligible_before5_pct_cap_lei",
+      "total_outlay_lei",
+      "deductible_lei",
+      "non_deductible_lei",
+      "social_cap_lei"
+    ]
+  },
+  "special_tax_exemption": {
+    "fields": [
+      "taxable_multiplier",
+      "exempt_amount_lei",
+      "net_tax_lei"
+    ]
+  },
+  "sponsorship": {
+    "fields": [
+      "expense_deductible_lei",
+      "turnover_cap_lei",
+      "cit_cap_lei",
+      "statutory_cap_lei",
+      "tax_credit_lei",
+      "cit_after_credit_lei",
+      "carryforward_lei"
+    ]
+  },
+  "survivor_pension_with_exemption": {
+    "fields": [
+      "cass_active",
+      "cass_lei",
+      "cass_art66_rounded_lei",
+      "taxable_base_lei",
+      "gross_pension_lei",
+      "pit_lei",
+      "pit_art66_rounded_lei",
+      "net_lei",
+      "channel"
+    ]
+  },
+  "target_net_payout_summary": {
+    "fields": [
+      "ranked_eligible_routes",
+      "tied_cheapest_routes",
+      "ineligible_routes",
+      "to_target_net_payout_result"
+    ]
+  },
+  "tax_inspection_duration": {
+    "fields": [
+      "status",
+      "may_issue_decision",
+      "primary_limit_days",
+      "double_termination_days"
+    ]
+  },
+  "title_vi_withholding": {
+    "fields": [
+      "applied_regime",
+      "can_regularize_net",
+      "effective_rate_pct",
+      "exempt_base_fcy_major",
+      "d100_deadline_date",
+      "d207_deadline_date",
+      "gross_fcy_major",
+      "net_fcy_major",
+      "tax_fcy_major",
+      "tax_ron_lei"
+    ]
+  },
+  "transfer_pricing": {
+    "fields": [
+      "primary_tax_base_delta_lei",
+      "counterparty_corresponding_delta_lei",
+      "economic_double_taxation_risk"
+    ]
+  },
+  "treaty_withholding_quote": {
+    "fields": [
+      "withholding",
+      "withholding_due_lei"
+    ]
+  },
+  "unidentified_source": {
+    "fields": [
+      "taxable_base_lei",
+      "rate_rat_pct",
+      "tax_lei",
+      "tax_art66_rounded_lei",
+      "channel"
+    ]
+  },
+  "union_oss": {
+    "fields": [
+      "status"
+    ],
+    "by_status": {
+      "eligible": [
+        "status",
+        "eligible_filing_payment_deadline_date",
+        "eligible_nil_return_mandatory",
+        "eligible_correction_window_years",
+        "eligible_record_retention_years"
+      ]
+    }
+  },
+  "unstarted_permit_refund_and_deadline": {
+    "fields": [
+      "refund_exact_lei",
+      "refund_whole_lei",
+      "refund_granted",
+      "cpc30_free_day_cutoff_date"
+    ]
+  },
+  "urbanism_certificate": {
+    "fields": [
+      "exact_fee_lei",
+      "payable_whole_lei"
+    ]
+  },
+  "vehicle_expense_deduction": {
+    "fields": [
+      "applicable_base_lei",
+      "deductible_lei",
+      "non_deductible_lei",
+      "rate_applied_pct"
+    ]
+  },
+  "vehicle_mandatory_exemption": {
+    "fields": [
+      "taxable_multiplier",
+      "exempt_amount_lei",
+      "net_tax_lei"
+    ]
+  },
+  "vehicle_tax_and_instalments": {
+    "fields": [
+      "total_payable_lei",
+      "bonus_saved_lei",
+      "aggregate_base_lei",
+      "annual_tax_exact_lei",
+      "annual_tax_lei",
+      "instalment_count",
+      "instalments"
+    ]
+  },
+  "vehicle_vat_deduction": {
+    "fields": [
+      "deductible_share",
+      "deductible_share_pct",
+      "deductible_vat_lei"
+    ]
+  },
+  "virtual_currency_annual_summary": {
+    "fields": [
+      "to_virtual_currency_annual_result",
+      "cliff_triggered",
+      "transaction_count"
+    ]
   }
 }

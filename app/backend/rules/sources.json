@@ -4577,5 +4577,756 @@
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
     ["codul_muncii", "139"]
+  ],
+  "administrative_appeal": [
+    ["cpf", "46"],
+    ["cpf", "75"],
+    ["cpf", "268"],
+    ["cpf", "270"],
+    ["cpf", "272"],
+    ["cpf", "278"]
+  ],
+  "advertising_contract": [
+    ["fiscal_code", "477"],
+    ["fiscal_code", "479"],
+    ["fiscal_code", "489"],
+    ["cpf", "75"]
+  ],
+  "agricultural_norm_summary": [
+    ["fiscal_code", "105"],
+    ["fiscal_code", "106"],
+    ["fiscal_code", "107"],
+    ["fiscal_code", "60"],
+    ["hg_norme", "Titlul IV | pct. 29"]
+  ],
+  "alcohol_excise_lei": [
+    ["fiscal_code", "349"],
+    ["fiscal_code", "350"],
+    ["fiscal_code", "351"],
+    ["fiscal_code", "352"],
+    ["fiscal_code", "353"],
+    ["fiscal_code", "397"]
+  ],
+  "amef_offence": [
+    ["oug_28_1999", "10"],
+    ["oug_28_1999", "11"]
+  ],
+  "apuseni_delta_relief_amount": [
+    ["fiscal_code", "456"],
+    ["fiscal_code", "464"],
+    ["fiscal_code", "469"],
+    ["fiscal_code", "485"]
+  ],
+  "art118_loss_carryforward_validated": [
+    ["fiscal_code", "118"],
+    ["fiscal_code", "133"]
+  ],
+  "art123s1_redirection": [
+    ["fiscal_code", "123^1"],
+    ["cpf", "75"]
+  ],
+  "art129_other_non_resident": [
+    ["fiscal_code", "129"],
+    ["fiscal_code", "223"],
+    ["fiscal_code", "110"],
+    ["fiscal_code", "111"],
+    ["fiscal_code", "84"]
+  ],
+  "art22_reinvested_profit": [
+    ["fiscal_code", "22"],
+    ["hg_norme", "Titlul II | pct. 11"]
+  ],
+  "art24_parent_sub": [
+    ["fiscal_code", "24"],
+    ["fiscal_code", "23"]
+  ],
+  "art269_vat_group_eligibility": [
+    ["fiscal_code", "269"],
+    ["hg_norme", "Titlul VII | pct. 5"]
+  ],
+  "art282_cash_vat_reduction": [
+    ["fiscal_code", "282"],
+    ["fiscal_code", "287"],
+    ["hg_norme", "Titlul VII | pct. 25"]
+  ],
+  "art28_depreciation": [
+    ["fiscal_code", "28"],
+    ["oug_8_2026", "page_1"]
+  ],
+  "art28_vehicle_depreciation": [
+    ["fiscal_code", "28"],
+    ["fiscal_code", "25"]
+  ],
+  "art28_vehicle_disposal": [
+    ["fiscal_code", "28"]
+  ],
+  "art28_vehicle_monthly_cap": [
+    ["fiscal_code", "28"]
+  ],
+  "art291_vat_quote": [
+    ["fiscal_code", "291"],
+    ["legea_141_2025", "page_1"]
+  ],
+  "art303_d300_settlement": [
+    ["fiscal_code", "303"],
+    ["fiscal_code", "316"],
+    ["hg_norme", "Titlul VII | pct. 73"]
+  ],
+  "art305_adjustment": [
+    ["fiscal_code", "305"],
+    ["fiscal_code", "300"],
+    ["hg_norme", "Titlul VII | pct. 79"]
+  ],
+  "art311_toms": [
+    ["fiscal_code", "311"],
+    ["hg_norme", "Titlul VII | pct. 85"]
+  ],
+  "art312_second_hand_margin": [
+    ["fiscal_code", "312"],
+    ["hg_norme", "Titlul VII | pct. 86"]
+  ],
+  "art313_investment_gold": [
+    ["fiscal_code", "313"],
+    ["fiscal_code", "331"],
+    ["hg_norme", "Titlul VII | pct. 87"]
+  ],
+  "art40s2_atad_borrowing": [
+    ["fiscal_code", "40^1"],
+    ["fiscal_code", "40^2"]
+  ],
+  "art40s3_exit_tax": [
+    ["fiscal_code", "40^3"],
+    ["cpf", "167"]
+  ],
+  "art40s5_cfc": [
+    ["fiscal_code", "40^5"],
+    ["fiscal_code", "39"]
+  ],
+  "art46s1_bank_turnover_tax": [
+    ["fiscal_code", "46^1"],
+    ["legea_141_2025", "page_1"]
+  ],
+  "art46s2_icas_turnover_tax": [
+    ["fiscal_code", "46^2"],
+    ["oug_156_2024", "page_1"]
+  ],
+  "art500s1_building_tax": [
+    ["fiscal_code", "500^1"],
+    ["fiscal_code", "500^2"],
+    ["fiscal_code", "500^3"],
+    ["cpf", "75"]
+  ],
+  "art500s1_car_tax": [
+    ["fiscal_code", "500^1"],
+    ["fiscal_code", "500^2"],
+    ["fiscal_code", "500^3"],
+    ["cpf", "75"]
+  ],
+  "art68s2_anrp_settlement": [
+    ["fiscal_code", "68^2"],
+    ["fiscal_code", "7"],
+    ["fiscal_code", "116"]
+  ],
+  "art69_income_norm": [
+    ["fiscal_code", "69"],
+    ["fiscal_code", "67^1"],
+    ["fiscal_code", "66"]
+  ],
+  "art85_short_term_rooms_validated": [
+    ["fiscal_code", "85"],
+    ["fiscal_code", "83"],
+    ["fiscal_code", "133"]
+  ],
+  "broker_sale_from_lots": [
+    ["fiscal_code", "94"],
+    ["fiscal_code", "96^1"],
+    ["fiscal_code", "97"],
+    ["legea_239_2025", "page_1"]
+  ],
+  "building_mandatory_exemption": [
+    ["fiscal_code", "456"],
+    ["oug_9_2026", "overview"]
+  ],
+  "building_permit": [
+    ["fiscal_code", "474"],
+    ["fiscal_code", "476"],
+    ["hg_norme", "Titlul IX | pct. 141"]
+  ],
+  "cash_accounting_summary": [
+    ["fiscal_code", "282"],
+    ["fiscal_code", "324"],
+    ["oug_8_2026", "page_21"],
+    ["hg_norme", "Titlul VII | pct. 25"]
+  ],
+  "cei_account_contribution": [
+    ["legea_202_2026", "4"],
+    ["legea_202_2026", "5"],
+    ["legea_202_2026", "19"],
+    ["fiscal_code", "76"]
+  ],
+  "cei_withdrawal": [
+    ["legea_202_2026", "3"],
+    ["legea_202_2026", "5"],
+    ["legea_202_2026", "11"],
+    ["legea_202_2026", "18"],
+    ["legea_202_2026", "19"],
+    ["fiscal_code", "60"],
+    ["fiscal_code", "96"]
+  ],
+  "cigarette_excise": [
+    ["fiscal_code", "343"],
+    ["fiscal_code", "354"],
+    ["fiscal_code", "342"]
+  ],
+  "cit_prepayment_and_d101": [
+    ["fiscal_code", "41"],
+    ["fiscal_code", "42"],
+    ["fiscal_code", "45"],
+    ["oug_153_2020", "page_1"],
+    ["cpf", "75"]
+  ],
+  "classic_rescheduling": [
+    ["cpf", "184"],
+    ["cpf", "186"],
+    ["cpf", "193"],
+    ["cpf", "206"]
+  ],
+  "company_building_tax": [
+    ["fiscal_code", "460"],
+    ["fiscal_code", "456"],
+    ["fiscal_code", "489"]
+  ],
+  "company_payout_budget_summary": [
+    ["fiscal_code", "16"],
+    ["fiscal_code", "47"],
+    ["fiscal_code", "51"],
+    ["fiscal_code", "68"],
+    ["fiscal_code", "76"],
+    ["fiscal_code", "97"],
+    ["fiscal_code", "148"],
+    ["fiscal_code", "170"],
+    ["fiscal_code", "174"]
+  ],
+  "company_revaluation": [
+    ["fiscal_code", "460"],
+    ["hg_norme", "Titlul IX | pct. 38"]
+  ],
+  "compliance_bonus3_pct": [
+    ["oug_8_2026", "page_1"],
+    ["omf_987_2026", "annex_1"]
+  ],
+  "construction_tax_bill": [
+    ["fiscal_code", "496"],
+    ["fiscal_code", "497"],
+    ["fiscal_code", "498"],
+    ["fiscal_code", "499"],
+    ["oug_21_2025", "overview"]
+  ],
+  "cpf_deadline_and_accessories": [
+    ["cpf", "75"],
+    ["cpf", "155"],
+    ["cpf", "156"],
+    ["cpf", "174"],
+    ["cpf", "175"],
+    ["cpf", "176"],
+    ["cpf", "181"],
+    ["cpc_134_2010", "181"],
+    ["codul_muncii", "139"]
+  ],
+  "cpf_prescription": [
+    ["cpf", "110"],
+    ["cpf", "111"],
+    ["cpf", "75"],
+    ["codul_civil", "2534"]
+  ],
+  "cross_border_small_enterprise": [
+    ["fiscal_code", "310^2"],
+    ["fiscal_code", "310"],
+    ["og_22_2025", "overview"]
+  ],
+  "d212_filing": [
+    ["fiscal_code", "68"],
+    ["fiscal_code", "84"],
+    ["fiscal_code", "84^1"],
+    ["fiscal_code", "118"],
+    ["fiscal_code", "122"],
+    ["fiscal_code", "148"],
+    ["fiscal_code", "150"],
+    ["fiscal_code", "151"],
+    ["fiscal_code", "170"],
+    ["fiscal_code", "174"],
+    ["fiscal_code", "180"],
+    ["cpf", "75"]
+  ],
+  "daily_cash_discipline": [
+    ["legea_70_2015", "3"],
+    ["legea_70_2015", "4"],
+    ["legea_70_2015", "10"],
+    ["legea_70_2015", "12"]
+  ],
+  "direct_capital_gain_bucket": [
+    ["fiscal_code", "94"],
+    ["fiscal_code", "96"],
+    ["fiscal_code", "119"],
+    ["fiscal_code", "122"],
+    ["legea_239_2025", "page_1"]
+  ],
+  "disability_quota": [
+    ["legea_448_2006", "78"]
+  ],
+  "disability_relief_amount": [
+    ["fiscal_code", "456"],
+    ["fiscal_code", "464"],
+    ["fiscal_code", "469"],
+    ["oug_9_2026", "overview"]
+  ],
+  "display_board_tax": [
+    ["fiscal_code", "478"],
+    ["fiscal_code", "479"],
+    ["fiscal_code", "491"],
+    ["cpf", "75"]
+  ],
+  "dividend_annual": [
+    ["fiscal_code", "97"],
+    ["fiscal_code", "93"],
+    ["fiscal_code", "170"],
+    ["fiscal_code", "174"],
+    ["legea_141_2025", "page_14"],
+    ["legea_202_2026", "19"]
+  ],
+  "dividend_withholding": [
+    ["fiscal_code", "43"],
+    ["legea_141_2025", "page_14"],
+    ["cpf", "75"],
+    ["cpf", "155"]
+  ],
+  "domestic_reverse_charge_summary": [
+    ["fiscal_code", "331"],
+    ["fiscal_code", "307"],
+    ["hg_norme", "Titlul VII | pct. 109"]
+  ],
+  "e_factura_summary": [
+    ["oug_120_2021", "10"],
+    ["oug_120_2021", "10^1"],
+    ["oug_120_2021", "13^2"],
+    ["cpf", "75"]
+  ],
+  "e_transport_summary": [
+    ["oug_41_2022", "9"],
+    ["oug_41_2022", "11"],
+    ["oug_41_2022", "13^1"],
+    ["oug_41_2022", "16"],
+    ["legea_102_2025", "UNIC"]
+  ],
+  "e_tva_compliance_notice": [
+    ["oug_70_2024", "5"],
+    ["oug_70_2024", "7"]
+  ],
+  "energy_excise_lei": [
+    ["fiscal_code", "355"],
+    ["fiscal_code", "394"],
+    ["fiscal_code", "399"],
+    ["fiscal_code", "342"]
+  ],
+  "energy_excise_unit_rate": [
+    ["fiscal_code", "342"],
+    ["fiscal_code", "342^1"],
+    ["fiscal_code", "355"]
+  ],
+  "eu_a1_social_security": [
+    ["fiscal_code", "136"],
+    ["fiscal_code", "153"],
+    ["fiscal_code", "220^1"]
+  ],
+  "eu_small_enterprise_cross_border": [
+    ["fiscal_code", "310^1"],
+    ["fiscal_code", "310^2"],
+    ["og_22_2025", "overview"]
+  ],
+  "eu_small_enterprise_headroom": [
+    ["fiscal_code", "310"],
+    ["og_22_2025", "overview"]
+  ],
+  "fiscal_group_eligibility": [
+    ["fiscal_code", "42^2"],
+    ["fiscal_code", "42^3"],
+    ["fiscal_code", "42^11"]
+  ],
+  "fiscal_inactivity": [
+    ["cpf", "92"],
+    ["legea_239_2025", "page_1"]
+  ],
+  "forced_execution_and_seizure": [
+    ["cpf", "220"],
+    ["cpf", "227"],
+    ["cpf", "230"],
+    ["cpf", "230^1"],
+    ["cpf", "235"]
+  ],
+  "gambling": [
+    ["fiscal_code", "110"],
+    ["fiscal_code", "108"],
+    ["legea_141_2025", "page_14"]
+  ],
+  "horeca_operating_visa": [
+    ["fiscal_code", "475"],
+    ["fiscal_code", "476"],
+    ["fiscal_code", "491"]
+  ],
+  "interest": [
+    ["fiscal_code", "93"],
+    ["fiscal_code", "97"],
+    ["fiscal_code", "66"]
+  ],
+  "ioss": [
+    ["fiscal_code", "315^2"],
+    ["fiscal_code", "275"]
+  ],
+  "land_mandatory_exemption": [
+    ["fiscal_code", "464"],
+    ["oug_9_2026", "overview"]
+  ],
+  "law161_2026_housing_refund": [
+    ["legea_161_2026", "page_1"],
+    ["legea_161_2026", "page_2"],
+    ["fiscal_code", "291"]
+  ],
+  "legal_reserve": [
+    ["fiscal_code", "26"]
+  ],
+  "liquidation_annual": [
+    ["fiscal_code", "94"],
+    ["fiscal_code", "97"]
+  ],
+  "local_property_tax": [
+    ["fiscal_code", "457"],
+    ["fiscal_code", "465"],
+    ["fiscal_code", "489"]
+  ],
+  "local_tax_instalments": [
+    ["fiscal_code", "462"],
+    ["fiscal_code", "467"],
+    ["fiscal_code", "472"]
+  ],
+  "micro_eligibility_summary": [
+    ["fiscal_code", "47"],
+    ["fiscal_code", "48"],
+    ["fiscal_code", "51"],
+    ["fiscal_code", "52"],
+    ["oug_156_2024", "page_19"],
+    ["oug_8_2026", "page_1"]
+  ],
+  "mixed_building_tax": [
+    ["fiscal_code", "459"],
+    ["fiscal_code", "457"],
+    ["fiscal_code", "458"]
+  ],
+  "mixed_vaping_refill_excise": [
+    ["fiscal_code", "439"],
+    ["fiscal_code", "442"],
+    ["hg_norme", "Titlul VIII | pct. 165"]
+  ],
+  "multi_right_pensions_with_exemption": [
+    ["fiscal_code", "60"],
+    ["fiscal_code", "100"],
+    ["fiscal_code", "101"],
+    ["fiscal_code", "154"],
+    ["fiscal_code", "157^6"]
+  ],
+  "non_declaration_penalty": [
+    ["cpf", "181"],
+    ["opanaf_727_2019", "page_1"]
+  ],
+  "non_harmonized_auth_guarantee_lei": [
+    ["fiscal_code", "444"],
+    ["hg_norme", "Titlul VIII | pct. 170"]
+  ],
+  "non_harmonized_excise_lei": [
+    ["fiscal_code", "439"],
+    ["fiscal_code", "442"],
+    ["hg_norme", "Titlul VIII | pct. 165"]
+  ],
+  "non_harmonized_payment_deadline": [
+    ["fiscal_code", "447"],
+    ["fiscal_code", "446"],
+    ["cpf", "75"],
+    ["cpc_134_2010", "181"],
+    ["codul_muncii", "139"]
+  ],
+  "nonprofit_art15": [
+    ["fiscal_code", "15"],
+    ["fiscal_code", "17"],
+    ["fiscal_code", "18"]
+  ],
+  "og2_early_payment_and_appeal": [
+    ["og_2_2001", "28"],
+    ["og_2_2001", "31"],
+    ["oug_7_2026", "IX"],
+    ["cpc_134_2010", "181"]
+  ],
+  "operator_guarantee_lei": [
+    ["fiscal_code", "348"],
+    ["fiscal_code", "367"],
+    ["fiscal_code", "372"],
+    ["fiscal_code", "380"]
+  ],
+  "other_tobacco_excise_lei": [
+    ["fiscal_code", "354"],
+    ["fiscal_code", "342"],
+    ["fiscal_code", "398"]
+  ],
+  "outward_foreign_permanent_establishment_tax": [
+    ["fiscal_code", "39"],
+    ["fiscal_code", "36"]
+  ],
+  "payslip": [
+    ["fiscal_code", "76"],
+    ["fiscal_code", "77"],
+    ["fiscal_code", "78"],
+    ["fiscal_code", "139"],
+    ["fiscal_code", "146"],
+    ["fiscal_code", "157"],
+    ["fiscal_code", "168"],
+    ["fiscal_code", "220^4"],
+    ["codul_muncii", "13"],
+    ["oug_156_2024", "page_19"],
+    ["oug_89_2025", "page_1"],
+    ["legea_165_2018", "14"]
+  ],
+  "pension_arrears": [
+    ["fiscal_code", "60"],
+    ["fiscal_code", "100"],
+    ["fiscal_code", "101"],
+    ["fiscal_code", "157^6"]
+  ],
+  "permit_mandatory_exemption": [
+    ["fiscal_code", "476"]
+  ],
+  "pfa_vs_micro": [
+    ["fiscal_code", "47"],
+    ["fiscal_code", "51"],
+    ["fiscal_code", "52"],
+    ["fiscal_code", "68"],
+    ["fiscal_code", "97"],
+    ["fiscal_code", "148"],
+    ["fiscal_code", "170"],
+    ["fiscal_code", "174"]
+  ],
+  "pillar2_charge_waterfall": [
+    ["legea_431_2023", "12"],
+    ["legea_431_2023", "16"],
+    ["legea_431_2023", "17"],
+    ["legea_431_2023", "18"],
+    ["legea_431_2023", "31"],
+    ["legea_431_2023", "33"]
+  ],
+  "private_pension_payout_tax": [
+    ["fiscal_code", "99"],
+    ["fiscal_code", "100"],
+    ["fiscal_code", "101"],
+    ["fiscal_code", "154"],
+    ["fiscal_code", "157^6"]
+  ],
+  "prize": [
+    ["fiscal_code", "108"],
+    ["fiscal_code", "110"],
+    ["fiscal_code", "66"]
+  ],
+  "profit_imca": [
+    ["fiscal_code", "16"],
+    ["fiscal_code", "18^1"],
+    ["fiscal_code", "19"],
+    ["fiscal_code", "20"],
+    ["fiscal_code", "20^1"],
+    ["fiscal_code", "31"],
+    ["fiscal_code", "41"]
+  ],
+  "protocol": [
+    ["fiscal_code", "25"],
+    ["hg_norme", "Titlul II | pct. 15"]
+  ],
+  "public_monthly_pension": [
+    ["fiscal_code", "60"],
+    ["fiscal_code", "100"],
+    ["fiscal_code", "101"],
+    ["fiscal_code", "154"],
+    ["fiscal_code", "157^6"]
+  ],
+  "rd_project": [
+    ["fiscal_code", "20"],
+    ["fiscal_code", "20^1"]
+  ],
+  "real_estate_transfer": [
+    ["fiscal_code", "111"],
+    ["fiscal_code", "66"],
+    ["hg_norme", "Titlul IV | pct. 33"]
+  ],
+  "receivable_impairment": [
+    ["fiscal_code", "26"]
+  ],
+  "refund_compensation": [
+    ["cpf", "167"],
+    ["cpf", "168"]
+  ],
+  "relief_ceiling_lei": [
+    ["fiscal_code", "400"],
+    ["fiscal_code", "443"],
+    ["fiscal_code", "448^2"]
+  ],
+  "residential_housing_vat": [
+    ["fiscal_code", "291"],
+    ["legea_141_2025", "page_1"],
+    ["legea_161_2026", "page_1"]
+  ],
+  "saft_summary": [
+    ["opanaf_1783_2021", "annex_4"],
+    ["cpf", "337^1"]
+  ],
+  "salary_filing_deadline": [
+    ["fiscal_code", "80"],
+    ["fiscal_code", "82"],
+    ["fiscal_code", "147"],
+    ["cpf", "75"],
+    ["cpc_134_2010", "181"],
+    ["codul_muncii", "139"]
+  ],
+  "salary_filing_employer_cadence": [
+    ["fiscal_code", "80"],
+    ["fiscal_code", "147"]
+  ],
+  "service_place": [
+    ["fiscal_code", "278"],
+    ["fiscal_code", "278^1"],
+    ["hg_norme", "Titlul VII | pct. 14"]
+  ],
+  "show_tax_and_deadline": [
+    ["fiscal_code", "480"],
+    ["fiscal_code", "481"],
+    ["fiscal_code", "482"],
+    ["fiscal_code", "483"],
+    ["cpf", "75"]
+  ],
+  "simplified_rescheduling": [
+    ["cpf", "209^1"],
+    ["cpf", "209^4"],
+    ["legea_239_2025", "page_1"]
+  ],
+  "small_producer_excess_clawback_lei": [
+    ["fiscal_code", "349"],
+    ["fiscal_code", "350"],
+    ["fiscal_code", "351"],
+    ["fiscal_code", "353"]
+  ],
+  "social_expense_deduction": [
+    ["fiscal_code", "25"],
+    ["hg_norme", "Titlul II | pct. 15"]
+  ],
+  "special_tax_exemption": [
+    ["fiscal_code", "485"],
+    ["fiscal_code", "489^1"]
+  ],
+  "sponsorship": [
+    ["fiscal_code", "25"]
+  ],
+  "standard_production_guarantee_lei": [
+    ["fiscal_code", "348"],
+    ["hg_norme", "Titlul VIII | pct. 8"]
+  ],
+  "survivor_pension_with_exemption": [
+    ["fiscal_code", "60"],
+    ["fiscal_code", "100"],
+    ["fiscal_code", "101"],
+    ["fiscal_code", "154"],
+    ["fiscal_code", "157^6"]
+  ],
+  "target_net_payout_summary": [
+    ["fiscal_code", "16"],
+    ["fiscal_code", "47"],
+    ["fiscal_code", "51"],
+    ["fiscal_code", "68"],
+    ["fiscal_code", "76"],
+    ["fiscal_code", "97"],
+    ["fiscal_code", "148"],
+    ["fiscal_code", "170"],
+    ["fiscal_code", "174"]
+  ],
+  "tax_inspection_duration": [
+    ["cpf", "126"],
+    ["cpf", "127"],
+    ["cpf", "130"],
+    ["cpf", "9"]
+  ],
+  "title_vi_withholding": [
+    ["fiscal_code", "221"],
+    ["fiscal_code", "223"],
+    ["fiscal_code", "224"],
+    ["fiscal_code", "229"],
+    ["fiscal_code", "230"],
+    ["fiscal_code", "231"],
+    ["fiscal_code", "255"],
+    ["fiscal_code", "259"]
+  ],
+  "transfer_pricing": [
+    ["fiscal_code", "11"],
+    ["fiscal_code", "7"]
+  ],
+  "traveler_personal_limit": [
+    ["fiscal_code", "448^3"],
+    ["fiscal_code", "439"]
+  ],
+  "treaty_withholding_quote": [
+    ["fiscal_code", "11"],
+    ["fiscal_code", "223"],
+    ["fiscal_code", "224"],
+    ["fiscal_code", "229"],
+    ["fiscal_code", "230"],
+    ["fiscal_code", "255"]
+  ],
+  "unidentified_source": [
+    ["fiscal_code", "117"],
+    ["fiscal_code", "66"]
+  ],
+  "union_oss": [
+    ["fiscal_code", "315"],
+    ["fiscal_code", "278^1"]
+  ],
+  "unstarted_permit_refund_and_deadline": [
+    ["fiscal_code", "474"],
+    ["hg_norme", "Titlul IX | pct. 141"],
+    ["cpf", "75"]
+  ],
+  "urbanism_certificate": [
+    ["fiscal_code", "474"],
+    ["fiscal_code", "476"],
+    ["fiscal_code", "491"]
+  ],
+  "vehicle_expense_deduction": [
+    ["fiscal_code", "25"],
+    ["hg_norme", "Titlul II | pct. 16"]
+  ],
+  "vehicle_mandatory_exemption": [
+    ["fiscal_code", "469"],
+    ["oug_9_2026", "overview"]
+  ],
+  "vehicle_tax_and_instalments": [
+    ["fiscal_code", "469"],
+    ["fiscal_code", "470"],
+    ["fiscal_code", "472"],
+    ["fiscal_code", "489"]
+  ],
+  "vehicle_vat_deduction": [
+    ["fiscal_code", "298"],
+    ["fiscal_code", "297"],
+    ["hg_norme", "Titlul VII | pct. 68"]
+  ],
+  "virtual_currency_annual_summary": [
+    ["fiscal_code", "114"],
+    ["fiscal_code", "116"],
+    ["legea_239_2025", "page_1"]
+  ],
+  "warehouse_permit_status": [
+    ["fiscal_code", "365"],
+    ["fiscal_code", "364"],
+    ["oug_89_2025", "page_1"]
   ]
 }
