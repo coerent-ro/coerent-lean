@@ -470,7 +470,7 @@ deriving DecidableEq, Repr
 
 structure Art342s1Facts where
   annex1Item : Art342s1FuelItem
-  exigibilityDay : Day
+  chargeabilityDay : Day
   column3BaseRateLei : Rat
   cpiIncreasePct : Rat
   mfPublishedByOct20_2023 : Option Bool
@@ -498,11 +498,11 @@ def evalArt342s1SpecialFuelIndexation (f : Art342s1Facts) : Art342s1Result :=
   if f.column3BaseRateLei < 0 || f.cpiIncreasePct < 0 ||
       (early && f.mfPublishedByDec31_2023 == some false) then
     ⟨.invalidInput, none, none, false, none⟩
-  else if f.annex1Item == .otherAnnex1Item || f.exigibilityDay < ymd 2024 1 1 ||
-      f.exigibilityDay ≥ ymd 2025 1 1 then
+  else if f.annex1Item == .otherAnnex1Item || f.chargeabilityDay < ymd 2024 1 1 ||
+      f.chargeabilityDay ≥ ymd 2025 1 1 then
     ⟨.notApplicableOutside2024OrItems10To12, none, none, false, none⟩
   else
-    let first := f.exigibilityDay < ymd 2024 7 1
+    let first := f.chargeabilityDay < ymd 2024 7 1
     let share : Rat := if first then 50 else 100
     { status := if first then .appliedFirstTranche50PctH1_2024 else .appliedSecondTranche100PctH2_2024
       appliedCpiSharePct := some share
@@ -538,7 +538,7 @@ inductive Art343EvalStatus where
 deriving DecidableEq, Repr
 
 structure Art343Facts where
-  exigibilityDay : Day
+  chargeabilityDay : Day
   calendarYear : Nat
   priorYearTotalRetailValueInclTaxesLei : Option Rat
   priorYearTotalReleasedThousands : Option Rat
@@ -629,7 +629,7 @@ private def art343InvalidAmounts (f : Art343Facts) : Bool :=
     An attested order is used only outside the published periods. -/
 private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result := Id.run do
   let y : Int := f.calendarYear
-  let day := f.exigibilityDay
+  let day := f.chargeabilityDay
   let outsideYear := fun d => d < ymd y 1 1 || d ≥ ymd (y + 1) 1 1
   if outsideYear day || f.wapEstablishedDay.any outsideYear || art343InvalidAmounts f then
     return { status := .invalidInput }
@@ -692,7 +692,7 @@ private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result
 /-- Art. 343 on the exigibility day. A day before the stored Annex 1 floor (`cigaretteTotalExciseFloorPer1000`) is
     before coverage, tested first: the floor in force earlier is not stored, so no floor the user attests stands in. -/
 def evalArt343CigaretteWapAndRetailPricing (f : Art343Facts) : Verdict Art343Result :=
-  Verdict.map (art343Evaluate f) (RoFiscal.Articles.TitleVIII.cigaretteTotalExciseFloorPer1000 f.exigibilityDay)
+  Verdict.map (art343Evaluate f) (RoFiscal.Articles.TitleVIII.cigaretteTotalExciseFloorPer1000 f.chargeabilityDay)
 
 /-!
 ## 7. Kernel-Verified Invariants and Boundary Theorems
@@ -762,7 +762,7 @@ theorem art341_2_joint_debtors_full_recovery :
 theorem art342s1_two_stage_2024_fuel_indexation :
     (evalArt342s1SpecialFuelIndexation {
       annex1Item := .item11UnleadedPetrol
-      exigibilityDay := ymd 2024 3 15
+      chargeabilityDay := ymd 2024 3 15
       column3BaseRateLei := 2000
       cpiIncreasePct := 20
       mfPublishedByOct20_2023 := some true
@@ -770,7 +770,7 @@ theorem art342s1_two_stage_2024_fuel_indexation :
     }).updatedExciseRateLei = some 2200 ∧
     (evalArt342s1SpecialFuelIndexation {
       annex1Item := .item11UnleadedPetrol
-      exigibilityDay := ymd 2024 7 1
+      chargeabilityDay := ymd 2024 7 1
       column3BaseRateLei := 2000
       cpiIncreasePct := 20
       mfPublishedByOct20_2023 := some true
@@ -780,7 +780,7 @@ theorem art342s1_two_stage_2024_fuel_indexation :
 
 theorem art343_wap_and_retail_price_controls :
     Verdict.map (·.retailPriceCompliance) (evalArt343CigaretteWapAndRetailPricing {
-      exigibilityDay := ymd 2026 5 10
+      chargeabilityDay := ymd 2026 5 10
       calendarYear := 2026
       priorYearTotalRetailValueInclTaxesLei := some 1350000
       priorYearTotalReleasedThousands := some 1000
@@ -805,7 +805,7 @@ theorem art343_wap_and_retail_price_controls :
 theorem art343_attested_floor_before_stored_annex_is_before_coverage :
     [(ymd 2024 1 15, 2024), (ymd 2025 5 10, 2025)].all (fun (day, year) =>
       evalArt343CigaretteWapAndRetailPricing {
-        exigibilityDay := day
+        chargeabilityDay := day
         calendarYear := year
         priorYearTotalRetailValueInclTaxesLei := none
         priorYearTotalReleasedThousands := none

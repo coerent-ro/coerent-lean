@@ -703,7 +703,7 @@ structure CompensationInput167 where
 deriving DecidableEq, Repr
 
 structure CompensationResult167 where
-  effectiveDeDreptDay : Option Day
+  effectiveByOperationOfLawDay : Option Day
   noticeDueDay : Option Day                -- Art. 167(8): 7 clear days from operationDay rolled via Art. 75
   customsCompensatedBani : Nat
   sameBudgetCompensatedBani : Nat
@@ -719,7 +719,7 @@ def evalArt167Compensate (cal : WorkCalendar)
     (inp : CompensationInput167) : Verdict CompensationResult167 := do
   let (matDay, credit) := matureCredit167 inp.grossCreditBani inp.maturity
   let untouched : CompensationResult167 :=
-    { effectiveDeDreptDay := none
+    { effectiveByOperationOfLawDay := none
       noticeDueDay := none
       customsCompensatedBani := 0
       sameBudgetCompensatedBani := 0
@@ -760,7 +760,7 @@ def evalArt167Compensate (cal : WorkCalendar)
           invalidArg 167
   if customs + sameB + otherComp == 0 then return untouched
   let notice ← proceduralTermDay cal inp.operationDay 7
-  return { effectiveDeDreptDay := some effDay
+  return { effectiveByOperationOfLawDay := some effDay
            noticeDueDay := some notice
            customsCompensatedBani := customs
            sameBudgetCompensatedBani := sameB
@@ -885,7 +885,7 @@ deriving DecidableEq, Repr
     - `Art. 173(2)`: non-principal claims (fines/accessories/costs/confiscations) accrue ZERO accessories.
     - `Art. 180(2)` (**D7**): annulled dissolution restores continuous accrual through `settledDay`. -/
 def evalCentralAccessories (cal : WorkCalendar) (cat : FiscalClaimCategory) (principalBani : Nat)
-    (dueDay : Day) (mode : SettlementMode173) (subjectToNonDeclPenalty : Bool) :
+    (dueDay : Day) (mode : SettlementMode173) (subjectToNonDeclarationPenalty : Bool) :
     Verdict CentralAccessoryResult := do
   if cat != .principal || principalBani == 0 then
     return { delayDays := 0, interestExactBani := 0, latePenaltyExactBani := 0 }
@@ -903,7 +903,7 @@ def evalCentralAccessories (cal : WorkCalendar) (cat : FiscalClaimCategory) (pri
   let days := if stopDay ≤ startDay then 0 else (stopDay - startDay).toNat
   let interest := cpfCentralInterestRate.exactBani (principalBani : Bani) * (days : Rat)
   let latePen :=
-    if subjectToNonDeclPenalty then (0 : Rat)
+    if subjectToNonDeclarationPenalty then (0 : Rat)
     else cpfCentralLatePenaltyRate.exactBani (principalBani : Bani) * (days : Rat)
   return { delayDays := days, interestExactBani := interest, latePenaltyExactBani := latePen }
 
@@ -1008,11 +1008,11 @@ def evalRestitutionInterestArt182ExactBani (cal : WorkCalendar) (isLocalBudget :
 /-! ### 3.6 DAC1–DAC9 Automatic Exchange Deadlines (`CPF Arts. 291–291^9`, **D10 & D11**) -/
 
 inductive DacDuty291 where
-  | dac1IncomeExchange (fyEnd : Core.Date)
+  | dac1IncomeExchange (fiscalYearEnd : Core.Date)
   | dac2CrsAccountsExchange (periodStart : Day) (periodEnd : Core.Date) (fieldsHtoK : Bool)
   | dac3CrossBorderRuling (issued : Core.Date)
-  | dac4CbcrEntityFiling (fyStart : Day) (fyEnd : Core.Date)
-  | dac4CbcrAnafExchange (fyStart : Day) (fyEnd : Core.Date) (firstReport : Bool)
+  | dac4CbcrEntityFiling (fiscalYearStart : Day) (fiscalYearEnd : Core.Date)
+  | dac4CbcrAnafExchange (fiscalYearStart : Day) (fiscalYearEnd : Core.Date) (firstReport : Bool)
   | dac6MarketableQuarterly (lastReport : Core.Date)
   | dac6AnafQuarterlyExchange (reported : Core.Date)
   | dac7PlatformFiling (reportingYear : Int)
@@ -1056,11 +1056,11 @@ def evalDacDeadline291 : DacDuty291 → Verdict DacDeadlineStatus
     Strictly AFTER `2026-01-01` (*"după 1 ianuarie 2026"*), and `determinesTaxResidence` (`lit. b`)
     overrides the `Art. 291^1(6^2)` WHT exclusion (*"Fără a aduce atingere alin. (6) lit. b)"*). -/
 def evalArt291s1Dac3IndividualRuling (issued : Core.Date) (underlyingEur : Option Rat)
-    (determinesTaxResidence isExcludedEmploymentDirectorPensionWht : Bool) : Verdict DacDeadlineStatus :=
+    (determinesTaxResidence isExcludedEmploymentDirectorPensionWithholding : Bool) : Verdict DacDeadlineStatus :=
   if underlyingEur.any (· < 0) then invalidArg 29101
   else if issued.serial ≤ ymd 2026 1 1 ||
       (!determinesTaxResidence &&
-        (isExcludedEmploymentDirectorPensionWht || !underlyingEur.any (· > 1500000))) then
+        (isExcludedEmploymentDirectorPensionWithholding || !underlyingEur.any (· > 1500000))) then
     .value .inapplicable
   else
     evalDacDeadline291 (.dac3CrossBorderRuling issued)
@@ -1096,17 +1096,17 @@ inductive Dac9ExchangeStatus where
 deriving DecidableEq, Repr
 
 /-- `CPF Arts. 291^7(4)-(5) & 291^8`: Pillar 2 GIR ANAF exchange window (`180d` first with `2026-12-01` floor; `90d` subsequent). -/
-def evalDac9TopUpExchange (state : Dac9ExchangeStatus) (firstFY currentFY filingDue received : Day) :
+def evalDac9TopUpExchange (state : Dac9ExchangeStatus) (firstFiscalYear currentFiscalYear filingDue received : Day) :
     Verdict (Option (Day × Day)) :=
   let earliest := max (ymd 2023 12 31) (match state with
     | .normal => ymd 2023 12 31
     | .deferred last => last + 1
     | .deferredWithDomesticTopUp start => start)
-  let isFirst := currentFY == firstFY
+  let isFirst := currentFiscalYear == firstFiscalYear
   let lo := if isFirst then max received (ymd 2026 12 1) else received
   let hi := if isFirst then filingDue + 180 else max filingDue received + 90
-  if firstFY < earliest || filingDue < currentFY || received < currentFY then invalidArg 29108
-  else if currentFY < firstFY then .value none
+  if firstFiscalYear < earliest || filingDue < currentFiscalYear || received < currentFiscalYear then invalidArg 29108
+  else if currentFiscalYear < firstFiscalYear then .value none
   else if lo > hi then .blocked (.conflict 29107 29108)
   else .value (some (lo, hi))
 
@@ -1606,7 +1606,7 @@ def evalLaw137Exemption (evalDay : Day) (hasSsrmlCert hasArt3Disqualifier ownedO
 
 structure ETvaPrefillStatus where
   transmitDeadlineDay : Day
-  isTitluDeCreanta : Bool    -- Art. 3(5): ALWAYS false!
+  isTitleOfClaim : Bool    -- Art. 3(5): ALWAYS false!
   verifyRequired : Bool
   reportTechErrors : Bool
 deriving DecidableEq, Repr
@@ -1619,7 +1619,7 @@ def evalETvaPrefillArt3 (vatRegistered : Bool) (operationDay : Day) (vatReturnDu
   if cutoff < eTvaImplementationDay then return ← invalidArg 3
   let extra ← requireKnown 303 outageDays
   return some { transmitDeadlineDay := cutoff + extra
-                isTitluDeCreanta := false
+                isTitleOfClaim := false
                 verifyRequired := true
                 reportTechErrors := true }
 
@@ -2061,9 +2061,9 @@ def evalOmfpSingleYearSize (f : EntityFigures) : AccountingEntitySize :=
   else if !exceedsAtLeastTwo f omfpSmallLimits then .small
   else .mediumOrLarge
 
-def twoConsecutiveYearsTest (prevFlag : Bool) (priorFY currentFY lim : EntityFigures) : Bool :=
-  let e1 := exceedsAtLeastTwo priorFY lim
-  let e2 := exceedsAtLeastTwo currentFY lim
+def twoConsecutiveYearsTest (prevFlag : Bool) (priorFiscalYear currentFiscalYear lim : EntityFigures) : Bool :=
+  let e1 := exceedsAtLeastTwo priorFiscalYear lim
+  let e2 := exceedsAtLeastTwo currentFiscalYear lim
   if e1 == e2 then e2 else prevFlag
 
 structure AccountingClassificationResult where
@@ -2075,15 +2075,15 @@ deriving DecidableEq, Repr
 /-- `OMFP 1802/2014` pct. 9, 12(1), 13(2)-(3), 563(1)-(2) (**D17**):
     evaluates the `microLimit` and `smallLimit` boundaries INDEPENDENTLY across 2 consecutive FYs,
     so a `micro` entity jumping to `small` in FY1 and `mediumOrLarge` in FY2 advances to `small`! -/
-def evalOmfp1802Classification (priorFY currentFY : EntityFigures) (prevSize : AccountingEntitySize)
+def evalOmfp1802Classification (priorFiscalYear currentFiscalYear : EntityFigures) (prevSize : AccountingEntitySize)
     (prevAuditByThreshold isStateOrNationalCompany : Bool) : Verdict AccountingClassificationResult :=
-  if !priorFY.valid || !currentFY.valid then invalidArg 9
+  if !priorFiscalYear.valid || !currentFiscalYear.valid then invalidArg 9
   else
-    let overMicro := twoConsecutiveYearsTest (prevSize != .micro) priorFY currentFY omfpMicroLimits
-    let overSmall := twoConsecutiveYearsTest (prevSize == .mediumOrLarge) priorFY currentFY omfpSmallLimits
+    let overMicro := twoConsecutiveYearsTest (prevSize != .micro) priorFiscalYear currentFiscalYear omfpMicroLimits
+    let overSmall := twoConsecutiveYearsTest (prevSize == .mediumOrLarge) priorFiscalYear currentFiscalYear omfpSmallLimits
     let sz : AccountingEntitySize :=
       if overSmall then .mediumOrLarge else if overMicro then .small else .micro
-    let audThresh := twoConsecutiveYearsTest prevAuditByThreshold priorFY currentFY omfpAuditLimits
+    let audThresh := twoConsecutiveYearsTest prevAuditByThreshold priorFiscalYear currentFiscalYear omfpAuditLimits
     .value { size := sz
              auditTriggeredByThresholds := audThresh
              requiresStatutoryAudit := isStateOrNationalCompany || sz == .mediumOrLarge || audThresh }
@@ -2099,31 +2099,31 @@ def evalOmfp1802Consolidation (neverPreviouslyExceeded : Bool)
   return twoConsecutiveYearsTest wasLarge priorF currentGroup omfpGroupLimits
 
 inductive AccountingFilingKind where
-  | annual (isGroupACompany isModifiedFY : Bool)
+  | annual (isGroupACompany isModifiedFiscalYear : Bool)
   | inactivitySinceFormation
   | liquidation
   | consolidated (approvedDay : Day)
   | annualReportArt37
 deriving DecidableEq, Repr
 
-def evalAccountingRawDeadline36 (fyClose : Core.Date) : AccountingFilingKind → Verdict Day
+def evalAccountingRawDeadline36 (fiscalYearClose : Core.Date) : AccountingFilingKind → Verdict Day
   | .annual isGroupA true =>
-      .value (fyClose.serial + if isGroupA then accountingNonCalCompaniesDays else accountingNonCalOtherDays)
+      .value (fiscalYearClose.serial + if isGroupA then accountingNonCalCompaniesDays else accountingNonCalOtherDays)
   | .annual isGroupA false =>
-      if fyClose.month != 12 || fyClose.day != 31 then invalidArg 36
-      else .value (if isGroupA then ymd (fyClose.year + 1) 5 31 else ymd (fyClose.year + 1) 4 30)
-  | .inactivitySinceFormation => .value (fyClose.serial + 60)
+      if fiscalYearClose.month != 12 || fiscalYearClose.day != 31 then invalidArg 36
+      else .value (if isGroupA then ymd (fiscalYearClose.year + 1) 5 31 else ymd (fiscalYearClose.year + 1) 4 30)
+  | .inactivitySinceFormation => .value (fiscalYearClose.serial + 60)
   | .liquidation =>
-      if fyClose.month != 12 || fyClose.day != 31 then invalidArg 36 else .value (fyClose.serial + 90)
+      if fiscalYearClose.month != 12 || fiscalYearClose.day != 31 then invalidArg 36 else .value (fiscalYearClose.serial + 90)
   | .consolidated approved =>
-      if approved < fyClose.serial then invalidArg 36
-      else .value (min (approved + 15) (dateAddMonths fyClose 8))
-  | .annualReportArt37 => .value (ymd (fyClose.year + 1) 5 31)
+      if approved < fiscalYearClose.serial then invalidArg 36
+      else .value (min (approved + 15) (dateAddMonths fiscalYearClose 8))
+  | .annualReportArt37 => .value (ymd (fiscalYearClose.year + 1) 5 31)
 
 /-- `Legea 82/1991 Art. 36(1)-(1^4), (2), (3), (5)` & `Art. 37`: annual filing deadlines with working-day roll. -/
-def evalArt36AccountingDeadline (cal : WorkCalendar) (fyClose : Core.Date)
+def evalArt36AccountingDeadline (cal : WorkCalendar) (fiscalYearClose : Core.Date)
     (kind : AccountingFilingKind) : Verdict Day := do
-  let raw ← evalAccountingRawDeadline36 fyClose kind
+  let raw ← evalAccountingRawDeadline36 fiscalYearClose kind
   match kind with
   | .annual .. | .annualReportArt37 => rollToWorkingDay cal raw
   | _ => return raw
@@ -2526,7 +2526,7 @@ theorem gold_reg_cpf_d2_to_d9 :
         stateDebtDueDay := ymd 2026 1 5, sameKindCustomsDebtBani := 10,
         sameBudgetOtherDebtBani := 30, otherBudgetsDebtsBani := [40, 80],
         operationDay := ymd 2026 1 5 } =
-      .value { effectiveDeDreptDay := some (ymd 2026 1 5), noticeDueDay := some (ymd 2026 1 13),
+      .value { effectiveByOperationOfLawDay := some (ymd 2026 1 5), noticeDueDay := some (ymd 2026 1 13),
                customsCompensatedBani := 10, sameBudgetCompensatedBani := 30,
                otherBudgetsSharesExactBani := [20, 40], totalOtherBudgetsCompensatedBani := 60,
                residualCreditBani := 0 } ∧
@@ -2538,7 +2538,7 @@ theorem gold_reg_cpf_d2_to_d9 :
         stateDebtDueDay := ymd 2026 1 5, sameKindCustomsDebtBani := 10000,
         sameBudgetOtherDebtBani := 10000, otherBudgetsDebtsBani := [],
         operationDay := ymd 2026 1 5 } =
-      .value { effectiveDeDreptDay := some (ymd 2026 1 5), noticeDueDay := some (ymd 2026 1 13),
+      .value { effectiveByOperationOfLawDay := some (ymd 2026 1 5), noticeDueDay := some (ymd 2026 1 13),
                customsCompensatedBani := 0, sameBudgetCompensatedBani := 10000,
                otherBudgetsSharesExactBani := [], totalOtherBudgetsCompensatedBani := 0,
                residualCreditBani := 0 } ∧
@@ -2550,7 +2550,7 @@ theorem gold_reg_cpf_d2_to_d9 :
         stateDebtDueDay := ymd 2026 1 5, sameKindCustomsDebtBani := 10000,
         sameBudgetOtherDebtBani := 0, otherBudgetsDebtsBani := [],
         operationDay := ymd 2026 1 5 } =
-      .value { effectiveDeDreptDay := some (ymd 2026 1 5), noticeDueDay := some (ymd 2026 1 13),
+      .value { effectiveByOperationOfLawDay := some (ymd 2026 1 5), noticeDueDay := some (ymd 2026 1 13),
                customsCompensatedBani := 10000, sameBudgetCompensatedBani := 0,
                otherBudgetsSharesExactBani := [], totalOtherBudgetsCompensatedBani := 0,
                residualCreditBani := 0 } ∧

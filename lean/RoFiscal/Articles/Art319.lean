@@ -88,7 +88,7 @@ inductive Art319RecognitionScenario where
       (recipientAcceptedElectronicExplicitOrTacit : Option Bool)
       (supplierCountryHasMutualAssistance : Option Bool)
       (authIntegrityMethod : Option Art319AuthIntegrityMethod)
-      (legibilityEnsuredFromIssueToEndOfStorageHG98_6 : Option Bool := none)
+      (legibilityEnsuredFromIssueToEndOfStorageHg98_6 : Option Bool := none)
       (sentInElectronicBatchSameRecipient : Bool := false)
       (batchCommonInfoAccessiblePerInvoice : Option Bool := none)
 deriving DecidableEq, Repr
@@ -105,7 +105,7 @@ structure Art319RecognitionResult where
   electronicAcceptanceRequirementMetArt319_24 : Option Bool
   nonMutualAssistanceTechMandatoryArt319_27 : Bool
   authIntegrityMethodSatisfiesArt319_26_27 : Option Bool
-  legibilityRequirementMetHG98_6 : Option Bool
+  legibilityRequirementMetHg98_6 : Option Bool
   batchSingleMentionValidArt319_28 : Option Bool
   signatureAndStampMandatoryArt319_29 : Bool
 deriving DecidableEq, Repr
@@ -121,7 +121,7 @@ private def mkGovLawResult (law : Art319GoverningLaw) (omission22 : Bool) : Art3
   electronicAcceptanceRequirementMetArt319_24 := none
   nonMutualAssistanceTechMandatoryArt319_27 := false
   authIntegrityMethodSatisfiesArt319_26_27 := none
-  legibilityRequirementMetHG98_6 := none
+  legibilityRequirementMetHg98_6 := none
   batchSingleMentionValidArt319_28 := none
   signatureAndStampMandatoryArt319_29 := false
 }
@@ -287,7 +287,7 @@ def evalArt319GoverningLawAndRecognition (scenario : Art319RecognitionScenario) 
                           electronicAcceptanceRequirementMetArt319_24 := if isElecInv then some acceptOk else none
                           nonMutualAssistanceTechMandatoryArt319_27 := techMand27
                           authIntegrityMethodSatisfiesArt319_26_27 := some authOk
-                          legibilityRequirementMetHG98_6 := some legibOk
+                          legibilityRequirementMetHg98_6 := some legibOk
                           batchSingleMentionValidArt319_28 := batchOkOpt
                           signatureAndStampMandatoryArt319_29 := false
                         }
@@ -323,11 +323,11 @@ inductive Art319IssuanceScenario where
       (exemptionArt319_10 : Art319_10ExemptionKind)
       (beneficiaryRequestsInvoice : Option Bool)
       (taxpayerOptsToIssueArt319_11 : Bool)
-      (operationWithinVatScopeHG94_1 : Option Bool)
+      (operationWithinVatScopeHg94_1 : Option Bool)
       (eventOrAdvanceYear eventOrAdvanceMonth : Nat)
       (invoiceAlreadyIssued : Bool := false)
-      (optedToIssueQualifyingSimplifiedInvoicesArt319_12_aHG93 : Option Bool := none)
-      (isQualifyingExpenseRechargeHG95_5 : Bool := false)
+      (optedToIssueQualifyingSimplifiedInvoicesArt319_12_aHg93 : Option Bool := none)
+      (isQualifyingExpenseRechargeHg95_5 : Bool := false)
   | adjustmentSelfInvoiceArt319_3
       (art287Event_a_b_c_or_eOccurred : Option Bool)
       (isIndirectPriceDiscountArt330_2_1 : Bool := false)
@@ -335,16 +335,16 @@ inductive Art319IssuanceScenario where
       (supplierCorrectionIssuedDay : Option Day := none)
       (eventOrDiscountBenefitYear eventOrDiscountBenefitMonth : Nat)
       (eventOrDiscountBenefitDay : Option Day := none)
-      (priorSelfInvoiceIssuedAndSameAdjustmentReceivedHG92_1 : Option Bool := none)
+      (priorSelfInvoiceIssuedAndSameAdjustmentReceivedHg92_1 : Option Bool := none)
   | selfSupplySelfInvoiceArt319_8
       (registeredArt316 : Option Bool)
-      (isTaxableSelfSupplyHG92_3 : Option Bool)
+      (isTaxableSelfSupplyHg92_3 : Option Bool)
       (eventYear eventMonth : Nat)
   | transferOrAssimilatedIcaSelfInvoiceArt319_9
       (isTransferToOtherMsArt270_10 : Bool)
       (isAssimilatedIcaInRoArt273_2_a : Bool)
-      (registeredOrObligatedToRegisterArt316HG92_6_7 : Option Bool)
-      (hasQualifyingForeignTransferDocumentHG92_7 : Option Bool := none)
+      (registeredOrObligatedToRegisterArt316Hg92_6_7 : Option Bool)
+      (hasQualifyingForeignTransferDocumentHg92_7 : Option Bool := none)
       (eventYear eventMonth : Nat)
 deriving DecidableEq, Repr
 
@@ -380,10 +380,10 @@ structure Art319IssuanceResult where
   invoiceMandatory : Bool
   selfInvoiceByBeneficiaryOrTaxpayer : Bool
   voluntaryIssuanceAllowedArt319_11 : Bool
-  voluntaryInvoiceMustMeetArt319_20_21HG94_1 : Bool
-  periodicSummaryDocumentRequiredIfNoSimplifiedHG93 : Bool
-  art319_16DeadlineWaivedForExpenseRechargeHG95_5 : Bool
-  duplicateInputVatAdjustmentStatusHG92_1 : Art319DuplicateAdjustmentStatus
+  voluntaryInvoiceMustMeetArt319_20_21Hg94_1 : Bool
+  periodicSummaryDocumentRequiredIfNoSimplifiedHg93 : Bool
+  art319_16DeadlineWaivedForExpenseRechargeHg95_5 : Bool
+  duplicateInputVatAdjustmentStatusHg92_1 : Art319DuplicateAdjustmentStatus
   basis : Art319IssuanceBasis
   statutoryDeadlineDay : Option Day
   effectiveDeadlineDay : Option Day
@@ -609,7 +609,7 @@ inductive Art319SimplifiedOrDelegatedScenario where
       (isIntraCommunitySupplyArt319_6_c : Bool)
       (isRoSupplierOtherMsReverseChargeArt319_14 : Bool)
       (isAmendingDocumentArt319_2 : Bool)
-      (appliesSmeExemptionArt310_or_310_2 : Bool)
+      (appliesSmallEnterpriseExemptionArt310_or_310_2 : Bool)
       (grossInvoiceValueLei : Rat)
       (art290EurRonRate : Option Rat)
       (hasMinisterOfFinanceOrderArt319_13 : Bool := false)
@@ -622,14 +622,14 @@ inductive Art319SimplifiedOrDelegatedScenario where
       (supplierRegisteredArt316 : Option Bool)
       (recordedInSupplierSalesJournal : Option Bool)
   | thirdPartyBillingArt319_19
-      (isForcedExecutionBodyHG96_5 : Bool)
+      (isForcedExecutionBodyHg96_5 : Bool)
       (thirdPartyCountryHasMutualAssistance : Option Bool)
       (notifiedAnafRegisteredMailOneMonthPrior : Option Bool)
       (issuedInSupplierNameAndBehalf : Option Bool)
       (containsArt319_20Or21Elements : Option Bool)
       (availableToTaxAuthoritiesWithoutDelay : Option Bool)
-      (hasForcedExecutionNotationAndBodyIdHG96_5_10 : Option Bool := none)
-      (containsFullArt319_20ElementsHG96_10 : Option Bool := none)
+      (hasForcedExecutionNotationAndBodyIdHg96_5_10 : Option Bool := none)
+      (containsFullArt319_20ElementsHg96_10 : Option Bool := none)
 deriving DecidableEq, Repr
 
 /-- Ground / outcome classification for Rule 3. -/
@@ -656,8 +656,8 @@ structure Art319SimplifiedOrDelegatedResult where
   basis : Art319SimplifiedOrDelegatedBasis
   eur100CeilingLei : Option Rat
   eur400UpperBoundLei : Option Rat
-  supplierRetainsOwnInvoicingRightHG96_2 : Bool
-  forcedExecutionStatutoryInvoicingDutyHG96_5 : Bool
+  supplierRetainsOwnInvoicingRightHg96_2 : Bool
+  forcedExecutionStatutoryInvoicingDutyHg96_5 : Bool
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 319(12)-(14)` simplified invoice eligibility (supporting signed credit amendments under `Art. 330(1)-(2)`
@@ -751,7 +751,7 @@ structure Art319FullInvoiceChecklist where
   hasUniqueSequentialNumber : Bool
   hasIssueDate : Bool
   supplyOrAdvanceStrictlyBeforeIssueDate : Bool
-  isSummaryInvoiceArt319_17HG95_6 : Bool := false
+  isSummaryInvoiceArt319_17Hg95_6 : Bool := false
   hasSupplyOrAdvanceDate : Bool
   hasSupplierNameAddressAndTaxId : Bool
   supplierHasFiscalRep : Bool := false
@@ -764,10 +764,10 @@ structure Art319FullInvoiceChecklist where
   isSupplyOfGoods : Bool := true
   hasDescriptionOfGoodsOrServices : Bool := false
   hasQuantityForGoods : Bool := false
-  issuedAndPaidByQualifyingFiscalReceiptOug28_1999HG97_1 : Bool := false
-  hasFiscalReceiptRefNumberAndDateHG97_1 : Bool := false
-  isMultiPageInvoiceHG97_1 : Bool := false
-  hasFirstPageTotalPagesAndLineItemsCountHG97_1 : Bool := false
+  issuedAndPaidByQualifyingFiscalReceiptOug28_1999Hg97_1 : Bool := false
+  hasFiscalReceiptRefNumberAndDateHg97_1 : Bool := false
+  isMultiPageInvoiceHg97_1 : Bool := false
+  hasFirstPageTotalPagesAndLineItemsCountHg97_1 : Bool := false
   isNewMeansOfTransportIcs : Bool := false
   hasArt266_3VehicleParticulars : Bool := false
   crossBorderReverseChargeArt319_5_b_1 : Bool := false
@@ -777,19 +777,19 @@ structure Art319FullInvoiceChecklist where
   hasVatCollectedInLeiShown : Bool
   hasVatCollectedShownOnRestrictedLines : Option Bool := none
   isSelfBilledByBuyer : Bool := false
-  hasMentionAutofactura : Bool := false
+  hasMentionSelfInvoice : Bool := false
   isExemptSupply : Bool := false
-  isSmeExemptionArt310_10_b : Bool := false
+  isSmallEnterpriseExemptionArt310_10_b : Bool := false
   hasExemptionReference : Bool := false
   isCustomerLiableReverseCharge : Bool := false
-  hasMentionTaxareInversa : Bool := false
+  hasMentionReverseCharge : Bool := false
   isTravelAgencyMarginScheme : Bool := false
   hasMentionTravelAgencyMargin : Bool := false
   isArt312SecondHandArtAntiqueMarginScheme : Bool := false
   hasMentionArt312Margin : Bool := false
-  includesNormallyTaxedLinesHG109_19 : Bool := false
+  includesNormallyTaxedLinesHg109_19 : Bool := false
   isCashAccountingVat : Bool := false
-  hasMentionTvaLaIncasare : Bool := false
+  hasMentionCashAccounting : Bool := false
   multipleInvoicesForSameOperation : Bool := false
   hasReferenceToPriorDocuments : Bool := false
 deriving DecidableEq, Repr
@@ -803,11 +803,11 @@ structure Art319SimplifiedInvoiceChecklist where
   hasVatCollectedShown : Bool
   hasVatCalculationInfoShown : Bool := false
   hasVatCollectedShownOnRestrictedLines : Option Bool := none
-  isSmeExemptionArt310_10_b : Bool := false
+  isSmallEnterpriseExemptionArt310_10_b : Bool := false
   isCustomerLiableReverseCharge : Bool := false
-  hasMentionTaxareInversa : Option Bool := none
+  hasMentionReverseCharge : Option Bool := none
   isExemptSupply : Bool := false
-  includesNormallyTaxedLinesHG109_19 : Bool := false
+  includesNormallyTaxedLinesHg109_19 : Bool := false
   isAmendingDocumentArt319_2 : Bool := false
   hasSpecificRefToOriginalAndChanges : Bool := false
   buyerIsTaxableOrNonTaxableLegalPerson : Bool := false
@@ -823,7 +823,7 @@ inductive Art319ContentOrCurrencyScenario where
       (vatCollectedOrAdjustedInInvoiceCurrency : Rat)
       (vatExpressedInLeiOnInvoice : Bool)
       (art290ExchangeRateToRon : Option Rat)
-      (isTaxableWithoutReverseChargeHG97_6 : Option Bool := none)
+      (isTaxableWithoutReverseChargeHg97_6 : Option Bool := none)
 deriving DecidableEq, Repr
 
 /-- Result of `evalArt319InvoiceContentAndCurrency`. -/
@@ -840,16 +840,16 @@ deriving DecidableEq, Repr
 private def art319FullCoreCheck (c : Art319FullInvoiceChecklist) : Bool × Bool × Bool :=
   let hasNoTaxTreatment :=
     c.isCustomerLiableReverseCharge || c.isTravelAgencyMarginScheme ||
-    c.isArt312SecondHandArtAntiqueMarginScheme || c.isSmeExemptionArt310_10_b || c.isExemptSupply
-  let supplyDateReq := c.supplyOrAdvanceStrictlyBeforeIssueDate && !c.isSummaryInvoiceArt319_17HG95_6
+    c.isArt312SecondHandArtAntiqueMarginScheme || c.isSmallEnterpriseExemptionArt310_10_b || c.isExemptSupply
+  let supplyDateReq := c.supplyOrAdvanceStrictlyBeforeIssueDate && !c.isSummaryInvoiceArt319_17Hg95_6
   let dateCOk := !supplyDateReq || c.hasSupplyOrAdvanceDate
   let supRepOk := !c.supplierHasFiscalRep || c.hasSupplierFiscalRepDetails
   let buyIdOk := !c.buyerIsTaxableOrNonTaxableLegalPerson || c.hasBuyerVatOrTaxId
   let buyRepOk := !c.buyerHasFiscalRep || c.hasBuyerFiscalRepDetails
   let itemDescQtyOk :=
-    (c.issuedAndPaidByQualifyingFiscalReceiptOug28_1999HG97_1 && c.hasFiscalReceiptRefNumberAndDateHG97_1) ||
+    (c.issuedAndPaidByQualifyingFiscalReceiptOug28_1999Hg97_1 && c.hasFiscalReceiptRefNumberAndDateHg97_1) ||
     (c.hasDescriptionOfGoodsOrServices && (!c.isSupplyOfGoods || c.hasQuantityForGoods))
-  let multiPageOk := !c.isMultiPageInvoiceHG97_1 || c.hasFirstPageTotalPagesAndLineItemsCountHG97_1
+  let multiPageOk := !c.isMultiPageInvoiceHg97_1 || c.hasFirstPageTotalPagesAndLineItemsCountHg97_1
   let vehOk := !c.isNewMeansOfTransportIcs || c.hasArt266_3VehicleParticulars
   -- Art. 319(20)(i)-(j), Art. 319(22), HG pct. 109(19) & Arts. 331(3), 311(8), 312(12), 310(10)(b):
   -- 1) Ordinary base (20)(i): Art. 319(22) omission applies ONLY to the qualifying Art. 319(5)(b) pct. 1 supply,
@@ -860,33 +860,33 @@ private def art319FullCoreCheck (c : Art319FullInvoiceChecklist) : Bool × Bool 
   --    - Mixed (HG pct. 109(19)): normal lines require rate + collected VAT AND restricted lines must NOT show
   --      collected VAT (`hasVatCollectedShownOnRestrictedLines = some false`).
   let vatNormalOrPureOk :=
-    if !hasNoTaxTreatment || c.includesNormallyTaxedLinesHG109_19 then
+    if !hasNoTaxTreatment || c.includesNormallyTaxedLinesHg109_19 then
       c.hasVatRateIndicated && c.hasVatCollectedInLeiShown
     else
       !c.hasVatCollectedInLeiShown
   let useOmission22Pure :=
-    !c.includesNormallyTaxedLinesHG109_19 && c.crossBorderReverseChargeArt319_5_b_1 &&
+    !c.includesNormallyTaxedLinesHg109_19 && c.crossBorderReverseChargeArt319_5_b_1 &&
     !c.hasTaxableBaseUnitPriceAndDiscounts
   let baseOk :=
-    if c.includesNormallyTaxedLinesHG109_19 then
+    if c.includesNormallyTaxedLinesHg109_19 then
       c.hasTaxableBaseUnitPriceAndDiscounts
     else if useOmission22Pure then
       c.hasSubstituteTaxableValueByQtyNatureArt319_22
     else
       c.hasTaxableBaseUnitPriceAndDiscounts
   let omission22Applied :=
-    if c.includesNormallyTaxedLinesHG109_19 then
+    if c.includesNormallyTaxedLinesHg109_19 then
       c.crossBorderReverseChargeArt319_5_b_1 && c.hasTaxableBaseUnitPriceAndDiscounts &&
       c.hasSubstituteTaxableValueByQtyNatureArt319_22
     else
       useOmission22Pure && c.hasSubstituteTaxableValueByQtyNatureArt319_22
   let mentionsOk :=
-    (!c.isSelfBilledByBuyer || c.hasMentionAutofactura) &&
-    (!(c.isExemptSupply || c.isSmeExemptionArt310_10_b) || c.hasExemptionReference) &&
-    (!c.isCustomerLiableReverseCharge || c.hasMentionTaxareInversa) &&
+    (!c.isSelfBilledByBuyer || c.hasMentionSelfInvoice) &&
+    (!(c.isExemptSupply || c.isSmallEnterpriseExemptionArt310_10_b) || c.hasExemptionReference) &&
+    (!c.isCustomerLiableReverseCharge || c.hasMentionReverseCharge) &&
     (!c.isTravelAgencyMarginScheme || c.hasMentionTravelAgencyMargin) &&
     (!c.isArt312SecondHandArtAntiqueMarginScheme || c.hasMentionArt312Margin) &&
-    (!c.isCashAccountingVat || c.hasMentionTvaLaIncasare) &&
+    (!c.isCashAccountingVat || c.hasMentionCashAccounting) &&
     (!c.multipleInvoicesForSameOperation || c.hasReferenceToPriorDocuments)
   let otherOk :=
     c.hasUniqueSequentialNumber && c.hasIssueDate && dateCOk &&
@@ -898,7 +898,7 @@ private def art319FullCoreCheck (c : Art319FullInvoiceChecklist) : Bool × Bool 
 
 private def art319SimpBaseCheck (c : Art319SimplifiedInvoiceChecklist) : Bool :=
   let hasNoTaxTreatment :=
-    c.isSmeExemptionArt310_10_b || c.isCustomerLiableReverseCharge || c.isExemptSupply
+    c.isSmallEnterpriseExemptionArt310_10_b || c.isCustomerLiableReverseCharge || c.isExemptSupply
   -- Art. 319(21)(d), Art. 310(10)(b), Art. 331(3) & HG pct. 109(1),(19):
   -- - Ordinary or mixed normal lines: collected VAT OR calculation info required.
   -- - Reverse-charge lines (pure OR mixed): sufficient calculation information (e.g. taxable base and rate)
@@ -909,9 +909,9 @@ private def art319SimpBaseCheck (c : Art319SimplifiedInvoiceChecklist) : Bool :=
   let rcCalcOk := !c.isCustomerLiableReverseCharge || c.hasVatCalculationInfoShown
   let vatInfoOk :=
     rcCalcOk &&
-    (if !hasNoTaxTreatment || c.includesNormallyTaxedLinesHG109_19 then
+    (if !hasNoTaxTreatment || c.includesNormallyTaxedLinesHg109_19 then
        c.hasVatCollectedShown || c.hasVatCalculationInfoShown
-     else if c.isSmeExemptionArt310_10_b then
+     else if c.isSmallEnterpriseExemptionArt310_10_b then
        !c.hasVatCollectedShown && !c.hasVatCalculationInfoShown
      else
        !c.hasVatCollectedShown)
@@ -934,20 +934,20 @@ def evalArt319InvoiceContentAndCurrency (scenario : Art319ContentOrCurrencyScena
   | .fullInvoiceArt319_20_and_22 c =>
       let hasNoTaxTreatment :=
         c.isCustomerLiableReverseCharge || c.isTravelAgencyMarginScheme ||
-        c.isArt312SecondHandArtAntiqueMarginScheme || c.isSmeExemptionArt310_10_b || c.isExemptSupply
+        c.isArt312SecondHandArtAntiqueMarginScheme || c.isSmallEnterpriseExemptionArt310_10_b || c.isExemptSupply
       -- Art. 319(5)(b) pct. 1 requires customer reverse-charge liability AND excludes customer self-billing
       -- (Art. 319(5)(b) final sentence / Dir. 2006/112/EC Art. 219a(2)(a)(i) restores place-of-supply law).
       if c.crossBorderReverseChargeArt319_5_b_1 && (!c.isCustomerLiableReverseCharge || c.isSelfBilledByBuyer) then
         .blocked (.conflict 31922 31922)
-      else if c.isSmeExemptionArt310_10_b && c.includesNormallyTaxedLinesHG109_19 then
+      else if c.isSmallEnterpriseExemptionArt310_10_b && c.includesNormallyTaxedLinesHg109_19 then
         -- Art. 310(1) & (10)(b): a small-enterprise-exempt supplier cannot simultaneously charge normal VAT on the same invoice.
         .blocked (.conflict 31920 31920)
       else if (!hasNoTaxTreatment && c.hasVatCollectedShownOnRestrictedLines == some true) ||
-              (hasNoTaxTreatment && !c.includesNormallyTaxedLinesHG109_19 &&
+              (hasNoTaxTreatment && !c.includesNormallyTaxedLinesHg109_19 &&
                 c.hasVatCollectedShownOnRestrictedLines == some (!c.hasVatCollectedInLeiShown)) then
         .blocked (.conflict 319201 319201)
       else
-        let isMixed := hasNoTaxTreatment && c.includesNormallyTaxedLinesHG109_19
+        let isMixed := hasNoTaxTreatment && c.includesNormallyTaxedLinesHg109_19
         let (otherOk, omission22Applied, supplyDateReq) := art319FullCoreCheck c
         let mkFull (compliantVal : Bool) : Verdict Art319ContentOrCurrencyResult :=
           .value {
@@ -970,15 +970,15 @@ def evalArt319InvoiceContentAndCurrency (scenario : Art319ContentOrCurrencyScena
               else .blocked (.disputed 319201)
   | .simplifiedInvoiceArt319_21 c =>
       let hasNoTaxTreatment :=
-        c.isSmeExemptionArt310_10_b || c.isCustomerLiableReverseCharge || c.isExemptSupply
-      if c.isSmeExemptionArt310_10_b && c.includesNormallyTaxedLinesHG109_19 then
+        c.isSmallEnterpriseExemptionArt310_10_b || c.isCustomerLiableReverseCharge || c.isExemptSupply
+      if c.isSmallEnterpriseExemptionArt310_10_b && c.includesNormallyTaxedLinesHg109_19 then
         .blocked (.conflict 31920 31920)
       else if (!hasNoTaxTreatment && c.hasVatCollectedShownOnRestrictedLines == some true) ||
-              (hasNoTaxTreatment && !c.includesNormallyTaxedLinesHG109_19 &&
+              (hasNoTaxTreatment && !c.includesNormallyTaxedLinesHg109_19 &&
                 c.hasVatCollectedShownOnRestrictedLines == some (!c.hasVatCollectedShown)) then
         .blocked (.conflict 319201 319201)
       else
-        let isMixed := hasNoTaxTreatment && c.includesNormallyTaxedLinesHG109_19
+        let isMixed := hasNoTaxTreatment && c.includesNormallyTaxedLinesHg109_19
         let baseChecksOk := art319SimpBaseCheck c
         let mkSimp (compliantVal : Bool) : Verdict Art319ContentOrCurrencyResult :=
           .value {
@@ -993,11 +993,11 @@ def evalArt319InvoiceContentAndCurrency (scenario : Art319ContentOrCurrencyScena
         -- Decisive failures resolve immediately before asking missing conditional flags.
         if !baseChecksOk then
           mkSimp false
-        else if c.isCustomerLiableReverseCharge && c.hasMentionTaxareInversa == some false then
+        else if c.isCustomerLiableReverseCharge && c.hasMentionReverseCharge == some false then
           mkSimp false
         else if isMixed && c.hasVatCollectedShownOnRestrictedLines == some true then
           mkSimp false
-        else if c.isCustomerLiableReverseCharge && c.hasMentionTaxareInversa == none then
+        else if c.isCustomerLiableReverseCharge && c.hasMentionReverseCharge == none then
           .blocked (.disputed 319211)
         else if isMixed && c.hasVatCollectedShownOnRestrictedLines == none then
           .blocked (.disputed 319212)
@@ -1014,7 +1014,7 @@ def evalArt319InvoiceContentAndCurrency (scenario : Art319ContentOrCurrencyScena
       --      requires a positive Art. 290 rate when `vatInLei = true`.
       --    - Unspecified (`none`): a zero net aggregate alone cannot distinguish exempt/reverse-charge from offsetting
       --      taxable entries, so when `vatInLei = false` (or `isFx && fxOpt = none`) it blocks on `319232` to clarify
-      --      `isTaxableWithoutReverseChargeHG97_6`.
+      --      `isTaxableWithoutReverseChargeHg97_6`.
       let mkCur (compliantVal : Bool) (convVal : Option Rat) : Verdict Art319ContentOrCurrencyResult :=
         .value {
           compliant := compliantVal
@@ -1067,7 +1067,7 @@ def evalArt319InvoiceContentAndCurrency (scenario : Art319ContentOrCurrencyScena
 inductive Art319StorageEstablishment where
   | businessSeatInRomania
   | fixedEstablishmentInRomania
-      (roFeParticipatesInOperationHG99_1 : Bool)
+      (roFeParticipatesInOperationHg99_1 : Bool)
       (duringRoFeExistence : Bool)
       (operationTaxableInRomania : Option Bool := none)
   | nonEstablishedInRomania (forSuppliesTaxableInRomania : Bool)
@@ -1085,8 +1085,8 @@ structure Art319StorageFacts where
   originalIssuedOrReceivedAsPaper : Bool
   storageFormat : Art319StorageFormat
   retainsAllIssuedSelfBilledThirdPartyAndReceivedArt319_31 : Option Bool
-  ensuresAuthenticityIntegrityAndLegibilityThroughStorageHG99_2 : Option Bool := none
-  electronicStorageIncludesAuthIntegrityDataHG99_2 : Option Bool
+  ensuresAuthenticityIntegrityAndLegibilityThroughStorageHg99_2 : Option Bool := none
+  electronicStorageIncludesAuthIntegrityDataHg99_2 : Option Bool
   storedInRomania : Bool
   storageCountryHasMutualAssistanceOrArt319_37Access : Option Bool
   availableWithoutDelayToAuthoritiesArt319_32 : Option Bool
@@ -1139,13 +1139,13 @@ def evalArt319StorageAccessAndNotification (inp : Art319StorageFacts) :
     match inp.retainsAllIssuedSelfBilledThirdPartyAndReceivedArt319_31 with
     | none => .blocked (.disputed 31931)
     | some retainsAll =>
-        match inp.ensuresAuthenticityIntegrityAndLegibilityThroughStorageHG99_2 with
+        match inp.ensuresAuthenticityIntegrityAndLegibilityThroughStorageHg99_2 with
         | none => .blocked (.disputed 319351)
         | some hg99LegibOk =>
             let elecDataOkV : Verdict Bool :=
               if !isElec then .value true
               else
-                match inp.electronicStorageIncludesAuthIntegrityDataHG99_2 with
+                match inp.electronicStorageIncludesAuthIntegrityDataHg99_2 with
                 | none => .blocked (.disputed 31935)
                 | some b => .value b
             Core.Verdict.bind elecDataOkV fun elecDataOk =>
@@ -1395,7 +1395,7 @@ theorem art319_governing_law_and_recognition_verified :
          rAccT.electronicAcceptanceRequirementMetArt319_24 == some true && rAccT.qualifiesAsInvoiceLegalRegime == some true &&
          rAccF.electronicAcceptanceRequirementMetArt319_24 == some false && rAccF.qualifiesAsInvoiceLegalRegime == some false &&
          rRoNoAid.nonMutualAssistanceTechMandatoryArt319_27 == false && rRoNoAid.qualifiesAsInvoiceLegalRegime == some true &&
-         rEdiNoLeg.legibilityRequirementMetHG98_6 == some false && rEdiNoLeg.qualifiesAsInvoiceLegalRegime == some false &&
+         rEdiNoLeg.legibilityRequirementMetHg98_6 == some false && rEdiNoLeg.qualifiesAsInvoiceLegalRegime == some false &&
          rAllOut.roEFacturaRecognitionGateAppliesArt319_1_1 == some false && rAllOut.qualifiesAsInvoiceLegalRegime == some true
      | _, _, _, _, _, _, _, _, _ => false) = true := by
   decide +kernel
@@ -1442,14 +1442,14 @@ theorem art319_issuance_and_deadlines_verified :
      | .value rIcsAdv, .value rAnonVol, .blocked (.disputed 319104), .value rNoOptIssued, .value rAnonReq, .value rKwOther, .value rKwSup, .value rRech,
        .value rFullOnly, .value rSimpleOk, .blocked (.conflict 319104 319104), .blocked (.disputed 319104) =>
          rIcsAdv.invoiceMandatory == false && rIcsAdv.basis == .exemptNoObligationHg95_1AdvanceForIcs &&
-         rAnonVol.basis == .optionalInvoiceElectedArt319_11 && rAnonVol.periodicSummaryDocumentRequiredIfNoSimplifiedHG93 == true &&
-         rNoOptIssued.basis == .exemptNoObligationArt319_10UnlessRequested && rNoOptIssued.periodicSummaryDocumentRequiredIfNoSimplifiedHG93 == true &&
+         rAnonVol.basis == .optionalInvoiceElectedArt319_11 && rAnonVol.periodicSummaryDocumentRequiredIfNoSimplifiedHg93 == true &&
+         rNoOptIssued.basis == .exemptNoObligationArt319_10UnlessRequested && rNoOptIssued.periodicSummaryDocumentRequiredIfNoSimplifiedHg93 == true &&
          rAnonReq.invoiceMandatory == true && rAnonReq.effectiveDeadlineDay == some (ymd 2026 8 17) &&
          rKwOther.invoiceMandatory == true &&
          rKwSup.invoiceMandatory == false &&
-         rRech.invoiceMandatory == true && rRech.art319_16DeadlineWaivedForExpenseRechargeHG95_5 == true && rRech.effectiveDeadlineDay == none &&
-         rFullOnly.periodicSummaryDocumentRequiredIfNoSimplifiedHG93 == true && rFullOnly.voluntaryInvoiceMustMeetArt319_20_21HG94_1 == true &&
-         rSimpleOk.periodicSummaryDocumentRequiredIfNoSimplifiedHG93 == false && rSimpleOk.voluntaryInvoiceMustMeetArt319_20_21HG94_1 == true
+         rRech.invoiceMandatory == true && rRech.art319_16DeadlineWaivedForExpenseRechargeHg95_5 == true && rRech.effectiveDeadlineDay == none &&
+         rFullOnly.periodicSummaryDocumentRequiredIfNoSimplifiedHg93 == true && rFullOnly.voluntaryInvoiceMustMeetArt319_20_21Hg94_1 == true &&
+         rSimpleOk.periodicSummaryDocumentRequiredIfNoSimplifiedHg93 == false && rSimpleOk.voluntaryInvoiceMustMeetArt319_20_21Hg94_1 == true
      | _, _, _, _, _, _, _, _, _, _, _, _ => false) = true ∧
     (match evalArt319IssuanceObligationAndDeadlines
         (.adjustmentSelfInvoiceArt319_3 (some true) false (some true) (some (ymd 2026 2 17)) 2026 1 none none),
@@ -1478,13 +1478,13 @@ theorem art319_issuance_and_deadlines_verified :
      | .value rLateUnest, .value rLateConfirmed, .value rTimely, .value rTimelyDup, .value rJan31, .blocked (.conflict 319033 319033), .blocked (.disputed 319033),
        .value rIndir, .value rForDoc, .value rAssimFresh =>
          rLateUnest.invoiceMandatory == true &&
-         rLateUnest.duplicateInputVatAdjustmentStatusHG92_1 == .unestablishedRequiresPriorSelfInvoiceAndSameAmountReceiptHg92_1 &&
+         rLateUnest.duplicateInputVatAdjustmentStatusHg92_1 == .unestablishedRequiresPriorSelfInvoiceAndSameAmountReceiptHg92_1 &&
          rLateUnest.effectiveDeadlineDay == some (ymd 2026 2 16) &&
-         rLateConfirmed.duplicateInputVatAdjustmentStatusHG92_1 == .noSecondAdjustmentReferencePriorSelfInvoiceHg92_1 &&
+         rLateConfirmed.duplicateInputVatAdjustmentStatusHg92_1 == .noSecondAdjustmentReferencePriorSelfInvoiceHg92_1 &&
          rTimely.invoiceMandatory == false && rTimely.basis == .exemptNoObligationTimelySupplierCorrectionHg92_1 &&
-         rTimely.duplicateInputVatAdjustmentStatusHG92_1 == .unestablishedRequiresPriorSelfInvoiceAndSameAmountReceiptHg92_1 &&
+         rTimely.duplicateInputVatAdjustmentStatusHg92_1 == .unestablishedRequiresPriorSelfInvoiceAndSameAmountReceiptHg92_1 &&
          rTimelyDup.invoiceMandatory == false && rTimelyDup.basis == .exemptNoObligationTimelySupplierCorrectionHg92_1 &&
-         rTimelyDup.duplicateInputVatAdjustmentStatusHG92_1 == .noSecondAdjustmentReferencePriorSelfInvoiceHg92_1 &&
+         rTimelyDup.duplicateInputVatAdjustmentStatusHg92_1 == .noSecondAdjustmentReferencePriorSelfInvoiceHg92_1 &&
          rJan31.invoiceMandatory == false && rJan31.basis == .exemptNoObligationTimelySupplierCorrectionHg92_1 &&
          rIndir.invoiceMandatory == false && rIndir.basis == .exemptNoObligationArt330_2_1IndirectDiscountSummaryDoc &&
          rForDoc.invoiceMandatory == false && rForDoc.basis == .exemptNoFreshSelfInvoiceForeignTransferDocQualifiesHg92_7 &&
@@ -1520,11 +1520,11 @@ theorem art319_simplified_delegated_and_content_verified :
        .blocked (.disputed 319191), .value rEnfSimpOnly, .value rEnfFullOk, .value rForcedNoMut =>
          rNegAmend.permitted == true && rNegAmend.basis == .simplifiedAllowedArt319_12_bAmendingDoc &&
          rNegBar.permitted == false && rNegBar.basis == .simplifiedProhibitedArt319_14Exclusion &&
-         rSelfOk.permitted == true && rSelfOk.supplierRetainsOwnInvoicingRightHG96_2 == true &&
-         rEnfF1.permitted == false && rEnfF1.forcedExecutionStatutoryInvoicingDutyHG96_5 == true &&
+         rSelfOk.permitted == true && rSelfOk.supplierRetainsOwnInvoicingRightHg96_2 == true &&
+         rEnfF1.permitted == false && rEnfF1.forcedExecutionStatutoryInvoicingDutyHg96_5 == true &&
          rEnfF2.permitted == false &&
-         rEnfSimpOnly.permitted == false && rEnfSimpOnly.forcedExecutionStatutoryInvoicingDutyHG96_5 == true &&
-         rEnfFullOk.permitted == true && rEnfFullOk.forcedExecutionStatutoryInvoicingDutyHG96_5 == true &&
+         rEnfSimpOnly.permitted == false && rEnfSimpOnly.forcedExecutionStatutoryInvoicingDutyHg96_5 == true &&
+         rEnfFullOk.permitted == true && rEnfFullOk.forcedExecutionStatutoryInvoicingDutyHg96_5 == true &&
          rForcedNoMut.permitted == false && rForcedNoMut.basis == .thirdPartyBillingProhibitedNoMutualAssistanceArt319_19
      | _, _, _, _, _, _, _, _, _ => false) = true ∧
     (let baseOk : Art319FullInvoiceChecklist := {
@@ -1540,46 +1540,46 @@ theorem art319_simplified_delegated_and_content_verified :
         hasVatRateIndicated := false
         hasVatCollectedInLeiShown := false
       }
-     match evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := true }),
-       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := true, hasVatCollectedInLeiShown := true }),
+     match evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isCustomerLiableReverseCharge := true, hasMentionReverseCharge := true }),
+       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isCustomerLiableReverseCharge := true, hasMentionReverseCharge := true, hasVatCollectedInLeiShown := true }),
        evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isTravelAgencyMarginScheme := true, hasMentionTravelAgencyMargin := true }),
        evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isArt312SecondHandArtAntiqueMarginScheme := true, hasMentionArt312Margin := true }),
-       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isSmeExemptionArt310_10_b := true, hasExemptionReference := true }),
+       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isSmallEnterpriseExemptionArt310_10_b := true, hasExemptionReference := true }),
        evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with crossBorderReverseChargeArt319_5_b_1 := true, hasSubstituteTaxableValueByQtyNatureArt319_22 := true, isCustomerLiableReverseCharge := false }),
        -- cross-selfBilled: self-billing + Art. 319(5)(b) pct. 1 -> conflict 31922!
-       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with crossBorderReverseChargeArt319_5_b_1 := true, isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := true, isSelfBilledByBuyer := true, hasMentionAutofactura := true, hasSubstituteTaxableValueByQtyNatureArt319_22 := true, hasTaxableBaseUnitPriceAndDiscounts := false }),
+       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with crossBorderReverseChargeArt319_5_b_1 := true, isCustomerLiableReverseCharge := true, hasMentionReverseCharge := true, isSelfBilledByBuyer := true, hasMentionSelfInvoice := true, hasSubstituteTaxableValueByQtyNatureArt319_22 := true, hasTaxableBaseUnitPriceAndDiscounts := false }),
        -- NonSelfEquivalent: non-self-billed Art. 319(5)(b) pct. 1 -> compliant + omission applied!
-       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with crossBorderReverseChargeArt319_5_b_1 := true, isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := true, isSelfBilledByBuyer := false, hasSubstituteTaxableValueByQtyNatureArt319_22 := true, hasTaxableBaseUnitPriceAndDiscounts := false }),
-       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with supplyOrAdvanceStrictlyBeforeIssueDate := true, isSummaryInvoiceArt319_17HG95_6 := true, hasSupplyOrAdvanceDate := false, hasVatRateIndicated := true, hasVatCollectedInLeiShown := true }),
+       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with crossBorderReverseChargeArt319_5_b_1 := true, isCustomerLiableReverseCharge := true, hasMentionReverseCharge := true, isSelfBilledByBuyer := false, hasSubstituteTaxableValueByQtyNatureArt319_22 := true, hasTaxableBaseUnitPriceAndDiscounts := false }),
+       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with supplyOrAdvanceStrictlyBeforeIssueDate := true, isSummaryInvoiceArt319_17Hg95_6 := true, hasSupplyOrAdvanceDate := false, hasVatRateIndicated := true, hasVatCollectedInLeiShown := true }),
        -- P1-1: mixed-taxableAndReverse (pass with restricted=some false), full-rc-1111 (fail with restricted=some true),
        -- omitted restricted (blocks 319201), mix22-101 (fail: Art. 319(22) cannot waive ordinary (20)(i) on normal lines!),
        -- mixed-taxableAndReverse-noTax (fail), mixed-taxableAndExempt (pass)!
-       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := true, includesNormallyTaxedLinesHG109_19 := true, hasVatRateIndicated := true, hasVatCollectedInLeiShown := true, hasVatCollectedShownOnRestrictedLines := some false }),
-       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := true, includesNormallyTaxedLinesHG109_19 := true, hasVatRateIndicated := true, hasVatCollectedInLeiShown := true, hasVatCollectedShownOnRestrictedLines := some true }),
-       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := true, includesNormallyTaxedLinesHG109_19 := true, hasVatRateIndicated := true, hasVatCollectedInLeiShown := true, hasVatCollectedShownOnRestrictedLines := none }),
-       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with crossBorderReverseChargeArt319_5_b_1 := true, isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := true, includesNormallyTaxedLinesHG109_19 := true, hasTaxableBaseUnitPriceAndDiscounts := false, hasSubstituteTaxableValueByQtyNatureArt319_22 := true, hasVatRateIndicated := true, hasVatCollectedInLeiShown := true, hasVatCollectedShownOnRestrictedLines := some false }),
-       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := true, includesNormallyTaxedLinesHG109_19 := true, hasVatRateIndicated := false, hasVatCollectedInLeiShown := false }),
-       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isExemptSupply := true, hasExemptionReference := true, includesNormallyTaxedLinesHG109_19 := true, hasVatRateIndicated := true, hasVatCollectedInLeiShown := true, hasVatCollectedShownOnRestrictedLines := some false }),
+       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isCustomerLiableReverseCharge := true, hasMentionReverseCharge := true, includesNormallyTaxedLinesHg109_19 := true, hasVatRateIndicated := true, hasVatCollectedInLeiShown := true, hasVatCollectedShownOnRestrictedLines := some false }),
+       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isCustomerLiableReverseCharge := true, hasMentionReverseCharge := true, includesNormallyTaxedLinesHg109_19 := true, hasVatRateIndicated := true, hasVatCollectedInLeiShown := true, hasVatCollectedShownOnRestrictedLines := some true }),
+       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isCustomerLiableReverseCharge := true, hasMentionReverseCharge := true, includesNormallyTaxedLinesHg109_19 := true, hasVatRateIndicated := true, hasVatCollectedInLeiShown := true, hasVatCollectedShownOnRestrictedLines := none }),
+       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with crossBorderReverseChargeArt319_5_b_1 := true, isCustomerLiableReverseCharge := true, hasMentionReverseCharge := true, includesNormallyTaxedLinesHg109_19 := true, hasTaxableBaseUnitPriceAndDiscounts := false, hasSubstituteTaxableValueByQtyNatureArt319_22 := true, hasVatRateIndicated := true, hasVatCollectedInLeiShown := true, hasVatCollectedShownOnRestrictedLines := some false }),
+       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isCustomerLiableReverseCharge := true, hasMentionReverseCharge := true, includesNormallyTaxedLinesHg109_19 := true, hasVatRateIndicated := false, hasVatCollectedInLeiShown := false }),
+       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isExemptSupply := true, hasExemptionReference := true, includesNormallyTaxedLinesHg109_19 := true, hasVatRateIndicated := true, hasVatCollectedInLeiShown := true, hasVatCollectedShownOnRestrictedLines := some false }),
        -- P2-5: rc-rateTrue-noTax passes when VAT amount is NOT shown!
-       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := true, hasVatRateIndicated := true, hasVatCollectedInLeiShown := false }),
+       evalArt319InvoiceContentAndCurrency (.fullInvoiceArt319_20_and_22 { baseOk with isCustomerLiableReverseCharge := true, hasMentionReverseCharge := true, hasVatRateIndicated := true, hasVatCollectedInLeiShown := false }),
        -- P2 (simplified): SME (pass), sl-011x0 / simp-rc-011 (calcInfo=true, collected=false, mention=true -> pass!),
        -- sl-001x0 (pure RC with wording but NO calc info -> fail!), simp-rc-001 missing mention (fail!),
        -- omitted mention WITH calc info (blocks 319211!), omitted mention WITHOUT calc info (decisive fail!),
        -- simp-rc-111 showing collected VAT (fail!), ordinary without VAT/calc (fail!),
        -- sl-10101 (mixed RC+ordinary without RC calc info -> fail!), sl-11101 (mixed RC+ordinary with RC calc info -> pass!),
        -- simplified mixed with restricted VAT shown (fail!) & omitted restricted VAT with calc info (blocks 319212!).
-       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := false, isSmeExemptionArt310_10_b := true }),
-       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := false, hasVatCalculationInfoShown := true, isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := some true, buyerIsTaxableOrNonTaxableLegalPerson := true, hasBuyerVatOrTaxId := true }),
-       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := false, hasVatCalculationInfoShown := false, isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := some true, buyerIsTaxableOrNonTaxableLegalPerson := true, hasBuyerVatOrTaxId := true }),
-       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := false, hasVatCalculationInfoShown := true, isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := some false, buyerIsTaxableOrNonTaxableLegalPerson := true, hasBuyerVatOrTaxId := true }),
-       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := false, hasVatCalculationInfoShown := true, isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := none, buyerIsTaxableOrNonTaxableLegalPerson := true, hasBuyerVatOrTaxId := true }),
-       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := false, hasVatCalculationInfoShown := false, isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := none, buyerIsTaxableOrNonTaxableLegalPerson := true, hasBuyerVatOrTaxId := true }),
-       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := true, hasVatCalculationInfoShown := true, isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := some true }),
+       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := false, isSmallEnterpriseExemptionArt310_10_b := true }),
+       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := false, hasVatCalculationInfoShown := true, isCustomerLiableReverseCharge := true, hasMentionReverseCharge := some true, buyerIsTaxableOrNonTaxableLegalPerson := true, hasBuyerVatOrTaxId := true }),
+       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := false, hasVatCalculationInfoShown := false, isCustomerLiableReverseCharge := true, hasMentionReverseCharge := some true, buyerIsTaxableOrNonTaxableLegalPerson := true, hasBuyerVatOrTaxId := true }),
+       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := false, hasVatCalculationInfoShown := true, isCustomerLiableReverseCharge := true, hasMentionReverseCharge := some false, buyerIsTaxableOrNonTaxableLegalPerson := true, hasBuyerVatOrTaxId := true }),
+       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := false, hasVatCalculationInfoShown := true, isCustomerLiableReverseCharge := true, hasMentionReverseCharge := none, buyerIsTaxableOrNonTaxableLegalPerson := true, hasBuyerVatOrTaxId := true }),
+       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := false, hasVatCalculationInfoShown := false, isCustomerLiableReverseCharge := true, hasMentionReverseCharge := none, buyerIsTaxableOrNonTaxableLegalPerson := true, hasBuyerVatOrTaxId := true }),
+       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := true, hasVatCalculationInfoShown := true, isCustomerLiableReverseCharge := true, hasMentionReverseCharge := some true }),
        evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := false, hasVatCalculationInfoShown := false }),
-       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := true, hasVatCalculationInfoShown := false, isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := some true, includesNormallyTaxedLinesHG109_19 := true, hasVatCollectedShownOnRestrictedLines := some false }),
-       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := true, hasVatCalculationInfoShown := true, isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := some true, includesNormallyTaxedLinesHG109_19 := true, hasVatCollectedShownOnRestrictedLines := some false }),
-       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := true, hasVatCalculationInfoShown := true, isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := some true, includesNormallyTaxedLinesHG109_19 := true, hasVatCollectedShownOnRestrictedLines := some true }),
-       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := true, hasVatCalculationInfoShown := true, isCustomerLiableReverseCharge := true, hasMentionTaxareInversa := some true, includesNormallyTaxedLinesHG109_19 := true, hasVatCollectedShownOnRestrictedLines := none }),
+       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := true, hasVatCalculationInfoShown := false, isCustomerLiableReverseCharge := true, hasMentionReverseCharge := some true, includesNormallyTaxedLinesHg109_19 := true, hasVatCollectedShownOnRestrictedLines := some false }),
+       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := true, hasVatCalculationInfoShown := true, isCustomerLiableReverseCharge := true, hasMentionReverseCharge := some true, includesNormallyTaxedLinesHg109_19 := true, hasVatCollectedShownOnRestrictedLines := some false }),
+       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := true, hasVatCalculationInfoShown := true, isCustomerLiableReverseCharge := true, hasMentionReverseCharge := some true, includesNormallyTaxedLinesHg109_19 := true, hasVatCollectedShownOnRestrictedLines := some true }),
+       evalArt319InvoiceContentAndCurrency (.simplifiedInvoiceArt319_21 { hasIssueDate := true, hasSupplierIdentification := true, hasGoodsOrServicesType := true, hasVatCollectedShown := true, hasVatCalculationInfoShown := true, isCustomerLiableReverseCharge := true, hasMentionReverseCharge := some true, includesNormallyTaxedLinesHg109_19 := true, hasVatCollectedShownOnRestrictedLines := none }),
        -- P1-2 (currency): confirmed export/RC zero VAT passes without FX/lei; money-1-0-True-0-5.03 & money-1-0-True-0-None fail;
        -- unspecified zero-net with lei=false blocks 319232; non-zero VAT with taxableNoRc=false conflicts 319231; signed credit converts!
        evalArt319InvoiceContentAndCurrency (.currencyAndVatInLeiArt319_23 true 0 false none (some false)),
@@ -1625,8 +1625,8 @@ theorem art319_storage_and_access_verified :
         originalIssuedOrReceivedAsPaper := false
         storageFormat := .electronicProcessingViaElectromagneticMeansArt319_30
         retainsAllIssuedSelfBilledThirdPartyAndReceivedArt319_31 := some true
-        ensuresAuthenticityIntegrityAndLegibilityThroughStorageHG99_2 := some true
-        electronicStorageIncludesAuthIntegrityDataHG99_2 := some true
+        ensuresAuthenticityIntegrityAndLegibilityThroughStorageHg99_2 := some true
+        electronicStorageIncludesAuthIntegrityDataHg99_2 := some true
         storedInRomania := false
         storageCountryHasMutualAssistanceOrArt319_37Access := some true
         availableWithoutDelayToAuthoritiesArt319_32 := some true
@@ -1638,8 +1638,8 @@ theorem art319_storage_and_access_verified :
         originalIssuedOrReceivedAsPaper := false
         storageFormat := .electronicProcessingViaElectromagneticMeansArt319_30
         retainsAllIssuedSelfBilledThirdPartyAndReceivedArt319_31 := some true
-        ensuresAuthenticityIntegrityAndLegibilityThroughStorageHG99_2 := some true
-        electronicStorageIncludesAuthIntegrityDataHG99_2 := some true
+        ensuresAuthenticityIntegrityAndLegibilityThroughStorageHg99_2 := some true
+        electronicStorageIncludesAuthIntegrityDataHg99_2 := some true
         storedInRomania := false
         storageCountryHasMutualAssistanceOrArt319_37Access := some true
         availableWithoutDelayToAuthoritiesArt319_32 := some true
@@ -1651,8 +1651,8 @@ theorem art319_storage_and_access_verified :
         originalIssuedOrReceivedAsPaper := true
         storageFormat := .paper
         retainsAllIssuedSelfBilledThirdPartyAndReceivedArt319_31 := some true
-        ensuresAuthenticityIntegrityAndLegibilityThroughStorageHG99_2 := some true
-        electronicStorageIncludesAuthIntegrityDataHG99_2 := none
+        ensuresAuthenticityIntegrityAndLegibilityThroughStorageHg99_2 := some true
+        electronicStorageIncludesAuthIntegrityDataHg99_2 := none
         storedInRomania := true
         storageCountryHasMutualAssistanceOrArt319_37Access := none
         availableWithoutDelayToAuthoritiesArt319_32 := none
@@ -1664,8 +1664,8 @@ theorem art319_storage_and_access_verified :
         originalIssuedOrReceivedAsPaper := false
         storageFormat := .electronicProcessingViaElectromagneticMeansArt319_30
         retainsAllIssuedSelfBilledThirdPartyAndReceivedArt319_31 := some true
-        ensuresAuthenticityIntegrityAndLegibilityThroughStorageHG99_2 := some false
-        electronicStorageIncludesAuthIntegrityDataHG99_2 := some true
+        ensuresAuthenticityIntegrityAndLegibilityThroughStorageHg99_2 := some false
+        electronicStorageIncludesAuthIntegrityDataHg99_2 := some true
         storedInRomania := true
         storageCountryHasMutualAssistanceOrArt319_37Access := none
         availableWithoutDelayToAuthoritiesArt319_32 := some true

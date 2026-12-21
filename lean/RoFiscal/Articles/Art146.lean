@@ -566,7 +566,7 @@ deriving DecidableEq, Repr
     and Art. 146(5^8) proof obligations. Derives minimum wage and OUG 156/2024 / OUG 89/2025 floor
     reduction directly from `(incomeYear, incomeMonth)` (2025-2026). -/
 structure Art146FloorFacts where
-  isCimContract : Bool
+  isEmploymentContract : Bool
   exemptFromCasArt141 : Bool
   incomeYear : Nat
   incomeMonth : Nat
@@ -576,7 +576,7 @@ structure Art146FloorFacts where
   exemptionGround : Art146FloorExemptionGround
   ageLimitTiming : Art146AgeLimitTiming
   specialOrNonIntegratedPension : Option Bool
-  cumulativeCimBaseBani : Option Nat
+  cumulativeEmploymentContractBaseBani : Option Nat
   supportingDocsProvided : Option Bool
 deriving DecidableEq, Repr
 
@@ -587,7 +587,7 @@ structure Art146FloorResult where
   status : Art146FloorStatus
   employerMustRequestDocs : Bool
   ministerialOrderProcedureApplies : Bool
-  statutoryMinWageBani : Option Nat
+  statutoryMinimumWageBani : Option Nat
   statutoryFloorReductionBani : Option Nat
   proratedFloorBaseBani : Option Rat
   minCasFloorExactBani : Option Rat
@@ -608,7 +608,7 @@ def evalArt146FloorAndExemptions (f : Art146FloorFacts) : Verdict Art146FloorRes
     status := st
     employerMustRequestDocs := reqDocs
     ministerialOrderProcedureApplies := minOrder
-    statutoryMinWageBani := mwOpt
+    statutoryMinimumWageBani := mwOpt
     statutoryFloorReductionBani := redOpt
     proratedFloorBaseBani := baseOpt
     minCasFloorExactBani := minCasOpt
@@ -616,7 +616,7 @@ def evalArt146FloorAndExemptions (f : Art146FloorFacts) : Verdict Art146FloorRes
     employerCasTopUpExactBani := none
     employerCasTopUpD112RoundedBani := none
   }
-  if !f.isCimContract then
+  if !f.isEmploymentContract then
     .value (noAmounts .notSubjectNonEmploymentContract false false)
   else if f.incomeMonth < 1 || f.incomeMonth > 12 then
     .value (noAmounts .invalidFloorInputs false false)
@@ -630,7 +630,7 @@ def evalArt146FloorAndExemptions (f : Art146FloorFacts) : Verdict Art146FloorRes
             status := .exemptFromCasUnderArt141
             employerMustRequestDocs := false
             ministerialOrderProcedureApplies := false
-            statutoryMinWageBani := some mwBani
+            statutoryMinimumWageBani := some mwBani
             statutoryFloorReductionBani := some redBani
             proratedFloorBaseBani := some 0
             minCasFloorExactBani := some 0
@@ -654,7 +654,7 @@ def evalArt146FloorAndExemptions (f : Art146FloorFacts) : Verdict Art146FloorRes
             status := st
             employerMustRequestDocs := reqDocs
             ministerialOrderProcedureApplies := minOrder
-            statutoryMinWageBani := some mwBani
+            statutoryMinimumWageBani := some mwBani
             statutoryFloorReductionBani := some redBani
             proratedFloorBaseBani := some proratedBase
             minCasFloorExactBani := some minCas
@@ -699,7 +699,7 @@ def evalArt146FloorAndExemptions (f : Art146FloorFacts) : Verdict Art146FloorRes
                 | some false => checkDocs false
                 | none => pending .needsSupportingDocsConfirmation true false
             | .multipleEmploymentContractsLitE =>
-                match f.cumulativeCimBaseBani with
+                match f.cumulativeEmploymentContractBaseBani with
                 | none => pending .needsMinisterialOrderProcedure false true
                 | some cumBase =>
                     if cumBase < effectiveMinWage then
@@ -1142,7 +1142,7 @@ deriving DecidableEq, Repr
 structure Art146ForeignMgmtFacts where
   roleQualifies : Bool
   activityPerformedAbroad : Bool
-  payerNonResidentNoRoPe : Bool
+  payerNonResidentNoRoPermanentEstablishment : Bool
   roSocialSecurityApplicable : Option Bool
   annualGrossRemunerationBani : Option Nat
   incomeYear : Nat
@@ -1175,7 +1175,7 @@ def evalArt146ForeignManagementCas (f : Art146ForeignMgmtFacts) : Verdict Art146
     nominalPaymentDueDay := none
     adjustedPaymentDueDay := none
   }
-  if !(f.roleQualifies && f.activityPerformedAbroad && f.payerNonResidentNoRoPe) then
+  if !(f.roleQualifies && f.activityPerformedAbroad && f.payerNonResidentNoRoPermanentEstablishment) then
     .value (noCalc .outsideArt146_12Scope none)
   else
     Core.Verdict.bind (evalArt146CasRate f.incomeYear 1) fun casRate =>
@@ -1249,7 +1249,7 @@ theorem art146_2_2_rejects_ineligible_employer_election (f : Art146DutyFacts)
 
 /-- Finding 6 universal invariant: an Art. 141 CAS-exempt CIM contract ALWAYS owes zero employer top-up. -/
 theorem art146_floor_art141_exempt_zero_topup (f : Art146FloorFacts) (params : Nat × Nat)
-    (hcim : f.isCimContract = true)
+    (hcim : f.isEmploymentContract = true)
     (hex : f.exemptFromCasArt141 = true)
     (hmonth : 1 ≤ f.incomeMonth ∧ f.incomeMonth ≤ 12)
     (hper : evalStatutoryFloorParams f.incomeYear f.incomeMonth = .value params)

@@ -648,7 +648,7 @@ structure Art391HighRiskFacts where
   noExciseActivityLast36M : Option Bool
   anafArrearsGuaranteeExecutedLast5Y : Option Bool
   maxTaxReturnDelayDaysLast12M : Option Nat
-  installmentOrRestructuringDefaultLast5Y : Option Bool
+  instalmentOrRestructuringDefaultLast5Y : Option Bool
   majorityOwnerOrAdminRevokedExciseCompanyLast10Y : Option Bool
   refundRequestedLei : Option Rat
   refundDisallowedByAuditLei : Option Rat
@@ -733,7 +733,7 @@ def evalArt391HighRiskImporterAndCessation (f : Art391HighRiskFacts) : Art391Hig
               (optOr f.noExciseActivityLast36M
                 (optOr f.anafArrearsGuaranteeExecutedLast5Y
                   (optOr delayCrit
-                    (optOr f.installmentOrRestructuringDefaultLast5Y
+                    (optOr f.instalmentOrRestructuringDefaultLast5Y
                       (optOr f.majorityOwnerOrAdminRevokedExciseCompanyLast10Y
                         (optOr refundCrit fundsCrit)))))))))
     match anyCrit with
@@ -1119,7 +1119,7 @@ private def noRiskFacts (requested disallowed funds purchases : Rat) : Art391Hig
   noExciseActivityLast36M := some false
   anafArrearsGuaranteeExecutedLast5Y := some false
   maxTaxReturnDelayDaysLast12M := some 15
-  installmentOrRestructuringDefaultLast5Y := some false
+  instalmentOrRestructuringDefaultLast5Y := some false
   majorityOwnerOrAdminRevokedExciseCompanyLast10Y := some false
   refundRequestedLei := some requested
   refundDisallowedByAuditLei := some disallowed

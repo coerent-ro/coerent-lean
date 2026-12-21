@@ -1329,7 +1329,7 @@ structure UnionOssFacts where
   /-- `Art. 315(1)(b),(2)` (B3): whether Romania is the supplier's valid Member State of identification. -/
   registeredInRoAsMsId : Option Bool
   /-- `Art. 315(2^1)` (D11, eff. `2025-09-01`): whether supplier uses the `Art. 310^1` SME exemption in consumption MS. -/
-  usesArt310_1SmeExemptionInConsumptionMs : Option Bool
+  usesArt310_1SmallEnterpriseExemptionInConsumptionMs : Option Bool
   reportingYear : Int
   reportingQuarter : Nat
 deriving DecidableEq, Repr
@@ -1362,7 +1362,7 @@ def evalUnionOss (inp : UnionOssFacts) : Verdict UnionOssStatus :=
             if inp.supplyDate.serial < art315_2_1SmallEnterpriseStartDay then
               .blocked (.missing [.historicalText 315 201])
             else
-              match inp.usesArt310_1SmeExemptionInConsumptionMs with
+              match inp.usesArt310_1SmallEnterpriseExemptionInConsumptionMs with
               | none => .blocked (.missing [fkArt315UnionOssFacts])
               | some true => .value .excludedArt315_2_1SmallEnterpriseExemption
               | some false =>
@@ -2266,7 +2266,7 @@ theorem gold_div09_oss_ioss_farmers_deferral_and_leap_day :
       supplyDate := { year := 2026, month := 3, day := 1 },
       supplyKind := .intraEuDistanceSaleOfGoods true,
       supplierHasEuSeatOrFE := some true, registeredInRoAsMsId := some true,
-      usesArt310_1SmeExemptionInConsumptionMs := some false,
+      usesArt310_1SmallEnterpriseExemptionInConsumptionMs := some false,
       reportingYear := 2026, reportingQuarter := 1 }
     let farmerPfa : FarmerSchemeFacts := {
       supplyDate := { year := 2026, month := 3, day := 1 }, legalForm := .pfa,
@@ -2362,7 +2362,7 @@ theorem gold_audit_astra_B1_to_B6_and_D1_to_D11_closed :
     let unionB3Us : UnionOssFacts := {
       supplyDate := { year := 2026, month := 3, day := 10 }, supplyKind := .crossBorderB2CService false,
       supplierHasEuSeatOrFE := some false, registeredInRoAsMsId := some false,
-      usesArt310_1SmeExemptionInConsumptionMs := some false,
+      usesArt310_1SmallEnterpriseExemptionInConsumptionMs := some false,
       reportingYear := 2026, reportingQuarter := 1 }
     -- B4 (Art. 315^2(2)(c)): Mutual-assistance 3rd country dispatched from country B -> ineligible; unknown -> missing; same country -> eligible
     let iossB4Base : IossFacts := {
@@ -2453,7 +2453,7 @@ theorem gold_audit_astra_B1_to_B6_and_D1_to_D11_closed :
     let unionD11Pre : UnionOssFacts := {
       supplyDate := { year := 2025, month := 8, day := 31 }, supplyKind := .crossBorderB2CService false,
       supplierHasEuSeatOrFE := some true, registeredInRoAsMsId := some true,
-      usesArt310_1SmeExemptionInConsumptionMs := none,
+      usesArt310_1SmallEnterpriseExemptionInConsumptionMs := none,
       reportingYear := 2025, reportingQuarter := 3 }
     -- Assertions for B1
     evalToms tomsB1Base = .value .outsideRoPlaceOfSupply ∧
@@ -2566,7 +2566,7 @@ theorem gold_audit_astra_B1_to_B6_and_D1_to_D11_closed :
       .blocked (.missing [fkArt315UnionOssFacts]) ∧
     evalUnionOss { unionD11Pre with
       supplyDate := { year := 2025, month := 9, day := 1 },
-      usesArt310_1SmeExemptionInConsumptionMs := some false } =
+      usesArt310_1SmallEnterpriseExemptionInConsumptionMs := some false } =
       .value (.eligible { year := 2025, month := 10, day := 31 } true 3 10) := by
   dsimp only
   repeat' (first | (apply And.intro) | decide +kernel)

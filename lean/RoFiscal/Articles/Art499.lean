@@ -152,8 +152,8 @@ structure Art499ModifiedFiscalYearResult where
   art16_5ScheduleCertified : Bool
   startYear : Nat
   startMonth : Nat
-  fyStartDay : Day
-  fyEndDay : Day
+  fiscalYearStartDay : Day
+  fiscalYearEndDay : Day
   noticeDeadlineStatutory : Option Day
   noticeDeadlineEffective : Option Day
 deriving DecidableEq, Repr
@@ -276,8 +276,8 @@ inductive Art499PaymentPlan where
   | ambiguousPreObservationBonus498_2_2
       (trigger : Art499PreObservationTrigger)
       (observationDay : Day)
-      (earlyBonificatieStatutoryCutoffDay : Day)
-      (earlyBonificatieEffectiveCutoffDay : Day)
+      (earlyBonusStatutoryCutoffDay : Day)
+      (earlyBonusEffectiveCutoffDay : Day)
       (ordinaryNewEntityStatutoryDeadlineDay : Day)
       (ordinaryNewEntityEffectiveDeadlineDay : Day)
       (discountIfQualifiesLei : Rat)
@@ -294,15 +294,15 @@ structure Art499ScheduleResult where
   proceduralFramework : Art499ProceduralFramework
   declarationFormCompetence : Art499FormCompetence
   effectiveFiscalYearMode : Art499EffectiveFiscalYearMode
-  fyStartDay : Day
-  fyEndDay : Day
+  fiscalYearStartDay : Day
+  fiscalYearEndDay : Day
   observationDay : Option Day
   assessedTaxLei : Rat
   declarationStatutoryDueDay : Option Day
   declarationEffectiveDueDay : Option Day
   rectifyingDeclarationRequired : Bool
   recalculatedUnderArt499_4_2 : Bool
-  bonificatieOutcome : Option Art499BonusDisposition
+  bonusOutcome : Option Art499BonusDisposition
   paymentPlan : Art499PaymentPlan
 deriving DecidableEq, Repr
 
@@ -400,13 +400,13 @@ def evalArt499AdministrationAndBudget
 
 /-! ## 5. Rule 2 — Modified Fiscal Year Eligibility (`Art. 499(2^1)` & `Art. 16(5)`) -/
 
-private def validateLifecycleInWindow (fyStart fyEnd : Day) (lifecycle : Art499EntityLifecycle) : Verdict Unit :=
+private def validateLifecycleInWindow (fiscalYearStart fiscalYearEnd : Day) (lifecycle : Art499EntityLifecycle) : Verdict Unit :=
   match lifecycle with
   | .ongoing => .value ()
   | .ceasing d =>
-      if d < fyStart || fyEnd < d then .blocked (.conflict 49821 4993) else .value ()
+      if d < fiscalYearStart || fiscalYearEnd < d then .blocked (.conflict 49821 4993) else .value ()
   | .newEntity d =>
-      if d < fyStart || fyEnd < d then .blocked (.conflict 49822 4994) else .value ()
+      if d < fiscalYearStart || fiscalYearEnd < d then .blocked (.conflict 49822 4994) else .value ()
 
 /-- Evaluates whether a taxpayer qualifies for a standard 12-month `Art. 16(5)` modified fiscal year
     under `Art. 499(2^1)` for a fiscal year starting in 2025 or 2026:
@@ -415,7 +415,7 @@ private def validateLifecycleInWindow (fyStart fyEnd : Day) (lifecycle : Art499E
     - Starting 2027+ is out of scope (`outOfScope 4962027`): OUG 89/2025 Art. I pct. 52 repeals Title X
       starting calendar year 2027 or a modified fiscal year beginning in 2027 (while preserving 2026-start
       obligations whose deadlines fall in 2027).
-    - Reconciles `basisDay` strictly against `fyStart` (existing/ceasing taxpayers) or `registrationDay`
+    - Reconciles `basisDay` strictly against `fiscalYearStart` (existing/ceasing taxpayers) or `registrationDay`
       (newly established taxpayers) and rejects impossible communication dates outside entity existence.
     - Computes the `Art. 16(5)` 15-day ANAF notice clock as 15 FREE days (`CPF Art. 75` + `CPC Art. 181(1) pct. 2 & (2)`:
       `expectedBasis + 16`, rolled forward via `evalNextWorkingDayVerdict`).
@@ -444,8 +444,8 @@ def evalArt499ModifiedFiscalYearEligibility
             art16_5ScheduleCertified := false
             startYear := startYear
             startMonth := 1
-            fyStartDay := calStart
-            fyEndDay := calEnd
+            fiscalYearStartDay := calStart
+            fiscalYearEndDay := calEnd
             noticeDeadlineStatutory := none
             noticeDeadlineEffective := none
           }
@@ -465,8 +465,8 @@ def evalArt499ModifiedFiscalYearEligibility
                   art16_5ScheduleCertified := false
                   startYear := startYear
                   startMonth := 1
-                  fyStartDay := calStart
-                  fyEndDay := calEnd
+                  fiscalYearStartDay := calStart
+                  fiscalYearEndDay := calEnd
                   noticeDeadlineStatutory := none
                   noticeDeadlineEffective := none
                 }
@@ -495,8 +495,8 @@ def evalArt499ModifiedFiscalYearEligibility
                               art16_5ScheduleCertified := false
                               startYear := startYear
                               startMonth := startMonth
-                              fyStartDay := modStart
-                              fyEndDay := modEnd
+                              fiscalYearStartDay := modStart
+                              fiscalYearEndDay := modEnd
                               noticeDeadlineStatutory := some statDue
                               noticeDeadlineEffective := some effDue
                             }
@@ -511,8 +511,8 @@ def evalArt499ModifiedFiscalYearEligibility
                                 art16_5ScheduleCertified := true
                                 startYear := startYear
                                 startMonth := startMonth
-                                fyStartDay := modStart
-                                fyEndDay := modEnd
+                                fiscalYearStartDay := modStart
+                                fiscalYearEndDay := modEnd
                                 noticeDeadlineStatutory := none
                                 noticeDeadlineEffective := none
                               }
@@ -545,8 +545,8 @@ def evalArt499ModifiedFiscalYearEligibility
                                         art16_5ScheduleCertified := true
                                         startYear := startYear
                                         startMonth := startMonth
-                                        fyStartDay := modStart
-                                        fyEndDay := modEnd
+                                        fiscalYearStartDay := modStart
+                                        fiscalYearEndDay := modEnd
                                         noticeDeadlineStatutory := some statDue
                                         noticeDeadlineEffective := some effDue
                                       }
@@ -558,8 +558,8 @@ def evalArt499ModifiedFiscalYearEligibility
                                         art16_5ScheduleCertified := false
                                         startYear := startYear
                                         startMonth := startMonth
-                                        fyStartDay := modStart
-                                        fyEndDay := modEnd
+                                        fiscalYearStartDay := modStart
+                                        fiscalYearEndDay := modEnd
                                         noticeDeadlineStatutory := some statDue
                                         noticeDeadlineEffective := some effDue
                                       }
@@ -850,15 +850,15 @@ def evalArt499ConstructionTaxSchedule
           proceduralFramework := adminRes.proceduralFramework
           declarationFormCompetence := adminRes.declarationFormCompetence
           effectiveFiscalYearMode := .calendarYear
-          fyStartDay := calStart
-          fyEndDay := calEnd
+          fiscalYearStartDay := calStart
+          fiscalYearEndDay := calEnd
           observationDay := none
           assessedTaxLei := 0
           declarationStatutoryDueDay := none
           declarationEffectiveDueDay := none
           rectifyingDeclarationRequired := false
           recalculatedUnderArt499_4_2 := false
-          bonificatieOutcome := none
+          bonusOutcome := none
           paymentPlan := .noneOutOfScope496
         }
       else
@@ -895,15 +895,15 @@ def evalArt499ConstructionTaxSchedule
                           proceduralFramework := adminRes.proceduralFramework
                           declarationFormCompetence := adminRes.declarationFormCompetence
                           effectiveFiscalYearMode := fyRes.effectiveMode
-                          fyStartDay := fyRes.fyStartDay
-                          fyEndDay := fyRes.fyEndDay
+                          fiscalYearStartDay := fyRes.fiscalYearStartDay
+                          fiscalYearEndDay := fyRes.fiscalYearEndDay
                           observationDay := none
                           assessedTaxLei := bonRes.assessedTaxLei
                           declarationStatutoryDueDay := some ordDeclStat
                           declarationEffectiveDueDay := some ordDeclEff
                           rectifyingDeclarationRequired := false
                           recalculatedUnderArt499_4_2 := false
-                          bonificatieOutcome := some bonRes.outcome
+                          bonusOutcome := some bonRes.outcome
                           paymentPlan := plan
                         }
                 | .ceasing cessDay =>
@@ -927,22 +927,22 @@ def evalArt499ConstructionTaxSchedule
                         proceduralFramework := adminRes.proceduralFramework
                         declarationFormCompetence := adminRes.declarationFormCompetence
                         effectiveFiscalYearMode := fyRes.effectiveMode
-                        fyStartDay := fyRes.fyStartDay
-                        fyEndDay := fyRes.fyEndDay
+                        fiscalYearStartDay := fyRes.fiscalYearStartDay
+                        fiscalYearEndDay := fyRes.fiscalYearEndDay
                         observationDay := none
                         assessedTaxLei := bonRes.assessedTaxLei
                         declarationStatutoryDueDay := some cessDay
                         declarationEffectiveDueDay := some cessEff
                         rectifyingDeclarationRequired := rectifies
                         recalculatedUnderArt499_4_2 := bonRes.recalculatedUnderArt499_4_2
-                        bonificatieOutcome := some bonRes.outcome
+                        bonusOutcome := some bonRes.outcome
                         paymentPlan := plan
                       }
                 | .newEntity regDay =>
                     let obs := regDay + 29
                     let newDeclStat := fiscalYearMonthDay fyRes.startYear fyRes.startMonth 12 (some 25)
                     Core.Verdict.bind (centralMandatoryDueDay newDeclStat) fun newDeclEff =>
-                      if fyRes.fyEndDay < obs then
+                      if fyRes.fiscalYearEndDay < obs then
                         -- Art. 498(2^2) yields 0 lei tax; Art. 499(4) filing dates are preserved separately (CPF Art. 101(3)(c)).
                         .value {
                           subjectToTitleX := true
@@ -951,15 +951,15 @@ def evalArt499ConstructionTaxSchedule
                           proceduralFramework := adminRes.proceduralFramework
                           declarationFormCompetence := adminRes.declarationFormCompetence
                           effectiveFiscalYearMode := fyRes.effectiveMode
-                          fyStartDay := fyRes.fyStartDay
-                          fyEndDay := fyRes.fyEndDay
+                          fiscalYearStartDay := fyRes.fiscalYearStartDay
+                          fiscalYearEndDay := fyRes.fiscalYearEndDay
                           observationDay := some obs
                           assessedTaxLei := 0
                           declarationStatutoryDueDay := some newDeclStat
                           declarationEffectiveDueDay := some newDeclEff
                           rectifyingDeclarationRequired := false
                           recalculatedUnderArt499_4_2 := false
-                          bonificatieOutcome := some bonRes.outcome
+                          bonusOutcome := some bonRes.outcome
                           paymentPlan := .zeroTaxNewEntityFinal29DaysFilingTermPreserved obs newDeclStat newDeclEff
                         }
                       else
@@ -995,15 +995,15 @@ def evalArt499ConstructionTaxSchedule
                           proceduralFramework := adminRes.proceduralFramework
                           declarationFormCompetence := adminRes.declarationFormCompetence
                           effectiveFiscalYearMode := fyRes.effectiveMode
-                          fyStartDay := fyRes.fyStartDay
-                          fyEndDay := fyRes.fyEndDay
+                          fiscalYearStartDay := fyRes.fiscalYearStartDay
+                          fiscalYearEndDay := fyRes.fiscalYearEndDay
                           observationDay := some obs
                           assessedTaxLei := bonRes.assessedTaxLei
                           declarationStatutoryDueDay := some newDeclStat
                           declarationEffectiveDueDay := some newDeclEff
                           rectifyingDeclarationRequired := false
                           recalculatedUnderArt499_4_2 := false
-                          bonificatieOutcome := some bonRes.outcome
+                          bonusOutcome := some bonRes.outcome
                           paymentPlan := plan
                         }
 

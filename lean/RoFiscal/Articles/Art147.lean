@@ -610,7 +610,7 @@ structure Art147RegimeFacts where
   referenceMonth : Nat
   isNewlyIncorporatedInYear : Bool
   incorporationMonthInYear : Option Nat
-  hasEmployeesUnderCimArt80_2_d : Option Bool
+  hasEmployeesUnderEmploymentContractArt80_2_d : Option Bool
   priorYearOperatingMonthsCount : Option Nat
   priorYearMonthlyEmployees : List Art147MonthlyHeadcount
   priorYearRevenueFromFsConfirmed : Option Bool
@@ -740,7 +740,7 @@ def evalArt147QuarterlyRegimeAndOptions (f : Art147RegimeFacts) : Verdict Art147
       | .publicInstitutionArt80_4 => .ok (false, none)
       | .ngoNonProfitArt80_2_a => .ok (true, none)
       | .pfaIndividualOrUnincorporatedAssocArt80_2_d =>
-          match f.hasEmployeesUnderCimArt80_2_d with
+          match f.hasEmployeesUnderEmploymentContractArt80_2_d with
           | none => .error (noRes .needsArt80_2_dEmploymentContractEmploymentConfirmation)
           | some false => .error (noRes .outsideArt80_2_dNoEmploymentContractEmployees .no none true)
           | some true => .ok (true, none)

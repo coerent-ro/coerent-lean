@@ -109,15 +109,15 @@ private def addWorkingDaysVerdict (d : Day) (n : Nat) (holidays : List Day := ro
     - Included: `taxableSuppliesLei`, `exemptWithDeductionSuppliesLei`, `foreignPlaceArt275_278WithDeductionLei`,
       `regularizationsNetLei` (may be positive or negative, provided included total ≥ 0).
     - Excluded (kept visible for audit, never added to the ceiling base):
-      `exemptWithoutDeductionLei`, `informativeFieldsExcludedHG103_2Lei`, `nonRegisteredPeriodSuppliesExcludedHG103_3Lei`. -/
+      `exemptWithoutDeductionLei`, `informativeFieldsExcludedHg103_2Lei`, `nonRegisteredPeriodSuppliesExcludedHg103_3Lei`. -/
 structure Art322TurnoverBreakdown where
   taxableSuppliesLei : Rat
   exemptWithDeductionSuppliesLei : Rat := 0
   foreignPlaceArt275_278WithDeductionLei : Rat := 0
   regularizationsNetLei : Rat := 0
   exemptWithoutDeductionLei : Rat := 0
-  informativeFieldsExcludedHG103_2Lei : Rat := 0
-  nonRegisteredPeriodSuppliesExcludedHG103_3Lei : Rat := 0
+  informativeFieldsExcludedHg103_2Lei : Rat := 0
+  nonRegisteredPeriodSuppliesExcludedHg103_3Lei : Rat := 0
 deriving DecidableEq, Repr
 
 /-- Scenario selector for `Art. 322(2)-(6)` & `HG pct. 103(1)`. -/
@@ -167,7 +167,7 @@ deriving DecidableEq, Repr
 private def validateAndSumTurnover322 (b : Art322TurnoverBreakdown) : Verdict Rat :=
   if b.taxableSuppliesLei < 0 || b.exemptWithDeductionSuppliesLei < 0 ||
      b.foreignPlaceArt275_278WithDeductionLei < 0 || b.exemptWithoutDeductionLei < 0 ||
-     b.informativeFieldsExcludedHG103_2Lei < 0 || b.nonRegisteredPeriodSuppliesExcludedHG103_3Lei < 0 then
+     b.informativeFieldsExcludedHg103_2Lei < 0 || b.nonRegisteredPeriodSuppliesExcludedHg103_3Lei < 0 then
     .blocked (.conflict 32202 32202)
   else
     let tot := b.taxableSuppliesLei + b.exemptWithDeductionSuppliesLei +
@@ -402,7 +402,7 @@ inductive Art324FilingScenario where
       (registeredArt316OnDec31RefYear : Option Bool)
       (turnoverArt310_2Lei : Rat)
       (intlRoadPassengerTicketRevenueLei : Rat := 0)
-      (hadReportableDomesticOperationsHG104_3 : Option Bool)
+      (hadReportableDomesticOperationsHg104_3 : Option Bool)
   | internationalRoadTransportArt324_6
       (referenceYear : Nat)
       (registeredArt316 : Option Bool)
@@ -425,7 +425,7 @@ inductive Art324FilingScenario where
       (chargeYear chargeMonth : Nat)
       (hasCurrentPeriodArt11_6_8SuppliesOrAcq : Bool)
       (hasPriorCashAccountingChargeableSupplies : Bool)
-      (viaForcedExecutionHG104_2 : Bool := false)
+      (viaForcedExecutionHg104_2 : Bool := false)
   | post316_11_gCashAccountingCollectedVatArt324_11
       (cancelledUnderArt316_11_g : Option Bool)
       (appliedCashAccountingBeforeCancel : Option Bool)
@@ -463,7 +463,7 @@ structure Art324FilingResult where
   statutoryDeadlineDay : Option Day
   effectiveDeadlineDay : Option Day
   mustFileBeforeVehicleRegistration : Bool
-  paymentShiftedToEnforcementOfficerOrBuyerHG104_2 : Bool
+  paymentShiftedToEnforcementOfficerOrBuyerHg104_2 : Bool
 deriving DecidableEq, Repr
 
 /-- OUG 115/2023 Art. LXII suspends (4)-(6) for filings due from 1 Jan 2024 through 31 Dec 2026.
@@ -924,7 +924,7 @@ structure Art326PaymentResult where
   netCashVatDueLei : Option Rat := none
   statutoryPaymentDeadlineDay : Option Day := none
   effectivePaymentDeadlineDay : Option Day := none
-  mustSendDecisionCopyWithInvoiceHG91_4 : Bool := false
+  mustSendDecisionCopyWithInvoiceHg91_4 : Bool := false
 deriving DecidableEq, Repr
 
 /-- Art. 303 settles the whole return. A single entry only establishes its contribution. -/
@@ -1001,7 +1001,7 @@ def evalArt326VatPaymentAndImportSettlement (scenario : Art326PaymentScenario) :
       else if priorIca.isNone || distanceSale.isNone then .blocked (.disputed 32607)
       else if exempt.isNone then .blocked (.disputed 32608)
       else .value { settlementMode := .anafOccasionalPaymentDecisionArt326_6
-                    netCashVatDueLei := some vatLei, mustSendDecisionCopyWithInvoiceHG91_4 := true }
+                    netCashVatDueLei := some vatLei, mustSendDecisionCopyWithInvoiceHg91_4 := true }
 
 /-! ## 8. Universal Proofs & Kernel Regression Suite -/
 
@@ -1151,7 +1151,7 @@ theorem art326_payment_and_occasional_verified :
       evalArt326VatPaymentAndImportSettlement
         (.occasionalNonEstablishedArt326_6 (some false) (some true) 2 (some false) (some false) 3800) with
      | .value r1, .value r2 =>
-         r1.settlementMode == .anafOccasionalPaymentDecisionArt326_6 && r1.mustSendDecisionCopyWithInvoiceHG91_4 == true &&
+         r1.settlementMode == .anafOccasionalPaymentDecisionArt326_6 && r1.mustSendDecisionCopyWithInvoiceHg91_4 == true &&
          r2.settlementMode == .outsideArt326_6Decision
      | _, _ => false) = true := by
   decide +kernel

@@ -231,23 +231,23 @@ structure Art118AnnualTaxableResult where
   associationSourcesCount : Nat
   foreignSourcesCount : Nat
   excludedByArt118_6Count : Nat
-  totalLossOffsetUsedBani : Rat
+  totalLossOffsetUsedExactBani : Rat
   totalCurrentYearLossesPreservedBani : Nat
-  totalExpiredDefinitiveLossBani : Rat
+  totalExpiredDefinitiveLossExactBani : Rat
   totalRejectedNonPersonalLossBani : Nat
-  recalculatedIndepNetBani : Rat
-  recalculatedIpNetBani : Rat
-  recalculatedAgriNetBani : Rat
-  annualizedRentalNetForArt123_2Bani : Rat
-  foreignRecalculatedNetTotalBani : Rat
-  deductibleCasIndepBani : Rat
-  deductibleCassIndepBani : Rat
+  recalculatedIndepNetExactBani : Rat
+  recalculatedIpNetExactBani : Rat
+  recalculatedAgriculturalNetExactBani : Rat
+  annualizedRentalNetForArt123_2ExactBani : Rat
+  foreignRecalculatedNetTotalExactBani : Rat
+  deductibleCasIndepExactBani : Rat
+  deductibleCassIndepExactBani : Rat
   excludedCassTopUpArt174_6Bani : Nat
-  deductibleCasIpBani : Rat
-  taxableIndepIncomeBani : Rat
-  taxableIpIncomeBani : Rat
-  taxableAgriIncomeBani : Rat
-  totalArt118TaxableIncomeBani : Rat
+  deductibleCasIpExactBani : Rat
+  taxableIndepIncomeExactBani : Rat
+  taxableIpIncomeExactBani : Rat
+  taxableAgriculturalIncomeExactBani : Rat
+  totalArt118TaxableIncomeExactBani : Rat
 deriving DecidableEq, Repr
 
 private def art118JurisdictionKey : Art118Jurisdiction → Option Nat
@@ -480,23 +480,23 @@ def evalArt118AnnualTaxableIncome (inp : Art118AnnualTaxableFacts) : Verdict Art
         associationSourcesCount := assocCount
         foreignSourcesCount := foreignCount
         excludedByArt118_6Count := exclCount
-        totalLossOffsetUsedBani := usedTot
+        totalLossOffsetUsedExactBani := usedTot
         totalCurrentYearLossesPreservedBani := curLosses
-        totalExpiredDefinitiveLossBani := expTot
+        totalExpiredDefinitiveLossExactBani := expTot
         totalRejectedNonPersonalLossBani := nonPersTot
-        recalculatedIndepNetBani := recalcIndep
-        recalculatedIpNetBani := recalcIp
-        recalculatedAgriNetBani := recalcAgri
-        annualizedRentalNetForArt123_2Bani := rentRo
-        foreignRecalculatedNetTotalBani := foreignRecalcTot
-        deductibleCasIndepBani := dedCasIndep
-        deductibleCassIndepBani := dedCassIndep
+        recalculatedIndepNetExactBani := recalcIndep
+        recalculatedIpNetExactBani := recalcIp
+        recalculatedAgriculturalNetExactBani := recalcAgri
+        annualizedRentalNetForArt123_2ExactBani := rentRo
+        foreignRecalculatedNetTotalExactBani := foreignRecalcTot
+        deductibleCasIndepExactBani := dedCasIndep
+        deductibleCassIndepExactBani := dedCassIndep
         excludedCassTopUpArt174_6Bani := inp.cassTopUpDifferenceArt174_6Bani
-        deductibleCasIpBani := dedCasIp
-        taxableIndepIncomeBani := taxableIndep
-        taxableIpIncomeBani := taxableIp
-        taxableAgriIncomeBani := taxableAgri
-        totalArt118TaxableIncomeBani := taxableIndep + taxableIp + taxableAgri
+        deductibleCasIpExactBani := dedCasIp
+        taxableIndepIncomeExactBani := taxableIndep
+        taxableIpIncomeExactBani := taxableIp
+        taxableAgriculturalIncomeExactBani := taxableAgri
+        totalArt118TaxableIncomeExactBani := taxableIndep + taxableIp + taxableAgri
       }
 
 /-!
@@ -815,8 +815,8 @@ structure Art123AnnualTaxFacts where
   incomeYear : Nat
   art118IndepTaxableIncomeLei : Rat
   art118IpTaxableIncomeLei : Rat
-  art118AgriTaxableUnitsLei : List Rat
-  art119CapGainTaxableUnitsLei : List Rat
+  art118AgriculturalTaxableUnitsLei : List Rat
+  art119CapitalGainTaxableUnitsLei : List Rat
   nonWithheldRentalNetUnitsLei : List Rat
   isFinalWithholdingRentalArt84Or84s1 : Bool
   shortTermRoomRentalNetUnitsLei : List Rat
@@ -871,8 +871,8 @@ def evalArt123AnnualTaxAndPayment (inp : Art123AnnualTaxFacts) : Verdict Art123A
   let hasNegative : Bool :=
     decide (inp.art118IndepTaxableIncomeLei < 0) ||
     decide (inp.art118IpTaxableIncomeLei < 0) ||
-    inp.art118AgriTaxableUnitsLei.any (fun x => decide (x < 0)) ||
-    inp.art119CapGainTaxableUnitsLei.any (fun x => decide (x < 0)) ||
+    inp.art118AgriculturalTaxableUnitsLei.any (fun x => decide (x < 0)) ||
+    inp.art119CapitalGainTaxableUnitsLei.any (fun x => decide (x < 0)) ||
     inp.nonWithheldRentalNetUnitsLei.any (fun x => decide (x < 0)) ||
     inp.shortTermRoomRentalNetUnitsLei.any (fun x => decide (x < 0)) ||
     inp.ipFlatRateArt72_1NetUnitsLei.any (fun x => decide (x < 0)) ||
@@ -888,9 +888,9 @@ def evalArt123AnnualTaxAndPayment (inp : Art123AnnualTaxFacts) : Verdict Art123A
   else
     -- `Art. 123(1^2)`: the rate of the income year, asked only when a capital gain is taxed.
     let capitalGainPit : Verdict (Rat × Bani) :=
-      if inp.art119CapGainTaxableUnitsLei.any (fun x => decide (0 < x)) then
+      if inp.art119CapitalGainTaxableUnitsLei.any (fun x => decide (0 < x)) then
         (RoFiscal.Parameters.Income.annualCapitalGainTaxRate.eval (ymd inp.incomeYear 1 1)).map fun rate =>
-          sumUnitsTax rate.num rate.den inp.art119CapGainTaxableUnitsLei
+          sumUnitsTax rate.num rate.den inp.art119CapitalGainTaxableUnitsLei
       else .value (0, 0)
     Core.Verdict.bind capitalGainPit fun (pit1s2, pit1s2Art66) =>
     -- Per-subsection Art. 66 1-leu rounding across D212 sections 4, 5 & contract subsections before Row 1 summation
@@ -898,7 +898,7 @@ def evalArt123AnnualTaxAndPayment (inp : Art123AnnualTaxFacts) : Verdict Art123A
     let pitIndep66 : Bani := roundArt66HalfDownRat pitIndepEx
     let pitIpEx : Rat := (inp.art118IpTaxableIncomeLei * 100) / 10
     let pitIp66 : Bani := roundArt66HalfDownRat pitIpEx
-    let (pitAgriEx, pitAgri66) := sumUnitsTax 10 100 inp.art118AgriTaxableUnitsLei
+    let (pitAgriEx, pitAgri66) := sumUnitsTax 10 100 inp.art118AgriculturalTaxableUnitsLei
     let pit1 : Rat := pitIndepEx + pitIpEx + pitAgriEx
     let pit1Art66 : Bani := pitIndep66 + pitIp66 + pitAgri66
     let (pit2RentEx, pit2Rent66) := sumUnitsTax 10 100 inp.nonWithheldRentalNetUnitsLei
@@ -1027,7 +1027,7 @@ theorem art122_6_exempt_items_never_require_pit_filing
         rw [← hEq]
 
 /-- Universal `Art. 118(2^4)` cap invariant: deductible CAS and CASS never exceed recalculated net income,
-    so `taxableIndepIncomeBani ≥ 0` and `taxableIpIncomeBani ≥ 0`. -/
+    so `taxableIndepIncomeExactBani ≥ 0` and `taxableIpIncomeExactBani ≥ 0`. -/
 theorem art118_2s4_deductions_capped_at_recalculated_net (recalc propCas propCass : Rat) :
     let dedCas := RatUtil.minRat recalc propCas
     let rem := recalc - dedCas
@@ -1083,23 +1083,23 @@ theorem art118_123_gold_regressions :
       associationSourcesCount := 0
       foreignSourcesCount := 0
       excludedByArt118_6Count := 0
-      totalLossOffsetUsedBani := 7000000
+      totalLossOffsetUsedExactBani := 7000000
       totalCurrentYearLossesPreservedBani := 1200000
-      totalExpiredDefinitiveLossBani := 0
+      totalExpiredDefinitiveLossExactBani := 0
       totalRejectedNonPersonalLossBani := 1000000
-      recalculatedIndepNetBani := 3000000
-      recalculatedIpNetBani := 10000000
-      recalculatedAgriNetBani := 0
-      annualizedRentalNetForArt123_2Bani := 0
-      foreignRecalculatedNetTotalBani := 0
-      deductibleCasIndepBani := 1000000
-      deductibleCassIndepBani := 1000000
+      recalculatedIndepNetExactBani := 3000000
+      recalculatedIpNetExactBani := 10000000
+      recalculatedAgriculturalNetExactBani := 0
+      annualizedRentalNetForArt123_2ExactBani := 0
+      foreignRecalculatedNetTotalExactBani := 0
+      deductibleCasIndepExactBani := 1000000
+      deductibleCassIndepExactBani := 1000000
       excludedCassTopUpArt174_6Bani := 500000
-      deductibleCasIpBani := 1000000
-      taxableIndepIncomeBani := 1000000
-      taxableIpIncomeBani := 9000000
-      taxableAgriIncomeBani := 0
-      totalArt118TaxableIncomeBani := 10000000
+      deductibleCasIpExactBani := 1000000
+      taxableIndepIncomeExactBani := 1000000
+      taxableIpIncomeExactBani := 9000000
+      taxableAgriculturalIncomeExactBani := 0
+      totalArt118TaxableIncomeExactBani := 10000000
     } ∧
     -- 2. Art. 122(6) all-exempt final withholding + final lease amendment -> no D212, Art. 83(5) flag set
     evalArt122D212Filing {
@@ -1212,8 +1212,8 @@ theorem art118_123_gold_regressions :
       incomeYear := 2025
       art118IndepTaxableIncomeLei := 1000
       art118IpTaxableIncomeLei := 0
-      art118AgriTaxableUnitsLei := []
-      art119CapGainTaxableUnitsLei := []
+      art118AgriculturalTaxableUnitsLei := []
+      art119CapitalGainTaxableUnitsLei := []
       nonWithheldRentalNetUnitsLei := [2000]
       isFinalWithholdingRentalArt84Or84s1 := false
       shortTermRoomRentalNetUnitsLei := []
@@ -1243,8 +1243,8 @@ theorem art118_123_gold_regressions :
       incomeYear := 2025
       art118IndepTaxableIncomeLei := 2010
       art118IpTaxableIncomeLei := 0
-      art118AgriTaxableUnitsLei := []
-      art119CapGainTaxableUnitsLei := []
+      art118AgriculturalTaxableUnitsLei := []
+      art119CapitalGainTaxableUnitsLei := []
       nonWithheldRentalNetUnitsLei := [1005, 1005]
       isFinalWithholdingRentalArt84Or84s1 := false
       shortTermRoomRentalNetUnitsLei := []
@@ -1274,8 +1274,8 @@ theorem art118_123_gold_regressions :
       incomeYear := 2025
       art118IndepTaxableIncomeLei := 1005003 / 1000
       art118IpTaxableIncomeLei := 0
-      art118AgriTaxableUnitsLei := []
-      art119CapGainTaxableUnitsLei := []
+      art118AgriculturalTaxableUnitsLei := []
+      art119CapitalGainTaxableUnitsLei := []
       nonWithheldRentalNetUnitsLei := []
       isFinalWithholdingRentalArt84Or84s1 := false
       shortTermRoomRentalNetUnitsLei := []
@@ -1317,8 +1317,8 @@ theorem art118_123_gold_regressions :
       incomeYear := 2024
       art118IndepTaxableIncomeLei := 0
       art118IpTaxableIncomeLei := 0
-      art118AgriTaxableUnitsLei := []
-      art119CapGainTaxableUnitsLei := []
+      art118AgriculturalTaxableUnitsLei := []
+      art119CapitalGainTaxableUnitsLei := []
       nonWithheldRentalNetUnitsLei := []
       isFinalWithholdingRentalArt84Or84s1 := false
       shortTermRoomRentalNetUnitsLei := []
@@ -1342,12 +1342,12 @@ theorem art118_123_gold_regressions :
       totalCassOwedArt174_1Bani := 0, cassTopUpDifferenceArt174_6Bani := 0, otherCumulatedCassIncomeArt170_1Bani := 0
     } with
     | .value r118 =>
-        r118.taxableIpIncomeBani == (11056546584501 : Rat) / 4863227 &&
+        r118.taxableIpIncomeExactBani == (11056546584501 : Rat) / 4863227 &&
         (match evalArt123AnnualTaxAndPayment {
           incomeYear := 2025
           art118IndepTaxableIncomeLei := 0
-          art118IpTaxableIncomeLei := r118.taxableIpIncomeBani / 100
-          art118AgriTaxableUnitsLei := [], art119CapGainTaxableUnitsLei := []
+          art118IpTaxableIncomeLei := r118.taxableIpIncomeExactBani / 100
+          art118AgriculturalTaxableUnitsLei := [], art119CapitalGainTaxableUnitsLei := []
           nonWithheldRentalNetUnitsLei := [], isFinalWithholdingRentalArt84Or84s1 := false
           shortTermRoomRentalNetUnitsLei := [], ipFlatRateArt72_1NetUnitsLei := []
           art114_2k1AnrpTaxableIncomeLei := 0, advanceWithheldArt68_2Bani := 0, advanceWithheldArt114_2k1Bani := 0
@@ -1366,7 +1366,7 @@ theorem art118_123_gold_regressions :
       ]
       totalCasOwedArt151_1Bani := 1215000, otherCumulatedCasIncomeArt148_3Bani := 0
       totalCassOwedArt174_1Bani := 0, cassTopUpDifferenceArt174_6Bani := 0, otherCumulatedCassIncomeArt170_1Bani := 0
-    } with | .value r => r.deductibleCasIndepBani == 1000000 && r.taxableIndepIncomeBani == 0 | _ => false) = true ∧
+    } with | .value r => r.deductibleCasIndepExactBani == 1000000 && r.taxableIndepIncomeExactBani == 0 | _ => false) = true ∧
     -- 12. P2 CASS-only emits factKeyArt118ForeignCassCoverage (11802002)
     evalArt118AnnualTaxableIncome {
       fiscalYear := 2025
@@ -1429,13 +1429,13 @@ theorem art118_123_gold_regressions :
       totalCassOwedArt174_1Bani := 0, cassTopUpDifferenceArt174_6Bani := 0, otherCumulatedCassIncomeArt170_1Bani := 0
     } with
     | .value r118 =>
-        r118.taxableIpIncomeBani == ((6930038784001 : Rat) / 2097152) &&
+        r118.taxableIpIncomeExactBani == ((6930038784001 : Rat) / 2097152) &&
         (match evalArt123AnnualTaxAndPayment {
           incomeYear := 2025
           art118IndepTaxableIncomeLei := 0
-          art118IpTaxableIncomeLei := r118.taxableIpIncomeBani / 100
-          art118AgriTaxableUnitsLei := []
-          art119CapGainTaxableUnitsLei := []
+          art118IpTaxableIncomeLei := r118.taxableIpIncomeExactBani / 100
+          art118AgriculturalTaxableUnitsLei := []
+          art119CapitalGainTaxableUnitsLei := []
           nonWithheldRentalNetUnitsLei := []
           isFinalWithholdingRentalArt84Or84s1 := false
           shortTermRoomRentalNetUnitsLei := []

@@ -339,9 +339,9 @@ structure Art258_263EntityAndAssociationFacts where
   beneficiaryCompanyFormListedInArt263 : Option Bool
   beneficiaryTaxResidentWithoutThirdStateTieBreak : Option Bool
   beneficiarySubjectToListedCorporateTaxWithoutExemption : Option Bool
-  beneficiaryPeJurisdiction : Option Art263Jurisdiction
-  beneficiaryPeFixedPlaceOfBusiness : Option Bool
-  beneficiaryPeSubjectToQualifyingTax : Option Bool
+  beneficiaryPermanentEstablishmentJurisdiction : Option Art263Jurisdiction
+  beneficiaryPermanentEstablishmentFixedPlaceOfBusiness : Option Bool
+  beneficiaryPermanentEstablishmentSubjectToQualifyingTax : Option Bool
   associationStructure : Art258AssociationStructure
   commonParentJurisdiction : Option Art263Jurisdiction
   commonParentQualifiesArt258_a : Option Bool
@@ -359,7 +359,7 @@ structure Art258_263EntityAndAssociationResult where
   payerArt263Letter : Art263LetterCode
   beneficiaryArt263Letter : Art263LetterCode
   payerQualifiesAsEuCompanyArt258_a : Art255BoolStatus
-  beneficiaryQualifiesAsEuCompanyOrPeArt258 : Art255BoolStatus
+  beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 : Art255BoolStatus
   associatedCompaniesArt258_b : Art255BoolStatus
   twoYearHoldingMetAtPaymentArt255_10 : Art255BoolStatus
   postPaymentDenkavitRefundEligibleHg17_2 : Art255BoolStatus
@@ -402,7 +402,7 @@ def evalArt258To263EuCompanyAndAssociation
     , payerArt263Letter := payerLetter
     , beneficiaryArt263Letter := benLetter
     , payerQualifiesAsEuCompanyArt258_a := .notApplicable
-    , beneficiaryQualifiesAsEuCompanyOrPeArt258 := .notApplicable
+    , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := .notApplicable
     , associatedCompaniesArt258_b := .notApplicable
     , twoYearHoldingMetAtPaymentArt255_10 := .notApplicable
     , postPaymentDenkavitRefundEligibleHg17_2 := .notApplicable }
@@ -432,14 +432,14 @@ def evalArt258To263EuCompanyAndAssociation
           else benCompanyOkOpt
       | .permanentEstablishmentOfEuCompany =>
           let peJurOk : Option Bool :=
-            match f.beneficiaryPeJurisdiction with
+            match f.beneficiaryPermanentEstablishmentJurisdiction with
             | none => none
             | some peJ =>
                 some (isCurrentEuMemberState peJ &&
                       peJ != .romania &&
                       peJ != f.beneficiaryCompanyJurisdiction)
           optAnd (optAnd benCompanyOkOpt peJurOk)
-            (optAnd f.beneficiaryPeFixedPlaceOfBusiness f.beneficiaryPeSubjectToQualifyingTax)
+            (optAnd f.beneficiaryPermanentEstablishmentFixedPlaceOfBusiness f.beneficiaryPermanentEstablishmentSubjectToQualifyingTax)
     -- Art. 258(b): direct >= 25% holding; capital holdings must be strictly in EU-resident companies.
     let assocOkOpt : Option Bool :=
       match f.associationStructure with
@@ -485,7 +485,7 @@ def evalArt258To263EuCompanyAndAssociation
       , payerArt263Letter := payerLetter
       , beneficiaryArt263Letter := benLetter
       , payerQualifiesAsEuCompanyArt258_a := payerOut
-      , beneficiaryQualifiesAsEuCompanyOrPeArt258 := benOut
+      , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := benOut
       , associatedCompaniesArt258_b := assocOut
       , twoYearHoldingMetAtPaymentArt255_10 := twoYrOut
       , postPaymentDenkavitRefundEligibleHg17_2 := .no }
@@ -494,7 +494,7 @@ def evalArt258To263EuCompanyAndAssociation
       , payerArt263Letter := payerLetter
       , beneficiaryArt263Letter := benLetter
       , payerQualifiesAsEuCompanyArt258_a := payerOut
-      , beneficiaryQualifiesAsEuCompanyOrPeArt258 := benOut
+      , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := benOut
       , associatedCompaniesArt258_b := assocOut
       , twoYearHoldingMetAtPaymentArt255_10 := twoYrOut
       , postPaymentDenkavitRefundEligibleHg17_2 := .no }
@@ -504,7 +504,7 @@ def evalArt258To263EuCompanyAndAssociation
         , payerArt263Letter := payerLetter
         , beneficiaryArt263Letter := benLetter
         , payerQualifiesAsEuCompanyArt258_a := payerOut
-        , beneficiaryQualifiesAsEuCompanyOrPeArt258 := benOut
+        , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := benOut
         , associatedCompaniesArt258_b := assocOut
         , twoYearHoldingMetAtPaymentArt255_10 := .no
         , postPaymentDenkavitRefundEligibleHg17_2 := .no }
@@ -520,7 +520,7 @@ def evalArt258To263EuCompanyAndAssociation
           , payerArt263Letter := payerLetter
           , beneficiaryArt263Letter := benLetter
           , payerQualifiesAsEuCompanyArt258_a := payerOut
-          , beneficiaryQualifiesAsEuCompanyOrPeArt258 := benOut
+          , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := benOut
           , associatedCompaniesArt258_b := assocOut
           , twoYearHoldingMetAtPaymentArt255_10 := .no
           , postPaymentDenkavitRefundEligibleHg17_2 := .pendingEvidence }
@@ -531,7 +531,7 @@ def evalArt258To263EuCompanyAndAssociation
               , payerArt263Letter := payerLetter
               , beneficiaryArt263Letter := benLetter
               , payerQualifiesAsEuCompanyArt258_a := .yes
-              , beneficiaryQualifiesAsEuCompanyOrPeArt258 := .yes
+              , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := .yes
               , associatedCompaniesArt258_b := .yes
               , twoYearHoldingMetAtPaymentArt255_10 := .no
               , postPaymentDenkavitRefundEligibleHg17_2 := .yes }
@@ -540,7 +540,7 @@ def evalArt258To263EuCompanyAndAssociation
               , payerArt263Letter := payerLetter
               , beneficiaryArt263Letter := benLetter
               , payerQualifiesAsEuCompanyArt258_a := .yes
-              , beneficiaryQualifiesAsEuCompanyOrPeArt258 := .yes
+              , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := .yes
               , associatedCompaniesArt258_b := .yes
               , twoYearHoldingMetAtPaymentArt255_10 := .no
               , postPaymentDenkavitRefundEligibleHg17_2 := .no }
@@ -549,7 +549,7 @@ def evalArt258To263EuCompanyAndAssociation
               , payerArt263Letter := payerLetter
               , beneficiaryArt263Letter := benLetter
               , payerQualifiesAsEuCompanyArt258_a := .yes
-              , beneficiaryQualifiesAsEuCompanyOrPeArt258 := .yes
+              , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := .yes
               , associatedCompaniesArt258_b := .yes
               , twoYearHoldingMetAtPaymentArt255_10 := .no
               , postPaymentDenkavitRefundEligibleHg17_2 := .pendingEvidence }
@@ -559,7 +559,7 @@ def evalArt258To263EuCompanyAndAssociation
       , payerArt263Letter := payerLetter
       , beneficiaryArt263Letter := benLetter
       , payerQualifiesAsEuCompanyArt258_a := .yes
-      , beneficiaryQualifiesAsEuCompanyOrPeArt258 := .yes
+      , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := .yes
       , associatedCompaniesArt258_b := .yes
       , twoYearHoldingMetAtPaymentArt255_10 := .yes
       , postPaymentDenkavitRefundEligibleHg17_2 := .notApplicable }
@@ -568,7 +568,7 @@ def evalArt258To263EuCompanyAndAssociation
       , payerArt263Letter := payerLetter
       , beneficiaryArt263Letter := benLetter
       , payerQualifiesAsEuCompanyArt258_a := payerOut
-      , beneficiaryQualifiesAsEuCompanyOrPeArt258 := benOut
+      , beneficiaryQualifiesAsEuCompanyOrPermanentEstablishmentArt258 := benOut
       , associatedCompaniesArt258_b := assocOut
       , twoYearHoldingMetAtPaymentArt255_10 := twoYrOut
       , postPaymentDenkavitRefundEligibleHg17_2 :=
@@ -597,21 +597,21 @@ inductive Art255PermanentEstablishmentPayerStatus where
   deriving DecidableEq, Repr
 
 structure Art255PermanentEstablishmentAttributionFacts where
-  payerIsRomanianPe : Bool
+  payerIsRomanianPermanentEstablishment : Bool
   grossPaymentAmountLei : Rat
-  romanianPeDeductibleExpenseAmountLei : Option Rat
-  peTreatedAsPayerOrBeneficialOwner : Option Bool
-  paidByOrToThirdStatePeOfEuCompany : Option Bool
-  companyActivityCarriedThroughThirdStatePe : Option Bool
+  romanianPermanentEstablishmentDeductibleExpenseAmountLei : Option Rat
+  permanentEstablishmentTreatedAsPayerOrBeneficialOwner : Option Bool
+  paidByOrToThirdStatePermanentEstablishmentOfEuCompany : Option Bool
+  companyActivityCarriedThroughThirdStatePermanentEstablishment : Option Bool
   recipientForCitPreservationCheck : Art255CitRecipientKind
   deriving DecidableEq, Repr
 
 structure Art255PermanentEstablishmentAttributionResult where
-  romanianPePayerStatusArt255_3 : Art255PermanentEstablishmentPayerStatus
-  peAttributedPayerAmountLei : Art255AmountStatus
+  romanianPermanentEstablishmentPayerStatusArt255_3 : Art255PermanentEstablishmentPayerStatus
+  permanentEstablishmentAttributedPayerAmountLei : Art255AmountStatus
   nonDeductibleUnattributedAmountLei : Art255AmountStatus
   otherCompanyPartsExcludedArt255_6 : Art255BoolStatus
-  thirdStatePeExclusionTriggeredArt255_8 : Art255BoolStatus
+  thirdStatePermanentEstablishmentExclusionTriggeredArt255_8 : Art255BoolStatus
   romanianCitInclusionPreservedArt255_9 : Art255BoolStatus
   deriving DecidableEq, Repr
 
@@ -625,19 +625,19 @@ Evaluates Fiscal Code Art. 255(3), (6), (8), and (9):
 def evalArt255PermanentEstablishmentAttributionAndScopeBoundaries
     (f : Art255PermanentEstablishmentAttributionFacts) : Art255PermanentEstablishmentAttributionResult :=
   let badDed : Bool :=
-    match f.romanianPeDeductibleExpenseAmountLei with
-    | some ded => decide (ded < 0 || ded > f.grossPaymentAmountLei || (!f.payerIsRomanianPe && ded > 0))
+    match f.romanianPermanentEstablishmentDeductibleExpenseAmountLei with
+    | some ded => decide (ded < 0 || ded > f.grossPaymentAmountLei || (!f.payerIsRomanianPermanentEstablishment && ded > 0))
     | none => false
   if f.grossPaymentAmountLei ≤ 0 || badDed then
-    { romanianPePayerStatusArt255_3 := .invalidInput
-    , peAttributedPayerAmountLei := .notApplicable
+    { romanianPermanentEstablishmentPayerStatusArt255_3 := .invalidInput
+    , permanentEstablishmentAttributedPayerAmountLei := .notApplicable
     , nonDeductibleUnattributedAmountLei := .notApplicable
     , otherCompanyPartsExcludedArt255_6 := .notApplicable
-    , thirdStatePeExclusionTriggeredArt255_8 := .notApplicable
+    , thirdStatePermanentEstablishmentExclusionTriggeredArt255_8 := .notApplicable
     , romanianCitInclusionPreservedArt255_9 := .notApplicable }
   else
     let thirdStateExcl : Art255BoolStatus :=
-      toBoolOutcome (optAnd f.paidByOrToThirdStatePeOfEuCompany f.companyActivityCarriedThroughThirdStatePe)
+      toBoolOutcome (optAnd f.paidByOrToThirdStatePermanentEstablishmentOfEuCompany f.companyActivityCarriedThroughThirdStatePermanentEstablishment)
     let citPreserved : Art255BoolStatus :=
       match f.recipientForCitPreservationCheck with
       | .romanianResidentCompany
@@ -647,35 +647,35 @@ def evalArt255PermanentEstablishmentAttributionAndScopeBoundaries
     match thirdStateExcl with
     | .yes =>
         -- Art. 255(8) excludes the entire Art. 255 regime, blocking Art. 255(3) attribution & (6) exclusivity.
-        { romanianPePayerStatusArt255_3 := .excludedByThirdStatePermanentEstablishmentArt255_8
-        , peAttributedPayerAmountLei := .notApplicable
+        { romanianPermanentEstablishmentPayerStatusArt255_3 := .excludedByThirdStatePermanentEstablishmentArt255_8
+        , permanentEstablishmentAttributedPayerAmountLei := .notApplicable
         , nonDeductibleUnattributedAmountLei := .notApplicable
         , otherCompanyPartsExcludedArt255_6 := .notApplicable
-        , thirdStatePeExclusionTriggeredArt255_8 := .yes
+        , thirdStatePermanentEstablishmentExclusionTriggeredArt255_8 := .yes
         , romanianCitInclusionPreservedArt255_9 := citPreserved }
     | .pendingEvidence =>
-        { romanianPePayerStatusArt255_3 := .pendingEvidence
-        , peAttributedPayerAmountLei := .pendingEvidence
+        { romanianPermanentEstablishmentPayerStatusArt255_3 := .pendingEvidence
+        , permanentEstablishmentAttributedPayerAmountLei := .pendingEvidence
         , nonDeductibleUnattributedAmountLei := .pendingEvidence
         , otherCompanyPartsExcludedArt255_6 := .pendingEvidence
-        , thirdStatePeExclusionTriggeredArt255_8 := .pendingEvidence
+        , thirdStatePermanentEstablishmentExclusionTriggeredArt255_8 := .pendingEvidence
         , romanianCitInclusionPreservedArt255_9 := citPreserved }
     | _ =>
         let otherPartsExcluded : Art255BoolStatus :=
           -- Art. 258(c) PE of an EU company. Positive attribution under (3)
           -- suffices for (6) on that portion, independently of any other PE role.
-          let payerRole := if f.payerIsRomanianPe then
-              f.romanianPeDeductibleExpenseAmountLei.map (fun d => decide (0 < d))
+          let payerRole := if f.payerIsRomanianPermanentEstablishment then
+              f.romanianPermanentEstablishmentDeductibleExpenseAmountLei.map (fun d => decide (0 < d))
             else some false
-          match payerRole, f.peTreatedAsPayerOrBeneficialOwner with
+          match payerRole, f.permanentEstablishmentTreatedAsPayerOrBeneficialOwner with
           | some true, _ | _, some true => .yes
           | some false, some false => .notApplicable
           | _, _ => .pendingEvidence
         let (peStatus, attAmt, unattAmt) : Art255PermanentEstablishmentPayerStatus × Art255AmountStatus × Art255AmountStatus :=
-          if !f.payerIsRomanianPe then
+          if !f.payerIsRomanianPermanentEstablishment then
             (.notApplicableResidentCompanyPayer, .notApplicable, .notApplicable)
           else
-            match f.romanianPeDeductibleExpenseAmountLei with
+            match f.romanianPermanentEstablishmentDeductibleExpenseAmountLei with
             | none => (.pendingEvidence, .pendingEvidence, .pendingEvidence)
             | some ded =>
                 if ded == 0 then
@@ -684,11 +684,11 @@ def evalArt255PermanentEstablishmentAttributionAndScopeBoundaries
                   (.fullPaymentAttributedToRomanianPermanentEstablishment, .determined ded, .determined 0)
                 else
                   (.partialDeductiblePortionAttributedToRomanianPermanentEstablishment, .determined ded, .determined (f.grossPaymentAmountLei - ded))
-        { romanianPePayerStatusArt255_3 := peStatus
-        , peAttributedPayerAmountLei := attAmt
+        { romanianPermanentEstablishmentPayerStatusArt255_3 := peStatus
+        , permanentEstablishmentAttributedPayerAmountLei := attAmt
         , nonDeductibleUnattributedAmountLei := unattAmt
         , otherCompanyPartsExcludedArt255_6 := otherPartsExcluded
-        , thirdStatePeExclusionTriggeredArt255_8 := .no
+        , thirdStatePermanentEstablishmentExclusionTriggeredArt255_8 := .no
         , romanianCitInclusionPreservedArt255_9 := citPreserved }
 
 /-!
@@ -731,14 +731,14 @@ structure Art255ProcedureFacts where
   attestationPresentedForThisContract : Option Bool
   beneficiaryIsPermanentEstablishment : Option Bool
   hasTaxResidenceProofArt255_12_a : Option Bool
-  hasPeExistenceProofArt255_12_a : Option Bool
-  hasBeneficialOwnerOrPeConditionsArt255_12_b : Option Bool
+  hasPermanentEstablishmentExistenceProofArt255_12_a : Option Bool
+  hasBeneficialOwnerOrPermanentEstablishmentConditionsArt255_12_b : Option Bool
   hasTaxSubjectionProofArt255_12_c : Option Bool
   hasMinimumHoldingProofArt255_12_d : Option Bool
   hasHoldingDurationProofArt255_12_e : Option Bool
   exemptionRequirementsCeased : Option Bool
   immediateNoticeSentToPayer : Option Bool
-  whtWithheldOnExemptIncome : Option Bool
+  withholdingWithheldOnExemptIncome : Option Bool
   refundApplicantKind : Option Art255RefundApplicantKind
   refundIncludesArt255_12Info : Option Bool
   supportingInfoReasonablyRequestedProvided : Option Bool
@@ -799,14 +799,14 @@ def evalArt255AttestationNoticeAndRefund
         | _, _, _ => none
       let peProofOk : Option Bool :=
         match f.beneficiaryIsPermanentEstablishment with
-        | some true => f.hasPeExistenceProofArt255_12_a
+        | some true => f.hasPermanentEstablishmentExistenceProofArt255_12_a
         | some false => some true
-        | none => if f.hasPeExistenceProofArt255_12_a == some true then some true else none
+        | none => if f.hasPermanentEstablishmentExistenceProofArt255_12_a == some true then some true else none
       let itemsOk : Option Bool :=
         optAnd
           (optAnd (optAnd f.attestationPresentedForThisContract f.hasTaxResidenceProofArt255_12_a) peProofOk)
           (optAnd
-            (optAnd f.hasBeneficialOwnerOrPeConditionsArt255_12_b f.hasTaxSubjectionProofArt255_12_c)
+            (optAnd f.hasBeneficialOwnerOrPermanentEstablishmentConditionsArt255_12_b f.hasTaxSubjectionProofArt255_12_c)
             (optAnd f.hasMinimumHoldingProofArt255_12_d f.hasHoldingDurationProofArt255_12_e))
       let allOk := optAnd windowOk itemsOk
       match allOk with
@@ -894,7 +894,7 @@ def evalArt255AttestationNoticeAndRefund
         | none => none
       let baseEligibility :=
         optAnd
-          (optAnd f.whtWithheldOnExemptIncome applicantOk)
+          (optAnd f.withholdingWithheldOnExemptIncome applicantOk)
           (optAnd f.refundIncludesArt255_12Info f.supportingInfoReasonablyRequestedProvided)
       let receiptBeforeFilingInvalid : Bool :=
         match f.refundClaimFiledDay, f.completeRequestAndProofReceivedDay with
@@ -1155,13 +1155,13 @@ prevent Art. 255(3) PE attribution & Art. 255(6) exclusivity. -/
 theorem art255_8_third_state_pe_blocks_art255_attribution
     (f : Art255PermanentEstablishmentAttributionFacts)
     (hGross : ¬ (f.grossPaymentAmountLei ≤ 0))
-    (hDed : (match f.romanianPeDeductibleExpenseAmountLei with
-       | some ded => decide (ded < 0 || ded > f.grossPaymentAmountLei || (!f.payerIsRomanianPe && ded > 0))
+    (hDed : (match f.romanianPermanentEstablishmentDeductibleExpenseAmountLei with
+       | some ded => decide (ded < 0 || ded > f.grossPaymentAmountLei || (!f.payerIsRomanianPermanentEstablishment && ded > 0))
        | none => false) = false)
-    (hPaid : f.paidByOrToThirdStatePeOfEuCompany = some true)
-    (hAct : f.companyActivityCarriedThroughThirdStatePe = some true) :
-    (evalArt255PermanentEstablishmentAttributionAndScopeBoundaries f).thirdStatePeExclusionTriggeredArt255_8 = .yes ∧
-    (evalArt255PermanentEstablishmentAttributionAndScopeBoundaries f).romanianPePayerStatusArt255_3 = .excludedByThirdStatePermanentEstablishmentArt255_8 ∧
+    (hPaid : f.paidByOrToThirdStatePermanentEstablishmentOfEuCompany = some true)
+    (hAct : f.companyActivityCarriedThroughThirdStatePermanentEstablishment = some true) :
+    (evalArt255PermanentEstablishmentAttributionAndScopeBoundaries f).thirdStatePermanentEstablishmentExclusionTriggeredArt255_8 = .yes ∧
+    (evalArt255PermanentEstablishmentAttributionAndScopeBoundaries f).romanianPermanentEstablishmentPayerStatusArt255_3 = .excludedByThirdStatePermanentEstablishmentArt255_8 ∧
     (evalArt255PermanentEstablishmentAttributionAndScopeBoundaries f).otherCompanyPartsExcludedArt255_6 = .notApplicable := by
   simp only [evalArt255PermanentEstablishmentAttributionAndScopeBoundaries, hDed, hPaid, hAct]
   simp [hGross, optAnd, toBoolOutcome]
@@ -1209,9 +1209,9 @@ example :
       beneficiaryCompanyFormListedInArt263 := some true
       beneficiaryTaxResidentWithoutThirdStateTieBreak := some true
       beneficiarySubjectToListedCorporateTaxWithoutExemption := some true
-      beneficiaryPeJurisdiction := none
-      beneficiaryPeFixedPlaceOfBusiness := none
-      beneficiaryPeSubjectToQualifyingTax := none
+      beneficiaryPermanentEstablishmentJurisdiction := none
+      beneficiaryPermanentEstablishmentFixedPlaceOfBusiness := none
+      beneficiaryPermanentEstablishmentSubjectToQualifyingTax := none
       associationStructure := .beneficiaryHoldsDirectInPayer
       commonParentJurisdiction := none
       commonParentQualifiesArt258_a := none
@@ -1240,9 +1240,9 @@ example :
       beneficiaryCompanyFormListedInArt263 := none
       beneficiaryTaxResidentWithoutThirdStateTieBreak := none
       beneficiarySubjectToListedCorporateTaxWithoutExemption := none
-      beneficiaryPeJurisdiction := none
-      beneficiaryPeFixedPlaceOfBusiness := none
-      beneficiaryPeSubjectToQualifyingTax := none
+      beneficiaryPermanentEstablishmentJurisdiction := none
+      beneficiaryPermanentEstablishmentFixedPlaceOfBusiness := none
+      beneficiaryPermanentEstablishmentSubjectToQualifyingTax := none
       associationStructure := .beneficiaryHoldsDirectInPayer
       commonParentJurisdiction := none
       commonParentQualifiesArt258_a := none
@@ -1270,14 +1270,14 @@ example :
       attestationPresentedForThisContract := some true
       beneficiaryIsPermanentEstablishment := some false
       hasTaxResidenceProofArt255_12_a := some true
-      hasPeExistenceProofArt255_12_a := none
-      hasBeneficialOwnerOrPeConditionsArt255_12_b := some true
+      hasPermanentEstablishmentExistenceProofArt255_12_a := none
+      hasBeneficialOwnerOrPermanentEstablishmentConditionsArt255_12_b := some true
       hasTaxSubjectionProofArt255_12_c := some true
       hasMinimumHoldingProofArt255_12_d := some true
       hasHoldingDurationProofArt255_12_e := some true
       exemptionRequirementsCeased := none
       immediateNoticeSentToPayer := none
-      whtWithheldOnExemptIncome := none
+      withholdingWithheldOnExemptIncome := none
       refundApplicantKind := none
       refundIncludesArt255_12Info := none
       supportingInfoReasonablyRequestedProvided := none
@@ -1294,14 +1294,14 @@ example :
       attestationPresentedForThisContract := none
       beneficiaryIsPermanentEstablishment := none
       hasTaxResidenceProofArt255_12_a := none
-      hasPeExistenceProofArt255_12_a := none
-      hasBeneficialOwnerOrPeConditionsArt255_12_b := none
+      hasPermanentEstablishmentExistenceProofArt255_12_a := none
+      hasBeneficialOwnerOrPermanentEstablishmentConditionsArt255_12_b := none
       hasTaxSubjectionProofArt255_12_c := none
       hasMinimumHoldingProofArt255_12_d := none
       hasHoldingDurationProofArt255_12_e := none
       exemptionRequirementsCeased := none
       immediateNoticeSentToPayer := none
-      whtWithheldOnExemptIncome := some true
+      withholdingWithheldOnExemptIncome := some true
       refundApplicantKind := some .payingCompanyOrPermanentEstablishmentArt255_14
       refundIncludesArt255_12Info := some true
       supportingInfoReasonablyRequestedProvided := some true
@@ -1328,20 +1328,20 @@ example :
 example :
     -- B4 + N2: Art. 255(8) third-state PE blocks Art. 255(3)/(6) attribution; Art. 259(1)(d) false + term 10 -> invalidInput
     let pe : Art255PermanentEstablishmentAttributionFacts := {
-      payerIsRomanianPe := true
+      payerIsRomanianPermanentEstablishment := true
       grossPaymentAmountLei := 100000
-      romanianPeDeductibleExpenseAmountLei := some 100000
-      peTreatedAsPayerOrBeneficialOwner := some true
-      paidByOrToThirdStatePeOfEuCompany := some true
-      companyActivityCarriedThroughThirdStatePe := some true
+      romanianPermanentEstablishmentDeductibleExpenseAmountLei := some 100000
+      permanentEstablishmentTreatedAsPayerOrBeneficialOwner := some true
+      paidByOrToThirdStatePermanentEstablishmentOfEuCompany := some true
+      companyActivityCarriedThroughThirdStatePermanentEstablishment := some true
       recipientForCitPreservationCheck := .permanentEstablishmentSituatedInRomania
     }
     let ts := evalArt255PermanentEstablishmentAttributionAndScopeBoundaries pe
     let attributed := evalArt255PermanentEstablishmentAttributionAndScopeBoundaries { pe with
-      paidByOrToThirdStatePeOfEuCompany := none
-      companyActivityCarriedThroughThirdStatePe := some false
-      romanianPeDeductibleExpenseAmountLei := some 1
-      peTreatedAsPayerOrBeneficialOwner := none }
+      paidByOrToThirdStatePermanentEstablishmentOfEuCompany := none
+      companyActivityCarriedThroughThirdStatePermanentEstablishment := some false
+      romanianPermanentEstablishmentDeductibleExpenseAmountLei := some 1
+      permanentEstablishmentTreatedAsPayerOrBeneficialOwner := none }
     let debt : Art259_261ExclusionsFacts := {
       grossPaymentAmountLei := 50000
       isDebtClaimPayment := true
@@ -1367,8 +1367,8 @@ example :
     zero.taxableExcessOrExcludedAmountLei = .determined 50000 ∧
     attributed.otherCompanyPartsExcludedArt255_6 = .yes ∧
     attributed.nonDeductibleUnattributedAmountLei = .determined 99999 ∧
-    ts.romanianPePayerStatusArt255_3 = .excludedByThirdStatePermanentEstablishmentArt255_8 ∧
-    ts.peAttributedPayerAmountLei = .notApplicable ∧
+    ts.romanianPermanentEstablishmentPayerStatusArt255_3 = .excludedByThirdStatePermanentEstablishmentArt255_8 ∧
+    ts.permanentEstablishmentAttributedPayerAmountLei = .notApplicable ∧
     ts.otherCompanyPartsExcludedArt255_6 = .notApplicable ∧
     badDebt.chapterVBenefitStatus = .invalidInput := by
   decide +kernel

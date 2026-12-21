@@ -138,8 +138,8 @@ def evalArt17StandardProfitTaxRate : Rate :=
 
 /-- The profit tax rate in force on the first day of a fiscal year (`Art. 17`), or `beforeCoverage` for a
     fiscal year that starts before the first day the stored law text covers. -/
-def evalProfitTaxRate (fy : FiscalYear) : Verdict Rate :=
-  RoFiscal.Parameters.Profit.standardProfitTaxRate.eval fy.startDay
+def evalProfitTaxRate (fiscalYear : FiscalYear) : Verdict Rate :=
+  RoFiscal.Parameters.Profit.standardProfitTaxRate.eval fiscalYear.startDay
 
 /-- The scheduled rate of the first covered day is the 16% that the undated rules of this module use. -/
 theorem profitTaxRate_is_scheduled :
@@ -147,16 +147,16 @@ theorem profitTaxRate_is_scheduled :
   decide +kernel
 
 /-- Validates internal `FiscalYear` consistency and half-open membership `fy.startDay ≤ day < fy.endDayExcl`:
-    `fy.startDay` MUST belong to calendar year `fy.startYear` (`[ymd startYear 1 1, ymd (startYear+1) 1 1)`). -/
-def isFiscalYearWellFormed (fy : FiscalYear) (day : Day) : Bool :=
-  decide (fy.startDay < fy.endDayExcl) &&
-  decide (fy.startDay ≤ day) &&
-  decide (day < fy.endDayExcl) &&
-  decide (ymd (fy.startYear : Int) 1 1 ≤ fy.startDay) &&
-  decide (fy.startDay < ymd ((fy.startYear + 1 : Nat) : Int) 1 1)
+    `fiscalYear.startDay` MUST belong to calendar year `fiscalYear.startYear` (`[ymd startYear 1 1, ymd (startYear+1) 1 1)`). -/
+def isFiscalYearWellFormed (fiscalYear : FiscalYear) (day : Day) : Bool :=
+  decide (fiscalYear.startDay < fiscalYear.endDayExcl) &&
+  decide (fiscalYear.startDay ≤ day) &&
+  decide (day < fiscalYear.endDayExcl) &&
+  decide (ymd (fiscalYear.startYear : Int) 1 1 ≤ fiscalYear.startDay) &&
+  decide (fiscalYear.startDay < ymd ((fiscalYear.startYear + 1 : Nat) : Int) 1 1)
 
 /-- Rate of the minimum turnover tax (IMCA) of `Art. 18^1` for a fiscal year, on an assessment day.
-    - Requires a well-formed `FiscalYear` (`fy.startDay` in `fy.startYear`, `fy.startDay ≤ day < fy.endDayExcl`).
+    - Requires a well-formed `FiscalYear` (`fiscalYear.startDay` in `fiscalYear.startYear`, `fy.startDay ≤ day < fy.endDayExcl`).
     - The rate is the one in force on the first day of the fiscal year (`minimumTurnoverTaxRate`): 1% for a year
       that starts in 2025, 0.5% for one that starts in 2026 (`Art. 18^1(16)`), none from 2027.
     - `Art. 18^1(17)`: the article applies "până la data de 31 decembrie 2026 inclusiv/ultima zi a anului fiscal
@@ -164,15 +164,15 @@ def isFiscalYearWellFormed (fy : FiscalYear) (day : Day) : Bool :=
       `Art. 16(6)` liquidation year, has no rate after 31 December 2026. A modified one has a rate only when it
       ends in 2027 at the latest.
     A fiscal year that starts before the first stored rate has none here: `evalProfitTaxDue` blocks it first. -/
-def imcaRateForFiscalYear (fy : FiscalYear) (day : Day) : Option Rat :=
-  if !isFiscalYearWellFormed fy day then
+def imcaRateForFiscalYear (fiscalYear : FiscalYear) (day : Day) : Option Rat :=
+  if !isFiscalYearWellFormed fiscalYear day then
     none
-  else if !fy.isModified && decide (ymd 2026 12 31 < day) then
+  else if !fiscalYear.isModified && decide (ymd 2026 12 31 < day) then
     none
-  else if fy.isModified && !decide (fy.endDayExcl ≤ ymd 2028 1 1) then
+  else if fiscalYear.isModified && !decide (fiscalYear.endDayExcl ≤ ymd 2028 1 1) then
     none
   else
-    match RoFiscal.Parameters.Companies.minimumTurnoverTaxRate.on fy.startDay with
+    match RoFiscal.Parameters.Companies.minimumTurnoverTaxRate.on fiscalYear.startDay with
     | .inForce (some rate) _ => some rate.toRat
     | _ => none
 
@@ -183,17 +183,17 @@ def imcaRateForFiscalYear (fy : FiscalYear) (day : Day) : Option Rat :=
     its previous year on another day, whose rate the caller gives. `none` where the law holds no such
     amount on the first day of the fiscal year, and `beforeCoverage` for a fiscal year that starts before
     the first stored amount. -/
-def evalImcaScopeTurnoverBani (fy : FiscalYear) (givenRate : Option BnrRate) : Verdict (Option Nat) :=
-  (RoFiscal.Parameters.Companies.minimumTurnoverTaxScopeTurnover.eval fy.startDay).bind fun scope? =>
+def evalImcaScopeTurnoverBani (fiscalYear : FiscalYear) (givenRate : Option BnrRate) : Verdict (Option Nat) :=
+  (RoFiscal.Parameters.Companies.minimumTurnoverTaxScopeTurnover.eval fiscalYear.startDay).bind fun scope? =>
   match scope? with
   | some scopeEur =>
       let rate : Verdict Nat :=
-        if fy.isModified then
+        if fiscalYear.isModified then
           match givenRate with
           | some given => .value given.ron4
           | none => .blocked (.missing [.bnrFixingCloseFiscalYear])
         else
-          RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.evalOr (givenRate.map (·.ron4)) (fy.startDay - 1)
+          RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.evalOr (givenRate.map (·.ron4)) (fiscalYear.startDay - 1)
       rate.bind fun ron4 => .value (some (scopeEur * ron4 / 100))
   | none => .value none
 
@@ -262,13 +262,13 @@ def evalFiscalResultWithRd (inp : ProfitTaxResultFacts) (rd : RdReliefElection) 
 /-- Art. 31 fiscal loss vintage with exact `Rat` balance (in bani) so sub-ban remainders survive replay. -/
 structure LossVintage where
   originPeriod : Nat
-  originFYStartYear : Nat
+  originFiscalYearStartYear : Nat
   balanceRat : Rat
 deriving DecidableEq, Repr
 
 /-- Carryforward horizon per Art. 31(1) (5 periods post-2024) and Art. 31(7) (7 periods pre-2024). -/
-def lossHorizonYears (originFYStartYear : Nat) : Nat :=
-  if originFYStartYear < 2024 then 7 else 5
+def lossHorizonYears (originFiscalYearStartYear : Nat) : Nat :=
+  if originFiscalYearStartYear < 2024 then 7 else 5
 
 /-- Insertion-sort helper ordering loss vintages ascending by `originPeriod` (oldest first). -/
 def insertLossVintage (v : LossVintage) : List LossVintage → List LossVintage
@@ -282,11 +282,11 @@ def sortLossVintages (vs : List LossVintage) : List LossVintage :=
   vs.foldr insertLossVintage []
 
 /-- Eligibility check for recovering vintage `v` in `nowPeriod`: consistent origin ordinal & year
-    (`v.originPeriod == v.originFYStartYear`), strictly prior, and within 5/7-period window (Art. 31(1),(7)). -/
+    (`v.originPeriod == v.originFiscalYearStartYear`), strictly prior, and within 5/7-period window (Art. 31(1),(7)). -/
 def isVintageEligible (nowPeriod : Nat) (v : LossVintage) : Bool :=
-  (v.originPeriod == v.originFYStartYear) &&
+  (v.originPeriod == v.originFiscalYearStartYear) &&
   decide (v.originPeriod < nowPeriod) &&
-  decide (nowPeriod ≤ v.originPeriod + lossHorizonYears v.originFYStartYear)
+  decide (nowPeriod ≤ v.originPeriod + lossHorizonYears v.originFiscalYearStartYear)
 
 /-- Structured result of Art. 31 FIFO loss consumption (preserves exact `Rat` closing balances for replay). -/
 structure LossFifoResult where
@@ -370,15 +370,15 @@ theorem consumeLossesFIFOGold_bounds (nowPeriod : Nat) (budget : Rat) (vs : List
     `70` from `2019` (leaving `[(2019, 0), (2024, 70)]`), NOT from `2024`! -/
 theorem gold_reg6a_unsorted_fifo_draws_2019_first :
     let unsorted : List LossVintage := [
-      { originPeriod := 2024, originFYStartYear := 2024, balanceRat := 70 },
-      { originPeriod := 2019, originFYStartYear := 2019, balanceRat := 70 }
+      { originPeriod := 2024, originFiscalYearStartYear := 2024, balanceRat := 70 },
+      { originPeriod := 2019, originFiscalYearStartYear := 2019, balanceRat := 70 }
     ]
     let res := consumeLossesFIFO 2026 70 unsorted
     res.totalRecoveredRat = 70 ∧
     res.draws = [(2019, 70), (2024, 0)] ∧
     res.closingLedger = [
-      { originPeriod := 2019, originFYStartYear := 2019, balanceRat := 0 },
-      { originPeriod := 2024, originFYStartYear := 2024, balanceRat := 70 }
+      { originPeriod := 2019, originFiscalYearStartYear := 2019, balanceRat := 0 },
+      { originPeriod := 2024, originFiscalYearStartYear := 2024, balanceRat := 70 }
     ] := by
   decide +kernel
 
@@ -388,16 +388,16 @@ theorem gold_reg6a_unsorted_fifo_draws_2019_first :
     exact `49.3` (`493/10`) closing 2024 balance — which replays cleanly into 2027! -/
 theorem gold_reg6b_exact_rat_sub_ban_replay :
     let opening : List LossVintage := [
-      { originPeriod := 2024, originFYStartYear := 2024, balanceRat := 80 },
-      { originPeriod := 2023, originFYStartYear := 2023, balanceRat := 40 }
+      { originPeriod := 2024, originFiscalYearStartYear := 2024, balanceRat := 80 },
+      { originPeriod := 2023, originFiscalYearStartYear := 2023, balanceRat := 40 }
     ]
     let r2026 := consumeLossesFIFO 2026 (lossCap70 101) opening
     let r2027 := consumeLossesFIFO 2027 (lossCap70 100) r2026.closingLedger
     r2026.totalRecoveredRat = (707 : Rat) / 10 ∧
     (101 : Rat) - r2026.totalRecoveredRat = (303 : Rat) / 10 ∧
     r2026.closingLedger = [
-      { originPeriod := 2023, originFYStartYear := 2023, balanceRat := 0 },
-      { originPeriod := 2024, originFYStartYear := 2024, balanceRat := (493 : Rat) / 10 }
+      { originPeriod := 2023, originFiscalYearStartYear := 2023, balanceRat := 0 },
+      { originPeriod := 2024, originFiscalYearStartYear := 2024, balanceRat := (493 : Rat) / 10 }
     ] ∧
     r2027.totalRecoveredRat = (493 : Rat) / 10 := by
   decide +kernel
@@ -512,7 +512,7 @@ deriving DecidableEq, Repr
 
 /-- Complete typed fact record for the Gold Title II profit tax + IMCA engine. -/
 structure ProfitFacts where
-  fy : FiscalYear
+  fiscalYear : FiscalYear
   assessmentDay : Day
   currentPeriodOrdinal : Nat
   isArt15ExemptEntity : Bool := false
@@ -530,7 +530,7 @@ structure ProfitFacts where
   groupConsolidatedLoss : Bool := false
   /-- Previously due cumulative instalments for prior quarters of the same FY (in bani) subtracted to obtain current-term payable. -/
   priorInstalmentsDueBani : Nat := 0
-  bnrClosePrevFY : Option BnrRate
+  bnrClosePrevFiscalYear : Option BnrRate
   resultInputs : ProfitTaxResultFacts
   rdRelief : RdReliefElection := .none
   priorLosses : List LossVintage := []
@@ -542,7 +542,7 @@ structure ProfitFacts where
   otherSpecialLawDeductionsBani : Nat := 0        -- Art. 18^1(5) subtracted for comparison, disallowed under IMCA (9)
   foreignTaxCreditBani : Nat := 0                 -- Art. 39 + HG 1393/2024 pct. 4^1(1)(e)-(h): deducted from BOTH ordinary & IMCA!
   art22ReinvestedExemptionBani : Nat := 0         -- Art. 22: ordinary branch only (disallowed under IMCA per (9))
-  law566AgriCoopExemptionBani : Nat := 0          -- Law 566/2004: ordinary branch only (disallowed under IMCA per (9))
+  law566AgriculturalCoopExemptionBani : Nat := 0          -- Law 566/2004: ordinary branch only (disallowed under IMCA per (9))
   isCasinoNightclubArt18 : Bool := false          -- Art. 18: 5% minimum tax on casino/nightclub revenues (blocked, G-30)
   artificialTxnId : Option Nat := none
   artificialAdjustmentBani : Bani := 0
@@ -597,8 +597,8 @@ structure ProfitTaxResult where
 deriving DecidableEq, Repr
 
 /-- True iff `day` is the final inclusive day of the half-open fiscal year `[fy.startDay, fy.endDayExcl)`. -/
-def isPeriodEndDay (fy : FiscalYear) (day : Day) : Bool :=
-  decide (fy.startDay ≤ day) && decide (day + 1 == fy.endDayExcl)
+def isPeriodEndDay (fiscalYear : FiscalYear) (day : Day) : Bool :=
+  decide (fiscalYear.startDay ≤ day) && decide (day + 1 == fiscalYear.endDayExcl)
 
 /-- Recovers `(month, day)` within calendar year `y` for a civil day `d ∈ [ymd y 1 1, ymd (y+1) 1 1)`. -/
 private def monthDayInYear (y : Int) (d : Day) : Nat × Nat :=
@@ -614,36 +614,36 @@ private def monthDayInYear (y : Int) (d : Day) : Nat × Nat :=
           go (m + 1) fuel'
   go 1 12
 
-/-- Last inclusive day of Q3 (9 months after `fy.startDay`), per `Art. 18^1(6)` ("trimestrele I, II si III"):
+/-- Last inclusive day of Q3 (9 months after `fiscalYear.startDay`), per `Art. 18^1(6)` ("trimestrele I, II si III"):
     for calendar FY `y`, this is `ymd y 9 30`; for modified FYs, it is the day before `(startMonth + 9)`. -/
-def q3EndDay (fy : FiscalYear) : Day :=
-  if !fy.isModified then
-    ymd (fy.startYear : Int) 9 30
+def q3EndDay (fiscalYear : FiscalYear) : Day :=
+  if !fiscalYear.isModified then
+    ymd (fiscalYear.startYear : Int) 9 30
   else
-    let (sm, sd) := monthDayInYear (fy.startYear : Int) fy.startDay
+    let (sm, sd) := monthDayInYear (fiscalYear.startYear : Int) fiscalYear.startDay
     let totalM := sm + 9
-    let q4Y : Int := if totalM ≤ 12 then (fy.startYear : Int) else ((fy.startYear + 1 : Nat) : Int)
+    let q4Y : Int := if totalM ≤ 12 then (fiscalYear.startYear : Int) else ((fiscalYear.startYear + 1 : Nat) : Int)
     let q4M : Nat := if totalM ≤ 12 then totalM else totalM - 12
     let clampedD := min sd (daysInMonth q4Y q4M)
     ymd q4Y q4M clampedD - 1
 
-/-- True iff `day` falls in Q4 of `fy` before the fiscal year-end day (`q3EndDay fy < day && !isPeriodEndDay fy day`):
+/-- True iff `day` falls in Q4 of `fiscalYear` before the fiscal year-end day (`q3EndDay fy < day && !isPeriodEndDay fy day`):
     under `Art. 18^1(6)` ("pentru trimestrele I, II si III") and `HG 1393/2024` Exemplul 3, Q4 advance
     instalments are paid without running the IMCA comparison. -/
-def isQ4InterimDay (fy : FiscalYear) (day : Day) : Bool :=
-  decide (q3EndDay fy < day) && decide (day < fy.endDayExcl) && !isPeriodEndDay fy day
+def isQ4InterimDay (fiscalYear : FiscalYear) (day : Day) : Bool :=
+  decide (q3EndDay fiscalYear < day) && decide (day < fiscalYear.endDayExcl) && !isPeriodEndDay fiscalYear day
 
 /-- `OUG 8/2026 Art. 10(2)` & `Art. 20^1(3)-(4)`: the 10% R&D tax credit applies strictly starting
     with FY 2026 (or modified FY starting in 2026) and is settled ONLY at annual final settlement
-    (`period = .annualFinal`, `day` is the final inclusive day of `fy`, and `cmp = .ordinary`) —
+    (`period = .annualFinal`, `day` is the final inclusive day of `fiscalYear`, and `cmp = .ordinary`) —
     NEVER in FY 2025, NEVER against `.cumulativeAdvances`, and NEVER on an interim quarterly date
     even when `cmp = .ordinary`! -/
-def art20_1CreditEligible (fy : FiscalYear) (day : Day) (cmp : ImcaComparatorMode)
+def art20_1CreditEligible (fiscalYear : FiscalYear) (day : Day) (cmp : ImcaComparatorMode)
     (period : SettlementPeriod) : Bool :=
-  decide (2026 ≤ fy.startYear) &&
+  decide (2026 ≤ fiscalYear.startYear) &&
   (cmp == .ordinary) &&
   (period == .annualFinal) &&
-  isPeriodEndDay fy day
+  isPeriodEndDay fiscalYear day
 
 theorem art20_1CreditEligible_false_on_interim (fy : FiscalYear) (day : Day) (cmp : ImcaComparatorMode) :
     art20_1CreditEligible fy day cmp .interimQuarter = false := by
@@ -664,13 +664,13 @@ theorem art20_1CreditEligible_false_on_interim (fy : FiscalYear) (day : Day) (cm
     7. Art. 18: casino/nightclub 5% regime explicitly blocked (`G-30`).
     8. A fiscal year that starts before the stored law text is `beforeCoverage`, before any other test. -/
 def profitTaxDueCore (f : ProfitFacts) : Verdict ProfitTaxResult :=
-  (evalProfitTaxRate f.fy).bind fun profitRate =>
+  (evalProfitTaxRate f.fiscalYear).bind fun profitRate =>
   -- Pre-computation statutory domain & input consistency gates
   if f.isCasinoNightclubArt18 then
     .blocked (.missing [.historicalText 18 1])
-  else if !isFiscalYearWellFormed f.fy f.assessmentDay then
+  else if !isFiscalYearWellFormed f.fiscalYear f.assessmentDay then
     .blocked (.conflict 1601 1606)
-  else if f.fy.isModified && f.fy.startYear == 2027 && decide (f.fy.endDayExcl ≤ ymd 2028 1 1) then
+  else if f.fiscalYear.isModified && f.fiscalYear.startYear == 2027 && decide (f.fiscalYear.endDayExcl ≤ ymd 2028 1 1) then
     .blocked (.disputed 1817)
   else if f.imcaMembers.isEmpty then
     .blocked (.outOfScope 1801)
@@ -680,12 +680,12 @@ def profitTaxDueCore (f : ProfitFacts) : Verdict ProfitTaxResult :=
     .blocked (.disputed 1814)
   else if hasMemberRdElections f.imcaMembers && f.rdRelief != .none then
     .blocked (.conflict 2001 2000)
-  else if f.currentPeriodOrdinal != f.fy.startYear ||
-      f.priorLosses.any (fun v => v.originPeriod != v.originFYStartYear || decide (f.fy.startYear < v.originFYStartYear)) then
+  else if f.currentPeriodOrdinal != f.fiscalYear.startYear ||
+      f.priorLosses.any (fun v => v.originPeriod != v.originFiscalYearStartYear || decide (f.fiscalYear.startYear < v.originFiscalYearStartYear)) then
     .blocked (.conflict 3101 3107)
-  else if isPeriodEndDay f.fy f.assessmentDay && f.imcaComparator == .annualOnlyNoInterimComparison then
+  else if isPeriodEndDay f.fiscalYear f.assessmentDay && f.imcaComparator == .annualOnlyNoInterimComparison then
     .blocked (.conflict 1801 1807)
-  else if isPeriodEndDay f.fy f.assessmentDay &&
+  else if isPeriodEndDay f.fiscalYear f.assessmentDay &&
       (match f.imcaComparator with
        | .cumulativeAdvances _ => true
        | .cumulativeAdvancesQuarterly _ _ => true
@@ -713,10 +713,10 @@ def profitTaxDueCore (f : ProfitFacts) : Verdict ProfitTaxResult :=
   -- Step 2: Art. 31 sorted exact-Rat FIFO loss recovery (70% cap) + annual current-year loss carryforward (G-19)
   let fifoRes := consumeLossesFIFO f.currentPeriodOrdinal (lossCap70 grossRes) f.priorLosses
   let closingLedgerFinal : List LossVintage :=
-    if decide (grossRes < 0) && (f.settlementPeriod == .annualFinal) && isPeriodEndDay f.fy f.assessmentDay then
+    if decide (grossRes < 0) && (f.settlementPeriod == .annualFinal) && isPeriodEndDay f.fiscalYear f.assessmentDay then
       sortLossVintages (fifoRes.closingLedger ++
         [{ originPeriod := f.currentPeriodOrdinal
-           originFYStartYear := f.fy.startYear
+           originFiscalYearStartYear := f.fiscalYear.startYear
            balanceRat := ((-grossRes : Int) : Rat) }])
     else
       fifoRes.closingLedger
@@ -735,13 +735,13 @@ def profitTaxDueCore (f : ProfitFacts) : Verdict ProfitTaxResult :=
   -- Step 5: R&D credit amounts (standalone mutually-exclusive OR per-member fiscal group Art. 20^1(4)(b), (10))
   let imcaRd11_1Sub : Rat := ((rdExtraDeductionBani : Rat) * 16) / 100
   let rdCredit10Pct : Rat :=
-    if art20_1CreditEligible f.fy f.assessmentDay f.imcaComparator f.settlementPeriod then
+    if art20_1CreditEligible f.fiscalYear f.assessmentDay f.imcaComparator f.settlementPeriod then
       ((rdCreditEligibleBani : Rat) * 10) / 100
     else 0
   -- Step 6: Ordinary branch tax before Art. 20^1 credit (NEVER subtracts Art. 18^1(11^1) 16% * extra!)
   let ordTaxBeforeRd20_1 : Rat :=
     RatUtil.clampNonneg (cmpTaxOrd - (f.art22ReinvestedExemptionBani : Rat) -
-      (f.law566AgriCoopExemptionBani : Rat) - (f.foreignTaxCreditBani : Rat))
+      (f.law566AgriculturalCoopExemptionBani : Rat) - (f.foreignTaxCreditBani : Rat))
   let ordRdUsed := RatUtil.minRat ordTaxBeforeRd20_1 rdCredit10Pct
   let ordFinalTax := ordTaxBeforeRd20_1 - ordRdUsed
   let ordRdResidual := rdCredit10Pct - ordRdUsed
@@ -781,7 +781,7 @@ def profitTaxDueCore (f : ProfitFacts) : Verdict ProfitTaxResult :=
           currentTermPayableExactBani := payable
         }
     | .cumulativeAdvances ytdAdv =>
-        if isQ4InterimDay f.fy f.assessmentDay || f.priorInstalmentsDueBani > 0 then
+        if isQ4InterimDay f.fiscalYear f.assessmentDay || f.priorInstalmentsDueBani > 0 then
           .blocked (.conflict 1801 1806)
         else
           let cmpAdv := RatUtil.clampNonneg ytdAdv
@@ -812,10 +812,10 @@ def profitTaxDueCore (f : ProfitFacts) : Verdict ProfitTaxResult :=
       meetsAnreExclusionThreshold f.regulatedEnergyReceiptsRat prevTurn then
     mkWithoutImca .exemptOutsideScope
   else
-    match imcaRateForFiscalYear f.fy f.assessmentDay with
+    match imcaRateForFiscalYear f.fiscalYear f.assessmentDay with
     | none => mkWithoutImca .exemptOutsideScope
     | some imcaRate =>
-        (evalImcaScopeTurnoverBani f.fy f.bnrClosePrevFY).bind fun scopeTurnoverBani =>
+        (evalImcaScopeTurnoverBani f.fiscalYear f.bnrClosePrevFiscalYear).bind fun scopeTurnoverBani =>
             if scopeTurnoverBani.all (fun scopeBani => prevTurn ≤ (scopeBani : Int)) then
               mkWithoutImca .exemptOutsideScope
             else
@@ -850,7 +850,7 @@ def profitTaxDueCore (f : ProfitFacts) : Verdict ProfitTaxResult :=
                   else
                     mkOrdinary (.ordinaryApplies grossFloor) cmpTaxOrd
               | .cumulativeAdvances ytdAdv =>
-                  if isQ4InterimDay f.fy f.assessmentDay then
+                  if isQ4InterimDay f.fiscalYear f.assessmentDay then
                     -- Art. 18^1(6) ("pentru trimestrele I, II si III") & HG 1393/2024 Exemplul 3
                     -- (Astra #4 / Opus F6): legacy `.cumulativeAdvances` omits the scheduled Q4 advance
                     -- and must NEVER run an IMCA comparison in Q4. Require `.cumulativeAdvancesQuarterly`!
@@ -920,7 +920,7 @@ def profitTaxDueCore (f : ProfitFacts) : Verdict ProfitTaxResult :=
                   --   - YTD advances >= gross IMCA: current quarter payable is the scheduled current quarter advance
                   --     (roundHalfUpRat qAdvNonNeg), NOT ytdAdv - prior (which would illegally offset Q1's IMCA
                   --     top-up against Q2's fixed advance!), and cumulative tax due = prior + currentTermPayableExactBani.
-                  if isQ4InterimDay f.fy f.assessmentDay then
+                  if isQ4InterimDay f.fiscalYear f.assessmentDay then
                     let q4Payable : Rat := (roundHalfUpRat qAdvNonNeg : Rat)
                     let q4CumulDue : Rat := (f.priorInstalmentsDueBani : Rat) + q4Payable
                     .value {
@@ -975,7 +975,7 @@ def profitTaxDueCore (f : ProfitFacts) : Verdict ProfitTaxResult :=
 /-- Full Gold Title II evaluation with Art. 11(1) artificial-transaction branching and collapse
     (rejects negative `artificialAdjustmentBani` with `.blocked (.conflict 1101 1101)`, G-28). -/
 def evalProfitTaxDue (f : ProfitFacts) : Verdict ProfitTaxResult :=
-  (evalProfitTaxRate f.fy).bind fun _ =>
+  (evalProfitTaxRate f.fiscalYear).bind fun _ =>
   if decide (f.artificialAdjustmentBani < 0) then
     .blocked (.conflict 1101 1101)
   else
@@ -1001,11 +1001,11 @@ private def sampleBnrRate5 : BnrRate := { ron4 := 50000, pos := by omega }
     zero IMCA, no other credits -> exact ordinary profit tax = **`160 lei` (`16,000` bani)**, NOT `144 lei`! -/
 theorem gold_reg1_no_rd_double_deduction :
     let f : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := 1000000, currentIndicators := { vtBani := 110000 } }]
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 110000, accountingExpenses := 0 }
       rdRelief := .supplementary50Pct 10000
     }
@@ -1020,11 +1020,11 @@ theorem gold_reg1_no_rd_double_deduction :
     `20 lei` (`2,000` bani), zero other relief -> payable IMCA = **`80 lei` (`8,000` bani)**! -/
 theorem gold_reg2_binding_imca_foreign_tax_credit :
     let f : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := 30000000000, currentIndicators := { vtBani := 2000000 } }]
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
       foreignTaxCreditBani := 2000
     }
@@ -1039,11 +1039,11 @@ theorem gold_reg2_binding_imca_foreign_tax_credit :
        Art. 20^1 credit reduces payable IMCA to `70 lei` (`7,000` bani)! -/
 theorem gold_reg3_art20_1_rd_credit_post_comparison :
     let base : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := 30000000000, currentIndicators := { vtBani := 2000000 } }] -- 0.5% = 10,000 bani
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 70000, accountingExpenses := 0 } -- 16% = 11,200 bani >= 10,000
       rdRelief := .credit10PctArt20_1 30000                                   -- 10% credit = 3,000 bani
     }
@@ -1076,11 +1076,11 @@ theorem gold_reg4a_fiscal_group_imca_per_member_clamp :
       currentIndicators := { vtBani := 0, iWipAssetsBani := 10000000000 } -- -100m lei
     }
     let f : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
       imcaMembers := [m1, m2]
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
     }
     groupPrevTurnoverBani [m1, m2] = 30000000000 ∧
@@ -1095,11 +1095,11 @@ theorem gold_reg4a_fiscal_group_imca_per_member_clamp :
     - `.annualOnlyNoInterimComparison` -> `.noInterimComparison` (distinct from `.exemptOutsideScope`!). -/
 theorem gold_reg4b_advances_and_annual_no_interim :
     let base : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 6 30
       currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := 30000000000, currentIndicators := { vtBani := 2000000 } }] -- floor = 10,000
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
     }
     (evalProfitTaxDue { base with imcaComparator := .cumulativeAdvances 12000 }).map
@@ -1121,19 +1121,19 @@ theorem gold_reg4c_anre_95pct_and_zero_floor_clamp :
     let turn : Bani := 25492500001
     let exact95 : Rat := (turn : Rat) * 95 / 100
     let baseEnergy : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 6 30
       currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := turn, currentIndicators := { vtBani := 2000000 } }] -- floor = 10,000
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
     }
     let zeroFloorCase : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 6 30
       currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := 30000000000, currentIndicators := { vtBani := 1000, iWipAssetsBani := 1000 } }]
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 1000, accountingExpenses := 0 } -- 16% = 160
       otherSpecialLawDeductionsBani := 200
     }
@@ -1403,12 +1403,12 @@ def partTimeContractFraction : MicroEmploymentContract → Rat
 def totalPartTimeFte (contracts : List MicroEmploymentContract) : Rat :=
   contracts.foldl (fun acc c => acc + partTimeContractFraction c) 0
 
-def hasActiveMicroEmployee (contracts : List MicroEmploymentContract) (minWageBani : Nat) : Bool :=
+def hasActiveMicroEmployee (contracts : List MicroEmploymentContract) (minimumWageBani : Nat) : Bool :=
   contracts.any (fun c => match c with | .fullTimeEmploymentContract => true | _ => false) ||
   decide (1 ≤ totalPartTimeFte contracts) ||
-  (decide (0 < minWageBani) &&
+  (decide (0 < minimumWageBani) &&
     contracts.any (fun c => match c with
-      | .mandateContract rem => decide (minWageBani ≤ rem)
+      | .mandateContract rem => decide (minimumWageBani ≤ rem)
       | _ => false))
 
 inductive EmployeeGrace where
@@ -1427,21 +1427,21 @@ def EmployeeGrace.satisfies : EmployeeGrace → Bool
 /-- True iff the underlying employment contracts satisfy `Art. 51(4)` (at least one full-time CIM,
     valid part-time CIMs summing to `≥ 1` FTE, or a mandate/administration contract at `≥` minimum gross wage). -/
 def hasQualifyingUnderlyingEmployment (contracts : List MicroEmploymentContract)
-    (minWageBani : Nat) : Bool :=
-  hasActiveMicroEmployee contracts minWageBani
+    (minimumWageBani : Nat) : Bool :=
+  hasActiveMicroEmployee contracts minimumWageBani
 
 /-- Contract-aware employee grace (`G-25`): `Art. 48(3^1)` suspension and `Art. 48(3^3)` medical leave
     preserve an EXISTING `Art. 51(4)` qualifying employment condition (full-time CIM, part-time CIMs summing
     to `≥ 1` FTE, or qualifying mandate contract) for a positive absence duration (`≥ 1` day), never elevating
     an ineligible part-time contract or a zero-day absence to eligible. -/
 def EmployeeGrace.satisfiesWithContracts (g : EmployeeGrace)
-    (contracts : List MicroEmploymentContract) (minWageBani : Nat) : Bool :=
+    (contracts : List MicroEmploymentContract) (minimumWageBani : Nat) : Bool :=
   match g with
   | .none => false
   | .suspended d first =>
-      hasQualifyingUnderlyingEmployment contracts minWageBani && first && decide (0 < d ∧ d < 30)
+      hasQualifyingUnderlyingEmployment contracts minimumWageBani && first && decide (0 < d ∧ d < 30)
   | .medicalLeave d =>
-      hasQualifyingUnderlyingEmployment contracts minWageBani && decide (0 < d ∧ d ≤ 30)
+      hasQualifyingUnderlyingEmployment contracts minimumWageBani && decide (0 < d ∧ d ≤ 30)
   | .singleEmployeeReplaced d okType => okType && decide (d ≤ 30)
 
 /-- Structural equality on `MicroEmploymentContract` (comparing constructors and numeric parameters,
@@ -1517,7 +1517,7 @@ def validateActiveContracts (contracts : List MicroEmploymentContract)
     - When `grace = .singleEmployeeReplaced d okType`, checks the asserted `Art. 52(3)` sole-worker
       replacement BEFORE using current headcount to establish continuity (so a late or nonqualifying-term
       replacement worker in `contracts` or `activeContracts` cannot override a failed cure):
-      * if `grace.satisfiesWithContracts contracts minWageBani` holds (`okType && d ≤ 30`) -> `.value true`;
+      * if `grace.satisfiesWithContracts contracts minimumWageBani` holds (`okType && d ≤ 30`) -> `.value true`;
       * else if dropping one contract from the roster still leaves a qualifying workforce (or a strict
         `activeContracts` subset qualifies), continuity under `Art. 52(3)` is unresolved -> `.blocked (.disputed 5203)`;
       * else returns `.value false`.
@@ -1529,7 +1529,7 @@ def validateActiveContracts (contracts : List MicroEmploymentContract)
         (demonstrably independent full-time staff) or `grace.satisfiesWithContracts contracts`;
         blocks with `.blocked (.disputed 4701)` if dropping one contract can still leave a qualifying
         workforce; else returns `.value false`. -/
-def evalEmployeeCondition (contracts : List MicroEmploymentContract) (minWageBani : Nat)
+def evalEmployeeCondition (contracts : List MicroEmploymentContract) (minimumWageBani : Nat)
     (grace : EmployeeGrace)
     (activeContracts : Option (List MicroEmploymentContract) := none) : Verdict Bool :=
   match validateActiveContracts contracts grace activeContracts with
@@ -1537,48 +1537,48 @@ def evalEmployeeCondition (contracts : List MicroEmploymentContract) (minWageBan
   | none =>
       match grace with
       | .singleEmployeeReplaced _ _ =>
-          if grace.satisfiesWithContracts contracts minWageBani then
+          if grace.satisfiesWithContracts contracts minimumWageBani then
             .value true
           else
             let hasOtherActive : Bool :=
               match activeContracts with
               | some ac =>
-                  (ac.length < contracts.length && hasActiveMicroEmployee ac minWageBani) ||
+                  (ac.length < contracts.length && hasActiveMicroEmployee ac minimumWageBani) ||
                   (let subs := allDropOneSublists ac
-                   !subs.isEmpty && subs.any (fun rem => hasActiveMicroEmployee rem minWageBani))
+                   !subs.isEmpty && subs.any (fun rem => hasActiveMicroEmployee rem minimumWageBani))
               | none =>
                   let subs := allDropOneSublists contracts
-                  !subs.isEmpty && subs.any (fun rem => hasActiveMicroEmployee rem minWageBani)
+                  !subs.isEmpty && subs.any (fun rem => hasActiveMicroEmployee rem minimumWageBani)
             if hasOtherActive then
               .blocked (.disputed 5203)
             else
               .value false
       | .none =>
           let effectiveRoster := activeContracts.getD contracts
-          .value (hasActiveMicroEmployee effectiveRoster minWageBani)
+          .value (hasActiveMicroEmployee effectiveRoster minimumWageBani)
       | .suspended _ _ | .medicalLeave _ =>
           match activeContracts with
           | some ac =>
-              if hasActiveMicroEmployee ac minWageBani then
+              if hasActiveMicroEmployee ac minimumWageBani then
                 .value true
               else
-                .value (grace.satisfiesWithContracts contracts minWageBani)
+                .value (grace.satisfiesWithContracts contracts minimumWageBani)
           | none =>
               if 2 ≤ countFullTimeEmploymentContract contracts then
                 .value true
-              else if grace.satisfiesWithContracts contracts minWageBani then
+              else if grace.satisfiesWithContracts contracts minimumWageBani then
                 .value true
               else
                 let subs := allDropOneSublists contracts
-                if !subs.isEmpty && subs.any (fun rem => hasActiveMicroEmployee rem minWageBani) then
+                if !subs.isEmpty && subs.any (fun rem => hasActiveMicroEmployee rem minimumWageBani) then
                   .blocked (.disputed 4701)
                 else
                   .value false
 
 /-- Backwards-compatible Boolean view of `evalEmployeeCondition` (`false` if `.blocked`). -/
-def hasEmployeeConditionMet (contracts : List MicroEmploymentContract) (minWageBani : Nat)
+def hasEmployeeConditionMet (contracts : List MicroEmploymentContract) (minimumWageBani : Nat)
     (grace : EmployeeGrace) : Bool :=
-  match evalEmployeeCondition contracts minWageBani grace none with
+  match evalEmployeeCondition contracts minimumWageBani grace none with
   | .value b => b
   | _ => false
 
@@ -1640,7 +1640,7 @@ structure MicroFacts where
   isExistingMicro : Bool := false
   inTemporaryInactivity : Bool := false
   excludedSector : ExcludedMicroSector := .none
-  heldByStateOrUAT : Bool := false
+  heldByStateOrUat : Bool := false
   contracts : List MicroEmploymentContract := []
   /-- Optional explicit subset of contracts that remain actively worked (not suspended / not on medical leave).
       Required only when `contracts` mixes full-time and part-time staff so eligibility depends on WHICH worker
@@ -1656,7 +1656,7 @@ structure MicroFacts where
       - `none`: blocks with `.missing [.historicalText 48 3]` whenever the 30-day and 90-day windows
         yield different verdicts (e.g., `30 < days ≤ 90` with no employee). -/
   registrationDay : Option Day := none
-  minWageBani : Nat
+  minimumWageBani : Nat
   employeeGrace : EmployeeGrace := .none
   otherEligibleMicrosOfOver25Shareholder : Nat := 0
   /-- Art. 47(1)(h) & Art. 47(4): explicit designation by March 31 (defaults to `false` so multi-micro
@@ -1671,7 +1671,7 @@ structure MicroFacts where
   linkedGraph : LinkedGraph
   /-- BNR euro rate at the close of the year before the fiscal year, as the caller gives it. An annual entry
       reads the published rate and uses this one only where the bank has published none. -/
-  bnrClosePrevFY : Option BnrRate
+  bnrClosePrevFiscalYear : Option BnrRate
   artificialSplitTxnId : Option Nat := none
   /-- The company paid the microenterprise tax after 1 January 2023 and does not pay it now. Read only for an
       annual entry of a fiscal year up to `entryReentryBarLastYear`. -/
@@ -1756,14 +1756,14 @@ def entryBeforeCoverage (route : MicroEntryRoute) (registrationDay : Option Day)
       whenever the unknown clock could change the answer (e.g. empty roster or missing first-hire timing). -/
 def evalWindowedStaffing (limit routeCode : Nat)
     (elapsedDays : Option Nat) (firstHireDay : Option Nat)
-    (contracts : List MicroEmploymentContract) (minWageBani : Nat)
+    (contracts : List MicroEmploymentContract) (minimumWageBani : Nat)
     (grace : EmployeeGrace)
     (activeContracts : Option (List MicroEmploymentContract)) : Verdict Bool :=
   match validateActiveContracts contracts grace activeContracts with
   | some b => .blocked b
   | none =>
       let evalTimelyHireStaffing : Verdict Bool :=
-        match evalEmployeeCondition contracts minWageBani grace activeContracts with
+        match evalEmployeeCondition contracts minimumWageBani grace activeContracts with
         | .value true => .value true
         | .blocked b => .blocked b
         | .ask q y n => .ask q y n
@@ -1790,10 +1790,10 @@ def evalWindowedStaffing (limit routeCode : Nat)
               if d ≤ limit then
                 match grace with
                 | .singleEmployeeReplaced _ _ =>
-                    evalEmployeeCondition contracts minWageBani grace activeContracts
+                    evalEmployeeCondition contracts minimumWageBani grace activeContracts
                 | _ => .value true
               else
-                match evalEmployeeCondition contracts minWageBani grace activeContracts with
+                match evalEmployeeCondition contracts minimumWageBani grace activeContracts with
                 | .value true => .blocked (.disputed routeCode)
                 | other => other
       | none =>
@@ -1804,7 +1804,7 @@ def evalWindowedStaffing (limit routeCode : Nat)
               else
                 evalTimelyHireStaffing
           | none =>
-              match evalEmployeeCondition contracts minWageBani grace activeContracts with
+              match evalEmployeeCondition contracts minimumWageBani grace activeContracts with
               | .blocked b => .blocked b
               | .value false =>
                   match grace with
@@ -1883,7 +1883,7 @@ def evalMicroEntryConditions (f : MicroFacts) : Verdict MicroEligibilityResult :
           let baseCommonDs : List MicroDisqualificationReason := []
           let baseCommonDs := if !f.isRomanianLegalPerson then baseCommonDs ++ [.notRomanianLegalPerson] else baseCommonDs
           let baseCommonDs := if !f.optedIn then baseCommonDs ++ [.didNotOptIn] else baseCommonDs
-          let baseCommonDs := if f.heldByStateOrUAT then baseCommonDs ++ [.stateOrUatCapital] else baseCommonDs
+          let baseCommonDs := if f.heldByStateOrUat then baseCommonDs ++ [.stateOrUatCapital] else baseCommonDs
           match f.route with
           | .newlyIncorporated days =>
               -- Art. 48(3): checks lit. d), h) AT REGISTRATION (`designatedAsSoleMicroAtRegistration`, G-26)
@@ -1895,7 +1895,7 @@ def evalMicroEntryConditions (f : MicroFacts) : Verdict MicroEligibilityResult :
                 if !soleMicroRegOk then baseCommonDs ++ [.shareholderMultiMicroNotSelected] else baseCommonDs
               let window (limit : Nat) : Verdict Bool :=
                 employeeVerdictOn (fun grace => evalWindowedStaffing limit 4803 days f.firstQualifyingHireDay
-                  f.contracts f.minWageBani grace f.activeContracts) f.employeeGrace (dayAfter f.registrationDay days)
+                  f.contracts f.minimumWageBani grace f.activeContracts) f.employeeGrace (dayAfter f.registrationDay days)
               let empVerdict : Verdict Bool :=
                 match f.registrationDay with
                 | some rd =>
@@ -1936,7 +1936,7 @@ def evalMicroEntryConditions (f : MicroFacts) : Verdict MicroEligibilityResult :
               let filingDs := if !filingOk then commonDs ++ [.lateAnnualFinancialStatements] else commonDs
               let empVerdict :=
                 employeeVerdictOn (fun grace => evalWindowedStaffing 30 4832 days f.firstQualifyingHireDay
-                  f.contracts f.minWageBani grace f.activeContracts) f.employeeGrace (dayAfter f.registrationDay days)
+                  f.contracts f.minimumWageBani grace f.activeContracts) f.employeeGrace (dayAfter f.registrationDay days)
               match empVerdict with
               | .blocked b =>
                   if !filingDs.isEmpty && (b == .disputed 4701 || b == .disputed 4832 || b == .disputed 5203 ||
@@ -1960,7 +1960,7 @@ def evalMicroEntryConditions (f : MicroFacts) : Verdict MicroEligibilityResult :
                 else ds
               let filingOk := annualFilingSatisfied taxYear hasOblig filedOnTime filedDay
               let nonEmpDs := if !filingOk then ds ++ [.lateAnnualFinancialStatements] else ds
-              let ceiling := evalAnnualEntryCeilingBani taxYear f.bnrClosePrevFY
+              let ceiling := evalAnnualEntryCeilingBani taxYear f.bnrClosePrevFiscalYear
               -- Pre-compute unconditional turnover disqualification (if graph + BNR rate are present) so an
               -- ambiguous absence (`.disputed 4701`) does not mask an already-established turnover breach!
               let turnoverOverDs : List MicroDisqualificationReason :=
@@ -1971,7 +1971,7 @@ def evalMicroEntryConditions (f : MicroFacts) : Verdict MicroEligibilityResult :
                          else [.turnoverOver100kEur]
                      | _ => []
               let empVerdict : Verdict Bool :=
-                employeeVerdictOn (fun grace => evalEmployeeCondition f.contracts f.minWageBani grace
+                employeeVerdictOn (fun grace => evalEmployeeCondition f.contracts f.minimumWageBani grace
                   f.activeContracts) f.employeeGrace (some (annualEntryDay taxYear))
               match empVerdict with
               | .blocked b =>
@@ -2139,7 +2139,7 @@ private def evalExitWithNormAdd (ev : MicroQuarterExitEvents) (rate : BnrRate) (
     and collapses automatically whenever both readings agree (including Q1, zero norm, or non-borderline cases)!
     - `yes` branch: cumulative `k / 4 * annualNorm` reading (where `k = quarter.toNat`).
     - `no` branch: literal flat `1 / 4 * annualNorm` reading. -/
-def evalMicroQuarterExitDecision (inTempInactivity : Bool) (bnrClosePrevFY : Option BnrRate)
+def evalMicroQuarterExitDecision (inTempInactivity : Bool) (bnrClosePrevFiscalYear : Option BnrRate)
     (ev : MicroQuarterExitEvents) : Verdict MicroQuarterExitResult :=
   -- Art. 48(2^3) derogates from Art. 52 during genuine ONRC temporary inactivity (no business activities).
   -- Starting an excluded Art. 47(3)(f)-(i) active business contradicts temporary inactivity and requires
@@ -2155,7 +2155,7 @@ def evalMicroQuarterExitDecision (inTempInactivity : Bool) (bnrClosePrevFY : Opt
   else if ev.designatedExitMultiMicro then
     .value (.switchToProfitFrom ev.quarter .multiMicroShareholder_52_7)
   else
-    match bnrClosePrevFY with
+    match bnrClosePrevFiscalYear with
     | none => .blocked (.missing [.bnrFixingCloseFiscalYear])
     | some rate =>
         let flatNorm : Rat := (ev.linkedNormPfaAnnualBani : Rat) / 4
@@ -2283,9 +2283,9 @@ theorem gold_reg7b_2026_march31_filing_grace :
     }
     let mk (d : Day) : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := [.fullTimeEmploymentContract], minWageBani := 405000
+      contracts := [.fullTimeEmploymentContract], minimumWageBani := 405000
       route := .annual 2026 false true false (some d)
-      linkedGraph := g, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     evalMicroEligibility (mk (ymd 2026 3 31)) = .value .eligible ∧
     evalMicroEligibility (mk (ymd 2026 4 1)) = .value (.ineligible [.lateAnnualFinancialStatements]) := by
@@ -2302,9 +2302,9 @@ theorem gold_reg7c_resume_activity_route :
     let mk (days : Option Nat) : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
       isExistingMicro := true
-      contracts := [], minWageBani := 405000
+      contracts := [], minimumWageBani := 405000
       route := .resumeActivity true days
-      linkedGraph := g, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     evalMicroEligibility (mk (some 15)) = .value .eligible ∧
     evalMicroEligibility (mk (some 30)) = .value .eligible ∧
@@ -2349,11 +2349,11 @@ theorem gold_reg7e_art52_5_2_q2_norm_split :
     NOT `82 lei` (`8,200` bani)! -/
 theorem gold_reg8a_art20_1_credit_not_in_2025 :
     let f : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2025
+      fiscalYear := mkCalendarFiscalYear 2025
       assessmentDay := ymd 2025 12 31
       currentPeriodOrdinal := 2025
       imcaMembers := [{ prevYearVT := 1000000, currentIndicators := { vtBani := 70000 } }]
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 70000, accountingExpenses := 0 }
       rdRelief := .credit10PctArt20_1 30000
     }
@@ -2369,12 +2369,12 @@ theorem gold_reg8a_art20_1_credit_not_in_2025 :
     (`12,000` bani)**, NOT `90 lei` (`9,000` bani)! -/
 theorem gold_reg8b_art20_1_credit_not_on_q2_advances :
     let f : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 6 30
       currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := 30000000000, currentIndicators := { vtBani := 2000000 } }] -- floor = 10,000
       imcaComparator := .cumulativeAdvances 12000
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
       rdRelief := .credit10PctArt20_1 30000
     }
@@ -2402,13 +2402,13 @@ theorem gold_reg8c_group_loss_override_and_instalments :
       currentIndicators := { vtBani := 0 }
     }
     let fLoss : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 6 30
       currentPeriodOrdinal := 2026
       imcaMembers := [m1, m2]
       imcaComparator := .cumulativeAdvances 12000
       groupConsolidatedLoss := true
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 10000 }
     }
     let fQ2Instalment : ProfitFacts := {
@@ -2442,12 +2442,12 @@ theorem gold_reg8c_group_loss_override_and_instalments :
 theorem annual_entry_follows_the_stored_law :
     let mk (taxYear turnoverBani : Nat) (rate : Option BnrRate) : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := [.fullTimeEmploymentContract], minWageBani := 405000
+      contracts := [.fullTimeEmploymentContract], minimumWageBani := 405000
       route := .annual taxYear false true true none
       linkedGraph := {
         nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := turnoverBani }]
         controls := [], pfaLinks := [] }
-      bnrClosePrevFY := rate
+      bnrClosePrevFiscalYear := rate
     }
     let given51 : Option BnrRate := some { ron4 := 51000, pos := by omega }
     evalMicroEligibility (mk 2024 80000000 none) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
@@ -2478,7 +2478,7 @@ theorem annual_entry_follows_the_stored_law :
       .blocked medicalLeaveAsSuspensionMissing ∧
     evalMicroEligibility { mk 2025 100 none with
       employeeGrace := .medicalLeave 10, contracts := [.fullTimeEmploymentContract, .fullTimeEmploymentContract] } = .value .eligible ∧
-    evalMicroEligibility { mk 2025 100 none with employeeGrace := .medicalLeave 10, heldByStateOrUAT := true } =
+    evalMicroEligibility { mk 2025 100 none with employeeGrace := .medicalLeave 10, heldByStateOrUat := true } =
       .value (.ineligible [.stateOrUatCapital]) ∧
     evalMicroEligibility { mk 2025 100 none with employeeGrace := .medicalLeave 30 } =
       .value (.ineligible [.noQualifyingEmployee]) ∧
@@ -2491,7 +2491,7 @@ theorem annual_entry_follows_the_stored_law :
       .value (.ineligible [.noQualifyingEmployee]) ∧
     evalMicroEligibility { mk 2025 100 none with
       route := .newlyIncorporated (some 40), registrationDay := some (ymd 2025 1 10)
-      firstQualifyingHireDay := some 5, employeeGrace := .medicalLeave 10, heldByStateOrUAT := true } =
+      firstQualifyingHireDay := some 5, employeeGrace := .medicalLeave 10, heldByStateOrUat := true } =
       .value (.ineligible [.stateOrUatCapital]) ∧
     evalMicroEligibility { mk 2026 100 none with
       route := .newlyIncorporated (some 40), registrationDay := some (ymd 2025 12 1)
@@ -2520,12 +2520,12 @@ theorem annual_entry_follows_the_stored_law :
     or left at its default `.annualFinal` (guarded by `isPeriodEndDay`). -/
 theorem gold_reg9a_astra_q2_ordinary_no_art20_1_credit :
     let fDefault : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 6 30
       currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := 30000000000, currentIndicators := { vtBani := 2000000 } }] -- floor = 10,000
       imcaComparator := .ordinary
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 70000, accountingExpenses := 0 } -- 16% = 11,200 >= 10,000
       rdRelief := .credit10PctArt20_1 30000                                   -- 10% = 3,000 (annual only!)
     }
@@ -2547,12 +2547,12 @@ theorem gold_reg9a_astra_q2_ordinary_no_art20_1_credit :
     explicit `.interimQuarter` still withholds the annual credit (`160 lei`). -/
 theorem gold_reg9b_opus_q1_ordinary_no_art20_1_credit :
     let fQ1Default : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 3 31
       currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := 1000000, currentIndicators := { vtBani := 100000 } }]
       imcaComparator := .ordinary
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 100000, accountingExpenses := 0 } -- 16% = 16,000
       rdRelief := .credit10PctArt20_1 50000                                    -- 10% = 5,000 (annual only!)
     }
@@ -2585,9 +2585,9 @@ theorem gold_reg9c_conflicting_duplicate_entity_ids_blocked :
     let gHighFirst : LinkedGraph := { nodes := [nHigh, nLow], controls := [], pfaLinks := [] }
     let mk (g : LinkedGraph) : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := [.fullTimeEmploymentContract], minWageBani := 405000
+      contracts := [.fullTimeEmploymentContract], minimumWageBani := 405000
       route := .annual 2026 false true true none
-      linkedGraph := g, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     gLowFirst.hasUniqueEntityIds = false ∧
     gHighFirst.hasUniqueEntityIds = false ∧
@@ -2620,11 +2620,11 @@ theorem gold_reg_g7_astra5_mixed_group_rd_54lei :
       rdRelief := some (.credit10PctArt20_1 30000)
     }
     let fMixed : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
       imcaMembers := [mA, mB]
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
     }
     let fConflict : ProfitFacts := {
@@ -2647,11 +2647,11 @@ theorem gold_reg_g9_empty_and_duplicate_members_blocked :
       currentIndicators := { vtBani := 2000000 }
     }
     let fEmpty : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
       imcaMembers := []
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
     }
     let fDup : ProfitFacts := { fEmpty with imcaMembers := [m, m] }
@@ -2676,11 +2676,11 @@ theorem gold_reg_g10_anre_excluded_per_member :
       currentIndicators := { vtBani := 2000000 }
     }
     let f : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
       imcaMembers := [mAnre, mNormal]
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
     }
     (evalProfitTaxDue f).map (fun out => (out.imcaStatus, out.finalTaxDueRat)) =
@@ -2696,11 +2696,11 @@ theorem gold_reg_g10_anre_excluded_per_member :
        -> pays `100 - 16 = 84 lei` (`8,400` bani). -/
 theorem gold_reg_g11_sponsorship_cap_hg1393_pct4_1_b :
     let base : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := 30000000000, currentIndicators := { vtBani := 2000000 } }] -- 0.5% = 10,000
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 10000 } -- loss -> stdTax = 0
       accountingTurnoverBani := 2000000 -- 0.75% = 15,000 (non-binding)
       sponsorshipActualBani := 2500     -- 25 lei
@@ -2720,11 +2720,11 @@ theorem gold_reg_g11_sponsorship_cap_hg1393_pct4_1_b :
     are rejected with explicit conflict blockers! -/
 theorem gold_reg_g12_comparator_term_mismatch_blocked :
     let base : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := 30000000000, currentIndicators := { vtBani := 2000000 } }]
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 10000 }
     }
     evalProfitTaxDue { base with imcaComparator := .annualOnlyNoInterimComparison } =
@@ -2754,17 +2754,17 @@ theorem gold_reg_g15_liquidation_2027_no_imca :
       isModified := false
     }
     let fLiq : ProfitFacts := {
-      fy := liqFY
+      fiscalYear := liqFY
       assessmentDay := ymd 2027 3 31
       currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := 30000000000, currentIndicators := { vtBani := 1000000 } }]
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
     }
-    let fBad : ProfitFacts := { fLiq with fy := badFY, assessmentDay := ymd 2027 6 30 }
+    let fBad : ProfitFacts := { fLiq with fiscalYear := badFY, assessmentDay := ymd 2027 6 30 }
     let fStub2027 : ProfitFacts := {
       fLiq with
-      fy := mkModifiedFiscalYear 2027 4 1 2028 1 1
+      fiscalYear := mkModifiedFiscalYear 2027 4 1 2028 1 1
       assessmentDay := ymd 2027 6 30
       currentPeriodOrdinal := 2027
     }
@@ -2778,23 +2778,23 @@ theorem gold_reg_g15_liquidation_2027_no_imca :
 /-- **Regression G-17 & G-18 (Fiscal Years Before the Stored Law Text & Vintage Consistency):**
     1. Fiscal year 2024 returns `beforeCoverage` with 1 January 2025, also for a casino, a negative adjustment
        or a fiscal year that is not well formed, which are tested after the date.
-    2. Mismatched loss vintage `{ originPeriod := 2025, originFYStartYear := 2019 }` returns `.blocked (.conflict 3101 3107)`. -/
+    2. Mismatched loss vintage `{ originPeriod := 2025, originFiscalYearStartYear := 2019 }` returns `.blocked (.conflict 3101 3107)`. -/
 theorem gold_reg_g17_fy2024_before_coverage :
     let f2024 : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2024
+      fiscalYear := mkCalendarFiscalYear 2024
       assessmentDay := ymd 2024 12 31
       currentPeriodOrdinal := 2024
       imcaMembers := [{ prevYearVT := 1000000, currentIndicators := { vtBani := 10000 } }]
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 10000, accountingExpenses := 0 }
-      priorLosses := [{ originPeriod := 2020, originFYStartYear := 2020, balanceRat := 10000 }]
+      priorLosses := [{ originPeriod := 2020, originFiscalYearStartYear := 2020, balanceRat := 10000 }]
     }
     let fMismatch : ProfitFacts := {
       f2024 with
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
-      priorLosses := [{ originPeriod := 2025, originFYStartYear := 2019, balanceRat := 10000 }]
+      priorLosses := [{ originPeriod := 2025, originFiscalYearStartYear := 2019, balanceRat := 10000 }]
     }
     evalProfitTaxDue f2024 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalProfitTaxDue { f2024 with isCasinoNightclubArt18 := true } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
@@ -2805,18 +2805,18 @@ theorem gold_reg_g17_fy2024_before_coverage :
 
 /-- **Regression G-19 (Annual Current-Year Fiscal Loss Appended to `closingLossLedger` for Replay):**
     A FY 2026 annual loss of `-50,000 lei` (`-5,000,000` bani) appends `{ originPeriod := 2026,
-    originFYStartYear := 2026, balanceRat := 5000000 }` to `closingLossLedger`, ready for 5-year FIFO replay! -/
+    originFiscalYearStartYear := 2026, balanceRat := 5000000 }` to `closingLossLedger`, ready for 5-year FIFO replay! -/
 theorem gold_reg_g19_current_year_loss_carried :
     let fLoss : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := 1000000, currentIndicators := { vtBani := 0 } }]
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 5000000 }
     }
     (evalProfitTaxDue fLoss).map (fun out => (out.grossFiscalResultBani, out.closingLossLedger, out.finalTaxDueRat)) =
-      .value (-5000000, [{ originPeriod := 2026, originFYStartYear := 2026, balanceRat := 5000000 }], 0) := by
+      .value (-5000000, [{ originPeriod := 2026, originFiscalYearStartYear := 2026, balanceRat := 5000000 }], 0) := by
   decide +kernel
 
 /-- **Regression G-21 (Automatic Transitive Indirect Holdings — `HG 1393/2024 Title III pct. 1(3)`):**
@@ -2840,9 +2840,9 @@ theorem gold_reg_g21_transitive_chain_610k_ineligible :
     }
     let mf100 : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := [.fullTimeEmploymentContract], minWageBani := 405000
+      contracts := [.fullTimeEmploymentContract], minimumWageBani := 405000
       route := .annual 2026 false true true none
-      linkedGraph := g100, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g100, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     let gHgEx1 : LinkedGraph := {
       nodes := [
@@ -2893,9 +2893,9 @@ theorem gold_reg_g22_split_measure_and_pfa_blocked :
     }
     let mfBadSubj : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := [.fullTimeEmploymentContract], minWageBani := 405000
+      contracts := [.fullTimeEmploymentContract], minimumWageBani := 405000
       route := .annual 2026 false true true none
-      linkedGraph := gBadSubj, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := gBadSubj, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     gSplit.effectiveShareByKind .capitalShare 1 2 = (15 : Rat) / 100 ∧
     gSplit.effectiveShareByKind .votingRights 1 2 = (15 : Rat) / 100 ∧
@@ -2913,9 +2913,9 @@ theorem gold_reg_g24_resume_non_micro_blocked :
     let mf : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
       isExistingMicro := false
-      contracts := [], minWageBani := 405000
+      contracts := [], minimumWageBani := 405000
       route := .resumeActivity true (some 10)
-      linkedGraph := g, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     evalMicroEligibility mf = .blocked (.conflict 4803 4832) := by
   decide +kernel
@@ -2932,10 +2932,10 @@ theorem gold_reg_g25_empty_contracts_grace_ineligible :
     }
     let mfMedEmpty : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := [], minWageBani := 405000
+      contracts := [], minimumWageBani := 405000
       employeeGrace := .medicalLeave 5
       route := .annual 2026 false true true none
-      linkedGraph := g, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     let mfZeroMedWindow : MicroFacts := {
       mfMedEmpty with
@@ -2980,11 +2980,11 @@ theorem gold_reg_g25b_timely_hire_nonempty_nonqualifying_defers_5203 :
     let twoHalf : List MicroEmploymentContract := [.partTimeEmploymentContract 20 40 (by omega), .partTimeEmploymentContract 20 40 (by omega)]
     let startLow91 : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := lowMandate, minWageBani := 405000
+      contracts := lowMandate, minimumWageBani := 405000
       firstQualifyingHireDay := some 1
       registrationDay := some (ymd 2026 2 25)
       route := .newlyIncorporated (some 91)
-      linkedGraph := g, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     let resumeLow31 : MicroFacts := {
       startLow91 with
@@ -3023,11 +3023,11 @@ theorem gold_reg_g25c_failed_replacement_and_omitted_clock_verified :
     let lowMandate : List MicroEmploymentContract := [.mandateContract 404999]
     let startBase : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := [.fullTimeEmploymentContract], minWageBani := 405000
+      contracts := [.fullTimeEmploymentContract], minimumWageBani := 405000
       firstQualifyingHireDay := some 1
       registrationDay := some (ymd 2026 2 25)
       route := .newlyIncorporated (some 95)
-      linkedGraph := g, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     let resumeBase : MicroFacts := {
       startBase with
@@ -3074,10 +3074,10 @@ theorem gold_reg_g26_multiple_micros_requires_designation :
     }
     let mfAnnualDefault : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := [.fullTimeEmploymentContract], minWageBani := 405000
+      contracts := [.fullTimeEmploymentContract], minimumWageBani := 405000
       otherEligibleMicrosOfOver25Shareholder := 3
       route := .annual 2026 false true true none
-      linkedGraph := g, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     let mfNewMar31Only : MicroFacts := {
       mfAnnualDefault with
@@ -3096,11 +3096,11 @@ theorem gold_reg_g26_multiple_micros_requires_designation :
     Art. 18 Casino Block, and Art. 53 `o)`/`m)` Deduplication + Profit-Tax Switch FX Block):** -/
 theorem gold_reg_g28_to_g31_closures :
     let fNegArt11 : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := 1000000, currentIndicators := { vtBani := 50000 } }]
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 50000, accountingExpenses := 0 }
       artificialTxnId := some 1
       artificialAdjustmentBani := -50000
@@ -3115,9 +3115,9 @@ theorem gold_reg_g28_to_g31_closures :
     }
     let mfMootArt11 : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := [.fullTimeEmploymentContract], minWageBani := 405000
+      contracts := [.fullTimeEmploymentContract], minimumWageBani := 405000
       route := .annual 2026 false true true none
-      linkedGraph := gHigh, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := gHigh, bnrClosePrevFiscalYear := some sampleBnrRate5
       artificialSplitTxnId := some 7
     }
     let bOverlap : Art53Base := {
@@ -3186,9 +3186,9 @@ theorem gold_reg_g21r_unlisted_chain_550k_ineligible :
     }
     let mk (g : LinkedGraph) : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := [.fullTimeEmploymentContract], minWageBani := 405000
+      contracts := [.fullTimeEmploymentContract], minimumWageBani := 405000
       route := .annual 2026 false true true none
-      linkedGraph := g, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     gUnlisted.effectiveShareByKind .capitalShare 1 5 = 1 ∧
     gUnlisted.cumulatedTurnoverOneHop 1 = 55000000 ∧
@@ -3212,10 +3212,10 @@ theorem gold_reg_g25_1hr_parttime_grace_ineligible :
     }
     let mk (cs : List MicroEmploymentContract) (gr : EmployeeGrace) : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := cs, minWageBani := 405000
+      contracts := cs, minimumWageBani := 405000
       employeeGrace := gr
       route := .annual 2027 false true true none
-      linkedGraph := g, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     let oneHr : List MicroEmploymentContract := [.partTimeEmploymentContract 1 40 (by omega)]
     evalMicroEligibility (mk oneHr .none) = .value (.ineligible [.noQualifyingEmployee]) ∧
@@ -3243,9 +3243,9 @@ theorem gold_reg_g29_600k_art11_preserves_unconditional_ground :
     }
     let mk (g : LinkedGraph) : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := [.fullTimeEmploymentContract], minWageBani := 405000
+      contracts := [.fullTimeEmploymentContract], minimumWageBani := 405000
       route := .annual 2026 false true true none
-      linkedGraph := g, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g, bnrClosePrevFiscalYear := some sampleBnrRate5
       artificialSplitTxnId := some 99
     }
     let disjointAsk : Verdict MicroEligibilityResult :=
@@ -3280,10 +3280,10 @@ theorem gold_reg_astra_v3_two_employees_absence_does_not_mask_active_staff :
     let mk (cs : List MicroEmploymentContract) (gr : EmployeeGrace)
         (ac : Option (List MicroEmploymentContract) := none) : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := cs, activeContracts := ac, minWageBani := 405000
+      contracts := cs, activeContracts := ac, minimumWageBani := 405000
       employeeGrace := gr
       route := .annual 2026 false true true none
-      linkedGraph := g, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     let twoFT : List MicroEmploymentContract := [.fullTimeEmploymentContract, .fullTimeEmploymentContract]
     let oneFT : List MicroEmploymentContract := [.fullTimeEmploymentContract]
@@ -3335,10 +3335,10 @@ theorem gold_reg_g38_astra_v4_roster_and_routes_verified :
     let mkAnn (g : LinkedGraph) (cs : List MicroEmploymentContract) (gr : EmployeeGrace)
         (ac : Option (List MicroEmploymentContract) := none) : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := cs, activeContracts := ac, minWageBani := 405000
+      contracts := cs, activeContracts := ac, minimumWageBani := 405000
       employeeGrace := gr
       route := .annual 2026 false true true none
-      linkedGraph := g, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     let pt20 : MicroEmploymentContract := .partTimeEmploymentContract 20 40 (by omega)
     let pt1 : MicroEmploymentContract := .partTimeEmploymentContract 1 40 (by omega)
@@ -3346,10 +3346,10 @@ theorem gold_reg_g38_astra_v4_roster_and_routes_verified :
     let mixedFTPT : List MicroEmploymentContract := [.fullTimeEmploymentContract, pt20]
     let mfResumeHalf : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true, isExistingMicro := true
-      contracts := mixedFTPT, activeContracts := some [pt20], minWageBani := 405000
+      contracts := mixedFTPT, activeContracts := some [pt20], minimumWageBani := 405000
       employeeGrace := .medicalLeave 170
       route := .resumeActivity true (some 120)
-      linkedGraph := g10k, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g10k, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     let mfResumeEmpty : MicroFacts := {
       mfResumeHalf with
@@ -3357,10 +3357,10 @@ theorem gold_reg_g38_astra_v4_roster_and_routes_verified :
     }
     let mfIncHalf : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := mixedFTPT, activeContracts := some [pt20], minWageBani := 405000
+      contracts := mixedFTPT, activeContracts := some [pt20], minimumWageBani := 405000
       employeeGrace := .suspended 200 true
       route := .newlyIncorporated (some 200)
-      linkedGraph := g10k, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g10k, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     -- 1. G-38 & Astra V4 #3 sub-multiset & active-absence conflicts
     evalMicroEligibility (mkAnn g10k [] .none (some [.fullTimeEmploymentContract])) = .blocked (.conflict 5104 5105) ∧
@@ -3414,23 +3414,23 @@ theorem gold_reg_astra_v5_first_hire_and_single_absence_verified :
     let pt20 : MicroEmploymentContract := .partTimeEmploymentContract 20 40 (by omega)
     let mkInc (days fh : Option Nat) (cs : List MicroEmploymentContract) : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := cs, firstQualifyingHireDay := fh, minWageBani := 405000
+      contracts := cs, firstQualifyingHireDay := fh, minimumWageBani := 405000
       route := .newlyIncorporated days
-      linkedGraph := g10k, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g10k, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     let mkRes (days fh : Option Nat) (cs : List MicroEmploymentContract) : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true, isExistingMicro := true
-      contracts := cs, firstQualifyingHireDay := fh, minWageBani := 405000
+      contracts := cs, firstQualifyingHireDay := fh, minimumWageBani := 405000
       route := .resumeActivity true days
-      linkedGraph := g10k, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g10k, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     let mkAnn (cs : List MicroEmploymentContract) (gr : EmployeeGrace)
         (ac : Option (List MicroEmploymentContract)) : MicroFacts := {
       entityId := 1, isRomanianLegalPerson := true, optedIn := true
-      contracts := cs, activeContracts := ac, minWageBani := 405000
+      contracts := cs, activeContracts := ac, minimumWageBani := 405000
       employeeGrace := gr
       route := .annual 2026 false true true none
-      linkedGraph := g10k, bnrClosePrevFY := some sampleBnrRate5
+      linkedGraph := g10k, bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     -- 1. Incorporation 90d first-hire timing & unknown-clock uncertainty
     evalMicroEligibility (mkInc (some 200) (some 20) [.fullTimeEmploymentContract]) = .value .eligible ∧
@@ -3470,12 +3470,12 @@ theorem gold_reg_astra_v5_first_hire_and_single_absence_verified :
     - **Year-end (`2026-12-31`)**: `.cumulativeAdvancesQuarterly` is rejected with `.blocked (.conflict 1801 1806)`. -/
 theorem gold_reg_hg1393_example3_q1_q2_q3_exact :
     let base : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 3 31
       currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := 30000000000, currentIndicators := { vtBani := 7000000000 } }] -- 0.5% = 350k lei
       settlementPeriod := .interimQuarter
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
     }
     let fQ1 : ProfitFacts := {
@@ -3543,12 +3543,12 @@ theorem gold_reg_c_bug06_inactivity_art45_21_and_over100_graph :
       optedIn := false
       isExistingMicro := true
       inTemporaryInactivity := true
-      heldByStateOrUAT := true
+      heldByStateOrUat := true
       contracts := []
-      minWageBani := 405000
+      minimumWageBani := 405000
       route := .annual 1999 false true false none
       linkedGraph := gForeign
-      bnrClosePrevFY := none
+      bnrClosePrevFiscalYear := none
     }
     let nonRoStateEntity2026 : MicroFacts := {
       nonRoStateEntity1999 with route := .annual 2026 false true false none
@@ -3560,10 +3560,10 @@ theorem gold_reg_c_bug06_inactivity_art45_21_and_over100_graph :
       isExistingMicro := true
       inTemporaryInactivity := true
       contracts := []
-      minWageBani := 405000
+      minimumWageBani := 405000
       route := .annual 2026 false true false none
       linkedGraph := gRo
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     let evExcludedQ2 : MicroQuarterExitEvents := {
       quarter := .q2
@@ -3571,12 +3571,12 @@ theorem gold_reg_c_bug06_inactivity_art45_21_and_over100_graph :
       startedExcludedActivityFI := true
     }
     let fBank100m : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
       subjectToArt46_1Or46_2 := true
       imcaMembers := [{ prevYearVT := 50000000000, currentIndicators := { vtBani := 10000000000 } }] -- 100M EUR
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 100000, accountingExpenses := 0 } -- 16% = 16,000
     }
     let gOver100 : LinkedGraph := {
@@ -3596,16 +3596,16 @@ theorem gold_reg_c_bug06_inactivity_art45_21_and_over100_graph :
       isRomanianLegalPerson := true
       optedIn := true
       contracts := [.fullTimeEmploymentContract]
-      minWageBani := 405000
+      minimumWageBani := 405000
       route := .annual 2026 false true true none
       linkedGraph := gOver100
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     evalMicroEligibility nonRoStateEntity1999 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalMicroEligibility nonRoStateEntity1999 ≠ .value .eligible ∧
     evalMicroEligibility nonRoStateEntity2026 =
       .value (.ineligible [.notRomanianLegalPerson]) ∧
-    evalMicroEligibility { validInactiveRo2026 with heldByStateOrUAT := true } = .value .eligible ∧
+    evalMicroEligibility { validInactiveRo2026 with heldByStateOrUat := true } = .value .eligible ∧
     evalMicroEligibility validInactiveRo2026 = .value .eligible ∧
     evalMicroQuarterExitDecision true none evExcludedQ2 =
       .blocked (.conflict 4823 5204) ∧
@@ -3637,11 +3637,11 @@ theorem gold_reg_d17_pre_oug8_2026_incorp_30d_limit :
       isRomanianLegalPerson := true
       optedIn := true
       contracts := []
-      minWageBani := 405000
+      minimumWageBani := 405000
       registrationDay := regDay
       route := .newlyIncorporated (some days)
       linkedGraph := g
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
     }
     evalMicroEligibility (mk (some (ymd 2026 1 5)) 45) =
       .value (.ineligible [.noQualifyingEmployee]) ∧
@@ -3664,7 +3664,7 @@ theorem gold_reg_d17_pre_oug8_2026_incorp_30d_limit :
        `currentTermPayableExactBani = 190k` (`19,000,000` bani, NOT `300k`!). -/
 theorem gold_reg_r1_r5_precredit_imca_quarterly_comparison :
     let fQ1Credit : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 3 31
       currentPeriodOrdinal := 2026
       settlementPeriod := .interimQuarter
@@ -3672,11 +3672,11 @@ theorem gold_reg_r1_r5_precredit_imca_quarterly_comparison :
       imcaComparator := .cumulativeAdvancesQuarterly 28000000 28000000
       foreignTaxCreditBani := 10000000
       priorInstalmentsDueBani := 0
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
     }
     let fQ2Credit : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 6 30
       currentPeriodOrdinal := 2026
       settlementPeriod := .interimQuarter
@@ -3684,7 +3684,7 @@ theorem gold_reg_r1_r5_precredit_imca_quarterly_comparison :
       imcaComparator := .cumulativeAdvancesQuarterly 58000000 30000000
       foreignTaxCreditBani := 6000000
       priorInstalmentsDueBani := 35000000
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
     }
     (evalProfitTaxDue fQ1Credit).map (fun o =>
@@ -3710,14 +3710,14 @@ theorem gold_reg_r1_r5_precredit_imca_quarterly_comparison :
       and pays scheduled `30,000,000` without IMCA comparison! -/
 theorem gold_reg_r6_q4_no_imca_comparison :
     let fQ4_2026_HighVT : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 25
       currentPeriodOrdinal := 2026
       settlementPeriod := .interimQuarter
       imcaMembers := [{ prevYearVT := 30000000000, currentIndicators := { vtBani := 25000000000 } }] -- 0.5% = 125M > 118M
       imcaComparator := .cumulativeAdvancesQuarterly 118000000 30000000
       priorInstalmentsDueBani := 90000000
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
     }
     let fQ4_2026_12_5B : ProfitFacts := {
@@ -3726,14 +3726,14 @@ theorem gold_reg_r6_q4_no_imca_comparison :
     }
     let fQ4_2025_12_5B : ProfitFacts := {
       fQ4_2026_12_5B with
-      fy := mkCalendarFiscalYear 2025
+      fiscalYear := mkCalendarFiscalYear 2025
       assessmentDay := ymd 2025 12 25
       currentPeriodOrdinal := 2025
     }
     let modFY := mkModifiedFiscalYear 2026 7 1 2027 7 1
     let fQ4_ModFY : ProfitFacts := {
       fQ4_2026_HighVT with
-      fy := modFY
+      fiscalYear := modFY
       assessmentDay := ymd 2027 6 25
       currentPeriodOrdinal := 2026
     }
@@ -3766,14 +3766,14 @@ theorem gold_reg_r6_q4_no_imca_comparison :
     callers with `priorInstalmentsDueBani > 0` MUST use `.cumulativeAdvancesQuarterly`. -/
 theorem gold_reg_r1_r17_legacy_cumulative_advances_q2_blocked :
     let fQ2Legacy : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 6 30
       currentPeriodOrdinal := 2026
       settlementPeriod := .interimQuarter
       imcaMembers := [{ prevYearVT := 30000000000, currentIndicators := { vtBani := 11000000000 } }] -- 0.5% = 550k
       imcaComparator := .cumulativeAdvances 58000000
       priorInstalmentsDueBani := 35000000
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
     }
     evalProfitTaxDue fQ2Legacy = .blocked (.conflict 1801 1806) ∧
@@ -3788,14 +3788,14 @@ theorem gold_reg_r1_r17_legacy_cumulative_advances_q2_blocked :
       - `.cumulativeAdvancesQuarterly 118000000 30000000` -> `imcaApplied = false`, `currentTermPayableExactBani = 30,000,000`. -/
 theorem gold_reg_final_f6_legacy_cumulative_advances_q4_blocked :
     let fQ4Legacy : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 25
       currentPeriodOrdinal := 2026
       settlementPeriod := .interimQuarter
       imcaMembers := [{ prevYearVT := 30000000000, currentIndicators := { vtBani := 25000000000 } }] -- 0.5% = 125M
       imcaComparator := .cumulativeAdvances 118000000
       priorInstalmentsDueBani := 90000000
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
     }
     let fQ4Quarterly : ProfitFacts := {
@@ -3832,11 +3832,11 @@ theorem gold_reg_mixed_group_bank_imca_5000lei :
       exemptFromImcaArt46 := true
     }
     let fMixed : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
       imcaMembers := [mOrd, mBank]
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
     }
     let fMixedRev : ProfitFacts := {
@@ -3902,11 +3902,11 @@ theorem gold_reg_mixed_group_anre_bank_override_parity :
       exemptFromImcaArt46 := true
     }
     let fOk : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026
+      fiscalYear := mkCalendarFiscalYear 2026
       assessmentDay := ymd 2026 12 31
       currentPeriodOrdinal := 2026
       imcaMembers := [mAnre, mBank]
-      bnrClosePrevFY := some sampleBnrRate5
+      bnrClosePrevFiscalYear := some sampleBnrRate5
       resultInputs := { accountingRevenues := 0, accountingExpenses := 0 }
     }
     (evalProfitTaxDue fOk).map (fun o => (o.imcaStatus, o.imcaApplied, o.finalTaxDueRat)) =
@@ -3927,15 +3927,15 @@ theorem gold_reg_mixed_group_anre_bank_override_parity :
       `some false` denies credit (`1,600 lei` = `160,000`). -/
 theorem gold_audit_astra63_G01_G02_closed :
     let startup : MicroFacts := {
-      entityId := 1, isRomanianLegalPerson := true, optedIn := true, minWageBani := 405000
-      route := .newlyIncorporated (some 45), bnrClosePrevFY := some ⟨50985, by decide⟩
+      entityId := 1, isRomanianLegalPerson := true, optedIn := true, minimumWageBani := 405000
+      route := .newlyIncorporated (some 45), bnrClosePrevFiscalYear := some ⟨50985, by decide⟩
       linkedGraph := {
         nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := 100000 }]
         controls := [], pfaLinks := [] } }
     let sponsor : ProfitFacts := {
-      fy := mkCalendarFiscalYear 2026, assessmentDay := ymd 2026 12 31, currentPeriodOrdinal := 2026
+      fiscalYear := mkCalendarFiscalYear 2026, assessmentDay := ymd 2026 12 31, currentPeriodOrdinal := 2026
       imcaMembers := [{ prevYearVT := 10000000, currentIndicators := { vtBani := 10000000 } }]
-      bnrClosePrevFY := some ⟨50985, by decide⟩, accountingTurnoverBani := 10000000
+      bnrClosePrevFiscalYear := some ⟨50985, by decide⟩, accountingTurnoverBani := 10000000
       resultInputs := {
         accountingRevenues := 10000000, accountingExpenses := 9050000, nonDeductibleExpenses := 50000 }
       sponsorshipActualBani := 50000 }
@@ -3959,9 +3959,9 @@ theorem gold_audit_astra63_G01_G02_closed :
     ordinary tax of the year to date. -/
 theorem quarterly_advance_without_imca_is_the_scheduled_advance :
     let q2 (y prevVT : Nat) : ProfitFacts := {
-      fy := mkCalendarFiscalYear y, assessmentDay := ymd y 6 30, currentPeriodOrdinal := y
+      fiscalYear := mkCalendarFiscalYear y, assessmentDay := ymd y 6 30, currentPeriodOrdinal := y
       imcaMembers := [{ prevYearVT := prevVT, currentIndicators := { vtBani := 11000000000 } }]
-      settlementPeriod := .interimQuarter, bnrClosePrevFY := none
+      settlementPeriod := .interimQuarter, bnrClosePrevFiscalYear := none
       imcaComparator := .cumulativeAdvancesQuarterly 58000000 30000000
       priorInstalmentsDueBani := 35000000
       resultInputs := { accountingRevenues := 11000000000, accountingExpenses := 0 } }

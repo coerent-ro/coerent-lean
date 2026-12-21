@@ -32,10 +32,10 @@ def fkDividendTransitionalRule : FactKey := .transitionalAct 1412025
 /-- Dividend distribution timing (`Art. 224(4)(b)`, `OUG 156/2024 Art. LXV`, `Legea 141/2025 Art. VII(1)(h),(2)`). -/
 structure DividendTiming where
   distributionDay : Day
-  payerFY : FiscalYear := mkCalendarFiscalYear 2026
+  payerFiscalYear : FiscalYear := mkCalendarFiscalYear 2026
   isInterimDistribution : Bool := false
-  interimFYStartYear : Option Nat := none
-  firstDayOfModifiedFYStarting2026 : Option Day := none
+  interimFiscalYearStartYear : Option Nat := none
+  firstDayOfModifiedFiscalYearStarting2026 : Option Day := none
 deriving DecidableEq, Repr
 
 /-- `Art. 224(4)(b)` rate read on `d` from the schedule `nonresidentDividendTaxRate`. -/
@@ -79,20 +79,20 @@ def dividendDomesticRate (dt : DividendTiming) : Verdict Rat :=
   if dt.distributionDay < ymd 2025 1 1 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else if dt.isInterimDistribution then
-    match dt.interimFYStartYear with
+    match dt.interimFiscalYearStartYear with
     | none => .blocked (.missing [fkDividendTransitionalRule])
     | some y =>
         if y < 2024 then .blocked (.outOfScope 22401)
         else nonresidentDividendRateOn (ymd y 1 1)
   else
     let d2026 := ymd 2026 1 1
-    if !dt.payerFY.isModified then
+    if !dt.payerFiscalYear.isModified then
       nonresidentDividendRateOn dt.distributionDay
     else
-      if dt.payerFY.startYear ≥ 2026 then
+      if dt.payerFiscalYear.startYear ≥ 2026 then
         nonresidentDividendRateOn (max dt.distributionDay d2026)
       else
-        match dt.firstDayOfModifiedFYStarting2026 with
+        match dt.firstDayOfModifiedFiscalYearStarting2026 with
         | some cutoff =>
             if dt.distributionDay < cutoff then nonresidentDividendRateOn (min dt.distributionDay (d2026 - 1))
             else nonresidentDividendRateOn (max dt.distributionDay d2026)
@@ -114,39 +114,39 @@ theorem dividendDomesticRate_value (dt : DividendTiming) (r : Rat) (h : dividend
   all_goals first | exact step _ _ h | cases h
 
 /-- Validate internal consistency of `DividendTiming` (`Art. 16(1),(5)`, `Art. 224(5)`, `Legea 141/2025 Art. VII(1)(h),(2)` — `B3`):
-    1. `dt.payerFY` must be well-formed (`startDay < endDayExcl`) with `startYear` matching `startDay`;
-    2. When `!dt.payerFY.isModified`, `dt.payerFY` MUST be an exact calendar year
+    1. `dt.payerFiscalYear` must be well-formed (`startDay < endDayExcl`) with `startYear` matching `startDay`;
+    2. When `!dt.payerFiscalYear.isModified`, `dt.payerFiscalYear` MUST be an exact calendar year
        (`startDay == ymd startYear 1 1`, `endDayExcl == ymd (startYear + 1) 1 1`, `endYear == startYear`);
-    3. `dt.distributionDay` must lie inside `[dt.payerFY.startDay, dt.payerFY.endDayExcl)`;
-    4. When `dt.isInterimDistribution`, any supplied `interimFYStartYear` cannot exceed `dt.payerFY.startYear`
+    3. `dt.distributionDay` must lie inside `[dt.payerFiscalYear.startDay, dt.payerFiscalYear.endDayExcl)`;
+    4. When `dt.isInterimDistribution`, any supplied `interimFiscalYearStartYear` cannot exceed `dt.payerFiscalYear.startYear`
        (rejects future interim periods not yet begun at `distributionDay`);
-    5. Whenever `firstDayOfModifiedFYStarting2026 = some mStart`, `dt.payerFY` MUST be a modified FY
-       (`dt.payerFY.isModified = true`) aligned with `mStart ∈ (2026-01-01, 2027-01-01)`
-       (`dt.payerFY.startDay == mStart || dt.payerFY.endDayExcl == mStart`). -/
+    5. Whenever `firstDayOfModifiedFiscalYearStarting2026 = some mStart`, `dt.payerFiscalYear` MUST be a modified FY
+       (`dt.payerFiscalYear.isModified = true`) aligned with `mStart ∈ (2026-01-01, 2027-01-01)`
+       (`dt.payerFiscalYear.startDay == mStart || dt.payerFiscalYear.endDayExcl == mStart`). -/
 def validateDividendTiming (dt : DividendTiming) : Verdict Unit :=
   let calBad : Bool :=
-    !dt.payerFY.isModified &&
-    (dt.payerFY.startDay != ymd (dt.payerFY.startYear : Int) 1 1 ||
-     dt.payerFY.endDayExcl != ymd ((dt.payerFY.startYear + 1 : Nat) : Int) 1 1 ||
-     dt.payerFY.endYear != dt.payerFY.startYear)
+    !dt.payerFiscalYear.isModified &&
+    (dt.payerFiscalYear.startDay != ymd (dt.payerFiscalYear.startYear : Int) 1 1 ||
+     dt.payerFiscalYear.endDayExcl != ymd ((dt.payerFiscalYear.startYear + 1 : Nat) : Int) 1 1 ||
+     dt.payerFiscalYear.endYear != dt.payerFiscalYear.startYear)
   let interimBad : Bool :=
     dt.isInterimDistribution &&
-    match dt.interimFYStartYear with
-    | some iy => decide (dt.payerFY.startYear < iy)
+    match dt.interimFiscalYearStartYear with
+    | some iy => decide (dt.payerFiscalYear.startYear < iy)
     | none => false
-  if !(dt.payerFY.startDay < dt.payerFY.endDayExcl) ||
-     (civilYmdOfDay dt.payerFY.startDay).1 != (dt.payerFY.startYear : Int) ||
+  if !(dt.payerFiscalYear.startDay < dt.payerFiscalYear.endDayExcl) ||
+     (civilYmdOfDay dt.payerFiscalYear.startDay).1 != (dt.payerFiscalYear.startYear : Int) ||
      calBad ||
      interimBad ||
-     !(dt.payerFY.startDay ≤ dt.distributionDay && dt.distributionDay < dt.payerFY.endDayExcl) then
+     !(dt.payerFiscalYear.startDay ≤ dt.distributionDay && dt.distributionDay < dt.payerFiscalYear.endDayExcl) then
     .blocked (.conflict 2245 2245)
   else
-    match dt.firstDayOfModifiedFYStarting2026 with
+    match dt.firstDayOfModifiedFiscalYearStarting2026 with
     | none => .value ()
     | some mStart =>
-        if !dt.payerFY.isModified ||
+        if !dt.payerFiscalYear.isModified ||
            !(ymd 2026 1 1 < mStart && mStart < ymd 2027 1 1) ||
-           !(dt.payerFY.startDay == mStart || dt.payerFY.endDayExcl == mStart) then
+           !(dt.payerFiscalYear.startDay == mStart || dt.payerFiscalYear.endDayExcl == mStart) then
           .blocked (.conflict 2245 2245)
         else
           .value ()
@@ -239,8 +239,8 @@ private def grossUpByPct (net pct : Nat) : Rat :=
   Rat.divInt ((net * 100 : Nat) : Int) ((100 - pct : Nat) : Int)
 
 /-- Select the most favorable (minimum) rate among domestic, optional DTT, and optional EU law (`Art. 230(1)`). -/
-def mostFavorableRate (domestic : Rat) (dttOpt euOpt : Option Rat) : Rat :=
-  let r1 := match dttOpt with | some d => RatUtil.minRat domestic d | none => domestic
+def mostFavorableRate (domestic : Rat) (treatyOpt euOpt : Option Rat) : Rat :=
+  let r1 := match treatyOpt with | some d => RatUtil.minRat domestic d | none => domestic
   match euOpt with | some e => RatUtil.minRat r1 e | none => r1
 
 /-- 1-based day of year (`1..366`) for the `Art. 230(2)` 60-calendar-day start-of-year certificate grace check. -/
@@ -348,10 +348,10 @@ def dividendTimingOf (d : DividendDistribution) : Option RoFiscal.Articles.Title
     let startYear : Nat := (if sm ≤ m then y else y - 1).toNat
     some {
       distributionDay := d.distributionDay
-      payerFY := if sm == 1 then mkCalendarFiscalYear startYear else mkModifiedFiscalYear startYear sm 1 (startYear + 1) sm 1
+      payerFiscalYear := if sm == 1 then mkCalendarFiscalYear startYear else mkModifiedFiscalYear startYear sm 1 (startYear + 1) sm 1
       isInterimDistribution := d.statementsBasis.interimYear.isSome
-      interimFYStartYear := d.statementsBasis.interimYear
-      firstDayOfModifiedFYStarting2026 :=
+      interimFiscalYearStartYear := d.statementsBasis.interimYear
+      firstDayOfModifiedFiscalYearStarting2026 :=
         if sm != 1 && (startYear == 2025 || startYear == 2026) then some (ymd 2026 sm 1) else none
     }
 
@@ -381,8 +381,8 @@ def dividendTaxPoint (cat : Art223Cap1Category) (dist : Option DividendDistribut
             | .blocked (.beforeCoverage d), _ => .blocked (.beforeCoverage d)
             | .blocked (.pendingAct p d), _ => .blocked (.pendingAct p d)
             | .value r, .value _ =>
-                if timing.payerFY.endDayExcl ≤ paymentDay then
-                  .taxedAtFiscalYearEnd r timing.payerFY.endDayExcl
+                if timing.payerFiscalYear.endDayExcl ≤ paymentDay then
+                  .taxedAtFiscalYearEnd r timing.payerFiscalYear.endDayExcl
                 else .taxedOnPayment (some r)
             | _, _ => .invalidDistributionFacts
 
@@ -393,7 +393,7 @@ def validPct (p : Rat) : Bool := 0 ≤ p && p ≤ 100
     Returns `none` if `50%`-eligible anti-abuse/EOI facts, `10%`-eligible individual residency, or the dividend rate is unknown. -/
 def domesticArt224RateRat (cat : Art223Cap1Category) (ben : NonResidentBeneficiaryKind)
     (dividendRate : Option Rat)
-    (individualResidentEuOrDtt : Option Bool)
+    (individualResidentEuOrTreaty : Option Bool)
     (paidToNoEoiAccount artificialTxnArt11_3 : Option Bool) : Option Rat :=
   if isArt224_4_cEligible50Pct cat then
     match paidToNoEoiAccount, artificialTxnArt11_3 with
@@ -401,7 +401,7 @@ def domesticArt224RateRat (cat : Art223Cap1Category) (ben : NonResidentBeneficia
     | none, some true | some true, none | none, none => none
     | _, _ =>
         if ben == .individual && isArt224_4_c1Eligible10Pct cat then
-          match individualResidentEuOrDtt with
+          match individualResidentEuOrTreaty with
           | none => none
           | some true => some (10 / 100 : Rat)
           | some false => some (16 / 100 : Rat)
@@ -412,7 +412,7 @@ def domesticArt224RateRat (cat : Art223Cap1Category) (ben : NonResidentBeneficia
     | .foreignCorpDirectorLitJ => some (16 / 100 : Rat)
     | _ =>
         if ben == .individual && isArt224_4_c1Eligible10Pct cat then
-          match individualResidentEuOrDtt with
+          match individualResidentEuOrTreaty with
           | none => none
           | some true => some (10 / 100 : Rat)
           | some false => some (16 / 100 : Rat)
@@ -499,10 +499,10 @@ structure Art223RoutingFacts where
   scenario : Art223IncomeScenario
   beneficiary : NonResidentBeneficiaryKind
   payerIsRomanianResident : Option Bool
-  expenseOfRomanianPe : Option Bool
+  expenseOfRomanianPermanentEstablishment : Option Bool
   activityOrServiceInRomania : Option Bool
   isInternationalTransportOrAncillary : Option Bool
-  hasRomanianPe : Option Bool
+  hasRomanianPermanentEstablishment : Option Bool
   daysInRomania12Months : Option Nat
   payerLocatedInForeignState : Option Bool
   fiduciaryUnderlyingNature : Option Art223FiduciaryIncomeNature
@@ -551,7 +551,7 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art
         | some true => mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPermanentEstablishmentWithholding (some true)
         | some false => mk .outsideRomanianSourceNoTax .outsideRomanianSource .noneOutsideScope (some false)
   | .cap1InterestRoyaltyCommissionLitBG | .cap1ManagementConsultancyLitI =>
-      match f.payerIsRomanianResident, f.expenseOfRomanianPe with
+      match f.payerIsRomanianResident, f.expenseOfRomanianPermanentEstablishment with
       | some true, _ => mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPermanentEstablishmentWithholding (some true)
       | _, some true => mk .routedTitleVIChapterI .titleVIChapterIWithholding .romanianPayerOrPermanentEstablishmentWithholding (some true)
       | some false, some false => mk .outsideRomanianSourceNoTax .outsideRomanianSource .noneOutsideScope (some false)
@@ -583,7 +583,7 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art
       | none => mk .needsSourceNexusFact .unresolved .unresolved
       | some false => mk .outsideRomanianSourceNoTax .outsideRomanianSource .noneOutsideScope (some false)
       | some true =>
-          match f.hasRomanianPe, f.daysInRomania12Months with
+          match f.hasRomanianPermanentEstablishment, f.daysInRomania12Months with
           | some true, _ =>
               let reg := if f.beneficiary == .legalPerson then .titleIICorporateTax else .titleIVIndividualIncomeTax
               mk (if f.beneficiary == .legalPerson then .routedTitleII else .routedTitleIV) reg .nonresidentTaxpayerSelfAssessment (some true)
@@ -755,7 +755,7 @@ structure Art224WithholdingFacts where
   category : Art223Cap1Category
   beneficiary : NonResidentBeneficiaryKind
   payerArrangement : Art224PayerArrangement
-  transparentActivityCreatesRoPe : Option Bool
+  transparentActivityCreatesRoPermanentEstablishment : Option Bool
   paymentEvent : Art224PaymentEventKind
   paymentYear : Nat
   paymentMonth : Nat
@@ -763,7 +763,7 @@ structure Art224WithholdingFacts where
   bnrExchangeRateFourDecimals : Nat  -- 10000 = 1.0000 RON (e.g. 50000 = 5.0000 RON/EUR)
   dividendDistribution : Option DividendDistribution
   payerBearsTaxGrossUp : Bool
-  individualResidentEuOrDtt : Option Bool
+  individualResidentEuOrTreaty : Option Bool
   paidToNoEoiAccount : Option Bool
   artificialTransactionArt11_3 : Option Bool
   eligibleForChapterINetRegularization : Bool
@@ -776,10 +776,10 @@ structure Art224WithholdingResult where
   withholdingTriggered : Option Bool
   appliedDomesticRatePct : Option Rat
   grossBaseCurrencyExactMinor : Option Rat
-  whtCurrencyExactMinor : Option Rat
+  withholdingCurrencyExactMinor : Option Rat
   netToBeneficiaryCurrencyExactMinor : Option Rat
-  whtRonExactBani : Option Rat
-  whtRonRoundedBani : Option Bani
+  withholdingRonExactBani : Option Rat
+  withholdingRonRoundedBani : Option Bani
   isFinalTaxArt224_9 : Option Bool
   d100NominalDueDay : Option Day
   d100AdjustedDueDay : Option Day
@@ -798,10 +798,10 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WithholdingFacts) :
     withholdingTriggered := tr
     appliedDomesticRatePct := none
     grossBaseCurrencyExactMinor := none
-    whtCurrencyExactMinor := none
+    withholdingCurrencyExactMinor := none
     netToBeneficiaryCurrencyExactMinor := none
-    whtRonExactBani := none
-    whtRonRoundedBani := none
+    withholdingRonExactBani := none
+    withholdingRonRoundedBani := none
     isFinalTaxArt224_9 := none
     d100NominalDueDay := none
     d100AdjustedDueDay := none
@@ -830,7 +830,7 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WithholdingFacts) :
               | .standardRomanianPayerArt224_1 => .ok .incomePayerArt224_1
               | .romanianPermanentEstablishmentOfNonresidentPayerHgPct7_2 => .ok .romanianPermanentEstablishmentPayerHgPct7_2
               | .transparentEntityInRomaniaArt224_2 =>
-                  match f.transparentActivityCreatesRoPe with
+                  match f.transparentActivityCreatesRoPermanentEstablishment with
                   | none => .error .needsTransparentPermanentEstablishmentConfirmation
                   | some true => .error .noWithholdingNonresidentPermanentEstablishmentInTransparentEntityArt224_2
                   | some false => .ok .designatedPersonTransparentEntityArt224_2
@@ -861,7 +861,7 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WithholdingFacts) :
                       d100AdjustedDueDay := adjustedDue25 y.toNat m }
                 | .taxedOnPayment dividendRate =>
                   match domesticArt224RateRat f.category f.beneficiary dividendRate
-                          f.individualResidentEuOrDtt f.paidToNoEoiAccount f.artificialTransactionArt11_3 with
+                          f.individualResidentEuOrTreaty f.paidToNoEoiAccount f.artificialTransactionArt11_3 with
                   | none => noRes .needsIndividualEuOrTreatyResidency agent
                   | some r =>
                       let rPctNat : Nat := (r * (100 : Rat)).num.toNat  -- Every domestic rate is a whole percentage.
@@ -883,10 +883,10 @@ def evalArt224WithholdingRatesGrossUpAndPayerDuty (f : Art224WithholdingFacts) :
                         withholdingTriggered := some true
                         appliedDomesticRatePct := some (r * (100 : Rat))
                         grossBaseCurrencyExactMinor := some gross
-                        whtCurrencyExactMinor := some taxCur
+                        withholdingCurrencyExactMinor := some taxCur
                         netToBeneficiaryCurrencyExactMinor := some netCur
-                        whtRonExactBani := some taxRon
-                        whtRonRoundedBani := some (roundHalfUpRat taxRon)
+                        withholdingRonExactBani := some taxRon
+                        withholdingRonRoundedBani := some (roundHalfUpRat taxRon)
                         isFinalTaxArt224_9 := some
                           (!(f.eligibleForChapterINetRegularization && categoryHasNetOption f.category f.beneficiary))
                         d100NominalDueDay := some nomDay
@@ -924,7 +924,7 @@ structure Art224BankInterestFacts where
   eventYear : Nat
   eventMonth : Nat
   interestGrossBani : Nat
-  individualResidentEuOrDtt : Option Bool
+  individualResidentEuOrTreaty : Option Bool
   paidToNoEoiAccount : Option Bool
   artificialTransactionArt11_3 : Option Bool
   validTreatyRatePct : Option Rat  -- if valid tax residency certificate presented at trigger
@@ -936,8 +936,8 @@ structure Art224BankInterestResult where
   withholdingTriggered : Option Bool
   renewalTreatedAsNewDepositArt224_7 : Bool
   appliedRatePct : Option Rat
-  whtExactBani : Option Rat
-  whtRoundedBani : Option Bani
+  withholdingExactBani : Option Rat
+  withholdingRoundedBani : Option Bani
   d100NominalDueDay : Option Day
   d100AdjustedDueDay : Option Day
 deriving DecidableEq, Repr
@@ -954,8 +954,8 @@ def evalArt224BankAndCapitalizedInterestWithholding (f : Art224BankInterestFacts
     withholdingTriggered := tr
     renewalTreatedAsNewDepositArt224_7 := isRenew
     appliedRatePct := none
-    whtExactBani := none
-    whtRoundedBani := none
+    withholdingExactBani := none
+    withholdingRoundedBani := none
     d100NominalDueDay := none
     d100AdjustedDueDay := none
   }
@@ -977,7 +977,7 @@ def evalArt224BankAndCapitalizedInterestWithholding (f : Art224BankInterestFacts
           noRes .needsAntiAbuseOrEoiCheck
         else
           match domesticArt224RateRat .interestLitBC f.beneficiary none
-                  f.individualResidentEuOrDtt f.paidToNoEoiAccount f.artificialTransactionArt11_3 with
+                  f.individualResidentEuOrTreaty f.paidToNoEoiAccount f.artificialTransactionArt11_3 with
           | none => noRes .needsIndividualEuOrTreatyResidency
           | some domR =>
               let is50 : Bool := f.paidToNoEoiAccount == some true && f.artificialTransactionArt11_3 == some true
@@ -997,8 +997,8 @@ def evalArt224BankAndCapitalizedInterestWithholding (f : Art224BankInterestFacts
                 withholdingTriggered := some true
                 renewalTreatedAsNewDepositArt224_7 := isRenew
                 appliedRatePct := some (effR * (100 : Rat))
-                whtExactBani := some taxEx
-                whtRoundedBani := some (roundHalfUpRat taxEx)
+                withholdingExactBani := some taxEx
+                withholdingRoundedBani := some (roundHalfUpRat taxEx)
                 d100NominalDueDay := some nomDay
                 d100AdjustedDueDay := adj
               }
@@ -1031,7 +1031,7 @@ deriving DecidableEq, Repr
 structure Art225Facts where
   isEuOrEeaLegalPerson : Bool
   coveredByChapterVInterestDirective : Option Bool
-  hasDttWithRomania : Bool
+  hasTreatyWithRomania : Bool
   hasEoiInstrumentWithRomania : Option Bool
   validCertPresentedAtPayment : Bool
   validCertPresentedAfterRealization : Bool
@@ -1039,7 +1039,7 @@ structure Art225Facts where
   grossInterestBani : Nat
   deductibleExpensesBani : Nat
   electsNetRegularizationTitleII : Bool
-  whtAlreadyWithheldBani : Nat
+  withholdingAlreadyWithheldBani : Nat
   twoCertsIncomeAndElectionYearAttachedHgPct12 : Option Bool
   withinPrescriptionPeriodHgPct12 : Option Bool
 deriving DecidableEq, Repr
@@ -1048,12 +1048,12 @@ deriving DecidableEq, Repr
 structure Art225Result where
   status : Art225Status
   eligibleForTitleIINetOption : Option Bool
-  initialWhtRatePct : Option Rat
+  initialWithholdingRatePct : Option Rat
   taxableProfitTitleIIBani : Option Nat
   titleIICit16ExactBani : Option Rat
-  whtCreditedAsAdvanceCitBani : Option Nat
+  withholdingCreditedAsAdvanceCitBani : Option Nat
   remainingCitPayableExactBani : Option Rat
-  excessWhtRefundableExactBani : Option Rat
+  excessWithholdingRefundableExactBani : Option Rat
 deriving DecidableEq, Repr
 
 /-- `Art. 225(1)-(4)` & `HG 1/2016 pct. 12`: Evaluate EU/EEA corporate interest withholding (excluding
@@ -1064,12 +1064,12 @@ def evalArt225EuEeaCorporateInterestAndNetOption (f : Art225Facts) : Art225Resul
   let noRes (st : Art225Status) (elig : Option Bool := none) (initR : Option Rat := none) : Art225Result := {
     status := st
     eligibleForTitleIINetOption := elig
-    initialWhtRatePct := initR
+    initialWithholdingRatePct := initR
     taxableProfitTitleIIBani := none
     titleIICit16ExactBani := none
-    whtCreditedAsAdvanceCitBani := none
+    withholdingCreditedAsAdvanceCitBani := none
     remainingCitPayableExactBani := none
-    excessWhtRefundableExactBani := none
+    excessWithholdingRefundableExactBani := none
   }
   if !f.isEuOrEeaLegalPerson then
     noRes .outsideArt225NotEuEeaLegalPerson (some false)
@@ -1081,7 +1081,7 @@ def evalArt225EuEeaCorporateInterestAndNetOption (f : Art225Facts) : Art225Resul
     | some true => noRes .excludedChapterVInterestDirective (some false)
     | some false =>
       let dom16 : Rat := (16 : Rat)
-      let treatyAtSource : Bool := f.hasDttWithRomania && f.validCertPresentedAtPayment
+      let treatyAtSource : Bool := f.hasTreatyWithRomania && f.validCertPresentedAtPayment
       if treatyAtSource && f.treatyInterestRatePct.isNone then
         noRes .needsTreatyInterestRateArt225_1
       else
@@ -1099,20 +1099,20 @@ def evalArt225EuEeaCorporateInterestAndNetOption (f : Art225Facts) : Art225Resul
               | some true =>
                   let profit : Nat := f.grossInterestBani - f.deductibleExpensesBani
                   let cit : Rat := (profit : Rat) * (16 / 100 : Rat)
-                  let cred : Rat := (f.whtAlreadyWithheldBani : Rat)
+                  let cred : Rat := (f.withholdingAlreadyWithheldBani : Rat)
                   let remPay : Rat := ratSubNonneg cit cred
                   let refund : Rat := ratSubNonneg cred cit
                   {
                     status := st
                     eligibleForTitleIINetOption := some true
-                    initialWhtRatePct := some initRate
+                    initialWithholdingRatePct := some initRate
                     taxableProfitTitleIIBani := some profit
                     titleIICit16ExactBani := some cit
-                    whtCreditedAsAdvanceCitBani := some f.whtAlreadyWithheldBani
+                    withholdingCreditedAsAdvanceCitBani := some f.withholdingAlreadyWithheldBani
                     remainingCitPayableExactBani := some remPay
-                    excessWhtRefundableExactBani := some refund
+                    excessWithholdingRefundableExactBani := some refund
                   }
-        if f.hasDttWithRomania then
+        if f.hasTreatyWithRomania then
           if !f.electsNetRegularizationTitleII then
             if f.validCertPresentedAtPayment then
               noRes .treatyRateAppliedAtSourceArt225_1 (some true) (some initRate)
@@ -1193,11 +1193,11 @@ structure Art230CoordinationFacts where
   grossAmountBani : Nat
   paymentDay : Day
   dividendDistribution : Option DividendDistribution
-  individualResidentEuOrDtt : Option Bool
+  individualResidentEuOrTreaty : Option Bool
   paidToNoEoiAccount : Option Bool
   artificialTransactionArt11_3 : Option Bool
-  hasDttWithRomania : Bool
-  dttRatePct : Option Rat
+  hasTreatyWithRomania : Bool
+  treatyRatePct : Option Rat
   inEuOrEquivalentAgreementState : Bool
   euDirectiveRatePct : Option Rat
   euBeneficialOwnerDeclarationComplete : Option Bool
@@ -1207,7 +1207,7 @@ structure Art230CoordinationFacts where
   presentedLateAfterPayment : Bool
   withinLegalPrescriptionPeriod : Option Bool
   electronicFilingContext : Art230ElectronicFilingContext
-  whtAlreadyWithheldBani : Nat
+  withholdingAlreadyWithheldBani : Nat
 deriving DecidableEq, Repr
 
 /-- Result for `evalArt230TreatyEuRateCertAndRefund`. -/
@@ -1216,7 +1216,7 @@ structure Art230CoordinationResult where
   effectiveRatePct : Option Rat
   domesticRatePct : Option Rat
   reassessedTaxExactBani : Option Rat
-  excessWhtRefundableArt230_4ExactBani : Option Rat
+  excessWithholdingRefundableArt230_4ExactBani : Option Rat
   gracePeriod60DaysAppliedArt230_2 : Bool
   requiredOriginalCustodianArt230_2_1 : Art230OriginalCustodian
   cpfRefundProcedureAppliesArt230_4 : Option Bool
@@ -1255,13 +1255,13 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Verdict 
     effectiveRatePct := none
     domesticRatePct := domOpt
     reassessedTaxExactBani := none
-    excessWhtRefundableArt230_4ExactBani := none
+    excessWithholdingRefundableArt230_4ExactBani := none
     gracePeriod60DaysAppliedArt230_2 := false
     requiredOriginalCustodianArt230_2_1 := cust
     cpfRefundProcedureAppliesArt230_4 := none
   }
   if f.paymentDay < ymd firstSupportedWithholdingYear 1 1 then .blocked (.beforeCoverage (ymd firstSupportedWithholdingYear 1 1))
-  else if f.dttRatePct.any (fun p => !validPct p) || f.euDirectiveRatePct.any (fun p => !validPct p) then
+  else if f.treatyRatePct.any (fun p => !validPct p) || f.euDirectiveRatePct.any (fun p => !validPct p) then
     noRes .invalidRates
   else if !categoryAdmitsBeneficiary f.category f.beneficiary then
     noRes .incompatibleCategoryFacts
@@ -1281,7 +1281,7 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Verdict 
       noRes .needsAntiAbuseOrEoiCheck
     else
       match domesticArt224RateRat f.category f.beneficiary dividendRate
-              f.individualResidentEuOrDtt f.paidToNoEoiAccount f.artificialTransactionArt11_3 with
+              f.individualResidentEuOrTreaty f.paidToNoEoiAccount f.artificialTransactionArt11_3 with
       | none => noRes .needsIndividualEuOrTreatyResidency
       | some domR =>
           let domPct : Rat := domR * (100 : Rat)
@@ -1291,13 +1291,13 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Verdict 
             f.artificialTransactionArt11_3 == some true
           if is50 then
             let tax50 : Rat := (f.grossAmountBani : Rat) * domR
-            let refund : Rat := ratSubNonneg (f.whtAlreadyWithheldBani : Rat) tax50
+            let refund : Rat := ratSubNonneg (f.withholdingAlreadyWithheldBani : Rat) tax50
             .value {
               status := .domestic50PctAntiAbuseOverridesTreatyArt224_4_c
               effectiveRatePct := some domPct
               domesticRatePct := some domPct
               reassessedTaxExactBani := some tax50
-              excessWhtRefundableArt230_4ExactBani := some refund
+              excessWithholdingRefundableArt230_4ExactBani := some refund
               gracePeriod60DaysAppliedArt230_2 := false
               requiredOriginalCustodianArt230_2_1 := cust
               cpfRefundProcedureAppliesArt230_4 := some (refund > 0)
@@ -1317,24 +1317,24 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Verdict 
               noRes .lateCertOutsidePrescriptionPeriod (some domPct)
             else if !certValidAtPayment && !certValidLate then
               let taxDom : Rat := (f.grossAmountBani : Rat) * domR
-              let refund : Rat := ratSubNonneg (f.whtAlreadyWithheldBani : Rat) taxDom
+              let refund : Rat := ratSubNonneg (f.withholdingAlreadyWithheldBani : Rat) taxDom
               .value {
                 status := .domesticFallbackMissingCertOrBeneficialOwnerDeclaration
                 effectiveRatePct := some domPct
                 domesticRatePct := some domPct
                 reassessedTaxExactBani := some taxDom
-                excessWhtRefundableArt230_4ExactBani := some refund
+                excessWithholdingRefundableArt230_4ExactBani := some refund
                 gracePeriod60DaysAppliedArt230_2 := false
                 requiredOriginalCustodianArt230_2_1 := cust
                 cpfRefundProcedureAppliesArt230_4 := some (refund > 0)
               }
             else if certValidLate && f.withinLegalPrescriptionPeriod.isNone then
               noRes .needsPrescriptionCheckArt230_2 (some domPct)
-            else if f.hasDttWithRomania && f.dttRatePct.isNone then
+            else if f.hasTreatyWithRomania && f.treatyRatePct.isNone then
               noRes .needsTreatyRateArt230_1 (some domPct)
             else
               let dttRatOpt : Option Rat :=
-                if f.hasDttWithRomania then f.dttRatePct.map (fun p => p / (100 : Rat)) else none
+                if f.hasTreatyWithRomania then f.treatyRatePct.map (fun p => p / (100 : Rat)) else none
               let withoutEu : Rat := mostFavorableRate domR dttRatOpt none
               -- An unanswered EU fact matters only when EU law could still lower the rate.
               let euCouldLower : Bool :=
@@ -1352,7 +1352,7 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Verdict 
                 else none
               let effR : Rat := mostFavorableRate domR dttRatOpt euRatOpt
               let reassessed : Rat := (f.grossAmountBani : Rat) * effR
-              let refund : Rat := ratSubNonneg (f.whtAlreadyWithheldBani : Rat) reassessed
+              let refund : Rat := ratSubNonneg (f.withholdingAlreadyWithheldBani : Rat) reassessed
               let st : Art230CoordinationStatus :=
                 if certValidLate then .lateCertReassessmentAndRefundArt230_2_4
                 else if inGrace60 then .priorYearCertValidWithin60DayGraceArt230_2
@@ -1362,7 +1362,7 @@ def evalArt230TreatyEuRateCertAndRefund (f : Art230CoordinationFacts) : Verdict 
                 effectiveRatePct := some (effR * (100 : Rat))
                 domesticRatePct := some domPct
                 reassessedTaxExactBani := some reassessed
-                excessWhtRefundableArt230_4ExactBani := some refund
+                excessWithholdingRefundableArt230_4ExactBani := some refund
                 gracePeriod60DaysAppliedArt230_2 := inGrace60
                 requiredOriginalCustodianArt230_2_1 := cust
                 cpfRefundProcedureAppliesArt230_4 := some (refund > 0)
@@ -1396,7 +1396,7 @@ structure Art230BrokerResidenceFacts where
   transferYear : Nat
   transferMonth : Nat
   nonresidentHasRomanianNif : Bool
-  provesDttStateResidence : Option Bool
+  provesTreatyStateResidence : Option Bool
   saleProceedsBani : Nat
   weightedAvgFiscalValueBani : Nat
   holdingDays : Nat
@@ -1410,11 +1410,11 @@ structure Art230BrokerResidenceResult where
   brokerMustRequestNifArt230_5_a : Bool
   brokerMustRetainCertAndRoTranslationArt230_5_b : Option Bool
   transactionGainOrLossBani : Int
-  art97_8_1WhtRatePct : Option Nat
-  whtDueExactBani : Option Rat
-  whtDueRoundedBani : Option Bani
-  whtD100NominalDueDay : Option Day
-  whtD100AdjustedDueDay : Option Day
+  art97_8_1WithholdingRatePct : Option Nat
+  withholdingDueExactBani : Option Rat
+  withholdingDueRoundedBani : Option Bani
+  withholdingD100NominalDueDay : Option Day
+  withholdingD100AdjustedDueDay : Option Day
   brokerFebStatementNominalDayArt230_5_e : Option Day
   brokerFebStatementAdjustedDayArt230_5_e : Option Day
   brokerMustFileAnnualD205Art230_5_f : Option Bool
@@ -1438,11 +1438,11 @@ def evalArt230BrokerResidenceAndTemplates
       brokerMustRequestNifArt230_5_a := !f.nonresidentHasRomanianNif
       brokerMustRetainCertAndRoTranslationArt230_5_b := none
       transactionGainOrLossBani := gainInt
-      art97_8_1WhtRatePct := none
-      whtDueExactBani := none
-      whtDueRoundedBani := none
-      whtD100NominalDueDay := none
-      whtD100AdjustedDueDay := none
+      art97_8_1WithholdingRatePct := none
+      withholdingDueExactBani := none
+      withholdingDueRoundedBani := none
+      withholdingD100NominalDueDay := none
+      withholdingD100AdjustedDueDay := none
       brokerFebStatementNominalDayArt230_5_e := none
       brokerFebStatementAdjustedDayArt230_5_e := none
       brokerMustFileAnnualD205Art230_5_f := none
@@ -1454,17 +1454,17 @@ def evalArt230BrokerResidenceAndTemplates
   match nominalDue25 f.transferYear f.transferMonth false with
   | none => noDeadline .invalidTransferMonth
   | some (dueY, dueM, nomDay) =>
-      match f.provesDttStateResidence with
+      match f.provesTreatyStateResidence with
       | none => {
           status := .needsTreatyResidenceProofStatus
           brokerMustRequestNifArt230_5_a := !f.nonresidentHasRomanianNif
           brokerMustRetainCertAndRoTranslationArt230_5_b := none
           transactionGainOrLossBani := gainInt
-          art97_8_1WhtRatePct := none
-          whtDueExactBani := none
-          whtDueRoundedBani := none
-          whtD100NominalDueDay := none
-          whtD100AdjustedDueDay := none
+          art97_8_1WithholdingRatePct := none
+          withholdingDueExactBani := none
+          withholdingDueRoundedBani := none
+          withholdingD100NominalDueDay := none
+          withholdingD100AdjustedDueDay := none
           brokerFebStatementNominalDayArt230_5_e := some febNom
           brokerFebStatementAdjustedDayArt230_5_e := febAdj
           brokerMustFileAnnualD205Art230_5_f := some true
@@ -1476,11 +1476,11 @@ def evalArt230BrokerResidenceAndTemplates
           brokerMustRequestNifArt230_5_a := !f.nonresidentHasRomanianNif
           brokerMustRetainCertAndRoTranslationArt230_5_b := some true
           transactionGainOrLossBani := gainInt
-          art97_8_1WhtRatePct := none
-          whtDueExactBani := some 0
-          whtDueRoundedBani := some 0
-          whtD100NominalDueDay := none
-          whtD100AdjustedDueDay := none
+          art97_8_1WithholdingRatePct := none
+          withholdingDueExactBani := some 0
+          withholdingDueRoundedBani := some 0
+          withholdingD100NominalDueDay := none
+          withholdingD100AdjustedDueDay := none
           brokerFebStatementNominalDayArt230_5_e := some febNom
           brokerFebStatementAdjustedDayArt230_5_e := febAdj
           brokerMustFileAnnualD205Art230_5_f := some true
@@ -1493,11 +1493,11 @@ def evalArt230BrokerResidenceAndTemplates
             brokerMustRequestNifArt230_5_a := !f.nonresidentHasRomanianNif
             brokerMustRetainCertAndRoTranslationArt230_5_b := some false
             transactionGainOrLossBani := gainInt
-            art97_8_1WhtRatePct := none
-            whtDueExactBani := some 0
-            whtDueRoundedBani := some 0
-            whtD100NominalDueDay := none
-            whtD100AdjustedDueDay := none
+            art97_8_1WithholdingRatePct := none
+            withholdingDueExactBani := some 0
+            withholdingDueRoundedBani := some 0
+            withholdingD100NominalDueDay := none
+            withholdingD100AdjustedDueDay := none
             brokerFebStatementNominalDayArt230_5_e := some febNom
             brokerFebStatementAdjustedDayArt230_5_e := febAdj
             brokerMustFileAnnualD205Art230_5_f := some true
@@ -1517,11 +1517,11 @@ def evalArt230BrokerResidenceAndTemplates
               brokerMustRequestNifArt230_5_a := !f.nonresidentHasRomanianNif
               brokerMustRetainCertAndRoTranslationArt230_5_b := some false
               transactionGainOrLossBani := gainInt
-              art97_8_1WhtRatePct := some ratePct
-              whtDueExactBani := some taxEx
-              whtDueRoundedBani := some (roundHalfUpRat taxEx)
-              whtD100NominalDueDay := some nomDay
-              whtD100AdjustedDueDay := adj
+              art97_8_1WithholdingRatePct := some ratePct
+              withholdingDueExactBani := some taxEx
+              withholdingDueRoundedBani := some (roundHalfUpRat taxEx)
+              withholdingD100NominalDueDay := some nomDay
+              withholdingD100AdjustedDueDay := adj
               brokerFebStatementNominalDayArt230_5_e := some febNom
               brokerFebStatementAdjustedDayArt230_5_e := febAdj
               brokerMustFileAnnualD205Art230_5_f := some true
@@ -1559,7 +1559,7 @@ theorem art224_4_c_50pct_antiabuse_precedence (f : RoFiscal.Articles.Art223_230.
     (hnoeoi : f.paidToNoEoiAccount = some true)
     (hart : f.artificialTransactionArt11_3 = some true)
     (hday : ¬ f.paymentDay < ymd firstSupportedWithholdingYear 1 1)
-    (hr1 : f.dttRatePct.any (fun p => !validPct p) = false)
+    (hr1 : f.treatyRatePct.any (fun p => !validPct p) = false)
     (hr2 : f.euDirectiveRatePct.any (fun p => !validPct p) = false) :
     Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund f) =
       .value .domestic50PctAntiAbuseOverridesTreatyArt224_4_c ∧
@@ -1611,23 +1611,23 @@ theorem art223_230_core_examples :
     Core.Verdict.map (·.status) eArt4 = .value .routedForeignPayerArtistOrAthleteArt223_4 ∧
     Core.Verdict.map (·.taxRegime) eArt4 = .value .titleIVIndividualIncomeTax ∧
     Core.Verdict.map (·.grossBaseCurrencyExactMinor) eGrossUp = .value (some (1000000 : Rat)) ∧
-    Core.Verdict.map (·.whtRonExactBani) eGrossUp = .value (some (500000 : Rat)) ∧
+    Core.Verdict.map (·.withholdingRonExactBani) eGrossUp = .value (some (500000 : Rat)) ∧
     Core.Verdict.map (·.isFinalTaxArt224_9) eGrossUp = .value (some true) ∧
     Core.Verdict.map (·.d100AdjustedDueDay) eGrossUp = .value (some (ymd 2025 12 19)) ∧
     Core.Verdict.map (·.status) eTransPe = .value (.noWithholdingNonresidentPermanentEstablishmentInTransparentEntityArt224_2) ∧
     Core.Verdict.map (·.renewalTreatedAsNewDepositArt224_7) eBank = .value (true) ∧
-    Core.Verdict.map (·.whtExactBani) eBank = .value (some (100000 : Rat)) ∧
+    Core.Verdict.map (·.withholdingExactBani) eBank = .value (some (100000 : Rat)) ∧
     Core.Verdict.map (·.d100AdjustedDueDay) eBank = .value (some (ymd 2025 12 19)) ∧
     e225.status = .netRegularizationSettledArt225_2 ∧
     e225.titleIICit16ExactBani = some (640000 : Rat) ∧
-    e225.excessWhtRefundableExactBani = some (360000 : Rat) ∧
+    e225.excessWithholdingRefundableExactBani = some (360000 : Rat) ∧
     Core.Verdict.map (·.status) e230Grace = .value (.priorYearCertValidWithin60DayGraceArt230_2) ∧
     Core.Verdict.map (·.effectiveRatePct) e230Grace = .value (some 0) ∧
     Core.Verdict.map (·.gracePeriod60DaysAppliedArt230_2) e230Grace = .value (true) ∧
-    Core.Verdict.map (·.art97_8_1WhtRatePct) e230Brk = .value (some 6) ∧
-    Core.Verdict.map (·.whtDueExactBani) e230Brk = .value (some (300000 : Rat)) ∧
+    Core.Verdict.map (·.art97_8_1WithholdingRatePct) e230Brk = .value (some 6) ∧
+    Core.Verdict.map (·.withholdingDueExactBani) e230Brk = .value (some (300000 : Rat)) ∧
     Core.Verdict.map (·.arrivalQuestionnaireRequiredArt230_3) e230Brk = .value (true) ∧
-    Core.Verdict.map (·.whtD100AdjustedDueDay) e230Brk = .value (some (ymd 2026 12 21)) ∧
+    Core.Verdict.map (·.withholdingD100AdjustedDueDay) e230Brk = .value (some (ymd 2026 12 21)) ∧
     Core.Verdict.map (·.brokerFebStatementAdjustedDayArt230_5_e) e230Brk = .value (some (ymd 2027 3 1)) := by
   decide +kernel
 
@@ -1647,7 +1647,7 @@ theorem dividend_rate_follows_distribution :
     -- Distributed in December 2025 and paid in March 2026: 10%, due 25 January 2026 (a Sunday), no amount settled here.
     Core.Verdict.map (·.status) (pay 2026 3 ⟨ymd 2025 12 20, .annualStatements, 1⟩) = .value (.dividendTaxedAtFiscalYearEndArt224_5) ∧
     Core.Verdict.map (·.appliedDomesticRatePct) (pay 2026 3 ⟨ymd 2025 12 20, .annualStatements, 1⟩) = .value (some 10) ∧
-    Core.Verdict.map (·.whtRonExactBani) (pay 2026 3 ⟨ymd 2025 12 20, .annualStatements, 1⟩) = .value (none) ∧
+    Core.Verdict.map (·.withholdingRonExactBani) (pay 2026 3 ⟨ymd 2025 12 20, .annualStatements, 1⟩) = .value (none) ∧
     Core.Verdict.map (·.d100AdjustedDueDay) (pay 2026 3 ⟨ymd 2025 12 20, .annualStatements, 1⟩) = .value (some (ymd 2026 1 26)) ∧
     -- Payment before distribution, and interim statements of a later year, are contradictory.
     Core.Verdict.map (·.status) (pay 2026 3 ⟨ymd 2026 4 1, .annualStatements, 1⟩) = .value (.invalidDividendDistributionFacts) ∧
@@ -1660,10 +1660,10 @@ theorem dividend_rate_follows_distribution :
 theorem broker_rate_follows_transfer_year :
     let sale (y held : Nat) := evalArt230BrokerResidenceAndTemplates
       ⟨y, 6, true, some false, 15000000, 10000000, held, 100, .noneDelegatedFormRequested⟩
-    Core.Verdict.map (·.art97_8_1WhtRatePct) (sale 2025 365) = .value (some 1) ∧
-    Core.Verdict.map (·.art97_8_1WhtRatePct) (sale 2025 364) = .value (some 3) ∧
-    Core.Verdict.map (·.art97_8_1WhtRatePct) (sale 2026 365) = .value (some 3) ∧
-    Core.Verdict.map (·.art97_8_1WhtRatePct) (sale 2026 364) = .value (some 6) ∧
+    Core.Verdict.map (·.art97_8_1WithholdingRatePct) (sale 2025 365) = .value (some 1) ∧
+    Core.Verdict.map (·.art97_8_1WithholdingRatePct) (sale 2025 364) = .value (some 3) ∧
+    Core.Verdict.map (·.art97_8_1WithholdingRatePct) (sale 2026 365) = .value (some 3) ∧
+    Core.Verdict.map (·.art97_8_1WithholdingRatePct) (sale 2026 364) = .value (some 6) ∧
     sale 2024 364 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     Core.Verdict.map (·.status) (sale 2033 364) = .value (.brokerWithholdsNominalOnlyOutsideCalendarRange) := by
   decide +kernel
@@ -1702,7 +1702,7 @@ theorem missing_evidence_is_never_resolved_by_default :
     Core.Verdict.map (·.effectiveRatePct) (evalArt230TreatyEuRateCertAndRefund { inGrace with certificateForm := .missingOrUnverified }) = .value (some 16) ∧
     Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund { interest with presentedLateAfterPayment := true }) =
       .value (.needsPrescriptionCheckArt230_2) ∧
-    Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund { interest with dttRatePct := none }) = .value (.needsTreatyRateArt230_1) ∧
+    Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund { interest with treatyRatePct := none }) = .value (.needsTreatyRateArt230_1) ∧
     Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund inEu) = .value (.needsEuRateOrBeneficialOwnerDeclaration) ∧
     Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund { inEu with euDirectiveRatePct := some 0 }) =
       .value (.needsEuRateOrBeneficialOwnerDeclaration) ∧
@@ -1718,7 +1718,7 @@ theorem missing_evidence_is_never_resolved_by_default :
     Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund { interest with
       category := .foreignCorpDirectorLitJ, beneficiary := .individual }) = .value (.incompatibleCategoryFacts) ∧
     -- Art. 225 and HG 1/2016 pct. 12.
-    (evalArt225EuEeaCorporateInterestAndNetOption corporate).excessWhtRefundableExactBani = some 610000 ∧
+    (evalArt225EuEeaCorporateInterestAndNetOption corporate).excessWithholdingRefundableExactBani = some 610000 ∧
     (evalArt225EuEeaCorporateInterestAndNetOption { corporate with withinPrescriptionPeriodHgPct12 := none }).status =
       .needsPrescriptionCheckHgPct12 ∧
     (evalArt225EuEeaCorporateInterestAndNetOption { corporate with treatyInterestRatePct := none }).status =

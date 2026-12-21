@@ -186,17 +186,17 @@ structure Art226_227RegularizationFacts where
   paymentDay : Day
   grossIncomeLei : Rat
   deductibleExpensesLei : Option Rat
-  whtWithheldAtSourceLei : Option Rat
+  withholdingWithheldAtSourceLei : Option Rat
   deriving DecidableEq, Repr
 
 structure Art226_227RegularizationResult where
   regularizationStatus : Art226_227RegularizationStatus
   regularizationTargetTitle : Art226_227TargetTitle
   appliedRegularizationBasis : Art226_227AppliedBasis
-  statutoryGrossWhtRatePercent : Option Rat
-  whtFilingAndPaymentDeadline : Art226DateStatus
-  whtWithholdingObligorIsIncomePayer : Bool
-  whtCreditableAsAdvancePayment : Art226BoolStatus
+  statutoryGrossWithholdingRatePercent : Option Rat
+  withholdingFilingAndPaymentDeadline : Art226DateStatus
+  withholdingObligorIsIncomePayer : Bool
+  withholdingCreditableAsAdvancePayment : Art226BoolStatus
   netTaxableBaseLei : Art226AmountStatus
   regularizedAnnualTaxLei : Art226AmountStatus
   netBalancePayableOrNegativeRefundLei : Art226AmountStatus
@@ -221,7 +221,7 @@ Evaluates Fiscal Code Arts. 224(4)(c^1),(d), 226(1)-(4), 227(1)-(3), and HG 1/20
   presentation `(3)`) or EU/EEA without DTT having an EOI instrument (`(4)`) may opt for Title IV (10%).
 - `Art. 227(1)-(3)`: strictly EU Member State or DTT-state performers (NOT non-EU EEA without DTT);
   third-party look-through payment under `(3)` applies strictly to individuals, not `(2)` legal persons.
-- Enforces `whtWithheldAtSourceLei ≤ grossIncomeLei` sanity bound and `HG pct. 13 & 14` two-certificate
+- Enforces `withholdingWithheldAtSourceLei ≤ grossIncomeLei` sanity bound and `HG pct. 13 & 14` two-certificate
   and CPF prescription prerequisites.
 -/
 def evalArt226And227NetRegularizationAndPerformers
@@ -247,7 +247,7 @@ def evalArt226And227NetRegularizationAndPerformers
   let deadlineOut := monthly25thDeadline f.paymentDay
   let badExp : Bool := match f.deductibleExpensesLei with | some e => decide (e < 0) | none => false
   let badWht : Bool :=
-    match f.whtWithheldAtSourceLei with
+    match f.withholdingWithheldAtSourceLei with
     | some w => decide (w < 0 || w > f.grossIncomeLei)
     | none => false
   -- Art. 227(3) third-party payment rule is individual-only (not Art. 227(2) legal person or Art. 226)
@@ -307,7 +307,7 @@ def evalArt226And227NetRegularizationAndPerformers
           (.pendingEvidence, targetTitle, appliedBasis, .pendingEvidence,
            .pendingEvidence, .pendingEvidence, .pendingEvidence)
       | some true =>
-          match f.deductibleExpensesLei, f.whtWithheldAtSourceLei with
+          match f.deductibleExpensesLei, f.withholdingWithheldAtSourceLei with
           | some exp, some wht =>
               let netBase : Rat := if f.grossIncomeLei ≤ exp then 0 else f.grossIncomeLei - exp
               -- Title IV Art. 66 applies to the annual PIT before deducting the advance.
@@ -325,10 +325,10 @@ def evalArt226And227NetRegularizationAndPerformers
   { regularizationStatus := st
   , regularizationTargetTitle := outTitle
   , appliedRegularizationBasis := basisOut
-  , statutoryGrossWhtRatePercent := if currentRates then some grossWhtRate else none
-  , whtFilingAndPaymentDeadline := if currentRates then deadlineOut else .notApplicable
-  , whtWithholdingObligorIsIncomePayer := true
-  , whtCreditableAsAdvancePayment := credOut
+  , statutoryGrossWithholdingRatePercent := if currentRates then some grossWhtRate else none
+  , withholdingFilingAndPaymentDeadline := if currentRates then deadlineOut else .notApplicable
+  , withholdingObligorIsIncomePayer := true
+  , withholdingCreditableAsAdvancePayment := credOut
   , netTaxableBaseLei := baseOut
   , regularizedAnnualTaxLei := taxOut
   , netBalancePayableOrNegativeRefundLei := balOut }
@@ -748,13 +748,13 @@ structure Art233_234AssociationFacts where
   nonResidentParticipantCount : Option Nat
   residentParticipantCount : Option Nat
   designatedAssociateAppointedAndDutiesMetArt233_2 : Option Bool
-  hasParticipantWithRomanianPeOrTaxableIncomeArt233_4_234_1 : Option Bool
+  hasParticipantWithRomanianPermanentEstablishmentOrTaxableIncomeArt233_4_234_1 : Option Bool
   treatedAsTaxResidentInForeignRegistrationStateArt234 : Option Bool
-  romaniaHasDttWithForeignRegistrationStateArt234_3 : Option Bool
-  foreignEntityOperatesThroughRomanianPeArt234_4 : Option Bool
+  romaniaHasTreatyWithForeignRegistrationStateArt234_3 : Option Bool
+  foreignEntityOperatesThroughRomanianPermanentEstablishmentArt234_4 : Option Bool
   foreignEntityPresentedTaxResidenceCertArt234_5 : Option Bool
   incomePaymentDay : Option Day
-  selectedIncomeSubjectToWhtAfterPeExclusionArt224_2 : Option Bool
+  selectedIncomeSubjectToWithholdingAfterPermanentEstablishmentExclusionArt224_2 : Option Bool
   deriving DecidableEq, Repr
 
 structure Art233_234AssociationResult where
@@ -763,7 +763,7 @@ structure Art233_234AssociationResult where
   designatedAssociateComplianceArt233_2 : Art226BoolStatus
   withholdingObligor : Art233_234WithholdingObligor
   withheldTaxIsFinalArt233_3 : Art226BoolStatus
-  whtFilingAndPaymentDeadlineArt233_3 : Art226DateStatus
+  withholdingFilingAndPaymentDeadlineArt233_3 : Art226DateStatus
   participantSelfAssessmentTitleIIOrIVRequiredArt233_4 : Art226BoolStatus
   treatyReliefAvailableArt234_5 : Art226BoolStatus
   deriving DecidableEq, Repr
@@ -780,7 +780,7 @@ def evalArt233And234TransparentAndForeignAssociations
   -- Where Art. 233 applies, distinguish an amount paid to a PE participant from
   -- withholding income paid to another participant in the very same association.
   let designated (trigger : Option Bool) :=
-    match trigger, f.selectedIncomeSubjectToWhtAfterPeExclusionArt224_2 with
+    match trigger, f.selectedIncomeSubjectToWithholdingAfterPermanentEstablishmentExclusionArt224_2 with
     | none, _ | some true, none =>
         (Art233_234WithholdingObligor.pendingEvidence, Art226BoolStatus.pendingEvidence, Art226DateStatus.pendingEvidence)
     | _, some false =>
@@ -793,7 +793,7 @@ def evalArt233And234TransparentAndForeignAssociations
       , designatedAssociateComplianceArt233_2 := .notApplicable
       , withholdingObligor := .notApplicable
       , withheldTaxIsFinalArt233_3 := .notApplicable
-      , whtFilingAndPaymentDeadlineArt233_3 := .notApplicable
+      , withholdingFilingAndPaymentDeadlineArt233_3 := .notApplicable
       , participantSelfAssessmentTitleIIOrIVRequiredArt233_4 := .notApplicable
       , treatyReliefAvailableArt234_5 := .notApplicable }
   | .romanianLawAssociationArt233 =>
@@ -804,10 +804,10 @@ def evalArt233And234TransparentAndForeignAssociations
         | some (_ + 2), _ => some true
         | _, _ => none
       let selfAssess : Art226BoolStatus :=
-        match f.residentParticipantCount, f.hasParticipantWithRomanianPeOrTaxableIncomeArt233_4_234_1 with
+        match f.residentParticipantCount, f.hasParticipantWithRomanianPermanentEstablishmentOrTaxableIncomeArt233_4_234_1 with
         | some r, _ =>
             if r ≥ 1 then .yes
-            else toBoolOutcome f.hasParticipantWithRomanianPeOrTaxableIncomeArt233_4_234_1
+            else toBoolOutcome f.hasParticipantWithRomanianPermanentEstablishmentOrTaxableIncomeArt233_4_234_1
         | none, some true => .yes
         | none, _ => .pendingEvidence
       let desigComp : Art226BoolStatus :=
@@ -819,14 +819,14 @@ def evalArt233And234TransparentAndForeignAssociations
           , designatedAssociateComplianceArt233_2 := .notApplicable
           , withholdingObligor := .notApplicable
           , withheldTaxIsFinalArt233_3 := .notApplicable
-          , whtFilingAndPaymentDeadlineArt233_3 := .notApplicable
+          , withholdingFilingAndPaymentDeadlineArt233_3 := .notApplicable
           , participantSelfAssessmentTitleIIOrIVRequiredArt233_4 := .notApplicable
           , treatyReliefAvailableArt234_5 := .notApplicable }
       | none =>
           ⟨.pendingEvidence, .pendingEvidence, .pendingEvidence, .pendingEvidence,
             .pendingEvidence, .pendingEvidence, .pendingEvidence, .notApplicable⟩
       | some true =>
-          let (obligor, isFinal, due) := designated f.hasParticipantWithRomanianPeOrTaxableIncomeArt233_4_234_1
+          let (obligor, isFinal, due) := designated f.hasParticipantWithRomanianPermanentEstablishmentOrTaxableIncomeArt233_4_234_1
           let treat : Art233_234TaxTreatment :=
             if f.designatedAssociateAppointedAndDutiesMetArt233_2 == some false then
               .nonCompliantMissingDesignatedAssociateArt233_2
@@ -839,7 +839,7 @@ def evalArt233And234TransparentAndForeignAssociations
           , designatedAssociateComplianceArt233_2 := desigComp
           , withholdingObligor := obligor
           , withheldTaxIsFinalArt233_3 := isFinal
-          , whtFilingAndPaymentDeadlineArt233_3 := due
+          , withholdingFilingAndPaymentDeadlineArt233_3 := due
           , participantSelfAssessmentTitleIIOrIVRequiredArt233_4 := selfAssess
           , treatyReliefAvailableArt234_5 := .notApplicable }
   | .foreignLawAssociationArt234 =>
@@ -850,18 +850,18 @@ def evalArt233And234TransparentAndForeignAssociations
           , designatedAssociateComplianceArt233_2 := .pendingEvidence
           , withholdingObligor := .pendingEvidence
           , withheldTaxIsFinalArt233_3 := .pendingEvidence
-          , whtFilingAndPaymentDeadlineArt233_3 := .pendingEvidence
+          , withholdingFilingAndPaymentDeadlineArt233_3 := .pendingEvidence
           , participantSelfAssessmentTitleIIOrIVRequiredArt233_4 := .pendingEvidence
           , treatyReliefAvailableArt234_5 := .pendingEvidence }
       | some false =>
-          match f.hasParticipantWithRomanianPeOrTaxableIncomeArt233_4_234_1 with
+          match f.hasParticipantWithRomanianPermanentEstablishmentOrTaxableIncomeArt233_4_234_1 with
           | none =>
               { taxTreatment := .pendingEvidence
               , membershipPermittedArt233_1 := .notApplicable
               , designatedAssociateComplianceArt233_2 := .pendingEvidence
               , withholdingObligor := .pendingEvidence
               , withheldTaxIsFinalArt233_3 := .pendingEvidence
-              , whtFilingAndPaymentDeadlineArt233_3 := .pendingEvidence
+              , withholdingFilingAndPaymentDeadlineArt233_3 := .pendingEvidence
               , participantSelfAssessmentTitleIIOrIVRequiredArt233_4 := .pendingEvidence
               , treatyReliefAvailableArt234_5 := .notApplicable }
           | some false =>
@@ -870,7 +870,7 @@ def evalArt233And234TransparentAndForeignAssociations
               , designatedAssociateComplianceArt233_2 := .notApplicable
               , withholdingObligor := .romanianIncomePayerPerParticipantArt234_2
               , withheldTaxIsFinalArt233_3 := .yes
-              , whtFilingAndPaymentDeadlineArt233_3 := whtDeadline
+              , withholdingFilingAndPaymentDeadlineArt233_3 := whtDeadline
               , participantSelfAssessmentTitleIIOrIVRequiredArt233_4 := .no
               , treatyReliefAvailableArt234_5 := .notApplicable }
           | some true =>
@@ -888,29 +888,29 @@ def evalArt233And234TransparentAndForeignAssociations
               , designatedAssociateComplianceArt233_2 := desigComp
               , withholdingObligor := obligor
               , withheldTaxIsFinalArt233_3 := isFinal
-              , whtFilingAndPaymentDeadlineArt233_3 := due
+              , withholdingFilingAndPaymentDeadlineArt233_3 := due
               , participantSelfAssessmentTitleIIOrIVRequiredArt233_4 := .yes
               , treatyReliefAvailableArt234_5 := .notApplicable }
       | some true =>
-          match f.romaniaHasDttWithForeignRegistrationStateArt234_3 with
+          match f.romaniaHasTreatyWithForeignRegistrationStateArt234_3 with
           | none =>
               { taxTreatment := .pendingEvidence
               , membershipPermittedArt233_1 := .notApplicable
               , designatedAssociateComplianceArt233_2 := .notApplicable
               , withholdingObligor := .pendingEvidence
               , withheldTaxIsFinalArt233_3 := .pendingEvidence
-              , whtFilingAndPaymentDeadlineArt233_3 := .pendingEvidence
+              , withholdingFilingAndPaymentDeadlineArt233_3 := .pendingEvidence
               , participantSelfAssessmentTitleIIOrIVRequiredArt233_4 := .pendingEvidence
               , treatyReliefAvailableArt234_5 := .pendingEvidence }
           | some false =>
-              match f.foreignEntityOperatesThroughRomanianPeArt234_4 with
+              match f.foreignEntityOperatesThroughRomanianPermanentEstablishmentArt234_4 with
               | some true =>
                   { taxTreatment := .foreignResidentNoTreatyDomesticRulesApply
                   , membershipPermittedArt233_1 := .notApplicable
                   , designatedAssociateComplianceArt233_2 := .notApplicable
                   , withholdingObligor := .entitySelfAssessmentOrPermanentEstablishmentTitleII
                   , withheldTaxIsFinalArt233_3 := .notApplicable
-                  , whtFilingAndPaymentDeadlineArt233_3 := .notApplicable
+                  , withholdingFilingAndPaymentDeadlineArt233_3 := .notApplicable
                   , participantSelfAssessmentTitleIIOrIVRequiredArt233_4 := .yes
                   , treatyReliefAvailableArt234_5 := .no }
               | some false =>
@@ -919,7 +919,7 @@ def evalArt233And234TransparentAndForeignAssociations
                   , designatedAssociateComplianceArt233_2 := .notApplicable
                   , withholdingObligor := .romanianIncomePayerArt224_1
                   , withheldTaxIsFinalArt233_3 := .yes
-                  , whtFilingAndPaymentDeadlineArt233_3 := whtDeadline
+                  , withholdingFilingAndPaymentDeadlineArt233_3 := whtDeadline
                   , participantSelfAssessmentTitleIIOrIVRequiredArt233_4 := .no
                   , treatyReliefAvailableArt234_5 := .no }
               | none =>
@@ -928,19 +928,19 @@ def evalArt233And234TransparentAndForeignAssociations
                   , designatedAssociateComplianceArt233_2 := .notApplicable
                   , withholdingObligor := .pendingEvidence
                   , withheldTaxIsFinalArt233_3 := .pendingEvidence
-                  , whtFilingAndPaymentDeadlineArt233_3 := .pendingEvidence
+                  , withholdingFilingAndPaymentDeadlineArt233_3 := .pendingEvidence
                   , participantSelfAssessmentTitleIIOrIVRequiredArt233_4 := .pendingEvidence
                   , treatyReliefAvailableArt234_5 := .no }
           | some true =>
               let certOut := toBoolOutcome f.foreignEntityPresentedTaxResidenceCertArt234_5
-              match f.foreignEntityOperatesThroughRomanianPeArt234_4 with
+              match f.foreignEntityOperatesThroughRomanianPermanentEstablishmentArt234_4 with
               | some true =>
                   { taxTreatment := .foreignTreatyResidentWithRomanianPermanentEstablishmentTitleIIArt234_4
                   , membershipPermittedArt233_1 := .notApplicable
                   , designatedAssociateComplianceArt233_2 := .notApplicable
                   , withholdingObligor := .entitySelfAssessmentOrPermanentEstablishmentTitleII
                   , withheldTaxIsFinalArt233_3 := .notApplicable
-                  , whtFilingAndPaymentDeadlineArt233_3 := .notApplicable
+                  , withholdingFilingAndPaymentDeadlineArt233_3 := .notApplicable
                   , participantSelfAssessmentTitleIIOrIVRequiredArt233_4 := .yes
                   , treatyReliefAvailableArt234_5 := certOut }
               | some false =>
@@ -949,7 +949,7 @@ def evalArt233And234TransparentAndForeignAssociations
                   , designatedAssociateComplianceArt233_2 := .notApplicable
                   , withholdingObligor := .romanianIncomePayerArt224_1
                   , withheldTaxIsFinalArt233_3 := .yes
-                  , whtFilingAndPaymentDeadlineArt233_3 := whtDeadline
+                  , withholdingFilingAndPaymentDeadlineArt233_3 := whtDeadline
                   , participantSelfAssessmentTitleIIOrIVRequiredArt233_4 := .no
                   , treatyReliefAvailableArt234_5 := certOut }
               | none =>
@@ -958,7 +958,7 @@ def evalArt233And234TransparentAndForeignAssociations
                   , designatedAssociateComplianceArt233_2 := .notApplicable
                   , withholdingObligor := .pendingEvidence
                   , withheldTaxIsFinalArt233_3 := .pendingEvidence
-                  , whtFilingAndPaymentDeadlineArt233_3 := .pendingEvidence
+                  , withholdingFilingAndPaymentDeadlineArt233_3 := .pendingEvidence
                   , participantSelfAssessmentTitleIIOrIVRequiredArt233_4 := .pendingEvidence
                   , treatyReliefAvailableArt234_5 := certOut }
 
@@ -1090,7 +1090,7 @@ def evalArt235To237RepresentativeOfficeTaxAndCompliance
 with the income payer. -/
 theorem art227_1_payer_always_withholding_obligor
     (f : Art226_227RegularizationFacts) :
-    (evalArt226And227NetRegularizationAndPerformers f).whtWithholdingObligorIsIncomePayer = true := by
+    (evalArt226And227NetRegularizationAndPerformers f).withholdingObligorIsIncomePayer = true := by
   rfl
 
 /-- Art. 224(4)(c^1) & (d): non-EU/non-DTT individuals (including non-EU EEA without DTT) are taxed
@@ -1099,7 +1099,7 @@ theorem art224_4_non_eu_non_dtt_individual_gross_wht_is_16
     (f : Art226_227RegularizationFacts)
     (hCurrent : ymd 2021 1 1 ≤ f.paymentDay)
     (hNonEuNonDtt : isEuOrTreatyResidency f.residencyStatus = false) :
-    (evalArt226And227NetRegularizationAndPerformers f).statutoryGrossWhtRatePercent = some 16 := by
+    (evalArt226And227NetRegularizationAndPerformers f).statutoryGrossWithholdingRatePercent = some 16 := by
   cases hReg : f.regimeKind <;>
     simp [evalArt226And227NetRegularizationAndPerformers, hReg, hNonEuNonDtt, hCurrent]
 
@@ -1193,7 +1193,7 @@ example :
       paymentDay := ymd 2026 11 10
       grossIncomeLei := 100000
       deductibleExpensesLei := some 40000
-      whtWithheldAtSourceLei := some 10000
+      withholdingWithheldAtSourceLei := some 10000
     }
     let liech := evalArt226And227NetRegularizationAndPerformers {
       regimeKind := .artistOrSportspersonIndividualArt227_1_3
@@ -1205,7 +1205,7 @@ example :
       paymentDay := ymd 2026 6 15
       grossIncomeLei := 100000
       deductibleExpensesLei := some 40000
-      whtWithheldAtSourceLei := some 16000
+      withholdingWithheldAtSourceLei := some 16000
     }
     let badWht := evalArt226And227NetRegularizationAndPerformers {
       regimeKind := .artistOrSportspersonIndividualArt227_1_3
@@ -1217,14 +1217,14 @@ example :
       paymentDay := ymd 2026 6 15
       grossIncomeLei := 100000
       deductibleExpensesLei := some 40000
-      whtWithheldAtSourceLei := some 200000
+      withholdingWithheldAtSourceLei := some 200000
     }
     okInd.regularizationStatus = .eligibleForNetRegularization ∧
     okInd.appliedRegularizationBasis = .art227_3IndividualPerformerViaThirdParty ∧
-    okInd.statutoryGrossWhtRatePercent = some 10 ∧
+    okInd.statutoryGrossWithholdingRatePercent = some 10 ∧
     okInd.netBalancePayableOrNegativeRefundLei = .determined (-4000) ∧
-    okInd.whtFilingAndPaymentDeadline = .determined (ymd 2026 12 21) ∧
-    liech.statutoryGrossWhtRatePercent = some 16 ∧
+    okInd.withholdingFilingAndPaymentDeadline = .determined (ymd 2026 12 21) ∧
+    liech.statutoryGrossWithholdingRatePercent = some 16 ∧
     liech.regularizationStatus = .ineligibleForNetRegularizationWithholdingFinal ∧
     badWht.regularizationStatus = .invalidInput := by
   decide +kernel
@@ -1279,39 +1279,39 @@ example :
       nonResidentParticipantCount := some 2
       residentParticipantCount := some 0
       designatedAssociateAppointedAndDutiesMetArt233_2 := some false
-      hasParticipantWithRomanianPeOrTaxableIncomeArt233_4_234_1 := some false
+      hasParticipantWithRomanianPermanentEstablishmentOrTaxableIncomeArt233_4_234_1 := some false
       treatedAsTaxResidentInForeignRegistrationStateArt234 := none
-      romaniaHasDttWithForeignRegistrationStateArt234_3 := none
-      foreignEntityOperatesThroughRomanianPeArt234_4 := none
+      romaniaHasTreatyWithForeignRegistrationStateArt234_3 := none
+      foreignEntityOperatesThroughRomanianPermanentEstablishmentArt234_4 := none
       foreignEntityPresentedTaxResidenceCertArt234_5 := none
       incomePaymentDay := some (ymd 2026 6 10)
-      selectedIncomeSubjectToWhtAfterPeExclusionArt224_2 := none
+      selectedIncomeSubjectToWithholdingAfterPermanentEstablishmentExclusionArt224_2 := none
     }
     let forPe := evalArt233And234TransparentAndForeignAssociations {
       entityType := .foreignLawAssociationArt234
       nonResidentParticipantCount := none
       residentParticipantCount := none
       designatedAssociateAppointedAndDutiesMetArt233_2 := some true
-      hasParticipantWithRomanianPeOrTaxableIncomeArt233_4_234_1 := some true
+      hasParticipantWithRomanianPermanentEstablishmentOrTaxableIncomeArt233_4_234_1 := some true
       treatedAsTaxResidentInForeignRegistrationStateArt234 := some false
-      romaniaHasDttWithForeignRegistrationStateArt234_3 := none
-      foreignEntityOperatesThroughRomanianPeArt234_4 := none
+      romaniaHasTreatyWithForeignRegistrationStateArt234_3 := none
+      foreignEntityOperatesThroughRomanianPermanentEstablishmentArt234_4 := none
       foreignEntityPresentedTaxResidenceCertArt234_5 := none
       incomePaymentDay := some (ymd 2026 6 10)
-      selectedIncomeSubjectToWhtAfterPeExclusionArt224_2 := some false
+      selectedIncomeSubjectToWithholdingAfterPermanentEstablishmentExclusionArt224_2 := some false
     }
     let noDttPassive := evalArt233And234TransparentAndForeignAssociations {
       entityType := .foreignLawAssociationArt234
       nonResidentParticipantCount := none
       residentParticipantCount := none
       designatedAssociateAppointedAndDutiesMetArt233_2 := none
-      hasParticipantWithRomanianPeOrTaxableIncomeArt233_4_234_1 := none
+      hasParticipantWithRomanianPermanentEstablishmentOrTaxableIncomeArt233_4_234_1 := none
       treatedAsTaxResidentInForeignRegistrationStateArt234 := some true
-      romaniaHasDttWithForeignRegistrationStateArt234_3 := some false
-      foreignEntityOperatesThroughRomanianPeArt234_4 := some false
+      romaniaHasTreatyWithForeignRegistrationStateArt234_3 := some false
+      foreignEntityOperatesThroughRomanianPermanentEstablishmentArt234_4 := some false
       foreignEntityPresentedTaxResidenceCertArt234_5 := none
       incomePaymentDay := some (ymd 2026 6 10)
-      selectedIncomeSubjectToWhtAfterPeExclusionArt224_2 := none
+      selectedIncomeSubjectToWithholdingAfterPermanentEstablishmentExclusionArt224_2 := none
     }
     let pre2018 := evalArt235To237RepresentativeOfficeTaxAndCompliance {
       isAuthorizedRomanianRepOfficeOfForeignLegalPersonArt235 := some true
@@ -1323,7 +1323,7 @@ example :
     noDesig.taxTreatment = .nonCompliantMissingDesignatedAssociateArt233_2 ∧
     noDesig.designatedAssociateComplianceArt233_2 = .no ∧
     forPe.withholdingObligor = .noWithholdingForPermanentEstablishmentParticipantsDesignatedAssociateForNonPermanentEstablishmentArt224_2_233 ∧
-    forPe.whtFilingAndPaymentDeadlineArt233_3 = .notApplicable ∧
+    forPe.withholdingFilingAndPaymentDeadlineArt233_3 = .notApplicable ∧
     noDttPassive.withholdingObligor = .romanianIncomePayerArt224_1 ∧
     pre2018.officeTaxStatus = .pre2018HistoricalEurRegimeOutsideScope := by
   decide +kernel

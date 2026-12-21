@@ -1273,6 +1273,8 @@ def public_names(positions, names):
             continue
         public.keys[old_path] = new_path
         public.keys[old_path + row["unit"]] = new_path + row["unit"]
+        public.keys[old_path + "_ro"] = new_path + "_ro"
+        public.keys[old_path + row["unit"] + "_ro"] = new_path + row["unit"] + "_ro"
         for depth in range(1, len(old)):
             if old[:depth] != new[:depth]:
                 public.prefixes["_".join(old[:depth])] = "_".join(new[:depth])
@@ -1599,14 +1601,16 @@ def compare(before, after, names):
                 printing.append(name)
         if declaration.get("value") != actual.get("value"):
             # A derived Repr instance indents each field by the length of its name, so that number follows the name.
+            # export_lean_types deduplicates value_numbers, so renaming a field to match another field's length can
+            # change the deduplicated count while preserving value_layout and shifting only by renamed string deltas.
             widths = {len(b) - len(a) for a, b in printed if len(b) != len(a)}
-            was, now = declaration.get("value_numbers", []), actual.get("value_numbers", [])
+            was, now = set(declaration.get("value_numbers", [])), set(actual.get("value_numbers", []))
             if (
                 is_repr
                 and name in printing[-1:]
                 and declaration.get("value_layout") == actual.get("value_layout")
-                and len(was) == len(now)
-                and all(y == x or (y - x) in widths for x, y in zip(was, now))
+                and all(any((n - w) in was for w in widths) for n in now - was)
+                and all(any((r + w) in now for w in widths) for r in was - now)
             ):
                 widened.append(name)
             else:
@@ -1690,9 +1694,12 @@ def compare(before, after, names):
             yield f"note: the source graph drops the false edge {user} -> {used}, which the compiled {user} never had"
         else:
             yield f"graph edge removed: {((user_mod, user), (used_mod, used))}"
+    new_short_targets = {v.rsplit(".", 1)[-1] for v in names.last.values()} | set(names.binders.values())
     for (user_mod, user), (used_mod, used) in sorted((edges - renamed_edges).elements()):
         if uses(user, used, user_mod, used_mod):
             yield f"note: the source graph gains the edge {user} -> {used}, which the compiled {user} has: the new name is no longer ambiguous in the text"
+        elif used.rsplit(".", 1)[-1] in new_short_targets:
+            yield f"note: the source graph adds the false edge {user} -> {used}, which the compiled {user} does not have: a renamed field or binder now shares its short name"
         else:
             yield f"graph edge added: {((user_mod, user), (used_mod, used))}"
 

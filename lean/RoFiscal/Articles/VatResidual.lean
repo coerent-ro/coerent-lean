@@ -543,7 +543,7 @@ inductive GoodsEvent where
   | publicTransfer (compensated : Bool)
   | withdrawal (deductedAny excludedGift270BusinessOrHumanitarian : Bool)
   | shareholders (deductedAny businessSuccession : Bool)
-  | assets (taxableRecipientRO mergerOrDivision normeConditions : Bool)
+  | assets (taxableRecipientRO mergerOrDivision methodologicalNormsConditions : Bool)
 deriving DecidableEq, Repr
 
 /-- Goods supply classification (`Art. 270(1)-(8)`). -/
@@ -754,7 +754,7 @@ structure IcaScopeFacts where
   kind : IcaGoodsKind
   forValueOrDeemed : Bool
   placeRO : Bool
-  supplierTaxableNonSME : Bool
+  supplierTaxableNonSmallEnterprise : Bool
   priorNetBani : Nat
   yearNetInclThisBani : Nat
   opted : Bool
@@ -771,7 +771,7 @@ def isArt268IcaInScope (f : IcaScopeFacts) : Bool :=
   | .newVehicle => true
   | .excise => f.buyer != .privateConsumer
   | .ordinary | .subsequentToImport =>
-      f.buyer != .privateConsumer && (f.supplierTaxableNonSME || f.kind == .subsequentToImport) &&
+      f.buyer != .privateConsumer && (f.supplierTaxableNonSmallEnterprise || f.kind == .subsequentToImport) &&
         !icaThresholdException268 f.buyer f.priorNetBani f.yearNetInclThisBani f.opted
   | _ => false
 
@@ -1069,7 +1069,7 @@ inductive RateItem291 where
   | waterOrSewer
   | irrigation
   | listedAgriculture
-  | food (listed alcohol nc2202 addedSugar infantPowder supplement : Bool) (sugarMgPer100g : Nat)
+  | food (listed alcohol cn2202 addedSugar infantPowder supplement : Bool) (sugarMgPer100g : Nat)
   | listedChemical
   | publication (mostlyVideoMusicOrAds : Bool)
   | culturalAdmission
@@ -1077,7 +1077,7 @@ inductive RateItem291 where
   | districtHeat (listedConsumer : Bool)
   | socialHomeForElderlyOrChildren
   | lodging
-  | catering (alcohol nc2202 : Bool)
+  | catering (alcohol cn2202 : Bool)
   | beeFeed (sugarMgPer100g : Nat)
 deriving DecidableEq, Repr
 
@@ -1418,7 +1418,7 @@ def isIntermediaryExempt296 (inName onAccount : Bool) (op : IntermediaryPrincipa
 
 inductive OutputUse297 where
   | taxable
-  | abroad (sme deductibleHere : Bool)
+  | abroad (smallEnterprise deductibleHere : Bool)
   | exempt292_1or294to296
   | financeOrInsurance (nonEUClient exportLink : Bool)
   | transferOfActivity (wouldBeTaxed : Bool)
@@ -1636,9 +1636,9 @@ def fiscalRepMode (s : EstablishmentSeat) (taxablePerson : Bool) : FiscalRepMode
     | .otherMember => .optional
     | .thirdCountry => .mandatory
 
-def evalArt308PayerForIca (taxableICA : Bool) (seat : EstablishmentSeat) (taxablePerson : Bool) :
+def evalArt308PayerForIca (taxableIca : Bool) (seat : EstablishmentSeat) (taxablePerson : Bool) :
     VatPayerRole × FiscalRepMode :=
-  if taxableICA then (.acquirer, fiscalRepMode seat taxablePerson) else (.none, .own)
+  if taxableIca then (.acquirer, fiscalRepMode seat taxablePerson) else (.none, .own)
 
 def evalArt309PayerForImport (taxableImport : Bool) : VatPayerRole :=
   if taxableImport then .importer else .none
@@ -1884,10 +1884,10 @@ def evalArt317SpecialRegistration (s : SpecialRegApplicant317) (op : SpecialRegO
 /-- **Div 15 Resolution (`Art. 317(5)-(8)`)**: enforces `(5)-(7)` ICA ceiling retention even for
     `(1)(b)-(d)` service/farmer registrants! -/
 def canArt317CancelSpecialReg (basis : SpecialRegBasis317) (startYear thisYear : Int)
-    (priorIcaBani nowIcaBani : Nat) (continuedICA requested normal316 ended inactiveOrIneligible : Bool) :
+    (priorIcaBani nowIcaBani : Nat) (continuedIca requested normal316 ended inactiveOrIneligible : Bool) :
     Bool :=
   normal316 || ended || inactiveOrIneligible ||
-  (requested && !continuedICA &&
+  (requested && !continuedIca &&
     (firstExitYear317 startYear basis).any (fun first => decide (first ≤ thisYear)) &&
     decide (priorIcaBani ≤ icaCeilingBani ∧ nowIcaBani ≤ icaCeilingBani))
 
@@ -1935,7 +1935,7 @@ structure SimplifiedInvoiceFacts319 where
   distanceOrIC6bc : Bool
   otherMemberCustomerLiable : Bool
   correction : Bool
-  sme : Bool
+  smallEnterprise : Bool
   orderApproved : Bool
   exceptionalDifficulty : Bool
 deriving DecidableEq, Repr
@@ -1949,7 +1949,7 @@ def evalArt319SimplifiedInvoiceAllowed (grossExactBani ronPerEUR290 : Rat) (s : 
   else if s.distanceOrIC6bc || s.otherMemberCustomerLiable then .value false
   else
     let cents := grossExactBani / ronPerEUR290
-    .value (decide (cents ≤ 10000) || s.correction || s.sme ||
+    .value (decide (cents ≤ 10000) || s.correction || s.smallEnterprise ||
       (s.orderApproved && (s.exceptionalDifficulty || decide (10000 < cents ∧ cents < 40000))))
 
 def isArt319InvoiceRecognized (domesticB2B complies120 electronic accepted authenticIntactLegible taxInLei : Bool) :
@@ -2097,7 +2097,7 @@ inductive VatPaymentMode326 where
   | authorityDecision
 deriving DecidableEq, Repr
 
-def evalArt326PaymentMode (registered316 reverseOrICA occasional318 exempt : Bool)
+def evalArt326PaymentMode (registered316 reverseOrIca occasional318 exempt : Bool)
     (customs : Option CustomsDeferralRoute326) (tax permitted : Nat) (returnDue : Day) :
     VatPaymentMode326 :=
   if exempt then .exempt
@@ -2107,7 +2107,7 @@ def evalArt326PaymentMode (registered316 reverseOrICA occasional318 exempt : Boo
         else .atCustoms tax
     | none =>
         if occasional318 then .authorityDecision
-        else if registered316 && reverseOrICA then .bothEntries tax (min tax permitted) returnDue
+        else if registered316 && reverseOrIca then .bothEntries tax (min tax permitted) returnDue
         else .byReturn tax returnDue
 
 /-!
@@ -2453,7 +2453,7 @@ theorem cash_entry_previous_year_ceiling_is_stored :
     disqualified in `evalArt307PayerForSupply`, `isArt268IcaInScope`, and `Art307.evalArt307Triangulation`. -/
 theorem art307_legacy_triangulation_c_arranger_rejected :
     ((evalArt307PayerForSupply {
-        taxableHere := true, supplierOutside := true, supplier316 := true, supplierSME310_2 := false,
+        taxableHere := true, supplierOutside := true, supplier316 := true, supplierSmallEnterprise310_2 := false,
         recipientRO := true, recipientTaxable := false, recipientLegal := true,
         recipient316 := false, recipient317 := true, service278_2 := false, network275 := false,
         triangle := some ⟨true, true, true, true, false, true, true⟩,
@@ -2461,7 +2461,7 @@ theorem art307_legacy_triangulation_c_arranger_rejected :
       }) = .value .supplier) ∧
     ((isArt268IcaInScope {
         buyer := .ordinary, kind := .ordinary, forValueOrDeemed := true, placeRO := true,
-        supplierTaxableNonSME := true, priorNetBani := 0, yearNetInclThisBani := 100000000,
+        supplierTaxableNonSmallEnterprise := true, priorNetBani := 0, yearNetInclThisBani := 100000000,
         opted := true, exempt294hToN := false,
         triangle := some ⟨true, true, true, true, false, true, true⟩,
         customsEndsRO := false

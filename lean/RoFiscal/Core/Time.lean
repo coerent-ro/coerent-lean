@@ -574,14 +574,14 @@ inductive Applicability where
   | modifiedFiscalYearStartedIn (year : Nat)                   -- OG 3/2025 Art. IV: modified FY begun in 2024
 deriving DecidableEq, Repr
 
-def Applicability.matches (app : Applicability) (fy : FiscalYear) (incomeYear : Nat) : Bool :=
+def Applicability.matches (app : Applicability) (fiscalYear : FiscalYear) (incomeYear : Nat) : Bool :=
   match app with
   | .always => true
-  | .fiscalYearsStartingFrom y => decide (y ≤ fy.startYear)
+  | .fiscalYearsStartingFrom y => decide (y ≤ fiscalYear.startYear)
   | .untilEnd calStop modStop =>
-      if fy.isModified then decide (fy.endYear ≤ modStop)
-      else decide (fy.endYear ≤ calStop)
+      if fiscalYear.isModified then decide (fiscalYear.endYear ≤ modStop)
+      else decide (fiscalYear.endYear ≤ calStop)
   | .cohortIncomeYear y => decide (incomeYear == y)
-  | .modifiedFiscalYearStartedIn y => fy.isModified && decide (fy.startYear == y)
+  | .modifiedFiscalYearStartedIn y => fiscalYear.isModified && decide (fiscalYear.startYear == y)
 
 end RoFiscal.Core

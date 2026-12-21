@@ -123,7 +123,7 @@ structure GoldAsset313Facts where
   weightMg : Option Nat := none
   /-- For `barOrWafer`: exact non-metric bullion weight from `HG 1/2016 pct. 87(1)` / `Reg. 282/2011 Annex III`
       (`oz`, `tael`, `tola`). -/
-  standardNonMetricWeightHG87_1 : Option NonMetricBarWeightHg87_1 := none
+  standardNonMetricWeightHg87_1 : Option NonMetricBarWeightHg87_1 := none
   /-- For `barOrWafer`: whether represented by securities (does not disqualify under `Art. 313(1)(a)`). -/
   representedBySecurities : Bool := false
   /-- For `goldCoin`: year minted (`> 1800`, `Art. 313(1)(b) pct. 2` & `HG pct. 87(2)`; must not exceed operation year). -/
@@ -156,13 +156,13 @@ structure GoldQualificationResult313 where
   isInvestmentGold : Option Bool
   /-- `HG 1/2016 pct. 87(1)` / `Reg. 282/2011 Art. 56 & Annex III`: whether a bar/wafer weight satisfies the
       statutory minimum accepted weight table (`none` for coins/other forms or when weight omitted). -/
-  statutoryWeightFloorMetHG87_1 : Option Bool
+  statutoryWeightFloorMetHg87_1 : Option Bool
   /-- `Art. 313(2)`: qualifying `Art. 313(1)(b)` / `Directive Art. 345` coins are deemed NOT sold for numismatic
       purposes (`some true`); disqualified coins are `some false`; bars/wafers are `none`. -/
   deemedNonNumismaticArt313_2 : Option Bool
   /-- `HG 1/2016 pct. 86(2)(b)`: qualifying investment gold is excluded from the `Art. 312(1)(d)` second-hand
       goods category. -/
-  excludedFromArt312SecondHandCategoryHG86_2b : Option Bool
+  excludedFromArt312SecondHandCategoryHg86_2b : Option Bool
 deriving DecidableEq, Repr
 
 private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option Int) :
@@ -186,15 +186,15 @@ private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option 
     | .otherNonInvestmentGold =>
         ⟨.disqualifiedOtherGoldForm, some false, none, none, some false⟩
     | .barOrWafer =>
-        -- Check consistency between weightMg and standardNonMetricWeightHG87_1 when both supplied
-        let weightPairConflict : Bool := match f.standardNonMetricWeightHG87_1, f.weightMg with
+        -- Check consistency between weightMg and standardNonMetricWeightHg87_1 when both supplied
+        let weightPairConflict : Bool := match f.standardNonMetricWeightHg87_1, f.weightMg with
           | some nm, some wMg =>
               let exactMg := nonMetricWeightExactMg nm
               let diff := exactMg - (wMg : Rat)
               decide (diff < -1 || 1 < diff)
           | _, _ => false
         let onStatutoryTable : Bool :=
-          f.standardNonMetricWeightHG87_1.isSome ||
+          f.standardNonMetricWeightHg87_1.isSome ||
           (match f.weightMg with
            | some w => isStatutoryMetricWeightMgHg87_1 w
            | none => false)
@@ -207,7 +207,7 @@ private def evalGoldAssetWithOpYear (f : GoldAsset313Facts) (opYearOpt : Option 
         if weightPairConflict || contradictsWeightFloor then
           ⟨.invalidImpossibleAssetFacts, none, weightFloorOpt, none, none⟩
         else
-          let failedWeight : Bool := match f.weightMg, f.standardNonMetricWeightHG87_1 with
+          let failedWeight : Bool := match f.weightMg, f.standardNonMetricWeightHg87_1 with
             | some w, none => decide (w ≤ RoFiscal.Articles.VatSpecial.goldBarMinWeightExclMg)
             | _, _ => false
           let failedPurity : Bool := match f.purityPerThousand with
@@ -489,9 +489,9 @@ structure OptionNotice313Facts where
   /-- Required ONLY when `operationDay == noticeEffectiveDay` (`HG 1/2016 pct. 87(3)`): notice filed prior to operation. -/
   sameDayNoticePriorToOperation : Option Bool := none
   /-- `HG 1/2016 pct. 87(3)(a)`: notice states legal provisions and supplier vs intermediary capacity. -/
-  noticeStatesLegalBasisAndRoleHG87_3a : Option Bool := none
+  noticeStatesLegalBasisAndRoleHg87_3a : Option Bool := none
   /-- `HG 1/2016 pct. 87(3)(b)`: notice states beneficiary name, VAT code, and taxable base. -/
-  noticeStatesBeneficiaryVatCodeAndBaseHG87_3b : Option Bool := none
+  noticeStatesBeneficiaryVatCodeAndBaseHg87_3b : Option Bool := none
   /-- For opted supplier supplies: whether supply qualifies as exempt export or intra-EU supply (`Art. 294`). -/
   isExemptExportOrIcsArt294 : Option Bool := none
   /-- `Art. 331(1),(2)(h)`: supplier VAT registration under `Art. 316`. -/
@@ -501,7 +501,7 @@ structure OptionNotice313Facts where
   supplierEstablishedInRomania : Option Bool := none
   /-- Required when `supplierRegisteredArt316 = some false` (`Art. 310(10)(b)` / `Art. 310^2`): whether the supplier
       applies the small-enterprise VAT exemption in Romania (incompatible with `supplierRegisteredArt316 = some true`). -/
-  supplierAppliesSmeExemptionArt310Or310_2 : Option Bool := none
+  supplierAppliesSmallEnterpriseExemptionArt310Or310_2 : Option Bool := none
   /-- `Art. 331(1),(2)(h)` & `Art. 307(6)`: buyer VAT registration under `Art. 316`. -/
   buyerRegisteredArt316 : Option Bool := none
 deriving DecidableEq, Repr
@@ -589,7 +589,7 @@ private def resolveSupplierOptedMechanism313 (f : OptionNotice313Facts) : Option
           | none =>
               ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none, none, none, none, none, none⟩
       | some false =>
-          match f.supplierAppliesSmeExemptionArt310Or310_2 with
+          match f.supplierAppliesSmallEnterpriseExemptionArt310Or310_2 with
           | some true =>
               ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
                some .smallEnterpriseExemptionNoVatInvoicedArt310_10b, none, none, none, none, none, none⟩
@@ -640,7 +640,7 @@ def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice3
       (!isIntermediary && f.principalOptionBasis != .notApplicableSupplierRole) ||
       ((f.noticeFilingMethod == .notFiled || f.noticeFilingMethod == .unregisteredOrUnverifiedMail) &&
        f.noticeEffectiveDay.isSome) ||
-      (f.supplierRegisteredArt316 == some true && f.supplierAppliesSmeExemptionArt310Or310_2 == some true) ||
+      (f.supplierRegisteredArt316 == some true && f.supplierAppliesSmallEnterpriseExemptionArt310Or310_2 == some true) ||
       principalChronologyConflict ||
       (q.status == .invalidZeroMarketGoldValue) ||
       (q.status == .invalidImpossibleAssetFacts)
@@ -654,8 +654,8 @@ def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice3
       .value (emptyOption313 .missingOptionOrNoticeEvidence)
     else
       let noticeRes := checkNoticeValidity313 f.operationDay f.noticeFilingMethod f.noticeEffectiveDay
-        f.sameDayNoticePriorToOperation f.noticeStatesLegalBasisAndRoleHG87_3a
-        f.noticeStatesBeneficiaryVatCodeAndBaseHG87_3b
+        f.sameDayNoticePriorToOperation f.noticeStatesLegalBasisAndRoleHg87_3a
+        f.noticeStatesBeneficiaryVatCodeAndBaseHg87_3b
       let conclusiveNoticeDefect : Option OptionNoticeStatus313 := match noticeRes with
         | some .noticeNotFiledOrUnverifiedMethod => some .noticeNotFiledOrUnverifiedMethod
         | some .noticePostDatedOrAfterSameDayOperation => some .noticePostDatedOrAfterSameDayOperation
@@ -1244,7 +1244,7 @@ theorem art313_4_opted_domestic_art316_triggers_reverse_charge (f : OptionNotice
     (hRole : f.partyRole = .supplierProducerOrTransformerArt313_4)
     (hBasis : f.principalOptionBasis = .notApplicableSupplierRole)
     (hNoPday : f.principalOptionEffectiveDay = none)
-    (hNoSme : f.supplierAppliesSmeExemptionArt310Or310_2 ≠ some true)
+    (hNoSme : f.supplierAppliesSmallEnterpriseExemptionArt310Or310_2 ≠ some true)
     (hQual : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).isInvestmentGold = some true)
     (hValidMv : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidZeroMarketGoldValue)
     (hValidImp : (evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))).status ≠ .invalidImpossibleAssetFacts)
@@ -1252,8 +1252,8 @@ theorem art313_4_opted_domestic_art316_triggers_reverse_charge (f : OptionNotice
     (hMethod : f.noticeFilingMethod = .registeredAtAnaf ∨ f.noticeFilingMethod = .postedRegisteredMailWithReceipt)
     (hNoticeDay : f.noticeEffectiveDay = some nd)
     (hPrior : nd < f.operationDay)
-    (hContentA : f.noticeStatesLegalBasisAndRoleHG87_3a = some true)
-    (hContentB : f.noticeStatesBeneficiaryVatCodeAndBaseHG87_3b = some true)
+    (hContentA : f.noticeStatesLegalBasisAndRoleHg87_3a = some true)
+    (hContentB : f.noticeStatesBeneficiaryVatCodeAndBaseHg87_3b = some true)
     (hNotExport : f.isExemptExportOrIcsArt294 = some false)
     (hSup316 : f.supplierRegisteredArt316 = some true)
     (hBuy316 : f.buyerRegisteredArt316 = some true) :
@@ -1265,7 +1265,7 @@ theorem art313_4_opted_domestic_art316_triggers_reverse_charge (f : OptionNotice
   have hNeEq : (f.operationDay == nd) = false := by
     have : f.operationDay ≠ nd := by dsimp [Day] at hPrior ⊢; omega
     simp [this]
-  have hSmeBeq : (f.supplierAppliesSmeExemptionArt310Or310_2 == some true) = false := by
+  have hSmeBeq : (f.supplierAppliesSmallEnterpriseExemptionArt310Or310_2 == some true) = false := by
     simp [hNoSme]
   unfold evalArt313OptionAndNotice checkNoticeValidity313 resolveSupplierOptedMechanism313
   rcases hMethod with hm | hm <;>
@@ -1456,8 +1456,8 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       samePrincipalAsNotified := some true,
       intermediaryServiceNoticeScope := some .specificallyCoveredByNotice,
       noticeFilingMethod := .registeredAtAnaf, noticeEffectiveDay := some (ymd 2026 6 1),
-      noticeStatesLegalBasisAndRoleHG87_3a := some true,
-      noticeStatesBeneficiaryVatCodeAndBaseHG87_3b := some true
+      noticeStatesLegalBasisAndRoleHg87_3a := some true,
+      noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true
     } = .value ⟨.ineligibleSupplierOrItemForOption, some false, some false, none, none,
                 some false, some false, some false, some false, some false⟩) ∧
     (evalArt313OptionAndNotice {
@@ -1469,8 +1469,8 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       samePrincipalAsNotified := some true,
       intermediaryServiceNoticeScope := some .continuingSubsequentServiceArt313_7,
       noticeFilingMethod := .registeredAtAnaf, noticeEffectiveDay := some (ymd 2026 6 1),
-      noticeStatesLegalBasisAndRoleHG87_3a := some true,
-      noticeStatesBeneficiaryVatCodeAndBaseHG87_3b := some true
+      noticeStatesLegalBasisAndRoleHg87_3a := some true,
+      noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true
     } = .value ⟨.disputedContinuingScopePara4Art313_7, none, none, none, none,
                 some true, some true, some false, some true, some true⟩) ∧
     -- Item 4: domestic non-producer denied immediately without transformation facts; producer contradiction rejected
@@ -1499,8 +1499,8 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       samePrincipalAsNotified := some true,
       intermediaryServiceNoticeScope := some .specificallyCoveredByNotice,
       noticeFilingMethod := .registeredAtAnaf, noticeEffectiveDay := some (ymd 2026 6 1),
-      noticeStatesLegalBasisAndRoleHG87_3a := some true,
-      noticeStatesBeneficiaryVatCodeAndBaseHG87_3b := some true
+      noticeStatesLegalBasisAndRoleHg87_3a := some true,
+      noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true
     } = .value ⟨.intermediaryNoticePrecededPrincipalOptionArt313_6, none, none, none, none,
                 some true, some true, none, none, none⟩) ∧
     (evalArt313OptionAndNotice {
@@ -1512,8 +1512,8 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       samePrincipalAsNotified := some true,
       intermediaryServiceNoticeScope := some .continuingSubsequentServiceArt313_7,
       noticeFilingMethod := .registeredAtAnaf, noticeEffectiveDay := some (ymd 2026 6 1),
-      noticeStatesLegalBasisAndRoleHG87_3a := some true,
-      noticeStatesBeneficiaryVatCodeAndBaseHG87_3b := some true
+      noticeStatesLegalBasisAndRoleHg87_3a := some true,
+      noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true
     } = .value ⟨.disputedContinuingScopePara4Art313_7, none, none, none, none,
                 some true, some true, some false, some true, some true⟩) ∧
     -- Final 2-item approval regressions: n4I-princOmit, n45C-princOmit, link-linked-storageNoneFalse, metal-b-False-noLink
@@ -1526,8 +1526,8 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       samePrincipalAsNotified := some true,
       intermediaryServiceNoticeScope := some .specificallyCoveredByNotice,
       noticeFilingMethod := .registeredAtAnaf, noticeEffectiveDay := some (ymd 2026 6 1),
-      noticeStatesLegalBasisAndRoleHG87_3a := some true,
-      noticeStatesBeneficiaryVatCodeAndBaseHG87_3b := some true
+      noticeStatesLegalBasisAndRoleHg87_3a := some true,
+      noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true
     } = .value ⟨.missingOptionOrNoticeEvidence, none, none, none, none,
                 some true, some true, none, none, none⟩) ∧
     (evalArt313OptionAndNotice {
@@ -1539,8 +1539,8 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       samePrincipalAsNotified := some true,
       intermediaryServiceNoticeScope := some .continuingSubsequentServiceArt313_7,
       noticeFilingMethod := .registeredAtAnaf, noticeEffectiveDay := some (ymd 2026 6 1),
-      noticeStatesLegalBasisAndRoleHG87_3a := some true,
-      noticeStatesBeneficiaryVatCodeAndBaseHG87_3b := some true
+      noticeStatesLegalBasisAndRoleHg87_3a := some true,
+      noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true
     } = .value ⟨.missingOptionOrNoticeEvidence, none, none, none, none,
                 some true, some true, none, none, none⟩) ∧
     (evalArt313SpecificDeduction {
@@ -1607,8 +1607,8 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,
       partyRole := .supplierProducerOrTransformerArt313_4, buyerIsTaxablePerson := some true,
       noticeFilingMethod := .registeredAtAnaf, noticeEffectiveDay := some (ymd 2026 6 1),
-      noticeStatesLegalBasisAndRoleHG87_3a := some true,
-      noticeStatesBeneficiaryVatCodeAndBaseHG87_3b := some true,
+      noticeStatesLegalBasisAndRoleHg87_3a := some true,
+      noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true,
       isExemptExportOrIcsArt294 := some false,
       supplierRegisteredArt316 := some false, buyerRegisteredArt316 := some true
     } = .value ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none,
@@ -1617,11 +1617,11 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,
       partyRole := .supplierProducerOrTransformerArt313_4, buyerIsTaxablePerson := some true,
       noticeFilingMethod := .registeredAtAnaf, noticeEffectiveDay := some (ymd 2026 6 1),
-      noticeStatesLegalBasisAndRoleHG87_3a := some true,
-      noticeStatesBeneficiaryVatCodeAndBaseHG87_3b := some true,
+      noticeStatesLegalBasisAndRoleHg87_3a := some true,
+      noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true,
       isExemptExportOrIcsArt294 := some false,
       supplierRegisteredArt316 := some false,
-      supplierAppliesSmeExemptionArt310Or310_2 := some false,
+      supplierAppliesSmallEnterpriseExemptionArt310Or310_2 := some false,
       supplierEstablishedInRomania := some false, buyerRegisteredArt316 := some true
     } = .value ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
                 some .reverseChargeBeneficiaryArt307_6, some .excludedArt282_6aReverseCharge,
@@ -1630,11 +1630,11 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,
       partyRole := .supplierProducerOrTransformerArt313_4, buyerIsTaxablePerson := some true,
       noticeFilingMethod := .registeredAtAnaf, noticeEffectiveDay := some (ymd 2026 6 1),
-      noticeStatesLegalBasisAndRoleHG87_3a := some true,
-      noticeStatesBeneficiaryVatCodeAndBaseHG87_3b := some true,
+      noticeStatesLegalBasisAndRoleHg87_3a := some true,
+      noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true,
       isExemptExportOrIcsArt294 := some false,
       supplierRegisteredArt316 := some false,
-      supplierAppliesSmeExemptionArt310Or310_2 := some true, buyerRegisteredArt316 := some true
+      supplierAppliesSmallEnterpriseExemptionArt310Or310_2 := some true, buyerRegisteredArt316 := some true
     } = .value ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
                 some .smallEnterpriseExemptionNoVatInvoicedArt310_10b, none,
                 none, none, none, none, none⟩) ∧
@@ -1642,8 +1642,8 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,
       partyRole := .supplierProducerOrTransformerArt313_4, buyerIsTaxablePerson := some true,
       noticeFilingMethod := .registeredAtAnaf, noticeEffectiveDay := some (ymd 2026 6 1),
-      noticeStatesLegalBasisAndRoleHG87_3a := some true,
-      noticeStatesBeneficiaryVatCodeAndBaseHG87_3b := some true,
+      noticeStatesLegalBasisAndRoleHg87_3a := some true,
+      noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true,
       isExemptExportOrIcsArt294 := some false,
       supplierRegisteredArt316 := some true, buyerRegisteredArt316 := some false
     } = .value ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
@@ -1687,8 +1687,8 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       samePrincipalAsNotified := some true,
       intermediaryServiceNoticeScope := some .specificallyCoveredByNotice,
       noticeFilingMethod := .registeredAtAnaf, noticeEffectiveDay := some (ymd 2026 6 1),
-      noticeStatesLegalBasisAndRoleHG87_3a := some true,
-      noticeStatesBeneficiaryVatCodeAndBaseHG87_3b := some true
+      noticeStatesLegalBasisAndRoleHg87_3a := some true,
+      noticeStatesBeneficiaryVatCodeAndBaseHg87_3b := some true
     } = .value ⟨.missingOptionOrNoticeEvidence, none, none, none, none,
                 some true, some true, none, none, none⟩) ∧
     (evalArt313QualificationAndNonNumismatic {

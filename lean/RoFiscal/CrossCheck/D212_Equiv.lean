@@ -59,7 +59,7 @@ def toSpecAYear : IncomeYear → TaxYearRule
   | .y2026 => .y2026
 
 /-- Convert Opus's whole-lei `MinimumWage` into Spec A's bani `Nat`. -/
-def minimumWageBani (mw : MinimumWage) : Nat := mw.lei * 100
+def minimumWageBani (minimumWage : MinimumWage) : Nat := minimumWage.lei * 100
 
 theorem mw_times_eq (mw : MinimumWage) (k : Nat) :
     mw.times k = ((k * minimumWageBani mw : Nat) : Int) := by
@@ -434,7 +434,7 @@ theorem equiv_full_bucketA_engine
         deductibleExpensesBani := deductible
         priorLossCarryforwardBani := priorLoss
         floorExemptions :=
-          { salaryAtLeast6MW := decide (mw.times 6 ≤ (salaryBani : Int))
+          { salaryAtLeast6MinimumWage := decide (mw.times 6 ≤ (salaryBani : Int))
             pensionIncome := decide (0 < (pensionBani : Int))
             optedArt180PriorYear := exemptPrev }
         casExemptOwnSystemOrPensioner := false
@@ -514,7 +514,7 @@ theorem equiv_full_bucketA_engine
         simp only [r, engine, cassBBase, hnet_eq, hle, ↓reduceIte, cassDue]
         grind
       have ha_zero : a.taxableIncomeExactBani = 0 := by
-        have hrecalc : a.netRecalculatedBani = (net : Rat) := by
+        have hrecalc : a.netRecalculatedExactBani = (net : Rat) := by
           simp only [a, evalBucketAWithRounding, hnetA_eq, computePfaNetRecalculated, hle, ↓reduceIte]
         have hnet_le : (net : Rat) ≤ 0 := Rat.intCast_le_intCast.mpr hle
         simp only [a, evalBucketAWithRounding, ratMaxZero] at hrecalc hcas_nn hcass0 ⊢
@@ -609,12 +609,12 @@ def dividendWithheldBani (y : IncomeYear) (grossLei : Nat) : Nat :=
   | .y2025 => grossLei * 10
   | .y2026 => grossLei * 16
 
-def SharedDomainFacts.toSpecAPfa (mw : MinimumWage) (s : SharedDomainFacts) : PfaYearFacts :=
+def SharedDomainFacts.toSpecAPfa (minimumWage : MinimumWage) (s : SharedDomainFacts) : PfaYearFacts :=
   { grossRevenueBani := s.grossBani
     deductibleExpensesBani := s.deductibleBani
     priorLossCarryforwardBani := s.priorLossBani
     floorExemptions :=
-      { salaryAtLeast6MW := decide (mw.times 6 ≤ (s.salaryBani : Int))
+      { salaryAtLeast6MinimumWage := decide (minimumWage.times 6 ≤ (s.salaryBani : Int))
         pensionIncome := decide (0 < (s.pensionBani : Int))
         optedArt180PriorYear := s.exemptPrevYear }
     casExemptOwnSystemOrPensioner := false
@@ -859,7 +859,7 @@ theorem divergence2_salaried_pfa_plus_ip_art150_2 :
     -- Witness 2a: PFA 40,000 (< 12 MW) + IP 20,000 + salary 30,000 (>= 6 MW)
     let pfaA1 : PfaYearFacts :=
       { grossRevenueBani := 4000000, deductibleExpensesBani := 0,
-        floorExemptions := { salaryAtLeast6MW := true } }
+        floorExemptions := { salaryAtLeast6MinimumWage := true } }
     let aA1 := evalBucketAWithRounding .y2026 405000 pfaA1 0 false true
     let inpB1 : D212Facts :=
       { pfa (lei 40000) with
@@ -869,7 +869,7 @@ theorem divergence2_salaried_pfa_plus_ip_art150_2 :
     -- Witness 2b: PFA 68,000 + IP 50,000 + salary 30,000 (>= 6 MW)
     let pfaA2 : PfaYearFacts :=
       { grossRevenueBani := 6800000, deductibleExpensesBani := 0,
-        floorExemptions := { salaryAtLeast6MW := true } }
+        floorExemptions := { salaryAtLeast6MinimumWage := true } }
     let aA2 := evalBucketAWithRounding .y2026 405000 pfaA2 0 true true
     let inpB2 : D212Facts :=
       { pfa (lei 68000) with

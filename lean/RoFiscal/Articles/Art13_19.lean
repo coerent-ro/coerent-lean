@@ -138,7 +138,7 @@ structure Art13_14ScopeFacts where
   earnsCommonPropertyExploitationIncomeArt13_2_k : Option Bool
   cultIncomeUsedForStatutoryReligiousOrSocialPurposesArt13_2_l : Option Bool
   worldwideTaxableProfitLei : Option Rat
-  peOrDesignatedPeTaxableProfitLei : Option Rat
+  permanentEstablishmentOrDesignatedPermanentEstablishmentTaxableProfitLei : Option Rat
   art12LitHTaxableProfitLei : Option Rat
   economicActivityTaxableProfitLei : Option Rat := none
   commonPropertyTaxableProfitLei : Option Rat := none
@@ -183,13 +183,13 @@ def evalArt13And14CitTaxpayerAndTerritorialScope (f : Art13_14ScopeFacts) : Art1
   | .europeanLegalEntitySeatInRo_13_1_e =>
       mkSubj .worldwideProfitArt14_a f.worldwideTaxableProfitLei
   | .foreignEntityWithRomanianPermanentEstablishment_13_1_b =>
-      mkSubj .permanentEstablishmentAttributableOrDesignatedPermanentEstablishmentProfitArt14_b f.peOrDesignatedPeTaxableProfitLei
+      mkSubj .permanentEstablishmentAttributableOrDesignatedPermanentEstablishmentProfitArt14_b f.permanentEstablishmentOrDesignatedPermanentEstablishmentTaxableProfitLei
   | .foreignEntityArt12LitHIncome_13_1_d =>
       mkSubj .art12LitHIncomeProfitArt14_c f.art12LitHTaxableProfitLei
   | .reverseHybridTransparentEntity_13_1_g =>
       mkSubj .reverseHybridUntaxedIncomeArt40_7 f.reverseHybridOtherwiseUntaxedProfitLei
   | .thirdStateHybridPermanentEstablishmentEntity_13_1_f =>
-      mkSubj .chapterIII1HybridOrReverseHybridScope f.peOrDesignatedPeTaxableProfitLei
+      mkSubj .chapterIII1HybridOrReverseHybridScope f.permanentEstablishmentOrDesignatedPermanentEstablishmentTaxableProfitLei
   | .stateTreasuryBnrOrGuaranteeFund_13_2_a_d_g1
   | .microEnterpriseTaxpayer_13_2_h
   | .legacyFoundation_13_2_i
@@ -431,7 +431,7 @@ structure Art18s1ImcaFacts where
   isFiscalGroup : Bool
   paymentMode : Art18s1PaymentMode
   priorYearTurnoverVtMinusVsLei : Option Rat
-  priorFyClosingEurRate : Option Rat
+  priorFiscalYearClosingEurRate : Option Rat
   regulatedOrLicensedByAnreArt18s1_14 : Option Bool := none
   priorYearAnreEnergyReceiptsLei : Option Rat := none
   allGroupMembersCommunicatedIndividualImcaArt18s1_8 : Option Bool
@@ -625,7 +625,7 @@ def evalArt18s1ImcaRateScopeCreditsAndGroup (f : Art18s1ImcaFacts) : Verdict Art
       Parameters.Companies.minimumTurnoverTaxScopeTurnover.on firstDay with
     | .inForce (some rate) _, .inForce (some scopeEur) _ =>
         let closingFx : Verdict (Option Rat) :=
-          if f.isModifiedFiscalYear then .value f.priorFyClosingEurRate
+          if f.isModifiedFiscalYear then .value f.priorFiscalYearClosingEurRate
           else (Parameters.ExchangeRates.bnrYearEndEurRate.eval (firstDay - 1)).map
             fun (ron4 : Nat) => some ((ron4 : Rat) / 10000)
         closingFx.bind fun fx? =>
@@ -997,7 +997,7 @@ theorem art13_19_concrete_regressions :
       performsEconomicActivityArt13_2_bc := none
       earnsCommonPropertyExploitationIncomeArt13_2_k := none
       cultIncomeUsedForStatutoryReligiousOrSocialPurposesArt13_2_l := some true
-      worldwideTaxableProfitLei := none, peOrDesignatedPeTaxableProfitLei := none
+      worldwideTaxableProfitLei := none, permanentEstablishmentOrDesignatedPermanentEstablishmentTaxableProfitLei := none
       art12LitHTaxableProfitLei := none
     }
     -- 2. Art. 18: casino revenue 1,000,000 lei, profit 100,000 lei (16k CIT < 50k 5% floor) -> 50,000 lei
@@ -1020,7 +1020,7 @@ theorem art13_19_concrete_regressions :
       regulatedOrLicensedByAnreArt18s1_14 := some false
       foreignTaxCreditArt39Lei := some 0, annualRdCreditArt20s1Lei := some 0
       paymentMode := .quarterlySystemArt18s1_1_8_a
-      priorYearTurnoverVtMinusVsLei := some 300000000, priorFyClosingEurRate := some 5
+      priorYearTurnoverVtMinusVsLei := some 300000000, priorFiscalYearClosingEurRate := some 5
       ytdVtLei := some 500000000, ytdVsTotalLei := some 50000000
       ytdILei := some 30000000, ytdALei := some 20000000
       grossOrdinaryCitBeforeCreditsLei := some 500000
@@ -1095,7 +1095,7 @@ theorem imca_scope_reads_the_stored_rate :
     let f (fx : Option Rat) : Art18s1ImcaFacts := {
       isModifiedFiscalYear := false, fiscalYearStartYear := 2025, fiscalYearEndYear := 2025
       isArt15ExcludedEntity := false, isFiscalGroup := false, paymentMode := .quarterlySystemArt18s1_1_8_a
-      priorYearTurnoverVtMinusVsLei := some 250000000, priorFyClosingEurRate := fx
+      priorYearTurnoverVtMinusVsLei := some 250000000, priorFiscalYearClosingEurRate := fx
       regulatedOrLicensedByAnreArt18s1_14 := some false
       allGroupMembersCommunicatedIndividualImcaArt18s1_8 := none
       ytdVtLei := some 100000000, ytdVsTotalLei := some 0, ytdILei := some 0, ytdALei := some 0

@@ -112,7 +112,7 @@ structure Art394ExceptionFacts where
   useClaim : Art394UseClaim
   divertedFromDeclaredPurpose : Option Bool
   isCommercialBulkMovement : Option Bool
-  ownImportOrIntraEuAcquisition : Option Bool
+  ownImportOrIca : Option Bool
 deriving DecidableEq, Repr
 
 inductive Art394ExceptionStatus where
@@ -194,7 +194,7 @@ def derivePt72Procedure (p : Art394ProductKind) (ownImpOrIca : Option Bool) :
 def evalArt394EnergyException (f : Art394ExceptionFacts) : Art394ExceptionResult :=
   let excluded : Art394ExceptionResult :=
     let ctrl := deriveArt394ControlRegime f.productKind f.isCommercialBulkMovement
-    let (proc, regDays, valYrs) := derivePt72Procedure f.productKind f.ownImportOrIntraEuAcquisition
+    let (proc, regDays, valYrs) := derivePt72Procedure f.productKind f.ownImportOrIca
     ⟨.excludedFromExciseRegime, ctrl, proc, regDays, valYrs⟩
   match f.useClaim with
   | .cn4401_4402OrDownstreamHeat =>
@@ -884,7 +884,7 @@ inductive Art399ExemptionClaim where
       (usedAsHeatingFuel : Option Bool)
       (suppliedFromFiscalWarehouse : Option Bool)
   | biomassOriginEnergyProductLitL
-      (ncGroup : Art399LitLCnGroup)
+      (cnGroup : Art399LitLCnGroup)
       (isArt435_4RegisteredRetailer : Option Bool)
   | renewableElectricityLitM
       (suppliedDirectlyToFinalConsumer : Option Bool)

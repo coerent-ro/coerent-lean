@@ -78,11 +78,11 @@ inductive EnergyTraderRoute where
   | annualAnafTraderList
   | marketOperatorOrSingleAcquirer
   | gasCentralizedMarketOperatorCounterparty
-  | firstYearLicenceSellerDeclaration (hasValidAnreLicense : Option Bool) (buyerSentSellerDecl : Option Bool)
+  | firstYearLicenceSellerDeclaration (hasValidAnreLicence : Option Bool) (buyerSentSellerDeclaration : Option Bool)
 deriving DecidableEq, Repr
 
 structure DomesticReverseChargeFacts where
-  exigibilityDay : Day
+  chargeabilityDay : Day
   placeInRomania : Bool
   isTaxableOp : Bool
   supplierRegisteredArt316 : Bool
@@ -94,13 +94,13 @@ structure DomesticReverseChargeFacts where
 deriving DecidableEq, Repr
 
 def evalDomesticReverseCharge (f : DomesticReverseChargeFacts) : Verdict Bool :=
-  if f.exigibilityDay < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
+  if f.chargeabilityDay < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else if !f.placeInRomania || !f.isTaxableOp || !f.supplierRegisteredArt316 || !f.buyerRegisteredArt316 then
     .value false
   else match f.category with
     | none => .value false
     | some cat =>
-        if cat.hasArt331Sunset && decide (art331SunsetDayOn f.exigibilityDay < f.exigibilityDay) then
+        if cat.hasArt331Sunset && decide (art331SunsetDayOn f.chargeabilityDay < f.chargeabilityDay) then
           .value false
         else if cat.requires22500Threshold && decide (f.invoiceQualifyingBaseBani < art331ElectronicsThresholdBani) then
           .value false
@@ -1217,13 +1217,13 @@ inductive EnergyBuyerRoute where
 deriving DecidableEq, Repr
 
 structure ReverseChargeScopeFacts where
-  exigibilityDay : Day
+  chargeabilityDay : Day
   item : ReverseChargeItem
   placeInRomania : Option Bool
   taxableOperation : Option Bool
   supplierRegisteredArt316 : Option Bool
   buyerRegisteredArt316 : Option Bool
-  combinedNomenclatureCode : Option Nat
+  cnCode : Option Nat
   cropIntendedForFinalConsumers : Option Bool
   ingotOnlyFromListedMetalWaste : Option Bool
   buyerEnvironmentalPermitCopyHeld : Option Bool
@@ -1402,7 +1402,7 @@ private def itemConditions (f : ReverseChargeScopeFacts) : List ReverseChargeCon
       [⟨f.buyerEnvironmentalPermitCopyHeld, .buyerEnvironmentalPermitCopyHeld, .environmentalPermitMissing⟩,
        ⟨f.acquiredForDismantlingOrTreatment, .acquiredForDismantlingOrTreatment, .notAcquiredForDismantlingOrTreatment⟩]
   | .litCCerealsAndTechnicalCrops =>
-      [⟨f.combinedNomenclatureCode.map listedCropCode, .cnCode, .nomenclatureCodeNotListed⟩,
+      [⟨f.cnCode.map listedCropCode, .cnCode, .nomenclatureCodeNotListed⟩,
        ⟨f.cropIntendedForFinalConsumers.map (!·), .cropIntendedForFinalConsumers, .cropForFinalConsumers⟩]
   | .litGBuildingsAndLand => [⟨f.realEstateTaxed, .realEstateTaxed, .realEstateExempt⟩]
   | .litHInvestmentGold => [⟨f.supplierOptedToTaxGold, .supplierOptedToTaxGold, .goldNotTaxedByOption⟩]
@@ -1425,7 +1425,7 @@ private def commonConditions (f : ReverseChargeScopeFacts) : List ReverseChargeC
 
 /-- The facts as the reviewed `evalDomesticReverseCharge` takes them. An unknown yes/no fact is passed as no. -/
 private def reviewedFacts (f : ReverseChargeScopeFacts) : RoFiscal.Articles.TitleVII.DomesticReverseChargeFacts :=
-  { exigibilityDay := f.exigibilityDay
+  { chargeabilityDay := f.chargeabilityDay
     placeInRomania := f.placeInRomania == some true
     isTaxableOp := f.taxableOperation == some true
     supplierRegisteredArt316 := f.supplierRegisteredArt316 == some true
@@ -1442,20 +1442,20 @@ private def reviewedFacts (f : ReverseChargeScopeFacts) : RoFiscal.Articles.Titl
 
 private def reverseChargeScope (f : ReverseChargeScopeFacts) : ReverseChargeScopeResult :=
   let temporary := f.item.category.any RoFiscal.Articles.TitleVII.ReverseChargeCategory.hasArt331Sunset
-  let endDay := if temporary then some (RoFiscal.Articles.TitleVII.art331SunsetDayOn f.exigibilityDay) else none
+  let endDay := if temporary then some (RoFiscal.Articles.TitleVII.art331SunsetDayOn f.chargeabilityDay) else none
   let fails (r : ReverseChargeFailure) : ReverseChargeScopeResult :=
     ⟨.reverseChargeDoesNotApply, some false, some r, endDay, []⟩
-  if f.combinedNomenclatureCode.any (!validCnCode ·) ||
+  if f.cnCode.any (!validCnCode ·) ||
       f.invoiceElectronicsBaseLei.any (fun b => decide (b < 0)) ||
       f.goldFinenessPerMille.any (fun g => decide (g < 0 ∨ 1000 < g)) ||
       f.energyBuyerRoute.any (!EnergyBuyerRoute.fits f.item ·) then
     ⟨.invalidInput, none, none, none, []⟩
-  else if f.combinedNomenclatureCode.any (!f.item.agreesWithCode ·) then
+  else if f.cnCode.any (!f.item.agreesWithCode ·) then
     match (commonConditions f).find? (·.met == some false) with
     | some c => ⟨.reverseChargeDoesNotApply, some false, some c.failure, none, []⟩
     | none => ⟨.classificationConflict, none, none, none, []⟩
   else if f.item == .notListed then fails .itemNotListed
-  else if temporary && decide (RoFiscal.Articles.TitleVII.art331SunsetDayOn f.exigibilityDay < f.exigibilityDay) then fails .temporaryMeasureExpired
+  else if temporary && decide (RoFiscal.Articles.TitleVII.art331SunsetDayOn f.chargeabilityDay < f.chargeabilityDay) then fails .temporaryMeasureExpired
   else
     let conditions := commonConditions f ++ itemConditions f
     match conditions.find? (·.met == some false) with
@@ -1474,7 +1474,7 @@ private def reverseChargeScope (f : ReverseChargeScopeFacts) : ReverseChargeScop
     and i)-l), reported with the answer and tested for expiry, is the end day of Art. 331(6) in force on the
     chargeability day: 31 December 2026 until 10 December 2026, 31 December 2030 under OUG 52/2026. -/
 def evalArt331ReverseChargeScope (f : ReverseChargeScopeFacts) : Verdict ReverseChargeScopeResult :=
-  if f.exigibilityDay < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
+  if f.chargeabilityDay < vatRateMinValidDay then .blocked (.beforeCoverage vatRateMinValidDay)
   else .value (reverseChargeScope f)
 
 /-! ## 12. Invoice and VAT return entries (Art. 331(3), HG point 109(1)-(2)) -/
@@ -1764,8 +1764,8 @@ theorem reverse_charge_agrees_with_reviewed_rule (f : ReverseChargeScopeFacts)
 /-- The buyer is never made liable on a code that contradicts the selected item. -/
 theorem reverse_charge_needs_matching_code (f : ReverseChargeScopeFacts)
     (h : (reverseChargeScope f).buyerLiableForVat = some true) :
-    f.combinedNomenclatureCode.any (!f.item.agreesWithCode ·) = false := by
-  by_cases hc : f.combinedNomenclatureCode.any (!f.item.agreesWithCode ·) = true
+    f.cnCode.any (!f.item.agreesWithCode ·) = false := by
+  by_cases hc : f.cnCode.any (!f.item.agreesWithCode ·) = true
   · exfalso
     unfold reverseChargeScope at h
     simp only [hc] at h
@@ -2054,9 +2054,9 @@ theorem increase_only_under_letters_d_and_f (f : TaxableAmountAdjustmentFacts) (
     repeat' (split at hd <;> simp_all)
 
 private def scope (day : Day) (item : ReverseChargeItem) : ReverseChargeScopeFacts :=
-  { exigibilityDay := day, item := item, placeInRomania := some true, taxableOperation := some true,
+  { chargeabilityDay := day, item := item, placeInRomania := some true, taxableOperation := some true,
     supplierRegisteredArt316 := some true, buyerRegisteredArt316 := some true,
-    combinedNomenclatureCode := match item with
+    cnCode := match item with
       | .litCCerealsAndTechnicalCrops => some 10059000
       | .litJIntegratedCircuits => some 85423190
       | .litKConsolesTabletsLaptops => some 84713000
@@ -2107,9 +2107,9 @@ theorem reverse_charge_scope_examples :
       goldFinenessPerMille := some (3249 / 10) }).failedCondition = some .goldBelow325PerMille ∧
     -- Rice (NC 1006) is not among the listed cereals. Triticale is listed only under NC 1008 60 00.
     (reverseChargeScope { scope (ymd 2026 12 15) .litCCerealsAndTechnicalCrops with
-      combinedNomenclatureCode := some 10063000 }).failedCondition = some .nomenclatureCodeNotListed ∧
+      cnCode := some 10063000 }).failedCondition = some .nomenclatureCodeNotListed ∧
     (reverseChargeScope { scope (ymd 2026 12 15) .litCCerealsAndTechnicalCrops with
-      combinedNomenclatureCode := some 10086000 }).status = .reverseChargeApplies ∧
+      cnCode := some 10086000 }).status = .reverseChargeApplies ∧
     -- A known failure settles the answer without asking for the missing base.
     (reverseChargeScope { scope (ymd 2026 12 15) .litIMobilePhones with
       buyerRegisteredArt316 := some false, invoiceElectronicsBaseLei := none }).missingFacts = [] ∧
@@ -2118,7 +2118,7 @@ theorem reverse_charge_scope_examples :
   decide +kernel
 
 private def coded (item : ReverseChargeItem) (code : Nat) : ReverseChargeScopeStatus :=
-  (reverseChargeScope { scope (ymd 2026 12 15) item with combinedNomenclatureCode := some code }).status
+  (reverseChargeScope { scope (ymd 2026 12 15) item with cnCode := some code }).status
 
 theorem nomenclature_code_examples :
     coded .litJIntegratedCircuits 85423190 = .reverseChargeApplies ∧
@@ -2147,10 +2147,10 @@ theorem nomenclature_code_examples :
     coded .assetForDismantlingOrElectronicWaste 84713000 = .reverseChargeApplies ∧
     coded .assetForDismantlingOrElectronicWaste 85423190 = .classificationConflict ∧
     (reverseChargeScope { scope (ymd 2026 12 15) .litBTimber with
-      combinedNomenclatureCode := some 85423190 }).buyerLiableForVat = none ∧
+      cnCode := some 85423190 }).buyerLiableForVat = none ∧
     -- A buyer outside Art. 316 settles the answer whatever the goods are.
     (reverseChargeScope { scope (ymd 2026 12 15) .litJIntegratedCircuits with
-      combinedNomenclatureCode := some 84713000, buyerRegisteredArt316 := some false }).failedCondition =
+      cnCode := some 84713000, buyerRegisteredArt316 := some false }).failedCondition =
       some .buyerNotRegisteredArt316 := by
   decide +kernel
 

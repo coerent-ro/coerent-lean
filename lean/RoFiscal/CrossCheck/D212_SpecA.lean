@@ -104,8 +104,8 @@ def cassRate : Rate := { num := 10, den := 100, den_pos := by omega }
 def lossCarryforwardCapRate : Rate := { num := 70, den := 100, den_pos := by omega }
 
 /-- Exact rational application of a statutory rate to an exact rational base (in bani). -/
-def applyRateRat (r : Rate) (baseBani : Rat) : Rat :=
-  baseBani * r.toRat
+def applyRateRat (r : Rate) (baseExactBani : Rat) : Rat :=
+  baseExactBani * r.toRat
 
 /-- Exact nonnegative clamp `max(0, q)` on core Lean `Rat`. -/
 def ratMaxZero (q : Rat) : Rat :=
@@ -143,7 +143,7 @@ deriving DecidableEq, Repr
 /-- Personal exemption flags waiving the Art. 174(6) 6 MW PFA CASS minimum floor, per Art. 174(7)-(8).
     Note: Art. 174(7) lit. b) (owing Bucket B CASS >= 6 MW) is computed dynamically from Bucket B. -/
 structure PfaFloorExemptions where
-  salaryAtLeast6MW : Bool := false         -- Art. 174(7) lit. a)
+  salaryAtLeast6MinimumWage : Bool := false         -- Art. 174(7) lit. a)
   pensionIncome : Bool := false            -- Art. 174(7) lit. c)
   studentUnder26 : Bool := false           -- Art. 174(8) lit. a) -> Art. 154(1) lit. a)
   childProtectionUnder26 : Bool := false   -- Art. 174(8) lit. a) -> Art. 154(1) lit. b)
@@ -153,7 +153,7 @@ structure PfaFloorExemptions where
 deriving DecidableEq, Repr
 
 def PfaFloorExemptions.isPersonallyExempt (e : PfaFloorExemptions) : Bool :=
-  e.salaryAtLeast6MW || e.pensionIncome || e.studentUnder26 ||
+  e.salaryAtLeast6MinimumWage || e.pensionIncome || e.studentUnder26 ||
   e.childProtectionUnder26 || e.disabledPerson || e.oncologyPatient ||
   e.optedArt180PriorYear
 
@@ -194,7 +194,7 @@ deriving DecidableEq, Repr
 /-- Computed Bucket A (PFA sistem real + CAS + Bucket A CASS + 10% income tax) annual output. -/
 structure PfaBucketResult where
   netIncomeBani : Int                   -- Art. 68(1): gross - deductible (signed: negative = fiscal loss)
-  netRecalculatedBani : Rat             -- Art. 118(2)(a) & (4): after 70%-capped prior loss carryforward
+  netRecalculatedExactBani : Rat             -- Art. 118(2)(a) & (4): after 70%-capped prior loss carryforward
   casBaseBani : Nat                     -- Art. 148(1)-(4): 0, >= 12 MW, or >= 24 MW
   casExactBani : Rat                    -- Art. 138(a), Art. 151(1): 25% * casBaseBani
   cassBaseArt170_1Bani : Nat            -- Art. 170(1): 0 if net <= 0, else min(net, cap * mw)
@@ -224,7 +224,7 @@ deriving DecidableEq, Repr
 /-- Full D212 annual calculation combining isolated Bucket A (PFA) and Bucket B (c)-h) + dividends). -/
 structure D212AnnualResult where
   rule : TaxYearRule
-  minWageBani : Nat
+  minimumWageBani : Nat
   bucketA : PfaBucketResult
   bucketB : GroupCHBucketResult
   totalD212OwedExactBani : Rat              -- CAS + PFA CASS + PFA income tax + Bucket B settlement balance
@@ -236,38 +236,38 @@ deriving DecidableEq, Repr
 -/
 
 /-- Art. 148(1)-(4) & Art. 150(1): PFA annual CAS base (in bani). -/
-def computeCasBase (mw : Nat) (netIncomeBani : Int) (casExempt : Bool)
+def computeCasBase (minimumWage : Nat) (netIncomeBani : Int) (casExempt : Bool)
     (voluntary : Bool) (chosen : Option Nat) : Nat :=
   if casExempt then 0
   else
     let ch := chosen.getD 0
-    if netIncomeBani ≥ (24 * mw : Int) then max ch (24 * mw)
-    else if netIncomeBani ≥ (12 * mw : Int) then max ch (12 * mw)
-    else if voluntary then max ch (12 * mw)
+    if netIncomeBani ≥ (24 * minimumWage : Int) then max ch (24 * minimumWage)
+    else if netIncomeBani ≥ (12 * minimumWage : Int) then max ch (12 * minimumWage)
+    else if voluntary then max ch (12 * minimumWage)
     else 0
 
 /-- Art. 170(1) & Art. 174(2): Bucket A PFA CASS base before the Art. 174(6) 6 MW floor.
     Zero on fiscal loss or zero net income; capped at 60 MW (2025) or 72 MW (2026).
     Ignores Art. 118 prior fiscal losses per Art. 170(1) last sentence. -/
-def computePfaCassBaseArt170_1 (rule : TaxYearRule) (mw : Nat) (netIncomeBani : Int) : Nat :=
+def computePfaCassBaseArt170_1 (rule : TaxYearRule) (minimumWage : Nat) (netIncomeBani : Int) : Nat :=
   if netIncomeBani ≤ 0 then 0
-  else min netIncomeBani.toNat (pfaCassCapMultiplier rule * mw)
+  else min netIncomeBani.toNat (pfaCassCapMultiplier rule * minimumWage)
 
 /-- Art. 170(1) + Art. 174(2), (6)-(8): Effective Bucket A PFA CASS base including 6 MW minimum floor.
     Loss or zero net income yields 0 (Art. 174(2)); positive net < 6 MW is raised to 6 MW unless exempt. -/
-def computePfaCassBaseEffective (rule : TaxYearRule) (mw : Nat) (netIncomeBani : Int)
+def computePfaCassBaseEffective (rule : TaxYearRule) (minimumWage : Nat) (netIncomeBani : Int)
     (floorExempt : Bool) : Nat :=
   if netIncomeBani ≤ 0 then 0
   else
-    let base1 := computePfaCassBaseArt170_1 rule mw netIncomeBani
-    if base1 < 6 * mw && !floorExempt then 6 * mw else base1
+    let base1 := computePfaCassBaseArt170_1 rule minimumWage netIncomeBani
+    if base1 < 6 * minimumWage && !floorExempt then 6 * minimumWage else base1
 
 /-- Art. 170(2)-(3): Bucket B (c)-h)) banded CASS base: 0, 6 MW, 12 MW, or 24 MW. -/
-def computeGroupCHCassBase (mw : Nat) (cumulExactBani : Rat) : Nat :=
-  if cumulExactBani < ((6 * mw : Nat) : Rat) then 0
-  else if cumulExactBani < ((12 * mw : Nat) : Rat) then 6 * mw
-  else if cumulExactBani < ((24 * mw : Nat) : Rat) then 12 * mw
-  else 24 * mw
+def computeGroupCHCassBase (minimumWage : Nat) (cumulExactBani : Rat) : Nat :=
+  if cumulExactBani < ((6 * minimumWage : Nat) : Rat) then 0
+  else if cumulExactBani < ((12 * minimumWage : Nat) : Rat) then 6 * minimumWage
+  else if cumulExactBani < ((24 * minimumWage : Nat) : Rat) then 12 * minimumWage
+  else 24 * minimumWage
 
 /-- Art. 118(2)(a) & (4): PFA recalculated net income after 70%-capped prior fiscal loss carryforward. -/
 def computePfaNetRecalculated (netIncomeBani : Int) (priorLossBani : Nat) : Rat :=
@@ -280,7 +280,7 @@ def computePfaNetRecalculated (netIncomeBani : Int) (priorLossBani : Nat) : Rat 
 
 /-- Pure Bucket B evaluator (Art. 97(7), Art. 156, Art. 170(2)-(5), Art. 174^1).
     Takes NO `PfaYearFacts` argument — strict Bucket B isolation by construction. -/
-def evalBucketB (rule : TaxYearRule) (mw : Nat) (ch : GroupCHFacts) : GroupCHBucketResult :=
+def evalBucketB (rule : TaxYearRule) (minimumWage : Nat) (ch : GroupCHFacts) : GroupCHBucketResult :=
   let divRate := dividendTaxRate rule
   let divTaxPaid : Rat := divRate.exactBani (ch.dividendsPaidGrossBani : Int)
   let divTaxUnpaid : Rat := divRate.exactBani (ch.dividendsDistributedUnpaidGrossBani : Int)
@@ -296,7 +296,7 @@ def evalBucketB (rule : TaxYearRule) (mw : Nat) (ch : GroupCHFacts) : GroupCHBuc
     ((ch.otherInvestmentsNetBani : Int) : Rat) +
     ((ch.agricultureNetBani : Int) : Rat) +
     ((ch.otherSourcesBani : Int) : Rat)
-  let cassBase := computeGroupCHCassBase mw cumul
+  let cassBase := computeGroupCHCassBase minimumWage cumul
   let cassAnnual : Rat := cassRate.exactBani (cassBase : Int)
   let balance : Rat := cassAnnual - ((ch.cassWithheldBani : Int) : Rat)
   { dividendWithholdingPaidExactBani := divTaxPaid
@@ -310,18 +310,18 @@ def evalBucketB (rule : TaxYearRule) (mw : Nat) (ch : GroupCHFacts) : GroupCHBuc
 
 /-- Pure Bucket A evaluator for a resolved disputed-expense deduction and rounding policy.
     `groupCHWaivesFloor` captures ONLY the Art. 174(7) lit. b) floor-difference waiver (never mixes bases). -/
-def evalBucketAWithRounding (rule : TaxYearRule) (mw : Nat) (pfa : PfaYearFacts)
+def evalBucketAWithRounding (rule : TaxYearRule) (minimumWage : Nat) (pfa : PfaYearFacts)
     (extraDeductibleBani : Nat) (groupCHWaivesFloor : Bool) (useArt66HalfDown : Bool) :
     PfaBucketResult :=
   let totalDed : Nat := pfa.deductibleExpensesBani + extraDeductibleBani
   let netBani : Int := (pfa.grossRevenueBani : Int) - (totalDed : Int)
   let netRecalc : Rat := computePfaNetRecalculated netBani pfa.priorLossCarryforwardBani
-  let casBase := computeCasBase mw netBani pfa.casExemptOwnSystemOrPensioner
+  let casBase := computeCasBase minimumWage netBani pfa.casExemptOwnSystemOrPensioner
                    pfa.voluntaryCasElection pfa.chosenCasBaseBani
   let casExact : Rat := casRate.exactBani (casBase : Int)
   let floorExempt : Bool := pfa.floorExemptions.isPersonallyExempt || groupCHWaivesFloor
-  let cassBase1 := computePfaCassBaseArt170_1 rule mw netBani
-  let cassBaseEff := computePfaCassBaseEffective rule mw netBani floorExempt
+  let cassBase1 := computePfaCassBaseArt170_1 rule minimumWage netBani
+  let cassBaseEff := computePfaCassBaseEffective rule minimumWage netBani floorExempt
   let cass174_1 : Rat := cassRate.exactBani (cassBase1 : Int)
   let cassTotal : Rat := cassRate.exactBani (cassBaseEff : Int)
   let cassFloorDiff : Rat := cassTotal - cass174_1
@@ -334,7 +334,7 @@ def evalBucketAWithRounding (rule : TaxYearRule) (mw : Nat) (pfa : PfaYearFacts)
   let taxRounded : Bani :=
     if useArt66HalfDown then roundArt66HalfDownRat taxExact else roundHalfUpRat taxExact
   { netIncomeBani := netBani
-    netRecalculatedBani := netRecalc
+    netRecalculatedExactBani := netRecalc
     casBaseBani := casBase
     casExactBani := casExact
     cassBaseArt170_1Bani := cassBase1
@@ -349,7 +349,7 @@ def evalBucketAWithRounding (rule : TaxYearRule) (mw : Nat) (pfa : PfaYearFacts)
     incomeTaxRoundedBani := taxRounded }
 
 /-- Assemble a `D212AnnualResult` from already-evaluated Bucket A and Bucket B records. -/
-def assembleD212 (rule : TaxYearRule) (mw : Nat) (a : PfaBucketResult) (b : GroupCHBucketResult) :
+def assembleD212 (rule : TaxYearRule) (minimumWage : Nat) (a : PfaBucketResult) (b : GroupCHBucketResult) :
     D212AnnualResult :=
   let d212Owed : Rat :=
     a.casExactBani + a.cassTotalExactBani + a.incomeTaxExactBani + b.cassSettlementBalanceExactBani
@@ -357,7 +357,7 @@ def assembleD212 (rule : TaxYearRule) (mw : Nat) (a : PfaBucketResult) (b : Grou
     d212Owed + b.dividendWithholdingPaidExactBani + b.dividendWithholdingUnpaidExactBani +
     ((b.cassWithheldBani : Int) : Rat)
   { rule := rule
-    minWageBani := mw
+    minimumWageBani := minimumWage
     bucketA := a
     bucketB := b
     totalD212OwedExactBani := d212Owed
@@ -365,13 +365,13 @@ def assembleD212 (rule : TaxYearRule) (mw : Nat) (a : PfaBucketResult) (b : Grou
 
 /-- Build the leaf Verdict for a fixed disputed-expense deduction, asking `.roundingScopeArt66`
     if and only if `incomeTaxExactBani` lands on an exact 50.00-ban tie (collapsing otherwise). -/
-def evalD212Leaf (rule : TaxYearRule) (mw : Nat) (pfa : PfaYearFacts) (b : GroupCHBucketResult)
+def evalD212Leaf (rule : TaxYearRule) (minimumWage : Nat) (pfa : PfaYearFacts) (b : GroupCHBucketResult)
     (extraDeductibleBani : Nat) : Verdict D212AnnualResult :=
-  let groupCHWaivesFloor : Bool := decide (0 < b.cassBaseBani ∧ 6 * mw ≤ b.cassBaseBani)
-  let resArt66 := assembleD212 rule mw
-    (evalBucketAWithRounding rule mw pfa extraDeductibleBani groupCHWaivesFloor true) b
-  let resHalfUp := assembleD212 rule mw
-    (evalBucketAWithRounding rule mw pfa extraDeductibleBani groupCHWaivesFloor false) b
+  let groupCHWaivesFloor : Bool := decide (0 < b.cassBaseBani ∧ 6 * minimumWage ≤ b.cassBaseBani)
+  let resArt66 := assembleD212 rule minimumWage
+    (evalBucketAWithRounding rule minimumWage pfa extraDeductibleBani groupCHWaivesFloor true) b
+  let resHalfUp := assembleD212 rule minimumWage
+    (evalBucketAWithRounding rule minimumWage pfa extraDeductibleBani groupCHWaivesFloor false) b
   Verdict.collapse (.ask .roundingScopeArt66 (.value resArt66) (.value resHalfUp))
 
 /-- Master D212 Annual Engine returning a `Verdict D212AnnualResult`:
@@ -379,7 +379,7 @@ def evalD212Leaf (rule : TaxYearRule) (mw : Nat) (pfa : PfaYearFacts) (b : Group
     2. Blocks with `.missing [.dividendPaidStatus]` if gross dividends > 0 and payment status is unknown.
     3. Branches with `.ask (.businessPurpose id)` on disputed Art. 68(4)(j) business-purpose expenses.
     4. Branches with `.ask .roundingScopeArt66` on exact 50.00-ban ties in PFA 10% income tax, collapsing otherwise. -/
-def evalD212 (rule : TaxYearRule) (mwSched : MinimumWageSchedule) (pfa : PfaYearFacts)
+def evalD212 (rule : TaxYearRule) (minimumWageSched : MinimumWageSchedule) (pfa : PfaYearFacts)
     (ch : GroupCHFacts) : Verdict D212AnnualResult :=
   match pfa.fxLoanInterestBani with
   | some amt =>
@@ -389,7 +389,7 @@ def evalD212 (rule : TaxYearRule) (mwSched : MinimumWageSchedule) (pfa : PfaYear
            (ch.dividendsPaidGrossBani > 0 || ch.dividendsDistributedUnpaidGrossBani > 0) then
           .blocked (.missing [.dividendPaidStatus])
         else
-          let mw := statutoryMinimumWageBani mwSched
+          let mw := statutoryMinimumWageBani minimumWageSched
           let b := evalBucketB rule mw ch
           match pfa.disputedExpense with
           | none => evalD212Leaf rule mw pfa b 0
@@ -402,7 +402,7 @@ def evalD212 (rule : TaxYearRule) (mwSched : MinimumWageSchedule) (pfa : PfaYear
          (ch.dividendsPaidGrossBani > 0 || ch.dividendsDistributedUnpaidGrossBani > 0) then
         .blocked (.missing [.dividendPaidStatus])
       else
-        let mw := statutoryMinimumWageBani mwSched
+        let mw := statutoryMinimumWageBani minimumWageSched
         let b := evalBucketB rule mw ch
         match pfa.disputedExpense with
         | none => evalD212Leaf rule mw pfa b 0
@@ -466,7 +466,7 @@ theorem pfa_taxable_nonneg (rule : TaxYearRule) (mw : Nat) (pfa : PfaYearFacts)
 theorem cas_cass_deductibility_reduces_taxable_base (rule : TaxYearRule) (mw : Nat)
     (pfa : PfaYearFacts) (extraDed : Nat) (gWaive useArt66 : Bool) :
     let res := evalBucketAWithRounding rule mw pfa extraDed gWaive useArt66
-    res.taxableIncomeExactBani ≤ ratMaxZero res.netRecalculatedBani := by
+    res.taxableIncomeExactBani ≤ ratMaxZero res.netRecalculatedExactBani := by
   simp only [evalBucketAWithRounding, ratMaxZero]
   have hcas : 0 ≤ casRate.exactBani ((computeCasBase mw
       ((pfa.grossRevenueBani : Int) - ((pfa.deductibleExpensesBani + extraDed : Nat) : Int))
@@ -478,14 +478,14 @@ theorem cas_cass_deductibility_reduces_taxable_base (rule : TaxYearRule) (mw : N
   grind
 
 /-- Whenever recalculated PFA net income is positive and deductible CAS + CASS > 0,
-    CAS/CASS deductibility STRICTLY reduces PFA taxable income below `netRecalculatedBani`. -/
+    CAS/CASS deductibility STRICTLY reduces PFA taxable income below `netRecalculatedExactBani`. -/
 theorem cas_cass_deductibility_strictly_reduces_taxable (rule : TaxYearRule) (mw : Nat)
     (pfa : PfaYearFacts) (extraDed : Nat) (gWaive useArt66 : Bool)
-    (hnet : 0 < (evalBucketAWithRounding rule mw pfa extraDed gWaive useArt66).netRecalculatedBani)
+    (hnet : 0 < (evalBucketAWithRounding rule mw pfa extraDed gWaive useArt66).netRecalculatedExactBani)
     (hded : 0 < (evalBucketAWithRounding rule mw pfa extraDed gWaive useArt66).deductibleCasExactBani +
                 (evalBucketAWithRounding rule mw pfa extraDed gWaive useArt66).deductibleCassExactBani) :
     (evalBucketAWithRounding rule mw pfa extraDed gWaive useArt66).taxableIncomeExactBani <
-    (evalBucketAWithRounding rule mw pfa extraDed gWaive useArt66).netRecalculatedBani := by
+    (evalBucketAWithRounding rule mw pfa extraDed gWaive useArt66).netRecalculatedExactBani := by
   simp only [evalBucketAWithRounding, ratMaxZero] at hnet hded ⊢
   grind
 

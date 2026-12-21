@@ -198,7 +198,7 @@ structure LegalReserveAndReductionFacts where
   priorYtdDeductedAdditionLei : Rat
   priorCapitalOrPatrimonyLei : Rat
   currentCapitalOrPatrimonyLei : Rat
-  priorExcessFromLawfulReorg : Option Bool
+  priorExcessFromLawfulReorganization : Option Bool
   reductionException : CapitalReductionException
   exceptionCoveredLossAmountLei : Option Rat
   utilityReserveUsedForShareLossLei : Option Rat
@@ -222,7 +222,7 @@ deriving DecidableEq, Repr
       legal reserve with previously deducted reserve).
     - Under `Art. 26(8)`, isolates ONLY the newly attributable ceiling loss on capital reduction:
       pre-existing excess from a lawful reorganization is preserved, while an unsupported prior
-      excess (`priorExcessFromLawfulReorg = some false`) triggers `.requiresPriorExcessReconciliation`.
+      excess (`priorExcessFromLawfulReorganization = some false`) triggers `.requiresPriorExcessReconciliation`.
     - For utility-supplier debt-conversion share losses, tracks actual reserve consumed
       (`utilityReserveUsedForShareLossLei`) separately from the verified share-loss limit
       (`exceptionCoveredLossAmountLei`), removing BOTH consumed exempt reserve and recaptured
@@ -293,7 +293,7 @@ def evalArt26LegalReserveAndCapitalReduction (f : LegalReserveAndReductionFacts)
           ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none⟩
     if hasCapCutExcess then
       if priorCeil < openBal then
-        match f.priorExcessFromLawfulReorg with
+        match f.priorExcessFromLawfulReorganization with
         | none =>
             ⟨.needsEvidence, annCap, currCeil, none, none, none, none, none⟩
         | some false =>
@@ -348,7 +348,7 @@ def evalArt26LegalReserveAndCapitalReduction (f : LegalReserveAndReductionFacts)
 theorem legal_reserve_reorg_exception_zero_recapture (f : LegalReserveAndReductionFacts)
     (hEx : f.reductionException = .statutoryReorganizationExcessOverOneFifth)
     (hTot : ∀ t, f.openingTotalLegalReserveLei = some t → RatUtil.clampNonneg f.openingDeductedReserveLei ≤ t)
-    (hLayer : f.priorExcessFromLawfulReorg = some true ∨
+    (hLayer : f.priorExcessFromLawfulReorganization = some true ∨
       RatUtil.clampNonneg f.openingDeductedReserveLei ≤ (20 / 100 : Rat) * RatUtil.clampNonneg f.priorCapitalOrPatrimonyLei)
     (hBookedOrTot : RatUtil.clampNonneg f.bookedAdditionOrIncreaseLei = 0 ∨ f.openingTotalLegalReserveLei ≠ none) :
     (evalArt26LegalReserveAndCapitalReduction f).recapturedRevenueLikeLei = some 0 := by
@@ -955,7 +955,7 @@ structure RevaluationReserveFacts where
   derecognizedOrDisposedReserveLei : Rat
   disposalEventHasDeductibleExpense : Option Bool
   deductibleUntaxedDisposalComponentLei : Option Rat
-  reorgGlobalValueMethod : Bool
+  reorganizationGlobalValueMethod : Bool
   qualifiesArt33Or34Neutrality : Option Bool
 deriving DecidableEq, Repr
 
@@ -1018,7 +1018,7 @@ def evalArt26RevaluationReserveTaxation (f : RevaluationReserveFacts) :
   | .para6_tangibleFixedAssetOrLand =>
       if f.revaluationDay ≤ ymd 2004 1 1 then
         ⟨.outsideArt26Para6PreOrOn2004Jan1, some 0, some 0, some 0⟩
-      else if f.reorgGlobalValueMethod then
+      else if f.reorganizationGlobalValueMethod then
         match f.qualifiesArt33Or34Neutrality with
         | none => ⟨.needsEvidence, none, none, none⟩
         | some true =>
@@ -1101,7 +1101,7 @@ inductive FiscalYearKind where
 deriving DecidableEq, Repr
 
 structure Art26s9s1ReserveTranche where
-  constitutionFyEndYear : Nat          -- Actual vintage fiscal year-end for 5-year maturity clock
+  constitutionFiscalYearEndYear : Nat          -- Actual vintage fiscal year-end for 5-year maturity clock
   registrationDay : Day                -- Actual accounting registration date (drives transition & FIFO order!)
   registrationOrderOnDay : Option Nat  -- Optional strictly ordered sequence when multiple post-cutoff lots share a day
   balanceLei : Rat
@@ -1121,11 +1121,11 @@ deriving DecidableEq, Repr
 
 structure Art26s9s1FifoFacts where
   fiscalYearType : FiscalYearKind
-  modifiedFy2026CutoffDay : Option Day
-  useFyEndYear : Nat
+  modifiedFiscalYear2026CutoffDay : Option Day
+  useFiscalYearEndYear : Nat
   useDay : Option Day
   useKind : FacilityReserveUse
-  hasArt16IrregularFyChangeInWindow : Option Bool
+  hasArt16IrregularFiscalYearChangeInWindow : Option Bool
   amountUsedLei : Rat
   tranches : List Art26s9s1ReserveTranche
 deriving DecidableEq, Repr
@@ -1141,8 +1141,8 @@ structure Art26s9s1FifoResult where
   maxPossibleTaxableLei : Option Rat
 deriving DecidableEq, Repr
 
-private def transitionCutoffYear (fyType : FiscalYearKind) : Nat :=
-  match fyType with
+private def transitionCutoffYear (fiscalYearType : FiscalYearKind) : Nat :=
+  match fiscalYearType with
   | .calendarYear => 2025
   | .modifiedFiscalYear => 2026
 
@@ -1152,30 +1152,30 @@ private def credibleYear (y : Nat) : Bool :=
 private def credibleDay (d : Day) : Bool :=
   decide (ymd 2000 1 1 ≤ d ∧ d ≤ ymd 2100 12 31)
 
-private def regularModFiscalYearEndDay (cutoff : Day) (fyEndYear : Nat) : Day :=
+private def regularModFiscalYearEndDay (cutoff : Day) (fiscalYearEndYear : Nat) : Day :=
   let (cy, cm, cd) := Core.dayToYmd cutoff
   let isMonthEnd := cd == daysInMonth cy cm
-  let targetDim := daysInMonth (fyEndYear : Int) cm
+  let targetDim := daysInMonth (fiscalYearEndYear : Int) cm
   let targetDay := if isMonthEnd then targetDim else min cd targetDim
-  ymd (fyEndYear : Int) cm targetDay
+  ymd (fiscalYearEndYear : Int) cm targetDay
 
-private def regularModFiscalYearStartDay (cutoff : Day) (fyEndYear : Nat) : Day :=
-  regularModFiscalYearEndDay cutoff (fyEndYear - 1) + 1
+private def regularModFiscalYearStartDay (cutoff : Day) (fiscalYearEndYear : Nat) : Day :=
+  regularModFiscalYearEndDay cutoff (fiscalYearEndYear - 1) + 1
 
-private def earliestFiscalYearStartDay (fyType : FiscalYearKind) (fyEndYear : Nat) : Day :=
-  match fyType with
-  | .calendarYear => ymd fyEndYear 1 1
-  | .modifiedFiscalYear => ymd (fyEndYear - 1) 1 2
+private def earliestFiscalYearStartDay (fiscalYearType : FiscalYearKind) (fiscalYearEndYear : Nat) : Day :=
+  match fiscalYearType with
+  | .calendarYear => ymd fiscalYearEndYear 1 1
+  | .modifiedFiscalYear => ymd (fiscalYearEndYear - 1) 1 2
 
-private def trancheStructurallyValid (fyType : FiscalYearKind) (t : Art26s9s1ReserveTranche) : Bool :=
-  credibleYear t.constitutionFyEndYear &&
+private def trancheStructurallyValid (fiscalYearType : FiscalYearKind) (t : Art26s9s1ReserveTranche) : Bool :=
+  credibleYear t.constitutionFiscalYearEndYear &&
   credibleDay t.registrationDay &&
   decide (0 ≤ t.balanceLei) &&
-  decide (earliestFiscalYearStartDay fyType t.constitutionFyEndYear ≤ t.registrationDay)
+  decide (earliestFiscalYearStartDay fiscalYearType t.constitutionFiscalYearEndYear ≤ t.registrationDay)
 
-private def useDayValidForFiscalYear (fyType : FiscalYearKind) (useFyEndYear : Nat) (uDay : Day) : Bool :=
+private def useDayValidForFiscalYear (fiscalYearType : FiscalYearKind) (useFiscalYearEndYear : Nat) (uDay : Day) : Bool :=
   credibleDay uDay &&
-  decide (earliestFiscalYearStartDay fyType useFyEndYear ≤ uDay ∧ uDay ≤ ymd useFyEndYear 12 31)
+  decide (earliestFiscalYearStartDay fiscalYearType useFiscalYearEndYear ≤ uDay ∧ uDay ≤ ymd useFiscalYearEndYear 12 31)
 
 private structure EffectiveLot where
   effDay : Day
@@ -1303,57 +1303,57 @@ private def consumeDayGroups (useKind : FacilityReserveUse)
             .tie minTax maxTax
 
 /-- Full `Art. 26(9^1)` evaluator (`OUG 8/2026 Art. 6 pct. 6 & Art. 10(2)`):
-    - Separates `constitutionFyEndYear` (5-year maturity clock) from `registrationDay` and optional
+    - Separates `constitutionFiscalYearEndYear` (5-year maturity clock) from `registrationDay` and optional
       `registrationOrderOnDay` (FIFO consumption order and transition cutoff existence).
     - Validates regular modified fiscal periods (`useDay`, tranche `registrationDay`, and OUG 8/2026
-      commencement) against the supplied `modifiedFy2026CutoffDay` BEFORE aggregation while retaining
+      commencement) against the supplied `modifiedFiscalYear2026CutoffDay` BEFORE aggregation while retaining
       irregular `Art. 16(5^1)` history deferral.
     - Computes exact feasible bounds preserving known partial-order precedence among sequenced lots
       (collapsing to `.calculatedFifo` whenever all valid completions yield the same tax) while
       keeping statutory deemed-date transitional ties separate. -/
 def evalArt26s9s1ReserveFifo (f : Art26s9s1FifoFacts) : Art26s9s1FifoResult :=
   let minCommencementYear := transitionCutoffYear f.fiscalYearType + 1
-  if !credibleYear f.useFyEndYear || !f.tranches.all (trancheStructurallyValid f.fiscalYearType) then
+  if !credibleYear f.useFiscalYearEndYear || !f.tranches.all (trancheStructurallyValid f.fiscalYearType) then
     ⟨.invalidTrancheDateOrFlag, 0, none, none, none, none, none, none⟩
-  else if f.useFyEndYear < minCommencementYear then
+  else if f.useFiscalYearEndYear < minCommencementYear then
     ⟨.outsideOug8CommencementPre2026, 0, none, none, none, none, none, none⟩
   else
     let modCutoffInvalid : Bool :=
-      match f.fiscalYearType, f.modifiedFy2026CutoffDay with
+      match f.fiscalYearType, f.modifiedFiscalYear2026CutoffDay with
       | .modifiedFiscalYear, some d => !decide (ymd 2026 1 1 ≤ d ∧ d ≤ ymd 2026 12 31)
       | _, _ => false
     let useDayInvalid : Bool :=
       match f.useDay with
       | none => false
-      | some uDay => !useDayValidForFiscalYear f.fiscalYearType f.useFyEndYear uDay
+      | some uDay => !useDayValidForFiscalYear f.fiscalYearType f.useFiscalYearEndYear uDay
     if modCutoffInvalid || useDayInvalid || f.amountUsedLei < 0 then
       ⟨.invalidTrancheDateOrFlag, 0, none, none, none, none, none, none⟩
-    else if !f.tranches.all (fun t => decide (t.constitutionFyEndYear ≤ f.useFyEndYear)) then
+    else if !f.tranches.all (fun t => decide (t.constitutionFiscalYearEndYear ≤ f.useFiscalYearEndYear)) then
       ⟨.invalidUseBeforeConstitution, 0, none, none, none, none, none, none⟩
     else
       let regAfterUseCoarse : Bool :=
         match f.useDay with
         | some uDay => f.tranches.any (fun t => decide (uDay < t.registrationDay))
-        | none => f.tranches.any (fun t => decide (ymd f.useFyEndYear 12 31 < t.registrationDay))
+        | none => f.tranches.any (fun t => decide (ymd f.useFiscalYearEndYear 12 31 < t.registrationDay))
       if regAfterUseCoarse then
         ⟨.invalidUseBeforeRegistration, 0, none, none, none, none, none, none⟩
       else
         let regModInvalid : Bool :=
-          match f.fiscalYearType, f.hasArt16IrregularFyChangeInWindow, f.modifiedFy2026CutoffDay with
+          match f.fiscalYearType, f.hasArt16IrregularFiscalYearChangeInWindow, f.modifiedFiscalYear2026CutoffDay with
           | .modifiedFiscalYear, some false, some cutoff =>
               let badUse := match f.useDay with
                 | none => false
                 | some uDay =>
-                    !decide (regularModFiscalYearStartDay cutoff f.useFyEndYear ≤ uDay ∧
-                             uDay ≤ regularModFiscalYearEndDay cutoff f.useFyEndYear)
+                    !decide (regularModFiscalYearStartDay cutoff f.useFiscalYearEndYear ≤ uDay ∧
+                             uDay ≤ regularModFiscalYearEndDay cutoff f.useFiscalYearEndYear)
               let badTrancheStart := f.tranches.any (fun t =>
-                !decide (regularModFiscalYearStartDay cutoff t.constitutionFyEndYear ≤ t.registrationDay))
+                !decide (regularModFiscalYearStartDay cutoff t.constitutionFiscalYearEndYear ≤ t.registrationDay))
               badUse || badTrancheStart
           | _, _, _ => false
         let regAfterModUseEnd : Bool :=
-          match f.fiscalYearType, f.hasArt16IrregularFyChangeInWindow, f.modifiedFy2026CutoffDay, f.useDay with
+          match f.fiscalYearType, f.hasArt16IrregularFiscalYearChangeInWindow, f.modifiedFiscalYear2026CutoffDay, f.useDay with
           | .modifiedFiscalYear, some false, some cutoff, none =>
-              f.tranches.any (fun t => decide (regularModFiscalYearEndDay cutoff f.useFyEndYear < t.registrationDay))
+              f.tranches.any (fun t => decide (regularModFiscalYearEndDay cutoff f.useFiscalYearEndYear < t.registrationDay))
           | _, _, _, _ => false
         if regModInvalid then
           ⟨.invalidTrancheDateOrFlag, 0, none, none, none, none, none, none⟩
@@ -1367,26 +1367,26 @@ def evalArt26s9s1ReserveFifo (f : Art26s9s1FifoFacts) : Art26s9s1FifoResult :=
           else
             let needsModCutoff : Bool :=
               f.fiscalYearType == .modifiedFiscalYear &&
-              f.modifiedFy2026CutoffDay == none &&
-              f.hasArt16IrregularFyChangeInWindow != some true &&
+              f.modifiedFiscalYear2026CutoffDay == none &&
+              f.hasArt16IrregularFiscalYearChangeInWindow != some true &&
               (f.useDay.isSome ||
                f.tranches.any (fun t =>
                  let (ry, _, _) := Core.dayToYmd t.registrationDay
                  decide (ymd 2026 1 1 ≤ t.registrationDay ∧ t.registrationDay ≤ ymd 2026 12 31) ||
-                 decide (ry == (t.constitutionFyEndYear - 1 : Int)) ||
-                 (f.useDay == none && decide (ry == (f.useFyEndYear : Int)))))
+                 decide (ry == (t.constitutionFiscalYearEndYear - 1 : Int)) ||
+                 (f.useDay == none && decide (ry == (f.useFiscalYearEndYear : Int)))))
             let useWindowStart : Day :=
-              match f.fiscalYearType, f.hasArt16IrregularFyChangeInWindow, f.modifiedFy2026CutoffDay with
+              match f.fiscalYearType, f.hasArt16IrregularFiscalYearChangeInWindow, f.modifiedFiscalYear2026CutoffDay with
               | .modifiedFiscalYear, some false, some cutoff =>
-                  regularModFiscalYearStartDay cutoff f.useFyEndYear
-              | _, _, _ => earliestFiscalYearStartDay f.fiscalYearType f.useFyEndYear
+                  regularModFiscalYearStartDay cutoff f.useFiscalYearEndYear
+              | _, _, _ => earliestFiscalYearStartDay f.fiscalYearType f.useFiscalYearEndYear
             let needsUseDay : Bool :=
               f.useDay == none &&
               f.tranches.any (fun t => decide (useWindowStart ≤ t.registrationDay))
             if needsModCutoff || needsUseDay then
               ⟨.needsEvidence, totalAvail, none, none, none, none, none, none⟩
             else
-              match f.hasArt16IrregularFyChangeInWindow with
+              match f.hasArt16IrregularFiscalYearChangeInWindow with
               | none => ⟨.needsEvidence, totalAvail, none, none, none, none, none, none⟩
               | some true => ⟨.needsFiscalYearPeriodHistoryForArt16Change, totalAvail, none, none, none, none, none, none⟩
               | some false =>
@@ -1396,14 +1396,14 @@ def evalArt26s9s1ReserveFifo (f : Art26s9s1FifoFacts) : Art26s9s1FifoResult :=
                     let effCutoffDay : Day :=
                       match f.fiscalYearType with
                       | .calendarYear => ymd 2025 12 31
-                      | .modifiedFiscalYear => f.modifiedFy2026CutoffDay.getD (ymd 2026 12 31)
+                      | .modifiedFiscalYear => f.modifiedFiscalYear2026CutoffDay.getD (ymd 2026 12 31)
                     let activeLots : List EffectiveLot :=
                       (f.tranches.filter (fun t => decide (0 < t.balanceLei))).map (fun t =>
                         let isTrans := decide (t.registrationDay ≤ effCutoffDay)
                         { effDay := if isTrans then effCutoffDay else t.registrationDay
                           effSeq := if isTrans then none else t.registrationOrderOnDay
                           isTransitional := isTrans
-                          withinLockup := decide (f.useFyEndYear ≤ t.constitutionFyEndYear + 5)
+                          withinLockup := decide (f.useFiscalYearEndYear ≤ t.constitutionFiscalYearEndYear + 5)
                           balanceLei := t.balanceLei })
                     let days := uniqueSortedDays activeLots
                     let dayGroups := days.map (fun d => activeLots.filter (fun l => l.effDay == d))
@@ -1474,7 +1474,7 @@ theorem art26_worked_examples :
       priorYtdDeductedAdditionLei := 0
       priorCapitalOrPatrimonyLei := 100000
       currentCapitalOrPatrimonyLei := 80000
-      priorExcessFromLawfulReorg := none
+      priorExcessFromLawfulReorganization := none
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 1000
@@ -1490,12 +1490,12 @@ theorem art26_worked_examples :
       priorYtdDeductedAdditionLei := 0
       priorCapitalOrPatrimonyLei := 80000
       currentCapitalOrPatrimonyLei := 79000
-      priorExcessFromLawfulReorg := none
+      priorExcessFromLawfulReorganization := none
       reductionException := .none
       exceptionCoveredLossAmountLei := none
       utilityReserveUsedForShareLossLei := none
     }) = ⟨.calculatedWithCapitalReductionRecapture, 0, 15800, some 0, some 0, some 200, some 0, some 15800⟩ ∧
-    -- Art. 26(8): unsupported prior excess (30k on 100k -> 99k, priorExcessFromLawfulReorg = false) -> reconciliation!
+    -- Art. 26(8): unsupported prior excess (30k on 100k -> 99k, priorExcessFromLawfulReorganization = false) -> reconciliation!
     (evalArt26LegalReserveAndCapitalReduction {
       baseKind := .subscribedPaidInCapital
       accountingProfitLei := 0
@@ -1506,7 +1506,7 @@ theorem art26_worked_examples :
       priorYtdDeductedAdditionLei := 0
       priorCapitalOrPatrimonyLei := 100000
       currentCapitalOrPatrimonyLei := 99000
-      priorExcessFromLawfulReorg := some false
+      priorExcessFromLawfulReorganization := some false
       reductionException := .none
       exceptionCoveredLossAmountLei := none
       utilityReserveUsedForShareLossLei := none
@@ -1522,7 +1522,7 @@ theorem art26_worked_examples :
       priorYtdDeductedAdditionLei := 0
       priorCapitalOrPatrimonyLei := 100000
       currentCapitalOrPatrimonyLei := 100000
-      priorExcessFromLawfulReorg := none
+      priorExcessFromLawfulReorganization := none
       reductionException := .none
       exceptionCoveredLossAmountLei := none
       utilityReserveUsedForShareLossLei := none
@@ -1556,44 +1556,44 @@ theorem art26_worked_examples :
     -- Art. 26(9^1): XLatePosted (2025 vintage booked 2026-03-15 per Art. 22(5)) accepted as non-transitional!
     (evalArt26s9s1ReserveFifo {
       fiscalYearType := .calendarYear
-      modifiedFy2026CutoffDay := none
-      useFyEndYear := 2031
+      modifiedFiscalYear2026CutoffDay := none
+      useFiscalYearEndYear := 2031
       useDay := none
       useKind := .distributionToShareholders
-      hasArt16IrregularFyChangeInWindow := some false
+      hasArt16IrregularFiscalYearChangeInWindow := some false
       amountUsedLei := 100
       tranches := [⟨2025, ymd 2026 3 15, none, 100⟩]
     }) = ⟨.calculatedFifo, 100, some 0, some 100, some 50, some 50, none, none⟩ ∧
     -- Art. 26(9^1): XSameBook (2026 & 2027 booked together on 2027-12-31, no order, 100 dist in 2032) -> tie [50..100]!
     (evalArt26s9s1ReserveFifo {
       fiscalYearType := .calendarYear
-      modifiedFy2026CutoffDay := none
-      useFyEndYear := 2032
+      modifiedFiscalYear2026CutoffDay := none
+      useFiscalYearEndYear := 2032
       useDay := none
       useKind := .distributionToShareholders
-      hasArt16IrregularFyChangeInWindow := some false
+      hasArt16IrregularFiscalYearChangeInWindow := some false
       amountUsedLei := 100
       tranches := [⟨2026, ymd 2027 12 31, none, 100⟩, ⟨2027, ymd 2027 12 31, none, 100⟩]
     }) = ⟨.ambiguousFifoTieNeedsOrderingEvidence, 200, none, none, none, none, some 50, some 100⟩ ∧
     -- Art. 26(9^1): XReversedMature (2027 booked FIRST seq 1, 2026 seq 2, 100 dist in 2032) -> 100!
     (evalArt26s9s1ReserveFifo {
       fiscalYearType := .calendarYear
-      modifiedFy2026CutoffDay := none
-      useFyEndYear := 2032
+      modifiedFiscalYear2026CutoffDay := none
+      useFiscalYearEndYear := 2032
       useDay := none
       useKind := .distributionToShareholders
-      hasArt16IrregularFyChangeInWindow := some false
+      hasArt16IrregularFiscalYearChangeInWindow := some false
       amountUsedLei := 100
       tranches := [⟨2026, ymd 2027 12 31, some 2, 100⟩, ⟨2027, ymd 2027 12 31, some 1, 100⟩]
     }) = ⟨.calculatedFifo, 200, some 100, some 0, some 100, some 0, none, none⟩ ∧
     -- Art. 26(9^1): XYearZero rejected!
     (evalArt26s9s1ReserveFifo {
       fiscalYearType := .calendarYear
-      modifiedFy2026CutoffDay := none
-      useFyEndYear := 2026
+      modifiedFiscalYear2026CutoffDay := none
+      useFiscalYearEndYear := 2026
       useDay := none
       useKind := .distributionToShareholders
-      hasArt16IrregularFyChangeInWindow := some false
+      hasArt16IrregularFiscalYearChangeInWindow := some false
       amountUsedLei := 100
       tranches := [⟨0, ymd 2025 12 31, none, 100⟩]
     }).status = .invalidTrancheDateOrFlag ∧
@@ -1608,7 +1608,7 @@ theorem art26_worked_examples :
       priorYtdDeductedAdditionLei := 0
       priorCapitalOrPatrimonyLei := 100000
       currentCapitalOrPatrimonyLei := 80000
-      priorExcessFromLawfulReorg := none
+      priorExcessFromLawfulReorganization := none
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 1000
@@ -1624,7 +1624,7 @@ theorem art26_worked_examples :
       priorYtdDeductedAdditionLei := 0
       priorCapitalOrPatrimonyLei := 100000
       currentCapitalOrPatrimonyLei := 80000
-      priorExcessFromLawfulReorg := none
+      priorExcessFromLawfulReorganization := none
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some (1600001 / 100)
@@ -1640,7 +1640,7 @@ theorem art26_worked_examples :
       priorYtdDeductedAdditionLei := 0
       priorCapitalOrPatrimonyLei := 100000
       currentCapitalOrPatrimonyLei := 80000
-      priorExcessFromLawfulReorg := none
+      priorExcessFromLawfulReorganization := none
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 5000
@@ -1653,52 +1653,52 @@ theorem art26_worked_examples :
     -- Art. 26(9^1): ModJulyWrong, StartBefore, ModBadPosting rejected BEFORE aggregation!
     (evalArt26s9s1ReserveFifo {
       fiscalYearType := .modifiedFiscalYear
-      modifiedFy2026CutoffDay := some (ymd 2026 6 30)
-      useFyEndYear := 2032
+      modifiedFiscalYear2026CutoffDay := some (ymd 2026 6 30)
+      useFiscalYearEndYear := 2032
       useDay := some (ymd 2032 7 1)
       useKind := .distributionToShareholders
-      hasArt16IrregularFyChangeInWindow := some false
+      hasArt16IrregularFiscalYearChangeInWindow := some false
       amountUsedLei := 1000
       tranches := [⟨2027, ymd 2027 6 30, none, 1000⟩]
     }).status = .invalidTrancheDateOrFlag ∧
     (evalArt26s9s1ReserveFifo {
       fiscalYearType := .modifiedFiscalYear
-      modifiedFy2026CutoffDay := some (ymd 2026 6 30)
-      useFyEndYear := 2027
+      modifiedFiscalYear2026CutoffDay := some (ymd 2026 6 30)
+      useFiscalYearEndYear := 2027
       useDay := some (ymd 2026 3 15)
       useKind := .distributionToShareholders
-      hasArt16IrregularFyChangeInWindow := some false
+      hasArt16IrregularFiscalYearChangeInWindow := some false
       amountUsedLei := 600
       tranches := [⟨2019, ymd 2019 6 30, none, 600⟩]
     }).status = .invalidTrancheDateOrFlag ∧
     (evalArt26s9s1ReserveFifo {
       fiscalYearType := .modifiedFiscalYear
-      modifiedFy2026CutoffDay := some (ymd 2026 6 30)
-      useFyEndYear := 2032
+      modifiedFiscalYear2026CutoffDay := some (ymd 2026 6 30)
+      useFiscalYearEndYear := 2032
       useDay := none
       useKind := .distributionToShareholders
-      hasArt16IrregularFyChangeInWindow := some false
+      hasArt16IrregularFiscalYearChangeInWindow := some false
       amountUsedLei := 1000
       tranches := [⟨2027, ymd 2026 2 1, none, 1000⟩]
     }).status = .invalidTrancheDateOrFlag ∧
     -- Art. 26(9^1): OrderSome & OtherSome preserve known partial order -> exact 50 and 100!
     (evalArt26s9s1ReserveFifo {
       fiscalYearType := .calendarYear
-      modifiedFy2026CutoffDay := none
-      useFyEndYear := 2032
+      modifiedFiscalYear2026CutoffDay := none
+      useFiscalYearEndYear := 2032
       useDay := none
       useKind := .distributionToShareholders
-      hasArt16IrregularFyChangeInWindow := some false
+      hasArt16IrregularFiscalYearChangeInWindow := some false
       amountUsedLei := 100
       tranches := [⟨2026, ymd 2027 12 31, some 1, 100⟩, ⟨2027, ymd 2027 12 31, some 2, 100⟩, ⟨2026, ymd 2027 12 31, none, 100⟩]
     }) = ⟨.calculatedFifo, 300, some 0, some 100, some 50, some 50, none, none⟩ ∧
     (evalArt26s9s1ReserveFifo {
       fiscalYearType := .calendarYear
-      modifiedFy2026CutoffDay := none
-      useFyEndYear := 2032
+      modifiedFiscalYear2026CutoffDay := none
+      useFiscalYearEndYear := 2032
       useDay := none
       useKind := .distributionToShareholders
-      hasArt16IrregularFyChangeInWindow := some false
+      hasArt16IrregularFiscalYearChangeInWindow := some false
       amountUsedLei := 100
       tranches := [⟨2027, ymd 2027 12 31, some 1, 100⟩, ⟨2026, ymd 2027 12 31, some 2, 100⟩, ⟨2027, ymd 2027 12 31, none, 100⟩]
     }) = ⟨.calculatedFifo, 300, some 100, some 0, some 100, some 0, none, none⟩ ∧
@@ -1713,7 +1713,7 @@ theorem art26_worked_examples :
       priorYtdDeductedAdditionLei := 0
       priorCapitalOrPatrimonyLei := 100000
       currentCapitalOrPatrimonyLei := 80000
-      priorExcessFromLawfulReorg := none
+      priorExcessFromLawfulReorganization := none
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 1000
@@ -1728,7 +1728,7 @@ theorem art26_worked_examples :
       priorYtdDeductedAdditionLei := 0
       priorCapitalOrPatrimonyLei := 100000
       currentCapitalOrPatrimonyLei := 80000
-      priorExcessFromLawfulReorg := none
+      priorExcessFromLawfulReorganization := none
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 1000
@@ -1743,7 +1743,7 @@ theorem art26_worked_examples :
       priorYtdDeductedAdditionLei := 3300
       priorCapitalOrPatrimonyLei := 100000
       currentCapitalOrPatrimonyLei := 80000
-      priorExcessFromLawfulReorg := none
+      priorExcessFromLawfulReorganization := none
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 1000
@@ -1758,7 +1758,7 @@ theorem art26_worked_examples :
       priorYtdDeductedAdditionLei := 0
       priorCapitalOrPatrimonyLei := 100000
       currentCapitalOrPatrimonyLei := 80000
-      priorExcessFromLawfulReorg := none
+      priorExcessFromLawfulReorganization := none
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 1000
@@ -1773,7 +1773,7 @@ theorem art26_worked_examples :
       priorYtdDeductedAdditionLei := 0
       priorCapitalOrPatrimonyLei := 100000
       currentCapitalOrPatrimonyLei := 80000
-      priorExcessFromLawfulReorg := none
+      priorExcessFromLawfulReorganization := none
       reductionException := .utilitySupplierDebtConversionShareLoss
       exceptionCoveredLossAmountLei := some 1000
       utilityReserveUsedForShareLossLei := some 1000

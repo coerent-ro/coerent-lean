@@ -798,9 +798,9 @@ deriving DecidableEq, Repr
     1. `consideration < marketValue` ∧ buyer lacks full deduction right (`Arts. 297, 298, 300`);
     2. `consideration < marketValue` ∧ supplier lacks full deduction right (`Arts. 297, 300`) ∧ supply exempt `Art. 292`;
     3. `consideration > marketValue` ∧ supplier lacks full deduction right (`Arts. 297, 300`). -/
-def evalTaxableBase (exigibilityDay : Day) (items : List BaseItem)
+def evalTaxableBase (chargeabilityDay : Day) (items : List BaseItem)
     (affiliated : Option AffiliatedValuationFacts := none) : Verdict Bani :=
-  if exigibilityDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  if chargeabilityDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     let consideration : Bani := (items.map BaseItem.contribution).sum
     match affiliated with
@@ -1002,7 +1002,7 @@ structure LicFacts where
   destination : Territory
   isNewMeansOfTransport : Bool
   customerTaxableInOtherMemberState : Option Bool
-  supplierIsArt310Sme : Bool
+  supplierIsArt310SmallEnterprise : Bool
   isMarginSchemeArt312 : Bool
   hasTransportProof : Option Bool
   hasValidBuyerViesId : Option Bool
@@ -1024,7 +1024,7 @@ def evalLicZeroRate (d : Day) (f : LicFacts) : Verdict Bool :=
       let buyerQualifyingEntity : Option Bool :=
         orFact f.customerTaxableInOtherMemberState f.customerIsNonTaxableLegalPerson
       let route2a : Verdict Bool :=
-        if f.supplierIsArt310Sme && !f.isNewMeansOfTransport then .value false
+        if f.supplierIsArt310SmallEnterprise && !f.isNewMeansOfTransport then .value false
         else
           allOfFacts [(buyerQualifyingEntity, fkLicBuyerTaxable),
                       (f.hasTransportProof, fkLicTransportProof),
@@ -1055,7 +1055,7 @@ def evalLicZeroRate (d : Day) (f : LicFacts) : Verdict Bool :=
                             (f.hasJustifyingDocuments, fkArt294JustifyingDocs)]
               if route2aAssumingId == route2b then route2b
               else .blocked (.missing [fkLicViesVatId])
-      else if f.supplierIsArt310Sme then
+      else if f.supplierIsArt310SmallEnterprise then
         .value false
       else if f.isExciseGoods then
         let route2c : Verdict Bool :=
@@ -1087,13 +1087,13 @@ theorem gold_art294_zero_rating_evidence_blocking (d : Day) (hd : firstCoveredDa
                            transportRoute := .supplierOrOnBehalfArt294_1a } =
       .blocked (.missing [fkExportTransportProof]) ∧
     evalLicZeroRate d { destination := .otherEU ms, isNewMeansOfTransport := false,
-                        customerTaxableInOtherMemberState := some true, supplierIsArt310Sme := false,
+                        customerTaxableInOtherMemberState := some true, supplierIsArt310SmallEnterprise := false,
                         isMarginSchemeArt312 := false, hasTransportProof := some true,
                         hasValidBuyerViesId := none, d390Correct := some true,
                         d390DeficiencyJustified := none, hasJustifyingDocuments := some true } =
       .blocked (.missing [fkLicViesVatId]) ∧
     evalLicZeroRate d { destination := .otherEU ms, isNewMeansOfTransport := false,
-                        customerTaxableInOtherMemberState := some true, supplierIsArt310Sme := false,
+                        customerTaxableInOtherMemberState := some true, supplierIsArt310SmallEnterprise := false,
                         isMarginSchemeArt312 := false, hasTransportProof := some true,
                         hasValidBuyerViesId := some true, d390Correct := some false,
                         d390DeficiencyJustified := none, hasJustifyingDocuments := some true } =
@@ -1664,7 +1664,7 @@ structure PersonLiableFacts where
   isTaxableOp : Bool
   supplierEstablishedInRO : Bool
   supplierRegisteredArt316 : Bool
-  supplierUsesArt310_2Sme : Bool
+  supplierUsesArt310_2SmallEnterprise : Bool
   supplierUsesOssOrIoss : Bool
   isB2BServiceArt278_2 : Bool
   buyerType : BuyerKind
@@ -1694,13 +1694,13 @@ def evalPersonLiable (f : PersonLiableFacts) : Verdict PersonLiable :=
     (f.buyerType == .privateConsumer && (f.buyerRegisteredArt316 || f.buyerRegisteredArt317))
   if outerVsRcConflict then
     .blocked (.conflict 3071 3311)
-  else if f.supplierUsesArt310_2Sme && f.supplierRegisteredArt316 then
+  else if f.supplierUsesArt310_2SmallEnterprise && f.supplierRegisteredArt316 then
     .blocked (.conflict 31002 316)
   else if !f.placeInRomania || !f.isTaxableOp then
     .value .noneExemptOrOutsideRO
   else if f.isExitFromSuspensionRegimeArt307_5 then
     .value .personCausingExitArt307_5
-  else if f.supplierUsesArt310_2Sme then
+  else if f.supplierUsesArt310_2SmallEnterprise then
     if f.supplyDay < roSmallEnterprise395kEffectiveDay then .blocked (.missing [.historicalText 31002 1])
     else .value .exemptSmallEnterpriseArt310_2
   else
@@ -1770,12 +1770,12 @@ theorem gold_art331_7_electronics_22500_iff (d : Day) (cat : ReverseChargeCatego
        has no date parameter). -/
 theorem art307_3_reconciled_across_all_three_evaluators :
     let drc316 : DomesticReverseChargeFacts := {
-      exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
+      chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
       supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
       category := none, invoiceQualifyingBaseBani := 0, buyerOnAnafTraderList := none
     }
     let drcNo316 : DomesticReverseChargeFacts := {
-      exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
+      chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
       supplierRegisteredArt316 := false, buyerRegisteredArt316 := false,
       category := none, invoiceQualifyingBaseBani := 0, buyerOnAnafTraderList := none
     }
@@ -1789,13 +1789,13 @@ theorem art307_3_reconciled_across_all_three_evaluators :
     (evalPersonLiable {
         supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := false, supplierRegisteredArt316 := true,
-        supplierUsesArt310_2Sme := false, supplierUsesOssOrIoss := false,
+        supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := false,
         isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true, buyerRegisteredArt317 := false,
         isNetworkEnergyArt275_1ef := true, domesticRC := drc316
       } = .value .beneficiaryArt307_3) ∧
     (RoFiscal.Articles.VatResidual.evalArt307PayerForSupply {
-        taxableHere := true, supplierOutside := true, supplier316 := true, supplierSME310_2 := false,
+        taxableHere := true, supplierOutside := true, supplier316 := true, supplierSmallEnterprise310_2 := false,
         recipientRO := true, recipientTaxable := true, recipientLegal := false,
         recipient316 := true, recipient317 := false, service278_2 := false, network275 := true,
         triangle := none, ending295 := false, ossServiceOrDistanceException := false, reverse331 := false
@@ -1810,14 +1810,14 @@ theorem art307_3_reconciled_across_all_three_evaluators :
     (evalPersonLiable {
         supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := false, supplierRegisteredArt316 := false,
-        supplierUsesArt310_2Sme := true, supplierUsesOssOrIoss := false,
+        supplierUsesArt310_2SmallEnterprise := true, supplierUsesOssOrIoss := false,
         isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true, buyerRegisteredArt317 := false,
         isNetworkEnergyArt275_1ef := true,
         domesticRC := { drc316 with supplierRegisteredArt316 := false }
       } = .value .exemptSmallEnterpriseArt310_2) ∧
     (RoFiscal.Articles.VatResidual.evalArt307PayerForSupply {
-        taxableHere := true, supplierOutside := true, supplier316 := false, supplierSME310_2 := true,
+        taxableHere := true, supplierOutside := true, supplier316 := false, supplierSmallEnterprise310_2 := true,
         recipientRO := true, recipientTaxable := true, recipientLegal := false,
         recipient316 := true, recipient317 := false, service278_2 := false, network275 := true,
         triangle := none, ending295 := false, ossServiceOrDistanceException := false, reverse331 := false
@@ -1833,13 +1833,13 @@ theorem art307_3_reconciled_across_all_three_evaluators :
     (evalPersonLiable {
         supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := true, supplierRegisteredArt316 := false,
-        supplierUsesArt310_2Sme := true, supplierUsesOssOrIoss := false,
+        supplierUsesArt310_2SmallEnterprise := true, supplierUsesOssOrIoss := false,
         isB2BServiceArt278_2 := false, buyerType := .nonTaxableLegalPerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := false, buyerRegisteredArt317 := true,
         isNetworkEnergyArt275_1ef := true, domesticRC := drcNo316
       } = .value .exemptSmallEnterpriseArt310_2) ∧
     (RoFiscal.Articles.VatResidual.evalArt307PayerForSupply {
-        taxableHere := true, supplierOutside := false, supplier316 := false, supplierSME310_2 := true,
+        taxableHere := true, supplierOutside := false, supplier316 := false, supplierSmallEnterprise310_2 := true,
         recipientRO := true, recipientTaxable := false, recipientLegal := true,
         recipient316 := false, recipient317 := true, service278_2 := false, network275 := true,
         triangle := none, ending295 := false, ossServiceOrDistanceException := false, reverse331 := false
@@ -1854,19 +1854,19 @@ theorem art307_3_reconciled_across_all_three_evaluators :
     (evalPersonLiable {
         supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := false, supplierRegisteredArt316 := true,
-        supplierUsesArt310_2Sme := true, supplierUsesOssOrIoss := false,
+        supplierUsesArt310_2SmallEnterprise := true, supplierUsesOssOrIoss := false,
         isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true, buyerRegisteredArt317 := false,
         isNetworkEnergyArt275_1ef := true, domesticRC := drc316
       } = .blocked (.conflict 31002 316)) ∧
     (RoFiscal.Articles.VatResidual.evalArt307PayerForSupply {
-        taxableHere := true, supplierOutside := true, supplier316 := true, supplierSME310_2 := true,
+        taxableHere := true, supplierOutside := true, supplier316 := true, supplierSmallEnterprise310_2 := true,
         recipientRO := true, recipientTaxable := true, recipientLegal := false,
         recipient316 := true, recipient317 := false, service278_2 := false, network275 := true,
         triangle := none, ending295 := false, ossServiceOrDistanceException := false, reverse331 := false
       } = .blocked (.conflict 31002 316)) ∧
     (RoFiscal.Articles.VatResidual.evalArt307PayerForSupply {
-        taxableHere := true, supplierOutside := true, supplier316 := true, supplierSME310_2 := true,
+        taxableHere := true, supplierOutside := true, supplier316 := true, supplierSmallEnterprise310_2 := true,
         recipientRO := true, recipientTaxable := true, recipientLegal := false,
         recipient316 := false, recipient317 := false, service278_2 := true, network275 := false,
         triangle := none, ending295 := false, ossServiceOrDistanceException := false, reverse331 := false
@@ -1881,11 +1881,11 @@ theorem art307_3_reconciled_across_all_three_evaluators :
     (evalPersonLiable {
         supplyDay := ymd 2025 8 31, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := false, supplierRegisteredArt316 := false,
-        supplierUsesArt310_2Sme := true, supplierUsesOssOrIoss := false,
+        supplierUsesArt310_2SmallEnterprise := true, supplierUsesOssOrIoss := false,
         isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true, buyerRegisteredArt317 := false,
         isNetworkEnergyArt275_1ef := true,
-        domesticRC := { drc316 with exigibilityDay := ymd 2025 8 31, supplierRegisteredArt316 := false }
+        domesticRC := { drc316 with chargeabilityDay := ymd 2025 8 31, supplierRegisteredArt316 := false }
       } = .blocked (.missing [.historicalText 31002 1])) := by
   decide +kernel
 
@@ -2602,19 +2602,19 @@ theorem reg_div05_art291_reclassified_and_repealed_block :
 theorem reg_div06_art294_new_transport_sme_and_justified_d390 :
     evalLicZeroRate (ymd 2026 6 1)
       { destination := .otherEU 3, isNewMeansOfTransport := true,
-        customerTaxableInOtherMemberState := some false, supplierIsArt310Sme := true,
+        customerTaxableInOtherMemberState := some false, supplierIsArt310SmallEnterprise := true,
         isMarginSchemeArt312 := false, hasTransportProof := some true,
         hasValidBuyerViesId := none, d390Correct := none,
         d390DeficiencyJustified := none, hasJustifyingDocuments := some true } = .value true ∧
     evalLicZeroRate (ymd 2026 6 1)
       { destination := .otherEU 3, isNewMeansOfTransport := false,
-        customerTaxableInOtherMemberState := some true, supplierIsArt310Sme := false,
+        customerTaxableInOtherMemberState := some true, supplierIsArt310SmallEnterprise := false,
         isMarginSchemeArt312 := false, hasTransportProof := some true,
         hasValidBuyerViesId := some true, d390Correct := some false,
         d390DeficiencyJustified := some true, hasJustifyingDocuments := some true } = .value true ∧
     evalLicZeroRate (ymd 2026 6 1)
       { destination := .otherEU 3, isNewMeansOfTransport := false,
-        customerTaxableInOtherMemberState := some true, supplierIsArt310Sme := false,
+        customerTaxableInOtherMemberState := some true, supplierIsArt310SmallEnterprise := false,
         isMarginSchemeArt312 := false, hasTransportProof := some true,
         hasValidBuyerViesId := some true, d390Correct := some false,
         d390DeficiencyJustified := some false, hasJustifyingDocuments := some true } = .value false := by
@@ -2657,37 +2657,37 @@ theorem reg_div08_art305_zero_modernization_and_sale_cap :
 /-- Regression D9 (`Art. 331(2)(e),(l)` ANAF trader list + `Art. 331(1)` taxable-op precondition + sunset). -/
 theorem reg_div09_art331_anaf_trader_list_and_taxable_gate :
     evalDomesticReverseCharge
-      { exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
         category := some .electricityTrader, invoiceQualifyingBaseBani := 10000,
         buyerOnAnafTraderList := some false } = .value false ∧
     evalDomesticReverseCharge
-      { exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
         category := some .electricityTrader, invoiceQualifyingBaseBani := 10000,
         buyerOnAnafTraderList := none } = .blocked (.missing [fkTraderAnreList]) ∧
     evalDomesticReverseCharge
-      { exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := false,
+      { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := false,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
         category := some .taxedRealEstate, invoiceQualifyingBaseBani := 10000,
         buyerOnAnafTraderList := none } = .value false ∧
     evalDomesticReverseCharge
-      { exigibilityDay := ymd 2026 12 31, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2026 12 31, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
         category := some .mobilePhones, invoiceQualifyingBaseBani := 2250000,
         buyerOnAnafTraderList := none } = .value true ∧
     evalDomesticReverseCharge
-      { exigibilityDay := ymd 2027 1 1, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2027 1 1, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
         category := some .mobilePhones, invoiceQualifyingBaseBani := 2250000,
         buyerOnAnafTraderList := none } = .value true ∧
     evalDomesticReverseCharge
-      { exigibilityDay := ymd 2030 12 31, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2030 12 31, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
         category := some .mobilePhones, invoiceQualifyingBaseBani := 2250000,
         buyerOnAnafTraderList := none } = .value true ∧
     evalDomesticReverseCharge
-      { exigibilityDay := ymd 2031 1 1, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2031 1 1, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
         category := some .mobilePhones, invoiceQualifyingBaseBani := 2250000,
         buyerOnAnafTraderList := none } = .value false := by
@@ -2698,20 +2698,20 @@ theorem reg_div09_art331_anaf_trader_list_and_taxable_gate :
     (NOT `.supplierArt307_1` and NOT `.beneficiaryArt307_2`)! -/
 theorem reg_div10_art307_non_established_art310s2_sme_fixed :
     let drcFalse : DomesticReverseChargeFacts :=
-      { exigibilityDay := ymd 2026 6 1, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2026 6 1, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := false, buyerRegisteredArt316 := true,
         category := none, invoiceQualifyingBaseBani := 0, buyerOnAnafTraderList := none }
     evalPersonLiable
       { supplyDay := ymd 2026 6 1, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := false, supplierRegisteredArt316 := false,
-        supplierUsesArt310_2Sme := true, supplierUsesOssOrIoss := false,
+        supplierUsesArt310_2SmallEnterprise := true, supplierUsesOssOrIoss := false,
         isB2BServiceArt278_2 := true, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true,
         domesticRC := drcFalse } = .value .exemptSmallEnterpriseArt310_2 ∧
     evalPersonLiable
       { supplyDay := ymd 2026 6 1, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := false, supplierRegisteredArt316 := false,
-        supplierUsesArt310_2Sme := false, supplierUsesOssOrIoss := false,
+        supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := false,
         isB2BServiceArt278_2 := true, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true,
         domesticRC := drcFalse } = .value .beneficiaryArt307_2 := by
@@ -2836,19 +2836,19 @@ theorem reg_audit_blocker02_art294_export_and_lic_routes :
         transportRoute := .supplierOrOnBehalfArt294_1a } = .value true ∧
     evalLicZeroRate (ymd 2026 6 15)
       { destination := .otherEU 4, isNewMeansOfTransport := true,
-        customerTaxableInOtherMemberState := some true, supplierIsArt310Sme := false,
+        customerTaxableInOtherMemberState := some true, supplierIsArt310SmallEnterprise := false,
         isMarginSchemeArt312 := false, hasTransportProof := some true,
         hasValidBuyerViesId := some true, d390Correct := some false,
         d390DeficiencyJustified := some false, hasJustifyingDocuments := some true } = .value false ∧
     evalLicZeroRate (ymd 2026 6 15)
       { destination := .otherEU 4, isNewMeansOfTransport := true,
-        customerTaxableInOtherMemberState := some true, supplierIsArt310Sme := false,
+        customerTaxableInOtherMemberState := some true, supplierIsArt310SmallEnterprise := false,
         isMarginSchemeArt312 := false, hasTransportProof := some true,
         hasValidBuyerViesId := some false, d390Correct := some false,
         d390DeficiencyJustified := some false, hasJustifyingDocuments := some true } = .value true ∧
     evalLicZeroRate (ymd 2026 6 15)
       { destination := .otherEU 4, isNewMeansOfTransport := false,
-        customerTaxableInOtherMemberState := some true, supplierIsArt310Sme := false,
+        customerTaxableInOtherMemberState := some true, supplierIsArt310SmallEnterprise := false,
         isMarginSchemeArt312 := false, hasTransportProof := some true,
         hasValidBuyerViesId := some false, d390Correct := none,
         d390DeficiencyJustified := none, hasJustifyingDocuments := some true,
@@ -2862,28 +2862,28 @@ theorem reg_audit_blocker02_art294_export_and_lic_routes :
     - Contradictory outer vs nested `Art. 331` registration flags return `.blocked (.conflict 3071 3311)`! -/
 theorem reg_audit_blocker03_art307_consumer_network_and_conflict :
     let drcPrivate : DomesticReverseChargeFacts :=
-      { exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := false, buyerRegisteredArt316 := false,
         category := none, invoiceQualifyingBaseBani := 0, buyerOnAnafTraderList := none }
     let drcRegBoth : DomesticReverseChargeFacts :=
-      { exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
         category := none, invoiceQualifyingBaseBani := 0, buyerOnAnafTraderList := none }
     let drcContradictory : DomesticReverseChargeFacts :=
-      { exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
         category := some .scrapWaste, invoiceQualifyingBaseBani := 500000, buyerOnAnafTraderList := none }
     evalPersonLiable
       { supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := false, supplierRegisteredArt316 := false,
-        supplierUsesArt310_2Sme := false, supplierUsesOssOrIoss := false,
+        supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := false,
         isB2BServiceArt278_2 := false, buyerType := .privateConsumer,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := false,
         domesticRC := drcPrivate } = .value .supplierArt307_1 ∧
     evalPersonLiable
       { supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := false, supplierRegisteredArt316 := true,
-        supplierUsesArt310_2Sme := false, supplierUsesOssOrIoss := false,
+        supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := false,
         isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true,
         isNetworkEnergyArt275_1ef := true,
@@ -2891,7 +2891,7 @@ theorem reg_audit_blocker03_art307_consumer_network_and_conflict :
     evalPersonLiable
       { supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := true, supplierRegisteredArt316 := false,
-        supplierUsesArt310_2Sme := false, supplierUsesOssOrIoss := false,
+        supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := false,
         isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true,
         domesticRC := drcContradictory } = .blocked (.conflict 3071 3311) := by
@@ -3000,19 +3000,19 @@ theorem reg_audit_bug03_art305_4c_taxable_sale_requires_cap :
     - Existing annual-list trader with `buyerOnAnafTraderList = some false` remains `false`! -/
 theorem reg_audit_bug04_art331_2e_energy_trader_routes :
     evalDomesticReverseCharge
-      { exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
         category := some .electricityTrader, invoiceQualifyingBaseBani := 100000,
         buyerOnAnafTraderList := some false,
         energyTraderRoute := .firstYearLicenceSellerDeclaration (some true) (some true) } = .value true ∧
     evalDomesticReverseCharge
-      { exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
         category := some .electricityTrader, invoiceQualifyingBaseBani := 100000,
         buyerOnAnafTraderList := some false,
         energyTraderRoute := .marketOperatorOrSingleAcquirer } = .value true ∧
     evalDomesticReverseCharge
-      { exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
         category := some .electricityTrader, invoiceQualifyingBaseBani := 100000,
         buyerOnAnafTraderList := some false,
@@ -3077,7 +3077,7 @@ theorem reg_recheck_v2_blocker01_art282_4_prior_year_exclusion :
       sentence 2), while a VAT-registered RO buyer still owes under `Art. 307(6)`! -/
 theorem reg_recheck_v2_blocker02_art316_5_and_art307_6_transaction_scoped :
     let drcUnregBoth : DomesticReverseChargeFacts :=
-      { exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := false, buyerRegisteredArt316 := false,
         category := none, invoiceQualifyingBaseBani := 0, buyerOnAnafTraderList := none }
     let drcBuyerReg : DomesticReverseChargeFacts :=
@@ -3095,7 +3095,7 @@ theorem reg_recheck_v2_blocker02_art316_5_and_art307_6_transaction_scoped :
     evalPersonLiable
       { supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := false, supplierRegisteredArt316 := false,
-        supplierUsesArt310_2Sme := false, supplierUsesOssOrIoss := true,
+        supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := true,
         isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := false, buyerRegisteredArt317 := false,
         supplyCoveredByOssOrIoss := false, domesticRC := drcUnregBoth } =
@@ -3103,7 +3103,7 @@ theorem reg_recheck_v2_blocker02_art316_5_and_art307_6_transaction_scoped :
     evalPersonLiable
       { supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := false, supplierRegisteredArt316 := false,
-        supplierUsesArt310_2Sme := false, supplierUsesOssOrIoss := true,
+        supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := true,
         isB2BServiceArt278_2 := false, buyerType := .privateConsumer,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := false, buyerRegisteredArt317 := false,
         supplyCoveredByOssOrIoss := false, domesticRC := drcUnregBoth } =
@@ -3111,7 +3111,7 @@ theorem reg_recheck_v2_blocker02_art316_5_and_art307_6_transaction_scoped :
     evalPersonLiable
       { supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := false, supplierRegisteredArt316 := false,
-        supplierUsesArt310_2Sme := false, supplierUsesOssOrIoss := true,
+        supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := true,
         isB2BServiceArt278_2 := false, buyerType := .taxablePerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := false, buyerRegisteredArt317 := false,
         supplyCoveredByOssOrIoss := true, domesticRC := drcUnregBoth } =
@@ -3119,7 +3119,7 @@ theorem reg_recheck_v2_blocker02_art316_5_and_art307_6_transaction_scoped :
     evalPersonLiable
       { supplyDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierEstablishedInRO := false, supplierRegisteredArt316 := false,
-        supplierUsesArt310_2Sme := false, supplierUsesOssOrIoss := true,
+        supplierUsesArt310_2SmallEnterprise := false, supplierUsesOssOrIoss := true,
         isB2BServiceArt278_2 := false, buyerType := .nonTaxableLegalPerson,
         buyerEstablishedInRO := true, buyerRegisteredArt316 := true, buyerRegisteredArt317 := false,
         supplyCoveredByOssOrIoss := true, domesticRC := drcBuyerReg } =
@@ -3135,7 +3135,7 @@ theorem reg_recheck_v2_blocker02_art316_5_and_art307_6_transaction_scoped :
 theorem reg_recheck_v2_bug01_art294_2c_excise_non_taxable_legal_person :
     let baseExcise : LicFacts :=
       { destination := .otherEU 4, isNewMeansOfTransport := false,
-        customerTaxableInOtherMemberState := some false, supplierIsArt310Sme := false,
+        customerTaxableInOtherMemberState := some false, supplierIsArt310SmallEnterprise := false,
         isMarginSchemeArt312 := false, hasTransportProof := some true,
         hasValidBuyerViesId := some false, d390Correct := none,
         d390DeficiencyJustified := none, hasJustifyingDocuments := some true,
@@ -3162,19 +3162,19 @@ theorem reg_recheck_v2_bug02_art287f_and_art331_2l_gas_route :
       (.unpaidByIndividual ⟨.agreedPaymentTerm ⟨2025, 3, 15⟩, some false, 50000, some true, some false⟩) =
       .value true ∧
     evalDomesticReverseCharge
-      { exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
         category := some .naturalGasTrader, invoiceQualifyingBaseBani := 100000,
         buyerOnAnafTraderList := some false,
         energyTraderRoute := .marketOperatorOrSingleAcquirer } = .value false ∧
     evalDomesticReverseCharge
-      { exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
         category := some .naturalGasTrader, invoiceQualifyingBaseBani := 100000,
         buyerOnAnafTraderList := some false,
         energyTraderRoute := .gasCentralizedMarketOperatorCounterparty } = .value true ∧
     evalDomesticReverseCharge
-      { exigibilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
+      { chargeabilityDay := ymd 2026 6 15, placeInRomania := true, isTaxableOp := true,
         supplierRegisteredArt316 := true, buyerRegisteredArt316 := true,
         category := some .electricityTrader, invoiceQualifyingBaseBani := 100000,
         buyerOnAnafTraderList := some false,

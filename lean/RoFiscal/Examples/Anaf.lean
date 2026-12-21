@@ -226,20 +226,20 @@ structure IncomeNormResult where
   taxableIncomeBani : Nat
   incomeTaxExactBani : Rat
   incomeTaxRoundedBani : Bani
-  bonificatieExactBani : Rat
-  bonificatieRoundedBani : Bani
-  incomeTaxAfterBonifBani : Bani
-  totalBeforeBonifBani : Bani
-  totalAfterBonifBani : Bani
+  bonusExactBani : Rat
+  bonusRoundedBani : Bani
+  incomeTaxAfterBonusBani : Bani
+  totalBeforeBonusBani : Bani
+  totalAfterBonusBani : Bani
 deriving DecidableEq, Repr
 
-def evalIncomeNormD212 (rule : TaxYear) (mw : Nat) (baseNormBani : Nat)
+def evalIncomeNormD212 (rule : TaxYear) (minimumWage : Nat) (baseNormBani : Nat)
     (ageReductionPct : Nat) (isPensioner : Bool) (floorExempt : Bool)
     (filedAndPaidBy2026Apr15 : Bool) : IncomeNormResult :=
   let adjustedNorm : Nat := baseNormBani * (100 - ageReductionPct) / 100
-  let casBase := computeD212CasBase mw (adjustedNorm : Int) isPensioner none
+  let casBase := computeD212CasBase minimumWage (adjustedNorm : Int) isPensioner none
   let casDue := d212CasRate.exactBani (casBase : Int)
-  let cassBase := computeCassABaseEffective rule mw (adjustedNorm : Int) floorExempt
+  let cassBase := computeCassABaseEffective rule minimumWage (adjustedNorm : Int) floorExempt
   let cassDue := d212CassRate.exactBani (cassBase : Int)
   -- Art. 118(2): contributions are NOT deducted from the adjusted income norm!
   let taxable : Nat := adjustedNorm
@@ -259,22 +259,22 @@ def evalIncomeNormD212 (rule : TaxYear) (mw : Nat) (baseNormBani : Nat)
     taxableIncomeBani := taxable
     incomeTaxExactBani := taxExact
     incomeTaxRoundedBani := taxRounded
-    bonificatieExactBani := bonifExact
-    bonificatieRoundedBani := bonifRounded
-    incomeTaxAfterBonifBani := taxAfterBonif
-    totalBeforeBonifBani := casRounded + cassRounded + taxRounded
-    totalAfterBonifBani := casRounded + cassRounded + taxAfterBonif }
+    bonusExactBani := bonifExact
+    bonusRoundedBani := bonifRounded
+    incomeTaxAfterBonusBani := taxAfterBonif
+    totalBeforeBonusBani := casRounded + cassRounded + taxRounded
+    totalAfterBonusBani := casRounded + cassRounded + taxAfterBonif }
 
 /-- Deterministic `normă de venit` D212 evaluator parameterized by rounding policy
     (`useArt66HalfDown = true` uses `roundArt66HalfDownRat`; `false` uses `roundHalfUpRat`
     consistently across income tax, 3% bonificație, CAS, and CASS). -/
-def evalIncomeNormD212Core (rule : TaxYear) (mw : Nat) (baseNormBani : Nat)
+def evalIncomeNormD212Core (rule : TaxYear) (minimumWage : Nat) (baseNormBani : Nat)
     (ageReductionPct : Nat) (isPensioner : Bool) (floorExempt : Bool)
     (filedAndPaidBy2026Apr15 : Bool) (useArt66HalfDown : Bool) : IncomeNormResult :=
   let adjustedNorm : Nat := baseNormBani * (100 - ageReductionPct) / 100
-  let casBase := computeD212CasBase mw (adjustedNorm : Int) isPensioner none
+  let casBase := computeD212CasBase minimumWage (adjustedNorm : Int) isPensioner none
   let casDue := d212CasRate.exactBani (casBase : Int)
-  let cassBase := computeCassABaseEffective rule mw (adjustedNorm : Int) floorExempt
+  let cassBase := computeCassABaseEffective rule minimumWage (adjustedNorm : Int) floorExempt
   let cassDue := d212CassRate.exactBani (cassBase : Int)
   -- Art. 118(2): contributions are NOT deducted from the adjusted income norm!
   let taxable : Nat := adjustedNorm
@@ -298,23 +298,23 @@ def evalIncomeNormD212Core (rule : TaxYear) (mw : Nat) (baseNormBani : Nat)
     taxableIncomeBani := taxable
     incomeTaxExactBani := taxExact
     incomeTaxRoundedBani := taxRounded
-    bonificatieExactBani := bonifExact
-    bonificatieRoundedBani := bonifRounded
-    incomeTaxAfterBonifBani := taxAfterBonif
-    totalBeforeBonifBani := casRounded + cassRounded + taxRounded
-    totalAfterBonifBani := casRounded + cassRounded + taxAfterBonif }
+    bonusExactBani := bonifExact
+    bonusRoundedBani := bonifRounded
+    incomeTaxAfterBonusBani := taxAfterBonif
+    totalBeforeBonusBani := casRounded + cassRounded + taxRounded
+    totalAfterBonusBani := casRounded + cassRounded + taxAfterBonif }
 
 /-- Tie-aware `Verdict IncomeNormResult` evaluator for `normă de venit` PFA D212 filings (Opus `F5`):
     emits `.ask .roundingScopeArt66` whenever either the 10% income tax OR the 3% OUG 8/2026
     bonificație (or CAS/CASS) lands on an exact 50-ban tie where `roundArt66HalfDownRat` and
     `roundHalfUpRat` diverge, collapsing cleanly to `.value` on all non-ties (including ANAF Ex. 1). -/
-def evalIncomeNormD212Verdict (rule : TaxYear) (mw : Nat) (baseNormBani : Nat)
+def evalIncomeNormD212Verdict (rule : TaxYear) (minimumWage : Nat) (baseNormBani : Nat)
     (ageReductionPct : Nat) (isPensioner : Bool) (floorExempt : Bool)
     (filedAndPaidBy2026Apr15 : Bool) : Verdict IncomeNormResult :=
   let rArt66 :=
-    evalIncomeNormD212Core rule mw baseNormBani ageReductionPct isPensioner floorExempt filedAndPaidBy2026Apr15 true
+    evalIncomeNormD212Core rule minimumWage baseNormBani ageReductionPct isPensioner floorExempt filedAndPaidBy2026Apr15 true
   let rHalfUp :=
-    evalIncomeNormD212Core rule mw baseNormBani ageReductionPct isPensioner floorExempt filedAndPaidBy2026Apr15 false
+    evalIncomeNormD212Core rule minimumWage baseNormBani ageReductionPct isPensioner floorExempt filedAndPaidBy2026Apr15 false
   Verdict.collapse (.ask .roundingScopeArt66 (.value rArt66) (.value rHalfUp))
 
 /-- **Final Recheck Regression (Opus `F5` — Tie-Aware `evalIncomeNormD212Verdict`)**:
@@ -328,12 +328,12 @@ theorem anaf_reg_final_f5_norma_de_venit_verdict_ties_ask :
     (match evalIncomeNormD212Verdict .y2025 minimumWage4050Bani 2750000 0 false true true with
      | .ask .roundingScopeArt66 (.value rDown) (.value rUp) =>
          decide (rDown.incomeTaxRoundedBani = 275000 ∧
-                 rDown.bonificatieExactBani = 8250 ∧
-                 rDown.bonificatieRoundedBani = 8200 ∧
-                 rDown.incomeTaxAfterBonifBani = 266800 ∧
+                 rDown.bonusExactBani = 8250 ∧
+                 rDown.bonusRoundedBani = 8200 ∧
+                 rDown.incomeTaxAfterBonusBani = 266800 ∧
                  rUp.incomeTaxRoundedBani = 275000 ∧
-                 rUp.bonificatieRoundedBani = 8300 ∧
-                 rUp.incomeTaxAfterBonifBani = 266700)
+                 rUp.bonusRoundedBani = 8300 ∧
+                 rUp.incomeTaxAfterBonusBani = 266700)
      | _ => false) = true ∧
     (match evalIncomeNormD212Verdict .y2025 minimumWage4050Bani 2750500 0 false true true,
            evalIncomeNormD212Verdict .y2025 minimumWage4050Bani 2750500 0 false true false with
@@ -349,13 +349,13 @@ theorem anaf_reg_final_f5_norma_de_venit_verdict_ties_ask :
            evalIncomeNormD212Verdict .y2025 minimumWage4050Bani 3680000 0 true true true with
      | .value rEx1, .value r36800 =>
          decide (rEx1.adjustedNormBani = 2664000 ∧
-                 rEx1.bonificatieRoundedBani = 8000 ∧
-                 rEx1.totalAfterBonifBani = 524800 ∧
+                 rEx1.bonusRoundedBani = 8000 ∧
+                 rEx1.totalAfterBonusBani = 524800 ∧
                  r36800.adjustedNormBani = 3680000 ∧
                  r36800.incomeTaxRoundedBani = 368000 ∧
-                 r36800.bonificatieExactBani = 11040 ∧
-                 r36800.bonificatieRoundedBani = 11000 ∧
-                 r36800.incomeTaxAfterBonifBani = 357000)
+                 r36800.bonusExactBani = 11040 ∧
+                 r36800.bonusRoundedBani = 11000 ∧
+                 r36800.incomeTaxAfterBonusBani = 357000)
      | _, _ => false) = true := by
   decide +kernel
 
@@ -388,20 +388,20 @@ theorem anaf_d212_example1_norma_de_venit :
     rEligible.incomeTaxExactBani = 266400 ∧
     rEligible.incomeTaxRoundedBani = 266400 ∧
     -- Eligible (FY 2025, filed & paid by 2026-04-15 inclusive): 80 lei bonificație -> 5,248 lei
-    rEligible.bonificatieExactBani = (7992 : Rat) ∧
-    rEligible.bonificatieRoundedBani = 8000 ∧
-    roundArt66HalfDownRat rEligible.bonificatieExactBani = 8000 ∧
-    rEligible.incomeTaxAfterBonifBani = 258400 ∧
-    rEligible.totalBeforeBonifBani = 532800 ∧
-    rEligible.totalAfterBonifBani = 524800 ∧
+    rEligible.bonusExactBani = (7992 : Rat) ∧
+    rEligible.bonusRoundedBani = 8000 ∧
+    roundArt66HalfDownRat rEligible.bonusExactBani = 8000 ∧
+    rEligible.incomeTaxAfterBonusBani = 258400 ∧
+    rEligible.totalBeforeBonusBani = 532800 ∧
+    rEligible.totalAfterBonusBani = 524800 ∧
     -- Ineligible (16 April 2026 filing): 0 bonificație -> 5,328 lei
-    rLateApr16.bonificatieExactBani = 0 ∧
-    rLateApr16.bonificatieRoundedBani = 0 ∧
-    rLateApr16.incomeTaxAfterBonifBani = 266400 ∧
-    rLateApr16.totalAfterBonifBani = 532800 ∧
+    rLateApr16.bonusExactBani = 0 ∧
+    rLateApr16.bonusRoundedBani = 0 ∧
+    rLateApr16.incomeTaxAfterBonusBani = 266400 ∧
+    rLateApr16.totalAfterBonusBani = 532800 ∧
     -- Ineligible (FY 2026, outside OUG 8/2026 Art. 8 scope): 0 bonificație -> 5,328 lei
-    rYear2026.bonificatieRoundedBani = 0 ∧
-    rYear2026.totalAfterBonifBani = 532800 := by
+    rYear2026.bonusRoundedBani = 0 ∧
+    rYear2026.totalAfterBonusBani = 532800 := by
   decide +kernel
 
 /-! ### 2.2 Example 2 — PFI Medic Sistem Real + Employee (Pages 34–40) -/
@@ -753,8 +753,8 @@ structure OptionalCassCapIIResult where
   tranche2ConservingRemainderModelBani : Bani
 deriving DecidableEq, Repr
 
-def evalOptionalCassCapII (mw : Nat) : OptionalCassCapIIResult :=
-  let base := 6 * mw
+def evalOptionalCassCapII (minimumWage : Nat) : OptionalCassCapIIResult :=
+  let base := 6 * minimumWage
   let dueExact := d212CassRate.exactBani (base : Int)
   let dueBani := roundArt66HalfDownRat dueExact
   let t1Rate : Rate := { num := 25, den := 100, den_pos := by omega }
@@ -841,10 +841,10 @@ theorem d100_vector1_micro_1pct_art53_with_q4_fx :
         isRomanianLegalPerson := true
         optedIn := true
         contracts := [.fullTimeEmploymentContract]
-        minWageBani := minimumWage4050Bani
+        minimumWageBani := minimumWage4050Bani
         route := .annual 2026 false true true none
         linkedGraph := g
-        bnrClosePrevFY := some bnr50000 }
+        bnrClosePrevFiscalYear := some bnr50000 }
     let b : Art53Base :=
       { totalRevenuesAnySource := 12500000
         d_d_subsidies := 1000000
@@ -906,15 +906,15 @@ theorem d100_vector2_dividend_16pct_withholding_reconciliation :
     - Net taxable profit = `300,000 RON` -> 16% D101 profit tax = `48,000 RON` (`imcaApplied = false`). -/
 theorem d101_vector1_profit_tax_16pct_art31_70pct_loss_cap :
     let unsortedLosses : List LossVintage :=
-      [ { originPeriod := 2024, originFYStartYear := 2024, balanceRat := 40000000 },
-        { originPeriod := 2018, originFYStartYear := 2018, balanceRat := 20000000 },
-        { originPeriod := 2023, originFYStartYear := 2023, balanceRat := 50000000 } ]
+      [ { originPeriod := 2024, originFiscalYearStartYear := 2024, balanceRat := 40000000 },
+        { originPeriod := 2018, originFiscalYearStartYear := 2018, balanceRat := 20000000 },
+        { originPeriod := 2023, originFiscalYearStartYear := 2023, balanceRat := 50000000 } ]
     let pf : ProfitFacts :=
-      { fy := mkCalendarFiscalYear 2026
+      { fiscalYear := mkCalendarFiscalYear 2026
         assessmentDay := ymd 2026 12 31
         currentPeriodOrdinal := 2026
         imcaMembers := [{ prevYearVT := 1000000000, currentIndicators := { vtBani := 1200000000 } }]
-        bnrClosePrevFY := some bnr50000
+        bnrClosePrevFiscalYear := some bnr50000
         resultInputs :=
           { accountingRevenues := 1200000000
             accountingExpenses := 1080000000
@@ -925,8 +925,8 @@ theorem d101_vector1_profit_tax_16pct_art31_70pct_loss_cap :
     fifo.totalRecoveredRat = 70000000 ∧
     fifo.draws = [(2023, 50000000), (2024, 20000000)] ∧
     fifo.closingLedger =
-      [ { originPeriod := 2023, originFYStartYear := 2023, balanceRat := 0 },
-        { originPeriod := 2024, originFYStartYear := 2024, balanceRat := 20000000 } ] ∧
+      [ { originPeriod := 2023, originFiscalYearStartYear := 2023, balanceRat := 0 },
+        { originPeriod := 2024, originFiscalYearStartYear := 2024, balanceRat := 20000000 } ] ∧
     (match profitTaxDueCore pf with
      | .value out =>
          decide (
@@ -964,7 +964,7 @@ theorem d101_vector1_profit_tax_16pct_art31_70pct_loss_cap :
          `960,000 − 192,000 − 100,000` = **`668,000 RON`** (NOT SpecA's buggy `508,000 RON`!) -/
 theorem d101_vector2_imca_2026_half_pct_binds_after_credits :
     let mkFacts (y : Nat) : ProfitFacts :=
-      { fy := mkCalendarFiscalYear y
+      { fiscalYear := mkCalendarFiscalYear y
         assessmentDay := ymd y 12 31
         currentPeriodOrdinal := y
         imcaMembers :=
@@ -974,7 +974,7 @@ theorem d101_vector2_imca_2026_half_pct_binds_after_credits :
                  vsSubsidies := 1000000000
                  iWipAssetsBani := 2000000000
                  aDepreciationBani := 1000000000 } }]
-        bnrClosePrevFY := some bnr50000
+        bnrClosePrevFiscalYear := some bnr50000
         resultInputs :=
           { accountingRevenues := 32000000000
             accountingExpenses := 31500000000
@@ -1169,16 +1169,16 @@ theorem impact_2025_vs_2026_micro_eur150k_exits_to_profit :
         isRomanianLegalPerson := true
         optedIn := true
         contracts := [.fullTimeEmploymentContract]
-        minWageBani := minimumWage4050Bani
+        minimumWageBani := minimumWage4050Bani
         route := .annual 2026 false true true none
         linkedGraph := g
-        bnrClosePrevFY := some bnr50000 }
+        bnrClosePrevFiscalYear := some bnr50000 }
     let pf2026 : ProfitFacts :=
-      { fy := mkCalendarFiscalYear 2026
+      { fiscalYear := mkCalendarFiscalYear 2026
         assessmentDay := ymd 2026 12 31
         currentPeriodOrdinal := 2026
         imcaMembers := [{ prevYearVT := (revBani : Int), currentIndicators := { vtBani := (revBani : Int) } }]
-        bnrClosePrevFY := some bnr50000
+        bnrClosePrevFiscalYear := some bnr50000
         resultInputs := { accountingRevenues := (revBani : Int), accountingExpenses := expBani } }
     -- Schedule 1: Q1 crossing (> 300,000 RON in Q1 -> 3% all year = 22,500 RON)
     let tax2025_q1Cross : Rat :=
@@ -1218,10 +1218,10 @@ theorem impact_2025_vs_2026_micro_eur80k_it_saves_2pct :
         isRomanianLegalPerson := true
         optedIn := true
         contracts := [.fullTimeEmploymentContract]
-        minWageBani := minimumWage4050Bani
+        minimumWageBani := minimumWage4050Bani
         route := .annual 2026 false true true none
         linkedGraph := g
-        bnrClosePrevFY := some bnr50000 }
+        bnrClosePrevFiscalYear := some bnr50000 }
     let b2026 : Art53Base := { totalRevenuesAnySource := (revBani : Int) }
     let tax2025 : Rat := evalAnafMicroTaxRat revBani bnr50000 true (revBani : Int)
     let tax2026 : Rat := microTaxDue b2026 true

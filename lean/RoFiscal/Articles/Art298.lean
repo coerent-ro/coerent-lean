@@ -720,13 +720,13 @@ structure VehicleCap298Facts where
   secondaryCategory : Option VehicleCategory298_3 := none
   usagePattern : Option VehicleUsagePattern298 := none
   emergencyCourierUse : Option EmergencyCourierUse298_3a := none
-  logbookCompleteHG68_2_7 : Option Bool := none
+  logbookCompleteHg68_2_7 : Option Bool := none
   /-- `HG 1/2016 pct. 68(6)(b)-(c)`: whether the vehicle is used by an employee whose primary duties are
       sales or purchasing (distinguishing eligible employees from external contractors or occasional buyers). -/
-  agentIsEmployeeWithPrimaryDutyHG68_6bc : Option Bool := none
+  agentIsEmployeeWithPrimaryDutyHg68_6bc : Option Bool := none
   agentAlreadyHasExemptVehicle : Option Bool := none
-  essentialForDirectPaidServiceHG68_6d : Option Bool := none
-  abusivePracticeProvenHG68_5 : Bool := false
+  essentialForDirectPaidServiceHg68_6d : Option Bool := none
+  abusivePracticeProvenHg68_5 : Bool := false
 deriving DecidableEq, Repr
 
 structure VehicleCap298Result where
@@ -766,42 +766,42 @@ private def evalOrdinaryArt298 (usage : Option VehicleUsagePattern298) (logbook 
 private def evalSingleCategory298 (f : VehicleCap298Facts) (cat : VehicleCategory298_3) : VehicleCap298Result :=
   match cat with
   | .none =>
-      evalOrdinaryArt298 f.usagePattern f.logbookCompleteHG68_2_7 false
+      evalOrdinaryArt298 f.usagePattern f.logbookCompleteHg68_2_7 false
   | .emergencyInterventionHg68_6a1 | .securityProtectionLaw333Hg68_6a2 | .courierParcelDeliveryHg68_6a3 =>
       match f.emergencyCourierUse with
       | none => ⟨none, .missingEmergencyUseEvidence, true⟩
       | some .includesPersonalUse => ⟨some true, .capped50PctArt298_1, false⟩
       | some .exclusivelyEmergencySecurityCourier =>
-          match f.logbookCompleteHG68_2_7 with
+          match f.logbookCompleteHg68_2_7 with
           | some true => ⟨some false, .exemptArt298_3aExclusive, true⟩
           | some false => ⟨some true, .capped50PctMissingLogbook, true⟩
           | none => ⟨none, .missingLogbookEvidence, true⟩
       | some .emergencyCourierPlusOtherEconomicOnly =>
-          match f.logbookCompleteHG68_2_7 with
+          match f.logbookCompleteHg68_2_7 with
           | some true => ⟨some false, .exemptArt298_3aPlusOtherEconomicHg68_5, true⟩
           | some false => ⟨some true, .capped50PctMissingLogbook, true⟩
           | none => ⟨none, .missingLogbookEvidence, true⟩
   | .salesAgent | .purchasingAgent =>
-      if f.abusivePracticeProvenHG68_5 then
-        evalOrdinaryArt298 f.usagePattern f.logbookCompleteHG68_2_7 true
-      else match f.agentIsEmployeeWithPrimaryDutyHG68_6bc with
-        | some false => evalOrdinaryArt298 f.usagePattern f.logbookCompleteHG68_2_7 false
+      if f.abusivePracticeProvenHg68_5 then
+        evalOrdinaryArt298 f.usagePattern f.logbookCompleteHg68_2_7 true
+      else match f.agentIsEmployeeWithPrimaryDutyHg68_6bc with
+        | some false => evalOrdinaryArt298 f.usagePattern f.logbookCompleteHg68_2_7 false
         | none => ⟨none, .missingAgentEmployeePrimaryDutyEvidence, false⟩
         | some true =>
             match f.agentAlreadyHasExemptVehicle with
             | some false => ⟨some false, .exemptArt298_3bAgentSingleVehicle, false⟩
-            | some true => evalOrdinaryArt298 f.usagePattern f.logbookCompleteHG68_2_7 false
+            | some true => evalOrdinaryArt298 f.usagePattern f.logbookCompleteHg68_2_7 false
             | none => ⟨none, .missingAgentSingleVehicleEvidence, false⟩
   | .paidServiceOrDrivingSchool =>
-      if f.abusivePracticeProvenHG68_5 then
-        evalOrdinaryArt298 f.usagePattern f.logbookCompleteHG68_2_7 true
-      else match f.essentialForDirectPaidServiceHG68_6d with
+      if f.abusivePracticeProvenHg68_5 then
+        evalOrdinaryArt298 f.usagePattern f.logbookCompleteHg68_2_7 true
+      else match f.essentialForDirectPaidServiceHg68_6d with
         | some true => ⟨some false, .exemptArt298_3cToF, false⟩
-        | some false => evalOrdinaryArt298 f.usagePattern f.logbookCompleteHG68_2_7 false
+        | some false => evalOrdinaryArt298 f.usagePattern f.logbookCompleteHg68_2_7 false
         | none => ⟨none, .missingPaidServiceEssentialityEvidence, false⟩
   | .paidPassengerOrTaxi | .rentalOrLeasingOut | .goodsForResale =>
-      if f.abusivePracticeProvenHG68_5 then
-        evalOrdinaryArt298 f.usagePattern f.logbookCompleteHG68_2_7 true
+      if f.abusivePracticeProvenHg68_5 then
+        evalOrdinaryArt298 f.usagePattern f.logbookCompleteHg68_2_7 true
       else
         ⟨some false, .exemptArt298_3cToF, false⟩
 
@@ -828,7 +828,7 @@ def evalArt298ExceptionAndCap (f : VehicleCap298Facts) : VehicleCap298Result :=
     let ordinaryExclusiveOk : Bool :=
       (f.usagePattern == some .exclusiveBusinessNoCommuting ||
        f.usagePattern == some .employeeCommutingWithPublicDiff) &&
-      f.logbookCompleteHG68_2_7 == some true
+      f.logbookCompleteHg68_2_7 == some true
     -- If ANY independent ground cleanly exempts (`capApplies == some false`), the vehicle is exempt!
     if primaryRes.capApplies == some false then
       primaryRes
@@ -951,7 +951,7 @@ structure VehicleDeduction298Facts where
   taxpayerRegisteredArt316 : Bool
   /-- `HG 1/2016 pct. 67(12)` & `Art. 324(9)(c)`: post-cancellation payment for a pre-cancellation
       cash-VAT purchase of goods not in stock at `Art. 316(11)(g)` deregistration. -/
-  postCancellationArt316_11gNonStockPaymentHG67_12 : Bool := false
+  postCancellationArt316_11gNonStockPaymentHg67_12 : Bool := false
   /-- `Art. 297(8)`: tax authorities have established beyond doubt involvement in VAT fraud. -/
   fraudRefusalEstablishedArt297_8 : Bool := false
   acquisitionKind : RoFiscal.Articles.TitleVII.AcquisitionKind := .standardDomestic
@@ -1100,7 +1100,7 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
   else if f.supplyUnderSpecialSchemeArt311To313 &&
           f.specialSchemeKindArt311To313 == some .investmentGoldTaxedByOptionArt313 &&
           f.acquisitionKind == .standardDomestic &&
-          (f.taxpayerRegisteredArt316 || f.postCancellationArt316_11gNonStockPaymentHG67_12) then
+          (f.taxpayerRegisteredArt316 || f.postCancellationArt316_11gNonStockPaymentHg67_12) then
     -- Arts. 282(3^1), 313(4)-(5), 331(1),(2)(h), 297(3): domestic opted investment gold between Art. 316
     -- registered parties is subject to mandatory reverse charge, incompatible with standardDomestic cash-VAT wait.
     .value ⟨.conflictingInvestmentGoldReverseChargeArt331_2h, capRes.status, false, none, none, none⟩
@@ -1115,7 +1115,7 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
     -- Art. 282(6)(c) vs Art. 313(4)-(5),(7): whether supplier cash VAT applies to an opted-out normal-regime
     -- investment-gold supply where buyer is unregistered under Art. 316 is disputed -> withhold cashVatDeferralApplies!
     .blocked (.disputed 28206)
-  else if !f.taxpayerRegisteredArt316 && !(cashDeferred && f.postCancellationArt316_11gNonStockPaymentHG67_12) then
+  else if !f.taxpayerRegisteredArt316 && !(cashDeferred && f.postCancellationArt316_11gNonStockPaymentHg67_12) then
     .value ⟨.deniedNotRegisteredArt316, capRes.status, cashDeferred, some 0, some 0, some 0⟩
   else if f.allocation == .exemptNoDeductArt292 ||
           f.allocation == .nonDeductAlcoholTobacco ||
@@ -1267,7 +1267,7 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
                             let genDef : Rat := (remainingUnpaidBani : Rat) * (pct : Rat) / 100
                             let isPostCancel : Bool :=
                               !f.taxpayerRegisteredArt316 && cashDeferred &&
-                              f.postCancellationArt316_11gNonStockPaymentHG67_12
+                              f.postCancellationArt316_11gNonStockPaymentHg67_12
                             let isMixedInv : Bool :=
                               f.allocation == .mixedUseProRata && f.isMixedInvestmentInProgressArt300_5
                             let dedNow := if capped then genNow / 2 else genNow
@@ -1331,7 +1331,7 @@ theorem art298_3a_hg68_5_universal (f : VehicleCap298Facts)
                    f.usagePattern = some .exclusiveBusinessNoCommuting ∨
                    f.usagePattern = some .employeeCommutingWithPublicDiff)
     (hUse : f.emergencyCourierUse = some .emergencyCourierPlusOtherEconomicOnly)
-    (hLog : f.logbookCompleteHG68_2_7 = some true) :
+    (hLog : f.logbookCompleteHg68_2_7 = some true) :
     (evalArt298ExceptionAndCap f).capApplies = some false ∧
     (evalArt298ExceptionAndCap f).status = .exemptArt298_3aPlusOtherEconomicHg68_5 := by
   unfold evalArt298ExceptionAndCap evalSingleCategory298 hasUsageContradiction
@@ -1443,14 +1443,14 @@ theorem art298_review_counterexamples_verified :
         category := .courierParcelDeliveryHg68_6a3,
         usagePattern := some .mixedBusinessAndPersonal,
         emergencyCourierUse := some .emergencyCourierPlusOtherEconomicOnly,
-        logbookCompleteHG68_2_7 := some true
+        logbookCompleteHg68_2_7 := some true
       }) = ⟨none, .conflictingUsageEvidence, false⟩) ∧
     ((evalArt298ExceptionAndCap {
         maxAuthorizedMassKg := 2200, seatCountInclDriver := 5,
         category := .courierParcelDeliveryHg68_6a3,
         usagePattern := some .employeeCommutingWithoutDiff,
         emergencyCourierUse := some .exclusivelyEmergencySecurityCourier,
-        logbookCompleteHG68_2_7 := some true
+        logbookCompleteHg68_2_7 := some true
       }) = ⟨none, .conflictingUsageEvidence, false⟩) ∧
     ((evalArt298ExceptionAndCap {
         maxAuthorizedMassKg := 2200, seatCountInclDriver := 5,
@@ -1458,12 +1458,12 @@ theorem art298_review_counterexamples_verified :
         secondaryCategory := some .paidPassengerOrTaxi,
         usagePattern := some .mixedBusinessAndPersonal,
         emergencyCourierUse := some .includesPersonalUse,
-        abusivePracticeProvenHG68_5 := false
+        abusivePracticeProvenHg68_5 := false
       }) = ⟨some false, .exemptArt298_3cToF, false⟩) ∧
     ((evalArt298ExceptionAndCap {
         maxAuthorizedMassKg := 2200, seatCountInclDriver := 5,
         category := .purchasingAgent,
-        agentIsEmployeeWithPrimaryDutyHG68_6bc := none,
+        agentIsEmployeeWithPrimaryDutyHg68_6bc := none,
         agentAlreadyHasExemptVehicle := some false
       }) = ⟨none, .missingAgentEmployeePrimaryDutyEvidence, false⟩) ∧
     -- 5. Item A: fleet same-car grouping, agent-other-1/2/None (both orders), agent-both-capped-None (both orders)!
@@ -1516,7 +1516,7 @@ theorem art298_review_counterexamples_verified :
       } = .value ⟨.deductibleMixedInvestmentArt300_5SubjectToArt305, .exemptArt298_3cToF, false, some 100000, some 0, some 0⟩) ∧
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,
-        taxpayerRegisteredArt316 := false, postCancellationArt316_11gNonStockPaymentHG67_12 := true,
+        taxpayerRegisteredArt316 := false, postCancellationArt316_11gNonStockPaymentHg67_12 := true,
         buyerUsesCashVat := true, cumulativePaidVatBani := some 100000,
         latestPaymentDate := some ⟨2026, 6, 20⟩, vatExigibleDate := exDate,
         formalitiesMetDay := some (ymd 2026 6 15), returnFilingDate := filJune,

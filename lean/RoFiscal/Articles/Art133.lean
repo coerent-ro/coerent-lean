@@ -258,10 +258,10 @@ structure Art133Filing2017_2018Result where
   bonusB5PctAdvancePaymentStatus : Option Art133BonusStatus
   bonusB5PctAdvancePaymentExactBani : Option Rat
   bothBonusesCumulativeArt133s16 : Option Bool
-  totalBonificationExactBani : Option Rat
+  totalBonusExactBani : Option Rat
   netAnnualTaxAfterBonusesExactBani : Option Rat
   sourceTaxableBaseAfterCarriedLossBani : Option Nat
-  netSourceTaxAfterDttReliefExactBani : Option Rat
+  netSourceTaxAfterTreatyReliefExactBani : Option Rat
 deriving DecidableEq, Repr
 
 /-- Public Gold catalog evaluator for `Fiscal Code Art. 133(13),(14),(15),(16),(18),(19)`: the 2017 and
@@ -397,7 +397,7 @@ deriving DecidableEq, Repr
 structure Art133SecLossResult where
   obligationsInForceAtRealizationPreserved : Option Bool
   lossExtinguishedDefinitive : Option Bool
-  lossCanCarryForward : Option Bool
+  lossCanCarryforward : Option Bool
   appliedBrokerRatePctArt133s22 : Option Nat
   brokerWithholdingTaxExactBani : Option Rat
   cashRegisterPartnerShareBani : Option Rat
@@ -415,7 +415,7 @@ deriving DecidableEq, Repr
 private def blankSecLoss : Art133SecLossResult :=
   { obligationsInForceAtRealizationPreserved := none
     lossExtinguishedDefinitive := none
-    lossCanCarryForward := none
+    lossCanCarryforward := none
     appliedBrokerRatePctArt133s22 := none
     brokerWithholdingTaxExactBani := none
     cashRegisterPartnerShareBani := none
@@ -489,7 +489,7 @@ def evalArt133SecuritiesAndLosses (inp : Art133SecLossScenario) :
         .value { blankSecLoss with
           obligationsInForceAtRealizationPreserved := if year == 2022 then some true else none
           lossExtinguishedDefinitive := some (decide (result < 0) && intermediated)
-          lossCanCarryForward := some (decide (result < 0) && !intermediated) }
+          lossCanCarryforward := some (decide (result < 0) && !intermediated) }
   | .intermediatedGainOnPre2023Acquisition_22b acquired sold result =>
       if sold < acquired then
         .blocked (.conflict scopeIdArt133SaleBeforeAcquisition 13322)
@@ -507,7 +507,7 @@ def evalArt133SecuritiesAndLosses (inp : Art133SecLossScenario) :
       .value { blankSecLoss with
         obligationsInForceAtRealizationPreserved := some (decide (year < 2024))
         lossExtinguishedDefinitive := some (decide (0 < total))
-        lossCanCarryForward := some false
+        lossCanCarryforward := some false
         definitiveLossExactBani := some (total : Rat) }
   | .cashRegister2023CreditTo2024Expense_25 .. => .blocked (.beforeCoverage dayCoverageStart)
   | .multiVintage70PctSharedCap_27 year net vintages =>
@@ -518,7 +518,7 @@ def evalArt133SecuritiesAndLosses (inp : Art133SecLossScenario) :
         let offset := offsetLosses year cap (sortVintages vintages)
         .value { blankSecLoss with
           lossExtinguishedDefinitive := some (decide (0 < offset.definitive))
-          lossCanCarryForward := some (decide (0 < offset.carried))
+          lossCanCarryforward := some (decide (0 < offset.carried))
           shared70PctCapExactBani := some cap
           totalPriorLossOffsetAppliedExactBani := some offset.used
           definitiveLossExactBani := some offset.definitive
@@ -635,7 +635,7 @@ structure Art133DismemberTouristResult where
   specialQ4_2024DeclarationAndPaymentDueDay : Option Day
   preserves2025TaxationRules : Option Bool
   totalDefinitiveExtinguishedLossBani : Option Nat
-  lossCanCarryForwardTo2026 : Option Bool
+  lossCanCarryforwardTo2026 : Option Bool
 deriving DecidableEq, Repr
 
 private def dismembermentDuty (beneficiary payer : Bool) (due : Option Day) :
@@ -645,7 +645,7 @@ private def dismembermentDuty (beneficiary payer : Bool) (due : Option Day) :
     specialQ4_2024DeclarationAndPaymentDueDay := due
     preserves2025TaxationRules := none
     totalDefinitiveExtinguishedLossBani := none
-    lossCanCarryForwardTo2026 := none }
+    lossCanCarryforwardTo2026 := none }
 
 private def touristTransitionalLoss (year lossBani : Nat) : Verdict Art133DismemberTouristResult :=
   if year != 2025 then
@@ -657,7 +657,7 @@ private def touristTransitionalLoss (year lossBani : Nat) : Verdict Art133Dismem
       specialQ4_2024DeclarationAndPaymentDueDay := none
       preserves2025TaxationRules := some true
       totalDefinitiveExtinguishedLossBani := some lossBani
-      lossCanCarryForwardTo2026 := some false }
+      lossCanCarryforwardTo2026 := some false }
 
 /-- Public Gold catalog evaluator for `Fiscal Code Art. 133(31),(32),(33),(34),(35)` (+ `OUG 138/2024`, `CPF Art. 75`).
     - `(33)`: for suspensive dismemberment income received in Q4 2024 the beneficiary declares and pays
@@ -813,7 +813,7 @@ theorem art133_securities_and_loss_regressions :
       r.definitiveLossExactBani == some 200000 && r.lossCarriedToNextYearExactBani == some 200000 &&
       r.taxableBaseAfter70PctCapExactBani == some 300000) = true ∧
     secLoss? (.multiVintage70PctSharedCap_27 2026 100000 [⟨2019, 500000⟩]) (fun r =>
-      r.definitiveLossExactBani == some 430000 && r.lossCanCarryForward == some false) = true ∧
+      r.definitiveLossExactBani == some 430000 && r.lossCanCarryforward == some false) = true ∧
     evalArt133SecuritiesAndLosses (.multiVintage70PctSharedCap_27 2023 1000000 [⟨2020, 500000⟩]) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
@@ -861,7 +861,7 @@ theorem art133_dismemberment_and_tourist_regressions :
       r.payerWithholdsArt111_6s4To6s7 == some true && r.beneficiaryDeclaresAndPaysArt111_6s1To6s3 == some false &&
       r.specialQ4_2024DeclarationAndPaymentDueDay == none) = true ∧
     dismember? (.independentTouristLetting2025LossExtinction_34 2025 300000 200000) (fun r =>
-      r.totalDefinitiveExtinguishedLossBani == some 500000 && r.lossCanCarryForwardTo2026 == some false) = true ∧
+      r.totalDefinitiveExtinguishedLossBani == some 500000 && r.lossCanCarryforwardTo2026 == some false) = true ∧
     evalArt133DismembermentAndTourist (.personalHomeTouristRooms2025LossExtinction_35 2024 200000) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt133DismembermentAndTourist (.personalHomeTouristRooms2025LossExtinction_35 2026 200000) =

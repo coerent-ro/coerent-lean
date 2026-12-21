@@ -443,7 +443,7 @@ structure OralNicotineArt442Facts where
   chargeabilityDay : Day
   operation : Art442Operation
   nonHarmonizedExciseAlreadyCharged : Option Bool
-  classifiedUnderNc2404_91_90 : Option Bool
+  classifiedUnderCn2404_91_90 : Option Bool
   containsTobacco : Option Bool
   packagedInOralPouches : Option Bool
   substrate : OralNicotineSubstrateFacts
@@ -496,7 +496,7 @@ def preservedSubstrateKgOpt (s : OralNicotineSubstrateFacts) : Option Rat :=
     zero-additional-duty or Art. 443 referral outcomes. -/
 def evalArt442OralNicotineExcise (f : OralNicotineArt442Facts) : OralNicotineArt442Result :=
   let measuredKg := preservedSubstrateKgOpt f.substrate
-  if f.classifiedUnderNc2404_91_90 = some false then
+  if f.classifiedUnderCn2404_91_90 = some false then
     ⟨.outsideArt439_2_fNotCn2404_91_90, measuredKg, none, none⟩
   else if f.containsTobacco = some true then
     ⟨.outsideArt439_2_fContainsTobacco, measuredKg, none, none⟩
@@ -514,7 +514,7 @@ def evalArt442OralNicotineExcise (f : OralNicotineArt442Facts) : OralNicotineArt
   | none =>
       ⟨.needsEvidence, measuredKg, none, none⟩
   | some false =>
-      if f.classifiedUnderNc2404_91_90 = none ∨
+      if f.classifiedUnderCn2404_91_90 = none ∨
          f.containsTobacco = none ∨
          f.packagedInOralPouches = none then
         ⟨.needsEvidence, measuredKg, none, none⟩

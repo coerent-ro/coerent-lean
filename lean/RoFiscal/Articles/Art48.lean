@@ -293,7 +293,7 @@ inductive Art48VoluntaryOptOutStatus where
 deriving DecidableEq, Repr
 
 structure Art48VoluntaryOptOutFacts where
-  isCurrentMicroenterprise : Option Bool
+  isCurrentMicroEnterprise : Option Bool
   hasMandatoryArt52MidYearExitTrigger : Option Bool
   currentMicroTaxYear : Nat
   requestedCitStartYear : Nat
@@ -318,9 +318,9 @@ def evalArt48VoluntaryOptOut (f : Art48VoluntaryOptOutFacts) : Verdict Art48Volu
     .blocked (.beforeCoverage firstCoveredDay)
   else if !credibleYear48 f.currentMicroTaxYear || !credibleYear48 f.requestedCitStartYear then
     .value ⟨.invalidTaxYears, none, none, none, none⟩
-  else if f.isCurrentMicroenterprise == some false then
+  else if f.isCurrentMicroEnterprise == some false then
     .value ⟨.outsideArt48Para2s1NotMicro, none, none, none, none⟩
-  else if f.isCurrentMicroenterprise == none then
+  else if f.isCurrentMicroEnterprise == none then
     .value ⟨.needsEvidence, none, none, none, none⟩
   else if f.hasMandatoryArt52MidYearExitTrigger == some true then
     .value ⟨.governedByMandatoryArt52Exit, none, none, none, none⟩
@@ -349,7 +349,7 @@ theorem art48_2s1_mid_year_voluntary_switch_always_prohibited (f : Art48Voluntar
     (hCred1 : credibleYear48 f.currentMicroTaxYear = true)
     (hCred2 : credibleYear48 f.requestedCitStartYear = true)
     (h2025 : 2025 ≤ f.currentMicroTaxYear)
-    (hMicro : f.isCurrentMicroenterprise = some true)
+    (hMicro : f.isCurrentMicroEnterprise = some true)
     (hNo52 : f.hasMandatoryArt52MidYearExitTrigger = some false)
     (hGe : f.currentMicroTaxYear ≤ f.requestedCitStartYear)
     (hMid : f.wantsMidYearVoluntarySwitch = true) :

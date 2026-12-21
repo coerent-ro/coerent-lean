@@ -608,11 +608,11 @@ deriving DecidableEq, Repr
 
 structure Art435AlcoholAndMarkingFacts where
   practice : Art435CommercialPractice
-  hasTrademarkOrLicenseProofAndProducerOnPackaging : Art435TriStatus
+  hasTrademarkOrLicenceProofAndProducerOnPackaging : Art435TriStatus
   legalProvenanceDocumented : Art435TriStatus
   illegalProvenanceEstablished : Option Bool
   productSubjectToArt421Marking : Art435TriStatus
-  buyerIsConsumerOG99_2000 : Art435TriStatus
+  buyerIsConsumerOg99_2000 : Art435TriStatus
 deriving DecidableEq, Repr
 
 inductive Art435PracticeComplianceStatus where
@@ -659,10 +659,10 @@ def evalArt435AlcoholAndMarkingRestrictions (f : Art435AlcoholAndMarkingFacts) :
   | .producerWineDeliveryHg160_5 .no =>
       .value { complianceOutcome := .missingWineAnalysisCopyHg160_5 }
   | .producerWineDeliveryHg160_5 .unknown =>
-      .value { complianceOutcome := if f.hasTrademarkOrLicenseProofAndProducerOnPackaging == .no then
+      .value { complianceOutcome := if f.hasTrademarkOrLicenceProofAndProducerOnPackaging == .no then
         .nonCompliantMissingTrademarkOrProducerInfoArt435_6 else .undeterminedNeedsEvidence }
   | .producerWineDeliveryHg160_5 .yes | .producerAlcoholDeliveryToDistributorOrWholesalerArt435_6 =>
-      match f.hasTrademarkOrLicenseProofAndProducerOnPackaging with
+      match f.hasTrademarkOrLicenceProofAndProducerOnPackaging with
       | .yes => .value { complianceOutcome := .compliantProducerAlcoholDeliveryArt435_6 }
       | .no => .value { complianceOutcome := .nonCompliantMissingTrademarkOrProducerInfoArt435_6 }
       | .unknown => .value { complianceOutcome := .undeterminedNeedsEvidence }
@@ -676,7 +676,7 @@ def evalArt435AlcoholAndMarkingRestrictions (f : Art435AlcoholAndMarkingFacts) :
       | _, some false => .value { complianceOutcome := .illegalProvenanceNotEstablishedArt435_7 }
       | _, none => .value { complianceOutcome := .undeterminedNeedsEvidence }
   | .premiumSaleToConsumerArt435_11 =>
-      match f.productSubjectToArt421Marking, f.buyerIsConsumerOG99_2000 with
+      match f.productSubjectToArt421Marking, f.buyerIsConsumerOg99_2000 with
       | .yes, .yes => .value { complianceOutcome := .prohibitedConsumerPremiumSaleMarkedGoodsArt435_11 }
       | .no, _ | _, .no => .value { complianceOutcome := .permittedNotArt435_11ProhibitedPremiumSale }
       | _, _ => .value { complianceOutcome := .undeterminedNeedsEvidence }
@@ -714,7 +714,7 @@ deriving DecidableEq, Repr
 
 structure Art435RawTobaccoFacts where
   material : Art435RawTobaccoMaterial
-  sellerIsAuthorizedTobaccoProductionWarehouseHG162_2 : Art435TriStatus
+  sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 : Art435TriStatus
   sellerHoldsArt435_9_aCustomsAuthorization : Art435TriStatus
   recipient : Art435RawTobaccoRecipient
   directTransportToAuthorizedFacility : Art435TriStatus
@@ -781,9 +781,9 @@ def evalArt435RawTobaccoTradingAndSanction (f : Art435RawTobaccoFacts) : Verdict
             | some _, none => .sanctionDueNeedsQuantity
             | some r, some qty => .sanctionExciseDueOtherSmokingTobaccoRateArt435_10 (qty * r)
       let authOk : Art435TriStatus :=
-        if f.sellerIsAuthorizedTobaccoProductionWarehouseHG162_2 == .yes then .yes
+        if f.sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 == .yes then .yes
         else if f.sellerHoldsArt435_9_aCustomsAuthorization == .yes then .yes
-        else if f.sellerIsAuthorizedTobaccoProductionWarehouseHG162_2 == .no &&
+        else if f.sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 == .no &&
                 f.sellerHoldsArt435_9_aCustomsAuthorization == .no then .no
         else .unknown
       if authOk == .no then
@@ -801,7 +801,7 @@ def evalArt435RawTobaccoTradingAndSanction (f : Art435RawTobaccoFacts) : Verdict
             complianceStatus := .breachIneligibleRecipientOrNonDirectTransportArt435_9_b
             sanctionExciseArt435_10 := sanctionAmt
           }
-        else if f.sellerIsAuthorizedTobaccoProductionWarehouseHG162_2 == .no &&
+        else if f.sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 == .no &&
                 f.movementInRomaniaByArt435_9_aOperator == some true &&
                 f.accompaniedByDocWithAuthorizationNumber == .no then
           .value {
@@ -809,7 +809,7 @@ def evalArt435RawTobaccoTradingAndSanction (f : Art435RawTobaccoFacts) : Verdict
             sanctionExciseArt435_10 := sanctionAmt
           }
         else if authOk == .yes && recOk == .yes &&
-                (f.sellerIsAuthorizedTobaccoProductionWarehouseHG162_2 == .yes ||
+                (f.sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 == .yes ||
                  f.movementInRomaniaByArt435_9_aOperator == some false ||
                  f.accompaniedByDocWithAuthorizationNumber == .yes) then
           .value {
@@ -840,9 +840,9 @@ deriving DecidableEq, Repr
 
 structure Art435EnergyResidueAndDiscrepancyFacts where
   scenario : Art435EnergyComplianceScenario
-  customsCountersignedDocsPresentHG161 : Art435TriStatus
-  hasAuthorizedTechnicalStudyHG163 : Art435TriStatus
-  warehousekeeperAdjustedSalesDocsHG163_6 : Art435TriStatus
+  customsCountersignedDocsPresentHg161 : Art435TriStatus
+  hasAuthorizedTechnicalStudyHg163 : Art435TriStatus
+  warehousekeeperAdjustedSalesDocsHg163_6 : Art435TriStatus
   plusDiscrepancyQty : Option Rat
   minusDiscrepancyQty : Option Rat
   studyToleranceLimitQty : Option Rat
@@ -924,7 +924,7 @@ def evalArt435EnergyResiduesAndDiscrepancies (f : Art435EnergyResidueAndDiscrepa
       | .usedOilCollectedForHeatingUseHg161_4 => .usedOilHeatingSubjectToArt355_4EquivalenceHg161_4
       | .residueOrUsedOilEnvironmentalTreatmentHg161 => .permittedEnvironmentalTreatmentOrDestructionHg161
       | .residueOrUsedOilTransferToProductionTaxWarehouseArt435_8 | .usedOilTransferForHeatingHg161_5 =>
-          match f.customsCountersignedDocsPresentHG161 with
+          match f.customsCountersignedDocsPresentHg161 with
           | .yes =>
               if f.scenario == .usedOilTransferForHeatingHg161_5 then .usedOilHeatingSubjectToArt355_4EquivalenceHg161_4
               else .permittedResidueTransferToProductionWarehouseArt435_8
@@ -946,12 +946,12 @@ def evalArt435EnergyResiduesAndDiscrepancies (f : Art435EnergyResidueAndDiscrepa
           | none => .needsDiscrepancyQuantities
           | some qty =>
               if qty ≤ 0 then .noExciseDueDiscrepancyWithinStudyOrMinusOrAdjustedHg163
-              else match f.hasAuthorizedTechnicalStudyHG163 with
+              else match f.hasAuthorizedTechnicalStudyHg163 with
               | .unknown => .undeterminedNeedsEvidence
               | .no =>
-                  if annual || f.warehousekeeperAdjustedSalesDocsHG163_6 == .no then
+                  if annual || f.warehousekeeperAdjustedSalesDocsHg163_6 == .no then
                     .exciseChargeableOnSurplusQtyHg163 qty
-                  else if f.warehousekeeperAdjustedSalesDocsHG163_6 == .yes then
+                  else if f.warehousekeeperAdjustedSalesDocsHg163_6 == .yes then
                     .noExciseDueDiscrepancyWithinStudyOrMinusOrAdjustedHg163
                   else .undeterminedNeedsEvidence
               | .yes =>
@@ -1042,11 +1042,11 @@ theorem art435_2_distillates_excluded_hg160_1 (abv : Rat) (h0 : ¬ abv < 0) (h10
     (tm prov m421 cons : Art435TriStatus) :
     evalArt435AlcoholAndMarkingRestrictions
       { practice := .ethylAlcoholBulkSaleOrBeverageRawMaterialArt435_2 abv true
-        hasTrademarkOrLicenseProofAndProducerOnPackaging := tm
+        hasTrademarkOrLicenceProofAndProducerOnPackaging := tm
         legalProvenanceDocumented := prov
         illegalProvenanceEstablished := none
         productSubjectToArt421Marking := m421
-        buyerIsConsumerOG99_2000 := cons } =
+        buyerIsConsumerOg99_2000 := cons } =
       .value { complianceOutcome := .permittedOutsideArt435_1_or_2_Prohibition } := by
   simp [evalArt435AlcoholAndMarkingRestrictions, h0, h100]
 
@@ -1054,11 +1054,11 @@ theorem art435_2_distillates_excluded_hg160_1 (abv : Rat) (h0 : ¬ abv < 0) (h10
 theorem art435_11_consumer_premium_sales_marked_prohibited (tm prov : Art435TriStatus) :
     evalArt435AlcoholAndMarkingRestrictions
       { practice := .premiumSaleToConsumerArt435_11
-        hasTrademarkOrLicenseProofAndProducerOnPackaging := tm
+        hasTrademarkOrLicenceProofAndProducerOnPackaging := tm
         legalProvenanceDocumented := prov
         illegalProvenanceEstablished := none
         productSubjectToArt421Marking := .yes
-        buyerIsConsumerOG99_2000 := .yes } =
+        buyerIsConsumerOg99_2000 := .yes } =
       .value { complianceOutcome := .prohibitedConsumerPremiumSaleMarkedGoodsArt435_11 } := rfl
 
 /-- Art. 435(10): unauthorized sale of raw tobacco in Romania triggers sanction excise at 634 lei/kg in April 2026. -/
@@ -1066,7 +1066,7 @@ theorem art435_10_unauthorized_raw_tobacco_excise_apr2026 (q : Rat) (hq : ¬ q <
     (dir doc : Art435TriStatus) :
     evalArt435RawTobaccoTradingAndSanction
       { material := .unprocessedTobaccoLeavesBeforeFermentationArt435_9_1
-        sellerIsAuthorizedTobaccoProductionWarehouseHG162_2 := .no
+        sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 := .no
         sellerHoldsArt435_9_aCustomsAuthorization := .no
         recipient := .otherUnauthorizedRecipientInRo
         directTransportToAuthorizedFacility := dir
@@ -1146,9 +1146,9 @@ theorem art435_kernel_regressions :
     -- 5. HG pt. 163(4): the net surplus exceeds the study limit. Payment follows CPF Art. 155(2).
     (evalArt435EnergyResiduesAndDiscrepancies
       { scenario := .annualInventoryDiscrepancyOutsideSuspensionHg163_2_b
-        customsCountersignedDocsPresentHG161 := .unknown
-        hasAuthorizedTechnicalStudyHG163 := .yes
-        warehousekeeperAdjustedSalesDocsHG163_6 := .no
+        customsCountersignedDocsPresentHg161 := .unknown
+        hasAuthorizedTechnicalStudyHg163 := .yes
+        warehousekeeperAdjustedSalesDocsHg163_6 := .no
         plusDiscrepancyQty := some 800
         minusDiscrepancyQty := some 300
         studyToleranceLimitQty := some 300

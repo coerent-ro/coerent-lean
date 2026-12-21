@@ -763,7 +763,7 @@ def evalArt168SpecialBaseCass (f : Art168SpecialBaseFacts) : Verdict Art168Speci
 
 /-- Inputs for `evalArt168FloorAndExemptions` (Art. 168(6^1) applying Art. 146(5^6)-(5^9) at 10% CASS). -/
 structure Art168FloorFacts where
-  isCimContract : Bool
+  isEmploymentContract : Bool
   exemptFromCassArt154 : Bool
   incomeYear : Nat
   incomeMonth : Nat
@@ -773,7 +773,7 @@ structure Art168FloorFacts where
   exemptionGround : Art146FloorExemptionGround
   ageLimitTiming : Art146AgeLimitTiming
   specialOrNonIntegratedPension : Option Bool
-  cumulativeCimBaseBani : Option Nat
+  cumulativeEmploymentContractBaseBani : Option Nat
   supportingDocsProvided : Option Bool
 deriving DecidableEq, Repr
 
@@ -797,7 +797,7 @@ structure Art168FloorResult where
   status : Art168FloorStatus
   employerMustRequestDocs : Bool
   ministerialOrderProcedureApplies : Bool
-  statutoryMinWageBani : Option Nat
+  statutoryMinimumWageBani : Option Nat
   statutoryFloorReductionBani : Option Nat
   proratedFloorBaseBani : Option Rat
   minCassFloorExactBani : Option Rat
@@ -820,7 +820,7 @@ def evalArt168FloorAndExemptions (f : Art168FloorFacts) : Verdict Art168FloorRes
     status := st
     employerMustRequestDocs := reqDocs
     ministerialOrderProcedureApplies := minOrder
-    statutoryMinWageBani := mwOpt
+    statutoryMinimumWageBani := mwOpt
     statutoryFloorReductionBani := redOpt
     proratedFloorBaseBani := none
     minCassFloorExactBani := none
@@ -828,7 +828,7 @@ def evalArt168FloorAndExemptions (f : Art168FloorFacts) : Verdict Art168FloorRes
     employerCassTopUpExactBani := none
     employerCassTopUpD112RoundedBani := none
   }
-  if !f.isCimContract then
+  if !f.isEmploymentContract then
     .value (noAmounts .notSubjectNonEmploymentContract false false)
   else if f.incomeMonth < 1 || f.incomeMonth > 12 then
     .value (noAmounts .invalidFloorInputs false false)
@@ -842,7 +842,7 @@ def evalArt168FloorAndExemptions (f : Art168FloorFacts) : Verdict Art168FloorRes
             status := .exemptFromCassUnderArt154
             employerMustRequestDocs := false
             ministerialOrderProcedureApplies := false
-            statutoryMinWageBani := some mwBani
+            statutoryMinimumWageBani := some mwBani
             statutoryFloorReductionBani := some redBani
             proratedFloorBaseBani := some 0
             minCassFloorExactBani := some 0
@@ -864,7 +864,7 @@ def evalArt168FloorAndExemptions (f : Art168FloorFacts) : Verdict Art168FloorRes
             status := st
             employerMustRequestDocs := reqDocs
             ministerialOrderProcedureApplies := minOrder
-            statutoryMinWageBani := some mwBani
+            statutoryMinimumWageBani := some mwBani
             statutoryFloorReductionBani := some redBani
             proratedFloorBaseBani := some proratedBase
             minCassFloorExactBani := some minCass
@@ -909,13 +909,13 @@ def evalArt168FloorAndExemptions (f : Art168FloorFacts) : Verdict Art168FloorRes
                 match f.supportingDocsProvided with
                 | some false => applied false true .floorAppliedNonFilingFallbackOmf1855
                 | none =>
-                    match f.cumulativeCimBaseBani with
+                    match f.cumulativeEmploymentContractBaseBani with
                     | some cumBase =>
                         if cumBase < effectiveMinWage then applied false true
                         else pending .needsMinisterialOrderProcedure false true
                     | none => pending .needsMinisterialOrderProcedure false true
                 | some true =>
-                    match f.cumulativeCimBaseBani with
+                    match f.cumulativeEmploymentContractBaseBani with
                     | none => pending .needsMinisterialOrderProcedure false true
                     | some cumBase =>
                         if cumBase < effectiveMinWage then applied false true
@@ -1276,7 +1276,7 @@ deriving DecidableEq, Repr
 structure Art168ForeignMgmtFacts where
   roleQualifies : Bool
   activityPerformedAbroad : Bool
-  payerNonResidentNoRoPe : Bool
+  payerNonResidentNoRoPermanentEstablishment : Bool
   roSocialSecurityApplicable : Option Bool
   annualGrossRemunerationBani : Option Nat
   incomeYear : Nat
@@ -1308,7 +1308,7 @@ def evalArt168ForeignManagementCass (f : Art168ForeignMgmtFacts) : Verdict Art16
     nominalPaymentDueDay := none
     adjustedPaymentDueDay := none
   }
-  if !(f.roleQualifies && f.activityPerformedAbroad && f.payerNonResidentNoRoPe) then
+  if !(f.roleQualifies && f.activityPerformedAbroad && f.payerNonResidentNoRoPermanentEstablishment) then
     .value (noCalc .outsideArt168_11Scope none)
   else
     Core.Verdict.bind (evalArt168CassRate f.incomeYear 1) fun _ =>

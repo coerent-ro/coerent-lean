@@ -1,11 +1,12 @@
 # ABOUTME: Generates deterministic TSV rename maps (kind, old, new) for Phase 3 naming waves from the Lean source tree.
-# ABOUTME: Supports --wave 3b (modules and namespaces), --wave 3c (types and constructors), and --wave 3d (functions).
+# ABOUTME: Supports --wave 3b (modules/namespaces), 3c (types/constructors), 3d (functions), and 3e (fields/binders).
 """Run from the law repository root:
 
     python -m scripts.build_rename_map --wave 3b
     python -m scripts.build_rename_map --wave 3c
     python -m scripts.build_rename_map --wave 3d
-    python -m scripts.build_rename_map --wave 3d --out consolidation/maps/wave-3d-functions.tsv
+    python -m scripts.build_rename_map --wave 3e
+    python -m scripts.build_rename_map --wave 3e --out consolidation/maps/wave-3e-fields-binders.tsv
 """
 
 from __future__ import annotations
@@ -1036,10 +1037,155 @@ def build_wave_3d(lean_root: Path = LEAN) -> list[tuple[str, str, str]]:
     return [("function", qname, new_leaf) for qname, new_leaf in sorted(fn_map.items())]
 
 
+# Overrides for Wave 3.3e fields where mechanical glossary substitution would double a word segment.
+FIELD_OVERRIDES: dict[str, str] = {
+    "RoFiscal.Articles.Art146.Art146FloorFacts.isCimContract": "isEmploymentContract",
+    "RoFiscal.Articles.Art168.Art168FloorFacts.isCimContract": "isEmploymentContract",
+    "RoFiscal.Articles.Art226_237.Art226_227RegularizationResult.whtWithholdingObligorIsIncomePayer": "withholdingObligorIsIncomePayer",
+    "RoFiscal.Calculations.Payslip.PartTimeFloorFacts.cimContractCount": "employmentContractCount",
+}
+
+CTOR_BINDER_DECL_RE = re.compile(r"^\s*\|\s*([\w'.]+)((?:\s*[(\[{⦃][^()\[\]{}⦃⦄]*[)\]}⦄])*)", re.M)
+
+
+def clean_field_or_binder_leaf(qname: str, leaf: str, is_rat: bool, chosen: dict, rejected: dict) -> str:
+    """Compute the Wave 3.3e target leaf name for a structure field, function parameter, or constructor argument."""
+    if qname in FIELD_OVERRIDES:
+        return FIELD_OVERRIDES[qname]
+    cur = leaf
+    if is_rat and cur.endswith("Bani") and not naming_lint.EXACT_BANI.search(cur):
+        cur = cur[:-4] + "ExactBani"
+    if naming_lint.rejected_forms(cur, chosen, rejected):
+        cur = apply_glossary_leaf(cur, chosen, rejected)
+    return cur
+
+
+def build_wave_3e(lean_root: Path = LEAN) -> list[tuple[str, str, str]]:
+    """Build `(kind, old, new)` rows for Wave 3.3e (structure fields, def/abbrev parameters, and inductive constructor arguments)."""
+    defs_by_file_line, all_decls_by_ns = _load_ilean_definitions(lean_root)
+    chosen, rejected = naming_lint.glossary()
+
+    field_map: dict[str, str] = {}
+    param_map: dict[str, str] = {}
+    ctor_arg_map: dict[str, str] = {}
+    all_params_by_owner: dict[str, list[str]] = {}
+    all_ctor_args_by_owner: dict[str, list[str]] = {}
+    lint_errors: list[str] = []
+
+    for path in sorted((lean_root / "RoFiscal").rglob("*.lean")):
+        rel = path.relative_to(lean_root).as_posix()
+        source = naming_lint.COMMENT.sub(_blank_comments, path.read_text(encoding="utf-8"))
+
+        for match in naming_lint.DECLARATION.finditer(source):
+            kind, decl_name = match.groups()
+            if kind not in ("structure", "def", "abbrev", "inductive"):
+                continue
+            line_no = source.count("\n", 0, match.start(2)) + 1
+            cands = [
+                u for _, u in defs_by_file_line.get((rel, line_no), ()) if u.endswith("." + decl_name) or u == decl_name
+            ]
+            if not cands:
+                continue
+            qname = cands[0]
+
+            next_m = naming_lint.DECLARATION.search(source, match.end())
+            stop = next_m.start() if next_m else len(source)
+            top_level = naming_lint.NEXT_TOP_LEVEL_LINE.search(source, match.end(), stop)
+            region = source[match.end() : (top_level.start() if top_level else stop)]
+            groups, _, end = naming_lint.split_header(region)
+            body = region[end:]
+
+            if kind == "structure":
+                for names, ftype in naming_lint.STRUCTURE_FIELD.findall(body):
+                    is_rat = ftype == "Rat"
+                    for fname in names.split():
+                        fqname = f"{qname}.{fname}"
+                        new_leaf = clean_field_or_binder_leaf(fqname, fname, is_rat, chosen, rejected)
+                        if new_leaf != fname:
+                            if is_rat and new_leaf.endswith("Bani") and not naming_lint.EXACT_BANI.search(new_leaf):
+                                lint_errors.append(f"bani-name-typed-rat: {fqname} -> {new_leaf}")
+                            held = naming_lint.rejected_forms(new_leaf, chosen, rejected)
+                            if held:
+                                lint_errors.append(f"glossary-term: {fqname} -> {new_leaf} ({held})")
+                            field_map[fqname] = new_leaf
+
+            elif kind in ("def", "abbrev"):
+                param_names: list[str] = []
+                for names, ptype in naming_lint.binders(groups):
+                    is_rat = ptype == "Rat"
+                    for pname in names:
+                        param_names.append(pname)
+                        pqname = f"{qname}.{pname}"
+                        new_leaf = clean_field_or_binder_leaf(pqname, pname, is_rat, chosen, rejected)
+                        if new_leaf != pname:
+                            if is_rat and new_leaf.endswith("Bani") and not naming_lint.EXACT_BANI.search(new_leaf):
+                                lint_errors.append(f"bani-name-typed-rat: {pqname} -> {new_leaf}")
+                            held = naming_lint.rejected_forms(new_leaf, chosen, rejected)
+                            if held:
+                                lint_errors.append(f"glossary-term: {pqname} -> {new_leaf} ({held})")
+                            param_map[pqname] = new_leaf
+                all_params_by_owner[qname] = param_names
+
+            elif kind == "inductive":
+                for cm in CTOR_BINDER_DECL_RE.finditer(body):
+                    cname, cgroups = cm.group(1), cm.group(2)
+                    cqname = f"{qname}.{cname}"
+                    arg_names: list[str] = []
+                    for names, atype in naming_lint.binders(naming_lint.BINDER_GROUP.findall(cgroups)):
+                        is_rat = atype == "Rat"
+                        for aname in names:
+                            arg_names.append(aname)
+                            aqname = f"{cqname}.{aname}"
+                            new_leaf = clean_field_or_binder_leaf(aqname, aname, is_rat, chosen, rejected)
+                            if new_leaf != aname:
+                                if is_rat and new_leaf.endswith("Bani") and not naming_lint.EXACT_BANI.search(new_leaf):
+                                    lint_errors.append(f"bani-name-typed-rat: {aqname} -> {new_leaf}")
+                                held = naming_lint.rejected_forms(new_leaf, chosen, rejected)
+                                if held:
+                                    lint_errors.append(f"glossary-term: {aqname} -> {new_leaf} ({held})")
+                                ctor_arg_map[aqname] = new_leaf
+                    all_ctor_args_by_owner[cqname] = arg_names
+
+    if lint_errors:
+        raise ValueError("Wave 3.3e target lint errors:\n" + "\n".join(lint_errors))
+
+    # Guard against collisions within each structure, function signature, and inductive constructor.
+    collisions: list[str] = []
+    for owner in sorted({fq.rpartition(".")[0] for fq in field_map}):
+        by_target: dict[str, list[str]] = defaultdict(list)
+        for leaf in all_decls_by_ns.get(owner, set()):
+            by_target[field_map.get(f"{owner}.{leaf}", leaf)].append(leaf)
+        for target, origs in sorted(by_target.items()):
+            if len(origs) > 1:
+                collisions.append(f"field collision in {owner}: {sorted(origs)} -> {target}")
+
+    for kind_label, bmap, owners_map in (
+        ("parameter", param_map, all_params_by_owner),
+        ("constructor_argument", ctor_arg_map, all_ctor_args_by_owner),
+    ):
+        for owner in sorted({q.rpartition(".")[0] for q in bmap}):
+            by_target = defaultdict(list)
+            for leaf in owners_map.get(owner, ()):
+                by_target[bmap.get(f"{owner}.{leaf}", leaf)].append(leaf)
+            for target, origs in sorted(by_target.items()):
+                if len(origs) > 1:
+                    collisions.append(f"{kind_label} collision in {owner}: {sorted(origs)} -> {target}")
+
+    if collisions:
+        raise ValueError("Wave 3.3e collisions detected:\n" + "\n".join(collisions))
+
+    rows: list[tuple[str, str, str]] = []
+    rows.extend(("field", q, new_leaf) for q, new_leaf in sorted(field_map.items()))
+    rows.extend(("parameter", q, new_leaf) for q, new_leaf in sorted(param_map.items()))
+    rows.extend(("constructor_argument", q, new_leaf) for q, new_leaf in sorted(ctor_arg_map.items()))
+    return rows
+
+
 WAVES = {
     "3b": ("wave-3b-modules.tsv", build_wave_3b),
     "3c": ("wave-3c-types.tsv", build_wave_3c),
     "3d": ("wave-3d-functions.tsv", build_wave_3d),
+    "3e": ("wave-3e-fields-binders.tsv", build_wave_3e),
 }
 
 

@@ -469,7 +469,7 @@ Adjudicated resolution (`DIV-05`):
 - Unknown `baseSalaryNotReduced = none` blocks via `Verdict` UNLESS already disqualified by a known fact!
 - Exact `Rat` cap check `sliceTestGrossRat ≤ grossCapBani` (includes cultural & nursery vouchers; excludes ONLY
   meal vouchers, holiday vouchers, and `indemnizația de hrană` per `alin. (1) lit. b)`).
-- Supports explicit `alin. (4)` proration fraction `fractionAtMinWage` (validated `0 ≤ frac ≤ 1`), clamped to
+- Supports explicit `alin. (4)` proration fraction `fractionAtMinimumWage` (validated `0 ≤ frac ≤ 1`), clamped to
   `min sliceTestGrossRat (maxSlice * frac)` so exempt slice never exceeds earned income!
 -/
 
@@ -477,7 +477,7 @@ structure SliceWindowParams where
   maxSliceBani : Nat
   grossCapBani : Nat
   floorReductionBani : Nat
-  allowsNormativeActSectorMW : Bool
+  allowsNormativeActSectorMinimumWage : Bool
 deriving DecidableEq, Repr
 
 /-- The exempt amount and its gross limit on a day, read from their dated schedules, or `none` on a day
@@ -493,7 +493,7 @@ def sliceWindowParams (d : Day) : Option SliceWindowParams :=
       some { maxSliceBani := exemptAmount
              grossCapBani := grossLimit
              floorReductionBani := exemptAmount
-             allowsNormativeActSectorMW := decide (dayOug89Start ≤ d) }
+             allowsNormativeActSectorMinimumWage := decide (dayOug89Start ≤ d) }
   | _, _ => none
 
 /-- The schedules give the amounts pinned from `OUG 156/2024 Art. LXVI` and `OUG 89/2025 Art. III`,
@@ -505,17 +505,17 @@ theorem sliceWindowParams_eq (d : Day) :
         some { maxSliceBani := oug156_2024NonTaxableSliceBani
                grossCapBani := oug156_2024GrossCapBani
                floorReductionBani := oug156_2024NonTaxableSliceBani
-               allowsNormativeActSectorMW := false }
+               allowsNormativeActSectorMinimumWage := false }
       else if d < dayMinimumWageH2Start then
         some { maxSliceBani := oug89_2025NonTaxableSliceH1Bani
                grossCapBani := oug89_2025GrossCapH1Bani
                floorReductionBani := oug89_2025NonTaxableSliceH1Bani
-               allowsNormativeActSectorMW := true }
+               allowsNormativeActSectorMinimumWage := true }
       else if d < dayCeiStart then
         some { maxSliceBani := oug89_2025NonTaxableSliceH2Bani
                grossCapBani := oug89_2025GrossCapH2Bani
                floorReductionBani := oug89_2025NonTaxableSliceH2Bani
-               allowsNormativeActSectorMW := true }
+               allowsNormativeActSectorMinimumWage := true }
       else none := by
   unfold sliceWindowParams Schedule.on Schedule.stepOn
   simp only [RoFiscal.Parameters.Payroll.minimumWageExemptAmount,
@@ -541,7 +541,7 @@ def sliceRequiredBaseBani (s : PayrollSector) (d : Day) : Option Nat :=
   match sliceWindowParams d with
   | none => none
   | some p =>
-      if p.allowsNormativeActSectorMW then sectorMinimumWageBani s d
+      if p.allowsNormativeActSectorMinimumWage then sectorMinimumWageBani s d
       else generalMinimumWageBani d
 
 /-- Working-time record for the income month (validates `totalWorkingDays > 0`, `active ≤ total`, `0 ≤ frac ≤ 1`). -/
@@ -550,14 +550,14 @@ structure WorkingTime where
   activeWorkingDays : Nat
   /-- Optional certified `OUG 156/2024 Art. LXVI(4)` / `OUG 89/2025 Art. III(4)` proration fraction at MW.
       When `none`, uses `activeWorkingDays / totalWorkingDays`. -/
-  fractionAtMinWage : Option Rat := none
+  fractionAtMinimumWage : Option Rat := none
 deriving DecidableEq, Repr
 
 def WorkingTime.resolvedFraction (w : WorkingTime) : Verdict Rat :=
   if w.totalWorkingDays == 0 || w.activeWorkingDays > w.totalWorkingDays then
     .blocked (.outOfScope scopeIdInvalidWorkingTime)
   else
-    match w.fractionAtMinWage with
+    match w.fractionAtMinimumWage with
     | none => .value ((w.activeWorkingDays : Rat) / (w.totalWorkingDays : Rat))
     | some f =>
         if f < 0 || f > 1 || (w.activeWorkingDays == 0 && f != 0) then
@@ -775,8 +775,8 @@ structure PartTimeFloorFacts where
   disabilityOrReducedHoursRight : Option Bool := none
   publicOldAgePension : Option Bool := none
   specialOrNonIntegratedPension : Option Bool := none
-  cimContractCount : Option Nat := none
-  cumulativeCimBaseBani : Option Nat := none
+  employmentContractCount : Option Nat := none
+  cumulativeEmploymentContractBaseBani : Option Nat := none
   /-- Documentary evidence per `Art. 146(5^8)` (`none` or `some false` blocks if corresponding status holds!). -/
   evidencedStudent : Option Bool := none
   evidencedShortDay : Option Bool := none
@@ -849,11 +849,11 @@ def evalPartTimeFloorExempt (d : Day) (f : PartTimeFloorFacts) : Verdict Bool :=
             | some false =>
                 if f.evidencedPension == some true then .exempt else .missingEvidence
       let gMultiple : FloorGroundStatus :=
-        match f.cimContractCount with
+        match f.employmentContractCount with
         | none => .missingStatus
         | some cnt =>
             if cnt < 2 then .ruledOut
-            else match f.cumulativeCimBaseBani with
+            else match f.cumulativeEmploymentContractBaseBani with
               | none => .missingStatus
               | some cumBase =>
                   if cumBase < refBase then .ruledOut
@@ -896,23 +896,23 @@ structure DependantSpec where
   supportedDuringMonth : Bool
   allocatedHere : Bool
   countableMonthlyIncomeBani : Nat
-  hillOrPlainAgriForestM2 : Nat
-  mountainAgriForestM2 : Nat
+  hillOrPlainAgriculturalForestM2 : Nat
+  mountainAgriculturalForestM2 : Nat
 deriving DecidableEq, Repr
 
 /-- `Art. 77(5)-(9)` basic dependant eligibility (`≤ 20% * MW` income cap, `10,000 / 20,000 m²` land caps). -/
-def isEligibleDependant (mwBani : Nat) (d : DependantSpec) : Bool :=
+def isEligibleDependant (minimumWageBani : Nat) (d : DependantSpec) : Bool :=
   d.supportedDuringMonth &&
-  d.hillOrPlainAgriForestM2 ≤ 10000 &&
-  d.mountainAgriForestM2 ≤ 20000 &&
+  d.hillOrPlainAgriculturalForestM2 ≤ 10000 &&
+  d.mountainAgriculturalForestM2 ≤ 20000 &&
   (d.ownMinorChild ||
-    (d.spouseOrKinThroughSecondDegree && d.allocatedHere && 5 * d.countableMonthlyIncomeBani ≤ mwBani))
+    (d.spouseOrKinThroughSecondDegree && d.allocatedHere && 5 * d.countableMonthlyIncomeBani ≤ minimumWageBani))
 
-def countEligibleDependants (mwBani : Nat) (ds : List DependantSpec) : Verdict Nat :=
+def countEligibleDependants (minimumWageBani : Nat) (ds : List DependantSpec) : Verdict Nat :=
   if !listUnique (ds.map (·.id)) then
     .blocked (.outOfScope RoFiscal.Articles.Art77.scopeIdDuplicateDependantId)
   else
-    .value (ds.filter (isEligibleDependant mwBani)).length
+    .value (ds.filter (isEligibleDependant minimumWageBani)).length
 
 /-- Enrolled minor child for `Art. 77(10) lit. b)` (`100 lei/month/child`, single-parent designation `Art. 77(12)-(13)`). -/
 structure SchoolChildSpec where
@@ -946,7 +946,7 @@ deriving DecidableEq, Repr
 /-- Public `Ask RoFiscal` entrypoint: compute `Art. 77` basic & supplementary personal deductions
     (both exact `Rat` and `Art. 66` rounded whole-leu, capped to `Art. 77(2)` monthly taxable net!). -/
 def evalPersonalDeduction
-    (mwBani : Nat)
+    (minimumWageBani : Nat)
     (isBaseFunction : Bool)
     (grossExactBani : Rat)
     (netBeforePersonalExactBani : Rat)
@@ -978,17 +978,17 @@ def evalPersonalDeduction
         if !listUnique (inp.schoolChildren.map (·.id)) then
           .blocked (.outOfScope RoFiscal.Articles.Art77.scopeIdDuplicateChildId)
         else
-          Core.Verdict.bind (countEligibleDependants mwBani inp.dependants) fun depFromList =>
+          Core.Verdict.bind (countEligibleDependants minimumWageBani inp.dependants) fun depFromList =>
             let totalDeps := depFromList + inp.verifiedExtraDependantsCount
-            Core.Verdict.bind (RoFiscal.Articles.Art77.art77DeductionBracket mwBani grossExactBani) fun rowOpt =>
+            Core.Verdict.bind (RoFiscal.Articles.Art77.art77DeductionBracket minimumWageBani grossExactBani) fun rowOpt =>
               let basicExact : Rat :=
                 match rowOpt with
                 | none => 0
-                | some k => ((mwBani * RoFiscal.Articles.Art77.art77TableLookupBps k totalDeps : Nat) : Rat) / 10000
+                | some k => ((minimumWageBani * RoFiscal.Articles.Art77.art77TableLookupBps k totalDeps : Nat) : Rat) / 10000
               let basicRounded : Bani := roundArt66HalfDownRat basicExact
               let youthExact : Rat :=
-                if inp.employeeAgeYears < 26 && grossExactBani ≤ ((mwBani + 200000 : Nat) : Rat) then
-                  ((mwBani * 15 : Nat) : Rat) / 100
+                if inp.employeeAgeYears < 26 && grossExactBani ≤ ((minimumWageBani + 200000 : Nat) : Rat) then
+                  ((minimumWageBani * 15 : Nat) : Rat) / 100
                 else 0
               let youthRounded : Bani := roundArt66HalfDownRat youthExact
               let eligChildren :=
@@ -1030,7 +1030,7 @@ structure PayrollFacts where
       contractual `contractBaseSalaryBani` (`Arts. 76(1), 139(1), 157(1)`, `OUG 89/2025 Art. III(1),(4)-(5)`).
       When `none`, prorates `contractBaseSalaryBani * activeWorkingDays / totalWorkingDays`. -/
   earnedBaseSalaryExactBani : Option Rat := none
-  cashBonusesAndSporuriBani : Nat := 0
+  cashBonusesAndWageSupplementsBani : Nat := 0
   publicFoodAllowanceBani : Nat := 0
   /-- `OUG 156/2024 Art. LXVI(2)` / `OUG 89/2025 Art. III(2)` anti-abuse confirmation (`none` blocks if slice otherwise qualifies!). -/
   baseSalaryNotReduced : Option Bool
@@ -1133,9 +1133,9 @@ def evalMonthlyPayroll (inp : PayrollFacts) : Verdict PayrollResult :=
           (inp.fringeBenefits33.map (FringeBenefitItem.atPlaceOfWork inp.isBaseFunction))) fun fr33 =>
         -- 5. Non-taxable 300/200 slice (OUG 156/2024 Art. LXVI & OUG 89/2025 Art. III, DIV-05, B4)
         let grossCashRat : Rat :=
-          earnedBaseRat + ((inp.cashBonusesAndSporuriBani + inp.publicFoodAllowanceBani : Nat) : Rat)
+          earnedBaseRat + ((inp.cashBonusesAndWageSupplementsBani + inp.publicFoodAllowanceBani : Nat) : Rat)
         let grossCashExclFoodAllowRat : Rat :=
-          earnedBaseRat + (inp.cashBonusesAndSporuriBani : Rat)
+          earnedBaseRat + (inp.cashBonusesAndWageSupplementsBani : Rat)
         let sliceTestGrossRat : Rat :=
           grossCashExclFoodAllowRat +
           ((giftsTax + inp.culturalAndNurseryVouchersBani : Nat) : Rat) +
@@ -1446,7 +1446,7 @@ theorem gold_cap33_step_conservation (remCap adm gross : Rat) :
 theorem gold_slice_disqualifier_short_circuits
     (d : Day) (s : PayrollSector) (baseBani : Nat) (grossRat : Rat) (w : WorkingTime)
     (hd1 : dayCoverageStart ≤ d) (hd2 : d < dayCeiStart)
-    (hw : w.totalWorkingDays > 0 ∧ w.activeWorkingDays ≤ w.totalWorkingDays ∧ w.fractionAtMinWage = none) :
+    (hw : w.totalWorkingDays > 0 ∧ w.activeWorkingDays ≤ w.totalWorkingDays ∧ w.fractionAtMinimumWage = none) :
     evalNonTaxableSlice
       { incomeMonthDay := d, sector := s, employment := .partTimeEmploymentContract, isBaseFunction := true
         contractBaseSalaryBani := baseBani, baseSalaryNotReduced := none
@@ -1626,8 +1626,8 @@ private def noPartTimeExemptions (age : Nat) : PartTimeFloorFacts :=
     disabilityOrReducedHoursRight := some false
     publicOldAgePension := some false
     specialOrNonIntegratedPension := some false
-    cimContractCount := some 1
-    cumulativeCimBaseBani := some 0 }
+    employmentContractCount := some 1
+    cumulativeEmploymentContractBaseBani := some 0 }
 
 private def minimumWageBaselineFacts : PayrollFacts := {
   incomeMonthDay := ymd 2025 3 15
@@ -1715,27 +1715,27 @@ theorem gold_reg_div01_to_div04_part_time_floor :
       { (noPartTimeExemptions 18) with apprentice := some true } = .value false ∧
     -- DIV-02: multiple CIMs threshold = reducedFloor (3,750 / 4,125), unsupported after 2026
     evalPartTimeFloorExempt (ymd 2026 6 15)
-      { employeeAgeYears := 35, cimContractCount := some 2, cumulativeCimBaseBani := some 375000,
+      { employeeAgeYears := 35, employmentContractCount := some 2, cumulativeEmploymentContractBaseBani := some 375000,
         evidencedMultipleCims := some true } = .value true ∧
     evalPartTimeFloorExempt (ymd 2026 6 15)
       { (noPartTimeExemptions 35) with
-        cimContractCount := some 2
-        cumulativeCimBaseBani := some 374999
+        employmentContractCount := some 2
+        cumulativeEmploymentContractBaseBani := some 374999
         evidencedMultipleCims := some true } = .value false ∧
     evalPartTimeFloorExempt (ymd 2026 7 15)
       { employeeAgeYears := 35
-        cimContractCount := some 2
-        cumulativeCimBaseBani := some 412500
+        employmentContractCount := some 2
+        cumulativeEmploymentContractBaseBani := some 412500
         evidencedMultipleCims := some true } = .value true ∧
     evalPartTimeFloorExempt (ymd 2027 1 15)
       { (noPartTimeExemptions 35) with
-        cimContractCount := some 2
-        cumulativeCimBaseBani := some 412500
+        employmentContractCount := some 2
+        cumulativeEmploymentContractBaseBani := some 412500
         evidencedMultipleCims := some true } = .value false ∧
     evalPartTimeFloorExempt (ymd 2027 1 15)
       { (noPartTimeExemptions 35) with
-        cimContractCount := some 2
-        cumulativeCimBaseBani := some 432500
+        employmentContractCount := some 2
+        cumulativeEmploymentContractBaseBani := some 432500
         evidencedMultipleCims := some true } = .value true ∧
     -- DIV-03: public service vs CIM floor
     holdsOnValue (evalMonthlyPayroll { minimumWageBaselineFacts with
@@ -1784,17 +1784,17 @@ theorem gold_reg_div05_and_div06_slice_and_meal_vouchers :
       contractBaseSalaryBani := 405000
       baseSalaryNotReduced := some true
       sliceTestGrossRat := 10000
-      workingTime := { totalWorkingDays := 20, activeWorkingDays := 10, fractionAtMinWage := some (1 / 2) }
+      workingTime := { totalWorkingDays := 20, activeWorkingDays := 10, fractionAtMinimumWage := some (1 / 2) }
     } = .value 10000 ∧
     -- DIV-05c: cultural vouchers push 4,050 + 251 = 4,301 > 4,300 (loses slice!), whereas meal/holiday/food do NOT
     holdsOnValue (evalMonthlyPayroll { minimumWageBaselineFacts with
-      cashBonusesAndSporuriBani := 25000
+      cashBonusesAndWageSupplementsBani := 25000
       publicFoodAllowanceBani := 20000
       mealVouchersBani := [4004, 4004]
       holidayVouchersWithinCapBani := 10000
     }) (fun r => r.nonTaxableSliceExactBani == 30000) = true ∧
     holdsOnValue (evalMonthlyPayroll { minimumWageBaselineFacts with
-      cashBonusesAndSporuriBani := 25000
+      cashBonusesAndWageSupplementsBani := 25000
       culturalAndNurseryVouchersBani := 100
     }) (fun r => r.nonTaxableSliceExactBani == 0) = true ∧
     -- DIV-05d: full-time public service gets 200 lei slice in H2 2026 (OUG 89/2025 Art. III(3))

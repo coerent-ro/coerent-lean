@@ -891,7 +891,7 @@ inductive Art12MatchedBasis where
 structure Art12RomanianSourceFacts where
   incomeCategory : Art12IncomeCategory
   receivedAbroad : Bool
-  isExpenseOfRomanianPe : Option Bool
+  isExpenseOfRomanianPermanentEstablishment : Option Bool
   payerIsRomanianResident : Option Bool
   servicesPerformedInRomania : Option Bool
   isInternationalTransportOrAncillaryArt12_k : Option Bool
@@ -945,7 +945,7 @@ def evalArt12NonResidentRomanianSource
         if f.payerIsRomanianResident == some true then
           (.invalidInput, .invalidInput)
         else
-          match f.isExpenseOfRomanianPe with
+          match f.isExpenseOfRomanianPermanentEstablishment with
           | some true => (.romanianSourceArt12, .selectedArt12Letter)
           | some false => (.notCapturedBySelectedLetterReferResidualArt12, .noneCheckResidualArt12)
           | none => (.pendingEvidence, .pendingEvidence)
@@ -958,12 +958,12 @@ def evalArt12NonResidentRomanianSource
           | some false => (.romanianSourceArt12, .selectedArt12Letter)
           | none => (.pendingEvidence, .pendingEvidence)
     | .litL_managementOrConsultancyServices =>
-        if f.payerIsRomanianResident == some true || f.isExpenseOfRomanianPe == some true then
+        if f.payerIsRomanianResident == some true || f.isExpenseOfRomanianPermanentEstablishment == some true then
           (.romanianSourceArt12, .selectedArt12Letter)
         else if f.servicesPerformedInRomania == some true &&
                 f.isInternationalTransportOrAncillaryArt12_k == some false then
           (.romanianSourceArt12, .overlappingLitK_servicesPerformedInRomania)
-        else if f.payerIsRomanianResident == some false && f.isExpenseOfRomanianPe == some false then
+        else if f.payerIsRomanianResident == some false && f.isExpenseOfRomanianPermanentEstablishment == some false then
           match f.servicesPerformedInRomania with
           | none => (.pendingEvidence, .pendingEvidence)
           | some true =>
@@ -1432,7 +1432,7 @@ example :
     let asL := evalArt12NonResidentRomanianSource {
       incomeCategory := .litL_managementOrConsultancyServices
       receivedAbroad := true
-      isExpenseOfRomanianPe := some false
+      isExpenseOfRomanianPermanentEstablishment := some false
       payerIsRomanianResident := some false
       servicesPerformedInRomania := some true
       isInternationalTransportOrAncillaryArt12_k := some false
@@ -1440,7 +1440,7 @@ example :
     let badD := evalArt12NonResidentRomanianSource {
       incomeCategory := .litD_interestFromResident
       receivedAbroad := true
-      isExpenseOfRomanianPe := some false
+      isExpenseOfRomanianPermanentEstablishment := some false
       payerIsRomanianResident := some false
       servicesPerformedInRomania := none
       isInternationalTransportOrAncillaryArt12_k := none

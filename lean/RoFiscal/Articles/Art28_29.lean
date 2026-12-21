@@ -165,15 +165,15 @@ def decliningBalanceCoeff (lifeYears : Nat) : Option Rat :=
   else if 10 < lifeYears then some (5 / 2)
   else none
 
-def decliningScheduleAux (declRate : Rat) : Nat → Rat → List Rat
+def decliningScheduleAux (declarationRate : Rat) : Nat → Rat → List Rat
   | 0, _ => []
   | 1, remVal => [remVal]
   | n + 2, remVal =>
       let remYears : Nat := n + 2
-      let declAmt := remVal * declRate
+      let declAmt := remVal * declarationRate
       let linAmt := remVal / (remYears : Rat)
       if declAmt ≤ linAmt then List.replicate remYears linAmt
-      else declAmt :: decliningScheduleAux declRate (n + 1) (remVal - declAmt)
+      else declAmt :: decliningScheduleAux declarationRate (n + 1) (remVal - declAmt)
 
 def decliningSchedule (entryValue : Rat) (lifeYears : Nat) : List Rat :=
   match decliningBalanceCoeff lifeYears with
@@ -230,8 +230,8 @@ theorem superAccelerated2026_full_recovery (entryValue electedY1Rate : Rat) (lif
 
 /-- `Art. 28(12) lit. a)` & `lit. l)`: Depreciation starts the month after commissioning (same month on reorg). -/
 def depreciationStartYearMonth (commYear : Int) (commMonth : Nat)
-    (isReorgContinuation : Bool) : Int × Nat :=
-  if isReorgContinuation then (commYear, commMonth)
+    (isReorganizationContinuation : Bool) : Int × Nat :=
+  if isReorganizationContinuation then (commYear, commMonth)
   else if commMonth < 12 then (commYear, commMonth + 1)
   else (commYear + 1, 1)
 
@@ -344,7 +344,7 @@ deriving DecidableEq, Repr
 inductive Art28AssetQualificationScenario where
   | para2_and_21_ordinaryTangible
       (applicableFiscalYearStartYear : Nat)
-      (isPreExistingAssetCarriedFromPriorFyArt45s21s3 : Bool)
+      (isPreExistingAssetCarriedFromPriorFiscalYearArt45s21s3 : Bool)
       (usedForBusinessOrAdmin : Option Bool)
       (grossEntryValueLei : Rat)
       (nonDeductibleVatIncludedLei : Rat)
@@ -508,8 +508,8 @@ deriving DecidableEq, Repr
 
 inductive Art28TaxpayerFiscalYearRegime where
   | calendarYear2026
-  | existingModifiedFiscalYearStarting2026 (modFyStartDay modFyEndDay : Day)
-  | enteringFirstModifiedFiscalYearIn2026Art28s8s3a (modFyStartDay modFyEndDay : Day)
+  | existingModifiedFiscalYearStarting2026 (modFiscalYearStartDay modFiscalYearEndDay : Day)
+  | enteringFirstModifiedFiscalYearIn2026Art28s8s3a (modFiscalYearStartDay modFiscalYearEndDay : Day)
   | revertingToCalendarIn2026Art28s8s3b
 deriving DecidableEq, Repr
 
@@ -522,7 +522,7 @@ inductive Art28MethodScenario where
       (electedYear1Pct : Option Rat)
   | para8s1_to_8s3_superAccelerated2026
       (assetGroup : Art28MethodAssetGroup)
-      (fyRegime : Art28TaxpayerFiscalYearRegime)
+      (fiscalYearRegime : Art28TaxpayerFiscalYearRegime)
       (isNewAsset : Option Bool)
       (claimsArt22ReinvestedProfitRelief : Option Bool)
       (isWipStartedBeforeWindowArt28s8s2 : Bool)
@@ -558,15 +558,15 @@ private def isValidNominal12MonthModFiscalYear (s e : Day) : Bool :=
     let m := idx + 2
     s == ymd 2026 m 1 && e == ymd 2027 m 1 - 1
 
-private def degressiveSwitchYearAux (declRate : Rat) (curYear : Nat) : Nat → Rat → Nat
+private def degressiveSwitchYearAux (declarationRate : Rat) (curYear : Nat) : Nat → Rat → Nat
   | 0, _ => curYear
   | 1, _ => curYear
   | n + 2, remVal =>
       let remYears : Nat := n + 2
-      let declAmt := remVal * declRate
+      let declAmt := remVal * declarationRate
       let linAmt := remVal / (remYears : Rat)
       if declAmt ≤ linAmt then curYear
-      else degressiveSwitchYearAux declRate (curYear + 1) (n + 1) (remVal - declAmt)
+      else degressiveSwitchYearAux declarationRate (curYear + 1) (n + 1) (remVal - declAmt)
 
 private def toProfitDeepCat : Art28MethodAssetGroup → DepreciationAssetCategory
   | .buildingArt28s5a => .building
@@ -832,7 +832,7 @@ inductive Art28SpecialRuleScenario where
   | litA_and_L_startMonth
       (eventYear : Int)
       (eventMonth : Nat)
-      (isArt32Or33ReorgContinuation : Bool)
+      (isArt32Or33ReorganizationContinuation : Bool)
   | litB_and_C_publicOrLeasedInvestment
       (investmentBasisLei : Rat)
       (periodRule : Art28LeaseInvestmentPeriodRule)

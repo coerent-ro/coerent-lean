@@ -136,10 +136,10 @@ theorem jan1MinWageBaniForYear_eq :
   decide +kernel
 
 /-- Bucket B (`Art. 170(3)`) band multiplier: `0`, `6`, `12`, or `24` minimum wages. -/
-def bucketBBandMultiplier (mw totalRealizedBani : Nat) : Nat :=
-  if 24 * mw ≤ totalRealizedBani then 24
-  else if 12 * mw ≤ totalRealizedBani then 12
-  else if 6 * mw ≤ totalRealizedBani then 6
+def bucketBBandMultiplier (minimumWage totalRealizedBani : Nat) : Nat :=
+  if 24 * minimumWage ≤ totalRealizedBani then 24
+  else if 12 * minimumWage ≤ totalRealizedBani then 12
+  else if 6 * minimumWage ≤ totalRealizedBani then 6
   else 0
 
 /-- The rounded amount only when the exact amount is already whole lei, so a capped withholding instalment
@@ -247,8 +247,8 @@ deriving DecidableEq, Repr
 structure Art174IndependentResult where
   status : Art174IndependentStatus
   cassRatePct : Option Nat
-  jan1MinWageBani : Option Nat
-  capMultiplierMw : Option Nat
+  jan1MinimumWageBani : Option Nat
+  capMultiplierMinimumWage : Option Nat
   cappedAnnualBaseBani : Option Nat
   regularCass10ExactBani : Option Rat
   floorTopUpArt174_6ExactBani : Option Rat
@@ -259,7 +259,7 @@ structure Art174IndependentResult where
   netD212CassPayableExactBani : Option Rat
   netD212CassPayableRoundedBani : Option Bani
   cassWithheldAboveAnnualDueBani : Option Rat
-  sportsExcessCassOver72MwBani : Option Rat
+  sportsExcessCassOver72MinimumWageBani : Option Rat
   sportsExcessPit10RecaptureBani : Option Rat
   offsetAppliedArt167Bani : Option Rat
   residualRefundableArt168Bani : Option Rat
@@ -271,10 +271,10 @@ structure Art174IndependentResult where
 deriving DecidableEq, Repr
 
 /-- `Art. 174(7)-(8)`: one established waiver is enough; the top-up is owed only once every waiver is denied. -/
-def art174_7_8_waiver (f : Art174IndependentFacts) (mw6 : Nat) : Option Bool :=
+def art174_7_8_waiver (f : Art174IndependentFacts) (minimumWage6 : Nat) : Option Bool :=
   let answers : List (Option Bool) :=
     [f.hasPensionIncomeArt174_7_c, f.priorYearArt154Category.map isArt174_8_aWaivingExemption, f.priorYearOptedArt180]
-  if f.salaryIncomeBani ≥ mw6 || f.bucketBCassBaseBani ≥ mw6 || answers.contains (some true) then some true
+  if f.salaryIncomeBani ≥ minimumWage6 || f.bucketBCassBaseBani ≥ minimumWage6 || answers.contains (some true) then some true
   else if answers.contains none then none
   else some false
 
@@ -293,8 +293,8 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
   let noRes (st : Art174IndependentStatus) (mwOpt rateOpt : Option Nat := none) : Art174IndependentResult := {
     status := st
     cassRatePct := rateOpt
-    jan1MinWageBani := mwOpt
-    capMultiplierMw := if mwOpt.isSome then cassCeilingForYear f.incomeYear else none
+    jan1MinimumWageBani := mwOpt
+    capMultiplierMinimumWage := if mwOpt.isSome then cassCeilingForYear f.incomeYear else none
     cappedAnnualBaseBani := none
     regularCass10ExactBani := none
     floorTopUpArt174_6ExactBani := none
@@ -305,7 +305,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
     netD212CassPayableExactBani := none
     netD212CassPayableRoundedBani := none
     cassWithheldAboveAnnualDueBani := none
-    sportsExcessCassOver72MwBani := none
+    sportsExcessCassOver72MinimumWageBani := none
     sportsExcessPit10RecaptureBani := none
     offsetAppliedArt167Bani := none
     residualRefundableArt168Bani := none
@@ -337,8 +337,8 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
               {
                 status := if opted180 then .calculatedD212Required else .lossOrZeroIncomeNoMandatoryCassArt174_2
                 cassRatePct := if opted180 then some 10 else none
-                jan1MinWageBani := some mw
-                capMultiplierMw := some ceiling
+                jan1MinimumWageBani := some mw
+                capMultiplierMinimumWage := some ceiling
                 cappedAnnualBaseBani := some 0
                 regularCass10ExactBani := some 0
                 floorTopUpArt174_6ExactBani := some 0
@@ -349,7 +349,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
                 netD212CassPayableExactBani := some 0
                 netD212CassPayableRoundedBani := some 0
                 cassWithheldAboveAnnualDueBani := some 0
-                sportsExcessCassOver72MwBani := some 0
+                sportsExcessCassOver72MinimumWageBani := some 0
                 sportsExcessPit10RecaptureBani := some 0
                 offsetAppliedArt167Bani := some 0
                 residualRefundableArt168Bani := some 0
@@ -395,8 +395,8 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
                         else if withheld == totalAnnual then .exclusiveSportsExemptFromD212Art174_4
                         else .exclusiveSportsExemptPayerWithholdingDiffersArt174_4
                       cassRatePct := some 10
-                      jan1MinWageBani := some mw
-                      capMultiplierMw := some ceiling
+                      jan1MinimumWageBani := some mw
+                      capMultiplierMinimumWage := some ceiling
                       cappedAnnualBaseBani := some cappedBase
                       regularCass10ExactBani := some regCass
                       floorTopUpArt174_6ExactBani := some topUp
@@ -407,7 +407,7 @@ def evalArt174IndependentCassAndReconciliationForCoveredYear (f : Art174Independ
                       netD212CassPayableExactBani := netPay
                       netD212CassPayableRoundedBani := netPay.map roundHalfUpRat
                       cassWithheldAboveAnnualDueBani := if mustFile then some aboveDue else none
-                      sportsExcessCassOver72MwBani := some excess11
+                      sportsExcessCassOver72MinimumWageBani := some excess11
                       sportsExcessPit10RecaptureBani := some (excess11 / (10 : Rat))
                       offsetAppliedArt167Bani := some offset167
                       residualRefundableArt168Bani := some (RatUtil.subNonneg excess11 offset167)
@@ -453,7 +453,7 @@ structure Art174SportsWithholdingResult where
   cassBaseThisPaymentBani : Option Nat
   cassWithheldExactBani : Option Rat
   cassWithheldRoundedBani : Option Bani
-  remainingAnnual72MwCapAfterPaymentBani : Option Nat
+  remainingAnnual72MinimumWageCapAfterPaymentBani : Option Nat
   pitBaseThisPaymentBani : Option Rat
   finalPit10WithheldExactBani : Option Rat
   d112NominalDueDay : Option Day
@@ -478,7 +478,7 @@ def evalArt174SportsWithholdingD112AndFebStatementForCoveredYear
     cassBaseThisPaymentBani := none
     cassWithheldExactBani := none
     cassWithheldRoundedBani := none
-    remainingAnnual72MwCapAfterPaymentBani := none
+    remainingAnnual72MinimumWageCapAfterPaymentBani := none
     pitBaseThisPaymentBani := none
     finalPit10WithheldExactBani := none
     d112NominalDueDay := none
@@ -519,7 +519,7 @@ def evalArt174SportsWithholdingD112AndFebStatementForCoveredYear
                     cassBaseThisPaymentBani := some 0
                     cassWithheldExactBani := some 0
                     cassWithheldRoundedBani := some 0
-                    remainingAnnual72MwCapAfterPaymentBani := none
+                    remainingAnnual72MinimumWageCapAfterPaymentBani := none
                     pitBaseThisPaymentBani := some grossRat
                     finalPit10WithheldExactBani := some pitEx
                     d112NominalDueDay := some d112Nom
@@ -547,7 +547,7 @@ def evalArt174SportsWithholdingD112AndFebStatementForCoveredYear
                     cassBaseThisPaymentBani := some cassBase
                     cassWithheldExactBani := some cassEx
                     cassWithheldRoundedBani := some (roundHalfUpRat cassEx)
-                    remainingAnnual72MwCapAfterPaymentBani := some remAfter
+                    remainingAnnual72MinimumWageCapAfterPaymentBani := some remAfter
                     pitBaseThisPaymentBani := some pitBase
                     finalPit10WithheldExactBani := some pitEx
                     d112NominalDueDay := some d112Nom
@@ -617,7 +617,7 @@ structure Art174_1WithholdingResult where
   taxpayerMustFileD212 : Option Bool
   distinctPayersCount : Nat
   selectedPayerId : Option Nat
-  applicableBandMultiplierMw : Option Nat
+  applicableBandMultiplierMinimumWage : Option Nat
   annualTargetCassBani : Option Rat
   instalmentCassToWithholdExactBani : Option Rat
   instalmentCassToWithholdRoundedBani : Option Bani
@@ -652,7 +652,7 @@ def evalArt174_1SourceWithholdingAndD112ForCoveredYear (f : Art174_1WithholdingF
     taxpayerMustFileD212 := d212Opt
     distinctPayersCount := merged.length
     selectedPayerId := selOpt
-    applicableBandMultiplierMw := bandOpt
+    applicableBandMultiplierMinimumWage := bandOpt
     annualTargetCassBani := none
     instalmentCassToWithholdExactBani := none
     instalmentCassToWithholdRoundedBani := none
@@ -768,11 +768,11 @@ structure Art174_1ReconciliationFacts where
   incomeYear : Nat
   ipSources : List Art174PayerIncome
   hasSalaryOrPensionArt154_1_h1 : Option Bool
-  arendaAndAssociationSources : List Art174PayerIncome
+  agriculturalLeaseAndAssociationSources : List Art174PayerIncome
   otherBucketBCtoHNetBani : Nat
   payerWithholdingApplied : Bool
-  anyPayerEstimatedAtLeast6Mw : Option Bool
-  withheldBandMultiplierMw : Option Nat
+  anyPayerEstimatedAtLeast6MinimumWage : Option Bool
+  withheldBandMultiplierMinimumWage : Option Nat
   cassWithheldByPayersBani : Nat
   optedArt180SameYear : Option Bool
   art180AlreadyCreditedUnderArt174_9 : Option Bool
@@ -796,7 +796,7 @@ structure Art174_1ReconciliationResult where
   exemptFromD212Art174_1_9 : Option Bool
   payerMustIssueNonStandardStatementArt174_1_7 : Option Bool
   totalCountedBucketBIncomeBani : Option Nat
-  applicableBandMultiplierMw : Option Nat
+  applicableBandMultiplierMinimumWage : Option Nat
   annualCassDueExactBani : Option Rat
   creditedWithheldCassBani : Option Nat
   art180CreditAppliedBani : Option Rat
@@ -828,7 +828,7 @@ def evalArt174_1AnnualReconciliationAndFilingForCoveredYear
     exemptFromD212Art174_1_9 := none
     payerMustIssueNonStandardStatementArt174_1_7 := none
     totalCountedBucketBIncomeBani := incOpt
-    applicableBandMultiplierMw := bandOpt
+    applicableBandMultiplierMinimumWage := bandOpt
     annualCassDueExactBani := none
     creditedWithheldCassBani := none
     art180CreditAppliedBani := none
@@ -847,17 +847,17 @@ def evalArt174_1AnnualReconciliationAndFilingForCoveredYear
         noRes .needsSalaryOrPensionStatusArt154_1_h1
       else
         let countedIp := if f.hasSalaryOrPensionArt154_1_h1 == some true then [] else f.ipSources
-        let payers := aggregateArt174PayersById (countedIp ++ f.arendaAndAssociationSources)
+        let payers := aggregateArt174PayersById (countedIp ++ f.agriculturalLeaseAndAssociationSources)
         let payerTotal : Nat := payers.foldl (fun acc p => acc + p.annualNetBani) 0
         let totalCounted : Nat := payerTotal + f.otherBucketBCtoHNetBani
         let band : Nat := bucketBBandMultiplier mw totalCounted
         let bandCass (multiplier : Nat) : Rat := art174CassRate.exactBani ((multiplier * mw : Nat) : Bani)
         let withheld : Nat := f.cassWithheldByPayersBani
         let bandInvalid : Bool :=
-          match f.withheldBandMultiplierMw with
+          match f.withheldBandMultiplierMinimumWage with
           | some wb => f.payerWithholdingApplied && wb != 6 && wb != 12 && wb != 24
           | none => false
-        let ceiling : Rat := bandCass (f.withheldBandMultiplierMw.getD 24)
+        let ceiling : Rat := bandCass (f.withheldBandMultiplierMinimumWage.getD 24)
         let withholdingPossible : Bool :=
           if f.payerWithholdingApplied then
             withheld > 0 && 3 * withheld ≤ 5 * payerTotal && (withheld : Rat) ≤ ceiling
@@ -892,7 +892,7 @@ def evalArt174_1AnnualReconciliationAndFilingForCoveredYear
                     else if duty == .required then some true
                     else none
                   totalCountedBucketBIncomeBani := some totalCounted
-                  applicableBandMultiplierMw := some band
+                  applicableBandMultiplierMinimumWage := some band
                   annualCassDueExactBani := some annualCass
                   creditedWithheldCassBani := some withheld
                   art180CreditAppliedBani := some art180Cr
@@ -922,12 +922,12 @@ def evalArt174_1AnnualReconciliationAndFilingForCoveredYear
                   settle .d212FilingRequiredArt174_1_8 .required (some false)
                 else
                   -- Realized income from one payer reached 6 MW: only the estimate shows whether that payer had to withhold
-                  match f.anyPayerEstimatedAtLeast6Mw with
+                  match f.anyPayerEstimatedAtLeast6MinimumWage with
                   | none => noRes .needsSourceEstimateConfirmation (some totalCounted) (some band)
                   | some true => settle .payerWithholdingIncompleteRequiresPayerCorrection .openUntilPayerWithholdingCorrected (some false)
                   | some false => settle .d212FilingRequiredArt174_1_8 .required (some false)
               else
-                match f.withheldBandMultiplierMw with
+                match f.withheldBandMultiplierMinimumWage with
                 | none => noRes .needsWithheldBandConfirmation (some totalCounted) (some band)
                 | some wb =>
                     if band > wb then
@@ -1152,7 +1152,7 @@ theorem art174_independent_and_sports_examples :
     optionLoss.totalAnnualCassDueExactBani = some 243000 ∧
     optionLoss.netD212CassPayableExactBani = some 0 ∧
     excess.status = .sportsExcessOver72MinimumWageRecalcAndPitDueArt174_11 ∧
-    excess.sportsExcessCassOver72MwBani = some 584000 ∧
+    excess.sportsExcessCassOver72MinimumWageBani = some 584000 ∧
     excess.sportsExcessPit10RecaptureBani = some 58400 ∧
     excess.offsetAppliedArt167Bani = some 200000 ∧
     excess.residualRefundableArt168Bani = some 384000 ∧

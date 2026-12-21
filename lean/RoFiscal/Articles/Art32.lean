@@ -663,7 +663,7 @@ structure Art32ProvisionReserveFacts where
   isFraudOrTaxEvasionArt32s7 : Option Bool
   totalProvisionOrReserveLei : Rat
   previouslyDeductedAmountLei : Rat
-  originatesFromForeignPe : Option Bool                -- Art. 32(6)(f): MUST be false for (6)(f) shield
+  originatesFromForeignPermanentEstablishment : Option Bool                -- Art. 32(6)(f): MUST be false for (6)(f) shield
   assumedUnderSameDeductionConditions : Option Bool
   assumedDeductedAmountLei : Option Rat
   -- Previously deducted portion ACTUALLY reduced or cancelled (rather than retained unchanged at transferor):
@@ -715,7 +715,7 @@ def evalArt32ProvisionReserveTransfer (f : Art32ProvisionReserveFacts) :
             f.isFraudOrTaxEvasionArt32s7 == none then
       ⟨.needsEvidence, none, none, none⟩
     else
-      match f.originatesFromForeignPe with
+      match f.originatesFromForeignPermanentEstablishment with
       | none => ⟨.needsEvidence, none, none, none⟩
       | some true =>
           ⟨.art32s6fUnavailableOriginatesFromForeignPermanentEstablishment, some false, none, none⟩
@@ -777,7 +777,7 @@ deriving DecidableEq, Repr
 structure Art32ContinuityFacts where
   isQualifyingArt32s1Operation : Option Bool
   isFraudOrTaxEvasionArt32s7 : Option Bool
-  reorgKind : Art32LossReorganizationKind
+  reorganizationKind : Art32LossReorganizationKind
   transferredAsIndependentBranch : Option Bool          -- Required for HG pct. 33(4) statutory spin-off test
   -- Art. 32(6)(a),(e) & Art. 28(12)(k),(l) ordinary depreciable asset continuity (excluding Art. 28(14)):
   cedentRemainingFiscalValueLei : Rat
@@ -856,7 +856,7 @@ def evalArt32DepreciationGainAndLossContinuity (f : Art32ContinuityFacts) :
       | .noUnrecoveredLoss => none
     -- HG 1/2016 Titlul II pct. 33(4): statutory spin-off not transferring an independent branch
     -- retains 100% of fiscal loss at transferor WITHOUT granting Art. 32(6)(a),(e) asset continuity!
-    if f.reorgKind == .statutoryPartialDivisionOrSpinOffNonDissolving &&
+    if f.reorganizationKind == .statutoryPartialDivisionOrSpinOffNonDissolving &&
        f.transferredAsIndependentBranch == some false then
       ⟨.spinOffNotIndependentBranchLossRetainedByCedent,
         none, none, none, none, none,
@@ -867,7 +867,7 @@ def evalArt32DepreciationGainAndLossContinuity (f : Art32ContinuityFacts) :
     else if f.isQualifyingArt32s1Operation == none ||
             f.isFraudOrTaxEvasionArt32s7 == none then
       ⟨.needsEvidence, none, none, none, none, none, none, none, none⟩
-    else if f.reorgKind == .statutoryPartialDivisionOrSpinOffNonDissolving &&
+    else if f.reorganizationKind == .statutoryPartialDivisionOrSpinOffNonDissolving &&
             f.transferredAsIndependentBranch == none then
       ⟨.needsEvidence, none, none, none, none, none, none, none, none⟩
     else if 0 < f.cedentRemainingFiscalValueLei && f.assetInConservationArt28s12k == none then
@@ -895,7 +895,7 @@ def evalArt32DepreciationGainAndLossContinuity (f : Art32ContinuityFacts) :
           let depM : Option Nat := if hasActiveDep then some f.transferMonth else none
           let outStatus : Art32ContinuityStatus :=
             if inCons then .continuityCalculatedConservationContinues else .continuityCalculated
-          match f.reorgKind with
+          match f.reorganizationKind with
           | .mergerOrTotalDivisionDissolving =>
               ⟨outStatus,
                 some f.cedentRemainingFiscalValueLei,
@@ -952,7 +952,7 @@ def evalArt32DepreciationGainAndLossContinuity (f : Art32ContinuityFacts) :
 theorem art32_non_dissolving_loss_conservation (f : Art32ContinuityFacts)
     (hQual : f.isQualifyingArt32s1Operation = some true)
     (hNoFraud : f.isFraudOrTaxEvasionArt32s7 = some false)
-    (hKind : f.reorgKind = .statutoryPartialDivisionOrSpinOffNonDissolving)
+    (hKind : f.reorganizationKind = .statutoryPartialDivisionOrSpinOffNonDissolving)
     (hBranch : f.transferredAsIndependentBranch = some true)
     (hYear : credibleYear32 f.transferYear = true)
     (hMonth : validMonth32 f.transferMonth = true)
@@ -1087,7 +1087,7 @@ theorem art32_worked_examples :
       isFraudOrTaxEvasionArt32s7 := some false
       totalProvisionOrReserveLei := 10000
       previouslyDeductedAmountLei := 4000
-      originatesFromForeignPe := some false
+      originatesFromForeignPermanentEstablishment := some false
       assumedUnderSameDeductionConditions := some true
       assumedDeductedAmountLei := some 2400
       actuallyReducedOrCancelledDeductedLei := none
@@ -1097,7 +1097,7 @@ theorem art32_worked_examples :
       isFraudOrTaxEvasionArt32s7 := some false
       totalProvisionOrReserveLei := 10000
       previouslyDeductedAmountLei := 4000
-      originatesFromForeignPe := some true
+      originatesFromForeignPermanentEstablishment := some true
       assumedUnderSameDeductionConditions := some true
       assumedDeductedAmountLei := some 4000
       actuallyReducedOrCancelledDeductedLei := none
@@ -1107,7 +1107,7 @@ theorem art32_worked_examples :
     (evalArt32DepreciationGainAndLossContinuity {
       isQualifyingArt32s1Operation := some false
       isFraudOrTaxEvasionArt32s7 := some false
-      reorgKind := .statutoryPartialDivisionOrSpinOffNonDissolving
+      reorganizationKind := .statutoryPartialDivisionOrSpinOffNonDissolving
       transferredAsIndependentBranch := some false
       cedentRemainingFiscalValueLei := 20000
       cedentRemainingUsefulLifeMonths := 24
@@ -1126,7 +1126,7 @@ theorem art32_worked_examples :
     (evalArt32DepreciationGainAndLossContinuity {
       isQualifyingArt32s1Operation := some true
       isFraudOrTaxEvasionArt32s7 := some false
-      reorgKind := .statutoryPartialDivisionOrSpinOffNonDissolving
+      reorganizationKind := .statutoryPartialDivisionOrSpinOffNonDissolving
       transferredAsIndependentBranch := some true
       cedentRemainingFiscalValueLei := 0
       cedentRemainingUsefulLifeMonths := 0
@@ -1146,7 +1146,7 @@ theorem art32_worked_examples :
     (evalArt32DepreciationGainAndLossContinuity {
       isQualifyingArt32s1Operation := some true
       isFraudOrTaxEvasionArt32s7 := some false
-      reorgKind := .mergerOrTotalDivisionDissolving
+      reorganizationKind := .mergerOrTotalDivisionDissolving
       transferredAsIndependentBranch := none
       cedentRemainingFiscalValueLei := 20000
       cedentRemainingUsefulLifeMonths := 0
@@ -1165,7 +1165,7 @@ theorem art32_worked_examples :
     (evalArt32DepreciationGainAndLossContinuity {
       isQualifyingArt32s1Operation := some true
       isFraudOrTaxEvasionArt32s7 := some false
-      reorgKind := .mergerOrTotalDivisionDissolving
+      reorganizationKind := .mergerOrTotalDivisionDissolving
       transferredAsIndependentBranch := none
       cedentRemainingFiscalValueLei := 20000
       cedentRemainingUsefulLifeMonths := 24
@@ -1186,7 +1186,7 @@ theorem art32_worked_examples :
     (evalArt32DepreciationGainAndLossContinuity {
       isQualifyingArt32s1Operation := some true
       isFraudOrTaxEvasionArt32s7 := some false
-      reorgKind := .genericAssetTransferNonDissolving
+      reorganizationKind := .genericAssetTransferNonDissolving
       transferredAsIndependentBranch := some false
       cedentRemainingFiscalValueLei := 20000
       cedentRemainingUsefulLifeMonths := 24
@@ -1207,7 +1207,7 @@ theorem art32_worked_examples :
       isFraudOrTaxEvasionArt32s7 := some false
       totalProvisionOrReserveLei := 10000
       previouslyDeductedAmountLei := 0
-      originatesFromForeignPe := some false
+      originatesFromForeignPermanentEstablishment := some false
       assumedUnderSameDeductionConditions := some true
       assumedDeductedAmountLei := some 0
       actuallyReducedOrCancelledDeductedLei := none
@@ -1217,7 +1217,7 @@ theorem art32_worked_examples :
       isFraudOrTaxEvasionArt32s7 := some false
       totalProvisionOrReserveLei := 10000
       previouslyDeductedAmountLei := 4000
-      originatesFromForeignPe := some false
+      originatesFromForeignPermanentEstablishment := some false
       assumedUnderSameDeductionConditions := some true
       assumedDeductedAmountLei := some 0
       actuallyReducedOrCancelledDeductedLei := some 4000

@@ -253,18 +253,18 @@ inductive ModifiedFiscalYearOptionStatus where
 deriving DecidableEq, Repr
 
 structure ModifiedFiscalYearOptionFacts where
-  optedAccountingDifferentFy : Option Bool
-  isExcludedFromModifiedFyUnderLaw82Art27 : Option Bool
+  optedAccountingDifferentFiscalYear : Option Bool
+  isExcludedFromModifiedFiscalYearUnderLaw82Art27 : Option Bool
   isNewlyRegisteredTaxpayer : Bool
-  modifiedFyStartDay : Day
-  modifiedFyEndDay : Day
+  modifiedFiscalYearStartDay : Day
+  modifiedFiscalYearEndDay : Day
   registrationDay : Option Day
 deriving DecidableEq, Repr
 
 structure ModifiedFiscalYearOptionResult where
   status : ModifiedFiscalYearOptionStatus
-  firstModifiedFyStartDay : Option Day
-  firstModifiedFyEndDay : Option Day
+  firstModifiedFiscalYearStartDay : Option Day
+  firstModifiedFiscalYearEndDay : Option Day
   aggregatedPrePeriodDays : Option Nat
   rawClear15DayExpiry : Option Day
   effectiveNoticeDeadlineDay : Option Day
@@ -276,39 +276,39 @@ deriving DecidableEq, Repr
     - Validates the 12-calendar-month nominal cycle (`expected12MonthEndDay`) and rejects Jan 1 starts.
     - Reconciles `registrationDay` with existence:
       * Existing taxpayers with a same-year `registrationDay` start at `max(1 Jan, registrationDay)`
-        (rejecting a `registrationDay` after `modifiedFyStartDay`).
-      * Newly registered taxpayers electing at incorporation require `modifiedFyStartDay ≤ registrationDay ≤ modifiedFyEndDay`.
+        (rejecting a `registrationDay` after `modifiedFiscalYearStartDay`).
+      * Newly registered taxpayers electing at incorporation require `modifiedFiscalYearStartDay ≤ registrationDay ≤ modifiedFiscalYearEndDay`.
     - Computes the 15-clear-day notice deadline (`anchorDay + 16`) rolled forward over weekends and
       Romanian public holidays (`roHolidaysFullSpan`). -/
 def evalArt16ModifiedFiscalYearOption (f : ModifiedFiscalYearOptionFacts) : ModifiedFiscalYearOptionResult :=
-  if f.isExcludedFromModifiedFyUnderLaw82Art27 == some true then
+  if f.isExcludedFromModifiedFiscalYearUnderLaw82Art27 == some true then
     ⟨.ineligibleExcludedEntityClassLaw82, none, none, none, none, none⟩
-  else if f.optedAccountingDifferentFy == some false then
+  else if f.optedAccountingDifferentFiscalYear == some false then
     ⟨.ineligibleNoAccountingOption, none, none, none, none, none⟩
-  else if f.isExcludedFromModifiedFyUnderLaw82Art27 == none ||
-          f.optedAccountingDifferentFy == none then
+  else if f.isExcludedFromModifiedFiscalYearUnderLaw82Art27 == none ||
+          f.optedAccountingDifferentFiscalYear == none then
     ⟨.needsEvidence, none, none, none, none, none⟩
   else
-    let (sy, sm, sd) := Core.dayToYmd f.modifiedFyStartDay
+    let (sy, sm, sd) := Core.dayToYmd f.modifiedFiscalYearStartDay
     if sm == 1 && sd == 1 then
       ⟨.invalidNotDifferentFromCalendarYear, none, none, none, none, none⟩
-    else if f.modifiedFyEndDay != expected12MonthEndDay f.modifiedFyStartDay then
+    else if f.modifiedFiscalYearEndDay != expected12MonthEndDay f.modifiedFiscalYearStartDay then
       ⟨.invalidNot12MonthNominalCycle, none, none, none, none, none⟩
     else
       if f.isNewlyRegisteredTaxpayer then
         match f.registrationDay with
         | none => ⟨.needsEvidence, none, none, none, none, none⟩
         | some regDay =>
-            if regDay < f.modifiedFyStartDay || f.modifiedFyEndDay < regDay then
+            if regDay < f.modifiedFiscalYearStartDay || f.modifiedFiscalYearEndDay < regDay then
               ⟨.invalidDates, none, none, none, none, none⟩
             else
               let rawExpiry : Day := regDay + 16
               match evalNextWorkingDayVerdict rawExpiry roHolidaysFullSpan with
               | .value effectiveDue =>
-                  ⟨.eligibleOption, some regDay, some f.modifiedFyEndDay,
+                  ⟨.eligibleOption, some regDay, some f.modifiedFiscalYearEndDay,
                     some 0, some rawExpiry, some effectiveDue⟩
               | _ =>
-                  ⟨.holidayTableOutOfRange, some regDay, some f.modifiedFyEndDay,
+                  ⟨.holidayTableOutOfRange, some regDay, some f.modifiedFiscalYearEndDay,
                     some 0, some rawExpiry, none⟩
       else
         let jan1 := ymd sy 1 1
@@ -316,30 +316,30 @@ def evalArt16ModifiedFiscalYearOption (f : ModifiedFiscalYearOptionFacts) : Modi
           match f.registrationDay with
           | none => some jan1
           | some regDay =>
-              if f.modifiedFyStartDay < regDay then none
+              if f.modifiedFiscalYearStartDay < regDay then none
               else some (if jan1 ≤ regDay then regDay else jan1)
         match startCheck with
         | none => ⟨.invalidDates, none, none, none, none, none⟩
         | some firstStart =>
-            let preDays := (f.modifiedFyStartDay - firstStart).toNat
-            let rawExpiry : Day := f.modifiedFyStartDay + 16
+            let preDays := (f.modifiedFiscalYearStartDay - firstStart).toNat
+            let rawExpiry : Day := f.modifiedFiscalYearStartDay + 16
             match evalNextWorkingDayVerdict rawExpiry roHolidaysFullSpan with
             | .value effectiveDue =>
-                ⟨.eligibleOption, some firstStart, some f.modifiedFyEndDay,
+                ⟨.eligibleOption, some firstStart, some f.modifiedFiscalYearEndDay,
                   some preDays, some rawExpiry, some effectiveDue⟩
             | _ =>
-                ⟨.holidayTableOutOfRange, some firstStart, some f.modifiedFyEndDay,
+                ⟨.holidayTableOutOfRange, some firstStart, some f.modifiedFiscalYearEndDay,
                   some preDays, some rawExpiry, none⟩
 
 theorem art16_5_clear_15_days_rolls_over_orthodox_easter_2026 :
     -- Start 2026-03-27 + 16 clear days = 2026-04-12 (Orthodox Easter Sunday),
     -- 2026-04-13 is Easter Monday -> rolls forward to 2026-04-14 (Tuesday)!
     (evalArt16ModifiedFiscalYearOption {
-      optedAccountingDifferentFy := some true
-      isExcludedFromModifiedFyUnderLaw82Art27 := some false
+      optedAccountingDifferentFiscalYear := some true
+      isExcludedFromModifiedFiscalYearUnderLaw82Art27 := some false
       isNewlyRegisteredTaxpayer := false
-      modifiedFyStartDay := ymd 2026 3 27
-      modifiedFyEndDay := ymd 2027 3 26
+      modifiedFiscalYearStartDay := ymd 2026 3 27
+      modifiedFiscalYearEndDay := ymd 2027 3 26
       registrationDay := none
     }) = ⟨.eligibleOption, some (ymd 2026 1 1), some (ymd 2027 3 26),
       some 85, some (ymd 2026 4 12), some (ymd 2026 4 14)⟩ := by
@@ -351,15 +351,15 @@ inductive ModifiedFiscalYearChangeCase where
   | litA_revertToCalendarYear
       (optedAccountingChange : Option Bool)
       (law82Art27Para7GroundMet : Option Bool)
-      (lastModifiedFyStartDay : Day)
+      (lastModifiedFiscalYearStartDay : Day)
       (wouldHaveClosedDay : Day)
       (actualPeriodStartDay : Option Day)
   | litB_changeToNewModifiedFiscalYear
       (optedAccountingChange : Option Bool)
       (law82Art27Para7GroundMet : Option Bool)
-      (oldModifiedFyEndDay : Day)
-      (newModifiedFyStartDay : Day)
-      (newModifiedFyEndDay : Day)
+      (oldModifiedFiscalYearEndDay : Day)
+      (newModifiedFiscalYearStartDay : Day)
+      (newModifiedFiscalYearEndDay : Day)
 deriving DecidableEq, Repr
 
 inductive ModifiedFiscalYearChangeStatus where
@@ -477,7 +477,7 @@ structure ModifiedToMicroFacts where
   hasModifiedFiscalYear : Option Bool
   meetsArt47MicroConditions : Option Bool
   electedMicroRegimeUnderArt48 : Option Bool
-  modifiedFyStartDay : Day
+  modifiedFiscalYearStartDay : Day
 deriving DecidableEq, Repr
 
 structure ModifiedToMicroResult where
@@ -491,7 +491,7 @@ deriving DecidableEq, Repr
     qualification (`Art. 47`) from actual opt-in election (`Art. 48`); a qualifying company retaining
     CIT has no `Art. 16(5^2)` shortened transition period. Rejects Jan 1 calendar starts. -/
 def evalArt16ModifiedFiscalYearToMicro (f : ModifiedToMicroFacts) : ModifiedToMicroResult :=
-  let (y, m, d) := Core.dayToYmd f.modifiedFyStartDay
+  let (y, m, d) := Core.dayToYmd f.modifiedFiscalYearStartDay
   if (m == 1 && d == 1) ||
      f.hasModifiedFiscalYear == some false ||
      f.meetsArt47MicroConditions == some false ||
@@ -506,10 +506,10 @@ def evalArt16ModifiedFiscalYearToMicro (f : ModifiedToMicroFacts) : ModifiedToMi
     let rawDue := ymd (y + 1) 3 25
     match evalNextWorkingDayVerdict rawDue roHolidaysFullSpan with
     | .value dueDay =>
-        ⟨.applicableShortenedPeriodAndMarch25Return, some f.modifiedFyStartDay,
+        ⟨.applicableShortenedPeriodAndMarch25Return, some f.modifiedFiscalYearStartDay,
           some dec31, some dueDay⟩
     | _ =>
-        ⟨.holidayTableOutOfRange, some f.modifiedFyStartDay, some dec31, none⟩
+        ⟨.holidayTableOutOfRange, some f.modifiedFiscalYearStartDay, some dec31, none⟩
 
 /-! ## 8. Dissolution with Liquidation Single Collapsed Fiscal Year (`Art. 16(6)`) -/
 
@@ -523,22 +523,22 @@ deriving DecidableEq, Repr
 
 structure LiquidationSingleFiscalYearFacts where
   isDissolutionWithLiquidation : Option Bool
-  openingFyEndDay : Day
+  openingFiscalYearEndDay : Day
   liquidationOpenedDay : Day
   liquidationClosedDay : Day
 deriving DecidableEq, Repr
 
 structure LiquidationSingleFiscalYearResult where
   status : LiquidationSingleFiscalYearStatus
-  collapsedFyStartDay : Option Day
-  collapsedFyEndDay : Option Day
+  collapsedFiscalYearStartDay : Option Day
+  collapsedFiscalYearEndDay : Option Day
   collapsedFiscalYearCount : Option Nat
   inclusiveDaysCount : Option Nat
 deriving DecidableEq, Repr
 
 /-- `Art. 16(6)`: by exception from `Art. 16(1)` and `(5)`, for taxpayers dissolving with
     liquidation, the entire period from the first day of the fiscal year following the one in which
-    liquidation was opened (`openingFyEndDay + 1`) through liquidation closure counts as ONE single
+    liquidation was opened (`openingFiscalYearEndDay + 1`) through liquidation closure counts as ONE single
     fiscal year. -/
 def evalArt16LiquidationSingleFiscalYear (f : LiquidationSingleFiscalYearFacts) : LiquidationSingleFiscalYearResult :=
   match f.isDissolutionWithLiquidation with
@@ -546,12 +546,12 @@ def evalArt16LiquidationSingleFiscalYear (f : LiquidationSingleFiscalYearFacts) 
   | some false => ⟨.outsideArt16Para6NoLiquidation, none, none, none, none⟩
   | some true =>
       if f.liquidationClosedDay < f.liquidationOpenedDay ||
-         f.openingFyEndDay < f.liquidationOpenedDay then
+         f.openingFiscalYearEndDay < f.liquidationOpenedDay then
         ⟨.invalidDates, none, none, none, none⟩
-      else if f.liquidationClosedDay ≤ f.openingFyEndDay then
+      else if f.liquidationClosedDay ≤ f.openingFiscalYearEndDay then
         ⟨.closedWithinOpeningFiscalYear, none, none, some 0, some 0⟩
       else
-        let startDay := f.openingFyEndDay + 1
+        let startDay := f.openingFiscalYearEndDay + 1
         let days := (f.liquidationClosedDay - startDay + 1).toNat
         ⟨.singleCollapsedLiquidationFiscalYear, some startDay, some f.liquidationClosedDay,
           some 1, some days⟩

@@ -258,7 +258,7 @@ structure Art135ScopeFacts where
   approvedByGovernmentDecisionHg : Option Bool
   concurrentMinWagesBani : List Nat
   statutoryExceptionOverrideBani : Option Nat
-  suppliedJan1HgMinWageBani : Option Nat
+  suppliedJan1HgMinimumWageBani : Option Nat
   foreignIncomeNature : Art135ForeignIncomeNature
   roSocialSecurityCoordinationApplies : Option Bool
 deriving DecidableEq, Repr
@@ -267,7 +267,7 @@ deriving DecidableEq, Repr
 structure Art135ScopeResult where
   status : Art135ScopeStatus
   isMandatoryTitleVContribution : Art135CasTriStatus
-  selectedMinWageBani : Option Nat
+  selectedMinimumWageBani : Option Nat
   statutoryOverrideApplied : Art135CasTriStatus
   jan1RuleIgnoresMidYearChanges : Art135CasTriStatus
   foreignRoutingRule : Art135ForeignRoutingRule
@@ -295,7 +295,7 @@ def evalArt135TitleVScopeAndMinimumWage (f : Art135ScopeFacts) : Verdict Art135S
       (fr : Art135ForeignRoutingRule := .notApplicable) : Art135ScopeResult := {
     status := st
     isMandatoryTitleVContribution := isMand
-    selectedMinWageBani := mw
+    selectedMinimumWageBani := mw
     statutoryOverrideApplied := ovr
     jan1RuleIgnoresMidYearChanges := jan1Ign
     foreignRoutingRule := fr
@@ -348,7 +348,7 @@ def evalArt135TitleVScopeAndMinimumWage (f : Art135ScopeFacts) : Verdict Art135S
         match evalJan1MinimumWageBani f.taxYear with
         | some mw =>
             if f.approvedByGovernmentDecisionHg == some false ||
-                f.suppliedJan1HgMinWageBani.any (· != mw) then
+                f.suppliedJan1HgMinimumWageBani.any (· != mw) then
               mk .invalidMinimumWageInputs none .notApplicable .yes
             else mk .determined (some mw) .notApplicable .yes
         | none =>
@@ -356,7 +356,7 @@ def evalArt135TitleVScopeAndMinimumWage (f : Art135ScopeFacts) : Verdict Art135S
             | none => mk .needsNormativeActApprovalConfirmation none .notApplicable .yes
             | some false => mk .invalidMinimumWageInputs none .notApplicable .yes
             | some true =>
-                match f.suppliedJan1HgMinWageBani with
+                match f.suppliedJan1HgMinimumWageBani with
                 | none => mk .needsJan1HgMinimumWageForYear none .notApplicable .yes
                 | some 0 => mk .invalidMinimumWageInputs none .notApplicable .yes
                 | some mw => mk .determined (some mw) .notApplicable .yes
@@ -642,7 +642,7 @@ structure Art139_140Facts where
   adminCensorCommitteeArt139_4Bani : Nat
   recipientIsExternalToEntity : Bool
   recipientIsPensioner : Bool
-  recipientIsCimEmployee : Bool
+  recipientIsEmploymentContractEmployee : Bool
   delegationKind : Art139DelegationKind
   delegationAllowancePaidBani : Nat
   publicDailyDiurnaBani : Option Nat
@@ -664,8 +664,8 @@ structure Art139_140Result where
   adminCensorIncludedArt139_4 : Art135CasTriStatus
   individualMonthlyCasBaseExactBani : Option Rat
   individualCasDue25ExactBani : Option Rat
-  employerDeosebiteBaseTotalBani : Option Nat
-  employerSpecialeAndOtherBaseTotalBani : Option Nat
+  employerParticularBaseTotalBani : Option Nat
+  employerSpecialAndOtherBaseTotalBani : Option Nat
   employerTotalCasBaseArt140Bani : Option Nat
   employerCasDueExactBani : Option Rat
 deriving DecidableEq, Repr
@@ -719,8 +719,8 @@ def evalArt139And140SalaryAndEmployerCasBase (f : Art139_140Facts) : Verdict Art
     adminCensorIncludedArt139_4 := a1394
     individualMonthlyCasBaseExactBani := none
     individualCasDue25ExactBani := none
-    employerDeosebiteBaseTotalBani := none
-    employerSpecialeAndOtherBaseTotalBani := none
+    employerParticularBaseTotalBani := none
+    employerSpecialAndOtherBaseTotalBani := none
     employerTotalCasBaseArt140Bani := none
     employerCasDueExactBani := none
   }
@@ -738,8 +738,8 @@ def evalArt139And140SalaryAndEmployerCasBase (f : Art139_140Facts) : Verdict Art
         let specBase := baseFor .specialConditions8Pct
         let specOtherBase := specBase + baseFor .otherConditions0Pct
         let employer := fun status => { emptyRes status with
-          employerDeosebiteBaseTotalBani := some deosBase
-          employerSpecialeAndOtherBaseTotalBani := some specOtherBase
+          employerParticularBaseTotalBani := some deosBase
+          employerSpecialAndOtherBaseTotalBani := some specOtherBase
           employerTotalCasBaseArt140Bani := some (deosBase + specOtherBase)
           employerCasDueExactBani := some (
             art135EmployerParticularRate.exactBani (deosBase : Bani) +
@@ -1030,7 +1030,7 @@ structure Art144_145Facts where
   taxYear : Nat
   monthlyReferenceAmountBani : Option Nat
   avgGrossSalaryBassBani : Option Nat
-  lowestActiveMinWageBani : Option Nat
+  lowestActiveMinimumWageBani : Option Nat
   diplomaticTrainingSuspensionDays : Option Nat
 deriving DecidableEq, Repr
 
@@ -1113,7 +1113,7 @@ def evalArt144And145SpecialInstitutionalCasBase (f : Art144_145Facts) : Verdict 
         match f.monthlyReferenceAmountBani with
         | none => mkPartial .needsMonthlyAmount .borneAndPaidBySendingUnitArt145 .threeTimesLowestMinimumWageSpouse (some 25)
         | some amt =>
-            match f.lowestActiveMinWageBani with
+            match f.lowestActiveMinimumWageBani with
             | none => mkPartial .needsLowestMinimumWageForSpouseCap .borneAndPaidBySendingUnitArt145 .threeTimesLowestMinimumWageSpouse (some 25)
             | some 0 => mkPartial .invalidCeilingReferenceParameter .borneAndPaidBySendingUnitArt145 .threeTimesLowestMinimumWageSpouse (some 25)
             | some mw => finish .borneAndPaidBySendingUnitArt145 .threeTimesLowestMinimumWageSpouse amt (art145SpouseMinimumWageMult * mw) false
@@ -1174,7 +1174,7 @@ deriving DecidableEq, Repr
 structure Art139_1Facts where
   role : Art139_1ForeignRole
   activityPerformedAbroad : Bool
-  payerHasRoPe : Bool
+  payerHasRoPermanentEstablishment : Bool
   payerIsRoTaxResident : Bool
   incomeYear : Nat
   roSocialSecurityCoordinationApplies : Option Bool
@@ -1213,7 +1213,7 @@ def evalArt139s1And147s1ForeignBoardCasAndD212 (f : Art139_1Facts) : Verdict Art
     adjustedD212DueDay := none
   }
   let qualifyingArrangement : Bool :=
-    f.role != .nonQualifyingRole && f.activityPerformedAbroad && !f.payerHasRoPe && !f.payerIsRoTaxResident
+    f.role != .nonQualifyingRole && f.activityPerformedAbroad && !f.payerHasRoPermanentEstablishment && !f.payerIsRoTaxResident
   if !qualifyingArrangement then
     .value (mk .outsideArt139_1Scope .no .notApplicable)
   else
@@ -1307,7 +1307,7 @@ deriving DecidableEq, Repr
       deadline (working-day adjusted via CPF Art. 75 in 2025–2032). -/
 structure Art148_150Facts where
   incomeYear : Nat
-  suppliedJan1HgMinWageBani : Option Nat
+  suppliedJan1HgMinimumWageBani : Option Nat
   isPensionerArt150_1 : Bool
   insuredInOwnSystemArt150_1 : Bool
   noCompulsoryPublicPensionObligationArt150_1 : Option Bool
@@ -1316,7 +1316,7 @@ structure Art148_150Facts where
   independentAnnualNormArt69Bani : Nat
   sportsContractGrossArt68s1Bani : Nat
   ipNetArt72_72s1_73Bani : Nat
-  optsVoluntaryBelow12MwArt148_4 : Bool
+  optsVoluntaryBelow12MinimumWageArt148_4 : Bool
   voluntaryOptionD212FiledDay : Option Day
   chosenAnnualBaseBani : Option Nat
 deriving DecidableEq, Repr
@@ -1326,10 +1326,10 @@ structure Art148_150Result where
   status : Art148_150Status
   art150_1ExemptionApplied : Art135CasTriStatus
   art150_2IpSalaryExemptionApplied : Art135CasTriStatus
-  jan1MinWageUsedBani : Option Nat
+  jan1MinimumWageUsedBani : Option Nat
   cumulatedApplicableIncomeArt148_3Bani : Option Nat
-  lowerThreshold12MwBani : Option Nat
-  upperThreshold24MwBani : Option Nat
+  lowerThreshold12MinimumWageBani : Option Nat
+  upperThreshold24MinimumWageBani : Option Nat
   minimumRequiredBaseBani : Option Nat
   casDue25ExactBani : Option Rat
   casDue25RoundedBani : Option Bani
@@ -1354,10 +1354,10 @@ def evalArt148To150AnnualCasBaseAndExemptions (f : Art148_150Facts) : Verdict Ar
     status := st
     art150_1ExemptionApplied := e150_1
     art150_2IpSalaryExemptionApplied := e150_2
-    jan1MinWageUsedBani := mwOpt
+    jan1MinimumWageUsedBani := mwOpt
     cumulatedApplicableIncomeArt148_3Bani := cumOpt
-    lowerThreshold12MwBani := t12Opt
-    upperThreshold24MwBani := t24Opt
+    lowerThreshold12MinimumWageBani := t12Opt
+    upperThreshold24MinimumWageBani := t24Opt
     minimumRequiredBaseBani := flrOpt
     casDue25ExactBani := casEx
     casDue25RoundedBani := casRnd
@@ -1397,23 +1397,23 @@ def evalArt148To150AnnualCasBaseAndExemptions (f : Art148_150Facts) : Verdict Ar
         if ipExempt && indepTotal == 0 then
           -- B2: Art. 148(4) voluntary option applies ONLY to Art. 148(1) taxpayers realizing non-exempt Art. 137(1)(b)/(b^1)
           -- income below 12 MW — NEVER Art. 150(2)-exempt IP-only individuals!
-          if f.optsVoluntaryBelow12MwArt148_4 then
+          if f.optsVoluntaryBelow12MinimumWageArt148_4 then
             mk .voluntaryOptionIneligibleZeroOrExemptIncomeArt148_4 .no .yes none (some 0)
           else
             mk .exemptIpOnlyUnderArt150_2NoOtherTaxableIncome .no .yes none (some 0) none none (some 0) (some 0) (some 0)
-        else if cumulated == 0 && f.optsVoluntaryBelow12MwArt148_4 then
+        else if cumulated == 0 && f.optsVoluntaryBelow12MinimumWageArt148_4 then
           -- B2: Zero Art. 137(1)(b)/(b^1) income is outside D212 Art. 148(4) (requires a CNPP contract under Law 360/2023)!
           mk .voluntaryOptionIneligibleZeroOrExemptIncomeArt148_4 .no e150_2Out none (some 0)
         else
           let mwOpt : Option Nat :=
             match evalJan1MinimumWageBani f.incomeYear with
             | some w => some w
-            | none => f.suppliedJan1HgMinWageBani
+            | none => f.suppliedJan1HgMinimumWageBani
           match mwOpt with
           | none => mk .needsJan1HgMinimumWageForYear .no e150_2Out none (some cumulated)
           | some 0 => mk .invalidMinimumWageOrOptionDate .no e150_2Out none (some cumulated)
           | some mw =>
-              if f.suppliedJan1HgMinWageBani.any (· != mw) then
+              if f.suppliedJan1HgMinimumWageBani.any (· != mw) then
                 mk .invalidMinimumWageOrOptionDate .no e150_2Out (some mw) (some cumulated)
               else
               let t12 : Nat := art148LowerThresholdMult * mw
@@ -1443,11 +1443,11 @@ def evalArt148To150AnnualCasBaseAndExemptions (f : Art148_150Facts) : Verdict Ar
                         (some casEx) (some casRnd) (some nomDue) adjDue
               else
                 -- Below 12 MW: mandatory CAS = 0 unless voluntary Art. 148(4) option exercised timely via D212.
-                if !f.optsVoluntaryBelow12MwArt148_4 &&
+                if !f.optsVoluntaryBelow12MinimumWageArt148_4 &&
                     (f.chosenAnnualBaseBani.any (· > 0) || f.voluntaryOptionD212FiledDay.isSome) then
                   mk .voluntaryEvidenceWithoutElection .no e150_2Out (some mw) (some cumulated) (some t12) (some t24)
                     none none none (some nomDue) adjDue
-                else if !f.optsVoluntaryBelow12MwArt148_4 then
+                else if !f.optsVoluntaryBelow12MinimumWageArt148_4 then
                   mk .below12MinimumWageNoMandatoryCas .no e150_2Out (some mw) (some cumulated) (some t12) (some t24) (some 0)
                     (some 0) (some 0) (some nomDue) adjDue
                 else
@@ -1512,7 +1512,7 @@ theorem art135_1_3_jan1_2025_2026_ignores_midyear (c : Art135ContributionKind)
     (wages : List Nat) (sup : Option Nat) :
     (evalArt135TitleVScopeAndMinimumWage
       ⟨c, .annualJan1Art148CasThresholds, y, none, none, wages, none, sup, .notApplicableDomestic, none⟩).map
-        (·.selectedMinWageBani)
+        (·.selectedMinimumWageBani)
       = .value (if sup.any (· != 405000) then none else some 405000) := by
   have hjan := jan1MinWageBani_eq y hy
   have hcov : isBeforeWageCoverage y = false := by rcases hy with rfl | rfl <;> decide +kernel
@@ -1631,8 +1631,8 @@ theorem art135_150_cas_gold_regressions :
       ⟨2025, none, false, false, none, false, 2000000, 0, 0, 0, true, some (ymd 2026 5 25), some 4860000⟩
     let r148VolLate := evalArt148To150AnnualCasBaseAndExemptions
       ⟨2025, none, false, false, none, false, 2000000, 0, 0, 0, true, some (ymd 2026 5 26), some 4860000⟩
-    lowestWageResult.map (·.selectedMinWageBani) = .value (some 405000) ∧
-    rJan1.map (·.selectedMinWageBani) = .value (some 405000) ∧
+    lowestWageResult.map (·.selectedMinimumWageBani) = .value (some 405000) ∧
+    rJan1.map (·.selectedMinimumWageBani) = .value (some 405000) ∧
     rFor.map (·.foreignRoutingRule) = .value (.foreignBoardRulesArt139_1_146_12_147_1) ∧
     rNom183.map (·.status) = .value (.excludedDigitalNomadUpTo183DaysLitB) ∧
     rNom184.map (·.incomeSubjectToCasArt137) = .value (.yes) ∧
@@ -1763,26 +1763,26 @@ theorem art139_142_independent_limits :
 -/
 
 /-- Art. 148 alin. (2): minimum mandatory annual CAS base (in bani) for PFA net income `x` and January MW `mw` (Art. 135^1(3)). -/
-def minBase (mw x : Bani) : Bani :=
-  if x < 12 * mw then 0
-  else if x < 24 * mw then 12 * mw
-  else 24 * mw
+def minBase (minimumWage x : Bani) : Bani :=
+  if x < 12 * minimumWage then 0
+  else if x < 24 * minimumWage then 12 * minimumWage
+  else 24 * minimumWage
 
 /-- Independent relational specification of Art. 148 alin. (2). -/
-def PermittedMinBase (mw x b : Bani) : Prop :=
-  (x < 12 * mw ∧ b = 0) ∨
-  (12 * mw ≤ x ∧ x < 24 * mw ∧ b = 12 * mw) ∨
-  (24 * mw ≤ x ∧ b = 24 * mw)
+def PermittedMinBase (minimumWage x b : Bani) : Prop :=
+  (x < 12 * minimumWage ∧ b = 0) ∨
+  (12 * minimumWage ≤ x ∧ x < 24 * minimumWage ∧ b = 12 * minimumWage) ∨
+  (24 * minimumWage ≤ x ∧ b = 24 * minimumWage)
 
 /-- Exact rational minimum CAS due in bani (`minBase * 25 / 100`). -/
-def minDueExact (mw x : Bani) : Rat :=
-  art135StandardCasRate.exactBani (minBase mw x)
+def minDueExact (minimumWage x : Bani) : Rat :=
+  art135StandardCasRate.exactBani (minBase minimumWage x)
 
 /-- Integer minimum CAS due when `minBase` is a multiple of 4 (always true since 0, 12, 24 are divisible by 4). -/
-def minDueBani (mw x : Bani) : Bani :=
-  if x < 12 * mw then 0
-  else if x < 24 * mw then 3 * mw
-  else 6 * mw
+def minDueBani (minimumWage x : Bani) : Bani :=
+  if x < 12 * minimumWage then 0
+  else if x < 24 * minimumWage then 3 * minimumWage
+  else 6 * minimumWage
 
 /-- Equivalence between the functional rule and the independent relational spec (for all `mw > 0`). -/
 theorem minBase_spec (mw x b : Bani) (hmw : 0 < mw) :

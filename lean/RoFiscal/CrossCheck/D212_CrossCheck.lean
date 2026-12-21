@@ -215,13 +215,13 @@ def SharedCleanFacts.toD212Input (y : TaxYear) (s : SharedCleanFacts) : AnnualRe
     exemptArt93_105Bani := s.exemptArt93_105Bani
     bucketBCassWithheldBani := 0 }
 
-def SharedCleanFacts.toSpecAPfa (mw : RoFiscal.CrossCheck.D212_SpecB.MinimumWage)
+def SharedCleanFacts.toSpecAPfa (minimumWage : RoFiscal.CrossCheck.D212_SpecB.MinimumWage)
     (s : SharedCleanFacts) : RoFiscal.CrossCheck.D212_SpecA.PfaYearFacts :=
   { grossRevenueBani := s.grossBani
     deductibleExpensesBani := s.deductibleBani
     priorLossCarryforwardBani := s.priorLossBani
     floorExemptions :=
-      { salaryAtLeast6MW := decide (mw.times 6 ≤ (s.salaryBani : Int))
+      { salaryAtLeast6MinimumWage := decide (minimumWage.times 6 ≤ (s.salaryBani : Int))
         pensionIncome := false
         optedArt180PriorYear := s.exemptPrevYear }
     casExemptOwnSystemOrPensioner := false
@@ -900,12 +900,12 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
         intro h0
         have : net = 0 := Rat.intCast_inj.mp (by simpa using h0)
         omega
-      have hRecalcEq : g.recalcNetExactBani = aA.netRecalculatedBani := by
+      have hRecalcEq : g.recalcNetExactBani = aA.netRecalculatedExactBani := by
         have hdef : g.recalcNetExactBani =
             if effectivePfaNetBani (s.toD212Input y) 0 ≤ 0 then 0
             else (effectivePfaNetBani (s.toD212Input y) 0 : Rat) -
                  computeLossUsed (effectivePfaNetBani (s.toD212Input y) 0) s.priorLossBani := rfl
-        have hdefA : aA.netRecalculatedBani =
+        have hdefA : aA.netRecalculatedExactBani =
             RoFiscal.CrossCheck.D212_SpecA.computePfaNetRecalculated ((s.grossBani : Int) - ((s.deductibleBani + 0 : Nat) : Int)) s.priorLossBani := rfl
         rw [hdef, hdefA, hnetEq, hnetEqA]
         simp only [computeLossUsed, RoFiscal.CrossCheck.D212_SpecA.computePfaNetRecalculated,
@@ -968,7 +968,7 @@ theorem gold_agrees_with_specA_and_opus_on_shared_domain
                            else if g.casCumulBani ≤ 0 then 0
                            else g.casDueExactBani * (effectivePfaNetBani (s.toD212Input y) 0 : Rat) / (g.casCumulBani : Rat))
                           (ratMaxZero g.recalcNetExactBani)))) =
-        RoFiscal.CrossCheck.D212_SpecA.ratMaxZero (aA.netRecalculatedBani - aA.deductibleCasExactBani - aA.deductibleCassExactBani)
+        RoFiscal.CrossCheck.D212_SpecA.ratMaxZero (aA.netRecalculatedExactBani - aA.deductibleCasExactBani - aA.deductibleCassExactBani)
       rw [hUncap, hRecalcEq, hRawCasEq, hRawCassEq]
       exact (RatUtil.clampNonneg_eq_if_le _).symm
   have hTaxableOpus : g.taxableBaseExactBani = rB.taxableBase := by

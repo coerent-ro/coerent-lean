@@ -102,10 +102,10 @@ theorem jan1MinWageBaniForYear_bounds :
 /-- Minimum annual CAS base (Art. 148(2)-(3)) implied by realized cumulative applicable income: 24 wages once
     income reaches them, otherwise 12. `total` covers every applicable source; when it is omitted, the known payer
     rows are only a lower bound, so they can prove the 24-wage base but never the 12-wage one (`none` = open). -/
-def realizedMinAnnualBase (mw12 mw24 knownRowsSum : Nat) (total : Option Nat) : Option Nat :=
+def realizedMinAnnualBase (minimumWage12 minimumWage24 knownRowsSum : Nat) (total : Option Nat) : Option Nat :=
   match total with
-  | some tot => some (if tot ≥ mw24 then mw24 else mw12)
-  | none => if knownRowsSum ≥ mw24 then some mw24 else none
+  | some tot => some (if tot ≥ minimumWage24 then minimumWage24 else minimumWage12)
+  | none => if knownRowsSum ≥ minimumWage24 then some minimumWage24 else none
 
 /-- Standard 25% CAS rate under Art. 138 lit. a). -/
 def art151CasRate : Rate := { num := 25, den := 100, den_pos := by omega }
@@ -280,7 +280,7 @@ deriving DecidableEq, Repr
 structure Art151AnnualResult where
   status : Art151AnnualStatus
   casRatePct : Option Nat
-  jan1MinWageBani : Option Nat
+  jan1MinimumWageBani : Option Nat
   countedAnnualIncomeBani : Option Nat
   applicableFloorBani : Option Nat
   chosenBaseValidatedBani : Option Nat
@@ -306,7 +306,7 @@ def evalArt151AnnualSelfAssessmentForCoveredYear (f : Art151AnnualFacts) : Art15
       (showDue : Bool := false) : Art151AnnualResult := {
     status := st
     casRatePct := rateOpt
-    jan1MinWageBani := mwOpt
+    jan1MinimumWageBani := mwOpt
     countedAnnualIncomeBani := incOpt
     applicableFloorBani := floorOpt
     chosenBaseValidatedBani := none
@@ -327,7 +327,7 @@ def evalArt151AnnualSelfAssessmentForCoveredYear (f : Art151AnnualFacts) : Art15
     else {
       status := st
       casRatePct := none
-      jan1MinWageBani := some mw
+      jan1MinimumWageBani := some mw
       countedAnnualIncomeBani := some inc
       applicableFloorBani := some floor
       chosenBaseValidatedBani := some 0
@@ -432,7 +432,7 @@ def evalArt151AnnualSelfAssessmentForCoveredYear (f : Art151AnnualFacts) : Art15
         {
           status := st
           casRatePct := some 25
-          jan1MinWageBani := some mw
+          jan1MinimumWageBani := some mw
           countedAnnualIncomeBani := some inc
           applicableFloorBani := some floor
           chosenBaseValidatedBani := some chosen
@@ -654,7 +654,7 @@ structure Art151WithholdingFacts where
   exemptUnderArt150 : Option Bool
   payers : List Art151PayerEstimate
   designatedPayerId : Option Nat
-  designatedPayerRealizedMeets12Mw : Option Bool := none
+  designatedPayerRealizedMeets12MinimumWage : Option Bool := none
   realizedCumulativeApplicableBani : Option Nat := none
   contractSpecifiesWithholdingAndBase : Option Bool
   contractChosenBaseBani : Option Nat
@@ -779,7 +779,7 @@ def evalArt151SourceWithholdingAndD112ForCoveredYear (f : Art151WithholdingFacts
                       | none => false
                     -- F5: Check known annual total bound < 12 MW BEFORE requesting a designee when designation is omitted!
                     if isMulti && f.designatedPayerId.isNone && knownAnnualBelow12Mw then
-                      if f.designatedPayerRealizedMeets12Mw == some true then
+                      if f.designatedPayerRealizedMeets12MinimumWage == some true then
                         noRes .inconsistentRealizedTotalsArt151_7 none (some false) none (some mw12)
                       else
                         noRes .designatedPayerRealizedBelow12MinimumWageArt151_7 (some false) (some false) none (some mw12)
@@ -816,9 +816,9 @@ def evalArt151SourceWithholdingAndD112ForCoveredYear (f : Art151WithholdingFacts
                         let payerRealizedMeetsOpt : Option Bool :=
                           match payerRealizedFromRows with
                           | some b => some b
-                          | none => f.designatedPayerRealizedMeets12Mw
+                          | none => f.designatedPayerRealizedMeets12MinimumWage
                         let payerRealizedContradicts : Bool :=
-                          match payerRealizedFromRows, f.designatedPayerRealizedMeets12Mw with
+                          match payerRealizedFromRows, f.designatedPayerRealizedMeets12MinimumWage with
                           | some b, some flag => b != flag
                           | _, _ => false
                         let otherPayersKnownSum : Nat :=

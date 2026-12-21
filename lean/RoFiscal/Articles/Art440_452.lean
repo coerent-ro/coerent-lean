@@ -57,7 +57,7 @@ inductive Art441ChargeabilityMoment where
 
 structure Art440And441Result where
   taxableEventStatus : Art440TaxableEventStatus
-  exigibilityMoment : Art441ChargeabilityMoment
+  chargeabilityMoment : Art441ChargeabilityMoment
   deriving Repr, DecidableEq
 
 /-- `Art. 440, 441` & `HG 1/2016 pct. 165(3)`: Determines the chargeable event (production,

@@ -190,7 +190,7 @@ structure Art466OwnershipLiabilityResult where
   newSituationAppliesInFiscalYear : Bool
   cadastralAreaPrevails : Bool
   effectiveTaxableAreaSqm : Option Rat
-  requiredFiscalAgriLandBookUpdates : Bool
+  requiredFiscalAgriculturalLandBookUpdates : Bool
 deriving DecidableEq, Repr
 
 /-- Determine annual land tax liability, liable party, effective 1 January date, and cadastral area precedence
@@ -350,7 +350,7 @@ deriving DecidableEq, Repr
 inductive Art466LandFeeDeclarationEvent where
   | newLandFeeContract
       (contractKind : LandFeeContractKind466)
-      (isPublicOrPrivateDomainOfStateOrUAT : Option Bool)
+      (isPublicOrPrivateDomainOfStateOrUat : Option Bool)
       (holderIsPublicLawEntity : Option Bool)
       (isSubsequentPrivateSubtransfer : Option Bool)
       (contractStartDay contractEndDay : Day)
@@ -858,7 +858,7 @@ theorem art466_ownership_and_events_verified :
      | _ => false) = true ∧
     (match evalArt466LandOwnershipAndEventLiability 2026 (.commune 3)
         (.cadastralAreaDiscrepancyArt466_6 1000 1250 (some true) (some (ymd 2025 9 15))) with
-     | .value r => r.cadastralAreaPrevails && r.effectiveTaxableAreaSqm == some 1250 && r.requiredFiscalAgriLandBookUpdates
+     | .value r => r.cadastralAreaPrevails && r.effectiveTaxableAreaSqm == some 1250 && r.requiredFiscalAgriculturalLandBookUpdates
      | _ => false) = true ∧
     (match evalArt466LandOwnershipAndEventLiability 2026 (.municipality 1)
         (.financialLeasingArt466_7 (ymd 2025 3 10) none (some (ymd 2026 7 1))) with

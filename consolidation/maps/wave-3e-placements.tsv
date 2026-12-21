@@ -1,0 +1,299 @@
+# Reviewed placements for Wave 3.3e (fields, parameters, and constructor arguments)
+law/lean/RoFiscal/Articles/Art461_462.lean	86	74	fy	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Articles/CitIntlPillar2.lean	313	53	fy.startDay	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Articles/CitIntlPillar2.lean	313	78	fy.startYear	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Articles/TitleII_III.lean	150	6	fy.startDay	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Articles/TitleII_III.lean	150	49	fy.startYear	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Articles/TitleII_III.lean	159	45	fy.startDay	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Articles/TitleII_III.lean	159	62	fy.startYear	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Articles/TitleII_III.lean	617	47	fy.startDay	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Articles/TitleII_III.lean	630	36	fy	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Articles/TitleII_III.lean	638	68	fy	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Articles/TitleII_III.lean	2315	88	taxableBaseBani	taxableBaseBani names RoFiscal.Articles.Art111.Art111MarketFloorBudgetResult.taxableBaseBani and 9 declarations that keep it	keep
+law/lean/RoFiscal/Articles/TitleIIs1_Xs1.lean	278	94	fy	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Articles/TitleIIs1_Xs1.lean	294	69	fy	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Articles/TitleIIs1_Xs1.lean	905	42	fy.startDay	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Articles/TitleIIs1_Xs1.lean	1078	78	fy	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Articles/TitleIIs1_Xs1.lean	1289	60	fy	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Articles/TitleIIs1_Xs1.lean	1808	29	fy	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	keep
+law/lean/RoFiscal/Articles/TitleIIs1_Xs1.lean	1809	13	fy	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	keep
+law/lean/RoFiscal/Articles/TitleIIs1_Xs1.lean	1809	95	fy	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	keep
+law/lean/RoFiscal/Articles/TitleIX_X.lean	224	80	fy	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+law/lean/RoFiscal/Resolve/Resolve.lean	87	85	ctx.fy	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+app/backend/lean_prover.py	9073	28	r.taxableBaseBani	taxableBaseBani names RoFiscal.Articles.Art111.Art111MarketFloorBudgetResult.taxableBaseBani and 9 declarations that keep it	keep
+app/backend/lean_prover.py	9624	42	r.taxableBaseBani	taxableBaseBani names RoFiscal.Articles.Art111.Art111MarketFloorBudgetResult.taxableBaseBani and 9 declarations that keep it	keep
+app/backend/lean_prover.py	9646	27	r.taxableBaseBani	taxableBaseBani names RoFiscal.Articles.Art111.Art111MarketFloorBudgetResult.taxableBaseBani and 9 declarations that keep it	keep
+app/backend/lean_prover.py	10286	41	r.taxableBaseBani	taxableBaseBani names RoFiscal.Articles.Art111.Art111MarketFloorBudgetResult.taxableBaseBani and 9 declarations that keep it	keep
+app/backend/lean_prover.py	11446	38	q.taxableBaseBani	taxableBaseBani names RoFiscal.Articles.Art111.Art111MarketFloorBudgetResult.taxableBaseBani and 9 declarations that keep it	rename
+app/backend/lean_prover.py	11448	33	q.taxDueBani	taxDueBani names RoFiscal.Articles.TitleIIs1_Xs1.BankQuarterlyResult.taxDueBani and 2 declarations that keep it	rename
+app/backend/lean_prover.py	11472	27	q.taxableBaseBani	taxableBaseBani names RoFiscal.Articles.Art111.Art111MarketFloorBudgetResult.taxableBaseBani and 9 declarations that keep it	rename
+app/backend/lean_prover.py	11474	27	q.taxDueBani	taxDueBani names RoFiscal.Articles.TitleIIs1_Xs1.BankQuarterlyResult.taxDueBani and 2 declarations that keep it	rename
+app/backend/lean_prover.py	11624	33	q.taxDueBani	taxDueBani names RoFiscal.Articles.TitleIIs1_Xs1.BankQuarterlyResult.taxDueBani and 2 declarations that keep it	rename
+app/backend/lean_prover.py	11646	25	taxDueBani	taxDueBani names RoFiscal.Articles.TitleIIs1_Xs1.BankQuarterlyResult.taxDueBani and 2 declarations that keep it	rename
+app/backend/lean_prover.py	11739	33	q.taxDueBani	taxDueBani names RoFiscal.Articles.TitleIIs1_Xs1.BankQuarterlyResult.taxDueBani and 2 declarations that keep it	rename
+app/backend/lean_prover.py	11754	25	taxDueBani	taxDueBani names RoFiscal.Articles.TitleIIs1_Xs1.BankQuarterlyResult.taxDueBani and 2 declarations that keep it	rename
+app/backend/lean_prover.py	11825	33	q.taxDueBani	taxDueBani names RoFiscal.Articles.TitleIIs1_Xs1.BankQuarterlyResult.taxDueBani and 2 declarations that keep it	rename
+app/backend/lean_prover.py	11840	21	taxDueBani	taxDueBani names RoFiscal.Articles.TitleIIs1_Xs1.BankQuarterlyResult.taxDueBani and 2 declarations that keep it	rename
+app/backend/provers_tier2.py	551	3	taxableBaseBani	taxableBaseBani names RoFiscal.Articles.Art111.Art111MarketFloorBudgetResult.taxableBaseBani and 9 declarations that keep it	keep
+app/backend/rules/prover.py	235	10	taxableBaseBani_lei	the end of field keys that change and of field keys that stay	keep
+app/backend/rules/prover.py	2154	10	taxableBaseBani_lei	the end of field keys that change and of field keys that stay	rename
+app/tests/lean_inputs.tsv	15	57	evalBankTurnoverTaxQuote.fy	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+app/tests/lean_inputs.tsv	817	55	depreciationSchedule.fy	fy is a plain word, RoFiscal.Articles.TitleII_III.ProfitFacts.fy carries it	rename
+app/tests/test_art111.py	786	22	taxableBaseBani_lei	the end of field keys that change and of field keys that stay	rename
+app/tests/test_art118_123.py	915	13	inp_art119CapGainTaxableUnitsLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art118_123.py	1014	13	inp_art119CapGainTaxableUnitsLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art118_123.py	1069	13	inp_art118AgriTaxableUnitsLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art118_123.py	1110	13	inp_art119CapGainTaxableUnitsLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art135_150.py	628	71	suppliedJan1HgMinWageBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art135_150.py	707	42	optsVoluntaryBelow12MwArt148_4	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art13_19.py	517	63	peOrDesignatedPeTaxableProfitLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art226_237.py	459	9	whtWithheldAtSourceLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art226_237.py	534	18	hasParticipantWithRomanianPeOrTaxableIncomeArt233_4_234_1	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art25.py	605	9	evalArt25SponsorshipRefundRecapture_f_grantInModifiedFyEnding2024	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art25.py	624	9	evalArt25SponsorshipRefundRecapture_f_grantInModifiedFyEnding2024	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art25.py	643	9	evalArt25SponsorshipRefundRecapture_f_grantInModifiedFyEnding2024	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art25.py	660	9	evalArt25SponsorshipRefundRecapture_f_grantInModifiedFyEnding2024	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art25.py	846	9	evalArt25SponsorshipRefundRecapture_f_grantInModifiedFyEnding2024	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art25.py	895	13	evalArt25SponsorshipRefundRecapture_f_grantInModifiedFyEnding2024	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art25.py	905	9	evalArt25SponsorshipRefundRecapture_f_grantInModifiedFyEnding2024	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art25.py	915	9	evalArt25SponsorshipRefundRecapture_f_grantInModifiedFyEnding2024	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	136	9	evalArt26LegalReserveAndCapitalReduction_f_priorExcessFromLawfulReorg	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	153	9	evalArt26LegalReserveAndCapitalReduction_f_priorExcessFromLawfulReorg	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	633	9	evalArt26RevaluationReserveTaxation_f_reorgGlobalValueMethod	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	644	9	evalArt26RevaluationReserveTaxation_f_reorgGlobalValueMethod	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	656	9	evalArt26RevaluationReserveTaxation_f_reorgGlobalValueMethod	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	668	9	evalArt26RevaluationReserveTaxation_f_reorgGlobalValueMethod	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	679	9	evalArt26RevaluationReserveTaxation_f_reorgGlobalValueMethod	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	696	9	evalArt26RevaluationReserveTaxation_f_reorgGlobalValueMethod	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	709	9	evalArt26RevaluationReserveTaxation_f_reorgGlobalValueMethod	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	727	17	evalArt26RevaluationReserveTaxation_f_reorgGlobalValueMethod	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	737	13	evalArt26RevaluationReserveTaxation_f_reorgGlobalValueMethod	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	796	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	798	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	815	9	evalArt26s9s1ReserveFifo_f_modifiedFy2026CutoffDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	816	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	818	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	836	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	838	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	863	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	865	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	888	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	890	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	907	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	910	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	947	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	949	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	964	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	966	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	986	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	988	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1003	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1005	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1021	9	evalArt26s9s1ReserveFifo_f_modifiedFy2026CutoffDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1022	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1025	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1040	9	evalArt26s9s1ReserveFifo_f_modifiedFy2026CutoffDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1041	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1044	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1059	9	evalArt26s9s1ReserveFifo_f_modifiedFy2026CutoffDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1060	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1063	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1078	9	evalArt26s9s1ReserveFifo_f_modifiedFy2026CutoffDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1079	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1082	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1097	9	evalArt26s9s1ReserveFifo_f_modifiedFy2026CutoffDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1098	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1100	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1116	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1118	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1146	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1148	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1177	9	evalArt26s9s1ReserveFifo_f_useFyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art26.py	1179	9	evalArt26s9s1ReserveFifo_f_hasArt16IrregularFyChangeInWindow	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art265_308_vat_exempt.py	643	15	isGroupAdministrationCostHG51_6	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art265_308_vat_exempt.py	644	15	isGroupAdministrationCostHG51_6	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art298.py	342	13	logbookCompleteHG68_2_7	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art298.py	354	13	logbookCompleteHG68_2_7	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art298.py	367	13	abusivePracticeProvenHG68_5	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art298.py	377	13	abusivePracticeProvenHG68_5	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art298.py	400	13	agentIsEmployeeWithPrimaryDutyHG68_6bc	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art298.py	412	13	agentIsEmployeeWithPrimaryDutyHG68_6bc	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art298.py	521	13	postCancellationArt316_11gNonStockPaymentHG67_12	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art298.py	575	13	capFacts_logbookCompleteHG68_2_7	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art311_315s6.py	479	68	taxableBaseBani_lei	the end of field keys that change and of field keys that stay	keep
+app/tests/test_art40s1_40s10.py	334	13	reorgTransferredAssets_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art40s1_40s10.py	335	13	reorgRetainedAssets_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art40s1_40s10.py	446	13	foreignPeFiscalLoss_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art40s1_40s10.py	486	13	claimedWhtRelief_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art40s1_40s10.py	669	13	reorgTransferredAssets_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art40s1_40s10.py	670	13	reorgRetainedAssets_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art40s1_40s10.py	852	13	foreignPeFiscalLoss_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art40s1_40s10.py	1003	13	claimedWhtRelief_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art435.py	681	9	warehousekeeperAdjustedSalesDocsHG163_6	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art435.py	715	9	sellerIsAuthorizedTobaccoProductionWarehouseHG162_2	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	303	9	evalArt45FiscalGroupCommencementAndOug153_c_para6_fiscalGroupCommencement_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	313	9	evalArt45FiscalGroupCommencementAndOug153_c_para6_fiscalGroupCommencement_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	323	9	evalArt45FiscalGroupCommencementAndOug153_c_para9_and_18_oug153AnnualDeductions_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	335	9	evalArt45FiscalGroupCommencementAndOug153_c_para9_and_18_oug153AnnualDeductions_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	363	13	evalArt45FiscalGroupCommencementAndOug153_c_para10_groupMemberIndividualOug153Reduction_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	374	9	evalArt45FiscalGroupCommencementAndOug153_c_para10_groupMemberIndividualOug153Reduction_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	389	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	390	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	404	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	405	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	423	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	424	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	438	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	439	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	454	13	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	455	13	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	467	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	468	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	482	9	evalArt45FilingAndPaymentDeadlines_c_para11_consolidatedOug153ReturnAndQ4Comm_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	483	9	evalArt45FilingAndPaymentDeadlines_c_para11_consolidatedOug153ReturnAndQ4Comm_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	493	9	evalArt45FilingAndPaymentDeadlines_c_para11_consolidatedOug153ReturnAndQ4Comm_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	494	9	evalArt45FilingAndPaymentDeadlines_c_para11_consolidatedOug153ReturnAndQ4Comm_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	516	9	evalArt45FilingAndPaymentDeadlines_c_para15_redirection2023OrMod2024_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	526	9	evalArt45FilingAndPaymentDeadlines_c_para21s4_sixMonthReturnFrom2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	527	9	evalArt45FilingAndPaymentDeadlines_c_para21s4_sixMonthReturnFrom2026_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	538	13	evalArt45FilingAndPaymentDeadlines_c_para21s4_sixMonthReturnFrom2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	539	13	evalArt45FilingAndPaymentDeadlines_c_para21s4_sixMonthReturnFrom2026_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	548	9	evalArt45FilingAndPaymentDeadlines_c_para21s4_sixMonthReturnFrom2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	549	9	evalArt45FilingAndPaymentDeadlines_c_para21s4_sixMonthReturnFrom2026_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	577	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para13_privateScholarshipCutoff_modifiedFy2024EndDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	597	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	598	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	610	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	611	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	625	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	626	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	640	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	641	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	653	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	654	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	667	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	668	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	682	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	683	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	694	9	evalArt45BorrowingCostCapAllocation_f_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	695	9	evalArt45BorrowingCostCapAllocation_f_bnrEurRateLastDayOfFyLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	710	9	evalArt45BorrowingCostCapAllocation_f_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	711	9	evalArt45BorrowingCostCapAllocation_f_bnrEurRateLastDayOfFyLei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	738	9	evalArt45TitleIIs1ExemptionRetentionAndGroup_c_para21s1_retentionClawback_deductionFyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	751	9	evalArt45TitleIIs1ExemptionRetentionAndGroup_c_para21s1_retentionClawback_deductionFyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	807	9	evalArt45TitleIIs1ExemptionRetentionAndGroup_c_para21s1_retentionClawback_deductionFyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	820	9	evalArt45TitleIIs1ExemptionRetentionAndGroup_c_para21s1_retentionClawback_deductionFyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	835	9	evalArt45TitleIIs1ExemptionRetentionAndGroup_c_para21s1_retentionClawback_deductionFyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	909	13	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	910	13	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	923	13	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	924	13	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	960	13	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	961	13	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	974	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	975	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	987	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	988	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1004	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1005	9	evalArt45FilingAndPaymentDeadlines_c_para8_q1Advance2022To2026_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1020	9	evalArt45FilingAndPaymentDeadlines_c_para21s4_sixMonthReturnFrom2026_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1021	9	evalArt45FilingAndPaymentDeadlines_c_para21s4_sixMonthReturnFrom2026_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1038	9	evalArt45FilingAndPaymentDeadlines_c_para15_redirection2023OrMod2024_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1079	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyEndYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1080	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para16_and_17_carryforwardAndCashRegisterConversion_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1097	9	evalArt45TitleIIs1ExemptionRetentionAndGroup_c_para21s1_retentionClawback_deductionFyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1126	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para20_imcaArt18s1Para11s1For2024_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1132	9	evalArt45Oug115_2023CutoffsAndCashRegisters_c_para20_imcaArt18s1Para11s1For2024_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1140	13	evalArt45TitleIIs1ExemptionRetentionAndGroup_c_para21s3_lowValueAsset2500To5000_heldAtCutoff2025Dec31OrModFy2026	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1164	9	evalArt45TitleIIs1ExemptionRetentionAndGroup_c_para21s1_retentionClawback_deductionFyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1177	9	evalArt45FilingAndPaymentDeadlines_c_para11_consolidatedOug153ReturnAndQ4Comm_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art45.py	1178	9	evalArt45FilingAndPaymentDeadlines_c_para11_consolidatedOug153ReturnAndQ4Comm_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art457.py	873	78	evalArt457ResidentialTax_relief_greenhouseSilo_fy	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art457.py	890	9	evalArt457ResidentialTax_relief_greenhouseSilo_fy	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	47	9	evalArt46s2ScopeAndTemporalRegime_f_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	48	9	evalArt46s2ScopeAndTemporalRegime_f_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	62	9	evalArt46s2ScopeAndTemporalRegime_f_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	63	9	evalArt46s2ScopeAndTemporalRegime_f_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	77	9	evalArt46s2ScopeAndTemporalRegime_f_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	78	9	evalArt46s2ScopeAndTemporalRegime_f_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	102	9	evalArt46s2ScopeAndTemporalRegime_f_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	103	9	evalArt46s2ScopeAndTemporalRegime_f_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	118	9	evalArt46s2ScopeAndTemporalRegime_f_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	119	9	evalArt46s2ScopeAndTemporalRegime_f_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	132	9	evalArt46s2ScopeAndTemporalRegime_f_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	133	9	evalArt46s2ScopeAndTemporalRegime_f_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	148	9	evalArt46s2ScopeAndTemporalRegime_f_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	149	9	evalArt46s2ScopeAndTemporalRegime_f_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	317	9	evalArt46s2DeadlinesAndFiling_f_isForeignWithoutPe	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	319	9	evalArt46s2DeadlinesAndFiling_f_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	833	9	evalArt46s2ScopeAndTemporalRegime_f_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	834	9	evalArt46s2ScopeAndTemporalRegime_f_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	848	9	evalArt46s2ScopeAndTemporalRegime_f_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	849	9	evalArt46s2ScopeAndTemporalRegime_f_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	863	9	evalArt46s2ScopeAndTemporalRegime_f_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	864	9	evalArt46s2ScopeAndTemporalRegime_f_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	983	9	evalArt46s2DeadlinesAndFiling_f_isForeignWithoutPe	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	985	9	evalArt46s2DeadlinesAndFiling_f_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	994	9	evalArt46s2DeadlinesAndFiling_f_isForeignWithoutPe	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	996	9	evalArt46s2DeadlinesAndFiling_f_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1005	9	evalArt46s2DeadlinesAndFiling_f_isForeignWithoutPe	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1007	9	evalArt46s2DeadlinesAndFiling_f_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1018	9	evalArt46s2DeadlinesAndFiling_f_isForeignWithoutPe	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1020	9	evalArt46s2DeadlinesAndFiling_f_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1243	9	evalArt46s2ScopeAndTemporalRegime_f_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1244	9	evalArt46s2ScopeAndTemporalRegime_f_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1278	9	evalArt46s2ScopeAndTemporalRegime_f_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1279	9	evalArt46s2ScopeAndTemporalRegime_f_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1284	9	evalArt46s2DeadlinesAndFiling_f_isForeignWithoutPe	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1286	9	evalArt46s2DeadlinesAndFiling_f_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1296	9	evalArt46s2RetentionClawback_f_originalDeductionFyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1297	9	evalArt46s2RetentionClawback_f_originalDeductionFyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1394	9	evalArt46s2ScopeAndTemporalRegime_f_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1395	9	evalArt46s2ScopeAndTemporalRegime_f_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1406	9	evalArt46s2DeadlinesAndFiling_f_isForeignWithoutPe	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1408	9	evalArt46s2DeadlinesAndFiling_f_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1418	9	evalArt46s2DeadlinesAndFiling_f_isForeignWithoutPe	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1420	9	evalArt46s2DeadlinesAndFiling_f_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1429	9	evalArt46s2DeadlinesAndFiling_f_isForeignWithoutPe	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1431	9	evalArt46s2DeadlinesAndFiling_f_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1439	9	evalArt46s2DeadlinesAndFiling_f_isForeignWithoutPe	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1441	9	evalArt46s2DeadlinesAndFiling_f_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1455	9	evalArt46s2ScopeAndTemporalRegime_f_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1456	9	evalArt46s2ScopeAndTemporalRegime_f_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1712	9	evalArt46s2RetentionClawback_f_originalDeductionFyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1736	9	evalArt46s2DeadlinesAndFiling_f_isForeignWithoutPe	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1738	9	evalArt46s2DeadlinesAndFiling_f_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1747	9	evalArt46s2DeadlinesAndFiling_f_isForeignWithoutPe	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1749	9	evalArt46s2DeadlinesAndFiling_f_fyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1791	9	evalArt46s2ScopeAndTemporalRegime_f_fyStartDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1792	9	evalArt46s2ScopeAndTemporalRegime_f_fyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1952	13	evalArt46s2RetentionClawback_f_originalDeductionFyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1953	13	evalArt46s2RetentionClawback_f_originalDeductionFyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1966	9	evalArt46s2RetentionClawback_f_originalDeductionFyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1967	9	evalArt46s2RetentionClawback_f_originalDeductionFyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1980	9	evalArt46s2RetentionClawback_f_originalDeductionFyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	1981	9	evalArt46s2RetentionClawback_f_originalDeductionFyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	2061	13	evalArt46s2RetentionClawback_f_originalDeductionFyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	2062	13	evalArt46s2RetentionClawback_f_originalDeductionFyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	2092	17	evalArt46s2RetentionClawback_f_originalDeductionFyStartYear	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art46s2.py	2093	17	evalArt46s2RetentionClawback_f_originalDeductionFyCloseDay	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art496_503.py	250	9	evalArt498ConstructionBaseMidYearAndCitDeductibility_inp_bookValueOfTitleIXTaxedOrExemptBuildingsHG2_2Lei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art496_503.py	251	9	evalArt498ConstructionBaseMidYearAndCitDeductibility_inp_offBalanceSheetExcludedHG2_1Lei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art496_503.py	278	39	evalArt498ConstructionBaseMidYearAndCitDeductibility_inp_offBalanceSheetExcludedHG2_1Lei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art496_503.py	334	9	evalArt498ConstructionBaseMidYearAndCitDeductibility_inp_art16_5EligibilityConfirmedIfModifiedFy	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art496_503.py	362	9	evalArt498ConstructionBaseMidYearAndCitDeductibility_inp_bookValueOfTitleIXTaxedOrExemptBuildingsHG2_2Lei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art496_503.py	363	9	evalArt498ConstructionBaseMidYearAndCitDeductibility_inp_offBalanceSheetExcludedHG2_1Lei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art496_503.py	380	9	evalArt498ConstructionBaseMidYearAndCitDeductibility_inp_bookValueOfTitleIXTaxedOrExemptBuildingsHG2_2Lei_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art496_503.py	394	29	evalArt498ConstructionBaseMidYearAndCitDeductibility_inp_art16_5EligibilityConfirmedIfModifiedFy	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art58_72s1.py	777	9	inp_foreignCert_targetStateHasRoDtt	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art68s1_73.py	143	61	inp_jan1MinWageBani_lei	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art78_82.py	88	21	taxableBaseBani_lei	the end of field keys that change and of field keys that stay	rename
+app/tests/test_art78_82.py	1072	24	taxableBaseBani_lei	the end of field keys that change and of field keys that stay	keep
+app/tests/test_art78_82.py	880	9	inp_thirdPartyBenefit_taxableInRomaniaUnderTitleIVAndDtt	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art78_82.py	892	39	inp_thirdPartyBenefit_taxableInRomaniaUnderTitleIVAndDtt	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art78_82.py	960	5	inp_taxableInRomaniaUnderTitleIVAndDtt	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art78_82.py	982	42	inp_taxableInRomaniaUnderTitleIVAndDtt	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art78_82.py	985	41	inp_taxableInRomaniaUnderTitleIVAndDtt	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art78_82.py	1057	9	inp_scenario_treatyStayOverrun_dttThresholdDays	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art78_82.py	1105	9	inp_taxableInRomaniaUnderTitleIVAndDtt	a keyword argument, which the program can turn into a field key	rename
+app/tests/test_art94_97.py	376	23	taxableBaseBani_lei	the end of field keys that change and of field keys that stay	keep

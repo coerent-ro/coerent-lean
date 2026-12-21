@@ -189,7 +189,7 @@ structure Art68s1SportsContractFacts where
   hasValidSportsContractLaw69_2000 : Bool
   grossPaymentBani : Nat
   ytdSportsCassBaseBeforeBani : Nat
-  jan1MinWageBani : Option Nat
+  jan1MinimumWageBani : Option Nat
   payerHasBookkeepingObligation : Bool
   payeeKind : Art68s1PayeeKind
   cassApplicableArt153_2 : Option Bool
@@ -223,7 +223,7 @@ deriving DecidableEq, Repr
     remitted to state budget by 25th of next month (`CPF Art. 75` & `Art. 155(2)`),
     `Art. 68^1(5)` association/legal-entity payee exclusion with per-associate taxation,
     and `Art. 68^1(6)` fiscal register & accounting exemption. -/
-def evalArt68s1SportsContractAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : Nat)
+def evalArt68s1SportsContractAtJanuaryWage (jan1MinimumWageBani ceilingInMinimumWages : Nat)
     (inp : Art68s1SportsContractFacts) : Verdict Art68s1SportsContractResult :=
   if !inp.hasValidSportsContractLaw69_2000 then
     .blocked (.outOfScope scopeIdArt68s1NotSportsContract)
@@ -276,13 +276,13 @@ def evalArt68s1SportsContractAtJanuaryWage (jan1MinWageBani ceilingInMinimumWage
         match inp.cassApplicableArt153_2 with
         | none => .blocked (.missing [factKeyArt68s1CassApplicability])
         | some cassApp =>
-            if cassApp && jan1MinWageBani == 0 then
+            if cassApp && jan1MinimumWageBani == 0 then
               .blocked (.outOfScope scopeIdArt68s1ZeroMinimumWage)
             else
               let cassBase : Rat :=
                 if !cassApp then 0
                 else
-                  let annualCap : Rat := ((ceilingInMinimumWages * jan1MinWageBani : Nat) : Rat)
+                  let annualCap : Rat := ((ceilingInMinimumWages * jan1MinimumWageBani : Nat) : Rat)
                   let remCap : Rat := RatUtil.clampNonneg (annualCap - (inp.ytdSportsCassBaseBeforeBani : Rat))
                   RatUtil.minRat (inp.grossPaymentBani : Rat) remCap
               -- Art. 68^1(3): deduct CASS owed and actually withheld at source (Art. 66 whole-leu rounded)
@@ -318,7 +318,7 @@ def evalArt68s1SportsContractAtJanuaryWage (jan1MinWageBani ceilingInMinimumWage
     start is blocked with `beforeCoverage`. -/
 def evalArt68s1SportsContract (inp : Art68s1SportsContractFacts) : Verdict Art68s1SportsContractResult :=
   let january := ymd (Core.dayToYmd inp.paymentDay).1 1 1
-  Core.Verdict.bind (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr inp.jan1MinWageBani january) fun wage =>
+  Core.Verdict.bind (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr inp.jan1MinimumWageBani january) fun wage =>
     Core.Verdict.bind (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval january)
       (evalArt68s1SportsContractAtJanuaryWage wage · inp)
 
@@ -536,7 +536,7 @@ deriving DecidableEq, Repr
 
 structure Art69IncomeNormsFacts where
   fiscalYear : Nat
-  jan1MinWageBani : Option Nat
+  jan1MinimumWageBani : Option Nat
   inAssociationWithoutLegalPersonality : Bool
   isLiberalProfessionArt67_2 : Bool
   allActivitiesInMfpCaenNomenclator : Bool
@@ -551,7 +551,7 @@ structure Art69IncomeNormsResult where
   determinedRegime : Art69DeterminedRegime
   inAssociationPerMemberFloorApplied : Bool
   dgrfpQ4PublicationConfirmedArt69_2 : Option Bool
-  twelveMinWageFloorBani : Nat
+  twelveMinimumWageFloorBani : Nat
   priorYearThreshold25kEurRonBani : Option Rat
   summedPublishedNormsBani : Option Rat
   summedProratedNormsBani : Option Rat
@@ -589,7 +589,7 @@ def adjustArt69ActivityNorm (publishedBani activeDays yearDays maxIncPct maxRedP
     before the schedule starts is blocked with `beforeCoverage`. -/
 def evalArt69IncomeNorms (inp : Art69IncomeNormsFacts) : Verdict Art69IncomeNormsResult :=
   Core.Verdict.bind
-    (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr inp.jan1MinWageBani (ymd (inp.fiscalYear : Int) 1 1))
+    (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr inp.jan1MinimumWageBani (ymd (inp.fiscalYear : Int) 1 1))
     fun jan1MinWageBani =>
   let floor12 : Nat := 12 * jan1MinWageBani
   let yearDays : Nat := daysInFiscalYear inp.fiscalYear
@@ -620,7 +620,7 @@ def evalArt69IncomeNorms (inp : Art69IncomeNormsFacts) : Verdict Art69IncomeNorm
       determinedRegime := regime
       inAssociationPerMemberFloorApplied := false
       dgrfpQ4PublicationConfirmedArt69_2 := none
-      twelveMinWageFloorBani := floor12
+      twelveMinimumWageFloorBani := floor12
       priorYearThreshold25kEurRonBani := capOpt
       summedPublishedNormsBani := none
       summedProratedNormsBani := none
@@ -659,7 +659,7 @@ def evalArt69IncomeNorms (inp : Art69IncomeNormsFacts) : Verdict Art69IncomeNorm
           determinedRegime := .incomeNormArt69
           inAssociationPerMemberFloorApplied := inp.inAssociationWithoutLegalPersonality
           dgrfpQ4PublicationConfirmedArt69_2 := some true
-          twelveMinWageFloorBani := floor12
+          twelveMinimumWageFloorBani := floor12
           priorYearThreshold25kEurRonBani := capOpt
           summedPublishedNormsBani := some sumPub
           summedProratedNormsBani := some sumPro
@@ -1154,7 +1154,7 @@ theorem art68s1_73_gold_regressions :
       hasValidSportsContractLaw69_2000 := true
       grossPaymentBani := 1000000
       ytdSportsCassBaseBeforeBani := 0
-      jan1MinWageBani := none
+      jan1MinimumWageBani := none
       payerHasBookkeepingObligation := true
       payeeKind := .individualSportsContractor
       cassApplicableArt153_2 := some true
@@ -1182,7 +1182,7 @@ theorem art68s1_73_gold_regressions :
       hasValidSportsContractLaw69_2000 := true
       grossPaymentBani := 100560
       ytdSportsCassBaseBeforeBani := 0
-      jan1MinWageBani := none
+      jan1MinimumWageBani := none
       payerHasBookkeepingObligation := true
       payeeKind := .individualSportsContractor
       cassApplicableArt153_2 := some true

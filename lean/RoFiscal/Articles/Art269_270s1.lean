@@ -490,7 +490,7 @@ structure GoodsSupply270Facts where
   /-- For `(1)`: transfers right to dispose as owner; `false` covers `HG pct. 7(1)` internal business production use / `(5)` missing inventory. -/
   transfersDisposalRightAsOwner : Option Bool := none
   /-- For `(1)` / `HG pct. 7(5)`: goods missing from inventory (not a supply -> `Arts. 304-306` deduction adjustment). -/
-  isMissingInventoryHG7_5 : Option Bool := none
+  isMissingInventoryHg7_5 : Option Bool := none
   /-- For `(1^1)` / `(3)(b)`: immovable property transferred to a public institution to extinguish outstanding tax obligations. -/
   isImmovableToPublicBodyExtinguishingTaxDebt : Option Bool := none
   /-- For `(2)` / `HG pct. 7(3)`: intermediary acts in own name / receives or issues invoices in own name. -/
@@ -517,9 +517,9 @@ structure GoodsSupply270Facts where
   /-- `Art. 270(7)`: recipient is a taxable person established in Romania under `Art. 266(2)`. -/
   recipientTaxableEstablishedInRoArt266_2 : Option Bool := none
   /-- `HG pct. 7(8)` (non-merger/demerger): transferred assets form a technically independent economic structure. -/
-  formsIndependentEconomicUnitHG7_8 : Option Bool := none
+  formsIndependentEconomicUnitHg7_8 : Option Bool := none
   /-- `HG pct. 7(8)` (non-merger/demerger): recipient intends to continue the economic activity (not immediate liquidation) and gives self-declaration. -/
-  recipientContinuationIntentAndDeclHG7_8 : Option Bool := none
+  recipientContinuationIntentAndDeclarationHg7_8 : Option Bool := none
   /-- `HG pct. 7(9)`: whether the recipient is currently registered under `Art. 316`. -/
   recipientRegisteredArt316 : Option Bool := none
   /-- `HG pct. 7(9)`: whether an unregistered recipient will register under `Art. 316` as a result of the transfer (`Art. 324(8)` applies only when both this and `recipientRegisteredArt316` are `false`). -/
@@ -574,9 +574,9 @@ def evalArt270SupplyAndDeemedOperations (f : GoodsSupply270Facts) : Verdict Good
   else
     match f.operationKind with
     | .transferOfDisposalRightArt270_1 =>
-        if f.isMissingInventoryHG7_5 == some true && f.transfersDisposalRightAsOwner == some true then
+        if f.isMissingInventoryHg7_5 == some true && f.transfersDisposalRightAsOwner == some true then
           .value (emptySupply270 .conflictingSupplyFacts)
-        else if f.isMissingInventoryHG7_5 == some true then
+        else if f.isMissingInventoryHg7_5 == some true then
           .value ⟨.nonSupplyMissingInventoryAdjustArt304To306Hg7_5, some false, none, none, none, none⟩
         else if f.isImmovableToPublicBodyExtinguishingTaxDebt == some true then
           .value ⟨.nonSupplyImmovableTaxExtinguishmentArt270_1_1, some false, none, none, none, none⟩
@@ -665,10 +665,10 @@ def evalArt270SupplyAndDeemedOperations (f : GoodsSupply270Facts) : Verdict Good
               .value ⟨.nonSupplyTransferOfAssetsGoingConcernArt270_7, some false, none, none, some true,
                       togcArt324_8Required f.recipientRegisteredArt316 f.recipientWillRegisterArt316FromTransfer⟩
           | some true, some false =>
-              if f.formsIndependentEconomicUnitHG7_8 == some false ||
-                 f.recipientContinuationIntentAndDeclHG7_8 == some false then
+              if f.formsIndependentEconomicUnitHg7_8 == some false ||
+                 f.recipientContinuationIntentAndDeclarationHg7_8 == some false then
                 .value ⟨.taxableSupplyFailedTogcConditions, some true, none, none, some false, some false⟩
-              else match f.formsIndependentEconomicUnitHG7_8, f.recipientContinuationIntentAndDeclHG7_8 with
+              else match f.formsIndependentEconomicUnitHg7_8, f.recipientContinuationIntentAndDeclarationHg7_8 with
                 | some true, some true =>
                     .value ⟨.nonSupplyTransferOfAssetsGoingConcernArt270_7, some false, none, none, some true,
                             togcArt324_8Required f.recipientRegisteredArt316 f.recipientWillRegisterArt316FromTransfer⟩
@@ -705,7 +705,7 @@ structure FreeGoods270_8Facts where
   category : FreeGoodsCategory270_8
   -- For (8)(b) & HG pct. 7(10)-(11):
   /-- `HG pct. 7(10)`: goods are samples/advertising, same kind as supplied goods, objectively linked, or lower value to final consumer. -/
-  meetsHG7_10To11PromotionOrBusinessRule : Option Bool := none
+  meetsHg7_10To11PromotionOrBusinessRule : Option Bool := none
   -- For (8)(c) protocol gifts (HG pct. 7(12)(a)):
   protocolGifts : Option (List ProtocolGiftLine270) := none
   -- For (8)(c) sponsorship/patronage (HG pct. 7(12)(b)):
@@ -763,7 +763,7 @@ def evalArt270FreeGoodsProtocolAndSponsorship (f : FreeGoods270_8Facts) : FreeGo
   | .stateReserveHumanitarianAid270_8a =>
       ⟨.excludedNonSupplyArt270_8, some true, none, none, some false⟩
   | .advertisingSamplesOrSalesPromotion270_8b =>
-      match f.meetsHG7_10To11PromotionOrBusinessRule with
+      match f.meetsHg7_10To11PromotionOrBusinessRule with
       | some true => ⟨.excludedNonSupplyArt270_8, some true, none, none, some false⟩
       | some false => ⟨.notExcludedCheckArt270_4bDeemedSupply, some false, none, none, none⟩
       | none => ⟨.missingFreeGoodsEvidence, none, none, none, none⟩

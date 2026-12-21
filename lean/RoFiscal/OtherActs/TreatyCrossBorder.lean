@@ -263,7 +263,7 @@ structure TreatyEntry where
   commissionsBps : Option Nat
   commissionsHasArmsLengthClause : Bool
   mliCovered : Bool
-  mliWhtEffectiveDay : Option Day
+  mliWithholdingEffectiveDay : Option Day
   mliArt8DividendHolding365 : Bool
   hasBilateralPpt : Bool
   hasDividendAntiAbuse : Bool
@@ -305,7 +305,7 @@ def TreatyEntry.hasPredecessorOn (e : TreatyEntry) (d : Day) : Bool :=
     `2027-01-01` for `ME`, `2024-01-01` for all other 54 active MLI-covered treaties). -/
 def TreatyEntry.mliEffectiveOn (e : TreatyEntry) (payDay : Day) : Bool :=
   e.mliCovered &&
-  match e.mliWhtEffectiveDay with
+  match e.mliWithholdingEffectiveDay with
   | some effDay => decide (effDay ≤ payDay)
   | none => false
 
@@ -314,7 +314,7 @@ def TreatyEntry.mliEffectiveOn (e : TreatyEntry) (payDay : Day) : Bool :=
        (`Elvetia2.htm`, `Legea 261/2011`), restores verbatim 1993 base Convention rates (`Elvetia.htm`:
        `Art. 10(2)` `10%` flat dividends, `Art. 11(2)` `10%` interest with `Art. 11(3)` sovereign exemption).
     2. For all 11 MLI Art. 8 dividend-transfer treaties (`AL`, `AM`, `AU`, `BE`, `CA`, `DK`, `ID`,
-       `NO`, `NL` both 25% & 10% tiers, `PL`, `UY`), from that partner's exact `mliWhtEffectiveDay`
+       `NO`, `NL` both 25% & 10% tiers, `PL`, `UY`), from that partner's exact `mliWithholdingEffectiveDay`
        (`2025-01-01` for `AM`, `2024-01-01` for the other 10), upgrades `dividendsHoldingReq` to
        `.days365ContainingPayment` per ANAF official synthesized texts! -/
 def effectiveTreatyEntryOn (e : TreatyEntry) (payDay : Day) : TreatyEntry :=
@@ -371,7 +371,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -410,7 +410,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1500
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := true
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -449,7 +449,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -488,7 +488,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := true
     hasDividendAntiAbuse := false
@@ -527,7 +527,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -566,7 +566,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1500
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2025 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2025 1 1)
     mliArt8DividendHolding365 := true
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -605,7 +605,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := true
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -644,7 +644,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -683,7 +683,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2026 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2026 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -722,7 +722,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -761,7 +761,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -800,7 +800,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 500
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := true
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -839,7 +839,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -878,7 +878,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := true
@@ -917,7 +917,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := true
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -956,7 +956,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -995,7 +995,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := true
@@ -1034,7 +1034,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 500
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1073,7 +1073,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1000
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1112,7 +1112,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1151,7 +1151,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1190,7 +1190,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 400
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := true
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1229,7 +1229,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1000
     commissionsHasArmsLengthClause := true
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1268,7 +1268,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1307,7 +1307,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1346,7 +1346,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := true
@@ -1385,7 +1385,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 200
     commissionsHasArmsLengthClause := true
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1424,7 +1424,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1463,7 +1463,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1502,7 +1502,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1541,7 +1541,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1580,7 +1580,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1619,7 +1619,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 500
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1658,7 +1658,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1697,7 +1697,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 500
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1736,7 +1736,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := true
@@ -1775,7 +1775,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := true
     hasDividendAntiAbuse := false
@@ -1814,7 +1814,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1000
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := true
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1853,7 +1853,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1500
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1892,7 +1892,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1931,7 +1931,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -1970,7 +1970,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2009,7 +2009,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2048,7 +2048,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := true
@@ -2087,7 +2087,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2126,7 +2126,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1000
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2165,7 +2165,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2204,7 +2204,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 200
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2243,7 +2243,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2282,7 +2282,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := true
     hasDividendAntiAbuse := false
@@ -2321,7 +2321,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 200
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2360,7 +2360,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 500
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2399,7 +2399,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2438,7 +2438,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1000
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2477,7 +2477,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2516,7 +2516,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1000
     commissionsHasArmsLengthClause := true
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2555,7 +2555,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2594,7 +2594,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2633,7 +2633,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1000
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2027 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2027 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2672,7 +2672,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2711,7 +2711,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2750,7 +2750,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := true
     hasBilateralPpt := false
     hasDividendAntiAbuse := true
@@ -2789,7 +2789,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := true
     hasBilateralPpt := false
     hasDividendAntiAbuse := true
@@ -2828,7 +2828,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1000
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2867,7 +2867,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1000
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := true
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2906,7 +2906,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2945,7 +2945,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 300
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -2984,7 +2984,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := true
     hasDividendAntiAbuse := false
@@ -3023,7 +3023,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3062,7 +3062,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1000
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3101,7 +3101,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3140,7 +3140,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3179,7 +3179,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3218,7 +3218,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3257,7 +3257,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3296,7 +3296,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := true
     hasDividendAntiAbuse := false
@@ -3335,7 +3335,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1000
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3374,7 +3374,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3413,7 +3413,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1000
     commissionsHasArmsLengthClause := true
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3452,7 +3452,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3491,7 +3491,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 1000
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3530,7 +3530,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 400
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3569,7 +3569,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3608,7 +3608,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3647,7 +3647,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3686,7 +3686,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := some 500
     commissionsHasArmsLengthClause := true
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3725,7 +3725,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := true
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3764,7 +3764,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3803,7 +3803,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := true
-    mliWhtEffectiveDay := some (ymd 2024 1 1)
+    mliWithholdingEffectiveDay := some (ymd 2024 1 1)
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3842,7 +3842,7 @@ def treatyRegistry : List TreatyEntry := [
     commissionsBps := none
     commissionsHasArmsLengthClause := false
     mliCovered := false
-    mliWhtEffectiveDay := none
+    mliWithholdingEffectiveDay := none
     mliArt8DividendHolding365 := false
     hasBilateralPpt := false
     hasDividendAntiAbuse := false
@@ -3880,7 +3880,7 @@ structure ConsultingTreatyFacts where
   grossBani : Nat
   ordinaryConsultancy : Bool
   performedInRomania : Bool
-  romanianPe : ConsultingPermanentEstablishment
+  romanianPermanentEstablishment : ConsultingPermanentEstablishment
   certificateValidAtPayment : Bool
   businessProfits : ConsultingTreatment
   antiAbusePassed : Bool
@@ -3888,9 +3888,9 @@ deriving DecidableEq, Repr
 
 /-- Necessary evidence for residence-only treatment, once the payer, payment and
     applicability of the specific bilateral treaty are established. -/
-def businessProfitsExemption (pe : ConsultingPermanentEstablishment) (certificate : Bool)
+def businessProfitsExemption (permanentEstablishment : ConsultingPermanentEstablishment) (certificate : Bool)
     (treatment : ConsultingTreatment) (antiAbusePassed : Bool) : Bool :=
-  (pe == .none || pe == .notAttributable) && certificate &&
+  (permanentEstablishment == .none || permanentEstablishment == .notAttributable) && certificate &&
     treatment == .exclusiveResidence && antiAbusePassed
 
 /-- Arts. 223(1)(i), 223(2)(a), 224, 230. Initial Romanian withholding on an ordinary
@@ -3907,20 +3907,20 @@ def evalConsultingTreaty (f : ConsultingTreatyFacts) : Verdict RoFiscal.Articles
     | none => .blocked (.outOfScope 230107)
     | some treaty =>
       if !treaty.isEffectiveOn f.paymentDate.serial then .blocked (.outOfScope 230107)
-      else if f.romanianPe == .unknown then .blocked (.missing [fkPermanentEstablishmentEffectiveConnection])
+      else if f.romanianPermanentEstablishment == .unknown then .blocked (.missing [fkPermanentEstablishmentEffectiveConnection])
       else
         let source : RoFiscal.Articles.TitleVI.SourceFacts := {
           kind := .managementConsultancy, payer := .romanianResident, beneficiary := .legalPerson
           performedInRomania := f.performedInRomania
-          attributableToRecipientROPE := f.romanianPe == .attributable }
+          attributableToRecipientROPE := f.romanianPermanentEstablishment == .attributable }
         let claim : RoFiscal.Articles.TitleVI.TreatyClaim :=
-          if businessProfitsExemption f.romanianPe f.certificateValidAtPayment f.businessProfits f.antiAbusePassed
+          if businessProfitsExemption f.romanianPermanentEstablishment f.certificateValidAtPayment f.businessProfits f.antiAbusePassed
             then .verifiedCap 0
           else if f.businessProfits == .unknown then .termsUnknown
           else .noApplicableBenefit
         RoFiscal.Articles.TitleVI.evalTitleVIRouted source {
           incomeKind := .managementConsultancy, beneficiaryKind := .legalPerson
-          residencyZone := treaty.residencyZone, hasDTTWithRomania := true
+          residencyZone := treaty.residencyZone, hasTreatyWithRomania := true
           paymentDate := f.paymentDate, agreedAmountMinor := f.grossBani
           isArtificialTxn := some false, treatyClaim := claim
           taxResidencyCert := if f.certificateValidAtPayment then .confirmedFor f.paymentDate.serial else .absent }
@@ -3993,7 +3993,7 @@ theorem dttRegistry_entries_wellformed :
       decide (e.royaltiesBps ≤ 2500) &&
       (match e.commissionsBps with | none => true | some c => decide (c ≤ 1500)) &&
       (!e.commissionsHasArmsLengthClause || e.commissionsBps.isSome) &&
-      (e.mliCovered == e.mliWhtEffectiveDay.isSome) &&
+      (e.mliCovered == e.mliWithholdingEffectiveDay.isSome) &&
       (!e.mliArt8DividendHolding365 || e.mliCovered)) = true ∧
     (treatyRegistry.filter (fun e => e.commissionsHasArmsLengthClause)).length = 25 ∧
     (treatyRegistry.filter (fun e => e.mliArt8DividendHolding365)).length = 11 ∧
@@ -4019,7 +4019,7 @@ theorem dttRegistry_recent_2025_2026_and_suspended_anchors :
                  e.dividendsReitBps == some 1500 && e.dividendsHoldingReq == .years1 &&
                  e.dividendsPensionExempt && e.dividendsPensionHoldingReq == .years1 && !e.dividendsGovExempt &&
                  e.interestBps == 300 && e.interestPensionExempt && e.royaltiesBps == 300 &&
-                 e.royaltiesReducedBps == some 0 && !e.mliCovered && e.mliWhtEffectiveDay == none &&
+                 e.royaltiesReducedBps == some 0 && !e.mliCovered && e.mliWithholdingEffectiveDay == none &&
                  e.hasBilateralPpt
      | none => false) = true ∧
     (match findTreaty "ES" with
@@ -4047,7 +4047,7 @@ Resolves `D1–D6`:
   in `Verdict.collapse`, and never silently granting an MLI benefit).
 - **D4**: Full `TitleVI.CertEvidence` (60-day carryover/presentation), `HG 1/2016 pct. 18(5)`
   `payerBearsTax` gross-up disallowance (preserving `Art. 225(1)` EU/EEA legal-person interest),
-  `beneficialOwner : Option Bool` gate, and `hasRomanianPE` (`Art. 223(2)` out-of-scope block).
+  `beneficialOwner : Option Bool` gate, and `hasRomanianPermanentEstablishment` (`Art. 223(2)` out-of-scope block).
 - **D5**: Zero-default `Option Bool` discipline for all conditional treaty limbs (`isReitDistribution`,
   `isPensionScheme`, `isGovernmentRecipient`, `isSovereignOrCentralBankDebt`,
   `qualifiesReducedInterest`, `qualifiesReducedRoyalty`), consulted ONLY when the treaty has that limb.
@@ -4099,7 +4099,7 @@ theorem dividendDomesticBps_equiv_TitleVI_Gold (dt : RoFiscal.Articles.TitleVI.D
 /-- Whether bilateral or MLI principal-purpose / treaty-avoidance anti-abuse testing applies to
     `cat` under `e` on `payDay` (V2 B4 & D6, V3 B2):
     - MLI Art. 7(1) PPT (`e.mliCovered`) applies ONLY from each partner's exact Romanian WHT MLI
-      effective date `e.mliWhtEffectiveDay` (`2025-01-01` for `AM`, `2026-01-01` for `AZ`,
+      effective date `e.mliWithholdingEffectiveDay` (`2025-01-01` for `AM`, `2026-01-01` for `AZ`,
       `2027-01-01` for `ME`, `2024-01-01` for all other 54 active MLI-covered treaties).
     - Bilateral general PPT (`e.hasBilateralPpt`: `AD`, `LI`, `GB`, `ES`, `IN`) and bilateral
       income-specific anti-abuse clauses (`IT Art. 10(6)/11(8)/12(7)`, `LB Art. 11(8)/12(7)`,
@@ -4234,8 +4234,8 @@ structure TreatyWithholdingRequest where
   qualifiesReducedRoyalty : Option Bool
   qualifiesMidTierRoyalty : Option Bool
   commissionsArt7BusinessProfits : Option Bool
-  hasRomanianPE : Bool
-  effectivelyConnectedToRomanianPE : Option Bool
+  hasRomanianPermanentEstablishment : Bool
+  effectivelyConnectedToRomanianPermanentEstablishment : Option Bool
   directiveClaim : RoFiscal.Articles.TitleVI.DirectiveClaim
   armsLength : Option RoFiscal.Articles.TitleVI.ArmsLengthStatus
   excessReliefBasis : ExcessReliefBasis
@@ -4343,7 +4343,7 @@ def evalDividendPayerCondition (cond : DividendPayerCondition) (req : TreatyWith
     and satisfies a bilateral treaty's explicit holding-period rule, using the payer's actual
     `FiscalYear` from `req.dividendTiming` AND explicit `req.payerPriorTaxYear` evidence for
     `PH Art. 10(2)(a)` (`.phPriorTaxYearAndPrecedingPart`, V6 D1 & V7 D1):
-    - Requires `dt.payerFY` to be well-formed and contain `paymentDay`;
+    - Requires `dt.payerFiscalYear` to be well-formed and contain `paymentDay`;
     - Immediately returns `.value false` (`15%`) if `fy.startDay < leg.heldSince.serial` (did not
       even hold during the preceding part of the current taxable year);
     - Otherwise consults `req.payerPriorTaxYear`: `.noPriorTaxYear` -> `.value true`,
@@ -4361,7 +4361,7 @@ def evalTreatyHoldingReq (hReq : TreatyHoldingReq) (leg : RoFiscal.Articles.Titl
         match req.dividendTiming with
         | none => .blocked (.missing [RoFiscal.Articles.TitleVI.fkDividendTransitionalRule])
         | some dt =>
-            let fy := dt.payerFY
+            let fy := dt.payerFiscalYear
             if !(fy.startDay < fy.endDayExcl && fy.startDay ≤ paymentDay && paymentDay < fy.endDayExcl) then
               .blocked (.missing [RoFiscal.Articles.TitleVI.fkDividendTransitionalRule])
             else if fy.startDay < leg.heldSince.serial then
@@ -4595,10 +4595,10 @@ def treatyCapForEntry (entry : TreatyEntry) (req : TreatyWithholdingRequest) :
 /-- Resolve domestic WHT rate in basis points (`Art. 224(4)(b), (c^1), (d), (5)` & `Legea 141/2025`):
     blocks `.missing [TitleVI.fkDividendTransitionalRule]` when `dividendTiming = none` on dividends,
     and runs `TitleVI.validateDividendTimingForPayment` (blocking `.conflict 2245 2245` on
-    inconsistent `payerFY`, post-payment distribution, future interim FY, or misaligned modified-FY cutoff)
+    inconsistent `payerFiscalYear`, post-payment distribution, future interim FY, or misaligned modified-FY cutoff)
     before computing the domestic dividend rate! -/
 def evalDomesticWithholdingBps (req : TreatyWithholdingRequest) (zone : RoFiscal.Articles.TitleVI.ResidencyZone)
-    (hasEffectiveDtt : Bool) (certValid : Option Bool) : Verdict Nat :=
+    (hasEffectiveTreaty : Bool) (certValid : Option Bool) : Verdict Nat :=
   match req.incomeCategory with
   | .dividends =>
       match req.dividendTiming with
@@ -4608,7 +4608,7 @@ def evalDomesticWithholdingBps (req : TreatyWithholdingRequest) (zone : RoFiscal
       | none => .blocked (.missing [RoFiscal.Articles.TitleVI.fkDividendTransitionalRule])
   | .interest | .royalties | .commissions =>
       if req.beneficiaryKind == .naturalPerson &&
-         (zone == .euMemberState || hasEffectiveDtt) then
+         (zone == .euMemberState || hasEffectiveTreaty) then
         match certValid with
         | some true => .value bps1000
         | some false => .value bps1600
@@ -4777,13 +4777,13 @@ def directiveAssocHeldOnPayment (assoc : RoFiscal.Articles.TitleVI.AssociationLe
     plus `Art. 259(2)` & bilateral `Art. 11(6)/12(6)` arm's-length split) ->
     90-treaty DTT + PPT -> `Art. 224` domestic rate. -/
 def evalNormalEffectiveWithholding (req : TreatyWithholdingRequest) (optEntry : Option TreatyEntry)
-    (zone : RoFiscal.Articles.TitleVI.ResidencyZone) (hasEffectiveDtt : Bool)
+    (zone : RoFiscal.Articles.TitleVI.ResidencyZone) (hasEffectiveTreaty : Bool)
     (certValid : Option Bool) : Verdict TreatyWithholdingResult :=
   let kind := req.incomeCategory.toTitleVIKind
   let gross := req.grossAmountMinor
   let payDay := req.paymentDate.serial
   let obsEndDay := observableHoldingEndDay req
-  Core.Verdict.bind (evalDomesticWithholdingBps req zone hasEffectiveDtt certValid) fun domBps =>
+  Core.Verdict.bind (evalDomesticWithholdingBps req zone hasEffectiveTreaty certValid) fun domBps =>
     if req.specificExemption.applies kind req.beneficiaryKind zone then
       .value (mkWithholdingResult bps0 domBps none .exemptSpecificArt229_1 gross)
     else
@@ -4873,10 +4873,10 @@ def evalEffectiveWithholding (req : TreatyWithholdingRequest) : Verdict TreatyWi
          (!req.incomeCategory.toTitleVIKind.eligibleFor50PctAntiHaven || req.paymentAccountHasEOI == some true) &&
          req.taxResidencyCert.validFor req.paymentDate req.asOfDay == some true then
         .blocked (.missing [.historicalText 11 2])
-      else if !req.hasRomanianPE then
+      else if !req.hasRomanianPermanentEstablishment then
         .value ()
       else
-        match req.effectivelyConnectedToRomanianPE with
+        match req.effectivelyConnectedToRomanianPermanentEstablishment with
         | some true => .blocked (.outOfScope 2232)
         | some false => .value ()
         | none => .blocked (.missing [fkPermanentEstablishmentEffectiveConnection])
@@ -6282,7 +6282,7 @@ def evalRoSocialSecurityLinkage (sc : Eu883Scenario) (a1 : A1Evidence)
 
 /-- Unified request for Ask RoFiscal Engine #21 (`dtt_and_eu_a1`, ZERO struct defaults). -/
 structure TreatyAndEuA1Request where
-  whtRequest : Option TreatyWithholdingRequest
+  withholdingRequest : Option TreatyWithholdingRequest
   eu883Scenario : Option Eu883Scenario
   a1Evidence : A1Evidence
   institutionalDetermination : Option InstitutionalDetermination
@@ -6292,7 +6292,7 @@ structure TreatyAndEuA1Request where
 
 /-- Unified result for Ask RoFiscal Engine #21 (`dtt_and_eu_a1`). -/
 structure TreatyAndEuA1Result where
-  whtResult : Option TreatyWithholdingResult
+  withholdingResult : Option TreatyWithholdingResult
   roSocialObligations : Option RoSocialObligations
 deriving DecidableEq, Repr
 
@@ -6302,11 +6302,11 @@ deriving DecidableEq, Repr
     if the nested WHT review date disagrees with the outer request review date, V4 date contract).
     A review date or WHT payment date before `2025-01-01` answers `beforeCoverage 2025-01-01` first. -/
 def evalTreatyAndEuA1 (req : TreatyAndEuA1Request) : Verdict TreatyAndEuA1Result :=
-  if req.asOfDay < ymd 2025 1 1 || req.whtRequest.any (·.paymentDate.serial < ymd 2025 1 1) then
+  if req.asOfDay < ymd 2025 1 1 || req.withholdingRequest.any (·.paymentDate.serial < ymd 2025 1 1) then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else
   let whtV : Verdict (Option TreatyWithholdingResult) :=
-    match req.whtRequest with
+    match req.withholdingRequest with
     | none => .value none
     | some wr =>
         if wr.asOfDay != req.asOfDay then
@@ -6323,7 +6323,7 @@ def evalTreatyAndEuA1 (req : TreatyAndEuA1Request) : Verdict TreatyAndEuA1Result
           (fun o => .value (some o))
   Core.Verdict.bind whtV fun wrOpt =>
     Core.Verdict.bind socV fun socOpt =>
-      .value { whtResult := wrOpt, roSocialObligations := socOpt }
+      .value { withholdingResult := wrOpt, roSocialObligations := socOpt }
 
 /-!
 ## 6. Universal EU Reg. 883/2004 & RO Social-Security Exclusivity Theorems
@@ -6760,10 +6760,10 @@ private def cert2012 : RoFiscal.Articles.TitleVI.CertEvidence := certForDate ⟨
 
 private def mkDivTiming (d : Day) (y : Nat) : RoFiscal.Articles.TitleVI.DividendTiming :=
   { distributionDay := d
-    payerFY := mkCalendarFiscalYear y
+    payerFiscalYear := mkCalendarFiscalYear y
     isInterimDistribution := false
-    interimFYStartYear := none
-    firstDayOfModifiedFYStarting2026 := none }
+    interimFiscalYearStartYear := none
+    firstDayOfModifiedFiscalYearStarting2026 := none }
 
 private def mkWithholdingReq (iso2 : String) (cat : TreatyIncomeCategory)
     (payDate : Core.Date) (cert : RoFiscal.Articles.TitleVI.CertEvidence)
@@ -6806,8 +6806,8 @@ private def mkWithholdingReq (iso2 : String) (cat : TreatyIncomeCategory)
     qualifiesReducedRoyalty := some false
     qualifiesMidTierRoyalty := some false
     commissionsArt7BusinessProfits := some true
-    hasRomanianPE := false
-    effectivelyConnectedToRomanianPE := some false
+    hasRomanianPermanentEstablishment := false
+    effectivelyConnectedToRomanianPermanentEstablishment := some false
     directiveClaim := .none
     armsLength := some .whollyArmsLength
     excessReliefBasis := .none
@@ -6849,7 +6849,7 @@ theorem gold_regressions_div01_to_div06 :
       .value (mkWithholdingResult bps1600 bps1600 none .domesticFallbackPayerBearsTax 10000) ∧
     evalEffectiveWithholding { mkWithholdingReq "DE" .royalties d2026 testCertSecondYearFeb1 none with beneficialOwner := none } =
       .blocked (.missing [fkBeneficialOwnership]) ∧
-    evalEffectiveWithholding { mkWithholdingReq "DE" .royalties d2026 testCertSecondYearFeb1 none with hasRomanianPE := true, effectivelyConnectedToRomanianPE := some true } =
+    evalEffectiveWithholding { mkWithholdingReq "DE" .royalties d2026 testCertSecondYearFeb1 none with hasRomanianPermanentEstablishment := true, effectivelyConnectedToRomanianPermanentEstablishment := some true } =
       .blocked (.outOfScope 2232) ∧
     evalEffectiveWithholding (mkWithholdingReq "RU" .royalties dRuPre testCertBeforeCoverage none) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
@@ -6930,7 +6930,7 @@ theorem gold_regressions_div07_to_div12_and_engine21 :
                    !o.roCamApplicable && o.effectiveRoCamRate.num == 0
      | _ => false) = true ∧
     (match evalTreatyAndEuA1
-      { whtRequest := some { mkWithholdingReq "DE" .dividends d2026 testCertSecondYearFeb1 none with
+      { withholdingRequest := some { mkWithholdingReq "DE" .dividends d2026 testCertSecondYearFeb1 none with
           holdingLeg := some ⟨10, 100, by omega, ⟨2024, 1, 1⟩⟩ }
         eu883Scenario := some inboundDe18
         a1Evidence := validDeA1
@@ -6939,7 +6939,7 @@ theorem gold_regressions_div07_to_div12_and_engine21 :
         employerOutsideRomania := true
         asOfDay := d2026.serial } with
      | .value res =>
-         (match res.whtResult, res.roSocialObligations with
+         (match res.withholdingResult, res.roSocialObligations with
           | some wr, some so => wr.effectiveRateBps == 500 && so.applicableState == .DE && !so.roCasApplicable
           | _, _ => false)
      | _ => false) = true := by
@@ -6983,7 +6983,7 @@ theorem gold_audit_astra_B1_to_B5_and_D1_to_D10_closed :
       { association := some (.beneficiaryHoldsPayer assocLeg25)
         isBeneficialOwner := true
         bothEUCompaniesAnnexFormAndTax := true
-        noThirdStatePEInvolved := true
+        noThirdStatePermanentEstablishmentInvolved := true
         attestationValidAtAssessment := some true
         excludedHybridOrOver50Yr := false
         armsLength := al
@@ -7109,10 +7109,10 @@ theorem gold_audit_astra_B1_to_B5_and_D1_to_D10_closed :
       .value (mkWithholdingResult bps0 bps1600 (some bps0) (.treatyCapApplied "NL") 10000) ∧
     -- === D5 ===
     evalEffectiveWithholding { mkWithholdingReq "GB" .royalties d2026 testCertSecondYearFeb1 (some true) with
-        hasRomanianPE := true, effectivelyConnectedToRomanianPE := some false } =
+        hasRomanianPermanentEstablishment := true, effectivelyConnectedToRomanianPermanentEstablishment := some false } =
       .value (mkWithholdingResult 300 bps1600 (some 300) (.treatyCapApplied "GB") 10000) ∧
     evalEffectiveWithholding { mkWithholdingReq "GB" .royalties d2026 testCertSecondYearFeb1 (some true) with
-        hasRomanianPE := true, effectivelyConnectedToRomanianPE := none } =
+        hasRomanianPermanentEstablishment := true, effectivelyConnectedToRomanianPermanentEstablishment := none } =
       .blocked (.missing [fkPermanentEstablishmentEffectiveConnection]) ∧
     -- === D6 ===
     evalEffectiveWithholding (mkWithholdingReq "GB" .royalties d2025Dec31 cert2025 (some true)) =
@@ -7202,7 +7202,7 @@ theorem gold_audit_astra_v2_B1_to_B4_and_D1_to_D7_closed :
       { association := some (.beneficiaryHoldsPayer assocLeg25)
         isBeneficialOwner := true
         bothEUCompaniesAnnexFormAndTax := true
-        noThirdStatePEInvolved := true
+        noThirdStatePermanentEstablishmentInvolved := true
         attestationValidAtAssessment := some true
         excludedHybridOrOver50Yr := false
         armsLength := al
@@ -7409,7 +7409,7 @@ theorem gold_audit_astra_v3_B1_to_B3_and_D1_to_D5_closed :
       { association := some (.beneficiaryHoldsPayer assocLeg25)
         isBeneficialOwner := true
         bothEUCompaniesAnnexFormAndTax := false
-        noThirdStatePEInvolved := true
+        noThirdStatePermanentEstablishmentInvolved := true
         attestationValidAtAssessment := some true
         excludedHybridOrOver50Yr := false
         armsLength := al
@@ -7621,10 +7621,10 @@ theorem gold_audit_astra_v3_B1_to_B3_and_D1_to_D5_closed :
         unchanged prior RO coverage, no opt-out -> `.value ⟨.RO, .art87b_4_transitionalPreservation, .employed, true, none⟩`;
         opted-out or absent preservation still blocks `.missing [fkSubstantialOverallAssessment]`.
     - **V4 D6 (`UK 2025 replacement convention MLI attribution`)**:
-      - `GB` (`MareaBritanie2025.pdf`): `mliCovered = false`, `mliWhtEffectiveDay = none`, `mliEffectiveOn (ymd 2026 1 1) = false`,
+      - `GB` (`MareaBritanie2025.pdf`): `mliCovered = false`, `mliWithholdingEffectiveDay = none`, `mliEffectiveOn (ymd 2026 1 1) = false`,
         while `requiresPurposeTestOn .royalties (ymd 2026 1 1) = true` via `hasBilateralPpt = true` (`Art. 27`).
     - **V4 Joint Evaluator Date Contract**:
-      - `evalTreatyAndEuA1` with outer `asOfDay = 2026-06-01` and nested `whtRequest.asOfDay = 2028-06-10` blocks `.conflict 2302 98719`! -/
+      - `evalTreatyAndEuA1` with outer `asOfDay = 2026-06-01` and nested `withholdingRequest.asOfDay = 2028-06-10` blocks `.conflict 2302 98719`! -/
 theorem gold_audit_astra63_v4_B1_to_B3_and_D1_to_D6_closed :
     let d2022Jan01 : Core.Date := ⟨2022, 1, 1⟩
     let d2024Jan01 : Core.Date := ⟨2024, 1, 1⟩
@@ -7642,7 +7642,7 @@ theorem gold_audit_astra63_v4_B1_to_B3_and_D1_to_D6_closed :
         meetsArt43BeneficiaryConditions := some true, beneficiarySelfDeclaration := some true }
     let mkIrEu (leg : RoFiscal.Articles.TitleVI.HoldingLeg) : RoFiscal.Articles.TitleVI.InterestRoyaltiesInfo :=
       { association := some (.beneficiaryHoldsPayer leg), isBeneficialOwner := true,
-        bothEUCompaniesAnnexFormAndTax := true, noThirdStatePEInvolved := true,
+        bothEUCompaniesAnnexFormAndTax := true, noThirdStatePermanentEstablishmentInvolved := true,
         attestationValidAtAssessment := some true, excludedHybridOrOver50Yr := false,
         armsLength := .whollyArmsLength, noFraudOrAbuse := some true }
     let b3Emp : Eu883Scenario := .postedEmployed
@@ -7779,13 +7779,13 @@ theorem gold_audit_astra63_v4_B1_to_B3_and_D1_to_D6_closed :
       .blocked (.missing [fkSubstantialOverallAssessment]) ∧
     -- === V4 D6: UK 2025 replacement convention MLI attribution ===
     (match findTreaty "GB" with
-     | some gb => !gb.mliCovered && gb.mliWhtEffectiveDay == none &&
+     | some gb => !gb.mliCovered && gb.mliWithholdingEffectiveDay == none &&
                   !gb.mliEffectiveOn (ymd 2026 1 1) &&
                   gb.requiresPurposeTestOn .royalties (ymd 2026 1 1)
      | none => false) = true ∧
     -- === V4 Joint evaluator review-date consistency ===
     (match evalTreatyAndEuA1
-      { whtRequest := some { mkWithholdingReq "NL" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
+      { withholdingRequest := some { mkWithholdingReq "NL" .dividends d2026Jun01 testCertSecondYearFeb1 (some true) with
           asOfDay := ymd 2028 6 10, holdingLeg := some leg25OnPay }
         eu883Scenario := none, a1Evidence := .noneIssued, institutionalDetermination := none,
         physicalWorkInRomania := false, employerOutsideRomania := false, asOfDay := ymd 2026 6 1 } with
@@ -7914,12 +7914,12 @@ theorem gold_audit_astra63_v5_B1_B2_D1_D2_closed :
   all_goals decide +kernel
 
 /-- **WAVE 3 ASTRA 6.3 V6 RECHECK CLOSURE PROOF (`decide +kernel`) — FINAL BUG (`D1` PH MODIFIED FISCAL YEAR) CLOSED!**
-    - `PH Art. 10(2)(a)` with `payerFY := mkModifiedFiscalYear 2026 7 1 2027 7 1` (prior tax-year start `2025-07-01`):
+    - `PH Art. 10(2)(a)` with `payerFiscalYear := mkModifiedFiscalYear 2026 7 1 2027 7 1` (prior tax-year start `2025-07-01`):
       - `2026-10-01` payment, held since `2025-07-01` -> **`10%`** (calendar FY `2026` control -> **`15%`**);
       - `2027-02-01` payment, held since `2026-01-01` -> **`15%`** (calendar FY `2027` control -> **`10%`**);
       - Short non-12-month transitional FY (`2026-01-01..2026-07-01`) with holding since `2025-07-01` -> blocks
         `.missing [TitleVI.fkDividendTransitionalRule]`;
-      - Mismatched `payerFY` (`mkCalendarFiscalYear 2026` on a `2027-02-01` payment) -> blocks
+      - Mismatched `payerFiscalYear` (`mkCalendarFiscalYear 2026` on a `2027-02-01` payment) -> blocks
         `.missing [TitleVI.fkDividendTransitionalRule]`. -/
 theorem gold_audit_astra63_v6_D1_ph_modified_fy_closed :
     let d2025Jul01 : Core.Date := ⟨2025, 7, 1⟩
@@ -7929,25 +7929,25 @@ theorem gold_audit_astra63_v6_D1_ph_modified_fy_closed :
     let fyModJul : FiscalYear := mkModifiedFiscalYear 2026 7 1 2027 7 1
     let fyShort6m : FiscalYear := mkModifiedFiscalYear 2026 1 1 2026 7 1
     let dtModOct : RoFiscal.Articles.TitleVI.DividendTiming :=
-      { distributionDay := d2026Oct01.serial, payerFY := fyModJul,
-        isInterimDistribution := false, interimFYStartYear := none,
-        firstDayOfModifiedFYStarting2026 := none }
+      { distributionDay := d2026Oct01.serial, payerFiscalYear := fyModJul,
+        isInterimDistribution := false, interimFiscalYearStartYear := none,
+        firstDayOfModifiedFiscalYearStarting2026 := none }
     let dtModFeb : RoFiscal.Articles.TitleVI.DividendTiming :=
-      { distributionDay := d2027Feb01.serial, payerFY := fyModJul,
-        isInterimDistribution := false, interimFYStartYear := none,
-        firstDayOfModifiedFYStarting2026 := none }
+      { distributionDay := d2027Feb01.serial, payerFiscalYear := fyModJul,
+        isInterimDistribution := false, interimFiscalYearStartYear := none,
+        firstDayOfModifiedFiscalYearStarting2026 := none }
     let dtShortJun : RoFiscal.Articles.TitleVI.DividendTiming :=
-      { distributionDay := (ymd 2026 6 1), payerFY := fyShort6m,
-        isInterimDistribution := false, interimFYStartYear := none,
-        firstDayOfModifiedFYStarting2026 := none }
+      { distributionDay := (ymd 2026 6 1), payerFiscalYear := fyShort6m,
+        isInterimDistribution := false, interimFiscalYearStartYear := none,
+        firstDayOfModifiedFiscalYearStarting2026 := none }
     let dtMismatch : RoFiscal.Articles.TitleVI.DividendTiming :=
-      { distributionDay := d2027Feb01.serial, payerFY := mkCalendarFiscalYear 2026,
-        isInterimDistribution := false, interimFYStartYear := none,
-        firstDayOfModifiedFYStarting2026 := none }
+      { distributionDay := d2027Feb01.serial, payerFiscalYear := mkCalendarFiscalYear 2026,
+        isInterimDistribution := false, interimFiscalYearStartYear := none,
+        firstDayOfModifiedFiscalYearStarting2026 := none }
     let dtPriorFyDist : RoFiscal.Articles.TitleVI.DividendTiming :=
-      { distributionDay := ymd 2026 12 31, payerFY := mkCalendarFiscalYear 2026,
-        isInterimDistribution := false, interimFYStartYear := none,
-        firstDayOfModifiedFYStarting2026 := none }
+      { distributionDay := ymd 2026 12 31, payerFiscalYear := mkCalendarFiscalYear 2026,
+        isInterimDistribution := false, interimFiscalYearStartYear := none,
+        firstDayOfModifiedFiscalYearStarting2026 := none }
     -- Modified July-June FY: 1 Oct 2026 held since 1 Jul 2025 -> 10% (calendar control -> 15%)
     evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2026Oct01 testCertSecondYearFeb1 none with
         dividendTiming := some dtModOct, payerPriorTaxYear := .startedOn (ymd 2025 7 1)
@@ -7996,9 +7996,9 @@ theorem gold_audit_astra63_v7_D1_ph_prior_fy_evidence_closed :
     let d2026Oct01 : Core.Date := ⟨2026, 10, 1⟩
     let fyModJul : FiscalYear := mkModifiedFiscalYear 2026 7 1 2027 7 1
     let dtModOct : RoFiscal.Articles.TitleVI.DividendTiming :=
-      { distributionDay := d2026Oct01.serial, payerFY := fyModJul,
-        isInterimDistribution := false, interimFYStartYear := none,
-        firstDayOfModifiedFYStarting2026 := none }
+      { distributionDay := d2026Oct01.serial, payerFiscalYear := fyModJul,
+        isInterimDistribution := false, interimFiscalYearStartYear := none,
+        firstDayOfModifiedFiscalYearStarting2026 := none }
     evalEffectiveWithholding { mkWithholdingReq "PH" .dividends d2026Oct01 testCertSecondYearFeb1 none with
         dividendTiming := some dtModOct, payerPriorTaxYear := .startedOn (ymd 2025 7 1)
         holdingLeg := some ⟨25, 100, by omega, d2025Apr01⟩, votingPowerBps := some 2500 } =

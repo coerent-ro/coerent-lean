@@ -723,12 +723,12 @@ def d100QuarterlyDueDate (taxYear : Int) (quarter : Nat) (holidays : List Day) :
       - `underOUG153 = false` (BNR/ASF-regulated taxpayers excluded by OUG 153/2020 Art. I(3)): 25 March of `taxYear + 1`.
     Scope: ordinary calendar-year filers; modified fiscal years follow Art. 42(2) (`d101ModifiedYearDueDate`)
     and special taxpayers (NGOs, agriculture, liquidation) follow Art. 41(5),(16)-(17). -/
-def d101AnnualDueDate (taxYear : Int) (underOUG153 : Bool := true)
+def d101AnnualDueDate (taxYear : Int) (underOug153 : Bool := true)
     (holidays : List Day := roHolidaysFullSpan) : Day :=
   let nominal :=
     if 2026 ≤ taxYear then
       ymd (taxYear + 1) 6 25
-    else if underOUG153 then
+    else if underOug153 then
       ymd (taxYear + 1) 6 25
     else
       ymd (taxYear + 1) 3 25
@@ -835,12 +835,12 @@ def d100DueDateVerdict (taxYear : Int) (period : Nat)
     giving `2026-06-25` for FY 2025; BNR/ASF-regulated taxpayers pass `underOUG153 := false` -> `2026-03-25`).
     Blocks with `.missing [.historicalText 139 1]` whenever the nominal or rolled due date falls
     outside `[2025-01-01, 2032-12-31]`. -/
-def d101DueDateVerdict (taxYear : Int) (underOUG153 : Bool := true)
+def d101DueDateVerdict (taxYear : Int) (underOug153 : Bool := true)
     (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
   let nominal :=
     if 2026 ≤ taxYear then
       ymd (taxYear + 1) 6 25
-    else if underOUG153 then
+    else if underOug153 then
       ymd (taxYear + 1) 6 25
     else
       ymd (taxYear + 1) 3 25
@@ -1715,11 +1715,11 @@ theorem nonDeclDecisionBani_coverage :
 structure AccessoryBreakdown where
   interest : Rat
   latePenalty : Rat
-  nonDeclPenalty : Rat
+  nonDeclarationPenalty : Rat
 deriving DecidableEq, Repr
 
 def AccessoryBreakdown.total (a : AccessoryBreakdown) : Rat :=
-  a.interest + a.latePenalty + a.nonDeclPenalty
+  a.interest + a.latePenalty + a.nonDeclarationPenalty
 
 /-- CPF Art. 176(4) statutory predicate: whether an Art. 181 non-declaration penalty is actually OWED
     (strictly positive payable Art. 181 penalty). `.relianceExempt` (Art. 181(7)), `.omittedFromReport`
@@ -1744,14 +1744,14 @@ def computeAccessories (principalBani : Bani) (dueDay payDay : Day)
     | some r => nonDeclarationPenaltyDueRat principalBani dueDay payDay r
   { interest := interestDueRat principalBani dueDay payDay
     latePenalty := latePenaltyDueRat principalBani dueDay payDay owed181
-    nonDeclPenalty := nonDecl }
+    nonDeclarationPenalty := nonDecl }
 
 /-- Non-cumulation invariant (CPF Art. 176 alin. (4)):
     Art. 176 late-payment penalty and Art. 181 non-declaration penalty NEVER both apply positively to the same claim. -/
 theorem art176_art181_mutually_exclusive (principalBani : Bani) (dueDay payDay : Day)
     (art181Regime : Option Art181Regime) :
     (computeAccessories principalBani dueDay payDay art181Regime).latePenalty = 0 ∨
-    (computeAccessories principalBani dueDay payDay art181Regime).nonDeclPenalty = 0 := by
+    (computeAccessories principalBani dueDay payDay art181Regime).nonDeclarationPenalty = 0 := by
   unfold computeAccessories art181PenaltyIsOwed
   cases art181Regime with
   | none =>
@@ -1788,7 +1788,7 @@ theorem art176_not_suppressed_by_omittedFromReport (principalBani : Bani) (dueDa
     Art. 181 payable is `25 lei` (`2_500` bani), Art. 176 is excluded (`0`), and Art. 174 interest (`25 lei`) survives! -/
 theorem accessories_art181_reduced75_1000lei_125d (dueDay : Day) :
     let acc := computeAccessories 100000 dueDay (dueDay + 125) (some .reduced75)
-    acc.interest = 2500 ∧ acc.latePenalty = 0 ∧ acc.nonDeclPenalty = 2500 := by
+    acc.interest = 2500 ∧ acc.latePenalty = 0 ∧ acc.nonDeclarationPenalty = 2500 := by
   have hd : delayDays dueDay (dueDay + 125) = 125 := delayDays_add_nat dueDay 125
   have h181 : nonDeclarationPenaltyDueRat 100000 dueDay (dueDay + 125) .reduced75 = 2500 :=
     (art181_100lei_established_reduced75_leaves_25lei dueDay).2

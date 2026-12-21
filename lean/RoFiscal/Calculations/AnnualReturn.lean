@@ -153,13 +153,13 @@ structure DividendDistribution where
   distributedYear : Nat
   paidInIncomeYear : Option Bool := none
   explicitWithheldBani : Option Nat := none
-  distributingEntityFyStartYear : Option Nat := none
+  distributingEntityFiscalYearStartYear : Option Nat := none
   isInterimDistribution : Bool := false
 deriving DecidableEq, Repr
 
 /-- Effective statutory dividend withholding rate in percent (`Art. 97(7)`, `OUG 156/2024 Art. LXV(5)`,
     `Legea 141/2025 Art. VII(1)(c),(2)`, `G05`):
-    - Interim distribution in 2025 or 2026 missing `distributingEntityFyStartYear` (`none`) blocks
+    - Interim distribution in 2025 or 2026 missing `distributingEntityFiscalYearStartYear` (`none`) blocks
       with `.blocked (.missing [.historicalText 97 7])` instead of silently assuming `16%`/`10%`.
     - An interim distribution in the year after the one in which its fiscal year began takes the dated
       schedule `interimDividendTaxRate` on 1 January of that first year: the `8%` of
@@ -169,10 +169,10 @@ deriving DecidableEq, Repr
 def statutoryDividendRatePctFor (d : DividendDistribution) : Verdict Nat :=
   let byDistributionYear :=
     (evalDividendRateForDistributedYear d.distributedYear).map (fun rate => rate.num * 100 / rate.den)
-  if d.isInterimDistribution && d.distributingEntityFyStartYear.isNone &&
+  if d.isInterimDistribution && d.distributingEntityFiscalYearStartYear.isNone &&
       (d.distributedYear == 2025 || d.distributedYear == 2026) then
     .blocked (.missing [.historicalText 97 7])
-  else match d.isInterimDistribution, d.distributingEntityFyStartYear with
+  else match d.isInterimDistribution, d.distributingEntityFiscalYearStartYear with
   | true, some fyStart =>
       if d.distributedYear == fyStart + 1 then
         match RoFiscal.Parameters.Income.interimDividendTaxRate.eval (ymd fyStart 1 1) with
@@ -224,7 +224,7 @@ theorem statutoryDividendRatePctFor_scheduled :
     statements of 2023 paid in 2024 stay before coverage. -/
 theorem statutoryDividendRatePctFor_interim :
     let interim (fy year : Nat) : DividendDistribution :=
-      { grossBani := 0, distributedYear := year, isInterimDistribution := true, distributingEntityFyStartYear := some fy }
+      { grossBani := 0, distributedYear := year, isInterimDistribution := true, distributingEntityFiscalYearStartYear := some fy }
     statutoryDividendRatePctFor (interim 2024 2025) = .value 8 ∧
     statutoryDividendRatePctFor (interim 2025 2026) = .value 10 ∧
     statutoryDividendRatePctFor (interim 2026 2027) = .value 16 ∧
@@ -333,11 +333,11 @@ def hasUnknownDividendPayment (divs : List DividendDistribution) : Bool :=
   divs.any (fun d => d.paidInIncomeYear.isNone && decide (0 < d.grossBani))
 
 /-- True iff any 2025/2026 interim dividend with `grossBani > 0` and no `explicitWithheldBani`
-    omits `distributingEntityFyStartYear` (`Legea 141/2025 Art. VII(1)(c),(h),(2)`, `G05`). -/
+    omits `distributingEntityFiscalYearStartYear` (`Legea 141/2025 Art. VII(1)(c),(h),(2)`, `G05`). -/
 def hasMissingInterimDividendFiscalYear (divs : List DividendDistribution) : Bool :=
   divs.any (fun d =>
     d.isInterimDistribution &&
-    d.distributingEntityFyStartYear.isNone &&
+    d.distributingEntityFiscalYearStartYear.isNone &&
     d.explicitWithheldBani.isNone &&
     decide (0 < d.grossBani) &&
     (d.distributedYear == 2025 || d.distributedYear == 2026))
@@ -437,7 +437,7 @@ deriving DecidableEq, Repr
 /-- Unified D212 Gold annual calculation output. -/
 structure D212Result where
   year : TaxYear
-  minWageBani : Nat
+  minimumWageBani : Nat
   -- PFA net & loss carryforward
   pfaNetBani : Int
   lossUsedExactBani : Rat
@@ -566,7 +566,7 @@ def isMissingPensionStartMonth (inp : AnnualReturnFacts) : Bool :=
       upper-bound pre-retirement gross receipts (post-retirement expenses can mask high pre-retirement
       earnings), so timing evidence is ALWAYS required.
     - For single-activity inputs, requires evidence whenever `pfaGrossBani + ipForCasArt150_2 ≥ (m - 1) * mw`. -/
-def isMissingPrePensionCasIncome (mw : Nat) (inp : AnnualReturnFacts) : Bool :=
+def isMissingPrePensionCasIncome (minimumWage : Nat) (inp : AnnualReturnFacts) : Bool :=
   if inp.casExemptPensionerOrOwnSystem || inp.pensionBani == 0 then false
   else match inp.pensionStartMonth with
     | some m =>
@@ -574,7 +574,7 @@ def isMissingPrePensionCasIncome (mw : Nat) (inp : AnnualReturnFacts) : Bool :=
           if !inp.independentActivitiesNetBani.isEmpty then
             inp.prePensionCasIncomeBani.isNone
           else
-            let minThr : Nat := (m - 1) * mw
+            let minThr : Nat := (m - 1) * minimumWage
             let maxGrossPrePensionBound : Int :=
               (inp.pfaGrossBani : Int) + (ipForCasArt150_2 inp : Int)
             inp.prePensionCasIncomeBani.isNone && decide ((minThr : Int) ≤ maxGrossPrePensionBound)
@@ -583,22 +583,22 @@ def isMissingPrePensionCasIncome (mw : Nat) (inp : AnnualReturnFacts) : Bool :=
 
 /-- True iff `sameYearOptionalCassPaidBani` exceeds the `Art. 180(2)` statutory optional CASS
     liability (`6 * mw * 10%`, i.e., `2,430 lei` at `MW = 4,050 lei`). -/
-def hasExcessiveOptionalCassPaid (mw : Nat) (inp : AnnualReturnFacts) : Bool :=
+def hasExcessiveOptionalCassPaid (minimumWage : Nat) (inp : AnnualReturnFacts) : Bool :=
   decide (0 < inp.sameYearOptionalCassPaidBani) &&
-  decide (d212CassRate.exactBani ((6 * mw : Nat) : Int) < ((inp.sameYearOptionalCassPaidBani : Int) : Rat))
+  decide (d212CassRate.exactBani ((6 * minimumWage : Nat) : Int) < ((inp.sameYearOptionalCassPaidBani : Int) : Rat))
 
 /-- `Art. 148(1)-(4)` & `Art. 150(1)`: annual CAS base in bani (full-year 12 / 24 MW thresholds). -/
-def computeD212CasBase (mw : Nat) (casCumul : Int) (casExempt : Bool)
+def computeD212CasBase (minimumWage : Nat) (casCumul : Int) (casExempt : Bool)
     (casElectedBani : Option Nat) : Nat :=
   if casExempt then 0
   else
     let floor :=
-      if casCumul ≥ (24 * mw : Int) then 24 * mw
-      else if casCumul ≥ (12 * mw : Int) then 12 * mw
+      if casCumul ≥ (24 * minimumWage : Int) then 24 * minimumWage
+      else if casCumul ≥ (12 * minimumWage : Int) then 12 * minimumWage
       else 0
     match casElectedBani with
     | none => floor
-    | some c => max (max floor (12 * mw)) c
+    | some c => max (max floor (12 * minimumWage)) c
 
 /-- `Art. 148(1)-(4)`, `Art. 150(1)`, & `Art. 151(3)`: annual CAS base in bani supporting mid-year
     pensioner proration:
@@ -607,40 +607,40 @@ def computeD212CasBase (mw : Nat) (casCumul : Int) (casExempt : Bool)
     - `0 < months < 12` (`Art. 151(3)` mid-year retiree, express derogation from `Art. 148(1)-(2)`) ->
       SINGLE minimum threshold `minThr = months * mw` (NO `2 * months * mw` tier!) evaluated on
       pre-exemption income `casIncome`: `< minThr` -> `0`, `≥ minThr` -> `max minThr (casElectedBani.getD minThr)`. -/
-def computeCasBaseProrated (mw : Nat) (casIncome : Int) (months : Nat)
+def computeCasBaseProrated (minimumWage : Nat) (casIncome : Int) (months : Nat)
     (casElectedBani : Option Nat) : Nat :=
   if months == 0 then 0
   else if months == 12 then
-    computeD212CasBase mw casIncome false casElectedBani
+    computeD212CasBase minimumWage casIncome false casElectedBani
   else
-    let minThr := months * mw
+    let minThr := months * minimumWage
     if casIncome < (minThr : Int) then 0
     else max minThr (casElectedBani.getD minThr)
 
 /-- `Art. 170(1)` & `Art. 174(2)`: Bucket A PFA CASS base before the `Art. 174(6)` 6 MW floor. -/
-def computeCassABaseArt170_1 (year : TaxYear) (mw : Nat) (pfaNet : Int) : Nat :=
+def computeCassABaseArt170_1 (year : TaxYear) (minimumWage : Nat) (pfaNet : Int) : Nat :=
   if pfaNet ≤ 0 then 0
-  else min pfaNet.toNat (year.pfaCassCapMultiplier * mw)
+  else min pfaNet.toNat (year.pfaCassCapMultiplier * minimumWage)
 
 /-- `Art. 174(7)-(8)`: personal or Bucket B exemption waiving the `Art. 174(6)` 6 MW PFA CASS floor. -/
-def isFloorExempt (mw : Nat) (inp : AnnualReturnFacts) (bucketBCumul : Rat) : Bool :=
-  decide (6 * mw ≤ inp.salaryBani) ||
+def isFloorExempt (minimumWage : Nat) (inp : AnnualReturnFacts) (bucketBCumul : Rat) : Bool :=
+  decide (6 * minimumWage ≤ inp.salaryBani) ||
   decide (0 < inp.pensionBani) ||
-  decide (((6 * mw : Nat) : Rat) ≤ bucketBCumul) ||
+  decide (((6 * minimumWage : Nat) : Rat) ≤ bucketBCumul) ||
   inp.exemptPreviousYear
 
 /-- `Art. 170(1)` + `Art. 174(2),(6)-(8)`: effective Bucket A PFA CASS base including 6 MW floor. -/
-def computeCassABaseEffective (year : TaxYear) (mw : Nat) (pfaNet : Int)
+def computeCassABaseEffective (year : TaxYear) (minimumWage : Nat) (pfaNet : Int)
     (floorExempt : Bool) : Nat :=
   if pfaNet ≤ 0 then 0
   else
-    let base1 := computeCassABaseArt170_1 year mw pfaNet
-    if base1 < 6 * mw && !floorExempt then 6 * mw else base1
+    let base1 := computeCassABaseArt170_1 year minimumWage pfaNet
+    if base1 < 6 * minimumWage && !floorExempt then 6 * minimumWage else base1
 
 /-- True iff omitting `explicitWithheldBani` on a paid post-2017 dividend causes exact withholding
     vs whole-leu (`Art. 66` half-down / half-up) rounded withholding to straddle a `6/12/24 MW`
     Bucket B CASS threshold or the `Art. 174(7)(b)` Bucket A `6 MW` floor-waiver threshold (`G04`). -/
-def hasDividendRoundingStraddlingThreshold (mw : Nat) (inp : AnnualReturnFacts) : Bool :=
+def hasDividendRoundingStraddlingThreshold (minimumWage : Nat) (inp : AnnualReturnFacts) : Bool :=
   let hasUnverifiedPaidDiv := inp.dividends.any (fun d =>
     d.paidInIncomeYear == some true &&
     d.explicitWithheldBani.isNone &&
@@ -666,10 +666,10 @@ def hasDividendRoundingStraddlingThreshold (mw : Nat) (inp : AnnualReturnFacts) 
     let cHalfUp :=
       if inp.exemptArt154_1_a_or_b then nonDivB
       else nonDivB + sumDividendAmounts DividendDistribution.netForCassRoundedHalfUpBani inp.dividends
-    (computeBucketBCassBase mw cExact != computeBucketBCassBase mw cArt66) ||
-    (computeBucketBCassBase mw cExact != computeBucketBCassBase mw cHalfUp) ||
-    (isFloorExempt mw inp cExact != isFloorExempt mw inp cArt66) ||
-    (isFloorExempt mw inp cExact != isFloorExempt mw inp cHalfUp)
+    (computeBucketBCassBase minimumWage cExact != computeBucketBCassBase minimumWage cArt66) ||
+    (computeBucketBCassBase minimumWage cExact != computeBucketBCassBase minimumWage cHalfUp) ||
+    (isFloorExempt minimumWage inp cExact != isFloorExempt minimumWage inp cArt66) ||
+    (isFloorExempt minimumWage inp cExact != isFloorExempt minimumWage inp cHalfUp)
 
 /-- `Art. 118(4)`: prior fiscal loss offset capped at 70% of positive PFA net income (`0` if `pfaNet ≤ 0`). -/
 def computeLossUsed (pfaNet : Int) (priorLossBani : Nat) : Rat :=
@@ -696,7 +696,7 @@ def computePerSourceRecalcNet : List Bani → List Nat → Rat
   | n :: ns, l :: ls => evalPfaNetAfterLoss n l + computePerSourceRecalcNet ns ls
 
 /-- Core deterministic evaluator for a resolved income year, disputed expense, and rounding policy. -/
-def evalD212Core (year : TaxYear) (mw : Nat) (inp : AnnualReturnFacts)
+def evalD212Core (year : TaxYear) (minimumWage : Nat) (inp : AnnualReturnFacts)
     (extraDeductibleBani : Nat) (useArt66HalfDown : Bool) : D212Result :=
   -- 1. Bucket B: dividends (rate by statutoryDividendRatePctFor!) & c)-h) cumulation
   --    (excluding Art. 93/105, pre-2018, unpaid, Art. 154(1)(h^1) salaried/pensioner exempt IP,
@@ -716,7 +716,7 @@ def evalD212Core (year : TaxYear) (mw : Nat) (inp : AnnualReturnFacts)
       (inp.otherInvestmentsNetBani : Rat) +
       (inp.agricultureNetBani : Rat) +
       (inp.otherSourcesBani : Rat)
-  let bucketBCassBase : Nat := computeBucketBCassBase mw bucketBCumul
+  let bucketBCassBase : Nat := computeBucketBCassBase minimumWage bucketBCumul
   let bucketBCassAnnual : Rat := d212CassRate.exactBani (bucketBCassBase : Int)
   -- 2. Bucket A: PFA net (with multi-activity non-netting) & Art. 118(2),(4) per-source 70%-capped loss carryforward
   let pfaNet : Int := effectivePfaNetBani inp extraDeductibleBani
@@ -742,7 +742,7 @@ def evalD212Core (year : TaxYear) (mw : Nat) (inp : AnnualReturnFacts)
   let casIncomeForBase : Int :=
     if 0 < casMonths && casMonths < 12 then (inp.prePensionCasIncomeBani.getD 0 : Int)
     else casCumul
-  let casBase : Nat := computeCasBaseProrated mw casIncomeForBase casMonths inp.casElectedBani
+  let casBase : Nat := computeCasBaseProrated minimumWage casIncomeForBase casMonths inp.casElectedBani
   let casDue : Rat := d212CasRate.exactBani (casBase : Int)
   -- Art. 151(4): when casDue == 0, paid/withheld CAS is non-refundable ("nu se restituie");
   -- D212 does not silently net excess CAS withholding against PIT or CASS (any statutory
@@ -752,13 +752,13 @@ def evalD212Core (year : TaxYear) (mw : Nat) (inp : AnnualReturnFacts)
   let casExcessWithheld : Rat :=
     if 0 < casDue then ratMaxZero ((inp.casWithheldBani : Rat) - casDue) else 0
   -- 4. Bucket A PFA CASS (Art. 170(1), 174(1)-(2),(6)-(9)) & Bucket B settlement (Art. 174(12), Art. 174^1(6),(10))
-  let floorExempt : Bool := isFloorExempt mw inp bucketBCumul
-  let cassABase1 : Nat := computeCassABaseArt170_1 year mw pfaNet
-  let cassABaseEff : Nat := computeCassABaseEffective year mw pfaNet floorExempt
+  let floorExempt : Bool := isFloorExempt minimumWage inp bucketBCumul
+  let cassABase1 : Nat := computeCassABaseArt170_1 year minimumWage pfaNet
+  let cassABaseEff : Nat := computeCassABaseEffective year minimumWage pfaNet floorExempt
   let cassA174_1 : Rat := d212CassRate.exactBani (cassABase1 : Int)
   let cassATotal : Rat := d212CassRate.exactBani (cassABaseEff : Int)
   let cassATopUp : Rat := cassATotal - cassA174_1
-  let optCassStatutoryLiability : Rat := d212CassRate.exactBani ((6 * mw : Nat) : Int)
+  let optCassStatutoryLiability : Rat := d212CassRate.exactBani ((6 * minimumWage : Nat) : Int)
   let exercisedArt180Option : Bool :=
     inp.exercisedArt180OptionSameYear || decide (0 < inp.sameYearOptionalCassPaidBani)
   let optCassCreditLiability : Rat :=
@@ -801,7 +801,7 @@ def evalD212Core (year : TaxYear) (mw : Nat) (inp : AnnualReturnFacts)
     if useArt66HalfDown then roundArt66HalfDownRat taxExact else roundHalfUpRat taxExact
   let totalD212Owed : Rat := casSettlement + cassASettlement + (taxRounded : Rat) + bucketBCassSettlement
   { year := year
-    minWageBani := mw
+    minimumWageBani := minimumWage
     pfaNetBani := pfaNet
     lossUsedExactBani := lossUsed
     recalcNetExactBani := recalcNet
@@ -836,10 +836,10 @@ def evalD212Core (year : TaxYear) (mw : Nat) (inp : AnnualReturnFacts)
 
 /-- Leaf Verdict builder: emits `.ask .roundingScopeArt66` iff `taxExactBani` lands on an exact
     50.00-ban tie (where `roundArt66HalfDownRat` and `roundHalfUpRat` diverge), collapsing otherwise. -/
-def evalLeaf (year : TaxYear) (mw : Nat) (inp : AnnualReturnFacts)
+def evalLeaf (year : TaxYear) (minimumWage : Nat) (inp : AnnualReturnFacts)
     (extraDeductibleBani : Nat) : Verdict D212Result :=
-  let rArt66 := evalD212Core year mw inp extraDeductibleBani true
-  let rHalfUp := evalD212Core year mw inp extraDeductibleBani false
+  let rArt66 := evalD212Core year minimumWage inp extraDeductibleBani true
+  let rHalfUp := evalD212Core year minimumWage inp extraDeductibleBani false
   Verdict.collapse (.ask .roundingScopeArt66 (.value rArt66) (.value rHalfUp))
 
 /-- Master Gold D212 Annual Engine returning `Verdict D212Result`:
@@ -866,7 +866,7 @@ def evalLeaf (year : TaxYear) (mw : Nat) (inp : AnnualReturnFacts)
     16. Exact 50.00-ban tie on `taxExact` -> `.ask .roundingScopeArt66` + `.collapse`.
     It computes with the wage `mw` it is given. The public rules `evalAnnualReturn` and `evalAnnualReturnFiling`
     give it the wage of the dated schedule (`d212_rules_read_the_stored_wage`). -/
-def evalAnnualReturnAtJanuaryWage (incomeYear : Nat) (mw : Nat)
+def evalAnnualReturnAtJanuaryWage (incomeYear : Nat) (minimumWage : Nat)
     (inp : AnnualReturnFacts) : Verdict D212Result :=
   (ruleSetForIncomeYear incomeYear).bind fun y =>
       let fxBlocked :=
@@ -891,7 +891,7 @@ def evalAnnualReturnAtJanuaryWage (incomeYear : Nat) (mw : Nat)
         .blocked (.conflict 1182 1184)
       else if !inp.independentActivitiesNetBani.isEmpty && inp.disputedExpense.isSome then
         .blocked (.conflict 1182 1700)
-      else if hasExcessiveOptionalCassPaid mw inp then
+      else if hasExcessiveOptionalCassPaid minimumWage inp then
         .blocked (.conflict 1802 1749)
       else if hasFutureDividendDistribution incomeYear inp.dividends then
         .blocked (.conflict 9707 9707)
@@ -899,21 +899,21 @@ def evalAnnualReturnAtJanuaryWage (incomeYear : Nat) (mw : Nat)
         .blocked (.conflict 9707 9708)
       else if isMissingPensionStartMonth inp then
         .blocked (.missing [.historicalText 151 3])
-      else if isMissingPrePensionCasIncome mw inp then
+      else if isMissingPrePensionCasIncome minimumWage inp then
         .blocked (.missing [.historicalText 151 3])
       else if hasUnknownDividendPayment inp.dividends then
         .blocked (.missing [.dividendPaidStatus])
       else if hasMissingInterimDividendFiscalYear inp.dividends then
         .blocked (.missing [.historicalText 97 7])
-      else if hasDividendRoundingStraddlingThreshold mw inp then
+      else if hasDividendRoundingStraddlingThreshold minimumWage inp then
         .blocked (.missing [.dividendWithholdingEvidence])
       else
         match inp.disputedExpense with
-        | none => evalLeaf y mw inp 0
+        | none => evalLeaf y minimumWage inp 0
         | some disp =>
             Verdict.collapse (.ask (.businessPurpose disp.expenseId)
-              (evalLeaf y mw inp disp.amountBani)
-              (evalLeaf y mw inp 0))
+              (evalLeaf y minimumWage inp disp.amountBani)
+              (evalLeaf y minimumWage inp 0))
 
 /-- On 1 January of 2025 and of 2026 the wage is the `4,050 lei` of `HG 1506/2024`, on 1 January 2027
     the `4,325 lei` of `HG 146/2026`, and a given wage does not replace a published one. -/
@@ -938,9 +938,9 @@ theorem januaryMinWageBani_stored (year : Nat) (given : Option Nat) (mw : Nat)
 
 /-- The annual return of an income year, computed with the minimum wage in force on 1 January of
     that year (`Art. 135^1(3)`). The wage of `mwSched` stands in only where no wage act is published. -/
-def evalAnnualReturn (incomeYear : Nat) (mwSched : D212MinimumWageSchedule)
+def evalAnnualReturn (incomeYear : Nat) (minimumWageSched : D212MinimumWageSchedule)
     (inp : AnnualReturnFacts) : Verdict D212Result :=
-  (januaryMinimumWageBani incomeYear (some (d212MinimumWageBani mwSched))).bind fun mw =>
+  (januaryMinimumWageBani incomeYear (some (d212MinimumWageBani minimumWageSched))).bind fun mw =>
     evalAnnualReturnAtJanuaryWage incomeYear mw inp
 
 /-- Helper to read the Art. 66 branch from an unblocked, non-disputed `Verdict D212Result`. -/
@@ -1276,14 +1276,14 @@ theorem gold_reg_dividend_chronology_and_modfy_interim :
           [{ grossBani := 2800000
              distributedYear := 2026
              paidInIncomeYear := some true
-             distributingEntityFyStartYear := some 2025
+             distributingEntityFiscalYearStartYear := some 2025
              isInterimDistribution := true }] }
     let modFy2024Interim2025 : AnnualReturnFacts :=
       { dividends :=
           [{ grossBani := 2650000
              distributedYear := 2025
              paidInIncomeYear := some true
-             distributingEntityFyStartYear := some 2024
+             distributingEntityFiscalYearStartYear := some 2024
              isInterimDistribution := true }] }
     evalAnnualReturn 2025 d212MinimumWage4050 futureDiv = .blocked (.conflict 9707 9707) ∧
     evalAnnualReturn 2025 d212MinimumWage4050 excessiveWh = .blocked (.conflict 9707 9708) ∧
@@ -1732,7 +1732,7 @@ theorem gold_reg_final_v2_astra_b2_multinet_and_d2_zero_cash_option :
       straddles `6 MW = 24,300` (`24,300.0072` exact vs `24,299.58` Art. 66 rounded) -> blocks with
       `.missing [.dividendWithholdingEvidence]`; explicit `some 462900` gives `0` CASS; `some 462800` gives `2,430` CASS.
     - `G05` (`Legea 141/2025 Art. VII(1)(c),(h),(2)`): `27,500` paid 2026 interim dividend missing
-      `distributingEntityFyStartYear` (`none`) blocks with `.missing [.historicalText 97 7]` in both
+      `distributingEntityFiscalYearStartYear` (`none`) blocks with `.missing [.historicalText 97 7]` in both
       `statutoryDividendRatePctFor` and `evalAnnualReturn`; `some 2025` gives `10%` and `2,430` CASS;
       `some 2026` gives `16%` and `0` CASS.
     - `G06` (`Arts. 150(1), 151(3)`): pensioner (`pensionBani = 6,000`, `pfaGrossBani = 60,000`) with
@@ -1757,22 +1757,22 @@ theorem gold_audit_astra63_G03_G04_G05_G06_closed :
     (match evalAnnualReturn 2026 d212MinimumWage4050
       { dividends := [{ div1 with grossBani := 2892858, paidInIncomeYear := some true, explicitWithheldBani := some 462800 }] } with
      | .value r => r.bucketBCassAnnualExactBani == 243000 | _ => false) = true ∧
-    -- G05: interim 2026 dividend missing distributingEntityFyStartYear blocks; some 2025 -> 10% & 2,430 CASS; some 2026 -> 16% & 0 CASS
-    statutoryDividendRatePctFor { div1 with isInterimDistribution := true, distributingEntityFyStartYear := none } =
+    -- G05: interim 2026 dividend missing distributingEntityFiscalYearStartYear blocks; some 2025 -> 10% & 2,430 CASS; some 2026 -> 16% & 0 CASS
+    statutoryDividendRatePctFor { div1 with isInterimDistribution := true, distributingEntityFiscalYearStartYear := none } =
       .blocked (.missing [.historicalText 97 7]) ∧
-    statutoryDividendRatePctFor { div1 with isInterimDistribution := true, distributingEntityFyStartYear := some 2025 } =
+    statutoryDividendRatePctFor { div1 with isInterimDistribution := true, distributingEntityFiscalYearStartYear := some 2025 } =
       .value 10 ∧
     evalAnnualReturn 2026 d212MinimumWage4050
       { dividends := [{ div1 with grossBani := 2750000, paidInIncomeYear := some true,
-                                  isInterimDistribution := true, distributingEntityFyStartYear := none }] } =
+                                  isInterimDistribution := true, distributingEntityFiscalYearStartYear := none }] } =
       .blocked (.missing [.historicalText 97 7]) ∧
     (match evalAnnualReturn 2026 d212MinimumWage4050
       { dividends := [{ div1 with grossBani := 2750000, paidInIncomeYear := some true,
-                                  isInterimDistribution := true, distributingEntityFyStartYear := some 2025 }] } with
+                                  isInterimDistribution := true, distributingEntityFiscalYearStartYear := some 2025 }] } with
      | .value r => r.bucketBCassAnnualExactBani == 243000 | _ => false) = true ∧
     (match evalAnnualReturn 2026 d212MinimumWage4050
       { dividends := [{ div1 with grossBani := 2750000, paidInIncomeYear := some true,
-                                  isInterimDistribution := true, distributingEntityFyStartYear := some 2026 }] } with
+                                  isInterimDistribution := true, distributingEntityFiscalYearStartYear := some 2026 }] } with
      | .value r => r.bucketBCassAnnualExactBani == 0 | _ => false) = true ∧
     -- G06: pensioner with PFA and omitted pensionStartMonth blocks; some 1 -> 0 CAS; some 7 + 30k pre -> 6,075 CAS
     evalAnnualReturn 2026 d212MinimumWage4050 retired = .blocked (.missing [.historicalText 151 3]) ∧
@@ -1795,15 +1795,15 @@ deriving DecidableEq, Repr
 
 /-- An unverified fractional ban can move a dividend over a statutory threshold.
     Compare whole-leu rounding and withholding truncated to bani against the exact calculation. -/
-def dividendBandNeedsEvidence (mw : Nat) (inp : AnnualReturnFacts) (r : D212Result) : Bool :=
+def dividendBandNeedsEvidence (minimumWage : Nat) (inp : AnnualReturnFacts) (r : D212Result) : Bool :=
   if inp.exemptArt154_1_a_or_b then false
   else
     let floorDifference := sumDividendAmounts (fun d =>
       if d.paidInIncomeYear == some true && d.explicitWithheldBani.isNone && 2018 ≤ d.distributedYear then
         d.withholdingExactBani.map fun wh => wh - (wh.floor : Rat)
       else .value 0) inp.dividends
-    hasDividendRoundingStraddlingThreshold mw inp ||
-    computeBucketBCassBase mw (r.bucketBCumulExactBani + floorDifference) != r.bucketBCassBaseBani
+    hasDividendRoundingStraddlingThreshold minimumWage inp ||
+    computeBucketBCassBase minimumWage (r.bucketBCumulExactBani + floorDifference) != r.bucketBCassBaseBani
 
 /-- The calendar days of an income year. -/
 def calendarDaysInYear (year : Nat) : Nat :=
@@ -1845,7 +1845,7 @@ def filingVerdict (inp : AnnualReturnFacts) (rentWithheld : Bool) (daysInYear : 
   | .ask q y n => Verdict.collapse (.ask q (filingVerdict inp rentWithheld daysInYear daysExempt y)
         (filingVerdict inp rentWithheld daysInYear daysExempt n))
   | .value r =>
-    if dividendBandNeedsEvidence r.minWageBani inp r then .blocked (.missing [.dividendWithholdingEvidence])
+    if dividendBandNeedsEvidence r.minimumWageBani inp r then .blocked (.missing [.dividendWithholdingEvidence])
     else if inp.casElectedBani.isSome && inp.casElectedBani != some r.casBaseBani then
       .blocked (.conflict 1482 1484)
     else if daysExempt.isNone && 0 < r.taxableBaseExactBani then
@@ -1919,7 +1919,7 @@ theorem filing_tests_dividend_coverage_first :
     `Art. 170(2)` are 6 × 4,325 = 25,950 lei of `HG 146/2026`, so no CASS is due. -/
 theorem rent_of_2027_reads_the_wage_of_2027 :
     (match extractArt66Branch (evalAnnualReturn 2027 d212MinimumWage4050 { rentsNetBani := 2500000 }) with
-     | some r => r.minWageBani == 432500 && r.bucketBCassBaseBani == 0 &&
+     | some r => r.minimumWageBani == 432500 && r.bucketBCassBaseBani == 0 &&
          r.bucketBCassAnnualExactBani == 0
      | none => false) = true := by
   decide +kernel

@@ -412,10 +412,10 @@ structure Art78MonthlyTaxResult where
   totalMandatoryContributionsBani : Nat
   netSalaryIncomeBani : Nat
   appliedPersonalDeductionBani : Nat
-  appliedUnionDuesBani : Rat
-  appliedEurCappedDeductionsBani : Rat
+  appliedUnionDuesExactBani : Rat
+  appliedEurCappedDeductionsExactBani : Rat
   eurDeductionsDisallowedNoPriorCert : Bool
-  taxableBaseBani : Rat
+  taxableBaseExactBani : Rat
   monthlyTaxDueBani : Bani
   taxToWithholdAtFinalPayBani : Bani
   overwithheldRefundableBani : Bani
@@ -461,10 +461,10 @@ def evalArt78MonthlyTax (inp : Art78MonthlyTaxFacts) : Verdict Art78MonthlyTaxRe
         totalMandatoryContributionsBani := totalMandatory
         netSalaryIncomeBani := netSalary
         appliedPersonalDeductionBani := appliedPersonal
-        appliedUnionDuesBani := union
-        appliedEurCappedDeductionsBani := eur
+        appliedUnionDuesExactBani := union
+        appliedEurCappedDeductionsExactBani := eur
         eurDeductionsDisallowedNoPriorCert := noCert
-        taxableBaseBani := base
+        taxableBaseExactBani := base
         monthlyTaxDueBani := tax
         taxToWithholdAtFinalPayBani := if art82Ex then 0 else max 0 (tax - withheld)
         overwithheldRefundableBani := max 0 (withheld - tax)
@@ -542,7 +542,7 @@ inductive Art78SpecialCase where
       (employerQuarterlyCadence : Option Bool)
       (thirdPartyQuarterlyCadence : Option Bool)
       (activityPerformedInRomania : Bool)
-      (taxableInRomaniaUnderTitleIVAndDtt : Option Bool)
+      (taxableInRomaniaUnderTitleIVAndTreaty : Option Bool)
       (benefitValueBani : Nat)
       (mandatorySocialAndStateContribBani : Nat)
       (receiptDay : Day)
@@ -740,7 +740,7 @@ structure Art78AnnualTaxResult where
   annualPersonalDeductionsBani : Nat
   annualSalaryTaxTotalBani : Bani
   annualOverwithheldCreditBani : Bani
-  maxRedirection3_5PctBani : Rat
+  maxRedirection3_5PctExactBani : Rat
   payerMustIssueArt81_2Certificate : Bool
   certificateIsStandardizedForm : Bool
   certificateCompliance : Option Art81CertificateCompliance
@@ -822,7 +822,7 @@ def evalArt78AnnualTaxAndCertificate (inp : Art78AnnualTaxFacts) : Verdict Art78
       annualPersonalDeductionsBani := annualPersonal
       annualSalaryTaxTotalBani := annualTaxNonNeg
       annualOverwithheldCreditBani := max 0 (-rawAnnualTax)
-      maxRedirection3_5PctBani := maxRedir
+      maxRedirection3_5PctExactBani := maxRedir
       payerMustIssueArt81_2Certificate := mustIssue
       certificateIsStandardizedForm := false
       certificateCompliance := complianceOpt
@@ -852,7 +852,7 @@ inductive Art80EmployerCategory where
   | associationFoundationOrNonProfit
   | profitTaxLegalPerson (revenue : Art80RevenueMeasurement) (headcount : Art80PriorHeadcountSource)
   | microEnterpriseLegalPerson (headcount : Art80PriorHeadcountSource)
-  | pfaIndividualEnterpriseLiberalProfOrNaturalEmployer (hasEmployeesUnderCim : Bool)
+  | pfaIndividualEnterpriseLiberalProfOrNaturalEmployer (hasEmployeesUnderEmploymentContract : Bool)
   | otherDomesticPayer
 deriving DecidableEq, Repr
 
@@ -1101,7 +1101,7 @@ inductive Art82ScenarioMode where
       (residentEmployerOptIn : Option Bool)
       (residentEmployerQuarterlyCadence : Option Bool)
   | treatyStayOverrun
-      (dttThresholdDays : Nat)
+      (treatyThresholdDays : Nat)
       (stayDaysInReferencePeriod : Nat)
       (thresholdExceededDay : Option Day)
       (retrospectiveMonths : List Art82RetroMonthEntry)
@@ -1111,7 +1111,7 @@ structure Art82ForeignSalaryFacts where
   activityPerformedInRomania : Bool
   salaryPaidFromAbroad : Bool
   isRomanianNaturalPerson : Bool
-  taxableInRomaniaUnderTitleIVAndDtt : Option Bool
+  taxableInRomaniaUnderTitleIVAndTreaty : Option Bool
   employerInstitution : Art82EmployerInstitutionKind
   institutionOptInFormulated : Bool
   institutionOptInCommunicatedToAnaf : Option Bool
@@ -1186,7 +1186,7 @@ private def retroPeriodBalance (months : List Art82RetroMonthEntry) : Verdict (R
   months.foldl (fun acc e =>
     Core.Verdict.bind acc fun (base, balance) =>
     Core.Verdict.bind (art82MonthlyTax e) fun r =>
-    .value (base + r.taxableBaseBani,
+    .value (base + r.taxableBaseExactBani,
       balance + r.monthlyTaxDueBani - (e.taxAlreadyDeclaredPaidBani : Int))) (.value (0, 0))
 
 private def outsideArt82 (reason : Art82ScopeStatus) : Verdict Art82ForeignSalaryResult :=
@@ -1225,7 +1225,7 @@ def evalArt82ForeignAndMissionSalary (inp : Art82ForeignSalaryFacts) : Verdict A
   if !inp.activityPerformedInRomania || !(benefit || mission || inp.salaryPaidFromAbroad) then
     outsideArt82 .outsideArt82Scope
   else
-    match inp.taxableInRomaniaUnderTitleIVAndDtt with
+    match inp.taxableInRomaniaUnderTitleIVAndTreaty with
     | none => .blocked (.missing [factKeyArt82RoTaxability])
     | some false => outsideArt82 .outsideArt82NotTaxableInRo
     | some true =>
@@ -1276,7 +1276,7 @@ def evalArt82ForeignAndMissionSalary (inp : Art82ForeignSalaryFacts) : Verdict A
             Core.Verdict.bind (art82MonthlyTax ⟨y, m, gross, ro, intl, state, isMain, personal, 0, deductions⟩) fun r =>
             Core.Verdict.bind (due25FollowingMonthVerdict y m) fun dueDay =>
             .value { salary with
-              taxableBaseBani := some r.taxableBaseBani
+              taxableBaseBani := some r.taxableBaseExactBani
               taxDueBani := some r.monthlyTaxDueBani
               dueDay := some dueDay }
         | .treatyStayOverrun threshDays stayDays exDayOpt retroMonths =>
@@ -1327,7 +1327,7 @@ structure Art82HostNotificationFacts where
   salaryPaidFromAbroad : Bool
   isRomanianNaturalPerson : Bool
   hostInstitutionKind : Art82EmployerInstitutionKind
-  taxableInRomaniaUnderTitleIVAndDtt : Option Bool
+  taxableInRomaniaUnderTitleIVAndTreaty : Option Bool
   hostFulfillsArt82_4WithholdingOptIn : Bool
   hostOptInCommunicatedToAnaf : Option Bool
   eventKind : Art82HostEventKind
@@ -1373,7 +1373,7 @@ def evalArt82HostNotification (inp : Art82HostNotificationFacts) : Verdict Art82
       -- Taxability is relevant to the Art. 82(4) exemption only.
       let exemption :=
         if inp.hostInstitutionKind.qualifiesForArt82_4OptIn && inp.hostFulfillsArt82_4WithholdingOptIn then
-          match inp.taxableInRomaniaUnderTitleIVAndDtt with
+          match inp.taxableInRomaniaUnderTitleIVAndTreaty with
           | none => .blocked (.missing [factKeyArt82RoTaxability])
           | some false => .value false
           | some true => institutionalElection inp.hostInstitutionKind true inp.hostOptInCommunicatedToAnaf
@@ -1425,8 +1425,8 @@ theorem art78_secondary_ignores_main_deductions
     ∃ r, evalArt78MonthlyTax inp = .value r ∧
       r.isMainFunctionFormula = false ∧
       r.appliedPersonalDeductionBani = 0 ∧
-      r.appliedUnionDuesBani = 0 ∧
-      r.appliedEurCappedDeductionsBani = 0 := by
+      r.appliedUnionDuesExactBani = 0 ∧
+      r.appliedEurCappedDeductionsExactBani = 0 := by
   unfold evalArt78MonthlyTax
   have hm1 : ¬(inp.incomeMonth < 1) := by omega
   have hm2 : ¬(inp.incomeMonth > 12) := by omega
@@ -1506,7 +1506,7 @@ theorem art82_5_opt_in_exempts_host_notification
     (inp : Art82HostNotificationFacts)
     (hEvent : inp.eventKind = .commencementOfActivity)
     (hWork : inp.activityPerformedInRomania = true ∧ inp.salaryPaidFromAbroad = true)
-    (hTax : inp.taxableInRomaniaUnderTitleIVAndDtt = some true)
+    (hTax : inp.taxableInRomaniaUnderTitleIVAndTreaty = some true)
     (hQual : inp.hostInstitutionKind.qualifiesForArt82_4OptIn = true)
     (hOpt : inp.hostFulfillsArt82_4WithholdingOptIn = true)
     (hComm : inp.hostOptInCommunicatedToAnaf = some true) :
@@ -1527,7 +1527,7 @@ theorem art82_3_no_overrun_no_retro_deadline
     (threshDays stayDays : Nat) (exOpt : Option Day) (retro : List Art82RetroMonthEntry)
     (hScen : inp.scenario = .treatyStayOverrun threshDays stayDays exOpt retro)
     (hWork : inp.activityPerformedInRomania = true ∧ inp.salaryPaidFromAbroad = true)
-    (hTax : inp.taxableInRomaniaUnderTitleIVAndDtt = some true)
+    (hTax : inp.taxableInRomaniaUnderTitleIVAndTreaty = some true)
     (hNoOpt : inp.institutionOptInFormulated = false)
     (hThresh : 0 < threshDays)
     (hLe : stayDays ≤ threshDays) :
@@ -1775,7 +1775,7 @@ theorem art78_82_gold_regressions :
       salaryPaidFromAbroad := true
       isRomanianNaturalPerson := false
       hostInstitutionKind := .foreignEmployerWithoutAuthorizedRoRep
-      taxableInRomaniaUnderTitleIVAndDtt := some true
+      taxableInRomaniaUnderTitleIVAndTreaty := some true
       hostFulfillsArt82_4WithholdingOptIn := false
       hostOptInCommunicatedToAnaf := none
       eventKind := .commencementOfActivity

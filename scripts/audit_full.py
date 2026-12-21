@@ -699,12 +699,12 @@ MUTANTS: list[dict[str, Any]] = [
         "old": (
             "  let ordTaxBeforeRd20_1 : Rat :=\n"
             "    RatUtil.clampNonneg (cmpTaxOrd - (f.art22ReinvestedExemptionBani : Rat) -\n"
-            "      (f.law566AgriCoopExemptionBani : Rat) - (f.foreignTaxCreditBani : Rat))"
+            "      (f.law566AgriculturalCoopExemptionBani : Rat) - (f.foreignTaxCreditBani : Rat))"
         ),
         "new": (
             "  let ordTaxBeforeRd20_1 : Rat :=\n"
             "    RatUtil.clampNonneg (cmpTaxOrd - imcaRd11_1Sub - (f.art22ReinvestedExemptionBani : Rat) -\n"
-            "      (f.law566AgriCoopExemptionBani : Rat) - (f.foreignTaxCreditBani : Rat))"
+            "      (f.law566AgriculturalCoopExemptionBani : Rat) - (f.foreignTaxCreditBani : Rat))"
         ),
         "description": "Re-introduce deducting 16% Art. 18^1(11^1) R&D relief on ordinary profit tax",
     },
@@ -803,20 +803,20 @@ MUTANTS: list[dict[str, Any]] = [
         "expected_failure": "gold_reg9a_astra_q2_ordinary_no_art20_1_credit",
         "mode": "single_file",
         "old": (
-            "def art20_1CreditEligible (fy : FiscalYear) (day : Day) (cmp : ImcaComparatorMode)\n"
+            "def art20_1CreditEligible (fiscalYear : FiscalYear) (day : Day) (cmp : ImcaComparatorMode)\n"
             "    (period : SettlementPeriod) : Bool :=\n"
-            "  decide (2026 ≤ fy.startYear) &&\n"
+            "  decide (2026 ≤ fiscalYear.startYear) &&\n"
             "  (cmp == .ordinary) &&\n"
             "  (period == .annualFinal) &&\n"
-            "  isPeriodEndDay fy day"
+            "  isPeriodEndDay fiscalYear day"
         ),
         "new": (
-            "def art20_1CreditEligible (fy : FiscalYear) (day : Day) (cmp : ImcaComparatorMode)\n"
+            "def art20_1CreditEligible (fiscalYear : FiscalYear) (day : Day) (cmp : ImcaComparatorMode)\n"
             "    (period : SettlementPeriod) : Bool :=\n"
-            "  decide (2026 ≤ fy.startYear) &&\n"
+            "  decide (2026 ≤ fiscalYear.startYear) &&\n"
             "  (cmp == .ordinary)"
         ),
-        "description": "Drop (period == .annualFinal) && isPeriodEndDay fy day in art20_1CreditEligible (kills gold_reg9a/9b)",
+        "description": "Drop (period == .annualFinal) && isPeriodEndDay fiscalYear day in art20_1CreditEligible (kills gold_reg9a/9b)",
     },
     {
         "id": "M12",
@@ -1097,8 +1097,8 @@ MUTANTS: list[dict[str, Any]] = [
         "target_module": "RoFiscal.Articles.ProfitDeep",
         "expected_failure": "gold_mutant_M31_fy2026_5000_boundary",
         "mode": "single_file",
-        "old": "  if fyStartYear < oug8_2026_ThresholdStartFiscalYear then 2500 else 5000",
-        "new": "  if fyStartYear < oug8_2026_ThresholdStartFiscalYear then 2500 else 4000",
+        "old": "  if fiscalYearStartYear < oug8_2026_ThresholdStartFiscalYear then 2500 else 5000",
+        "new": "  if fiscalYearStartYear < oug8_2026_ThresholdStartFiscalYear then 2500 else 4000",
         "description": "Lower OUG 8/2026 Art. 28(2)(b) FY 2026 5,000 lei depreciable fixed-asset branch to 4,000 lei",
     },
     {

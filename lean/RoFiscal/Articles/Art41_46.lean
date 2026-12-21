@@ -133,22 +133,22 @@ private def cpfTax25Deadline (y : Int) (m : Nat) : Art41_46DateStatus :=
       and file on the 25th of the 3rd month (25 March for calendar years); other filers use 6th month when
       `usesOug153 == some true`, 3rd month when `some false`, or `pendingEvidence` when omitted. -/
 private def sharedAnnualD101Deadline
-    (fyStartYear : Int)
-    (fyEndY : Int) (fyEndM : Nat)
+    (fiscalYearStartYear : Int)
+    (fiscalYearEndY : Int) (fiscalYearEndM : Nat)
     (isBnrOrAsfExcludedFromOug153 : Bool)
     (usesOug153 : Option Bool) : Art41_46DateStatus :=
-  if fyStartYear ≥ 2026 then
-    let (dy, dm) := addMonthsYM fyEndY fyEndM 6
+  if fiscalYearStartYear ≥ 2026 then
+    let (dy, dm) := addMonthsYM fiscalYearEndY fiscalYearEndM 6
     cpfTax25Deadline dy dm
   else if isBnrOrAsfExcludedFromOug153 then
-    let (dy, dm) := addMonthsYM fyEndY fyEndM 3
+    let (dy, dm) := addMonthsYM fiscalYearEndY fiscalYearEndM 3
     cpfTax25Deadline dy dm
   else match usesOug153 with
   | some true =>
-      let (dy, dm) := addMonthsYM fyEndY fyEndM 6
+      let (dy, dm) := addMonthsYM fiscalYearEndY fiscalYearEndM 6
       cpfTax25Deadline dy dm
   | some false =>
-      let (dy, dm) := addMonthsYM fyEndY fyEndM 3
+      let (dy, dm) := addMonthsYM fiscalYearEndY fiscalYearEndM 3
       cpfTax25Deadline dy dm
   | none => .pendingEvidence
 
@@ -225,11 +225,11 @@ structure Art41SystemSettlementFacts where
   inLiquidationExclusionWindow : Option Bool
   newlyFormedCurrentYearHg41_1 : Option Bool := none
   usesOug153June25Extension : Option Bool := none
-  priorYearNewlyFormedNonReorgArt41_6_a : Option Bool
+  priorYearNewlyFormedNonReorganizationArt41_6_a : Option Bool
   priorYearLossOrZeroCitArt41_6_b : Option Bool
   priorYearExemptNowTaxableArt41_11 : Option Bool
   priorYearInactiveOrRegisteredNoActivityArt41_6_c : Option Bool
-  priorYearMicroenterpriseArt41_6_d : Option Bool
+  priorYearMicroEnterpriseArt41_6_d : Option Bool
   agriculturalRevenuesLei : Option Rat
   totalRevenuesLei : Option Rat
   -- Advance computation (41(7),(8),(9),(10),(10^1),(11),(15))
@@ -239,8 +239,8 @@ structure Art41SystemSettlementFacts where
   ifrsArt21ImpactLeiArt41_9 : Option Rat
   expiredExemptCitLeiArt41_11 : Option Rat
   cpiIndexAdjustmentPct : Option Rat
-  firstModifiedFyStartMonth : Option Nat
-  isFirstModifiedFyPreStartStubArt41_15 : Option Bool := none
+  firstModifiedFiscalYearStartMonth : Option Nat
+  isFirstModifiedFiscalYearPreStartStubArt41_15 : Option Bool := none
   -- Annual settlement & dissolution (41(1)-(10),(16),(17))
   annualCitDueLei : Option Rat
   quarterlyPaymentsMadeLei : Option Rat
@@ -296,15 +296,15 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
     (match f.quarterlyPaymentsMadeLei with | some v => decide (v < 0) | none => false) ||
     !allNonnegRats f.quarterlyExitTaxItemsLei
   let badQ : Bool := match f.quarterNumber with | some q => q < 1 || q > 4 | none => false
-  let badModM : Bool := match f.firstModifiedFyStartMonth with | some m => m < 1 || m > 12 | none => false
+  let badModM : Bool := match f.firstModifiedFiscalYearStartMonth with | some m => m < 1 || m > 12 | none => false
   let badBankMod : Bool :=
     f.taxpayerCategory == some .creditInstitutionArt41_4 &&
-    match f.firstModifiedFyStartMonth with | some m => m != 1 | none => false
+    match f.firstModifiedFiscalYearStartMonth with | some m => m != 1 | none => false
   let badBornAndLock : Bool :=
     f.newlyFormedCurrentYearHg41_1 == some true &&
     f.inSecondMandatoryAnnualYearArt41_3 == some true
   let badStubAndQ : Bool :=
-    f.isFirstModifiedFyPreStartStubArt41_15 == some true &&
+    f.isFirstModifiedFiscalYearPreStartStubArt41_15 == some true &&
     f.quarterNumber.isSome
   let badAgri : Bool :=
     match f.agriculturalRevenuesLei, f.totalRevenuesLei with
@@ -314,7 +314,7 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
     mkArt41Err .invalidInput
   else
     let y : Int := (f.taxYear : Int)
-    let startM : Nat := f.firstModifiedFyStartMonth.getD 1
+    let startM : Nat := f.firstModifiedFiscalYearStartMonth.getD 1
     let (fyEndY, fyEndM) := addMonthsYM y startM 11
     let fyStartDay : Day := ymd y startM 1
     let fyEndDay : Day := ymd fyEndY fyEndM (daysInMonth fyEndY fyEndM)
@@ -377,14 +377,14 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
           | some .creditInstitutionArt41_4 =>
               let needsAccProfit : Option Bool :=
                 if f.newlyFormedCurrentYearHg41_1 == some true ||
-                   f.priorYearNewlyFormedNonReorgArt41_6_a == some true ||
+                   f.priorYearNewlyFormedNonReorganizationArt41_6_a == some true ||
                    f.priorYearLossOrZeroCitArt41_6_b == some true ||
-                   f.priorYearMicroenterpriseArt41_6_d == some true then
+                   f.priorYearMicroEnterpriseArt41_6_d == some true then
                   some true
                 else if f.newlyFormedCurrentYearHg41_1 == some false &&
-                        f.priorYearNewlyFormedNonReorgArt41_6_a == some false &&
+                        f.priorYearNewlyFormedNonReorganizationArt41_6_a == some false &&
                         f.priorYearLossOrZeroCitArt41_6_b == some false &&
-                        f.priorYearMicroenterpriseArt41_6_d == some false then
+                        f.priorYearMicroEnterpriseArt41_6_d == some false then
                   some false
                 else
                   none
@@ -428,15 +428,15 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
                             | some true, some false => some true
                             | _, _ => none
                           let anyTriggerTrue : Bool :=
-                            f.priorYearNewlyFormedNonReorgArt41_6_a == some true ||
+                            f.priorYearNewlyFormedNonReorganizationArt41_6_a == some true ||
                             bTrigger == some true ||
                             f.priorYearInactiveOrRegisteredNoActivityArt41_6_c == some true ||
-                            f.priorYearMicroenterpriseArt41_6_d == some true
+                            f.priorYearMicroEnterpriseArt41_6_d == some true
                           let anyTriggerNone : Bool :=
-                            f.priorYearNewlyFormedNonReorgArt41_6_a.isNone ||
+                            f.priorYearNewlyFormedNonReorganizationArt41_6_a.isNone ||
                             bTrigger.isNone ||
                             f.priorYearInactiveOrRegisteredNoActivityArt41_6_c.isNone ||
-                            f.priorYearMicroenterpriseArt41_6_d.isNone
+                            f.priorYearMicroEnterpriseArt41_6_d.isNone
                           if anyTriggerTrue then
                             (.electionBlockedByArt41_6OrLockIn, .quarterlyActualArt41_1, fiscalQuarterDl 1 false false)
                           else if anyTriggerNone then
@@ -480,9 +480,9 @@ private def art41SettlementOutcome (f : Art41SystemSettlementFacts) : Art41Syste
           -- Separate Art. 41(15)(a)/(b) pre-start stub from regular modified-FY / calendar-year quarters!
           -- F2/F3 (ChooseNone): NEVER silently pick stub when stubMonths != 0 and both flag & quarter are omitted!
           let stubMonths : Nat := (startM - 1) % 3
-          if stubMonths != 0 && f.isFirstModifiedFyPreStartStubArt41_15 == none && f.quarterNumber == none then
+          if stubMonths != 0 && f.isFirstModifiedFiscalYearPreStartStubArt41_15 == none && f.quarterNumber == none then
             mkArt41Err .needsEvidence
-          else if f.isFirstModifiedFyPreStartStubArt41_15 == some true then
+          else if f.isFirstModifiedFiscalYearPreStartStubArt41_15 == some true then
             if stubMonths == 0 then
               mkArt41Err .invalidInput
             else
@@ -722,7 +722,7 @@ inductive Art41ReorganizationStatus where
 deriving DecidableEq, Repr
 
 structure Art41ReorganizationAdvanceFacts where
-  reorgKind : Art41ReorganizationKind
+  reorganizationKind : Art41ReorganizationKind
   taxYear : Option Nat := none
   effectiveQuarter : Option Nat
   paymentQuarter : Option Nat := none
@@ -817,7 +817,7 @@ private def art41ReorganizationOutcome (f : Art41ReorganizationAdvanceFacts) : A
         , survivingTransferorAdjustedBaseLei := .notApplicable
         , quarterlyAdvanceAmountLei := .notApplicable
         , foreignTransferorCitExcludedArt41_14 := forExcl }
-    match f.reorgKind with
+    match f.reorganizationKind with
     | .domesticMergerAbsorptionArt41_12_a =>
         match f.recipientOrAbsorbingPriorYearCitLei, f.romanianTransferorsPriorYearCitLei, f.effectiveQuarter with
         | some absCit, some trCit, some _ => mkOk (absCit + trCit) (some absCit) .notApplicable .notApplicable
@@ -1208,11 +1208,11 @@ structure Art43DividendFacts where
   grossDividendLei : Rat
   referenceDay : Day
   approvalDay : Option Day := none
-  approvalFyFirstDay : Option Day := none
-  approvalFyLastDay : Option Day := none
-  approvalFyTransitionKindArt16_5 : Option Art43TransitionFiscalYearKind := none
-  interimReportingFyStartYear : Option Nat := none
-  exemptAtApprovalFyCloseArt43_3 : Option Bool := none
+  approvalFiscalYearFirstDay : Option Day := none
+  approvalFiscalYearLastDay : Option Day := none
+  approvalFiscalYearTransitionKindArt16_5 : Option Art43TransitionFiscalYearKind := none
+  interimReportingFiscalYearStartYear : Option Nat := none
+  exemptAtApprovalFiscalYearCloseArt43_3 : Option Bool := none
   holdingPct : Option Rat
   oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i : Option Bool
   recipientQualifyingRoLegalFormArt43_4_a_ii : Option Bool
@@ -1233,45 +1233,45 @@ deriving DecidableEq, Repr
 /-- Validates normal Art. 16(1)-(5) approval fiscal year geometry (`<= 12` consecutive calendar months,
     `fyLast - fyFirst < 366`): preserves calendar years (incl. leap years), regular 12-month modified FYs,
     newly formed periods, and short transition stubs. -/
-private def validApprovalFiscalYearSpan (fyFirst fyLast : Day) : Bool :=
-  let (sy, sm, _) := Core.dayToYmd fyFirst
+private def validApprovalFiscalYearSpan (fiscalYearFirst fiscalYearLast : Day) : Bool :=
+  let (sy, sm, _) := Core.dayToYmd fiscalYearFirst
   let (maxY, maxM) := addMonthsYM sy sm 11
   let maxLast := ymd maxY maxM (daysInMonth maxY maxM)
-  decide (fyFirst ≤ fyLast) && decide (fyLast ≤ maxLast) && decide (fyLast - fyFirst < 366)
+  decide (fiscalYearFirst ≤ fiscalYearLast) && decide (fiscalYearLast ≤ maxLast) && decide (fiscalYearLast - fiscalYearFirst < 366)
 
 /-- Validates an extended `Art. 16(5)` first modified fiscal year (`13..23` months, strictly `< 24` months):
     must start on 1 January and end on the last day of a month other than December. -/
-private def validArt16_5TransitionSpan (fyFirst fyLast : Day) : Bool :=
-  let (sy, sm, sd) := Core.dayToYmd fyFirst
-  let (ey, em, ed) := Core.dayToYmd fyLast
+private def validArt16_5TransitionSpan (fiscalYearFirst fiscalYearLast : Day) : Bool :=
+  let (sy, sm, sd) := Core.dayToYmd fiscalYearFirst
+  let (ey, em, ed) := Core.dayToYmd fiscalYearLast
   let (max23Y, max23M) := addMonthsYM sy sm 22
   let max23Last := ymd max23Y max23M (daysInMonth max23Y max23M)
-  decide (fyFirst ≤ fyLast) && decide (fyLast ≤ max23Last) &&
+  decide (fiscalYearFirst ≤ fiscalYearLast) && decide (fiscalYearLast ≤ max23Last) &&
     sm == 1 && sd == 1 && em != 12 && ed == daysInMonth ey em
 
 /-- Validates an extended `Art. 16(5^1)` modified-year reversion or change (`<= 23` months, strictly `< 24` months):
     must start on the 1st of a month and end on the last day of a month (e.g. `1 Jul 2025 - 31 Dec 2026`). -/
-private def validArt16_5_1TransitionSpan (fyFirst fyLast : Day) : Bool :=
-  let (sy, sm, sd) := Core.dayToYmd fyFirst
-  let (ey, em, ed) := Core.dayToYmd fyLast
+private def validArt16_5_1TransitionSpan (fiscalYearFirst fiscalYearLast : Day) : Bool :=
+  let (sy, sm, sd) := Core.dayToYmd fiscalYearFirst
+  let (ey, em, ed) := Core.dayToYmd fiscalYearLast
   let (max23Y, max23M) := addMonthsYM sy sm 22
   let max23Last := ymd max23Y max23M (daysInMonth max23Y max23M)
-  decide (fyFirst ≤ fyLast) && decide (fyLast ≤ max23Last) &&
+  decide (fiscalYearFirst ≤ fiscalYearLast) && decide (fiscalYearLast ≤ max23Last) &&
     sd == 1 && ed == daysInMonth ey em
 
 /-- Checks approval FY span: `<= 12` months passes normally; `13..23` months requires explicit
     confirmation under `Art. 16(5)` or `Art. 16(5^1)` (returning `.error .needsEvidence` when omitted);
     `>= 24` months or invalid geometry returns `.error .invalidInput`. -/
 private def checkApprovalFiscalYearSpan
-    (fyFirst fyLast : Day) (transKind : Option Art43TransitionFiscalYearKind) : Except Art43DividendStatus Unit :=
-  if validApprovalFiscalYearSpan fyFirst fyLast then
+    (fiscalYearFirst fiscalYearLast : Day) (transKind : Option Art43TransitionFiscalYearKind) : Except Art43DividendStatus Unit :=
+  if validApprovalFiscalYearSpan fiscalYearFirst fiscalYearLast then
     match transKind with
     | none | some .noneRegularUpTo12Months | some .modifiedFiscalYearReversionOrChangeArt16_5_1 => .ok ()
     | some .firstModifiedFiscalYearArt16_5 =>
-        if validArt16_5TransitionSpan fyFirst fyLast then .ok () else .error .invalidInput
+        if validArt16_5TransitionSpan fiscalYearFirst fiscalYearLast then .ok () else .error .invalidInput
   else
-    let fits16_5 := validArt16_5TransitionSpan fyFirst fyLast
-    let fits16_5_1 := validArt16_5_1TransitionSpan fyFirst fyLast
+    let fits16_5 := validArt16_5TransitionSpan fiscalYearFirst fiscalYearLast
+    let fits16_5_1 := validArt16_5_1TransitionSpan fiscalYearFirst fiscalYearLast
     if !fits16_5 && !fits16_5_1 then
       .error .invalidInput
     else match transKind with
@@ -1285,25 +1285,25 @@ private def checkApprovalFiscalYearSpan
     alin. (2)`, `Legea nr. 141/2025 art. VII alin. (1) lit. a)`), `none` before the stored rates. An interim
     dividend regularized in the same or the next fiscal year keeps the rate of the year of its interim statements
     (`OUG nr. 156/2024 art. LXV alin. (5)`, `Legea nr. 141/2025 art. VII alin. (2)`). -/
-private def dividendRateForApprovalFiscalYear (fyFirst : Day) (interimReportingFyStartYear : Option Nat) : Option Rat :=
+private def dividendRateForApprovalFiscalYear (fiscalYearFirst : Day) (interimReportingFiscalYearStartYear : Option Nat) : Option Rat :=
   let lookup (day : Day) : Option Rat :=
     match Parameters.Profit.companyDividendTaxRateByFiscalYear.on day with
     | .inForce r _ => some ((r.num * 100 / r.den : Nat) : Rat)
     | _ => none
-  let fyStartYear := (Core.dayToYmd fyFirst).1
-  (lookup fyFirst).bind fun pct =>
-  match interimReportingFyStartYear with
+  let fyStartYear := (Core.dayToYmd fiscalYearFirst).1
+  (lookup fiscalYearFirst).bind fun pct =>
+  match interimReportingFiscalYearStartYear with
   | some iy =>
       if fyStartYear < (iy : Int) || (iy : Int) + 1 < fyStartYear then none
       else lookup (ymd iy 1 1)
   | none => some pct
 
 /-- Evaluates `Art. 43(1)-(5)` aligned with `CitResidual.evalDividendWithholding`:
-    - Dates the rate strictly from the **approval FY start year** (`approvalFyFirstDay`) or
-      `interimReportingFyStartYear` (`Law 141/2025 Art. VII(1)(a),(2)`), NEVER from raw payment/close calendar year!
-    - Enforces `eventKind`: year-end unpaid (`43(3)`) requires `referenceDay == approvalFyLastDay`;
-      post-close payment (`paidDuringYearArt43_2` with `approvalFyLastDay < referenceDay`) checks
-      `exemptAtApprovalFyCloseArt43_3` FIRST so non-exempt unpaid dividends lock in the approval-FY close
+    - Dates the rate strictly from the **approval FY start year** (`approvalFiscalYearFirstDay`) or
+      `interimReportingFiscalYearStartYear` (`Law 141/2025 Art. VII(1)(a),(2)`), NEVER from raw payment/close calendar year!
+    - Enforces `eventKind`: year-end unpaid (`43(3)`) requires `referenceDay == approvalFiscalYearLastDay`;
+      post-close payment (`paidDuringYearArt43_2` with `approvalFiscalYearLastDay < referenceDay`) checks
+      `exemptAtApprovalFiscalYearCloseArt43_3` FIRST so non-exempt unpaid dividends lock in the approval-FY close
       liability (`closeDl` and approval-FY rate, NOT payment+1m / 2026 rate).
     - Strictly excludes private/voluntary pension funds (`43(5)`) from the `43(4)` corporate exemption.
     The payment day is covered; `evalArt43DomesticCorporateDividendWithholding` answers an earlier one. -/
@@ -1318,7 +1318,7 @@ private def art43Outcome (f : Art43DividendFacts) : Art43DividendResult :=
   let badPct : Bool := match f.holdingPct with | some p => decide (p < 0) || decide (100 < p) | none => false
   if f.grossDividendLei < 0 || badPct then
     mkErr .invalidInput
-  else match f.approvalFyFirstDay, f.approvalFyLastDay with
+  else match f.approvalFiscalYearFirstDay, f.approvalFiscalYearLastDay with
   | none, _ | _, none => mkErr .needsEvidence
   | some fyFirst, some fyLast =>
       let badApp : Bool :=
@@ -1331,10 +1331,10 @@ private def art43Outcome (f : Art43DividendFacts) : Art43DividendResult :=
         | .paidDuringYearArt43_2 =>
             decide (f.referenceDay < fyFirst) ||
             (match f.approvalDay with | some appD => decide (f.referenceDay < appD) | none => false)
-      let rateOpt := dividendRateForApprovalFiscalYear fyFirst f.interimReportingFyStartYear
+      let rateOpt := dividendRateForApprovalFiscalYear fyFirst f.interimReportingFiscalYearStartYear
       if badApp || badRef || rateOpt.isNone then
         mkErr .invalidInput
-      else match checkApprovalFiscalYearSpan fyFirst fyLast f.approvalFyTransitionKindArt16_5 with
+      else match checkApprovalFiscalYearSpan fyFirst fyLast f.approvalFiscalYearTransitionKindArt16_5 with
       | .error errSt => mkErr errSt
       | .ok () =>
         let rate : Rat := rateOpt.getD 16
@@ -1394,7 +1394,7 @@ private def art43Outcome (f : Art43DividendFacts) : Art43DividendResult :=
               evalCorporateAt payDl
             else
               -- Paid AFTER approval FY close: test unpaid year-end Art. 43(3) exemption at close FIRST!
-              match f.exemptAtApprovalFyCloseArt43_3 with
+              match f.exemptAtApprovalFiscalYearCloseArt43_3 with
               | none =>
                   { status := .needsEvidence
                   , applicableRatePct := some rate
@@ -1477,13 +1477,13 @@ def evalArt43DomesticCorporateDividendWithholding (f : Art43DividendFacts) : Ver
   let coveredFrom := Parameters.Companies.companyDividendTaxRate.earliest.first
   let rateFrom := Parameters.Profit.companyDividendTaxRateByFiscalYear.earliest.first
   let dueAtYearEnd : Bool :=
-    f.recipientKind == .privateOrVoluntaryPensionFundArt43_5 || f.exemptAtApprovalFyCloseArt43_3 == some false
+    f.recipientKind == .privateOrVoluntaryPensionFundArt43_5 || f.exemptAtApprovalFiscalYearCloseArt43_3 == some false
   let taxDay : Day :=
-    match f.eventKind, f.approvalFyLastDay with
+    match f.eventKind, f.approvalFiscalYearLastDay with
     | .paidDuringYearArt43_2, some fyLast => if fyLast < f.referenceDay && dueAtYearEnd then fyLast else f.referenceDay
     | _, _ => f.referenceDay
   if taxDay < coveredFrom then .blocked (.beforeCoverage coveredFrom)
-  else if f.approvalFyFirstDay.any (· < rateFrom) then .blocked (.beforeCoverage rateFrom)
+  else if f.approvalFiscalYearFirstDay.any (· < rateFrom) then .blocked (.beforeCoverage rateFrom)
   else .value (art43Outcome f)
 
 /-- Evaluates `Art. 44` (net exempt-period fiscal loss + subsequent `Art. 31(1),(7),(8)` recovery tracking
@@ -1626,7 +1626,7 @@ def evalArt44ExemptLossAndArt46BankIfrs (f : Art44_46Facts) : Verdict Art44_46Re
 ## 8. Universal Kernel-Checked Proofs & Concrete Regressions
 -/
 
-/-- Art. 43(5): for a paid (`paidDuringYearArt43_2`), non-interim (`interimReportingFyStartYear = none`)
+/-- Art. 43(5): for a paid (`paidDuringYearArt43_2`), non-interim (`interimReportingFiscalYearStartYear = none`)
     dividend with no explicit `approvalDay` in a valid `<= 12`-month approval FY starting `≥ 2026`
     (and any valid holding percentage), private and voluntary pension funds NEVER qualify for the Art. 43(4)
     corporate dividend exemption and ALWAYS trigger withholding, declaration, and payment at 16%. -/
@@ -1635,12 +1635,12 @@ theorem art43_5_pension_funds_never_exempt
     (hRec : f.recipientKind = .privateOrVoluntaryPensionFundArt43_5)
     (hGross : ¬ (f.grossDividendLei < 0))
     (hPctOk : match f.holdingPct with | some p => ¬ (p < 0) ∧ ¬ (100 < p) | none => True)
-    (hFirst : f.approvalFyFirstDay = some fyFirst)
-    (hLast : f.approvalFyLastDay = some fyLast)
+    (hFirst : f.approvalFiscalYearFirstDay = some fyFirst)
+    (hLast : f.approvalFiscalYearLastDay = some fyLast)
     (hSpan : validApprovalFiscalYearSpan fyFirst fyLast = true)
-    (hNoTrans : f.approvalFyTransitionKindArt16_5 = none)
+    (hNoTrans : f.approvalFiscalYearTransitionKindArt16_5 = none)
     (hNoApp : f.approvalDay = none)
-    (hNoInt : f.interimReportingFyStartYear = none)
+    (hNoInt : f.interimReportingFiscalYearStartYear = none)
     (hEv : f.eventKind = .paidDuringYearArt43_2)
     (hRefGe : ¬ (f.referenceDay < fyFirst))
     (hYr : ymd 2026 1 1 ≤ fyFirst) :
@@ -1690,7 +1690,7 @@ theorem art41_14_a_foreign_transferor_cit_excluded
     (hAbs : ¬ (absCit < 0)) (hFor : ¬ (forCit < 0))
     (hQ1 : ¬ (q < 1)) (hQ4 : ¬ (q > 4)) :
     let r := art41ReorganizationOutcome {
-      reorgKind := .crossBorderRoAbsorbsForeignOnlyArt41_14_a
+      reorganizationKind := .crossBorderRoAbsorbsForeignOnlyArt41_14_a
       effectiveQuarter := some q
       recipientOrAbsorbingPriorYearCitLei := some absCit
       romanianTransferorsPriorYearCitLei := none
@@ -1715,18 +1715,18 @@ theorem art41_46_concrete_regressions :
       inSecondMandatoryAnnualYearArt41_3 := some false
       inLiquidationExclusionWindow := some false
       newlyFormedCurrentYearHg41_1 := some false
-      priorYearNewlyFormedNonReorgArt41_6_a := some false
+      priorYearNewlyFormedNonReorganizationArt41_6_a := some false
       priorYearLossOrZeroCitArt41_6_b := some false
       priorYearExemptNowTaxableArt41_11 := some true
       priorYearInactiveOrRegisteredNoActivityArt41_6_c := some false
-      priorYearMicroenterpriseArt41_6_d := some false
+      priorYearMicroEnterpriseArt41_6_d := some false
       agriculturalRevenuesLei := none, totalRevenuesLei := none
       quarterNumber := some 4
       priorYearD101CitLei := some 500000
       ifrsArt21ImpactLeiArt41_9 := some 100000
       expiredExemptCitLeiArt41_11 := some 40000
       cpiIndexAdjustmentPct := some 5
-      firstModifiedFyStartMonth := none
+      firstModifiedFiscalYearStartMonth := none
       annualCitDueLei := none, quarterlyPaymentsMadeLei := none
       dissolutionWithLiquidationFsFilingDayArt41_16 := none
       dissolutionWithoutLiquidationPeriodEndDayArt41_17 := none
@@ -1742,8 +1742,8 @@ theorem art41_46_concrete_regressions :
       grossDividendLei := 100000
       referenceDay := ymd 2026 6 30
       approvalDay := some (ymd 2026 2 15)
-      approvalFyFirstDay := some (ymd 2025 7 1)
-      approvalFyLastDay := some (ymd 2026 6 30)
+      approvalFiscalYearFirstDay := some (ymd 2025 7 1)
+      approvalFiscalYearLastDay := some (ymd 2026 6 30)
       holdingPct := some 9
       oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := none
       recipientQualifyingRoLegalFormArt43_4_a_ii := none
@@ -1757,9 +1757,9 @@ theorem art41_46_concrete_regressions :
       grossDividendLei := 100000
       referenceDay := ymd 2026 2 20
       approvalDay := some (ymd 2025 12 10)
-      approvalFyFirstDay := some (ymd 2025 1 1)
-      approvalFyLastDay := some (ymd 2025 12 31)
-      exemptAtApprovalFyCloseArt43_3 := some false
+      approvalFiscalYearFirstDay := some (ymd 2025 1 1)
+      approvalFiscalYearLastDay := some (ymd 2025 12 31)
+      exemptAtApprovalFiscalYearCloseArt43_3 := some false
       holdingPct := some 9
       oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := none
       recipientQualifyingRoLegalFormArt43_4_a_ii := none
@@ -1774,12 +1774,12 @@ theorem art41_46_concrete_regressions :
       taxpayerCategory := some .ordinaryCompany, electedAnnualSystem := some true
       inSecondMandatoryAnnualYearArt41_3 := some false, inLiquidationExclusionWindow := some false
       newlyFormedCurrentYearHg41_1 := some false
-      priorYearNewlyFormedNonReorgArt41_6_a := some false, priorYearLossOrZeroCitArt41_6_b := some false
+      priorYearNewlyFormedNonReorganizationArt41_6_a := some false, priorYearLossOrZeroCitArt41_6_b := some false
       priorYearExemptNowTaxableArt41_11 := some false, priorYearInactiveOrRegisteredNoActivityArt41_6_c := some false
-      priorYearMicroenterpriseArt41_6_d := some false, agriculturalRevenuesLei := none, totalRevenuesLei := none
+      priorYearMicroEnterpriseArt41_6_d := some false, agriculturalRevenuesLei := none, totalRevenuesLei := none
       quarterNumber := none, priorYearD101CitLei := none, ifrsArt21ImpactLeiArt41_9 := none
       expiredExemptCitLeiArt41_11 := none, cpiIndexAdjustmentPct := none
-      firstModifiedFyStartMonth := some 7, annualCitDueLei := none, quarterlyPaymentsMadeLei := none
+      firstModifiedFiscalYearStartMonth := some 7, annualCitDueLei := none, quarterlyPaymentsMadeLei := none
       dissolutionWithLiquidationFsFilingDayArt41_16 := none, dissolutionWithoutLiquidationPeriodEndDayArt41_17 := none
       quarterlyExitTaxItemsLei := [], isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := none
       runsRatifiedEuOrIntlLoanProjectArt41_19 := none, projectCompletionFiscalYearArt41_19 := none
@@ -1789,12 +1789,12 @@ theorem art41_46_concrete_regressions :
       taxpayerCategory := some .ordinaryCompany, electedAnnualSystem := some true
       inSecondMandatoryAnnualYearArt41_3 := some false, inLiquidationExclusionWindow := some false
       newlyFormedCurrentYearHg41_1 := some false
-      priorYearNewlyFormedNonReorgArt41_6_a := some false, priorYearLossOrZeroCitArt41_6_b := some false
+      priorYearNewlyFormedNonReorganizationArt41_6_a := some false, priorYearLossOrZeroCitArt41_6_b := some false
       priorYearExemptNowTaxableArt41_11 := some false, priorYearInactiveOrRegisteredNoActivityArt41_6_c := some false
-      priorYearMicroenterpriseArt41_6_d := some false, agriculturalRevenuesLei := none, totalRevenuesLei := none
+      priorYearMicroEnterpriseArt41_6_d := some false, agriculturalRevenuesLei := none, totalRevenuesLei := none
       quarterNumber := some 2, priorYearD101CitLei := some 400000, ifrsArt21ImpactLeiArt41_9 := some (-100)
       expiredExemptCitLeiArt41_11 := some 40000, cpiIndexAdjustmentPct := some 5
-      firstModifiedFyStartMonth := some 7, annualCitDueLei := none, quarterlyPaymentsMadeLei := none
+      firstModifiedFiscalYearStartMonth := some 7, annualCitDueLei := none, quarterlyPaymentsMadeLei := none
       dissolutionWithLiquidationFsFilingDayArt41_16 := none, dissolutionWithoutLiquidationPeriodEndDayArt41_17 := none
       quarterlyExitTaxItemsLei := [], isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := none
       runsRatifiedEuOrIntlLoanProjectArt41_19 := none, projectCompletionFiscalYearArt41_19 := none
@@ -1804,12 +1804,12 @@ theorem art41_46_concrete_regressions :
       taxpayerCategory := some .ordinaryCompany, electedAnnualSystem := some true
       inSecondMandatoryAnnualYearArt41_3 := some false, inLiquidationExclusionWindow := some false
       newlyFormedCurrentYearHg41_1 := some false
-      priorYearNewlyFormedNonReorgArt41_6_a := some false, priorYearLossOrZeroCitArt41_6_b := some false
+      priorYearNewlyFormedNonReorganizationArt41_6_a := some false, priorYearLossOrZeroCitArt41_6_b := some false
       priorYearExemptNowTaxableArt41_11 := some false, priorYearInactiveOrRegisteredNoActivityArt41_6_c := some false
-      priorYearMicroenterpriseArt41_6_d := some false, agriculturalRevenuesLei := none, totalRevenuesLei := none
+      priorYearMicroEnterpriseArt41_6_d := some false, agriculturalRevenuesLei := none, totalRevenuesLei := none
       quarterNumber := some 4, priorYearD101CitLei := some 400000, ifrsArt21ImpactLeiArt41_9 := none
       expiredExemptCitLeiArt41_11 := none, cpiIndexAdjustmentPct := some 5
-      firstModifiedFyStartMonth := some 7, annualCitDueLei := none, quarterlyPaymentsMadeLei := none
+      firstModifiedFiscalYearStartMonth := some 7, annualCitDueLei := none, quarterlyPaymentsMadeLei := none
       dissolutionWithLiquidationFsFilingDayArt41_16 := none, dissolutionWithoutLiquidationPeriodEndDayArt41_17 := none
       quarterlyExitTaxItemsLei := [], isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := none
       runsRatifiedEuOrIntlLoanProjectArt41_19 := none, projectCompletionFiscalYearArt41_19 := none
@@ -1819,12 +1819,12 @@ theorem art41_46_concrete_regressions :
       taxpayerCategory := some .ordinaryCompany, electedAnnualSystem := some true
       inSecondMandatoryAnnualYearArt41_3 := some false, inLiquidationExclusionWindow := some false
       newlyFormedCurrentYearHg41_1 := some false
-      priorYearNewlyFormedNonReorgArt41_6_a := some false, priorYearLossOrZeroCitArt41_6_b := some false
+      priorYearNewlyFormedNonReorganizationArt41_6_a := some false, priorYearLossOrZeroCitArt41_6_b := some false
       priorYearExemptNowTaxableArt41_11 := some false, priorYearInactiveOrRegisteredNoActivityArt41_6_c := some false
-      priorYearMicroenterpriseArt41_6_d := some false, agriculturalRevenuesLei := none, totalRevenuesLei := none
+      priorYearMicroEnterpriseArt41_6_d := some false, agriculturalRevenuesLei := none, totalRevenuesLei := none
       quarterNumber := some 1, priorYearD101CitLei := some 400000, periodAccountingProfitLei := some 90000
       ifrsArt21ImpactLeiArt41_9 := none, expiredExemptCitLeiArt41_11 := none, cpiIndexAdjustmentPct := some 5
-      firstModifiedFyStartMonth := none, annualCitDueLei := none, quarterlyPaymentsMadeLei := none
+      firstModifiedFiscalYearStartMonth := none, annualCitDueLei := none, quarterlyPaymentsMadeLei := none
       dissolutionWithLiquidationFsFilingDayArt41_16 := none, dissolutionWithoutLiquidationPeriodEndDayArt41_17 := none
       quarterlyExitTaxItemsLei := [], isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := none
       runsRatifiedEuOrIntlLoanProjectArt41_19 := none, projectCompletionFiscalYearArt41_19 := none
@@ -1833,18 +1833,18 @@ theorem art41_46_concrete_regressions :
       checkKind := .indexedAdvancesIfrsExemptAndStubArt41_8_9_11_15, taxYear := 2025
       taxpayerCategory := some .creditInstitutionArt41_4, electedAnnualSystem := none
       inSecondMandatoryAnnualYearArt41_3 := none, inLiquidationExclusionWindow := some false
-      priorYearNewlyFormedNonReorgArt41_6_a := some false, priorYearLossOrZeroCitArt41_6_b := some true
+      priorYearNewlyFormedNonReorganizationArt41_6_a := some false, priorYearLossOrZeroCitArt41_6_b := some true
       priorYearExemptNowTaxableArt41_11 := none, priorYearInactiveOrRegisteredNoActivityArt41_6_c := none
-      priorYearMicroenterpriseArt41_6_d := some false, agriculturalRevenuesLei := none, totalRevenuesLei := none
+      priorYearMicroEnterpriseArt41_6_d := some false, agriculturalRevenuesLei := none, totalRevenuesLei := none
       quarterNumber := some 4, priorYearD101CitLei := some 0, ifrsArt21ImpactLeiArt41_9 := none
-      expiredExemptCitLeiArt41_11 := none, cpiIndexAdjustmentPct := none, firstModifiedFyStartMonth := none
+      expiredExemptCitLeiArt41_11 := none, cpiIndexAdjustmentPct := none, firstModifiedFiscalYearStartMonth := none
       annualCitDueLei := none, quarterlyPaymentsMadeLei := none
       dissolutionWithLiquidationFsFilingDayArt41_16 := none, dissolutionWithoutLiquidationPeriodEndDayArt41_17 := none
       quarterlyExitTaxItemsLei := [], isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := none
       runsRatifiedEuOrIntlLoanProjectArt41_19 := none, projectCompletionFiscalYearArt41_19 := none
     }
     let mergeQ1 := art41ReorganizationOutcome {
-      reorgKind := .domesticMergerAbsorptionArt41_12_a, effectiveQuarter := some 1
+      reorganizationKind := .domesticMergerAbsorptionArt41_12_a, effectiveQuarter := some 1
       recipientOrAbsorbingPriorYearCitLei := some 100000, romanianTransferorsPriorYearCitLei := some 40000
       foreignTransferorsPriorYearCitLei := none, allRelevantRoTransferorsHadPriorLoss := none
       transferredAssetLiabilitySharePct := none, transferorContinuesToExistArt41_13_b := none
@@ -1890,7 +1890,7 @@ theorem art41_46_concrete_regressions :
     -- 6. Final 5 review-fix regressions (EarlyPay0/newco, BornNone/LiqNone/LockMissNone/ChooseNone/BankMod,
     --    D101Both/ClosePrev/D101CloseNext/CloseXmas, First70/FirstBan/ZeroBadOriginOnly/ZeroPriorOnly/NoCapHistorical, LongFy/Interim2016)
     let earlyPay0 := art41ReorganizationOutcome {
-      reorgKind := .domesticMergerAbsorptionArt41_12_a, taxYear := some 2026
+      reorganizationKind := .domesticMergerAbsorptionArt41_12_a, taxYear := some 2026
       effectiveQuarter := some 4, paymentQuarter := some 2
       recipientOrAbsorbingPriorYearCitLei := some 40000, romanianTransferorsPriorYearCitLei := some 100000
       foreignTransferorsPriorYearCitLei := none, allRelevantRoTransferorsHadPriorLoss := none
@@ -1898,7 +1898,7 @@ theorem art41_46_concrete_regressions :
       cpiIndexAdjustmentPct := some 5
     }
     let earlyNewco := art41ReorganizationOutcome {
-      reorgKind := .domesticMergerNewcoArt41_12_b, taxYear := some 2026
+      reorganizationKind := .domesticMergerNewcoArt41_12_b, taxYear := some 2026
       effectiveQuarter := some 4, paymentQuarter := some 2
       recipientOrAbsorbingPriorYearCitLei := none, romanianTransferorsPriorYearCitLei := some 100000
       foreignTransferorsPriorYearCitLei := none, allRelevantRoTransferorsHadPriorLoss := some false
@@ -1924,8 +1924,8 @@ theorem art41_46_concrete_regressions :
     let longFy := art43Outcome {
       recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := ymd 2026 3 15
-      approvalDay := some (ymd 2026 2 15), approvalFyFirstDay := some (ymd 2022 1 1)
-      approvalFyLastDay := some (ymd 2026 6 30), holdingPct := some 5
+      approvalDay := some (ymd 2026 2 15), approvalFiscalYearFirstDay := some (ymd 2022 1 1)
+      approvalFiscalYearLastDay := some (ymd 2026 6 30), holdingPct := some 5
       oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := none
       recipientQualifyingRoLegalFormArt43_4_a_ii := none
       recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := none
@@ -1934,8 +1934,8 @@ theorem art41_46_concrete_regressions :
     let interim2016 := art43Outcome {
       recipientKind := .privateOrVoluntaryPensionFundArt43_5, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := ymd 2026 5 15
-      approvalFyFirstDay := some (ymd 2026 1 1), approvalFyLastDay := some (ymd 2026 12 31)
-      interimReportingFyStartYear := some 2016, holdingPct := none
+      approvalFiscalYearFirstDay := some (ymd 2026 1 1), approvalFiscalYearLastDay := some (ymd 2026 12 31)
+      interimReportingFiscalYearStartYear := some 2016, holdingPct := none
       oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := none
       recipientQualifyingRoLegalFormArt43_4_a_ii := none
       recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := none
@@ -1946,7 +1946,7 @@ theorem art41_46_concrete_regressions :
       recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := ymd 2026 2 20
       approvalDay := some (ymd 2026 2 10)
-      approvalFyFirstDay := some (ymd 2025 1 1), approvalFyLastDay := some (ymd 2026 6 30)
+      approvalFiscalYearFirstDay := some (ymd 2025 1 1), approvalFiscalYearLastDay := some (ymd 2026 6 30)
       holdingPct := some 5
       oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := none
       recipientQualifyingRoLegalFormArt43_4_a_ii := none
@@ -1957,8 +1957,8 @@ theorem art41_46_concrete_regressions :
       recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := ymd 2026 2 20
       approvalDay := some (ymd 2026 2 10)
-      approvalFyFirstDay := some (ymd 2025 1 1), approvalFyLastDay := some (ymd 2026 6 30)
-      approvalFyTransitionKindArt16_5 := some .firstModifiedFiscalYearArt16_5
+      approvalFiscalYearFirstDay := some (ymd 2025 1 1), approvalFiscalYearLastDay := some (ymd 2026 6 30)
+      approvalFiscalYearTransitionKindArt16_5 := some .firstModifiedFiscalYearArt16_5
       holdingPct := some 5
       oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := none
       recipientQualifyingRoLegalFormArt43_4_a_ii := none
@@ -1969,8 +1969,8 @@ theorem art41_46_concrete_regressions :
       recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := ymd 2026 9 15
       approvalDay := some (ymd 2026 9 10)
-      approvalFyFirstDay := some (ymd 2025 7 1), approvalFyLastDay := some (ymd 2026 12 31)
-      approvalFyTransitionKindArt16_5 := some .modifiedFiscalYearReversionOrChangeArt16_5_1
+      approvalFiscalYearFirstDay := some (ymd 2025 7 1), approvalFiscalYearLastDay := some (ymd 2026 12 31)
+      approvalFiscalYearTransitionKindArt16_5 := some .modifiedFiscalYearReversionOrChangeArt16_5_1
       holdingPct := some 5
       oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := none
       recipientQualifyingRoLegalFormArt43_4_a_ii := none
@@ -1980,8 +1980,8 @@ theorem art41_46_concrete_regressions :
     let trans24Months := art43Outcome {
       recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := ymd 2026 9 15
-      approvalFyFirstDay := some (ymd 2025 1 1), approvalFyLastDay := some (ymd 2026 12 31)
-      approvalFyTransitionKindArt16_5 := some .modifiedFiscalYearReversionOrChangeArt16_5_1
+      approvalFiscalYearFirstDay := some (ymd 2025 1 1), approvalFiscalYearLastDay := some (ymd 2026 12 31)
+      approvalFiscalYearTransitionKindArt16_5 := some .modifiedFiscalYearReversionOrChangeArt16_5_1
       holdingPct := some 5
       oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := none
       recipientQualifyingRoLegalFormArt43_4_a_ii := none
@@ -1993,13 +1993,13 @@ theorem art41_46_concrete_regressions :
       checkKind := .indexedAdvancesIfrsExemptAndStubArt41_8_9_11_15, taxYear := 2026
       taxpayerCategory := some .ordinaryCompany, electedAnnualSystem := some true
       inSecondMandatoryAnnualYearArt41_3 := some false, newlyFormedCurrentYearHg41_1 := some false
-      inLiquidationExclusionWindow := some false, priorYearNewlyFormedNonReorgArt41_6_a := some false
+      inLiquidationExclusionWindow := some false, priorYearNewlyFormedNonReorganizationArt41_6_a := some false
       priorYearLossOrZeroCitArt41_6_b := some false, priorYearInactiveOrRegisteredNoActivityArt41_6_c := some false
-      priorYearMicroenterpriseArt41_6_d := some false, priorYearExemptNowTaxableArt41_11 := none
+      priorYearMicroEnterpriseArt41_6_d := some false, priorYearExemptNowTaxableArt41_11 := none
       agriculturalRevenuesLei := none, totalRevenuesLei := none
       quarterNumber := some 2, priorYearD101CitLei := some 120000, ifrsArt21ImpactLeiArt41_9 := none
       expiredExemptCitLeiArt41_11 := none, cpiIndexAdjustmentPct := some 5, periodAccountingProfitLei := none
-      firstModifiedFyStartMonth := some 8, isFirstModifiedFyPreStartStubArt41_15 := some true
+      firstModifiedFiscalYearStartMonth := some 8, isFirstModifiedFiscalYearPreStartStubArt41_15 := some true
       annualCitDueLei := none, quarterlyPaymentsMadeLei := none
       dissolutionWithLiquidationFsFilingDayArt41_16 := none, dissolutionWithoutLiquidationPeriodEndDayArt41_17 := none
       quarterlyExitTaxItemsLei := [], isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := none
@@ -2009,13 +2009,13 @@ theorem art41_46_concrete_regressions :
       checkKind := .systemAndTriggersArt41_1To6, taxYear := 2026
       taxpayerCategory := some .ordinaryCompany, electedAnnualSystem := some true
       inSecondMandatoryAnnualYearArt41_3 := some true, newlyFormedCurrentYearHg41_1 := some true
-      inLiquidationExclusionWindow := some false, priorYearNewlyFormedNonReorgArt41_6_a := some false
+      inLiquidationExclusionWindow := some false, priorYearNewlyFormedNonReorganizationArt41_6_a := some false
       priorYearLossOrZeroCitArt41_6_b := some false, priorYearInactiveOrRegisteredNoActivityArt41_6_c := some false
-      priorYearMicroenterpriseArt41_6_d := some false, priorYearExemptNowTaxableArt41_11 := none
+      priorYearMicroEnterpriseArt41_6_d := some false, priorYearExemptNowTaxableArt41_11 := none
       agriculturalRevenuesLei := none, totalRevenuesLei := none
       quarterNumber := none, priorYearD101CitLei := none, ifrsArt21ImpactLeiArt41_9 := none
       expiredExemptCitLeiArt41_11 := none, cpiIndexAdjustmentPct := none, periodAccountingProfitLei := none
-      firstModifiedFyStartMonth := none, isFirstModifiedFyPreStartStubArt41_15 := none
+      firstModifiedFiscalYearStartMonth := none, isFirstModifiedFiscalYearPreStartStubArt41_15 := none
       annualCitDueLei := none, quarterlyPaymentsMadeLei := none
       dissolutionWithLiquidationFsFilingDayArt41_16 := none, dissolutionWithoutLiquidationPeriodEndDayArt41_17 := none
       quarterlyExitTaxItemsLei := [], isLocalCouncilRegieOrMajorityOwnedCompanyArt41_19 := none
@@ -2096,8 +2096,8 @@ theorem art43_dividend_rate_follows_the_stored_schedule :
     let f (first last paid : Day) (interim : Option Nat) : Art43DividendFacts := {
       recipientKind := .privateOrVoluntaryPensionFundArt43_5, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := paid
-      approvalFyFirstDay := some first, approvalFyLastDay := some last
-      interimReportingFyStartYear := interim, holdingPct := none
+      approvalFiscalYearFirstDay := some first, approvalFiscalYearLastDay := some last
+      interimReportingFiscalYearStartYear := interim, holdingPct := none
       oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := none
       recipientQualifyingRoLegalFormArt43_4_a_ii := none
       recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := none
@@ -2176,8 +2176,8 @@ theorem art43_fiscal_year_before_the_stored_rate :
     (evalArt43DomesticCorporateDividendWithholding {
       recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := ymd 2026 3 15
-      approvalDay := some (ymd 2026 2 15), approvalFyFirstDay := some (ymd 2022 1 1)
-      approvalFyLastDay := some (ymd 2026 6 30), holdingPct := some 5
+      approvalDay := some (ymd 2026 2 15), approvalFiscalYearFirstDay := some (ymd 2022 1 1)
+      approvalFiscalYearLastDay := some (ymd 2026 6 30), holdingPct := some 5
       oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := none
       recipientQualifyingRoLegalFormArt43_4_a_ii := none
       recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := none
@@ -2191,16 +2191,16 @@ theorem art43_tax_due_at_the_year_end_follows_coverage :
     let f : Art43DividendFacts := {
       recipientKind := .romanianLegalPersonArt43_1, eventKind := .paidDuringYearArt43_2
       grossDividendLei := 100000, referenceDay := ymd 2025 2 20, approvalDay := some (ymd 2023 12 10)
-      approvalFyFirstDay := some (ymd 2023 1 1), approvalFyLastDay := some (ymd 2023 12 31)
-      exemptAtApprovalFyCloseArt43_3 := some false, holdingPct := some 5
+      approvalFiscalYearFirstDay := some (ymd 2023 1 1), approvalFiscalYearLastDay := some (ymd 2023 12 31)
+      exemptAtApprovalFiscalYearCloseArt43_3 := some false, holdingPct := some 5
       oneFullYearHoldingCompletedAtReferenceDayArt43_4_a_i := some false
       recipientQualifyingRoLegalFormArt43_4_a_ii := some true
       recipientPaysCitWithoutOptionOrExemptionArt43_4_a_iii := some true
       payerQualifyingRoLegalFormArt43_4_b_i := some true, payerPaysCitWithoutOptionOrExemptionArt43_4_b_ii := some true }
     (evalArt43DomesticCorporateDividendWithholding f).map (·.status) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (evalArt43DomesticCorporateDividendWithholding { f with
-      recipientKind := .privateOrVoluntaryPensionFundArt43_5, exemptAtApprovalFyCloseArt43_3 := none }).map (·.status) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    (evalArt43DomesticCorporateDividendWithholding { f with exemptAtApprovalFyCloseArt43_3 := some true }).map
+      recipientKind := .privateOrVoluntaryPensionFundArt43_5, exemptAtApprovalFiscalYearCloseArt43_3 := none }).map (·.status) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    (evalArt43DomesticCorporateDividendWithholding { f with exemptAtApprovalFiscalYearCloseArt43_3 := some true }).map
       (·.dividendTaxDueLei) = .value (.determined 8000) := by
   decide +kernel
 

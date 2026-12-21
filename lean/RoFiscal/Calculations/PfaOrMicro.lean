@@ -17,15 +17,15 @@ open RoFiscal.Core
 
 /-- Art. 174(7)(a) salary floor waiver for PFA CASS: gross salary at least `6 * mwJan1Bani`.
     Delegates to `CompanyPayout.isPfaFloorExempt` with zero other Bucket B income and no other waiver. -/
-def pfaFloorExempt (mwJan1Bani salaryBani : Bani) : Bool :=
-  RoFiscal.Calculations.CompanyPayout.isPfaFloorExempt mwJan1Bani.toNat 0 (decide (6 * mwJan1Bani ≤ salaryBani)) false false
+def pfaFloorExempt (minimumWageJan1Bani salaryBani : Bani) : Bool :=
+  RoFiscal.Calculations.CompanyPayout.isPfaFloorExempt minimumWageJan1Bani.toNat 0 (decide (6 * minimumWageJan1Bani ≤ salaryBani)) false false
 
 /-- Exact rational PFA net cash kept (in bani) for a dated fiscal year under `Art. 64(1)`, `Art. 68`,
     `Art. 118(2)(b)`, `Art. 138(a)`, `Art. 148(2)`, `Art. 156`, `Art. 170(1)`, `Art. 174(6)-(7)`.
     Built on `CompanyPayout.evalPfaExactRat` while preserving signed losses explicitly (`profit ≤ 0`
     keeps the signed cash outflow with zero tax and contribution due). -/
-def pfaNetKeptExact (year : Nat) (mw : Bani) (profit : Bani) (floorExempt : Bool := false) : Rat :=
-  let breakdown := RoFiscal.Calculations.CompanyPayout.evalPfaExactRat year mw.toNat floorExempt false false (profit : Rat)
+def pfaNetKeptExact (year : Nat) (minimumWage : Bani) (profit : Bani) (floorExempt : Bool := false) : Rat :=
+  let breakdown := RoFiscal.Calculations.CompanyPayout.evalPfaExactRat year minimumWage.toNat floorExempt false false (profit : Rat)
   (profit : Rat) - breakdown.totalTaxRat
 
 /-- Exact-Rat intermediate deductions with `Art. 66` whole-leu half-down rounding on both CASS and income tax
@@ -33,21 +33,21 @@ def pfaNetKeptExact (year : Nat) (mw : Bani) (profit : Bani) (floorExempt : Bool
     floor top-up and signed fiscal losses (`profit ≤ 0`).
     Note: the `pfa_vs_micro` `Art. 66` comparison rounds CASS as well as income tax, whereas `AnnualReturn`
     keeps exact CASS and rounds income tax only. -/
-def pfaNetKeptArt66 (year : Nat) (mw : Bani) (profit : Bani) (floorExempt : Bool := false) : Int :=
+def pfaNetKeptArt66 (year : Nat) (minimumWage : Bani) (profit : Bani) (floorExempt : Bool := false) : Int :=
   if profit ≤ 0 then profit
   else
-    let breakdown := RoFiscal.Calculations.CompanyPayout.evalPfaExactRat year mw.toNat floorExempt false false (profit : Rat)
-    let casB : Int := RoFiscal.Articles.Art135_150_Cas.minDueBani mw profit
+    let breakdown := RoFiscal.Calculations.CompanyPayout.evalPfaExactRat year minimumWage.toNat floorExempt false false (profit : Rat)
+    let casB : Int := RoFiscal.Articles.Art135_150_Cas.minDueBani minimumWage profit
     let cassRounded : Int := roundArt66HalfDownRat breakdown.cassPaidRat
     let ivRounded : Int := roundArt66HalfDownRat breakdown.pitRat
     profit - (casB + cassRounded + ivRounded)
 
-private def microSrlNetFromTax (year : Nat) (mw rev exp : Bani) (microTax : Rat) : Rat :=
-  let mandate := RoFiscal.Calculations.CompanyPayout.computeMicroMandatoryEmployment year mw.toNat false false
+private def microSrlNetFromTax (year : Nat) (minimumWage rev exp : Bani) (microTax : Rat) : Rat :=
+  let mandate := RoFiscal.Calculations.CompanyPayout.computeMicroMandatoryEmployment year minimumWage.toNat false false
   let grossDiv : Rat := (rev : Rat) - (exp : Rat) - mandate.employerCostRat - microTax
   let netDiv : Rat :=
     if grossDiv ≤ 0 then grossDiv else grossDiv * RoFiscal.Calculations.CompanyPayout.dividendKeepFactor year
-  let divCass : Rat := RoFiscal.Calculations.CompanyPayout.bucketBCassExact mw.toNat netDiv
+  let divCass : Rat := RoFiscal.Calculations.CompanyPayout.bucketBCassExact minimumWage.toNat netDiv
   mandate.ownerNetRat + netDiv - divCass
 
 /-- Dated signed PFA vs Micro-SRL comparison result (in bani). -/
@@ -65,7 +65,7 @@ deriving DecidableEq, Repr
     unless `givenRon4` is supplied), missing or conflicting FY 2025 `Art. 51(1)` turnover-tax facts,
     and invalid statutory January 1 minimum wages. Preserves signed operating and corporate losses
     explicitly (`(rev : Rat) - (exp : Rat)`) without crediting a dividend tax refund when `grossDiv ≤ 0`. -/
-def evalMicroSrlNetKeptExact (year : Nat) (mw rev exp : Bani)
+def evalMicroSrlNetKeptExact (year : Nat) (minimumWage rev exp : Bani)
     (givenRon4 : Option Nat := none)
     (micro2025HasListedCaen : Option Bool := none)
     (micro2025QuarterlyRevenuesBani : Option (Nat × Nat × Nat × Nat) := none)
@@ -80,10 +80,10 @@ def evalMicroSrlNetKeptExact (year : Nat) (mw rev exp : Bani)
           micro2025QuarterlyRevenuesBani
           micro2025QuarterlyListedCaen) fun microTax =>
         Core.Verdict.bind (RoFiscal.Calculations.CompanyPayout.evalDividendYearMinimumWageBani year) fun statutoryMw =>
-          if mw != (statutoryMw : Bani) then
+          if minimumWage != (statutoryMw : Bani) then
             .blocked (.outOfScope RoFiscal.Calculations.CompanyPayout.scopeIdInvalidMinimumWage)
           else
-            .value (microSrlNetFromTax year mw rev exp microTax)
+            .value (microSrlNetFromTax year minimumWage rev exp microTax)
 
 /-- Dated signed PFA vs Micro-SRL comparison (`Verdict`-propagating), combining `pfaNetKeptExact`,
     `pfaNetKeptArt66`, dated microenterprise turnover tax (`Art. 51(1)`), dividend withholding
@@ -91,7 +91,7 @@ def evalMicroSrlNetKeptExact (year : Nat) (mw rev exp : Bani)
     Blocks before coverage (`< 2025`), blocks when a fiscal year lacks a published previous-year-end
     BNR EUR/RON rate (`pendingAct` unless `givenRon4` is supplied), blocks when FY 2025 turnover-tax
     facts are missing or conflicting, and validates the January 1 statutory minimum wage. -/
-def evalPfaOrMicroSigned (year : Nat) (mw rev exp : Bani) (floorExempt : Bool := false)
+def evalPfaOrMicroSigned (year : Nat) (minimumWage rev exp : Bani) (floorExempt : Bool := false)
     (givenRon4 : Option Nat := none)
     (micro2025HasListedCaen : Option Bool := none)
     (micro2025QuarterlyRevenuesBani : Option (Nat × Nat × Nat × Nat) := none)
@@ -107,13 +107,13 @@ def evalPfaOrMicroSigned (year : Nat) (mw rev exp : Bani) (floorExempt : Bool :=
           micro2025QuarterlyRevenuesBani
           micro2025QuarterlyListedCaen) fun microTax =>
         Core.Verdict.bind (RoFiscal.Calculations.CompanyPayout.evalDividendYearMinimumWageBani year) fun statutoryMw =>
-          if mw != (statutoryMw : Bani) then
+          if minimumWage != (statutoryMw : Bani) then
             .blocked (.outOfScope RoFiscal.Calculations.CompanyPayout.scopeIdInvalidMinimumWage)
           else
             let profit : Bani := rev - exp
-            let pfaExact : Rat := pfaNetKeptExact year mw profit floorExempt
-            let pfaArt66 : Int := pfaNetKeptArt66 year mw profit floorExempt
-            let microExact : Rat := microSrlNetFromTax year mw rev exp microTax
+            let pfaExact : Rat := pfaNetKeptExact year minimumWage profit floorExempt
+            let pfaArt66 : Int := pfaNetKeptArt66 year minimumWage profit floorExempt
+            let microExact : Rat := microSrlNetFromTax year minimumWage rev exp microTax
             let capBani : Nat := RoFiscal.Calculations.CompanyPayout.eurToBani ceilingEur eurRon4
             .value {
               microCapBani := capBani
@@ -128,8 +128,8 @@ def evalPfaOrMicroSigned (year : Nat) (mw rev exp : Bani) (floorExempt : Bool :=
     that have already validated fiscal-year coverage, BNR FX, and micro turnover-tax eligibility
     (such as the 2026 `pfa_vs_micro` engine and `Z3Witnesses`). Delegates to `evalMicroSrlNetKeptExact`;
     for general dated evaluation with coverage, BNR, and FY 2025 CAEN guards, use `evalPfaOrMicroSigned`. -/
-def microSrlNetKeptExact (year : Nat) (mw : Bani) (rev exp : Bani) : Rat :=
-  match evalMicroSrlNetKeptExact year mw rev exp with
+def microSrlNetKeptExact (year : Nat) (minimumWage : Bani) (rev exp : Bani) : Rat :=
+  match evalMicroSrlNetKeptExact year minimumWage rev exp with
   | .value net => net
   | _ => 0
 

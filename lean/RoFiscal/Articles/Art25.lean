@@ -1622,7 +1622,7 @@ deriving DecidableEq, Repr
 structure SponsorshipRefundFacts where
   grantKind : SponsorshipRefundGrantKind
   grantDay : Day
-  grantInModifiedFyEnding2024 : Bool
+  grantInModifiedFiscalYearEnding2024 : Bool
   grantFiscalYear : Nat
   refundFiscalYear : Nat
   grantQuarter : Option Nat
@@ -1648,12 +1648,12 @@ deriving DecidableEq, Repr
 def evalArt25SponsorshipRefundRecapture (f : SponsorshipRefundFacts) : SponsorshipRefundResult :=
   if f.refundFiscalYear < f.grantFiscalYear then
     ⟨.invalidFiscalYears, none, none⟩
-  else if f.grantInModifiedFyEnding2024 &&
+  else if f.grantInModifiedFiscalYearEnding2024 &&
           (decide (ymd 2024 12 31 < f.grantDay) || decide (2024 < f.grantFiscalYear)) then
     -- Under Art. 45(13) + Art. 16(5^1)(a), a modified FY ending in 2024 reverting to calendar extends through 2024-12-31 inclusive!
     ⟨.invalidFiscalYears, none, none⟩
   else if f.grantKind == .privateScholarship &&
-          !(decide (f.grantDay ≤ ymd 2023 12 31) || f.grantInModifiedFyEnding2024) then
+          !(decide (f.grantDay ≤ ymd 2023 12 31) || f.grantInModifiedFiscalYearEnding2024) then
     ⟨.outsideArt25Para12Post2023Scholarship, some 0, some 0⟩
   else
     match f.refundedByBeneficiaryUnderLaw with
@@ -1861,7 +1861,7 @@ theorem art25_worked_examples :
     (evalArt25SponsorshipRefundRecapture {
       grantKind := .privateScholarship
       grantDay := ymd 2024 12 31
-      grantInModifiedFyEnding2024 := true
+      grantInModifiedFiscalYearEnding2024 := true
       grantFiscalYear := 2024
       refundFiscalYear := 2026
       grantQuarter := none
@@ -1871,11 +1871,11 @@ theorem art25_worked_examples :
       amountRefundedLei := 10000
       creditPreviouslyDeductedLei := 1200
     }) = ⟨.addAsCitDifferenceLaterYear, some 1200, some 0⟩ ∧
-    -- Art. 25(12) + Art. 45(13): impossible 2025-01-01 scholarship with grantInModifiedFyEnding2024=true rejected as invalidFiscalYears!
+    -- Art. 25(12) + Art. 45(13): impossible 2025-01-01 scholarship with grantInModifiedFiscalYearEnding2024=true rejected as invalidFiscalYears!
     (evalArt25SponsorshipRefundRecapture {
       grantKind := .privateScholarship
       grantDay := ymd 2025 1 1
-      grantInModifiedFyEnding2024 := true
+      grantInModifiedFiscalYearEnding2024 := true
       grantFiscalYear := 2025
       refundFiscalYear := 2026
       grantQuarter := none
@@ -1889,7 +1889,7 @@ theorem art25_worked_examples :
     (evalArt25SponsorshipRefundRecapture {
       grantKind := .sponsorship
       grantDay := ymd 2026 2 10
-      grantInModifiedFyEnding2024 := false
+      grantInModifiedFiscalYearEnding2024 := false
       grantFiscalYear := 2026
       refundFiscalYear := 2026
       grantQuarter := some 1

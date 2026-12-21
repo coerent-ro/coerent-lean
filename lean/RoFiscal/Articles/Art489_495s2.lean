@@ -321,7 +321,7 @@ inductive Art489SurchargeTrack where
       (surchargePct : Option Rat)
       (baseLandTaxBani : Option Nat)
   | neglectedBuiltUpAreaPropertyArt489_5_6_7_8
-      (isIntravilanBuildingOrLand : Option Bool)
+      (isBuiltUpAreaBuildingOrLand : Option Bool)
       (classificationCriteriaAdoptedArt489_6 : Option Bool)
       (individualHclWithStreetNomenclatureArt489_7_8 : Option Bool)
       (validPermitAndWorksNotifiedToBothHg168 : Option Bool)

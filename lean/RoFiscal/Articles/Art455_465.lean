@@ -187,7 +187,7 @@ inductive BuildingRelief456 where
   | apuseniOrDanubeDeltaDomicile    -- Art. 456(2^4): 50% reduction on domicile building (HG 323/1996 & HG 395/1996)
   | domicileSevereDisability        -- Art. 456(2^5): 50% reduction on domicile building
   | domicileAccentuatedDisability   -- Art. 456(2^6): 25% reduction on domicile building
-  | greenhouseSilo (fy : Int)       -- Art. 456(3), (3^1): the reduction of `greenhouseBuildingTaxReduction`
+  | greenhouseSilo (fiscalYear : Int)       -- Art. 456(3), (3^1): the reduction of `greenhouseBuildingTaxReduction`
 deriving DecidableEq, Repr
 
 /-- Supporting-document timing for 2026 disability tax reductions (`Arts. 456(2^5)–(2^8)`,
@@ -448,7 +448,7 @@ structure Art455_463GeneralResult where
   obligationKind : Art455ObligationKind
   debtorBasis : Art455DebtorBasis
   budgetDestination : Art455BudgetDestination
-  impozitExcludedDuringFeePeriod : Art455BoolStatus
+  taxExcludedDuringFeePeriod : Art455BoolStatus
   ownerTaxShareLei : Art455AmountStatus
   intraYearSwitchCompensationOrRefundLei : Art455AmountStatus
   compensationOrRefundYear : Art455YearStatus
@@ -500,7 +500,7 @@ def evalArt455To463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verd
     { obligationKind := .invalidInput
     , debtorBasis := .notApplicable
     , budgetDestination := .notApplicable
-    , impozitExcludedDuringFeePeriod := .notApplicable
+    , taxExcludedDuringFeePeriod := .notApplicable
     , ownerTaxShareLei := .notApplicable
     , intraYearSwitchCompensationOrRefundLei := .notApplicable
     , compensationOrRefundYear := .notApplicable }
@@ -509,7 +509,7 @@ def evalArt455To463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verd
       { obligationKind := .outsideRomanianSitus
       , debtorBasis := .notApplicable
       , budgetDestination := .notApplicable
-      , impozitExcludedDuringFeePeriod := .notApplicable
+      , taxExcludedDuringFeePeriod := .notApplicable
       , ownerTaxShareLei := .notApplicable
       , intraYearSwitchCompensationOrRefundLei := .notApplicable
       , compensationOrRefundYear := .notApplicable }
@@ -517,7 +517,7 @@ def evalArt455To463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verd
       { obligationKind := .pendingEvidence
       , debtorBasis := .pendingEvidence
       , budgetDestination := .pendingEvidence
-      , impozitExcludedDuringFeePeriod := .pendingEvidence
+      , taxExcludedDuringFeePeriod := .pendingEvidence
       , ownerTaxShareLei := .pendingEvidence
       , intraYearSwitchCompensationOrRefundLei := .pendingEvidence
       , compensationOrRefundYear := .pendingEvidence }
@@ -531,7 +531,7 @@ def evalArt455To463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verd
                 .noTaxOrFeePublicUseOnly else .exemptPublicDomainFinalUse
           , debtorBasis := .noneOrExemptPublicLaw
           , budgetDestination := .notApplicable
-          , impozitExcludedDuringFeePeriod := .notApplicable
+          , taxExcludedDuringFeePeriod := .notApplicable
           , ownerTaxShareLei := .determined 0
           , intraYearSwitchCompensationOrRefundLei := .notApplicable
           , compensationOrRefundYear := .notApplicable }
@@ -548,7 +548,7 @@ def evalArt455To463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verd
           , debtorBasis := if f.subsequentSubTransferToThirdParty == some false then
                 .concessionaireLesseeAdministratorOrUser else .directContractCounterpartyOfPublicEntity
           , budgetDestination := budget
-          , impozitExcludedDuringFeePeriod := .yes
+          , taxExcludedDuringFeePeriod := .yes
           , ownerTaxShareLei := .notApplicable
           , intraYearSwitchCompensationOrRefundLei := compLei
           , compensationOrRefundYear := compYr }
@@ -571,7 +571,7 @@ def evalArt455To463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verd
           { obligationKind := .annualPropertyTax
           , debtorBasis := .propertyOwner
           , budgetDestination := budget
-          , impozitExcludedDuringFeePeriod := .notApplicable
+          , taxExcludedDuringFeePeriod := .notApplicable
           , ownerTaxShareLei := shareOut
           , intraYearSwitchCompensationOrRefundLei := .notApplicable
           , compensationOrRefundYear := .notApplicable }
@@ -1269,7 +1269,7 @@ structure Art465GovernanceFacts where
   adoptedTariffLeiPerHa : Option Rat
   isLegalPersonTaxpayer : Option Bool
   charterIncludesAgricultureArt465_6_a : Option Bool
-  accountingHasAgriRevenuesAndExpensesArt465_6_b : Option Bool
+  accountingHasAgriculturalRevenuesAndExpensesArt465_6_b : Option Bool
   revenuesAreOnlyLeaseOrUseTransferHg83 : Option Bool
   officiallyRecognizedReligiousCult : Option Bool
   usedForEconomicActivities : Option Bool
@@ -1376,7 +1376,7 @@ def evalArt465LandGovernanceCorporateExceptionAndRegister
           , computedLandTaxLei := .notApplicable
           , competentAuthorityVerifiedArt465_9 := .notApplicable }
       | some true =>
-          match f.charterIncludesAgricultureArt465_6_a, f.accountingHasAgriRevenuesAndExpensesArt465_6_b, f.revenuesAreOnlyLeaseOrUseTransferHg83 with
+          match f.charterIncludesAgricultureArt465_6_a, f.accountingHasAgriculturalRevenuesAndExpensesArt465_6_b, f.revenuesAreOnlyLeaseOrUseTransferHg83 with
           | some false, _, _ | _, some false, _ | _, _, some true =>
               { status := .builtUpAreaArt465_3To5Applies
               , statutoryMinLeiPerHa := .notApplicable
@@ -1617,7 +1617,7 @@ theorem art455_465_concrete_regressions :
       adoptedTariffLeiPerHa := none
       isLegalPersonTaxpayer := none
       charterIncludesAgricultureArt465_6_a := none
-      accountingHasAgriRevenuesAndExpensesArt465_6_b := none
+      accountingHasAgriculturalRevenuesAndExpensesArt465_6_b := none
       revenuesAreOnlyLeaseOrUseTransferHg83 := none
       officiallyRecognizedReligiousCult := none
       usedForEconomicActivities := none

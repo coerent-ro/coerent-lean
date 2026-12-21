@@ -611,8 +611,8 @@ deriving DecidableEq
 /-- Result of `evalArt111MarketFloorAndBudget`. -/
 structure Art111MarketFloorBudgetResult where
   floorRateRat : Rat
-  marketFloorForShareBani : Rat
-  taxableBaseBani : Rat
+  marketFloorForShareExactBani : Rat
+  taxableBaseExactBani : Rat
   usedMarketStudyFloor : Bool
   taxExactBani : Rat
   taxArt66RoundedBani : Bani
@@ -620,8 +620,8 @@ structure Art111MarketFloorBudgetResult where
   propertyLocationUatId : Option Nat
   stateBudgetShareExactBani : Rat
   propertyLocationUatBudgetShareExactBani : Rat
-  stateShareOfPayableTaxBani : Rat
-  uatShareOfPayableTaxBani : Rat
+  stateShareOfPayableTaxExactBani : Rat
+  uatShareOfPayableTaxExactBani : Rat
   marketStudyCompliance : Art111MarketStudyCompliance
 deriving DecidableEq, Repr
 
@@ -688,8 +688,8 @@ def evalArt111MarketFloorAndBudget (f : Art111MarketFloorBudgetFacts) : Verdict 
           (.split50State50PropertyLocationUatArt111_7, tax / 2, tax / 2, payableRat / 2, payableRat / 2)
       .value {
         floorRateRat := floorRate.toRat
-        marketFloorForShareBani := floorShare
-        taxableBaseBani := base
+        marketFloorForShareExactBani := floorShare
+        taxableBaseExactBani := base
         usedMarketStudyFloor := usedFloor
         taxExactBani := tax
         taxArt66RoundedBani := payable
@@ -697,8 +697,8 @@ def evalArt111MarketFloorAndBudget (f : Art111MarketFloorBudgetFacts) : Verdict 
         propertyLocationUatId := if f.isSuspensiveArt111_6s1To6s5 then none else f.propertyLocationUatId
         stateBudgetShareExactBani := stateExact
         propertyLocationUatBudgetShareExactBani := uatExact
-        stateShareOfPayableTaxBani := statePay
-        uatShareOfPayableTaxBani := uatPay
+        stateShareOfPayableTaxExactBani := statePay
+        uatShareOfPayableTaxExactBani := uatPay
         marketStudyCompliance := studyComp
       }
 
@@ -1259,7 +1259,7 @@ private theorem rat_half_add_half (t : Rat) : t / 2 + t / 2 = t := by
 theorem art111_budget_split_universal_conservation (f : Art111MarketFloorBudgetFacts)
     (r : Art111MarketFloorBudgetResult) (h : evalArt111MarketFloorAndBudget f = .value r) :
     r.stateBudgetShareExactBani + r.propertyLocationUatBudgetShareExactBani = r.taxExactBani ∧
-    r.stateShareOfPayableTaxBani + r.uatShareOfPayableTaxBani = (r.taxArt66RoundedBani : Rat) := by
+    r.stateShareOfPayableTaxExactBani + r.uatShareOfPayableTaxExactBani = (r.taxArt66RoundedBani : Rat) := by
   unfold evalArt111MarketFloorAndBudget at h
   split at h
   · contradiction

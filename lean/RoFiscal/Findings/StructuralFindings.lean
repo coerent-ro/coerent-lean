@@ -39,19 +39,19 @@ theorem portal_duplicate_observations :
 
 def ctxCurrentCal : EvalCtx :=
   { evalDay := ymd 2026 12 10
-    fy := mkCalendarFiscalYear 2026
+    fiscalYear := mkCalendarFiscalYear 2026
     incomeYear := 2026
     knowledgeCut := ymd 2026 12 10 }
 
 def ctxNextCal : EvalCtx :=
   { evalDay := ymd 2027 1 1
-    fy := mkCalendarFiscalYear 2027
+    fiscalYear := mkCalendarFiscalYear 2027
     incomeYear := 2027
     knowledgeCut := ymd 2026 12 10 }
 
 def ctxModifiedFiscalYear : EvalCtx :=
   { evalDay := ymd 2027 3 1
-    fy := mkModifiedFiscalYear 2026 7 1 2027 7 1
+    fiscalYear := mkModifiedFiscalYear 2026 7 1 2027 7 1
     incomeYear := 2026
     knowledgeCut := ymd 2026 12 10 }
 
@@ -96,9 +96,9 @@ theorem og3_saved_modified_fy_and_regressions :
     let fyMod24 := mkModifiedFiscalYear 2024 7 1 2025 7 1
     let refArtLevel : RefOcc := { id := 90, src := { art := mkDesig 40 2, para := mkDesig 4 }, dst := { art := mkDesig 18 3 }, anchor := .live }
     let refFab999 : RefOcc := { id := 91, src := { art := mkDesig 40 2, para := mkDesig 4 }, dst := { art := mkDesig 18 3, para := mkDesig 999 }, anchor := .live }
-    let ctxSep24 : EvalCtx := { evalDay := ymd 2024 9 1, fy := fyMod24, incomeYear := 2024, knowledgeCut := ymd 2024 9 1 }
-    let ctxJan15 : EvalCtx := { evalDay := ymd 2025 3 1, fy := fyMod24, incomeYear := 2024, knowledgeCut := ymd 2025 1 15 }
-    let ctxFeb01 : EvalCtx := { evalDay := ymd 2025 3 1, fy := fyMod24, incomeYear := 2024, knowledgeCut := ymd 2025 2 1 }
+    let ctxSep24 : EvalCtx := { evalDay := ymd 2024 9 1, fiscalYear := fyMod24, incomeYear := 2024, knowledgeCut := ymd 2024 9 1 }
+    let ctxJan15 : EvalCtx := { evalDay := ymd 2025 3 1, fiscalYear := fyMod24, incomeYear := 2024, knowledgeCut := ymd 2025 1 15 }
+    let ctxFeb01 : EvalCtx := { evalDay := ymd 2025 3 1, fiscalYear := fyMod24, incomeYear := 2024, knowledgeCut := ymd 2025 2 1 }
     evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxSep24 refArtLevel
       = .value .ok ∧
     evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxJan15 refArtLevel
@@ -114,7 +114,7 @@ theorem og3_saved_modified_fy_and_regressions :
        - Pre-enactment anchor (< 2016-01-01, e.g. 1899-12-31) returns `.value (.unverifiableHistorical ...)`! -/
 theorem para_repeal_date_and_enactment_bound :
     let ref291_3 : RefOcc := { id := 92, src := { art := mkDesig 291, para := mkDesig 3 5 }, dst := { art := mkDesig 291, para := mkDesig 3 }, anchor := .live }
-    let ctx2024 : EvalCtx := { evalDay := ymd 2024 1 1, fy := mkCalendarFiscalYear 2024, incomeYear := 2024, knowledgeCut := ymd 2026 12 10 }
+    let ctx2024 : EvalCtx := { evalDay := ymd 2024 1 1, fiscalYear := mkCalendarFiscalYear 2024, incomeYear := 2024, knowledgeCut := ymd 2026 12 10 }
     let refPre1900 : RefOcc := { id := 93, src := { art := mkDesig 40 2, para := mkDesig 9 }, dst := { art := mkDesig 46 2, para := mkDesig 2 }, anchor := .asInForceUntil (ymd 1900 1 1) }
     evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2024 ref291_3 = .value .ok ∧
     evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxCurrentCal ref291_3 = .value (.brokenRepealedPara (mkDesig 291) (mkDesig 3)) ∧
@@ -135,7 +135,7 @@ theorem art40_2_9_anchored_ok_and_control :
         Outside cohort for 2026 income; inside cohort for 2023 income, and because Art. 130 alin. (10)
         now carries its paragraph repeal date (`2024-01-01`), on `2023-12-31` it resolves `.okAnchoredHistorical`! -/
 theorem art133_28_cohort :
-    let ctx2023Inc : EvalCtx := { evalDay := ymd 2026 12 10, fy := mkCalendarFiscalYear 2026, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
+    let ctx2023Inc : EvalCtx := { evalDay := ymd 2026 12 10, fiscalYear := mkCalendarFiscalYear 2026, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
     evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctxCurrentCal ref_133_28_to_130_10_cohort
       = .value .outsideCohort ∧
     evalVerdict corpus reviewedSavingClauses unreviewedTransitionalRepeals ctx2023Inc ref_133_28_to_130_10_cohort

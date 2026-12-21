@@ -127,7 +127,7 @@ structure Art59ForeignCertificate where
   issuer : Art59ResidenceCertIssuer
   validFromYear : Nat
   validToYear : Nat
-  targetStateHasRoDtt : Bool
+  targetStateHasRoTreaty : Bool
 deriving DecidableEq, Repr
 
 /-- Departure / residence-change scenario (`Art. 59(4),(5),(7)`). -/
@@ -258,7 +258,7 @@ def evalArt58And59TaxpayerAndResidenceScope (inp : Art58_59Facts) : Verdict Art5
           let active := decide (startDay ≤ inp.evaluatedDay) &&
             endDay.all (fun dep => decide (inp.evaluatedDay ≤ dep))
           -- Art. 59(3) names (2) only. Presence under (2^1) needs separate treaty review.
-          let treaty := active && certValidEval && inp.foreignCert.targetStateHasRoDtt
+          let treaty := active && certValidEval && inp.foreignCert.targetStateHasRoTreaty
           if treaty && inp.vitalInterestsBasisArt59_2.isNone then
             .blocked (.missing [.transitionalAct 59020001])
           else
@@ -285,7 +285,7 @@ def evalArt58And59TaxpayerAndResidenceScope (inp : Art58_59Facts) : Verdict Art5
               let changeY : Nat := chY.toNat
               -- Art. 59(5)-(7): prove foreign residence change for the residence-change year (not evalY!)
               let certValidForChange : Bool := certValidFor changeY
-              if certValidForChange && inp.foreignCert.targetStateHasRoDtt then
+              if certValidForChange && inp.foreignCert.targetStateHasRoTreaty then
                 -- Art. 59(5): worldwide until residence-change date
                 .value {
                   isTitleIVTaxpayerArt58 := true
@@ -297,7 +297,7 @@ def evalArt58And59TaxpayerAndResidenceScope (inp : Art58_59Facts) : Verdict Art5
                   departureFormDueDay := formDue
                   mustProveForeignResidenceChange := true
                 }
-              else if certValidForChange && !inp.foreignCert.targetStateHasRoDtt then
+              else if certValidForChange && !inp.foreignCert.targetStateHasRoTreaty then
                 -- Art. 59(7): non-DTT state -> worldwide through Dec 31 of changeYear + 3
                 let endDay : Day := ymd (chY + 3) 12 31
                 .value {
@@ -1097,7 +1097,7 @@ structure Art70_72s1Facts where
   recipientResidentInRomania : Option Bool := none
   ipRightKind : Art70IpRightKind
   payerIsRomanianResident : Bool
-  paidThroughNonResidentRoPe : Bool
+  paidThroughNonResidentRoPermanentEstablishment : Bool
   isArt72_2WithholdingPayer : Bool := false
   mode : Art72s1TaxationMode
   grossIncomeBani : Nat
@@ -1125,9 +1125,9 @@ def evalArt70To72s1IntellectualProperty (inp : Art70_72s1Facts) : Verdict Art70_
   else if isIp && inp.recipientResidentInRomania.isNone then
     .blocked (.missing [.transitionalAct 71000001])
   else if isIp && inp.recipientResidentInRomania == some false then
-    .blocked (.outOfScope (if inp.payerIsRomanianResident || inp.paidThroughNonResidentRoPe then 710001 else 710002))
+    .blocked (.outOfScope (if inp.payerIsRomanianResident || inp.paidThroughNonResidentRoPermanentEstablishment then 710001 else 710002))
   else
-  let roSrc : Bool := isIp && (inp.payerIsRomanianResident || inp.paidThroughNonResidentRoPe)
+  let roSrc : Bool := isIp && (inp.payerIsRomanianResident || inp.paidThroughNonResidentRoPermanentEstablishment)
   if !isIp then
     .value {
       isIpIncomeArt70 := false
@@ -1145,7 +1145,7 @@ def evalArt70To72s1IntellectualProperty (inp : Art70_72s1Facts) : Verdict Art70_
   else
     -- Art. 72^1(1) applies ONLY to payers other than Art. 72(2) withholding entities;
     -- a Romanian PE of a non-resident keeps Romanian accounting records and is an Art. 72(2) withholding payer.
-    let art72Withholding : Bool := inp.isArt72_2WithholdingPayer || inp.paidThroughNonResidentRoPe
+    let art72Withholding : Bool := inp.isArt72_2WithholdingPayer || inp.paidThroughNonResidentRoPermanentEstablishment
     let grossR : Rat := (inp.grossIncomeBani : Rat)
     let (flat40, ded, net) : Bool × Rat × Rat :=
       match inp.mode with
@@ -1247,7 +1247,7 @@ theorem art71_ip_ro_source_iff_ro_payer_or_ro_pe
     (inp : Art70_72s1Facts) (res : Art70_72s1Result)
     (h : evalArt70To72s1IntellectualProperty inp = .value res)
     (hip : inp.ipRightKind ≠ .notIntellectualProperty) :
-    res.isRomanianSourceArt71 = (inp.payerIsRomanianResident || inp.paidThroughNonResidentRoPe) := by
+    res.isRomanianSourceArt71 = (inp.payerIsRomanianResident || inp.paidThroughNonResidentRoPermanentEstablishment) := by
   unfold evalArt70To72s1IntellectualProperty at h
   dsimp only at h
   split at h
@@ -1260,7 +1260,7 @@ theorem art71_ip_ro_source_iff_ro_payer_or_ro_pe
     simp [hip]
   rw [hisIp] at h
   simp only [Bool.true_and, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
-  by_cases hwh : (inp.isArt72_2WithholdingPayer || inp.paidThroughNonResidentRoPe) = true
+  by_cases hwh : (inp.isArt72_2WithholdingPayer || inp.paidThroughNonResidentRoPermanentEstablishment) = true
   · rw [hwh] at h
     simp only [↓reduceIte] at h
     cases h
@@ -1285,7 +1285,7 @@ theorem art72s1_3_4_ip_register_and_filing_rules
     (h : evalArt70To72s1IntellectualProperty inp = .value res)
     (hip : inp.ipRightKind ≠ .notIntellectualProperty)
     (hNoWh : inp.isArt72_2WithholdingPayer = false)
-    (hNoPe : inp.paidThroughNonResidentRoPe = false)
+    (hNoPe : inp.paidThroughNonResidentRoPermanentEstablishment = false)
     (hGross : 0 < inp.grossIncomeBani) :
     res.mayCompleteIncomeSectionOnlyOfFiscalRegisterArt72s1_3 = true ∧
     res.filingObligationsFollowRealSystemArt72s1_4 = true := by
@@ -1313,7 +1313,7 @@ theorem art58_72s1_gold_regressions :
     (match evalArt58And59TaxpayerAndResidenceScope {
        evaluatedDay := ymd 2030 6 1
        taxpayerCategory := .residentRomanianDomicileArt58a_59_1a
-       foreignCert := { issuer := .otherEmpoweredForeignAuthority, validFromYear := 2026, validToYear := 2026, targetStateHasRoDtt := false }
+       foreignCert := { issuer := .otherEmpoweredForeignAuthority, validFromYear := 2026, validToYear := 2026, targetStateHasRoTreaty := false }
        departure := .departingRomanianDomicileArt59_5_7 (ymd 2026 3 15) (ymd 2026 4 1) 200
      } with
      | .value r =>
@@ -1374,7 +1374,7 @@ theorem art58_72s1_gold_regressions :
     -- 5. Art. 70-72^1(2)-(4): Heirs IP paid by non-Art. 72(2) Romanian individual -> D212 self-assessment, 8,500 net, 850 PIT
     (match evalArt70To72s1IntellectualProperty {
        incomeYear := 2026, recipientResidentInRomania := some true, ipRightKind := .copyrightAndRelatedRights
-       payerIsRomanianResident := true, paidThroughNonResidentRoPe := false, isArt72_2WithholdingPayer := false
+       payerIsRomanianResident := true, paidThroughNonResidentRoPermanentEstablishment := false, isArt72_2WithholdingPayer := false
        mode := .heirsResaleOrPrivateCopyArt72s1_2 100000 50000
        grossIncomeBani := 1000000
      } with

@@ -106,7 +106,7 @@ structure Art335ScopeResult where
   taxNature : Option Art335TaxNature
   budgetDestination : Option Art335BudgetDestination
   collectionRegime : Art335CollectionRegime
-  isArt335Alin2LitA : Option Bool
+  isArt335Para2LitA : Option Bool
 deriving DecidableEq, Repr
 
 /-!
@@ -123,7 +123,7 @@ private def harmonizedResult
     taxNature := some .specialConsumptionTaxDirectOrIndirect
     budgetDestination := some .stateBudget
     collectionRegime := .titleVIIIChapterI
-    isArt335Alin2LitA := some isLitA }
+    isArt335Para2LitA := some isLitA }
 
 /-- Evaluates Fiscal Code Art. 335(1) and Art. 335(2) for an optional product classification.
     - Section 4 products (Arts. 349–353) fall under Art. 335(2)(a), state budget, Chapter I.
@@ -142,7 +142,7 @@ def evalArt335Scope (product : Option Art335Product) : Art335ScopeResult :=
         taxNature := none
         budgetDestination := none
         collectionRegime := .unresolved
-        isArt335Alin2LitA := none }
+        isArt335Para2LitA := none }
   | some .beer
   | some .wines
   | some .otherFermentedBeverages
@@ -166,7 +166,7 @@ def evalArt335Scope (product : Option Art335Product) : Art335ScopeResult :=
         taxNature := none
         budgetDestination := none
         collectionRegime := .separateChapterIIArt439
-        isArt335Alin2LitA := some false }
+        isArt335Para2LitA := some false }
   | some .otherNonExcisable =>
       { status := .outsideExciseScope
         harmonizedGroup := none
@@ -174,7 +174,7 @@ def evalArt335Scope (product : Option Art335Product) : Art335ScopeResult :=
         taxNature := none
         budgetDestination := none
         collectionRegime := .notApplicable
-        isArt335Alin2LitA := some false }
+        isArt335Para2LitA := some false }
 
 /-!
 ## 4. Kernel-Checked Invariants & Statutory Boundary Proofs
@@ -189,7 +189,7 @@ theorem missing_product_is_unresolved :
         taxNature := none
         budgetDestination := none
         collectionRegime := .unresolved
-        isArt335Alin2LitA := none } := by
+        isArt335Para2LitA := none } := by
   decide +kernel
 
 /-- Art. 335(1) equivalence: a product is in harmonized excise scope iff Art. 335(1) designates
@@ -218,7 +218,7 @@ theorem harmonized_scope_implies_tax_nature_and_group (p : Option Art335Product)
 theorem letter_a_iff_section4_and_flag (p : Option Art335Product) :
     (evalArt335Scope p).harmonizedGroup = some .alcoholAndBeverages ↔
       (evalArt335Scope p).governingSection = some .section4Alcohol ∧
-      (evalArt335Scope p).isArt335Alin2LitA = some true := by
+      (evalArt335Scope p).isArt335Para2LitA = some true := by
   cases p with
   | none => simp [evalArt335Scope]
   | some prod => cases prod <;> simp [evalArt335Scope, harmonizedResult]
@@ -247,12 +247,12 @@ theorem excluded_products_never_in_harmonized_scope :
     (evalArt335Scope (some .nonHarmonizedExciseProduct)).collectionRegime = .separateChapterIIArt439 ∧
     (evalArt335Scope (some .nonHarmonizedExciseProduct)).budgetDestination = none ∧
     (evalArt335Scope (some .nonHarmonizedExciseProduct)).harmonizedGroup = none ∧
-    (evalArt335Scope (some .nonHarmonizedExciseProduct)).isArt335Alin2LitA = some false ∧
+    (evalArt335Scope (some .nonHarmonizedExciseProduct)).isArt335Para2LitA = some false ∧
     (evalArt335Scope (some .otherNonExcisable)).status = .outsideExciseScope ∧
     (evalArt335Scope (some .otherNonExcisable)).collectionRegime = .notApplicable ∧
     (evalArt335Scope (some .otherNonExcisable)).budgetDestination = none ∧
     (evalArt335Scope (some .otherNonExcisable)).harmonizedGroup = none ∧
-    (evalArt335Scope (some .otherNonExcisable)).isArt335Alin2LitA = some false := by
+    (evalArt335Scope (some .otherNonExcisable)).isArt335Para2LitA = some false := by
   decide +kernel
 
 /-- Concrete boundary witnesses across all four Title VIII Chapter I sections (4, 5, 6, 7). -/

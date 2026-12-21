@@ -18,7 +18,7 @@ open RoFiscal.Generated.CF.All
     and scheduled `Art. 45(24)` commencement on `2026-01-01`). -/
 def ctxPriorDec01 : EvalCtx :=
   { evalDay := ymd 2025 12 1
-    fy := mkCalendarFiscalYear 2025
+    fiscalYear := mkCalendarFiscalYear 2025
     incomeYear := 2025
     knowledgeCut := ymd 2026 12 10 }
 
@@ -27,7 +27,7 @@ def ctxPriorDec01 : EvalCtx :=
     `Legea nr. 239/2025 Art. XIII(1)(a)` deferred commencement to `2026-01-01`). -/
 def ctxPriorDec20 : EvalCtx :=
   { evalDay := ymd 2025 12 20
-    fy := mkCalendarFiscalYear 2025
+    fiscalYear := mkCalendarFiscalYear 2025
     incomeYear := 2025
     knowledgeCut := ymd 2026 12 10 }
 
@@ -35,35 +35,35 @@ def ctxPriorDec20 : EvalCtx :=
     and `OUG nr. 89/2025 Art. VIII(1)`, eliminating `Art. 45(24)` before it ever took effect). -/
 def ctxCurrentJan01 : EvalCtx :=
   { evalDay := ymd 2026 1 1
-    fy := mkCalendarFiscalYear 2026
+    fiscalYear := mkCalendarFiscalYear 2026
     incomeYear := 2026
     knowledgeCut := ymd 2026 12 10 }
 
 /-- Evaluation context for live 2026-12-10 snapshot (calendar FY 2026). -/
 def ctxCurrentCal : EvalCtx :=
   { evalDay := ymd 2026 12 10
-    fy := mkCalendarFiscalYear 2026
+    fiscalYear := mkCalendarFiscalYear 2026
     incomeYear := 2026
     knowledgeCut := ymd 2026 12 10 }
 
 /-- Evaluation context for 2027-01-01 calendar FY 2027 (post IMCA + ICAS sunset). -/
 def ctxNextCal : EvalCtx :=
   { evalDay := ymd 2027 1 1
-    fy := mkCalendarFiscalYear 2027
+    fiscalYear := mkCalendarFiscalYear 2027
     incomeYear := 2027
     knowledgeCut := ymd 2026 12 11 }
 
 /-- Projection under OUG 52/2026 Art. III, enacted on 11 December 2026. -/
 def ctxFutureCal : EvalCtx :=
   { evalDay := ymd 2028 1 1
-    fy := mkCalendarFiscalYear 2028
+    fiscalYear := mkCalendarFiscalYear 2028
     incomeYear := 2028
     knowledgeCut := ymd 2026 12 11 }
 
 /-- Evaluation context for modified FY [2026-07-01, 2027-07-01) evaluated on 2027-03-01 (still inside sunset window). -/
 def ctxModifiedFiscalYear : EvalCtx :=
   { evalDay := ymd 2027 3 1
-    fy := mkModifiedFiscalYear 2026 7 1 2027 7 1
+    fiscalYear := mkModifiedFiscalYear 2026 7 1 2027 7 1
     incomeYear := 2026
     knowledgeCut := ymd 2026 12 10 }
 
@@ -372,13 +372,13 @@ def brokenLiveSources (t : ATree) (clauses : List SavingClause) (unrev : List De
       all 4 resolve `.outsideCohort` in 2026 and `.okAnchoredHistorical (ymd 2024 1 1)` for `incomeYear = 2023`. -/
 theorem brokenLive_single_firm_F09_and_7_transitional :
     let ctxFY2022 : EvalCtx :=
-      { evalDay := ymd 2023 3 1, fy := mkCalendarFiscalYear 2022, incomeYear := 2022, knowledgeCut := ymd 2026 12 10 }
+      { evalDay := ymd 2023 3 1, fiscalYear := mkCalendarFiscalYear 2022, incomeYear := 2022, knowledgeCut := ymd 2026 12 10 }
     let ctxFY2023Filed2024 : EvalCtx :=
-      { evalDay := ymd 2024 3 1, fy := mkCalendarFiscalYear 2023, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
+      { evalDay := ymd 2024 3 1, fiscalYear := mkCalendarFiscalYear 2023, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
     let ctxFY2023On2026 : EvalCtx :=
-      { evalDay := ymd 2026 12 10, fy := mkCalendarFiscalYear 2023, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
+      { evalDay := ymd 2026 12 10, fiscalYear := mkCalendarFiscalYear 2023, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
     let ctxInc2023 : EvalCtx :=
-      { evalDay := ymd 2026 12 10, fy := mkCalendarFiscalYear 2026, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
+      { evalDay := ymd 2026 12 10, fiscalYear := mkCalendarFiscalYear 2026, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
     brokenLiveSources corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T04.internalRefs = [] ∧
     brokenLiveSources corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxFY2023Filed2024
@@ -446,11 +446,11 @@ theorem external_collisions_and_repealed_litera_1111_excluded_from_census :
        and I.56 amended Art. 87. The transition dates the repeal itself, not a live Art. 86 rule. -/
 theorem repealedOn_manifest_fallback_and_art133_15_3_ge_2021 :
     let ctx2019 : EvalCtx :=
-      { evalDay := ymd 2019 6 1, fy := mkCalendarFiscalYear 2019, incomeYear := 2019, knowledgeCut := ymd 2026 12 10 }
+      { evalDay := ymd 2019 6 1, fiscalYear := mkCalendarFiscalYear 2019, incomeYear := 2019, knowledgeCut := ymd 2026 12 10 }
     let ctx2020 : EvalCtx :=
-      { evalDay := ymd 2020 6 1, fy := mkCalendarFiscalYear 2020, incomeYear := 2020, knowledgeCut := ymd 2026 12 10 }
+      { evalDay := ymd 2020 6 1, fiscalYear := mkCalendarFiscalYear 2020, incomeYear := 2020, knowledgeCut := ymd 2026 12 10 }
     let ctx2023 : EvalCtx :=
-      { evalDay := ymd 2023 6 1, fy := mkCalendarFiscalYear 2023, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
+      { evalDay := ymd 2023 6 1, fiscalYear := mkCalendarFiscalYear 2023, incomeYear := 2023, knowledgeCut := ymd 2026 12 10 }
     ((corpus13.find (mkDesig 40 3)).bind (fun a => a.paras.find (mkDesig 8))).map (·.repealedOn) = some (some (ymd 2021 9 3)) ∧
     ((RoFiscal.Generated.CF.corpus.find (mkDesig 40 3)).bind (fun a => a.paras.find (mkDesig 8))).map (·.repealedOn) = some (some (ymd 2021 9 3)) ∧
     ((corpus13.find (mkDesig 123)).bind (fun a => a.paras.find (mkDesig 1 1))).map (·.repealedOn) = some (some (ymd 2021 1 1)) ∧

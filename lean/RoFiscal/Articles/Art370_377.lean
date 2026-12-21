@@ -709,7 +709,7 @@ structure Art375HighRiskFacts where
   noExciseActivityLast36M : Option Bool
   anafArrearsGuaranteeExecutedLast5Y : Option Bool
   maxTaxReturnDelayDaysLast12M : Option Nat
-  installmentOrRestructuringDefaultLast5Y : Option Bool
+  instalmentOrRestructuringDefaultLast5Y : Option Bool
   majorityOwnerOrAdminRevokedExciseCompanyLast10Y : Option Bool
   revokedCompanyHadArrearsOrInsolvencyArt367_1_3_7_d : Option Bool
   refundRequestedLei : Option Rat
@@ -786,7 +786,7 @@ def evalArt375HighRiskConsigneeAndCessation (f : Art375HighRiskFacts) : Art375Hi
               (optOr f.noExciseActivityLast36M
                 (optOr f.anafArrearsGuaranteeExecutedLast5Y
                   (optOr delayTrig
-                    (optOr f.installmentOrRestructuringDefaultLast5Y
+                    (optOr f.instalmentOrRestructuringDefaultLast5Y
                       (optOr priorCompanyTrig
                         (optOr refundTrig fundsTrig)))))))))
     match anyTrig with

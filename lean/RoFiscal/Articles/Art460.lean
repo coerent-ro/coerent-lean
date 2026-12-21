@@ -723,12 +723,12 @@ deriving DecidableEq, Repr
     `Art. 460(2)` validated `businessRate`) are ALWAYS computed. -/
 inductive Art460TaxStatus where
   | determined
-      (homeTaxExactLei nonresTaxExactLei agriTaxExactLei totalExactLei : Rat)
+      (homeTaxExactLei nonresTaxExactLei agriculturalTaxExactLei totalExactLei : Rat)
       (totalPayableLei : Int)
   | disputedArt460_8AgriculturalOmission
-      (homeTaxExactLei nonresTaxExactLei teleologicalAlin3AgriTaxExactLei : Rat)
+      (homeTaxExactLei nonresTaxExactLei teleologicalPara3AgriculturalTaxExactLei : Rat)
       (teleologicalTotalPayableLei : Int)
-      (literalAlin2AgriTaxExactLei : Rat)
+      (literalPara2AgriculturalTaxExactLei : Rat)
       (literalTotalPayableLei : Int)
 deriving DecidableEq, Repr
 
@@ -892,13 +892,13 @@ deriving DecidableEq, Repr
 inductive Art460HolderChargeStatus where
   | notApplicableTax
   | notApplicableTaxDisputedArt460_8
-      (teleologicalAlin3ExactLei : Rat) (teleologicalAlin3Lei : Int)
-      (literalAlin2ExactLei : Rat) (literalAlin2Lei : Int)
+      (teleologicalPara3ExactLei : Rat) (teleologicalPara3Lei : Int)
+      (literalPara2ExactLei : Rat) (literalPara2Lei : Int)
   | notApplicableTaxUnresolvedRate (rateIssue : Art460HolderRateIssue)
   | determined (exactLei : Rat) (roundedLei : Int)
   | disputedArt460_8AgriculturalOmission
-      (teleologicalAlin3ExactLei : Rat) (teleologicalAlin3Lei : Int)
-      (literalAlin2ExactLei : Rat) (literalAlin2Lei : Int)
+      (teleologicalPara3ExactLei : Rat) (teleologicalPara3Lei : Int)
+      (literalPara2ExactLei : Rat) (literalPara2Lei : Int)
   | unresolvedHolderRate (rateIssue : Art460HolderRateIssue)
 deriving DecidableEq, Repr
 

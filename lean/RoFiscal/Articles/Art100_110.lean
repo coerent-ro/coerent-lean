@@ -73,9 +73,9 @@ def pensionArt101NonTaxableCeilingExactBani : Rat := 200000
     and `0` for a disability (`Art. 60 pct. 1(c)`). At most `pensionArt101NonTaxableCeilingExactBani` it owes no tax
     under either allowance. Above it the tax depends on the regime and on which allowance applies, so the
     regime is asked. From `pensionFlatRateFrom` nothing is asked. -/
-def pensionRegimeFor (regimeDay : Day) (taxedMonthBani : Rat) (nonContributoryPart : Option Bool) :
+def pensionRegimeFor (regimeDay : Day) (taxedMonthExactBani : Rat) (nonContributoryPart : Option Bool) :
     Verdict Unit :=
-  if taxedMonthBani ≤ pensionArt101NonTaxableCeilingExactBani then .value ()
+  if taxedMonthExactBani ≤ pensionArt101NonTaxableCeilingExactBani then .value ()
   else pensionRegimeVerdict regimeDay nonContributoryPart
 
 /-- True iff monthly pension CASS is active on `monthDay` (`[2025-08-01, 2028-01-01)`). -/

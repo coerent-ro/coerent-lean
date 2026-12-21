@@ -34,7 +34,7 @@ deriving DecidableEq, Repr
 /-- Evaluation context carrying all 4 time axes (evalDay, fiscalYear, incomeYear, knowledgeCut). -/
 structure EvalCtx where
   evalDay : Day
-  fy : FiscalYear
+  fiscalYear : FiscalYear
   incomeYear : Nat
   knowledgeCut : Day
 deriving DecidableEq, Repr
@@ -72,7 +72,7 @@ def clauseMatches (c : SavingClause) (ctx : EvalCtx) (r : RefOcc) : Bool :=
   decide (c.knownFrom ≤ ctx.knowledgeCut) &&
   (c.scopeSrcArt == 0 || c.scopeSrcArt == r.src.art) &&
   c.fromTargetArt == r.dst.art &&
-  c.app.matches ctx.fy ctx.incomeYear &&
+  c.app.matches ctx.fiscalYear ctx.incomeYear &&
   match c.action with
   | .redirect _ pmap =>
       if r.dst.para == 0 then true
@@ -84,7 +84,7 @@ def findSavingClauses (clauses : List SavingClause) (ctx : EvalCtx) (r : RefOcc)
     List SavingClause :=
   clauses.filter (fun c => clauseMatches c ctx r)
 
-/-- Lookup a literal target (article + optional paragraph) on `ctx.evalDay` within `ctx.fy`.
+/-- Lookup a literal target (article + optional paragraph) on `ctx.evalDay` within `ctx.fiscalYear`.
     Never returns evidence-free `.ok` when a paragraph is requested on a repealed/unnumbered historical article! -/
 def lookupLiteral (t : ATree) (ctx : EvalCtx) (art para : Desig) : ResolveStatus :=
   if ctx.evalDay < enactmentDay then .unverifiableHistorical art para
@@ -92,7 +92,7 @@ def lookupLiteral (t : ATree) (ctx : EvalCtx) (art para : Desig) : ResolveStatus
   | none => .brokenMissingArt art
   | some a =>
       if isRepealedOn a ctx.evalDay then .brokenRepealedAncestor art
-      else if !a.app.matches ctx.fy ctx.incomeYear then .sunsetForFiscalYear art
+      else if !a.app.matches ctx.fiscalYear ctx.incomeYear then .sunsetForFiscalYear art
       else if para == 0 then .ok
       else if !a.numberedParas then .unverifiableHistorical art para
       else match a.paras.find para with
@@ -146,7 +146,7 @@ def lookupLiteralWithPins (t : ATree) (pins : List (Desig × Desig × Day × Nat
 /-- Resolve a cross-reference returning a `Verdict ResolveStatus` (surfaces `priorScopeOg3` questions and clause conflicts!). -/
 def evalVerdict (t : ATree) (clauses : List SavingClause) (unreviewedRepeals : List Desig)
     (ctx : EvalCtx) (r : RefOcc) : Verdict ResolveStatus :=
-  if !r.srcApp.matches ctx.fy ctx.incomeYear then .value .outsideCohort
+  if !r.srcApp.matches ctx.fiscalYear ctx.incomeYear then .value .outsideCohort
   else match r.anchor with
   | .asInForceUntil stopExcl =>
       -- Reject pre-enactment anchors (e.g. before 2016-01-01) as unverifiable rather than falsely `.ok`!
@@ -204,7 +204,7 @@ def evalVerdict (t : ATree) (clauses : List SavingClause) (unreviewedRepeals : L
           -- AND the repealed article is registered in `unreviewedRepeals` for a modified FY!
           match literal with
           | .brokenRepealedAncestor art =>
-              if ctx.fy.isModified && unreviewedRepeals.contains art then
+              if ctx.fiscalYear.isModified && unreviewedRepeals.contains art then
                 .value (.needsTransitionalCheck art)
               else .value (.brokenRepealedAncestor art)
           | other => .value other
@@ -277,15 +277,15 @@ theorem lookupLiteralVersioned_m2_soundness_regressions :
     let pins : List (Desig × Desig × Day × Nat) :=
       [(45600, 101, ymd 2026 12 11, d456_1_1), (6800, 403, ymd 2027 1 1, d68_4_3)]
     let ctxDec10 : EvalCtx :=
-      { evalDay := ymd 2026 12 10, fy := mkCalendarFiscalYear 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 11 }
+      { evalDay := ymd 2026 12 10, fiscalYear := mkCalendarFiscalYear 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 11 }
     let ctxDec11CutDec01 : EvalCtx :=
-      { evalDay := ymd 2026 12 11, fy := mkCalendarFiscalYear 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 1 }
+      { evalDay := ymd 2026 12 11, fiscalYear := mkCalendarFiscalYear 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 1 }
     let ctxDec11 : EvalCtx :=
-      { evalDay := ymd 2026 12 11, fy := mkCalendarFiscalYear 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 11 }
+      { evalDay := ymd 2026 12 11, fiscalYear := mkCalendarFiscalYear 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 11 }
     let ctxDec31 : EvalCtx :=
-      { evalDay := ymd 2026 12 31, fy := mkCalendarFiscalYear 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 11 }
+      { evalDay := ymd 2026 12 31, fiscalYear := mkCalendarFiscalYear 2026, incomeYear := 2026, knowledgeCut := ymd 2026 12 11 }
     let ctxJan01 : EvalCtx :=
-      { evalDay := ymd 2027 1 1, fy := mkCalendarFiscalYear 2027, incomeYear := 2027, knowledgeCut := ymd 2026 12 11 }
+      { evalDay := ymd 2027 1 1, fiscalYear := mkCalendarFiscalYear 2027, incomeYear := 2027, knowledgeCut := ymd 2026 12 11 }
     lookupLiteralVersioned miniTree ctxDec10 45600 101 (ymd 2026 12 11) (some d456_1_1) = .brokenMissingPara 45600 101 ∧
     lookupLiteralVersioned miniTree ctxDec11CutDec01 45600 101 (ymd 2026 12 11) (some d456_1_1) = .brokenMissingPara 45600 101 ∧
     lookupLiteralVersioned miniTree ctxDec11 45600 101 (ymd 2026 12 11) (some d456_1_1) = .ok ∧

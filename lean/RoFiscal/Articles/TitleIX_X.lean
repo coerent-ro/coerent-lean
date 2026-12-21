@@ -221,12 +221,12 @@ def rateTitleXOwn           : Rat := 5 / 1000      -- 0.50% own Group 1 construc
 def rateTitleXPublic        : Rat := 25 / 10000    -- 0.25% public-domain contractual constructions (Art. 498(1)(b))
 def rateTitleXBonus         : Rat := 10 / 100      -- 10% early declaration & payment bonificatie (Art. 499(4^1))
 
-/-- `Arts. 461(1), 466(1), 471(1)`: ordinary ownership liability for tax year `fy` depends strictly on
+/-- `Arts. 461(1), 466(1), 471(1)`: ordinary ownership liability for tax year `fiscalYear` depends strictly on
     ownership on Dec 31 of `fy - 1`. `Window.stop` is the first day no longer owned. -/
-def ownerLiableForYear (fy : Int) (owned : Option Window) : Verdict Bool :=
+def ownerLiableForYear (fiscalYear : Int) (owned : Option Window) : Verdict Bool :=
   Core.Verdict.bind (requireDisputedFact 4611 owned) fun w =>
     if !w.wellFormed then .blocked (.conflict 4611 4612)
-    else .value (w.contains (ymd (fy - 1) 12 31))
+    else .value (w.contains (ymd (fiscalYear - 1) 12 31))
 
 /-- Ordinary owner's annual liability for a fiscal year from `TitleIX_Rem.storedTextFirstYear` after ownership check
     (`Arts. 461(1), 466(1), 471(1)`), vehicle registration/deregistration gates (`Art. 471(1), (4)`, `VX-F2` fix!),
@@ -235,15 +235,15 @@ def ownerLiableForYear (fy : Int) (owned : Option Window) : Verdict Bool :=
     NOTE (`HG 1/2016 pct. 11 lit. n) (ii)`, Opus `N2`): callers composing intermediate calculations MUST pass
     unrounded `*Exact` outputs into `baseTax` (e.g., `evalSidecarStandaloneTaxExact`, `evalMotorVehicleTaxExact`)
     so whole-leu rounding is applied ONCE at the end (no double rounding). -/
-def evalOwnerAnnualTax (fy : Int) (owned : Option Window) (liableShare : Option Rat)
+def evalOwnerAnnualTax (fiscalYear : Int) (owned : Option Window) (liableShare : Option Rat)
     (baseTax : Verdict Rat)
     (registeredInRoOnDec31 : Bool := true)
     (deregisteredBeforeTaxYear : Bool := false) : Verdict Rat :=
-  if fy < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear then
+  if fiscalYear < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1))
   else if !registeredInRoOnDec31 || deregisteredBeforeTaxYear then .value 0
   else
-    Core.Verdict.bind (ownerLiableForYear fy owned) fun liable =>
+    Core.Verdict.bind (ownerLiableForYear fiscalYear owned) fun liable =>
       if !liable then .value 0
       else
         Core.Verdict.bind (requireInBand 4556 0 1 liableShare) fun f =>
@@ -500,7 +500,7 @@ deriving DecidableEq, Repr
 /-- Land location and legal regime (`D07`, `D08` fixes). -/
 inductive LandRegime where
   | builtUpAreaConstruction (cell : Option IndexedCell465_2)
-  | builtUpAreaOther (pjHasAgriCharter : Bool) (pjHasAgriRevExp : Option Bool)
+  | builtUpAreaOther (pjHasAgriculturalCharter : Bool) (pjHasAgriculturalRevExp : Option Bool)
   | outsideBuiltUpArea
 deriving DecidableEq, Repr
 
@@ -884,7 +884,7 @@ inductive TaxpayerKindX where
   | publicInstitution
   | nationalResearchInstitute
   | nonProfit
-  | foreignEntity (hasRomanianPE : Bool)
+  | foreignEntity (hasRomanianPermanentEstablishment : Bool)
   | euLawCompany (seatedInRomania : Bool)
   | other
 deriving DecidableEq, Repr

@@ -199,9 +199,9 @@ structure DeductionScope297Facts where
   -- For Art. 297(6), HG pct. 67(4),(14)-(16) (ordinary pre-reg) & HG pct. 83(11)-(12)/84 (SME transition):
   subsequentlyRegisteredArt316 : Option Bool := none
   /-- Whether the taxpayer applied the `Art. 310` small-enterprise exemption before `Art. 316` registration (`HG pct. 83(11)-(12)` vs `HG pct. 67(14)`). -/
-  appliedSmeExemptionArt310BeforeReg : Option Bool := none
+  appliedSmallEnterpriseExemptionArt310BeforeReg : Option Bool := none
   /-- `HG pct. 67(4),(14)`: objective evidence confirming economic-activity intent at the time of preparatory purchase (ordinary pre-reg). -/
-  preparatoryIntentConfirmedByObjectiveEvidenceHG67_4 : Option Bool := none
+  preparatoryIntentConfirmedByObjectiveEvidenceHg67_4 : Option Bool := none
   /-- `HG pct. 83(11)`: goods in stock, unexpired capital assets, WIP or unused services at SME transition to `Art. 316`. -/
   goodsInStockOrCapitalAssetsOrUnusedServicesAtReg : Option Bool := none
   intendedForArt297_4OperationsAfterReg : Option Bool := none
@@ -321,18 +321,18 @@ def evalArt297DeductionScopeAndPreReg (f : DeductionScope297Facts) : Verdict Ded
         else if f.subsequentlyRegisteredArt316 == some false ||
                 f.intendedForArt297_4OperationsAfterReg == some false then
           .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, some false, mayRef⟩
-        else match f.appliedSmeExemptionArt310BeforeReg with
+        else match f.appliedSmallEnterpriseExemptionArt310BeforeReg with
           | none => .value ⟨.missingDeductionScopeEvidence, none, none, mayRef⟩
           | some false =>
               -- Ordinary pre-registration (HG pct. 67(4),(14)-(16)): documented preparatory purchases
               -- qualify even if services were already consumed before Art. 316 registration; no SME transition adjustment.
-              if f.preparatoryIntentConfirmedByObjectiveEvidenceHG67_4 == some false then
+              if f.preparatoryIntentConfirmedByObjectiveEvidenceHg67_4 == some false then
                 .value ⟨.deniedNonDeductibleUseOrConditionsNotMet, some false, some false, mayRef⟩
               else if commonMissing || f.subsequentlyRegisteredArt316.isNone ||
                       f.intendedForArt297_4OperationsAfterReg.isNone ||
                       f.withinArt301_2PrescriptionPeriod.isNone ||
                       f.alreadyClaimedOrRefundedUnderArt302.isNone ||
-                      f.preparatoryIntentConfirmedByObjectiveEvidenceHG67_4.isNone then
+                      f.preparatoryIntentConfirmedByObjectiveEvidenceHg67_4.isNone then
                 .value ⟨.missingDeductionScopeEvidence, none, none, mayRef⟩
               else
                 .value ⟨.deductibleOrdinaryPreRegistrationArt297_6Hg67_14, some true, some false, some false⟩
@@ -389,21 +389,21 @@ structure ExerciseAndDocs299_301Facts where
   cashVatAppliesArt297_2_3 : Option Bool := none
   hasPaymentProofArt299_1a : Option Bool := none
   hasArt320_1SelfInvoice : Option Bool := none
-  hasCustomsImportDeclOrActNamingImporter : Option Bool := none
+  hasCustomsImportDeclarationOrActNamingImporter : Option Bool := none
   /-- `Art. 299(1)(d)`: customs import declaration or ascertaining act states the amount of VAT due. -/
-  customsDeclOrActStatesVatDueArt299_1d : Option Bool := none
-  holdsSingleAuthOrNoCustomsDeclDuty : Option Bool := none
+  customsDeclarationOrActStatesVatDueArt299_1d : Option Bool := none
+  holdsSingleAuthOrNoCustomsDeclarationDuty : Option Bool := none
   hasImportVatExciseDeclaration : Option Bool := none
   hasImportVatPaymentProof : Option Bool := none
   /-- Output VAT recorded in the chargeability period for an import, reverse charge or
       intra-EU acquisition. Missing reporting can be corrected under HG 69(8)-(9). -/
-  recordedOutputVatInExigibilityD300 : Option Bool := none
+  recordedOutputVatInChargeabilityD300 : Option Bool := none
   hasOriginMsArt319_9Document : Option Bool := none
   -- Art. 299(2) & HG pct. 69(3)-(6) typed alternative document evidence:
   hg69AlternativeDocKind : Option Hg69AlternativeDocKind := none
-  holdsAlternativeDocumentUnderHG69 : Option Bool := none
+  holdsAlternativeDocumentUnderHg69 : Option Bool := none
   /-- `HG pct. 69(3),(6)`: simplified invoice or fiscal receipt shows the beneficiary's VAT code and VAT amount. -/
-  alternativeDocShowsBeneficiaryVatCodeAndVatHG69 : Option Bool := none
+  alternativeDocShowsBeneficiaryVatCodeAndVatHg69 : Option Bool := none
   /-- For `customsDuplicateOrStampedAutomatedImportDeclarationHg69_4_5`: whether import VAT is deferred under `Art. 326(4)-(5)`. -/
   importIsDeferredArt326_4_5 : Option Bool := none
   -- Art. 301(2) corrective-invoice 1-year rule (computed via `VatResidual.art301CorrectionExpiryVerdict`) & Art. 301(3) / HG pct. 71(3):
@@ -435,7 +435,7 @@ structure ExerciseAndDocs299_301Result where
   /-- `Art. 301(2)`: exact 1-year corrective-invoice deadline computed via `VatResidual.art301CorrectionExpiryVerdict` (`CPF Art. 75` working-day rollover). -/
   computedCorrectiveInvoiceCutoffDay : Option Day
   /-- `HG pct. 69(8)-(9)`: substantive documents are met but missing D300 output reporting requires correction without forfeiting the deduction right. -/
-  d300ReportingCorrectionRequiredHG69_8 : Option Bool
+  d300ReportingCorrectionRequiredHg69_8 : Option Bool
 deriving DecidableEq, Repr
 
 private inductive Docs299Status where
@@ -446,14 +446,14 @@ private inductive Docs299Status where
   | incomplete
 
 private def checkOutputReporting299 (f : ExerciseAndDocs299_301Facts) : Docs299Status :=
-  match f.recordedOutputVatInExigibilityD300 with
+  match f.recordedOutputVatInChargeabilityD300 with
   | some true => .met
   | some false => .metNeedsD300ReportingHg69_8
   | none => .metD300ReportingUnknown
 
 private def checkImportPaidVatDocs299 (f : ExerciseAndDocs299_301Facts) : Docs299Status :=
   if f.hasImportVatPaymentProof == some false then .missingDoc
-  else match f.holdsSingleAuthOrNoCustomsDeclDuty with
+  else match f.holdsSingleAuthOrNoCustomsDeclarationDuty with
     | none => .incomplete
     | some true =>
         -- Single-authorization / no customs-declaration-duty importer MUST hold the VAT & excise declaration.
@@ -462,17 +462,17 @@ private def checkImportPaidVatDocs299 (f : ExerciseAndDocs299_301Facts) : Docs29
           | some true, some true => .met
           | _, _ => .incomplete
     | some false =>
-        if f.hasCustomsImportDeclOrActNamingImporter == some false then .missingDoc
-        else match f.hasCustomsImportDeclOrActNamingImporter, f.hasImportVatPaymentProof with
+        if f.hasCustomsImportDeclarationOrActNamingImporter == some false then .missingDoc
+        else match f.hasCustomsImportDeclarationOrActNamingImporter, f.hasImportVatPaymentProof with
           | some true, some true => .met
           | _, _ => .incomplete
 
 private def checkImportDeferredVatDocs299 (f : ExerciseAndDocs299_301Facts) : Docs299Status :=
   -- Art. 299(1)(d) substantive document requires naming importer AND stating VAT due;
   -- missing D300 reporting is handled separately under HG pct. 69(8)-(9) (correctable, does not extinguish right).
-  if f.hasCustomsImportDeclOrActNamingImporter == some false ||
-     f.customsDeclOrActStatesVatDueArt299_1d == some false then .missingDoc
-  else match f.hasCustomsImportDeclOrActNamingImporter, f.customsDeclOrActStatesVatDueArt299_1d with
+  if f.hasCustomsImportDeclarationOrActNamingImporter == some false ||
+     f.customsDeclarationOrActStatesVatDueArt299_1d == some false then .missingDoc
+  else match f.hasCustomsImportDeclarationOrActNamingImporter, f.customsDeclarationOrActStatesVatDueArt299_1d with
     | some true, some true => checkOutputReporting299 f
     | _, _ => .incomplete
 
@@ -500,20 +500,20 @@ private def checkArt299DocsDetailed (f : ExerciseAndDocs299_301Facts) : Docs299S
       else if f.hasOriginMsArt319_9Document == some false && f.hasArt320_1SelfInvoice == some false then .missingDoc
       else .incomplete
   | .alternativeDocumentHg69Art299_2 =>
-      if f.holdsAlternativeDocumentUnderHG69 == some false then .missingDoc
+      if f.holdsAlternativeDocumentUnderHg69 == some false then .missingDoc
       else match f.hg69AlternativeDocKind with
         | none => .incomplete
         | some .simplifiedInvoiceOrFiscalReceiptHg69_3_6 =>
-            if f.alternativeDocShowsBeneficiaryVatCodeAndVatHG69 == some false then .missingDoc
+            if f.alternativeDocShowsBeneficiaryVatCodeAndVatHg69 == some false then .missingDoc
             else if f.cashVatAppliesArt297_2_3 == some true && f.hasPaymentProofArt299_1a == some false then .missingDoc
-            else match f.holdsAlternativeDocumentUnderHG69, f.alternativeDocShowsBeneficiaryVatCodeAndVatHG69,
+            else match f.holdsAlternativeDocumentUnderHg69, f.alternativeDocShowsBeneficiaryVatCodeAndVatHg69,
                        f.cashVatAppliesArt297_2_3, f.hasPaymentProofArt299_1a with
               | some true, some true, some false, _ => .met
               | some true, some true, some true, some true => .met
               | _, _, _, _ => .incomplete
         | some .supplierDuplicateReplacingLostOriginalHg69_4 =>
             if f.cashVatAppliesArt297_2_3 == some true && f.hasPaymentProofArt299_1a == some false then .missingDoc
-            else match f.holdsAlternativeDocumentUnderHG69, f.cashVatAppliesArt297_2_3, f.hasPaymentProofArt299_1a with
+            else match f.holdsAlternativeDocumentUnderHg69, f.cashVatAppliesArt297_2_3, f.hasPaymentProofArt299_1a with
               | some true, some false, _ => .met
               | some true, some true, some true => .met
               | _, _, _ => .incomplete
@@ -526,7 +526,7 @@ private def checkArt299DocsDetailed (f : ExerciseAndDocs299_301Facts) : Docs299S
               | some true => checkImportDeferredVatDocs299 f
             match docs with
             | .missingDoc => .missingDoc
-            | _ => if f.holdsAlternativeDocumentUnderHG69 == some true then docs else .incomplete
+            | _ => if f.holdsAlternativeDocumentUnderHg69 == some true then docs else .incomplete
 
 /-- Evaluates `Art. 299(1)(a)-(f)`, `Art. 299(2)` (`HG pct. 69`), and `Art. 301(1)-(3)` (`HG pct. 71`):
     - Computes the `Art. 301(2)` 1-year corrective-invoice cutoff strictly via `VatResidual.art301CorrectionExpiryVerdict`
@@ -667,38 +667,38 @@ structure Refund302Facts where
   /-- Not needed when `claimDurationMonths = 12` (full year) or when `claimStartMonth`/`claimEndMonth` are supplied. -/
   isRemainderOfCalendarYear : Option Bool := none
   claimedAmountEurCents : Option Nat := none
-  filedWithinStatutoryDeadlineHG72_74 : Option Bool := none
+  filedWithinStatutoryDeadlineHg72_74 : Option Bool := none
   -- For (1)(a) & (1)(b) inbound HG pct. 72(1)(c),(2),(5) & HG pct. 74(1)(b),(2):
   /-- `HG pct. 72(1)(c)` / `74(1)(b)`: made taxable supplies in Romania other than permitted exceptions (exempt transport, reverse charge, OSS/IOSS). -/
-  hadDisqualifyingSuppliesInRoHG72_1c_74_1b : Option Bool := none
+  hadDisqualifyingSuppliesInRoHg72_1c_74_1b : Option Bool := none
   /-- `HG pct. 72(2)` / `74(2)`: claim includes excluded VAT (incorrectly invoiced, exemptable under Arts. 294-296, Art. 311 travel agency, post-316). -/
-  claimContainsExcludedVatHG72_2_74_2 : Option Bool := none
+  claimContainsExcludedVatHg72_2_74_2 : Option Bool := none
   /-- `HG pct. 72(5)`: EU claimant performs operations giving a right of deduction in its Member State of establishment. -/
-  hasDeductionRightInHomeMsHG72_5 : Option Bool := none
+  hasDeductionRightInHomeMsHg72_5 : Option Bool := none
   /-- `HG pct. 72(3)-(5)` / `74(3)`: the claimed Romanian purchases or imports are used for qualifying deductible operations under `Arts. 297-299` (not exclusively for exempt operations without deduction right). -/
-  claimedPurchasesUsedForQualifyingDeductibleOpsHG72_3_74_3 : Option Bool := none
+  claimedPurchasesUsedForQualifyingDeductibleOpsHg72_3_74_3 : Option Bool := none
   -- For (1)(b) non-EU special scheme waiver (`Art. 314(12)` / `Art. 315^2(24)` / `HG pct. 74(5)`), reciprocity & fiscal rep:
   /-- `Art. 314(12)` / `Art. 315^2(24)` / `HG pct. 74(5)`: special-scheme claimant is waived from BOTH reciprocity AND appointing a Romanian fiscal representative. -/
   usesSpecialSchemeArt314Or315_2 : Option Bool := none
   reciprocityExistsForThirdCountry : Option Bool := none
-  fiscalRepresentativeAppointedInRoHG74 : Option Bool := none
+  fiscalRepresentativeAppointedInRoHg74 : Option Bool := none
   /-- `HG pct. 74(16)`: non-EU claimant is within the 10-year ban following a prior fraudulent refund claim. -/
-  subjectToTenYearFraudRefundBarHG74_16 : Option Bool := none
+  subjectToTenYearFraudRefundBarHg74_16 : Option Bool := none
   -- For (1)(c) new means of transport ICS cap & delivery-date exercise:
   exemptNewVehicleIcsPerformedArt294_2 : Option Bool := none
   icsDeliveryDay : Option Day := none
   vatPaidOnAcquisitionBani : Option Nat := none
   hypotheticalOutputVatOnIcsBani : Option Nat := none
   -- For (1)(d) Art. 297(4)(d) / HG pct. 76:
-  relatesToArt297_4dOrHG76Operations : Option Bool := none
+  relatesToArt297_4dOrHg76Operations : Option Bool := none
   -- For (2) outbound EU refund (`HG pct. 73(11)-(15)`):
-  performsDeductibleOperationsInRoHG73 : Option Bool := none
+  performsDeductibleOperationsInRoHg73 : Option Bool := none
   /-- `HG pct. 73(15)(a)`: applicant was a VAT taxable person during the refund period. -/
-  isVatTaxablePersonInPeriodHG73_15a : Option Bool := none
+  isVatTaxablePersonInPeriodHg73_15a : Option Bool := none
   /-- `HG pct. 73(15)(b)`: applicant performed ONLY `Art. 292` exempt operations without deduction right (forwarding bar). -/
-  onlyArt292ExemptOpsInPeriodHG73_15b : Option Bool := none
+  onlyArt292ExemptOpsInPeriodHg73_15b : Option Bool := none
   /-- `HG pct. 73(15)(c)`: applicant applied the `Art. 310` small-enterprise exemption during the refund period (forwarding bar). -/
-  appliedArt310SmeInPeriodHG73_15c : Option Bool := none
+  appliedArt310SmallEnterpriseInPeriodHg73_15c : Option Bool := none
   -- For (3) erroneous/fraudulent Art. 302(1)(a) recovery:
   obtainedByFraudOrImproperMethodArt302_3 : Option Bool := none
   erroneousRefundPrincipalBani : Option Nat := none
@@ -813,12 +813,12 @@ private def checkHgPeriodDeadlineThreshold302 (f : Refund302Facts) : PeriodCheck
           | none => .missing
           | some true =>
               let timelyByDate : Bool := decide (f.operationDay ≤ sept30)
-              match f.filedWithinStatutoryDeadlineHG72_74 with
+              match f.filedWithinStatutoryDeadlineHg72_74 with
               | some flag =>
                   if flag != timelyByDate then .conflict
                   else if timelyByDate then .ok else .ineligible
               | none => if timelyByDate then .ok else .ineligible
-    | none => if f.filedWithinStatutoryDeadlineHG72_74 == some false then .ineligible else .missing
+    | none => if f.filedWithinStatutoryDeadlineHg72_74 == some false then .ineligible else .missing
   match spanRes, chronoAndDeadline with
   | some none, _ | _, .conflict => .conflict
   | _, .premature => .premature
@@ -843,11 +843,11 @@ def evalArt302NonRegisteredAndCrossBorderRefund (f : Refund302Facts) : Verdict R
             if f.establishedInRomania == some true || f.establishedInOtherEuMs == some false ||
                f.registeredOrObligatedArt316InRo == some true then
               .value ⟨.ineligibleEstablishmentOrRegistrationCondition, some false, none, none⟩
-            else if f.hadDisqualifyingSuppliesInRoHG72_1c_74_1b == some true ||
-                    f.claimContainsExcludedVatHG72_2_74_2 == some true then
+            else if f.hadDisqualifyingSuppliesInRoHg72_1c_74_1b == some true ||
+                    f.claimContainsExcludedVatHg72_2_74_2 == some true then
               .value ⟨.ineligibleSuppliesOrExcludedVatHg72_74, some false, none, none⟩
-            else if f.hasDeductionRightInHomeMsHG72_5 == some false ||
-                    f.claimedPurchasesUsedForQualifyingDeductibleOpsHG72_3_74_3 == some false then
+            else if f.hasDeductionRightInHomeMsHg72_5 == some false ||
+                    f.claimedPurchasesUsedForQualifyingDeductibleOpsHg72_3_74_3 == some false then
               .value ⟨.ineligibleOutsideArt297_4dOrNoDeductibleOps, some false, none, none⟩
             else match periodRes with
               | .premature => .value ⟨.ineligiblePrematureOrFutureRefundPeriodHg72_74, some false, none, none⟩
@@ -856,8 +856,8 @@ def evalArt302NonRegisteredAndCrossBorderRefund (f : Refund302Facts) : Verdict R
               | .missing => .value (emptyRefund302 .missingRefund302Evidence)
               | .ok =>
                   match f.establishedInRomania, f.establishedInOtherEuMs, f.registeredOrObligatedArt316InRo,
-                        f.hadDisqualifyingSuppliesInRoHG72_1c_74_1b, f.claimContainsExcludedVatHG72_2_74_2,
-                        f.hasDeductionRightInHomeMsHG72_5, f.claimedPurchasesUsedForQualifyingDeductibleOpsHG72_3_74_3 with
+                        f.hadDisqualifyingSuppliesInRoHg72_1c_74_1b, f.claimContainsExcludedVatHg72_2_74_2,
+                        f.hasDeductionRightInHomeMsHg72_5, f.claimedPurchasesUsedForQualifyingDeductibleOpsHg72_3_74_3 with
                   | some false, some true, some false, some false, some false, some true, some true =>
                       .value ⟨.eligibleForRefundArt302, some true, none, none⟩
                   | _, _, _, _, _, _, _ =>
@@ -869,12 +869,12 @@ def evalArt302NonRegisteredAndCrossBorderRefund (f : Refund302Facts) : Verdict R
             if f.establishedInRomania == some true || f.establishedInOtherEuMs == some true ||
                f.registeredOrObligatedArt316InRo == some true then
               .value ⟨.ineligibleEstablishmentOrRegistrationCondition, some false, none, none⟩
-            else if f.subjectToTenYearFraudRefundBarHG74_16 == some true then
+            else if f.subjectToTenYearFraudRefundBarHg74_16 == some true then
               .value ⟨.ineligibleTenYearFraudBarHg74_16, some false, none, none⟩
-            else if f.hadDisqualifyingSuppliesInRoHG72_1c_74_1b == some true ||
-                    f.claimContainsExcludedVatHG72_2_74_2 == some true then
+            else if f.hadDisqualifyingSuppliesInRoHg72_1c_74_1b == some true ||
+                    f.claimContainsExcludedVatHg72_2_74_2 == some true then
               .value ⟨.ineligibleSuppliesOrExcludedVatHg72_74, some false, none, none⟩
-            else if f.claimedPurchasesUsedForQualifyingDeductibleOpsHG72_3_74_3 == some false then
+            else if f.claimedPurchasesUsedForQualifyingDeductibleOpsHg72_3_74_3 == some false then
               .value ⟨.ineligibleOutsideArt297_4dOrNoDeductibleOps, some false, none, none⟩
             else
               -- Separate ordinary third-country reciprocity + fiscal rep from Art. 314(12)/315^2(24) + HG pct. 74(5) waiver!
@@ -883,8 +883,8 @@ def evalArt302NonRegisteredAndCrossBorderRefund (f : Refund302Facts) : Verdict R
                 | some true => some true -- BOTH reciprocity and Romanian fiscal representative are waived!
                 | some false =>
                     if f.reciprocityExistsForThirdCountry == some false ||
-                       f.fiscalRepresentativeAppointedInRoHG74 == some false then some false
-                    else match f.reciprocityExistsForThirdCountry, f.fiscalRepresentativeAppointedInRoHG74 with
+                       f.fiscalRepresentativeAppointedInRoHg74 == some false then some false
+                    else match f.reciprocityExistsForThirdCountry, f.fiscalRepresentativeAppointedInRoHg74 with
                       | some true, some true => some true
                       | _, _ => none
                 | none => none
@@ -897,8 +897,8 @@ def evalArt302NonRegisteredAndCrossBorderRefund (f : Refund302Facts) : Verdict R
                 | .missing => .value (emptyRefund302 .missingRefund302Evidence)
                 | .ok =>
                     match f.establishedInRomania, f.establishedInOtherEuMs, f.registeredOrObligatedArt316InRo,
-                          f.subjectToTenYearFraudRefundBarHG74_16, f.hadDisqualifyingSuppliesInRoHG72_1c_74_1b,
-                          f.claimContainsExcludedVatHG72_2_74_2, f.claimedPurchasesUsedForQualifyingDeductibleOpsHG72_3_74_3,
+                          f.subjectToTenYearFraudRefundBarHg74_16, f.hadDisqualifyingSuppliesInRoHg72_1c_74_1b,
+                          f.claimContainsExcludedVatHg72_2_74_2, f.claimedPurchasesUsedForQualifyingDeductibleOpsHg72_3_74_3,
                           schemeOrRecipRep with
                     | some false, some false, some false, some false, some false, some false, some true, some true =>
                         .value ⟨.eligibleForRefundArt302, some true, none, none⟩
@@ -925,9 +925,9 @@ def evalArt302NonRegisteredAndCrossBorderRefund (f : Refund302Facts) : Verdict R
     | .roEstablishedUnregisteredArt297_4dArt302_1d =>
         if f.establishedInRomania == some false || f.registeredOrObligatedArt316InRo == some true then
           .value ⟨.ineligibleEstablishmentOrRegistrationCondition, some false, none, none⟩
-        else if f.relatesToArt297_4dOrHG76Operations == some false then
+        else if f.relatesToArt297_4dOrHg76Operations == some false then
           .value ⟨.ineligibleOutsideArt297_4dOrNoDeductibleOps, some false, none, none⟩
-        else match f.establishedInRomania, f.registeredOrObligatedArt316InRo, f.relatesToArt297_4dOrHG76Operations with
+        else match f.establishedInRomania, f.registeredOrObligatedArt316InRo, f.relatesToArt297_4dOrHg76Operations with
           | some true, some false, some true => .value ⟨.eligibleForRefundArt302, some true, none, none⟩
           | _, _, _ => .value (emptyRefund302 .missingRefund302Evidence)
     | .roEstablishedClaimingInOtherEuMsArt302_2 =>
@@ -937,11 +937,11 @@ def evalArt302NonRegisteredAndCrossBorderRefund (f : Refund302Facts) : Verdict R
         | periodRes =>
             if f.establishedInRomania == some false then
               .value ⟨.ineligibleEstablishmentOrRegistrationCondition, some false, none, none⟩
-            else if f.isVatTaxablePersonInPeriodHG73_15a == some false ||
-                    f.onlyArt292ExemptOpsInPeriodHG73_15b == some true ||
-                    f.appliedArt310SmeInPeriodHG73_15c == some true then
+            else if f.isVatTaxablePersonInPeriodHg73_15a == some false ||
+                    f.onlyArt292ExemptOpsInPeriodHg73_15b == some true ||
+                    f.appliedArt310SmallEnterpriseInPeriodHg73_15c == some true then
               .value ⟨.ineligibleForwardingBarHg73_15, some false, none, none⟩
-            else if f.performsDeductibleOperationsInRoHG73 == some false then
+            else if f.performsDeductibleOperationsInRoHg73 == some false then
               .value ⟨.ineligibleOutsideArt297_4dOrNoDeductibleOps, some false, none, none⟩
             else match periodRes with
               | .premature => .value ⟨.ineligiblePrematureOrFutureRefundPeriodHg72_74, some false, none, none⟩
@@ -949,9 +949,9 @@ def evalArt302NonRegisteredAndCrossBorderRefund (f : Refund302Facts) : Verdict R
               | .conflict => .value (emptyRefund302 .conflictingRefund302Facts)
               | .missing => .value (emptyRefund302 .missingRefund302Evidence)
               | .ok =>
-                  match f.establishedInRomania, f.isVatTaxablePersonInPeriodHG73_15a,
-                        f.onlyArt292ExemptOpsInPeriodHG73_15b, f.appliedArt310SmeInPeriodHG73_15c,
-                        f.performsDeductibleOperationsInRoHG73 with
+                  match f.establishedInRomania, f.isVatTaxablePersonInPeriodHg73_15a,
+                        f.onlyArt292ExemptOpsInPeriodHg73_15b, f.appliedArt310SmallEnterpriseInPeriodHg73_15c,
+                        f.performsDeductibleOperationsInRoHg73 with
                   | some true, some true, some false, some false, some true =>
                       .value ⟨.eligibleForRefundArt302, some true, none, none⟩
                   | _, _, _, _, _ =>
@@ -1232,7 +1232,7 @@ structure NonCapitalAdj304Facts where
   /-- For `stolenGoodsArt304_2a`: demonstrated by evidentiary acts issued by judicial authorities (`organe judiciare`). -/
   theftProvenByJudicialAuthorityActs : Option Bool := none
   /-- For `postFilingElementChangeOrArt287Art304_1b`: whether the adjustment is the year-end definitive pro-rata regularization under `Art. 300(13)-(14)` & `HG pct. 78(5)(b)` (where BOTH positive and negative regularizations are mandatory, absent the `Art. 300(13)` exception). -/
-  isAnnualProRataRegularizationHG78_5b : Option Bool := none
+  isAnnualProRataRegularizationHg78_5b : Option Bool := none
   initiallyDeductedVatBani : Option Nat := none
   /-- Supplied revised allowable VAT in bani (reflecting remaining inventory/WIP, unamortized intangible residual value under `HG pct. 78(2)`, and supplier-paid VAT under cash-VAT per `HG pct. 78(7)`). -/
   revisedAllowableVatBani : Option Nat := none
@@ -1305,13 +1305,13 @@ def evalArt304NonCapitalAdjustment (f : NonCapitalAdj304Facts) : Verdict NonCapi
             | _, _ => .value ⟨.missingArt304Evidence, none, none, none⟩
     | .initialDeductionErrorArt304_1a
     | .lostOrGainedDeductionUndeliveredGoodsOrUnusedServicesArt304_1c =>
-        if f.isAnnualProRataRegularizationHG78_5b == some true then
+        if f.isAnnualProRataRegularizationHg78_5b == some true then
           .value ⟨.conflictingArt304Facts, none, none, none⟩
         else match f.initiallyDeductedVatBani, f.revisedAllowableVatBani with
           | some initV, some revV => .value (classifyDelta initV revV)
           | _, _ => .value ⟨.missingArt304Evidence, none, none, none⟩
     | .postFilingElementChangeOrArt287Art304_1b =>
-        match f.isAnnualProRataRegularizationHG78_5b with
+        match f.isAnnualProRataRegularizationHg78_5b with
         | none => .value ⟨.missingArt304Evidence, none, none, none⟩
         | some true => .value ⟨.governedByArt300AnnualProRataRegularization, none, none, none⟩
         | some false =>
@@ -1396,7 +1396,7 @@ structure Art305_306Facts where
   originYearArt305_3 : Option Nat := none
   /-- Year of first use (starts period ONLY for `(3)(d)` immovable modernization; tests post-2007 accession for `(3)(b)` constructed immovables) or chargeable event (tests post-2007 accession for `(3)(c)` acquired immovables). -/
   firstUseOrChargeableEventYear : Option Nat := none
-  exigibilityYear : Option Nat := none
+  chargeabilityYear : Option Nat := none
   maintainsCapitalGoodsRegisterAndDocsArt305_8 : Option Bool := none
   -- For successive events (305(4)-(7),(5^1)):
   selfSupplyRulesApply : Option Bool := none
@@ -1414,7 +1414,7 @@ structure Art305_306Facts where
   /-- `Art. 306(1)(b)` (leased asset): minimum limit of the normal tax useful life `< 5` years. -/
   leasedAssetMinUsefulLifeUnder5YearsArt306_1b : Option Bool := none
   /-- `HG pct. 80(5)` (leased asset): remaining unamortized value is computed using hypothetical accounting depreciation over the minimum normal useful life. -/
-  remainingUnamortizedUsesHypotheticalMinLifeHG80_5 : Option Bool := none
+  remainingUnamortizedUsesHypotheticalMinLifeHg80_5 : Option Bool := none
   /-- `HG pct. 80(2)`: whether a qualifying `Art. 305(4)` adjustment event occurred. -/
   transitionalEventQualifiesArt305_4 : Option Bool := none
   /-- `HG pct. 80(2)(d)`: whether an `Art. 305(4)(d)` / `Art. 298` exemption applies (zero adjustment). -/
@@ -1478,9 +1478,9 @@ private structure FoldState305 where
   /-- True after any terminal disposal or cessation (`exempt sale`, `taxable sale`, `cessation`). -/
   terminated : Bool
   /-- True while in `Art. 310` SME exemption after an SME-entry lump-sum reversal. -/
-  inSmeRegime : Bool
+  inSmallEnterpriseRegime : Bool
   /-- True after an `Art. 310` SME-exit positive lump-sum adjustment until a subsequent SME entry occurs. -/
-  hasExitedSme : Bool
+  hasExitedSmallEnterprise : Bool
   /-- Years that already received an annual adjustment (`(4)(a)/(b)/(c)`). -/
   annualAdjustedYears : List Nat
 
@@ -1490,8 +1490,8 @@ private inductive EventFold305 where
   | missing
   | needsAllocation
 
-private def mkInitialYearDeducted (startYr period : Nat) (perYearDed : Rat) : List (Nat × Rat) :=
-  (List.range period).map (fun i => (startYr + i, perYearDed))
+private def mkInitialYearDeducted (startYr period : Nat) (perYearDeduction : Rat) : List (Nat × Rat) :=
+  (List.range period).map (fun i => (startYr + i, perYearDeduction))
 
 private def getYearDeduction (tbl : List (Nat × Rat)) (yr : Nat) : Rat :=
   match tbl.find? (fun p => p.1 == yr) with
@@ -1528,7 +1528,7 @@ private def applyArt287Delta305 (period : Nat) (st : FoldState305) (d : Int) : E
   else
     let newCap := st.yearCap + mkRat d period
     if newCap < 0 then .conflict
-    else if st.terminated || st.inSmeRegime || st.yearDeducted.any (fun p => p.2 != st.yearCap) then
+    else if st.terminated || st.inSmallEnterpriseRegime || st.yearDeducted.any (fun p => p.2 != st.yearCap) then
       .needsAllocation
     else
       .ok { st with yearDeducted := st.yearDeducted.map (fun p => (p.1, newCap)),
@@ -1569,7 +1569,7 @@ private def stepEvent305 (period startYr : Nat) (initPrOpt : Option Nat)
             | some d => applyArt287Delta305 period st d
             | none => .missing
         | .annualNegativeUseChangeArt305_4a_5a =>
-            if st.inSmeRegime || st.annualAdjustedYears.contains evYr then .conflict
+            if st.inSmallEnterpriseRegime || st.annualAdjustedYears.contains evYr then .conflict
             else match ev.affectedSharePct with
               | none => .missing
               | some pct =>
@@ -1582,7 +1582,7 @@ private def stepEvent305 (period startYr : Nat) (initPrOpt : Option Nat)
                     .ok { st with yearDeducted := tbl', cumDelta := st.cumDelta + adj,
                                   annualAdjustedYears := evYr :: st.annualAdjustedYears }
         | .annualPositiveUseChangeArt305_4c_5c =>
-            if st.inSmeRegime || st.annualAdjustedYears.contains evYr then .conflict
+            if st.inSmallEnterpriseRegime || st.annualAdjustedYears.contains evYr then .conflict
             else match ev.affectedSharePct with
               | none => .missing
               | some pct =>
@@ -1596,7 +1596,7 @@ private def stepEvent305 (period startYr : Nat) (initPrOpt : Option Nat)
                     .ok { st with yearDeducted := tbl', cumDelta := st.cumDelta + adj,
                                   annualAdjustedYears := evYr :: st.annualAdjustedYears }
         | .annualProRataDeltaArt305_4b_5b =>
-            if st.inSmeRegime || st.annualAdjustedYears.contains evYr then .conflict
+            if st.inSmallEnterpriseRegime || st.annualAdjustedYears.contains evYr then .conflict
             else match initPrOpt, ev.newProRataPct with
               | some initPr, some newPr =>
                   if 100 < initPr || 100 < newPr then .conflict
@@ -1610,23 +1610,23 @@ private def stepEvent305 (period startYr : Nat) (initPrOpt : Option Nat)
                                   annualAdjustedYears := evYr :: st.annualAdjustedYears }
               | _, _ => .missing
         | .lumpSumNegativeSmallEnterpriseEntryArt305_5a =>
-            if st.inSmeRegime then .conflict
+            if st.inSmallEnterpriseRegime then .conflict
             else
               let remDed := sumFromYear st.yearDeducted evYr (fun v => v)
               let raw : Rat := -remDed
               let adj := RoFiscal.Articles.VatSpecial.applyArt305DeMinimis ev.eventDay raw
               let tbl' := if adj == 0 then st.yearDeducted else mapFromYear st.yearDeducted evYr (fun _ => 0)
               .ok { st with yearDeducted := tbl', cumDelta := st.cumDelta + adj,
-                            inSmeRegime := true, hasExitedSme := false }
+                            inSmallEnterpriseRegime := true, hasExitedSmallEnterprise := false }
         | .lumpSumPositiveSmallEnterpriseExitArt305_5c =>
             let remAvail := sumFromYear st.yearDeducted evYr (fun v => st.yearCap - v)
-            if st.hasExitedSme || (!st.inSmeRegime && remAvail == 0) then .conflict
+            if st.hasExitedSmallEnterprise || (!st.inSmallEnterpriseRegime && remAvail == 0) then .conflict
             else
               let raw : Rat := remAvail
               let adj := RoFiscal.Articles.VatSpecial.applyArt305DeMinimis ev.eventDay raw
               let tbl' := if adj == 0 then st.yearDeducted else mapFromYear st.yearDeducted evYr (fun _ => st.yearCap)
               .ok { st with yearDeducted := tbl', cumDelta := st.cumDelta + adj,
-                            inSmeRegime := false, hasExitedSme := true }
+                            inSmallEnterpriseRegime := false, hasExitedSmallEnterprise := true }
         | .lumpSumNegativeExemptSaleArt305_5a
         | .cessationOfExistenceNegativeArt305_4d_5d =>
             let remDed := sumFromYear st.yearDeducted evYr (fun v => v)
@@ -1635,7 +1635,7 @@ private def stepEvent305 (period startYr : Nat) (initPrOpt : Option Nat)
             let tbl' := if adj == 0 then st.yearDeducted else mapFromYear st.yearDeducted evYr (fun _ => 0)
             .ok { st with yearDeducted := tbl', cumDelta := st.cumDelta + adj, terminated := true }
         | .lumpSumPositiveTaxableSaleArt305_4c_5c =>
-            if st.inSmeRegime then .conflict
+            if st.inSmallEnterpriseRegime then .conflict
             else match ev.collectedVatOnTaxableSaleBani with
               | none => .missing
               | some cap =>
@@ -1737,16 +1737,16 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
                   else
                     let endYr := startYr + period - 1
                     let retainThrough := endYr + 5
-                    -- Keep pre-accession VAT inclusion UNKNOWN (none) if exigibilityYear is absent!
+                    -- Keep pre-accession VAT inclusion UNKNOWN (none) if chargeabilityYear is absent!
                     let incPreAccOpt : Option Bool :=
-                      match f.exigibilityYear with
+                      match f.chargeabilityYear with
                       | none => none
                       | some ey =>
                           if cls == .tangibleFixedAssetOther5YrArt305_2a then some false
                           else some (decide (ey < 2007))
-                    match f.exigibilityYear with
+                    match f.chargeabilityYear with
                     | some exYr =>
-                        -- Chronology check: exigibilityYear cannot exceed the adjustment start year (never after endYr/retainThrough!).
+                        -- Chronology check: chargeabilityYear cannot exceed the adjustment start year (never after endYr/retainThrough!).
                         if startYr < exYr then
                           .value (emptyArt305 .conflictingArt305_306Facts)
                         else match f.maintainsCapitalGoodsRegisterAndDocsArt305_8 with
@@ -1786,7 +1786,7 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
               | some _ => period != 20
               | none => false
             let originConflict : Bool :=
-              let exConflict : Bool := match f.exigibilityYear with
+              let exConflict : Bool := match f.chargeabilityYear with
                 | some exYr => decide (startYr < exYr)
                 | none => false
               let classOriginConflict : Bool := match f.assetClass with
@@ -1841,8 +1841,8 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
                           hasUnpaidCashVat := cashVat && eligibleVat < totVat,
                           cumDelta := 0,
                           terminated := false,
-                          inSmeRegime := false,
-                          hasExitedSme := false,
+                          inSmallEnterpriseRegime := false,
+                          hasExitedSmallEnterprise := false,
                           annualAdjustedYears := []
                         }
                         match foldEvents305 period startYr f.initialProRataPct initState sortedEvs with
@@ -1884,10 +1884,10 @@ def evalArt305And306CapitalAndTransitionalAdjustment (f : Art305_306Facts) : Ver
                       -- Check leased hypothetical depreciation rule (`HG pct. 80(5)`) and value bounds FIRST,
                       -- so established full amortization (`remainingUnamortizedValueBani = 0`) short-circuits without asking event questions!
                       if f.isLeasedOrMadeAvailable == some true &&
-                         f.remainingUnamortizedUsesHypotheticalMinLifeHG80_5 == some false then
+                         f.remainingUnamortizedUsesHypotheticalMinLifeHg80_5 == some false then
                         .value (emptyArt305 .conflictingArt305_306Facts)
                       else if f.isLeasedOrMadeAvailable == some true &&
-                              f.remainingUnamortizedUsesHypotheticalMinLifeHG80_5.isNone then
+                              f.remainingUnamortizedUsesHypotheticalMinLifeHg80_5.isNone then
                         .value (emptyArt305 .missingArt305_306Evidence)
                       else if f.initialAssetValueBani == some 0 then
                         .value (emptyArt305 .conflictingArt305_306Facts)
@@ -2053,7 +2053,7 @@ theorem art303_9_merger_transfers_full_balances_on_2026_06_15 (pay unreq pend : 
 
 /-- **`Art. 305(8)` Five-Year Non-Leased Asset Register Retention Theorem**:
     For any non-leased 5-year fixed tangible asset (`tangibleFixedAssetOther5YrArt305_2a`) with
-    `originYearArt305_3 = origYr ≥ 2007`, `exigibilityYear = exYr ≤ origYr`, and compliant register,
+    `originYearArt305_3 = origYr ≥ 2007`, `chargeabilityYear = exYr ≤ origYr`, and compliant register,
     the register retention window spans `exYr` through `origYr + 9` (`(origYr + 5 - 1) + 5`). -/
 theorem art305_8_five_year_asset_register_retention (origYr exYr : Nat)
     (hAcc : 2007 ≤ origYr) (hEx : exYr ≤ origYr) :
@@ -2062,7 +2062,7 @@ theorem art305_8_five_year_asset_register_retention (origYr exYr : Nat)
       assetClass := some .tangibleFixedAssetOther5YrArt305_2a,
       isLeasedOrMadeAvailable := some false,
       originYearArt305_3 := some origYr,
-      exigibilityYear := some exYr,
+      chargeabilityYear := some exYr,
       maintainsCapitalGoodsRegisterAndDocsArt305_8 := some true
     } = .value ⟨.capitalGoodQualifiedRegisterCompliantArt305, some true, some .ownerDirect,
                 some 5, some origYr, some (origYr + 5 - 1), some exYr, some (origYr + 5 - 1 + 5),
@@ -2077,11 +2077,11 @@ theorem art305_8_five_year_asset_register_retention (origYr exYr : Nat)
 theorem art302_305_refund_year_and_capped_sale :
     (evalArt302NonRegisteredAndCrossBorderRefund {
         operationDay := ymd 2025 11 15, route := .roEstablishedClaimingInOtherEuMsArt302_2,
-        establishedInRomania := some true, isVatTaxablePersonInPeriodHG73_15a := some true,
-        onlyArt292ExemptOpsInPeriodHG73_15b := some false, appliedArt310SmeInPeriodHG73_15c := some false,
-        performsDeductibleOperationsInRoHG73 := some true, claimStartMonth := some 9,
+        establishedInRomania := some true, isVatTaxablePersonInPeriodHg73_15a := some true,
+        onlyArt292ExemptOpsInPeriodHg73_15b := some false, appliedArt310SmallEnterpriseInPeriodHg73_15c := some false,
+        performsDeductibleOperationsInRoHg73 := some true, claimStartMonth := some 9,
         claimEndMonth := some 12, claimedAmountEurCents := some 5000,
-        filedWithinStatutoryDeadlineHG72_74 := some true
+        filedWithinStatutoryDeadlineHg72_74 := some true
       } = .value ⟨.missingRefund302Evidence, none, none, none⟩) ∧
     (evalArt305And306CapitalAndTransitionalAdjustment {
         mode := .capitalGoodSuccessiveEventsArt305_4To7,
@@ -2120,8 +2120,8 @@ theorem art297_306_statutory_boundaries_verified :
         isPassThroughAmountArt297_7a := some false,
         isAlcoholOrTobaccoArt297_7b := some false,
         subsequentlyRegisteredArt316 := some true,
-        appliedSmeExemptionArt310BeforeReg := some false,
-        preparatoryIntentConfirmedByObjectiveEvidenceHG67_4 := some true,
+        appliedSmallEnterpriseExemptionArt310BeforeReg := some false,
+        preparatoryIntentConfirmedByObjectiveEvidenceHg67_4 := some true,
         goodsInStockOrCapitalAssetsOrUnusedServicesAtReg := some false,
         intendedForArt297_4OperationsAfterReg := some true,
         withinArt301_2PrescriptionPeriod := some true,
@@ -2142,8 +2142,8 @@ theorem art297_306_statutory_boundaries_verified :
         entitlementDay := ymd 2026 1 15, formalitiesMetDay := some (ymd 2026 1 15),
         returnFilingDay := ymd 2026 2 25, prescriptionEndDay := ymd 2031 12 31,
         taxpayerRegisteredArt316 := some true, substantiveEntitlementArt297To300 := some true,
-        hasCustomsImportDeclOrActNamingImporter := some true,
-        holdsSingleAuthOrNoCustomsDeclDuty := some true,
+        hasCustomsImportDeclarationOrActNamingImporter := some true,
+        holdsSingleAuthOrNoCustomsDeclarationDuty := some true,
         hasImportVatExciseDeclaration := some false,
         hasImportVatPaymentProof := some true
       } = .value ⟨.deniedMissingRequiredArt299Documents, some false, some false, some false, none, some false⟩) ∧
@@ -2174,24 +2174,24 @@ theorem art297_306_statutory_boundaries_verified :
         operationDay := d2026, route := .nonEuEstablishedInRoArt302_1b,
         establishedInRomania := some false, establishedInOtherEuMs := some false,
         registeredOrObligatedArt316InRo := some false,
-        hadDisqualifyingSuppliesInRoHG72_1c_74_1b := some false,
-        claimContainsExcludedVatHG72_2_74_2 := some false,
-        claimedPurchasesUsedForQualifyingDeductibleOpsHG72_3_74_3 := some true,
-        subjectToTenYearFraudRefundBarHG74_16 := some false,
+        hadDisqualifyingSuppliesInRoHg72_1c_74_1b := some false,
+        claimContainsExcludedVatHg72_2_74_2 := some false,
+        claimedPurchasesUsedForQualifyingDeductibleOpsHg72_3_74_3 := some true,
+        subjectToTenYearFraudRefundBarHg74_16 := some false,
         usesSpecialSchemeArt314Or315_2 := some true,
         reciprocityExistsForThirdCountry := some false,
-        fiscalRepresentativeAppointedInRoHG74 := some false,
+        fiscalRepresentativeAppointedInRoHg74 := some false,
         refundPeriodYear := some 2025, claimDurationMonths := some 4, isRemainderOfCalendarYear := some true,
-        claimedAmountEurCents := some 10000, filedWithinStatutoryDeadlineHG72_74 := some true
+        claimedAmountEurCents := some 10000, filedWithinStatutoryDeadlineHg72_74 := some true
       } = .value ⟨.eligibleForRefundArt302, some true, none, none⟩) ∧
     (evalArt302NonRegisteredAndCrossBorderRefund {
         operationDay := ymd 2025 2 15, route := .euEstablishedInRoArt302_1a,
         establishedInRomania := some false, establishedInOtherEuMs := some true,
         registeredOrObligatedArt316InRo := some false,
-        hadDisqualifyingSuppliesInRoHG72_1c_74_1b := some false,
-        claimContainsExcludedVatHG72_2_74_2 := some false,
-        hasDeductionRightInHomeMsHG72_5 := some true,
-        claimedPurchasesUsedForQualifyingDeductibleOpsHG72_3_74_3 := some true,
+        hadDisqualifyingSuppliesInRoHg72_1c_74_1b := some false,
+        claimContainsExcludedVatHg72_2_74_2 := some false,
+        hasDeductionRightInHomeMsHg72_5 := some true,
+        claimedPurchasesUsedForQualifyingDeductibleOpsHg72_3_74_3 := some true,
         refundPeriodYear := some 2025, claimStartMonth := some 9, claimEndMonth := some 12,
         claimedAmountEurCents := some 5000
       } = .value ⟨.ineligiblePrematureOrFutureRefundPeriodHg72_74, some false, none, none⟩) ∧
@@ -2219,7 +2219,7 @@ theorem art297_306_statutory_boundaries_verified :
     (evalArt304NonCapitalAdjustment {
         eventDay := ymd 2025 12 31, selfSupplyRulesApply := some false, isCapitalGoodArt305 := some false,
         cause := .postFilingElementChangeOrArt287Art304_1b,
-        isAnnualProRataRegularizationHG78_5b := some true,
+        isAnnualProRataRegularizationHg78_5b := some true,
         initiallyDeductedVatBani := some 100000, revisedAllowableVatBani := some 110000
       } = .value ⟨.governedByArt300AnnualProRataRegularization, none, none, none⟩) ∧
     -- 7a. Art. 305(4)-(7) successive events: a sequence with an event before 2025 is before coverage, whether it is
@@ -2294,7 +2294,7 @@ theorem art297_306_statutory_boundaries_verified :
         assetClass := some .immovableConstructed20YrArt305_2b_3b,
         isLeasedOrMadeAvailable := some false,
         originYearArt305_3 := some 2020, firstUseOrChargeableEventYear := some 2025,
-        exigibilityYear := some 2020, maintainsCapitalGoodsRegisterAndDocsArt305_8 := some true
+        chargeabilityYear := some 2020, maintainsCapitalGoodsRegisterAndDocsArt305_8 := some true
       } = .value ⟨.capitalGoodQualifiedRegisterCompliantArt305, some true, some .ownerDirect,
                   some 20, some 2020, some 2039, some 2020, some 2044, some false, none⟩) ∧
     (evalArt305And306CapitalAndTransitionalAdjustment {
@@ -2303,7 +2303,7 @@ theorem art297_306_statutory_boundaries_verified :
         isLeasedOrMadeAvailable := some false, modernizationByLessee := some false,
         modernizationValueBani := some 25000000, postModernizationTotalValueBani := some 100000000,
         originYearArt305_3 := some 2020, firstUseOrChargeableEventYear := some 2025,
-        exigibilityYear := some 2025, maintainsCapitalGoodsRegisterAndDocsArt305_8 := some true
+        chargeabilityYear := some 2025, maintainsCapitalGoodsRegisterAndDocsArt305_8 := some true
       } = .value ⟨.capitalGoodQualifiedRegisterCompliantArt305, some true, some .ownerDirect,
                   some 20, some 2025, some 2044, some 2025, some 2049, some false, none⟩) ∧
     -- 10. Art. 306(1)-(2) partial gain, full gain and consumed value, each with an event of 2017, are before coverage

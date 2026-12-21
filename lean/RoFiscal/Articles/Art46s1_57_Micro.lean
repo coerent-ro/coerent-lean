@@ -845,8 +845,8 @@ inductive Art57OutcomeStatus where
 
 structure Art57Result where
   outcomeStatus : Art57OutcomeStatus
-  applicableDividendWhtRatePct : Option Nat
-  dividendWhtDueBani : Option Rat
+  applicableDividendWithholdingRatePct : Option Nat
+  dividendWithholdingDueBani : Option Rat
   deriving Repr, DecidableEq
 
 /-- `Art. 57(1)-(2)`, `Art. 28` (incl. `Art. 28(9)` depreciable intangibles), `Art. 43(1)-(5)`, `Law 141/2025 Art. VII`:

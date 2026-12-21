@@ -196,7 +196,7 @@ structure Art99_108Facts where
   exemptPensionUnderArt62k : Option Bool := none
   sportsPrizePaidBySalaryEmployer : Option Bool := none
   marketedInNaturalState : Option Bool
-  hasMandatoryAgriIncomeNorms : Option Bool
+  hasMandatoryAgriculturalIncomeNorms : Option Bool
   exemptContestUnderArt62 : Option Bool
   discountRecipientIsCh3Employee : Option Bool
 deriving DecidableEq, Repr
@@ -270,7 +270,7 @@ def evalArt99To108DefinitionsAndRealSystem (inp : Art99_108Facts) : Verdict Art9
             reclassifiedToIndependentActivityArt104s2 := some true
             associationDistributionArt125Applies := some inp.conductedViaUnincorporatedAssociation }
       | some true =>
-          match inp.hasMandatoryAgriIncomeNorms with
+          match inp.hasMandatoryAgriculturalIncomeNorms with
           | none =>
               .value {
                 regimeRoute := .needsClassificationEvidence
@@ -757,9 +757,9 @@ deriving DecidableEq, Repr
 /-- Output of `evalArt121To124BonusCoOwnershipAndFinalization`. -/
 structure Art121_124Result where
   status : Art121_124Status
-  bonificationGrantedArt121 : Option Bool
-  bonificationAmountExactBani : Option Rat
-  netAnnualTaxAfterBonificationExactBani : Option Rat
+  bonusGrantedArt121 : Option Bool
+  bonusAmountExactBani : Option Rat
+  netAnnualTaxAfterBonusExactBani : Option Rat
   coOwnerShareAllocatedExactBani : Option Rat
   usedEqualAllocationFallbackArt124 : Option Bool
 deriving DecidableEq, Repr
@@ -823,9 +823,9 @@ def evalArt121To124BonusCoOwnershipAndFinalization (inp : Art121_124Facts) :
         else if need121 then .needsPaymentTimelinessEvidence
         else if need124 then .needsOfficialDocumentEvidence
         else .computed
-      bonificationGrantedArt121 := granted
-      bonificationAmountExactBani := amount
-      netAnnualTaxAfterBonificationExactBani := amount.map (fun a => ((tax.getD 0 : Nat) : Rat) - a)
+      bonusGrantedArt121 := granted
+      bonusAmountExactBani := amount
+      netAnnualTaxAfterBonusExactBani := amount.map (fun a => ((tax.getD 0 : Nat) : Rat) - a)
       coOwnerShareAllocatedExactBani := allocation
       usedEqualAllocationFallbackArt124 := allocation.map (fun _ =>
         equal && inp.coOwnersCount != some 1 && inp.holdersInscribedInOfficialDocument == some true) }
@@ -1000,7 +1000,7 @@ def evalArt123s1RedirectionFull (inp : Art123s1Facts) : Verdict Art123s1Result :
 /-- One revenue/expense item for `Art. 126(2)` Romanian PE attribution filtering. -/
 structure Art126PermanentEstablishmentFlowItem where
   isRevenue : Bool
-  attributableToRomanianPe : Bool
+  attributableToRomanianPermanentEstablishment : Bool
   amountBani : Nat
 deriving DecidableEq, Repr
 
@@ -1053,7 +1053,7 @@ structure Art126_129Facts where
   incomeYear : Nat
   mode : Art126_129Mode
   -- Art. 126
-  peFlows : Option (List Art126PermanentEstablishmentFlowItem) := none
+  permanentEstablishmentFlows : Option (List Art126PermanentEstablishmentFlowItem) := none
   -- Art. 127
   dependentTaxableBaseBani : Option Nat := none
   dependentTaxWithheldByRomanianEmployerArt127 : Option Bool := none
@@ -1074,10 +1074,10 @@ deriving DecidableEq, Repr
 /-- Output of `evalArt126To129NonResidentIndividuals`. -/
 structure Art126_129Result where
   status : Art126_129Status
-  attributablePeRevenueBani : Option Nat := none
-  attributablePeExpenseBani : Option Nat := none
-  peAnnualFiscalLossBani : Option Nat := none
-  excludedNonPeFlowsBani : Option Nat := none
+  attributablePermanentEstablishmentRevenueBani : Option Nat := none
+  attributablePermanentEstablishmentExpenseBani : Option Nat := none
+  permanentEstablishmentAnnualFiscalLossBani : Option Nat := none
+  excludedNonPermanentEstablishmentFlowsBani : Option Nat := none
   taxableBaseExactBani : Option Rat := none
   allowedEuEeaDeductionBani : Option Nat := none
   totalFinalPitExactBani : Option Rat := none
@@ -1086,22 +1086,22 @@ structure Art126_129Result where
   hasNonNotaryRealEstate10DayDeclarationArt111_6 : Bool := false
   requiresSelfDeclarationAndPayment : Option Bool := none
   d212DueDayIfSelfDeclared : Option Day := none
-  peAttributableNetBani : Option Nat := none
+  permanentEstablishmentAttributableNetBani : Option Nat := none
   selfPaymentDeadlineArt82 : Option Day := none
   hasCourtCommunication30DaysArt111_6 : Bool := false
 deriving DecidableEq, Repr
 
 def art126PermanentEstablishmentRevenues : List Art126PermanentEstablishmentFlowItem → Nat
   | [] => 0
-  | x :: xs => (if x.isRevenue && x.attributableToRomanianPe then x.amountBani else 0) + art126PermanentEstablishmentRevenues xs
+  | x :: xs => (if x.isRevenue && x.attributableToRomanianPermanentEstablishment then x.amountBani else 0) + art126PermanentEstablishmentRevenues xs
 
 def art126PermanentEstablishmentExpenses : List Art126PermanentEstablishmentFlowItem → Nat
   | [] => 0
-  | x :: xs => (if !x.isRevenue && x.attributableToRomanianPe then x.amountBani else 0) + art126PermanentEstablishmentExpenses xs
+  | x :: xs => (if !x.isRevenue && x.attributableToRomanianPermanentEstablishment then x.amountBani else 0) + art126PermanentEstablishmentExpenses xs
 
 def art126NonPermanentEstablishmentExcluded : List Art126PermanentEstablishmentFlowItem → Nat
   | [] => 0
-  | x :: xs => (if !x.attributableToRomanianPe then x.amountBani else 0) + art126NonPermanentEstablishmentExcluded xs
+  | x :: xs => (if !x.attributableToRomanianPermanentEstablishment then x.amountBani else 0) + art126NonPermanentEstablishmentExcluded xs
 
 private def art129SourceTaxExact (capitalGainRate : Rate) (s : Art129SourceItem) : Rat :=
   let g : Rat := (s.grossAmountBani.getD 0 : Nat)
@@ -1197,7 +1197,7 @@ def evalArt126To129NonResidentIndividuals (inp : Art126_129Facts) : Verdict Art1
   if inp.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear then .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay) else
   match inp.mode with
   | .art126IndependentViaRomanianPermanentEstablishment =>
-    match inp.peFlows with
+    match inp.permanentEstablishmentFlows with
     | none => .blocked (.missing [.transitionalAct 1260201])
     | some flows =>
       Core.Verdict.bind (d212AnnualDueDateVerdict inp.incomeYear) fun dueDay =>
@@ -1205,11 +1205,11 @@ def evalArt126To129NonResidentIndividuals (inp : Art126_129Facts) : Verdict Art1
         let exp := art126PermanentEstablishmentExpenses flows
         .value {
           status := .attributableNetBeforeArt118
-          attributablePeRevenueBani := some rev
-          attributablePeExpenseBani := some exp
-          peAttributableNetBani := some (rev - exp)
-          peAnnualFiscalLossBani := some (exp - rev)
-          excludedNonPeFlowsBani := some (art126NonPermanentEstablishmentExcluded flows)
+          attributablePermanentEstablishmentRevenueBani := some rev
+          attributablePermanentEstablishmentExpenseBani := some exp
+          permanentEstablishmentAttributableNetBani := some (rev - exp)
+          permanentEstablishmentAnnualFiscalLossBani := some (exp - rev)
+          excludedNonPermanentEstablishmentFlowsBani := some (art126NonPermanentEstablishmentExcluded flows)
           requiresSelfDeclarationAndPayment := some true
           d212DueDayIfSelfDeclared := some dueDay }
   | .art127DependentActivityInRomania =>
@@ -1393,7 +1393,7 @@ theorem art126_pe_flows_partition (flows : List Art126PermanentEstablishmentFlow
       intro acc
       simp only [List.foldl, art126PermanentEstablishmentRevenues, art126PermanentEstablishmentExpenses, art126NonPermanentEstablishmentExcluded]
       rw [← ih (acc + x.amountBani)]
-      cases x.isRevenue <;> cases x.attributableToRomanianPe <;> simp <;> omega
+      cases x.isRevenue <;> cases x.attributableToRomanianPermanentEstablishment <;> simp <;> omega
 
 /-- Kernel regressions exercising all 8 public Gold evaluators across boundary, statutory, and cross-validation fixes. -/
 theorem art99_134_kernel_regressions :
@@ -1403,7 +1403,7 @@ theorem art99_134_kernel_regressions :
         conductedViaUnincorporatedAssociation := true
         exemptPensionUnderArt62k := some false
         marketedInNaturalState := some false
-        hasMandatoryAgriIncomeNorms := some true
+        hasMandatoryAgriculturalIncomeNorms := some true
         exemptContestUnderArt62 := none
         discountRecipientIsCh3Employee := none } with
       | .value r =>
@@ -1417,7 +1417,7 @@ theorem art99_134_kernel_regressions :
         conductedViaUnincorporatedAssociation := false
         exemptPensionUnderArt62k := some true
         marketedInNaturalState := none
-        hasMandatoryAgriIncomeNorms := none
+        hasMandatoryAgriculturalIncomeNorms := none
         exemptContestUnderArt62 := none
         discountRecipientIsCh3Employee := none } with
       | .value r => r.regimeRoute == .nonTaxableArt62kPension && r.isTaxableUnderChapter == some false
@@ -1473,8 +1473,8 @@ theorem art99_134_kernel_regressions :
         jointAssetNetIncomeBani := some 0, holdersInscribedInOfficialDocument := none
         knownCoOwnerShareBps := none, coOwnersCount := some 0 } with
       | .value r =>
-          r.status == .computed && r.bonificationGrantedArt121 == some true &&
-          r.bonificationAmountExactBani == some 5000 && r.coOwnerShareAllocatedExactBani == none
+          r.status == .computed && r.bonusGrantedArt121 == some true &&
+          r.bonusAmountExactBani == some 5000 && r.coOwnerShareAllocatedExactBani == none
       | _ => false) = true ∧
     (match evalArt121To124BonusCoOwnershipAndFinalization {
         incomeYear := some 2026, annualIncomeTaxBeforeBonusBani := some 200000
@@ -1482,7 +1482,7 @@ theorem art99_134_kernel_regressions :
         jointAssetNetIncomeBani := some 400000, holdersInscribedInOfficialDocument := some true
         knownCoOwnerShareBps := none, allocationBasis := some .nonRentalSharesUnknown, coOwnersCount := some 4 } with
       | .value r =>
-          r.status == .needsPaymentTimelinessEvidence && r.bonificationGrantedArt121 == none &&
+          r.status == .needsPaymentTimelinessEvidence && r.bonusGrantedArt121 == none &&
           r.coOwnerShareAllocatedExactBani == some 100000 && r.usedEqualAllocationFallbackArt124 == some true
       | _ => false) = true ∧
     -- 6. Art. 123^1: full [startYm, endYm] overlap caught in 2027; Form 230 ignores incomeMonth < optionStartMonth & refusal=false for ANAF; pre-2024 historicalText.
@@ -1514,9 +1514,9 @@ theorem art99_134_kernel_regressions :
     -- PE loss before deductions and the Art. 128 resident deduction ceiling.
     (match evalArt126To129NonResidentIndividuals {
         incomeYear := 2026, mode := .art126IndependentViaRomanianPermanentEstablishment
-        peFlows := some [
-          { isRevenue := true, attributableToRomanianPe := true, amountBani := 100000 },
-          { isRevenue := false, attributableToRomanianPe := true, amountBani := 160000 }
+        permanentEstablishmentFlows := some [
+          { isRevenue := true, attributableToRomanianPermanentEstablishment := true, amountBani := 100000 },
+          { isRevenue := false, attributableToRomanianPermanentEstablishment := true, amountBani := 160000 }
         ]
         dependentTaxableBaseBani := some 0
         residenceGroup := some .euMemberState, grossCategoryBaseBeforeDeductionBani := some 0
@@ -1524,12 +1524,12 @@ theorem art99_134_kernel_regressions :
         hasSupportingDocumentsArt128_2 := none, notDeductedInResidenceStateArt128_2 := none
         art129Sources := some [] } with
       | .value r =>
-          r.peAnnualFiscalLossBani == some 60000 && r.selfDeclaredSourcesCountArt129_3 == 0 &&
+          r.permanentEstablishmentAnnualFiscalLossBani == some 60000 && r.selfDeclaredSourcesCountArt129_3 == 0 &&
           r.totalFinalPitArt66Bani.isNone && r.taxableBaseExactBani.isNone
       | _ => false) = true ∧
     (match evalArt126To129NonResidentIndividuals {
         incomeYear := 2026, mode := .art128EuEeaResidentDeductions
-        peFlows := some [], dependentTaxableBaseBani := some 0
+        permanentEstablishmentFlows := some [], dependentTaxableBaseBani := some 0
         residenceGroup := some .euMemberState, grossCategoryBaseBeforeDeductionBani := some 30000
         claimedDeductionBani := some 80000, romanianResidentStatutoryDeductionLimitBani := some 50000
         art128CategoryTaxRatePct := some 16

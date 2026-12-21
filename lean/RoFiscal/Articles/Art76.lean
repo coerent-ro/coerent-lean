@@ -242,7 +242,7 @@ def FringeBenefitItem.kind : FringeBenefitItem → FringeBenefitKind
     first stored minimum wage is answered with `beforeWageCoverage`, as the payslip that calls it does. -/
 def evalFringeItem
     (d : Day)
-    (lowestMW : Nat)
+    (lowestMinimumWage : Nat)
     (receivesMealVouchers receivesHolidayVouchers : Bool)
     (bnrEurRon4 : Option Nat) (a : FringeBenefitItem) : Verdict (Nat × Rat) :=
   if d < RoFiscal.Parameters.Payroll.minimumGrossWage.earliest.first then .blocked beforeWageCoverage else
@@ -271,7 +271,7 @@ def evalFringeItem
         | none => .blocked (.missing [factKeyHousingConditions])
         | some false => .value (paid, 0)
         | some true =>
-            let cap : Rat := ((lowestMW * 20 : Nat) : Rat) / 100
+            let cap : Rat := ((lowestMinimumWage * 20 : Nat) : Rat) / 100
             .value (paid, RatUtil.minRat (paid : Rat) cap)
   | .tourism paid priorYtd avgGrossOpt =>
       if receivesHolidayVouchers || paid == 0 then .value (paid, 0)
@@ -630,10 +630,10 @@ inductive Art76IncomeItem where
       (isFirstGrant : Option Bool)
   | foreignWorkDependentArt76_4o
       (grossBani : Nat)
-      (paidByRoResidentOrRoPe : Option Bool)
-      (hasDttWithWorkState : Option Bool)
-      (stayExceedsDttThreshold : Option Bool)
-      (borneByEmployerForeignPe : Option Bool)
+      (paidByRoResidentOrRoPermanentEstablishment : Option Bool)
+      (hasTreatyWithWorkState : Option Bool)
+      (stayExceedsTreatyThreshold : Option Bool)
+      (borneByEmployerForeignPermanentEstablishment : Option Bool)
   | exemptBenefitArt76_4
       (category : Art76ExemptCategory)
       (amountBani : Nat)
@@ -939,8 +939,8 @@ inductive Art76TravelCategory where
   | employeeDelegationArt76_2k_6
       (baseSalaryBani : Nat)
       (publicDailyAllowanceBani : Option Nat)
-      (decontApprovalYear : Nat)
-      (decontApprovalMonth : Nat)
+      (settlementStatementApprovalYear : Nat)
+      (settlementStatementApprovalMonth : Nat)
   /-- `Art. 76(2) lit. k)` & `(4) lit. h)` & `(7)`: employee secondment / mobile workers HG 38/2008, withheld at each payment. -/
   | employeeSecondmentOrMobileArt76_2k_7
       (baseSalaryBani : Nat)
@@ -1005,9 +1005,9 @@ deriving DecidableEq, Repr
 structure Art76TravelResult where
   dailyMultiplierCapBani : Option Rat
   threeSalaryMonthlyCapBani : Option Rat
-  nonTaxableAllowanceCeilingBani : Rat
-  nonTaxableAllowanceBani : Rat
-  taxableAllowanceExcessBani : Rat
+  nonTaxableAllowanceCeilingExactBani : Rat
+  nonTaxableAllowanceExactBani : Rat
+  taxableAllowanceExcessExactBani : Rat
   exemptTransportAndLodgingBani : Nat
   withholdingTiming : Art76WithholdingTiming
   attributedYear : Nat
@@ -1057,9 +1057,9 @@ def evalArt76TravelAllowances (f : Art76TravelFacts) : Verdict Art76TravelResult
               .value {
                 dailyMultiplierCapBani := dailyCapOpt
                 threeSalaryMonthlyCapBani := salCapOpt
-                nonTaxableAllowanceCeilingBani := ceiling
-                nonTaxableAllowanceBani := exemptAllow
-                taxableAllowanceExcessBani := taxableExcess
+                nonTaxableAllowanceCeilingExactBani := ceiling
+                nonTaxableAllowanceExactBani := exemptAllow
+                taxableAllowanceExcessExactBani := taxableExcess
                 exemptTransportAndLodgingBani := f.transportAndLodgingBani
                 withholdingTiming := timing
                 attributedYear := attrY
@@ -1157,8 +1157,8 @@ inductive Art76TimedBenefit where
       (grantYear : Nat)
       (grantMonth : Nat)
       (requiresSupportingDocs : Option Bool)
-      (decontApprovalYear : Option Nat)
-      (decontApprovalMonth : Option Nat)
+      (settlementStatementApprovalYear : Option Nat)
+      (settlementStatementApprovalMonth : Option Nat)
   | pensionContributionArt76_9
       (isOccupationalPensionOug8 : Bool)
       (paymentDay : Day)
@@ -1328,12 +1328,12 @@ def evalArt76BenefitMonthAttribution (f : Art76AttributionFacts) : Verdict Art76
 -/
 
 private structure Art76SubCapUsage where
-  lodgingUsedBani : Rat := 0
-  tourismUsedBani : Rat := 0
-  voluntaryPensionUsedBani : Rat := 0
-  occupationalPensionUsedBani : Rat := 0
-  medicalUsedBani : Rat := 0
-  sportUsedBani : Rat := 0
+  lodgingUsedExactBani : Rat := 0
+  tourismUsedExactBani : Rat := 0
+  voluntaryPensionUsedExactBani : Rat := 0
+  occupationalPensionUsedExactBani : Rat := 0
+  medicalUsedExactBani : Rat := 0
+  sportUsedExactBani : Rat := 0
   mobilityDaysUsed : Nat := 0
   mealDaysUsed : Nat := 0
   earlyEdChildIds : List Nat := []
@@ -1347,7 +1347,7 @@ private def eurAnnualRemRon (limitEur : Nat) (priorOpt bnrOpt : Option Nat) : Ra
   | _, _ => 0
 
 private def evalCumulativeSubCap
-    (monthDays lowestMW : Nat)
+    (monthDays lowestMinimumWage : Nat)
     (bnrEurRon4 : Option Nat)
     (st : Art76SubCapUsage)
     (item : FringeBenefitItem)
@@ -1364,38 +1364,38 @@ private def evalCumulativeSubCap
       else
         .value (rawAdm, { st with mealDaysUsed := st.mealDaysUsed + daily.length })
   | .lodging _ _ =>
-      let fullCap : Rat := ((lowestMW * 20 : Nat) : Rat) / 100
-      let rem := RatUtil.clampNonneg (fullCap - st.lodgingUsedBani)
+      let fullCap : Rat := ((lowestMinimumWage * 20 : Nat) : Rat) / 100
+      let rem := RatUtil.clampNonneg (fullCap - st.lodgingUsedExactBani)
       let adm := RatUtil.minRat rawAdm rem
-      .value (adm, { st with lodgingUsedBani := st.lodgingUsedBani + adm })
+      .value (adm, { st with lodgingUsedExactBani := st.lodgingUsedExactBani + adm })
   | .tourism _ priorYtd avgGrossOpt =>
       match avgGrossOpt with
       | none => .value (rawAdm, st)
       | some avgGross =>
           let annualRem : Rat := ((avgGross - min priorYtd avgGross : Nat) : Rat)
-          let rem := RatUtil.clampNonneg (annualRem - st.tourismUsedBani)
+          let rem := RatUtil.clampNonneg (annualRem - st.tourismUsedExactBani)
           let adm := RatUtil.minRat rawAdm rem
-          .value (adm, { st with tourismUsedBani := st.tourismUsedBani + adm })
+          .value (adm, { st with tourismUsedExactBani := st.tourismUsedExactBani + adm })
   | .voluntaryPension claim =>
       let remTotal := eurAnnualRemRon 400 claim.priorUsedEurCents bnrEurRon4
-      let rem := RatUtil.clampNonneg (remTotal - st.voluntaryPensionUsedBani)
+      let rem := RatUtil.clampNonneg (remTotal - st.voluntaryPensionUsedExactBani)
       let adm := RatUtil.minRat rawAdm rem
-      .value (adm, { st with voluntaryPensionUsedBani := st.voluntaryPensionUsedBani + adm })
+      .value (adm, { st with voluntaryPensionUsedExactBani := st.voluntaryPensionUsedExactBani + adm })
   | .occupationalPension claim =>
       let remTotal := eurAnnualRemRon 400 claim.priorUsedEurCents bnrEurRon4
-      let rem := RatUtil.clampNonneg (remTotal - st.occupationalPensionUsedBani)
+      let rem := RatUtil.clampNonneg (remTotal - st.occupationalPensionUsedExactBani)
       let adm := RatUtil.minRat rawAdm rem
-      .value (adm, { st with occupationalPensionUsedBani := st.occupationalPensionUsedBani + adm })
+      .value (adm, { st with occupationalPensionUsedExactBani := st.occupationalPensionUsedExactBani + adm })
   | .medical claim =>
       let remTotal := eurAnnualRemRon 400 claim.priorUsedEurCents bnrEurRon4
-      let rem := RatUtil.clampNonneg (remTotal - st.medicalUsedBani)
+      let rem := RatUtil.clampNonneg (remTotal - st.medicalUsedExactBani)
       let adm := RatUtil.minRat rawAdm rem
-      .value (adm, { st with medicalUsedBani := st.medicalUsedBani + adm })
+      .value (adm, { st with medicalUsedExactBani := st.medicalUsedExactBani + adm })
   | .sport claim =>
       let remTotal := eurAnnualRemRon 100 claim.priorUsedEurCents bnrEurRon4
-      let rem := RatUtil.clampNonneg (remTotal - st.sportUsedBani)
+      let rem := RatUtil.clampNonneg (remTotal - st.sportUsedExactBani)
       let adm := RatUtil.minRat rawAdm rem
-      .value (adm, { st with sportUsedBani := st.sportUsedBani + adm })
+      .value (adm, { st with sportUsedExactBani := st.sportUsedExactBani + adm })
   | .earlyEducation children =>
       let newIds := children.map (·.childId)
       if newIds.any (fun cid => st.earlyEdChildIds.any (· == cid)) then
@@ -1407,7 +1407,7 @@ private def evalCumulativeSubCap
   | .ceiDeductibleAccount .. => .value (rawAdm, st)
 
 private def allocateOrderedLoop
-    (d : Day) (monthDays lowestMW : Nat)
+    (d : Day) (monthDays lowestMinimumWage : Nat)
     (receivesMealVouchers receivesHolidayVouchers : Bool)
     (bnrEurRon4 : Option Nat) (globalCap : Rat) :
     List FringeBenefitItem → Rat → Art76SubCapUsage → List AllocatedFringeItem → Nat → Rat → Rat →
@@ -1421,9 +1421,9 @@ private def allocateOrderedLoop
         totalTaxableExactBani := totTax
       }
   | item :: rest, remCap, st, accRev, totPaid, totEx, totTax =>
-      Core.Verdict.bind (evalFringeItem d lowestMW receivesMealVouchers receivesHolidayVouchers bnrEurRon4 item)
+      Core.Verdict.bind (evalFringeItem d lowestMinimumWage receivesMealVouchers receivesHolidayVouchers bnrEurRon4 item)
         fun (gross, rawAdm) =>
-          Core.Verdict.bind (evalCumulativeSubCap monthDays lowestMW bnrEurRon4 st item rawAdm)
+          Core.Verdict.bind (evalCumulativeSubCap monthDays lowestMinimumWage bnrEurRon4 st item rawAdm)
             fun (adm, st') =>
               let ex := RatUtil.minRat remCap adm
               let tax := (gross : Rat) - ex
@@ -1434,7 +1434,7 @@ private def allocateOrderedLoop
                 exemptWithin33CapExactBani := ex
                 taxableExactBani := tax
               }
-              allocateOrderedLoop d monthDays lowestMW receivesMealVouchers receivesHolidayVouchers
+              allocateOrderedLoop d monthDays lowestMinimumWage receivesMealVouchers receivesHolidayVouchers
                 bnrEurRon4 globalCap rest (remCap - ex) st' (entry :: accRev)
                 (totPaid + gross) (totEx + ex) (totTax + tax)
 
@@ -1575,9 +1575,9 @@ theorem art76_gold_kernel_regressions :
     } = .value {
       dailyMultiplierCapBani := some 57500
       threeSalaryMonthlyCapBani := some ((3 * 500000 * 10 : Nat) / (22 : Rat))
-      nonTaxableAllowanceCeilingBani := 57500
-      nonTaxableAllowanceBani := 57500
-      taxableAllowanceExcessBani := 12500
+      nonTaxableAllowanceCeilingExactBani := 57500
+      nonTaxableAllowanceExactBani := 57500
+      taxableAllowanceExcessExactBani := 12500
       exemptTransportAndLodgingBani := 120000
       withholdingTiming := .cumulativeInExpenseReportApprovalMonthArt76_6
       attributedYear := 2026, attributedMonth := 11
@@ -1592,9 +1592,9 @@ theorem art76_gold_kernel_regressions :
     } = .value {
       dailyMultiplierCapBani := some 0
       threeSalaryMonthlyCapBani := some 0
-      nonTaxableAllowanceCeilingBani := 0
-      nonTaxableAllowanceBani := 0
-      taxableAllowanceExcessBani := 5000
+      nonTaxableAllowanceCeilingExactBani := 0
+      nonTaxableAllowanceExactBani := 0
+      taxableAllowanceExcessExactBani := 5000
       exemptTransportAndLodgingBani := 0
       withholdingTiming := .withheldAtEachPaymentArt76_7
       attributedYear := 2025, attributedMonth := 11
@@ -1620,7 +1620,7 @@ theorem art76_gold_kernel_regressions :
         allowancePaidBani := 90000, transportAndLodgingBani := 0
         filingRegime := .domesticEmployerMonthlyArt80_1
       } with
-      | .value r => some (r.taxableAllowanceExcessBani, r.withholdingTiming, r.paymentDeadlineDay)
+      | .value r => some (r.taxableAllowanceExcessExactBani, r.withholdingTiming, r.paymentDeadlineDay)
       | _ => none) =
       [some (20000, .cumulativeInExpenseReportApprovalMonthArt76_6, some (ymd 2026 12 21)),
        some (20000, .withheldAtEachPaymentArt76_7, some (ymd 2026 12 21))] ∧
@@ -1670,7 +1670,7 @@ private def depositInterestMonth (year month : Nat) : Art76AttributionFacts := {
     - The `33%` ceiling reads the minimum wage, so December 2024 is before the first stored wage. -/
 theorem art76_first_covered_month :
     evalArt76TravelAllowances (secondmentMonth 2024 12 2025 1) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    Core.Verdict.map (fun r => (r.nonTaxableAllowanceCeilingBani, r.taxableAllowanceExcessBani, r.paymentDeadlineDay))
+    Core.Verdict.map (fun r => (r.nonTaxableAllowanceCeilingExactBani, r.taxableAllowanceExcessExactBani, r.paymentDeadlineDay))
       (evalArt76TravelAllowances (secondmentMonth 2025 1 2025 1)) =
       .value (57500, 12500, some (ymd 2025 2 25)) ∧
     evalArt76TravelAllowances (secondmentMonth 2025 1 2024 12) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧

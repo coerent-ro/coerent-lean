@@ -306,7 +306,7 @@ inductive Art292Track where
       (kind : Art292PublicInterestKind)
       (providerAuthorizedOrRecognized : Option Bool)
       (causesCompetitionDistortion : Option Bool)
-      (isGroupAdministrationCostHG51_6 : Option Bool)
+      (isGroupAdministrationCostHg51_6 : Option Bool)
   | otherDomesticAndOptionArt292_2_3
       (isExemptFinancialInsuranceGamblingStampsOrResaleArt292_2_a_d_g : Option Bool)
       (isExemptImmovableLeaseOrOldBuildingNonBuildableLandArt292_2_e_f : Option Bool)

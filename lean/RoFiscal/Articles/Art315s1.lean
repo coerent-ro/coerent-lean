@@ -1094,9 +1094,9 @@ structure Art315s1TransitionResult where
   effectiveAnafResolutionDeadline : Option Day
   art316EffectiveOrCancellationDate : Option Day
   /-- `Art. 315^1(14)` + `HG pct. 87^1(12)`: late/unfiled `Art. 310(6)` triggers retroactive VAT including agricultural ops. -/
-  retroactiveArt310_6VatIncludesAgriOps : Option Bool
+  retroactiveArt310_6VatIncludesAgriculturalOps : Option Bool
   /-- `Art. 315^1(14)` + `HG pct. 87^1(13)`: `HG pct. 83(11)` input-VAT adjustments apply exclusively to non-agricultural assets. -/
-  adjustmentsRestrictedToNonAgriAssetsHG87_1_13 : Option Bool
+  adjustmentsRestrictedToNonAgriculturalAssetsHg87_1_13 : Option Bool
   /-- `Art. 315^1(15)`: whether the 2-year re-entry ban from `Art. 316` registration has elapsed on the tested date. -/
   mayRejoinFarmerSchemeAfterTwoYears : Option Bool
   /-- `Art. 315^1(16)`: `Art. 316` rights and obligations continue until communication of cancellation decision. -/

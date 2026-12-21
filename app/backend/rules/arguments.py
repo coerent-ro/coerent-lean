@@ -147,7 +147,7 @@ def _value_type(f: Position):
         return Annotated[date, Field(le=date(2031, 12, 31))]
     if f.path == "evalAnnualD207Disclosure_incomeYear":
         return Annotated[int, Field(ge=2024, le=2031)]
-    if f.path == "evalUnpaidDividendYearEnd_nextFYStart":
+    if f.path == "evalUnpaidDividendYearEnd_nextFiscalYearStart":
         return Annotated[date, Field(le=date(2032, 12, 31))]
     if f.path in {"evalDeliverySettlementVat_advDay", "evalRegularizationDelta_advDay"}:
         return Annotated[date, Field(ge=date(2025, 1, 1))]
@@ -170,8 +170,8 @@ def _value_type(f: Position):
     if f.path in {"evalD212Bonus_filingDay", "isAnafBonus3PctEligibleOn_filingDay"}:
         return Annotated[date, Field(ge=date(2026, 1, 1))]
     if (f.ty == BNR and f.ref in DEFAULTS) or f.path in {
-        "evalIncomeNormD212Verdict_mw",
-        "evalDividendCassBase_mw",
+        "evalIncomeNormD212Verdict_minimumWage",
+        "evalDividendCassBase_minimumWage",
     }:
         statutory_value = Decimal(str(DEFAULTS[f.ref]))
         return Annotated[Decimal, Field(ge=statutory_value, le=statutory_value)]
@@ -429,7 +429,7 @@ def review_assumptions(params: dict, requested_output: str | None) -> dict:
             return {}
         values = {applicant + "isRoNonTaxableLegalPerson": False, applicant + "alreadyRequestedArt317": False}
         if params.get(applicant + "hasBusinessSeatInRo") is True:
-            values.update({applicant + "appliesInboundSmeArt310_2": False,
+            values.update({applicant + "appliesInboundSmallEnterpriseArt310_2": False,
                            applicant + "appliesFarmerSchemeArt315_1": False,
                            applicant + "hasRoFixedEstablishment": False,
                            service + "suppliedFromRoFixedEstablishment": False})

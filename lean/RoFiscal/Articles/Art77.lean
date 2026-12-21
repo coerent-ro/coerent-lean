@@ -140,8 +140,8 @@ inductive Art77ResidenceBasis where
   | roDomiciledArt59_1a
   | roDomiciledMovedToTreatyState (changeDay : Day) (hasForeignCert : Bool)
   | roDomiciledMovedToNonTreatyStateArt59_7 (changeYear : Nat)
-  | foreignVitalInterestsArt59_2 (firstDay : Day) (departureDay : Option Day) (hasForeignDttCert : Bool)
-  | foreignPhysicalPresenceArt59_2s1 (presenceStays : List PresenceStay) (hasForeignDttCert : Bool)
+  | foreignVitalInterestsArt59_2 (firstDay : Day) (departureDay : Option Day) (hasForeignTreatyCert : Bool)
+  | foreignPhysicalPresenceArt59_2s1 (presenceStays : List PresenceStay) (hasForeignTreatyCert : Bool)
   | nonResidentOther
 deriving DecidableEq, Repr
 
@@ -216,8 +216,8 @@ structure Art77DependantSpec where
   dependantOwnDeclarationProvided : Option Bool
   claimState : DependantClaimStatus
   incomeItems : List DependantIncomeItem
-  hillOrPlainAgriForestM2 : Nat
-  mountainAgriForestM2 : Nat
+  hillOrPlainAgriculturalForestM2 : Nat
+  mountainAgriculturalForestM2 : Nat
 deriving DecidableEq, Repr
 
 /-- Detailed eligibility determination for a single dependant under `Art. 77(5)-(9)` and `HG IV pct. 13`. -/
@@ -256,7 +256,7 @@ structure Art77DependantResult where
   eligible : Bool
   automaticMinorDependant : Bool
   supportedInMonth : Bool
-  selectedMinWageBani : Nat
+  selectedMinimumWageBani : Nat
   monthlyIncomeCapRat : Rat
   countableMonthlyIncomeRat : Option Rat
   excludedIncomeBani : Nat
@@ -349,7 +349,7 @@ deriving DecidableEq, Repr
 /-- Output of standalone supplementary personal deduction (`Art. 77(10)-(13)`). -/
 structure Art77SupplementaryResult where
   eligibilityStatus : Art77EligibilityStatus
-  selectedMinWageBani : Nat
+  selectedMinimumWageBani : Nat
   grossCeilingBani : Nat
   youthEligible : Bool
   youthExactRat : Rat
@@ -382,7 +382,7 @@ deriving DecidableEq, Repr
     above-ceiling or taxpayer-ineligible runs do not fabricate zero rates or dependant counts. -/
 structure Art77PersonalDeductionResult where
   eligibilityStatus : Art77EligibilityStatus
-  selectedMinWageBani : Nat
+  selectedMinimumWageBani : Nat
   grossCeilingBani : Nat
   basicTableBracket : Option Nat
   basicTableRateBps : Option Nat
@@ -534,10 +534,10 @@ private def evalPhysicalPresence183Art59_2s1
     (payrollYear : Nat)
     (evalDay : Day)
     (presenceStays : List PresenceStay)
-    (hasForeignDttCert : Bool) : Verdict Bool :=
+    (hasForeignTreatyCert : Bool) : Verdict Bool :=
   if !presenceStays.all validatePresenceStay then
     .blocked (.conflict scopeIdArt77InvalidPresenceInterval 7701)
-  else if hasForeignDttCert then
+  else if hasForeignTreatyCert then
     .value false
   else
     let yearEnd : Day := ymd (payrollYear : Int) 12 31
@@ -690,7 +690,7 @@ private def hadMinorSupportBeforeMajority
 
 private def mkDepOutcome
     (eligible autoMinor supported : Bool)
-    (mwBani : Nat)
+    (minimumWageBani : Nat)
     (capRat : Rat)
     (cntOpt : Option Rat)
     (exclBani : Nat)
@@ -700,7 +700,7 @@ private def mkDepOutcome
     eligible := eligible
     automaticMinorDependant := autoMinor
     supportedInMonth := supported
-    selectedMinWageBani := mwBani
+    selectedMinimumWageBani := minimumWageBani
     monthlyIncomeCapRat := capRat
     countableMonthlyIncomeRat := cntOpt
     excludedIncomeBani := exclBani
@@ -712,16 +712,16 @@ private def mkDepOutcome
 private def evalSingleDependant
     (payrollYear payrollMonth : Nat)
     (monthStart monthEnd : Day)
-    (mwBani : Nat)
+    (minimumWageBani : Nat)
     (d : Art77DependantSpec) : Verdict Art77DependantResult :=
   Core.Verdict.bind (validateSupportIntervals d.supportIntervals) fun _ =>
     Core.Verdict.bind (validateIncomeItemMonths d.incomeItems) fun _ =>
-      let capRat : Rat := (mwBani : Rat) / 5
+      let capRat : Rat := (minimumWageBani : Rat) / 5
       let exclOnly : Nat := sumExcludedIncomeBani d.incomeItems
       let age18 := ageBoundStatusInMonth d.birthDay 18 payrollYear payrollMonth
       match age18 with
       | .notYetBorn =>
-          .value (mkDepOutcome false false false mwBani capRat none exclOnly false .ineligibleNotYetBorn)
+          .value (mkDepOutcome false false false minimumWageBani capRat none exclOnly false .ineligibleNotYetBorn)
       | _ =>
           let isMinorForBasic : Bool :=
             age18 == .strictlyUnderInWholeMonth ||
@@ -731,7 +731,7 @@ private def evalSingleDependant
             if isMinorForBasic then isMinorProt || isOrdinaryEligibleRelationship d.relationship
             else isOrdinaryEligibleRelationship d.relationship
           if !isQualRel then
-            .value (mkDepOutcome false false false mwBani capRat none exclOnly false .ineligibleRelationship)
+            .value (mkDepOutcome false false false minimumWageBani capRat none exclOnly false .ineligibleRelationship)
           else
             let hasPrivateSupport : Bool :=
               d.supportIntervals.any (intervalOverlapsRange monthStart monthEnd (some d.birthDay))
@@ -746,51 +746,51 @@ private def evalSingleDependant
                   age18 == .strictlyUnderInWholeMonth &&
                   d.supportIntervals.isEmpty)
               if !minorSupported then
-                .value (mkDepOutcome false false false mwBani capRat none exclOnly false .ineligibleNotSupportedInMonth)
+                .value (mkDepOutcome false false false minimumWageBani capRat none exclOnly false .ineligibleNotSupportedInMonth)
               else if d.employedMinorUnderLaborCode then
-                .value (mkDepOutcome false false true mwBani capRat none exclOnly false .ineligibleEmployedMinor)
-              else if d.hillOrPlainAgriForestM2 > 10000 || d.mountainAgriForestM2 > 20000 then
-                .value (mkDepOutcome false false true mwBani capRat none exclOnly false .ineligibleLandExceedsLimit)
+                .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleEmployedMinor)
+              else if d.hillOrPlainAgriculturalForestM2 > 10000 || d.mountainAgriculturalForestM2 > 20000 then
+                .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleLandExceedsLimit)
               else if d.minorCustody == .priorMarriageNotEntrustedToHousehold then
-                .value (mkDepOutcome false false true mwBani capRat none exclOnly false .ineligibleNoLegalCustody)
+                .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleNoLegalCustody)
               else if d.claimState == .newClaimDocsNotYetCompleteInMonth then
                 -- HG IV pct. 13(13): preserve minor status while gating payroll count until complete
                 -- documentation is submitted, skipping irrelevant allocation evidence.
-                .value (mkDepOutcome false true true mwBani capRat none exclOnly false .ineligibleDocumentsNotSubmittedInMonth)
+                .value (mkDepOutcome false true true minimumWageBani capRat none exclOnly false .ineligibleDocumentsNotSubmittedInMonth)
               else if d.relationship == .spouseChild || d.minorCustody == .priorMarriageNewFamilySpouse then
                 match d.allocation with
                 | .sharedAllocatedElsewhere =>
-                    .value (mkDepOutcome false false true mwBani capRat none exclOnly false .ineligibleAllocatedElsewhere)
+                    .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleAllocatedElsewhere)
                 | .sharedNoAgreementOrCompetingClaim =>
-                    .value (mkDepOutcome false false true mwBani capRat none exclOnly false .ineligibleCompetingClaimOrNoAgreement)
+                    .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleCompetingClaimOrNoAgreement)
                 | .sharedAllocatedHere (some false) =>
-                    .value (mkDepOutcome false false true mwBani capRat none exclOnly false .ineligibleMissingAllocationEvidence)
+                    .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleMissingAllocationEvidence)
                 | .sharedAllocatedHere none =>
                     .blocked (.missing [factKeyArt77AllocationEvidence])
                 | .soleSupporter | .sharedAllocatedHere (some true) =>
-                    .value (mkDepOutcome true true true mwBani capRat none exclOnly false .eligibleAutomaticMinor)
+                    .value (mkDepOutcome true true true minimumWageBani capRat none exclOnly false .eligibleAutomaticMinor)
               else
-                .value (mkDepOutcome true true true mwBani capRat none exclOnly false .eligibleAutomaticMinor)
+                .value (mkDepOutcome true true true minimumWageBani capRat none exclOnly false .eligibleAutomaticMinor)
             else
               if !hasPrivateSupport then
-                .value (mkDepOutcome false false false mwBani capRat none exclOnly false .ineligibleNotSupportedInMonth)
-              else if d.hillOrPlainAgriForestM2 > 10000 || d.mountainAgriForestM2 > 20000 then
-                .value (mkDepOutcome false false true mwBani capRat none exclOnly false .ineligibleLandExceedsLimit)
+                .value (mkDepOutcome false false false minimumWageBani capRat none exclOnly false .ineligibleNotSupportedInMonth)
+              else if d.hillOrPlainAgriculturalForestM2 > 10000 || d.mountainAgriculturalForestM2 > 20000 then
+                .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleLandExceedsLimit)
               else if isMinorForBasic && d.employedMinorUnderLaborCode then
-                .value (mkDepOutcome false false true mwBani capRat none exclOnly false .ineligibleEmployedMinor)
+                .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleEmployedMinor)
               else if !isMinorForBasic && d.adultServingCustodialSentence then
-                .value (mkDepOutcome false false true mwBani capRat none exclOnly false .ineligibleAdultCustodialSentence)
+                .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleAdultCustodialSentence)
               else if d.claimState == .newClaimDocsNotYetCompleteInMonth then
                 -- HG IV pct. 13(13): incomplete documentation already decides the month; skip irrelevant evidence.
-                .value (mkDepOutcome false false true mwBani capRat none exclOnly false .ineligibleDocumentsNotSubmittedInMonth)
+                .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleDocumentsNotSubmittedInMonth)
               else
                 match d.allocation with
                 | .sharedAllocatedElsewhere =>
-                    .value (mkDepOutcome false false true mwBani capRat none exclOnly false .ineligibleAllocatedElsewhere)
+                    .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleAllocatedElsewhere)
                 | .sharedNoAgreementOrCompetingClaim =>
-                    .value (mkDepOutcome false false true mwBani capRat none exclOnly false .ineligibleCompetingClaimOrNoAgreement)
+                    .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleCompetingClaimOrNoAgreement)
                 | .sharedAllocatedHere (some false) =>
-                    .value (mkDepOutcome false false true mwBani capRat none exclOnly false .ineligibleMissingAllocationEvidence)
+                    .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleMissingAllocationEvidence)
                 | .sharedAllocatedHere none =>
                     .blocked (.missing [factKeyArt77AllocationEvidence])
                 | .soleSupporter | .sharedAllocatedHere (some true) =>
@@ -802,43 +802,43 @@ private def evalSingleDependant
                         | none => .blocked (.missing [factKeyArt77DependantOwnDeclaration])
                     Core.Verdict.bind ownDeclVerdict fun ownDeclOk =>
                       if !ownDeclOk then
-                        .value (mkDepOutcome false false true mwBani capRat none exclOnly false .ineligibleMissingDependantDeclaration)
+                        .value (mkDepOutcome false false true minimumWageBani capRat none exclOnly false .ineligibleMissingDependantDeclaration)
                       else
                         Core.Verdict.bind (evalDependantCountableIncomeForMonth payrollMonth d.incomeItems) fun (priorOccRat, curMonthlyRat, exclBani) =>
                           let totalCntRat : Rat := priorOccRat + curMonthlyRat
                           match d.claimState with
                           | .newClaimDocsNotYetCompleteInMonth =>
-                              .value (mkDepOutcome false false true mwBani capRat (some totalCntRat) exclBani false .ineligibleDocumentsNotSubmittedInMonth)
+                              .value (mkDepOutcome false false true minimumWageBani capRat (some totalCntRat) exclBani false .ineligibleDocumentsNotSubmittedInMonth)
                           | .existingClaimPriorMonthBreach =>
-                              .value (mkDepOutcome false false true mwBani capRat (some totalCntRat) exclBani false .ineligiblePriorMonthIncomeBreach)
+                              .value (mkDepOutcome false false true minimumWageBani capRat (some totalCntRat) exclBani false .ineligiblePriorMonthIncomeBreach)
                           | .newClaimDocsCompleteInOrBeforeMonth =>
                               if totalCntRat ≤ capRat then
-                                .value (mkDepOutcome true false true mwBani capRat (some totalCntRat) exclBani false .eligibleAdultOrRelative)
+                                .value (mkDepOutcome true false true minimumWageBani capRat (some totalCntRat) exclBani false .eligibleAdultOrRelative)
                               else
-                                .value (mkDepOutcome false false true mwBani capRat (some totalCntRat) exclBani false .ineligibleIncomeExceeds20PctMinimumWage)
+                                .value (mkDepOutcome false false true minimumWageBani capRat (some totalCntRat) exclBani false .ineligibleIncomeExceeds20PctMinimumWage)
                           | .existingValidClaimNoPriorBreach =>
                               if priorOccRat > capRat then
                                 -- Occasional income from an earlier month (m < payrollMonth) already triggered
                                 -- reconsideration from month m + 1 ≤ payrollMonth under HG IV pct. 13(7)(b), (8)(a).
-                                .value (mkDepOutcome false false true mwBani capRat (some totalCntRat) exclBani false .ineligibleIncomeExceeds20PctMinimumWage)
+                                .value (mkDepOutcome false false true minimumWageBani capRat (some totalCntRat) exclBani false .ineligibleIncomeExceeds20PctMinimumWage)
                               else if totalCntRat ≤ capRat then
-                                .value (mkDepOutcome true false true mwBani capRat (some totalCntRat) exclBani false .eligibleAdultOrRelative)
+                                .value (mkDepOutcome true false true minimumWageBani capRat (some totalCntRat) exclBani false .eligibleAdultOrRelative)
                               else
                                 -- Current-month income exceeded 20% MW on an existing valid claim:
                                 -- HG IV pct. 13(8)(a) & (12) reduce starting the following month regardless of notice timing.
-                                .value (mkDepOutcome true false true mwBani capRat (some totalCntRat) exclBani true .eligibleExistingClaimReducesNextMonth)
+                                .value (mkDepOutcome true false true minimumWageBani capRat (some totalCntRat) exclBani true .eligibleExistingClaimReducesNextMonth)
 
 private def countEligibleDependantsArt77
     (payrollYear payrollMonth : Nat)
     (monthStart monthEnd : Day)
-    (mwBani : Nat)
+    (minimumWageBani : Nat)
     (ds : List Art77DependantSpec) : Verdict Nat :=
   if !listUnique (ds.map (·.id)) then
     .blocked (.outOfScope scopeIdDuplicateDependantId)
   else
     ds.foldl (fun vAcc d =>
       Core.Verdict.bind vAcc fun n =>
-        Core.Verdict.bind (evalSingleDependant payrollYear payrollMonth monthStart monthEnd mwBani d) fun res =>
+        Core.Verdict.bind (evalSingleDependant payrollYear payrollMonth monthStart monthEnd minimumWageBani d) fun res =>
           .value (if res.eligible then n + 1 else n)
     ) (.value 0)
 
@@ -992,20 +992,20 @@ private def evalTaxpayerEligibility
     and satisfies the `Art. 77(3)` gross ceiling. -/
 private def evalYouthSupplementary
     (payrollYear payrollMonth : Nat)
-    (mwBani grossMonthlyBani : Nat)
+    (minimumWageBani grossMonthlyBani : Nat)
     (employeeBirthDay : Day) : Verdict (Bool × Rat × Bani) :=
   let age26 := ageBoundStatusInMonth employeeBirthDay 26 payrollYear payrollMonth
   match age26 with
   | .notYetBorn => .blocked (.conflict scopeIdArt77EmployeeNotYetBorn 7710)
   | .alreadyReachedBeforeMonth => .value (false, 0, 0)
   | .strictlyUnderInWholeMonth =>
-      if grossMonthlyBani ≤ mwBani + 200000 then
-        let exact : Rat := ((mwBani * 15 : Nat) : Rat) / 100
+      if grossMonthlyBani ≤ minimumWageBani + 200000 then
+        let exact : Rat := ((minimumWageBani * 15 : Nat) : Rat) / 100
         .value (true, exact, roundArt66HalfDownRat exact)
       else
         .value (false, 0, 0)
   | .turnsAgeDuringMonth =>
-      if grossMonthlyBani ≤ mwBani + 200000 then
+      if grossMonthlyBani ≤ minimumWageBani + 200000 then
         .blocked (.disputed scopeIdArt77_10BirthdayMonth)
       else
         .value (false, 0, 0)
@@ -1079,8 +1079,8 @@ def art77FormulaBps (bracket dependants : Nat) : Nat :=
 /-- Resolve `Art. 77(4)` bracket `0..40` (or `none` above `MW + 2,000 lei`).
     Blocks on `.disputed scopeIdArt77FractionalGrossGap` if `grossExactBani` lies strictly in the unprinted
     `(MW + 50k, MW + 50k + 1)` fractional-leu gap. -/
-def art77DeductionBracket (mwBani : Nat) (grossExactBani : Rat) : Verdict (Option Nat) :=
-  let excess : Rat := grossExactBani - (mwBani : Rat)
+def art77DeductionBracket (minimumWageBani : Nat) (grossExactBani : Rat) : Verdict (Option Nat) :=
+  let excess : Rat := grossExactBani - (minimumWageBani : Rat)
   if excess ≤ 0 then .value (some 0)
   else if excess > 200000 then .value none
   else
@@ -1145,7 +1145,7 @@ def evalArt77SupplementaryDeduction (inp : Art77SupplementaryFacts) : Verdict Ar
                 let applied : Bani := min (inp.netBeforePersonalBani : Bani) suppTotal
                 .value {
                   eligibilityStatus := .eligible
-                  selectedMinWageBani := mwBani
+                  selectedMinimumWageBani := mwBani
                   grossCeilingBani := ceiling
                   youthEligible := youthElig
                   youthExactRat := youthExact
@@ -1158,7 +1158,7 @@ def evalArt77SupplementaryDeduction (inp : Art77SupplementaryFacts) : Verdict Ar
         | other =>
             .value {
               eligibilityStatus := other
-              selectedMinWageBani := mwBani
+              selectedMinimumWageBani := mwBani
               grossCeilingBani := ceiling
               youthEligible := false
               youthExactRat := 0
@@ -1212,7 +1212,7 @@ def evalArt77PersonalDeduction (inp : Art77PersonalDeductionFacts) : Verdict Art
                       let applied : Bani := min (inp.netBeforePersonalBani : Bani) rawTotal
                       .value {
                         eligibilityStatus := .eligible
-                        selectedMinWageBani := mwBani
+                        selectedMinimumWageBani := mwBani
                         grossCeilingBani := ceiling
                         basicTableBracket := rowOpt
                         basicTableRateBps := rateBpsOpt
@@ -1231,7 +1231,7 @@ def evalArt77PersonalDeduction (inp : Art77PersonalDeductionFacts) : Verdict Art
         | other =>
             .value {
               eligibilityStatus := other
-              selectedMinWageBani := mwBani
+              selectedMinimumWageBani := mwBani
               grossCeilingBani := ceiling
               basicTableBracket := none
               basicTableRateBps := none
@@ -1318,10 +1318,10 @@ theorem art77_8_support_period_le_12 (inp : Art77SupportPeriodFacts) (out : Art7
 theorem art77_9_land_exceeding_always_ineligible
     (payrollYear payrollMonth : Nat) (monthStart monthEnd : Day) (mwBani : Nat)
     (d : Art77DependantSpec) (out : Art77DependantResult)
-    (hland : d.hillOrPlainAgriForestM2 > 10000 ∨ d.mountainAgriForestM2 > 20000)
+    (hland : d.hillOrPlainAgriculturalForestM2 > 10000 ∨ d.mountainAgriculturalForestM2 > 20000)
     (h : evalSingleDependant payrollYear payrollMonth monthStart monthEnd mwBani d = .value out) :
     out.eligible = false := by
-  have hlandB : (d.hillOrPlainAgriForestM2 > 10000 || d.mountainAgriForestM2 > 20000) = true := by
+  have hlandB : (d.hillOrPlainAgriculturalForestM2 > 10000 || d.mountainAgriculturalForestM2 > 20000) = true := by
     rcases hland with h1 | h2
     · simp [h1]
     · simp [h2]
@@ -1576,7 +1576,7 @@ theorem art77_gold_final2_regressions :
       ]
       allocation := .soleSupporter, dependantOwnDeclarationProvided := some false
       claimState := .existingValidClaimNoPriorBreach, incomeItems := []
-      hillOrPlainAgriForestM2 := 0, mountainAgriForestM2 := 0
+      hillOrPlainAgriculturalForestM2 := 0, mountainAgriculturalForestM2 := 0
     } = true ∧
     hadMinorSupportBeforeMajority (ymd 2026 1 1) {
       id := 2, relationship := .ownChild, birthDay := ymd 2008 1 1
@@ -1589,7 +1589,7 @@ theorem art77_gold_final2_regressions :
       ]
       allocation := .soleSupporter, dependantOwnDeclarationProvided := some false
       claimState := .existingValidClaimNoPriorBreach, incomeItems := []
-      hillOrPlainAgriForestM2 := 0, mountainAgriForestM2 := 0
+      hillOrPlainAgriculturalForestM2 := 0, mountainAgriculturalForestM2 := 0
     } = true := by
   decide +kernel
 

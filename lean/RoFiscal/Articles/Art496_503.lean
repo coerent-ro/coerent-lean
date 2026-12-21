@@ -198,10 +198,10 @@ def evalArt496And497ConstructionScopeAndAssetEligibility
     (taxpayerKind : Art496TaxpayerCategory)
     (leaseMode : Art496LeaseMode)
     (inCatalogueGroup1Art497 : Option Bool)
-    (isWorkInProgressTangibleAssetHG1_2 : Bool)
-    (isScrappedMineralExtractionAssetUnderIfrsSectorPolicyHG1_1 : Bool)
+    (isWorkInProgressTangibleAssetHg1_2 : Bool)
+    (isScrappedMineralExtractionAssetUnderIfrsSectorPolicyHg1_1 : Bool)
     (holdingBasis : Art498HoldingBasis)
-    (investmentMaterializedIntoArt497ByPriorFyEnd : Option Bool)
+    (investmentMaterializedIntoArt497ByPriorFiscalYearEnd : Option Bool)
     (location : Art498TerritorialLocation)
     (titleIXStatus : Art498TitleIXBuildingStatus) :
     Verdict Art496_497ScopeResult :=
@@ -225,7 +225,7 @@ def evalArt496And497ConstructionScopeAndAssetEligibility
       let t9Excl := titleIXStatus != .notSubjectToTitleIXBuildingTaxOrFee
       let offBalExcl := holdingBasis == .ownPatrimonyOffBalanceSheetHg2_1
       -- HG Titlul X pct. 1(1)-(2): WIP and scrapped (casated) oil/gas/mineral-extraction assets under IFRS sector depreciation policy are NOT Art. 497 constructions.
-      let hg1Excl := isWorkInProgressTangibleAssetHG1_2 || isScrappedMineralExtractionAssetUnderIfrsSectorPolicyHG1_1
+      let hg1Excl := isWorkInProgressTangibleAssetHg1_2 || isScrappedMineralExtractionAssetUnderIfrsSectorPolicyHg1_1
       let isContractInv :=
         match holdingBasis with
         | .investmentInContractuallyUsedConstructionArt498_1_3 _ => true
@@ -233,7 +233,7 @@ def evalArt496And497ConstructionScopeAndAssetEligibility
       let art497Known : Option Bool :=
         if hg1Excl then some false else inCatalogueGroup1Art497
       let invUnmatKnown : Option Bool :=
-        if isContractInv then investmentMaterializedIntoArt497ByPriorFyEnd.map (fun b => !b)
+        if isContractInv then investmentMaterializedIntoArt497ByPriorFiscalYearEnd.map (fun b => !b)
         else some false
       let qualifiesKnown : Option Bool :=
         match art497Known, invUnmatKnown with
@@ -303,13 +303,13 @@ deriving DecidableEq, Repr
 structure Art498AssessmentFacts where
   startYear : Nat
   startMonth : Nat
-  art16_5EligibilityConfirmedIfModifiedFy : Option Bool
+  art16_5EligibilityConfirmedIfModifiedFiscalYear : Option Bool
   lifecycle : Art498Lifecycle
   ownPatrimonyGrossBookLei : Rat
   ownPatrimonyAccumulatedDepreciationLei : Rat
-  bookValueOfTitleIXTaxedOrExemptBuildingsHG2_2Lei : Rat := 0
+  bookValueOfTitleIXTaxedOrExemptBuildingsHg2_2Lei : Rat := 0
   accumulatedDepreciationOfTitleIXExcludedBuildingsLei : Rat := 0
-  offBalanceSheetExcludedHG2_1Lei : Rat := 0
+  offBalanceSheetExcludedHg2_1Lei : Rat := 0
   offBalanceSheetIncludedInStartingPool : Option Bool := none
   publicDomainContractValueNotSubjectToTitleIXLei : Rat := 0
   unmaterializedContractualInvestmentsExcludedArt498_1_3Lei : Rat := 0
@@ -320,8 +320,8 @@ deriving DecidableEq, Repr
 
 /-- Result of `evalArt498ConstructionBaseMidYearAndCitDeductibility`. -/
 structure Art498AssessmentResult where
-  fyStartDay : Day
-  fyEndDay : Day
+  fiscalYearStartDay : Day
+  fiscalYearEndDay : Day
   observationDay : Day
   ownPatrimonyNetBaseArt498_1_aLei : Rat
   publicDomainBaseArt498_1_bLei : Rat
@@ -342,7 +342,7 @@ deriving DecidableEq, Repr
       (`Art. 498(4)`, `OUG nr. 156/2024 Art. LXIV pct. 17`). Checks the `OUG 89/2025` 2027 repeal (`startYear ≥ 2027`),
       and requires `Art. 16(5)` modified-FY confirmation when `startMonth > 1`.
     - Computes `0.5%` on own-patrimony net book value: gross minus accumulated depreciation minus the net
-      accounting value of Title IX-taxed/exempt buildings (`bookValueOfTitleIXTaxedOrExemptBuildingsHG2_2Lei -
+      accounting value of Title IX-taxed/exempt buildings (`bookValueOfTitleIXTaxedOrExemptBuildingsHg2_2Lei -
       accumulatedDepreciationOfTitleIXExcludedBuildingsLei`, preventing double deduction under `HG pct. 2(2)`)
       minus off-balance-sheet items (`HG pct. 2(1)`) minus `Art. 498(1^3)` unmaterialized contractual investments,
       plus `0.25%` on public/private domain contractual value (`Art. 498(1)(b)`).
@@ -360,11 +360,11 @@ def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498Assessment
   else if inp.startMonth < 1 || 12 < inp.startMonth then
     .blocked (.conflict 49840 49840)
   else if inp.ownPatrimonyGrossBookLei < 0 || inp.ownPatrimonyAccumulatedDepreciationLei < 0 ||
-          inp.bookValueOfTitleIXTaxedOrExemptBuildingsHG2_2Lei < 0 ||
+          inp.bookValueOfTitleIXTaxedOrExemptBuildingsHg2_2Lei < 0 ||
           inp.accumulatedDepreciationOfTitleIXExcludedBuildingsLei < 0 ||
-          inp.bookValueOfTitleIXTaxedOrExemptBuildingsHG2_2Lei < inp.accumulatedDepreciationOfTitleIXExcludedBuildingsLei ||
+          inp.bookValueOfTitleIXTaxedOrExemptBuildingsHg2_2Lei < inp.accumulatedDepreciationOfTitleIXExcludedBuildingsLei ||
           inp.ownPatrimonyAccumulatedDepreciationLei < inp.accumulatedDepreciationOfTitleIXExcludedBuildingsLei ||
-          inp.offBalanceSheetExcludedHG2_1Lei < 0 ||
+          inp.offBalanceSheetExcludedHg2_1Lei < 0 ||
           inp.publicDomainContractValueNotSubjectToTitleIXLei < 0 ||
           inp.unmaterializedContractualInvestmentsExcludedArt498_1_3Lei < 0 ||
           inp.currentYearOwnNetValueIncreaseLei < 0 || inp.currentYearOwnNetValueDecreaseLei < 0 then
@@ -373,7 +373,7 @@ def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498Assessment
     let fy16_5V : Verdict Unit :=
       if inp.startMonth == 1 then .value ()
       else
-        match inp.art16_5EligibilityConfirmedIfModifiedFy with
+        match inp.art16_5EligibilityConfirmedIfModifiedFiscalYear with
         | none => .blocked (.disputed 49840)
         | some true => .value ()
         | some false => .blocked (.conflict 49840 49840)
@@ -382,11 +382,11 @@ def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498Assessment
       -- ONLY when confirmed as included in the starting gross pool; require explicit pool-inclusion confirmation
       -- when positive so amounts reported separately outside the starting balance are never double-excluded.
       let effOffBalV : Verdict Rat :=
-        if inp.offBalanceSheetExcludedHG2_1Lei == 0 then .value 0
+        if inp.offBalanceSheetExcludedHg2_1Lei == 0 then .value 0
         else
           match inp.offBalanceSheetIncludedInStartingPool with
           | none => .blocked (.disputed 498121)
-          | some true => .value inp.offBalanceSheetExcludedHG2_1Lei
+          | some true => .value inp.offBalanceSheetExcludedHg2_1Lei
           | some false => .value 0
       Core.Verdict.bind effOffBalV fun effOffBal =>
         let effUnmatV : Verdict Rat :=
@@ -398,7 +398,7 @@ def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498Assessment
             | some false => .value 0
         Core.Verdict.bind effUnmatV fun effUnmat =>
           let effectiveTitleIXDeduction :=
-            inp.bookValueOfTitleIXTaxedOrExemptBuildingsHG2_2Lei -
+            inp.bookValueOfTitleIXTaxedOrExemptBuildingsHg2_2Lei -
             inp.accumulatedDepreciationOfTitleIXExcludedBuildingsLei
           let deductions := inp.ownPatrimonyAccumulatedDepreciationLei +
                             effectiveTitleIXDeduction +
@@ -448,8 +448,8 @@ def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498Assessment
                         .value (obs, d, fullAnnual * (d : Rat) / 365, some carriedRaw)
             Core.Verdict.bind lifeAndCarryV fun (obsDay, pDays, assessed, carriedNextOpt) =>
               .value {
-                fyStartDay := fyStart
-                fyEndDay := fyEnd
+                fiscalYearStartDay := fyStart
+                fiscalYearEndDay := fyEnd
                 observationDay := obsDay
                 ownPatrimonyNetBaseArt498_1_aLei := ownNet
                 publicDomainBaseArt498_1_bLei := pubBase
@@ -803,82 +803,82 @@ theorem art496_498_title_x_verified :
          rDecommOnly.subjectToTitleXConstructionTax == true && rDecommOnly.rateBucket == .rate0_5PctOwnNetValueArt498_1_a
      | _, _, _, _, _, _, _, _ => false) = true ∧
     (match evalArt498ConstructionBaseMidYearAndCitDeductibility {
-        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFy := none,
+        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFiscalYear := none,
         lifecycle := .ongoing, ownPatrimonyGrossBookLei := 100000, ownPatrimonyAccumulatedDepreciationLei := 20000
       },
       -- Gross100Off: 30,000 off-balance outside starting pool -> still 400 lei
       evalArt498ConstructionBaseMidYearAndCitDeductibility {
-        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFy := none,
+        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFiscalYear := none,
         lifecycle := .ongoing, ownPatrimonyGrossBookLei := 100000, ownPatrimonyAccumulatedDepreciationLei := 20000,
-        offBalanceSheetExcludedHG2_1Lei := 30000, offBalanceSheetIncludedInStartingPool := some false
+        offBalanceSheetExcludedHg2_1Lei := 30000, offBalanceSheetIncludedInStartingPool := some false
       },
       -- Gross100Inv: 20,000 unmaterialized outside starting pool -> still 400 lei
       evalArt498ConstructionBaseMidYearAndCitDeductibility {
-        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFy := none,
+        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFiscalYear := none,
         lifecycle := .ongoing, ownPatrimonyGrossBookLei := 100000, ownPatrimonyAccumulatedDepreciationLei := 20000,
         unmaterializedContractualInvestmentsExcludedArt498_1_3Lei := 20000, unmaterializedInvestmentsIncludedInStartingPool := some false
       },
       -- RightInvest: 0 own + 100,000 qualifying right + 20,000 separate unfinished work -> 250 lei (no 49812 conflict!)
       evalArt498ConstructionBaseMidYearAndCitDeductibility {
-        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFy := none,
+        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFiscalYear := none,
         lifecycle := .ongoing, ownPatrimonyGrossBookLei := 0, ownPatrimonyAccumulatedDepreciationLei := 0,
         publicDomainContractValueNotSubjectToTitleIXLei := 100000,
         unmaterializedContractualInvestmentsExcludedArt498_1_3Lei := 20000, unmaterializedInvestmentsIncludedInStartingPool := some false
       },
       -- Inclusive-pool controls preserved: 1M - 400k = 600k (3,000 lei) & 2M > 1M -> conflict 49812
       evalArt498ConstructionBaseMidYearAndCitDeductibility {
-        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFy := none,
+        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFiscalYear := none,
         lifecycle := .ongoing, ownPatrimonyGrossBookLei := 1000000, ownPatrimonyAccumulatedDepreciationLei := 0,
         unmaterializedContractualInvestmentsExcludedArt498_1_3Lei := 400000, unmaterializedInvestmentsIncludedInStartingPool := some true
       },
       evalArt498ConstructionBaseMidYearAndCitDeductibility {
-        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFy := none,
+        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFiscalYear := none,
         lifecycle := .ongoing, ownPatrimonyGrossBookLei := 1000000, ownPatrimonyAccumulatedDepreciationLei := 0,
         unmaterializedContractualInvestmentsExcludedArt498_1_3Lei := 2000000, unmaterializedInvestmentsIncludedInStartingPool := some true
       },
       -- Omitted pool-inclusion flags block explicitly on 498121 / 498122
       evalArt498ConstructionBaseMidYearAndCitDeductibility {
-        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFy := none,
+        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFiscalYear := none,
         lifecycle := .ongoing, ownPatrimonyGrossBookLei := 100000, ownPatrimonyAccumulatedDepreciationLei := 20000,
-        offBalanceSheetExcludedHG2_1Lei := 30000
+        offBalanceSheetExcludedHg2_1Lei := 30000
       },
       evalArt498ConstructionBaseMidYearAndCitDeductibility {
-        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFy := none,
+        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFiscalYear := none,
         lifecycle := .ongoing, ownPatrimonyGrossBookLei := 100000, ownPatrimonyAccumulatedDepreciationLei := 20000,
         unmaterializedContractualInvestmentsExcludedArt498_1_3Lei := 20000
       },
       -- LateDec31: regDay 2025-12-31 -> obs 2026-01-29 > fyEnd -> 0 tax AND nextYearCarriedOwnNetBaseArt498_2Lei = none
       evalArt498ConstructionBaseMidYearAndCitDeductibility {
-        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFy := none,
+        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFiscalYear := none,
         lifecycle := .newEntity (ymd 2025 12 31), ownPatrimonyGrossBookLei := 100000, ownPatrimonyAccumulatedDepreciationLei := 0
       },
       -- D2BoughtAll / D2Added / D2Sold: regDay 2025-12-02 -> obs 2025-12-31 == fyEnd -> 30/365 tax & carry 100,000 once!
       evalArt498ConstructionBaseMidYearAndCitDeductibility {
-        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFy := none,
+        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFiscalYear := none,
         lifecycle := .newEntity (ymd 2025 12 2), ownPatrimonyGrossBookLei := 100000, ownPatrimonyAccumulatedDepreciationLei := 0,
         currentYearOwnNetValueIncreaseLei := 100000
       },
       evalArt498ConstructionBaseMidYearAndCitDeductibility {
-        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFy := none,
+        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFiscalYear := none,
         lifecycle := .newEntity (ymd 2025 12 2), ownPatrimonyGrossBookLei := 100000, ownPatrimonyAccumulatedDepreciationLei := 0,
         currentYearOwnNetValueDecreaseLei := 20000
       },
       -- J1Added / J1Sold: July-start modified FY, regDay 2026-06-01 -> obs 2026-06-30 == fyEnd -> 30/365 tax & carry 100,000 once!
       evalArt498ConstructionBaseMidYearAndCitDeductibility {
-        startYear := 2025, startMonth := 7, art16_5EligibilityConfirmedIfModifiedFy := some true,
+        startYear := 2025, startMonth := 7, art16_5EligibilityConfirmedIfModifiedFiscalYear := some true,
         lifecycle := .newEntity (ymd 2026 6 1), ownPatrimonyGrossBookLei := 100000, ownPatrimonyAccumulatedDepreciationLei := 0,
         currentYearOwnNetValueIncreaseLei := 20000
       },
       evalArt498ConstructionBaseMidYearAndCitDeductibility {
-        startYear := 2025, startMonth := 7, art16_5EligibilityConfirmedIfModifiedFy := some true,
+        startYear := 2025, startMonth := 7, art16_5EligibilityConfirmedIfModifiedFiscalYear := some true,
         lifecycle := .newEntity (ymd 2026 6 1), ownPatrimonyGrossBookLei := 100000, ownPatrimonyAccumulatedDepreciationLei := 0,
         currentYearOwnNetValueDecreaseLei := 20000
       },
       -- Title IX depreciation bound control: 1.5M gross, 300k dep, 500k Title IX gross, 200k Title IX dep -> 900k net
       evalArt498ConstructionBaseMidYearAndCitDeductibility {
-        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFy := none,
+        startYear := 2025, startMonth := 1, art16_5EligibilityConfirmedIfModifiedFiscalYear := none,
         lifecycle := .ongoing, ownPatrimonyGrossBookLei := 1500000, ownPatrimonyAccumulatedDepreciationLei := 300000,
-        bookValueOfTitleIXTaxedOrExemptBuildingsHG2_2Lei := 500000,
+        bookValueOfTitleIXTaxedOrExemptBuildingsHg2_2Lei := 500000,
         accumulatedDepreciationOfTitleIXExcludedBuildingsLei := 200000
       } with
      | .value rG100, .value rOff, .value rInv, .value rRight, .value rB1, .blocked (.conflict 49812 49812),

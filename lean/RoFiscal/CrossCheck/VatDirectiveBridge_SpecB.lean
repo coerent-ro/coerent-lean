@@ -566,7 +566,7 @@ deriving DecidableEq, Repr
 
 inductive RefundStatus where
   /-- Standard rate minus 9% of the value excluding VAT, in exact bani. -/
-  | refundable (amountBani : Rat)
+  | refundable (amountExactBani : Rat)
   | barred (bars : List RefundBar)
 deriving DecidableEq, Repr
 

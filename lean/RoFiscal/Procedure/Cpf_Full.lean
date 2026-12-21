@@ -471,7 +471,7 @@ structure Art92DissolutionFacts where
   resumptionStatus : TempInactivityResumptionStatus
   hasUnpaidFiscalObligations : Option Bool
   hasOtherEnforceableBudgetClaims : Option Bool
-  isCompanyLegea31 : Option Bool
+  isCompanyLaw31 : Option Bool
 deriving DecidableEq, Repr
 
 /-- Evaluates the `Art. 92(4^3)` / `Legea 239/2025 Art. VII(5)` temporary-inactivity exception (**J08 & R08**):
@@ -502,7 +502,7 @@ private def evalTempInactivityDissolution (expDay evalDay : Day)
       inclusive (`2026-12-18 ≤ evalDay`, **R01**), debt/claim-free `> 3y` to `30` days (`Art. VII(3)`),
       `1–3y` to `90` days (`Art. VII(4)`) or ONRC expiry (`Art. VII(5)`), and `< 1y` to `gapLaw239ArtVII_Under1YrNoDebt`;
     - distinguishes `Legea nr. 31/1990` companies (`.onrcRegistrarListArtVIII`) from non-companies
-      (`.anafDirectPetition`), blocking on missing `isCompanyLegea31` once dissolution is triggered (**R02**). -/
+      (`.anafDirectPetition`), blocking on missing `isCompanyLaw31` once dissolution is triggered (**R02**). -/
 def evalArt92DissolutionRouteVerdict (f : Art92DissolutionFacts) : Verdict Art92DissolutionRoute :=
   if f.evalDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else if !f.declaredInactiveOn.isValid then .blocked blockerInvalidCivilDate
@@ -565,14 +565,14 @@ def evalArt92DissolutionRouteVerdict (f : Art92DissolutionFacts) : Verdict Art92
     Core.Verdict.bind triggeredVerdict fun triggered =>
       if !triggered then .value .none
       else
-        match f.isCompanyLegea31 with
+        match f.isCompanyLaw31 with
         | some true => .value .onrcRegistrarListArtVIII
         | some false => .value .anafDirectPetition
         | none => .blocked blockerMissingArt92CompanyRoute
 
 /-- Evaluates whether ANAF itself must file a direct dissolution petition under `Art. 92(4^1)-(4^3)` and
     `Legea 239/2025 Art. VII` (**R02**: returns `.value false` for `Legea nr. 31/1990` companies routed to ONRC
-    under `Art. VIII`, `.value true` for qualifying non-companies, and blocks when `isCompanyLegea31 = none`). -/
+    under `Art. VIII`, `.value true` for qualifying non-companies, and blocks when `isCompanyLaw31 = none`). -/
 def evalArt92AnafMustRequestDissolutionVerdict (f : Art92DissolutionFacts) : Verdict Bool :=
   Core.Verdict.map (fun route => route == .anafDirectPetition) (evalArt92DissolutionRouteVerdict f)
 
@@ -1155,9 +1155,9 @@ def simplifiedDailyInterestRate (asOf : Day) : Rate :=
     and `Art. 173(2)` exempt sums, blocks EU-funds titles with `blockerExternalRegimeOug66_2011` (`OUG nr. 66/2011`),
     and blocks other-authority special-regime claims with `blockerSpecialInterestRegimeArt197_5`. -/
 def evalSimplifiedInterestDueRat (asOf : Day) (oblClass : ObligationInterestClass)
-    (principalBani : Bani) (days : Nat) (inInsolvencyObservationOrReorg : Bool) : Verdict Rat :=
+    (principalBani : Bani) (days : Nat) (inInsolvencyObservationOrReorganization : Bool) : Verdict Rat :=
   if asOf < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
-  else if inInsolvencyObservationOrReorg then
+  else if inInsolvencyObservationOrReorganization then
     .blocked blockerInsolvencyInterestRegimeArt209_7_6
   else
     match oblClass with
@@ -3452,19 +3452,19 @@ theorem reg_div01_02_03_art92 :
         reactivatedOn := some (ymd 2027 1 15), hasCriminalReferral := false,
         tradeRegTempInactivityExpiry := none, resumptionStatus := .unknown,
         hasUnpaidFiscalObligations := none, hasOtherEnforceableBudgetClaims := none,
-        isCompanyLegea31 := some false } = .value true ∧
+        isCompanyLaw31 := some false } = .value true ∧
     evalArt92AnafMustRequestDissolutionVerdict
       { declaredInactiveOn := ⟨2026, 1, 10⟩, evalDay := ymd 2027 1 20,
         reactivatedOn := none, hasCriminalReferral := true,
         tradeRegTempInactivityExpiry := none, resumptionStatus := .unknown,
         hasUnpaidFiscalObligations := none, hasOtherEnforceableBudgetClaims := none,
-        isCompanyLegea31 := some false } = .value false ∧
+        isCompanyLaw31 := some false } = .value false ∧
     evalArt92AnafMustRequestDissolutionVerdict
       { declaredInactiveOn := ⟨2026, 1, 10⟩, evalDay := ymd 2027 1 20,
         reactivatedOn := none, hasCriminalReferral := false,
         tradeRegTempInactivityExpiry := some (ymd 2027 7 1), resumptionStatus := .unknown,
         hasUnpaidFiscalObligations := none, hasOtherEnforceableBudgetClaims := none,
-        isCompanyLegea31 := some false } = .value false := by
+        isCompanyLaw31 := some false } = .value false := by
   decide +kernel
 
 /-- Regression 2 (`Div 4, 5` — `Arts. 121^1, 122, 126, 149`): fixed 15-free-day notice (`2026-03-02 -> 2026-03-18`),
@@ -3815,11 +3815,11 @@ theorem gold_audit_astra_R01_to_R13_closed :
     evalArt92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 12 18) (some true) (some false)) = .value true ∧
     evalArt92AnafMustRequestDissolutionVerdict (legacyNonCo (ymd 2026 12 19) (some true) (some false)) = .value true ∧
     -- R02 (Legea 239/2025 Arts. VII(4), VIII(1-2,15)): Legea 31/1990 SRL routed to ONRC, NOT ANAF direct petition; none blocks
-    evalArt92DissolutionRouteVerdict {(legacyNonCo (ymd 2026 3 25) (some false) (some false)) with isCompanyLegea31 := some true} =
+    evalArt92DissolutionRouteVerdict {(legacyNonCo (ymd 2026 3 25) (some false) (some false)) with isCompanyLaw31 := some true} =
       .value .onrcRegistrarListArtVIII ∧
-    evalArt92AnafMustRequestDissolutionVerdict {(legacyNonCo (ymd 2026 3 25) (some false) (some false)) with isCompanyLegea31 := some true} =
+    evalArt92AnafMustRequestDissolutionVerdict {(legacyNonCo (ymd 2026 3 25) (some false) (some false)) with isCompanyLaw31 := some true} =
       .value false ∧
-    evalArt92AnafMustRequestDissolutionVerdict {(legacyNonCo (ymd 2026 3 25) (some false) (some false)) with isCompanyLegea31 := none} =
+    evalArt92AnafMustRequestDissolutionVerdict {(legacyNonCo (ymd 2026 3 25) (some false) (some false)) with isCompanyLaw31 := none} =
       .blocked blockerMissingArt92CompanyRoute ∧
     -- R03 (Art. 165(1),(8)): tax-type designation pays older VAT first (even over older CIT); Art. 165(8) ID choice blocked on ordinary VAT
     vmap paidIds (evalAllocatePaymentArt165Verdict .standardCentral .separateAccount false false (.byTaxTypeArt165_1 100) 100

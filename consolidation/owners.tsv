@@ -1723,7 +1723,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 53		RoFiscal.Articles.TitleII_III.Art53Base.additionsTotal	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
 53		RoFiscal.Articles.TitleII_III.Art53Base.deductionsTotal	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
 53		RoFiscal.Articles.TitleII_III.Art53Base.rawBaseBani	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
-53		RoFiscal.Articles.TitleII_III.Art53Base.taxableBaseBani	RoFiscal.Articles.TitleII_III	topic	dependency	14	no		doc	lead
+53		RoFiscal.Articles.TitleII_III.Art53Base.taxableBaseBani	RoFiscal.Articles.TitleII_III	topic	dependency	10	no		doc	lead
 53		RoFiscal.Articles.TitleII_III.EmployeeGrace.satisfies	RoFiscal.Articles.TitleII_III	topic	internal	0	no		section	lead
 53		RoFiscal.Articles.TitleII_III.MicroQuarter.next	RoFiscal.Articles.TitleII_III	topic	internal	1	no		section	lead
 53		RoFiscal.Articles.TitleII_III.MicroQuarter.toNat	RoFiscal.Articles.TitleII_III	topic	dependency	2	no		section	lead
@@ -2553,7 +2553,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 97	(1)-(2)	RoFiscal.Articles.CapitalGains.interestTaxEventDay	RoFiscal.Articles.CapitalGains	topic	dependency	1	no		doc	lead
 97	(2)	RoFiscal.Articles.CapitalGains.interestTaxEventDay	RoFiscal.Articles.CapitalGains	topic	dependency	1	no		doc	lead
 97	(3)	RoFiscal.Articles.CapitalGains.interestTaxEventDay	RoFiscal.Articles.CapitalGains	topic	dependency	1	no		doc	lead
-97	(7)	RoFiscal.Calculations.AnnualReturn.DividendDistribution.withholdingExactBani	RoFiscal.Calculations.AnnualReturn	calculation	dependency	0	no		doc	lead
+97	(7)	RoFiscal.Calculations.AnnualReturn.DividendDistribution.withholdingExactBani	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	no		doc	lead
 97	(7)	RoFiscal.Calculations.AnnualReturn.evalDividendRateForDistributedYear	RoFiscal.Calculations.AnnualReturn	calculation	catalog	1	no		doc	lead
 97	(7)	RoFiscal.Calculations.AnnualReturn.statutoryDividendRatePctFor	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	no		doc	lead
 97	(7)	RoFiscal.Calculations.CompanyPayout.dividendWithholdingRate	RoFiscal.Calculations.CompanyPayout	calculation	dependency	6	no		doc	lead
@@ -2686,7 +2686,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 101	(2)	RoFiscal.Articles.CapitalGains.pensionRegimeFor	RoFiscal.Articles.Art100_110	article	dependency	7	yes		doc	lead
 101	(2)	RoFiscal.Articles.CapitalGains.pensionRegimeVerdict	RoFiscal.Articles.Art100_110	article	dependency	1	yes		doc	lead
 101	(2)	RoFiscal.Articles.CapitalGains.scopePensionNonContributoryTiers	RoFiscal.Articles.Art100_110	article	dependency	1	yes		doc	lead
-101	(2)	RoFiscal.Articles.CapitalGains.PensionMonthlyResult.taxedMonthExactBani	RoFiscal.Articles.CapitalGains	topic	dependency	0	no		doc	lead
+101	(2)	RoFiscal.Articles.CapitalGains.PensionMonthlyResult.taxedMonthExactBani	RoFiscal.Articles.CapitalGains	topic	dependency	1	no		doc	lead
 101	(1)	RoFiscal.Articles.CapitalGains.evalMonthlyPension	RoFiscal.Articles.CapitalGains	topic	adapter reference	0	no		doc	lead
 101	(2)	RoFiscal.Articles.CapitalGains.evalMonthlyPension	RoFiscal.Articles.CapitalGains	topic	adapter reference	0	no		doc	lead
 101	(2)	RoFiscal.Articles.CapitalGains.evalPensionAllowanceAndRate	RoFiscal.Articles.CapitalGains	topic	dependency	6	no		doc	lead
@@ -3412,7 +3412,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 135^1	(3)	RoFiscal.CrossCheck.D212_SpecA.minimumWage4050	RoFiscal.CrossCheck.D212_SpecA	spec		0	no		section	lead
 135^1	(3)	RoFiscal.CrossCheck.D212_SpecA.ratMaxZero	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		section	lead
 135^1	(3)	RoFiscal.CrossCheck.D212_SpecA.ratMin	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		section	lead
-135^1	(3)	RoFiscal.CrossCheck.D212_SpecA.statutoryMinimumWageBani	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
+135^1	(3)	RoFiscal.CrossCheck.D212_SpecA.statutoryMinimumWageBani	RoFiscal.CrossCheck.D212_SpecA	spec		3	no		doc	lead
 135^1	(3)	RoFiscal.CrossCheck.D212_SpecB.minimumWageForIncomeYear	RoFiscal.CrossCheck.D212_SpecB	spec		0	no		doc	lead
 135^1	(3)	RoFiscal.CrossCheck.D212_SpecB.schedule	RoFiscal.CrossCheck.D212_SpecB	spec		3	no		doc	lead
 135^1	(3)	RoFiscal.Examples.Anaf.bonus3PctEligible	RoFiscal.Examples.Anaf	foundation	dependency	3	no		section	lead
@@ -3573,7 +3573,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 148	(1)	RoFiscal.Calculations.AnnualReturn.effectivePfaNetBani	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	no		doc	lead
 148	(1)	RoFiscal.Calculations.AnnualReturn.sumPositiveBani	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	no		doc	lead
 148	(1)-(4)	RoFiscal.CrossCheck.D212_SpecA.computeCasBase	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
-148		RoFiscal.CrossCheck.D212_SpecA.statutoryMinimumWageBani	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
+148		RoFiscal.CrossCheck.D212_SpecA.statutoryMinimumWageBani	RoFiscal.CrossCheck.D212_SpecA	spec		3	no		doc	lead
 148	(1)-(4)	RoFiscal.CrossCheck.D212_SpecB.PermittedPfaCas	RoFiscal.CrossCheck.D212_SpecB	spec		0	no		doc	lead
 148	(1), (2), (4)	RoFiscal.CrossCheck.D212_SpecB.casBase	RoFiscal.CrossCheck.D212_SpecB	spec		6	no		doc	lead
 148	(3)	RoFiscal.CrossCheck.D212_SpecB.casIncome	RoFiscal.CrossCheck.D212_SpecB	spec		2	no		doc	lead
@@ -3618,7 +3618,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 151		RoFiscal.Calculations.AnnualReturn.casApplicableMonthsArt151_3	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	no		name	checked
 151	(3)	RoFiscal.Calculations.AnnualReturn.computeCasBaseProrated	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	no		doc	lead
 151	(3)	RoFiscal.Calculations.AnnualReturn.isMissingPensionStartMonth	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	no		doc	lead
-151		RoFiscal.CrossCheck.D212_SpecA.statutoryMinimumWageBani	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
+151		RoFiscal.CrossCheck.D212_SpecA.statutoryMinimumWageBani	RoFiscal.CrossCheck.D212_SpecA	spec		3	no		doc	lead
 151	(1)	RoFiscal.CrossCheck.D212_SpecB.PermittedPfaCas	RoFiscal.CrossCheck.D212_SpecB	spec		0	no		doc	lead
 151	(1)	RoFiscal.CrossCheck.D212_SpecB.casDue	RoFiscal.CrossCheck.D212_SpecB	spec		4	no		doc	lead
 151	(21)	RoFiscal.Examples.MethodologicalNormsBridge.missingParaNormRefs	RoFiscal.Examples.MethodologicalNormsBridge	foundation		1	no		doc	lead
@@ -3650,7 +3650,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 155	(2)	RoFiscal.Articles.Art46s1_57_Micro.monthToQuarter46	RoFiscal.Articles.Art46s1_57_Micro	article		1	no		section	lead
 155	(2)	RoFiscal.Articles.Art499.centralMandatoryDueDay	RoFiscal.Articles.Art499	article	dependency	2	no		section	lead
 155	(2)	RoFiscal.Articles.Art499.dec25PullbackTarget?	RoFiscal.Articles.Art499	article	dependency	1	no		section	lead
-155	(2)	RoFiscal.Articles.Art499.fiscalYearEndDay	RoFiscal.Articles.Art499	article	dependency	2	no		section	lead
+155	(2)	RoFiscal.Articles.Art499.fiscalYearEndDay	RoFiscal.Articles.Art499	article	dependency	3	no		section	lead
 155	(2)	RoFiscal.Articles.Art499.fiscalYearMonth	RoFiscal.Articles.Art499	article	dependency	1	no		section	lead
 155	(2)	RoFiscal.Articles.Art499.fiscalYearMonthDay	RoFiscal.Articles.Art499	article	dependency	3	no		section	lead
 155		RoFiscal.Articles.PitSscResidual.evalCeiWithdrawalInCassBase	RoFiscal.Articles.PitSscResidual	topic	catalog	0	no		card	checked
@@ -3785,7 +3785,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 170	(1)	RoFiscal.CrossCheck.D212_SpecA.computePfaCassBaseEffective	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
 170	(2)-(5)	RoFiscal.CrossCheck.D212_SpecA.evalBucketB	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
 170	(1)	RoFiscal.CrossCheck.D212_SpecA.pfaCassCapMultiplier	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
-170		RoFiscal.CrossCheck.D212_SpecA.statutoryMinimumWageBani	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
+170		RoFiscal.CrossCheck.D212_SpecA.statutoryMinimumWageBani	RoFiscal.CrossCheck.D212_SpecA	spec		3	no		doc	lead
 170	(4), (5)	RoFiscal.CrossCheck.D212_SpecB.ChItem.countable	RoFiscal.CrossCheck.D212_SpecB	spec		1	no		doc	lead
 170	(1)	RoFiscal.CrossCheck.D212_SpecB.IncomeYear.cassCapMultiple	RoFiscal.CrossCheck.D212_SpecB	spec		0	no		doc	lead
 170	(2)-(5)	RoFiscal.CrossCheck.D212_SpecB.PermittedGroupCHCass	RoFiscal.CrossCheck.D212_SpecB	spec		0	no		doc	lead
@@ -3842,7 +3842,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 174	(2)	RoFiscal.CrossCheck.D212_SpecA.computePfaCassBaseEffective	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
 174	(2), (6)-(8)	RoFiscal.CrossCheck.D212_SpecA.computePfaCassBaseEffective	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
 174	(7) lit. b)	RoFiscal.CrossCheck.D212_SpecA.evalBucketAWithRounding	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
-174		RoFiscal.CrossCheck.D212_SpecA.statutoryMinimumWageBani	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
+174		RoFiscal.CrossCheck.D212_SpecA.statutoryMinimumWageBani	RoFiscal.CrossCheck.D212_SpecA	spec		3	no		doc	lead
 174	(1), (2), (6), (7), (8)	RoFiscal.CrossCheck.D212_SpecB.PermittedPfaCass	RoFiscal.CrossCheck.D212_SpecB	spec		0	no		doc	lead
 174	(2)	RoFiscal.CrossCheck.D212_SpecB.cassBBase	RoFiscal.CrossCheck.D212_SpecB	spec		2	no		doc	lead
 174	(6)	RoFiscal.CrossCheck.D212_SpecB.cassBTopUp	RoFiscal.CrossCheck.D212_SpecB	spec		3	no		doc	lead

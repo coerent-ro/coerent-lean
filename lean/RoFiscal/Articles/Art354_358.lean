@@ -172,7 +172,7 @@ deriving DecidableEq, Repr
 structure Art354TobaccoResult where
   status : Art354Status
   tobaccoCategory : Option Art354TobaccoCategory
-  inArt335Alin2LitB : Option Bool
+  inArt335Para2LitB : Option Bool
   cigaretteEquivalentsPerRoll : Option Nat
   monthlyReleaseListRequired : Option Bool
   monthlyReleaseListDeadline : Option Day
@@ -251,7 +251,7 @@ def evalArt354ManufacturedTobacco (f : Art354TobaccoFacts) : Art354TobaccoResult
           (required == some true && first.isNone) || (reporting && required.isNone)
         { status := if missing then .needsEvidence else .classified
           tobaccoCategory := some cat
-          inArt335Alin2LitB := some inScope
+          inArt335Para2LitB := some inScope
           cigaretteEquivalentsPerRoll := if cigarette then f.rollLengthCmExclFilter.map cigaretteEquivFromCm else none
           monthlyReleaseListRequired := required
           monthlyReleaseListDeadline := due
@@ -615,7 +615,7 @@ deriving DecidableEq, Repr
 
 structure Arts356_358Facts where
   energyKind : Arts356_358EnergyKind
-  cnCodeIsNc2716 : Option Bool
+  cnCodeIsCn2716 : Option Bool
   operationKind : Arts356_358OperationKind
   actorRole : Option Arts356_358ActorRole
   registeredBeforeActivityStart : Option Bool
@@ -705,8 +705,8 @@ def evalArts356_358NetworkAndSolidFuels (f : Arts356_358Facts) : Arts356_358Resu
       (coal && (f.operationKind == .supplyByForeignDistributorInRO ||
         f.operationKind == .gridOrCapacityMaintenanceConsumption)) ||
       (electricity && f.operationKind == .icaOrImportForOwnUse) then invalid
-  else if electricity && f.cnCodeIsNc2716.isNone then missing
-  else if electricity && f.cnCodeIsNc2716 == some false then
+  else if electricity && f.cnCodeIsCn2716.isNone then missing
+  else if electricity && f.cnCodeIsCn2716 == some false then
     { noEvent with status := .outsideArt358NotCn2716, priorRegistrationRequired := some false }
   else if f.actorRole == some .unauthorizedActor then separate
   else match f.operationKind with
@@ -874,7 +874,7 @@ theorem art355_8_onsite_production_vs_vehicle_propulsion :
 theorem art358_1_non_nc2716_excluded_and_356_4_excess_taxed :
     (evalArts356_358NetworkAndSolidFuels {
       energyKind := .electricityArt358
-      cnCodeIsNc2716 := some false
+      cnCodeIsCn2716 := some false
       operationKind := .supplyOrDeliveryToFinalConsumerInRO
       actorRole := some .authorizedElectricitySupplierOrProducer
       registeredBeforeActivityStart := some true
@@ -885,7 +885,7 @@ theorem art358_1_non_nc2716_excluded_and_356_4_excess_taxed :
     }).status = .outsideArt358NotCn2716 ∧
     (evalArts356_358NetworkAndSolidFuels {
       energyKind := .naturalGasArt356
-      cnCodeIsNc2716 := none
+      cnCodeIsCn2716 := none
       operationKind := .gridOrCapacityMaintenanceConsumption
       actorRole := some .transportOrDistributionOperator
       registeredBeforeActivityStart := none

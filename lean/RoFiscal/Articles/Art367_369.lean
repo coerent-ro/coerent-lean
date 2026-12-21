@@ -350,7 +350,7 @@ structure Art367HighRiskFacts where
   noExciseActivityLast36M : Option Bool
   anafArrearsGuaranteeExecutedLast5Y : Option Bool
   maxTaxReturnDelayDaysLast12M : Option Nat
-  installmentOrRestructuringDefaultLast5Y : Option Bool
+  instalmentOrRestructuringDefaultLast5Y : Option Bool
   majorityOwnerOrAdminRevokedExciseCompanyLast10Y : Option Bool
   refundRequestedLei : Option Rat
   refundDisallowedByAuditLei : Option Rat
@@ -446,7 +446,7 @@ def evalArt367HighRiskAndCessation (f : Art367HighRiskFacts) : Art367HighRiskRes
       f.noExciseActivityLast36M,
       f.anafArrearsGuaranteeExecutedLast5Y,
       c7b,
-      f.installmentOrRestructuringDefaultLast5Y,
+      f.instalmentOrRestructuringDefaultLast5Y,
       f.majorityOwnerOrAdminRevokedExciseCompanyLast10Y,
       c7e,
       c7f
@@ -1309,7 +1309,7 @@ theorem art367_core_risk_and_excess_boundaries :
       noExciseActivityLast36M := some false
       anafArrearsGuaranteeExecutedLast5Y := some false
       maxTaxReturnDelayDaysLast12M := some 15
-      installmentOrRestructuringDefaultLast5Y := some false
+      instalmentOrRestructuringDefaultLast5Y := some false
       majorityOwnerOrAdminRevokedExciseCompanyLast10Y := some false
       refundRequestedLei := some 1000
       refundDisallowedByAuditLei := some 249
@@ -1333,7 +1333,7 @@ theorem art367_core_risk_and_excess_boundaries :
       noExciseActivityLast36M := some false
       anafArrearsGuaranteeExecutedLast5Y := some false
       maxTaxReturnDelayDaysLast12M := some 0
-      installmentOrRestructuringDefaultLast5Y := some false
+      instalmentOrRestructuringDefaultLast5Y := some false
       majorityOwnerOrAdminRevokedExciseCompanyLast10Y := some false
       refundRequestedLei := some 1000
       refundDisallowedByAuditLei := some 250

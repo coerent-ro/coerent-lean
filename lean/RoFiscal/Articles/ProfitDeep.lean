@@ -450,24 +450,24 @@ def evalArt26Para9s1 (amount : Rat) (yearsHeldAfterConstitution : Nat) (useKind 
 def oug8_2026_ThresholdStartFiscalYear : Nat := 2026
 
 /-- `Art. 28(2) lit. b)` & `OUG 8/2026 Art. 10(2)` (MO 147/25.02.2026): `2,500 lei` -> `5,000 lei`
-    applies starting with fiscal year 2026 (`fyStartYear ≥ 2026`), NOT from publication date `2026-02-25`.
-    Calendar FY 2026 taxpayers (`fyStartYear = 2026`) apply `5,000 lei` from `2026-01-01`; modified FY
-    taxpayers whose fiscal year began in `2025` (`fyStartYear = 2025`) retain `2,500 lei` until their
+    applies starting with fiscal year 2026 (`fiscalYearStartYear ≥ 2026`), NOT from publication date `2026-02-25`.
+    Calendar FY 2026 taxpayers (`fiscalYearStartYear = 2026`) apply `5,000 lei` from `2026-01-01`; modified FY
+    taxpayers whose fiscal year began in `2025` (`fiscalYearStartYear = 2025`) retain `2,500 lei` until their
     modified fiscal year starting in `2026` (aligning with `Art. 45(21^3)`). -/
-def fixedAssetEntryThreshold (fyStartYear : Nat) : Rat :=
-  if fyStartYear < oug8_2026_ThresholdStartFiscalYear then 2500 else 5000
+def fixedAssetEntryThreshold (fiscalYearStartYear : Nat) : Rat :=
+  if fiscalYearStartYear < oug8_2026_ThresholdStartFiscalYear then 2500 else 5000
 
 def meetsFixedAssetCriteria (usedInBusiness : Bool) (entryValueLei : Rat)
-    (usefulLifeMonths : Nat) (fyStartYear : Nat) : Bool :=
+    (usefulLifeMonths : Nat) (fiscalYearStartYear : Nat) : Bool :=
   usedInBusiness &&
-  decide (fixedAssetEntryThreshold fyStartYear ≤ entryValueLei) &&
+  decide (fixedAssetEntryThreshold fiscalYearStartYear ≤ entryValueLei) &&
   decide (12 < usefulLifeMonths)
 
 /-- Gold `Art. 45(21^3)` transitional recovery delegating to `Art45`. -/
-def evalArt45Para21s3Transitional (fy : InventoryFiscalYear) (entryDay : Day)
+def evalArt45Para21s3Transitional (fiscalYear : InventoryFiscalYear) (entryDay : Day)
     (disposalDay : Option Day) (entryValue : Rat) (rec : TransitionalRecovery) :
     Option TransitionalRecovery :=
-  RoFiscal.Articles.Art45.evalArt45Para21s3Transitional fy entryDay disposalDay entryValue rec
+  RoFiscal.Articles.Art45.evalArt45Para21s3Transitional fiscalYear entryDay disposalDay entryValue rec
 
 theorem oug8_2026_threshold_gold_transition (val : Rat) (hLo : 2500 ≤ val) (hHi : val < 5000) :
     meetsFixedAssetCriteria true val 36 2025 = true ∧
@@ -484,18 +484,18 @@ export RoFiscal.Articles.Art28_29
 
 /-- Art. 28(2),(4),(9). The statutory entry threshold concerns tangible assets. -/
 def depreciableAsset (cat : DepreciationAssetCategory) (value : Rat)
-    (lifeYears fy : Nat) (businessUse : Bool) : Bool :=
+    (lifeYears fiscalYear : Nat) (businessUse : Bool) : Bool :=
   match cat with
   | .nonDepreciable => false
   | .software | .patent | .otherIntangible => businessUse && decide (0 < value ∧ 0 < lifeYears)
-  | _ => meetsFixedAssetCriteria businessUse value (lifeYears * 12) fy
+  | _ => meetsFixedAssetCriteria businessUse value (lifeYears * 12) fiscalYear
 
 /-- Full years of recovery before allocating months to tax periods. -/
 def depreciationSchedule (cat : DepreciationAssetCategory) (m : DepreciationMethod)
-    (value electedRate : Rat) (lifeYears fy : Nat) (businessUse newInWindow : Bool) : List Rat :=
+    (value electedRate : Rat) (lifeYears fiscalYear : Nat) (businessUse newInWindow : Bool) : List Rat :=
   let life := if cat == .software then 3 else lifeYears
-  if !depreciableAsset cat value life fy businessUse ||
-      !isDepreciationMethodPermitted cat m (newInWindow && fy == 2026) then []
+  if !depreciableAsset cat value life fiscalYear businessUse ||
+      !isDepreciationMethodPermitted cat m (newInWindow && fiscalYear == 2026) then []
   else match m with
   | .linear => List.replicate life (value / (life : Rat))
   | .decliningBalance => decliningSchedule value life
@@ -527,8 +527,8 @@ theorem superAccelerated2026Gold_full_recovery (entryValue electedY1Rate : Rat) 
 
 /-- `Art. 28(12) lit. a)` & `lit. l)`: Depreciation start month delegating to `Art28_29`. -/
 def evalDepreciationStartYearMonth (commYear : Int) (commMonth : Nat)
-    (isReorgContinuation : Bool) : Int × Nat :=
-  RoFiscal.Articles.Art28_29.depreciationStartYearMonth commYear commMonth isReorgContinuation
+    (isReorganizationContinuation : Bool) : Int × Nat :=
+  RoFiscal.Articles.Art28_29.depreciationStartYearMonth commYear commMonth isReorganizationContinuation
 
 /-- Gold `Art. 28(12) lit. j)` & `Art. 28(14)` M1 passenger car monthly depreciation delegating to `Art28_29`. -/
 def evalM1CarDepreciation (rawMonthlyDep : Rat) (isM1 : Bool) (seats : Nat)
@@ -592,7 +592,7 @@ structure ReorganizationAssetFacts where
   scope : ReorganizationTerritorialScope
   deal : ReorganizationAssetDeal
   contributesToTaxBase : Bool
-  integratedIntoTransferorStatePE : Bool       -- Required for cross-border EU Art. 33(2) pct. 4
+  integratedIntoTransferorStatePermanentEstablishment : Bool       -- Required for cross-border EU Art. 33(2) pct. 4
   continuesTaxValuesAndDepreciation : Bool     -- Art. 32(6), Art. 33(4)
   losesExistingEmployeeRepresentation : Bool   -- Art. 33(12) lit. b) (required, no default)
   equivalentEuRepresentationRulesApply : Bool  -- Art. 33(12) lit. b) (required, no default)
@@ -690,7 +690,7 @@ def evalAssetReorganization (inp : ReorganizationAssetFacts) : Verdict Reorganiz
     let dealOk := inp.deal.qualifies
     let peOk := match inp.scope with
       | .domesticRO _ => true
-      | .crossBorderEU _ => inp.integratedIntoTransferorStatePE
+      | .crossBorderEU _ => inp.integratedIntoTransferorStatePermanentEstablishment
     let isDomesticTransferOfAssets : Bool :=
       match inp.scope, inp.deal with
       | .domesticRO true, .transferOfAssets _ _ => true
@@ -745,9 +745,9 @@ def evalShareExchange (txnId : Nat) (scope : ReorganizationTerritorialScope)
     | none       => .blocked (.disputed 3207)
 
 /-- Gold `Art. 33(11)` SE/SCE registered office transfer from Romania to another EU Member State. -/
-def evalRegisteredOfficeMove (qualifyingOfficeMove inRomanianPE contributesToRoTaxBase
+def evalRegisteredOfficeMove (qualifyingOfficeMove inRomanianPermanentEstablishment contributesToRoTaxBase
     continuesDepreciationAndGains : Bool) (oldBasis : Rat) : Option Rat :=
-  if qualifyingOfficeMove && inRomanianPE && contributesToRoTaxBase &&
+  if qualifyingOfficeMove && inRomanianPermanentEstablishment && contributesToRoTaxBase &&
       continuesDepreciationAndGains then some oldBasis else none
 
 theorem reorgGold_partial_division_loss_conservation (inp : ReorganizationAssetFacts) (xfr ret : Bool) (c n : Rat)
@@ -1151,7 +1151,7 @@ def ExitAssetMovement.isExempt : ExitAssetMovement → Bool
 inductive ExitRoute where
   | headOfficeToForeignPermanentEstablishment (losesRomanianTaxRight : Bool) (move : ExitAssetMovement)
   | romanianPermanentEstablishmentToForeignOfficeOrPermanentEstablishment (losesRomanianTaxRight : Bool) (move : ExitAssetMovement)
-  | residenceAbroad (assetStillLinkedToRomanianPE : Bool)
+  | residenceAbroad (assetStillLinkedToRomanianPermanentEstablishment : Bool)
   | romanianPermanentEstablishmentBusinessAbroad (losesRomanianTaxRight : Bool)
 deriving DecidableEq, Repr
 
@@ -1602,7 +1602,7 @@ theorem gold_regression_D6_to_D9 :
     (match evalAssetReorganization {
       txnId := 1, scope := .domesticRO true,
       deal := .partialDivision true false 0 10000,
-      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
+      contributesToTaxBase := true, integratedIntoTransferorStatePermanentEstablishment := true,
       continuesTaxValuesAndDepreciation := true,
       losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
       isFraudOrTaxEvasion := some false,
@@ -1612,7 +1612,7 @@ theorem gold_regression_D6_to_D9 :
     (match evalAssetReorganization {
       txnId := 2, scope := .domesticRO true,
       deal := .transferOfAssets true false,
-      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
+      contributesToTaxBase := true, integratedIntoTransferorStatePermanentEstablishment := true,
       continuesTaxValuesAndDepreciation := true,
       losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
       isFraudOrTaxEvasion := some false,
@@ -1954,7 +1954,7 @@ theorem art32_5_cross_route_dispute_alignment (contrib cont : Bool)
       txnId := 1, scope := .domesticRO true,
       deal := .merger 0 1000,
       contributesToTaxBase := contrib,
-      integratedIntoTransferorStatePE := true,
+      integratedIntoTransferorStatePermanentEstablishment := true,
       continuesTaxValuesAndDepreciation := cont,
       losesExistingEmployeeRepresentation := false,
       equivalentEuRepresentationRulesApply := false,
@@ -1986,7 +1986,7 @@ theorem art32_reorg_worked_examples :
     evalAssetReorganization {
       txnId := 1, scope := .domesticRO true,
       deal := .transferOfAssets true true,
-      contributesToTaxBase := false, integratedIntoTransferorStatePE := true,
+      contributesToTaxBase := false, integratedIntoTransferorStatePermanentEstablishment := true,
       continuesTaxValuesAndDepreciation := true,
       losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
       isFraudOrTaxEvasion := some false,
@@ -1996,7 +1996,7 @@ theorem art32_reorg_worked_examples :
     evalAssetReorganization {
       txnId := 2, scope := .domesticRO true,
       deal := .merger 0 1000,
-      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
+      contributesToTaxBase := true, integratedIntoTransferorStatePermanentEstablishment := true,
       continuesTaxValuesAndDepreciation := true,
       losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
       isFraudOrTaxEvasion := some false,
@@ -2007,7 +2007,7 @@ theorem art32_reorg_worked_examples :
       .blocked (.disputed 3207) ∧
     evalAssetReorganization {
       txnId := 3, scope := .domesticRO true, deal := .absorptionBySoleOwner,
-      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
+      contributesToTaxBase := true, integratedIntoTransferorStatePermanentEstablishment := true,
       continuesTaxValuesAndDepreciation := true,
       losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
       isFraudOrTaxEvasion := some false,
@@ -2016,7 +2016,7 @@ theorem art32_reorg_worked_examples :
     } = .blocked (.conflict 3205 3205) ∧
     evalAssetReorganization {
       txnId := 4, scope := .domesticRO true, deal := .absorptionBySoleOwner,
-      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
+      contributesToTaxBase := true, integratedIntoTransferorStatePermanentEstablishment := true,
       continuesTaxValuesAndDepreciation := true,
       losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
       isFraudOrTaxEvasion := some false,
@@ -2025,7 +2025,7 @@ theorem art32_reorg_worked_examples :
     } = .value ⟨true, some 0, some 30000, some 100, some 0, some true⟩ ∧
     evalAssetReorganization {
       txnId := 5, scope := .domesticRO true, deal := .merger 100 1000,
-      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
+      contributesToTaxBase := true, integratedIntoTransferorStatePermanentEstablishment := true,
       continuesTaxValuesAndDepreciation := true,
       losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
       isFraudOrTaxEvasion := some false,
@@ -2034,7 +2034,7 @@ theorem art32_reorg_worked_examples :
     } = .blocked (.conflict 3205 3205) ∧
     evalAssetReorganization {
       txnId := 6, scope := .domesticRO true, deal := .fullDivision 100 1000,
-      contributesToTaxBase := true, integratedIntoTransferorStatePE := true,
+      contributesToTaxBase := true, integratedIntoTransferorStatePermanentEstablishment := true,
       continuesTaxValuesAndDepreciation := true,
       losesExistingEmployeeRepresentation := false, equivalentEuRepresentationRulesApply := false,
       isFraudOrTaxEvasion := some false,

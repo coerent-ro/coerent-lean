@@ -226,8 +226,8 @@ private def intMax0 (x : Int) : Int :=
     (`Art. 310(1), (2), (3)-(5), (10)`, `HG pct. 83`) -/
 
 structure Art310DomesticTurnoverResult where
-  taxpayerEligibleForDomesticSmeArt310_1 : Bool
-  queriedTransactionExemptUnderSme : Bool
+  taxpayerEligibleForDomesticSmallEnterpriseArt310_1 : Bool
+  queriedTransactionExemptUnderSmallEnterprise : Bool
   newVehicleIcCarveOutAppliesArt310_1 : Bool
   referenceTurnoverArt310_2Bani : Int
   excludedFixedAndIntangibleBani : Int
@@ -316,8 +316,8 @@ def evalArt310DomesticSmallEnterpriseExemptionAndTurnover
       let art310_10Permitted : Option Bool :=
         if taxpayerElig then some false else none
       .value {
-        taxpayerEligibleForDomesticSmeArt310_1 := taxpayerElig
-        queriedTransactionExemptUnderSme := txnExempt
+        taxpayerEligibleForDomesticSmallEnterpriseArt310_1 := taxpayerElig
+        queriedTransactionExemptUnderSmallEnterprise := txnExempt
         newVehicleIcCarveOutAppliesArt310_1 := newVehCarveOut
         referenceTurnoverArt310_2Bani := refTurnover
         excludedFixedAndIntangibleBani := exclFixedIntang
@@ -673,7 +673,7 @@ inductive Art310_1Scenario where
       (exCodeIncludedInUpdate : Option Bool)
       (mandatoryIdentificationFieldsComplete : Option Bool)
       (perMemberStatePriorAndPreNotifTurnoverDisclosedArt310_1_3cd : Option Bool := none)
-      (uncoveredCurrentPeriodPerMsTurnoverToUpdateDisclosedOPANAF2509Pt22 : Option Bool := none)
+      (uncoveredCurrentPeriodPerMsTurnoverToUpdateDisclosedOpanaf2509Pt22 : Option Bool := none)
   | exCodeCommencementAndExtensionArt310_1_10_to_12
       (isUpdateForAdditionalMsArt310_1_10b : Bool)
       (notificationReceiptDay : Day)
@@ -1403,11 +1403,11 @@ theorem art310_1_and_10_new_vehicle_and_restrictions
     (est newBiz : Bool) (estOpt : Option Int) (opts excl292 newVeh : Bool)
     (a b c d e f g : Int) (out : Art310DomesticTurnoverResult)
     (h : evalArt310DomesticSmallEnterpriseExemptionAndTurnover est newBiz estOpt opts excl292 newVeh a b c d e f g = .value out) :
-    (out.taxpayerEligibleForDomesticSmeArt310_1 = true →
+    (out.taxpayerEligibleForDomesticSmallEnterpriseArt310_1 = true →
       out.inputVatDeductionPermittedArt310_10a = some false ∧
       out.showingVatOnInvoicesPermittedArt310_10b = some false ∧
-      out.queriedTransactionExemptUnderSme = !newVeh) ∧
-    (out.taxpayerEligibleForDomesticSmeArt310_1 = false →
+      out.queriedTransactionExemptUnderSmallEnterprise = !newVeh) ∧
+    (out.taxpayerEligibleForDomesticSmallEnterpriseArt310_1 = false →
       out.inputVatDeductionPermittedArt310_10a = none ∧
       out.showingVatOnInvoicesPermittedArt310_10b = none) := by
   unfold evalArt310DomesticSmallEnterpriseExemptionAndTurnover at h
@@ -1597,15 +1597,15 @@ theorem art310_310s2_kernel_regressions :
            evalArt310DomesticSmallEnterpriseExemptionAndTurnover true false none false true false 0 0 50000000 0 0 0 0 with
       | .blocked (.disputed 310106), .value oStartOk, .value oStartFail, .value oVehOver,
         .blocked (.disputed 310106), .value oOnly21, .value oExclNonStart =>
-          oStartOk.taxpayerEligibleForDomesticSmeArt310_1 == true && oStartOk.exceeds395kCeiling == false &&
+          oStartOk.taxpayerEligibleForDomesticSmallEnterpriseArt310_1 == true && oStartOk.exceeds395kCeiling == false &&
           oStartOk.startupEstimateFailsStrictArt310_4Below395k == some false &&
-          oStartFail.taxpayerEligibleForDomesticSmeArt310_1 == false && oStartFail.exceeds395kCeiling == false &&
+          oStartFail.taxpayerEligibleForDomesticSmallEnterpriseArt310_1 == false && oStartFail.exceeds395kCeiling == false &&
           oStartFail.startupEstimateFailsStrictArt310_4Below395k == some true &&
           oStartFail.inputVatDeductionPermittedArt310_10a == none && oStartFail.showingVatOnInvoicesPermittedArt310_10b == none &&
-          oVehOver.taxpayerEligibleForDomesticSmeArt310_1 == false &&
+          oVehOver.taxpayerEligibleForDomesticSmallEnterpriseArt310_1 == false &&
           oVehOver.inputVatDeductionPermittedArt310_10a == none && oVehOver.showingVatOnInvoicesPermittedArt310_10b == none &&
-          oOnly21.taxpayerEligibleForDomesticSmeArt310_1 == false && oOnly21.queriedTransactionExemptUnderSme == false &&
-          oExclNonStart.taxpayerEligibleForDomesticSmeArt310_1 == true && oExclNonStart.exceeds395kCeiling == false
+          oOnly21.taxpayerEligibleForDomesticSmallEnterpriseArt310_1 == false && oOnly21.queriedTransactionExemptUnderSmallEnterprise == false &&
+          oExclNonStart.taxpayerEligibleForDomesticSmallEnterpriseArt310_1 == true && oExclNonStart.exceeds395kCeiling == false
       | _, _, _, _, _, _, _ => false) = true ∧
     -- 2. F2 (OG 22/2025 Art. III(1),(2),(5),(6)): August11 asks 310108, July 300k -> earlier text and OG 22/2025 art. III, dual August -> dedicated Sep 10 action (incl. re-entry)!
     (match evalArt310LateRegistrationDeregistrationAndReentry

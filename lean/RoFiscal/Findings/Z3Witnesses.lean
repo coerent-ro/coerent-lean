@@ -114,19 +114,19 @@ theorem z3_query1_control_graph_holding_flip :
 
 /-- Exact rational 2026 PFA net cash kept (in bani), delegating to `PfaOrMicro.pfaNetKeptExact 2026`.
     Profit remains signed. A loss reduces cash even when no compulsory contribution is due. -/
-def pfaNetKeptExact (mw : Bani) (profit : Bani) (floorExempt : Bool := false) : Rat :=
-  RoFiscal.Calculations.PfaOrMicro.pfaNetKeptExact 2026 mw profit floorExempt
+def pfaNetKeptExact (minimumWage : Bani) (profit : Bani) (floorExempt : Bool := false) : Rat :=
+  RoFiscal.Calculations.PfaOrMicro.pfaNetKeptExact 2026 minimumWage profit floorExempt
 
 /-- Exact-Rat intermediate deductions with Art. 66 whole-leu rounding on CASS and income tax
     for 2026 PFA net cash kept (in bani), delegating to `PfaOrMicro.pfaNetKeptArt66 2026`. -/
-def pfaNetKeptArt66 (mw : Bani) (profit : Bani) (floorExempt : Bool := false) : Int :=
-  RoFiscal.Calculations.PfaOrMicro.pfaNetKeptArt66 2026 mw profit floorExempt
+def pfaNetKeptArt66 (minimumWage : Bani) (profit : Bani) (floorExempt : Bool := false) : Int :=
+  RoFiscal.Calculations.PfaOrMicro.pfaNetKeptArt66 2026 minimumWage profit floorExempt
 
 /-- Exact rational 2026 Micro-SRL + 16% Dividend extraction net cash kept (in bani) with an assumed
     owner-administrator mandate under `Art. 51(4)(b)` + `HG 146/2026`, delegating to
     `PfaOrMicro.microSrlNetKeptExact 2026`. -/
-def microSrlNetKeptExact (mw : Bani) (rev exp : Bani) : Rat :=
-  RoFiscal.Calculations.PfaOrMicro.microSrlNetKeptExact 2026 mw rev exp
+def microSrlNetKeptExact (minimumWage : Bani) (rev exp : Bani) : Rat :=
+  RoFiscal.Calculations.PfaOrMicro.microSrlNetKeptExact 2026 minimumWage rev exp
 
 /-- Regression: on a corporate loss (`rev = 10,000` lei, `exp = 0`), `microSrlNetKeptExact` must NEVER
     credit a 16% dividend-tax refund (`2,939,625 + (1,000,000 - 5,138,062.5 - 10,000) = -1,208,437.5` bani). -/

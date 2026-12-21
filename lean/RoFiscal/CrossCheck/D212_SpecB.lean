@@ -39,7 +39,7 @@ structure MinimumWage where
 deriving DecidableEq, Repr
 
 /-- `k` minimum wages, in bani. -/
-def MinimumWage.times (mw : MinimumWage) (k : Nat) : Int := (k : Int) * (mw.lei : Int) * 100
+def MinimumWage.times (minimumWage : MinimumWage) (k : Nat) : Int := (k : Int) * (minimumWage.lei : Int) * 100
 
 structure MinimumWageStep where
   effective : Day
@@ -132,11 +132,11 @@ def D212Facts.pfaNet (i : D212Facts) : Int := i.pfaGross.minor - i.pfaDeductible
 def casIncome (i : D212Facts) : Int := max i.pfaNet 0 + ipNet i.chItems
 
 /-- Art. 148(1), (2), (4): the CAS base is the elected income, never below the statutory floor. -/
-def casBase (mw : MinimumWage) (income : Int) (elected : Option Ron) : Int :=
-  let floor := if mw.times 24 ≤ income then mw.times 24 else if mw.times 12 ≤ income then mw.times 12 else 0
+def casBase (minimumWage : MinimumWage) (income : Int) (elected : Option Ron) : Int :=
+  let floor := if minimumWage.times 24 ≤ income then minimumWage.times 24 else if minimumWage.times 12 ≤ income then minimumWage.times 12 else 0
   match elected with
   | none => floor
-  | some e => max (max floor (mw.times 12)) e.minor
+  | some e => max (max floor (minimumWage.times 12)) e.minor
 
 /-- Art. 151(1) with Art. 138 lit. a): 25 %, exact in bani. -/
 def casDue (base : Int) : Rat := (base : Rat) * 25 / 100
@@ -145,26 +145,26 @@ def casDue (base : Int) : Rat := (base : Rat) * 25 / 100
 def cassDue (base : Int) : Rat := (base : Rat) * 10 / 100
 
 /-- Art. 170(1) and 174(2): bucket-b base, capped by the year's multiple, zero for a loss or zero income. -/
-def cassBBase (y : IncomeYear) (mw : MinimumWage) (net : Int) : Int :=
-  if net ≤ 0 then 0 else min net (mw.times y.cassCapMultiple)
+def cassBBase (y : IncomeYear) (minimumWage : MinimumWage) (net : Int) : Int :=
+  if net ≤ 0 then 0 else min net (minimumWage.times y.cassCapMultiple)
 
 /-- Art. 174(7), (8): who is spared the Art. 174(6) top-up. -/
-def floorExempt (mw : MinimumWage) (i : D212Facts) : Bool :=
-  decide (mw.times 6 ≤ i.salary.minor) ||
-  decide (mw.times 6 ≤ chCumulated i.chItems) ||
+def floorExempt (minimumWage : MinimumWage) (i : D212Facts) : Bool :=
+  decide (minimumWage.times 6 ≤ i.salary.minor) ||
+  decide (minimumWage.times 6 ≤ chCumulated i.chItems) ||
   decide (0 < i.pension.minor) ||
   i.exemptPreviousYear
 
 /-- Art. 174(6): the difference up to a 6 minimum wage base (reading R1 for a loss or zero income). -/
-def cassBTopUp (mw : MinimumWage) (net base : Int) (exempt : Bool) : Rat :=
+def cassBTopUp (minimumWage : MinimumWage) (net base : Int) (exempt : Bool) : Rat :=
   if decide (net ≤ 0) || exempt then 0
-  else if base < mw.times 6 then cassDue (mw.times 6 - base) else 0
+  else if base < minimumWage.times 6 then cassDue (minimumWage.times 6 - base) else 0
 
 /-- Art. 170(2), (3): step base on the Art. 170(4) cumulation. -/
-def chBase (mw : MinimumWage) (cum : Int) : Int :=
-  if mw.times 24 ≤ cum then mw.times 24
-  else if mw.times 12 ≤ cum then mw.times 12
-  else if mw.times 6 ≤ cum then mw.times 6
+def chBase (minimumWage : MinimumWage) (cum : Int) : Int :=
+  if minimumWage.times 24 ≤ cum then minimumWage.times 24
+  else if minimumWage.times 12 ≤ cum then minimumWage.times 12
+  else if minimumWage.times 6 ≤ cum then minimumWage.times 6
   else 0
 
 /-- Art. 118(4): the carried loss offsets at most 70 % of the year's net income from the same source. -/
@@ -205,13 +205,13 @@ structure D212Result where
   tax : Int
 deriving DecidableEq, Repr
 
-def engine (y : IncomeYear) (mw : MinimumWage) (i : D212Facts) : D212Result :=
+def engine (y : IncomeYear) (minimumWage : MinimumWage) (i : D212Facts) : D212Result :=
   let net := i.pfaNet
   let casInc := casIncome i
-  let cb := casBase mw casInc i.casElected
-  let bb := cassBBase y mw net
+  let cb := casBase minimumWage casInc i.casElected
+  let bb := cassBBase y minimumWage net
   let chInc := chCumulated i.chItems
-  let chb := chBase mw chInc
+  let chb := chBase minimumWage chInc
   let used := lossUsed net i.lossCarried
   let recalc : Rat := if net ≤ 0 then 0 else (net : Rat) - used
   let ded := deductibleContributions net casInc (max net 0) (casDue cb) (cassDue bb) recalc
@@ -222,7 +222,7 @@ def engine (y : IncomeYear) (mw : MinimumWage) (i : D212Facts) : D212Result :=
     cas := casDue cb
     cassBBase := bb
     cassB := cassDue bb
-    cassBTopUp := cassBTopUp mw net bb (floorExempt mw i)
+    cassBTopUp := cassBTopUp minimumWage net bb (floorExempt minimumWage i)
     chIncome := chInc
     chBase := chb
     cassCH := cassDue chb
@@ -234,9 +234,9 @@ def engine (y : IncomeYear) (mw : MinimumWage) (i : D212Facts) : D212Result :=
 
 /-- 2026 runs the snapshot text. 2025 runs the same text with the 60 MW cap only, so any other
     2025 wording difference is not modelled. Every other year is blocked. -/
-def d212 (year : Nat) (mw : MinimumWage) (i : D212Facts) : Verdict D212Result :=
+def d212 (year : Nat) (minimumWage : MinimumWage) (i : D212Facts) : Verdict D212Result :=
   match IncomeYear.parse year with
-  | some y => .value (engine y mw i)
+  | some y => .value (engine y minimumWage i)
   | none => .blocked (.missing [.historicalText 170 1])
 
 /-! ## Relational contracts
@@ -245,28 +245,28 @@ Each contract states what the statute permits, in a form other than the engine's
 judge SpecA's engine as well as this one. -/
 
 /-- Art. 148(1)-(4), 151(1), 138 lit. a). The elected income makes this a relation, not a function. -/
-def PermittedPfaCas (mw : MinimumWage) (income : Int) (elected : Bool) (base : Int) (cas : Rat) : Prop :=
+def PermittedPfaCas (minimumWage : MinimumWage) (income : Int) (elected : Bool) (base : Int) (cas : Rat) : Prop :=
   cas * 4 = (base : Rat) ∧
-  (mw.times 24 ≤ income → mw.times 24 ≤ base) ∧
-  (mw.times 12 ≤ income → mw.times 12 ≤ base) ∧
-  (income < mw.times 12 → (elected = false ∧ base = 0) ∨ (elected = true ∧ mw.times 12 ≤ base))
+  (minimumWage.times 24 ≤ income → minimumWage.times 24 ≤ base) ∧
+  (minimumWage.times 12 ≤ income → minimumWage.times 12 ≤ base) ∧
+  (income < minimumWage.times 12 → (elected = false ∧ base = 0) ∨ (elected = true ∧ minimumWage.times 12 ≤ base))
 
 /-- Art. 170(1), 174(1), (2), (6), (7), (8) for bucket b. -/
-def PermittedPfaCass (capMultiple : Nat) (mw : MinimumWage) (net : Int) (exempt : Bool)
+def PermittedPfaCass (capMultiple : Nat) (minimumWage : MinimumWage) (net : Int) (exempt : Bool)
     (base : Int) (cass topUp : Rat) : Prop :=
   cass * 10 = (base : Rat) ∧
   (net ≤ 0 → base = 0 ∧ topUp = 0) ∧
-  (0 < net → (base = net ∨ base = mw.times capMultiple) ∧ base ≤ net ∧ base ≤ mw.times capMultiple) ∧
+  (0 < net → (base = net ∨ base = minimumWage.times capMultiple) ∧ base ≤ net ∧ base ≤ minimumWage.times capMultiple) ∧
   (0 < net → exempt = true → topUp = 0) ∧
-  (0 < net → exempt = false → (cass + topUp) * 10 = ((max base (mw.times 6) : Int) : Rat))
+  (0 < net → exempt = false → (cass + topUp) * 10 = ((max base (minimumWage.times 6) : Int) : Rat))
 
 /-- Art. 170(2)-(5), 174^1(1) for lit. c)-h). `ChItem.countable` is the spec of Art. 170(4), (5). -/
-def PermittedGroupCHCass (mw : MinimumWage) (items : List ChItem) (base : Int) (cass : Rat) : Prop :=
+def PermittedGroupCHCass (minimumWage : MinimumWage) (items : List ChItem) (base : Int) (cass : Rat) : Prop :=
   cass * 10 = (base : Rat) ∧
-  ((chCumulated items < mw.times 6 ∧ base = 0) ∨
-   (mw.times 6 ≤ chCumulated items ∧ chCumulated items < mw.times 12 ∧ base = mw.times 6) ∨
-   (mw.times 12 ≤ chCumulated items ∧ chCumulated items < mw.times 24 ∧ base = mw.times 12) ∨
-   (mw.times 24 ≤ chCumulated items ∧ base = mw.times 24))
+  ((chCumulated items < minimumWage.times 6 ∧ base = 0) ∨
+   (minimumWage.times 6 ≤ chCumulated items ∧ chCumulated items < minimumWage.times 12 ∧ base = minimumWage.times 6) ∨
+   (minimumWage.times 12 ≤ chCumulated items ∧ chCumulated items < minimumWage.times 24 ∧ base = minimumWage.times 12) ∨
+   (minimumWage.times 24 ≤ chCumulated items ∧ base = minimumWage.times 24))
 
 /-- Art. 118(2) lit. a), b), (2^2)-(2^4), (4) and Art. 64(1) lit. a), stated in max-form. -/
 def PermittedPfaTaxableBase (net casInc : Int) (carried : Ron) (cas cass174_1 used taxable : Rat) : Prop :=
@@ -277,7 +277,7 @@ def PermittedPfaTaxableBase (net casInc : Int) (carried : Ron) (cas cass174_1 us
     taxable = max 0 ((net : Rat) - used - (cas * (net : Rat) / (casInc : Rat) + cass174_1)))
 
 /-- What each D212 bucket may depend on. CASS bucket b reads c)-h) only through the 6 minimum wage test. -/
-def PermittedD212BucketIsolation (mw : MinimumWage) (E : D212Facts → D212Result) : Prop :=
+def PermittedD212BucketIsolation (minimumWage : MinimumWage) (E : D212Facts → D212Result) : Prop :=
   (∀ i j : D212Facts, i.pfaNet = j.pfaNet →
       (E i).cassBBase = (E j).cassBBase ∧ (E i).cassB = (E j).cassB) ∧
   (∀ i j : D212Facts, i.chItems = j.chItems →
@@ -287,7 +287,7 @@ def PermittedD212BucketIsolation (mw : MinimumWage) (E : D212Facts → D212Resul
       (E i).casBase = (E j).casBase ∧ (E i).cas = (E j).cas) ∧
   (∀ i j : D212Facts, i.pfaNet = j.pfaNet → i.salary = j.salary → i.pension = j.pension →
       i.exemptPreviousYear = j.exemptPreviousYear →
-      decide (mw.times 6 ≤ chCumulated i.chItems) = decide (mw.times 6 ≤ chCumulated j.chItems) →
+      decide (minimumWage.times 6 ≤ chCumulated i.chItems) = decide (minimumWage.times 6 ≤ chCumulated j.chItems) →
       (E i).cassBTopUp = (E j).cassBTopUp)
 
 /-! ## The engine meets the contracts, for every input -/

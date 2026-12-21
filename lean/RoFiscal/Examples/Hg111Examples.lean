@@ -487,8 +487,8 @@ deriving DecidableEq, Repr
 /-- Evaluates foreign interest tax credit using exact `Rat` conversion at the BNR annual average rate
     (`Art. 131 alin. (6)`) and `Art. 66` whole-leu rounding. -/
 def evalForeignInterestCredit
-    (interestEur : Nat) (dttRate roRate : Rate) (bnrAvg : BnrRate) : ForeignInterestCreditResult :=
-  let fTaxEur : Rat := (interestEur : Rat) * dttRate.toRat
+    (interestEur : Nat) (treatyRate roRate : Rate) (bnrAvg : BnrRate) : ForeignInterestCreditResult :=
+  let fTaxEur : Rat := (interestEur : Rat) * treatyRate.toRat
   let ronPerEurBani : Rat := (bnrAvg.ron4 : Rat) / 100
   let grossExact : Rat := (interestEur : Rat) * ronPerEurBani
   let grossRounded : Bani := roundArt66HalfDownRat grossExact
@@ -794,7 +794,7 @@ structure YearlyCapGoodAdjResult where
   remainingYears : Nat
   vatSubjectToAdjExactBani : Rat
   yearlyNegativeAdjExactBani : Rat
-  totalRemainingAdjIfUnchangedBani : Rat
+  totalRemainingAdjIfUnchangedExactBani : Rat
 deriving DecidableEq, Repr
 
 def evalCapGoodYearlyExemptRentalAdj
@@ -806,7 +806,7 @@ def evalCapGoodYearlyExemptRentalAdj
   { remainingYears := rem
     vatSubjectToAdjExactBani := vatSubject
     yearlyNegativeAdjExactBani := yearly
-    totalRemainingAdjIfUnchangedBani := yearly * (rem : Rat) }
+    totalRemainingAdjIfUnchangedExactBani := yearly * (rem : Rat) }
 
 /-- HG #85 (`Titlul VII pct. 79`, Exemplul nr. 4): building built 2009 (6,000,000 lei VAT deducted,
     20-year period 2009..2028), 40% (incl. garages/parking) let exempt from Apr 2017 ->
@@ -817,7 +817,7 @@ theorem hg_oracle_085_capgood_yearly_exempt_rental :
     r.remainingYears = 12 ∧
     r.vatSubjectToAdjExactBani = (240000000 : Rat) ∧
     r.yearlyNegativeAdjExactBani = (12000000 : Rat) ∧
-    r.totalRemainingAdjIfUnchangedBani = (144000000 : Rat) := by
+    r.totalRemainingAdjIfUnchangedExactBani = (144000000 : Rat) := by
   decide +kernel
 
 /-! ### Oracles #97 & #103 (Titlul VII pct. 109): Electronics Reverse Charge (`Art. 331(2)(i)-(k),(6),(7)`) -/

@@ -49,7 +49,7 @@ structure SupplyLiabilityFacts where
   taxableHere : Bool
   supplierOutside : Bool
   supplier316 : Bool
-  supplierSME310_2 : Bool
+  supplierSmallEnterprise310_2 : Bool
   recipientRO : Bool
   recipientTaxable : Bool
   recipientLegal : Bool
@@ -66,10 +66,10 @@ deriving DecidableEq, Repr
 def evalArt307PayerForSupply (s : SupplyLiabilityFacts) : Verdict VatPayerRole :=
   let registered := s.recipient316 || s.recipient317
   let business := s.recipientTaxable || s.recipientLegal
-  if s.supplierSME310_2 && s.supplier316 then .blocked (.conflict 31002 316)
+  if s.supplierSmallEnterprise310_2 && s.supplier316 then .blocked (.conflict 31002 316)
   else if !s.taxableHere then .value .none
   else if s.ending295 then .value .personEndingRegime
-  else if s.supplierSME310_2 then .value .none
+  else if s.supplierSmallEnterprise310_2 then .value .none
   else if s.reverse331 || (registered && business && s.triangle.any TriangulationCheck.qualifies) ||
       (registered && s.network275 && s.supplierOutside) ||
       (s.supplierOutside && s.service278_2 && (s.recipientTaxable || (s.recipientLegal && registered))) ||
@@ -713,7 +713,7 @@ structure Art307LiabilityFacts where
   fiscalRepAnafDecision : Option AnafRepDecisionPct89 := none
   fiscalRepMandateCoversOp : Option Bool := none
   fiscalRepMandateActive : Option Bool := none
-  domesticRcExigibilityDay : Option Day := none
+  domesticRcChargeabilityDay : Option Day := none
   domesticRcCategory : Option RoFiscal.Articles.TitleVII.ReverseChargeCategory := none
   domesticRcInvoiceBaseBani : Nat := 0
   domesticRcBuyerOnAnafTraderList : Option Bool := none
@@ -834,7 +834,7 @@ def evalArt307Liability (f : Art307LiabilityFacts) : Verdict Art307LiabilityResu
                 (schemeExc := schemeExceptionApplied))
             else
               let drc : RoFiscal.Articles.TitleVII.DomesticReverseChargeFacts := {
-                exigibilityDay := f.domesticRcExigibilityDay.getD f.supplyDay
+                chargeabilityDay := f.domesticRcChargeabilityDay.getD f.supplyDay
                 placeInRomania := f.placeInRomania
                 isTaxableOp := f.isTaxableOp
                 supplierRegisteredArt316 := f.supplierRegisteredArt316

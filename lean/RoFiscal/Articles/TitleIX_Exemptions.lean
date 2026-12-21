@@ -305,8 +305,8 @@ def evalCarveOutExemptFraction (a : AreaCarveOut) : Verdict Rat :=
 
 /-- Statutory 2-year window starting Jan 1 of the year following `triggerYear`
     (`triggerYear + 1 ≤ fy ≤ triggerYear + 2`). -/
-def inTwoYearWindowAfter (triggerYear fy : Nat) : Bool :=
-  decide (triggerYear + 1 ≤ fy ∧ fy ≤ triggerYear + 2)
+def inTwoYearWindowAfter (triggerYear fiscalYear : Nat) : Bool :=
+  decide (triggerYear + 1 ≤ fiscalYear ∧ fiscalYear ≤ triggerYear + 2)
 
 /-- Special geographic zones under `HG 323/1996` (Apuseni) or `HG 395/1996` (Tulcea / Danube Delta). -/
 inductive SpecialGeoZone where
@@ -495,14 +495,14 @@ inductive BuildingMandatory456_1 where
       (nonExemptEconArea : AreaCarveOut)
   | f_publicHealthOrFamilyMedicine (isPublicHealthOrFamilyMed : Option Bool) (nonQualifyingArea : AreaCarveOut)
   | g_industrialTechParkOrIncubator (inParkOrIncubator stateAidCompliant : Option Bool)
-  | h_newManufacturingLogistics (finalReceptionProtocol stateAidCompliant : Option Bool) (receptionYear fy : Nat)
+  | h_newManufacturingLogistics (finalReceptionProtocol stateAidCompliant : Option Bool) (receptionYear fiscalYear : Nat)
   | i_hydrotechnicalPortCanal (qualifiesHydroPortCanal : Option Bool) (econArea : AreaCarveOut)
   | j_bridgeDamTunnelIntegral (integralAndOperatesStructure : Option Bool) (otherEconArea : AreaCarveOut)
   | k_railwayOrMetroInfra (isPublicRailOrMetro : Option Bool) (econArea : AreaCarveOut)
   | l_romanianAcademy (isAcademyOrSoleFounderFoundation : Option Bool) (econArea : AreaCarveOut)
   | m_defenseProduction (inDefenseSector stateAidCompliant : Option Bool)
   | n_apostilleArchiveCnarnn (qualifiesNotarialArchiveCnarnn : Option Bool)
-  | o_persecutedDL118_Og105 (usedAsDomicile qualifiesDL118OrOG105 : Option Bool) (shares : CoOwnershipShares)
+  | o_persecutedDL118_Og105 (usedAsDomicile qualifiesDL118OrOg105 : Option Bool) (shares : CoOwnershipShares)
   | p_warVeteransWidows (usedAsDomicile qualifiesVeteranOrWidow : Option Bool) (shares : CoOwnershipShares)
   | q_ngoSocialServicesFreeUse (receivedInFreeUse isSocialServiceProvider : Option Bool)
   /-- `r)` (`OUG 26/2026`): requires public-utility status AND `owned ∨ grantedByPublicBody` (`DIV-18`). -/
@@ -698,8 +698,8 @@ inductive LandMandatory464_1 where
   | m_romanianAcademy (isAcademyOrSoleFounderFoundation : Option Bool) (econArea : AreaCarveOut)
   | n_apostilleArchiveCnarnn (qualifiesNotarialArchiveCnarnn : Option Bool)
   | o_newManufacturingLogisticsLand (finalBuildingReceptionProtocol stateAidCompliant : Option Bool)
-      (receptionYear fy : Nat)
-  | p_persecutedDL118_Og105DomicileLand (appurtenantToDomicile qualifiesDL118OrOG105 : Option Bool)
+      (receptionYear fiscalYear : Nat)
+  | p_persecutedDL118_Og105DomicileLand (appurtenantToDomicile qualifiesDL118OrOg105 : Option Bool)
       (shares : CoOwnershipShares)
   | q_warVeteransWidowsDomicileLand (appurtenantToDomicile qualifiesVeteranOrWidow : Option Bool)
       (shares : CoOwnershipShares)
@@ -841,7 +841,7 @@ inductive VehicleMandatory469_1 where
   | b_publicPassengerTransportPJ (isLegalPerson publicPassengerService publicTransportTariff : Option Bool)
   | c_historicVehicle (isStatutoryHistoricVehicle : Option Bool)
   | d_secondHandDealerInventory (isSecondHandDealerOrLessor registeredAsInventory notUsedForOwnBenefit : Option Bool)
-  | e_persecutedDL118_Og105 (owned qualifiesDL118OrOG105 : Option Bool) (choice : Option (Option Nat)) (vehicleId : Nat)
+  | e_persecutedDL118_Og105 (owned qualifiesDL118OrOg105 : Option Bool) (choice : Option (Option Nat)) (vehicleId : Nat)
   | f_warVeteransWidows (owned qualifiesVeteranOrWidow : Option Bool) (choice : Option (Option Nat)) (vehicleId : Nat)
 deriving DecidableEq, Repr
 
@@ -864,7 +864,7 @@ def evalVehicleMandatory469_1 : VehicleMandatory469_1 → Verdict Rat
 
 /-- Active discretionary vehicle-tax exemption/reduction grounds (`Art. 469(2)(a)–(d)`, 4 grounds). -/
 inductive VehicleDiscretionary469_2 where
-  | a_agriculturalVehicle (effectivelyUsedInAgri isLegalPerson stateAidCompliant : Option Bool)
+  | a_agriculturalVehicle (effectivelyUsedInAgricultural isLegalPerson stateAidCompliant : Option Bool)
   | b_danubeDeltaOrInsulaRiverVessel (isRiverPassengerVessel transportsEligibleResidents : Option Bool) -- ≤ 50% cap
   | c_testamentaryFoundationVehicle (ownedByQualifyingFoundation : Option Bool)
   | d_soleActivitySocialServicesOrgVehicle (soleActivityFreeSocialServices : Option Bool)
@@ -1403,7 +1403,7 @@ inductive NeglectedPropertyTrigger489 where
   /-- `Art. 489(4)`: agricultural land unworked for `≥ 2` consecutive years + HCL conditions met. -/
   | unworkedAgriculturalLand (consecutiveUnworkedYears : Nat) (hclConditionsMet : Bool)
   /-- `Art. 489(5)–(8)`: intravilan, neglected, HCL criteria, individual HCL, street-nomenclature ID. -/
-  | derelictBuiltUpArea (isIntravilan isNeglected hclCriteria individualHcl streetNomenclatureId : Bool)
+  | derelictBuiltUpArea (isBuiltUpArea isNeglected hclCriteria individualHcl streetNomenclatureId : Bool)
 deriving DecidableEq, Repr
 
 /-- Evaluate `Art. 489(1)–(2), (4)–(8)` surcharged local tax (`DIV-12` resolution):

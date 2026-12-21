@@ -464,9 +464,9 @@ inductive ResidencyTrigger where
 deriving DecidableEq, Repr
 
 /-- `Art. 59(2), (2^1), (3)`: First day of worldwide taxation. The DTT exception of `(3)` applies ONLY to `(2)`. -/
-def evalArt59WorldwideStart (t : ResidencyTrigger) (provesDttResidenceAbroad : Bool) : Option Day :=
+def evalArt59WorldwideStart (t : ResidencyTrigger) (provesTreatyResidenceAbroad : Bool) : Option Day :=
   match t with
-  | .vitalInterests d => if provesDttResidenceAbroad then none else some d
+  | .vitalInterests d => if provesTreatyResidenceAbroad then none else some d
   | .presence183 d => some d
 
 /-- `Art. 59(4), (5), (7)`: Departure notification form (`Art. 230(7)`) is due 30 days before departure
@@ -477,7 +477,7 @@ def evalArt59DepartureFormDue (departureDay : Day) (plannedAbsenceDaysIn12m : Na
 /-- Taxpayer residence / nexus category under `Art. 59(1)-(7)` (including `Art. 59(4)` departure end-date). -/
 inductive TaxResidenceStatus where
   | roDomiciled
-  | foreignResidentVitalInterests (firstDay : Day) (departureDay : Option Day) (hasDttResidenceCert : Bool)
+  | foreignResidentVitalInterests (firstDay : Day) (departureDay : Option Day) (hasTreatyResidenceCert : Bool)
   | foreignResidentOver183Days (arrivalDay : Day) (departureDay : Option Day)
   | roDomiciledMovedToTreatyState (changeDay : Day) (hasForeignResidenceCert : Bool)
   | roDomiciledMovedToNonTreatyState (changeYear : Nat)
@@ -877,7 +877,7 @@ structure Art68s1SportsFacts where
   incomeYear : Nat
   grossPaymentBani : Nat
   ytdSportsCassBaseBeforeBani : Nat
-  jan1MinWageBani : Option Nat
+  jan1MinimumWageBani : Option Nat
   payerHasBookkeepingObligation : Bool
   payeeIsAssociationOrBookkeepingEntity : Bool
   cassApplicable : Bool                  -- Art. 153(2): false when valid foreign health coverage excludes CASS
@@ -899,7 +899,7 @@ deriving DecidableEq, Repr
     (`fiscal_code_dated_articles.json`) and 72 from 2026 (`Legea 239/2025 Art. XII pct. 20`). Respects
     `cassApplicable` (foreign coverage yields 0 CASS so PIT is 10% of full gross), caps cumulative
     sports CASS base at `72 MW`, deducts withheld CASS from PIT base, and applies 10% final PIT. -/
-def evalArt68s1SportsAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : Nat)
+def evalArt68s1SportsAtJanuaryWage (jan1MinimumWageBani ceilingInMinimumWages : Nat)
     (f : Art68s1SportsFacts) : Verdict Art68s1SportsResult :=
   if !f.payerHasBookkeepingObligation || f.payeeIsAssociationOrBookkeepingEntity then
     .value {
@@ -912,7 +912,7 @@ def evalArt68s1SportsAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : Nat)
     let cassBase : Rat :=
       if !f.cassApplicable then 0
       else
-        let annualCap : Rat := ((ceilingInMinimumWages * jan1MinWageBani : Nat) : Rat)
+        let annualCap : Rat := ((ceilingInMinimumWages * jan1MinimumWageBani : Nat) : Rat)
         let remCap : Rat := RatUtil.clampNonneg (annualCap - (f.ytdSportsCassBaseBeforeBani : Rat))
         RatUtil.minRat (f.grossPaymentBani : Rat) remCap
     let cass := applyRateRat cassRate cassBase
@@ -932,7 +932,7 @@ def evalArt68s1SportsAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : Nat)
     A wage the user gives counts only for a year whose wage is not published. A year before the
     schedule starts is blocked with `beforeCoverage`. -/
 def evalArt68s1Sports (f : Art68s1SportsFacts) : Verdict Art68s1SportsResult :=
-  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani f.incomeYear f.jan1MinWageBani).bind fun wage =>
+  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani f.incomeYear f.jan1MinimumWageBani).bind fun wage =>
     (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval (ymd f.incomeYear 1 1)).bind
       (evalArt68s1SportsAtJanuaryWage wage · f)
 
@@ -1168,7 +1168,7 @@ deriving DecidableEq, Repr
 structure Art69NormTaxFacts where
   incomeYear : Nat
   activities : List Art69ActivityNorm
-  jan1MinWageBani : Option Nat
+  jan1MinimumWageBani : Option Nat
   totalDaysInYear : Nat
 deriving DecidableEq, Repr
 
@@ -1184,7 +1184,7 @@ deriving DecidableEq, Repr
     (`.conflict 6906`), invalid year/activity days or zero denominator (`.conflict 6905`), and any
     published norm below `12 * Jan 1 MW` (`.conflict 6903`), then prorates & adjusts EACH activity
     individually before summing (`(5),(6),(10)`) and applying 10% PIT (`Art. 69^2(1)`). -/
-def evalArt69NormTaxAtJanuaryWage (jan1MinWageBani : Nat) (f : Art69NormTaxFacts) :
+def evalArt69NormTaxAtJanuaryWage (jan1MinimumWageBani : Nat) (f : Art69NormTaxFacts) :
     Verdict Art69NormTaxResult :=
   if f.activities.isEmpty then
     .blocked (.conflict BlockId.conflictArt69EmptyActivities 6906)
@@ -1193,7 +1193,7 @@ def evalArt69NormTaxAtJanuaryWage (jan1MinWageBani : Nat) (f : Art69NormTaxFacts
   else if !(f.activities.all fun a => a.correctionFactorDen != 0 && decide (a.activeDaysInYear ≤ f.totalDaysInYear)) then
     .blocked (.conflict BlockId.conflictArt69ZeroYearDays 6905)
   else
-    let floor12 : Nat := 12 * jan1MinWageBani
+    let floor12 : Nat := 12 * jan1MinimumWageBani
     if !(f.activities.all fun a => decide (floor12 ≤ a.publishedAnnualNormBani)) then
       .blocked (.conflict BlockId.conflictArt69NormBelow12MinimumWage 6903)
     else
@@ -1216,7 +1216,7 @@ def evalArt69NormTaxAtJanuaryWage (jan1MinWageBani : Nat) (f : Art69NormTaxFacts
     A wage the user gives counts only for a year whose wage is not published. A year before the
     schedule starts is blocked with `beforeCoverage`. -/
 def evalArt69NormTax (f : Art69NormTaxFacts) : Verdict Art69NormTaxResult :=
-  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani f.incomeYear f.jan1MinWageBani).bind
+  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani f.incomeYear f.jan1MinimumWageBani).bind
     (evalArt69NormTaxAtJanuaryWage · f)
 
 /-!
@@ -1670,7 +1670,7 @@ structure BonusFacts where
 deriving DecidableEq, Repr
 
 structure BonusResult where
-  bonificationExactBani : Rat
+  bonusExactBani : Rat
   netPayableExactBani : Rat
 deriving DecidableEq, Repr
 
@@ -1681,15 +1681,15 @@ def evalArt121Bonus (f : BonusFacts) : Verdict BonusResult :=
     .blocked (.beforeCoverage firstCoveredDay)
   else match f.enactedBudgetRateBp with
     | none =>
-        .value { bonificationExactBani := 0, netPayableExactBani := (f.liabilityBani : Rat) }
+        .value { bonusExactBani := 0, netPayableExactBani := (f.liabilityBani : Rat) }
     | some bp =>
         if 1000 < bp then
           .blocked (.conflict BlockId.conflictArt121RateOver10Pct 12101)
         else if !f.paidWithinBudgetDeadline || !f.meetsBudgetLawConditions then
-          .value { bonificationExactBani := 0, netPayableExactBani := (f.liabilityBani : Rat) }
+          .value { bonusExactBani := 0, netPayableExactBani := (f.liabilityBani : Rat) }
         else
           let bon : Rat := ((f.liabilityBani : Rat) * (bp : Rat)) / 10000
-          .value { bonificationExactBani := bon, netPayableExactBani := (f.liabilityBani : Rat) - bon }
+          .value { bonusExactBani := bon, netPayableExactBani := (f.liabilityBani : Rat) - bon }
 
 /-- `Art. 122(5)`: Pro-rata reduction for severe/accentuated disability exempt days (`Art. 60 pct. 1`). -/
 def evalArt122DisabilityReduction (annualNetBani : Nat) (exemptDays totalYearDays : Nat) : Verdict Rat :=
@@ -1721,7 +1721,7 @@ def isD212FilingRequired (_exemptions : List D212PitExemption)
 structure Art123SettlementFacts where
   incomeYear : Nat                  -- Legea 239/2025 Art. XIII(2)(b): Art. 123(1^2) 16% applies from 2026
   art118TaxableBaseBani : Nat       -- 10% (Art. 123(1))
-  art119NetCapGainBani : Nat        -- 16% from 2026 (Art. 123(1^2))
+  art119NetCapitalGainBani : Nat        -- 16% from 2026 (Art. 123(1^2))
   nonWithheldRentAndIpNetBani : Nat -- 10% (Art. 123(2))
   advanceWithheldArt68_sup2_Bani : Nat  -- Credited (Art. 123(8))
 deriving DecidableEq, Repr
@@ -1741,9 +1741,9 @@ def evalArt123Settlement (f : Art123SettlementFacts) : Verdict Art123SettlementR
     .blocked (.beforeCoverage firstCoveredDay)
   else
     let capitalGainPit : Verdict Rat :=
-      if 0 < f.art119NetCapGainBani then
+      if 0 < f.art119NetCapitalGainBani then
         (RoFiscal.Parameters.Income.annualCapitalGainTaxRate.eval (ymd f.incomeYear 1 1)).map
-          (applyRateRat · (f.art119NetCapGainBani : Rat))
+          (applyRateRat · (f.art119NetCapitalGainBani : Rat))
       else .value 0
     capitalGainPit.map fun capitalGainPit =>
       let grossPit :=
@@ -1935,7 +1935,7 @@ structure Art125AssocResult where
   allocatedNetOrLossExactBani : Rat
   taxWithheldFinalByLegalPerson : Bool
   individualHasTitleIVObligations : Bool
-  lossesCarryForwardInTitleIV : Bool
+  lossesCarryforwardInTitleIV : Bool
   annualDistributionDeadline : Day
 deriving DecidableEq, Repr
 
@@ -1952,19 +1952,19 @@ def evalArt125AssociationOnCoveredYear (incomeYear : Nat) (partnerType : AssocPa
     | .individualsOnlyRealSystem =>
         .value {
           allocatedNetOrLossExactBani := alloc, taxWithheldFinalByLegalPerson := false
-          individualHasTitleIVObligations := true, lossesCarryForwardInTitleIV := true
+          individualHasTitleIVObligations := true, lossesCarryforwardInTitleIV := true
           annualDistributionDeadline := febEnd
         }
     | .withCitLegalPersonTitleII | .withMicroLegalPersonTitleIII =>
         .value {
           allocatedNetOrLossExactBani := alloc, taxWithheldFinalByLegalPerson := true
-          individualHasTitleIVObligations := false, lossesCarryForwardInTitleIV := false
+          individualHasTitleIVObligations := false, lossesCarryforwardInTitleIV := false
           annualDistributionDeadline := febEnd
         }
     | .normOrFlatIndividualsArt125_10 =>
         .value {
           allocatedNetOrLossExactBani := 0, taxWithheldFinalByLegalPerson := false
-          individualHasTitleIVObligations := true, lossesCarryForwardInTitleIV := false
+          individualHasTitleIVObligations := true, lossesCarryforwardInTitleIV := false
           annualDistributionDeadline := febEnd
         }
 
@@ -1990,9 +1990,9 @@ deriving DecidableEq, Repr
 /-- `Art. 126(1)-(2)`, `Art. 118(2),(2^2)-(2^4),(4)`, `Art. 123(1)`: Non-resident PE PFA net income,
     usable prior loss carry-forward, deductible CAS & regular `Art. 174(1)` CASS applied AFTER losses
     via `art118TaxableBaseAfterSsc`, and 10% PIT on the final annual taxable base. -/
-def evalArt126NonResidentPermanentEstablishmentPfa (peGrossBani peDeductibleBani usablePriorLossCarryforwardBani
+def evalArt126NonResidentPermanentEstablishmentPfa (permanentEstablishmentGrossBani permanentEstablishmentDeductibleBani usablePriorLossCarryforwardBani
     deductibleCasBani deductibleCassArt174_1Bani : Nat) : Art126PermanentEstablishmentPfaResult :=
-  let net : Rat := (peGrossBani : Rat) - (peDeductibleBani : Rat)
+  let net : Rat := (permanentEstablishmentGrossBani : Rat) - (permanentEstablishmentDeductibleBani : Rat)
   let netPos : Rat := RatUtil.clampNonneg net
   let lossUsed : Rat := RatUtil.minRat netPos (usablePriorLossCarryforwardBani : Rat)
   let recalcNet : Rat := netPos - lossUsed
@@ -2266,28 +2266,28 @@ def isCasObligated (f : CasObligationFacts) : Bool :=
 /-- `Art. 151(6)` & `Arts. 136, 137, 150`: Single-payer sports/IP CAS withholding trigger (`≥ 12 * Jan 1 MW`),
     gated on CAS obligation for that contract (`casObligatedOnContract = false` for salaried IP, pensioners,
     foreign-covered individuals, or `Art. 72(3)` special IP -> returns `false`). -/
-def art151SinglePayerWithholdsCasAtJanuaryWage (estimatedFromSinglePayerBani jan1MinWageBani : Nat)
+def art151SinglePayerWithholdsCasAtJanuaryWage (estimatedFromSinglePayerBani jan1MinimumWageBani : Nat)
     (casObligatedOnContract : Bool) : Bool :=
-  casObligatedOnContract && decide (12 * jan1MinWageBani ≤ estimatedFromSinglePayerBani)
+  casObligatedOnContract && decide (12 * jan1MinimumWageBani ≤ estimatedFromSinglePayerBani)
 
 /-- The same trigger
     with the minimum wage in force on 1 January of the income year (`Art. 135^1(3)`), read from the wage
     schedule.
     A wage the user gives counts only for a year whose wage is not published. A year before the
     schedule starts is blocked with `beforeCoverage`. -/
-def evalArt151SinglePayerWithholdsCas (incomeYear estimatedFromSinglePayerBani : Nat) (jan1MinWageBani : Option Nat)
+def evalArt151SinglePayerWithholdsCas (incomeYear estimatedFromSinglePayerBani : Nat) (jan1MinimumWageBani : Option Nat)
     (casObligatedOnContract : Bool) : Verdict Bool :=
-  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani incomeYear jan1MinWageBani).map fun wage =>
+  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani incomeYear jan1MinimumWageBani).map fun wage =>
     art151SinglePayerWithholdsCasAtJanuaryWage estimatedFromSinglePayerBani wage casObligatedOnContract
 
 /-- Input facts for **Div 9 Resolution (`Arts. 148 & 151`)** annual CAS computation. -/
 structure Art151CasFacts where
   incomeYear : Nat
   casObligated : Bool
-  jan1MinWageBani : Option Nat
+  jan1MinimumWageBani : Option Nat
   cumulatedRealizedIncomeBani : Nat
   chosenBaseBani : Nat
-  optsVoluntaryBelow12Mw : Bool          -- Art. 148(4): voluntary opt-in at >= 12 MW
+  optsVoluntaryBelow12MinimumWage : Bool          -- Art. 148(4): voluntary opt-in at >= 12 MW
   midYearExemptionMonths : Option Nat    -- Art. 151(3): 0..12 months before Art. 150 exemption (only when casObligated)
   casWithheldByPayersBani : Nat          -- Art. 151(6)-(9)
   casPaidAlreadyBani : Nat               -- Art. 151(4),(13): advance/voluntary payments already made by taxpayer
@@ -2307,7 +2307,7 @@ deriving DecidableEq, Repr
     - Blocks `.conflict 14802` when mandatory `chosenBase < applicableFloor` (no silent clamping!).
     - Computes `additionalD212PayableExactBani = max(0, annualCasDueExactBani - casWithheldByPayersBani - casPaidAlreadyBani)`
       keeping annual liability separate from cash still due, while preserving `Art. 151(4)` non-refundability! -/
-def evalArt151CasAtJanuaryWage (jan1MinWageBani : Nat) (f : Art151CasFacts) :
+def evalArt151CasAtJanuaryWage (jan1MinimumWageBani : Nat) (f : Art151CasFacts) :
     Verdict Art151CasResult :=
   let totalAlreadyPaid : Rat := (f.casWithheldByPayersBani : Rat) + (f.casPaidAlreadyBani : Rat)
   if !f.casObligated then
@@ -2325,7 +2325,7 @@ def evalArt151CasAtJanuaryWage (jan1MinWageBani : Nat) (f : Art151CasFacts) :
           additionalD212PayableExactBani := 0, priorPaymentsNonRefundable := f.casPaidAlreadyBani > 0
         }
       else
-        let floorM : Nat := m * jan1MinWageBani
+        let floorM : Nat := m * jan1MinimumWageBani
         if f.cumulatedRealizedIncomeBani < floorM then
           .value {
             applicableMinFloorBani := floorM, effectiveBaseExactBani := 0, annualCasDueExactBani := 0
@@ -2343,10 +2343,10 @@ def evalArt151CasAtJanuaryWage (jan1MinWageBani : Nat) (f : Art151CasFacts) :
             priorPaymentsNonRefundable := true
           }
   | none =>
-      let mw12 : Nat := 12 * jan1MinWageBani
-      let mw24 : Nat := 24 * jan1MinWageBani
+      let mw12 : Nat := 12 * jan1MinimumWageBani
+      let mw24 : Nat := 24 * jan1MinimumWageBani
       if f.cumulatedRealizedIncomeBani < mw12 then
-        if !f.optsVoluntaryBelow12Mw then
+        if !f.optsVoluntaryBelow12MinimumWage then
           .value {
             applicableMinFloorBani := mw12, effectiveBaseExactBani := 0, annualCasDueExactBani := 0
             additionalD212PayableExactBani := 0, priorPaymentsNonRefundable := f.casPaidAlreadyBani > 0
@@ -2382,7 +2382,7 @@ def evalArt151CasAtJanuaryWage (jan1MinWageBani : Nat) (f : Art151CasFacts) :
     A wage the user gives counts only for a year whose wage is not published. A year before the
     schedule starts is blocked with `beforeCoverage`. -/
 def evalArt151Cas (f : Art151CasFacts) : Verdict Art151CasResult :=
-  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani f.incomeYear f.jan1MinWageBani).bind
+  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani f.incomeYear f.jan1MinimumWageBani).bind
     (evalArt151CasAtJanuaryWage · f)
 
 /-- Input facts for `Art. 153(1)-(2)` CASS taxpayer status. -/
@@ -2426,7 +2426,7 @@ def isArt174_8_aQualifyingExemption : Art154PriorYearExemption → Bool
 /-- Input facts for **Div 10 & Div 11 Resolution (`Art. 170(1)`, `Art. 174(1)-(16)`, `Art. 220^8(7)`)**. -/
 structure Art174BucketAFacts where
   incomeYear : Nat
-  jan1MinWageBani : Option Nat
+  jan1MinimumWageBani : Option Nat
   pfaNetIncomeBani : Int                   -- Art. 170(1): losses not netted; <= 0 -> 0 base
   sportsGrossBani : Nat                    -- Art. 174(4)-(5)
   sportsCassWithheldBani : Nat             -- Art. 174(10)-(12)
@@ -2440,14 +2440,14 @@ structure Art174BucketAFacts where
 deriving DecidableEq, Repr
 
 /-- `Art. 174(7)-(8)`: Explicit statutory waiver predicate for the 6-MW minimum top-up difference. -/
-def art174TopUpWaived (jan1MinWageBani : Nat) (f : Art174BucketAFacts) : Bool :=
-  let mw6 := 6 * jan1MinWageBani
+def art174TopUpWaived (jan1MinimumWageBani : Nat) (f : Art174BucketAFacts) : Bool :=
+  let mw6 := 6 * jan1MinimumWageBani
   decide (mw6 ≤ f.salaryIncomeBani) || decide (mw6 ≤ f.bucketBCassBaseBani) ||
     f.hasPensionIncome || isArt174_8_aQualifyingExemption f.prevYearArt154Exemption ||
     f.prevYearOptedArt180
 
 structure Art174BucketAResult where
-  capMultiplierMW : Nat
+  capMultiplierMinimumWage : Nat
   baseBeforeFloorExactBani : Rat
   cassRegularArt174_1ExactBani : Rat
   cassFloorTopUpArt174_6ExactBani : Rat
@@ -2467,13 +2467,13 @@ deriving DecidableEq, Repr
     - Fixes SpecA's `Art. 174(9)(b)` bug: when `totalPosBase ≤ 0` AND `optedArt180SameYear = true`,
       `totalAnnualCassExactBani = 10% * 6 MW` (fully credited by `Art. 180` so `netCassPayableD212ExactBani = 0`).
     - Computes `Art. 174(11)-(12)` sports excess CASS refund (`> 72 MW`) and `10%` PIT recapture! -/
-def evalArt174BucketACassAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : Nat)
+def evalArt174BucketACassAtJanuaryWage (jan1MinimumWageBani ceilingInMinimumWages : Nat)
     (f : Art174BucketAFacts) : Verdict Art174BucketAResult :=
   if f.incomeYear < firstCoveredIncomeYear then
     .blocked (.beforeCoverage firstCoveredDay)
   else
-    let mw6 : Rat := ((6 * jan1MinWageBani : Nat) : Rat)
-    let mwCeiling : Rat := ((ceilingInMinimumWages * jan1MinWageBani : Nat) : Rat)
+    let mw6 : Rat := ((6 * jan1MinimumWageBani : Nat) : Rat)
+    let mwCeiling : Rat := ((ceilingInMinimumWages * jan1MinimumWageBani : Nat) : Rat)
     let floorCass := applyRateRat cassRate mw6
     let maxCapCass := applyRateRat cassRate mwCeiling
     let excessSports := RatUtil.clampNonneg ((f.sportsCassWithheldBani : Rat) - maxCapCass)
@@ -2482,7 +2482,7 @@ def evalArt174BucketACassAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : 
     if totalPosBase ≤ 0 then
       let tot := if f.optedArt180SameYear then floorCass else 0
       .value {
-        capMultiplierMW := ceilingInMinimumWages
+        capMultiplierMinimumWage := ceilingInMinimumWages
         baseBeforeFloorExactBani := 0
         cassRegularArt174_1ExactBani := 0
         cassFloorTopUpArt174_6ExactBani := 0
@@ -2495,7 +2495,7 @@ def evalArt174BucketACassAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : 
       let cappedBase := RatUtil.minRat totalPosBase mwCeiling
       let regCass := applyRateRat cassRate cappedBase
       let topUp :=
-        if cappedBase < mw6 && !art174TopUpWaived jan1MinWageBani f && !f.optedArt180SameYear then
+        if cappedBase < mw6 && !art174TopUpWaived jan1MinimumWageBani f && !f.optedArt180SameYear then
           floorCass - regCass
         else 0
       let totalDue :=
@@ -2504,7 +2504,7 @@ def evalArt174BucketACassAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : 
       let creditArt180 := if f.optedArt180SameYear then floorCass else 0
       let netPay := RatUtil.clampNonneg (totalDue - (f.sportsCassWithheldBani : Rat) - creditArt180 - (f.cassDirectPrepaymentsBani : Rat))
       .value {
-        capMultiplierMW := ceilingInMinimumWages
+        capMultiplierMinimumWage := ceilingInMinimumWages
         baseBeforeFloorExactBani := cappedBase
         cassRegularArt174_1ExactBani := regCass
         cassFloorTopUpArt174_6ExactBani := topUp
@@ -2521,29 +2521,29 @@ def evalArt174BucketACassAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : 
     A wage the user gives counts only for a year whose wage is not published. A year before the
     schedules start is blocked with `beforeCoverage`. -/
 def evalArt174BucketACass (f : Art174BucketAFacts) : Verdict Art174BucketAResult :=
-  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani f.incomeYear f.jan1MinWageBani).bind fun wage =>
+  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani f.incomeYear f.jan1MinimumWageBani).bind fun wage =>
     (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval (ymd f.incomeYear 1 1)).bind
       (evalArt174BucketACassAtJanuaryWage wage · f)
 
 /-- `Art. 174^1(3)` & `Art. 154(1)(h^1)`: Single-payer Bucket B CASS withholding trigger (`≥ 6 * Jan 1 MW`),
     excluding salaried/pensioner IP income (`isIpAndHasSalaryOrPension = true`). -/
-def art174s1SinglePayerWithholdsCassAtJanuaryWage (estimatedNetBani jan1MinWageBani : Nat)
+def art174s1SinglePayerWithholdsCassAtJanuaryWage (estimatedNetBani jan1MinimumWageBani : Nat)
     (isIpAndHasSalaryOrPension : Bool) : Bool :=
-  !isIpAndHasSalaryOrPension && decide (6 * jan1MinWageBani ≤ estimatedNetBani)
+  !isIpAndHasSalaryOrPension && decide (6 * jan1MinimumWageBani ≤ estimatedNetBani)
 
 /-- The same trigger
     with the minimum wage in force on 1 January of the income year (`Art. 135^1(3)`), read from the wage
     schedule.
     A wage the user gives counts only for a year whose wage is not published. A year before the
     schedule starts is blocked with `beforeCoverage`. -/
-def evalArt174s1SinglePayerWithholdsCass (incomeYear estimatedNetBani : Nat) (jan1MinWageBani : Option Nat)
+def evalArt174s1SinglePayerWithholdsCass (incomeYear estimatedNetBani : Nat) (jan1MinimumWageBani : Option Nat)
     (isIpAndHasSalaryOrPension : Bool) : Verdict Bool :=
-  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani incomeYear jan1MinWageBani).map fun wage =>
+  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani incomeYear jan1MinimumWageBani).map fun wage =>
     art174s1SinglePayerWithholdsCassAtJanuaryWage estimatedNetBani wage isIpAndHasSalaryOrPension
 
 structure Art174s1BucketBFacts where
   incomeYear : Nat
-  jan1MinWageBani : Option Nat
+  jan1MinimumWageBani : Option Nat
   ipNetIncomeBani : Nat                    -- Art. 155(1)(c): excluded if hasSalaryOrPensionArt154_1_h1
   otherBucketBNetBani : Nat                -- Art. 155(1)(d)-(h): rent, dividends, interest, etc.
   hasSalaryOrPensionArt154_1_h1 : Bool     -- Art. 154(1)(h^1): salaried/pensioner IP exempt from CASS
@@ -2554,7 +2554,7 @@ structure Art174s1BucketBFacts where
 deriving DecidableEq, Repr
 
 structure Art174s1BucketBResult where
-  bandMultiplierMW : Nat
+  bandMultiplierMinimumWage : Nat
   bucketBCassDueExactBani : Rat
   netCassPayableD212ExactBani : Rat
   exemptFromD212WhenWithheldMatches : Bool
@@ -2565,11 +2565,11 @@ deriving DecidableEq, Repr
     `0 / 6 / 12 / 24 MW` bands, applies payer withholding, non-double-credited `Art. 180` credit, AND
     `Art. 174^1(12)`/`Art. 174(16)` direct CASS prepayments to distinguish declared `bucketBCassDueExactBani`
     from remaining `netCassPayableD212ExactBani`, while requiring D212 whenever `optedArt180SameYear = true`. -/
-def evalArt174s1BucketBCassAtJanuaryWage (jan1MinWageBani : Nat) (f : Art174s1BucketBFacts) :
+def evalArt174s1BucketBCassAtJanuaryWage (jan1MinimumWageBani : Nat) (f : Art174s1BucketBFacts) :
     Art174s1BucketBResult :=
-  let mw6 := 6 * jan1MinWageBani
-  let mw12 := 12 * jan1MinWageBani
-  let mw24 := 24 * jan1MinWageBani
+  let mw6 := 6 * jan1MinimumWageBani
+  let mw12 := 12 * jan1MinimumWageBani
+  let mw24 := 24 * jan1MinimumWageBani
   let effectiveIp : Nat := if f.hasSalaryOrPensionArt154_1_h1 then 0 else f.ipNetIncomeBani
   let cumulatedBase : Nat := effectiveIp + f.otherBucketBNetBani
   let bandMult : Nat :=
@@ -2577,13 +2577,13 @@ def evalArt174s1BucketBCassAtJanuaryWage (jan1MinWageBani : Nat) (f : Art174s1Bu
     else if mw12 ≤ cumulatedBase then 12
     else if mw6 ≤ cumulatedBase then 6
     else 0
-  let due := applyRateRat cassRate ((bandMult * jan1MinWageBani : Nat) : Rat)
+  let due := applyRateRat cassRate ((bandMult * jan1MinimumWageBani : Nat) : Rat)
   let art180Credit :=
     if f.optedArt180SameYear && !f.art180AlreadyCreditedInBucketA && bandMult > 0 then
       applyRateRat cassRate (mw6 : Rat)
     else 0
   let netPay := RatUtil.clampNonneg (due - (f.cassWithheldByPayersBani : Rat) - art180Credit - (f.cassDirectPrepaymentsBani : Rat))
-  { bandMultiplierMW := bandMult
+  { bandMultiplierMinimumWage := bandMult
     bucketBCassDueExactBani := due
     netCassPayableD212ExactBani := netPay
     exemptFromD212WhenWithheldMatches :=
@@ -2595,7 +2595,7 @@ def evalArt174s1BucketBCassAtJanuaryWage (jan1MinWageBani : Nat) (f : Art174s1Bu
     A wage the user gives counts only for a year whose wage is not published. A year before the
     schedule starts is blocked with `beforeCoverage`. -/
 def evalArt174s1BucketBCass (f : Art174s1BucketBFacts) : Verdict Art174s1BucketBResult :=
-  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani f.incomeYear f.jan1MinWageBani).map
+  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani f.incomeYear f.jan1MinimumWageBani).map
     (evalArt174s1BucketBCassAtJanuaryWage · f)
 
 /-- `Art. 180(1)` optional CASS eligibility category. -/
@@ -2617,8 +2617,8 @@ def isArt180Eligible : Art180Category → Bool
     with the minimum wage in force on 1 January of the option year (`Art. 135^1(3)`), read from the wage schedule.
     A wage the user gives counts only for a year whose wage is not published. A year before the
     schedule starts is blocked with `beforeCoverage`. -/
-def evalArt180OptionalCass (optionYear : Nat) (jan1MinWageBani : Option Nat) : Verdict Rat :=
-  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani optionYear jan1MinWageBani).map fun wage =>
+def evalArt180OptionalCass (optionYear : Nat) (jan1MinimumWageBani : Option Nat) : Verdict Rat :=
+  (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani optionYear jan1MinimumWageBani).map fun wage =>
     applyRateRat cassRate ((6 * wage : Nat) : Rat)
 
 structure Art182s1DependantCassResult where
@@ -2635,7 +2635,7 @@ deriving DecidableEq, Repr
     - Requires qualifying `Art. 155(1)` payer income for which CASS is due (own optional `Art. 180` CASS
       alone does NOT qualify) and `dependantCount > 0`.
     - Computes `10% * 6 MW` per dependant in `25%` (at filing) + `75%` (by May 25 next year) tranches. -/
-def evalArt182s1DependantCassAtJanuaryWage (filingDay : Day) (jan1MinWageBani : Nat)
+def evalArt182s1DependantCassAtJanuaryWage (filingDay : Day) (jan1MinimumWageBani : Nat)
     (payerEarnsQualifyingArt155IncomeWithCass : Bool) (dependantCount : Nat) :
     Verdict Art182s1DependantCassResult :=
   if filingDay < art182s1_effDay then
@@ -2644,7 +2644,7 @@ def evalArt182s1DependantCassAtJanuaryWage (filingDay : Day) (jan1MinWageBani : 
     .blocked (.conflict BlockId.conflictArt182s1IneligibleOrZeroDep 18201)
   else
     let optInYear : Nat := (Core.dayToYmd filingDay).1.toNat
-    let perDep : Rat := applyRateRat cassRate ((6 * jan1MinWageBani : Nat) : Rat)
+    let perDep : Rat := applyRateRat cassRate ((6 * jan1MinimumWageBani : Nat) : Rat)
     let total : Rat := (dependantCount : Rat) * perDep
     .value {
       perDependantCassExactBani := perDep
@@ -2660,13 +2660,13 @@ def evalArt182s1DependantCassAtJanuaryWage (filingDay : Day) (jan1MinWageBani : 
     A wage the user gives counts only for a year whose wage is not published. A filing day before
     1 August 2025 is blocked with `beforeCoverage` and that day before the wage is read
     (`Legea 141/2025 Art. VII alin. (1) lit. g)`). -/
-def evalArt182s1DependantCass (filingDay : Day) (jan1MinWageBani : Option Nat)
+def evalArt182s1DependantCass (filingDay : Day) (jan1MinimumWageBani : Option Nat)
     (payerEarnsQualifyingArt155IncomeWithCass : Bool) (dependantCount : Nat) :
     Verdict Art182s1DependantCassResult :=
   if filingDay < art182s1_effDay then
     .blocked (.beforeCoverage art182s1_effDay)
   else
-    (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani (Core.dayToYmd filingDay).1.toNat jan1MinWageBani).bind fun wage =>
+    (RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani (Core.dayToYmd filingDay).1.toNat jan1MinimumWageBani).bind fun wage =>
       evalArt182s1DependantCassAtJanuaryWage filingDay wage
         payerEarnsQualifyingArt155IncomeWithCass dependantCount
 
@@ -2824,7 +2824,7 @@ structure CeiWithdrawalFacts where
   holderAgeYears : Nat
   hasOpenedPensionRights : Bool
   isHeirWithdrawalAfterDeath : Bool
-  adminIsRoResidentOrHasRoPe : Bool
+  adminIsRoResidentOrHasRoPermanentEstablishment : Bool
 deriving DecidableEq, Repr
 
 structure CeiWithdrawalResult where
@@ -2851,7 +2851,7 @@ def evalCeiWithdrawal (f : CeiWithdrawalFacts) : Verdict CeiWithdrawalResult :=
       | .ceiS =>
           .value { finalPitWithheldExactBani := 0, cassDueExactBani := 0, remittanceDayOfNextMonth := 0 }
       | .ceiD =>
-          if !f.adminIsRoResidentOrHasRoPe then
+          if !f.adminIsRoResidentOrHasRoPermanentEstablishment then
             .value { finalPitWithheldExactBani := 0, cassDueExactBani := 0, remittanceDayOfNextMonth := 0 }
           else
             (RoFiscal.Parameters.Income.ceiDWithdrawalTaxRate.eval f.evalDay).bind fun rate =>
@@ -2864,9 +2864,9 @@ def evalCeiWithdrawal (f : CeiWithdrawalFacts) : Verdict CeiWithdrawalResult :=
 /-- **Div 13 Resolution (`Art. 93(1)(e)`, `Art. 93(2)(n)`, `Art. 130(3^2)` added by Legea 202/2026)**:
     Income earned during holding is non-taxable via a RO/PE administrator (`false`), and taxed under
     `Art. 130(2)` via a foreign administrator without a RO PE (`true`); strictly gated `≥ 2027-01-01`. -/
-def evalCeiHoldingIncomeTaxed (evalDay : Day) (adminIsRoResidentOrHasRoPe : Bool) : Verdict Bool :=
+def evalCeiHoldingIncomeTaxed (evalDay : Day) (adminIsRoResidentOrHasRoPermanentEstablishment : Bool) : Verdict Bool :=
   if evalDay < law202_2026_effDay then .blocked (.beforeCoverage law202_2026_effDay)
-  else .value (!adminIsRoResidentOrHasRoPe)
+  else .value (!adminIsRoResidentOrHasRoPermanentEstablishment)
 
 /-- `Art. 155(1)(g)` as amended by `Legea 202/2026 Art. 19 pct. 17`: CEI withdrawals NEVER enter the CASS base. -/
 def evalCeiWithdrawalInCassBase (evalDay : Day) : Verdict Bool :=
@@ -3185,7 +3185,7 @@ theorem gold_art174_cap_and_historical_gate (mw ceiling : Nat) (f : Art174Bucket
     brute pe țară") and 72 from 2026 (`Legea 239/2025 Art. XII pct. 19`), so the bound of
     `gold_art174_cap_and_historical_gate` is the cap of the year. -/
 theorem art174_bucket_a_public_rule_uses_the_cap_of_the_year (f : Art174BucketAFacts) (wage : Nat)
-    (hwage : RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani f.incomeYear f.jan1MinWageBani = .value wage)
+    (hwage : RoFiscal.Calculations.AnnualReturn.januaryMinimumWageBani f.incomeYear f.jan1MinimumWageBani = .value wage)
     (hcovered : 2025 ≤ f.incomeYear) :
     evalArt174BucketACass f =
       evalArt174BucketACassAtJanuaryWage wage (if f.incomeYear < 2026 then 60 else 72) f := by
@@ -3219,17 +3219,17 @@ theorem january_wage_rules_read_the_schedule :
     evalArt174s1SinglePayerWithholdsCass 2027 2430000 none false = .value false ∧
     evalArt174s1SinglePayerWithholdsCass 2027 2595000 none false = .value true ∧
     evalArt174s1SinglePayerWithholdsCass 2024 2595000 none false = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    Core.Verdict.map (·.bandMultiplierMW) (evalArt174s1BucketBCass {
-      incomeYear := 2027, jan1MinWageBani := some 405000, ipNetIncomeBani := 0, otherBucketBNetBani := 2500000
+    Core.Verdict.map (·.bandMultiplierMinimumWage) (evalArt174s1BucketBCass {
+      incomeYear := 2027, jan1MinimumWageBani := some 405000, ipNetIncomeBani := 0, otherBucketBNetBani := 2500000
       hasSalaryOrPensionArt154_1_h1 := false, cassWithheldByPayersBani := 0, cassDirectPrepaymentsBani := 0
       optedArt180SameYear := false, art180AlreadyCreditedInBucketA := false }) = .value 0 ∧
     Core.Verdict.map (·.applicableMinFloorBani) (evalArt151Cas {
-      incomeYear := 2027, casObligated := true, jan1MinWageBani := none, cumulatedRealizedIncomeBani := 6000000
-      chosenBaseBani := 5190000, optsVoluntaryBelow12Mw := false, midYearExemptionMonths := none
+      incomeYear := 2027, casObligated := true, jan1MinimumWageBani := none, cumulatedRealizedIncomeBani := 6000000
+      chosenBaseBani := 5190000, optsVoluntaryBelow12MinimumWage := false, midYearExemptionMonths := none
       casWithheldByPayersBani := 0, casPaidAlreadyBani := 0 }) = .value 5190000 ∧
     evalArt151Cas {
-      incomeYear := 2024, casObligated := false, jan1MinWageBani := none, cumulatedRealizedIncomeBani := 0
-      chosenBaseBani := 0, optsVoluntaryBelow12Mw := false, midYearExemptionMonths := none
+      incomeYear := 2024, casObligated := false, jan1MinimumWageBani := none, cumulatedRealizedIncomeBani := 0
+      chosenBaseBani := 0, optsVoluntaryBelow12MinimumWage := false, midYearExemptionMonths := none
       casWithheldByPayersBani := 0, casPaidAlreadyBani := 0 } = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     Core.Verdict.map (·.totalCassDueExactBani) (evalArt182s1DependantCass (ymd 2027 3 1) none true 1) =
       .value 259500 ∧
@@ -3352,7 +3352,7 @@ theorem gold_all_13_divergences_resolved :
       .blocked (.conflict BlockId.conflictArt69s1InvalidRevertYear 6901) ∧
     evalArt69NormTaxAtJanuaryWage 405000 {
       incomeYear := 2026, activities := [{ publishedAnnualNormBani := 3000000, activeDaysInYear := 365, correctionFactorNum := 100, correctionFactorDen := 100 }]
-      jan1MinWageBani := none, totalDaysInYear := 365 } =
+      jan1MinimumWageBani := none, totalDaysInYear := 365 } =
       .blocked (.conflict BlockId.conflictArt69NormBelow12MinimumWage 6903) ∧
     -- Div 5: Art. 85 excludes Art. 68^3 operators; Art. 68^2 gates original owner/heir
     evalArt85ShortTermRooms {
@@ -3380,7 +3380,7 @@ theorem gold_all_13_divergences_resolved :
       paidWithinBudgetDeadline := true, meetsBudgetLawConditions := true } =
       .blocked (.beforeCoverage firstCoveredDay) ∧
     evalArt123Settlement {
-      incomeYear := 2026, art118TaxableBaseBani := 0, art119NetCapGainBani := 100000
+      incomeYear := 2026, art118TaxableBaseBani := 0, art119NetCapitalGainBani := 100000
       nonWithheldRentAndIpNetBani := 0, advanceWithheldArt68_sup2_Bani := 0 } =
       .value { grossAnnualPitExactBani := 16000, netSettlementExactBani := 16000 } ∧
     -- Div 8: Art. 131(3)(b) denies exemption without payment proof; Art. 130(2^1) uses active months
@@ -3394,36 +3394,36 @@ theorem gold_all_13_divergences_resolved :
     evalArt130ForeignPensionPit 300000 (.standardOrUndocumented 3000000 6 0) = .value 120000 ∧
     -- Div 9: Art. 148(4) voluntary opt-in + invalid floor conflict + Art. 151(3) m=0 fixed to 0
     evalArt151CasAtJanuaryWage 405000 {
-      incomeYear := 2026, casObligated := true, jan1MinWageBani := none, cumulatedRealizedIncomeBani := 3000000
-      chosenBaseBani := 4860000, optsVoluntaryBelow12Mw := true, midYearExemptionMonths := none
+      incomeYear := 2026, casObligated := true, jan1MinimumWageBani := none, cumulatedRealizedIncomeBani := 3000000
+      chosenBaseBani := 4860000, optsVoluntaryBelow12MinimumWage := true, midYearExemptionMonths := none
       casWithheldByPayersBani := 0, casPaidAlreadyBani := 0 } =
       .value { applicableMinFloorBani := 4860000, effectiveBaseExactBani := 4860000, annualCasDueExactBani := 1215000, additionalD212PayableExactBani := 1215000, priorPaymentsNonRefundable := true } ∧
     evalArt151CasAtJanuaryWage 405000 {
-      incomeYear := 2026, casObligated := true, jan1MinWageBani := none, cumulatedRealizedIncomeBani := 10000000
-      chosenBaseBani := 4860000, optsVoluntaryBelow12Mw := false, midYearExemptionMonths := none
+      incomeYear := 2026, casObligated := true, jan1MinimumWageBani := none, cumulatedRealizedIncomeBani := 10000000
+      chosenBaseBani := 4860000, optsVoluntaryBelow12MinimumWage := false, midYearExemptionMonths := none
       casWithheldByPayersBani := 0, casPaidAlreadyBani := 0 } =
       .blocked (.conflict BlockId.conflictArt148ChosenBelowFloor 14802) ∧
     evalArt151CasAtJanuaryWage 405000 {
-      incomeYear := 2026, casObligated := true, jan1MinWageBani := none, cumulatedRealizedIncomeBani := 0
-      chosenBaseBani := 100000, optsVoluntaryBelow12Mw := false, midYearExemptionMonths := some 0
+      incomeYear := 2026, casObligated := true, jan1MinimumWageBani := none, cumulatedRealizedIncomeBani := 0
+      chosenBaseBani := 100000, optsVoluntaryBelow12MinimumWage := false, midYearExemptionMonths := some 0
       casWithheldByPayersBani := 0, casPaidAlreadyBani := 0 } =
       .value { applicableMinFloorBani := 0, effectiveBaseExactBani := 0, annualCasDueExactBani := 0, additionalD212PayableExactBani := 0, priorPaymentsNonRefundable := false } ∧
     -- Div 10 & Div 11: Art. 174(9)(b) loss + Art. 180 option = 243,000 bani; income of 2025 is capped
     -- at 60 minimum wages (300,000 lei net -> base 243,000 lei), with or without sports receipts
     evalArt174BucketACassAtJanuaryWage 405000 72 {
-      incomeYear := 2026, jan1MinWageBani := none, pfaNetIncomeBani := -500000
+      incomeYear := 2026, jan1MinimumWageBani := none, pfaNetIncomeBani := -500000
       sportsGrossBani := 0, sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 0
       salaryIncomeBani := 0, bucketBCassBaseBani := 0, hasPensionIncome := false
       prevYearArt154Exemption := .none, prevYearOptedArt180 := false, optedArt180SameYear := true } =
-      .value { capMultiplierMW := 72, baseBeforeFloorExactBani := 0, cassRegularArt174_1ExactBani := 0, cassFloorTopUpArt174_6ExactBani := 0, totalAnnualCassExactBani := 243000, sportsExcessCassRefundExactBani := 0, sportsRecapturePit10ExactBani := 0, netCassPayableD212ExactBani := 0 } ∧
+      .value { capMultiplierMinimumWage := 72, baseBeforeFloorExactBani := 0, cassRegularArt174_1ExactBani := 0, cassFloorTopUpArt174_6ExactBani := 0, totalAnnualCassExactBani := 243000, sportsExcessCassRefundExactBani := 0, sportsRecapturePit10ExactBani := 0, netCassPayableD212ExactBani := 0 } ∧
     evalArt174BucketACassAtJanuaryWage 405000 60 {
-      incomeYear := 2025, jan1MinWageBani := none, pfaNetIncomeBani := 30000000
+      incomeYear := 2025, jan1MinimumWageBani := none, pfaNetIncomeBani := 30000000
       sportsGrossBani := 0, sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 0
       salaryIncomeBani := 0, bucketBCassBaseBani := 0, hasPensionIncome := false
       prevYearArt154Exemption := .none, prevYearOptedArt180 := false, optedArt180SameYear := false } =
-      .value { capMultiplierMW := 60, baseBeforeFloorExactBani := 24300000, cassRegularArt174_1ExactBani := 2430000, cassFloorTopUpArt174_6ExactBani := 0, totalAnnualCassExactBani := 2430000, sportsExcessCassRefundExactBani := 0, sportsRecapturePit10ExactBani := 0, netCassPayableD212ExactBani := 2430000 } ∧
+      .value { capMultiplierMinimumWage := 60, baseBeforeFloorExactBani := 24300000, cassRegularArt174_1ExactBani := 2430000, cassFloorTopUpArt174_6ExactBani := 0, totalAnnualCassExactBani := 2430000, sportsExcessCassRefundExactBani := 0, sportsRecapturePit10ExactBani := 0, netCassPayableD212ExactBani := 2430000 } ∧
     Core.Verdict.map (·.totalAnnualCassExactBani) (evalArt174BucketACassAtJanuaryWage 405000 60 {
-      incomeYear := 2025, jan1MinWageBani := none, pfaNetIncomeBani := 30000000
+      incomeYear := 2025, jan1MinimumWageBani := none, pfaNetIncomeBani := 30000000
       sportsGrossBani := 100000, sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 0
       salaryIncomeBani := 0, bucketBCassBaseBani := 0, hasPensionIncome := false
       prevYearArt154Exemption := .none, prevYearOptedArt180 := false, optedArt180SameYear := false }) =
@@ -3438,12 +3438,12 @@ theorem gold_all_13_divergences_resolved :
     evalCeiWithdrawal {
       evalDay := ymd 2027 6 1, accountType := .ceiD, withdrawalAmountBani := 1000000
       holderAgeYears := 40, hasOpenedPensionRights := false, isHeirWithdrawalAfterDeath := true
-      adminIsRoResidentOrHasRoPe := true } =
+      adminIsRoResidentOrHasRoPermanentEstablishment := true } =
       .value { finalPitWithheldExactBani := 100000, cassDueExactBani := 0, remittanceDayOfNextMonth := 25 } ∧
     evalCeiWithdrawal {
       evalDay := ymd 2027 6 1, accountType := .ceiD, withdrawalAmountBani := 1000000
       holderAgeYears := 40, hasOpenedPensionRights := false, isHeirWithdrawalAfterDeath := false
-      adminIsRoResidentOrHasRoPe := true } =
+      adminIsRoResidentOrHasRoPermanentEstablishment := true } =
       .blocked (.conflict BlockId.conflictCeiEarlyWithdrawal 2020503) ∧
     evalCeiHoldingIncomeTaxed (ymd 2027 6 1) false = .value true := by
   decide +kernel
@@ -3491,24 +3491,24 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
     Core.Verdict.map (·.finalPitExactBani) (evalArt129OtherNonResident (ymd 2025 8 1) .ordinary10Pct 100000 false) = .value 10000 ∧
     -- B5: Art. 151(4),(13) CAS already paid deducted from additionalD212PayableExactBani (annualCasDueExactBani kept separate)
     evalArt151CasAtJanuaryWage 1000 {
-      incomeYear := 2026, casObligated := true, jan1MinWageBani := none, cumulatedRealizedIncomeBani := 12000
-      chosenBaseBani := 12000, optsVoluntaryBelow12Mw := false, midYearExemptionMonths := none
+      incomeYear := 2026, casObligated := true, jan1MinimumWageBani := none, cumulatedRealizedIncomeBani := 12000
+      chosenBaseBani := 12000, optsVoluntaryBelow12MinimumWage := false, midYearExemptionMonths := none
       casWithheldByPayersBani := 0, casPaidAlreadyBani := 3000 } =
       .value { applicableMinFloorBani := 12000, effectiveBaseExactBani := 12000
                annualCasDueExactBani := 3000, additionalD212PayableExactBani := 0, priorPaymentsNonRefundable := false } ∧
     evalArt151CasAtJanuaryWage 1000 {
-      incomeYear := 2026, casObligated := true, jan1MinWageBani := none, cumulatedRealizedIncomeBani := 5000
-      chosenBaseBani := 12000, optsVoluntaryBelow12Mw := true, midYearExemptionMonths := none
+      incomeYear := 2026, casObligated := true, jan1MinimumWageBani := none, cumulatedRealizedIncomeBani := 5000
+      chosenBaseBani := 12000, optsVoluntaryBelow12MinimumWage := true, midYearExemptionMonths := none
       casWithheldByPayersBani := 0, casPaidAlreadyBani := 1000 } =
       .value { applicableMinFloorBani := 12000, effectiveBaseExactBani := 12000
                annualCasDueExactBani := 3000, additionalD212PayableExactBani := 2000, priorPaymentsNonRefundable := true } ∧
     -- B6: Arts. 122(6)-(7), 174^1(9)-(10) Bucket B Art. 180 same-year filing & isD212FilingRequired
     (evalArt174s1BucketBCassAtJanuaryWage 1000 {
-      incomeYear := 2026, jan1MinWageBani := none, ipNetIncomeBani := 0, otherBucketBNetBani := 9000
+      incomeYear := 2026, jan1MinimumWageBani := none, ipNetIncomeBani := 0, otherBucketBNetBani := 9000
       hasSalaryOrPensionArt154_1_h1 := false, cassWithheldByPayersBani := 600, cassDirectPrepaymentsBani := 0
       optedArt180SameYear := true, art180AlreadyCreditedInBucketA := false }).exemptFromD212WhenWithheldMatches = false ∧
     (evalArt174s1BucketBCassAtJanuaryWage 1000 {
-      incomeYear := 2026, jan1MinWageBani := none, ipNetIncomeBani := 0, otherBucketBNetBani := 9000
+      incomeYear := 2026, jan1MinimumWageBani := none, ipNetIncomeBani := 0, otherBucketBNetBani := 9000
       hasSalaryOrPensionArt154_1_h1 := false, cassWithheldByPayersBani := 600, cassDirectPrepaymentsBani := 0
       optedArt180SameYear := false, art180AlreadyCreditedInBucketA := false }).exemptFromD212WhenWithheldMatches = true ∧
     isD212FilingRequired [] false false false false false = false ∧
@@ -3580,8 +3580,8 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
     Core.Verdict.map (·.annualPitExactBani) (evalArt69NormTaxAtJanuaryWage 1000 {
       incomeYear := 2026, activities := [{ publishedAnnualNormBani := 12000, activeDaysInYear := 366, correctionFactorNum := 1, correctionFactorDen := 1 },
                      { publishedAnnualNormBani := 24000, activeDaysInYear := 183, correctionFactorNum := 1, correctionFactorDen := 1 }]
-      jan1MinWageBani := none, totalDaysInYear := 366 }) = .value 2400 ∧
-    evalArt69NormTaxAtJanuaryWage 1000 { incomeYear := 2026, activities := [], jan1MinWageBani := none, totalDaysInYear := 365 } =
+      jan1MinimumWageBani := none, totalDaysInYear := 366 }) = .value 2400 ∧
+    evalArt69NormTaxAtJanuaryWage 1000 { incomeYear := 2026, activities := [], jan1MinimumWageBani := none, totalDaysInYear := 365 } =
       .blocked (.conflict BlockId.conflictArt69EmptyActivities 6906) ∧
     -- D4: Art. 123^1(6)-(8) employer written agreement, covered-year gate & actual covered PIT (July 1 uniform 60k -> 2,100; May 2027 -> 0 for 2026)
     Core.Verdict.map (·.redirectedAmountExactBani) (evalArt123s1RedirectionOnCoveredYear {
@@ -3625,20 +3625,20 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
       hasOrdinaryIpIncome := false, hasArt72_3IpSpecialIncome := false
       isOwnPensionSystemOrPensioner := false, isSalariedIndividual := false, isArt60PitExempt := false } = true ∧
     Core.Verdict.map (·.annualCasDueExactBani) (evalArt151CasAtJanuaryWage 1000 {
-      incomeYear := 2026, casObligated := false, jan1MinWageBani := none, cumulatedRealizedIncomeBani := 12000
-      chosenBaseBani := 12000, optsVoluntaryBelow12Mw := false, midYearExemptionMonths := some 3
+      incomeYear := 2026, casObligated := false, jan1MinimumWageBani := none, cumulatedRealizedIncomeBani := 12000
+      chosenBaseBani := 12000, optsVoluntaryBelow12MinimumWage := false, midYearExemptionMonths := some 3
       casWithheldByPayersBani := 0, casPaidAlreadyBani := 0 }) = .value 0 ∧
     -- D8: Arts. 154(1)(h^1), 174(8) salaried IP-only -> 0 Bucket B CASS; other Art. 154 exemptions do NOT waive Bucket A top-up
     (evalArt174s1BucketBCassAtJanuaryWage 1000 {
-      incomeYear := 2026, jan1MinWageBani := none, ipNetIncomeBani := 12000, otherBucketBNetBani := 0
+      incomeYear := 2026, jan1MinimumWageBani := none, ipNetIncomeBani := 12000, otherBucketBNetBani := 0
       hasSalaryOrPensionArt154_1_h1 := true, cassWithheldByPayersBani := 0, cassDirectPrepaymentsBani := 0
       optedArt180SameYear := false, art180AlreadyCreditedInBucketA := false }).bucketBCassDueExactBani = 0 ∧
     art174TopUpWaived 1000 {
-      incomeYear := 2026, jan1MinWageBani := none, pfaNetIncomeBani := 2000, sportsGrossBani := 0
+      incomeYear := 2026, jan1MinimumWageBani := none, pfaNetIncomeBani := 2000, sportsGrossBani := 0
       sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 0, salaryIncomeBani := 0, bucketBCassBaseBani := 0
       hasPensionIncome := false, prevYearArt154Exemption := .otherArt154Exemption, prevYearOptedArt180 := false, optedArt180SameYear := false } = false ∧
     art174TopUpWaived 1000 {
-      incomeYear := 2026, jan1MinWageBani := none, pfaNetIncomeBani := 2000, sportsGrossBani := 0
+      incomeYear := 2026, jan1MinimumWageBani := none, pfaNetIncomeBani := 2000, sportsGrossBani := 0
       sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 0, salaryIncomeBani := 0, bucketBCassBaseBani := 0
       hasPensionIncome := false, prevYearArt154Exemption := .art154_1_e_DisabledPerson, prevYearOptedArt180 := false, optedArt180SameYear := false } = true ∧
     -- D9: Art. 182^1(1) gated strictly on >= 2025-08-01 & qualifying Art. 155 income
@@ -3647,7 +3647,7 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
     Core.Verdict.map (·.totalCassDueExactBani) (evalArt182s1DependantCassAtJanuaryWage (ymd 2025 8 1) 1000 true 1) = .value 600 ∧
     -- D10: Arts. 123(1^2), 133(34)-(35), 220^8(5)-(6) pre-2026 gates & definitive 2025 tourist loss
     evalArt123Settlement {
-      incomeYear := 2025, art118TaxableBaseBani := 0, art119NetCapGainBani := 100000
+      incomeYear := 2025, art118TaxableBaseBani := 0, art119NetCapitalGainBani := 100000
       nonWithheldRentAndIpNetBani := 0, advanceWithheldArt68_sup2_Bani := 0 } =
       (RoFiscal.Parameters.Income.annualCapitalGainTaxRate.eval (ymd 2025 1 1)).map (fun rate =>
         { grossAnnualPitExactBani := applyRateRat rate 100000
@@ -3685,11 +3685,11 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
       bnrRateEur := none }) = .value 0 ∧
     -- D13: Arts. 68^1(3), 153(2), 174(5) foreign coverage excludes CASS -> PIT = 1,000 on 10,000 gross
     Core.Verdict.map (·.finalPitWithheldExactBani) (evalArt68s1SportsAtJanuaryWage 1000 72 {
-      incomeYear := 2026, grossPaymentBani := 10000, ytdSportsCassBaseBeforeBani := 0, jan1MinWageBani := none
+      incomeYear := 2026, grossPaymentBani := 10000, ytdSportsCassBaseBeforeBani := 0, jan1MinimumWageBani := none
       payerHasBookkeepingObligation := true, payeeIsAssociationOrBookkeepingEntity := false
       cassApplicable := false }) = .value 1000 ∧
     Core.Verdict.map (·.finalPitWithheldExactBani) (evalArt68s1SportsAtJanuaryWage 1000 72 {
-      incomeYear := 2026, grossPaymentBani := 10000, ytdSportsCassBaseBeforeBani := 0, jan1MinWageBani := none
+      incomeYear := 2026, grossPaymentBani := 10000, ytdSportsCassBaseBeforeBani := 0, jan1MinimumWageBani := none
       payerHasBookkeepingObligation := true, payeeIsAssociationOrBookkeepingEntity := false
       cassApplicable := true }) = .value 900 ∧
     -- D14: Arts. 69^1(2)-(3), 73(2)-(3) timely D212 required for 2025 -> 2027 reversion
@@ -3909,12 +3909,12 @@ theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
     art151SinglePayerWithholdsCasAtJanuaryWage 12000 1000 true = true ∧
     -- V2 D6: Art. 154(1)(b) is young people <= 26 from child-protection system (waives floor -> 200); persecuted/veteran does NOT waive (-> 600)
     Core.Verdict.map (·.totalAnnualCassExactBani) (evalArt174BucketACassAtJanuaryWage 1000 72 {
-      incomeYear := 2026, jan1MinWageBani := none, pfaNetIncomeBani := 2000, sportsGrossBani := 0
+      incomeYear := 2026, jan1MinimumWageBani := none, pfaNetIncomeBani := 2000, sportsGrossBani := 0
       sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 0, salaryIncomeBani := 0, bucketBCassBaseBani := 0
       hasPensionIncome := false, prevYearArt154Exemption := .art154_1_b_YoungFromChildProtectionSystem
       prevYearOptedArt180 := false, optedArt180SameYear := false }) = .value 200 ∧
     Core.Verdict.map (·.totalAnnualCassExactBani) (evalArt174BucketACassAtJanuaryWage 1000 72 {
-      incomeYear := 2026, jan1MinWageBani := none, pfaNetIncomeBani := 2000, sportsGrossBani := 0
+      incomeYear := 2026, jan1MinimumWageBani := none, pfaNetIncomeBani := 2000, sportsGrossBani := 0
       sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 0, salaryIncomeBani := 0, bucketBCassBaseBani := 0
       hasPensionIncome := false, prevYearArt154Exemption := .persecutedOrVeteranNotInArt174_8
       prevYearOptedArt180 := false, optedArt180SameYear := false }) = .value 600 ∧
@@ -3931,12 +3931,12 @@ theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
       { annualNetBeforeLossExactBani := 10000, recalculatedNetAfterLossExactBani := 5000, taxableBaseAfterSscExactBani := 4000, pit10ExactBani := 400 } ∧
     -- V2 D9: Arts. 174(16), 174^1(12) direct CASS prepayments reduce netCassPayableD212ExactBani to 0 while keeping declared due intact
     Core.Verdict.map (fun r => (r.totalAnnualCassExactBani, r.netCassPayableD212ExactBani)) (evalArt174BucketACassAtJanuaryWage 1000 72 {
-      incomeYear := 2026, jan1MinWageBani := none, pfaNetIncomeBani := 10000, sportsGrossBani := 0
+      incomeYear := 2026, jan1MinimumWageBani := none, pfaNetIncomeBani := 10000, sportsGrossBani := 0
       sportsCassWithheldBani := 0, cassDirectPrepaymentsBani := 1000, salaryIncomeBani := 0, bucketBCassBaseBani := 0
       hasPensionIncome := false, prevYearArt154Exemption := .none, prevYearOptedArt180 := false, optedArt180SameYear := false }) =
       .value (1000, 0) ∧
     (let r := evalArt174s1BucketBCassAtJanuaryWage 1000 {
-        incomeYear := 2026, jan1MinWageBani := none, ipNetIncomeBani := 0, otherBucketBNetBani := 12000
+        incomeYear := 2026, jan1MinimumWageBani := none, ipNetIncomeBani := 0, otherBucketBNetBani := 12000
         hasSalaryOrPensionArt154_1_h1 := false, cassWithheldByPayersBani := 0, cassDirectPrepaymentsBani := 1200
         optedArt180SameYear := false, art180AlreadyCreditedInBucketA := false }
      (r.bucketBCassDueExactBani, r.netCassPayableD212ExactBani, r.exemptFromD212WhenWithheldMatches)) = (1200, 0, false) := by

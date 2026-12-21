@@ -146,7 +146,7 @@ inductive Art316TaxpayerProfile where
   /-- `Art. 316(2), (2^1), (2^2)`: seat abroad, fixed establishment in Romania (`Art. 266(2)(b)`). -/
   | foreignWithRoFixedEstablishment
       (alreadyRegisteredArt316 : Bool)
-      (appliesArt310_2SmeExemption : Bool)
+      (appliesArt310_2SmallEnterpriseExemption : Bool)
       (businessSeatOutsideEu : Option Bool := none)
       (receivesReverseChargeServicesFromOtherMsArt307_2 : Bool)
       (suppliesB2bServicesArt278_2ToOtherMsTaxable : Bool)
@@ -160,7 +160,7 @@ inductive Art316TaxpayerProfile where
   | nonEstablishedNoRoFe
       (establishedInEuMemberState : Bool)
       (alreadyRegisteredArt316 : Bool)
-      (appliesArt310_2SmeExemption : Bool)
+      (appliesArt310_2SmallEnterpriseExemption : Bool)
       (registeredOtherMsSpecialSchemeArt314_315_315_2 : Bool)
       (allRoOpsCoveredByOtherMsSpecialScheme : Bool)
       (performsOtherNonOptionalRoOpsWithDeductionRight : Bool)
@@ -347,7 +347,7 @@ inductive Art316LifecycleScenario where
       (decisionCommunicationDay : Option Day)
       (actualRegisterEntryDay : Option Day)
       (supplierEstablishedInRo : Bool := true)
-      (courtSuspendedCancellationHG88_22 : Bool := false)
+      (courtSuspendedCancellationHg88_22 : Bool := false)
   /-- `Art. 316(11)(c)` + `HG pct. 88(18)`: offences in fiscal record of entity, directors, or qualifying associates. -/
   | cancelFiscalRecordArt316_11_c
       (companyForm : Art316CompanyForm)
@@ -357,7 +357,7 @@ inductive Art316LifecycleScenario where
       (decisionCommunicationDay : Day)
       (actualRegisterEntryDay : Option Day)
       (supplierEstablishedInRo : Bool := true)
-      (courtSuspendedCancellationHG88_22 : Bool := false)
+      (courtSuspendedCancellationHg88_22 : Bool := false)
   /-- `Art. 316(11)(d)`: 6 consecutive missed monthly or 2 consecutive missed quarterly D300 returns,
       subject to express `Art. 316(11)(a)` inactivity precedence. -/
   | cancelNonFilingArt316_11_d
@@ -369,7 +369,7 @@ inductive Art316LifecycleScenario where
       (decisionCommunicationDay : Option Day)
       (actualRegisterEntryDay : Option Day)
       (supplierEstablishedInRo : Bool := true)
-      (courtSuspendedCancellationHG88_22 : Bool := false)
+      (courtSuspendedCancellationHg88_22 : Bool := false)
   /-- `Art. 316(11)(e)`: 6 consecutive monthly or 2 consecutive quarterly empty D300 returns. -/
   | cancelEmptyReturnsArt316_11_e
       (period : Art316ReportingPeriod)
@@ -378,7 +378,7 @@ inductive Art316LifecycleScenario where
       (decisionCommunicationDay : Option Day)
       (actualRegisterEntryDay : Option Day)
       (supplierEstablishedInRo : Bool := true)
-      (courtSuspendedCancellationHG88_22 : Bool := false)
+      (courtSuspendedCancellationHg88_22 : Bool := false)
   /-- `Art. 316(11)(f)` + `HG pct. 88(17)`: taxpayer was neither obliged nor entitled to register under Art. 316 (outside Art. 316(14) & Art. 11(6)-(9)). -/
   | cancelNotEntitledArt316_11_f
       (notObligedAndNotEntitled : Bool)
@@ -394,7 +394,7 @@ inductive Art316LifecycleScenario where
       (decisionCommunicationDay : Day)
       (actualRegisterEntryDay : Option Day)
       (supplierEstablishedInRo : Bool := true)
-      (courtSuspendedCancellationHG88_22 : Bool := false)
+      (courtSuspendedCancellationHg88_22 : Bool := false)
   /-- `Art. 316(11)(i)`: supplied cancellation effective day under Art. 310^2(7) (outside Art. 316(14); substantive Art. 310^2 eligibility evaluated separately). -/
   | cancelCrossBorderSmallEnterpriseArt316_11_i
       (suppliedEffectiveCancellationDay : Day)
@@ -403,7 +403,7 @@ inductive Art316LifecycleScenario where
       (inactivityCeased : Option Bool)
       (restorationDecisionCommunicationDay : Day)
       (supplierEstablishedInRo : Bool := true)
-      (courtSuspendedCancellationHG88_22 : Bool := false)
+      (courtSuspendedCancellationHg88_22 : Bool := false)
   /-- `Art. 316(12)(b)` + `HG pct. 88(18)`: restoration after fiscal record cancellation under (11)(c);
       Law 31/1990 `< 50%` exception applies ONLY when no uncleared entity/director offence remains and all remaining offending associates hold `< 50%`. -/
   | restoreAfterFiscalRecordArt316_12_b
@@ -413,26 +413,26 @@ inductive Art316LifecycleScenario where
       (offendingAssociateSharePctAtRequest : Option Rat)
       (restorationDecisionCommunicationDay : Day)
       (supplierEstablishedInRo : Bool := true)
-      (courtSuspendedCancellationHG88_22 : Bool := false)
+      (courtSuspendedCancellationHg88_22 : Bool := false)
   /-- `Art. 316(12)(c)`: restoration after non-filing under (11)(d). -/
   | restoreAfterNonFilingArt316_12_c
       (allUnfiledReturnsSubmitted : Bool)
       (reasonedCommitmentRequestFiled : Bool)
       (restorationDecisionCommunicationDay : Day)
       (supplierEstablishedInRo : Bool := true)
-      (courtSuspendedCancellationHG88_22 : Bool := false)
+      (courtSuspendedCancellationHg88_22 : Bool := false)
   /-- `Art. 316(12)(d)`: restoration after empty returns under (11)(e). -/
   | restoreAfterEmptyReturnsArt316_12_d
       (swornEconomicActivityDeclarationFiled : Bool)
       (restorationDecisionCommunicationDay : Day)
       (supplierEstablishedInRo : Bool := true)
-      (courtSuspendedCancellationHG88_22 : Bool := false)
+      (courtSuspendedCancellationHg88_22 : Bool := false)
   /-- `Art. 316(12)(e)`: restoration after high fiscal risk under (11)(h). -/
   | restoreAfterHighRiskArt316_12_e
       (highFiscalRiskCeasedUnderAnnex5_6 : Option Bool)
       (restorationDecisionCommunicationDay : Day)
       (supplierEstablishedInRo : Bool := true)
-      (courtSuspendedCancellationHG88_22 : Bool := false)
+      (courtSuspendedCancellationHg88_22 : Bool := false)
 deriving DecidableEq, Repr
 
 /-- Certified Article 316(11), (12), (14), (15) lifecycle result. -/
@@ -443,7 +443,7 @@ structure Art316LifecycleResult where
   restorationEligible : Option Bool
   restorationEffectiveDay : Option Day
   originalVatCodePreserved : Bool
-  art316_14BarOnArt310SmeApplies : Bool
+  art316_14BarOnArt310SmallEnterpriseApplies : Bool
   mustApplyArt11_6_8WhileCancelled : Bool
   art11RegimeScope : Art316Art11RegimeScope
   maxCancelledRegisterEntryDay : Option Day
@@ -522,7 +522,7 @@ private def buildRestoreResult316
 /-- Evaluate `Art. 316(11), (12), (14), (15)`, `Art. 11(6)-(9)` and `HG pct. 88(17)-(22)`:
     - Computes the 3-free-day Cancelled VAT Register deadline via `freeDaysDeadline` (`CPF Art. 75` + `CPC Art. 181`), keeping buyer effect at actual entry + 1.
     - Rejects impossible chronologies (e.g. communication/entry before the 6th missed return due day `nonfuture`).
-    - Excludes `(11)(f)`, `(11)(g)`, and `(11)(i)` from `Art. 316(14)` and `Art. 11(6)-(9)`, and reports `art316_14BarOnArt310SmeApplies` without granting domestic Art. 310 to foreign Art. 310^2 entrants (`toEX`).
+    - Excludes `(11)(f)`, `(11)(g)`, and `(11)(i)` from `Art. 316(14)` and `Art. 11(6)-(9)`, and reports `art316_14BarOnArt310SmallEnterpriseApplies` without granting domestic Art. 310 to foreign Art. 310^2 entrants (`toEX`).
     - Scopes `Art. 11(6)-(9)` to Romanian-established suppliers and respects `HG pct. 88(22)` court suspension.
     - Confines `(12)(b)` `< 50%` Law 31/1990 restoration strictly to associate-only remaining causes, and splits inactivity status (`316111`) from inactivity date (`316112`) for `missNone`. -/
 def evalArt316CancellationAndRestoration (scenario : Art316LifecycleScenario) : Verdict Art316LifecycleResult :=
@@ -633,7 +633,7 @@ inductive Art316ErrorCorrectionScenario where
       when generated by the tax authority, separates the statutory permission to apply Art. 310 SME from taxpayer exercise. -/
   | erroneousRegistrationArt316_16
       (errorGeneratedByTaxAuthority : Bool)
-      (taxpayerElectsArt310SmeForInterim : Option Bool := none)
+      (taxpayerElectsArt310SmallEnterpriseForInterim : Option Bool := none)
       (originalRegistrationDay : Day)
       (correctionDecisionDay : Day)
   /-- `Art. 316(17)`: erroneous ex officio VAT cancellation reversed with continuous status. -/
@@ -649,7 +649,7 @@ structure Art316ErrorCorrectionResult where
   continuousVatRegistrationPreserved : Bool
   preservedOriginalRegistrationDay : Option Day
   interimActsAsVatRegistered : Option Bool
-  interimMayElectArt310SmeExemption : Bool
+  interimMayElectArt310SmallEnterpriseExemption : Bool
   beneficiaryDeductionSubjectToArt297_301Limits : Bool
 deriving DecidableEq, Repr
 
@@ -771,7 +771,7 @@ structure Art317ApplicantProfile where
   alreadyRegisteredUnderArt317 : Bool
   hasBusinessSeatInRo : Bool
   isRoNonTaxableLegalPerson : Bool
-  appliesInboundSmeArt310_2 : Bool
+  appliesInboundSmallEnterpriseArt310_2 : Bool
   hasRoFixedEstablishment : Bool
   appliesFarmerSchemeArt315_1 : Bool
   alreadyRequestedArt317 : Bool
@@ -832,9 +832,9 @@ deriving DecidableEq, Repr
     - `Art. 310^2(1)`: inbound `Art. 310^2` SME exemption applies strictly to a taxable person established in another EU Member State, not a Romanian business seat or Romanian non-taxable legal person (`oss-cross`).
     - `Arts. 315^1(1)(b)` & `317(1)(d)`: flat-rate farmer scheme requires a qualifying taxable farmer with a business seat in Romania (`farmer-legal-11`, `farmer-seat`). -/
 def art317ApplicantProfileConflict (a : Art317ApplicantProfile) : Option Blocker :=
-  if a.appliesInboundSmeArt310_2 && a.actuallyRegisteredUnderArt316 then
+  if a.appliesInboundSmallEnterpriseArt310_2 && a.actuallyRegisteredUnderArt316 then
     some (.conflict 316119 316119)
-  else if a.appliesInboundSmeArt310_2 && (a.hasBusinessSeatInRo || a.isRoNonTaxableLegalPerson) then
+  else if a.appliesInboundSmallEnterpriseArt310_2 && (a.hasBusinessSeatInRo || a.isRoNonTaxableLegalPerson) then
     some (.conflict 31702 31702)
   else if a.appliesFarmerSchemeArt315_1 && (a.isRoNonTaxableLegalPerson || !a.hasBusinessSeatInRo) then
     some (.conflict 31703 31703)
@@ -877,12 +877,12 @@ def evalArt317SpecialRegistrationAndScope (a : Art317ApplicantProfile) (op : Art
       else if !qualifyingIca || exciseOrNewVeh then
         -- HG pct. 90(8)-(9): no Art. 317 registration required for non-qualifying, excise goods or new means of transport ICAs.
         .value ⟨.notRequiredOrExcluded, false, false, false, false⟩
-      else if !(a.hasBusinessSeatInRo || a.isRoNonTaxableLegalPerson || a.appliesInboundSmeArt310_2 || a.appliesFarmerSchemeArt315_1) then
+      else if !(a.hasBusinessSeatInRo || a.isRoNonTaxableLegalPerson || a.appliesInboundSmallEnterpriseArt310_2 || a.appliesFarmerSchemeArt315_1) then
         .value ⟨.notRequiredOrExcluded, false, false, false, false⟩
       else
         let exceedsThreshold :=
           (priorIca > icaCeilingLei || currIca > icaCeilingLei) &&
-          (a.hasBusinessSeatInRo || a.isRoNonTaxableLegalPerson || a.appliesInboundSmeArt310_2)
+          (a.hasBusinessSeatInRo || a.isRoNonTaxableLegalPerson || a.appliesInboundSmallEnterpriseArt310_2)
         if exceedsThreshold then
           if a.alreadyRegisteredUnderArt317 then
             .value ⟨.alreadyRegisteredArt317, false, false, false, true⟩
@@ -907,7 +907,7 @@ def evalArt317SpecialRegistrationAndScope (a : Art317ApplicantProfile) (op : Art
         .value ⟨.mustResolveArt316NormalRegistrationFirstNoArt317, false, false, false, false⟩
       else if !isTaxable || !euCust || !custLiable || exemptSvc then
         .value ⟨.notRequiredOrExcluded, false, false, false, false⟩
-      else if !(a.hasBusinessSeatInRo || (a.appliesInboundSmeArt310_2 && a.hasRoFixedEstablishment && fromRoFe)) then
+      else if !(a.hasBusinessSeatInRo || (a.appliesInboundSmallEnterpriseArt310_2 && a.hasRoFixedEstablishment && fromRoFe)) then
         .value ⟨.notRequiredOrExcluded, false, false, false, false⟩
       else if a.alreadyRegisteredUnderArt317 then
         .value ⟨.alreadyRegisteredArt317, false, false, false, true⟩
@@ -922,7 +922,7 @@ def evalArt317SpecialRegistrationAndScope (a : Art317ApplicantProfile) (op : Art
         .value ⟨.mustResolveArt316NormalRegistrationFirstNoArt317, false, false, false, false⟩
       else if !isTaxable || !euSup || !roPlaceAndLiable || exemptSvc then
         .value ⟨.notRequiredOrExcluded, false, false, false, false⟩
-      else if !(a.hasBusinessSeatInRo || a.appliesInboundSmeArt310_2) then
+      else if !(a.hasBusinessSeatInRo || a.appliesInboundSmallEnterpriseArt310_2) then
         .value ⟨.notRequiredOrExcluded, false, false, false, false⟩
       else if a.alreadyRegisteredUnderArt317 then
         .value ⟨.alreadyRegisteredArt317, false, false, false, true⟩
@@ -1224,10 +1224,10 @@ theorem art316_17_erroneous_cancellation_preserves_continuity
 theorem art316_14_blocks_sme_while_awaiting_restoration
     (submitted committed swornDecl estRo courtSusp : Bool) (commDay : Day) :
     (match evalArt316CancellationAndRestoration (.restoreAfterNonFilingArt316_12_c submitted committed commDay estRo courtSusp) with
-     | .value r => r.art316_14BarOnArt310SmeApplies = !courtSusp ∧ r.mustApplyArt11_6_8WhileCancelled = (estRo && !courtSusp)
+     | .value r => r.art316_14BarOnArt310SmallEnterpriseApplies = !courtSusp ∧ r.mustApplyArt11_6_8WhileCancelled = (estRo && !courtSusp)
      | _ => False) ∧
     (match evalArt316CancellationAndRestoration (.restoreAfterEmptyReturnsArt316_12_d swornDecl commDay estRo courtSusp) with
-     | .value r => r.art316_14BarOnArt310SmeApplies = !courtSusp ∧ r.mustApplyArt11_6_8WhileCancelled = (estRo && !courtSusp)
+     | .value r => r.art316_14BarOnArt310SmallEnterpriseApplies = !courtSusp ∧ r.mustApplyArt11_6_8WhileCancelled = (estRo && !courtSusp)
      | _ => False) := by
   constructor
   · cases submitted <;> cases committed <;> cases estRo <;> cases courtSusp <;> exact ⟨rfl, rfl⟩
@@ -1291,9 +1291,9 @@ theorem art316_317_suite_T2_registers_free_days_nonfuture_notEntitled_and_restor
     (evalArt316CancellationAndRestoration
       (.cancelNonFilingArt316_11_d (some false) none .monthly 6 (ymd 2026 7 27) (some (ymd 2026 3 12)) (some (ymd 2026 3 16)) true false) =
       .blocked (.conflict 316114 316114)) ∧
-    -- notEntitledTrue: (11)(f) gives NO Art. 11 dates and art316_14BarOnArt310SmeApplies = false!
+    -- notEntitledTrue: (11)(f) gives NO Art. 11 dates and art316_14BarOnArt310SmallEnterpriseApplies = false!
     (match evalArt316CancellationAndRestoration (.cancelNotEntitledArt316_11_f true (ymd 2026 4 10) (some (ymd 2026 4 12))) with
-     | .value r => r.art316_14BarOnArt310SmeApplies == false && r.mustApplyArt11_6_8WhileCancelled == false &&
+     | .value r => r.art316_14BarOnArt310SmallEnterpriseApplies == false && r.mustApplyArt11_6_8WhileCancelled == false &&
          r.supplierArt11_6_8EffectiveDay == none && r.beneficiaryArt11_7_9EffectiveDay == none
      | _ => false) = true ∧
     -- Associate-only restoration confinement & foreignPending/foreignRestore/foreignHighFalse!
@@ -1307,14 +1307,14 @@ theorem art316_317_suite_T2_registers_free_days_nonfuture_notEntitled_and_restor
          rDirFail.restorationEligible == some false &&
          r4999.restorationEligible == some true &&
          r50.restorationEligible == some false &&
-         rForPend.restorationEligible == some false && rForPend.art316_14BarOnArt310SmeApplies == true &&
+         rForPend.restorationEligible == some false && rForPend.art316_14BarOnArt310SmallEnterpriseApplies == true &&
          rForPend.mustApplyArt11_6_8WhileCancelled == false && rForPend.art11RegimeScope == .notApplicableOutsideArt11_6_9 &&
          rForRest.restorationEligible == some true && rForRest.mustApplyArt11_6_8WhileCancelled == false
      | _, _, _, _, _, _ => false) = true := by
   decide +kernel
 
 theorem art316_317_suite_T3_error_correction_cpf155_2_and_hg88_12 :
-    -- errorTrue-2026-03-01 without election -> interimMayElectArt310SmeExemption = true, interimActsAsVatRegistered = none!
+    -- errorTrue-2026-03-01 without election -> interimMayElectArt310SmallEnterpriseExemption = true, interimActsAsVatRegistered = none!
     (evalArt316ErrorCorrection (.erroneousRegistrationArt316_16 true none (ymd 2026 1 10) (ymd 2026 3 1)) =
       .value ⟨some (ymd 2026 3 1), false, none, none, true, true⟩) ∧
     -- CPF Art. 155(2) Dec 21/19 pullback across ALL 3 final D300 paths (only10, novNonRo, decRo, dec2025)!

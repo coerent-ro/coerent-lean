@@ -287,12 +287,12 @@ deriving DecidableEq, Repr
 structure Art280_281Result where
   chargeableEventDay : Option Day
   taxChargeabilityDay : Option Day
-  exigibilityTrigger : Art282ChargeabilityTrigger
+  chargeabilityTrigger : Art282ChargeabilityTrigger
   initialRegimeReferenceDay : Option Day
   finalRegimeReferenceDay : Option Day
   regimeRegularization : Art280RegimeRegularizationStatus
-  paymentExigibilityStatutoryDay : Option Day
-  paymentExigibilityEffectiveDay : Option Day
+  paymentChargeabilityStatutoryDay : Option Day
+  paymentChargeabilityEffectiveDay : Option Day
   remainderCashChargeabilityDay : Option Day
   remainderPaymentEffectiveDay : Option Day
   paymentPeriodBasis : Art280PaymentPeriodBasis
@@ -414,7 +414,7 @@ def evalArt280And281ChargeableEventAndRegime
     (cashCollectionDay : Option Day)
     (isReverseChargeArt331 : Bool)
     (regimeChangedBeforeSupply : Option Bool)
-    (transitionFromSmeExemption : Bool)
+    (transitionFromSmallEnterpriseExemption : Bool)
     (isRateChangeOnly : Bool)
     (fiscalPeriod : Art280FiscalPeriod) : Verdict Art280_281Result :=
   Core.Verdict.bind (evalArt281Event supplyKind earlyInvoiceDay) fun (evOpt, icaChargeOpt, isIca, isIcsArt283, appliesSpecial, crossInvOpt) =>
@@ -422,7 +422,7 @@ def evalArt280And281ChargeableEventAndRegime
     -- of that day governs. An advance governs only under `Art. 282(2)(b)`, which is tested where it applies.
     if (evOpt.toList ++ earlyInvoiceDay.toList ++ crossInvOpt.toList).any (· < firstCoveredDay) then
       .blocked (.beforeCoverage firstCoveredDay)
-    else if transitionFromSmeExemption && (regimeChangedBeforeSupply == some false || isRateChangeOnly) then
+    else if transitionFromSmallEnterpriseExemption && (regimeChangedBeforeSupply == some false || isRateChangeOnly) then
       .blocked (.conflict 280104 280104)
     else if fiscalPeriod == .specialReturnD301Art324_1 && (usesCashAccountingArt282_3 || isReverseChargeArt331) then
       .blocked (.conflict 280105 280105)
@@ -430,12 +430,12 @@ def evalArt280And281ChargeableEventAndRegime
       .value {
         chargeableEventDay := none
         taxChargeabilityDay := none
-        exigibilityTrigger := .outsideSpecialArt281RuleFallback
+        chargeabilityTrigger := .outsideSpecialArt281RuleFallback
         initialRegimeReferenceDay := none
         finalRegimeReferenceDay := none
         regimeRegularization := .notApplicableIcaOrFallback
-        paymentExigibilityStatutoryDay := none
-        paymentExigibilityEffectiveDay := none
+        paymentChargeabilityStatutoryDay := none
+        paymentChargeabilityEffectiveDay := none
         remainderCashChargeabilityDay := none
         remainderPaymentEffectiveDay := none
         paymentPeriodBasis := .outsideSpecialRuleNoDeadline
@@ -454,12 +454,12 @@ def evalArt280And281ChargeableEventAndRegime
             .value {
               chargeableEventDay := some evDay
               taxChargeabilityDay := some chDay
-              exigibilityTrigger := trig
+              chargeabilityTrigger := trig
               initialRegimeReferenceDay := some chDay
               finalRegimeReferenceDay := some chDay
               regimeRegularization := .notApplicableIcaOrFallback
-              paymentExigibilityStatutoryDay := none
-              paymentExigibilityEffectiveDay := none
+              paymentChargeabilityStatutoryDay := none
+              paymentChargeabilityEffectiveDay := none
               remainderCashChargeabilityDay := none
               remainderPaymentEffectiveDay := none
               paymentPeriodBasis := .exemptIntraEuNoVatPaymentArt283
@@ -486,12 +486,12 @@ def evalArt280And281ChargeableEventAndRegime
                   .value {
                     chargeableEventDay := some evDay
                     taxChargeabilityDay := some chDay
-                    exigibilityTrigger := trig
+                    chargeabilityTrigger := trig
                     initialRegimeReferenceDay := some chDay
                     finalRegimeReferenceDay := some chDay
                     regimeRegularization := .notApplicableIcaOrFallback
-                    paymentExigibilityStatutoryDay := some pStat
-                    paymentExigibilityEffectiveDay := some pEff
+                    paymentChargeabilityStatutoryDay := some pStat
+                    paymentChargeabilityEffectiveDay := some pEff
                     remainderCashChargeabilityDay := none
                     remainderPaymentEffectiveDay := none
                     paymentPeriodBasis := pBasis
@@ -510,15 +510,15 @@ def evalArt280And281ChargeableEventAndRegime
                     .value {
                       chargeableEventDay := some evDay
                       taxChargeabilityDay := some extDay
-                      exigibilityTrigger := .vendingCashExtractionArt282_2c
+                      chargeabilityTrigger := .vendingCashExtractionArt282_2c
                       initialRegimeReferenceDay := some extDay
                       finalRegimeReferenceDay := some extDay
                       regimeRegularization :=
                         if isRateChangeOnly then .governedByRateRegularizationArt291_4_6
                         else if isReverseChargeArt331 then .notApplicableReverseChargeArt331
                         else .notNeededNoRegimeChange
-                      paymentExigibilityStatutoryDay := some pStat
-                      paymentExigibilityEffectiveDay := some pEff
+                      paymentChargeabilityStatutoryDay := some pStat
+                      paymentChargeabilityEffectiveDay := some pEff
                       remainderCashChargeabilityDay := none
                       remainderPaymentEffectiveDay := none
                       paymentPeriodBasis := pBasis
@@ -578,7 +578,7 @@ def evalArt280And281ChargeableEventAndRegime
                 .value (accrualChargeDay, .notApplicableReverseChargeArt331)
               else if !isEarlyTrigger then
                 .value (evDay, .notNeededNoRegimeChange)
-              else if transitionFromSmeExemption then
+              else if transitionFromSmallEnterpriseExemption then
                 .value (evDay, .requiredSmallEnterpriseExemptionTransitionArt280_6)
               else if effectiveCashAccounting then
                 -- Art. 280(6) carve-out for cash accounting -> Art. 282(7)
@@ -625,15 +625,15 @@ def evalArt280And281ChargeableEventAndRegime
                               .value {
                                 chargeableEventDay := some evDay
                                 taxChargeabilityDay := some advD
-                                exigibilityTrigger :=
+                                chargeabilityTrigger :=
                                   if !partialAdvance then .advancePaymentArt282_2b
                                   else if remaining.isSome then .advanceImmediateRemainderCollectedCashArt282_2b_3
                                   else .advanceImmediateRemainderPendingCashArt282_2b_3
                                 initialRegimeReferenceDay := some initRegimeDay
                                 finalRegimeReferenceDay := some finalRegimeDay
                                 regimeRegularization := regStatus
-                                paymentExigibilityStatutoryDay := some pStat
-                                paymentExigibilityEffectiveDay := some pEff
+                                paymentChargeabilityStatutoryDay := some pStat
+                                paymentChargeabilityEffectiveDay := some pEff
                                 remainderCashChargeabilityDay := remaining
                                 remainderPaymentEffectiveDay := remEff
                                 paymentPeriodBasis := pBasis
@@ -645,12 +645,12 @@ def evalArt280And281ChargeableEventAndRegime
                         .value {
                           chargeableEventDay := some evDay
                           taxChargeabilityDay := none
-                          exigibilityTrigger := .pendingCashCollectionArt282_3
+                          chargeabilityTrigger := .pendingCashCollectionArt282_3
                           initialRegimeReferenceDay := some initRegimeDay
                           finalRegimeReferenceDay := some finalRegimeDay
                           regimeRegularization := regStatus
-                          paymentExigibilityStatutoryDay := none
-                          paymentExigibilityEffectiveDay := none
+                          paymentChargeabilityStatutoryDay := none
+                          paymentChargeabilityEffectiveDay := none
                           remainderCashChargeabilityDay := none
                           remainderPaymentEffectiveDay := none
                           paymentPeriodBasis := .deferredPendingCashCollectionArt282_3
@@ -661,12 +661,12 @@ def evalArt280And281ChargeableEventAndRegime
                           .value {
                             chargeableEventDay := some evDay
                             taxChargeabilityDay := some collDay
-                            exigibilityTrigger := .cashCollectionArt282_3
+                            chargeabilityTrigger := .cashCollectionArt282_3
                             initialRegimeReferenceDay := some initRegimeDay
                             finalRegimeReferenceDay := some finalRegimeDay
                             regimeRegularization := regStatus
-                            paymentExigibilityStatutoryDay := some pStat
-                            paymentExigibilityEffectiveDay := some pEff
+                            paymentChargeabilityStatutoryDay := some pStat
+                            paymentChargeabilityEffectiveDay := some pEff
                             remainderCashChargeabilityDay := none
                             remainderPaymentEffectiveDay := none
                             paymentPeriodBasis := pBasis
@@ -677,12 +677,12 @@ def evalArt280And281ChargeableEventAndRegime
                   .value {
                     chargeableEventDay := some evDay
                     taxChargeabilityDay := some accrualChargeDay
-                    exigibilityTrigger := accrualTrig
+                    chargeabilityTrigger := accrualTrig
                     initialRegimeReferenceDay := some initRegimeDay
                     finalRegimeReferenceDay := some finalRegimeDay
                     regimeRegularization := regStatus
-                    paymentExigibilityStatutoryDay := some pStat
-                    paymentExigibilityEffectiveDay := some pEff
+                    paymentChargeabilityStatutoryDay := some pStat
+                    paymentChargeabilityEffectiveDay := some pEff
                     remainderCashChargeabilityDay := none
                     remainderPaymentEffectiveDay := none
                     paymentPeriodBasis := pBasis
@@ -1269,7 +1269,7 @@ structure Art286InclusionsAndExclusions where
   incidentalExpensesBani : Int
   separateContractLinkedExpensesBani : Int
   discountAmountBani : Int
-  discountGrantedAtExigibility : Bool
+  discountGrantedAtChargeability : Bool
   damagesOrPenaltyBani : Int
   damagesAboveNegotiatedPrice : Bool
   lateInterestBani : Int
@@ -1301,14 +1301,14 @@ inductive Art286_289Scenario where
       (onwardEuDestKnownAtImport : Bool)
       (alreadyIncludedInCustomsValueBani : Int)
       (discountBani : Int)
-      (discountAtExigibility : Bool)
+      (discountAtChargeability : Bool)
       (damagesBani : Int)
       (damagesAbovePrice : Bool)
       (lateInterestBani : Int)
       (lateInterestAfterSupply : Bool)
       (returnablePackagingBani : Int)
       (packagingWithoutInvoicing : Bool)
-      (exclusionsKnownAtImportExigibilityHg34 : Option Bool := none)
+      (exclusionsKnownAtImportChargeabilityHg34 : Option Bool := none)
       (exclusionsAlreadyNettedInCustomsValue : Option Bool := none)
   | baseAdjustmentArt287
       (eventKind : Art287EventKind)
@@ -1394,7 +1394,7 @@ private def evalArt286BaseElements (basis : Art286ValuationBasis)
       let incTaxes : Int := if adj.taxesExcludedBySpecialLaw then 0 else adj.taxesAndDutiesExclVatBani
       let incTotal : Int := incTaxes + adj.incidentalExpensesBani + adj.separateContractLinkedExpensesBani
       -- Art. 286(4)(a)-(e): only subtract/exclude when statutory qualifying condition holds!
-      let discountDeducted : Int := if adj.discountGrantedAtExigibility then adj.discountAmountBani else 0
+      let discountDeducted : Int := if adj.discountGrantedAtChargeability then adj.discountAmountBani else 0
       let damagesAddedIfPartOfPrice : Int := if adj.damagesAboveNegotiatedPrice then 0 else adj.damagesOrPenaltyBani
       let interestAddedIfPreSupply : Int := if adj.lateInterestAfterSupply then 0 else adj.lateInterestBani
       let packagingAddedIfInvoiced : Int := if adj.packagingCirculatesWithoutInvoicing then 0 else adj.returnablePackagingBani
@@ -1925,14 +1925,14 @@ inductive Art291ItemCategory where
   | standardGoodsOrServices
   | humanMedicinesArt291_2a
   | foodOrLiveAnimalsArt291_2b
-      (listedNcCode : Bool)
+      (listedCnCode : Bool)
       (isAlcoholic : Bool)
-      (isNonAlcoholicNc2202 : Bool)
+      (isNonAlcoholicCn2202 : Bool)
       (hasAddedSugar : Bool)
       (totalSugarMgPer100g : Nat)
       (isInfantFormula : Bool)
       (isFoodSupplementLaw56_2021 : Bool)
-      (isHg37_5DualUseNcCode : Option Bool := none)
+      (isHg37_5DualUseCnCode : Option Bool := none)
       (hasHg37_6To8FoodUseOrAnnex4Proof : Option Bool := none)
   | waterAndSewerageArt291_2c
   | irrigationWaterArt291_2d
@@ -1948,9 +1948,9 @@ inductive Art291ItemCategory where
       (buyerIsFinalHeatingUserWithDeclaration : Bool)
   | districtHeatingArt291_2k (qualifyingConsumerCategory1To4 : Bool)
   | socialHousingElderlyOrChildrenArt291_2l
-      (hasNotarizedSocialUseDeclHg37_20 : Option Bool := none)
+      (hasNotarizedSocialUseDeclarationHg37_20 : Option Bool := none)
   | hotelAccommodationOrCampingArt291_2m
-  | restaurantOrCateringArt291_2n (isAlcoholic : Bool) (isNonAlcoholicNc2202 : Bool)
+  | restaurantOrCateringArt291_2n (isAlcoholic : Bool) (isNonAlcoholicCn2202 : Bool)
   | beeFeedProteinOrSugarMixArt291_2o (totalSugarMgPer100g : Nat)
 deriving DecidableEq, Repr
 
@@ -2523,8 +2523,8 @@ theorem art280_291_kernel_regressions :
         false none false none false (some false) false false .monthly with
       | .value o => o.chargeableEventDay == some (ymd 2026 11 30) &&
                     o.taxChargeabilityDay == some (ymd 2026 12 15) &&
-                    o.exigibilityTrigger == .icsFifteenthNextMonthArt283_1 &&
-                    o.paymentExigibilityEffectiveDay == none
+                    o.chargeabilityTrigger == .icsFifteenthNextMonthArt283_1 &&
+                    o.paymentChargeabilityEffectiveDay == none
       | _ => false) = true ∧
     (match evalArt280And281ChargeableEventAndRegime
         (.icaArt284_1_2 2026 1 18 (some (ymd 2026 1 21)))
@@ -2536,12 +2536,12 @@ theorem art280_291_kernel_regressions :
         (.icaArt284_1_2 2026 1 18 (some (ymd 2026 2 15)))
         none none none none none false none false none false none false false .quarterly with
       | .value o1, .value o2, .value o3 =>
-          o1.paymentExigibilityEffectiveDay == some (ymd 2026 2 25) &&
+          o1.paymentChargeabilityEffectiveDay == some (ymd 2026 2 25) &&
           o1.paymentPeriodBasis == .icaSwitchMonth1MonthlyArt322_7a &&
           o2.taxChargeabilityDay == some (ymd 2026 2 15) &&
-          o2.paymentExigibilityEffectiveDay == some (ymd 2026 3 25) &&
+          o2.paymentChargeabilityEffectiveDay == some (ymd 2026 3 25) &&
           o2.paymentPeriodBasis == .icaSwitchMonth2TwoMonthPeriodArt322_7b &&
-          o3.exigibilityTrigger == .icaInvoiceOrSelfInvoiceArt284_2
+          o3.chargeabilityTrigger == .icaInvoiceOrSelfInvoiceArt284_2
       | _, _, _ => false) = true ∧
     -- 2. Finding 2: Cash accounting leaves Art. 282(2)(b) advance intact (Oct 12 -> Nov 25, conflicting Nov 25 rejected),
     --    Art. 281(10) with Art. 307(2) excluded from cash pending, SME=true + regimeChanged=false rejected!
@@ -2562,8 +2562,8 @@ theorem art280_291_kernel_regressions :
         false none false none false (some false) true false .monthly with
       | .value oAdv, .blocked (.conflict 282111 282111), .value oRc, .blocked (.conflict 280104 280104) =>
           oAdv.taxChargeabilityDay == some (ymd 2026 10 12) &&
-          oAdv.paymentExigibilityEffectiveDay == some (ymd 2026 11 25) &&
-          oRc.exigibilityTrigger == .generalChargeableEventArt282_1
+          oAdv.paymentChargeabilityEffectiveDay == some (ymd 2026 11 25) &&
+          oRc.chargeabilityTrigger == .generalChargeableEventArt282_1
       | _, _, _, _ => false) = true ∧
     -- 3. Finding 3: Dec 2026 5M+0.01 breach evaluated Jan 12, 2027 -> Feb 1 exit; stale 2020 crossing rejected;
     --    March 27 election without timely notice asks 282110; exact prior cap surfaces statutory tension!
@@ -2696,7 +2696,7 @@ theorem art280_284_invoice_and_advance_dates :
         (.icaArt284_1_2 2026 1 18 (some (ymd 2026 2 15)))
         (some (ymd 2026 1 10)) none none none none false none false none false none false false .quarterly with
      | .value out => out.taxChargeabilityDay == some (ymd 2026 1 10) &&
-                     out.paymentExigibilityEffectiveDay == some (ymd 2026 2 25)
+                     out.paymentChargeabilityEffectiveDay == some (ymd 2026 2 25)
      | _ => false) = true ∧
     (let sale := fun day => evalArt280And281ChargeableEventAndRegime
         (.tangibleGoodsArt281_6 (ymd 2026 11 10) none false false)
@@ -2704,7 +2704,7 @@ theorem art280_284_invoice_and_advance_dates :
         false none true (some day) false none false false .monthly
      match sale (ymd 2026 10 11), sale (ymd 2026 11 25) with
      | .blocked (.conflict 282111 282111), .value out =>
-       out.paymentExigibilityEffectiveDay == some (ymd 2026 11 25) &&
+       out.paymentChargeabilityEffectiveDay == some (ymd 2026 11 25) &&
        out.remainderPaymentEffectiveDay == some (ymd 2026 12 21)
      | _, _ => false) = true := by
   decide +kernel

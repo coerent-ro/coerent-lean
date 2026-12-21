@@ -260,7 +260,7 @@ structure Section4AlcoholFacts where
   flavorCarrierAbvIncreasePct : Option Rat
   flavorChangedOriginalCharacterArt351_1_1 : Option Bool
   isPotableSpirituousBeverage : Option Bool
-  containsIncorporatedNc2207Or2208 : Option Bool
+  containsIncorporatedCn2207Or2208 : Option Bool
   incorporated2207_2208ComponentAbvPct : Option Rat
 deriving DecidableEq, Repr
 
@@ -268,7 +268,7 @@ structure Section4AlcoholResult where
   status : Section4ClassifyStatus
   alcoholClass : Section4AlcoholClass
   fermentedAnnex1Position : Section4FermentedAnnex1Pos
-  inArt335Alin2LitA : Section4BoolStatus
+  inArt335Para2LitA : Section4BoolStatus
   pressure20CVerified : Section4BoolStatus
 deriving DecidableEq, Repr
 
@@ -300,7 +300,7 @@ private def mkCls
   { status := .classified
   , alcoholClass := cls
   , fermentedAnnex1Position := pos
-  , inArt335Alin2LitA := if cls == .outsideSection4 then .no else .yes
+  , inArt335Para2LitA := if cls == .outsideSection4 then .no else .yes
   , pressure20CVerified := p20 }
 
 private def mkClsStatus
@@ -309,7 +309,7 @@ private def mkClsStatus
   { status := st
   , alcoholClass := if st == .invalidInput then .notApplicable else .pendingEvidence
   , fermentedAnnex1Position := if st == .invalidInput then .notApplicable else .pendingEvidence
-  , inArt335Alin2LitA := if st == .invalidInput then .notApplicable else .pendingEvidence
+  , inArt335Para2LitA := if st == .invalidInput then .notApplicable else .pendingEvidence
   , pressure20CVerified := if st == .invalidInput then .notApplicable else p20 }
 
 /-- Deterministic Art. 351(1^1) eligibility gate for fermented beverages other than beer and wine:
@@ -325,14 +325,14 @@ private inductive Art351_1_1Gate where
   | needsEvidence
 deriving DecidableEq
 
-/-- P2: True when `containsIncorporatedNc2207Or2208 = some true` declares an incorporated NC 2207/2208
+/-- P2: True when `containsIncorporatedCn2207Or2208 = some true` declares an incorporated NC 2207/2208
     spirit component whose strength is either > 1.2% vol or unknown (`none`).
     - On NC 2204/2205 with `entirelyFromFermentation = some true`: contradicts Art. 350(1) ("entirely from fermentation").
     - On NC 2206 with `entirelyFromFermentation = some true`: checked in `checkArt351_1_1` against the finished-drink
       flavour-carrier increase `flavorCarrierAbvIncreasePct` (Art. 351(1^1) allows > 0 and <= 1.2% vol finished-drink
       increase from flavour-carrier alcohol regardless of the carrier's own strength). -/
 private def hasIncorporatedSpiritOver1_2OrUnknown (f : Section4AlcoholFacts) : Bool :=
-  f.containsIncorporatedNc2207Or2208 == some true &&
+  f.containsIncorporatedCn2207Or2208 == some true &&
   match f.incorporated2207_2208ComponentAbvPct with
   | none => true
   | some c => decide ((12 : Rat) / 10 < c)
@@ -571,7 +571,7 @@ def evalSection4AlcoholClassification (f : Section4AlcoholFacts) : Section4Alcoh
     let abvLe18 : Bool := decide (f.abvPct ≤ 18)
     let abvGt22 : Bool := decide (22 < f.abvPct)
     let incTriggersArt353_1_a : Option Bool :=
-      match f.containsIncorporatedNc2207Or2208 with
+      match f.containsIncorporatedCn2207Or2208 with
       | some true =>
           match f.incorporated2207_2208ComponentAbvPct with
           | some compAbv => some (decide ((12 : Rat) / 10 < compAbv))
@@ -591,9 +591,9 @@ def evalSection4AlcoholClassification (f : Section4AlcoholFacts) : Section4Alcoh
     else if f.cnCode == .otherCnCode then
       if incTriggersArt353_1_a == some true then
         mkCls .ethylAlcoholArt353
-      else if f.containsIncorporatedNc2207Or2208 == some true && incTriggersArt353_1_a == none then
+      else if f.containsIncorporatedCn2207Or2208 == some true && incTriggersArt353_1_a == none then
         mkClsStatus .needsEvidence
-      else if f.containsIncorporatedNc2207Or2208 == none && (abvGt0 || f.incorporated2207_2208ComponentAbvPct.isSome) then
+      else if f.containsIncorporatedCn2207Or2208 == none && (abvGt0 || f.incorporated2207_2208ComponentAbvPct.isSome) then
         mkClsStatus .needsEvidence
       else if f.isPotableSpirituousBeverage == none && abvGt0 then
         mkClsStatus .needsEvidence
@@ -1495,7 +1495,7 @@ theorem art349_353_review_counterexamples :
       flavorCarrierAbvIncreasePct := some 0
       flavorChangedOriginalCharacterArt351_1_1 := none
       isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some false
+      containsIncorporatedCn2207Or2208 := some false
       incorporated2207_2208ComponentAbvPct := none
     }
     let f7Mead3Bar := evalSection4AlcoholClassification {
@@ -1515,7 +1515,7 @@ theorem art349_353_review_counterexamples :
       flavorCarrierAbvIncreasePct := some 0
       flavorChangedOriginalCharacterArt351_1_1 := none
       isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some false
+      containsIncorporatedCn2207Or2208 := some false
       incorporated2207_2208ComponentAbvPct := none
     }
     -- F5: all 3 permutations of mixed strengths (40,60,60,40 / 60,40,40,60 / 40,40,60,60) refer uniformly
@@ -1746,7 +1746,7 @@ theorem art349_353_p1_fortified_wine_never_ethyl_alcohol
       flavorCarrierAbvIncreasePct := none
       flavorChangedOriginalCharacterArt351_1_1 := none
       isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some true
+      containsIncorporatedCn2207Or2208 := some true
       incorporated2207_2208ComponentAbvPct := some compAbv
     }).alcoholClass = .intermediateProductArt352_1 := by
   simp [evalSection4AlcoholClassification, isCn2204Or2205, isCn2206, mkCls,
@@ -1793,7 +1793,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := none, addedProhibitedAlcoholArt351_1_1 := none
       addedFlavoringsPresent := none, flavorCarrierAbvIncreasePct := none
       flavorChangedOriginalCharacterArt351_1_1 := none, isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 77
+      containsIncorporatedCn2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 77
     }
     let p1Beer := evalSection4AlcoholClassification {
       cnCode := .cn2203Beer, abvPct := 8, isBeerNonAlcoholicMix := none
@@ -1803,7 +1803,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := none, addedProhibitedAlcoholArt351_1_1 := none
       addedFlavoringsPresent := none, flavorCarrierAbvIncreasePct := none
       flavorChangedOriginalCharacterArt351_1_1 := none, isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 77
+      containsIncorporatedCn2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 77
     }
     -- P2-1: NC 2204 12% wholly fermented without grape flag -> stillWineArt350; explicit false -> refer (NOT Art. 351!)
     let p2WineOmit := evalSection4AlcoholClassification {
@@ -1814,7 +1814,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := none, addedProhibitedAlcoholArt351_1_1 := none
       addedFlavoringsPresent := none, flavorCarrierAbvIncreasePct := none
       flavorChangedOriginalCharacterArt351_1_1 := none, isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some false, incorporated2207_2208ComponentAbvPct := none
+      containsIncorporatedCn2207Or2208 := some false, incorporated2207_2208ComponentAbvPct := none
     }
     let p2WineFalse := evalSection4AlcoholClassification {
       cnCode := .cn2204Other, abvPct := 12, isBeerNonAlcoholicMix := none
@@ -1824,7 +1824,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := none, addedProhibitedAlcoholArt351_1_1 := none
       addedFlavoringsPresent := none, flavorCarrierAbvIncreasePct := none
       flavorChangedOriginalCharacterArt351_1_1 := none, isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some false, incorporated2207_2208ComponentAbvPct := none
+      containsIncorporatedCn2207Or2208 := some false, incorporated2207_2208ComponentAbvPct := none
     }
     -- P2-2: Distillery 2018-07-15 -> notApplicableBeforeOg4_2022Commencement; 2022-07-15 -> referTransitional2022Period
     let p2Dist2018 := evalArt353SmallDistilleryNetAndCutoff {
@@ -1860,7 +1860,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := some true, addedProhibitedAlcoholArt351_1_1 := some false
       addedFlavoringsPresent := none, flavorCarrierAbvIncreasePct := none
       flavorChangedOriginalCharacterArt351_1_1 := none, isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some false, incorporated2207_2208ComponentAbvPct := none
+      containsIncorporatedCn2207Or2208 := some false, incorporated2207_2208ComponentAbvPct := none
     }
     -- P3: future firstExcessDay in same month as asOfDay -> invalidInput; nc2207 1% omitted potable -> needsEvidence
     let p3FutureBx := evalArt353SmallDistilleryNetAndCutoff {
@@ -1877,7 +1877,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := none, addedProhibitedAlcoholArt351_1_1 := none
       addedFlavoringsPresent := none, flavorCarrierAbvIncreasePct := none
       flavorChangedOriginalCharacterArt351_1_1 := none, isPotableSpirituousBeverage := none
-      containsIncorporatedNc2207Or2208 := none, incorporated2207_2208ComponentAbvPct := none
+      containsIncorporatedCn2207Or2208 := none, incorporated2207_2208ComponentAbvPct := none
     }
     -- P2 (follow-up): wholly fermented NC 2204/2205/2206 + incorporated spirit >1.2% or unknown -> refer;
     --                 NC 2206 <= 1.2% flavour-carrier exception remains lawful!
@@ -1889,7 +1889,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := none, addedProhibitedAlcoholArt351_1_1 := none
       addedFlavoringsPresent := none, flavorCarrierAbvIncreasePct := none
       flavorChangedOriginalCharacterArt351_1_1 := none, isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 77
+      containsIncorporatedCn2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 77
     }
     let p2Wine17Spirit := evalSection4AlcoholClassification {
       cnCode := .cn2204Other, abvPct := 17, isBeerNonAlcoholicMix := none
@@ -1899,7 +1899,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := none, addedProhibitedAlcoholArt351_1_1 := none
       addedFlavoringsPresent := none, flavorCarrierAbvIncreasePct := none
       flavorChangedOriginalCharacterArt351_1_1 := none, isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 77
+      containsIncorporatedCn2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 77
     }
     let p2VermouthUnkSpirit := evalSection4AlcoholClassification {
       cnCode := .cn2205, abvPct := 14, isBeerNonAlcoholicMix := none
@@ -1909,7 +1909,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := none, addedProhibitedAlcoholArt351_1_1 := none
       addedFlavoringsPresent := none, flavorCarrierAbvIncreasePct := none
       flavorChangedOriginalCharacterArt351_1_1 := none, isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := none
+      containsIncorporatedCn2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := none
     }
     let p2Nc2206Spirit77 := evalSection4AlcoholClassification {
       cnCode := .cn2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
@@ -1919,7 +1919,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := some true, addedProhibitedAlcoholArt351_1_1 := some false
       addedFlavoringsPresent := some false, flavorCarrierAbvIncreasePct := some 0
       flavorChangedOriginalCharacterArt351_1_1 := some false, isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 77
+      containsIncorporatedCn2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 77
     }
     let p2Nc2206Carrier40 := evalSection4AlcoholClassification {
       cnCode := .cn2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
@@ -1929,7 +1929,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := some true, addedProhibitedAlcoholArt351_1_1 := some false
       addedFlavoringsPresent := some true, flavorCarrierAbvIncreasePct := some ((5 : Rat) / 10)
       flavorChangedOriginalCharacterArt351_1_1 := some false, isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 40
+      containsIncorporatedCn2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 40
     }
     let p2Nc2206CarrierNone := evalSection4AlcoholClassification {
       cnCode := .cn2206_00_59, abvPct := 5, isBeerNonAlcoholicMix := some false
@@ -1939,7 +1939,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := some true, addedProhibitedAlcoholArt351_1_1 := some false
       addedFlavoringsPresent := some true, flavorCarrierAbvIncreasePct := some ((5 : Rat) / 10)
       flavorChangedOriginalCharacterArt351_1_1 := some false, isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := none
+      containsIncorporatedCn2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := none
     }
     let p2Nc2206Cider40 := evalSection4AlcoholClassification {
       cnCode := .cn2206_00_59, abvPct := 5, isBeerNonAlcoholicMix := some false
@@ -1949,7 +1949,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := some true, addedProhibitedAlcoholArt351_1_1 := some false
       addedFlavoringsPresent := some true, flavorCarrierAbvIncreasePct := some ((5 : Rat) / 10)
       flavorChangedOriginalCharacterArt351_1_1 := some false, isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 40
+      containsIncorporatedCn2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 40
     }
     let p2Nc2206ZeroInc40 := evalSection4AlcoholClassification {
       cnCode := .cn2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
@@ -1959,7 +1959,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := some true, addedProhibitedAlcoholArt351_1_1 := some false
       addedFlavoringsPresent := some true, flavorCarrierAbvIncreasePct := some 0
       flavorChangedOriginalCharacterArt351_1_1 := some false, isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 40
+      containsIncorporatedCn2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 40
     }
     let p2Nc2206OmitInc40 := evalSection4AlcoholClassification {
       cnCode := .cn2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
@@ -1969,7 +1969,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := some true, addedProhibitedAlcoholArt351_1_1 := some false
       addedFlavoringsPresent := some true, flavorCarrierAbvIncreasePct := none
       flavorChangedOriginalCharacterArt351_1_1 := some false, isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 40
+      containsIncorporatedCn2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 40
     }
     let p2Nc2206OmitFlav40 := evalSection4AlcoholClassification {
       cnCode := .cn2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
@@ -1979,7 +1979,7 @@ theorem art349_353_opus_p1_p2_regressions :
       fromPermittedArt351_1_1Substrate := some true, addedProhibitedAlcoholArt351_1_1 := some false
       addedFlavoringsPresent := none, flavorCarrierAbvIncreasePct := some ((5 : Rat) / 10)
       flavorChangedOriginalCharacterArt351_1_1 := some false, isPotableSpirituousBeverage := some false
-      containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 40
+      containsIncorporatedCn2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 40
     }
     p1Port.alcoholClass = .intermediateProductArt352_1 ∧
     p1Beer.alcoholClass = .beerArt349 ∧

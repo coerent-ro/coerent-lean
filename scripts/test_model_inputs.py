@@ -21,7 +21,7 @@ NOT_CALENDAR_YEARS = frozenset({
     "antiqueAgeYears", "childAgeYears", "commitmentYears", "completedConsolidationYears",
     "consecutiveUncultivatedYears", "consecutiveUnworkedYears", "councilReliefDurationYearsArt489_1_1",
     "cumulatedDaysInYear", "durationFiscalYears", "electionDurationYears", "firstFilingMonthInCurrentYear",
-    "fiscalYearAfterAdmission", "fullMonthsInYear", "grantDurationYears", "holderAgeYears",
+    "firstModifiedFiscalYearStartMonth", "fiscalYearAfterAdmission", "fullMonthsInYear", "grantDurationYears", "holderAgeYears",
     "incorporationMonthInYear", "maintenancesThisCalendarYear", "midYearArt150ExemptionMonth",
     "midYearExemptionMonths", "offenceCountInCalendarYear", "offenceCountInYear", "operationsCountInCalendarYear",
     "payerFiscalYearStartMonth", "periodYears", "priorYearOperatingMonthsCount", "renewalContinuationYears",

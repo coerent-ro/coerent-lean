@@ -767,7 +767,7 @@ structure Art125AssociationResult where
   legalPersonFinalWithholdingTaxArt66Bani : Bani
   taxWithheldByLegalPersonIsFinal : Bool
   individualHasTitleIVObligations : Bool
-  lossesCanOffsetOrCarryForwardInTitleIV : Bool
+  lossesCanOffsetOrCarryforwardInTitleIV : Bool
 deriving DecidableEq, Repr
 
 /-- Public Gold catalog evaluator for `Fiscal Code Art. 125(1)-(10)` (and `HG 1/2016 Titlul IV pct. 41`,
@@ -806,7 +806,7 @@ def evalArt125AssociationRegime (inp : Art125AssociationFacts) : Verdict Art125A
         legalPersonFinalWithholdingTaxArt66Bani := 0
         taxWithheldByLegalPersonIsFinal := false
         individualHasTitleIVObligations := false
-        lossesCanOffsetOrCarryForwardInTitleIV := false
+        lossesCanOffsetOrCarryforwardInTitleIV := false
       }
   | activeScope =>
       let sharesSum : Nat := inp.partners.foldl (fun a p => a + p.sharePct) 0
@@ -914,7 +914,7 @@ def evalArt125AssociationRegime (inp : Art125AssociationFacts) : Verdict Art125A
                 legalPersonFinalWithholdingTaxArt66Bani := 0
                 taxWithheldByLegalPersonIsFinal := false
                 individualHasTitleIVObligations := true
-                lossesCanOffsetOrCarryForwardInTitleIV := true
+                lossesCanOffsetOrCarryforwardInTitleIV := true
               }
           | .withTitleIICitLegalPersonArt125_8 =>
               let citTotal : Rat := indivPositiveShareBase * ((16 : Rat) / 100)
@@ -936,7 +936,7 @@ def evalArt125AssociationRegime (inp : Art125AssociationFacts) : Verdict Art125A
                 legalPersonFinalWithholdingTaxArt66Bani := roundArt66HalfDownRat citTotal
                 taxWithheldByLegalPersonIsFinal := true
                 individualHasTitleIVObligations := false
-                lossesCanOffsetOrCarryForwardInTitleIV := false
+                lossesCanOffsetOrCarryforwardInTitleIV := false
               }
           | .withTitleIIIMicroLegalPersonArt125_9 =>
               let microTotal : Rat := indivPositiveShareBase * microRate
@@ -958,7 +958,7 @@ def evalArt125AssociationRegime (inp : Art125AssociationFacts) : Verdict Art125A
                 legalPersonFinalWithholdingTaxArt66Bani := roundArt66HalfDownRat microTotal
                 taxWithheldByLegalPersonIsFinal := true
                 individualHasTitleIVObligations := false
-                lossesCanOffsetOrCarryForwardInTitleIV := false
+                lossesCanOffsetOrCarryforwardInTitleIV := false
               }
           | .individualsAgricultureIncomeNormArt107_5 =>
               -- F4: agricultural income-norm associations file D204 by end of February (Art. 107(5), OPANAF 470/2021 & 138/2026)
@@ -981,7 +981,7 @@ def evalArt125AssociationRegime (inp : Art125AssociationFacts) : Verdict Art125A
                 legalPersonFinalWithholdingTaxArt66Bani := 0
                 taxWithheldByLegalPersonIsFinal := false
                 individualHasTitleIVObligations := true
-                lossesCanOffsetOrCarryForwardInTitleIV := false
+                lossesCanOffsetOrCarryforwardInTitleIV := false
               }
           | .individualsFlatExpenseIpArt125_10 =>
               .value {
@@ -1002,7 +1002,7 @@ def evalArt125AssociationRegime (inp : Art125AssociationFacts) : Verdict Art125A
                 legalPersonFinalWithholdingTaxArt66Bani := 0
                 taxWithheldByLegalPersonIsFinal := false
                 individualHasTitleIVObligations := true
-                lossesCanOffsetOrCarryForwardInTitleIV := false
+                lossesCanOffsetOrCarryforwardInTitleIV := false
               }
           | .excludedPensionFundArt125_1a | .excludedCollectiveInvestmentBodyArt125_1b | .excludedArt69IncomeNormOnlyArt125_1c =>
               .blocked (.conflict clauseIdArt125InvalidShares clauseIdArt125InvalidShares)

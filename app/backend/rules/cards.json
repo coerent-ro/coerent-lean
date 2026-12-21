@@ -6712,7 +6712,7 @@
   "evalArt8ControlRelationPermanentEstablishment": {
     "en": {
       "name": "Art. 8(7) and Art. 8(9) corporate control relationship non-PE rule",
-      "purpose": "Establish that controlling or being controlled by a Romanian resident or a person operating in Romania NEVER by itself creates a permanent establishment under Art. 8(7) (controlAloneCreatesPe is always false); overall PE existence reflects the caller-supplied separately established independent ground under Art. 8(1)-(6) (not derived here) and maps individual PE to fixed base under Art. 8(9)",
+      "purpose": "Establish that controlling or being controlled by a Romanian resident or a person operating in Romania NEVER by itself creates a permanent establishment under Art. 8(7) (controlAloneCreatesPermanentEstablishment is always false); overall PE existence reflects the caller-supplied separately established independent ground under Art. 8(1)-(6) (not derived here) and maps individual PE to fixed base under Art. 8(9)",
       "evidence": "Taxpayer kind, control direction, Romanian counterparty category, and separately established independent Art. 8(1)-(6) PE ground conclusion",
       "result": "Status, guaranteed false control-alone PE flag, overall PE existence reflecting the supplied independent ground, and Art. 8(9) establishment form",
       "excludes": "Deriving independent Art. 8(1)-(6) PE grounds (use the premises, construction-site, or agent rules separately)"

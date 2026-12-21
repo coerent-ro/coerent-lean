@@ -501,7 +501,7 @@ deriving DecidableEq, Repr
 structure Art414MovementResult where
   status : Art414MovementStatus
   debtorScope : Art414DebtorScope
-  exigibilityAndRateDate : Art414ChargeabilityAndRateDate
+  chargeabilityAndRateDate : Art414ChargeabilityAndRateDate
 deriving DecidableEq, Repr
 
 /-- Evaluate registration and transit breaches only after actual departure and chronology checks. -/
@@ -594,7 +594,7 @@ structure Art414_7OriginRefundFacts where
   certifiedCopy3SentToTerritorialCustoms : Option Bool
   productOriginDocumentsProvided : Option Bool
   romanianExcisePaymentProofProvided : Option Bool
-  destinationMsConfirmedExigibilityAndCollection : Option Bool
+  destinationMsConfirmedChargeabilityAndCollection : Option Bool
   refundRequestFiledWithRoFiscalAuthority : Option Bool
 deriving DecidableEq, Repr
 
@@ -636,7 +636,7 @@ def evalArt414Para7OriginRefund (f : Art414_7OriginRefundFacts) : Art414_7Origin
   else if f.certifiedCopy3SentToTerritorialCustoms = some false ∨
           f.productOriginDocumentsProvided = some false ∨ f.romanianExcisePaymentProofProvided = some false then
     ⟨.missingCustomsCopyOrRefundDocumentsPt122, .notApplicable⟩
-  else if f.destinationMsConfirmedExigibilityAndCollection = some false then
+  else if f.destinationMsConfirmedChargeabilityAndCollection = some false then
     ⟨.notEligibleAwaitingDestMsChargeabilityAndCollectionProof, .notApplicable⟩
   else if f.previouslyReleasedForConsumptionInRo = none ∨
           f.deliveredToOtherEuMs = none ∨
@@ -645,7 +645,7 @@ def evalArt414Para7OriginRefund (f : Art414_7OriginRefundFacts) : Art414_7Origin
           f.markingStatus = .unknown ∨
           f.certifiedCopy3SentToTerritorialCustoms = none ∨
           f.productOriginDocumentsProvided = none ∨ f.romanianExcisePaymentProofProvided = none ∨
-          f.destinationMsConfirmedExigibilityAndCollection = none then
+          f.destinationMsConfirmedChargeabilityAndCollection = none then
     ⟨.needsEvidence, .undeterminedNeedsEvidence⟩
   else
     match f.refundRequestFiledWithRoFiscalAuthority with
@@ -741,7 +741,7 @@ inductive Art418GuaranteeReleaseStatus where
 deriving DecidableEq, Repr
 
 structure Art418LossResult where
-  exigibilityStatus : Art418ChargeabilityStatus
+  chargeabilityStatus : Art418ChargeabilityStatus
   proofAuthority : Art418ProofAuthority
   guaranteeReleaseStatus : Art418GuaranteeReleaseStatus
 deriving DecidableEq, Repr
@@ -1085,7 +1085,7 @@ theorem art418_2_manufactured_tobacco_zero_percent_threshold (f : Art418LossFact
     (hk : f.lossKind = .naturalPartialLossArt418_2)
     (ht : f.isManufacturedTobaccoArt354 = some true)
     (hpos : f.lossQuantity > 0) :
-    (evalArt418TransitDestructionAndLoss f).exigibilityStatus ≠
+    (evalArt418TransitDestructionAndLoss f).chargeabilityStatus ≠
       .notExigibleNaturalPartialLossWithinThresholdArt418_2 := by
   have hn : f.lossQuantity ≠ 0 := fun h => by rw [h] at hpos; exact Rat.lt_irrefl hpos
   simp [evalArt418TransitDestructionAndLoss, evalArt418Loss, hk, evalArt418NaturalLoss, ht, hn]
@@ -1097,7 +1097,7 @@ theorem art418_2_fraud_or_irregularity_suspicion_blocks_relief (f : Art418LossFa
     (hk : f.lossKind = .naturalPartialLossArt418_2)
     (hsusp : f.reasonableGroundsToSuspectFraud = some true ∨
              f.reasonableGroundsToSuspectIrregularity = some true) :
-    (evalArt418TransitDestructionAndLoss f).exigibilityStatus ≠
+    (evalArt418TransitDestructionAndLoss f).chargeabilityStatus ≠
       .notExigibleNaturalPartialLossWithinThresholdArt418_2 := by
   simp [evalArt418TransitDestructionAndLoss, evalArt418Loss, hk, evalArt418NaturalLoss, hsusp]
   repeat' first | split | simp

@@ -133,8 +133,8 @@ private def evalRegisterCompliance
 
 private def evalComputedNet
     (regime : Art68ApplicableRegime)
-    (grossOpt dedOpt : Option Nat) : Option Int :=
-  match regime, grossOpt, dedOpt with
+    (grossOpt deductionOpt : Option Nat) : Option Int :=
+  match regime, grossOpt, deductionOpt with
   | .art68RealSystem, some g, some d => some ((g : Int) - (d : Int))
   | _, _, _ => none
 

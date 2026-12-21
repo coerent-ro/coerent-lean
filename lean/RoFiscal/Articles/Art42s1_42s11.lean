@@ -551,7 +551,7 @@ structure Art42s5_42s7ConsolidationFacts where
   positiveTaxableProfitBaseLei : Option Rat
   lossVintagesFifo : Option (List Art42s7LossVintage) := none
   alreadyRecoveredUnder70PctCapThisPeriodLei : Option Rat := none
-  availableLossCarryForwardLei : Option Rat
+  availableLossCarryforwardLei : Option Rat
   lossOriginYear : Option Nat
   recoveryYear : Option Nat
   dissolvedAfterFiveYearPeriodArt42s7_3 : Option Bool
@@ -625,7 +625,7 @@ private def art42s5_42s7Outcome
                       let (totRec, totLeft, _) := allocateFifoVintages recYr (RatUtil.clampNonneg (cap - priorRec)) sorted
                       mkLossRes .computed (.determined totRec) (.determined totLeft) none
           | none =>
-              match f.availableLossCarryForwardLei, f.lossOriginYear with
+              match f.availableLossCarryforwardLei, f.lossOriginYear with
               | some loss, some origYr =>
                   if decide (loss < 0) || origYr < 2022 || recYr ≤ origYr then invalid
                   else
@@ -782,7 +782,7 @@ structure Art42s8ExitResult where
   departingMemberIndividualFilingArt41_42Required : Art42GroupBoolStatus
   responsibleEntityChangeNoticeRequiredArt42s8_4 : Art42GroupBoolStatus
   mandatoryFiscalInspectionRequiredArt42s8_4 : Art42GroupBoolStatus
-  voluntaryDissolutionEffectiveNextFyArt42s8_5 : Art42GroupBoolStatus
+  voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 : Art42GroupBoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 42^8(1)-(5)`:
@@ -804,7 +804,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
     , departingMemberIndividualFilingArt41_42Required := .notApplicable
     , responsibleEntityChangeNoticeRequiredArt42s8_4 := .notApplicable
     , mandatoryFiscalInspectionRequiredArt42s8_4 := .notApplicable
-    , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .notApplicable }
+    , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .notApplicable }
   else match f.exitScenario with
   | .statutoryDissolutionExceptionArt42s8_3_b | .reorganizationArt32Or33ExceptionArt42s8_3_c =>
       -- Finding 4: reorganization or statutory dissolution in a continuing group ALWAYS requires
@@ -818,7 +818,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
           , departingMemberIndividualFilingArt41_42Required := .yes
           , responsibleEntityChangeNoticeRequiredArt42s8_4 := .yes
           , mandatoryFiscalInspectionRequiredArt42s8_4 := .yes
-          , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .notApplicable }
+          , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .notApplicable }
       | some _ =>
           { status := .exemptFromRecalculationInspectionAndNoticeRequired
           , recalculationScope := .noRecalculationSafeHarborOrCompleted5Years
@@ -827,7 +827,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
           , departingMemberIndividualFilingArt41_42Required := .yes
           , responsibleEntityChangeNoticeRequiredArt42s8_4 := .yes
           , mandatoryFiscalInspectionRequiredArt42s8_4 := .yes
-          , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .notApplicable }
+          , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .notApplicable }
   | .shareSaleDropBelow25PctExceptionArt42s8_3_a =>
       -- Finding 4: FIRST verify whether ANY qualifying 75% holding alternative (capital OR votes) remains!
       let partGe75 : Bool := match f.retainedParticipationPctAfterSale with | some p => decide (75 ≤ p) | none => false
@@ -840,7 +840,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
         , departingMemberIndividualFilingArt41_42Required := .no
         , responsibleEntityChangeNoticeRequiredArt42s8_4 := .no
         , mandatoryFiscalInspectionRequiredArt42s8_4 := .no
-        , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .notApplicable }
+        , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .notApplicable }
       else match f.completedConsolidationYears, f.retainedParticipationPctAfterSale, f.retainedVotingRightsPctAfterSale with
       | some yrs, some p, some v =>
           -- F4: Test Art. 42^8(3)(a) strict <25% sale exception BEFORE ordinary 5-year expiry,
@@ -854,7 +854,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
             , departingMemberIndividualFilingArt41_42Required := .yes
             , responsibleEntityChangeNoticeRequiredArt42s8_4 := .yes
             , mandatoryFiscalInspectionRequiredArt42s8_4 := .yes
-            , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .notApplicable }
+            , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .notApplicable }
           else if 5 ≤ yrs then
             { status := .ordinaryPostFiveYearExitNoRecalc
             , recalculationScope := .noRecalculationSafeHarborOrCompleted5Years
@@ -863,7 +863,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
             , departingMemberIndividualFilingArt41_42Required := .yes
             , responsibleEntityChangeNoticeRequiredArt42s8_4 := .yes
             , mandatoryFiscalInspectionRequiredArt42s8_4 := .no
-            , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .notApplicable }
+            , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .notApplicable }
           else match f.remainingCompliantMemberCount with
           | none =>
               { status := .needsEvidence
@@ -873,7 +873,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
               , departingMemberIndividualFilingArt41_42Required := .yes
               , responsibleEntityChangeNoticeRequiredArt42s8_4 := .yes
               , mandatoryFiscalInspectionRequiredArt42s8_4 := .no
-              , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .notApplicable }
+              , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .notApplicable }
           | some rem =>
               let scope : Art42s8RecalcScope :=
                 if 2 ≤ rem then .departingMemberAndResponsibleGroupArt42s8_1
@@ -885,7 +885,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
               , departingMemberIndividualFilingArt41_42Required := .yes
               , responsibleEntityChangeNoticeRequiredArt42s8_4 := .yes
               , mandatoryFiscalInspectionRequiredArt42s8_4 := .no
-              , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .notApplicable }
+              , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .notApplicable }
       | _, _, _ =>
           { status := .needsEvidence
           , recalculationScope := .pendingEvidence
@@ -894,7 +894,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
           , departingMemberIndividualFilingArt41_42Required := .pendingEvidence
           , responsibleEntityChangeNoticeRequiredArt42s8_4 := .pendingEvidence
           , mandatoryFiscalInspectionRequiredArt42s8_4 := .pendingEvidence
-          , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .notApplicable }
+          , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .notApplicable }
   | .voluntaryAllMembersDissolutionArt42s8_5 =>
       match f.allMembersUnanimouslyRequestedArt42s8_5, f.completedConsolidationYears with
       | some false, _ =>
@@ -905,7 +905,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
           , departingMemberIndividualFilingArt41_42Required := .notApplicable
           , responsibleEntityChangeNoticeRequiredArt42s8_4 := .no
           , mandatoryFiscalInspectionRequiredArt42s8_4 := .no
-          , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .no }
+          , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .no }
       | some true, some yrs =>
           if 5 ≤ yrs then
             { status := .ordinaryPostFiveYearExitNoRecalc
@@ -915,7 +915,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
             , departingMemberIndividualFilingArt41_42Required := .yes
             , responsibleEntityChangeNoticeRequiredArt42s8_4 := .yes
             , mandatoryFiscalInspectionRequiredArt42s8_4 := .no
-            , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .yes }
+            , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .yes }
           else
             { status := .recalculationAndAccessoriesRequired
             , recalculationScope := .allMembersAndResponsibleGroupArt42s8_2_5
@@ -924,7 +924,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
             , departingMemberIndividualFilingArt41_42Required := .yes
             , responsibleEntityChangeNoticeRequiredArt42s8_4 := .yes
             , mandatoryFiscalInspectionRequiredArt42s8_4 := .no
-            , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .yes }
+            , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .yes }
       | _, _ =>
           { status := .needsEvidence
           , recalculationScope := .pendingEvidence
@@ -933,7 +933,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
           , departingMemberIndividualFilingArt41_42Required := .pendingEvidence
           , responsibleEntityChangeNoticeRequiredArt42s8_4 := .pendingEvidence
           , mandatoryFiscalInspectionRequiredArt42s8_4 := .no
-          , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .pendingEvidence }
+          , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .pendingEvidence }
   | .singleMemberConditionBreachArt42s8_1 | .groupDissolutionByBreachOrUnder2MembersArt42s8_2 =>
       match f.completedConsolidationYears with
       | none =>
@@ -944,7 +944,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
           , departingMemberIndividualFilingArt41_42Required := .pendingEvidence
           , responsibleEntityChangeNoticeRequiredArt42s8_4 := .pendingEvidence
           , mandatoryFiscalInspectionRequiredArt42s8_4 := .pendingEvidence
-          , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .notApplicable }
+          , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .notApplicable }
       | some yrs =>
           if 5 ≤ yrs then
             { status := .ordinaryPostFiveYearExitNoRecalc
@@ -954,7 +954,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
             , departingMemberIndividualFilingArt41_42Required := .yes
             , responsibleEntityChangeNoticeRequiredArt42s8_4 := .yes
             , mandatoryFiscalInspectionRequiredArt42s8_4 := .no
-            , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .notApplicable }
+            , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .notApplicable }
           else if f.exitScenario == .groupDissolutionByBreachOrUnder2MembersArt42s8_2 then
             { status := .recalculationAndAccessoriesRequired
             , recalculationScope := .allMembersAndResponsibleGroupArt42s8_2_5
@@ -963,7 +963,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
             , departingMemberIndividualFilingArt41_42Required := .yes
             , responsibleEntityChangeNoticeRequiredArt42s8_4 := .yes
             , mandatoryFiscalInspectionRequiredArt42s8_4 := .no
-            , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .notApplicable }
+            , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .notApplicable }
           else match f.remainingCompliantMemberCount with
           | none =>
               { status := .needsEvidence
@@ -973,7 +973,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
               , departingMemberIndividualFilingArt41_42Required := .yes
               , responsibleEntityChangeNoticeRequiredArt42s8_4 := .yes
               , mandatoryFiscalInspectionRequiredArt42s8_4 := .no
-              , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .notApplicable }
+              , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .notApplicable }
           | some rem =>
               let scope : Art42s8RecalcScope :=
                 if 2 ≤ rem then .departingMemberAndResponsibleGroupArt42s8_1
@@ -985,7 +985,7 @@ def evalArt42s8EarlyExitDissolutionAndExceptions (f : Art42s8ExitFacts) : Art42s
               , departingMemberIndividualFilingArt41_42Required := .yes
               , responsibleEntityChangeNoticeRequiredArt42s8_4 := .yes
               , mandatoryFiscalInspectionRequiredArt42s8_4 := .no
-              , voluntaryDissolutionEffectiveNextFyArt42s8_5 := .notApplicable }
+              , voluntaryDissolutionEffectiveNextFiscalYearArt42s8_5 := .notApplicable }
 
 /-!
 ## 7. Declarations, Quarterly Advances, Transfer Pricing Files & Joint-and-Several Liability (`Arts. 42^6, 42^9(1)-(5), 42^10`)
@@ -1507,7 +1507,7 @@ theorem art42s1_42s11_concrete_regressions :
       memberTransmittedArt22ReliefLei := some 25000
       totalTransmittedArt22ReliefLei := some 100000
       fiscalRegisterRecordsAllMembersAndOwnAmountsArt42s5_5 := some false
-      positiveTaxableProfitBaseLei := none, availableLossCarryForwardLei := none
+      positiveTaxableProfitBaseLei := none, availableLossCarryforwardLei := none
       lossOriginYear := none, recoveryYear := none, dissolvedAfterFiveYearPeriodArt42s7_3 := none
     }
     -- 5. Finding 5: Shared FIFO cap (2022: 60 + 2024: 60 vs 100 profit -> 70 recovered, 50 left) & 2019 rejected & 2026 post-dissolution rejected!
@@ -1518,7 +1518,7 @@ theorem art42s1_42s11_concrete_regressions :
       totalTransmittedArt22ReliefLei := none, fiscalRegisterRecordsAllMembersAndOwnAmountsArt42s5_5 := none
       positiveTaxableProfitBaseLei := some 100
       lossVintagesFifo := some [⟨2022, 60⟩, ⟨2024, 60⟩], alreadyRecoveredUnder70PctCapThisPeriodLei := some 0
-      availableLossCarryForwardLei := none, lossOriginYear := none
+      availableLossCarryforwardLei := none, lossOriginYear := none
       recoveryYear := some 2026, dissolvedAfterFiveYearPeriodArt42s7_3 := none
     }
     let fifoShared := art42s5_42s7Outcome fifoFacts
@@ -1761,7 +1761,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
       groupDeductedArt22ReliefLei := none, memberTransmittedArt22ReliefLei := none
       totalTransmittedArt22ReliefLei := none, fiscalRegisterRecordsAllMembersAndOwnAmountsArt42s5_5 := none
       positiveTaxableProfitBaseLei := some 100, alreadyRecoveredUnder70PctCapThisPeriodLei := some 0
-      availableLossCarryForwardLei := some 95, lossOriginYear := some 2022
+      availableLossCarryforwardLei := some 95, lossOriginYear := some 2022
       recoveryYear := some 2023, dissolvedAfterFiveYearPeriodArt42s7_3 := none
     }
     let fifoEmpty := art42s5_42s7Outcome {
@@ -1770,7 +1770,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
       groupDeductedArt22ReliefLei := none, memberTransmittedArt22ReliefLei := none
       totalTransmittedArt22ReliefLei := none, fiscalRegisterRecordsAllMembersAndOwnAmountsArt42s5_5 := none
       positiveTaxableProfitBaseLei := some 100, lossVintagesFifo := some []
-      availableLossCarryForwardLei := none, lossOriginYear := none
+      availableLossCarryforwardLei := none, lossOriginYear := none
       recoveryYear := some 2026, dissolvedAfterFiveYearPeriodArt42s7_3 := none
     }
     let scalarOver := art42s5_42s7Outcome {
@@ -1780,7 +1780,7 @@ theorem art42s1_42s11_final_f1_f4_f5_regressions :
       totalTransmittedArt22ReliefLei := none, fiscalRegisterRecordsAllMembersAndOwnAmountsArt42s5_5 := none
       positiveTaxableProfitBaseLei := some 100
       alreadyRecoveredUnder70PctCapThisPeriodLei := some ((7001 : Rat) / 100)
-      availableLossCarryForwardLei := some 50, lossOriginYear := some 2024
+      availableLossCarryforwardLei := some 50, lossOriginYear := some 2024
       recoveryYear := some 2026, dissolvedAfterFiveYearPeriodArt42s7_3 := none
     }
     q1Profit.quarterlyAdvanceAmountLei = .determined 8000 ∧
@@ -1840,7 +1840,7 @@ theorem group_loss_recovery_asks_only_facts_that_change_it :
       ytdPeriodArt42s5_3 := some .annualYtd, memberYtdTaxableProfitLei := none
       groupDeductedArt22ReliefLei := none, memberTransmittedArt22ReliefLei := none
       totalTransmittedArt22ReliefLei := none, fiscalRegisterRecordsAllMembersAndOwnAmountsArt42s5_5 := none
-      positiveTaxableProfitBaseLei := none, availableLossCarryForwardLei := none, lossOriginYear := none
+      positiveTaxableProfitBaseLei := none, availableLossCarryforwardLei := none, lossOriginYear := none
       recoveryYear := none, dissolvedAfterFiveYearPeriodArt42s7_3 := none }
     let amounts := fun (f : Art42s5_42s7ConsolidationFacts) =>
       (evalArt42s5_42s7ConsolidationNotionalTaxRegisterAndLossRecovery f).map
@@ -1851,15 +1851,15 @@ theorem group_loss_recovery_asks_only_facts_that_change_it :
     amounts { base with lossVintagesFifo := some [⟨2022, 50⟩], recoveryYear := some 2030 } =
       .value (.nonCompliantRegisterOrExpiredLoss, .determined 0, .determined 0) ∧
     amounts { base with
-      availableLossCarryForwardLei := some 50, lossOriginYear := some 2022, recoveryYear := some 2030 } =
+      availableLossCarryforwardLei := some 50, lossOriginYear := some 2022, recoveryYear := some 2030 } =
       .value (.nonCompliantRegisterOrExpiredLoss, .determined 0, .determined 0) ∧
     amounts { base with
-      positiveTaxableProfitBaseLei := some 0, availableLossCarryForwardLei := some 50, lossOriginYear := some 2025
+      positiveTaxableProfitBaseLei := some 0, availableLossCarryforwardLei := some 50, lossOriginYear := some 2025
       recoveryYear := some 2027 } = .value (.computed, .determined 0, .determined 50) ∧
     amounts { base with
       positiveTaxableProfitBaseLei := some 100, lossVintagesFifo := some [⟨2025, 50⟩], recoveryYear := some 2027 } =
       .value (.needsEvidence, .pendingEvidence, .pendingEvidence) ∧
-    amounts { base with availableLossCarryForwardLei := some 0, lossOriginYear := some 2025, recoveryYear := some 2027 } =
+    amounts { base with availableLossCarryforwardLei := some 0, lossOriginYear := some 2025, recoveryYear := some 2027 } =
       .value (.computed, .determined 0, .determined 0) ∧
     amounts { base with lossVintagesFifo := some [⟨2025, 0⟩], recoveryYear := some 2027 } =
       .value (.computed, .determined 0, .determined 0) := by

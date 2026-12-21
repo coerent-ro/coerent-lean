@@ -373,11 +373,11 @@ theorem hg_conflict_01_substantive_witness :
         isRomanianLegalPerson := true
         optedIn := true
         contracts := [.fullTimeEmploymentContract]
-        minWageBani := 405000
+        minimumWageBani := 405000
         route := .annual 2026 false true true (some (ymd 2026 3 31))
         linkedGraph := { nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := turnoverBani }],
                          controls := [], pfaLinks := [] }
-        bnrClosePrevFY := some bnr2025Dec31 }
+        bnrClosePrevFiscalYear := some bnr2025Dec31 }
     let live2026Output : Option Bool :=
       match RoFiscal.Articles.TitleII_III.evalMicroEligibility facts with
       | .value .eligible => some true

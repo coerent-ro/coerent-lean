@@ -136,9 +136,9 @@ private def isMonthEndDay (d : Day) : Bool :=
     - `(a)` 2% base (positive equity >= 50% share capital);
     - `(b)` 5%..10% annual growth bonus (requires `(a)`, giving 7%..12%);
     - `(c)` 3% multi-year growth vs 2020 bonus (from 2022, requires `(a)`, adding +3% to `(a)` -> 5% or to `(a)+(b)` -> 10%..15%). -/
-private def isValidOug153MemberPct (fyY : Nat) (pct : Rat) : Bool :=
+private def isValidOug153MemberPct (fiscalYearY : Nat) (pct : Rat) : Bool :=
   pct == 0 || pct == 2 || pct == 7 || pct == 8 || pct == 9 || pct == 10 || pct == 11 || pct == 12 ||
-  (2022 ≤ fyY && (pct == 5 || pct == 13 || pct == 14 || pct == 15))
+  (2022 ≤ fiscalYearY && (pct == 5 || pct == 13 || pct == 14 || pct == 15))
 
 /-- First day covered by the stored profit tax law (`2025-01-01`). -/
 private def art45CoveredFrom : Day :=
@@ -372,17 +372,17 @@ theorem art45_5_post_2021_jan1_always_applies (f : Art45IfrsLeasingFacts)
 inductive Art45GroupAndOug153Scenario where
   | para6_fiscalGroupCommencement
       (isModifiedFiscalYear : Bool)
-      (fyStartDay : Day)
+      (fiscalYearStartDay : Day)
       (requestSubmitted : Option Bool)
   | para9_and_18_oug153AnnualDeductions
-      (fyStartYear : Nat)
+      (fiscalYearStartYear : Nat)
       (qualifiesOug153 : Option Bool)
       (sponsorshipsLei : Rat)
       (privateScholarshipsLei : Rat)
       (cashRegisterCostLei : Rat)
       (otherStatutoryDeductionsLei : Rat)
   | para10_groupMemberIndividualOug153Reduction
-      (fyStartYear : Nat)
+      (fiscalYearStartYear : Nat)
       (memberNetAnnualCitBeforeOug153Lei : Rat)
       (memberOug153ReductionPct : Rat)
       (communicatedToResponsibleEntity : Option Bool)
@@ -405,8 +405,8 @@ structure Art45GroupOug153Result where
 deriving DecidableEq, Repr
 
 /-- `Art. 45(6)`, `(9)`, `(10)`, and `(18)` (`OUG 153/2020 Art. I(1)-(2), (12)(a), Art. VI`):
-    - `(6)`: fiscal consolidation starts FY `2022` (`fyStartDay ≥ 2022-01-01`) for calendar years,
-      and strictly AFTER `2022-01-01` (`2022-01-01 < fyStartDay`) for modified fiscal years.
+    - `(6)`: fiscal consolidation starts FY `2022` (`fiscalYearStartDay ≥ 2022-01-01`) for calendar years,
+      and strictly AFTER `2022-01-01` (`2022-01-01 < fiscalYearStartDay`) for modified fiscal years.
     - `(9)` & `(18)`: computes the limited `OUG 153/2020 Art. I(12)(a)` deductions subtotal (extending
       it with other statutory deductions under Art. 45(9), and from FY `2024` onward excluding private
       scholarships and cash-register costs under Art. 45(18); foreign tax credit, exempt/reduced tax,
@@ -480,27 +480,27 @@ deriving DecidableEq, Repr
 
 inductive Art45DeadlineScenario where
   | para8_q1Advance2022To2026
-      (fyStartYear : Nat)
-      (fyStartDay : Day)
+      (fiscalYearStartYear : Nat)
+      (fiscalYearStartDay : Day)
       (q1EndDay : Day)
       (isAnnualAdvancePayer : Option Bool)
       (qualifiesOug153 : Option Bool)
       (isShortInitialQuarter : Option Bool)
       (q1AccountingProfitLei : Rat)
   | para11_consolidatedOug153ReturnAndQ4Comm
-      (fyStartYear : Nat)
-      (fyCloseDay : Day)
+      (fiscalYearStartYear : Nat)
+      (fiscalYearCloseDay : Day)
       (atLeastOneMemberQualifiesOug153 : Option Bool)
       (isQuarterlySystemGroup : Option Bool)
   | para12_liquidationOrDissolutionNoOug153Extension
       (art41Para16Or17StatutoryDueDay : Day)
   | para15_redirection2023OrMod2024
       (isModifiedFiscalYear : Bool)
-      (fyCloseDay : Day)
+      (fiscalYearCloseDay : Day)
       (qualifiesOug153For2023 : Option Bool)
   | para21s4_sixMonthReturnFrom2026
-      (fyStartYear : Nat)
-      (fyCloseDay : Day)
+      (fiscalYearStartYear : Nat)
+      (fiscalYearCloseDay : Day)
       (yearEndingKind : Art45YearEndingKind)
       (isConsolidatedGroupReturn : Bool)
 deriving DecidableEq, Repr
@@ -526,7 +526,7 @@ deriving DecidableEq, Repr
 /-- `Art. 45(8)`, `(11)`, `(12)`, `(15)`, and `(21^4)` + `CPF Art. 155(2)` & `CPF Art. 75` (`2025–2032`):
     - `(8)`: 2022–2026 Q1 advance for annual advance payers (`Art. 41(2)`) at `16% * max(0, q1Profit)`
       (accepting signed accounting loss floored to 0), validating regular 3-month Q1 geometry against
-      `fyStartDay` and applying `CPF Art. 155(2)` when Q1 closes `30 November`.
+      `fiscalYearStartDay` and applying `CPF Art. 155(2)` when Q1 closes `30 November`.
     - `(11)`: when at least one group member qualifies under `OUG 153/2020` (`2022–2025`), computes the
       central-budget consolidated return & payment deadline (with `CPF Art. 155(2)` Dec 21 pullback)
       separately from the unadjusted statutory internal Q4 member communication date.
@@ -645,11 +645,11 @@ private def art45DeadlineOutcome (c : Art45DeadlineScenario) : Art45DeadlineResu
               finishDay raw none (some true) none
 
 /-- Operative day governing coverage for each `Art. 45(8),(11),(12),(15),(21^4)` scenario:
-    - `(8)` calculates the Q1 advance and gates on fiscal-year start (`ymd fyStartYear 1 1`),
+    - `(8)` calculates the Q1 advance and gates on fiscal-year start (`ymd fiscalYearStartYear 1 1`),
       consistent with `Art. 41` (`evalQuarterlyAdvance`) so pre-2025 fiscal years are blocked even
       when Q1 payment falls in January 2025.
     - Filing-only scenarios `(11)`, `(12)`, `(15)`, and `(21^4)` gate on their statutory due day
-      (matching `Art. 42` and `Art. 42^9`, falling back to `ymd fyStartYear 1 1` when an impossible
+      (matching `Art. 42` and `Art. 42^9`, falling back to `ymd fiscalYearStartYear 1 1` when an impossible
       year close date is supplied so invalid dates in covered years still reach `invalidInput`). -/
 private def art45DeadlineDueDay (c : Art45DeadlineScenario) : Day :=
   match c with
@@ -679,19 +679,19 @@ inductive Art45Oug115Scenario where
   | para13_privateScholarshipCutoff
       (isModifiedFiscalYearEnding2024 : Bool)
       (scholarshipGrantedDay : Day)
-      (modifiedFy2024EndDay : Option Day)
+      (modifiedFiscalYear2024EndDay : Option Day)
   | para14_art26s1fFor2023
       (taxYear : Nat)
   | para16_and_17_carryforwardAndCashRegisterConversion
       (isCashRegisterNotScholarship : Bool)
       (isModifiedFiscalYear : Bool)
-      (fyEndYear : Nat)
-      (fyStartYear : Nat)
+      (fiscalYearEndYear : Nat)
+      (fiscalYearStartYear : Nat)
       (postFinalOffsetResidualCreditLei : Rat)
       (bookedCashRegisterFiscalDepreciationLei : Rat)
       (depreciationRelatesToConvertedCredit : Option Bool)
   | para20_imcaArt18s1Para11s1For2024
-      (fyStartYear : Nat)
+      (fiscalYearStartYear : Nat)
 deriving DecidableEq, Repr
 
 inductive Art45Oug115Status where
@@ -815,8 +815,8 @@ inductive Art45AtadCrossRefTarget where
 deriving DecidableEq, Repr
 
 structure Art45BorrowingCostCapFacts where
-  fyStartYear : Nat
-  bnrEurRateLastDayOfFyLei : Rat                      -- BNR EUR/RON rate on last day of fiscal year (Art. 40^2(4))
+  fiscalYearStartYear : Nat
+  bnrEurRateLastDayOfFiscalYearLei : Rat                      -- BNR EUR/RON rate on last day of fiscal year (Art. 40^2(4))
   remainingCarried2023ExcessForThisYearLei : Rat      -- Art. 45(19): outstanding Dec 31 2023 balance after prior deductions
   outstandingEligibleImcaIcasFinancingForThisYearLei : Rat -- Art. 45(21^2): non-overlapping outstanding eligible cost
   imcaIcasAssetAcquiredWithinCutoff : Option Bool     -- <= 2026-12-31 / mod FY ending 2027
@@ -840,17 +840,17 @@ deriving DecidableEq, Repr
       starting with fiscal years beginning in `2025`. -/
 private def art45BorrowingCapOutcome (f : Art45BorrowingCostCapFacts) :
     Art45BorrowingCostCapResult :=
-  if !credibleYear45 f.fyStartYear || f.bnrEurRateLastDayOfFyLei ≤ 0 ||
+  if !credibleYear45 f.fiscalYearStartYear || f.bnrEurRateLastDayOfFiscalYearLei ≤ 0 ||
      f.remainingCarried2023ExcessForThisYearLei < 0 ||
      f.outstandingEligibleImcaIcasFinancingForThisYearLei < 0 then
     ⟨.invalidInput, none, none, none, none, none⟩
-  else if f.fyStartYear < 2024 then
+  else if f.fiscalYearStartYear < 2024 then
     ⟨.outsidePost2023TransitionalScope, none, none, none, none, some .legacyArt18s3Para2And9⟩
   else if 0 < f.outstandingEligibleImcaIcasFinancingForThisYearLei &&
           f.imcaIcasAssetAcquiredWithinCutoff == none then
     ⟨.needsEvidence, none, none, none, none, none⟩
   else
-    let capLei := (1000000 : Rat) * f.bnrEurRateLastDayOfFyLei
+    let capLei := (1000000 : Rat) * f.bnrEurRateLastDayOfFiscalYearLei
     let eligible21s2 :=
       if f.imcaIcasAssetAcquiredWithinCutoff == some true then
         f.outstandingEligibleImcaIcasFinancingForThisYearLei
@@ -859,45 +859,45 @@ private def art45BorrowingCapOutcome (f : Art45BorrowingCostCapFacts) :
     let headroom := RatUtil.clampNonneg (capLei - totalAlloc)
     let overflow := RatUtil.clampNonneg (totalAlloc - capLei)
     let refTarget :=
-      if 2025 ≤ f.fyStartYear then Art45AtadCrossRefTarget.substitutedArt46s2Para2And7From2025
+      if 2025 ≤ f.fiscalYearStartYear then Art45AtadCrossRefTarget.substitutedArt46s2Para2And7From2025
       else Art45AtadCrossRefTarget.legacyArt18s3Para2And9
     ⟨.allocatedToEur1MCeiling, some capLei, some totalAlloc, some headroom, some overflow, some refTarget⟩
 
-/-- `Art. 45(19)`, `(21^2)`, and `(23)` with coverage gate on `fyStartYear`: years before
+/-- `Art. 45(19)`, `(21^2)`, and `(23)` with coverage gate on `fiscalYearStartYear`: years before
     `art45CoveredFrom` (`2025-01-01`) return `.beforeCoverage`. -/
 def evalArt45BorrowingCostCapAllocation (f : Art45BorrowingCostCapFacts) :
     Verdict Art45BorrowingCostCapResult :=
-  art45Gate (some (ymd f.fyStartYear 1 1)) (art45BorrowingCapOutcome f)
+  art45Gate (some (ymd f.fiscalYearStartYear 1 1)) (art45BorrowingCapOutcome f)
 
 /-- Generalized `Art. 45(23)` invariant: for any valid FY starting `2025+` with non-negative
     amounts and resolved cutoff evidence, `art40s2StatutoryReference` always substitutes
     `Art. 46^2(2),(7)` regardless of whether `Art. 45(21^2)` financing costs are positive or zero. -/
 theorem art45_23_from_2025_substitutes_art46s2 (f : Art45BorrowingCostCapFacts)
-    (hCred : credibleYear45 f.fyStartYear = true)
-    (hFx : 0 < f.bnrEurRateLastDayOfFyLei)
+    (hCred : credibleYear45 f.fiscalYearStartYear = true)
+    (hFx : 0 < f.bnrEurRateLastDayOfFiscalYearLei)
     (hC19 : 0 ≤ f.remainingCarried2023ExcessForThisYearLei)
     (hC21 : 0 ≤ f.outstandingEligibleImcaIcasFinancingForThisYearLei)
     (hCut : ∃ b, f.imcaIcasAssetAcquiredWithinCutoff = some b)
-    (hY : 2025 ≤ f.fyStartYear) :
+    (hY : 2025 ≤ f.fiscalYearStartYear) :
     (evalArt45BorrowingCostCapAllocation f).map (·.art40s2StatutoryReference) =
       .value (some .substitutedArt46s2Para2And7From2025) := by
   rcases hCut with ⟨b, hb⟩
   unfold evalArt45BorrowingCostCapAllocation art45Gate art45BorrowingCapOutcome
-  have hCov : ¬ ymd f.fyStartYear 1 1 < art45CoveredFrom := by
-    have hLe2100 : f.fyStartYear ≤ 2100 := by
+  have hCov : ¬ ymd f.fiscalYearStartYear 1 1 < art45CoveredFrom := by
+    have hLe2100 : f.fiscalYearStartYear ≤ 2100 := by
       unfold credibleYear45 at hCred
       exact (decide_eq_true_eq.mp hCred).2
     have hTab : ∀ k : Fin 76, ymd 2025 1 1 ≤ ymd ((2025 + k.val : Nat) : Int) 1 1 := by
       decide +kernel
-    have hGe : ymd 2025 1 1 ≤ ymd (f.fyStartYear : Int) 1 1 := by
-      have hk := hTab ⟨f.fyStartYear - 2025, by omega⟩
-      have heq : 2025 + (f.fyStartYear - 2025) = f.fyStartYear := by omega
+    have hGe : ymd 2025 1 1 ≤ ymd (f.fiscalYearStartYear : Int) 1 1 := by
+      have hk := hTab ⟨f.fiscalYearStartYear - 2025, by omega⟩
+      have heq : 2025 + (f.fiscalYearStartYear - 2025) = f.fiscalYearStartYear := by omega
       simpa [heq] using hk
     exact Int.not_lt.mpr hGe
-  have h1 : ¬ f.bnrEurRateLastDayOfFyLei ≤ 0 := Rat.not_le.mpr hFx
+  have h1 : ¬ f.bnrEurRateLastDayOfFiscalYearLei ≤ 0 := Rat.not_le.mpr hFx
   have h2 : ¬ f.remainingCarried2023ExcessForThisYearLei < 0 := Rat.not_lt.mpr hC19
   have h3 : ¬ f.outstandingEligibleImcaIcasFinancingForThisYearLei < 0 := Rat.not_lt.mpr hC21
-  have hNotLt24 : ¬ f.fyStartYear < 2024 := by omega
+  have hNotLt24 : ¬ f.fiscalYearStartYear < 2024 := by omega
   simp [hCov, hCred, h1, h2, h3, hNotLt24, hb, hY, Core.Verdict.map]
 
 /-! ## 8. Title II^1 IMCA Exemption, Fiscal-Group Member Separation, Retention Clawback & 2,500–5,000 Lei Assets (`Art. 45(21)`, `(21^1)`, `(21^3)`, `(22)`) -/
@@ -923,7 +923,7 @@ inductive Art45TitleIIs1Scenario where
       (anotherGroupMemberSubjectToArt46s1Or46s2 : Option Bool)
   | para21s1_retentionClawback
       (regime : Art45RetentionRegime)
-      (deductionFyStartYear : Option Nat)
+      (deductionFiscalYearStartYear : Option Nat)
       (deductedWithinCutoff2026OrMod2027 : Option Bool)
       (economicUsefulLifeMonths : Nat)
       (heldMonths : Rat)
@@ -931,7 +931,7 @@ inductive Art45TitleIIs1Scenario where
       (exception : Art45RetentionException)
   | para21s3_lowValueAsset2500To5000
       (entryFiscalValueLei : Rat)
-      (heldAtCutoff2025Dec31OrModFy2026 : Option Bool)
+      (heldAtCutoff2025Dec31OrModFiscalYear2026 : Option Bool)
       (remainingUnamortizedValueLei : Rat)
       (remainingUsefulLifeMonths : Nat)
 deriving DecidableEq, Repr
@@ -1062,10 +1062,10 @@ theorem art45_21s1_zero_deducted_never_rectifies (reg : Art45RetentionRegime)
 /-- `Art. 45(21^3)` transitional recovery: existing assets at `2025-12-31` (or last day of modified FY
     ending in 2026) with entry value in the verbatim closed interval `[2,500, 5,000]` continue recovering
     remaining unamortized value over remaining normal useful life. -/
-def evalArt45Para21s3Transitional (fy : InventoryFiscalYear) (entryDay : Day)
+def evalArt45Para21s3Transitional (fiscalYear : InventoryFiscalYear) (entryDay : Day)
     (disposalDay : Option Day) (entryValue : Rat) (rec : TransitionalRecovery) :
     Option TransitionalRecovery := do
-  let cutoff ← fy.cutoffDay
+  let cutoff ← fiscalYear.cutoffDay
   let retained := disposalDay.all (cutoff < ·)
   if entryDay ≤ cutoff ∧ retained ∧ 2500 ≤ entryValue ∧ entryValue ≤ 5000 ∧ 0 < rec.remainingMonths then
     some rec
@@ -1119,7 +1119,7 @@ theorem art45_worked_examples :
     (evalArt45FiscalGroupCommencementAndOug153
       (.para10_groupMemberIndividualOug153Reduction 2025 1000 (1499 / 100) (some true))).map (·.status) =
       .value .invalidInput ∧
-    -- 4. Art. 45(8), (11), (12), (15), (21^4) + CPF Art. 155(2): para8 gates on fyStartYear (Oct-Dec 2024 blocks even though due Jan 2025); filing-only scenarios gate on due day
+    -- 4. Art. 45(8), (11), (12), (15), (21^4) + CPF Art. 155(2): para8 gates on fiscalYearStartYear (Oct-Dec 2024 blocks even though due Jan 2025); filing-only scenarios gate on due day
     (evalArt45FilingAndPaymentDeadlines
       (.para8_q1Advance2022To2026 2024 (ymd 2024 10 1) (ymd 2024 12 31) (some true) (some true) (some false) 1000)) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧

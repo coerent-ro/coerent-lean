@@ -1063,7 +1063,7 @@ deriving DecidableEq, Repr
 /-- Inputs for `evalArt170AnnualCassBaseComposition` (`Art. 170(1), (4), (5)` — keeping protected `(2),(3)` intact). -/
 structure Art170BaseCompositionFacts where
   incomeYear : Nat
-  jan1MinWageBani : Option Nat
+  jan1MinimumWageBani : Option Nat
   independentSources : List Art170IndependentSourceItem
   litA_ipNetAfterForfaitOrRealBani : Nat
   hasSalaryOrPensionArt154_1_h1 : Option Bool
@@ -1089,7 +1089,7 @@ structure Art170BaseCompositionResult where
   bucketBExcludedArt93And105Bani : Option Nat
   bucketBExcludedPre2018DividendsBani : Option Nat
   bucketBExcludedIpArt154_1_h1Bani : Option Nat
-  bucketBThresholdBandMw : Option Nat
+  bucketBThresholdBandMinimumWage : Option Nat
   bucketBAnnualCassBaseBani : Option Nat
   bucketBAnnualCassExactBani : Option Rat
 deriving DecidableEq, Repr
@@ -1100,7 +1100,7 @@ deriving DecidableEq, Repr
     - Bucket B (`Art. 170(4)-(5)`): aggregates all six statutory letters `a)-f)` (excluding Art. 154(1)(h^1)
       salaried/pensioner IP, pre-2018 dividends, AND Art. 93 / Art. 105 non-taxable income under Art. 170(5))
       into the `0 / 6 / 12 / 24 MW` annual CASS base and 10% exact CASS. -/
-def evalArt170AnnualCassBaseCompositionAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : Nat)
+def evalArt170AnnualCassBaseCompositionAtJanuaryWage (jan1MinimumWageBani ceilingInMinimumWages : Nat)
     (f : Art170BaseCompositionFacts) : Art170BaseCompositionResult :=
   let noRes (st : Art170BaseStatus) : Art170BaseCompositionResult := {
     status := st
@@ -1112,11 +1112,11 @@ def evalArt170AnnualCassBaseCompositionAtJanuaryWage (jan1MinWageBani ceilingInM
     bucketBExcludedArt93And105Bani := none
     bucketBExcludedPre2018DividendsBani := none
     bucketBExcludedIpArt154_1_h1Bani := none
-    bucketBThresholdBandMw := none
+    bucketBThresholdBandMinimumWage := none
     bucketBAnnualCassBaseBani := none
     bucketBAnnualCassExactBani := none
   }
-  if jan1MinWageBani == 0 then
+  if jan1MinimumWageBani == 0 then
     noRes .invalidZeroMinimumWage
   else if f.litA_ipNetAfterForfaitOrRealBani > 0 && f.hasSalaryOrPensionArt154_1_h1.isNone then
     noRes .needsIpSalaryOrPensionExemptionCheck
@@ -1128,7 +1128,7 @@ def evalArt170AnnualCassBaseCompositionAtJanuaryWage (jan1MinWageBani ceilingInM
     let lossSumA : Nat :=
       f.independentSources.foldl
         (fun acc s => if s.netOrGrossOrNormBani < 0 then acc + (-s.netOrGrossOrNormBani).toNat else acc) 0
-    let cap : Nat := ceilingInMinimumWages * jan1MinWageBani
+    let cap : Nat := ceilingInMinimumWages * jan1MinimumWageBani
     let cappedA : Nat := min posSumA cap
     let hitCap : Bool := posSumA ≥ cap
     -- Bucket B (Art. 170(4)-(5)): exclude Art. 93/105 non-taxable, pre-2018 dividends, and Art. 154(1)(h^1) IP
@@ -1144,15 +1144,15 @@ def evalArt170AnnualCassBaseCompositionAtJanuaryWage (jan1MinWageBani ceilingInM
       f.litD_paidNetDividendsPost2018Bani +
       f.litE_agricultureNetOrNormArt104_106Bani +
       f.litF_otherSourcesTaxableArt114_116Bani
-    let mw6 : Nat := 6 * jan1MinWageBani
-    let mw12 : Nat := 12 * jan1MinWageBani
-    let mw24 : Nat := 24 * jan1MinWageBani
+    let mw6 : Nat := 6 * jan1MinimumWageBani
+    let mw12 : Nat := 12 * jan1MinimumWageBani
+    let mw24 : Nat := 24 * jan1MinimumWageBani
     let bandMw : Nat :=
       if mw24 ≤ qualB then 24
       else if mw12 ≤ qualB then 12
       else if mw6 ≤ qualB then 6
       else 0
-    let baseB : Nat := bandMw * jan1MinWageBani
+    let baseB : Nat := bandMw * jan1MinimumWageBani
     let cassB : Rat := art168StandardCassRate.exactBani (baseB : Bani)
     {
       status := .calculated
@@ -1164,7 +1164,7 @@ def evalArt170AnnualCassBaseCompositionAtJanuaryWage (jan1MinWageBani ceilingInM
       bucketBExcludedArt93And105Bani := some excluded93_105
       bucketBExcludedPre2018DividendsBani := some f.litD_pre2018DistributedDividendsBani
       bucketBExcludedIpArt154_1_h1Bani := some excludedIp
-      bucketBThresholdBandMw := some bandMw
+      bucketBThresholdBandMinimumWage := some bandMw
       bucketBAnnualCassBaseBani := some baseB
       bucketBAnnualCassExactBani := some cassB
     }
@@ -1177,7 +1177,7 @@ def evalArt170AnnualCassBaseCompositionAtJanuaryWage (jan1MinWageBani ceilingInM
 def evalArt170AnnualCassBaseComposition (f : Art170BaseCompositionFacts) : Verdict Art170BaseCompositionResult :=
   let jan1 : Day := ymd (f.incomeYear : Int) 1 1
   (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval jan1).bind fun ceiling =>
-    (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr f.jan1MinWageBani jan1).map fun wage =>
+    (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr f.jan1MinimumWageBani jan1).map fun wage =>
       evalArt170AnnualCassBaseCompositionAtJanuaryWage wage ceiling f
 
 /-!
@@ -1222,7 +1222,7 @@ structure Art180To183Facts where
   category : Art180OptionCategory
   optionYear : Nat
   optionFilingDay : Day
-  jan1MinWageBani : Option Nat
+  jan1MinimumWageBani : Option Nat
   isSportsContractLaw69 : Option Bool
   exemptUnderArt154AtElection : Option Bool
   realizesArt155BtoHInYear : Option Bool
@@ -1240,7 +1240,7 @@ structure Art180To183Result where
   art174Or174_1AnnualRulesApplyArt180_4 : Art153CassTriStatus
   recalculatedForLaterArt154ExemptionArt180_5 : Art153CassTriStatus
   exOfficioDeathRecalculationArt183_2 : Art153CassTriStatus
-  fullAnnualCassBase6MwBani : Option Nat
+  fullAnnualCassBase6MinimumWageBani : Option Nat
   effectiveCassDueExactBani : Option Rat
   tranche1DueAtFiling25PctExactBani : Option Rat
   tranche2DueByMay25NextYear75PctExactBani : Option Rat
@@ -1271,7 +1271,7 @@ private def art220_8_3PaymentDay : Day := ymd 2026 5 25
     months preceding death with ex officio ANAF recalculation for `Art. 180(1)(b)-(d)` and `Art. 182^1` dependants
     (`Art. 183`), reporting remaining payable and excess paid before CPF Art. 167/168 offsets ONLY when actual
     payments are supplied! -/
-def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani : Nat)
+def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinimumWageBani : Nat)
     (f : Art180To183Facts) : Art180To183Result :=
   let noRes (st : Art180To183Status) (elig : Art153CassTriStatus := .unresolved)
       (notApp : Bool := false) : Art180To183Result := {
@@ -1281,7 +1281,7 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani :
     art174Or174_1AnnualRulesApplyArt180_4 := if notApp then .notApplicable else .unresolved
     recalculatedForLaterArt154ExemptionArt180_5 := if notApp then .notApplicable else .unresolved
     exOfficioDeathRecalculationArt183_2 := if notApp then .notApplicable else .unresolved
-    fullAnnualCassBase6MwBani := none
+    fullAnnualCassBase6MinimumWageBani := none
     effectiveCassDueExactBani := none
     tranche1DueAtFiling25PctExactBani := none
     tranche2DueByMay25NextYear75PctExactBani := none
@@ -1294,7 +1294,7 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani :
     paymentDueDayArt220_8_3 := none
     art183_2ProcedureNote := .exOfficioByAnafProcedureApprovedByOpanaf
   }
-  if jan1MinWageBani == 0 then
+  if jan1MinimumWageBani == 0 then
     noRes .invalidZeroMinimumWage
   else
     let jan1 : Day := ymd (f.optionYear : Int) 1 1
@@ -1328,7 +1328,7 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani :
             let isDependant : Bool := f.category == .dependantInsuredArt182_1
             let elig180 : Art153CassTriStatus := if isDependant then .notApplicable else .yes
             let decl180_3 : Art153CassTriStatus := if isDependant then .notApplicable else .yes
-            let base6Mw : Nat := 6 * jan1MinWageBani
+            let base6Mw : Nat := 6 * jan1MinimumWageBani
             let fullCass : Rat := art168StandardCassRate.exactBani (base6Mw : Bani)
             let t1Full : Rat := fullCass * ((25 : Rat) / (100 : Rat))
             let t2Full : Rat := fullCass * ((75 : Rat) / (100 : Rat))
@@ -1388,7 +1388,7 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani :
                           art174Or174_1AnnualRulesApplyArt180_4 := art174Flag
                           recalculatedForLaterArt154ExemptionArt180_5 := recalc180_5
                           exOfficioDeathRecalculationArt183_2 := .yes
-                          fullAnnualCassBase6MwBani := some base6Mw
+                          fullAnnualCassBase6MinimumWageBani := some base6Mw
                           effectiveCassDueExactBani := some prorated
                           tranche1DueAtFiling25PctExactBani :=
                             if f.optionFilingDay < art182Law141EffDay then none else some t1Full
@@ -1424,7 +1424,7 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani :
                     art174Or174_1AnnualRulesApplyArt180_4 := art174Flag
                     recalculatedForLaterArt154ExemptionArt180_5 := recalc180_5
                     exOfficioDeathRecalculationArt183_2 := .no
-                    fullAnnualCassBase6MwBani := some base6Mw
+                    fullAnnualCassBase6MinimumWageBani := some base6Mw
                     effectiveCassDueExactBani := some fullCass
                     tranche1DueAtFiling25PctExactBani :=
                       if f.optionFilingDay < art182Law141EffDay then none else some t1Full
@@ -1461,7 +1461,7 @@ def evalArt180To183OptionalCassAndDeathCessation (f : Art180To183Facts) : Verdic
   if f.optionFilingDay < art182Law141EffDay && f.category == .dependantInsuredArt182_1 then
     .blocked (.beforeCoverage art182Law141EffDay)
   else
-  (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr f.jan1MinWageBani (ymd (f.optionYear : Int) 1 1)).bind
+  (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr f.jan1MinimumWageBani (ymd (f.optionYear : Int) 1 1)).bind
     fun mw =>
       if f.optionFilingDay < art182Law141EffDay && f.category == .earnsIncomeWithoutCassLitD then
         .blocked (.missing [.historicalText 180 1])
@@ -1542,7 +1542,7 @@ theorem art154_1_a_student_owes_cass_on_salary_indep_agri (y m : Nat)
           Art155IncomeCategory.isAnnualThresholdAssessed, hy1, hm1, hm2]
 
 /-- Art. 170(5) universal invariant: for ANY `f : Art170BaseCompositionFacts` and ANY non-taxable amounts `a93, a105`,
-    Art. 93 and Art. 105 non-taxable income leave BOTH `bucketBQualifyingCumulatedBani` AND `bucketBThresholdBandMw`
+    Art. 93 and Art. 105 non-taxable income leave BOTH `bucketBQualifyingCumulatedBani` AND `bucketBThresholdBandMinimumWage`
     identically unchanged. -/
 theorem art170_5_art93_105_excluded_from_threshold (mw ceiling : Nat) (f : Art170BaseCompositionFacts)
     (a93 a105 : Nat) :
@@ -1551,9 +1551,9 @@ theorem art170_5_art93_105_excluded_from_threshold (mw ceiling : Nat) (f : Art17
     (evalArt170AnnualCassBaseCompositionAtJanuaryWage mw ceiling
       { f with art93NonTaxableInvestmentBani := 0, art105NonTaxableAgricultureBani := 0 }).bucketBQualifyingCumulatedBani ∧
     (evalArt170AnnualCassBaseCompositionAtJanuaryWage mw ceiling
-      { f with art93NonTaxableInvestmentBani := a93, art105NonTaxableAgricultureBani := a105 }).bucketBThresholdBandMw =
+      { f with art93NonTaxableInvestmentBani := a93, art105NonTaxableAgricultureBani := a105 }).bucketBThresholdBandMinimumWage =
     (evalArt170AnnualCassBaseCompositionAtJanuaryWage mw ceiling
-      { f with art93NonTaxableInvestmentBani := 0, art105NonTaxableAgricultureBani := 0 }).bucketBThresholdBandMw := by
+      { f with art93NonTaxableInvestmentBani := 0, art105NonTaxableAgricultureBani := 0 }).bucketBThresholdBandMinimumWage := by
   constructor
   · simp only [evalArt170AnnualCassBaseCompositionAtJanuaryWage]
     split
@@ -1677,7 +1677,7 @@ theorem art153_183_core_examples :
     e170.bucketAExcludedLossesArt118Bani = some 5000000 ∧
     e170.bucketACappedBaseBani = some 29160000 ∧
     e170.bucketBExcludedArt93And105Bani = some 20000000 ∧
-    e170.bucketBThresholdBandMw = some 0 ∧
+    e170.bucketBThresholdBandMinimumWage = some 0 ∧
     e180.effectiveCassDueExactBani = some (243000 : Rat) ∧
     e180.tranche1DueAtFiling25PctExactBani = some (60750 : Rat) ∧
     e180.tranche2DueByMay25NextYear75PctExactBani = some (182250 : Rat) ∧
@@ -1807,7 +1807,7 @@ theorem art153_183_crossval_audit_regressions :
     b4Anofm2025.status = .determined ∧
     n5Anpis1a.status = .determined ∧ n5Anpis1a.liableD112Filer = .anpisArt153f8 ∧
     n1Days500.status = .invalidDaysPresentExceedsYear ∧
-    n3B2025.status = .calculated ∧ n3B2025.bucketBThresholdBandMw = some 6 ∧
+    n3B2025.status = .calculated ∧ n3B2025.bucketBThresholdBandMinimumWage = some 6 ∧
     n3Exact72.bucketAReachedCap = .yes ∧
     n4Unres.recalculatedForLaterArt154ExemptionArt180_5 = .unresolved ∧
     n4Unres.art174Or174_1AnnualRulesApplyArt180_4 = .yes := by
@@ -2047,11 +2047,11 @@ def cassRate : Rate := art168StandardCassRate
     - `floorExempt = true` models Art. 174 alin. (7)-(8) exceptions (e.g., employee earning >= 6 MW, student, disabled).
     - `floorExempt = false` applies the mandatory 6 MW floor for any strictly positive net income `x > 0`.
     - Capped at 72 minimum gross wages in 2026 per Art. 170 alin. (1). -/
-def pfaBase (mw x : Bani) (floorExempt : Bool) : Bani :=
+def pfaBase (minimumWage x : Bani) (floorExempt : Bool) : Bani :=
   if x ≤ 0 then 0
-  else if x ≥ 72 * mw then 72 * mw
+  else if x ≥ 72 * minimumWage then 72 * minimumWage
   else if floorExempt then x
-  else if x < 6 * mw then 6 * mw
+  else if x < 6 * minimumWage then 6 * minimumWage
   else x
 
 /-- Universal smoothness when floor-exempt: +1 ban of net income increases PFA CASS base by 0 or 1 ban (1-Lipschitz). -/
@@ -2077,8 +2077,8 @@ theorem pfa_capped_at_72_mw (mw x : Bani) (hmw : 0 < mw) (fe : Bool) :
     - `incomeYear == 2025` (or earlier): 60 minimum gross wages cap (`60 * mw`).
     - `incomeYear ≥ 2026`: 72 minimum gross wages cap (`72 * mw`, Law 239/2025 XII.19 and XIII).
     - `hasExempt = true` models `Art. 174 alin. (7)-(8)` floor exemptions; `false` applies the 6 MW floor. -/
-def pfaBaseForYear (incomeYear : Nat) (mw : Nat) (netPfaBani : Bani) (hasExempt : Bool) : Bani :=
-  let mwB : Bani := (mw : Int)
+def pfaBaseForYear (incomeYear : Nat) (minimumWage : Nat) (netPfaBani : Bani) (hasExempt : Bool) : Bani :=
+  let mwB : Bani := (minimumWage : Int)
   let capMul : Bani := if incomeYear == 2025 then 60 else if incomeYear ≥ 2026 then 72 else 60
   if netPfaBani ≤ 0 then 0
   else if netPfaBani ≥ capMul * mwB then capMul * mwB
@@ -2100,26 +2100,26 @@ theorem pfaBaseForYear_2025_vs_2026_cap :
   decide +kernel
 
 /-- Mandatory annual CASS band base (in bani) for qualified Art. 155(1)(c)-(h) aggregate `x` and January MW `mw`. -/
-def bandBase (mw x : Bani) : Bani :=
-  if x < 6 * mw then 0
-  else if x < 12 * mw then 6 * mw
-  else if x < 24 * mw then 12 * mw
-  else 24 * mw
+def bandBase (minimumWage x : Bani) : Bani :=
+  if x < 6 * minimumWage then 0
+  else if x < 12 * minimumWage then 6 * minimumWage
+  else if x < 24 * minimumWage then 12 * minimumWage
+  else 24 * minimumWage
 
 /-- Independent relational specification of Art. 170 alin. (3). -/
-def PermittedBand (mw x b : Bani) : Prop :=
-  (x < 6 * mw ∧ b = 0) ∨
-  (6 * mw ≤ x ∧ x < 12 * mw ∧ b = 6 * mw) ∨
-  (12 * mw ≤ x ∧ x < 24 * mw ∧ b = 12 * mw) ∨
-  (24 * mw ≤ x ∧ b = 24 * mw)
+def PermittedBand (minimumWage x b : Bani) : Prop :=
+  (x < 6 * minimumWage ∧ b = 0) ∨
+  (6 * minimumWage ≤ x ∧ x < 12 * minimumWage ∧ b = 6 * minimumWage) ∨
+  (12 * minimumWage ≤ x ∧ x < 24 * minimumWage ∧ b = 12 * minimumWage) ∨
+  (24 * minimumWage ≤ x ∧ b = 24 * minimumWage)
 
 /-- Exact rational annual CASS charge in LEI (`bandBase / 100 * 10 / 100 = bandBase / 1000`). -/
-def annualChargeLei (mw x : Bani) : Rat :=
-  cassRate.exactLei (bandBase mw x)
+def annualChargeLei (minimumWage x : Bani) : Rat :=
+  cassRate.exactLei (bandBase minimumWage x)
 
 /-- Exact rational annual CASS charge in BANI (`bandBase * 10 / 100`). -/
-def annualChargeExactBani (mw x : Bani) : Rat :=
-  cassRate.exactBani (bandBase mw x)
+def annualChargeExactBani (minimumWage x : Bani) : Rat :=
+  cassRate.exactBani (bandBase minimumWage x)
 
 /-- Specification equivalence: proves exhaustiveness, uniqueness, and exact inclusive/exclusive endpoints. -/
 theorem band_spec (mw x b : Bani) (hmw : 0 < mw) :
@@ -2154,7 +2154,7 @@ theorem net_drops_at_six_exact :
 
 /-- D212 multi-bucket isolation model: PFA income (Art. 155(1)(b)) is never summed into the c)-h) bucket. -/
 structure D212Facts where
-  januaryMW : Bani
+  januaryMinimumWage : Bani
   pfaNetBani : Bani
   ipNetBani : Bani
   dividendsNetPaidBani : Bani
@@ -2165,47 +2165,47 @@ def groupCHAggregate (inp : D212Facts) : Bani :=
   inp.ipNetBani + inp.dividendsNetPaidBani + inp.otherCHBani
 
 def groupCHSettlementLei (inp : D212Facts) : Rat :=
-  annualChargeLei inp.januaryMW (groupCHAggregate inp) - inp.cassAlreadyWithheldLei
+  annualChargeLei inp.januaryMinimumWage (groupCHAggregate inp) - inp.cassAlreadyWithheldLei
 
 /-- Official ANAF AJFP Ilfov D212 Worked Example 3 (2025 income, filed in 2026; MW = 4,050 lei per Art. 135^1(3)):
     IP 50,000 lei + paid net dividends 48,000 lei = 98,000 lei in c)-h); PFA 68,000 lei sits in its separate bucket;
     base 24 * 4,050 = 97,200 lei -> annual CASS 9,720 lei -> withheld 4,860 lei -> balance due 4,860 lei. -/
 theorem anaf_ex3_group_b :
     let ex3 : D212Facts :=
-      { januaryMW := 405000
+      { januaryMinimumWage := 405000
         pfaNetBani := 6800000
         ipNetBani := 5000000
         dividendsNetPaidBani := 4800000
         otherCHBani := 0
         cassAlreadyWithheldLei := 4860 }
     groupCHAggregate ex3 = 9800000 ∧
-    bandBase ex3.januaryMW (groupCHAggregate ex3) = 9720000 ∧
-    annualChargeLei ex3.januaryMW (groupCHAggregate ex3) = 9720 ∧
+    bandBase ex3.januaryMinimumWage (groupCHAggregate ex3) = 9720000 ∧
+    annualChargeLei ex3.januaryMinimumWage (groupCHAggregate ex3) = 9720 ∧
     groupCHSettlementLei ex3 = 4860 := by
   decide +kernel
 
 /-- Mandatory 10% CASS band charge on net dividend (in bani, floor-model helper; exact when `mw % 10 = 0`). -/
-def cassOnNetBani (mw grossBani : Bani) : Bani :=
-  bandBase mw (RoFiscal.Articles.Art94_97.netDividendBani grossBani) * 10 / 100
+def cassOnNetBani (minimumWage grossBani : Bani) : Bani :=
+  bandBase minimumWage (RoFiscal.Articles.Art94_97.netDividendBani grossBani) * 10 / 100
 
 /-- Cash kept after both 16% dividend withholding and mandatory CASS band charge (in bani, floor-model helper). -/
-def keptBani (mw grossBani : Bani) : Bani :=
-  RoFiscal.Articles.Art94_97.netDividendBani grossBani - cassOnNetBani mw grossBani
+def keptBani (minimumWage grossBani : Bani) : Bani :=
+  RoFiscal.Articles.Art94_97.netDividendBani grossBani - cassOnNetBani minimumWage grossBani
 
 /-- Exact-`Rat` annual CASS due in bani (`Art. 170(2)-(4)` & `Art. 156`, `mw` in bani) on a paid dividend,
     reconciling with `AnnualReturn` exact-rational band thresholds (`6 / 12 / 24 * mw`).
     Blocked as `Art94_97.dividendNetExactRat` is for a distribution year before the first stored dividend rate. -/
-def cassInvestmentDueExactRat (mw : Nat) (distYear : Nat) (grossBani : Bani) : Verdict Rat :=
+def cassInvestmentDueExactRat (minimumWage : Nat) (distYear : Nat) (grossBani : Bani) : Verdict Rat :=
   Core.Verdict.bind (RoFiscal.Articles.Art94_97.dividendNetExactRat distYear grossBani) fun net =>
     let baseBani : Bani :=
-      if net < ((6 * mw : Nat) : Rat) then 0
-      else if net < ((12 * mw : Nat) : Rat) then ((6 * mw : Nat) : Int)
-      else if net < ((24 * mw : Nat) : Rat) then ((12 * mw : Nat) : Int)
-      else ((24 * mw : Nat) : Int)
+      if net < ((6 * minimumWage : Nat) : Rat) then 0
+      else if net < ((12 * minimumWage : Nat) : Rat) then ((6 * minimumWage : Nat) : Int)
+      else if net < ((24 * minimumWage : Nat) : Rat) then ((12 * minimumWage : Nat) : Int)
+      else ((24 * minimumWage : Nat) : Int)
     .value (cassRate.exactBani baseBani)
 
 /-- Payment-status evidence evaluator for dividend CASS base (`Art. 170(4)(d)`). -/
-def evalDividendCassBase (mw : Bani) (grossBani : Bani) (withheldBani : Option Bani) (isPaid : Option Bool) :
+def evalDividendCassBase (minimumWage : Bani) (grossBani : Bani) (withheldBani : Option Bani) (isPaid : Option Bool) :
     Verdict Bani :=
   match isPaid with
   | none => .blocked (.missing [.dividendPaidStatus])
@@ -2213,7 +2213,7 @@ def evalDividendCassBase (mw : Bani) (grossBani : Bani) (withheldBani : Option B
   | some true =>
       match withheldBani with
       | none => .blocked (.missing [.dividendWithholdingEvidence])
-      | some w => .value (bandBase mw (grossBani - w))
+      | some w => .value (bandBase minimumWage (grossBani - w))
 
 /-- Gross-vs-net witness (`Art. 170(4)(d)`): gross 25,000 lei, 16% withheld = 4,000 lei, paid net = 21,000 lei (< 6 MW):
     net base is 0 lei, gross would falsely hit 24,300 lei, and missing payment status returns `.blocked (.missing [.dividendPaidStatus])`. -/
@@ -2287,11 +2287,11 @@ theorem healthContributionCeiling_eval (d : Day) :
 def d212CassRate : Rate := { num := 10, den := 100, den_pos := by omega }
 
 /-- `Art. 170(2)-(3)`: strict 6 / 12 / 24 MW step bands for Bucket B c)-h) CASS. -/
-def computeBucketBCassBase (mw : Nat) (cumulExactBani : Rat) : Nat :=
-  if cumulExactBani < ((6 * mw : Nat) : Rat) then 0
-  else if cumulExactBani < ((12 * mw : Nat) : Rat) then 6 * mw
-  else if cumulExactBani < ((24 * mw : Nat) : Rat) then 12 * mw
-  else 24 * mw
+def computeBucketBCassBase (minimumWage : Nat) (cumulExactBani : Rat) : Nat :=
+  if cumulExactBani < ((6 * minimumWage : Nat) : Rat) then 0
+  else if cumulExactBani < ((12 * minimumWage : Nat) : Rat) then 6 * minimumWage
+  else if cumulExactBani < ((24 * minimumWage : Nat) : Rat) then 12 * minimumWage
+  else 24 * minimumWage
 
 /-- `Art. 135^1(3)`: the gross national minimum wage in force on 1 January of the income year, in
     bani, read from its dated schedule. A wage the user gives stands in only for a year whose wage

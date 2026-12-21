@@ -576,7 +576,7 @@ theorem inv08_capgains_dividend_rates_match_d212_and_titleVI :
         paidByYearEnd := some true }).map Rate.toRat =
       (RoFiscal.Calculations.AnnualReturn.evalDividendRateForDistributedYear 2025).map Rate.toRat ∧
     RoFiscal.Articles.TitleVI.dividendDomesticRate
-      { distributionDay := ymd 2025 6 15, payerFY := mkCalendarFiscalYear 2025 } =
+      { distributionDay := ymd 2025 6 15, payerFiscalYear := mkCalendarFiscalYear 2025 } =
       (RoFiscal.Calculations.AnnualReturn.evalDividendRateForDistributedYear 2025).map Rate.toRat ∧
     (RoFiscal.Articles.CapitalGains.evalDividendWithholdingRate
       { distDay := ymd 2026 3 15, grossDividendBani := 1000000,
@@ -584,7 +584,7 @@ theorem inv08_capgains_dividend_rates_match_d212_and_titleVI :
         paidByYearEnd := some true }).map Rate.toRat =
       (RoFiscal.Calculations.AnnualReturn.evalDividendRateForDistributedYear 2026).map Rate.toRat ∧
     RoFiscal.Articles.TitleVI.dividendDomesticRate
-      { distributionDay := ymd 2026 3 15, payerFY := mkCalendarFiscalYear 2026 } =
+      { distributionDay := ymd 2026 3 15, payerFiscalYear := mkCalendarFiscalYear 2026 } =
       (RoFiscal.Calculations.AnnualReturn.evalDividendRateForDistributedYear 2026).map Rate.toRat ∧
     (RoFiscal.Articles.CapitalGains.evalDividendWithholdingRate
       { distDay := ymd 2026 2 10, grossDividendBani := 1000000,
@@ -592,10 +592,10 @@ theorem inv08_capgains_dividend_rates_match_d212_and_titleVI :
         paidByYearEnd := some true }).map Rate.toRat =
       (RoFiscal.Calculations.AnnualReturn.dividendRateForDistribution
         { grossBani := 1000000, distributedYear := 2026,
-          distributingEntityFyStartYear := some 2025, isInterimDistribution := true }).map Rate.toRat ∧
+          distributingEntityFiscalYearStartYear := some 2025, isInterimDistribution := true }).map Rate.toRat ∧
     RoFiscal.Articles.TitleVI.dividendDomesticRate
       { distributionDay := ymd 2026 2 10, isInterimDistribution := true,
-        interimFYStartYear := some 2025 } = .value ((10 : Rat) / 100) := by
+        interimFiscalYearStartYear := some 2025 } = .value ((10 : Rat) / 100) := by
   decide +kernel
 """,
     },
@@ -1020,10 +1020,10 @@ theorem inv33_cit_intl_loss_recovery_70pct_matches_cit_residual :
         "description": "TreatyCrossBorder domestic dividend WHT bps matches TitleVI across 2024 (before coverage), 2025 (10%), 2026 (16%), and 2025-interim (10%).",
         "code": """
 theorem inv34_dtt_domestic_dividend_wht_matches_titleVI :
-    let dt24 : RoFiscal.Articles.TitleVI.DividendTiming := { distributionDay := ymd 2024 6 1, payerFY := mkCalendarFiscalYear 2024 }
-    let dt25 : RoFiscal.Articles.TitleVI.DividendTiming := { distributionDay := ymd 2025 6 1, payerFY := mkCalendarFiscalYear 2025 }
-    let dt26 : RoFiscal.Articles.TitleVI.DividendTiming := { distributionDay := ymd 2026 6 1, payerFY := mkCalendarFiscalYear 2026 }
-    let dtInt : RoFiscal.Articles.TitleVI.DividendTiming := { distributionDay := ymd 2026 2 10, isInterimDistribution := true, interimFYStartYear := some 2025 }
+    let dt24 : RoFiscal.Articles.TitleVI.DividendTiming := { distributionDay := ymd 2024 6 1, payerFiscalYear := mkCalendarFiscalYear 2024 }
+    let dt25 : RoFiscal.Articles.TitleVI.DividendTiming := { distributionDay := ymd 2025 6 1, payerFiscalYear := mkCalendarFiscalYear 2025 }
+    let dt26 : RoFiscal.Articles.TitleVI.DividendTiming := { distributionDay := ymd 2026 6 1, payerFiscalYear := mkCalendarFiscalYear 2026 }
+    let dtInt : RoFiscal.Articles.TitleVI.DividendTiming := { distributionDay := ymd 2026 2 10, isInterimDistribution := true, interimFiscalYearStartYear := some 2025 }
     RoFiscal.OtherActs.TreatyCrossBorder.dividendDomesticBps dt24 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     RoFiscal.Articles.TitleVI.dividendDomesticRate dt24 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     RoFiscal.OtherActs.TreatyCrossBorder.dividendDomesticBps dt25 = .value 1000 ∧
@@ -1399,14 +1399,14 @@ theorem inv54_pit_ssc_rates_and_ssc_floors_match_d212_and_payroll :
       (RoFiscal.Articles.PitSscResidual.evalArt151Cas {
         incomeYear := 2026
         casObligated := true
-        jan1MinWageBani := none
+        jan1MinimumWageBani := none
         cumulatedRealizedIncomeBani := 10000000, chosenBaseBani := 9720000
-        optsVoluntaryBelow12Mw := false, midYearExemptionMonths := none
+        optsVoluntaryBelow12MinimumWage := false, midYearExemptionMonths := none
         casWithheldByPayersBani := 0, casPaidAlreadyBani := 0 }) = .value 2430000 ∧
     RoFiscal.Core.Verdict.map (·.bucketBCassDueExactBani)
       (RoFiscal.Articles.PitSscResidual.evalArt174s1BucketBCass {
         incomeYear := 2026
-        jan1MinWageBani := none
+        jan1MinimumWageBani := none
         ipNetIncomeBani := 0, otherBucketBNetBani := 5000000
         hasSalaryOrPensionArt154_1_h1 := false, cassWithheldByPayersBani := 0
         cassDirectPrepaymentsBani := 0, optedArt180SameYear := false
